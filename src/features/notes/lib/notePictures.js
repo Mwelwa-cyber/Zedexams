@@ -9,8 +9,13 @@
 // fetches every picture of the note into that same cache.
 //
 // Only the committed note pictures (public/notes) are handled: that is the one
-// cache rule they share. The Android app carries its own copy of them and has
-// no service worker, so there is nothing to fetch there.
+// cache rule they share.
+//
+// The Android app has no service worker, so an <img> there never reads this
+// cache and nothing is fetched. It shows the pictures that came with the
+// installed build; one added to the site later loads from the site (see
+// noteImageCore.js) and is missing offline until the app is updated. The
+// Notes hub's download card says so (offlineSummary's `picturesInApp`).
 
 import { SITE_ORIGIN, isNativePlatform } from '../../../utils/runtime'
 import { bundledNotePath } from './noteImageCore'
@@ -33,7 +38,8 @@ async function keepPicture(cache, path) {
 }
 
 /**
- * Fetch a note's pictures into the picture cache.
+ * Fetch a note's pictures into the picture cache (website only; in the app
+ * nothing is fetched and `failed` is 0).
  * @returns {Promise<{failed: number, total: number}>} never rejects
  */
 export async function saveNotePictures(blocks) {

@@ -144,9 +144,10 @@ export function labelFromKey(key) {
  *
  * `now` is the learner's quiz score on the topic (null when untried). The bar
  * fills to `now`; the dark line sits at the target. `reached` once the score
- * is at or past it.
+ * is at or past it. `scoresFailed`: the scores could not be read, so no score is
+ * not "not tried".
  */
-export function goalRow(goal, { now = null, label = '', subjectLabel = '' } = {}) {
+export function goalRow(goal, { now = null, label = '', subjectLabel = '', scoresFailed = false } = {}) {
   const fill = now == null ? 0 : Math.max(0, Math.min(100, Math.round(now)))
   return {
     key: `${goal.subject}/${goal.topic}`,
@@ -157,7 +158,7 @@ export function goalRow(goal, { now = null, label = '', subjectLabel = '' } = {}
     now,
     fill,
     reached: now != null && now >= goal.target,
-    line: now == null ? `Not tried yet → ${goal.target}%` : `${now}% → ${goal.target}%`,
+    line: now == null ? `${scoresFailed ? '—' : 'Not tried yet'} → ${goal.target}%` : `${now}% → ${goal.target}%`,
   }
 }
 

@@ -220,8 +220,14 @@
     }
     return false;
   }
+  // What a learner saved for offline is never cleared: it is not app code, and
+  // it cannot be fetched again without internet. Mirrors SAVED_CONTENT_CACHES
+  // in src/utils/swRecovery.js (test:sw-recovery fails if they differ).
+  var SAVED_CONTENT_CACHES = ['note-diagrams', 'zx-note-audio-v1', 'zedexams-papers-offline'];
   window.zedClearCacheReload = function () {
     var done = function () { location.reload(); };
+    // No internet: there is no fresh copy to replace the one on the device.
+    if (navigator.onLine === false) { done(); return; }
     try {
       var jobs = [];
       if ('serviceWorker' in navigator) {
@@ -234,7 +240,11 @@
       if (window.caches && caches.keys) {
         jobs.push(
           caches.keys()
-            .then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })
+            .then(function (ks) {
+              return Promise.all(ks.map(function (k) {
+                return SAVED_CONTENT_CACHES.indexOf(k) === -1 ? caches.delete(k) : false;
+              }));
+            })
             .catch(function () {})
         );
       }

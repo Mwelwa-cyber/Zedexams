@@ -107,8 +107,11 @@ export default function PaperQuizPage() {
   // Their exam still on the clock, if there is one.
   const [runningExam, setRunningExam] = useState(null)
   const [now, setNow] = useState(() => Date.now())
-  // A finished paper opened again (`?answers=`): { whenMs, changed }.
+  // A finished paper opened again (`?answers=`): { whenMs, changed, flagCount }.
   const [review, setReview] = useState(null)
+  // The address changes a render after the learner leaves their answers; until
+  // it has, the effect below must not open them again.
+  const leavingAnswers = useRef(false)
   const [notice, setNotice] = useState('')
   const [topicData, setTopicData] = useState(null)
   // Bumped when an exam is handed in, so the best-score card is read again
@@ -266,7 +269,9 @@ export default function PaperQuizPage() {
 
   /** Take `?answers=` off the address, keeping the place in history. */
   const leaveAnswers = useCallback(() => {
-    if (answersMode) setSearchParams({}, { replace: true })
+    if (!answersMode) return
+    leavingAnswers.current = true
+    setSearchParams({}, { replace: true })
   }, [answersMode, setSearchParams])
 
   // "See my answers": `?answers=exam` or `?answers=practice` opens the last
@@ -275,10 +280,12 @@ export default function PaperQuizPage() {
   useEffect(() => {
     let cancelled = false
     if (!answersMode) {
+      leavingAnswers.current = false
       // The Back button took the learner from their answers to the cover.
       if (reviewing) { resetAttempt(); setReview(null); setScreen(SCREEN.COVER) }
       return undefined
     }
+    if (leavingAnswers.current) return undefined
     if (loading || catalogueQuestions.length === 0 || reviewing) return undefined
     const show = (run) => {
       if (cancelled) return
@@ -290,7 +297,7 @@ export default function PaperQuizPage() {
       setNotice('')
       setMode(run.mode)
       openReview(run)
-      setReview({ whenMs: run.whenMs, changed: run.changed })
+      setReview({ whenMs: run.whenMs, changed: run.changed, flagCount: run.flagCount })
       setScreen(SCREEN.RESULTS)
     }
     if (!uid) { show(null); return undefined }
@@ -362,16 +369,19 @@ export default function PaperQuizPage() {
     })
   }, [unlockGate, requestUnlock, paperId, paper])
 
-  const handleStart = useCallback(async () => {
-    const started = await attempt.start({ mode, strictForward, questions: catalogueQuestions, freeSet, unlocked })
+  const startIn = useCallback(async (nextMode) => {
+    const started = await attempt.start({ mode: nextMode, strictForward, questions: catalogueQuestions, freeSet, unlocked })
     if (!started.ok) return
     setNotice('')
     // The run in hand is the exam that was still going, strict order included.
-    if (isExam(mode)) { setRunningExam(null); setStrictForward(started.strictForward) }
+    if (isExam(nextMode)) { setRunningExam(null); setStrictForward(started.strictForward) }
+    // The server closes a running exam when practice starts there. Practice
+    // begun offline never reached it, so that exam is still going.
+    else if (started.onServer) setRunningExam(null)
     setScreen(SCREEN.RUNNER)
     capture(
-      isExam(mode) ? QUIZ_EVENT.EXAM_STARTED : QUIZ_EVENT.PRACTICE_STARTED,
-      buildEventProps(isExam(mode) ? QUIZ_EVENT.EXAM_STARTED : QUIZ_EVENT.PRACTICE_STARTED, {
+      isExam(nextMode) ? QUIZ_EVENT.EXAM_STARTED : QUIZ_EVENT.PRACTICE_STARTED,
+      buildEventProps(isExam(nextMode) ? QUIZ_EVENT.EXAM_STARTED : QUIZ_EVENT.PRACTICE_STARTED, {
         paperId,
         questions: total,
         durationMin,
@@ -380,7 +390,12 @@ export default function PaperQuizPage() {
         resumed: started.resumed,
       }),
     )
-  }, [attempt, mode, strictForward, catalogueQuestions, freeSet, unlocked, paperId, total, durationMin, examSpec.durationSource])
+  }, [attempt, strictForward, catalogueQuestions, freeSet, unlocked, paperId, total, durationMin, examSpec.durationSource])
+  const handleStart = useCallback(() => startIn(mode), [startIn, mode])
+  const handleCarryOnExam = useCallback(() => {
+    setMode(QUIZ_MODE.EXAM)
+    return startIn(QUIZ_MODE.EXAM)
+  }, [startIn])
 
   const handleChoose = useCallback((question, index) => {
     const correct = isExam(mode)
@@ -563,7 +578,7 @@ export default function PaperQuizPage() {
           marked={attempt.marked}
           questions={attempt.questions}
           timeUsedSec={attempt.timeUsedSec}
-          flagCount={Object.keys(attempt.flags).length}
+          flagCount={review ? review.flagCount : Object.keys(attempt.flags).length}
           reason={attempt.finishReason}
           unverifiedTiming={attempt.record?.unverifiedTiming}
           boardNote={attempt.boardNote}
@@ -607,6 +622,7 @@ export default function PaperQuizPage() {
         strictForward={strictForward}
         onStrictForwardChange={setStrictForward}
         onStart={handleStart}
+        onCarryOnExam={handleCarryOnExam}
         starting={attempt.starting}
         startError={attempt.startError}
         bookmarked={bookmarked}

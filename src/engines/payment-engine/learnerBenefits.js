@@ -17,6 +17,16 @@ export const LEARNER_BENEFITS = Object.freeze([
   'Every quiz and game',
 ])
 
+/**
+ * What a plan opens for a learner whose own grade is not open yet: the past
+ * papers only. Their notes, quizzes and games are still "coming soon", so no
+ * screen may list those lines to them. Each line is one of LEARNER_BENEFITS.
+ */
+export const LEARNER_PAPER_BENEFITS = Object.freeze([
+  'All the questions in every past paper quiz',
+  'Exam mode with the clock',
+])
+
 /** What a learner has without paying. */
 export const LEARNER_FREE = Object.freeze([
   'Today’s Quiz, every day',

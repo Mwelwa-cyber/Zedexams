@@ -157,7 +157,7 @@ export default function GuardianConsentBanner({ initialContact = '' }) {
             ? 'Add their email or WhatsApp number and we will send them a link.'
             : 'Add their email address and we will send them a link.')
           : <>We asked <span className="font-bold break-words">{asked}</span>.</>}{' '}
-        You can keep reading lessons and past papers. The leaderboard unlocks once they approve.
+        Notes, past papers, quizzes and games still work. Your name shows on the leaderboard once they approve.
       </p>
 
       {adding ? (

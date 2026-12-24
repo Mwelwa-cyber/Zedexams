@@ -6,7 +6,8 @@ import { markPremiumActionPaid } from '../lib/pendingPremiumAction'
 import { resolveInvoicePdfUrl } from '../../../utils/invoices'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useDataSaver } from '../../../contexts/DataSaverContext'
-import { LEARNER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
+import { isPendingLearnerGrade } from '../../../config/curriculum'
+import { LEARNER_BENEFITS, LEARNER_PAPER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
 import { getUpgradeQuoteForProfile } from '../../../engines/payment-engine/subscriptionUpgrade'
 import { capture } from '../../../utils/analytics'
@@ -124,6 +125,8 @@ export default function UpgradeModal(props) {
 function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
   const copy = PORTAL_COPY[portal] || PORTAL_COPY.generic
   const { userProfile, currentUser } = useAuth()
+  // A learner whose grade has not opened gets the past papers and nothing else.
+  const papersOnly = !isTeacherPortal(portal) && isPendingLearnerGrade(userProfile?.grade)
   const { dataSaver } = useDataSaver()
   const navigate = useNavigate()
   const location = useLocation()
@@ -498,7 +501,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                   : <Icon as={Sparkles} size="lg" className="text-white" />}
               </div>
               <h2 className="text-2xl font-black text-gray-900">{copy.title}</h2>
-              <p className="text-sm text-gray-500 mt-1">{copy.subtitle}</p>
+              <p className="text-sm text-gray-500 mt-1">{papersOnly ? 'Open every past paper quiz in full' : copy.subtitle}</p>
               {copy.chips?.length > 0 && (
                 <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
                   {copy.chips.map((c) => (
@@ -532,7 +535,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
               {!isTeacherPortal(portal) && (
                 <section className="mb-5" aria-label="What Premium adds">
                   <p className="mb-2 text-sm font-black text-gray-900">Every plan opens</p>
-                  <BenefitChecklist items={LEARNER_BENEFITS} />
+                  <BenefitChecklist items={papersOnly ? LEARNER_PAPER_BENEFITS : LEARNER_BENEFITS} />
                 </section>
               )}
 

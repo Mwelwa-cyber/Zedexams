@@ -31,9 +31,14 @@ let quizScores = new Map()
 let downloaded = new Set()
 let fullAccess = true
 let homeTerm = 1
+let native = false
 const saveNoteOffline = vi.fn()
 const refreshDownloads = vi.fn(async () => {})
 
+vi.mock('../../../utils/runtime', async (importOriginal) => ({
+  ...(await importOriginal()),
+  isNativePlatform: () => native,
+}))
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({ currentUser: { uid: 'u1' }, canAccessFullContent: fullAccess }),
 }))
@@ -406,6 +411,24 @@ describe('LearnerNotesList — terms, search and saving (2026-12-23)', () => {
     fireEvent.click(screen.getByRole('button', { name: /download all/i }))
     await waitFor(() => expect(screen.getByRole('button', { name: /download all/i })).toHaveTextContent('did not save'))
     expect(saveNoteOffline).toHaveBeenCalledTimes(3)
+  })
+
+  it('in the Android app the card counts no pictures and says newer ones need internet', () => {
+    const picture = (n) => ({ type: 'image', url: `/notes/${n}.png` })
+    notes = [readerNote({ id: 'e1', title: '1.1 T', blocks: [...CONJUNCTIONS_BLOCKS, ...Array.from({ length: 60 }, (_, i) => picture(i))] })]
+    const card = () => screen.getByRole('button', { name: /download all/i })
+    const web = renderHub()
+    expect(card()).toHaveTextContent('about 4 MB')
+    web.unmount()
+    native = true
+    try {
+      const app = renderHub()
+      expect(card()).toHaveTextContent('about 1 MB')
+      app.unmount()
+      downloaded = new Set(['e1'])
+      renderHub()
+      expect(card()).toHaveTextContent('1 note saved. Some newer pictures still need internet.')
+    } finally { native = false }
   })
 
   it('a row whose save failed says so', async () => {

@@ -413,7 +413,7 @@ exports.sendGuardianConsent = onCall(
       if (!contact?.ok) {
         throw new HttpsError(
             "failed-precondition",
-            "Please add a parent or guardian's WhatsApp number or email address.",
+            "Please add a parent or guardian's email address.",
         );
       }
 

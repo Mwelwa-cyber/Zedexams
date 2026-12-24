@@ -1,6 +1,6 @@
 /** Run by: npm run test:board-standing (plain node). */
 import assert from 'node:assert/strict'
-import { STANDING, boardStanding, savedScoreLine, unsavedScoreLine, whyNotOnBoard } from './boardStanding.js'
+import { STANDING, boardStanding, savedScoreLine, unsavedScoreLine, scoreRefused, whyNotOnBoard } from './boardStanding.js'
 
 const learner = (extra = {}) => ({ role: 'learner', isMinor: true, grade: 7, ...extra })
 const consent = (consentStatus, effective) => ({ guardian: { consentStatus, ...(effective ? { effective } : {}) } })
@@ -36,5 +36,10 @@ assert.equal(savedScoreLine(STANDING.PENDING).link.to, '/settings/guardian')
 assert.match(unsavedScoreLine(STANDING.PENDING, 'permission-denied'), /parent or guardian/)
 assert.match(unsavedScoreLine(STANDING.SHOWN, 'permission-denied'), /connection/)
 assert.match(unsavedScoreLine(STANDING.PENDING, 'unavailable'), /connection/)
+
+assert.equal(scoreRefused({ ok: false, reason: 'permission-denied' }), true)
+assert.equal(scoreRefused({ ok: false, reason: 'unavailable' }), false)
+assert.equal(scoreRefused({ ok: true }), false)
+assert.equal(scoreRefused(null), false)
 
 console.log(`boardStanding: ${cases.length} accounts ok`)

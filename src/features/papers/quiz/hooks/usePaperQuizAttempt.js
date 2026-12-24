@@ -173,6 +173,9 @@ export function usePaperQuizAttempt({ paperId, uid }) {
   const progressTimer = useRef(null)
   const pendingProgress = useRef(null)
   const startedAtRef = useRef(0)
+  // True while a hand-in is with the server: the clock can run out before the
+  // reply to a tapped one arrives, and one exam is handed in once.
+  const submittingRef = useRef(false)
   // A fix-up run is a slice of the paper; its taps are not the paper's
   // practice progress and must not overwrite the device copy of the run.
   const fixupRef = useRef(false)
@@ -342,7 +345,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
       setRevealed(exam ? {} : Object.fromEntries(Object.keys(resumedAnswers).map((id) => [id, true])))
       setCurrentIndex(resumeIndex({ questions: bounded, answered: resumedAnswers }))
       writeLocal(paperId, uid, { attemptId: data.attempt.attemptId, mode: nextMode, answers: resumedAnswers })
-      return { ok: true, resumed: carriedOn, strictForward: data.attempt.strictForward === true }
+      return { ok: true, onServer: true, resumed: carriedOn, strictForward: data.attempt.strictForward === true }
     } finally {
       setStarting(false)
     }
@@ -403,6 +406,8 @@ export function usePaperQuizAttempt({ paperId, uid }) {
    * Practice: marked here, because practice holds the whole question (§5.4).
    */
   const submit = useCallback(async ({ questions: qs }) => {
+    if (submittingRef.current) return { ok: false }
+    submittingRef.current = true
     setSubmitting(true)
     setSubmitError('')
     try {
@@ -466,6 +471,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
       }
       return { ok: true, marked: m }
     } finally {
+      submittingRef.current = false
       setSubmitting(false)
     }
   }, [record, mode, answers, paperId, uid, flushPendingPatch, discardPendingPatch, queueProgress])

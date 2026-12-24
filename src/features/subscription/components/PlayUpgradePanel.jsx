@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Loader2, Sparkles, X } from '../../../shared/components/icons'
 import { useAuth } from '../../../contexts/AuthContext'
-import { LEARNER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
+import { isPendingLearnerGrade } from '../../../config/curriculum'
+import { LEARNER_BENEFITS, LEARNER_PAPER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
 import { resolveSubscriptionStatus } from '../../../engines/payment-engine/subscriptionStatus'
 import { resolveNativePlanIds } from '../../../utils/playBillingCatalog'
@@ -69,6 +70,8 @@ function formatExpiry(value) {
 export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlanId }) {
   const copy = PORTAL_COPY[portal] || PORTAL_COPY.generic
   const { currentUser, userProfile } = useAuth()
+  // A learner whose grade has not opened gets the past papers and nothing else.
+  const papersOnly = portal !== 'teacher' && portal !== 'maxUpgrade' && isPendingLearnerGrade(userProfile?.grade)
 
   const subStatus = resolveSubscriptionStatus(userProfile)
   const alreadyActive = subStatus.isPro
@@ -322,7 +325,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
             <Icon as={Sparkles} size="lg" strokeWidth={2.1} />
           </div>
           <h2 className="text-2xl font-black text-white">{copy.title}</h2>
-          <p className="text-white/90 text-sm mt-1">{copy.subtitle}</p>
+          <p className="text-white/90 text-sm mt-1">{papersOnly ? 'Open every past paper quiz in full' : copy.subtitle}</p>
         </div>
 
         <div className="p-5 overflow-y-auto flex-1">
@@ -380,7 +383,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
               {portal !== 'teacher' && portal !== 'maxUpgrade' && (
                 <section className="mb-4" aria-label="What Premium adds">
                   <p className="mb-2 text-sm font-black text-gray-900">Every plan opens</p>
-                  <BenefitChecklist items={LEARNER_BENEFITS} />
+                  <BenefitChecklist items={papersOnly ? LEARNER_PAPER_BENEFITS : LEARNER_BENEFITS} />
                 </section>
               )}
               <div className="grid gap-3 mb-4">

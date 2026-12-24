@@ -25,7 +25,7 @@ function curriculumSubjectLabel(slug) {
   return hit ? hit.label : ''
 }
 
-export default function MyGoalsCard({ grade, topicScores }) {
+export default function MyGoalsCard({ grade, topicScores, scoresFailed = false }) {
   const { currentUser } = useAuth()
   const uid = currentUser?.uid || null
   const [goals, setGoals] = useState(null)
@@ -58,11 +58,12 @@ export default function MyGoalsCard({ grade, topicScores }) {
           now: topicScore(topicScores, { slug: g.subject, key: g.topic }),
           label: topic?.label || '',
           subjectLabel: subject?.subject || curriculumSubjectLabel(g.subject),
+          scoresFailed,
         }),
         to: studyTopicPath({ subject: g.subject, topic: g.topic }),
       }
     })
-  }, [goals, catalog, grade, topicScores])
+  }, [goals, catalog, grade, topicScores, scoresFailed])
 
   return (
     <section className="zs-prog-card zs-prog-goals" aria-labelledby="zs-prog-goals-title">
@@ -94,7 +95,7 @@ export default function MyGoalsCard({ grade, topicScores }) {
                   <span
                     className="zs-prog-goal-track"
                     role="img"
-                    aria-label={`${r.label}: ${r.now == null ? 'not tried yet' : `${r.now}%`}, aiming for ${r.target}%`}
+                    aria-label={`${r.label}: ${r.now == null ? (scoresFailed ? 'score not loaded' : 'not tried yet') : `${r.now}%`}, aiming for ${r.target}%`}
                   >
                     <i className="zs-prog-goal-fill" style={{ width: `${r.fill}%` }} />
                     <i className="zs-prog-goal-target" style={{ left: `${r.target}%` }} />

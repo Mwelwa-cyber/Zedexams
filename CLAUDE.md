@@ -1574,9 +1574,26 @@ learner who has read a locked note's free part is not offered that note again.
 - The learner's paid plan is called **Premium**, the teacher's **Pro**. What
   Premium opens is ONE list, `src/engines/payment-engine/learnerBenefits.js`
   (`test:plan-claims`, which also reads `/grade-7` and `/pricing`).
-- The free-trial offer shows on Home only. The learner's guardian approval has one
-  owner, `GuardianConsentBanner` on `/settings/guardian`; `GuardianPendingLine` on
-  Home only links there.
+- The free-trial CARD offers the trial on Home only; the unlock sheet
+  (`AdultUnlockSheet`) also offers it when a lock is tapped. Guardian approval has
+  one owner, `GuardianConsentBanner`, on `/settings/guardian` and `/guardian`;
+  `GuardianPendingLine` on Home only links there. What a child can do before
+  approval is written once, `BEFORE_APPROVAL` in
+  `functions/guardianConsent/consentMessages.js`; change it with `consentGuard`.
+- A learner whose grade is not open is not sold a plan on `/my-subscription` or
+  `/pricing`; both point at the past papers. The server still allows the purchase.
+- The website checkout takes mobile money only, not cards. `test:plan-claims`
+  checks the public pages, the WhatsApp agent, `llms.txt`, teacher help and the
+  legal pages for untrue claims.
+- Starting practice on a paper ends an exam still running on it, with no score;
+  the cover asks first (`EndExamSheet`). An exam the clock ended is dated by the
+  end of its own clock, and one left blank is not marked or counted.
+- Learner reads with no order (`noteProgress`, `paperQuizAttempts`) use
+  `LEARNER_RECORDS_LIMIT` (300): Firestore returns them by document id, so a small
+  limit drops the newest too.
+- A free learner's paper run is `practiceLength` long
+  (`features/papers/lib/carryOnCore.js`): it never offers to carry on at a locked
+  question. `pastPapersIndex` also carries the open quiz's `questionCount`.
 - Chinyanja is hidden from every language picker until its words exist
   (`ready: false` in `src/i18n/index.js`).
 - Today's game challenge is free for everyone. Games say "Games level" and
@@ -3612,6 +3629,14 @@ VitePWA `generateSW` with `registerType: 'autoUpdate'` — the new SW activates 
 **The worker answers app pages with `/app.html`, never `/index.html`** (the deployed `index.html` is the prerendered home page), and never answers an address a Cloud Function serves: a new `firebase.json` function rewrite must be on the list in `scripts/lib/swNavigateFallback.mjs` (`test:sw-navigate-fallback` reads `firebase.json`). It stores only readable copies of Storage pictures (`scripts/lib/swStorageCache.mjs`). Tapped web pushes reach an open tab through `src/app/NotificationLinkListener.jsx`. `build.target` is `scripts/lib/jsBuildTarget.mjs`, the same floor as the CSS.
 
 **A page change must not rename the other pages' files (2026-12).** The worker downloads every renamed file again, one at a time. Code the entry shares with lazy pages sits in its own `app-shared` chunk (`scripts/lib/sharedAppChunk.mjs`, `codeSplitting` in `vite.config.js`; the npm packages group has the higher priority, or `app-shared` swallows Firebase and Sentry), apart from `App.jsx`, which names every page's hashed file. While it sat in the entry chunk, every deploy renamed ~340 files (~1.9 MB gzipped), even an admin-only one. `check:bundle-edges` fails if any chunk imports the entry; `test:shared-app-chunk` covers the rule.
+
+**Recovery never deletes what a learner saved.** `src/utils/swRecovery.js`
+(mirrored in `public/boot.js`) keeps `SAVED_CONTENT_CACHES` (note pictures, note
+readings, offline papers) and clears the app copy only when our own site answers.
+A new cache holding saved files goes in both lists. No stylesheet may `@import`
+from another site: when that host cannot be reached the whole file fails and the
+page with it, so fonts load with a `<link>` (`features/notes/lib/notesFonts.js`).
+Both are held by `test:sw-recovery`.
 
 ### App Check
 

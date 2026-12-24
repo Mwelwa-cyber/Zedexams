@@ -13,6 +13,9 @@ import '../../../shared/styles/learnerTheme.css'
 // notes.css used to arrive through LearnerOnboarding's import; the notes
 // hub and reader still use its classes, so it stays loaded from the gate.
 import '../styles/notes.css'
+import { ensureNotesFonts } from '../lib/notesFonts'
+
+ensureNotesFonts()
 
 const LOGIN_PATH = '/login'
 

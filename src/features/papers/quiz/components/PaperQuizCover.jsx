@@ -34,9 +34,10 @@ import {
 import { EXAM_ACCESS_COPY } from '../lib/examAccess'
 import { useTheme } from '../../../../contexts/ThemeContext'
 import ProgressRing from './ProgressRing'
+import { EndExamSheet } from './QuizSheets'
 import {
   IconAa, IconBack, IconBolt, IconBookmark, IconClock, IconInfo, IconLock, IconMoon,
-  IconNext, IconRefresh, IconSun, IconTarget,
+  IconNext, IconRefresh, IconSun, IconTarget, IconWarn,
 } from './QuizIcons'
 
 /**
@@ -192,6 +193,8 @@ export default function PaperQuizCover({
   strictForward,
   onStrictForwardChange,
   onStart,
+  // Go back into the running exam, whichever mode is chosen on this screen.
+  onCarryOnExam,
   starting,
   startError,
   bookmarked,
@@ -200,6 +203,7 @@ export default function PaperQuizCover({
   onBack,
 }) {
   const [fontStep, setFontStep] = useState(0)
+  const [askEndExam, setAskEndExam] = useState(false)
   const FONT_STEPS = [1, 1.15, 1.3, 0.9]
 
   const examLocked = !examAccess.allowed
@@ -224,6 +228,8 @@ export default function PaperQuizCover({
   ].filter(Boolean).join(' ')
 
   const isExam = mode === QUIZ_MODE.EXAM
+  // Starting practice on this paper closes the exam still running on it.
+  const wouldEndExam = Boolean(running) && !isExam
 
   return (
     <div className="pq-setup" style={{ '--pq-fs': FONT_STEPS[fontStep] }}>
@@ -309,9 +315,9 @@ export default function PaperQuizCover({
               before anything else. It is never started for them. */}
           {running && (
             <p className="pq-note is-running" role="status">
-              <IconClock size={19} />
+              {wouldEndExam ? <IconWarn size={19} /> : <IconClock size={19} />}
               <span>
-                <b>Your exam is still running.</b>
+                <b>{wouldEndExam ? 'Starting practice ends your exam. It will not be counted.' : 'Your exam is still running.'}</b>
                 {` ${running.minutesLeft} ${running.minutesLeft === 1 ? 'minute' : 'minutes'} left. ${
                   running.answered > 0 ? `${running.answered} of ${totalQuestions} answered.` : 'No answers yet.'}`}
               </span>
@@ -385,7 +391,7 @@ export default function PaperQuizCover({
           <button
             type="button"
             className={`pq-cta ${isExam ? 'is-exam' : ''}`}
-            onClick={onStart}
+            onClick={wouldEndExam ? () => setAskEndExam(true) : onStart}
             disabled={starting || (isExam && examLocked)}
           >
             {starting
@@ -402,6 +408,17 @@ export default function PaperQuizCover({
           )}
         </div>
       </main>
+
+      {askEndExam && wouldEndExam && (
+        <EndExamSheet
+          answered={running.answered}
+          total={totalQuestions}
+          minutesLeft={running.minutesLeft}
+          onCarryOn={() => { setAskEndExam(false); onCarryOnExam() }}
+          onPractise={() => { setAskEndExam(false); onStart() }}
+          onClose={() => setAskEndExam(false)}
+        />
+      )}
     </div>
   )
 }

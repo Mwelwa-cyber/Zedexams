@@ -15,6 +15,8 @@
  *     An empty week is a gap, never 0%. The line above it names both weeks
  *     it compares.
  *   • Topics to work on / You're strong in — topic scores from quiz results.
+ *     When the results could not be read (`progress.scoresFailed`) one "Try
+ *     again" card stands in for these and My scores.
  *
  *   • My goals — the learner's own goals, set from Study a topic, each bar
  *     filling from their quiz score on that topic (components/MyGoalsCard).
@@ -69,7 +71,7 @@ function SummaryTiles({ overall, term, streak, best, finished }) {
       </div>
       <div className="zs-prog-tile is-green">
         <div className="zs-prog-tile-k">Finished this week</div>
-        <div className="zs-prog-tile-v">{finished}</div>
+        <div className="zs-prog-tile-v">{finished == null ? '—' : finished}</div>
         <div className="zs-prog-tile-s">quizzes, notes, papers, games and more</div>
       </div>
     </section>
@@ -169,7 +171,9 @@ function WeekCard({ week, studiedDays, parentMessage }) {
         <h2 id="zs-prog-week-title" className="zs-prog-title">This week</h2>
       </div>
       <p className="zs-prog-cap">
-        Studied {studiedDays} of 7 days · number = things finished
+        {studiedDays == null
+          ? 'We could not load all of this week, so some things may be missing.'
+          : `Studied ${studiedDays} of 7 days · number = things finished`}
       </p>
       <ol className="zs-prog-days">
         {week.map((d) => {
@@ -185,9 +189,12 @@ function WeekCard({ week, studiedDays, parentMessage }) {
           )
         })}
       </ol>
-      <div className="zs-prog-share">
-        <ShareWithParent message={parentMessage} label="Send this week to my parent" />
-      </div>
+      {/* No message about a week we could not read. */}
+      {parentMessage && (
+        <div className="zs-prog-share">
+          <ShareWithParent message={parentMessage} label="Send this week to my parent" />
+        </div>
+      )}
     </section>
   )
 }
@@ -281,10 +288,14 @@ export default function MyProgressPage() {
   const subjectsTerm = data?.subjectsTerm || termNumber
   const openTerm = subjectsTerm && subjectsTerm !== termNumber ? subjectsTerm : null
   const overall = overallPercent(subjects)
-  const finished = week.reduce((n, d) => n + d.count, 0)
+  // The page loaded, but the learner's results could not be read: say so rather
+  // than "no scores yet", and count nothing that would be short of the truth.
+  const scoresFailed = progress?.scoresFailed === true
+  const finished = scoresFailed ? null : week.reduce((n, d) => n + d.count, 0)
   const unlocked = useMemo(() => hasPremiumAccess(learner), [learner])
-  const studiedDays = Number(data?.studyDaysThisWeek) || 0
-  const parentMessage = buildWeekMessage({ daysPlayed: studiedDays, weakTopics })
+  // Null when the week could not be read, never 0.
+  const studiedDays = scoresFailed ? null : data?.studyDaysThisWeek ?? null
+  const parentMessage = studiedDays == null ? null : buildWeekMessage({ daysPlayed: studiedDays, weakTopics })
   const sub = [grade ? `Grade ${grade}` : null, termText || null].filter(Boolean).join(' · ')
 
   return (
@@ -310,14 +321,16 @@ export default function MyProgressPage() {
           />
           <div className="zs-prog-cols">
             <div className="zs-prog-main">
-              <MyGoalsCard grade={grade} topicScores={progress?.topicScores || []} />
+              <MyGoalsCard grade={grade} topicScores={progress?.topicScores || []} scoresFailed={scoresFailed} />
               <SubjectsCard subjects={subjects} term={subjectsTerm} openTerm={openTerm} />
-              <ScoresCard scoreMarks={scoreMarks} />
+              {scoresFailed ? (
+                <div className="zs-prog-card"><ErrorState onRetry={refresh}>We couldn’t load your scores.</ErrorState></div>
+              ) : <ScoresCard scoreMarks={scoreMarks} />}
             </div>
             <div className="zs-prog-side">
               <WeekCard week={week} studiedDays={studiedDays} parentMessage={parentMessage} />
-              <TopicsCard weakTopics={weakTopics} unlocked={unlocked} />
-              <StrongCard strongTopics={strongTopics} />
+              {!scoresFailed && <TopicsCard weakTopics={weakTopics} unlocked={unlocked} />}
+              {!scoresFailed && <StrongCard strongTopics={strongTopics} />}
             </div>
           </div>
         </>

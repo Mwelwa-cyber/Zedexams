@@ -15,7 +15,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
@@ -128,6 +128,33 @@ describe('PaperQuizCover', () => {
     expect(props.onStart).not.toHaveBeenCalled()
     props.rerender({ running: { minutesLeft: 1, answered: 0 } })
     expect(screen.getByRole('status')).toHaveTextContent('1 minute left. No answers yet.')
+  })
+
+  it('warns that practice ends the running exam, and asks before it does', async () => {
+    const onCarryOnExam = vi.fn()
+    const props = renderCover({ running: { minutesLeft: 12, answered: 7 }, mode: QUIZ_MODE.PRACTICE, onCarryOnExam })
+    expect(screen.getByRole('status')).toHaveTextContent('Starting practice ends your exam. It will not be counted. 12 minutes left.')
+    expect(screen.queryByText('Your exam is still running.')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Start practising' }))
+    expect(props.onStart).not.toHaveBeenCalled()
+    const sheet = screen.getByRole('dialog', { name: 'End your exam?' })
+    expect(sheet).toHaveTextContent('7 of 60')
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Carry on the exam' }))
+    expect(onCarryOnExam).toHaveBeenCalledTimes(1)
+    expect(props.onStart).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Start practising' }))
+    await userEvent.click(screen.getByRole('button', { name: 'End the exam and practise' }))
+    expect(props.onStart).toHaveBeenCalledTimes(1)
+  })
+
+  it('starts practice at once when no exam is running', async () => {
+    const props = renderCover({ mode: QUIZ_MODE.PRACTICE })
+    await userEvent.click(screen.getByRole('button', { name: 'Start practising' }))
+    expect(props.onStart).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('promises explanations only when the paper has them all', () => {

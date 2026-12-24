@@ -236,6 +236,23 @@ async function test(name, fn) {
     assert.equal(closed.subject, "Science");
   });
 
+  await test("an exam opened and left blank closes with no result and no topic marks", async () => {
+    seed({
+      expiresAtMs: Date.now() - 600000, answers: {},
+      score: {right: 0, total: 2, percent: 0}, bySection: [], weakTopics: [],
+    });
+    await startAttemptHandler({auth: {uid: "u1"}, data: {paperId: "p1", mode: "practice"}});
+    const closed = store.get("paperQuizAttempts/a1");
+    assert.equal(closed.status, "expired");
+    assert.equal(topicWrites.length, 0);
+    assert.equal(topicRow(), undefined);
+    assert.equal("topicScores" in closed, false);
+    assert.deepEqual(closed.bySection, []);
+    // So neither the Papers list nor Home counts it.
+    const {isMarkedExam} = await import("../../src/features/learnerHome/lib/paperResultsCore.js");
+    assert.equal(isMarkedExam({id: "a1", ...closed}), false);
+  });
+
   await test("practice after an exam carries on from the unfinished practice run", async () => {
     const start = () => startAttemptHandler({auth: {uid: "u1"}, data: {paperId: "p1", mode: "practice"}});
     seed({status: "abandoned"});

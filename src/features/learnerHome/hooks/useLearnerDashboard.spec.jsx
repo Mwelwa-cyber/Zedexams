@@ -23,6 +23,9 @@ const snapOf = (name, notes, fromCache) => ({
           : [],
   metadata: { fromCache },
 })
+const capped = (snap, max) => (max
+  ? { ...snap, docs: [...snap.docs].sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, max) }
+  : snap)
 // notesIndex/{grade}, or a missing document when the server has not built it.
 const listSnap = (exists, notes, fromCache) => ({
   exists: () => exists,
@@ -37,15 +40,21 @@ vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('firebase/firestore', () => ({
   collection: (_db, name) => name,
   doc: (_db, name) => name,
-  query: (name) => name,
+  // Past-paper exams and note progress are read by equality alone, so their
+  // limit is applied here as Firestore applies it: in document id order.
+  query: (name, ...parts) => {
+    const max = parts.find((p) => p?.limit)?.limit
+    return name === 'paperQuizAttempts' || name === 'noteProgress' ? { name, max } : name
+  },
   where: () => null,
-  limit: () => null,
-  getDocs: async (name) => {
+  limit: (n) => ({ limit: n }),
+  getDocs: async (q) => {
+    const name = q?.name || q
     if (name === 'lessons') net.fullReads += 1
     if (name === 'results') net.probes += 1
     await net.gate
     if (net.fail) throw new Error('unavailable')
-    return snapOf(name, net.notes, net.fromCache)
+    return capped(snapOf(name, net.notes, net.fromCache), q?.max)
   },
   getDoc: async (name) => {
     await net.gate
@@ -53,7 +62,7 @@ vi.mock('firebase/firestore', () => ({
     if (name === 'notesIndex') return listSnap(net.list, net.notes, net.fromCache)
     return { exists: () => true, data: () => net.stats }
   },
-  getDocsFromCache: async (name) => { disk.reads += 1; return snapOf(name, disk.notes, true) },
+  getDocsFromCache: async (q) => { disk.reads += 1; return snapOf(q?.name || q, disk.notes, true) },
   getDocFromCache: async (name) => {
     disk.reads += 1
     if (name !== 'notesIndex') return { exists: () => true, data: () => ({ xp: 20 }) }
@@ -255,6 +264,22 @@ describe('useLearnerDashboard, what counts as study', () => {
     expect(data.planWeakTopic).toMatchObject({ topic: 'Fractions', path: '/take-quiz?subject=mathematics&topic=fractions' })
     // The subject's own percentage keeps its meaning: notes and quizzes only.
     expect(data.subjects.every((s) => !s.percent)).toBe(true)
+  })
+
+  it('counts today’s exam and today’s note for a learner with a long history', async () => {
+    // Ids sort by paper and note name, not by date: the newest can be last.
+    const old = (i) => `${String(i).padStart(3, '0')}`
+    net.attempts = [
+      ...Array.from({ length: 60 }, (_, i) => ({ id: `a${old(i)}`, status: 'submitted', score: { percent: 50 }, submittedAtMs: NOW - 40 * 86400000 })),
+      { id: 'z-newest', status: 'submitted', score: { percent: 88 }, submittedAtMs: NOW - 3600000, subject: 'Mathematics', paperTitle: 'Mathematics 2025' },
+    ]
+    net.progress = [
+      ...Array.from({ length: 120 }, (_, i) => ({ noteId: `n${old(i)}`, status: 'completed', updatedAt: NOW - 40 * 86400000 })),
+      { noteId: 'z-newest', status: 'completed', updatedAt: NOW - 3600000 },
+    ]
+    const data = await loaded({ extras: true })
+    expect(data.studyToday).toEqual({ note: true, quiz: false, paper: true })
+    expect(data.recentActivity[0]).toMatchObject({ title: 'Mathematics 2025', score: 88 })
   })
 
   it('the Daily Quiz, a game and a Focus session count as days, and tick nothing', async () => {

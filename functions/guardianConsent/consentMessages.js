@@ -48,6 +48,20 @@ const LEARNER_DATA_SUMMARY = Object.freeze([
   "quiz and exam results, and study progress",
 ]);
 
+// What a child can and cannot do while we wait for the guardian. One wording for
+// the email and the approval page, because the parent agrees to one thing. It
+// must match what the app does: only the leaderboard and the free trial are
+// refused (consentGuard.assertLearnerCapability); a payment may START
+// (assertMayStartPurchase) and a confirmed one is recorded as the approval
+// (paymentConsent.js); live races and Spelling Bee ask for no approval.
+const BEFORE_APPROVAL = Object.freeze([
+  "Until you approve, they can use the free notes, past papers, quizzes and games. " +
+    "Some games are played against other learners, who see a nickname and never their real name.",
+  "Their name does not show on a leaderboard, and they cannot start the free trial.",
+  "They can start a purchase, but no money moves unless the person paying agrees to it. " +
+    "We record a completed payment as a parent or guardian's approval.",
+]);
+
 function safeName(value) {
   const s = String(value == null ? "" : value).replace(/\s+/g, " ").trim();
   return s.slice(0, 60) || "your child";
@@ -74,8 +88,7 @@ function buildConsentEmail({childName, approveUrl, declineUrl, expiryDays}) {
     `platform for the CBC curriculum (zedexams.com). Because they are under 18, `,
     "we need a parent or guardian to approve the account before they can use it fully.",
     "",
-    "Until you approve it, they can only read lessons and past papers. They cannot",
-    "appear on a leaderboard or buy anything.",
+    ...BEFORE_APPROVAL,
     "",
     "TO APPROVE:",
     approveUrl,
@@ -173,6 +186,7 @@ module.exports = {
   PRIVACY_URL,
   TERMS_URL,
   DELETE_URL,
+  BEFORE_APPROVAL,
   LEARNER_DATA_SUMMARY,
   safeName,
   buildConsentEmail,

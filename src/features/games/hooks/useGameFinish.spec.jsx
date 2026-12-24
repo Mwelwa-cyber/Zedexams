@@ -169,4 +169,25 @@ describe('useGameFinish — onSaved and practice rounds', () => {
     expect(recordDailyPlay).toHaveBeenCalledWith({ gameId: 'game-1', dailyGameId: 'game-1' })
     expect(api.streakResult).toMatchObject({ isDaily: true, streak: 2 })
   })
+
+  it('a score the rules refuse still counts today’s challenge; a lost connection does not', async () => {
+    getTodaysChallenge.mockResolvedValue({ game: { id: 'game-1' } })
+    recordDailyPlay.mockResolvedValue({ isDaily: true, bumped: true, streak: 1, longestStreak: 1 })
+    try {
+      const api = mountHook()
+      saveScore.mockResolvedValueOnce({ ok: false, reason: 'unavailable' })
+      await act(async () => { await api.finish(ROUND) })
+      expect(recordDailyPlay).not.toHaveBeenCalled()
+      await act(async () => { api.reset() })
+      saveScore.mockResolvedValueOnce({ ok: false, reason: 'permission-denied' })
+      await act(async () => { await api.finish(ROUND) })
+      expect(recordDailyPlay).toHaveBeenCalledWith({ gameId: 'game-1', dailyGameId: 'game-1' })
+      expect(api.streakResult).toMatchObject({ isDaily: true, streak: 1 })
+      // Still told the score itself was not saved.
+      expect(api.saveResult).toMatchObject({ ok: false, reason: 'permission-denied' })
+    } finally {
+      getTodaysChallenge.mockResolvedValue({ game: null })
+      recordDailyPlay.mockResolvedValue({ isDaily: false })
+    }
+  })
 })

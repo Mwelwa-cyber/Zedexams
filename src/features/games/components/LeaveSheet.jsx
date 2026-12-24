@@ -51,11 +51,14 @@ export default function LeaveSheet({
 export function useLeaveSheet({ ask, onLeave, ...words }) {
   const [open, setOpen] = useState(false)
   const stay = useCallback(() => setOpen(false), [])
+  // What was being left ended by itself (a race that finished): the question is
+  // over, and must not be waiting when the next one starts.
+  useEffect(() => { if (!ask) setOpen(false) }, [ask])
   const requestLeave = () => { if (ask) setOpen(true); else onLeave?.() }
   useBackHandler(Boolean(ask) && !open, () => { setOpen(true) })
   const leave = () => { setOpen(false); onLeave?.() }
   return {
     requestLeave,
-    sheet: open ? <LeaveSheet {...words} onStay={stay} onLeave={leave} /> : null,
+    sheet: open && ask ? <LeaveSheet {...words} onStay={stay} onLeave={leave} /> : null,
   }
 }

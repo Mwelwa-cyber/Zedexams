@@ -13,7 +13,8 @@
  *
  *   pastPapersIndex/published: {
  *     papers:    [{ id, title, grade, subject, year, quizId, quizStatus,
- *                   specimen, examBoard, paperNumber, durationMinutes, … }],
+ *                   specimen, examBoard, paperNumber, durationMinutes,
+ *                   questionCount, … }],
  *     count:     <number>,
  *     builtFrom: <when the papers were read>,
  *     updatedAt: serverTimestamp,
@@ -36,7 +37,7 @@ const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onDocumentWritten} = require("firebase-functions/v2/firestore");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {
-  lightEntry, lightSignature, readQuizOpen,
+  lightEntry, lightSignature, readQuizFacts,
 } = require("./pastPapersIndexHelpers");
 
 const COLLECTION = "pastPapers";
@@ -68,11 +69,10 @@ async function rebuildPastPapersIndex(db) {
   // Each attached paper's quiz is read too, so a quiz that is switched off
   // (unpublished, or not public) lists as "quiz coming soon" rather than as a
   // quiz that will not open. A failed read throws, and the previous index
-  // stays — never an index that guessed.
-  const quizOpen = await readQuizOpen(db, snap.docs);
-  const papers = snap.docs.map((d) => lightEntry(d.id, d.data(), {
-    quizOpen: quizOpen.get(d.id),
-  }));
+  // stays — never an index that guessed. The same read gives the list each
+  // quiz's question count.
+  const quizFacts = await readQuizFacts(db, snap.docs);
+  const papers = snap.docs.map((d) => lightEntry(d.id, d.data(), quizFacts.get(d.id)));
   // Two papers saved close together rebuild at the same time. The slower run
   // must not put its older reading back, or a paper goes missing (or a removed
   // one returns) until the hourly run.

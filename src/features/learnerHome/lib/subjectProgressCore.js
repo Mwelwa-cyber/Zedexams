@@ -485,6 +485,32 @@ export function orderSubjectNotes({ subjectId, grade, notes = [] } = {}) {
 }
 
 /**
+ * Answers "which term is this note taught in?" for one grade's notes: the
+ * note's own term, else the term of the topic row that opens it, else null when
+ * neither says. Each subject's order is worked out once.
+ *
+ * @returns {(noteId: string) => (number|null)}
+ */
+export function noteTermLookup({ grade, notes = [] } = {}) {
+  const byId = new Map((Array.isArray(notes) ? notes : []).filter((n) => n?.id).map((n) => [n.id, n]))
+  const orders = new Map()
+  return (noteId) => {
+    const note = byId.get(noteId)
+    if (!note) return null
+    const own = normalizeTerm(note.term)
+    if (own) return own
+    const subjectId = subjectIdOf(note.subject)
+    if (!subjectId) return null
+    if (!orders.has(subjectId)) {
+      orders.set(subjectId, orderSubjectNotes({
+        subjectId, grade, notes: [...byId.values()].filter((n) => subjectIdOf(n.subject) === subjectId),
+      }))
+    }
+    return orders.get(subjectId).find((n) => n.id === noteId)?.term ?? null
+  }
+}
+
+/**
  * Notes no topic row opens, on any term's tab: a study-tips note, or one
  * published under a title no row matches. The subject screen lists them, so a
  * published note is never missing from its own subject.

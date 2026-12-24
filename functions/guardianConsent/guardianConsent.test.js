@@ -20,7 +20,7 @@ const {
   mintToken, tokenDocId, isWellFormedToken, expiryFrom, buildConsentLinks, TOKEN_TTL_DAYS,
 } = require("./consentTokens");
 const {
-  buildConsentEmail, buildConsentWhatsAppText, buildConsentPreview, safeName, PREVIEW_LINK,
+  BEFORE_APPROVAL, buildConsentEmail, buildConsentWhatsAppText, buildConsentPreview, safeName, PREVIEW_LINK,
 } = require("./consentMessages");
 const {
   esc, renderDecisionPage, renderApprovedPage, renderDeclinedPage, renderOutcomePage,
@@ -230,6 +230,24 @@ async function test(name, fn) {
     assert.ok(/leaderboard/i.test(html), "the page must name what approval unlocks");
     assert.ok(/purchase/i.test(html), "…and that buying is restricted until then");
     assert.ok(/delete-account/.test(html));
+  });
+
+  await test("the email and the page say what the app really does before approval", async () => {
+    const page = renderDecisionPage({childName: "Chanda", token: "a".repeat(64), actionUrl: "https://z.test/consent"});
+    const email = buildConsentEmail({childName: "Chanda", approveUrl: "https://z.test/a", declineUrl: "https://z.test/d", expiryDays: 7}).text;
+    for (const line of BEFORE_APPROVAL) {
+      assert.ok(email.includes(line), "the email must carry every line");
+      assert.ok(page.includes(esc(line)), "the page must carry the same lines");
+    }
+    const said = BEFORE_APPROVAL.join(" ");
+    assert.ok(!/only read lessons/i.test(email + page), "quizzes and games are open too");
+    // Held to the rules themselves, so a rule change fails here.
+    const {resolveLearnerAccess, CAPABILITY} = await import("../shared/consent/guardianConsentCore.js");
+    const pending = resolveLearnerAccess({role: "learner", isMinor: true, guardian: {consentStatus: "pending"}}, {}).capabilities;
+    assert.ok(pending.includes(CAPABILITY.BROWSE) && /quizzes and games/.test(said));
+    assert.ok(!pending.includes(CAPABILITY.LEADERBOARD) && /does not show on a leaderboard/.test(said));
+    assert.ok(!pending.includes(CAPABILITY.PURCHASE) && /cannot start the free trial/.test(said));
+    assert.ok(/can start a purchase/.test(said) && /payment as a parent or guardian's approval/.test(said));
   });
 
   await test("approving requires saying you are the guardian; declining does not", () => {

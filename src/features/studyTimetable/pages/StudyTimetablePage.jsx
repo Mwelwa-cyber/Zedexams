@@ -471,6 +471,8 @@ export default function StudyTimetablePage() {
   const subjectLabel = (id) => subjects.find((s) => s.id === id)?.label || id
 
   const [timetable, setTimetable] = useState({ slots: [], busy: [] })
+  // The timetable the server last accepted: what a refused save goes back to.
+  const saved = useRef(timetable)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
   const [topicSubjects, setTopicSubjects] = useState([])
@@ -482,7 +484,7 @@ export default function StudyTimetablePage() {
     let live = true
     setLoading(true)
     loadStudyTimetable(uid)
-      .then((t) => { if (live) { setTimetable(t); setLoadError(null) } })
+      .then((t) => { if (live) { saved.current = t; setTimetable(t); setLoadError(null) } })
       .catch((e) => { if (live) setLoadError(e) })
       .finally(() => { if (live) setLoading(false) })
     return () => { live = false }
@@ -520,11 +522,17 @@ export default function StudyTimetablePage() {
     show(offline ? 'phone' : 'saving')
     if (!offline) slowTimer.current = setTimeout(() => show('phone'), SLOW_MS)
     saveStudyTimetable(uid, next)
-      .then(() => { if (lastSave.current === turn) clearTimeout(slowTimer.current); show('saved') })
+      .then(() => {
+        saved.current = next
+        if (lastSave.current === turn) clearTimeout(slowTimer.current)
+        show('saved')
+      })
       .catch(() => {
         if (lastSave.current !== turn) return
         clearTimeout(slowTimer.current)
-        setTimetable(before)
+        // Not `before`: that is one change back, and the change before this one
+        // may have been refused too.
+        setTimetable(saved.current)
         show('error', { undo: null, retry: () => persistRef.current(next, { done }) })
       })
   }

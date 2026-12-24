@@ -20,6 +20,7 @@
  * Pure: no React, no Firebase. `test:papers-rows` runs it under node.
  */
 import { paperQuizIsAttached } from '../../../utils/pastPaperQuizStatus.js'
+import { resolveFreeSet } from '../../../services/entitlements/freeSet.js'
 import { quizPath, viewPath } from './paperNav.js'
 
 export const RUN_MODE = Object.freeze({ EXAM: 'exam', PRACTICE: 'practice' })
@@ -86,6 +87,18 @@ export function modeFromSearch(search) {
   }
 }
 
+/**
+ * How many questions a practice run on this paper has for this learner: the
+ * whole paper with premium, its free questions without. `total` is the run's
+ * own count when it states one; else the paper's. Null when neither is known
+ * and nothing bounds the run.
+ */
+export function practiceLength(paper, { unlocked = false, total = null } = {}) {
+  const count = Math.max(0, Math.floor(Number(total) || Number(paper?.questionCount) || 0))
+  if (unlocked) return count || null
+  return resolveFreeSet(paper, count).toQuestion
+}
+
 /** Newest first; on a tie a running exam clock wins, because it is the one that cannot wait. */
 function newestFirst(x, y) {
   return (y.at - x.at) || (x.mode === y.mode ? 0 : x.mode === RUN_MODE.EXAM ? -1 : 1)
@@ -98,11 +111,14 @@ function newestFirst(x, y) {
  *
  * @param {{submitted?:Array, live?:Array, practice?:Array}} record
  * @param {Array} papers the list's papers (only quiz-ready ones qualify)
+ * @param {{unlocked?: boolean}} [who] `unlocked` when the learner has premium;
+ *   without it practice ends with the free questions, so a run that answered
+ *   them all has nothing left to carry on
  * @returns {Map<string, {paper, mode, question, answered, total, href, quizHref, at}>}
  *   `href` opens the paper page (where the learner carries on); `quizHref`
  *   is the quiz in the run's mode.
  */
-export function carryOnRuns(record, papers, nowMs = Date.now()) {
+export function carryOnRuns(record, papers, nowMs = Date.now(), { unlocked = false } = {}) {
   const byId = new Map((Array.isArray(papers) ? papers : []).filter((p) => p?.id).map((p) => [p.id, p]))
   const ready = (id) => {
     const paper = byId.get(id)
@@ -133,8 +149,9 @@ export function carryOnRuns(record, papers, nowMs = Date.now()) {
       // still be handed in, so it stays.
       const expires = Number(a?.expiresAtMs)
       if (Number.isFinite(expires) && expires <= nowMs) continue
-    } else if (answered === 0 || (total != null && answered >= total)) {
-      continue
+    } else {
+      const end = practiceLength(paper, { unlocked, total })
+      if (answered === 0 || (end != null && answered >= end)) continue
     }
     livePapers.add(paper.id)
     const at = toMillis(a?.updatedAt) ?? toMillis(a?.startedAtMs) ?? 0
@@ -149,9 +166,9 @@ export function carryOnRuns(record, papers, nowMs = Date.now()) {
     if (!paper || livePapers.has(paper.id)) continue
     const answered = countOf(p?.answered)
     if (answered === 0) continue
-    // Runs saved before `finished` existed: every question answered is the end.
-    const questionCount = Number(paper.questionCount)
-    if (questionCount > 0 && answered >= questionCount) continue
+    // Every question this learner has is answered: nothing left to carry on.
+    const end = practiceLength(paper, { unlocked })
+    if (end != null && answered >= end) continue
     const at = toMillis(p?.updatedAt)
     // Finished since: nothing to carry on. A cursor with no time of its own is
     // trusted only when the paper was never finished.
@@ -177,10 +194,11 @@ export function carryOnRuns(record, papers, nowMs = Date.now()) {
  *
  * @param {{submitted?:Array, live?:Array, practice?:Array}} record
  * @param {Array} papers the list's papers (only quiz-ready ones qualify)
+ * @param {{unlocked?: boolean}} [who] as for `carryOnRuns`
  * @returns {null | {paper, mode, question, answered, total, href, quizHref, at}}
  */
-export function carryOnRun(record, papers, nowMs = Date.now()) {
-  const runs = [...carryOnRuns(record, papers, nowMs).values()]
+export function carryOnRun(record, papers, nowMs = Date.now(), who = {}) {
+  const runs = [...carryOnRuns(record, papers, nowMs, who).values()]
   if (runs.length === 0) return null
   runs.sort(newestFirst)
   return runs[0]

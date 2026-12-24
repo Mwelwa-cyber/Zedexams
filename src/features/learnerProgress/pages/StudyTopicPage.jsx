@@ -9,7 +9,8 @@
  * published notes (one per note, section number dropped) merged with the
  * topic-quiz catalog, so the list works before any paper is tagged.
  * With a topic (`?subject=…&topic=…`):
- *   • the topic, its subject and term, and the learner's quiz score on it;
+ *   • the topic, its subject and the term it is taught in (left out when not
+ *     known), and the learner's quiz score on it;
  *   • Read notes (that topic's own note when it has one, otherwise the
  *     subject's notes) and Take a quiz (on this topic);
  *   • Set as goal: a score to aim for (70, 80 or 90%) and a date (in two
@@ -31,12 +32,11 @@ import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import { capture } from '../../../utils/analytics'
 import { getTopicCatalog } from '../../../utils/topicQuizCatalog.js'
 import { getActiveTerm, getNextTerm } from '../../../utils/moeCalendar'
-import { termLabelShort } from '../../../utils/learnerCalendar'
 import { SUBJECTS } from '../../../config/curriculum'
 import { subjectSlug, subjectsForGrade, topicScore } from '../../../shared/utils/topicQuizLinks.js'
 import { mergeTopicSubjects, subjectsFromNotes } from '../../../shared/utils/notesTopics.js'
 import { fetchLearnerNotes } from '../../notes'
-import { useLearnerDashboard, subjectPictureForSlug } from '../../learnerHome'
+import { useLearnerDashboard, noteTermLookup, subjectPictureForSlug } from '../../learnerHome'
 import {
   GOAL_TARGETS, MAX_GOALS, dateChoices, goalSummary, goalFor, goalsFull, labelFromKey, setGoal, removeGoal, studyTopicPath, shortDay,
 } from '../lib/studyGoalsCore'
@@ -260,8 +260,11 @@ export default function StudyTopicPage() {
   }, [])
 
   const subjectId = subjectIdFor(slug)
-  const termNumber = dashboard.data?.activeTerm?.term || null
-  const termText = termNumber ? termLabelShort(dashboard.data?.calendar, termNumber) : ''
+  // The term this topic is taught in, never the term school is in now. A topic
+  // with no note, or a note no term claims, prints none.
+  const termOf = useMemo(() => noteTermLookup({ grade, notes: notes || [] }), [grade, notes])
+  const topicTerm = topic?.noteId ? termOf(topic.noteId) : null
+  const termText = topicTerm ? `Term ${topicTerm}` : ''
   const where = [subject?.subject, [grade ? `Grade ${grade}` : '', termText].filter(Boolean).join(', ')].filter(Boolean).join(' · ')
 
   const persist = useCallback(async (next, event) => {

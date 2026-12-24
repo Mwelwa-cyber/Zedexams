@@ -187,6 +187,34 @@ describe('StudyTimetablePage', () => {
     expect(await screen.findByText('Slot deleted')).toBeInTheDocument()
   })
 
+  it('two quick changes that are both refused leave neither on screen; a saved one stays', async () => {
+    const calls = []
+    save.mockImplementation(() => new Promise((resolve, reject) => { calls.push({ resolve, reject }) }))
+    mount()
+    const addBusy = async (kind) => {
+      fireEvent.click(await screen.findByRole('button', { name: '+ Add busy time' }))
+      fireEvent.change(screen.getByRole('combobox', { name: 'What' }), { target: { value: kind } })
+      fireEvent.click(screen.getByRole('button', { name: 'Add busy time' }))
+    }
+    await addBusy('sport')
+    await addBusy('prayer')
+    expect(screen.getAllByText(/Sport/).length).toBeGreaterThan(0)
+    calls[0].reject(new Error('refused'))
+    calls[1].reject(new Error('refused'))
+    expect(await screen.findByText(/could not be saved/)).toBeInTheDocument()
+    expect(screen.queryByText(/Sport/)).toBeNull()
+    expect(screen.queryByText(/Church/)).toBeNull()
+    expect(screen.getAllByText(/Chores/).length).toBeGreaterThan(0)
+
+    // Saved, then refused: back to the saved one.
+    await addBusy('sport')
+    await addBusy('prayer')
+    calls[2].resolve()
+    calls[3].reject(new Error('refused'))
+    await waitFor(() => expect(screen.queryByText(/Church/)).toBeNull())
+    expect(screen.getAllByText(/Sport/).length).toBeGreaterThan(0)
+  })
+
   it('adds a busy time from the fixed list', async () => {
     mount()
     fireEvent.click(await screen.findByRole('button', { name: '+ Add busy time' }))

@@ -33,7 +33,7 @@
 "use strict";
 
 const {HttpsError} = require("firebase-functions/v2/https");
-const {getFirestore, Timestamp} = require("firebase-admin/firestore");
+const {getFirestore, FieldValue, Timestamp} = require("firebase-admin/firestore");
 const core = require("./spellingBeeCore");
 const {BEE_WORDS, BEE_WORDS_GRADE} = require("./beeWords");
 const {raceNickname} = require("../duel/duelCore");
@@ -130,6 +130,9 @@ async function payPoints(db, uid, points) {
   }
 }
 
+/** What one challenge's notification is filed under (createNotification's dedupeKey). */
+const noticeKey = (type, id) => `${type}-${id}`;
+
 /** Best-effort in-app notification. Race names only. Never throws. */
 async function notify(uid, {type, title, body, id}) {
   try {
@@ -143,11 +146,30 @@ async function notify(uid, {type, title, body, id}) {
       icon: "academic-cap",
       priority: "medium",
       action: {label: "Open Spelling Bee", url: `/games/bee/${id}`},
-      dedupeKey: `${type}-${id}`,
+      dedupeKey: noticeKey(type, id),
       source: "spelling-bee",
     });
   } catch (err) {
     console.warn("[spellingBee] notification failed", type, err?.message || err);
+  }
+}
+
+/**
+ * The caller has answered this invitation (played it, or said "Not now"), so
+ * the "has challenged you" notification about it is dealt with, whichever way
+ * they came in. Without this the games hub goes on offering a challenge they
+ * have already played. Opening one is not answering it. Never throws.
+ */
+async function markInviteRead(db, uid, id) {
+  try {
+    const snap = await db.collection("notifications").doc(uid).collection("feed")
+        .where("dedupeKey", "==", noticeKey("spelling_bee_invite", id))
+        .get();
+    await Promise.all(snap.docs
+        .filter((d) => d.get("read") !== true)
+        .map((d) => d.ref.update({read: true, readAt: FieldValue.serverTimestamp()})));
+  } catch (err) {
+    console.warn("[spellingBee] invite not marked read", id, err?.message || err);
   }
 }
 
@@ -321,11 +343,13 @@ async function actionSubmit(db, uid, data, nowMs) {
   if (!outcome.applied.ok) {
     // Played already (a double tap, a retry): hand back what stands.
     if (outcome.applied.reason === "already_played" && outcome.challenge) {
+      await markInviteRead(db, uid, id);
       return {challenge: core.buildView(id, outcome.challenge, uid, nowMs)};
     }
     fail("failed-precondition", outcome.applied.reason);
   }
   const challenge = outcome.challenge;
+  await markInviteRead(db, uid, id);
   await payPoints(db, uid, core.BEE_POINTS.PART);
   if (outcome.applied.settled) {
     const bonuses = core.settleBonuses(challenge.players, outcome.applied.winner, outcome.applied.draw);
@@ -353,6 +377,7 @@ async function actionDecline(db, uid, data, nowMs) {
     tx.update(ref, patch);
     return {...c, ...patch};
   });
+  if (result.state !== "open") await markInviteRead(db, uid, id);
   return {challenge: core.buildView(id, result, uid, nowMs)};
 }
 

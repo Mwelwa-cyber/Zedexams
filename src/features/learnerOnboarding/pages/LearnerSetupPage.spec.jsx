@@ -5,6 +5,7 @@
  * the progress bar fills, and that the one profile write carries what the
  * four screens collected.
  */
+import { readFileSync } from 'node:fs'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
@@ -50,6 +51,12 @@ beforeEach(() => {
 })
 
 describe('LearnerSetupPage', () => {
+  it('centres Zed’s picture, which is a block that text-align does not move', () => {
+    // As text: jsdom applies no stylesheet.
+    const css = readFileSync('src/features/learnerOnboarding/onboarding.css', 'utf8')
+    expect(/\.lhx-ob-hero img \{([^}]*)\}/.exec(css)[1]).toMatch(/margin-inline: auto;/)
+  })
+
   it('opens on the only open grade, already picked, for a learner with no grade', () => {
     mount()
     expect(screen.getByRole('heading', { name: /what grade are you in/i })).toBeInTheDocument()

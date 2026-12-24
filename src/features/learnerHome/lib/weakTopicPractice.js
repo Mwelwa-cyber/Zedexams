@@ -116,11 +116,12 @@ export function weakTopicPractice(weak, { quizzes = null, notes = [] } = {}) {
     note = note ? { id: note.id, title: note.title || topic } : null
   }
 
-  // Take a quiz lists a note's topic by the note's own title, so a topic matched
-  // to a note is asked for by that name. Untagged questions name no topic.
+  // Asked for by the topic's own name, never by a matched note's title: "Fractions"
+  // matches the note "Addition of Fractions", which is a different, narrower
+  // quiz. Untagged questions name no topic.
   const path = practiceQuizPath({
     subject: normalizeSubject(weak?.subject || weak?.subjectLabel || ''),
-    topic: untagged ? '' : (note?.title || topic),
+    topic: untagged ? '' : topic,
   })
   return { subjectId, displayTopic, untagged, path, quiz, note, retake }
 }

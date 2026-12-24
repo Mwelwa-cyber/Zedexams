@@ -215,6 +215,16 @@ export const MIN_RESUME_PERCENT = 5
 export const RESUME_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
 
 /**
+ * The most noteProgress records or marked exams read for one learner.
+ *
+ * Those reads filter on equality alone, so Firestore answers in order of
+ * document id, not date, and a limit a learner can pass drops whichever records
+ * sort last, the newest among them. This is above what anyone holds (Grade 7 has
+ * about 105 notes), and only records that exist are paid for.
+ */
+export const LEARNER_RECORDS_LIMIT = 300
+
+/**
  * How many sections of a note a learner without premium may read. The reader's
  * own FREE_NOTE_SECTIONS (features/notes/lib/notePreview.js), held to it by
  * test:learner-home.
@@ -222,14 +232,14 @@ export const RESUME_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
 export const FREE_NOTE_SECTIONS = 2
 
 /**
- * Has a learner without premium read all of this note they can open?
- * `np` is a noteProgress record: the reader stores the section reached and the
- * WHOLE note's section count. Such a note is never "completed", so without
- * this Home would offer the same locked note every day.
+ * Has a learner without premium opened the last section of this note they can
+ * open? `np` is a noteProgress record: the reader stores a section as reached
+ * when it is opened, not when it is read, and the WHOLE note's section count.
+ * Such a note is never "completed", so without this Home would offer the same
+ * locked note every day.
  */
 export function freePartDone(np) {
   if (!np || np.status === 'completed') return false
-  if (np.previewDone === true) return true
   const step = Number(np.step)
   return Number(np.maxStep) > FREE_NOTE_SECTIONS && Number.isFinite(step) && step >= FREE_NOTE_SECTIONS
 }

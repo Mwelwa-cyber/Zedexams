@@ -4,11 +4,12 @@
  *   - A marked exam is announced for the streak and XP; practice, a visitor
  *     and a blank paper are not.
  *   - `?answers=exam` opens a finished paper's marked answers.
- *   - An exam still running is offered, never started.
+ *   - An exam still running is offered, never started, and practice says it
+ *     ends it.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom'
 
 const h = vi.hoisted(() => ({
   auth: {},
@@ -123,6 +124,34 @@ describe('?answers=', () => {
     expect(await screen.findByRole('button', { name: /See my answers/ })).toBeInTheDocument()
   })
 
+  // The real router: it changes the address a render after the tap, and in that
+  // render the page used to open the answers again and drop the learner on the
+  // cover.
+  it('"Fix these questions" opens the fix-up run', async () => {
+    h.attempts = [DONE]
+    window.history.replaceState(null, '', '/papers/p1/quiz?answers=exam')
+    render(
+      <BrowserRouter>
+        <Routes>
+          <Route path="/papers/:paperId/quiz" element={<PaperQuizPage />} />
+        </Routes>
+      </BrowserRouter>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: /^Fix (this|these)/ }))
+    await waitFor(() => expect(window.location.search).toBe(''))
+    expect(await screen.findByText('Second one')).toBeInTheDocument()
+    expect(screen.queryByText('First one')).not.toBeInTheDocument()
+    expect(screen.queryByText('Step 1: Choose your mode')).not.toBeInTheDocument()
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('shows how many questions they flagged in that exam', async () => {
+    h.attempts = [{ ...DONE, flags: ['q1', 'q2'] }]
+    mount('/papers/p1/quiz?answers=exam')
+    const label = await screen.findByText('Flagged')
+    expect(label.parentElement).toHaveTextContent('2')
+  })
+
   it('opens a finished practice run', async () => {
     h.cursor = { finished: true, answered: { q1: 0, q2: 0 }, updatedAt: { toMillis: () => 5 } }
     mount('/papers/p1/quiz?answers=practice')
@@ -144,6 +173,47 @@ describe('an exam still running', () => {
     expect(await screen.findByText('Your exam is still running.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Carry on the exam' })).toBeInTheDocument()
     expect(h.start).not.toHaveBeenCalled()
+  })
+
+  async function practiseAndLeave() {
+    fireEvent.click(await screen.findByRole('button', { name: /^Practice/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start practising' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'End the exam and practise' }))
+    await screen.findByText('First one')
+    fireEvent.click(screen.getByRole('button', { name: 'Leave practice' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Exam/ }))
+  }
+
+  it('is not offered again once practice has ended it', async () => {
+    h.running = { id: 'a1', expiresAtMs: Date.now() + 10 * 60_000, answered: 1 }
+    h.start.mockResolvedValue(served('practice'))
+    mount()
+    await screen.findByText('Your exam is still running.')
+    await practiseAndLeave()
+    expect(screen.getByRole('button', { name: 'Start the exam' })).toBeInTheDocument()
+    expect(screen.queryByText('Your exam is still running.')).not.toBeInTheDocument()
+  })
+
+  it('is still offered when practice began offline, because the server never ended it', async () => {
+    h.running = { id: 'a1', expiresAtMs: Date.now() + 10 * 60_000, answered: 1 }
+    h.start.mockResolvedValue({ ok: false, reason: 'offline', data: {} })
+    mount()
+    await screen.findByText('Your exam is still running.')
+    await practiseAndLeave()
+    expect(screen.getByRole('button', { name: 'Carry on the exam' })).toBeInTheDocument()
+  })
+
+  it('carries on from the question practice asks, as the exam', async () => {
+    h.running = { id: 'a1', expiresAtMs: Date.now() + 10 * 60_000, answered: 1 }
+    h.start.mockResolvedValue(served('exam'))
+    mount()
+    await screen.findByText('Your exam is still running.')
+    fireEvent.click(screen.getByRole('button', { name: /^Practice/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start practising' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Carry on the exam' }))
+    await screen.findByText('First one')
+    expect(h.start).toHaveBeenCalledWith(expect.objectContaining({ mode: 'exam' }))
+    expect(screen.getByRole('button', { name: 'Leave the exam' })).toBeInTheDocument()
   })
 })
 

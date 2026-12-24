@@ -57,7 +57,7 @@ import LearnerIcon, { subjectIconName } from '../components/LearnerIcon'
 import { EmptyState, ErrorState, ProgressBar, SectionSkeleton } from '../components/LearnerPrimitives'
 import {
   resolveActiveTerm, calendarTermInputs, normalizeTerm, deriveTopicTerms,
-  subjectsTermFor, termNoteFor, topicOpenTarget,
+  subjectsTermFor, termNoteFor, topicOpenTarget, LEARNER_RECORDS_LIMIT,
 } from '../lib/learnerHomeCore'
 import {
   arrangeTopicRows, bestOpenTerm, computeSubjectProgress, notesWithoutRow, subjectRowMeta, TOPIC_PASS_MARK,
@@ -105,7 +105,7 @@ export default function LearnerSubjectPage() {
       safe(loadGradeMaterials(grade)),
       safe(getQuizzes({ grade })),
       safe(getUserResults(uid, 50)),
-      safe(getDocs(query(collection(db, 'noteProgress'), where('uid', '==', uid), fsLimit(100)))),
+      safe(getDocs(query(collection(db, 'noteProgress'), where('uid', '==', uid), fsLimit(LEARNER_RECORDS_LIMIT)))),
     ]).then(([rawMaterials, rawQuizzes, rawResults, rawNp]) => {
       if (stale) return
       const ok = (v) => (v === FAILED ? null : v)

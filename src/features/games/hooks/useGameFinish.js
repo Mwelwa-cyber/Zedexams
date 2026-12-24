@@ -5,7 +5,7 @@ import { saveScore, readRoundBaseline, readRoundOutcome } from '../services/game
 import { evaluateAndAwardGameBadges } from '../../../utils/gameBadgesService'
 import { getTodaysChallenge, recordDailyPlay } from '../../../utils/dailyChallengeService'
 import { resolveLearnerGrade } from '../lib/gamesHubCore'
-import { boardStanding, isHiddenFromBoards } from '../lib/boardStanding'
+import { boardStanding, isHiddenFromBoards, scoreRefused } from '../lib/boardStanding'
 
 /**
  * Shared "end of round" plumbing for any game engine.
@@ -135,7 +135,10 @@ export function useGameFinish() {
     // `standing` lets the end screen say why a score was refused.
     setSaveResult(save ? { ...save, standing: boardStanding(userProfile) } : save)
 
-    if (!save?.ok) return
+    if (!save?.ok) {
+      if (scoreRefused(save)) await recordDaily(result.game?.id)
+      return
+    }
     try { onSaved?.(save) } catch (err) { console.warn('onSaved failed', err) }
 
     try {

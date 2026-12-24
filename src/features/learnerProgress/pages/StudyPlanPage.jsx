@@ -133,7 +133,9 @@ export default function StudyPlanPage() {
             <div className="lhx-section-head">
               <h2 id="lhx-focus-title" className="lhx-section-title">Focus on these first</h2>
             </div>
-            {plan.length === 0 ? (
+            {plan.length === 0 && data?.progress?.scoresFailed === true ? (
+              <div className="lhx-card"><ErrorState onRetry={refresh}>We couldn’t load your scores.</ErrorState></div>
+            ) : plan.length === 0 ? (
               <div className="lhx-card">
                 <EmptyState icon="learn">
                   Nothing to focus on yet — finish a few quizzes and the topics worth practising will appear here.

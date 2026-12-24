@@ -16,7 +16,7 @@ const {
   lightEntry,
   lightSignature,
   quizIsOpen,
-  readQuizOpen,
+  readQuizFacts,
 } = require("./pastPapersIndexHelpers");
 
 let passed = 0;
@@ -218,9 +218,9 @@ ok("a time edit changes the signature, so the trigger rebuilds",
   lightSignature({...published, durationMinutes: 60}) !== lightSignature(published) &&
   lightSignature({...published, printedSpec: {durationMinutes: 60}}) !== lightSignature(published));
 
-// readQuizOpen against a fake Firestore: only attached papers are looked up,
+// readQuizFacts against a fake Firestore: only attached papers are looked up,
 // and a missing quiz reads as off.
-const fakeQuizzes = {"q-on": {isPublished: true, publicAccess: true}, "q-off": {isPublished: false, publicAccess: true}};
+const fakeQuizzes = {"q-on": {isPublished: true, publicAccess: true, questionCount: 50}, "q-off": {isPublished: false, publicAccess: true}};
 const asked = [];
 const fakeDb = {
   collection: (name) => ({doc: (id) => ({name, id})}),
@@ -251,6 +251,38 @@ Module._load = function(request, ...rest) {
 };
 const {rebuildPastPapersIndex} = require("./pastPapersIndex");
 Module._load = realLoad;
+
+async function rebuildCountCheck() {
+  let written = null;
+  const query = {
+    where: () => query, orderBy: () => query, limit: () => query,
+    get: async () => ({
+      readTime: {toMillis: () => 1},
+      docs: [
+        paperDoc("on", {title: "M", quizId: "q-on", quizStatus: "attached"}),
+        paperDoc("off", {title: "E", quizId: "q-off", quizStatus: "attached"}),
+        paperDoc("none", {title: "S"}),
+      ],
+    }),
+  };
+  await rebuildPastPapersIndex({
+    collection: (name) => (name === "quizzes" ? fakeDb.collection(name) : query),
+    getAll: async (...refs) => refs.map((r) => (
+      {exists: true, data: () => fakeQuizzes[r.id]})),
+    doc: (path) => ({path}),
+    runTransaction: (fn) => fn({
+      get: async () => ({exists: false}),
+      set: (ref, data) => {
+        written = data;
+      },
+    }),
+  });
+  const [on, off, none] = written.papers;
+  ok("a rebuilt list carries each open quiz's question count",
+    on.questionCount === 50 && !("questionCount" in off) && !("questionCount" in none));
+  ok("a rebuilt list still lists a switched off quiz as pending",
+    off.quizStatus === "pending" && off.quizOff === true && none.quizStatus === "pending");
+}
 
 async function rebuildRaceChecks() {
   const store = {};
@@ -284,19 +316,35 @@ async function rebuildRaceChecks() {
 }
 
 (async () => {
+  await rebuildCountCheck();
   await rebuildRaceChecks();
-  const open = await readQuizOpen(fakeDb, [
+  const facts = await readQuizFacts(fakeDb, [
     paperDoc("a", {quizId: "q-on", quizStatus: "attached"}),
     paperDoc("b", {quizId: "q-off"}),
     paperDoc("c", {quizId: "q-gone"}),
     paperDoc("d", {quizStatus: "pending", quizId: "draft"}),
     paperDoc("e", {}),
   ]);
-  ok("readQuizOpen reads only attached papers' quizzes",
+  ok("readQuizFacts reads only attached papers' quizzes",
     JSON.stringify(asked) === JSON.stringify(["q-on", "q-off", "q-gone"]));
-  ok("readQuizOpen: open, off and missing",
-    open.get("a") === true && open.get("b") === false && open.get("c") === false &&
-    !open.has("d") && !open.has("e"));
+  ok("readQuizFacts: open, off and missing",
+    facts.get("a").quizOpen === true && facts.get("b").quizOpen === false &&
+    facts.get("c").quizOpen === false && !facts.has("d") && !facts.has("e"));
+  ok("readQuizFacts carries the quiz's own question count, or null",
+    facts.get("a").questionCount === 50 && facts.get("b").questionCount === null &&
+    facts.get("c").questionCount === null);
+  const attached = {title: "M", quizId: "q-on", quizStatus: "attached"};
+  ok("lightEntry carries the question count of an open quiz",
+    lightEntry("a", attached, facts.get("a")).questionCount === 50);
+  ok("lightEntry leaves the count out when unknown, or when the quiz is off",
+    !("questionCount" in lightEntry("a", attached)) &&
+    !("questionCount" in lightEntry("a", attached, {quizOpen: true, questionCount: 0})) &&
+    !("questionCount" in lightEntry("a", attached, {quizOpen: false, questionCount: 50})));
+  ok("lightEntry carries where the free questions end only when the paper says",
+    JSON.stringify(lightEntry("a", {...attached, freeSet: {toQuestion: 20, sectionId: "A"}}).freeSet) ===
+      JSON.stringify({toQuestion: 20}) && !("freeSet" in lightEntry("a", attached)));
+  ok("changing where the free questions end rebuilds the index",
+    lightSignature(attached) !== lightSignature({...attached, freeSet: {toQuestion: 20}}));
   const registry = await import("../src/config/paperSources.js");
   const ids = Object.keys(registry.PAPER_SOURCES).sort();
   ok("KNOWN_SOURCES mirrors PAPER_SOURCES",

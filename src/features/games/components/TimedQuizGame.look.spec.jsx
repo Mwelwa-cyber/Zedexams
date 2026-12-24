@@ -60,6 +60,7 @@ vi.mock('../lib/timedQuizCore', async (importOriginal) => ({
 
 import TimedQuizGame from './TimedQuizGame'
 import { saveScore } from '../services/gamesService'
+import { getTodaysChallenge, recordDailyPlay } from '../../../utils/dailyChallengeService'
 
 /** Three questions, right at index 1, 2 and 0. Three is also the whole round. */
 const GAME = Object.freeze({
@@ -282,6 +283,8 @@ describe('the quiz end screen', () => {
   it('tells a child waiting for approval the truth about the leaderboard', async () => {
     mockAuth.userProfile = { role: 'learner', grade: 7, isMinor: true, guardian: { effective: { approved: false } } }
     saveScore.mockResolvedValueOnce({ ok: false, reason: 'permission-denied' })
+    getTodaysChallenge.mockResolvedValueOnce({ game: { id: 'game-1' } })
+    recordDailyPlay.mockResolvedValueOnce({ isDaily: true, bumped: true, streak: 3, longestStreak: 3 })
     mountGame()
     expect(screen.queryByText(/count on this week’s leaderboard/)).toBeNull()
     startRound()
@@ -292,6 +295,8 @@ describe('the quiz end screen', () => {
     expect(screen.queryByText("Added to this week's leaderboard")).toBeNull()
     expect(screen.getByText(/Scores are saved after your parent or guardian approves/)).toBeTruthy()
     expect(document.body.textContent).not.toMatch(/permission-denied/)
+    // The play itself is counted: today's challenge day is the learner's own.
+    expect(recordDailyPlay).toHaveBeenCalledWith({ gameId: 'game-1', dailyGameId: 'game-1' })
   })
 
   it('a round ended with nothing right has no stars and claims no leaderboard points', async () => {

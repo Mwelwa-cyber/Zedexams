@@ -79,6 +79,14 @@ test('the line says about how much data the rest will use, and nothing once all 
   assert.equal(offlineMegabytes([{ id: 'no-count' }]), 0)
 })
 
+test('the Android app counts only the words it downloads, and does not promise every picture', () => {
+  const grade = Array.from({ length: 105 }, () => ({ pictures: 4.45 }))
+  assert.equal(offlineMegabytes(grade, { withPictures: false }), 2)
+  const all = offlineSummary({ saved: 12, total: 12, picturesInApp: true })
+  assert.equal(all.line, 'All 12 notes saved. Some newer pictures still need internet.')
+  assert.equal(all.complete, true)
+})
+
 test('a run that could not save everything says so', () => {
   const s = offlineSummary({ saved: 7, total: 12, failed: 5, megabytes: 2 })
   assert.equal(s.line, '7 of 12 notes saved. The rest did not save. Check your internet and tap to try again.')

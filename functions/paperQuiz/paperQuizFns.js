@@ -309,7 +309,12 @@ async function finalizeStale(attempt, nowMs, action, {questions, marking, paper}
       let result = null;
       if (action === "expire" && live.mode === "exam" && marking && Array.isArray(questions)) {
         const answers = marking.pruneAnswers(live.answers || {}, questions);
-        result = marking.markSubmission({questions, answers});
+        // An exam opened and left holds nothing to mark. Marking it would give
+        // the learner a 0% they never earned and count every question wrong in
+        // its topic.
+        if (Object.keys(answers).length > 0) {
+          result = marking.markSubmission({questions, answers});
+        }
       }
       tx.update(ref, {
         ...core.staleFinalizeUpdate({

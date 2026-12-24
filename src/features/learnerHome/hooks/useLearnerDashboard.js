@@ -9,7 +9,7 @@
  *   3. published notes+lessons for grade    — one small doc (titles, not text)
  *   4. published practice quizzes for grade — one query (shared cache)
  *   5. learnerStats doc (streak/xp)         — one doc read
- *   6. marked past-paper exams (up to 50)   — two small queries, usually empty
+ *   6. marked past-paper exams              — two small queries, usually empty
  * The exam timetable arrives via useExamTimetables (one query + bundled
  * fallback). Everything else is derived in pure logic.
  *
@@ -73,8 +73,9 @@ import { pickedSubjectsFirst } from '../../../shared/utils/learnerSubjects'
 import {
   resolveActiveTerm, subjectsTermFor, calendarTermInputs, normalizeTerm, pickLearningResume, noteHasReadableContent, isSlideLesson, pickStartHere, buildHolidayRevision,
   buildRecentActivity, extractWeakTopics, extractStrongTopics, topicScoreTotals, freePartDone,
+  LEARNER_RECORDS_LIMIT,
 } from '../lib/learnerHomeCore'
-import { computeSubjectProgress, orderSubjectNotes } from '../lib/subjectProgressCore'
+import { computeSubjectProgress, noteTermLookup } from '../lib/subjectProgressCore'
 import { loadGradeMaterials } from '../lib/gradeMaterials'
 import { weakTopicPractice } from '../lib/weakTopicPractice'
 import { paperAttemptResults } from '../lib/paperResultsCore'
@@ -142,7 +143,7 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
 
     const safe = (p, fallback) => p.catch(() => fallback)
 
-    const progressQuery = () => query(collection(db, 'noteProgress'), where('uid', '==', uid), fsLimit(100))
+    const progressQuery = () => query(collection(db, 'noteProgress'), where('uid', '==', uid), fsLimit(LEARNER_RECORDS_LIMIT))
     const statsRef = () => doc(db, 'learnerStats', uid)
     const rows = (snap) => (snap ? snap.docs.map((d) => ({ id: d.id, ...d.data() })) : null)
     // Exams handed in, and exams the clock ended that the server then marked.
@@ -152,7 +153,7 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
       const snaps = await Promise.all(['submitted', 'expired'].map((status) => safe(
         Promise.resolve().then(() => read(query(
           collection(db, 'paperQuizAttempts'),
-          where('learnerId', '==', uid), where('status', '==', status), fsLimit(status === 'submitted' ? 40 : 10),
+          where('learnerId', '==', uid), where('status', '==', status), fsLimit(LEARNER_RECORDS_LIMIT),
         ))),
         null,
       )))
@@ -321,21 +322,7 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
       }
       // The term a note is taught in: its own field, else the term of the topic
       // row that opens it. Null when neither says; a card then names no term.
-      const noteOrder = new Map()
-      const termOfNote = (noteId) => {
-        const note = materialById.get(noteId)
-        if (!note) return null
-        const own = normalizeTerm(note.term)
-        if (own) return own
-        const sid = subjectIdOf(note.subject)
-        if (!sid) return null
-        if (!noteOrder.has(sid)) {
-          noteOrder.set(sid, orderSubjectNotes({
-            subjectId: sid, grade, notes: notes.filter((n) => subjectIdOf(n.subject) === sid),
-          }))
-        }
-        return noteOrder.get(sid).find((n) => n.id === noteId)?.term ?? null
-      }
+      const termOfNote = noteTermLookup({ grade, notes: materials })
       const picked = pickLearningResume(candidates, { grade, now: Date.now() })
       const learningResume = picked?.kind === 'note' ? { ...picked, term: termOfNote(picked.id) } : picked
 

@@ -168,8 +168,8 @@ export default function PrivacyPolicy() {
       <P>
         When someone under 18 signs up, we ask for a parent or guardian&apos;s contact
         details and send them a link to approve the account. Until they approve it, the
-        account runs in a limited mode: the learner can read lessons and past papers, but
-        cannot appear on a leaderboard. A payment a parent confirms on their own phone also
+        account runs in a limited mode: the learner can use the free notes, past papers,
+        quizzes and games, but cannot appear on a leaderboard or start the free trial. A payment a parent confirms on their own phone also
         counts as their approval (see &ldquo;Payment providers&rdquo; below). The guardian&apos;s link also lets them refuse and have the account
         removed.
       </P>
@@ -248,7 +248,7 @@ export default function PrivacyPolicy() {
         <li>
           <strong>Payment providers</strong> — when you pay for a subscription or top-up we
           share the details needed to complete the transaction with the provider you choose:
-          MTN MoMo, Airtel Money, Zamtel Money, Lenco (mobile money and cards), or Google
+          MTN MoMo, Airtel Money, Zamtel Money, Lenco (mobile money), or Google
           Play Billing for purchases made through the Android app. They handle your payment
           credentials; we never see or store them. On the website, a learner under 18 pays
           with a parent's mobile money number: that number is kept on the payment record, and

@@ -88,6 +88,14 @@ describe('PlayUpgradePanel', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it('lists only the past papers for a learner whose grade is not open', async () => {
+    mockProfile = { ...freeLearner(), grade: 5 }
+    renderPanel()
+    expect(await screen.findByText('All the questions in every past paper quiz')).toBeInTheDocument()
+    expect(screen.queryByText('Every note, right to the end')).toBeNull()
+    expect(document.body.textContent).not.toMatch(/for your grade/)
+  })
+
   it('renders Google Play store prices, never the ZMW web prices', async () => {
     renderPanel()
     expect(await screen.findByText('$2.99')).toBeInTheDocument()

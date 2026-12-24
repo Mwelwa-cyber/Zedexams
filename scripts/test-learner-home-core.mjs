@@ -731,7 +731,6 @@ test('a topic answered in quizzes that store the subject differently is one topi
 test('freePartDone: a free learner who reached the last open section', () => {
   assert.equal(core.FREE_NOTE_SECTIONS, FREE_NOTE_SECTIONS)
   assert.equal(core.freePartDone({ step: 2, maxStep: 7 }), true)
-  assert.equal(core.freePartDone({ previewDone: true }), true)
   assert.equal(core.freePartDone({ step: 1, maxStep: 7 }), false)
   // A note the free plan opens whole is finished by finishing it.
   assert.equal(core.freePartDone({ step: 2, maxStep: 2 }), false)
@@ -791,6 +790,23 @@ test('a marked exam counts as a paper result, by the Papers list’s own rule', 
   // Never offered as a quiz to open again.
   assert.ok(rows.every((r) => r.quizId === null))
   assert.deepEqual(paperAttemptResults(null), [])
+})
+
+test('an exam the clock ended is dated when it was sat; one left blank is no work at all', () => {
+  const DAY = 86400000
+  const sat = Date.parse('2026-12-01T10:00:00+02:00')
+  const closed = { status: 'expired', bySection: [{ total: 20 }], startedAtMs: sat, expiresAtMs: sat + 3600000, submittedAtMs: sat + 9 * DAY }
+  // Closed nine days later, when the learner next opened the paper.
+  const [answered] = paperAttemptResults([{ ...closed, id: 'a', score: { percent: 40 }, answers: { q1: 0 } }])
+  assert.equal(answered.completedAt, sat + 3600000)
+  // A late hand-in inside the clock keeps its own time.
+  const [early] = paperAttemptResults([{ ...closed, id: 'b', score: { percent: 40 }, submittedAtMs: sat + 60000 }])
+  assert.equal(early.completedAt, sat + 60000)
+  assert.deepEqual(paperAttemptResults([{
+    ...closed, id: 'c', score: { percent: 0 }, answers: {}, topicScores: { Fractions: { correct: 0, total: 20 } },
+  }]), [])
+  // A paper the learner handed in blank is still a paper they handed in.
+  assert.equal(paperAttemptResults([{ id: 'd', status: 'submitted', score: { percent: 0 }, answers: {}, submittedAtMs: 5 }]).length, 1)
 })
 
 console.log(`\nlearner-home-core: ${passed} tests passed`)

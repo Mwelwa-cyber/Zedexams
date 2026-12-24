@@ -234,9 +234,11 @@ function PaperCover({ card, onOpen, showCover = false }) {
         <span className="zs-pp-cover-meta">{card.detail}</span>
         {card.text ? (
           <>
-            <span className={`zs-pp-bar is-${card.kind}`} aria-hidden="true">
-              <span style={{ width: `${card.percent}%` }} />
-            </span>
+            {card.percent != null && (
+              <span className={`zs-pp-bar is-${card.kind}`} aria-hidden="true">
+                <span style={{ width: `${card.percent}%` }} />
+              </span>
+            )}
             <span className={`zs-pp-cover-st is-${card.kind}`}>{card.text}</span>
           </>
         ) : null}
@@ -404,14 +406,14 @@ export default function PastPapersHub() {
   const groups = useMemo(() => groupPapers(shown, { subjectOrder: SUBJECT_ORDER, labelOf: subjectLabel }), [shown])
 
   const savedCount = gradePapers.filter((p) => savedIds.has(p.id)).length
-  const carryOn = useMemo(() => carryOnRun(record, gradePapers), [record, gradePapers])
-  const runs = useMemo(() => carryOnRuns(record, gradePapers), [record, gradePapers])
+  const unlocked = hasPremiumAccess(userProfile)
+  const carryOn = useMemo(() => carryOnRun(record, gradePapers, Date.now(), { unlocked }), [record, gradePapers, unlocked])
+  const runs = useMemo(() => carryOnRuns(record, gradePapers, Date.now(), { unlocked }), [record, gradePapers, unlocked])
   // A saved list can be on screen before the learner's own record has loaded.
   // Until it has, no card claims "Not started".
-  const unlocked = hasPremiumAccess(userProfile)
   const recordPending = Boolean(uid) && !record
   const cardsFor = (g) => yearPapers(g).map((e) => {
-    const c = paperCard(e, { best: mine?.best, practised: mine?.practised, runs, unlocked })
+    const c = paperCard(e, { best: mine?.best, practised: mine?.practised, practising: mine?.practising, runs, unlocked })
     return recordPending && c.kind === CARD_KIND.NEW ? { ...c, text: '' } : c
   })
   const timetableOpenable = !userProfile || canOpenLearnerRoutes(userProfile)

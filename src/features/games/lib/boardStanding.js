@@ -60,6 +60,16 @@ const WHY_NOT = {
   [STANDING.STAFF]: { text: 'Staff accounts are not on the leaderboard.', link: null },
 }
 
+/**
+ * Was the score refused because this account may not be on the board, rather
+ * than lost to a bad connection? The round was still played: today's challenge
+ * day is the learner's own record and is counted (its rule asks nothing about
+ * the leaderboard).
+ */
+export function scoreRefused(save) {
+  return save?.ok === false && save.reason === 'permission-denied'
+}
+
 /** Why this learner is not on the board: `{ text, link }`, or null. */
 export function whyNotOnBoard(standing) {
   return WHY_NOT[standing] || null

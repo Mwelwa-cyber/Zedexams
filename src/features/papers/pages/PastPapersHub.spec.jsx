@@ -433,6 +433,22 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     expect(action('2025', 'English 2025, ECZ')).toHaveTextContent('Practise again')
   })
 
+  it('never offers a learner without premium a locked question to carry on from', async () => {
+    mockAuth.currentUser = { uid: 'u1' }
+    mockAuth.userProfile = { role: 'learner', grade: '7' }
+    mockAuth.isLearner = true
+    const answered = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`q${i}`, 0]))
+    mockRecord.value = {
+      submitted: [],
+      live: [{ paperId: 'm25', mode: 'practice', status: 'in_progress', expiresAtMs: null, answers: answered, score: { total: 50 } }],
+      practice: [{ paperId: 'm25', finished: false, lastQuestionN: 30, answered }],
+    }
+    mount()
+    await screen.findByRole('heading', { name: '2025' })
+    expect(await within(card('2025', 'Mathematics 2025, ECZ')).findByText('Free part practised')).toBeInTheDocument()
+    expect(screen.queryByText('Carry on where you left off')).not.toBeInTheDocument()
+  })
+
   it('finds a paper by its everyday name in any order, and says so when nothing matches', async () => {
     mount()
     await screen.findByRole('heading', { name: '2025' })

@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { PLANS } from '../src/engines/payment-engine/subscriptionConfig.js'
-import { LEARNER_BENEFITS } from '../src/engines/payment-engine/learnerBenefits.js'
+import { LEARNER_BENEFITS, LEARNER_PAPER_BENEFITS } from '../src/engines/payment-engine/learnerBenefits.js'
 import { PRO_BENEFITS } from '../src/engines/payment-engine/subscriptionStatus.js'
 import { getGradeSubjects } from '../src/config/curriculum.js'
 import { PLAN_LIMITS } from '../src/engines/payment-engine/teacherPlans.js'
@@ -88,11 +88,33 @@ assert.match(
   /const method = 'mobile_money'/,
   'The checkout changed how it takes money: check what the pricing pages say about cards',
 )
+// Other places that tell people how to pay: the WhatsApp agent (its reply is
+// sent with nobody reading it first), the file AI assistants read, the teacher
+// help page and the legal pages. The server refuses a card outright. A wider
+// pattern than the learner one: these said "Zamtel, or card", "mobile money, or
+// a bank card" and "mobile money (MTN, Airtel, Zamtel) and card payments".
+const PAY_BY_CARD = /(momo|zamtel( money)?|mobile money)\)?["',\s]*(or|and) (an? )?(bank )?cards?\b/i
+for (const file of [
+  'functions/agents/runners/bonga.js',
+  'public/llms.txt',
+  'src/features/dashboardV2/pages/HelpSupportPage.jsx',
+  'src/features/marketing/pages/Terms.jsx',
+  'src/features/marketing/pages/PrivacyPolicy.jsx',
+]) {
+  const text = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
+  assert.doesNotMatch(text, PAY_BY_CARD, `${file} says people can pay by card, which the checkout refuses`)
+}
+for (const said of ['Airtel, Zamtel, or card', 'mobile money, or a bank card', '(MTN, Airtel, Zamtel) and card payments', 'mobile money or card at', 'mobile money and cards', 'mobile money, and cards']) {
+  assert.match(said, PAY_BY_CARD)
+}
 
 // One list, and nothing on it that a free learner already has.
 assert.equal(PRO_BENEFITS.learner, LEARNER_BENEFITS, 'learner screens must share one list')
 assert.doesNotMatch(LEARNER_BENEFITS.join('\n'), /progress|results|weak|marking|leaderboard/i, 'free features are not a reason to pay')
 assert.deepEqual(PLANS.free.locked, [...LEARNER_BENEFITS])
+// A learner whose grade is not open is told about the papers only.
+assert.ok(LEARNER_PAPER_BENEFITS.length > 0 && LEARNER_PAPER_BENEFITS.every((line) => LEARNER_BENEFITS.includes(line)))
+assert.doesNotMatch(LEARNER_PAPER_BENEFITS.join('\n'), /note|your grade/i)
 
 // The Grade 7 page names the subjects from the curriculum, never by hand.
 const gradePage = readFileSync(new URL('../src/features/marketing/pages/GradePackLanding.jsx', import.meta.url), 'utf8')

@@ -84,6 +84,7 @@ import { HUB_TERMS, assignNoteTerms } from '../lib/hubTerms'
 import { pickedSubjectsFirst } from '../../../shared/utils/learnerSubjects'
 import { getGradeSubjects } from '../../../config/curriculum'
 import { reportClientError } from '../../../utils/clientErrorReporting'
+import { isNativePlatform } from '../../../utils/runtime'
 import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import useDayKey, { dayKeyDate } from '../../../hooks/useDayKey'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -293,13 +294,15 @@ export function LearnerNotesList() {
     ? sections.find((s) => s.key === subjectKey) || sections.find((s) => s.key === subjectKeyOf(subjectKey))
     : null
 
+  const inApp = isNativePlatform()
   const downloadableIds = readerNotes.map((r) => r.id)
   const offline = offlineSummary({
     saved: downloadableIds.filter((id) => downloadedIds.has(id)).length,
     total: downloadableIds.length,
     saving,
     failed: saveFailed,
-    megabytes: offlineMegabytes(readerNotes.filter((r) => !downloadedIds.has(r.id))),
+    megabytes: offlineMegabytes(readerNotes.filter((r) => !downloadedIds.has(r.id)), { withPictures: !inApp }),
+    picturesInApp: inApp,
   })
 
   // Per-note download. The hub is where revision is planned, so a

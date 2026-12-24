@@ -30,6 +30,9 @@
  *   2. it fails again within window → purge the SW + caches, then reload;
  *   3. it fails again after that    → stop, show the recovery card (no loop).
  *
+ * Two limits on step 2 (2026-12): it never deletes what a learner saved for
+ * offline (SAVED_CONTENT_CACHES), and it does nothing unless our site answers.
+ *
  * Pure, dependency-injectable functions so the behaviour can be unit-tested
  * without a browser (see scripts/test-sw-recovery.mjs).
  */
@@ -57,7 +60,24 @@ export function isChunkLoadError(err) {
 }
 
 /**
- * Drop every Cache Storage entry and unregister all service workers. Resolves
+ * Caches holding what a learner SAVED to use without internet: note pictures,
+ * note readings and past papers. A purge exists to drop an old copy of the app;
+ * none of these hold app code, and the learner cannot get them back offline, so
+ * a purge never touches them. Before this list, one lazy page that failed to
+ * load wiped every saved picture on the phone (2026-12).
+ *
+ * A new cache that code writes a learner's saved files to must be added here
+ * and in public/boot.js (which cannot import); test:sw-recovery checks both.
+ */
+export const SAVED_CONTENT_CACHES = Object.freeze([
+  'note-diagrams',
+  'zx-note-audio-v1',
+  'zedexams-papers-offline',
+])
+
+/**
+ * Drop every Cache Storage entry except the learner's saved content
+ * ({@link SAVED_CONTENT_CACHES}) and unregister all service workers. Resolves
  * once both are done (or immediately in environments without the APIs). Never
  * rejects — each side is independently best-effort so a failure clearing caches
  * still lets us unregister the SW and vice-versa.
@@ -78,7 +98,9 @@ export async function purgeServiceWorkerCaches({ cacheStorage, serviceWorker } =
     tasks.push(
       cacheApi
         .keys()
-        .then((keys) => Promise.all(keys.map((key) => cacheApi.delete(key))))
+        .then((keys) => Promise.all(
+          keys.filter((key) => !SAVED_CONTENT_CACHES.includes(key)).map((key) => cacheApi.delete(key)),
+        ))
         .catch(() => {}),
     )
   }
@@ -96,8 +118,43 @@ export async function purgeServiceWorkerCaches({ cacheStorage, serviceWorker } =
 }
 
 /**
- * Recover from a chunk-load failure: purge the service-worker shell, then hard
- * reload so the next navigation pulls the live `index.html` + new chunks.
+ * Can this device reach our site right now?
+ *
+ * `navigator.onLine` is only trusted when it says NO: it stays true on a phone
+ * whose data bundle has run out. So the site itself is asked, for the one file
+ * the service worker never answers from its own copy (its own script).
+ */
+export async function siteIsReachable({
+  online = typeof navigator === 'undefined' || navigator.onLine !== false,
+  request = typeof fetch === 'function' ? fetch : null,
+  timeoutMs = 3000,
+} = {}) {
+  if (!online || !request) return false
+  try {
+    const res = await Promise.race([
+      request('/sw.js', { method: 'HEAD', cache: 'no-store' }),
+      new Promise((resolve) => setTimeout(() => resolve(null), timeoutMs)),
+    ])
+    return Boolean(res?.ok)
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Purge, but only when a fresh copy of the app can be fetched to replace what
+ * is thrown away. With no internet the chunk failed for that reason, not
+ * because the build is old, and unregistering the worker would leave the
+ * learner with the browser's own "no internet" page in place of the app.
+ */
+export async function purgeIfReachable({ reachable = siteIsReachable, purge = purgeServiceWorkerCaches } = {}) {
+  if (await reachable()) await purge()
+}
+
+/**
+ * Recover from a chunk-load failure: purge the service-worker shell (when the
+ * site can be reached), then hard reload so the next navigation pulls the live
+ * `index.html` + new chunks.
  *
  * The purge is raced against a timeout so a hung `caches`/`unregister` call can
  * never strand the user on a broken page — we always reload. The reload still
@@ -105,8 +162,8 @@ export async function purgeServiceWorkerCaches({ cacheStorage, serviceWorker } =
  *
  * Dependencies injectable for testing.
  */
-export async function recoverFromChunkError({ purge, reload, timeoutMs = 4000 } = {}) {
-  const doPurge = purge ?? purgeServiceWorkerCaches
+export async function recoverFromChunkError({ purge, reload, timeoutMs = 6000 } = {}) {
+  const doPurge = purge ?? (() => purgeIfReachable())
   const doReload =
     reload ??
     (() => {
@@ -187,6 +244,10 @@ export function writeChunkRecovery(storage, record) {
  * remember the attempt, so we fall back to the old single behaviour — purge and
  * reload — rather than risk an unbounded loop of plain reloads.
  *
+ * With no internet the ladder stops early, so the offline card shows. A plain
+ * reload is still tried first when a service worker holds the app (an old tab
+ * under a new worker is fixed by it, with or without internet).
+ *
  * Dependencies injectable for testing.
  */
 export function handleChunkLoadFailure({
@@ -196,12 +257,16 @@ export function handleChunkLoadFailure({
     if (typeof window !== 'undefined') window.location.reload()
   },
   recover = recoverFromChunkError,
+  online = typeof navigator === 'undefined' || navigator.onLine !== false,
+  controlled = typeof navigator !== 'undefined' && Boolean(navigator.serviceWorker?.controller),
 } = {}) {
   let plan
   try {
     plan = planChunkRecovery({ now, previous: readChunkRecovery(storage) })
+    if (!online && (plan.action === CHUNK_PURGE || !controlled)) return CHUNK_GIVE_UP
     if (plan.record) writeChunkRecovery(storage, plan.record)
   } catch {
+    if (!online) return CHUNK_GIVE_UP
     recover()
     return CHUNK_PURGE
   }

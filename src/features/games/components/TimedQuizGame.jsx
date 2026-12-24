@@ -16,7 +16,7 @@ import { evaluateAndAwardGameBadges } from '../../../utils/gameBadgesService'
 import { getTodaysChallenge, recordDailyPlay } from '../../../utils/dailyChallengeService'
 import { playCorrect, playWrong, playWin, playStreak, primeSounds } from '../lib/gameSounds'
 import { resolveLearnerGrade } from '../lib/gamesHubCore'
-import { boardStanding, isHiddenFromBoards, savedScoreLine, whyNotOnBoard } from '../lib/boardStanding'
+import { boardStanding, isHiddenFromBoards, savedScoreLine, scoreRefused, whyNotOnBoard } from '../lib/boardStanding'
 import { gameStudyLink } from '../lib/gameStudyLinks'
 import { quizReason } from '../lib/questionReasons'
 import BackToGames from './BackToGames'
@@ -523,8 +523,11 @@ export default function TimedQuizGame({ game, onPlayingChange }) {
       } catch (err) {
         console.warn('badge evaluation failed', err)
       }
+    }
 
-      // Check if this game is today's daily challenge — if so, bump streak.
+    // Today's challenge day counts the play, not the points, so it is counted
+    // for a round whose score the rules refused as well.
+    if (result?.ok || scoreRefused(result)) {
       try {
         // Same grade the hub offered the challenge for — an unscoped
         // lookup here compares against a different game and silently

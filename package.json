@@ -1167,6 +1167,7 @@
     "test:guardian-controls": "node scripts/test-guardian-controls.mjs",
     "test:duel-access": "node src/features/games/lib/duelAccess.test.js",
     "test:spelling-bee": "node src/features/games/lib/spellingBeeCore.test.js",
+    "test:spelling-bee-invite": "node functions/spellingBee/spellingBeeInvite.test.js",
     "test:share-privacy": "node src/utils/sharePrivacy.test.js",
     "test:admin-reports-core": "node src/features/adminFeedback/lib/reportsCore.test.js",
     "test:grade-subjects": "node scripts/test-grade-subjects.mjs",

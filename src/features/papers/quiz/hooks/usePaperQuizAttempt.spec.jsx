@@ -129,6 +129,38 @@ describe('a marked exam', () => {
   })
 })
 
+describe('the clock running out while a hand-in is waiting', () => {
+  it('hands the exam in once and keeps the points', async () => {
+    const { result } = await startHook('exam', served())
+    let reply
+    svc.submitAttempt.mockImplementationOnce(() => new Promise((resolve) => { reply = resolve }))
+    svc.submitAttempt.mockResolvedValue({ ok: true, data: { attemptId: 'a1', status: 'submitted', rows: [] } })
+    let tapped
+    let timeUp
+    await act(async () => {
+      tapped = result.current.submit({ questions: QUESTIONS })
+      timeUp = await result.current.submit({ questions: QUESTIONS })
+    })
+    expect(timeUp.ok).toBe(false)
+    expect(svc.submitAttempt).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      reply({ ok: true, data: { attemptId: 'a1', status: 'submitted', rows: [], boardPoints: 53 } })
+      await tapped
+    })
+    expect(result.current.boardPoints).toBe(53)
+  })
+
+  it('can be handed in again after the first try fails', async () => {
+    const { result } = await startHook('exam', served())
+    svc.submitAttempt.mockResolvedValueOnce({ ok: false, reason: 'offline' })
+    svc.submitAttempt.mockResolvedValueOnce({ ok: true, data: { attemptId: 'a1', status: 'submitted', rows: [] } })
+    await act(async () => { await result.current.submit({ questions: QUESTIONS }) })
+    let again
+    await act(async () => { again = await result.current.submit({ questions: QUESTIONS }) })
+    expect(again.ok).toBe(true)
+  })
+})
+
 describe('a finished paper opened again', () => {
   it('sends nothing and leaves the device copy of a run alone', async () => {
     window.localStorage.setItem(LOCAL_KEY, JSON.stringify({ attemptId: 'a9', mode: 'exam', answers: { q1: 1 } }))

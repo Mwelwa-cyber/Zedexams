@@ -11,7 +11,7 @@ import {
   CARD_KIND, COMPUTER_QUERY, cardCoverUrl, cardDetail, cardState, cardTitle, carryOnSubline, lastOpenedText,
   paperCard, yearHeading, yearPapers,
 } from './papersLooksCore.js'
-import { groupPapers } from './papersListCore.js'
+import { groupPapers, summarizeMyPapers } from './papersListCore.js'
 import { carryOnRun, carryOnRuns } from './carryOnCore.js'
 
 let failures = 0
@@ -137,6 +137,39 @@ test('a finished practice run reads Practised, below a best score and above Not 
   assert.equal(cardState(M25, { run, practised: { answered: 50 } }).kind, CARD_KIND.RUN)
   const card = paperCard({ paper: M25, label: 'Mathematics' }, { practised: { m25: { answered: 50 } } })
   assert.equal(card.text, 'Practised')
+})
+
+test('without a question count, a run that stopped at the free questions reads Free part practised', () => {
+  // What an index entry built before `questionCount` was carried looks like.
+  const listed = { ...M25, questionCount: undefined }
+  const free = cardState(listed, { practised: { answered: 30 } })
+  assert.equal(free.text, 'Free part practised')
+  // How much of the paper that was is not known, so no full bar claims all of it.
+  assert.equal(free.percent, null)
+  // A paper may state its own free questions.
+  assert.equal(cardState({ ...listed, freeSet: { toQuestion: 20 } }, { practised: { answered: 20 } }).text, 'Free part practised')
+  // Shorter than the free questions: the whole paper. Longer: done with premium.
+  assert.equal(cardState(listed, { practised: { answered: 20 } }).text, 'Practised')
+  assert.equal(cardState(listed, { practised: { answered: 50 } }).text, 'Practised')
+  assert.equal(cardState(listed, { practised: { answered: 30 }, unlocked: true }).text, 'Practised')
+  assert.equal(cardState(M25, { practised: { answered: 30 } }).percent, 60)
+})
+
+test('every free question answered but never closed: nothing to carry on, and not Not started', () => {
+  const answered = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`q${i}`, 0]))
+  const record = {
+    live: [{ paperId: 'm25', mode: 'practice', status: 'in_progress', expiresAtMs: null, answers: answered, score: { total: 50 } }],
+    practice: [{ paperId: 'm25', lastQuestionN: 30, answered, finished: false }],
+  }
+  const { practising } = summarizeMyPapers(record)
+  const entry = { paper: M25, label: 'Mathematics' }
+  const free = paperCard(entry, { practising, runs: carryOnRuns(record, [M25], 5000, { unlocked: false }) })
+  assert.equal(free.text, 'Free part practised')
+  assert.equal(free.action.label, 'Practise again')
+  // With premium, question 31 is theirs to answer.
+  const paid = paperCard(entry, { practising, unlocked: true, runs: carryOnRuns(record, [M25], 5000, { unlocked: true }) })
+  assert.equal(paid.text, 'Question 31 of 50')
+  assert.equal(paid.action.label, 'Carry on')
 })
 
 test('a card carries the cover picture only when it is a Storage URL', () => {

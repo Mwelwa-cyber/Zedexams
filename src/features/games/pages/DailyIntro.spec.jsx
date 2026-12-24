@@ -86,6 +86,20 @@ describe('DailyIntro', () => {
     mount()
     await screen.findByText('Number Target')
     expect(screen.queryByText(/this week’s leaderboard/)).toBeNull()
+    // Nor that the score is kept: the rules refuse it (firestore.rules).
+    expect(screen.queryByText(/best score is kept/)).toBeNull()
+    expect(screen.getByText(/after your parent or guardian approves your account/)).toBeInTheDocument()
+  })
+
+  it('says who turned the leaderboard off, and keeps "best score is kept" for scores that are saved', async () => {
+    mockProfile = { role: 'learner', grade: 7, isMinor: true, guardian: { effective: { approved: true, permissions: { leaderboard: false } } } }
+    const { unmount } = mount()
+    expect(await screen.findByText(/parent or guardian has turned the leaderboard off/)).toBeInTheDocument()
+    expect(screen.queryByText(/best score is kept/)).toBeNull()
+    unmount()
+    mockProfile = { role: 'learner', grade: 7, guardian: { effective: { approved: true } }, learnerSettings: { privacy: { profileVisibility: 'private' } } }
+    mount()
+    expect(await screen.findByText(/best score is kept/)).toBeInTheDocument()
   })
 
   it('Play opens the actual challenge; the leaderboard door is a link', async () => {

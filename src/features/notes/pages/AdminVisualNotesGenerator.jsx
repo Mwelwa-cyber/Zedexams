@@ -28,6 +28,9 @@ import { SlideNotesReader } from '../components/SlideNotesReader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import AiGenerationProgress from '../../../shared/components/AiGenerationProgress'
 import '../styles/notes.css'
+import { ensureNotesFonts } from '../lib/notesFonts'
+
+ensureNotesFonts()
 
 // Visual-notes generation runs Claude + up to ~10 sequential Recraft calls, so
 // give the callable plenty of headroom (the function itself caps at 300s).

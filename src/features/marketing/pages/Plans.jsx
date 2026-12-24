@@ -14,6 +14,7 @@ import { PLAN_PRICES } from '../../../config/teacherPlanPricing'
 // charge for — a hard-coded "K15" on a marketing page is a number nobody
 // reconciles until a learner taps it and pays the wrong amount.
 import { getPlan } from '../../../config/plans'
+import { isPendingLearnerGrade } from '../../../config/curriculum'
 // The free lesson-plan allowance is read from the catalogue the server meters
 // against, so the card and the comparison table cannot print two different
 // numbers again (they did: 8 on the card, 2 in the table, 8 enforced).
@@ -98,6 +99,18 @@ const LEARNER_FAQ_SHARED = [
   {
     q: 'What happens when my plan ends?',
     a: 'You go back to the free plan. Your scores and progress stay.',
+  },
+]
+// A learner whose grade is still "coming soon": what they can use, and no plan
+// or free trial, because neither would open their notes, quizzes or games.
+const CLOSED_GRADE_FAQ = [
+  {
+    q: 'What can I use now?',
+    a: 'The Grade 7 past papers. You can read every paper, and every past paper quiz has free questions.',
+  },
+  {
+    q: 'When will my grade open?',
+    a: 'When its notes and quizzes are ready. Your account and your grade stay as they are.',
   },
 ]
 const LEARNER_FAQ = [
@@ -349,7 +362,7 @@ function SectionTag({ children }) {
 }
 
 export default function Plans() {
-  const { currentUser, isTeacher } = useAuth()
+  const { currentUser, isTeacher, userProfile } = useAuth()
   const navigate = useNavigate()
   const [billing, setBilling] = useState('monthly')
   const [showUpgrade, setShowUpgrade] = useState(null) // 'pro' | 'max' | null
@@ -405,9 +418,17 @@ export default function Plans() {
   const teacherRef = useRef(null)
   const jumpTo = (ref) => ref.current?.scrollIntoView?.({ block: 'start' })
 
+  // A learner whose grade has not opened is sold nothing here: their notes,
+  // quizzes and games would stay closed after paying, and the server refuses
+  // them the free trial. My subscription says the same.
+  const closedGrade = !showTeacherPlans && isPendingLearnerGrade(userProfile?.grade)
+    ? Number(userProfile.grade)
+    : null
+
+  const learnerFaq = native ? LEARNER_FAQ_NATIVE : LEARNER_FAQ
   const faqItems = showTeacherPlans
     ? (native ? FAQ_NATIVE : FAQ)
-    : (native ? LEARNER_FAQ_NATIVE : LEARNER_FAQ)
+    : closedGrade ? CLOSED_GRADE_FAQ : learnerFaq
 
   const upgradePlanIds = showUpgrade
     ? [`${showUpgrade}_monthly`, `${showUpgrade}_yearly`]
@@ -458,10 +479,12 @@ export default function Plans() {
             <h1 className="font-display font-black tracking-tight text-4xl sm:text-5xl lg:text-6xl leading-[1.05] mt-5 mb-4 max-w-2xl">
               {!currentUser
                 ? 'Plans for learners and teachers.'
-                : showTeacherPlans ? 'Plans that grow with your classroom.' : 'Open everything for your grade.'}
+                : showTeacherPlans
+                  ? 'Plans that grow with your classroom.'
+                  : closedGrade ? `Grade ${closedGrade} is not open yet.` : 'Open everything for your grade.'}
             </h1>
             <p className="text-lg text-white/80 max-w-xl">
-              {showTeacherPlans
+              {closedGrade ? 'There is nothing to pay for now. You can use the Grade 7 past papers today.' : showTeacherPlans
                 ? (native
                   ? 'Start free and upgrade when you need more. Paid through Google Play.'
                   : 'Start free and upgrade when you need more. Pay with Airtel Money, MTN MoMo or Zamtel.')
@@ -533,10 +556,16 @@ export default function Plans() {
           </Section>
         )}
 
+        {closedGrade && (
+          <Section className="pb-16 sm:pb-20">
+            <Button as={Link} to="/papers" variant="primary" size="lg">Open the past papers</Button>
+          </Section>
+        )}
+
         {/* Learner plans. /pricing was teacher-only, so a learner (or the
             parent paying for one) who landed here found three teacher tiers
             and no way to buy what they actually came for. */}
-        <Section innerRef={learnerRef} className="pb-16 sm:pb-20 scroll-mt-20">
+        {!closedGrade && <Section innerRef={learnerRef} className="pb-16 sm:pb-20 scroll-mt-20">
           <SectionTag>For learners</SectionTag>
           <h2 className="font-display font-black text-3xl sm:text-4xl mb-3 max-w-xl">
             Studying for an exam? Start here.
@@ -559,7 +588,7 @@ export default function Plans() {
               />
             ))}
           </div>
-        </Section>
+        </Section>}
 
         {/* Comparison: teacher tiers only */}
         {showTeacherPlans && <Section className="pb-16 sm:pb-20">
@@ -606,24 +635,26 @@ export default function Plans() {
 
         {/* Payment methods — web only; the Android app bills through Google
             Play and must not advertise other payment methods. */}
-        {!native && <Section className="pb-16">
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <span className="text-sm theme-text-muted">We accept</span>
-            {PAYMENT_METHODS.map((m) => (
-              <span
-                key={m.label}
-                className="inline-flex items-center gap-2 rounded-xl theme-card border theme-border px-3.5 py-2 text-sm font-bold theme-text"
-              >
+        {!closedGrade && <>
+          {!native && <Section className="pb-16">
+            <div className="flex flex-wrap items-center justify-center gap-4">
+              <span className="text-sm theme-text-muted">We accept</span>
+              {PAYMENT_METHODS.map((m) => (
                 <span
-                  className="inline-block w-[18px] h-[18px] rounded"
-                  style={{ background: m.swatch }}
-                  aria-hidden="true"
-                />
-                {m.label}
-              </span>
-            ))}
-          </div>
-        </Section>}
+                  key={m.label}
+                  className="inline-flex items-center gap-2 rounded-xl theme-card border theme-border px-3.5 py-2 text-sm font-bold theme-text"
+                >
+                  <span
+                    className="inline-block w-[18px] h-[18px] rounded"
+                    style={{ background: m.swatch }}
+                    aria-hidden="true"
+                  />
+                  {m.label}
+                </span>
+              ))}
+            </div>
+          </Section>}
+        </>}
 
         {/* FAQ */}
         <Section className="pb-16 sm:pb-20">
@@ -659,7 +690,9 @@ export default function Plans() {
                 ? 'The Free plan stays free. You only need an account.'
                 : showTeacherPlans
                   ? 'The Free plan stays free. You can plan your first lesson in under a minute.'
-                  : 'Today’s Quiz, the start of every note and your scores stay free.'}
+                  : closedGrade
+                    ? 'The past papers are free to read.'
+                    : 'Today’s Quiz, the start of every note and your scores stay free.'}
             </p>
             <Button
               variant="primary"

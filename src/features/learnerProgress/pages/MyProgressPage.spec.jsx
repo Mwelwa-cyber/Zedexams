@@ -225,6 +225,37 @@ describe('MyProgressPage', () => {
     expect(within(tile).getByText('—')).toBeInTheDocument()
   })
 
+  it('never says 0 days, or tells a parent about the week, when the week could not be read', () => {
+    mockDash.data = withProgress({ studyDaysThisWeek: null })
+    const { unmount } = mount(<MyProgressPage />, '/progress')
+    expect(screen.queryByText(/of 7 days/)).toBeNull()
+    expect(screen.getByText(/could not load all of this week/)).toBeInTheDocument()
+    expect(screen.queryByText(/Send this week to my parent/)).toBeNull()
+    unmount()
+    // A real 0 is still said, and can still be sent.
+    mockDash.data = withProgress({ studyDaysThisWeek: 0 })
+    mount(<MyProgressPage />, '/progress')
+    expect(screen.getByText(/Studied 0 of 7 days/)).toBeInTheDocument()
+    expect(screen.getByText(/Send this week to my parent/)).toBeInTheDocument()
+  })
+
+  it('says the scores did not load, with one Try again, instead of "no scores yet"', async () => {
+    mockGoals = [{ subject: 'mathematics', topic: 'fractions', target: 80, by: '2026-06-01' }]
+    mockDash.data = withProgress({
+      weakTopics: [],
+      progress: { finishedMarks: [], scoreMarks: [], strongTopics: [], topicScores: [], bestStreak: 15, scoresFailed: true },
+    })
+    mount(<MyProgressPage />, '/progress')
+    expect(screen.getByRole('alert')).toHaveTextContent('We couldn’t load your scores.')
+    expect(screen.queryByText(/Finish a quiz and your score|Nothing flagged yet|Score 80% or more/)).toBeNull()
+    const tile = screen.getByText('Finished this week').closest('.zs-prog-tile')
+    expect(within(tile).getByText('—')).toBeInTheDocument()
+    expect(screen.queryByText(/of 7 days/)).toBeNull()
+    expect(await screen.findByText('— → 80%')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(mockDash.refresh).toHaveBeenCalledTimes(1)
+  })
+
   it('says so instead of printing 0% when nothing has been started', () => {
     mockDash.data = { ...base, subjects: [], weakTopics: [], recentActivity: [] }
     mount(<MyProgressPage />, '/progress')
@@ -368,6 +399,14 @@ describe('StudyPlanPage', () => {
   it('hides the countdown when no timetable is published', () => {
     mount(<StudyPlanPage />, '/study-plan')
     expect(screen.queryByText(/to go/)).toBeNull()
+  })
+
+  it('says the scores did not load rather than that there is nothing to practise', () => {
+    mockDash.data = { ...base, weakTopics: [], progress: { scoresFailed: true } }
+    mount(<StudyPlanPage />, '/study-plan')
+    expect(screen.queryByText(/Nothing to focus on yet/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(mockDash.refresh).toHaveBeenCalledTimes(1)
   })
 
   it('shows an honest empty plan rather than invented homework', () => {

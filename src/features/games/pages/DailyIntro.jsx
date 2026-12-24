@@ -22,7 +22,7 @@ import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { getTodaysChallenge, getMyStreak, todaysDateId } from '../../../utils/dailyChallengeService'
 import { resolveLearnerGrade } from '../lib/gamesHubCore'
-import { boardStanding, whyNotOnBoard } from '../lib/boardStanding'
+import { STANDING, boardStanding, whyNotOnBoard } from '../lib/boardStanding'
 import { SectionSkeleton } from '../../learnerHome'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
@@ -40,8 +40,13 @@ export default function DailyIntro() {
   // disagreed, the card would open on a different quiz than the one it
   // advertised — see gamesHubCore.
   const grade = resolveLearnerGrade(userProfile)
-  // The board leaves this learner out for now, so no promise about it here.
-  const boardOff = !!whyNotOnBoard(boardStanding(userProfile))
+  // What may be said about points. "Your best score is kept" only for a learner
+  // whose scores the rules accept: with approval still to come, or the board
+  // turned off by a guardian, a score can be refused, so say why instead.
+  const standing = boardStanding(userProfile)
+  const offBoard = standing === STANDING.HIDDEN || standing === STANDING.STAFF
+    ? 'Your best score is kept each time you play.'
+    : whyNotOnBoard(standing)?.text || null
   const [state, setState] = useState({ loading: true, game: null, streak: 0, done: false })
 
   useEffect(() => {
@@ -87,7 +92,7 @@ export default function DailyIntro() {
 
           <div className="lhx-dq-facts">
             <div className="lhx-dq-fact"><span className="em" aria-hidden="true">🎯</span><div>Everyone in your grade gets the <b>same challenge</b> today, and it is <b>free to play</b>.</div></div>
-            <div className="lhx-dq-fact"><span className="em" aria-hidden="true">🏆</span><div>{boardOff ? 'Your best score is kept each time you play.' : <>Points from your plays count on <b>this week’s leaderboard</b>.</>}</div></div>
+            <div className="lhx-dq-fact"><span className="em" aria-hidden="true">🏆</span><div>{offBoard || <>Points from your plays count on <b>this week’s leaderboard</b>.</>}</div></div>
             <div className="lhx-dq-fact">
               <span className="em" aria-hidden="true">📅</span>
               <div>

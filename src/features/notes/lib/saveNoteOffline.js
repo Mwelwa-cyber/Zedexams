@@ -9,7 +9,8 @@ import { fetchNoteForCache } from '../hooks/useOfflineNote'
 import { saveNotePictures } from './notePictures'
 
 /**
- * Resolves once the note and all its pictures are on the device. Rejects
+ * Resolves once the note and all its pictures are on the device (in the Android
+ * app: the note, and the pictures the installed build holds). Rejects
  * otherwise, and the note is then not marked as saved; the pictures that did
  * arrive are kept, so trying again only fetches the rest.
  */

@@ -182,8 +182,8 @@ function toMs(v) {
  *              and a practice attempt is counted through its cursor instead
  *
  * Returns plain maps keyed by paper id: `best` (highest percent), `progress`
- * (the question to carry on from) and `practised` (a practice run finished to
- * its end, as `{ answered, at }`). Both paths read "carry on from" the same
+ * (the question to carry on from), `practised` (a practice run finished to its
+ * end, as `{ answered, at }`) and `practising` (the same, for a run not finished). Both paths read "carry on from" the same
  * way: the question after the ones already answered. Bad rows are skipped
  * rather than thrown on, because a pill is a hint, never a reason to break the
  * list.
@@ -203,6 +203,7 @@ export function summarizeMyPapers({ submitted = [], practice = [], live = [] } =
     if (progress[id] === undefined || n > progress[id]) progress[id] = Math.floor(n)
   }
   const practised = {}
+  const practising = {}
   for (const p of Array.isArray(practice) ? practice : []) {
     if (p?.finished === true) {
       const n = p?.answered && typeof p.answered === 'object' ? Object.keys(p.answered).length : 0
@@ -212,6 +213,7 @@ export function summarizeMyPapers({ submitted = [], practice = [], live = [] } =
     const answered = p?.answered && typeof p.answered === 'object' ? Object.keys(p.answered).length : 0
     if (answered === 0) continue
     note(p?.paperId, answered + 1)
+    if (p?.paperId) practising[p.paperId] = { answered, at: toMs(p.updatedAt) }
   }
   for (const a of Array.isArray(live) ? live : []) {
     if (a?.mode === 'practice') continue
@@ -221,7 +223,7 @@ export function summarizeMyPapers({ submitted = [], practice = [], live = [] } =
     const answered = a?.answers && typeof a.answers === 'object' ? Object.keys(a.answers).length : 0
     note(a?.paperId, answered + 1)
   }
-  return { best, progress, practised }
+  return { best, progress, practised, practising }
 }
 
 /**

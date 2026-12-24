@@ -31,6 +31,8 @@ const LIGHT_FIELDS = [
   // time has to reach the index without waiting for the hourly cron.
   "durationMinutes",
   "printedSpec",
+  // Where the paper's free questions end, when the paper says so itself.
+  "freeSet",
   // The cover picture the list's computer cards show (an admin cuts it from
   // page 1 on /admin/papers), so a new picture reaches the list at once.
   "coverTop",
@@ -93,6 +95,12 @@ function quizIsOpen(quizData) {
   return quizData.isPublished === true && quizData.publicAccess === true;
 }
 
+/** A count of one or more, or null. */
+function countOrNull(value) {
+  const n = Math.floor(Number(value));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
 /** A whole number of minutes in the window an attempt may run for, or null. */
 function minutesOrNull(value) {
   const n = Number(value);
@@ -109,8 +117,11 @@ function minutesOrNull(value) {
  * if no quiz were attached, and carries `quizOff: true` so the reason is
  * visible in the index. `undefined` (not looked up) leaves the derivation as
  * it was.
+ *
+ * `questionCount` is the linked quiz's own count. A list that cannot tell 30
+ * questions of 50 from a whole paper calls a learner's free part finished.
  */
-function lightEntry(id, data, {quizOpen} = {}) {
+function lightEntry(id, data, {quizOpen, questionCount} = {}) {
   const derived = deriveQuizStatus(data);
   const quizOff = derived === "attached" && quizOpen === false;
   const quizStatus = quizOff ? "pending" : derived;
@@ -137,6 +148,10 @@ function lightEntry(id, data, {quizOpen} = {}) {
     session: data.session || null,
   };
   if (quizOff) entry.quizOff = true;
+  const count = countOrNull(questionCount);
+  if (count && quizStatus === "attached") entry.questionCount = count;
+  const freeTo = countOrNull(data.freeSet && data.freeSet.toQuestion);
+  if (freeTo) entry.freeSet = {toQuestion: freeTo};
   // The paper's length, for the list's "60 min". Only the two rungs that come
   // from THIS paper travel: the official length is a table the browser holds.
   const recorded = minutesOrNull(data.durationMinutes ?? data.durationMin);
@@ -155,27 +170,33 @@ function lightEntry(id, data, {quizOpen} = {}) {
 }
 
 /**
- * paperId → whether its attached quiz is open. Papers with no quiz are absent.
- * Takes the Firestore handle so it tests against a fake; a failed read throws.
+ * paperId → what the list needs from its attached quiz: `quizOpen`, and
+ * `questionCount` (null when the quiz does not state one). Papers with no quiz
+ * are absent. Takes the Firestore handle so it tests against a fake; a failed
+ * read throws.
  */
-async function readQuizOpen(db, paperDocs) {
+async function readQuizFacts(db, paperDocs) {
   const wanted = [];
   for (const d of paperDocs) {
     const data = d.data();
     if (deriveQuizStatus(data) !== "attached") continue;
     wanted.push({paperId: d.id, quizId: String(data.quizId).trim()});
   }
-  const open = new Map();
+  const facts = new Map();
   const CHUNK = 100;
   for (let i = 0; i < wanted.length; i += CHUNK) {
     const slice = wanted.slice(i, i + CHUNK);
     const snaps = await db.getAll(
         ...slice.map((w) => db.collection("quizzes").doc(w.quizId)));
     snaps.forEach((s, k) => {
-      open.set(slice[k].paperId, s.exists ? quizIsOpen(s.data()) : false);
+      const quiz = s.exists ? s.data() : null;
+      facts.set(slice[k].paperId, {
+        quizOpen: quizIsOpen(quiz),
+        questionCount: countOrNull(quiz && quiz.questionCount),
+      });
     });
   }
-  return open;
+  return facts;
 }
 
 /**
@@ -195,7 +216,7 @@ module.exports = {
   coverUrlOf,
   deriveQuizStatus,
   quizIsOpen,
-  readQuizOpen,
+  readQuizFacts,
   lightEntry,
   lightSignature,
 };

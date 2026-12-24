@@ -169,6 +169,19 @@ describe('/pricing — learner plans', () => {
     }
   })
 
+  it('sells nothing to a learner whose grade is not open, on the web or in the app', () => {
+    mockAuth = { currentUser: { uid: 'u1' }, isTeacher: false, userProfile: { role: 'learner', grade: 5, isMinor: true } }
+    for (const native of [false, true]) {
+      mockNative = native
+      const { unmount } = renderPage()
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Grade 5 is not open yet.')
+      expect(screen.getByRole('link', { name: 'Open the past papers' })).toHaveAttribute('href', '/papers')
+      expect(screen.queryByRole('button', { name: /^Get / })).toBeNull()
+      expect(document.body.textContent).not.toMatch(/for your grade|free trial|Every note|quiz and game|We accept/i)
+      unmount()
+    }
+  })
+
   it('gives a visitor a switch to the learner or the teacher plans', async () => {
     const scrolled = []
     window.HTMLElement.prototype.scrollIntoView = function scroll() { scrolled.push(this) }

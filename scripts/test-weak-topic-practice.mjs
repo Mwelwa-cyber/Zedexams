@@ -106,9 +106,12 @@ test('extractWeakTopics records the quizzes a topic came from, newest first, no 
   assert.equal(weak[0].total, 20, 'the daily exam still counts toward the score')
 })
 
-test('Practise opens Take a quiz by the note’s own title; a free quiz is marked as one', () => {
+test('Practise opens Take a quiz on the topic itself; a free quiz is marked as one', () => {
   const path = (w) => weakTopicPractice(w, { quizzes, notes }).path
   assert.equal(path({ subject: 'Integrated Science', topic: '5.6 Mining', sources: [] }), '/take-quiz?subject=integrated-science&topic=mining')
+  // Never the title of a narrower note that happens to match.
+  assert.equal(weakTopicPractice({ subject: 'Mathematics', topic: 'Fractions', sources: [] }, { quizzes, notes }).note.id, 'n-frac')
+  assert.equal(path({ subject: 'Mathematics', topic: 'Fractions', sources: [] }), '/take-quiz?subject=mathematics&topic=fractions')
   // No topic to name: the subject alone.
   assert.equal(path({ subject: 'English', topic: 'General', sources: [] }), '/take-quiz?subject=english')
   const from = (list) => weakTopicPractice({ subject: 'English', topic: 'General', sources: [{ quizId: 'eng-p1' }] }, { quizzes: list, notes }).retake

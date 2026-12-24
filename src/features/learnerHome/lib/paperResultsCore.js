@@ -30,12 +30,29 @@ export function isMarkedExam(attempt) {
   return attempt.status === 'expired' && Array.isArray(attempt.bySection) && attempt.bySection.length > 0
 }
 
+/**
+ * When the learner sat the exam. The server closes a timed-out exam only when
+ * they next open that paper, which can be weeks later, so such an exam is dated
+ * by the end of its own clock.
+ */
+function satAt(a) {
+  const closed = Number(a.submittedAtMs) || Number(a.startedAtMs) || null
+  const clockEnd = Number(a.expiresAtMs)
+  return a.status === 'expired' && closed && clockEnd > 0 ? Math.min(closed, clockEnd) : closed
+}
+
+/** An exam that was opened and left: the clock ended it with nothing answered. */
+function leftBlank(a) {
+  return a.status === 'expired' && a.answers != null && typeof a.answers === 'object'
+    && Object.keys(a.answers).length === 0
+}
+
 /** Attempts → result rows, one per attempt id, newest first. */
 export function paperAttemptResults(attempts) {
   const seen = new Set()
   const out = []
   for (const a of Array.isArray(attempts) ? attempts : []) {
-    if (!isMarkedExam(a) || !a.id || seen.has(a.id)) continue
+    if (!isMarkedExam(a) || leftBlank(a) || !a.id || seen.has(a.id)) continue
     seen.add(a.id)
     out.push({
       id: a.id,
@@ -46,7 +63,7 @@ export function paperAttemptResults(attempts) {
       subject: a.subject || null,
       grade: a.grade ?? null,
       percentage: Number(a.score.percent),
-      completedAt: Number(a.submittedAtMs) || Number(a.startedAtMs) || null,
+      completedAt: satAt(a),
       topicScores: a.topicScores && typeof a.topicScores === 'object' ? a.topicScores : null,
       paperIsOfficial: a.paperIsOfficial,
       paperSource: a.paperSource,

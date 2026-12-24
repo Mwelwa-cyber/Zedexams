@@ -35,8 +35,7 @@ import { paperQuizIsAttached } from '../../../utils/pastPaperQuizStatus.js'
 import { isOfficialSource, paperNumberLabel } from '../../../config/paperSources.js'
 import { READ_ONLY_LINE, minutesText, paperMinutes, paperRowParts } from './papersRowCore.js'
 import { quizPath, viewPath } from './paperNav.js'
-import { RUN_MODE, answeredText, carryOnHref } from './carryOnCore.js'
-import { resolveFreeSet } from '../../../services/entitlements/freeSet.js'
+import { RUN_MODE, answeredText, carryOnHref, practiceLength } from './carryOnCore.js'
 import { sourceKey, paperCount } from './papersListCore.js'
 
 /** The learner shell's phone/computer line (sidebar from 1000px). */
@@ -138,20 +137,26 @@ function clampPercent(n) {
 
 /**
  * "Practised", or "Free part practised" for a learner without premium who
- * finished only the paper's free questions: the rest is still to do.
+ * finished only the paper's free questions: the rest is still to do. The list
+ * may not hold the paper's question count (an entry built before it was
+ * carried); then a run that stopped exactly where the free questions do is
+ * read as the free part. Practice cannot skip a question, so `answered` is
+ * how long the run was.
  */
-function practisedText(paper, practised, unlocked) {
+function freePartOnly(paper, practised, unlocked) {
+  if (unlocked) return false
   const total = Number(paper?.questionCount)
   const answered = Number(practised?.answered)
-  const freePartOnly = !unlocked && total > 0 && answered < total && !resolveFreeSet(paper, total).coversWholePaper
-  return freePartOnly ? 'Free part practised' : 'Practised'
+  const free = practiceLength(paper)
+  return total > 0 ? answered < total && free < total : answered === free
 }
 
-/** How much of the paper that practice covered, for the bar. */
-function practisedPercent(paper, practised) {
+/** How much of the paper that practice covered, for the bar; null when unknown. */
+function practisedPercent(paper, practised, partOnly) {
   const total = Number(paper?.questionCount)
   const answered = Number(practised?.answered)
-  return total > 0 && answered >= 0 ? Math.min(100, Math.round((answered / total) * 100)) : 100
+  if (total > 0 && answered >= 0) return Math.min(100, Math.round((answered / total) * 100))
+  return partOnly ? null : 100
 }
 
 /**
@@ -166,6 +171,7 @@ function practisedPercent(paper, practised) {
  * @returns {{kind, text, percent, action: {label, href, primary}}}
  *   `text` is '' for a read-only paper: the detail line already says it.
  *   `percent` fills the cover's bar (Look B): the score, or how far the run is.
+ *   Null when that is not known, and then no bar is drawn.
  */
 export function cardState(paper, { best = null, run = null, practised = null, unlocked = false } = {}) {
   if (!paperQuizIsAttached(paper)) {
@@ -191,10 +197,11 @@ export function cardState(paper, { best = null, run = null, practised = null, un
   }
   // Practice keeps no score, so the label says only that it was done.
   if (practised) {
+    const partOnly = freePartOnly(paper, practised, unlocked)
     return {
       kind: CARD_KIND.PRACTISED,
-      text: practisedText(paper, practised, unlocked),
-      percent: practisedPercent(paper, practised),
+      text: partOnly ? 'Free part practised' : 'Practised',
+      percent: practisedPercent(paper, practised, partOnly),
       action: { label: 'Practise again', href: carryOnHref(paper.id, RUN_MODE.PRACTICE), primary: false },
     }
   }
@@ -208,15 +215,20 @@ export function cardState(paper, { best = null, run = null, practised = null, un
  * Everything one card (a phone row or a computer cover) shows.
  *
  * @param {{paper, label, showNumber}} entry from yearPapers
- * @param {{best?: object, practised?: object, runs?: Map, unlocked?: boolean}} mine `best` keyed by paper id
- *   and `practised` (summarizeMyPapers), `runs` from carryOnRuns, `unlocked`
+ * @param {{best?: object, practised?: object, runs?: Map, practising?: object, unlocked?: boolean}} mine `best` keyed by paper id,
+ *   `practised` and `practising` (summarizeMyPapers), `runs` from carryOnRuns, `unlocked`
  *   when the learner has premium
  */
-export function paperCard(entry, { best = {}, practised = {}, runs = null, unlocked = false } = {}) {
+export function paperCard(entry, { best = {}, practised = {}, practising = {}, runs = null, unlocked = false } = {}) {
   const paper = entry?.paper || {}
   const run = runs instanceof Map ? runs.get(paper.id) || null : null
+  // Every question they have is answered but the run was never closed with "See
+  // how you did": there is nothing to carry on, and it is not "Not started".
+  const open = practising?.[paper.id]
+  const end = open ? practiceLength(paper, { unlocked }) : null
+  const allAnswered = end != null && open.answered >= end ? open : null
   const state = cardState(paper, {
-    best: best?.[paper.id] ?? null, run, practised: practised?.[paper.id] ?? null, unlocked,
+    best: best?.[paper.id] ?? null, run, practised: practised?.[paper.id] ?? allAnswered, unlocked,
   })
   const title = cardTitle(entry?.label, paper)
   const source = cardSource(paper)
