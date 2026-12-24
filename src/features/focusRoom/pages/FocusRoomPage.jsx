@@ -383,7 +383,7 @@ export default function FocusRoomPage() {
                     </li>
                   ))}
                 </ul>
-                <div className="zs-focus-share"><ShareWithParent message={shareMessage} /></div>
+                <div className="zs-focus-share"><ShareWithParent message={shareMessage} className="lhx-btn lhx-btn-second" /></div>
               </>
             )}
           </section>

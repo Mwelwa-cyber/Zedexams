@@ -24,6 +24,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import '../../../shared/styles/learnerTheme.css'
+import '../learnerCalendar.css'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import useDayKey, { dayKeyDate } from '../../../hooks/useDayKey'
 import { capture } from '../../../utils/analytics'

@@ -6,17 +6,20 @@
  * Midnight) and light/dark automatically — "keep the existing ZedExams theme and
  * colors". No hard-coded brand hues except neutral shadow/scrim rgba.
  *
+ * Colour pass (2026-12): flat fills only, no gradients, no blur, no tinted
+ * shadows. A card is set off by its 1px edge. A selected choice is orange, a
+ * switch that is on is green, everything else is neutral.
+ *
  * Layout goals: mobile-first, no horizontal scroll, large tap targets, sticky
  * save bar, smooth section transitions. The personalisation panel can override
  * --lset-accent and swap card radius via [data-card-style].
  */
 
 .lset {
-  /* Brand blue is the default accent (theme-aware surfaces still apply: the
-     learner's chosen theme drives --bg / --card / --text / dark mode, while the
-     settings accent defaults to ZedExams blue and can be re-picked below). */
-  --lset-accent: #2563eb;
-  --lset-accent-2: #7c3aed;      /* secondary hue for premium gradients */
+  /* A neutral slate is the default accent (theme-aware surfaces still apply:
+     the learner's chosen theme drives --bg / --card / --text / dark mode). */
+  --lset-accent: #2a3142;
+  --lset-accent-2: #2a3142;
   --lset-radius: 22px;
   --lset-radius-lg: 26px;
   --lset-gap: clamp(14px, 2.4vw, 22px);
@@ -32,7 +35,7 @@
 .lset *::after { box-sizing: border-box; }
 
 /* Accent overrides from personalisation. */
-.lset[data-accent='default'] { --lset-accent: #2563eb; }
+.lset[data-accent='default'] { --lset-accent: #2a3142; }
 .lset[data-accent='emerald'] { --lset-accent: #10b981; }
 .lset[data-accent='sky']     { --lset-accent: #0ea5e9; }
 .lset[data-accent='violet']  { --lset-accent: #8b5cf6; --lset-accent-2: #6366f1; }
@@ -43,15 +46,14 @@
 .lset[data-card-style='sharp'] { --lset-radius: 10px; }
 .lset[data-card-style='glass'] .lset-card,
 .lset[data-card-style='glass'] .lset-section {
-  background: color-mix(in srgb, var(--card) 78%, transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: var(--card);
 }
 
 /* One panel inside the learner shell (/settings/<section>). The page top holds
    the heading, so the panel's own is dropped and only its description stays.
    Every colour is the learner shell's, day and Night, whatever accent an older
-   account once saved: white cards, indigo switches, one orange main button. */
+   account once saved: white cards, green switches, an orange edge on the
+   choice that is picked, one orange main button. */
 .lset--bare,
 .lset--bare[data-accent] {
   --lset-accent: var(--lhx-indigo2);
@@ -82,8 +84,25 @@
 }
 /* The switch keeps its size; what can be tapped is 44px and more. */
 .lset--bare .lset-switch::before { content: ''; position: absolute; inset: -9px -5px; }
-.lset--bare .lset-switch { background: var(--lhx-faint); }
-.lset--bare .lset-switch[aria-checked='true'] { background: var(--lhx-indigo2); }
+:is(body.theme-midnight, html[data-theme='night'] body) .lset-switch { background: var(--lhx-faint, #8e8e94); }
+:is(body.theme-midnight, html[data-theme='night'] body) .lset-switch[aria-checked='true'] { background: var(--lhx-green, #2ec06a); }
+/* The picked choice: one orange, the same as the pickers on the other pages. */
+/* Something to tap or type in has an edge that can be seen (3:1). */
+/* `.lset-search input` stays outside the :is(): inside, its element selector
+   raised the whole list's weight above the picked rule below, so a picked
+   choice kept the grey edge. */
+.lset--bare :is(.lset-input, .lset-select, .lset-textarea, .lset-chip, .lset-option, .lset-seg__btn),
+.lset--bare .lset-search input { border-color: var(--lhx-second-line); }
+.lset--bare :is(.lset-chip, .lset-option, .lset-seg__btn):hover { border-color: var(--lhx-second-line); transform: none; }
+/* A note is a soft grey box with a light edge, whatever its kind. */
+.lset--bare .lset-note--accent { background: var(--lhx-indigo-soft); border-color: var(--lhx-line); }
+.lset--bare :is(.lset-chip--on, .lset-option--on, .lset-seg__btn--on),
+.lset--bare :is(.lset-chip--on, .lset-option--on, .lset-seg__btn--on):hover {
+  background: var(--lhx-coral-soft); border-color: var(--lhx-sel-line, var(--lhx-action)); color: var(--lhx-coral-soft-text); box-shadow: none;
+}
+.lset--bare .lset-option--on .lset-option__title { color: var(--lhx-coral-soft-text); }
+.lset--bare .lset-avatar--on { outline-color: var(--lhx-action); }
+.lset--bare .lset-avatar__check { background: var(--lhx-action); color: var(--lhx-action-ink); }
 .lset--bare .lset-linkrow { min-height: 56px; }
 .lset--bare .lset-linkrow:active { background: var(--lhx-indigo-soft); }
 
@@ -137,10 +156,7 @@
   border-radius: var(--lset-radius);
   overflow: hidden;
   color: #fff;
-  background:
-    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--lset-accent) 55%, transparent) 0%, transparent 55%),
-    var(--hero-gradient, linear-gradient(135deg, #0e2a32, #14343d));
-  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .55);
+  background: #1c2230;
 }
 .lset-hero__avatar {
   width: clamp(58px, 14vw, 76px);
@@ -300,7 +316,6 @@
   background: color-mix(in srgb, var(--lset-accent) 14%, transparent);
   color: color-mix(in srgb, var(--lset-accent) 65%, var(--text));
 }
-.lset-nav__item--on .lset-badge { box-shadow: 0 0 0 2px color-mix(in srgb, var(--lset-accent) 40%, transparent); }
 .lset-nav__label { flex: 1 1 auto; min-width: 0; }
 
 /* Mobile tab strip (horizontal scroll — but page never scrolls sideways). */
@@ -337,7 +352,7 @@
   color: color-mix(in srgb, var(--lset-accent) 70%, var(--text));
 }
 
-/* Badges (tone pairs, tinted from the accent-neutral palette). */
+/* Badges. Every tone is the same neutral tile: the icon says what it is. */
 .lset-badge {
   display: grid;
   place-items: center;
@@ -346,21 +361,21 @@
   flex: 0 0 auto;
   border-radius: 10px;
 }
-.lset-badge--green  { background: #d8ecd0; color: #166534; }
-.lset-badge--purple { background: #e8d8f0; color: #6b21a8; }
-.lset-badge--blue   { background: #dbe7f4; color: #1d4e89; }
-.lset-badge--orange { background: #fde2c4; color: #b45309; }
-.lset-badge--slate  { background: #e3dcc8; color: #334155; }
+.lset-badge--green  { background: var(--bg-subtle); color: var(--text-muted); }
+.lset-badge--purple { background: var(--bg-subtle); color: var(--text-muted); }
+.lset-badge--blue   { background: var(--bg-subtle); color: var(--text-muted); }
+.lset-badge--orange { background: var(--bg-subtle); color: var(--text-muted); }
+.lset-badge--slate  { background: var(--bg-subtle); color: var(--text-muted); }
 
 /* Midnight: the settings surface already adapts (it consumes the shared theme
-   tokens), but the status badges + toasts hardcode pale pastels that read as
-   bright patches on dark. Re-tint them to translucent, dark-appropriate accent
-   fills with light text. Scoped to :is(body.theme-midnight, html[data-theme='night'] body); light themes keep the
+   tokens), but the badges + toasts hardcode light fills that read as bright
+   patches on dark. Re-tint them to translucent, dark-appropriate fills with
+   light text. Scoped to :is(body.theme-midnight, html[data-theme='night'] body); light themes keep the
    pastels above. */
-:is(body.theme-midnight, html[data-theme='night'] body) .lset-badge--green  { background: rgba(34,197,94,0.18);  color: #4ade80; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lset-badge--purple { background: rgba(139,92,246,0.20); color: #c4b5fd; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lset-badge--blue   { background: rgba(59,130,246,0.20); color: #93c5fd; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lset-badge--orange { background: rgba(245,158,11,0.20); color: #fcd34d; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lset-badge--green  { background: rgba(162, 162, 162, 0.20); color: #D4D4D4; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lset-badge--purple { background: rgba(162, 162, 162, 0.20); color: #D4D4D4; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lset-badge--blue   { background: rgba(162, 162, 162, 0.20); color: #D4D4D4; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lset-badge--orange { background: rgba(162, 162, 162, 0.20); color: #D4D4D4; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lset-badge--slate  { background: rgba(162, 162, 162, 0.20); color: #D4D4D4; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lset-toast--success { background: rgba(21,128,61,0.24); color: #4ade80; border-color: rgba(34,197,94,0.40); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lset-toast--error   { background: rgba(153,27,27,0.24); color: #f87171; border-color: rgba(239,68,68,0.40); }
@@ -389,7 +404,6 @@
   background: var(--card);
   border: 1.5px solid var(--border);
   border-radius: var(--lset-radius);
-  box-shadow: 0 4px 14px rgba(14, 42, 50, .05);
 }
 .lset-section { padding: clamp(16px, 3.5vw, 22px); margin-bottom: 16px; }
 .lset-section__title {
@@ -461,7 +475,7 @@
   flex: 0 0 auto;
   border: none;
   border-radius: 999px;
-  background: var(--border);
+  background: var(--lhx-second-line, #828ca1);
   cursor: pointer;
   padding: 0;
   transition: background .18s ease;
@@ -478,7 +492,7 @@
   box-shadow: 0 1px 4px rgba(0, 0, 0, .3);
   transition: transform .18s ease;
 }
-.lset-switch[aria-checked='true'] { background: var(--lset-accent); }
+.lset-switch[aria-checked='true'] { background: var(--lhx-green-btn, #0e7a3e); }
 .lset-switch[aria-checked='true']::after { transform: translateX(20px); }
 .lset-switch:disabled { opacity: .45; cursor: not-allowed; }
 .lset-switch:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--lset-accent) 30%, transparent); }
@@ -614,10 +628,8 @@
 .lset-stat__label { margin-top: 3px; font-size: 12px; font-weight: 700; color: var(--text-muted); }
 
 /* ── Go Premium (prototype view-plans upper half) ─────────────────
-   The Weekly/Monthly cycle toggle, the gradient price card, and the two
-   pass tiles. Gradient rides the personalisation accents so a re-picked
-   accent recolours the card; text on it is always white, so the gradient
-   stays saturated enough in every theme (mockup: #7c8bf5 → #5b63dd). */
+   The Weekly/Monthly cycle toggle, the price card, and the two pass tiles.
+   The card is one flat dark fill; text on it is always white. */
 .lset-go-cycle {
   display: flex;
   background: color-mix(in srgb, var(--lset-accent) 10%, var(--card));
@@ -641,7 +653,7 @@
 .lset-go-cycle button.is-on {
   background: var(--card);
   color: var(--text);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, .12);
+  box-shadow: 0 0 0 1px var(--border);
 }
 .lset-go-card {
   position: relative;
@@ -649,10 +661,7 @@
   border-radius: 22px;
   padding: 20px;
   color: #fff;
-  background: linear-gradient(140deg,
-    color-mix(in srgb, var(--lset-accent) 72%, #fff),
-    var(--lset-accent-2));
-  box-shadow: 0 12px 26px color-mix(in srgb, var(--lset-accent-2) 40%, transparent);
+  background: var(--lset-accent-2);
   margin-bottom: 14px;
 }
 .lset-go-badge {
@@ -709,7 +718,7 @@
   font-family: inherit;
   transition: border-color .18s ease, transform .18s ease;
 }
-.lset-go-pass:hover { border-color: var(--lset-accent); transform: translateY(-2px); }
+.lset-go-pass:hover { border-color: var(--lset-accent); }
 .lset-go-pass b { display: block; font-size: 16px; font-weight: 900; color: var(--text); }
 .lset-go-pass small { font-size: 12px; color: var(--text-muted); font-weight: 800; }
 
@@ -744,11 +753,9 @@
   width: min(760px, calc(100% - 24px));
   padding: 10px 14px;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--card) 92%, transparent);
+  background: var(--card);
   border: 1.5px solid var(--border);
-  box-shadow: 0 14px 34px rgba(14, 42, 50, .18);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(20, 24, 34, .18);
   animation: lsetSaveIn .25s ease-out;
 }
 @keyframes lsetSaveIn { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
@@ -789,7 +796,7 @@
   border-radius: 12px;
   font-size: 14px;
   font-weight: 700;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, .18);
+  box-shadow: 0 8px 24px rgba(20, 24, 34, .18);
   animation: lsetToastIn .2s ease-out;
 }
 @keyframes lsetToastIn { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
@@ -858,8 +865,7 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
    OVERVIEW DASHBOARD  — the premium redesign (mockup-faithful).
    A left rail (page title + descriptive nav + help card) beside a responsive
    grid of summary cards. Everything below is theme-variable driven so dark mode
-   and the reading themes still apply; only the decorative section-tone tiles carry
-   fixed pastels (they read as accents in either mode).
+   and the reading themes still apply.
    ══════════════════════════════════════════════════════════════════════════ */
 
 .lset-dash {
@@ -902,7 +908,6 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
   border-radius: var(--lset-radius);
   background: var(--card);
   border: 1.5px solid var(--border);
-  box-shadow: var(--shadow-md, 0 8px 24px -14px rgba(14, 42, 50, .28));
 }
 .lset-snav__item {
   display: flex;
@@ -970,10 +975,8 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
   overflow: hidden;
   padding: 16px;
   border-radius: var(--lset-radius);
-  background:
-    radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--lset-accent-2) 22%, transparent), transparent 60%),
-    color-mix(in srgb, var(--lset-accent) 10%, var(--card));
-  border: 1.5px solid color-mix(in srgb, var(--lset-accent) 26%, var(--border));
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border);
 }
 .lset-help-card__title { margin: 0; font-size: 14px; font-weight: 900; color: var(--text); }
 .lset-help-card__body { margin: 3px 0 12px; font-size: 12.5px; color: var(--text-muted); line-height: 1.4; }
@@ -1010,18 +1013,8 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
   border-radius: var(--lset-radius);
   background: var(--card);
   border: 1.5px solid var(--border);
-  box-shadow: var(--shadow-md, 0 10px 30px -18px rgba(14, 42, 50, .3));
-  transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease;
 }
-.lset-scard:hover {
-  box-shadow: var(--shadow-lg, 0 18px 44px -20px rgba(14, 42, 50, .4));
-  transform: translateY(-2px);
-}
-.lset[data-card-style='glass'] .lset-scard {
-  background: color-mix(in srgb, var(--card) 74%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-}
+.lset[data-card-style='glass'] .lset-scard { background: var(--card); }
 .lset[data-card-style='sharp'] .lset-scard { border-radius: 12px; }
 .lset-scard__head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .lset-scard__tile {
@@ -1132,7 +1125,6 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
   background: var(--lset-accent);
   border-color: var(--lset-accent);
   color: var(--accent-text, #fff);
-  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--lset-accent) 70%, transparent);
 }
 
 /* ── Progress stat tiles ──────────────────────────────────────── */
@@ -1149,16 +1141,15 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
   padding: 16px 12px;
   border-radius: 18px;
   text-align: center;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--tile, var(--lset-accent)) 10%, var(--card)), var(--card));
-  border: 1.5px solid color-mix(in srgb, var(--tile, var(--lset-accent)) 24%, var(--border));
+  background: var(--card);
+  border: 1.5px solid var(--border);
 }
 .lset-stattile__ic {
   display: grid; place-items: center;
   width: 40px; height: 40px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--tile, var(--lset-accent)) 16%, var(--card));
-  color: var(--tile, var(--lset-accent));
+  background: var(--bg-subtle);
+  color: var(--text-muted);
   font-size: 19px;
 }
 .lset-stattile__val {
@@ -1176,8 +1167,8 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
   display: flex; align-items: flex-start; gap: 10px;
   padding: 12px 14px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--tone, var(--lset-accent)) 9%, var(--card));
-  border: 1px solid color-mix(in srgb, var(--tone, var(--lset-accent)) 30%, var(--border));
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
   font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.4;
 }
 .lset-insight__emoji { font-size: 17px; flex: 0 0 auto; }
@@ -1254,15 +1245,13 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
   position: relative;
   overflow: hidden;
   color: #fff;
-  background:
-    radial-gradient(130% 120% at 100% 0%, color-mix(in srgb, var(--lset-accent-2) 70%, transparent), transparent 55%),
-    linear-gradient(135deg, #1e293b, #0f172a);
+  background: #1c2230;
   border-color: transparent;
 }
 .lset-premium .lset-scard__title,
 .lset-premium .lset-scard__sub { color: #fff; }
 .lset-premium__crown {
-  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  background: #fbbf24;
   color: #7c2d12;
 }
 .lset-premium__plan { margin: 4px 0 12px; }
@@ -1275,7 +1264,7 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
 .lset-premium__benefit { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; }
 .lset-premium__benefit::before { content: '✓'; color: #4ade80; font-weight: 900; }
 .lset-btn--gold {
-  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  background: #fbbf24;
   color: #7c2d12;
 }
 .lset-btn--gold:hover:not(:disabled) { filter: brightness(1.04); }
@@ -1313,8 +1302,8 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
   font-size: 14px;
   font-weight: 800;
   cursor: pointer;
-  background: linear-gradient(135deg, var(--lset-accent), var(--lset-accent-2));
-  box-shadow: 0 14px 32px -12px color-mix(in srgb, var(--lset-accent) 75%, transparent);
+  background: var(--lset-accent);
+  box-shadow: 0 8px 24px rgba(20, 24, 34, .18);
   animation: lsetFabIn .4s cubic-bezier(.22, 1, .36, 1) both;
   transition: transform .16s ease, box-shadow .16s ease;
 }
@@ -1372,9 +1361,19 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .lset-cardwrap, .lset-fab, .lset-detail, .lset-confetti span { animation: none; }
-  .lset-scard:hover { transform: none; }
 }
 body[data-a11y-motion='reduced'] .lset-cardwrap,
 body[data-a11y-motion='reduced'] .lset-fab,
 body[data-a11y-motion='reduced'] .lset-confetti span { animation: none; }
-body[data-a11y-motion='reduced'] .lset-scard:hover { transform: none; }
+
+/* The shared analytics card (components/ui/AnalyticsConsentToggle) on the
+   learner's Privacy page: "Enable" is the learner secondary button here, so
+   the page has no second filled button. Elsewhere the card is unchanged. */
+.lset button.theme-accent-fill {
+  background: var(--lhx-second-bg, #ffffff);
+  color: var(--lhx-second-ink, #1c2230);
+  box-shadow: inset 0 0 0 1.5px var(--lhx-second-line, #828ca1);
+}
+.lset button.theme-accent-fill:hover { background: var(--lhx-second-press, #eef0f4); opacity: 1; }
+/* "Disable" beside it is a control too: its edge must be seen (3:1). */
+.lset button.border-2.theme-border { border-color: var(--lhx-second-line, #828ca1); }

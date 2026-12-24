@@ -28,6 +28,7 @@ import { LEARNER_TRIAL_DAYS, activateLearnerTrial, learnerTrialState, trialTimeL
 import { isOfferHidden, nextOfferHide } from '../../../services/entitlements/learnerTrial'
 import { LEARNER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
 import { capture } from '../../../utils/analytics'
+import './learnerTrialCard.css'
 
 export const OFFER_HIDDEN_KEY = 'zedexams.learnerTrialOffer.hidden'
 export const ENDED_HIDDEN_KEY = 'zedexams.learnerTrialEnded.hidden'
@@ -49,7 +50,8 @@ function welcomeWaiting(profile, user, now) {
   return shouldShowWelcome({ stored, createdAtMs: accountCreatedMs({ profile, user }), nowMs: now })
 }
 
-const CARD = 'rounded-[20px] border border-[#F0D8C4] bg-[#FFF4ED] px-4 py-3.5 dark:border-[#5A3A26] dark:bg-[#2A1E16]'
+// Colours come from learnerTrialCard.css (learner tokens); these are layout only.
+const CARD = 'lhx-trial-card rounded-[20px] border px-4 py-3.5'
 
 function ActiveLine({ endsAtMs, now, className = '' }) {
   const navigate = useNavigate()
@@ -152,7 +154,7 @@ export function LearnerTrialOffer({ className = '' }) {
     <section aria-label="Free trial offer" className={`${CARD} ${className}`}>
       {/* Short on purpose. What the trial opens is on the confirm step. */}
       <h2 className="text-base font-black leading-snug theme-text">
-        <Icon as={Sparkles} size="sm" strokeWidth={2.1} className="mr-1.5 inline-block align-[-3px] text-[#B14F1E] dark:text-[#F0915A]" />
+        <Icon as={Sparkles} size="sm" strokeWidth={2.1} className="lhx-trial-ic mr-1.5 inline-block align-[-3px]" />
         Try everything free for {length}
       </h2>
       <p className="mt-1 text-[13px] font-semibold leading-snug theme-text-muted">

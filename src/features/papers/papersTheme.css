@@ -3,7 +3,7 @@
  * surfaces, expressed through the SAME theme variables the Tailwind
  * utilities read (theme-bg / theme-card / theme-accent-* / shadow-elev-*),
  * so the hub and viewer reskin without structural markup changes:
- * indigo canvas, white 24px cards with the soft indigo shadow, coral
+ * a light grey canvas, white 24px cards with a 1px grey edge, one orange
  * accent, Nunito. It replaces the fixed cream `admin-game-theme` on the
  * hub — and, unlike that skin, carries a Night variant, so Midnight
  * readers finally get dark papers surfaces.
@@ -13,28 +13,25 @@
 
 .papers-proto {
   /* The shared loading placeholders, in this page's own colours. */
-  --skeleton-base: #dfe1f7;
-  --skeleton-hi: #f7f8ff;
-  --bg: #edeffd;
-  --bg-subtle: #eef1ff;
+  --skeleton-base: #e3e6ec;
+  --skeleton-hi: #f6f7f9;
+  --bg: #f6f7f9;
+  --bg-subtle: #eef0f4;
   --card: #ffffff;
-  --card-hover: #f5f6ff;
-  --text: #2b2d51;
+  --card-hover: #f6f7f9;
+  --text: #1c2230;
   /* Same value, same reason, as `--lhx-muted` in
      shared/styles/learnerTheme.css — this stylesheet is the learner
      palette expressed through the Tailwind theme variables, so the two
      have to agree or /papers and /notes disagree about what "quiet" is.
      The prototype's #8a8fb5 measured 3.15:1 on a card. */
-  --text-muted: #5f6592;
-  --border: #e4e7fb;
+  --text-muted: #586172;
+  --border: #d5dae3;
 
-  /* The prototype's coral (#ff5c39) reads 3.07:1 under white small text,
-     so the FLAT accent fill is deepened until the on-accent ink clears
-     WCAG AA (4.86:1) — the same shift admin-game-theme made to its
-     terracotta, and `contrast:routes` gates /papers on it. The bright
-     coral survives on the GRADIENT surfaces (timetable row, reader's
-     Start Quiz), which carry large bold labels. */
-  --accent: #c94418;
+  /* The one action orange, the same value as `--lhx-action` in
+     learnerTheme.css: white on it is 5.2:1, and `contrast:routes` gates
+     /papers on it. */
+  --accent: #c2410c;
   --accent-bg: #fff0e8;
   /* The accent as INK — a link, a "Paper available" label, the breadcrumb.
      #e8622f is 3.38:1 on a card and 3.04:1 on its own --accent-bg chip,
@@ -44,23 +41,27 @@
   --accent-text: #ffffff;
 
   --input-bg: #ffffff;
-  --input-border: #e4e7fb;
+  --input-border: #d5dae3;
 
-  --shadow-sm: 0 4px 12px rgba(90, 100, 200, 0.12);
-  --shadow-md: 0 8px 24px rgba(90, 100, 200, 0.12);
-  --shadow-lg: 0 12px 26px rgba(81, 88, 208, 0.25);
-  --shadow-xl: 0 20px 50px rgba(43, 45, 81, 0.3);
-  --hero-gradient: linear-gradient(135deg, #7180f2 0%, #5158d0 100%);
+  /* A flat card is set off by ONE 1px grey edge (the same as
+     `--lhx-shadow`); only something floating over the page (the page pill,
+     Back to top) gets a neutral drop shadow. Nothing is tinted. */
+  --shadow-sm: 0 0 0 1px #d5dae3;
+  --shadow-md: 0 4px 12px rgba(20, 24, 34, 0.14);
+  --shadow-lg: 0 8px 24px rgba(20, 24, 34, 0.18);
+  --shadow-xl: 0 8px 24px rgba(20, 24, 34, 0.18);
+  /* A flat dark slate (`--lhx-indigo2`), not a gradient. */
+  --hero-gradient: #2a3142;
 
   /* Each family is a bright SOLID (the chip's dot or edge — a graphical
      object) and an INK (the words). Only the inks moved: every one of
      them was between 3.4:1 and 4.4:1 on the surfaces a status message is
      actually drawn on. They match learnerTheme.css's --lhx-green-dark /
      --lhx-amber-ink / --lhx-red-ink exactly. */
-  --success: #2ec06a; --success-bg: #e0f8ea; --success-fg: #0e7a3e;
-  --warning: #e8622f; --warning-bg: #fff8e6; --warning-fg: #8a5610;
+  --success: #1b9450; --success-bg: #e0f8ea; --success-fg: #0e7a3e;
+  --warning: #f5b315; --warning-bg: #fff8e6; --warning-fg: #8a5610;
   --danger: #ef5a5f;  --danger-bg: #fdeaea;  --danger-fg: #b8353b;
-  --info: #5158d0;    --info-bg: #eef1ff;    --info-fg: #5158d0;
+  --info: #2a3142;    --info-bg: #eef0f4;    --info-fg: #2a3142;
 
   font-family: 'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
@@ -93,10 +94,10 @@
   --shadow-lg: 0 12px 26px rgba(0, 0, 0, 0.4);
   --shadow-xl: 0 20px 50px rgba(0, 0, 0, 0.5);
 
-  --success-bg: #173327; --success-fg: #7bd9a3;
+  --success: #2ec06a; --success-bg: #173327; --success-fg: #7bd9a3;
   --warning-bg: #332c18; --warning-fg: #e6c473;
   --danger-bg: rgba(239, 90, 95, 0.16); --danger-fg: #f4a5a8;
-  --info-bg: #3a3a3d; --info-fg: #b9c2ff;
+  --info: #9a9aa2; --info-bg: #3a3a3d; --info-fg: #d0d0d6;
 }
 
 /* ── Reading canvas (prototype .pv-scroll) ─────────────────────────
@@ -171,3 +172,7 @@
 @media (min-width: 1100px) {
   .lhx-page-wide > .papers-proto .max-w-5xl { max-width: none; }
 }
+
+/* A bordered card is set off by its border alone: the small Tailwind drop
+   shadow under it drew a second, soft edge. */
+.papers-proto :is(.shadow-sm, .shadow):where([class*='border']) { box-shadow: none; }

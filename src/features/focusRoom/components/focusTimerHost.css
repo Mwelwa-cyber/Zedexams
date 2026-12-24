@@ -30,7 +30,7 @@
   font-weight: 900;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
 }
-.zs-ftimer-pill.is-break { background: #15803d; }
+.zs-ftimer-pill.is-break { background: #0e7a3e; }
 .zs-ftimer-pill:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px #c2410c; }
 .zs-ftimer-word { font-size: 13px; }
 .zs-ftimer-clock { font-size: 16px; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
@@ -38,13 +38,13 @@
   max-width: calc(100vw - 32px);
   padding: 10px 14px;
   border-radius: 14px;
-  background: #1f2937;
+  background: #2a3142;
   color: #fff;
   font-size: 14px;
   font-weight: 800;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
 }
-.zs-ftimer-cue.is-break { background: #15803d; }
+.zs-ftimer-cue.is-break { background: #0e7a3e; }
 @media (min-width: 1000px) {
   .zs-ftimer { bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); right: 24px; }
 }

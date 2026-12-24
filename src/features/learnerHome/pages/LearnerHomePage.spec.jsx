@@ -629,12 +629,10 @@ describe('LearnerHomePage', () => {
     // The status and the count each sit on their own line.
     expect(within(rows[1]).getByText('Term 2 · 5 topics')).toBeInTheDocument()
     expect(within(rows[1]).getByText('Not started').classList.contains('lhx-subject-status')).toBe(true)
-    // The term beside the heading (no "% done" until something is started),
-    // each tile in its subject's colour.
+    // The term beside the heading (no "% done" until something is started).
+    // No tile carries a colour of its own: the picture is its only colour.
     expect(section.querySelector('.zs-subjects-sum').textContent).toBe('· Term 2')
-    expect(rows[0].style.getPropertyValue('--lhx-sub-tone')).toBe('var(--lhx-green)')
-    expect(rows[2].style.getPropertyValue('--lhx-sub-tone')).toBe('var(--lhx-blue)')
-    expect(rows[1].style.getPropertyValue('--lhx-sub-tone')).toBe('var(--lhx-orange)')
+    for (const row of rows) expect(row.style.getPropertyValue('--lhx-sub-tone')).toBe('')
     // Each pictured subject shows the owner's picture tile, not the line icon.
     expect(rows[0].querySelector('.lhx-subject-icon img').getAttribute('src')).toBe('/assets/learner/subject-tiles/english.webp')
     expect(rows[2].querySelector('.lhx-subject-icon img').getAttribute('src')).toBe('/assets/learner/subject-tiles/mathematics.webp')

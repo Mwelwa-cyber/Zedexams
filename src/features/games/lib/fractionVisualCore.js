@@ -49,8 +49,8 @@ export const FRACTION_OBJECTS = {
   chitenge: { noun: 'chitenge', plural: 'chitenges', plain: 'strip', shape: 'strip', ink: '#2f8f83', pale: '#d9efec', edge: '#1d6a60', top: null },
   sweet: { noun: 'sweet', plural: 'sweets', plain: 'counter', shape: 'group', ink: '#d6457a', pale: '#fbdde8', edge: '#a52c58', top: null },
   cake: { noun: 'cake', plural: 'cakes', plain: 'shape', shape: 'circle', ink: '#b3722f', pale: '#f2e2d0', edge: '#7d4c17', top: null },
-  bar: { noun: 'bar', plural: 'bars', plain: 'bar', shape: 'bar', ink: '#5b5bd6', pale: '#e4e5fb', edge: '#3f3fae', top: null },
-  shape: { noun: 'shape', plural: 'shapes', plain: 'shape', shape: 'circle', ink: '#5b5bd6', pale: '#e4e5fb', edge: '#3f3fae', top: null },
+  bar: { noun: 'bar', plural: 'bars', plain: 'bar', shape: 'bar', ink: '#0072b2', pale: '#dcebf5', edge: '#004f7c', top: null },
+  shape: { noun: 'shape', plural: 'shapes', plain: 'shape', shape: 'circle', ink: '#0072b2', pale: '#dcebf5', edge: '#004f7c', top: null },
 }
 
 export const FRACTION_SHAPES = ['circle', 'bar', 'strip', 'group']

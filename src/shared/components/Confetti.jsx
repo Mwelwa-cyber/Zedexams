@@ -64,7 +64,7 @@ export default function Confetti({ fire = 0, pieces = 30 }) {
 }
 
 function makePieces(n) {
-  const colors = ['#f59e0b', '#ef4444', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#eab308']
+  const colors = ['#f59e0b', '#ef4444', '#10b981', '#3b82f6', '#14b8a6', '#ec4899', '#eab308']
   const pieces = []
   for (let i = 0; i < n; i++) {
     pieces.push({

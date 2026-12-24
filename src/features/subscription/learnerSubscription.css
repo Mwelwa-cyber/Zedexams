@@ -4,16 +4,15 @@
  * Scoped under `.zs-sub`; colours are `--lhx-*` tokens so Night follows the
  * shell. Imported only by LearnerSubscriptionPage.
  *
- * White words sit only on the plan card's indigo (--lhx-indigo2 / -deep),
- * which clears 4.5:1; never on the coral.
+ * The plan card is a plain white card with dark words, like the cards under it.
  */
 
 .lhx .zs-sub { display: flex; flex-direction: column; gap: 14px; }
 
 .lhx .zs-sub-plan {
   border-radius: var(--lhx-radius-lg); padding: 18px;
-  background: linear-gradient(135deg, var(--lhx-indigo2), var(--lhx-indigo-deep));
-  color: var(--lhx-on-brand);
+  background: var(--lhx-card);
+  color: var(--lhx-ink);
   display: flex; flex-direction: column; gap: 6px;
   box-shadow: var(--lhx-shadow);
 }

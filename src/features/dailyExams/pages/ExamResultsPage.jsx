@@ -119,14 +119,14 @@ function FeedbackBlock({ feedback }) {
   if (!feedback) return null
   const bullets = [feedback.can, feedback.developing, feedback.practice].filter(Boolean)
   return (
-    <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4">
-      <p className="text-xs font-black uppercase tracking-wide text-blue-700 mb-3">
+    <div className="rounded-2xl border theme-border theme-bg-subtle p-4">
+      <p className="text-xs font-black uppercase tracking-wide theme-text-muted mb-3">
         📋 CBC Learning Feedback
       </p>
       <ul className="space-y-2">
         {bullets.map((b, i) => (
-          <li key={i} className="text-sm font-bold text-blue-900 flex items-start gap-2">
-            <span className="mt-0.5 text-blue-400 flex-shrink-0">•</span>
+          <li key={i} className="text-sm font-bold theme-text flex items-start gap-2">
+            <span className="mt-0.5 theme-text-muted flex-shrink-0">•</span>
             <span>{b}</span>
           </li>
         ))}
@@ -249,7 +249,7 @@ function CorrectionsView({ attempt, questions }) {
                 </div>
               )}
               {isText && (
-                <p className="text-xs font-bold text-blue-700">
+                <p className="text-xs font-bold theme-text-muted">
                   {isCorrect ? 'Marked correct by teacher' : 'Awaiting teacher marking'}
                 </p>
               )}

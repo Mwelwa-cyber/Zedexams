@@ -19,7 +19,7 @@
 .lhx .tq-tile > span:last-child { min-width: 0; max-width: 100%; }
 .lhx .tq-tile img, .lhx .tq-tile-letter { width: 48px; height: 48px; border-radius: 12px; }
 .lhx .tq-tile-letter { display: grid; place-items: center; background: var(--lhx-track); font-size: 22px; font-weight: 900; }
-.lhx :is(.tq-tile, .tq-grades button)[aria-pressed='true'] { border-color: var(--lhx-ring); background: var(--lhx-second-press); }
+.lhx :is(.tq-tile, .tq-grades button)[aria-pressed='true'] { border-color: var(--lhx-sel-line); background: var(--lhx-sel-fill); }
 .lhx :is(.tq-tile, .tq-row, .tq-grades button):focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
 
 .lhx .tq-rows { list-style: none; margin: 0; padding: 4px 0; overflow: hidden; }

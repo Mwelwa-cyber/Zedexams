@@ -21,6 +21,7 @@ import useCheckoutDialog from '../lib/useCheckoutDialog'
 import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
 import { BenefitChecklist } from './PremiumUpgradeUI'
+import '../learnerPopupTheme.css'
 
 // Android replacement for the Lenco checkout inside UpgradeModal. Google Play
 // policy: digital subscriptions in the app sell through Google Play Billing
@@ -307,11 +308,15 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
   const successPlan = PLANS[purchaseRef.current?.planId] || PLANS[selectedPlanId] || null
   const successExpiry = formatExpiry(purchaseRef.current?.expiryTime)
 
+  // A learner's window is on the learner palette (learnerPopupTheme.css,
+  // `.lhx-checkout`); a teacher's keeps the checkout's own look.
+  const learnerLook = portal === 'teacher' || portal === 'maxUpgrade' ? '' : 'lhx-popup-proto lhx-checkout '
+
   return (
     <>
     <div className="fixed inset-0 bg-black/60 z-[97] flex items-center justify-center p-4 overflow-y-auto">
-      <div {...dialogProps} className="bg-white rounded-3xl shadow-2xl w-full max-w-lg my-4 max-h-[90vh] flex flex-col overflow-hidden animate-scale-in outline-none">
-        <div className="bg-gradient-to-r from-yellow-400 to-orange-400 p-5 text-center relative shrink-0">
+      <div {...dialogProps} className={`${learnerLook}bg-white rounded-3xl shadow-2xl w-full max-w-lg my-4 max-h-[90vh] flex flex-col overflow-hidden animate-scale-in outline-none`}>
+        <div className="ck-head bg-gradient-to-r from-yellow-400 to-orange-400 p-5 text-center relative shrink-0">
           <button
             type="button"
             onClick={onClose}
@@ -321,7 +326,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
           >
             <Icon as={X} size="md" />
           </button>
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20 text-white">
+          <div className="ck-emblem mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20 text-white">
             <Icon as={Sparkles} size="lg" strokeWidth={2.1} />
           </div>
           <h2 className="text-2xl font-black text-white">{copy.title}</h2>
@@ -397,7 +402,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
                     <button
                       key={product.planId}
                       onClick={() => setSelectedPlanId(product.planId)}
-                      className={`w-full text-left p-4 rounded-2xl border-2 border-solid transition-all min-h-0 ${active ? activeBorder + ' ring-2 ring-offset-1 ring-current' : 'border-gray-200 hover:border-gray-300'}`}
+                      className={`ck-plan w-full text-left p-4 rounded-2xl border-2 border-solid transition-all min-h-0 ${active ? 'is-on ' + activeBorder + ' ring-2 ring-offset-1 ring-current' : 'border-gray-200 hover:border-gray-300'}`}
                     >
                       <div className="flex items-center justify-between">
                         <div>
@@ -437,7 +442,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
               <button
                 type="button"
                 onClick={handleRestore}
-                className="mt-2 min-h-[44px] w-full text-center text-sm font-bold text-[#855F00] bg-transparent shadow-none"
+                className="ck-link mt-2 min-h-[44px] w-full text-center text-sm font-bold text-[#855F00] bg-transparent shadow-none"
               >
                 Restore purchases
               </button>

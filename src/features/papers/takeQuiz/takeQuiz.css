@@ -12,17 +12,25 @@
  */
 
 .lhx .zs-tq {
-  --zs-orange: #f06122;
-  --zs-orange-ink: #c2410c;
-  --zs-orange-wash: #fff1e8;
+  /* One orange, for the chosen subject, topic and length, and the main
+     button. A topic that needs work is amber; everything else is neutral. */
+  --zs-orange: var(--lhx-action);
+  --zs-orange-ink: var(--lhx-coral-text);
+  --zs-orange-wash: var(--lhx-coral-soft);
+  --zs-warn-ink: var(--lhx-amber-ink);
+  --zs-warn-wash: var(--lhx-amber-wash);
+  --zs-warn-line: var(--lhx-amber-line);
   --zs-green: #16a34a;
   --zs-green-ink: #15803d;
   --zs-green-wash: #e8f7ee;
   --zs-red: #dc2626;
   --zs-red-ink: #b91c1c;
   --zs-red-wash: #fdecec;
-  --zs-outline: #e2ddf7;
-  --zs-edge: #cbc3ee;
+  --zs-outline: var(--lhx-line);
+  /* The edge of something to tap (a subject, a topic, an answer): 3:1. */
+  --zs-control: var(--lhx-second-line);
+  /* The raised bottom edge under an answer: a grey a step darker than the line. */
+  --zs-edge: #c3c8d2;
   --zs-track: #eef0f6;
   --zs-chip: #eceef3;
   --zs-chip-ink: #3f4354;
@@ -41,7 +49,7 @@
 .lhx .zs-tq-step-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .lhx .zs-tq-step { margin: 0; font-size: 16.5px; font-weight: 900; color: var(--lhx-ink); }
 .lhx .zs-tq-chip {
-  font-size: 12px; font-weight: 800; color: var(--zs-orange-ink); background: var(--zs-orange-wash);
+  font-size: 12px; font-weight: 800; color: var(--lhx-muted); background: var(--lhx-indigo-soft);
   border-radius: 99px; padding: 4px 10px;
 }
 
@@ -49,12 +57,12 @@
 .lhx .zs-tq-subjects { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin-top: 12px; }
 .lhx .zs-tq-subject {
   display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer;
-  background: var(--lhx-card); border: 2px solid var(--zs-outline); border-radius: 16px; padding: 10px 6px;
+  background: var(--lhx-card); border: 2px solid var(--zs-control); border-radius: 16px; padding: 10px 6px;
   font: inherit; color: var(--lhx-ink);
 }
 .lhx .zs-tq-subject img, .lhx .zs-tq-subject-letter { width: 48px; height: 48px; border-radius: 12px; }
 .lhx .zs-tq-subject-letter {
-  display: grid; place-items: center; background: var(--zs-orange-wash); color: var(--zs-orange-ink);
+  display: grid; place-items: center; background: var(--lhx-indigo-soft); color: var(--lhx-ink);
   font-size: 22px; font-weight: 900;
 }
 .lhx .zs-tq-subject-name { font-size: 12.5px; font-weight: 800; text-align: center; line-height: 1.25; overflow-wrap: anywhere; }
@@ -64,7 +72,7 @@
 .lhx .zs-tq-topics { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .lhx .zs-tq-topic {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;
-  background: var(--lhx-card); border: 2px solid var(--zs-outline); border-radius: 14px; padding: 12px 14px;
+  background: var(--lhx-card); border: 2px solid var(--zs-control); border-radius: 14px; padding: 12px 14px;
   min-height: 48px; font: inherit; color: var(--lhx-ink); text-align: left;
 }
 .lhx .zs-tq-sub { margin: 14px 0 -4px; font-size: 13px; font-weight: 800; color: var(--lhx-muted); }
@@ -78,11 +86,11 @@
 .lhx .zs-tq-topic-side { display: inline-flex; align-items: center; gap: 8px; flex: none; }
 .lhx .zs-tq-topic-meta { font-size: 12px; font-weight: 700; color: var(--lhx-muted); flex: none; }
 .lhx .zs-tq-topic-score { font-size: 13px; font-weight: 900; color: var(--lhx-muted); }
-.lhx .zs-tq-topic-score.is-weak { color: var(--zs-orange-ink); }
+.lhx .zs-tq-topic-score.is-weak { color: var(--zs-warn-ink); }
 .lhx .zs-tq-topic-score.is-strong { color: var(--zs-green-ink); }
 .lhx .zs-tq-needs {
-  font-size: 12px; font-weight: 900; color: var(--zs-orange-ink); background: var(--zs-orange-wash);
-  border: 1px solid color-mix(in srgb, var(--zs-orange) 35%, transparent); border-radius: 99px; padding: 2px 8px;
+  font-size: 12px; font-weight: 900; color: var(--zs-warn-ink); background: var(--zs-warn-wash);
+  border: 1px solid var(--zs-warn-line); border-radius: 99px; padding: 2px 8px;
 }
 
 /* ── The bar: how many, and Start ───────────────────────────────── */
@@ -103,7 +111,7 @@
 .lhx .zs-tq-counts { display: flex; gap: 6px; flex: none; }
 .lhx .zs-tq-count {
   width: 44px; min-height: 48px; padding: 0; border-radius: 14px; cursor: pointer;
-  background: var(--lhx-card); border: 2px solid var(--zs-outline); color: var(--lhx-ink);
+  background: var(--lhx-card); border: 2px solid var(--zs-control); color: var(--lhx-ink);
   font: inherit; font-size: 16px; font-weight: 900;
 }
 .lhx .zs-tq-count.is-on { border-color: var(--lhx-action); background: var(--zs-orange-wash); color: var(--zs-orange-ink); }
@@ -133,7 +141,7 @@
 .lhx .zs-tq-size { position: relative; }
 .lhx .zs-tq-aa {
   min-width: 48px; min-height: 48px; border-radius: 14px; cursor: pointer; padding: 0 10px;
-  border: 1.5px solid var(--zs-outline); background: var(--lhx-card); color: var(--lhx-ink);
+  border: 1.5px solid var(--zs-control); background: var(--lhx-card); color: var(--lhx-ink);
   font: inherit; font-size: 17px; font-weight: 900;
 }
 .lhx .zs-tq-aa small { font-size: 12px; }
@@ -154,7 +162,7 @@
   --pq-ink: var(--lhx-ink);
   --pq-ink-3: var(--lhx-muted);
   --pq-line: var(--zs-outline);
-  --pq-line-strong: var(--zs-edge);
+  --pq-line-strong: var(--zs-control);
   --pq-green: var(--zs-green);
   --pq-green-100: var(--zs-green-wash);
   --pq-red: var(--zs-red);
@@ -166,7 +174,7 @@
 }
 .lhx .zs-tq-qbadge {
   display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 30px; padding: 0 10px;
-  border-radius: 10px; background: var(--lhx-action-fill); color: #fff; font-size: 14px; font-weight: 900;
+  border-radius: 10px; background: var(--lhx-action); color: #fff; font-size: 14px; font-weight: 900;
 }
 .lhx .zs-tq-q .pq-qwrap { max-width: none; }
 .lhx .zs-tq-q .pq-stem { margin-top: 10px; }
@@ -201,7 +209,7 @@
 .lhx .zs-tq-z-face .qr, .lhx .zs-tq-z-face img, .lhx .zs-tq-z-face svg { width: 100%; height: 100%; display: block; }
 .lhx .zs-tq-z-bubble {
   position: relative; flex: 1; min-width: 0; background: var(--lhx-card); border-radius: 18px; padding: 14px 16px;
-  border: 2px solid var(--zs-green); box-shadow: var(--lhx-shadow-float);
+  border: 2px solid var(--zs-green);
 }
 .lhx .zs-tq-z.is-again .zs-tq-z-bubble { border-color: var(--zs-orange); }
 .lhx .zs-tq-z-bubble::before {
@@ -262,8 +270,13 @@
 
 /* ── Night ──────────────────────────────────────────────────────── */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-tq {
+  --zs-orange: #f06122;
   --zs-orange-ink: #ffb38a;
   --zs-orange-wash: #3a2214;
+  --zs-warn-ink: #ffb38a;
+  --zs-warn-wash: #3a2214;
+  --zs-warn-line: rgba(240, 97, 34, 0.35);
+  --zs-control: rgba(255, 255, 255, 0.16);
   --zs-green-ink: #86efac;
   --zs-green-wash: rgba(34, 197, 94, 0.16);
   --zs-red-ink: #fca5a5;

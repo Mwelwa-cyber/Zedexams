@@ -7,6 +7,8 @@
 .lhx .lhx-set-note { display: block; font-size: var(--lhx-fs-small); font-weight: 800; line-height: 1.4; color: var(--lhx-red-ink); }
 .lhx .lhx-set-note:not(:empty) { margin-top: 4px; }
 a.lhx-set-row { color: inherit; text-decoration: none; }
+/* A switch that is on is green on every learner page: the shared .lhx-switch
+   (learnerTheme.css) says so once. Orange is kept for the picked choice. */
 
 /* Name & avatar: what was saved, what went wrong and the Save button, held above
    the phone's menu bar (10px from the edge, about 66px tall). */

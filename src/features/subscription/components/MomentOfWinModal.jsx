@@ -115,7 +115,7 @@ export default function MomentOfWinModal({
       aria-modal="true"
       aria-labelledby="moment-of-win-title"
     >
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={handleClose} aria-hidden="true" />
+      <div className={`absolute inset-0 bg-black/50${planState?.role === 'teacher' ? ' backdrop-blur-[2px]' : ''}`} onClick={handleClose} aria-hidden="true" />
       <div ref={panelRef} className={`${planState?.role === 'teacher' ? '' : 'lhx-popup-proto '}relative w-full max-w-sm animate-scale-in rounded-2xl theme-card p-6 text-center shadow-2xl`}>
         {/* A real ✕, same visual weight as the CTA, present from the first frame. */}
         <button

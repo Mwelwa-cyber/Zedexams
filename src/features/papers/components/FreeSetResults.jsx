@@ -34,7 +34,7 @@ function ScoreRing({ score, outOf }) {
   return (
     <div
       className="relative mx-auto grid h-20 w-20 place-items-center rounded-full"
-      style={{ background: `conic-gradient(var(--tw-ring-color, #12A594) 0 ${pct}%, rgba(120,120,150,.18) ${pct}% 100%)` }}
+      style={{ background: `conic-gradient(#12a150 0 ${pct}%, rgba(88,97,114,.18) ${pct}% 100%)` }}
       role="img"
       aria-label={`You scored ${score} out of ${outOf}`}
     >
@@ -83,7 +83,7 @@ export default function FreeSetResults({
 
   return (
     <div className="mx-auto max-w-lg px-4 py-6">
-      <div className="theme-card rounded-radius-md border theme-border p-5 text-center shadow-elev-sm">
+      <div className="theme-card rounded-radius-md border theme-border p-5 text-center">
         <ScoreRing score={score} outOf={outOf} />
 
         <h1 className="mt-3 font-display text-lg font-black theme-text">
@@ -101,7 +101,7 @@ export default function FreeSetResults({
               capture('results_review_opened', { paper_id: paper?.id || null, wrong_count: wrongCount })
               onReview?.()
             }}
-            className="mt-3 w-full rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-[13px] font-black text-indigo-700 shadow-none hover:bg-indigo-100 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-200"
+            className="mt-3 w-full rounded-xl border theme-border theme-bg-subtle px-4 py-2.5 text-[13px] font-black theme-text shadow-none"
           >
             Review the {wrongCount} you got wrong →
           </button>

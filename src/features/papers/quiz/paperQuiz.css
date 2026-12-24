@@ -1,9 +1,11 @@
 /*
  * Past-paper quiz — the locked visual spec, as tokens.
  *
- * Visual source of truth: the redesign prototype (docs/learner/
- * past-paper-quiz.md names it). Indigo/violet learner palette, Nunito, big
- * rounded cards, a torn notepad meta card, and a two-state light/Night look.
+ * The learner palette (2026-12): a light grey page, white cards with one
+ * grey edge, dark slate ink and ONE orange, the same values as the `--lhx-*`
+ * tokens in shared/styles/learnerTheme.css. Nunito, big rounded cards, and a
+ * two-state light/Night look. The cover, the question screen and the results
+ * all read this one block, so the journey from the Papers list is one palette.
  *
  * Everything is scoped under `.pq` so nothing leaks, and the stylesheet ships
  * only with the lazy quiz chunk. §8's carried-over guardrail — "colours come
@@ -17,8 +19,10 @@
  * surface renders both inside the shell and outside it. Depending on `.lhx`
  * being an ancestor would leave every colour resolving to its fallback in the
  * second case — a white-on-white screen that only appears for signed-out
- * visitors, which is the hardest kind of bug to notice. The palette matches
- * `.lhx`'s indigo/coral family deliberately, so the two read as one product.
+ * visitors, which is the hardest kind of bug to notice. The values match
+ * `.lhx`'s deliberately, so the two read as one product. The token NAMES are
+ * older than the palette: `--pq-indigo` is the orange as ink, `--pq-coral`
+ * is the same orange (Practice no longer has a colour of its own).
  *
  * Night activates through the same two selectors the learner theme uses:
  * `body.theme-midnight` (a learner's saved reading palette) and
@@ -27,39 +31,49 @@
 
 .pq {
   /* The shared loading placeholders, in this page's own colours. */
-  --skeleton-base: #dfe1f7;
-  --skeleton-hi: #f7f8ff;
+  --skeleton-base: #e3e6ec;
+  --skeleton-hi: #f6f7f9;
 
   /* ── Surfaces ── */
-  --pq-bg: #f3f1fe;
+  --pq-bg: #f6f7f9;
   --pq-surface: #ffffff;
-  --pq-surface-2: #faf9ff;
-  --pq-sunk: #efecfe;
-  --pq-line: #e6e1f9;
-  --pq-line-strong: #d5cef5;
+  --pq-surface-2: #f6f7f9;
+  --pq-sunk: #eef0f4;
+  /* `line` is the edge of a card; `line-strong` is the edge of something to
+     tap (an answer, a mode, a switch) and is 3:1 on white. */
+  --pq-line: #d5dae3;
+  --pq-line-strong: #828ca1;
 
-  /* ── Ink ── */
-  --pq-ink: #1b1740;
-  --pq-ink-2: #4a4470;
-  --pq-ink-3: #7b7597;
+  /* ── Ink ── (ink-3 is not lighter than ink-2: #586172 is the lightest
+     colour words may have) */
+  --pq-ink: #1c2230;
+  --pq-ink-2: #586172;
+  --pq-ink-3: #586172;
 
-  /* ── Brand ── */
-  --pq-indigo: #5b4be8;
-  --pq-indigo-600: #4b3cd6;
-  --pq-indigo-100: #eae6ff;
-  --pq-violet: #8b5cf6;
-  --pq-grad-hero: linear-gradient(135deg, #5b4be8 0%, #8b5cf6 58%, #a78bfa 100%);
-  --pq-grad-exam: linear-gradient(135deg, #3f35a8 0%, #5b4be8 100%);
-  --pq-grad-practice: linear-gradient(135deg, #ff6b4a, #ff9a6b);
-  /* The Start button's fill when the chosen mode is Exam. A flat token rather
-     than `--pq-indigo`: that one is the LIGHT-on-dark indigo in Night (#8b7bff)
-     and white text on it is 3.2:1; this one stays dark enough in both looks. */
-  --pq-exam-fill: #5b4be8;
-  --pq-exam-fill-600: #4b3cd6;
-
-  --pq-coral: #ff6b4a;
-  --pq-coral-600: #f0522f;
-  --pq-coral-100: #ffe9e3;
+  /* ── The one orange ──
+     `indigo` is the orange as INK (a link, a label): 6.0:1 on white, 5.3:1
+     on the wash. `exam-fill` is the fill under white words (5.2:1), the same
+     value as `--lhx-action`. `pick` is the edge of the chosen thing. */
+  --pq-indigo: #b23a0a;
+  --pq-indigo-600: #9a3412;
+  --pq-indigo-100: #fff0e8;
+  --pq-pick: #c2410c;
+  --pq-exam-fill: #c2410c;
+  /* A switch that is on is green on every learner page (= --lhx-green-btn). */
+  --pq-switch-on: #0e7a3e;
+  --pq-exam-fill-600: #9a3412;
+  /* Practice is the same orange as Exam. */
+  --pq-coral: #c2410c;
+  --pq-coral-600: #b23a0a;
+  --pq-coral-100: #fff0e8;
+  --pq-violet: #2a3142;
+  /* A dark slate fill under white words: an answered question in the grid. */
+  --pq-slate: #2a3142;
+  --pq-ring: #1c2230;
+  /* Flat fills. The names are from when these were gradients. */
+  --pq-grad-hero: var(--pq-green);
+  --pq-grad-exam: var(--pq-sunk);
+  --pq-grad-practice: var(--pq-sunk);
 
   /* ── Verdict ── */
   --pq-amber: #f5b315;
@@ -76,9 +90,13 @@
      looks, so its text stays white. */
   --pq-on-brand: #ffffff;
 
-  --pq-shadow-sm: 0 1px 2px rgba(27, 23, 64, .06);
-  --pq-shadow-md: 0 6px 20px rgba(45, 32, 120, .10);
-  --pq-shadow-lg: 0 18px 44px rgba(45, 32, 120, .18);
+  /* A card is set off by its 1px edge alone, so `sm` and `md` are nothing in
+     the light look. `lg` is for what floats over the page. `edge` is the one
+     edge of a shared learner part that has no border of its own. */
+  --pq-shadow-sm: none;
+  --pq-shadow-md: none;
+  --pq-shadow-lg: 0 8px 24px rgba(20, 24, 34, .18);
+  --pq-edge: 0 0 0 1px #d5dae3;
 
   --pq-r-sm: 10px;
   --pq-r-md: 16px;
@@ -102,28 +120,30 @@
 :is(body.theme-midnight, html[data-theme='night'] body) .pq {
   --skeleton-base: #333336;
   --skeleton-hi: #45454a;
-  --pq-bg: #0e0b22;
-  --pq-surface: #171334;
-  --pq-surface-2: #1d1840;
-  --pq-sunk: #221c4b;
-  --pq-line: #2c2559;
-  --pq-line-strong: #3A3A3A;
+  --pq-bg: #1C1C1E;
+  --pq-surface: #2A2A2C;
+  --pq-surface-2: #313134;
+  --pq-sunk: #333336;
+  --pq-line: rgba(255, 255, 255, .16);
+  --pq-line-strong: rgba(255, 255, 255, .26);
 
-  --pq-ink: #f1eeff;
-  --pq-ink-2: #c6bfea;
-  --pq-ink-3: #929292;
+  --pq-ink: #f2f2f4;
+  --pq-ink-2: #d0d0d6;
+  --pq-ink-3: #b0b0b6;
 
-  --pq-indigo: #8b7bff;
-  --pq-indigo-600: #7a69f5;
-  --pq-indigo-100: #252055;
-  --pq-grad-hero: linear-gradient(135deg, #3b2fa6 0%, #6d4fd8 58%, #8b5cf6 100%);
-  --pq-grad-exam: linear-gradient(135deg, #241c69 0%, #4033ae 100%);
-  --pq-exam-fill: #5646e0;
-  --pq-exam-fill-600: #4a3ad2;
-
-  --pq-coral: #ff7d5e;
-  --pq-coral-600: #ff6b4a;
-  --pq-coral-100: #3a2119;
+  --pq-indigo: #ff9a6b;
+  --pq-indigo-600: #ff8a50;
+  --pq-indigo-100: rgba(255, 122, 47, .2);
+  --pq-pick: #ff9a6b;
+  --pq-exam-fill: #c2410c;
+  --pq-switch-on: #2ec06a;
+  --pq-exam-fill-600: #9a3412;
+  --pq-coral: #ff9a6b;
+  --pq-coral-600: #ff9a6b;
+  --pq-coral-100: rgba(255, 122, 47, .2);
+  --pq-violet: #5b5b62;
+  --pq-slate: #5b5b62;
+  --pq-ring: #ff9a6b;
 
   --pq-amber: #ffc93f;
   --pq-amber-100: #3a2e12;
@@ -134,8 +154,10 @@
   --pq-red-100: #37151b;
   --pq-red-line: #7a2a2e;
 
-  --pq-shadow-md: 0 6px 20px rgba(0, 0, 0, .45);
+  --pq-shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
+  --pq-shadow-md: 0 4px 12px rgba(0, 0, 0, .28);
   --pq-shadow-lg: 0 18px 44px rgba(0, 0, 0, .55);
+  --pq-edge: 0 4px 12px rgba(0, 0, 0, .28);
 }
 
 .pq *, .pq *::before, .pq *::after { box-sizing: border-box; }
@@ -167,7 +189,7 @@
  * origin outranks specificity — so the reset does its job and nothing more.
  */
 :where(.pq) :where(button) { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
-.pq :focus-visible { outline: 3px solid var(--pq-indigo); outline-offset: 2px; border-radius: 6px; }
+.pq :focus-visible { outline: 3px solid var(--pq-ring); outline-offset: 2px; border-radius: 6px; }
 
 /* ══ 1 · COVER ═════════════════════════════════════════════════════════ */
 
@@ -193,7 +215,7 @@
   background: var(--pq-sunk); color: var(--pq-ink-2); border: 0; box-shadow: none;
   width: 44px; height: 44px; border-radius: 12px;
 }
-.pq-icon-btn.is-on { background: var(--pq-indigo); color: var(--pq-on-brand); border-color: var(--pq-indigo); }
+.pq-icon-btn.is-on { background: var(--pq-exam-fill); color: var(--pq-on-brand); border-color: var(--pq-exam-fill); }
 
 .pq-title {
   font-size: 24px; line-height: 1.12; font-weight: 900; margin: 0;
@@ -210,17 +232,17 @@
 }
 .pq-best-text { flex: 1; min-width: 0; }
 .pq-best-text p { margin: 0; font-size: 14px; color: var(--pq-ink-2); font-weight: 600; line-height: 1.4; }
-.pq-best-text p b { color: var(--pq-indigo); font-weight: 900; }
+.pq-best-text p b { color: var(--pq-ink); font-weight: 900; }
 .pq-best-link {
   display: inline-block; margin-top: 6px; font-size: 14px; font-weight: 800;
   color: var(--pq-indigo); text-decoration: underline; text-underline-offset: 3px;
 }
 .pq-weak-pill {
-  display: inline-flex; align-items: center; gap: 7px; background: var(--pq-coral-100);
+  display: inline-flex; align-items: center; gap: 7px; background: var(--pq-amber-100);
   color: var(--pq-ink); padding: 7px 12px; border-radius: 999px;
   font-size: 12.5px; font-weight: 700; margin-top: 9px;
 }
-.pq-weak-pill svg { color: var(--pq-coral); flex: none; }
+.pq-weak-pill svg { color: var(--pq-amber-ink); flex: none; }
 .pq-best .pq-chev { color: var(--pq-ink-3); flex: none; }
 
 /* ── The setup screen (the cover, redesigned 2026-12) ─────────────────────
@@ -278,70 +300,11 @@
   .pq-setup-card { padding: 36px 40px 32px; }
 }
 
-/* ── Z-Study look for the setup screen (2026-12-20) ──────────────────────
- *
- * The Papers list and the paper page are orange Z-Study; this screen was the
- * purple quiz palette, so the three steps from list to quiz looked like three
- * products. The cover (and its loading / error shells) re-declare the tokens
- * above with the Z-Study values. Only the setup screen: the question screen
- * (`.pq-runner`), the results and the topic quizzes keep their palette.
- *
- * Exam is the orange, Practice the Z-Study blue, and Start is always the deep
- * orange fill. Contrast, measured: white on #c2410c 5.2:1; #b23a0b on white
- * 6.0:1 and on the #ffe4d1 wash 4.9:1; #0a5290 on white 8.0:1; Night inks
- * #ff9a6b / #6cb2ff on #2A2A2C 6.9:1 / 6.5:1. The bright orange #f06122 only
- * ever sits under an icon, never under words.
- */
-.pq-setup, .pq-cover {
-  --pq-bg: #edeffd;
-  --pq-surface: #ffffff;
-  --pq-surface-2: #f7f8ff;
-  --pq-sunk: #eef1ff;
-  --pq-line: #e2ddf7;
-  --pq-line-strong: #d3cdee;
-  --pq-ink: #2b2d51;
-  --pq-ink-2: #4a4d75;
-  --pq-ink-3: #5f6592;
-
-  --pq-indigo: #b23a0b;
-  --pq-indigo-600: #9a3412;
-  --pq-indigo-100: #ffe4d1;
-  --pq-grad-exam: linear-gradient(135deg, #ff8a3d 0%, #f06122 100%);
-  --pq-exam-fill: #c2410c;
-  --pq-exam-fill-600: #9a3412;
-
-  --pq-coral: #0c62ab;
-  --pq-coral-600: #0a5290;
-  --pq-coral-100: #e6f0fb;
-  --pq-grad-practice: linear-gradient(135deg, #3b8fd9 0%, #0c62ab 100%);
-
-  --pq-shadow-sm: 0 1px 2px rgba(43, 45, 81, .06);
-  --pq-shadow-md: 0 4px 12px rgba(90, 100, 200, .10);
-}
-:is(body.theme-midnight, html[data-theme='night'] body) :is(.pq-setup, .pq-cover) {
-  --pq-bg: #1C1C1E;
-  --pq-surface: #2A2A2C;
-  --pq-surface-2: #313134;
-  --pq-sunk: #333336;
-  --pq-line: rgba(255, 255, 255, .16);
-  --pq-line-strong: rgba(255, 255, 255, .26);
-  --pq-ink: #f2f2f4;
-  --pq-ink-2: #d0d0d6;
-  --pq-ink-3: #b0b0b6;
-
-  --pq-indigo: #ff9a6b;
-  --pq-indigo-600: #ff8a50;
-  --pq-indigo-100: rgba(255, 122, 47, .2);
-  --pq-exam-fill: #c2410c;
-  --pq-exam-fill-600: #9a3412;
-
-  --pq-coral: #6cb2ff;
-  --pq-coral-600: #6cb2ff;
-  --pq-coral-100: rgba(96, 165, 250, .18);
-
-  --pq-shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
-  --pq-shadow-md: 0 4px 12px rgba(0, 0, 0, .28);
-}
+/* The setup screen used to re-declare the palette here (orange Z-Study over a
+   purple quiz). Since the 2026-12 colour pass the whole quiz reads the one
+   block at the top of this file, in both looks, so there is nothing to
+   override: Exam and Practice are the same orange, and Start is the action
+   fill. */
 /* The shared learner parts (the back button, the loading shapes, the finish
    card) read `--lhx-*` colours, and these screens are drawn outside `.lhx`. */
 .pq-setup, .pq-cover, .pq-results {
@@ -350,28 +313,23 @@
   --lhx-muted: var(--pq-ink-2);
   --lhx-line: var(--pq-line);
   --lhx-indigo-text: var(--lhx-second-ink);
-  --lhx-shadow: var(--pq-shadow-md);
+  --lhx-shadow: var(--pq-edge);
 }
 .pq-wait, .pq-failed { padding-top: 20px; }
 .pq-failed { text-align: center; }
 .pq-failed .lhx-btn-stack { max-width: 420px; margin: 20px auto 0; }
 .pq-setup .pq-setup-card { border-width: 1.5px; border-radius: 22px; }
 .pq-setup .pq-mode { border-radius: 18px; }
-/* The Saved icon in Night: the orange ink (#ff9a6b) under a white icon is
-   2.4:1, so the "on" state uses the fill instead, in both looks. */
-.pq-setup .pq-icon-btn.is-on { background: var(--pq-exam-fill); border-color: var(--pq-exam-fill); }
 /* Learner-facing text is at least 13px on a phone (2026-12-20). */
 .pq-setup .pq-weak-pill,
 .pq-setup .pq-mode-locked span,
 .pq-setup .pq-opt-row .pq-t span,
 .pq-setup .pq-fineprint { font-size: 13px; }
 .pq-setup .pq-chip { min-height: 44px; }
-.pq-setup .pq-mode-ico.is-exam { box-shadow: 0 6px 14px rgba(240, 97, 34, .28); }
-.pq-setup .pq-mode-ico.is-practice { box-shadow: 0 6px 14px rgba(12, 98, 171, .24); }
 .pq-setup-head { text-align: center; }
 .pq-pill {
   display: inline-block; max-width: 100%; margin: 0 0 14px; padding: 7px 14px;
-  border: 1px solid var(--pq-line-strong); border-radius: 999px; background: var(--pq-surface-2);
+  border: 1px solid var(--pq-line); border-radius: 999px; background: var(--pq-surface-2);
   font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--pq-ink-2);
 }
 .pq-setup .pq-title {
@@ -403,21 +361,21 @@
 }
 .pq-mode-li::before {
   content: ""; position: absolute; left: 2px; top: .5em; width: 6px; height: 6px;
-  border-radius: 50%; background: var(--pq-indigo);
+  border-radius: 50%; background: var(--pq-pick);
 }
-.pq-mode.is-practice .pq-mode-li::before { background: var(--pq-coral); }
 
 .pq-step .pq-opt-row { margin-bottom: 0; }
 
 .pq-note {
   display: flex; align-items: flex-start; gap: 11px; margin: 22px 0 0; padding: 13px 15px;
-  background: var(--pq-indigo-100); border: 1px solid var(--pq-line-strong); border-radius: var(--pq-r-md);
-  font-size: 14px; line-height: 1.45; font-weight: 600; color: var(--pq-ink-2);
+  /* A rule the learner must not miss (the clock keeps running): amber. */
+  background: var(--pq-amber-100); border: 1px solid transparent; border-radius: var(--pq-r-md);
+  font-size: 14px; line-height: 1.45; font-weight: 600; color: var(--pq-ink);
 }
 .pq-note b { color: var(--pq-ink); font-weight: 800; }
-.pq-note svg { flex: none; margin-top: 1px; color: var(--pq-indigo); }
+.pq-note svg { flex: none; margin-top: 1px; color: var(--pq-amber-ink); }
 
-.pq-note.is-running { background: var(--pq-surface-2); border: 2px solid var(--pq-indigo); }
+.pq-note.is-running { background: var(--pq-surface-2); border: 2px solid var(--pq-pick); }
 
 .pq-start { margin-top: 20px; }
 
@@ -438,20 +396,16 @@
 
 /* ── divider + mode cards ── */
 .pq-mode {
-  width: 100%; text-align: left; background: var(--pq-surface); border: 1.5px solid var(--pq-line);
+  width: 100%; text-align: left; background: var(--pq-surface); border: 1.5px solid var(--pq-line-strong);
   border-radius: var(--pq-r-lg); padding: 0; box-shadow: var(--pq-shadow-sm); margin-bottom: 12px;
   transition: border-color .15s, box-shadow .15s, transform .1s; overflow: hidden; display: block;
 }
 .pq-mode:active { transform: scale(.995); }
-.pq-mode[aria-pressed="true"] { border-color: var(--pq-indigo); box-shadow: var(--pq-shadow-md); }
-.pq-mode[aria-pressed="true"] .pq-radio { border-color: var(--pq-indigo); background: var(--pq-indigo); }
+/* The chosen mode: the orange edge and the soft orange fill, the same for
+   Exam and Practice. */
+.pq-mode[aria-pressed="true"] { border-color: var(--pq-pick); background: var(--pq-indigo-100); box-shadow: var(--pq-shadow-md); }
+.pq-mode[aria-pressed="true"] .pq-radio { border-color: var(--pq-exam-fill); background: var(--pq-exam-fill); }
 .pq-mode[aria-pressed="true"] .pq-radio::after { transform: scale(1); }
-.pq-mode.is-exam[aria-pressed="true"] { background: linear-gradient(180deg, var(--pq-indigo-100) 0%, var(--pq-surface) 46%); }
-.pq-mode.is-practice[aria-pressed="true"] {
-  border-color: var(--pq-coral);
-  background: linear-gradient(180deg, var(--pq-coral-100) 0%, var(--pq-surface) 46%);
-}
-.pq-mode.is-practice[aria-pressed="true"] .pq-radio { border-color: var(--pq-coral); background: var(--pq-coral); }
 .pq-mode[disabled] { opacity: .62; cursor: default; }
 /* Locked but tappable: same grey as a disabled card, but it answers a tap. */
 .pq-mode.is-locked { opacity: .62; cursor: pointer; }
@@ -459,15 +413,17 @@
 .pq-mode-locked .pq-mode-unlock-hint { color: var(--pq-indigo); font-weight: 900; margin-top: 6px; }
 
 .pq-mode-top { display: flex; gap: 13px; align-items: flex-start; padding: 15px; }
-.pq-mode-ico { width: 52px; height: 52px; border-radius: 16px; flex: none; display: grid; place-items: center; color: var(--pq-on-brand); }
-.pq-mode-ico.is-exam { background: var(--pq-grad-exam); box-shadow: 0 6px 14px rgba(63, 53, 168, .28); }
-.pq-mode-ico.is-practice { background: var(--pq-grad-practice); box-shadow: 0 6px 14px rgba(255, 107, 74, .28); }
+/* A quiet grey tile with a dark icon, the same for both modes. On the chosen
+   card (a soft orange fill) the tile is white. */
+.pq-mode-ico { width: 52px; height: 52px; border-radius: 16px; flex: none; display: grid; place-items: center; color: var(--pq-ink); }
+.pq-mode-ico.is-exam { background: var(--pq-grad-exam); }
+.pq-mode-ico.is-practice { background: var(--pq-grad-practice); }
+.pq-mode[aria-pressed="true"] .pq-mode-ico { background: var(--pq-surface); }
 /* Both are <span>s inside the card's text column, so both MUST declare
    `display: block`. Left inline they ran together on one line — the card read
    "ExamJust like the real thing." — and `.pq-mode-p`'s margin-top was silently
    dropped too, because a vertical margin does nothing on an inline box. */
-.pq-mode-h { display: block; font-weight: 900; font-size: 19px; color: var(--pq-indigo); line-height: 1.1; }
-.pq-mode.is-practice .pq-mode-h { color: var(--pq-coral-600); }
+.pq-mode-h { display: block; font-weight: 900; font-size: 19px; color: var(--pq-ink); line-height: 1.1; }
 .pq-mode-p { display: block; font-size: 14px; color: var(--pq-ink-2); margin-top: 4px; font-weight: 600; line-height: 1.35; }
 .pq-mode-p b { color: var(--pq-ink); font-weight: 900; }
 .pq-radio {
@@ -500,7 +456,7 @@
   content: ""; position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%;
   background: var(--pq-on-brand); transition: .18s; box-shadow: var(--pq-shadow-sm);
 }
-.pq-switch[aria-checked="true"] { background: var(--pq-indigo); }
+.pq-switch[aria-checked="true"] { background: var(--pq-switch-on, #0e7a3e); }
 .pq-switch[aria-checked="true"]::after { transform: translateX(19px); }
 
 .pq-fineprint { text-align: center; font-size: 13px; color: var(--pq-ink-3); margin-top: 12px; padding: 0 12px; }
@@ -535,8 +491,7 @@
   padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 900;
   letter-spacing: .06em; text-transform: uppercase;
 }
-.pq-mode-pill.is-exam { background: var(--pq-indigo-100); color: var(--pq-indigo); }
-.pq-mode-pill.is-practice { background: var(--pq-coral-100); color: var(--pq-coral-600); }
+.pq-mode-pill.is-exam, .pq-mode-pill.is-practice { background: var(--pq-sunk); color: var(--pq-ink-2); }
 
 .pq-progress-track { height: 5px; background: var(--pq-sunk); }
 .pq-progress-fill { height: 100%; background: var(--pq-grad-hero); border-radius: 0 3px 3px 0; transition: width .3s ease; }
@@ -548,7 +503,7 @@
   display: flex; align-items: center; gap: 8px; padding: 11px 16px 0;
   font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--pq-ink-3);
 }
-.pq-qmeta .pq-part { color: var(--pq-indigo); }
+.pq-qmeta .pq-part { color: var(--pq-ink); }
 .pq-flag-btn {
   margin-left: auto; display: flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px;
   background: var(--pq-sunk); font-size: 13px; font-weight: 800; letter-spacing: .02em; color: var(--pq-ink-2);
@@ -602,7 +557,7 @@
 .pq-opts { display: flex; flex-direction: column; gap: 10px; }
 .pq-opt {
   display: flex; align-items: center; gap: 13px; width: 100%; text-align: left;
-  background: var(--pq-surface); border: 2px solid var(--pq-line); border-radius: var(--pq-r-md);
+  background: var(--pq-surface); border: 2px solid var(--pq-line-strong); border-radius: var(--pq-r-md);
   padding: 15px; transition: border-color .12s, background .12s, transform .08s;
 }
 .pq-opt:active { transform: scale(.995); }
@@ -613,8 +568,8 @@
 .pq-opt .pq-t { flex: 1; min-width: 0; font-size: var(--pq-opt-size); font-weight: 600; line-height: 1.35; }
 .pq-opt .pq-mark { flex: none; opacity: 0; transition: opacity .15s; }
 
-.pq-opt.is-chosen { border-color: var(--pq-indigo); background: var(--pq-indigo-100); }
-.pq-opt.is-chosen .pq-k { border-color: var(--pq-indigo); background: var(--pq-indigo); color: var(--pq-on-brand); }
+.pq-opt.is-chosen { border-color: var(--pq-pick); background: var(--pq-indigo-100); }
+.pq-opt.is-chosen .pq-k { border-color: var(--pq-exam-fill); background: var(--pq-exam-fill); color: var(--pq-on-brand); }
 .pq-opt.is-correct { border-color: var(--pq-green); background: var(--pq-green-100); }
 .pq-opt.is-correct .pq-k { border-color: var(--pq-green); background: var(--pq-green); color: var(--pq-on-brand); }
 .pq-opt.is-correct .pq-mark { opacity: 1; color: var(--pq-green); }
@@ -656,7 +611,7 @@
 .pq-coach-block .pq-bar { width: 3px; border-radius: 3px; flex: none; }
 .pq-coach-block.is-why .pq-bar { background: var(--pq-green); }
 .pq-coach-block.is-mistake .pq-bar { background: var(--pq-red); }
-.pq-coach-block.is-eg .pq-bar { background: var(--pq-indigo); }
+.pq-coach-block.is-eg .pq-bar { background: var(--pq-line-strong); }
 .pq-coach-block h4 {
   margin: 0 0 3px; font-size: 12px; font-weight: 900; letter-spacing: .08em;
   text-transform: uppercase; color: var(--pq-ink-3);
@@ -668,8 +623,8 @@
 }
 .pq-coach-links { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 15px 15px; }
 .pq-chip {
-  display: inline-flex; align-items: center; gap: 6px; background: var(--pq-indigo-100);
-  color: var(--pq-indigo); padding: 9px 13px; border-radius: 999px; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 6px; background: var(--pq-sunk);
+  color: var(--pq-ink); padding: 9px 13px; border-radius: 999px; font-size: 13px;
   font-weight: 800; text-decoration: none;
 }
 
@@ -684,7 +639,7 @@
 .pq-hint-foot { flex: 1; text-align: center; font-size: 13.5px; font-weight: 700; color: var(--pq-ink-3); }
 
 .pq-resume-banner {
-  display: flex; align-items: center; gap: 10px; background: var(--pq-indigo-100); color: var(--pq-indigo);
+  display: flex; align-items: center; gap: 10px; background: var(--pq-sunk); color: var(--pq-ink);
   padding: 10px 14px; font-size: 13.5px; font-weight: 800; animation: pq-rise .3s ease-out;
 }
 
@@ -705,7 +660,7 @@
 .pq-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
 .pq-legend span { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--pq-ink-2); }
 .pq-dot { width: 13px; height: 13px; border-radius: 5px; display: inline-block; }
-.pq-dot.is-answered { background: var(--pq-indigo); }
+.pq-dot.is-answered { background: var(--pq-slate); }
 .pq-dot.is-blank { background: var(--pq-sunk); border: 1.5px solid var(--pq-line-strong); }
 .pq-dot.is-flagged { background: var(--pq-amber); }
 
@@ -714,12 +669,12 @@
   aspect-ratio: 1; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 14px;
   background: var(--pq-sunk); color: var(--pq-ink-2); border: 1.5px solid transparent; position: relative;
 }
-.pq-cell.is-answered { background: var(--pq-indigo); color: var(--pq-on-brand); }
+.pq-cell.is-answered { background: var(--pq-slate); color: var(--pq-on-brand); }
 .pq-cell.is-flagged::after {
   content: ""; position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%;
   background: var(--pq-amber); border: 1.5px solid var(--pq-surface);
 }
-.pq-cell.is-current { border-color: var(--pq-ink); box-shadow: 0 0 0 2px var(--pq-surface), 0 0 0 4px var(--pq-indigo); }
+.pq-cell.is-current { border-color: var(--pq-ink); box-shadow: 0 0 0 2px var(--pq-surface), 0 0 0 4px var(--pq-pick); }
 .pq-cell[disabled] { opacity: .35; cursor: default; }
 
 .pq-warn {
@@ -760,7 +715,7 @@
 .pq-focus { display: flex; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--pq-line); }
 .pq-focus:last-of-type { border-bottom: 0; }
 .pq-focus-rank {
-  width: 26px; height: 26px; border-radius: 9px; background: var(--pq-red-100); color: var(--pq-red);
+  width: 26px; height: 26px; border-radius: 9px; background: var(--pq-sunk); color: var(--pq-ink);
   display: grid; place-items: center; font-weight: 900; font-size: 13px; flex: none; margin-top: 2px;
 }
 .pq-focus .pq-t b { display: block; font-size: 15px; font-weight: 900; }
@@ -811,7 +766,7 @@
   min-height: 44px; padding: 8px 14px; border-radius: 999px; background: var(--pq-sunk); color: var(--pq-ink-2);
   font-size: 13px; font-weight: 800; white-space: nowrap; flex: none;
 }
-.pq-fchip[aria-pressed="true"] { background: var(--pq-ink); color: var(--pq-surface); }
+.pq-fchip[aria-pressed="true"] { background: var(--pq-indigo-100); color: var(--pq-pick); box-shadow: inset 0 0 0 1.5px var(--pq-pick); }
 
 /* ── celebration ── */
 .pq-confetti { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
@@ -867,7 +822,7 @@
  * `.pq-runner` is `position: fixed; inset: 0`, so its chrome is nailed to the
  * viewport's own corners. On a tall window that left four options at the top
  * and the Next button hundreds of pixels below the last of them, with nothing
- * in between. The backdrop takes the cover's lavender so the two screens read
+ * in between. The backdrop takes the cover's page colour so the two screens read
  * as one product, and the sheet is bounded.
  *
  * The height condition is the point of the `min-height` here: below it the
@@ -889,7 +844,7 @@
     background: var(--pq-surface);
     border: 1px solid var(--pq-line);
     border-radius: var(--pq-r-xl);
-    box-shadow: var(--pq-shadow-lg);
+    box-shadow: var(--pq-shadow-md);
     overflow: hidden;
   }
 }
@@ -996,13 +951,13 @@
 }
 .pq-tick-page { position: relative; width: 100%; }
 .pq-tick-scroll.is-enlarged .pq-tick-page { width: 190%; }
-.pq-tick-page.is-loading { min-height: 240px; background: linear-gradient(90deg, #f1f1f6, #fafafd, #f1f1f6); }
+.pq-tick-page.is-loading { min-height: 240px; background: #eef0f4; }
 .pq-tick-page.is-loading .pq-tick-zone { visibility: hidden; }
 .pq-tick-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: 13px; font-weight: 700; color: var(--pq-ink-2); }
 .pq-tick-page img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
 .pq-tick-zone {
   position: absolute; transform: translate(-50%, -50%); aspect-ratio: 1; min-width: 12px; padding: 0;
-  border-radius: 50%; border: 2.5px solid var(--pq-indigo); background: rgba(91, 75, 232, .06);
+  border-radius: 50%; border: 2.5px solid var(--pq-exam-fill); background: rgba(194, 65, 12, .06);
   display: grid; place-items: center; color: var(--pq-on-brand); touch-action: manipulation;
   transition: background .12s, border-color .12s;
 }
@@ -1018,8 +973,8 @@
    cannot be: this invisible ring around it is part of the button, so the tap
    target stays ~34px without the mark growing over the print. */
 .pq-tick-zone::after { content: ''; position: absolute; inset: -11px; border-radius: inherit; }
-.pq-tick-zone:not([disabled]):hover { background: rgba(91, 75, 232, .22); }
-.pq-tick-zone.is-chosen { background: rgba(91, 75, 232, .38); border-width: 3.5px; box-shadow: 0 0 0 3px rgba(91, 75, 232, .3); }
+.pq-tick-zone:not([disabled]):hover { background: rgba(194, 65, 12, .22); }
+.pq-tick-zone.is-chosen { background: rgba(194, 65, 12, .38); border-width: 3.5px; box-shadow: 0 0 0 3px rgba(194, 65, 12, .3); }
 .pq-tick-zone.is-correct { border-color: var(--pq-green); background: var(--pq-green); box-shadow: 0 0 0 3px rgba(18, 161, 80, .35); }
 .pq-tick-zone.is-wrong { border-color: var(--pq-red); background: var(--pq-red); box-shadow: 0 0 0 3px rgba(224, 59, 59, .35); }
 .pq-tick-zone.is-dim { opacity: .35; }

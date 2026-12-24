@@ -92,9 +92,9 @@ export default function PaperContinueLock({
     : 'To continue and finish this paper, choose a plan.'
 
   return (
-    <section className="mt-4 rounded-radius-md border-2 border-dashed border-indigo-200 theme-card p-4 text-left dark:border-indigo-400/30">
+    <section className="mt-4 rounded-radius-md border-2 border-dashed theme-border theme-card p-4 text-left">
       <div className="mb-2 flex items-center gap-2.5">
-        <span className="grid h-8 w-8 flex-none place-items-center rounded-xl bg-indigo-50 text-base text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-200" aria-hidden="true">
+        <span className="grid h-8 w-8 flex-none place-items-center rounded-xl theme-bg-subtle text-base theme-text" aria-hidden="true">
           🔒
         </span>
         <span className="min-w-0">
@@ -121,11 +121,8 @@ export default function PaperContinueLock({
               key={plan.id}
               type="button"
               onClick={() => handleUnlock(plan)}
-              className={`rounded-xl border-2 px-2 py-2.5 text-center shadow-none ${
-                plan.highlight
-                  ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/15'
-                  : 'theme-border theme-card'
-              }`}
+              className="rounded-xl border-2 theme-border theme-card px-2 py-2.5 text-center shadow-none"
+              style={plan.highlight ? { borderColor: 'var(--lhx-action)' } : undefined}
             >
               <span className="block text-[12px] font-black theme-text-muted">
                 {plan.label}

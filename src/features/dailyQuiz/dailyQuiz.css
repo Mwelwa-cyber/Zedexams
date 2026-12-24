@@ -28,7 +28,7 @@
   max-width: 560px;
   margin: 0 auto;
   padding: 0 0 32px;
-  color: var(--lhx-ink, #2b2d51);
+  color: var(--lhx-ink, #1c2230);
 }
 /* The runner has no bottom bar to leave room for. */
 .lhx-page.dq-page { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
@@ -40,24 +40,25 @@
   flex: 1;
   height: 10px;
   border-radius: 99px;
-  background: var(--lhx-line, #e4e7fb);
+  background: var(--lhx-line, #d5dae3);
   transition: background .18s ease;
 }
-.dq-pip.is-on   { background: var(--lhx-indigo2, #5158d0); }
+.dq-pip.is-on   { background: var(--lhx-indigo2, #2a3142); }
 .dq-pip.is-good { background: var(--dq-ok); }
 .dq-pip.is-bad  { background: var(--dq-bad); }
 
 /* ── the question card ────────────────────────────────────────────── */
 .dq-card {
   background: var(--lhx-card, #fff);
+  box-shadow: var(--lhx-shadow, 0 0 0 1px #d5dae3);
   border-radius: 18px;
   padding: 16px;
   margin-bottom: 10px;
 }
 .dq-qhead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .dq-subject {
-  background: var(--lhx-indigo-soft, #ececfb);
-  color: var(--lhx-indigo-text, #5158d0);
+  background: var(--lhx-indigo-soft, #eef0f4);
+  color: var(--lhx-indigo-text, #2a3142);
   border-radius: 8px;
   padding: 4px 9px;
   font-size: var(--lhx-fs-label, 12px);
@@ -72,14 +73,14 @@
   height: 48px;
   flex-shrink: 0;
   border-radius: 999px;
-  border: 2px solid var(--lhx-line, #e4e7fb);
+  border: 2px solid var(--lhx-line, #d5dae3);
   background: var(--lhx-card, #fff);
-  color: var(--lhx-indigo-text, #5158d0);
+  color: var(--lhx-indigo-text, #2a3142);
   cursor: pointer;
 }
-.dq-sound[aria-pressed="true"] { color: var(--lhx-muted, #5f6592); }
-.dq-sound:focus-visible { outline: 3px solid var(--lhx-ring, #4f56bd); outline-offset: 2px; }
-.dq-source { margin: -4px 0 8px; font-size: var(--lhx-fs-label, 12px); font-weight: 800; color: var(--lhx-muted, #5f6592); }
+.dq-sound[aria-pressed="true"] { color: var(--lhx-muted, #586172); }
+.dq-sound:focus-visible { outline: 3px solid var(--lhx-ring, #1c2230); outline-offset: 2px; }
+.dq-source { margin: -4px 0 8px; font-size: var(--lhx-fs-label, 12px); font-weight: 800; color: var(--lhx-muted, #586172); }
 .dq-stem { font-size: 18px; font-weight: 800; line-height: 1.42; }
 
 /* ── options ──────────────────────────────────────────────────────── */
@@ -96,16 +97,16 @@
   font-weight: 800;
   color: inherit;
   background: var(--lhx-card, #fff);
-  border: 2px solid var(--lhx-line, #e4e7fb);
+  border: 2px solid var(--lhx-line, #d5dae3);
   border-radius: 13px;
   padding: 12px 13px;
   cursor: pointer;
   /* A visible press state matters more than usual here: the answer is
      locked the moment it is tapped, so the tap needs to feel decisive. */
-  box-shadow: 0 2px 0 var(--lhx-line, #ccd2e6);
+  box-shadow: 0 2px 0 var(--lhx-line, #d5dae3);
 }
 .dq-opt:active { transform: translateY(2px); box-shadow: none; }
-.dq-opt:focus-visible { outline: 3px solid var(--lhx-ring, #4f56bd); outline-offset: 2px; }
+.dq-opt:focus-visible { outline: 3px solid var(--lhx-ring, #1c2230); outline-offset: 2px; }
 .dq-opt-letter {
   width: 30px; height: 30px;
   flex: 0 0 auto;
@@ -114,15 +115,15 @@
   place-items: center;
   font-size: 14px;
   font-weight: 900;
-  background: var(--lhx-bg, #edeffd);
-  color: var(--lhx-muted, #5f6592);
+  background: var(--lhx-bg, #f6f7f9);
+  color: var(--lhx-muted, #586172);
 }
 /* `min-width: 0` is what lets a long option wrap instead of forcing the flex
    row wider than the card — a flex item's default min-width is its content. */
 .dq-opt-text { flex: 1 1 auto; min-width: 0; }
 /* Tapped, and not marked: waiting for the verdict, or practice. */
-.dq-opt.is-picked { border-color: var(--lhx-ring, #4f56bd); background: var(--lhx-indigo-soft, #ececfb); }
-.dq-opt.is-picked .dq-opt-letter { background: var(--lhx-indigo2, #5158d0); color: #fff; }
+.dq-opt.is-picked { border-color: var(--lhx-sel-line, #c2410c); background: var(--lhx-sel-fill, #fff0e8); }
+.dq-opt.is-picked .dq-opt-letter { background: var(--lhx-action, #c2410c); color: #fff; }
 .dq-opt.is-correct { border-color: var(--dq-ok); background: var(--dq-ok-soft); }
 .dq-opt.is-correct .dq-opt-letter { background: var(--dq-ok); color: #fff; }
 .dq-opt.is-wrong { border-color: var(--dq-bad); background: var(--dq-bad-soft); }
@@ -140,26 +141,28 @@
 .dq-fb::after { content: ''; display: block; clear: both; }
 .dq-fb.is-correct { background: var(--dq-ok-soft); border: 1px solid var(--dq-ok-line); color: var(--dq-ok-ink); }
 /* Neither right nor wrong: a practice answer was taken. */
-.dq-fb.is-note { background: var(--lhx-indigo-soft, #ececfb); color: var(--lhx-ink, #2b2d51); }
+.dq-fb.is-note { background: var(--lhx-indigo-soft, #eef0f4); color: var(--lhx-ink, #1c2230); }
 .dq-fb.is-wrong { background: var(--dq-bad-soft); border: 1px solid var(--dq-bad-line); color: var(--dq-bad-ink); }
 
 .dq-next { scroll-margin-bottom: 16px; }
-.dq-marking { margin: 0; text-align: center; font-size: var(--lhx-fs-small, 13px); font-weight: 800; color: var(--lhx-muted, #5f6592); }
+.dq-marking { margin: 0; text-align: center; font-size: var(--lhx-fs-small, 13px); font-weight: 800; color: var(--lhx-muted, #586172); }
 
 /* A short message with one button: nothing loaded, nothing to play. */
 .dq-say h2 { margin: 0; font-size: var(--lhx-fs-section, 17px); font-weight: 900; }
-.dq-say p { margin: 4px 0 14px; font-size: 14px; font-weight: 700; line-height: 1.45; color: var(--lhx-muted, #5f6592); }
+.dq-say p { margin: 4px 0 14px; font-size: 14px; font-weight: 700; line-height: 1.45; color: var(--lhx-muted, #586172); }
 
 /* ── the hero / intro ─────────────────────────────────────────────── */
+/* A plain card, like every other card on the page. */
 .dq-hero {
-  background: linear-gradient(150deg, #5b5bd6, #7a5bd6);
+  background: var(--lhx-card, #fff);
+  box-shadow: var(--lhx-shadow, 0 0 0 1px #d5dae3);
   border-radius: 20px;
   padding: 18px;
-  color: #fff;
+  color: var(--lhx-ink, #1c2230);
   margin-bottom: 12px;
 }
 .dq-hero h2 { margin: 0 0 4px; font-size: var(--lhx-fs-title, 22px); font-weight: 900; line-height: 1.2; }
-.dq-hero p { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.5; }
+.dq-hero p { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.5; color: var(--lhx-muted, #586172); }
 
 /* The practice banner. Deliberately loud: a practice set that looks ranked
    is worse than no quiz, because the child plays it believing it counts. */
@@ -178,19 +181,19 @@
 /* ── results ──────────────────────────────────────────────────────── */
 .dq-finish { margin-bottom: 14px; }
 .dq-share { margin-top: 12px; }
-.dq-tomorrow { margin: 14px 0 0; font-size: var(--lhx-fs-small, 13px); font-weight: 800; color: var(--lhx-muted, #5f6592); }
+.dq-tomorrow { margin: 14px 0 0; font-size: var(--lhx-fs-small, 13px); font-weight: 800; color: var(--lhx-muted, #586172); }
 .dq-review-row {
   display: flex;
   gap: 9px;
   align-items: flex-start;
   padding: 9px 0;
-  border-bottom: 1px solid var(--lhx-line, #e4e7fb);
+  border-bottom: 1px solid var(--lhx-line, #d5dae3);
   font-size: 13px;
   line-height: 1.45;
 }
 .dq-review-row:last-child { border-bottom: none; }
 .dq-row-text { font-size: 14px; font-weight: 600; line-height: 1.5; margin-top: 2px; }
-.dq-row-small { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: var(--lhx-muted, #5f6592); }
+.dq-row-small { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: var(--lhx-muted, #586172); }
 .dq-practise { margin: 8px 0 4px; }
 /* "Answer: 700₈" is one sentence, so the answer stays inline even when the
    stored value renders as a paragraph. */
@@ -202,7 +205,7 @@
   font-weight: 800;
   letter-spacing: .09em;
   text-transform: uppercase;
-  color: var(--lhx-muted, #5f6592);
+  color: var(--lhx-muted, #586172);
   margin-bottom: 8px;
 }
 
@@ -215,12 +218,13 @@
 .dq-stat {
   flex: 1;
   background: var(--lhx-card, #fff);
+  box-shadow: var(--lhx-shadow, 0 0 0 1px #d5dae3);
   border-radius: 14px;
   padding: 12px;
   text-align: center;
 }
 .dq-stat-v { font-size: 20px; font-weight: 900; }
-.dq-stat-l { font-size: var(--lhx-fs-label, 12px); color: var(--lhx-muted, #5f6592); font-weight: 800; margin-top: 2px; }
+.dq-stat-l { font-size: var(--lhx-fs-label, 12px); color: var(--lhx-muted, #586172); font-weight: 800; margin-top: 2px; }
 
 /* Respect a learner who has asked for less motion. */
 @media (prefers-reduced-motion: reduce) {

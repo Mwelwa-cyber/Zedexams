@@ -33,6 +33,7 @@ import NetworkField from './NetworkField'
 import PaymentStatusTracker from './PaymentStatusTracker'
 import PaymentUnclear from './PaymentUnclear'
 import { BenefitChecklist } from './PremiumUpgradeUI'
+import '../learnerPopupTheme.css'
 
 const DEFAULT_PLAN_ORDER_BY_PORTAL = {
   learner: ['weekly', 'monthly'],
@@ -283,6 +284,9 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
   const busy = payState === 'starting' || payState === 'processing' || payState === 'verifying' ||
     payState === 'checking'
   const isYearly = plan?.billing === 'yearly'
+  // A learner's window is on the learner palette (learnerPopupTheme.css,
+  // `.lhx-checkout`); a teacher's keeps the checkout's own look.
+  const learnerLook = isTeacherPortal(portal) ? '' : 'lhx-popup-proto lhx-checkout '
   // A learner's window carries the same main button as the page behind it.
   const mainButton = isTeacherPortal(portal) ? {} : LEARNER_MAIN
 
@@ -522,7 +526,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
   return (
     <>
     <div className="fixed inset-0 bg-black/60 z-[97] flex items-center justify-center p-4 overflow-y-auto">
-      <div {...dialogProps} className="bg-white rounded-3xl shadow-2xl w-full max-w-xl my-4 max-h-[92vh] flex flex-col overflow-hidden animate-scale-in outline-none">
+      <div {...dialogProps} className={`${learnerLook}bg-white rounded-3xl shadow-2xl w-full max-w-xl my-4 max-h-[92vh] flex flex-col overflow-hidden animate-scale-in outline-none`}>
         {step === 'plans' && (
           <>
             {/* ── Header ─────────────────────────────────────────── */}
@@ -536,7 +540,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
               >
                 <Icon as={X} size="md" />
               </button>
-              <div className="mx-auto mb-3 hidden h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-400 to-orange-500 text-2xl shadow-lg shadow-orange-500/30 sm:flex">
+              <div className="ck-emblem mx-auto mb-3 hidden h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-400 to-orange-500 text-2xl shadow-lg shadow-orange-500/30 sm:flex">
                 {copy.emblem
                   ? <span aria-hidden="true">{copy.emblem}</span>
                   : <Icon as={Sparkles} size="lg" className="text-white" />}
@@ -611,14 +615,14 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                       key={planId}
                       onClick={() => setSelectedPlanId(planId)}
                       aria-pressed={active}
-                      className={`relative w-full text-left p-4 pt-5 rounded-2xl border-2 border-solid transition-all min-h-0 ${
+                      className={`ck-plan relative w-full text-left p-4 pt-5 rounded-2xl border-2 border-solid transition-all min-h-0 ${
                         active
-                          ? 'border-orange-400 soft-tint-orange ring-2 ring-orange-200'
+                          ? 'is-on border-orange-400 soft-tint-orange ring-2 ring-orange-200'
                           : 'border-gray-300 bg-white hover:border-gray-400'
                       }`}
                     >
                       {isPopular && (
-                        <span className="absolute -top-2.5 left-4 inline-flex items-center gap-1 rounded-full bg-indigo-500 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
+                        <span className="ck-tag absolute -top-2.5 left-4 inline-flex items-center gap-1 rounded-full bg-indigo-500 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
                           <Icon as={Sparkles} size="xs" className="text-white" strokeWidth={2.2} />
                           Most popular
                         </span>
@@ -627,7 +631,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-2.5">
                           <span
-                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-solid ${
+                            className={`ck-radio flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-solid ${
                               active ? 'border-green-700 bg-green-700 text-white' : 'border-gray-400 bg-white'
                             }`}
                             aria-hidden="true"
@@ -710,7 +714,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
 
             {/* Outside the scrolling part, so the way on is always in sight,
                 and it names what was picked. */}
-            <div className="shrink-0 border-t border-gray-200 bg-white px-4 pt-3 pb-4 sm:px-6">
+            <div className="ck-foot shrink-0 border-t border-gray-200 bg-white px-4 pt-3 pb-4 sm:px-6">
               <Button
                 variant="primary"
                 size="lg"
@@ -745,7 +749,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
               >
                 <Icon as={X} size="md" />
               </button>
-              <div className="mx-auto mt-2 hidden h-14 w-14 items-center justify-center rounded-2xl sm:flex bg-gradient-to-br from-orange-400 to-orange-500 text-2xl shadow-lg shadow-orange-500/30" aria-hidden="true">
+              <div className="ck-emblem mx-auto mt-2 hidden h-14 w-14 items-center justify-center rounded-2xl sm:flex bg-gradient-to-br from-orange-400 to-orange-500 text-2xl shadow-lg shadow-orange-500/30" aria-hidden="true">
                 👋
               </div>
               <h2 className="mt-9 text-2xl font-black text-gray-900 sm:mt-3">Ask a parent or guardian</h2>
@@ -755,7 +759,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
             </div>
 
             <div className="px-6 pb-6 pt-4 overflow-y-auto flex-1">
-              <dl className="rounded-2xl soft-tint-orange border border-orange-100 px-4 py-3 text-sm">
+              <dl className="ck-summary rounded-2xl soft-tint-orange border border-orange-100 px-4 py-3 text-sm">
                 <div className="flex justify-between gap-3 py-0.5">
                   <dt className="text-gray-500">Plan</dt>
                   <dd className="font-semibold text-gray-800">{plan.name}</dd>
@@ -834,11 +838,11 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
 
             <div className="px-6 pb-6 overflow-y-auto flex-1">
               {/* ── Amount summary card ──────────────────────────── */}
-              <div className="rounded-2xl bg-gradient-to-br from-[#0d1526] to-[#1c2c48] text-white p-5 mb-5">
+              <div className="ck-amount rounded-2xl bg-gradient-to-br from-[#0d1526] to-[#1c2c48] text-white p-5 mb-5">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold uppercase tracking-wider text-white/60">Amount to pay</p>
-                    <p className="mt-1 font-black text-4xl leading-none text-[#F6E7C1]">
+                    <p className="ck-amount-figure mt-1 font-black text-4xl leading-none text-[#F6E7C1]">
                       K{effectivePrice}
                       {isUpgrade && (
                         <span className="ml-2 align-middle text-base font-bold text-white/40 line-through">K{plan.priceZMW}</span>
@@ -901,7 +905,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                     Your work has been preserved — you can continue from where you stopped.
                   </p>
 
-                  <dl className="mt-4 rounded-2xl soft-tint-orange border border-orange-100 px-4 py-3 text-sm text-left">
+                  <dl className="ck-summary mt-4 rounded-2xl soft-tint-orange border border-orange-100 px-4 py-3 text-sm text-left">
                     <div className="flex justify-between gap-3 py-0.5">
                       <dt className="text-gray-500">Plan</dt>
                       <dd className="font-semibold text-gray-800">{plan.name}</dd>

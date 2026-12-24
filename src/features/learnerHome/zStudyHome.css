@@ -4,9 +4,9 @@
  *
  * Every rule is scoped under `.lhx .zs-home` and draws from the learner
  * tokens in shared/styles/learnerTheme.css, so Night is the same token flip
- * every learner screen uses. The few colours the mockup adds (its orange
- * Continue row, the tool cards' soft outline, the stat tiles) are tokens
- * here, with their Night values in the one Night block at the foot.
+ * every learner screen uses, and Night needs no block of its own here. The
+ * only filled colour is the orange Continue row; everything else is a white
+ * card with the 1px grey edge, and green only where it means progress.
  *
  * Breakpoints are the learner shell's: below 640px is a phone (the swipe row
  * of subjects, the plan showing its next row only), and the computer layout
@@ -14,11 +14,6 @@
  */
 
 .lhx .zs-home {
-  --zs-outline: #e2ddf7;
-  --zs-lift: 0 4px 12px rgba(90, 100, 200, 0.1);
-  --zs-blue-wash: #e0ecfc;
-  --zs-blue-ink: #0c62ab;
-  --zs-blue-bar: #0c62ab;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -54,7 +49,7 @@
   position: relative; display: inline-flex; align-items: center; gap: 6px;
   min-height: 32px; max-width: 100%; padding: 0 12px;
   border: 0; border-radius: 999px;
-  background: var(--lhx-coral-soft); color: var(--lhx-coral-text);
+  background: var(--lhx-indigo-soft); color: var(--lhx-ink);
   font: inherit; font-size: 12.5px; font-weight: 800; text-align: left;
   cursor: pointer;
 }
@@ -106,8 +101,7 @@
 .lhx .zs-home .zs-continue {
   display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px;
   padding: 16px; border-radius: 24px; color: #fff;
-  background: var(--lhx-action-fill);
-  box-shadow: var(--lhx-shadow);
+  background: var(--lhx-action);
 }
 .lhx .zs-home .zs-continue-ic {
   width: 52px; height: 52px; border-radius: 15px; flex-shrink: 0; overflow: hidden;
@@ -185,14 +179,14 @@
   padding: 6px 10px; border-radius: 12px; font-size: 14px; color: var(--lhx-ink); text-decoration: none;
 }
 .lhx .zs-home .zs-plan-tt-row:hover .zs-plan-tt-subject { text-decoration: underline; }
-.lhx .zs-home .zs-plan-tt-row:focus-visible { outline: 3px solid var(--lhx-coral-text); outline-offset: 1px; }
+.lhx .zs-home .zs-plan-tt-row:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 1px; }
 .lhx .zs-home .zs-plan-tt-chev { color: var(--lhx-muted); font-size: 17px; font-weight: 900; line-height: 1; }
-.lhx .zs-home .zs-plan-tt-row.is-now { background: var(--lhx-coral-soft); }
+.lhx .zs-home .zs-plan-tt-row.is-now { background: var(--lhx-indigo-soft); }
 .lhx .zs-home .zs-plan-tt-row.is-earlier { color: var(--lhx-muted); }
 .lhx .zs-home .zs-plan-tt-time { font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lhx .zs-home .zs-plan-tt-subject { flex: 1; min-width: 0; font-weight: 700; }
 .lhx .zs-home .zs-plan-tt-topic { font-weight: 600; color: var(--lhx-muted); }
-.lhx .zs-home .zs-plan-tt-when { font-size: 12.5px; font-weight: 900; color: var(--lhx-coral-text); }
+.lhx .zs-home .zs-plan-tt-when { font-size: 12.5px; font-weight: 900; color: var(--lhx-ink); }
 /* A phone gives the subject and topic their own line, under the time. */
 @media (max-width: 599px) {
   .lhx .zs-home .zs-plan-tt-subject { order: 1; flex: 1 0 100%; overflow-wrap: anywhere; }
@@ -227,10 +221,10 @@
 .lhx .zs-home .zs-tool {
   display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 10px 4px 8px; border-radius: 18px;
-  background: var(--lhx-card); border: 1.5px solid var(--zs-outline); box-shadow: var(--zs-lift);
+  background: var(--lhx-card); border: 1.5px solid var(--lhx-line);
   font: inherit; color: var(--lhx-ink); text-align: center; cursor: pointer;
 }
-.lhx .zs-home .zs-tool img { width: 44px; height: 44px; border-radius: 13px; display: block; box-shadow: 0 4px 10px rgba(30, 40, 90, 0.14); }
+.lhx .zs-home .zs-tool img { width: 44px; height: 44px; border-radius: 13px; display: block; }
 .lhx .zs-home .zs-tool-label {
   display: block; width: 100%; min-height: 2.5em;
   font-size: 12px; font-weight: 900; line-height: 1.25; text-wrap: balance;
@@ -254,13 +248,16 @@
 .lhx .zs-home .zs-subject.lhx-subject-row {
   flex-direction: column; align-items: flex-start; gap: 8px;
   min-height: 0; padding: 12px; border-radius: 18px;
-  border: 2px solid color-mix(in srgb, var(--lhx-sub-tone, var(--lhx-line)) 45%, var(--lhx-card));
+  /* The tile's one edge is the row's own 1px shadow edge. This border only
+     keeps the tile's size, so it has no colour. */
+  border: 2px solid transparent;
 }
-.lhx .zs-home .zs-subject.is-quiet { box-shadow: none; border-color: color-mix(in srgb, var(--lhx-sub-tone, var(--lhx-line)) 25%, var(--lhx-card)); }
 .lhx .zs-home .zs-subject-pic { width: 48px; height: 48px; border-radius: 14px; }
-.lhx .zs-home .zs-subject-pic.has-picture { background: none; overflow: hidden; box-shadow: 0 4px 10px rgba(30, 40, 90, 0.14); }
+.lhx .zs-home .zs-subject-pic.has-picture { background: none; overflow: hidden; }
+/* A subject with no picture yet: a plain tile, not a colour of its own. */
+.lhx .zs-home .zs-subject-pic:not(.has-picture) { background: var(--lhx-indigo-soft); color: var(--lhx-ink); box-shadow: none; }
 .lhx .zs-home .zs-subject-pic.has-picture img { width: 100%; height: 100%; display: block; object-fit: cover; }
-.lhx .zs-home .zs-subject.is-quiet .zs-subject-pic { opacity: 0.8; filter: saturate(0.85); box-shadow: none; }
+.lhx .zs-home .zs-subject.is-quiet .zs-subject-pic { opacity: 0.8; filter: saturate(0.85); }
 .lhx .zs-home .zs-subject-main { width: 100%; display: flex; flex-direction: column; gap: 5px; }
 /* Two lines, the same height on every tile, so a long name ("Integrated
    Science") does not push its bar below its neighbours'. */
@@ -271,8 +268,8 @@
 }
 .lhx .zs-home .zs-subject-progress { display: flex; align-items: center; gap: 8px; }
 .lhx .zs-home .zs-subject-progress .lhx-track { flex: 1; min-width: 0; height: 7px; }
-.lhx .zs-home .zs-subject-pct { font-size: 12.5px; font-weight: 900; color: var(--lhx-sub-ink, var(--lhx-coral-text)); background: none; padding: 0; }
-.lhx .zs-home .zs-subject-status { margin: 0; padding: 3px 10px; font-size: 12px; align-self: flex-start; }
+.lhx .zs-home .zs-subject-pct { font-size: 12.5px; font-weight: 900; color: var(--lhx-ink); background: none; padding: 0; }
+.lhx .zs-home .zs-subject-status { margin: 0; padding: 3px 10px; font-size: 12px; align-self: flex-start; color: var(--lhx-muted); background: var(--lhx-indigo-soft); }
 .lhx .zs-home .zs-subject-meta { margin: 0; font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); }
 
 /* Text that sits straight on the page, not on a card. */
@@ -320,7 +317,7 @@
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     width: 40px; height: 40px; border-radius: 12px;
   }
-  .lhx .zs-home .zs-stat-ic.is-blue { background: var(--zs-blue-wash); color: var(--zs-blue-ink); }
+  .lhx .zs-home .zs-stat-ic.is-blue { background: var(--lhx-indigo-soft); color: var(--lhx-ink); }
   .lhx .zs-home .zs-stat-ic.is-coral { background: var(--lhx-coral-soft); color: var(--lhx-coral-text); }
   .lhx .zs-home .zs-stat-ic.is-green { background: var(--lhx-green-soft); color: var(--lhx-green-dark); }
   .lhx .zs-home .zs-stat-body { flex-direction: column; flex: 1; }
@@ -329,7 +326,7 @@
   .lhx .zs-home .zs-stat-long { display: inline; }
   .lhx .zs-home .zs-stat-short { display: none; }
   .lhx .zs-home .zs-stat-bar { display: block; margin-top: 5px; height: 6px; border-radius: 99px; background: var(--lhx-track); overflow: hidden; }
-  .lhx .zs-home .zs-stat-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--zs-blue-bar); }
+  .lhx .zs-home .zs-stat-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--lhx-green); }
 
   .lhx .zs-home .zs-continue { gap: 20px; padding: 24px 26px; border-radius: 26px; }
   .lhx .zs-home .zs-continue-ic { width: 72px; height: 72px; border-radius: 20px; }
@@ -367,15 +364,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lhx .zs-home :is(.zs-continue, .zs-plan-row:not(.is-done)):active { transform: none; opacity: 0.9; }
-}
-
-/* ── Night ──────────────────────────────────────────────────────── */
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-home {
-  --zs-outline: rgba(255, 255, 255, 0.16);
-  --zs-lift: 0 4px 12px rgba(0, 0, 0, 0.28);
-  --zs-blue-wash: #16294a;
-  --zs-blue-ink: #93c5fd;
-  --zs-blue-bar: #6cb2ff;
 }
 
 /* Opened from Home's free trial offer: clear of the bar above and the menu below. */

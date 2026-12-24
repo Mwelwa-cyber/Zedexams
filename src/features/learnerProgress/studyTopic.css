@@ -10,13 +10,14 @@
  */
 
 .lhx .zs-st {
-  --zs-orange: #f06122;
-  --zs-orange-ink: #c2410c;
-  --zs-orange-wash: #fff1e8;
-  --zs-green-ink: #15803d;
-  --zs-green-wash: #e6f7ec;
-  --zs-outline: #e2ddf7;
-  --zs-track: #eef0f6;
+  /* One orange (the action token), kept for the selected choice only.
+     --zs-outline edges a row; --zs-control edges something you choose. */
+  --zs-orange: var(--lhx-action);
+  --zs-orange-wash: var(--lhx-coral-soft);
+  --zs-green-ink: var(--lhx-green-dark);
+  --zs-green-wash: var(--lhx-green-soft);
+  --zs-outline: var(--lhx-line);
+  --zs-control: var(--lhx-second-line);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -35,11 +36,11 @@
 .lhx .zs-st-subjects { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; margin-top: 12px; }
 .lhx .zs-st-subject {
   display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer;
-  background: var(--lhx-card); border: 2px solid var(--zs-outline); border-radius: 16px; padding: 10px 6px;
+  background: var(--lhx-card); border: 2px solid var(--zs-control); border-radius: 16px; padding: 10px 6px;
   font: inherit; font-size: 12.5px; font-weight: 800; color: var(--lhx-ink); text-align: center;
 }
 .lhx .zs-st-subject img, .lhx .zs-st-letter { width: 44px; height: 44px; border-radius: 12px; }
-.lhx .zs-st-letter { display: grid; place-items: center; background: var(--zs-orange-wash); color: var(--zs-orange-ink); font-size: 20px; font-weight: 900; }
+.lhx .zs-st-letter { display: grid; place-items: center; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); font-size: 20px; font-weight: 900; }
 .lhx .zs-st-subject.is-on { border-color: var(--zs-orange); background: var(--zs-orange-wash); }
 .lhx .zs-st-topics { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .lhx .zs-st-topic {
@@ -48,11 +49,11 @@
 }
 .lhx .zs-st-topic svg { flex: none; color: var(--lhx-muted); }
 .lhx .zs-st-topic.is-plain { padding: 8px 8px 8px 14px; }
-@media (hover: hover) { .lhx .zs-st-topic:not(.is-plain):hover { border-color: var(--zs-orange); } }
+@media (hover: hover) { .lhx .zs-st-topic:not(.is-plain):hover { border-color: var(--zs-control); } }
 /* 16px: a phone zooms in on a smaller box. */
 .lhx .zs-st-find {
   width: 100%; min-height: 48px; margin-top: 12px; padding: 0 14px; border-radius: 14px;
-  border: 2px solid var(--zs-outline); background: var(--lhx-card); color: var(--lhx-ink); font: inherit; font-size: 16px; font-weight: 700;
+  border: 2px solid var(--zs-control); background: var(--lhx-card); color: var(--lhx-ink); font: inherit; font-size: 16px; font-weight: 700;
 }
 .lhx .zs-st-find::placeholder { color: var(--lhx-muted); opacity: 1; }
 .lhx .zs-st-found { margin: 12px 0 0; font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
@@ -62,11 +63,11 @@
 /* ── The topic ──────────────────────────────────────────────────── */
 .lhx .zs-st-topic-h { margin: 0; font-size: 21px; font-weight: 900; color: var(--lhx-ink); overflow-wrap: anywhere; }
 .lhx .zs-st-where { margin: 4px 0 0; font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
-.lhx .zs-st-score { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; padding: 14px; border-radius: 16px; background: var(--zs-orange-wash); }
-.lhx .zs-st-score-k { font-size: 12.5px; font-weight: 800; color: var(--zs-orange-ink); }
+.lhx .zs-st-score { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; padding: 14px; border-radius: 16px; background: var(--lhx-indigo-soft); }
+.lhx .zs-st-score-k { font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); }
 .lhx .zs-st-score-v { font-size: 30px; font-weight: 900; color: var(--lhx-ink); line-height: 1.1; }
 .lhx .zs-st-score-bar { position: relative; display: block; height: 10px; border-radius: 99px; background: var(--lhx-card); margin-top: 4px; }
-.lhx .zs-st-score-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--zs-orange); }
+.lhx .zs-st-score-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--lhx-green); }
 .lhx .zs-st-score-bar > b { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--lhx-ink); }
 .lhx .zs-st-score-goal { font-size: 12.5px; font-weight: 800; color: var(--lhx-ink); }
 .lhx .zs-st-row { margin-top: 14px; }
@@ -76,10 +77,10 @@
 .lhx .zs-st-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 .lhx .zs-st-pick {
   display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
-  background: var(--lhx-card); border: 2px solid var(--zs-outline); border-radius: 14px; padding: 10px 6px;
+  background: var(--lhx-card); border: 2px solid var(--zs-control); border-radius: 14px; padding: 10px 6px;
   font: inherit; color: var(--lhx-ink); min-height: 48px;
 }
-.lhx .zs-st-pick:active, .lhx .zs-st-subject:active { background: var(--zs-orange-wash); }
+.lhx .zs-st-pick:active, .lhx .zs-st-subject:active { background: var(--lhx-second-press); }
 .lhx .zs-st-pick.is-on { border-color: var(--zs-orange); background: var(--zs-orange-wash); }
 .lhx .zs-st-pick-l { font-size: 14.5px; font-weight: 900; text-align: center; }
 .lhx .zs-st-pick-s { font-size: 12px; font-weight: 700; color: var(--lhx-muted); }
@@ -103,10 +104,10 @@
 
 /* ── Night ──────────────────────────────────────────────────────── */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-st {
-  --zs-orange-ink: #ffb38a;
   --zs-orange-wash: #3a2214;
   --zs-green-ink: #86efac;
   --zs-green-wash: #12331f;
+  --zs-orange: #f06122;
   --zs-outline: rgba(255, 255, 255, 0.16);
-  --zs-track: rgba(255, 255, 255, 0.09);
+  --zs-control: rgba(255, 255, 255, 0.16);
 }

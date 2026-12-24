@@ -22,10 +22,13 @@
 
    TOKENS ONLY. Every colour is a `--lhx-*` from learnerTheme.css, so
    Night mode is the token flip and not a second set of rules to keep in
-   step. The four game-icon skins are the one exception and say so where
-   they are declared. The hub's coloured subject groups (2026-12-21)
-   are the second, for the same reason, and set their Night colours in one
-   place beside them. Rows inside those groups may take two lines.
+   step. The hub's coloured subject groups (2026-12-21) are the one
+   exception, and set their Night colours in one place beside them. Rows
+   inside those groups may take two lines.
+
+   ONE ORANGE BUTTON. Today's challenge carries the hub's only filled
+   orange Play. Every other Play on this page is the secondary (outlined)
+   style, and a status such as "Best 120" is a plain grey pill.
    ══════════════════════════════════════════════════════════════════ */
 
 /* Visually hidden, still read aloud. The streak chip is "🔥 3" on screen
@@ -95,29 +98,23 @@
 
 /* ── Hub: hero cards ───────────────────────────────────────────── */
 
-/* One component, two skins. The grade pill renders on BOTH from the same
-   function, which is what makes a repeat of the "GRADE 3 / Grade 7"
-   mismatch visible on the screen instead of buried in an eyebrow. */
+/* One component, two variants, one look: a plain white card. The grade
+   pill renders on BOTH from the same function, which is what makes a repeat
+   of the "GRADE 3 / Grade 7" mismatch visible on the screen instead of
+   buried in an eyebrow. Only the buttons differ: today's challenge has the
+   hub's one filled orange Play, the live race an outlined one. */
 .lhx-gh-hero {
   display: flex; align-items: center; gap: 11px;
   padding: 13px 13px 13px 12px;
   border-radius: 20px;
   position: relative; overflow: hidden;
-  color: var(--lhx-on-brand);
+  background: var(--lhx-card); color: var(--lhx-ink);
+  box-shadow: var(--lhx-shadow);
   width: 100%; text-align: left;
-}
-.lhx-gh-hero-quiz { background: linear-gradient(135deg, var(--lhx-indigo1), var(--lhx-indigo2)); box-shadow: var(--lhx-shadow-float); }
-.lhx-gh-hero-race { background: var(--lhx-action-fill); box-shadow: var(--lhx-shadow-float); }
-/* Decoration is clipped INSIDE the card (the old hub's circle bled over
-   the right edge and under the text). */
-.lhx-gh-hero::after {
-  content: ""; position: absolute; right: -34px; bottom: -46px;
-  width: 118px; height: 118px; border-radius: 50%;
-  background: rgba(255, 255, 255, 0.10);
 }
 .lhx-gh-hero-avatar {
   flex: none; width: 42px; height: 42px; border-radius: 14px;
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--lhx-indigo-soft);
   display: flex; align-items: center; justify-content: center;
   font-size: 22px; position: relative; z-index: 1;
 }
@@ -136,7 +133,7 @@
 }
 .lhx-gh-hero-grade {
   flex: none; white-space: nowrap;
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--lhx-indigo-soft);
   border-radius: 999px; padding: 2px 7px;
   letter-spacing: 0; font-size: var(--lhx-fs-label);
 }
@@ -167,22 +164,20 @@
   font-size: 14.5px; font-weight: 900;
 }
 .lhx-gh-hero-quiz .lhx-gh-hero-btn { background: var(--lhx-action); color: var(--lhx-action-ink); box-shadow: 0 3px 0 var(--lhx-action-edge); }
-.lhx-gh-hero-race .lhx-gh-hero-btn { background: var(--lhx-card); color: var(--lhx-coral-soft-text); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12); }
+.lhx-gh-hero-race .lhx-gh-hero-btn { background: var(--lhx-second-bg); color: var(--lhx-second-ink); box-shadow: inset 0 0 0 2px var(--lhx-second-line); }
 /* "Play again" once today's challenge is done: still there, not shouting. */
-.lhx-gh-hero-quiz .lhx-gh-hero-btn.is-quiet { background: transparent; color: inherit; border: 1.5px solid currentColor; box-shadow: none; }
+.lhx-gh-hero-quiz .lhx-gh-hero-btn.is-quiet { background: var(--lhx-second-bg); color: var(--lhx-second-ink); border: 0; box-shadow: inset 0 0 0 2px var(--lhx-second-line); }
 .lhx-gh-hero:active { transform: scale(0.99); }
 
 /* ── Hub: the practice race row ───────────────────────────
  * Race Zed (`/games/duel`), one rank below the live race it belongs to.
  *
- * NOT a `.lhx-gh-hero` skin, and that is the whole rule this row lives
- * under: a third coral gradient beside the live card is exactly what
- * #2496 removed, because two heroes of one colour read as a single
- * feature in two flavours and the real-opponent race came off as the
- * practice one's variant. So this is card-and-line like `.lhx-lvl` and
- * `.lhx-game` — plainly a smaller thing — and the only coral on it is
- * the icon tile, which ties it to the card above without putting text on
- * a tinted ground.
+ * NOT a `.lhx-gh-hero`, and that is the whole rule this row lives
+ * under: a second hero beside the live card is exactly what #2496
+ * removed, because two heroes read as a single feature in two flavours
+ * and the real-opponent race came off as the practice one's variant. So
+ * this is card-and-line like `.lhx-lvl` and `.lhx-game`, plainly a
+ * smaller thing, with a grey icon tile.
  *
  * There is deliberately NO negative margin pulling it under that card.
  * A tuck says "I belong to the thing above me", which is true beside the
@@ -202,7 +197,7 @@
 }
 .lhx-gh-practice-ic {
   flex: none; width: 34px; height: 34px; border-radius: 11px;
-  background: var(--lhx-coral-soft);
+  background: var(--lhx-indigo-soft);
   display: flex; align-items: center; justify-content: center; font-size: 18px;
 }
 .lhx-gh-practice-body { flex: 1; min-width: 0; display: block; }
@@ -223,7 +218,8 @@
 .lhx-gh-practice-go {
   flex: none; height: 32px; padding: 0 14px; border-radius: 11px;
   display: flex; align-items: center;
-  background: var(--lhx-action); color: var(--lhx-action-ink);
+  background: var(--lhx-second-bg); color: var(--lhx-second-ink);
+  box-shadow: inset 0 0 0 2px var(--lhx-second-line);
   font-size: 13.5px; font-weight: 900;
 }
 .lhx-gh-practice:active { transform: scale(0.99); }
@@ -235,7 +231,6 @@
 .lhx-lvl {
   background: var(--lhx-card); border: 1px solid var(--lhx-line);
   border-radius: 20px; padding: 13px 14px;
-  box-shadow: var(--lhx-shadow-sm);
 }
 .lhx-lvl-top { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
 .lhx-lvl-badge {
@@ -253,10 +248,10 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .lhx-lvl-xp { flex: none; font-size: 12px; font-weight: 800; color: var(--lhx-indigo-text); white-space: nowrap; }
-.lhx-lvl-track { height: 9px; border-radius: 999px; background: var(--lhx-indigo-soft); overflow: hidden; }
+.lhx-lvl-track { height: 9px; border-radius: 999px; background: var(--lhx-track); overflow: hidden; }
 .lhx-lvl-track i {
   display: block; height: 100%; border-radius: 999px;
-  background: linear-gradient(90deg, var(--lhx-yellow), var(--lhx-coral1));
+  background: var(--lhx-green);
   transition: width 0.6s ease;
 }
 
@@ -284,7 +279,6 @@
   padding: 11px 12px;
   background: var(--lhx-card); border: 1px solid var(--lhx-line);
   border-radius: 18px;
-  box-shadow: var(--lhx-shadow-sm);
   width: 100%; text-align: left;
   transition: transform 0.1s;
 }
@@ -293,17 +287,11 @@
   flex: none; width: 44px; height: 44px; border-radius: 14px;
   display: flex; align-items: center; justify-content: center; font-size: 23px;
 }
-/* The four subject skins. These ARE the literals the prototype specifies
-   and they are deliberately not tokenised: a game icon is a sticker — a
-   small saturated tile that reads the same on a light page and a dark one
-   — so there is nothing for Night mode to flip. Same reasoning the
-   games dark-surface guard records for `bg-emerald-100` and friends.
-   Declared once, here, and nowhere else. */
-.lhx-game-icon.g-math,
-.lhx-game-icon.g-gold { background: radial-gradient(circle at 30% 30%, #ffe1a8, #ffb43a); }
-.lhx-game-icon.g-word { background: radial-gradient(circle at 30% 30%, #ffc9d8, #ff7fa6); }
-.lhx-game-icon.g-sci  { background: radial-gradient(circle at 30% 30%, #d7ffe9, #7ee0a3); }
-.lhx-game-icon.g-map  { background: radial-gradient(circle at 30% 30%, #c9e5ff, #6db2f5); }
+/* One grey tile behind every game's picture: the picture is the colour.
+   Inside a hub subject group the tile takes that subject's own tint
+   instead (`--gh-tile`, below). The g-* classes stay on the markup because
+   the groups read them. */
+.lhx-game-icon { background: var(--lhx-indigo-soft); }
 .lhx-game-main { flex: 1; min-width: 0; display: block; }
 .lhx-game-main b {
   display: block; font-size: 15.5px; font-weight: 900; letter-spacing: -0.01em; color: var(--lhx-ink);
@@ -324,8 +312,8 @@
   font-size: var(--lhx-fs-label); font-weight: 900; white-space: nowrap;
 }
 .lhx-game-pill.is-play { background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
-.lhx-game-pill.is-best { background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text); }
-.lhx-game-pill.is-new  { background: var(--lhx-green-soft); color: var(--lhx-green-dark); }
+.lhx-game-pill.is-best { background: var(--lhx-indigo-soft); color: var(--lhx-ink); }
+.lhx-game-pill.is-new  { background: var(--lhx-indigo-soft); color: var(--lhx-ink); }
 .lhx-game-pill.is-locked { gap: 5px; background: var(--lhx-indigo-soft); color: var(--lhx-ink); }
 /* Not a status a game doc can produce — the Map Quest teaser only. Muted
    on purpose: it is the one row that does not open. */
@@ -371,7 +359,7 @@
  * five colour sets are local custom properties so Night mode flips one
  * place, below. Text pairs are 4.5:1 or better on their grounds. */
 .lhx-gh-group {
-  --gh-panel: #f8f0ff; --gh-band: #ead7fd; --gh-edge: #d7b8f7; --gh-tile: #f1e6fd; --gh-ink: #6a2fa0;
+  --gh-panel: #edfaf9; --gh-band: #c8efec; --gh-edge: #9ddcd7; --gh-tile: #dff5f3; --gh-ink: #0f5f5c;
   border: 2px solid var(--gh-edge); border-radius: 20px; overflow: hidden;
   background: var(--gh-panel);
 }
@@ -380,7 +368,7 @@
 .lhx-gh-group.g-map  { --gh-panel: #fff7ea; --gh-band: #fde3b6; --gh-edge: #f2c983; --gh-tile: #fdf0d8; --gh-ink: #7a4204; }
 .lhx-gh-group.g-gold { --gh-panel: #fffbea; --gh-band: #fdedb0; --gh-edge: #efd77a; --gh-tile: #fdf5d4; --gh-ink: #6e5300; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-gh-group {
-  --gh-panel: #232025; --gh-band: #3a2c4a; --gh-edge: #4f3d66; --gh-tile: #3a3045; --gh-ink: #dcc2ff;
+  --gh-panel: #1e2424; --gh-band: #1c3a3a; --gh-edge: #2b5453; --gh-tile: #27393a; --gh-ink: #9be0dc;
 }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-gh-group.g-math { --gh-panel: #1f2327; --gh-band: #1f3a4a; --gh-edge: #2f5266; --gh-tile: #2a3a46; --gh-ink: #9fd6f5; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-gh-group.g-sci  { --gh-panel: #1f2421; --gh-band: #1f3a2b; --gh-edge: #2d5440; --gh-tile: #28392f; --gh-ink: #9be3b9; }
@@ -405,11 +393,13 @@
 }
 .lhx-gh-group .lhx-game-chev { display: none; }
 .lhx-gh-group .lhx-game-pill {
-  height: 32px; padding: 0 12px; gap: 5px; font-size: 13px; color: #ffffff;
+  height: 32px; padding: 0 12px; gap: 5px; font-size: 13px;
 }
-.lhx-gh-group .lhx-game-pill.is-best { background: #c2570c; }
-.lhx-gh-group .lhx-game-pill.is-play { background: #2563eb; box-shadow: 0 3px 0 #1d4ed8; }
-.lhx-gh-group .lhx-game-pill.is-new  { background: #15803d; }
+/* A best score and "New" are statuses: a plain grey pill. Play is the
+   outlined secondary button; the hub's one filled orange Play is today's
+   challenge. */
+.lhx-gh-group .lhx-game-pill:is(.is-best, .is-new) { background: var(--lhx-indigo-soft); color: var(--lhx-ink); }
+.lhx-gh-group .lhx-game-pill.is-play { background: var(--lhx-second-bg); color: var(--lhx-second-ink); box-shadow: inset 0 0 0 2px var(--lhx-second-line); }
 .lhx-gh-group .lhx-game-pill.is-locked { border: 1px solid var(--gh-edge); background: var(--lhx-card); color: var(--lhx-ink); }
 .lhx-gh-group .lhx-game-pill.is-soon { background: var(--lhx-indigo-soft); color: var(--lhx-muted); }
 .lhx-gh-group .lhx-gh-group-more {
@@ -457,22 +447,16 @@
 /* ── Daily-challenge intro (prototype view-daily-intro) ────────── */
 
 .lhx-dq-hero {
-  background: linear-gradient(140deg, #7c8bf5, #5b63dd);
+  background: var(--lhx-card);
   border-radius: 26px; padding: 20px;
-  color: #fff; text-align: center;
+  color: var(--lhx-ink); text-align: center;
   position: relative; overflow: hidden;
-  box-shadow: 0 14px 30px rgba(81, 88, 208, 0.4);
+  box-shadow: var(--lhx-shadow);
   margin-bottom: 16px;
-}
-.lhx-dq-hero::before {
-  content: ""; position: absolute; right: -40px; top: -40px;
-  width: 150px; height: 150px;
-  background: rgba(255, 255, 255, 0.12); border-radius: 50%;
 }
 .lhx-dq-hero img {
   width: 88px; height: 88px; object-fit: contain;
   position: relative; z-index: 2;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
 }
 .lhx-dq-date { font-size: 12px; font-weight: 800; opacity: 0.9; position: relative; z-index: 2; letter-spacing: 0.3px; }
 .lhx-dq-title { font-size: 24px; font-weight: 900; position: relative; z-index: 2; margin-top: 1px; }
@@ -486,7 +470,7 @@
 .lhx-dq-fact {
   display: flex; gap: 11px; align-items: flex-start;
   padding: 12px 0;
-  border-bottom: 1px solid rgba(120, 130, 200, 0.1);
+  border-bottom: 1px solid var(--lhx-line);
   font-size: 13px; font-weight: 700; line-height: 1.45;
 }
 .lhx-dq-fact:last-child { border-bottom: none; }
@@ -528,30 +512,23 @@
  * `.lhx-gc-chev` is the notes list's row chevron.
  * ───────────────────────────────────────────────────────────────── */
 
-.lhx-gc-bar { flex: 1; height: 7px; background: #eef0fc; border-radius: 99px; overflow: hidden; }
-.lhx-gc-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--lhx-coral1), var(--lhx-coral2)); }
+.lhx-gc-bar { flex: 1; height: 7px; background: var(--lhx-track); border-radius: 99px; overflow: hidden; }
+/* The learner's own score is green; the other side's is grey (.is-other). */
+.lhx-gc-bar i { display: block; height: 100%; border-radius: 99px; background: var(--lhx-green); }
+.lhx-gc-bar i.is-other { background: var(--lhx-faint); }
 .lhx-gc-chev { color: var(--lhx-faint); font-size: 18px; font-weight: 900; }
 
 /* ── Level path ────────────────────────────────────────────────── */
 
 .lhx-path-head {
-  background: linear-gradient(150deg, #7c8bf5 0%, #5b63dd 60%, #4a4fc9 100%);
-  margin: -12px -18px 0; padding: 18px 18px 24px; color: #fff;
+  background: var(--lhx-card);
+  margin: -12px -18px 0; padding: 18px 18px 24px; color: var(--lhx-ink);
   border-radius: 0 0 32px 32px; position: relative; overflow: hidden;
-  box-shadow: 0 10px 26px rgba(81, 88, 208, 0.3);
-}
-.lhx-path-head::before {
-  content: ""; position: absolute; right: -40px; top: -50px;
-  width: 150px; height: 150px;
-  background: radial-gradient(circle, #ffd25f, #ffb43a);
-  border-radius: 50%; opacity: 0.55;
+  box-shadow: var(--lhx-shadow);
 }
 .lhx-path-head .lhx-page-top { position: relative; z-index: 2; }
-.lhx-path-head .lhx-back-pill { background: rgba(255, 255, 255, 0.18); color: #fff; box-shadow: none; }
-.lhx-path-head .lhx-page-title { color: #fff; }
-.lhx-path-head .lhx-page-sub { color: #fff; }
 .lhx-path-stats { display: flex; gap: 10px; margin-top: 16px; position: relative; z-index: 2; }
-.lhx-stat-box { flex: 1; background: rgba(255, 255, 255, 0.16); border-radius: 16px; padding: 11px; text-align: center; }
+.lhx-stat-box { flex: 1; background: var(--lhx-indigo-soft); border-radius: 16px; padding: 11px; text-align: center; }
 .lhx-stat-num { font-size: 18px; font-weight: 900; }
 .lhx-stat-lab { font-size: var(--lhx-fs-label); font-weight: 800; opacity: 0.9; letter-spacing: 0.3px; }
 
@@ -567,9 +544,9 @@
 }
 .lhx-path-key li { display: flex; align-items: center; gap: 6px; }
 .lhx-path-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-.lhx-path-dot.is-done { background: #ffb43a; }
-.lhx-path-dot.is-current { background: #5b63dd; }
-.lhx-path-dot.is-locked { background: #c9cee6; }
+.lhx-path-dot.is-done { background: var(--lhx-yellow); }
+.lhx-path-dot.is-current { background: var(--lhx-action); }
+.lhx-path-dot.is-locked { background: var(--lhx-track); box-shadow: inset 0 0 0 1px var(--lhx-faint); }
 .lhx-path-next { position: sticky; bottom: 12px; z-index: 5; margin-top: 14px; }
 @media (min-width: 1000px) {
   .lhx-path-next { position: static; padding-bottom: 8px; }
@@ -579,6 +556,7 @@
  * `.lhx-start-bubble`), and bobs 6px higher than that. */
 .lhx-path-wrap { position: relative; height: 760px; margin-top: 22px; }
 .lhx-path-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lhx-path-svg path { stroke: var(--lhx-second-line); }
 .lhx-node {
   position: absolute; transform: translate(-50%, -50%);
   width: 68px; height: 68px; border-radius: 50%;
@@ -588,28 +566,28 @@
 }
 .lhx-node:active { transform: translate(-50%, -50%) scale(0.94); }
 .lhx-node.is-done {
-  background: linear-gradient(180deg, #ffd54f, #ffab2e);
-  box-shadow: 0 5px 0 #e08c12, 0 10px 20px rgba(255, 171, 46, 0.35);
+  background: var(--lhx-yellow);
+  box-shadow: 0 5px 0 #e08c12;
   /* Dark ink, not white: the level number and its stars are text on gold. */
   color: #4a2f00; flex-direction: column; gap: 1px;
 }
 .lhx-node-num { font-size: 22px; line-height: 1; }
 .lhx-node-stars { font-size: 13px; line-height: 1; letter-spacing: 1px; }
 .lhx-node.is-current {
-  background: var(--lhx-action-fill);
-  box-shadow: 0 5px 0 var(--lhx-action-edge), 0 10px 22px rgba(185, 58, 8, 0.3);
-  color: #fff;
+  background: var(--lhx-action);
+  box-shadow: 0 5px 0 var(--lhx-action-edge);
+  color: var(--lhx-action-ink);
 }
 .lhx-node.is-current::before {
   content: ""; position: absolute; inset: -9px; border-radius: 50%;
-  border: 4px solid rgba(255, 110, 70, 0.45);
+  border: 4px solid var(--lhx-coral-line);
   animation: lhx-node-pulse 1.6s ease-out infinite;
 }
 @keyframes lhx-node-pulse {
   0% { transform: scale(0.9); opacity: 1; }
   100% { transform: scale(1.25); opacity: 0; }
 }
-.lhx-node.is-locked { background: #e4e6f8; box-shadow: 0 5px 0 #c9cdea; color: #a9aed6; }
+.lhx-node.is-locked { background: var(--lhx-track); box-shadow: 0 5px 0 var(--lhx-line); color: var(--lhx-muted); }
 /* THE BUBBLE STANDS ABOVE THE NODE, NOT ON IT. It is anchored at the node's
  * CENTRE, and `-130%` is 130% of the BUBBLE's own ~30px height: that lifted
  * it 39px, and the node's top edge is 34px up, so the bubble's lower half
@@ -631,13 +609,12 @@
 @keyframes lhx-bob { 0%, 100% { margin-top: 0; } 50% { margin-top: -6px; } }
 .lhx-path-mascot {
   position: absolute; transform: translate(-50%, -50%);
-  pointer-events: none; filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.15));
+  pointer-events: none;
 }
 
 /* ── Number Target: play screen ────────────────────────────────── */
 
-/* The round's top bar, as the games mock-up draws it: a thin orange bar on
-   the page's own background. This used to be a tall indigo band with white
+/* The round's top bar: a thin green bar on the page's own background. This used to be a tall indigo band with white
    text; it took a third of a phone screen to say three things, and it is why
    every colour below is now the page's ink, not white. */
 .lhx-nt-head { color: var(--lhx-ink); margin: 0; padding: 2px 0 12px; }
@@ -659,7 +636,7 @@
 /* Round progress, not a countdown: it FILLS as the fixed set is worked
    through (PROMPT 7b removed every solo-game clock). Starts empty. */
 .lhx-nt-progressbar { height: 10px; background: var(--lhx-track); border-radius: 99px; overflow: hidden; }
-.lhx-nt-progressbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff8a3d, #f06122); border-radius: 99px; transition: width 0.35s ease-out; }
+.lhx-nt-progressbar i { display: block; height: 100%; width: 0; background: var(--lhx-green); border-radius: 99px; transition: width 0.35s ease-out; }
 @media (prefers-reduced-motion: reduce) { .lhx-nt-progressbar i { transition: none; } }
 .lhx-nt-score {
   flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -688,7 +665,7 @@
   background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
   font-size: 13px; font-weight: 900; white-space: nowrap;
 }
-.lhx-nt-sum-left.is-over { background: var(--lhx-coral-soft); color: #b3261e; }
+.lhx-nt-sum-left.is-over { background: var(--lhx-red-wash); color: var(--lhx-red-ink); }
 .lhx-nt-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; padding-bottom: 12px; }
 /* Under the board: Clear on the left, the streak in words beside it. */
 .lhx-nt-foot { display: flex; align-items: center; gap: 12px; padding-bottom: 24px; }
@@ -701,14 +678,14 @@
 .lhx-nt-streak { flex: 1; margin: 0; font-size: 13px; font-weight: 800; line-height: 1.35; color: var(--lhx-muted); }
 .lhx-nt-tile {
   aspect-ratio: 1; border-radius: 18px;
-  background: var(--lhx-card); box-shadow: 0 5px 0 #d5daf5;
+  background: var(--lhx-card); box-shadow: 0 5px 0 var(--lhx-line);
   font-weight: 900; font-size: 26px; color: var(--lhx-ink);
   transition: transform 0.08s;
 }
 .lhx-nt-tile:active { transform: scale(0.94); }
 .lhx-nt-tile.is-sel {
-  background: linear-gradient(135deg, #7c8bf5, #5b63dd); color: #fff;
-  box-shadow: 0 5px 0 #4a4fc9; transform: translateY(2px);
+  background: var(--lhx-sel-fill); color: var(--lhx-sel-ink);
+  box-shadow: 0 5px 0 var(--lhx-sel-line); transform: translateY(2px);
 }
 .lhx-nt-tile.is-pop { animation: lhx-nt-pop 0.4s ease; }
 @keyframes lhx-nt-pop {
@@ -720,7 +697,7 @@
   position: fixed; top: 120px; left: 50%; transform: translateX(-50%);
   background: #ffd25f; color: #8a5c00; font-weight: 900; font-size: 15px;
   padding: 8px 18px; border-radius: 99px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--lhx-shadow-float);
   opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 70;
 }
 .lhx-nt-combo.is-show { opacity: 1; animation: lhx-nt-float 0.7s ease; }
@@ -737,7 +714,7 @@
   margin: 22px 12px 8px;
 }
 .lhx-wb-slot {
-  width: 34px; height: 44px; border-bottom: 4px solid #b9c4fb;
+  width: 34px; height: 44px; border-bottom: 4px solid var(--lhx-second-line);
   display: flex; align-items: center; justify-content: center;
   font-size: 24px; font-weight: 900; color: var(--lhx-ink);
   text-transform: uppercase;
@@ -752,16 +729,17 @@
 .lhx-wb-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 0 0; }
 .lhx-wb-tile {
   width: 48px; height: 52px; border-radius: 14px;
-  background: var(--lhx-card); box-shadow: 0 5px 0 #d5daf5;
+  background: var(--lhx-card); box-shadow: 0 5px 0 var(--lhx-line);
   font-weight: 900; font-size: 23px; color: var(--lhx-ink);
   text-transform: uppercase; transition: transform 0.08s;
 }
 .lhx-wb-tile:active { transform: scale(0.92); }
 .lhx-wb-tile.is-used { visibility: hidden; }
 .lhx-wb-speak {
-  background: linear-gradient(135deg, #4aa3ff, #2f7fe0); color: #fff;
+  background: var(--lhx-second-bg); color: var(--lhx-second-ink);
+  border: 2px solid var(--lhx-second-line);
   border-radius: 14px; font-weight: 900; font-size: 14px;
-  padding: 11px 22px; box-shadow: 0 4px 0 #1f66c2;
+  padding: 9px 20px;
 }
 .lhx-wb-speak:active { transform: scale(0.96); }
 .lhx-wb-del {
@@ -786,7 +764,7 @@
 }
 .lhx-mm-chip:active { transform: scale(0.97); }
 .lhx-mm-word { font-weight: 900; font-size: 15.5px; text-transform: capitalize; }
-.lhx-mm-chip.is-sel { border-color: var(--lhx-indigo2); background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
+.lhx-mm-chip.is-sel { border-color: var(--lhx-sel-line); background: var(--lhx-sel-fill); color: var(--lhx-sel-ink); }
 .lhx-mm-chip.is-matched {
   background: var(--lhx-green-soft); border-color: #7bd9a3; color: var(--lhx-green-dark);
   pointer-events: none; opacity: 0.85;
@@ -933,7 +911,7 @@
   position: fixed; left: 50%; top: 38%;
   transform: translate(-50%, -50%) scale(0.4); opacity: 0; z-index: 200;
   background: var(--lhx-card); border-radius: 24px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--lhx-shadow-float);
   padding: 24px 28px; text-align: center; width: 230px;
   transition: transform 0.4s cubic-bezier(0.2, 1.3, 0.5, 1), opacity 0.3s;
   pointer-events: none;
@@ -941,10 +919,9 @@
 .lhx-bpop.is-show { transform: translate(-50%, -50%) scale(1); opacity: 1; }
 .lhx-bpop-ic {
   width: 88px; height: 88px; border-radius: 24px;
-  background: linear-gradient(135deg, #ffe08a, #ffb43a);
+  background: var(--lhx-amber-wash);
   display: flex; align-items: center; justify-content: center;
   font-size: 46px; margin: 0 auto 12px;
-  box-shadow: 0 10px 24px rgba(255, 180, 58, 0.5);
 }
 .lhx-bpop-lab { font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 1.4px; color: var(--lhx-coral-text); margin-bottom: 4px; }
 .lhx-bpop-nm { font-size: 20px; font-weight: 900; margin-bottom: 4px; }
@@ -979,9 +956,11 @@
   width: 86px; height: 86px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   font-size: 30px; font-weight: 900; color: #fff;
-  box-shadow: 0 10px 24px rgba(90, 100, 200, 0.3);
+  background: var(--lhx-indigo2);
 }
-.lhx-vs-big.is-zed { background: linear-gradient(135deg, #7c8bf5, #5b63dd); overflow: hidden; }
+/* The learner's circle is the dark one; the other side's is soft grey. */
+.lhx-vs-big.is-them { background: var(--lhx-indigo-soft); color: var(--lhx-ink); }
+.lhx-vs-big.is-zed { background: var(--lhx-indigo-soft); overflow: hidden; }
 .lhx-vs-big.is-zed img { width: 64px; height: 78px; object-fit: contain; margin-top: 14px; }
 .lhx-vs-label { font-size: 26px; font-weight: 900; color: var(--lhx-coral-text); }
 .lhx-vs-name { font-size: 13.5px; font-weight: 900; margin-top: 8px; }
@@ -997,17 +976,18 @@
 .lhx-vs-honest { margin-top: 18px; font-size: 12px; font-weight: 700; color: var(--lhx-muted); max-width: 300px; }
 
 .lhx-quiz-top { display: flex; align-items: center; gap: 12px; }
-.lhx-quiz-bar { flex: 1; height: 13px; background: #e0e3f8; border-radius: 99px; overflow: hidden; }
-.lhx-quiz-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--lhx-coral1), var(--lhx-coral2)); border-radius: 99px; transition: width 0.4s ease; }
-.lhx-quiz-hearts { font-size: 14px; font-weight: 900; color: #f07022; }
+.lhx-quiz-bar { flex: 1; height: 13px; background: var(--lhx-track); border-radius: 99px; overflow: hidden; }
+.lhx-quiz-bar i { display: block; height: 100%; background: var(--lhx-green); border-radius: 99px; transition: width 0.4s ease; }
+.lhx-quiz-hearts { font-size: 14px; font-weight: 900; color: var(--lhx-coral-text); }
 
 .lhx-duel-strip { margin: 8px 0 4px; }
 .lhx-duel-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .lhx-duel-av {
   width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
-  color: #fff; font-weight: 900; font-size: 12.5px;
+  background: var(--lhx-indigo-soft); color: var(--lhx-ink); font-weight: 900; font-size: 12.5px;
   display: flex; align-items: center; justify-content: center;
 }
+.lhx-duel-av.is-me { background: var(--lhx-indigo2); color: var(--lhx-on-brand); }
 .lhx-duel-row .lhx-gc-bar { flex: 1; height: 9px; }
 .lhx-duel-score { font-weight: 900; font-size: 13.5px; color: var(--lhx-indigo-text); width: 34px; text-align: right; }
 
@@ -1021,7 +1001,6 @@
   border: 2px solid var(--lhx-line); border-bottom-width: 4px;
   border-radius: 16px; padding: 15px 16px; text-align: left;
   font-size: 16.5px; font-weight: 800; color: var(--lhx-ink);
-  box-shadow: 0 5px 14px rgba(90, 100, 200, 0.07);
   transition: transform 0.08s;
 }
 .lhx-opt:active { transform: scale(0.985); }
@@ -1043,7 +1022,7 @@
 .lhx-qbadge {
   flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
   min-width: 36px; height: 28px; padding: 0 8px; border-radius: 10px;
-  background: var(--lhx-action-fill); color: var(--lhx-action-ink);
+  background: var(--lhx-action); color: var(--lhx-action-ink);
   font-weight: 900; font-size: 13.5px; letter-spacing: 0.2px;
 }
 .lhx-qtext { flex: 1; min-width: 0; }
@@ -1070,18 +1049,18 @@
   font-weight: 900; font-size: 17px; line-height: 1;
 }
 .lhx-tools-aa small { font-size: 12px; font-weight: 900; }
-.lhx-tools-aa.is-on { border-color: var(--lhx-indigo-text); color: var(--lhx-indigo-text); }
+.lhx-tools-aa.is-on { border-color: var(--lhx-sel-line); background: var(--lhx-sel-fill); color: var(--lhx-sel-ink); }
 .lhx-tools-size-menu {
   position: absolute; right: 0; top: 50px; z-index: 5;
   display: flex; flex-direction: column; min-width: 132px; padding: 6px;
   border-radius: 14px; background: var(--lhx-card); border: 1.5px solid var(--lhx-line);
-  box-shadow: 0 10px 24px rgba(20, 24, 60, 0.16);
+  box-shadow: var(--lhx-shadow-float);
 }
 .lhx-tools-size-menu button {
   min-height: 44px; padding: 8px 12px; border-radius: 10px; text-align: left;
   background: none; color: var(--lhx-ink); font-weight: 800; font-size: 14.5px;
 }
-.lhx-tools-size-menu button.is-on { background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
+.lhx-tools-size-menu button.is-on { background: var(--lhx-sel-fill); color: var(--lhx-sel-ink); }
 
 /* The learner's text size (lib/gameTextSize puts data-lhx-text on <html>
    while a round is on screen). Only the reading text grows: the question, the
@@ -1138,9 +1117,9 @@ html[data-lhx-text='2'] .lhx .lhx-st-para { font-size: 21.5px; }
 }
 .lhx-tq .bg-white { background-color: var(--lhx-card); }
 .lhx-tq .zx-card-dark {
-  background: linear-gradient(150deg, #7c8bf5, #4a4fc9);
+  background: var(--lhx-indigo2);
   border: none;
-  box-shadow: 0 10px 24px rgba(81, 88, 208, 0.3);
+  box-shadow: none;
 }
 .lhx-tq .zx-eyebrow { color: var(--lhx-indigo-text); }
 .lhx-tq .zx-eyebrow::before { background: var(--lhx-indigo-text); }
@@ -1150,13 +1129,13 @@ html[data-lhx-text='2'] .lhx .lhx-st-para { font-size: 21.5px; }
 .lhx-tq .bg-slate-900 { background-color: var(--lhx-indigo2); }
 .lhx-tq .bg-slate-50 { background-color: var(--lhx-indigo-soft); }
 .lhx-tq .bg-slate-100 { background-color: var(--lhx-indigo-soft); }
-.lhx-tq .bg-orange-100 { background-color: var(--lhx-coral-soft); }
-.lhx-tq .bg-amber-100 { background-color: var(--lhx-orange-soft); }
+.lhx-tq .bg-orange-100 { background-color: var(--lhx-indigo-soft); }
+.lhx-tq .bg-amber-100 { background-color: var(--lhx-amber-wash); }
 .lhx-tq .text-amber-900 { color: var(--lhx-coral-soft-text); }
 .lhx-tq .bg-emerald-100 { background-color: var(--lhx-green-soft); }
 .lhx-tq :is(.text-emerald-900, .text-emerald-600) { color: var(--lhx-green-dark); }
 .lhx-tq .bg-rose-100 { background-color: var(--lhx-pink-soft); }
-.lhx-tq :is(.bg-sky-100, .bg-blue-100) { background-color: var(--lhx-blue-soft); }
+.lhx-tq :is(.bg-sky-100, .bg-blue-100) { background-color: var(--lhx-indigo-soft); }
 .lhx-tq .bg-violet-100 { background-color: var(--lhx-purple-soft); }
 .lhx-tq :is(.text-rose-900, .text-rose-600) { color: var(--lhx-red); }
 
@@ -1259,16 +1238,16 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 }
 
 .lhx-kz-prov {
-  fill: #d7dff2; stroke: #fff; stroke-width: .5;
+  fill: #d5dae3; stroke: #fff; stroke-width: .5;
   cursor: pointer; transition: fill .18s;
 }
-.lhx-kz-prov:hover { fill: #c3cdea; }
+.lhx-kz-prov:hover { fill: #c3c9d6; }
 /* `is-placed`/`is-wrong` are the place mode's original names; `is-ok`/`is-no`
    are what ZambiaMap emits for every mode. Both are kept so neither the
    engine nor anything reading these class names has to change in step. */
 .lhx-kz-prov.is-placed,
 .lhx-kz-prov.is-ok { fill: #009e73; }
-.lhx-kz-prov.is-anchor { fill: #a8b3d6; }
+.lhx-kz-prov.is-anchor { fill: #a9b1c2; }
 .lhx-kz-prov.is-wrong,
 .lhx-kz-prov.is-no { fill: url(#lhx-kz-hatch); }
 /* Journey: a province already crossed. Blue rather than green because it is
@@ -1277,21 +1256,21 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-kz-prov.is-step { fill: #0072b2; }
 /* Odd one out lights four and dims six. The dimmed six carry no click target
    in the markup at all; this only makes that visible. */
-.lhx-kz-prov.is-live { fill: #8fa8e8; }
-.lhx-kz-prov.is-live:hover { fill: #7d99e2; }
-.lhx-kz-prov.is-dim { fill: #eef1fa; cursor: default; }
-.lhx-kz-prov:focus-visible { outline: none; stroke: #5b5bd6; stroke-width: 1.4; }
+.lhx-kz-prov.is-live { fill: #9aa4b8; }
+.lhx-kz-prov.is-live:hover { fill: #828ca1; }
+.lhx-kz-prov.is-dim { fill: #eef0f4; cursor: default; }
+.lhx-kz-prov:focus-visible { outline: none; stroke: #1c2230; stroke-width: 1.4; }
 
 .lhx-kz-label {
   font-weight: 900; fill: #fff; text-anchor: middle; pointer-events: none;
   paint-order: stroke; stroke: rgba(0, 0, 0, .18); stroke-width: .35;
 }
-.lhx-kz-label.is-anchor { fill: #333a58; stroke: rgba(255, 255, 255, .7); }
+.lhx-kz-label.is-anchor { fill: #1c2230; stroke: rgba(255, 255, 255, .7); }
 /* A name lifted to a readable size can be wider than its province. Part of it
    then lies on a neighbour or on the white card, where white letters vanish,
    so it is drawn the way the town pin's name is: ink, with a white outline
    that reads on green, on blue, on the pale provinces and on white alike. */
-.lhx-kz-label.is-over { fill: #1b2140; stroke: #fff; stroke-width: 1; stroke-linejoin: round; }
+.lhx-kz-label.is-over { fill: #1c2230; stroke: #fff; stroke-width: 1; stroke-linejoin: round; }
 .lhx-kz-mark {
   font-size: 4.2px; font-weight: 900; text-anchor: middle; pointer-events: none;
   fill: #fff; paint-order: stroke; stroke: rgba(0, 0, 0, .25); stroke-width: .9;
@@ -1303,14 +1282,14 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 /* The eight neighbour boxes, drawn outside the outline. Dashed while empty so
    they read as a place to put something rather than as more country. */
 .lhx-kz-zone {
-  fill: #fff; stroke: #b9c0da; stroke-width: .7; stroke-dasharray: 2.4 2;
+  fill: #fff; stroke: #828ca1; stroke-width: .7; stroke-dasharray: 2.4 2;
   cursor: pointer;
 }
 .lhx-kz-zone.is-ok { fill: #009e73; stroke: #009e73; }
 .lhx-kz-zone.is-no { fill: url(#lhx-kz-hatch); stroke: #d55e00; }
-.lhx-kz-zone:focus-visible { outline: none; stroke: #5b5bd6; stroke-width: 1.6; }
+.lhx-kz-zone:focus-visible { outline: none; stroke: #1c2230; stroke-width: 1.6; }
 .lhx-kz-zlab {
-  font-size: 3.1px; font-weight: 800; fill: #6b7392; text-anchor: middle;
+  font-size: 3.1px; font-weight: 800; fill: #586172; text-anchor: middle;
   pointer-events: none;
 }
 .lhx-kz-zlab.is-on { fill: #fff; }
@@ -1319,7 +1298,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-kz-pin circle { fill: #f4592c; stroke: #fff; stroke-width: .6; }
 .lhx-kz-pin text {
   /* Fixed, not --lhx-ink: the map card stays white in Night. */
-  font-size: 3.1px; font-weight: 900; fill: #1b2140; text-anchor: middle;
+  font-size: 3.1px; font-weight: 900; fill: #1c2230; text-anchor: middle;
   paint-order: stroke; stroke: #fff; stroke-width: 1.1;
 }
 
@@ -1328,18 +1307,18 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
   background: var(--lhx-card); color: var(--lhx-ink); border-radius: 18px; padding: 13px;
   margin: 10px 12px 0; font-size: 15px; font-weight: 800; line-height: 1.45;
 }
-.lhx-kz-ask b { color: #5b5bd6; }
+.lhx-kz-ask b { color: var(--lhx-indigo-text); }
 .lhx-kz-ask-sub {
   display: block; margin-top: 6px; font-size: 12px; font-weight: 700;
-  color: var(--lhx-muted, #6b7392);
+  color: var(--lhx-muted, #586172);
 }
 
 /* Journey: the strip of provinces, filling in as the road is travelled. */
 .lhx-kz-route { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
 .lhx-kz-rs {
   display: flex; gap: 5px; align-items: center;
-  background: #eef0fb; border-radius: 9px; padding: 6px 9px;
-  font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted, #6b7392);
+  background: var(--lhx-indigo-soft); border-radius: 9px; padding: 6px 9px;
+  font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted, #586172);
 }
 .lhx-kz-rs.is-on { background: #0072b2; color: #fff; }
 .lhx-kz-rs-n { opacity: .8; font-size: var(--lhx-fs-label); }
@@ -1369,14 +1348,14 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 }
 .lhx-kz-name {
   min-height: 44px; padding: 10px 13px; border-radius: 13px;
-  border: 2px solid var(--lhx-line); background: var(--lhx-card); box-shadow: 0 2px 0 #ccd2e6;
+  border: 2px solid var(--lhx-line); background: var(--lhx-card); box-shadow: 0 2px 0 var(--lhx-line);
   font: inherit; font-size: 14px; font-weight: 800; color: var(--lhx-ink);
   cursor: pointer; touch-action: manipulation;
 }
 .lhx-kz-name:active { transform: translateY(2px); box-shadow: none; }
 .lhx-kz-name.is-sel {
-  border-color: #5b5bd6; background: #ececfb; color: #5b5bd6;
-  box-shadow: 0 0 0 3px rgba(91, 91, 214, .16);
+  border-color: var(--lhx-sel-line); background: var(--lhx-sel-fill); color: var(--lhx-ink);
+  box-shadow: none;
 }
 .lhx-kz-name.is-done {
   opacity: .45; background: #e7f5f0; border-color: #bfe4d8; color: #04674c;
@@ -1393,9 +1372,9 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-kz-fb { border-radius: 14px; padding: 12px; font-size: 13.5px; line-height: 1.6; }
 .lhx-kz-fb.is-ok  { background: #e7f5f0; border: 1px solid #bfe4d8; color: #04674c; }
 .lhx-kz-fb.is-no  { background: #fdeee4; border: 1px solid #f6d3ba; color: #8f3f00; }
-.lhx-kz-fb.is-say { background: #eef0fb; border: 1px solid #e6e8f5; color: #4b5270; }
+.lhx-kz-fb.is-say { background: var(--lhx-indigo-soft); border: 1px solid var(--lhx-line); color: var(--lhx-ink); }
 .lhx-kz-fb-title { font-weight: 900; font-size: 14.5px; margin-bottom: 3px; display: flex; gap: 6px; }
-.lhx-kz-anchor-note { font-size: 12px; font-weight: 700; color: var(--lhx-muted, #6b7392); text-align: center; }
+.lhx-kz-anchor-note { font-size: 12px; font-weight: 700; color: var(--lhx-muted, #586172); text-align: center; }
 
 @media (prefers-reduced-motion: reduce) {
   .lhx-kz-prov { transition: none; }
@@ -1427,50 +1406,53 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-fl-ladder { padding: 10px 12px 24px; }
 .lhx-fl-group {
   font-size: var(--lhx-fs-label); font-weight: 800; letter-spacing: .09em; text-transform: uppercase;
-  color: var(--lhx-muted, #6b7392); margin: 14px 2px 8px;
+  color: var(--lhx-muted, #586172); margin: 14px 2px 8px;
 }
 .lhx-fl-level {
   width: 100%; display: flex; gap: 11px; align-items: flex-start; text-align: left;
   background: #fff; border: 2px solid transparent; border-radius: 16px; padding: 12px;
   margin-bottom: 9px; cursor: pointer; font: inherit; min-height: 60px;
 }
+.lhx-fl-level, .lhx-fl-stage, .lhx-fl-reviewrow, .lhx-fl-levelcard,
+.lhx-fl-intro, .lhx-fl-card, .lhx-fl-compare, .lhx-fl-orderslots,
+.lhx-fw-head, .lhx-fw-step, .lhx-kz-map { box-shadow: var(--lhx-shadow); }
 .lhx-fl-level.is-locked { opacity: .62; cursor: default; }
-.lhx-fl-level.is-open { border-color: #ffd9c7; }
+.lhx-fl-level.is-open { border-color: var(--lhx-coral-line); box-shadow: none; }
 .lhx-fl-badge {
   width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center;
   font-weight: 900; font-size: 16px; flex: 0 0 auto; color: #fff;
 }
 .lhx-fl-badge.is-done { background: #009e73; }
-.lhx-fl-badge.is-open { background: var(--lhx-action-fill); }
-.lhx-fl-badge.is-locked { background: #cfd4e8; color: #8f97b5; }
+.lhx-fl-badge.is-open { background: var(--lhx-action); }
+.lhx-fl-badge.is-locked { background: var(--lhx-track); color: var(--lhx-muted); }
 .lhx-fl-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .lhx-fl-text b { font-size: 14px; font-weight: 900; color: var(--lhx-ink); }
-.lhx-fl-text small { font-size: 12px; color: var(--lhx-muted, #6b7392); line-height: 1.45; }
+.lhx-fl-text small { font-size: 12px; color: var(--lhx-muted, #586172); line-height: 1.45; }
 .lhx-fl-why { font-size: var(--lhx-fs-label); font-style: normal; font-weight: 800; color: #8f3f00; margin-top: 3px; }
 .lhx-fl-rt { margin-left: auto; text-align: right; flex: 0 0 auto; display: flex; flex-direction: column; gap: 3px; }
-.lhx-fl-cnt { font-size: var(--lhx-fs-label); color: var(--lhx-muted, #6b7392); font-weight: 800; white-space: nowrap; }
+.lhx-fl-cnt { font-size: var(--lhx-fs-label); color: var(--lhx-muted, #586172); font-weight: 800; white-space: nowrap; }
 .lhx-fl-stars { font-size: 12px; color: #f5b820; letter-spacing: .5px; }
 
 .lhx-fl-review, .lhx-fl-resume {
   display: block; width: calc(100% - 24px); margin: 10px 12px 0; text-align: left;
-  background: #fff5e6; border: 1px solid #f2dcb4; border-radius: 14px; padding: 12px;
-  font: inherit; color: #8f3f00; cursor: pointer; min-height: 44px;
+  background: var(--lhx-amber-wash); border: 1px solid var(--lhx-amber-line); border-radius: 14px; padding: 12px;
+  font: inherit; color: var(--lhx-amber-ink); cursor: pointer; min-height: 44px;
 }
-.lhx-fl-resume { background: #ececfb; border-color: #cdcdf4; color: #3f3fae; font-weight: 800; font-size: 13px; }
+.lhx-fl-resume { background: var(--lhx-indigo-soft); border-color: var(--lhx-line); color: var(--lhx-ink); font-weight: 800; font-size: 13px; }
 .lhx-fl-review-t { display: block; font-weight: 900; font-size: 13px; }
 .lhx-fl-review-s { display: block; font-size: var(--lhx-fs-label); margin-top: 3px; line-height: 1.5; }
 
 .lhx-fl-reviewlist { list-style: none; margin: 0; padding: 10px 12px 24px; }
 .lhx-fl-reviewrow { background: #fff; border-radius: 14px; padding: 12px; margin-bottom: 8px; }
 .lhx-fl-reviewrow-t { font-weight: 900; font-size: 13.5px; color: var(--lhx-ink); }
-.lhx-fl-reviewrow-s { font-size: var(--lhx-fs-label); color: var(--lhx-muted, #6b7392); margin-top: 3px; line-height: 1.5; }
+.lhx-fl-reviewrow-s { font-size: var(--lhx-fs-label); color: var(--lhx-muted, #586172); margin-top: 3px; line-height: 1.5; }
 
 /* ── inside a level ─────────────────────────────────────────────────── */
 
 .lhx-fl-levelcard { background: #fff; border-radius: 18px; padding: 16px; margin: 12px; }
 .lhx-fl-levelcard h2 { margin: 0; font-size: 20px; font-weight: 900; color: var(--lhx-ink); }
-.lhx-fl-levelcard p { margin: 4px 0 0; font-size: 12.5px; color: var(--lhx-muted, #6b7392); line-height: 1.5; }
-.lhx-fl-bar { height: 7px; background: #dfe3f5; border-radius: 99px; margin-top: 11px; overflow: hidden; }
+.lhx-fl-levelcard p { margin: 4px 0 0; font-size: 12.5px; color: var(--lhx-muted, #586172); line-height: 1.5; }
+.lhx-fl-bar { height: 7px; background: var(--lhx-track); border-radius: 99px; margin-top: 11px; overflow: hidden; }
 .lhx-fl-bar i { display: block; height: 100%; background: #009e73; transition: width .3s ease; }
 
 .lhx-fl-stages { list-style: none; margin: 0; padding: 0 12px 16px; }
@@ -1479,7 +1461,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
   background: #fff; border: 2px solid transparent; border-radius: 15px; padding: 12px;
   margin-bottom: 8px; font: inherit; cursor: pointer; min-height: 56px;
 }
-.lhx-fl-stage.is-next { border-color: #ffd9c7; }
+.lhx-fl-stage.is-next { border-color: var(--lhx-coral-line); box-shadow: none; }
 .lhx-fl-sd {
   width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center;
   font-size: 13px; font-weight: 900; flex: 0 0 auto; border: 2px solid transparent;
@@ -1488,11 +1470,10 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
  * be played. Done is the ladder's solid green, next is solid orange, and a
  * stage that is merely waiting its turn keeps a full-ink number in an outlined
  * box. The pale grey-on-grey it used to wear is the ladder's own lock colour,
- * which is exactly what an open stage must not look like. #cf470c rather than
- * the brand coral because white on it clears 4.5:1 at this size. */
+ * which is exactly what an open stage must not look like. */
 .lhx-fl-sd.is-d { background: #009e73; color: #fff; }
-.lhx-fl-sd.is-n { background: #cf470c; color: #fff; }
-.lhx-fl-sd.is-o { background: #fff; color: var(--lhx-ink); border-color: #c9cdea; }
+.lhx-fl-sd.is-n { background: var(--lhx-action); color: var(--lhx-action-ink); }
+.lhx-fl-sd.is-o { background: #fff; color: var(--lhx-ink); border-color: var(--lhx-second-line); }
 .lhx-fl-stage-rt {
   margin-left: auto; flex: 0 0 auto; display: flex; flex-direction: column;
   align-items: flex-end; gap: 4px;
@@ -1502,7 +1483,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-fl-go {
   font-size: 12px; font-weight: 900; line-height: 1; white-space: nowrap;
   padding: 7px 11px; border-radius: 99px;
-  background: #fff; color: var(--lhx-ink); border: 2px solid #d9dcf0;
+  background: #fff; color: var(--lhx-ink); border: 2px solid var(--lhx-second-line);
 }
 .lhx-fl-go.is-primary { background: var(--lhx-action); border-color: var(--lhx-action); color: var(--lhx-action-ink); }
 
@@ -1511,11 +1492,11 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-fl-intro { background: #fff; border-radius: 18px; padding: 20px 16px; margin: 12px; text-align: center; }
 .lhx-fl-intro-n {
   width: 52px; height: 52px; border-radius: 16px; margin: 0 auto 12px;
-  background: var(--lhx-action-fill); color: #fff;
+  background: var(--lhx-action); color: var(--lhx-action-ink);
   display: grid; place-items: center; font-size: 22px; font-weight: 900;
 }
 .lhx-fl-intro h2 { margin: 0; font-size: 19px; font-weight: 900; color: var(--lhx-ink); }
-.lhx-fl-intro p { margin: 6px 0 0; font-size: 13px; color: var(--lhx-muted, #6b7392); line-height: 1.6; }
+.lhx-fl-intro p { margin: 6px 0 0; font-size: 13px; color: var(--lhx-muted, #586172); line-height: 1.6; }
 .lhx-fl-intro-rev { color: #8f3f00 !important; font-weight: 700; }
 .lhx-fl-intro-count { font-size: var(--lhx-fs-label) !important; font-weight: 800; letter-spacing: .04em; }
 
@@ -1524,16 +1505,16 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-fl-card { background: #fff; border-radius: 18px; padding: 16px; margin: 12px; text-align: center; }
 .lhx-fl-kick {
   font-size: var(--lhx-fs-label); font-weight: 800; letter-spacing: .09em; text-transform: uppercase;
-  color: var(--lhx-muted, #6b7392); margin-bottom: 10px;
+  color: var(--lhx-muted, #586172); margin-bottom: 10px;
 }
 .lhx-fl-q { font-size: 17px; font-weight: 800; line-height: 1.55; color: var(--lhx-ink); }
-.lhx-fl-cap { font-size: 12.5px; color: var(--lhx-muted, #6b7392); margin: 8px 0 0; line-height: 1.5; }
+.lhx-fl-cap { font-size: 12.5px; color: var(--lhx-muted, #586172); margin: 8px 0 0; line-height: 1.5; }
 .lhx-fl-shown { margin: 6px 0 12px; }
-.lhx-fl-empty { padding: 40px 20px; text-align: center; color: var(--lhx-muted, #6b7392); font-weight: 700; }
+.lhx-fl-empty { padding: 40px 20px; text-align: center; color: var(--lhx-muted, #586172); font-weight: 700; }
 
 .lhx-fl-retry {
-  margin: 12px 12px 0; background: #ececfb; border: 1px solid #cdcdf4; border-radius: 13px;
-  padding: 11px 13px; font-size: 12.5px; font-weight: 800; color: #3f3fae; text-align: center;
+  margin: 12px 12px 0; background: var(--lhx-indigo-soft); border: 1px solid var(--lhx-line); border-radius: 13px;
+  padding: 11px 13px; font-size: 12.5px; font-weight: 800; color: var(--lhx-ink); text-align: center;
 }
 
 .lhx-fl-sidebyside { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
@@ -1552,12 +1533,12 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
  * be wider. */
 .lhx-fv.is-md .lhx-fv-svg { max-width: 300px; }
 .lhx-fv.is-md.is-group .lhx-fv-svg { max-width: 260px; }
-.lhx-fv-cap { font-size: 12px; color: var(--lhx-muted, #6b7392); font-weight: 700; margin-top: 8px; line-height: 1.5; }
+.lhx-fv-cap { font-size: 12px; color: var(--lhx-muted, #586172); font-weight: 700; margin-top: 8px; line-height: 1.5; }
 
 /* A tappable region. `touch-action` stops a tap being read as the start of a
  * scroll gesture on a bar, which is how a shade tap gets swallowed on Android. */
 .lhx-fv-hit { cursor: pointer; touch-action: manipulation; outline: none; }
-.lhx-fv-hit:focus-visible { stroke: #5b5bd6; stroke-width: 4; }
+.lhx-fv-hit:focus-visible { stroke: var(--lhx-ring, #1c2230); stroke-width: 4; }
 .lhx-fv-hit:active { opacity: .82; }
 
 /* ── options ────────────────────────────────────────────────────────── */
@@ -1565,25 +1546,25 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-fl-opts { display: grid; gap: 9px; margin: 0 12px; }
 .lhx-fl-opts.is-row { grid-auto-flow: column; grid-auto-columns: 1fr; }
 .lhx-fl-opt {
-  background: #fff; border: 2.5px solid #e6e8f5; border-radius: 15px; padding: 15px;
+  background: #fff; border: 2.5px solid var(--lhx-line); border-radius: 15px; padding: 15px;
   font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; color: var(--lhx-ink);
   text-align: center; min-height: 52px;
 }
 .lhx-fl-opt.is-sym { font-size: 26px; padding: 10px; }
 .lhx-fl-opt.is-tile { padding: 12px 8px; }
-.lhx-fl-opt.is-picked { border-color: #5b5bd6; background: #ececfb; }
+.lhx-fl-opt.is-picked { border-color: var(--lhx-sel-line); background: var(--lhx-sel-fill); }
 .lhx-fl-opt.is-ok, .lhx-fl-po.is-ok { border-color: #009e73; background: #e7f5f0; color: #04674c; }
 .lhx-fl-opt.is-no, .lhx-fl-po.is-no { border-color: #d55e00; background: #fdeee4; color: #8f3f00; }
 .lhx-fl-opt:disabled, .lhx-fl-po:disabled { cursor: default; }
 
 .lhx-fl-picopts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 0 12px; }
 .lhx-fl-po {
-  background: #fff; border: 2.5px solid #e6e8f5; border-radius: 16px; padding: 10px 8px 6px;
+  background: #fff; border: 2.5px solid var(--lhx-line); border-radius: 16px; padding: 10px 8px 6px;
   cursor: pointer; font: inherit; flex: 1 1 96px; max-width: 160px; min-height: 96px;
 }
-.lhx-fl-po.is-picked { border-color: #5b5bd6; background: #ececfb; }
+.lhx-fl-po.is-picked { border-color: var(--lhx-sel-line); background: var(--lhx-sel-fill); }
 .lhx-fl-optlab {
-  display: block; font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted, #6b7392); margin-top: 5px;
+  display: block; font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted, #586172); margin-top: 5px;
 }
 .lhx-fl-po .lhx-fv { margin: 0; }
 
@@ -1592,8 +1573,8 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
   background: #fff; border-radius: 18px; padding: 18px; margin: 0 12px 10px; font-size: 20px;
 }
 .lhx-fl-compare-slot {
-  min-width: 46px; height: 46px; border-radius: 12px; background: #eef0fb;
-  display: grid; place-items: center; font-size: 24px; font-weight: 900; color: #5b5bd6;
+  min-width: 46px; height: 46px; border-radius: 12px; background: var(--lhx-indigo-soft);
+  display: grid; place-items: center; font-size: 24px; font-weight: 900; color: var(--lhx-ink);
 }
 
 .lhx-fl-orderslots {
@@ -1602,45 +1583,45 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 }
 .lhx-fl-orderslot { display: flex; align-items: center; gap: 5px; font-size: 18px; }
 .lhx-fl-ordern {
-  width: 22px; height: 22px; border-radius: 50%; background: #ececfb; color: #5b5bd6;
+  width: 22px; height: 22px; border-radius: 50%; background: var(--lhx-indigo-soft); color: var(--lhx-ink);
   display: grid; place-items: center; font-size: var(--lhx-fs-label); font-weight: 900;
 }
-.lhx-fl-orderempty { font-size: 12.5px; color: var(--lhx-muted, #6b7392); font-weight: 700; }
+.lhx-fl-orderempty { font-size: 12.5px; color: var(--lhx-muted, #586172); font-weight: 700; }
 .lhx-fl-clear {
   display: block; margin: 8px auto 0; background: none; border: none; font: inherit;
-  font-size: 12.5px; font-weight: 800; color: #5b5bd6; cursor: pointer; padding: 10px 14px;
+  font-size: 12.5px; font-weight: 800; color: var(--lhx-indigo-text); cursor: pointer; padding: 10px 14px;
 }
 
 /* ── the answer pad ─────────────────────────────────────────────────── */
 
 .lhx-fp { margin: 12px; }
 .lhx-fp-answer {
-  background: #fff; border: 2.5px solid #e6e8f5; border-radius: 16px; padding: 14px;
+  background: #fff; border: 2.5px solid var(--lhx-line); border-radius: 16px; padding: 14px;
   display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 108px;
 }
 .lhx-fp-answer.is-ok { border-color: #009e73; background: #e7f5f0; }
 .lhx-fp-answer.is-no { border-color: #d55e00; background: #fdeee4; }
 .lhx-fp-stack { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
 .lhx-fp-box {
-  min-width: 62px; height: 44px; border: 2.5px dashed #d3d8ec; border-radius: 11px;
+  min-width: 62px; height: 44px; border: 2.5px dashed var(--lhx-second-line); border-radius: 11px;
   display: grid; place-items: center; font: inherit; font-size: 24px; font-weight: 900;
-  background: #eef0fb; color: var(--lhx-ink); cursor: pointer; padding: 0 8px;
+  background: var(--lhx-indigo-soft); color: var(--lhx-ink); cursor: pointer; padding: 0 8px;
 }
-.lhx-fp-box.is-focus { border-style: solid; border-color: #5b5bd6; background: #ececfb; }
+.lhx-fp-box.is-focus { border-style: solid; border-color: var(--lhx-ink); background: var(--lhx-card); }
 .lhx-fp-box.is-whole { min-width: 46px; height: 92px; }
 .lhx-fp-box.is-wide { min-width: 132px; height: 56px; }
 .lhx-fp-box:disabled { cursor: default; opacity: .85; }
-.lhx-fp-ghost { color: #c3c8dd; }
+.lhx-fp-ghost { color: var(--lhx-faint); }
 .lhx-fp-bar { display: block; width: 64px; height: 3px; background: var(--lhx-ink); border-radius: 2px; }
-.lhx-fp-hint { text-align: center; font-size: var(--lhx-fs-label); color: var(--lhx-muted, #6b7392); font-weight: 700; margin: 9px 0 11px; }
+.lhx-fp-hint { text-align: center; font-size: var(--lhx-fs-label); color: var(--lhx-muted, #586172); font-weight: 700; margin: 9px 0 11px; }
 .lhx-fp-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .lhx-fp-key {
   background: #fff; border: none; border-radius: 13px; padding: 15px 0; font: inherit;
-  font-size: 22px; font-weight: 800; cursor: pointer; box-shadow: 0 2px 0 #ccd2e6;
+  font-size: 22px; font-weight: 800; cursor: pointer; box-shadow: 0 2px 0 var(--lhx-line);
   color: var(--lhx-ink); min-height: 52px;
 }
 .lhx-fp-key:active { transform: translateY(2px); box-shadow: none; }
-.lhx-fp-key.is-fn { background: #e7eaf6; color: var(--lhx-muted, #6b7392); font-size: 15px; }
+.lhx-fp-key.is-fn { background: var(--lhx-indigo-soft); color: var(--lhx-muted, #586172); font-size: 15px; }
 .lhx-fp-key:disabled { opacity: .5; cursor: default; }
 
 /* ── buttons, feedback ──────────────────────────────────────────────── */
@@ -1668,30 +1649,30 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-fw-head { background: #fff; border-radius: 18px; padding: 16px; margin: 12px 0; text-align: center; }
 .lhx-fw-kick {
   font-size: var(--lhx-fs-label); font-weight: 800; letter-spacing: .09em; text-transform: uppercase;
-  color: var(--lhx-muted, #6b7392); margin-bottom: 8px;
+  color: var(--lhx-muted, #586172); margin-bottom: 8px;
 }
 .lhx-fw-q { font-size: 15.5px; font-weight: 800; line-height: 1.6; color: var(--lhx-ink); }
 .lhx-fw-steps { list-style: none; margin: 0; padding: 0; }
 .lhx-fw-step {
   background: #fff; border-radius: 14px; padding: 13px 14px; margin-bottom: 9px;
-  border-left: 4px solid #5b5bd6; opacity: .3; transition: opacity .25s ease; min-height: 44px;
+  border-left: 4px solid var(--lhx-second-line); opacity: .3; transition: opacity .25s ease; min-height: 44px;
 }
 .lhx-fw-step.is-on { opacity: 1; }
 .lhx-fw-n {
   font-size: var(--lhx-fs-label); font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
-  color: var(--lhx-muted, #6b7392);
+  color: var(--lhx-muted, #586172);
 }
 .lhx-fw-t { font-weight: 800; font-size: 14px; margin: 3px 0 5px; color: var(--lhx-ink); }
-.lhx-fw-m { font-size: 18px; font-weight: 900; color: #5b5bd6; line-height: 1.5; }
+.lhx-fw-m { font-size: 18px; font-weight: 900; color: var(--lhx-indigo-text); line-height: 1.5; }
  /* NOT inline-flex. A flex container collapses the whitespace at the edge of
   * each item, so "Write 6/8 in its lowest terms" printed as "…8in its…" the
   * moment the fraction became its own element. The fraction itself is already
   * inline-flex with vertical-align:middle, which is what makes it sit on the
   * line — the sentence around it must stay ordinary inline text. */
 .lhx-fw-math { display: inline; }
-.lhx-fw-note { font-size: 12px; color: var(--lhx-muted, #6b7392); margin-top: 5px; line-height: 1.5; }
+.lhx-fw-note { font-size: 12px; color: var(--lhx-muted, #586172); margin-top: 5px; line-height: 1.5; }
 .lhx-fw-hint {
-  background: #f5b820; color: #fff; border-radius: 14px; padding: 12px 13px;
+  background: var(--lhx-amber-wash); color: var(--lhx-amber-ink); border-radius: 14px; padding: 12px 13px;
   font-size: 13px; font-weight: 800; line-height: 1.5; margin-top: 10px;
 }
 .lhx-fw .lhx-btn.lhx-fl-check { width: 100%; margin: 12px 0 0; }
@@ -1766,7 +1747,8 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-stage.is-next,
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-level.is-open { border-color: #b4532a; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-why { color: #ffb27a; }
-:is(body.theme-midnight, html[data-theme='night'] body) :is(.lhx-fl-opt, .lhx-fl-po).is-picked { background: #2c2c4a; border-color: #8f96f7; }
+:is(body.theme-midnight, html[data-theme='night'] body) :is(.lhx-fl-opt, .lhx-fl-po).is-picked { background: var(--lhx-sel-fill); border-color: var(--lhx-sel-line); }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fp-box.is-focus { background: #232323; border-color: #e9ecf6; }
 :is(body.theme-midnight, html[data-theme='night'] body) :is(.lhx-fl-opt, .lhx-fl-po).is-ok { background: #1f3428; border-color: #3f8a5f; color: #7fe0a6; }
 :is(body.theme-midnight, html[data-theme='night'] body) :is(.lhx-fl-opt, .lhx-fl-po).is-no { background: #3a2024; border-color: #8a4046; color: #f4a5a8; }
 
@@ -1835,18 +1817,8 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
   height: 8px;
   margin-right: 6px;
   border-radius: 50%;
-  background: #3ddc84;
-  box-shadow: 0 0 0 0 rgba(61, 220, 132, 0.7);
+  background: var(--lhx-green-dark);
   vertical-align: 1px;
-  animation: lhx-gh-live-pulse 1.6s ease-out infinite;
-}
-@keyframes lhx-gh-live-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(61, 220, 132, 0.7); }
-  70% { box-shadow: 0 0 0 7px rgba(61, 220, 132, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(61, 220, 132, 0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lhx-gh-live-dot { animation: none; }
 }
 
 /* ── Label It (label_diagram): put each name in its box ──────────────
@@ -1929,7 +1901,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-li-slot {
   position: absolute;
   padding: 0 2px;
-  border: 2px dashed #7c8bf5; border-radius: 8px;
+  border: 2px dashed #586172; border-radius: 8px;
   background: rgba(255, 255, 255, 0.94); color: #1c1c1e;
   font-weight: 800; font-size: 8px; line-height: 1.15;
   display: flex; align-items: center; justify-content: center; text-align: center;
@@ -1947,9 +1919,9 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-li-slot.mark-right .lhx-li-mark { left: calc(100% + 4px); }
 .lhx-li-slot.is-ok .lhx-li-mark { background: #2e9e5b; }
 .lhx-li-slot.is-no .lhx-li-mark { background: #d64545; }
-.lhx-li-slot.is-armed:not(.is-filled) { background: #eef0ff; border-color: #4a4fc9; }
-.lhx-li-slot.is-over { background: #e3e7ff; border-style: solid; border-color: #4a4fc9; box-shadow: 0 0 0 3px rgba(74, 79, 201, 0.25); }
-.lhx-li-slot.is-filled { border-style: solid; border-color: #7c8bf5; background: #fff; }
+.lhx-li-slot.is-armed:not(.is-filled) { background: #eef0f4; border-color: #1c2230; }
+.lhx-li-slot.is-over { background: #e3e6ec; border-style: solid; border-color: #1c2230; }
+.lhx-li-slot.is-filled { border-style: solid; border-color: #586172; background: #fff; }
 .lhx-li-slot.is-ok { border-color: #2e9e5b; background: #e9f8ef; color: #17663a; }
 .lhx-li-slot.is-no { border-color: #d64545; background: #fdecec; color: #a42a2a; animation: lhx-wb-shake 0.3s; }
 
@@ -1965,12 +1937,12 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
   touch-action: none; user-select: none; -webkit-user-select: none;
   cursor: grab;
 }
-.lhx-li-chip.is-selected { border-color: #4a4fc9; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
+.lhx-li-chip.is-selected { border-color: var(--lhx-sel-line); background: var(--lhx-sel-fill); color: var(--lhx-sel-ink); }
 .lhx-li-ghost {
   position: fixed; z-index: 1000; pointer-events: none;
   box-sizing: border-box;
   transform: translate(-50%, -60%) scale(1.05);
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.22);
+  box-shadow: var(--lhx-shadow-float);
   opacity: 0.95;
 }
 .lhx-li-bank-done { margin: 10px 0 0; font-weight: 800; color: var(--lhx-muted); }
@@ -1988,7 +1960,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-li-q { margin-top: 16px; }
 .lhx-li-tag {
   display: inline-block; margin-bottom: 6px; padding: 3px 10px; border-radius: 99px;
-  background: var(--lhx-blue-soft); color: var(--lhx-blue-deep);
+  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
   font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.4px;
 }
 .lhx-li-q-text { margin: 0; font-weight: 900; font-size: 17px; line-height: 1.4; color: var(--lhx-ink); }
@@ -2002,8 +1974,6 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
   border: 2px solid var(--lhx-line); border-bottom-width: 4px; border-radius: 18px;
   background: var(--lhx-card); color: var(--lhx-ink);
 }
-.lhx-li-card.is-social { border-left: 6px solid var(--lhx-blue); }
-.lhx-li-card.is-science { border-left: 6px solid var(--lhx-green-btn); }
 .lhx-li-card:active { transform: scale(0.98); }
 .lhx-li-card-title { font-weight: 900; font-size: 17px; }
 .lhx-li-card-sub { font-weight: 700; font-size: 13px; color: var(--lhx-muted); }
@@ -2015,8 +1985,8 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
   display: flex; justify-content: space-between; gap: 10px;
   font-weight: 900; font-size: 14px; color: var(--lhx-ink);
 }
-.lhx-li-prog-bar { height: 10px; margin-top: 8px; border-radius: 99px; background: var(--lhx-line); overflow: hidden; }
-.lhx-li-prog-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ff8a3d, #f06122); }
+.lhx-li-prog-bar { height: 10px; margin-top: 8px; border-radius: 99px; background: var(--lhx-track); overflow: hidden; }
+.lhx-li-prog-bar i { display: block; height: 100%; border-radius: 99px; background: var(--lhx-green); }
 .lhx-li-how { margin: 10px 0 0; font-size: 13.5px; font-weight: 700; line-height: 1.4; color: var(--lhx-muted); }
 .lhx-li-card-top, .lhx-li-card-foot {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
@@ -2033,7 +2003,8 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-li-card-new { font-size: 13px; font-weight: 800; color: var(--lhx-muted); }
 .lhx-li-card-play {
   margin-left: auto; padding: 7px 14px; border-radius: 12px;
-  background: var(--lhx-action-fill); color: var(--lhx-action-ink);
+  background: var(--lhx-second-bg); color: var(--lhx-second-ink);
+  box-shadow: inset 0 0 0 2px var(--lhx-second-line);
   font-size: 13.5px; font-weight: 900; white-space: nowrap;
 }
 /* After a check: every placed name with its verdict. A red one is a button
@@ -2056,4 +2027,3 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 /* Night: the map and pictures keep their white paper (they are drawings),
    so only the bank, cards and feedback follow the theme tokens above. */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-li-fig { border-color: #3d3d40; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-li-chip.is-selected { border-color: #8b93ff; }

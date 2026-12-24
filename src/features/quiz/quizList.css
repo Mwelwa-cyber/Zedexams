@@ -8,12 +8,12 @@
 
 .lhx .zs-ql {
   --zs-orange-ink: #c2410c;
-  --zs-orange-wash: #fff1e8;
-  --zs-green-ink: #15803d;
-  --zs-green-wash: #e8f7ee;
-  --zs-outline: #e2ddf7;
-  --zs-chip: #eceef3;
-  --zs-chip-ink: #3f4354;
+  --zs-orange-wash: #fff0e8;
+  --zs-green-ink: #0e7a3e;
+  --zs-green-wash: #e0f8ea;
+  --zs-outline: #d5dae3;
+  --zs-chip: #eef0f4;
+  --zs-chip-ink: #2a3142;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -32,7 +32,7 @@
 }
 .lhx .zs-ql-search input {
   width: 100%; box-sizing: border-box; min-height: 48px; padding: 12px 48px 12px 42px; border-radius: 14px;
-  border: 2px solid var(--zs-outline); background: var(--lhx-card); color: var(--lhx-ink);
+  border: 2px solid var(--lhx-second-line); background: var(--lhx-card); color: var(--lhx-ink);
   font: inherit; font-size: 16px; font-weight: 700; outline: none;
 }
 .lhx .zs-ql-search input::placeholder { color: var(--lhx-muted); }
@@ -51,7 +51,7 @@
 .lhx .zs-ql-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .lhx .zs-ql-chip {
   min-height: 44px; padding: 8px 16px; border-radius: 99px; cursor: pointer;
-  border: 2px solid var(--zs-outline); background: var(--lhx-card); color: var(--lhx-ink);
+  border: 2px solid var(--lhx-second-line); background: var(--lhx-card); color: var(--lhx-ink);
   font: inherit; font-size: 14px; font-weight: 800; touch-action: manipulation;
 }
 .lhx .zs-ql-chip.is-on { border-color: var(--zs-orange-ink); background: var(--zs-orange-wash); color: var(--zs-orange-ink); }
@@ -63,7 +63,8 @@
 .lhx .zs-ql-matches { margin: 0; font-size: 13px; font-weight: 800; color: var(--lhx-muted); }
 .lhx .zs-ql-subjects { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .lhx .zs-ql-subject { background: var(--lhx-card); border-radius: 20px; box-shadow: var(--lhx-shadow); overflow: hidden; min-width: 0; }
-.lhx .zs-ql-subject.is-open { outline: 2px solid var(--zs-orange-ink); outline-offset: -2px; }
+/* Open: a darker edge. Orange is kept for the picked chip and the button. */
+.lhx .zs-ql-subject.is-open { outline: 2px solid var(--lhx-second-line); outline-offset: -2px; box-shadow: none; }
 .lhx .zs-ql-subject-head {
   display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; cursor: pointer;
   border: 0; background: none; color: var(--lhx-ink); font: inherit; text-align: left;
@@ -72,6 +73,8 @@
 .lhx .zs-ql-mascot {
   display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 16px;
   font-size: 28px; line-height: 1;
+  /* One quiet tile for every subject with no picture; the emoji is the picture. */
+  background: var(--lhx-indigo-soft);
 }
 .lhx .zs-ql-subject-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .lhx .zs-ql-subject-name { font-size: 17px; font-weight: 900; overflow-wrap: anywhere; }
@@ -94,7 +97,7 @@
 .lhx .zs-ql-quiz:active { background: var(--lhx-second-press); }
 .lhx .zs-ql-quiz-icon {
   display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 12px;
-  background: var(--zs-orange-wash); color: var(--zs-orange-ink);
+  background: var(--lhx-indigo-soft); color: var(--lhx-muted);
 }
 .lhx .zs-ql-quiz-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .lhx .zs-ql-quiz-title { display: flex; align-items: center; gap: 6px; min-width: 0; }

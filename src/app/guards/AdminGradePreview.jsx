@@ -49,7 +49,7 @@ export function AdminGradePicker({ current = null, onDone }) {
 
   return (
     <div className="min-h-screen theme-bg flex items-center justify-center p-6">
-      <div className="theme-card border theme-border rounded-3xl shadow-xl w-full max-w-md p-8">
+      <div className="theme-card border theme-border rounded-3xl w-full max-w-md p-8">
         <h1 className="text-display-md theme-text mb-2">View the learner side as…</h1>
         <p className="theme-text-muted text-body-sm mb-5">
           Learner pages load by grade, and an admin account has none. Pick the grade to
@@ -92,7 +92,7 @@ export function AdminPreviewBar({ grade, onChange }) {
       role="region"
       aria-label="Admin preview"
       className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-2 text-sm font-semibold"
-      style={{ background: '#0F1B2D', color: '#FFFFFF' }}
+      style={{ background: '#1C2230', color: '#FFFFFF' }}
     >
       <span>Admin preview · Grade {grade}{isLearnerGrade(grade) ? '' : ' (not open to learners yet)'}</span>
       <button type="button" onClick={onChange} className="underline min-h-[44px] sm:min-h-0">

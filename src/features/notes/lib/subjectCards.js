@@ -14,14 +14,14 @@ import { termProgress } from './topicList.js'
 import { SUBJECTS, normalizeSubject } from '../../../config/curriculum.js'
 
 /**
- * Each subject's colour, as the owner's picture has them: English lavender,
+ * Each subject's colour, as the owner's picture has them: English teal,
  * Mathematics blue, Social Studies amber, Integrated Science green. `tone`
  * tints the card, its border and its pill; `ink` is the pill's text, a
  * token the theme already deepens by day and lightens by night so it stays
  * readable on both cards.
  */
 export const SUBJECT_CARD_TONES = Object.freeze({
-  english: 'purple',
+  english: 'teal',
   mathematics: 'blue',
   'social-studies': 'amber',
   science: 'green',
@@ -32,14 +32,14 @@ export const SUBJECT_CARD_TONES = Object.freeze({
 })
 
 const TONES = Object.freeze({
-  purple: { tone: 'var(--lhx-indigo2)', ink: 'var(--lhx-purple-deep)' },
+  teal: { tone: 'var(--lhx-teal)', ink: 'var(--lhx-teal-deep)' },
   blue: { tone: 'var(--lhx-blue)', ink: 'var(--lhx-blue-deep)' },
   amber: { tone: 'var(--lhx-yellow)', ink: 'var(--lhx-amber-ink)' },
-  green: { tone: 'var(--lhx-green)', ink: 'var(--lhx-green-dark)' },
+  green: { tone: 'var(--lhx-green)', ink: 'var(--lhx-green-ink)' },
   pink: { tone: 'var(--lhx-pink)', ink: 'var(--lhx-pink-deep)' },
   orange: { tone: 'var(--lhx-orange)', ink: 'var(--lhx-orange-deep)' },
 })
-const FALLBACK_ORDER = ['purple', 'blue', 'amber', 'green', 'pink', 'orange']
+const FALLBACK_ORDER = ['teal', 'blue', 'amber', 'green', 'pink', 'orange']
 
 /** The card's colour pair for a subject id; a subject with no colour of its
  * own takes the next in a fixed cycle by its place on the list. */

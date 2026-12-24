@@ -703,7 +703,7 @@ function PaperViewer({ paperId }) {
         {/* Title block */}
         <section className="mb-4">
           <div className="flex items-start gap-3">
-            <div className={`hidden sm:grid flex-shrink-0 w-14 h-14 rounded-2xl place-items-center ${subjectInfo.tile}`}>
+            <div className={`hidden sm:grid flex-shrink-0 w-14 h-14 rounded-2xl place-items-center theme-bg-subtle theme-text`}>
               <SubjectIcon size={28} strokeWidth={2.1} />
             </div>
             <div className="min-w-0">

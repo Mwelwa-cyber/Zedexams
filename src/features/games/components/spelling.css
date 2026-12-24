@@ -6,7 +6,7 @@
  *
  * TOKENS ONLY. Every colour is a `--lhx-*`, so Night mode is the token flip
  * and not a second set of rules to keep in step. The mock-ups' own palette
- * (indigo #5b5bd6, coral #ff7a4d, gold #f5b820, green #1faa6c) maps onto the
+ * (its accent, orange, gold and green) maps onto the
  * tokens that already exist for exactly those roles.
  *
  * TOUCH TARGETS ARE 44px MINIMUM, and the letter tiles are 48–56px because
@@ -114,7 +114,7 @@
 .lhx .lhx-sp-chapcard-n {
   flex: 0 0 auto; width: 44px; height: 44px; border-radius: 14px;
   display: grid; place-items: center;
-  background: var(--lhx-action-fill);
+  background: var(--lhx-indigo2);
   color: var(--lhx-on-brand); font-size: 20px; font-weight: 900;
 }
 .lhx .lhx-sp-chapcard-text { flex: 1 1 0; min-width: 0; }
@@ -163,7 +163,7 @@
   text-align: left; max-width: 100%;
 }
 .lhx .lhx-sp-chapnav-b.is-on {
-  border-color: var(--lhx-coral2); background: var(--lhx-coral-soft); color: var(--lhx-ink);
+  border-color: var(--lhx-sel-line); background: var(--lhx-sel-fill); color: var(--lhx-ink);
 }
 .lhx .lhx-sp-chapnav-b.is-locked { color: var(--lhx-muted); }
 .lhx .lhx-sp-chapnav-n::after { content: '.'; }
@@ -204,7 +204,7 @@
 .lhx .lhx-sp-node-sub { font-size: 12px; font-weight: 700; line-height: 1.3; color: var(--lhx-muted); }
 .lhx .lhx-sp-node-chip {
   display: inline-flex; align-items: center; min-height: 22px; padding: 2px 10px; border-radius: 99px;
-  background: var(--lhx-action-fill); color: var(--lhx-on-brand);
+  background: var(--lhx-action); color: var(--lhx-action-ink);
   font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: .02em;
 }
 
@@ -220,15 +220,15 @@
    and the 5px drop sit outside that. None of it takes up layout space, so
    the "Play now" label, 2px under the box, was painted over. */
 .lhx .lhx-sp-circ.is-current {
-  background: var(--lhx-action-fill);
+  background: var(--lhx-action);
   color: var(--lhx-on-brand); transform: scale(1.12);
   box-shadow: 0 5px 0 var(--lhx-action-edge), 0 0 0 7px var(--lhx-coral-soft);
   margin-bottom: 13px;
 }
 .lhx .lhx-sp-circ.is-locked { background: var(--lhx-line); color: var(--lhx-faint); cursor: default; }
 .lhx .lhx-sp-circ.is-special {
-  background: linear-gradient(180deg, var(--lhx-yellow), #dc9c05);
-  color: var(--lhx-on-brand); font-size: 26px;
+  background: var(--lhx-yellow);
+  color: #4a3200; font-size: 26px;
 }
 .lhx .lhx-sp-circ:not(:disabled):active { transform: translateY(2px) scale(1); box-shadow: none; }
 
@@ -236,7 +236,7 @@
   background: var(--lhx-line); font-size: 26px; cursor: default; filter: grayscale(1); opacity: .75;
 }
 .lhx .lhx-sp-node.is-won > .lhx-sp-circ.is-trophy {
-  background: linear-gradient(180deg, var(--lhx-yellow), #dc9c05); filter: none; opacity: 1;
+  background: var(--lhx-yellow); filter: none; opacity: 1;
 }
 /* The stop to play is drawn 12% bigger; its own margin-bottom is for a
    circle in the page's flow, and here it would pull the circle off its row. */
@@ -255,7 +255,7 @@
 .lhx .lhx-sp-key i { width: 12px; height: 12px; border-radius: 50%; background: var(--lhx-line); }
 .lhx .lhx-sp-key i.is-done { background: var(--lhx-green); }
 .lhx .lhx-sp-key i.is-practice { background: var(--lhx-yellow); }
-.lhx .lhx-sp-key i.is-next { background: var(--lhx-coral2); }
+.lhx .lhx-sp-key i.is-next { background: var(--lhx-action); }
 
 /* Next up. On a phone only its button shows, and it stays at the bottom of
    the screen; the details are in the right column on a computer. */
@@ -276,13 +276,13 @@
 /* ══ the stage intro sheet ═══════════════════════════════════════════ */
 
 .lhx .lhx-sp-sheet-wrap { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; }
-.lhx .lhx-sp-scrim { position: absolute; inset: 0; border: none; padding: 0; background: rgba(20, 22, 46, .45); cursor: pointer; }
+.lhx .lhx-sp-scrim { position: absolute; inset: 0; border: none; padding: 0; background: rgba(20, 24, 34, .45); cursor: pointer; }
 .lhx .lhx-sp-sheet {
   position: relative; width: 100%; max-width: 560px; margin: 0 auto;
   max-height: 88vh; overflow-y: auto;
   padding: 16px 0 max(22px, env(safe-area-inset-bottom));
   background: var(--lhx-card); border-radius: 26px 26px 0 0;
-  box-shadow: 0 -8px 30px rgba(40, 44, 90, .2);
+  box-shadow: var(--lhx-shadow-float);
   animation: lhx-sp-rise .28s ease;
 }
 @keyframes lhx-sp-rise { from { transform: translateY(24px); opacity: .4; } to { transform: none; opacity: 1; } }
@@ -376,6 +376,7 @@
 .lhx .lhx-sp-hero {
   margin: 0 16px 14px; padding: 18px 16px; border-radius: 18px;
   background: var(--lhx-card); text-align: center;
+  box-shadow: var(--lhx-shadow);
 }
 .lhx .lhx-sp-kicker {
   margin: 0 0 12px; font-size: var(--lhx-fs-label); font-weight: 800;
@@ -384,8 +385,8 @@
 .lhx .lhx-sp-again { color: var(--lhx-coral-text); }
 
 .lhx .lhx-sp-hear {
-  min-height: 52px; padding: 15px 24px; border: none; border-radius: 16px;
-  background: var(--lhx-indigo2); color: var(--lhx-on-brand);
+  min-height: 52px; padding: 13px 22px; border: 2px solid var(--lhx-second-line); border-radius: 16px;
+  background: var(--lhx-second-bg); color: var(--lhx-second-ink);
   font: inherit; font-size: 16px; font-weight: 800; cursor: pointer;
 }
 .lhx .lhx-sp-hear:active { transform: scale(.97); }
@@ -393,7 +394,7 @@
 .lhx .lhx-sp-hear-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .lhx .lhx-sp-slower {
   min-height: 52px; padding: 15px 18px; border-radius: 16px;
-  border: 2px solid var(--lhx-line); background: var(--lhx-card); color: var(--lhx-ink);
+  border: 2px solid var(--lhx-second-line); background: var(--lhx-card); color: var(--lhx-ink);
   font: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
 }
 .lhx .lhx-sp-slower:active { transform: scale(.97); }
@@ -522,7 +523,7 @@
 }
 .lhx .lhx-sp-coach-miss b { font-size: 17px; letter-spacing: 1px; }
 
-.lhx .lhx-sp-coach-card { margin: 0 16px 13px; padding: 16px; border-radius: 18px; background: var(--lhx-card); }
+.lhx .lhx-sp-coach-card { margin: 0 16px 13px; padding: 16px; border-radius: 18px; background: var(--lhx-card); box-shadow: var(--lhx-shadow); }
 .lhx .lhx-sp-coach-kicker {
   margin: 0 0 6px; font-size: var(--lhx-fs-label); font-weight: 800;
   letter-spacing: .09em; text-transform: uppercase; color: var(--lhx-muted);
@@ -547,7 +548,7 @@
 /* The trap is marked by colour AND an underline — colour alone would be the
    whole signal for a learner who cannot see the difference. */
 .lhx .lhx-sp-chunk.is-trap {
-  background: var(--lhx-amber-wash); border-color: #e0b463; color: var(--lhx-amber-ink);
+  background: var(--lhx-amber-wash); border-color: var(--lhx-amber-line); color: var(--lhx-amber-ink);
   text-decoration: underline; text-decoration-thickness: 3px;
 }
 .lhx .lhx-sp-chunk:active { transform: scale(.96); }
@@ -631,7 +632,9 @@
 .lhx .lhx-sp-win-improved { margin: 8px 0 0; font-size: 13px; font-weight: 800; color: var(--lhx-green-dark); }
 .lhx .lhx-sp-win-kept { margin: 10px 0 0; font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
 
-.lhx .lhx-sp-list { margin: 12px 16px; padding: 14px; border-radius: 18px; background: var(--lhx-card); }
+/* `section`: the Study Plan has a list with this same class name, and without
+   it this card look landed on that list once the spelling game had been opened. */
+.lhx section.lhx-sp-list { margin: 12px 16px; padding: 14px; border-radius: 18px; background: var(--lhx-card); box-shadow: var(--lhx-shadow); }
 .lhx .lhx-sp-list h2 { margin: 0 0 8px; font-size: 13.5px; font-weight: 900; color: var(--lhx-ink); }
 .lhx .lhx-sp-list-row {
   display: flex; align-items: center; gap: 9px; margin: 0;
@@ -649,8 +652,8 @@
 .lhx .lhx-sp-tricky-hero { padding: 10px 16px 4px; text-align: center; }
 .lhx .lhx-sp-tricky-badge {
   display: grid; place-items: center; width: 76px; height: 76px; margin: 0 auto 12px;
-  border-radius: 50%; background: linear-gradient(180deg, var(--lhx-yellow), #dc9c05);
-  color: var(--lhx-on-brand); font-size: 33px; box-shadow: 0 5px 0 #b98104;
+  border-radius: 50%; background: var(--lhx-yellow);
+  color: #4a3200; font-size: 33px;
 }
 .lhx .lhx-sp-tricky-hero h2 { margin: 0; font-size: 21px; font-weight: 900; color: var(--lhx-ink); }
 .lhx .lhx-sp-tricky-hero p { margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: var(--lhx-muted); }

@@ -51,8 +51,8 @@ export default function GradeWaitlistScreen() {
 
   return (
     <div className="learner-palette theme-bg flex justify-center px-0 py-3 sm:p-6">
-      <div className="theme-card border theme-border rounded-3xl shadow-md w-full max-w-md p-5 sm:p-8 text-center">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
+      <div className="theme-card border theme-border rounded-3xl w-full max-w-md p-5 sm:p-8 text-center">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl theme-bg-subtle theme-text">
           <Icon as={Clock} size="lg" strokeWidth={2.1} />
         </div>
 
@@ -73,7 +73,7 @@ export default function GradeWaitlistScreen() {
                 to={item.to}
                 className="flex min-h-[56px] items-center gap-3 rounded-2xl border theme-border theme-bg-subtle px-3.5 py-2.5 text-left"
               >
-                <Icon as={item.icon} size="md" className="flex-shrink-0 theme-accent-text" />
+                <Icon as={item.icon} size="md" className="flex-shrink-0 theme-text-muted" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-black theme-text">{item.title}</span>
                   <span className="block text-xs font-bold theme-text-muted">{item.sub}</span>

@@ -18,7 +18,7 @@
 import { useEffect, useState } from 'react'
 
 const PIECES = 14
-const COLOURS = ['#5b4be8', '#ff6b4a', '#f5b315', '#12a150', '#8b5cf6']
+const COLOURS = ['#c2410c', '#f5b315', '#12a150', '#2a3142', '#ffc542']
 
 /**
  * A burst keyed on `token`. The parent bumps the token on each correct answer;

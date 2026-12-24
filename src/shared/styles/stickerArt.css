@@ -16,4 +16,4 @@
   display: flex; align-items: center; justify-content: center;
   background: var(--lhx-second-bg); color: var(--lhx-muted); font-size: 13px; font-weight: 900;
 }
-.lhx-sticker.is-won .lhx-sticker-mark { background: #0c7a4a; color: #fff; }
+.lhx-sticker.is-won .lhx-sticker-mark { background: var(--lhx-green-btn, #0e7a3e); color: #fff; }

@@ -10,19 +10,19 @@
  * (scripts/test-import-boundaries.mjs).
  */
 .lhx-popup-proto {
-  --bg: #edeffd;
-  --bg-subtle: #eef1ff;
+  --bg: #f6f7f9;
+  --bg-subtle: #eef0f4;
   --card: #ffffff;
-  --card-hover: #f5f6ff;
-  --text: #2b2d51;
-  --text-muted: #5f6592;
-  --border: #e4e7fb;
-  --accent: #c94418;
+  --card-hover: #f6f7f9;
+  --text: #1c2230;
+  --text-muted: #586172;
+  --border: #d5dae3;
+  --accent: #c2410c;
   --accent-bg: #fff0e8;
   --accent-fg: #b8441f;
   --accent-text: #ffffff;
-  --success: #2ec06a; --success-bg: #e0f8ea; --success-fg: #0e7a3e;
-  --warning: #e8622f; --warning-bg: #fff8e6; --warning-fg: #8a5610;
+  --success: #1b9450; --success-bg: #e0f8ea; --success-fg: #0e7a3e;
+  --warning: #b45309; --warning-bg: #fff8e6; --warning-fg: #8a5610;
   --danger: #ef5a5f;  --danger-bg: #fdeaea;  --danger-fg: #b8353b;
   font-family: 'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
@@ -37,7 +37,7 @@
   --border: #3d3d40;
   --accent-bg: rgba(255, 154, 107, 0.16);
   --accent-fg: #ff9a6b;
-  --success-bg: #173327; --success-fg: #7bd9a3;
+  --success: #2ec06a; --success-bg: #173327; --success-fg: #7bd9a3;
   --warning-bg: #332c18; --warning-fg: #e6c473;
   --danger-bg: rgba(239, 90, 95, 0.16); --danger-fg: #f4a5a8;
 }
@@ -67,3 +67,72 @@
 }
 .lhx-popup-proto .lhx-btn-primary:active { background: var(--lhx-action-press, #a83608); }
 .lhx-popup-proto :is(.lhx-btn-second, .lhx-btn-quiet):active { background: var(--lhx-second-press, var(--bg-subtle)); }
+
+/* ── Small parts of the pop-ups, on the palette above ──────────────────
+   Named here, not spelled as colour utilities in the components, so light
+   and Night are both decided in this file. */
+/* The picture tile at the top of the unlock sheet, and its note about who pays. */
+.lhx-popup-proto .lp-tile { background: var(--bg-subtle); }
+.lhx-popup-proto .lp-note { background: var(--bg-subtle); color: var(--text); }
+/* A plan to pick. Picked: the orange edge and its soft wash. */
+.lhx-popup-proto .lp-plan { background: var(--card); border-color: var(--lhx-second-line, #828ca1); }
+.lhx-popup-proto .lp-plan.is-on { background: var(--accent-bg); border-color: var(--accent); }
+/* The small tag on a plan ("Most popular"): dark on light, light on dark. */
+.lhx-popup-proto .lp-tag { background: var(--text); color: var(--card); box-shadow: none; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-popup-proto .lp-plan:not(.is-on) { border-color: var(--lhx-second-line, #64646c); }
+
+/* ── The checkout (UpgradeModal) when a learner sees it ────────────────
+   The window is built from grey and orange utilities shared with the teacher
+   checkout. For a learner it carries `lhx-checkout`, and the rules below put
+   those same parts on the learner palette: ink for words, one plain header,
+   neutral boxes, the action orange on the button and the picked plan only.
+   A teacher's window never has the class, so nothing here reaches it. In
+   Night the app-wide remap of those utilities out-ranks the word and box
+   colours here, as it did before. */
+.lhx-checkout { background: var(--card); color: var(--text); }
+.lhx-checkout :is(.text-gray-900, .text-gray-800, .text-gray-700) { color: var(--text); }
+.lhx-checkout :is(.text-gray-600, .text-gray-500, .text-gray-400) { color: var(--text-muted); }
+.lhx-checkout .soft-tint-head { background-image: none; background-color: var(--card); }
+.lhx-checkout .ck-emblem { background-image: none; background-color: var(--bg-subtle); box-shadow: none; }
+.lhx-checkout :is(.bg-gray-50, .bg-gray-100, .bg-blue-100) { background-color: var(--bg-subtle); }
+.lhx-checkout .ck-foot { background: var(--card); border-color: var(--border); }
+.lhx-checkout .ck-summary { background: var(--bg-subtle); border-color: transparent; }
+.lhx-checkout button.ck-plan { background: var(--card); border-color: var(--lhx-second-line, #828ca1); box-shadow: none; }
+.lhx-checkout button.ck-plan:hover { border-color: var(--text); }
+.lhx-checkout button.ck-plan.is-on, .lhx-checkout button.ck-plan.is-on:hover { background: var(--accent-bg); border-color: var(--accent); box-shadow: none; }
+.lhx-checkout .ck-radio { background: var(--card); border-color: var(--lhx-second-line, #828ca1); }
+.lhx-checkout .ck-plan.is-on .ck-radio { background: var(--accent); border-color: var(--accent); color: #fff; }
+.lhx-checkout .ck-tag { background: var(--text); color: var(--card); box-shadow: none; }
+.lhx-checkout .ck-tag svg { color: inherit; }
+/* The amount to pay: one flat dark card, white words. */
+.lhx-checkout .ck-amount { background-image: none; background-color: var(--lhx-indigo2, #2a3142); }
+.lhx-checkout .ck-amount-figure { color: #fff; }
+.lhx-checkout .text-orange-500 { color: var(--accent-fg); }
+/* Boxes to type in: an edge that can be seen, dark when it has the focus. */
+.lhx-checkout input:not([aria-invalid='true']) { border-color: var(--lhx-second-line, #828ca1); background: var(--card); color: var(--text); }
+.lhx-checkout input:not([aria-invalid='true']):focus { border-color: var(--text); }
+.lhx-checkout .border-gray-200:not(input, .ck-plan) { border-color: var(--border); }
+/* The main button: the learner's own (flat orange, the darker bottom edge),
+   and a readable grey when it cannot be pressed yet, never a faded orange. */
+.lhx-checkout button.theme-accent-fill {
+  background: var(--lhx-action, #c2410c); color: var(--lhx-action-ink, #fff);
+  box-shadow: 0 3px 0 var(--lhx-action-edge, #872b06);
+}
+.lhx-checkout button.theme-accent-fill:hover { box-shadow: 0 3px 0 var(--lhx-action-edge, #872b06); transform: none; }
+.lhx-checkout button.theme-accent-fill:disabled {
+  background: var(--bg-subtle) !important; color: var(--text-muted) !important;
+  box-shadow: none; opacity: 1;
+}
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-checkout :is(.ck-plan:not(.is-on), .ck-plan:not(.is-on) .ck-radio) { border-color: var(--lhx-second-line, #64646c); }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-checkout input:not([aria-invalid='true']) { border-color: var(--lhx-second-line, #64646c); }
+/* Night: the amount card is a neutral raised box, not a navy one. */
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-checkout .ck-amount { background-color: var(--bg-subtle); }
+
+/* ── The Google Play window (PlayUpgradePanel) when a learner sees it ──
+   The same `lhx-checkout` rules above, plus its own header: plain, with
+   dark words, in place of the yellow-to-orange band under white words. */
+.lhx-checkout .ck-head { background-image: none; background-color: var(--card); }
+.lhx-checkout .ck-head :is(h2, button, button:hover) { color: var(--text); }
+.lhx-checkout .ck-head p { color: var(--text-muted); }
+.lhx-checkout .ck-head .ck-emblem { color: var(--text); }
+.lhx-checkout .ck-link { color: var(--text); }

@@ -1,0 +1,4 @@
+/* The learner's school calendar (/school-calendar). "Where the year is now" is
+   a plain white card (its base rules are in learnerTheme.css); the lines
+   under its title are quieter than the title. */
+.lhx .lhx-cal-now-sub, .lhx .lhx-cal-now-why { color: var(--lhx-muted); }

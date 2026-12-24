@@ -33,7 +33,7 @@
 .zs-bg-maths {
   --zs-bg-pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cg fill='none' stroke='%233f4bb8' stroke-opacity='.22' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M27 35h16M35 27v16'/%3E%3Cpath d='M152 60a28 28 0 0 1 56 0z'/%3E%3Cpath d='M198.2 49.5L203.4 46.5'/%3E%3Cpath d='M190.5 41.8L193.5 36.6'/%3E%3Cpath d='M180.0 39.0L180.0 33.0'/%3E%3Cpath d='M169.5 41.8L166.5 36.6'/%3E%3Cpath d='M161.8 49.5L156.6 46.5'/%3E%3Ccircle cx='50' cy='122' r='18'/%3E%3Cpath d='M50 122h18'/%3E%3Ccircle cx='50' cy='122' r='1.5'/%3E%3Cpath d='M113 111l14 14M127 111l-14 14'/%3E%3Cpath d='M187 141h16M187 149h16'/%3E%3Cg transform='translate(18 222) rotate(-10)'%3E%3Crect x='0' y='-18' width='100' height='18' rx='3'/%3E%3Cpath d='M10 -18v5'/%3E%3Cpath d='M20 -18v5'/%3E%3Cpath d='M30 -18v5'/%3E%3Cpath d='M40 -18v5'/%3E%3Cpath d='M50 -18v8'/%3E%3Cpath d='M60 -18v5'/%3E%3Cpath d='M70 -18v5'/%3E%3Cpath d='M80 -18v5'/%3E%3Cpath d='M90 -18v5'/%3E%3C/g%3E%3Cpath d='M150 232l28-44 28 44z'/%3E%3Cpath d='M224 196h16'/%3E%3Cpath d='M227 244h16'/%3E%3Ccircle cx='235' cy='237' r='1.6'/%3E%3Ccircle cx='235' cy='251' r='1.6'/%3E%3C/g%3E%3Cg fill='%233f4bb8' fill-opacity='.22' stroke='none' font-family='Arial, Helvetica, sans-serif' font-weight='700' font-size='24'%3E%3Ctext x='88' y='50'%3E7%3C/text%3E%3Ctext x='220' y='130'%3E3%3C/text%3E%3Ctext x='34' y='258'%3E5%3C/text%3E%3Ctext x='104' y='190'%3E2%3C/text%3E%3Ctext x='236' y='24' font-size='18'%3E9%3C/text%3E%3C/g%3E%3C/svg%3E");
   --zs-bg-base: var(--lhx-bg);
-  --zs-bg-wash: rgba(237, 239, 253, 0.6);
+  --zs-bg-wash: rgba(246, 247, 249, 0.6);
 }
 :is(body.theme-midnight, html[data-theme='night'] body) .zs-bg-maths:where(:not(.lhx-day)) {
   --zs-bg-pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.09' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M27 35h16M35 27v16'/%3E%3Cpath d='M152 60a28 28 0 0 1 56 0z'/%3E%3Cpath d='M198.2 49.5L203.4 46.5'/%3E%3Cpath d='M190.5 41.8L193.5 36.6'/%3E%3Cpath d='M180.0 39.0L180.0 33.0'/%3E%3Cpath d='M169.5 41.8L166.5 36.6'/%3E%3Cpath d='M161.8 49.5L156.6 46.5'/%3E%3Ccircle cx='50' cy='122' r='18'/%3E%3Cpath d='M50 122h18'/%3E%3Ccircle cx='50' cy='122' r='1.5'/%3E%3Cpath d='M113 111l14 14M127 111l-14 14'/%3E%3Cpath d='M187 141h16M187 149h16'/%3E%3Cg transform='translate(18 222) rotate(-10)'%3E%3Crect x='0' y='-18' width='100' height='18' rx='3'/%3E%3Cpath d='M10 -18v5'/%3E%3Cpath d='M20 -18v5'/%3E%3Cpath d='M30 -18v5'/%3E%3Cpath d='M40 -18v5'/%3E%3Cpath d='M50 -18v8'/%3E%3Cpath d='M60 -18v5'/%3E%3Cpath d='M70 -18v5'/%3E%3Cpath d='M80 -18v5'/%3E%3Cpath d='M90 -18v5'/%3E%3C/g%3E%3Cpath d='M150 232l28-44 28 44z'/%3E%3Cpath d='M224 196h16'/%3E%3Cpath d='M227 244h16'/%3E%3Ccircle cx='235' cy='237' r='1.6'/%3E%3Ccircle cx='235' cy='251' r='1.6'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='.09' stroke='none' font-family='Arial, Helvetica, sans-serif' font-weight='700' font-size='24'%3E%3Ctext x='88' y='50'%3E7%3C/text%3E%3Ctext x='220' y='130'%3E3%3C/text%3E%3Ctext x='34' y='258'%3E5%3C/text%3E%3Ctext x='104' y='190'%3E2%3C/text%3E%3Ctext x='236' y='24' font-size='18'%3E9%3C/text%3E%3C/g%3E%3C/svg%3E");
@@ -80,8 +80,8 @@
   position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
   border: 2px solid var(--lhx-line); border-radius: 16px; padding: 8px 8px 10px; background: var(--lhx-card); cursor: pointer;
 }
-.lhx .zs-bgp-opt.is-on { border-color: #f06122; box-shadow: 0 0 0 3px rgba(240, 97, 34, 0.22); }
-.lhx .zs-bgp-opt:focus-visible { outline: 3px solid #f06122; outline-offset: 2px; }
+.lhx .zs-bgp-opt.is-on { border-color: var(--lhx-sel-line); background: var(--lhx-sel-fill); }
+.lhx .zs-bgp-opt:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
 /* The swatch draws the pattern itself: `.zs-bg-<id>` sets the variables,
    and this rule paints them, whatever page the picker sits on. */
 .lhx .zs-bgp-swatch {
@@ -93,7 +93,7 @@
 .lhx .zs-bgp-desc { font-size: 12px; font-weight: 700; color: var(--lhx-muted); line-height: 1.35; }
 .lhx .zs-bgp-tick {
   position: absolute; top: 12px; right: 12px; width: 24px; height: 24px; border-radius: 50%;
-  background: #f06122; color: #fff; font-size: 13px; font-weight: 900;
+  background: var(--lhx-action); color: #fff; font-size: 13px; font-weight: 900;
   display: flex; align-items: center; justify-content: center;
 }
 .lhx .zs-bgp-note { margin: 12px 0 0; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); line-height: 1.5; }

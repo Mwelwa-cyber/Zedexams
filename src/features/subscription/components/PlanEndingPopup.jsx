@@ -137,7 +137,7 @@ export default function PlanEndingPopup() {
       aria-labelledby="plan-ending-title"
       data-testid="plan-ending-popup"
     >
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={handleLater} aria-hidden="true" />
+      <div className={`absolute inset-0 bg-black/50${reminder.audience === 'teacher' ? ' backdrop-blur-[2px]' : ''}`} onClick={handleLater} aria-hidden="true" />
       <div ref={panelRef} className={`${reminder.audience === 'teacher' ? '' : 'lhx-popup-proto '}relative w-full max-w-sm animate-scale-in rounded-2xl theme-card p-6 text-center shadow-2xl`}>
         <button
           type="button"

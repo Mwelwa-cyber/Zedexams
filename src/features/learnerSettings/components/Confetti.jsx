@@ -4,7 +4,7 @@
 
 import { useEffect, useState } from 'react'
 
-const COLORS = ['#2563eb', '#7c3aed', '#22c55e', '#f59e0b', '#ef4444', '#0ea5e9']
+const COLORS = ['#2563eb', '#c2410c', '#22c55e', '#f59e0b', '#ef4444', '#0ea5e9']
 
 function reducedMotion() {
   if (typeof window === 'undefined') return false

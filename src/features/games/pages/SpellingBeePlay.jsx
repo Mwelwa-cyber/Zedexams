@@ -225,7 +225,7 @@ export default function SpellingBeePlay() {
 
       <div className="bee-card bee-centre">
         <div className="bee-hear">
-          <button type="button" className="lhx-btn lhx-btn-primary" onClick={hear} disabled={!speechAvailable()}>🔊 Hear the word</button>
+          <button type="button" className="lhx-btn lhx-btn-second" onClick={hear} disabled={!speechAvailable()}>🔊 Hear the word</button>
           <button type="button" className="lhx-btn lhx-btn-second" onClick={hear} disabled={!speechAvailable()}>Hear it again</button>
         </div>
         <div className="bee-label">The sentence, with the word left out</div>

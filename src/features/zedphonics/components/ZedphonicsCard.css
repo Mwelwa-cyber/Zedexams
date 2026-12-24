@@ -1,6 +1,6 @@
-.zph-home-card { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 20px; background: linear-gradient(100deg, #8ed0ff, #c8e9ff); color: #1f2450; text-decoration: none; box-shadow: 0 6px 16px rgba(60, 90, 180, .16); }
+.zph-home-card { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 20px; background: #c8e9ff; color: #1c2230; text-decoration: none; }
 .zph-home-card:hover { filter: brightness(1.03); }
-.zph-home-card:focus-visible { outline: 3px solid #4f56bd; outline-offset: 3px; }
+.zph-home-card:focus-visible { outline: 3px solid #1c2230; outline-offset: 3px; }
 .zph-home-card img { flex: none; width: 64px; height: 52px; object-fit: contain; }
 .zph-home-card > span { flex: 1; min-width: 0; }
 .zph-home-card b { display: block; font-size: 18px; line-height: 1.25; font-weight: 900; }

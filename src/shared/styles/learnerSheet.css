@@ -5,28 +5,28 @@
   background: none; overflow: hidden;
   display: flex; align-items: flex-end; justify-content: center;
 }
-.lhx-popup-backdrop { position: absolute; inset: 0; background: rgba(15, 18, 45, 0.55); }
+.lhx-popup-backdrop { position: absolute; inset: 0; background: rgba(20, 24, 34, 0.55); }
 .lhx-popup {
   position: relative; width: 100%; max-width: 560px; max-height: 88vh; max-height: 88dvh;
   display: flex; flex-direction: column;
-  background: var(--lhx-card, #fff); color: var(--lhx-ink, #1f2453);
-  border-radius: 24px 24px 0 0; box-shadow: 0 -14px 44px rgba(20, 24, 70, 0.3);
+  background: var(--lhx-card, #fff); color: var(--lhx-ink, #1c2230);
+  border-radius: 24px 24px 0 0; box-shadow: var(--lhx-shadow-float, 0 8px 24px rgba(20, 24, 34, 0.18));
   transition: transform 0.18s ease;
 }
 .lhx-popup-grip { flex-shrink: 0; touch-action: none; }
 .lhx-popup-handle {
   display: block; width: 44px; height: 5px; margin: 10px auto 0; border-radius: 99px;
-  background: var(--lhx-second-line, #b9bff0);
+  background: var(--lhx-second-line, #828ca1);
 }
 .lhx-popup-head { display: flex; align-items: flex-start; gap: 12px; padding: 8px 12px 8px 20px; }
 .lhx-popup-title { flex: 1; min-width: 0; margin: 0; padding: 9px 0; font-size: 20px; font-weight: 900; line-height: 1.25; }
 .lhx-popup .lhx-popup-close {
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
   width: 44px; height: 44px; border-radius: 50%;
-  background: var(--lhx-second-press, #e6e9ff); color: var(--lhx-second-ink, #4f56bd);
+  background: var(--lhx-second-press, #eef0f4); color: var(--lhx-second-ink, #1c2230);
 }
-.lhx-popup .lhx-popup-close[aria-disabled='true'] { background: var(--lhx-off-bg, #e3e5f2); color: var(--lhx-off-ink, #565b7d); cursor: default; }
-.lhx-popup .lhx-popup-close:focus-visible { outline: 3px solid var(--lhx-ring, #4f56bd); outline-offset: 2px; }
+.lhx-popup .lhx-popup-close[aria-disabled='true'] { background: var(--lhx-off-bg, #e6e8ee); color: var(--lhx-off-ink, #586172); cursor: default; }
+.lhx-popup .lhx-popup-close:focus-visible { outline: 3px solid var(--lhx-ring, #1c2230); outline-offset: 2px; }
 .lhx-popup-body {
   overflow-y: auto; overscroll-behavior: contain; font-size: 15px; line-height: 1.5;
   padding: 4px 20px calc(20px + env(safe-area-inset-bottom, 0px));

@@ -2,5 +2,5 @@
 .lhx .lhx-notif-go { flex-shrink: 0; align-self: center; color: var(--lhx-muted); }
 /* Opens nothing, so it lies flat and does not move when touched. */
 .lhx .lhx-notif-item.is-plain { cursor: default; box-shadow: none; border: 1px solid var(--lhx-line); }
-.lhx .lhx-notif-item.is-plain.is-unread { border-left: 3px solid #5b63dd; }
+.lhx .lhx-notif-item.is-plain.is-unread { border-left: 3px solid var(--lhx-ink); }
 .lhx .lhx-notif-item.is-plain:active { transform: none; }
