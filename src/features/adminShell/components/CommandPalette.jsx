@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../../../shared/components/Icon'
 import { Search, ChevronRight, X } from '../../../shared/components/icons'
+import { confirmShellNavigation } from '../../../shared/utils/shellNavGuardCore'
 import { flattenAdminCommands } from '../lib/adminNav'
 import { findPersonCommand, moveHighlight, searchAdminCommands } from '../lib/adminNavSearch'
 
@@ -73,6 +74,8 @@ export default function CommandPalette({ open, onClose, sections, badges = {}, f
       // External entries leave admin chrome — a new tab keeps the admin's place.
       window.open(cmd.to, '_blank', 'noopener')
     } else {
+      // Not a link, so the page's own unsaved-changes guard cannot see it.
+      if (!confirmShellNavigation()) return
       navigate(cmd.to)
     }
     onClose()

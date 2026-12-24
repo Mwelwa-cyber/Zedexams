@@ -8,7 +8,8 @@ import { useToast } from '../../../shared/components/Toast'
 import { useFirestore } from '../../../hooks/useFirestore'
 import { getConfirmedPaymentsBetween } from '../../../hooks/firestore/adminData'
 import { sendExpiryReminders } from '../lib/whatsapp'
-import { isFreeGrant, kwacha, moneyOf, monthChoices, monthRange, notMessaged, planName, salesCsv } from '../lib/paymentWords'
+import { arrivedZMW, isFreeGrant, keptZMW } from '../../../shared/utils/paymentMoney'
+import { kwacha, monthChoices, monthRange, notMessaged, planName, salesCsv } from '../lib/paymentWords'
 import RevenueTrendCard from './RevenueTrendCard'
 import { StatusPill, fmtDate } from './PaymentCard'
 import { serverMessage } from '../../../shared/utils/serverMessage.js'
@@ -83,7 +84,7 @@ function MonthExport() {
         a.download = `zedexams-sales-${month}.csv`
         document.body.appendChild(a); a.click(); a.remove()
         URL.revokeObjectURL(url)
-        const total = rows.reduce((sum, p) => sum + moneyOf(p), 0)
+        const total = rows.reduce((sum, p) => sum + keptZMW(p), 0)
         toast.success(`${label}: ${rows.length} ${rows.length === 1 ? 'sale' : 'sales'}, ${kwacha(total)}. The file is in your downloads.`)
       }
     } catch {
@@ -193,7 +194,7 @@ export function RecentPlans({ version }) {
                   <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b theme-border py-2 text-sm last:border-b-0">
                     <span className="min-w-0 flex-1 basis-48">
                       <span className="block break-words font-bold theme-text">{p.displayName || p.email || 'No name'}</span>
-                      <span className="block theme-text-muted">{planName(p)}{isFreeGrant(p) ? '' : ` · ${kwacha(moneyOf(p))}`} · {fmtDate(p.confirmedAt)}</span>
+                      <span className="block theme-text-muted">{planName(p)}{isFreeGrant(p) ? '' : ` · ${kwacha(arrivedZMW(p))}`} · {fmtDate(p.confirmedAt)}</span>
                     </span>
                     <StatusPill payment={p} />
                   </li>

@@ -721,7 +721,7 @@ flowchart TB
     subgraph PAYMENT_FUNCTIONS["Payments - see section 9"]
         LENCO_FNS["initiateLencoPayment, submitLencoOtp, getLencoPaymentStatus, lencoWebhook, recoverMyPendingPayments"]
         PLAY_FNS["verifyGooglePlayPurchase (+ RTDN handler - planned)"]
-        ADMIN_PAY["adminConfirmPayment, adminRejectPayment, adminGrantPremium, adminRevokePremium"]
+        ADMIN_PAY["adminConfirmPayment, adminRejectPayment, adminGrantPremium, adminRevokePremium, adminRefundPayment"]
         LIFECYCLE["getUpgradeQuote, setSubscriptionCancellation, subscriptionExpiryReminders, hourlyRevenueReconcile"]
     end
 

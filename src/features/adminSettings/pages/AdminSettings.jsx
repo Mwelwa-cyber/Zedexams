@@ -29,6 +29,7 @@ import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import ContentLoadError from '../../../shared/components/ContentLoadError'
 import LeaveGuard from '../../../shared/components/LeaveGuard'
 import { useToast } from '../../../shared/components/Toast'
+import { isTopAdmin } from '../../../utils/permissions'
 import { auditLine } from '../../../shared/utils/auditWords'
 import {
   AlertCircle,
@@ -59,7 +60,6 @@ import {
 } from '../../../shared/components/icons'
 import { SETTINGS_GROUPS } from '../lib/settingsRegistry.js'
 import {
-  buildDefaults,
   buildSavePatch,
   deriveInsights,
   diffKeys,
@@ -67,6 +67,7 @@ import {
   filterCategories,
   getPath,
   normalizeSettings,
+  resetValues,
   setPath,
   validateImport,
 } from '../lib/settingsCore.js'
@@ -114,7 +115,8 @@ function fmtWhen(ts) {
 }
 
 export default function AdminSettings() {
-  const { currentUser } = useAuth()
+  const { currentUser, userProfile } = useAuth()
+  const topAdmin = isTopAdmin(userProfile)
   const [searchParams, setSearchParams] = useSearchParams()
   const { data: vitals, loading: vitalsLoading } = useControlCenterData()
 
@@ -258,15 +260,18 @@ export default function AdminSettings() {
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result))
-        const { values, applied, errors } = validateImport(parsed, form)
+        const { values, applied, errors, locked } = validateImport(parsed, form, { topAdmin })
         if (applied.length) {
           historyRef.current = [...historyRef.current.slice(-49), form]
           setHistoryLen(historyRef.current.length)
           setForm(values)
         }
-        const skipped = errors.length ? ` ${errors.length} could not be used: ${errors.join('; ')}.` : ''
+        const skipped = [
+          errors.length && ` ${errors.length} could not be used: ${errors.join('; ')}.`,
+          locked.length && ' The Developer switches in the file were left out. Only a super admin can change these.',
+        ].filter(Boolean).join('')
         if (applied.length) toast.success(`${applied.length} setting${applied.length === 1 ? '' : 's'} read from the file. Look at them, then press Save changes.${skipped}`)
-        else toast.error(errors.length ? `Nothing was read from the file.${skipped}` : 'There is nothing new in that file.')
+        else toast.error(skipped ? `Nothing was read from the file.${skipped}` : 'There is nothing new in that file.')
       } catch {
         toast.error('That is not a settings file.')
       }
@@ -277,7 +282,7 @@ export default function AdminSettings() {
   function resetToDefaults() {
     historyRef.current = [...historyRef.current.slice(-49), form]
     setHistoryLen(historyRef.current.length)
-    setForm(buildDefaults())
+    setForm(resetValues(form, { topAdmin }))
     setConfirmReset(false)
     toast.success('Nothing has changed yet. Press Save changes to use the first settings.')
   }
@@ -417,6 +422,7 @@ export default function AdminSettings() {
                 form={form}
                 changedKeys={changedKeys}
                 onChange={setField}
+                locked={active.category.superAdminOnly === true && !topAdmin}
               />
             )
           ) : (
@@ -572,13 +578,14 @@ function CategoryRail({ filtered, activeId, onSelect, searching }) {
 
 // ── Category detail panel ────────────────────────────────────────────
 
-function CategoryPanel({ entry, form, changedKeys, onChange }) {
+function CategoryPanel({ entry, form, changedKeys, onChange, locked }) {
   const { category, sections, links } = entry
   return (
     <div className="space-y-5">
       <div>
         <h2 className="text-xl font-black theme-text">{category.label}</h2>
         <p className="mt-0.5 text-sm theme-text-muted">{category.blurb}</p>
+        {locked && <p className="mt-2 text-sm font-black theme-text">Only a super admin can change these.</p>}
       </div>
 
       {sections.map((section) => (
@@ -592,6 +599,7 @@ function CategoryPanel({ entry, form, changedKeys, onChange }) {
                   field={field}
                   value={getPath(form, field.key)}
                   changed={changedKeys.includes(field.key)}
+                  disabled={locked}
                   onChange={(v) => onChange(field.key, v)}
                 />
               </div>

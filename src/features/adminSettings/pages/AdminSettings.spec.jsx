@@ -9,6 +9,7 @@ vi.mock('../../../shared/components/Toast', () => ({ useToast: () => toast }))
 // The settings/global doc the mocked getDoc serves. Set per test.
 let currentDoc
 let failReads = 0
+let role = 'superAdmin'
 const setDocMock = vi.fn(() => Promise.resolve())
 
 vi.mock('firebase/firestore', () => ({
@@ -22,7 +23,7 @@ vi.mock('../../../firebase/config', () => ({ default: {}, db: {} }))
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({
     currentUser: { uid: 'admin-1', email: 'admin@zedexams.com' },
-    userProfile: { role: 'superAdmin', displayName: 'Admin' },
+    userProfile: { role, displayName: 'Admin' },
   }),
 }))
 // Live vitals are a separate hook with its own Firestore reads — stub the
@@ -52,6 +53,9 @@ function renderPage() {
 beforeEach(() => {
   setDocMock.mockClear()
   failReads = 0
+  role = 'superAdmin'
+  toast.success.mockClear()
+  toast.error.mockClear()
   currentDoc = {
     supportEmail: 'support@zedexams.com',
     registrationMode: 'closed', // saved before the setting was removed
@@ -145,6 +149,64 @@ describe('AdminSettings — Platform Control Center', () => {
     expect(screen.getByLabelText(/Support email/)).toHaveValue('x@zedexams.com')
     // The number tiles belong to the Dashboard section only.
     expect(screen.queryByText('AI spend today')).not.toBeInTheDocument()
+  })
+
+  describe('the Developer section', () => {
+    const openDeveloper = async () => {
+      renderPage()
+      await screen.findByText('Platform settings')
+      // Found by search as well as by the list.
+      fireEvent.change(screen.getByLabelText('Search settings'), { target: { value: 'universal studio drafts' } })
+      return screen.findByRole('switch', { name: 'Universal studio drafts' })
+    }
+    const importFile = (values) => {
+      const file = new File([JSON.stringify(values)], 'settings.json', { type: 'application/json' })
+      fireEvent.change(document.querySelector('input[type=file]'), { target: { files: [file] } })
+    }
+
+    it('is read only for an ordinary admin, and says who can change it', async () => {
+      role = 'admin'
+      const flag = await openDeveloper()
+      expect(screen.getByText('Only a super admin can change these.')).toBeInTheDocument()
+      expect(flag).toBeDisabled()
+      fireEvent.click(flag)
+      expect(screen.queryByText(/unsaved change/)).not.toBeInTheDocument()
+      fireEvent.change(screen.getByLabelText('Search settings'), { target: { value: 'assessment engine' } })
+      expect(await screen.findByLabelText('Rollout (%)')).toBeDisabled()
+      expect(screen.getByLabelText('Always on for these accounts')).toBeDisabled()
+    })
+
+    it('is open for a super admin', async () => {
+      const flag = await openDeveloper()
+      expect(screen.queryByText('Only a super admin can change these.')).not.toBeInTheDocument()
+      expect(flag).toBeEnabled()
+      fireEvent.click(flag)
+      expect(await screen.findByText(/1 unsaved change/)).toBeInTheDocument()
+    })
+
+    it('leaves the switches out of an ordinary admin’s import, and says so', async () => {
+      role = 'admin'
+      renderPage()
+      await screen.findByText('Platform settings')
+      importFile({ supportEmail: 'in@zedexams.com', featureFlags: { universalDrafts: false } })
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('The Developer switches in the file were left out. Only a super admin can change these.')))
+      fireEvent.click(screen.getByRole('button', { name: /Save changes/ }))
+      await waitFor(() => expect(setDocMock).toHaveBeenCalledTimes(1))
+      expect(setDocMock.mock.calls[0][1].supportEmail).toBe('in@zedexams.com')
+      expect(setDocMock.mock.calls[0][1]).not.toHaveProperty('featureFlags')
+    })
+
+    it('puts nothing of theirs back on Reset by an ordinary admin', async () => {
+      role = 'admin'
+      currentDoc = { ...currentDoc, featureFlags: { universalDrafts: false } }
+      renderPage()
+      await screen.findByText('Platform settings')
+      fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Put them back' }))
+      fireEvent.click(await screen.findByRole('button', { name: /Save changes/ }))
+      await waitFor(() => expect(setDocMock).toHaveBeenCalledTimes(1))
+      expect(setDocMock.mock.calls[0][1]).not.toHaveProperty('featureFlags')
+    })
   })
 
   it('Undo reverts the staged edit without saving', async () => {

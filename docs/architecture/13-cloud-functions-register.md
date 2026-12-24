@@ -122,6 +122,7 @@ require('./functions/index.js'); console.log(mb(),'MiB');
 | `verifyGooglePlayPurchase` | onCall | GOOGLE_PLAY_SA_JSON, EMAIL_SMTP_* | verified; AC | index.js:3600 |
 | `resendInvoiceEmail` | onCall | EMAIL_SMTP_* | verified (owner/admin) | index.js:1085 |
 | `adminConfirmPayment` / `adminRejectPayment` | onCall | — | admin | adminPayments.js:76/141 |
+| `adminRefundPayment` (writes down a refund, sends no money, leaves `payments.status` alone) | onCall | — | admin + MFA | adminPayments.js |
 
 ## Subscriptions
 

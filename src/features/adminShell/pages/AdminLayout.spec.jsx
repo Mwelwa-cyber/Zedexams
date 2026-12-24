@@ -12,11 +12,12 @@ import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import AdminLayout from './AdminLayout'
+import { setActiveShellNavGuard } from '../../../shared/utils/shellNavGuardCore'
 
-const profile = vi.hoisted(() => ({ role: 'admin' }))
+const profile = vi.hoisted(() => ({ role: 'admin', logout: vi.fn() }))
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({
-    logout: vi.fn(),
+    logout: profile.logout,
     userProfile: { displayName: 'Ada Admin', email: 'ada@example.com', role: profile.role },
   }),
 }))
@@ -150,6 +151,21 @@ describe('AdminLayout navigation', () => {
     unmount()
     renderAt('/admin/papers')
     expect(document.querySelector('.studio-shell').style.getPropertyValue('--admin-section-tabs-space')).toBe('')
+  })
+
+  it('the account menu asks a page with unsaved work before it leaves or signs out', async () => {
+    const user = userEvent.setup()
+    const guard = vi.fn(() => false)
+    const clear = setActiveShellNavGuard(guard)
+    renderAt('/admin/settings')
+    for (const name of ['My account', 'Sign out']) {
+      if (!screen.queryByRole('menu', { name: 'Account' })) await user.click(screen.getByRole('button', { name: /Ada Admin/ }))
+      await user.click(screen.getByRole('menuitem', { name }))
+    }
+    expect(guard).toHaveBeenCalledTimes(2)
+    expect(screen.getByTestId('where')).toHaveTextContent('/admin/settings')
+    expect(profile.logout).not.toHaveBeenCalled()
+    clear()
   })
 
   it('does not mark the Dashboard current on the pages beneath it', () => {

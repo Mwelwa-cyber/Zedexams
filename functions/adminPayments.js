@@ -2,8 +2,8 @@
  * functions/adminPayments.js
  *
  * Server-side, audited admin callables for the sensitive money actions
- * on /admin/payments: confirm / reject a pending payment, and grant /
- * revoke premium on a user. These replace the equivalent client-side
+ * on /admin/payments: confirm / reject a pending payment, mark a paid one as
+ * refunded, and grant / revoke premium on a user. These replace the equivalent client-side
  * Firestore writes (confirmPayment / rejectPayment / grantPremium /
  * revokePremium in src/hooks/useFirestore.js) so every one of them lands
  * a tamper-resistant entry in adminAuditLogs (the /admin/activity page).
@@ -17,7 +17,8 @@
  * The client (src/utils/adminPaymentsService.js) falls back to a direct
  * Firestore write when these callables aren't deployed yet, so shipping
  * the frontend ahead of the functions deploy never breaks the panel —
- * only the server-stamped audit entry is missed in that window.
+ * only the server-stamped audit entry is missed in that window. A refund has
+ * no such fallback: firestore.rules refuses payments.refund from a browser.
  */
 
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
@@ -27,6 +28,7 @@ const {writeAuditLog} = require("./auditLog");
 const {requireAdminMfa} = require("./security/requireAdminMfa");
 const {getPlan} = require("./plans");
 const {creditedUid} = require("./guardianBillingCore");
+const {arrivedZMW, refundProblem, endPlanProblem} = require("./paymentMoneyCore");
 const {resolveTermEnd} = require("./subscriptionUpgrade");
 const {
   resolveDurationDays,
@@ -245,6 +247,77 @@ exports.adminRejectPayment = onCall(
       return {ok: true, status: "rejected"};
     },
 );
+
+/**
+ * adminRefundPaymentHandler — write down that money was given back. It sends NO
+ * money: the owner does that by mobile money, or in Google Play.
+ *
+ * `payments.status` is deliberately left alone. A late webhook, the hourly
+ * reconcile, the browser's poll and Google Play verification all decide on it,
+ * and a payment that no longer reads as settled would be activated again. The
+ * `refund` map is the record, and every sum of money takes it away
+ * (paymentMoneyCore.keptZMW). Written once: a second try is refused.
+ *
+ * `endPlan` also ends the plan, only when this payment is what the present
+ * plan came from (endPlanProblem). When it is not, the refund is still
+ * recorded and `planProblem` says why the plan was left on.
+ *
+ * The callable itself is built in index.js.
+ */
+async function adminRefundPaymentHandler(request) {
+  const actor = await assertCallerIsAdmin(request);
+  const {paymentId, endPlan = false} = request.data || {};
+  if (!paymentId || typeof paymentId !== "string") {
+    throw new HttpsError("invalid-argument", "paymentId is required.");
+  }
+  const amountZMW = amountOrNull(request.data.amountZMW, "The amount given back");
+  const reason = String(request.data.reason || "").trim().slice(0, 500);
+  if (!reason) throw new HttpsError("invalid-argument", "Say why the money was given back.");
+
+  const db = getFirestore();
+  const payRef = db.collection("payments").doc(paymentId);
+  const {pay, userId, accessEnded, planProblem} = await db.runTransaction(async (tx) => {
+    const paySnap = await tx.get(payRef);
+    if (!paySnap.exists) throw new HttpsError("not-found", "Payment not found.");
+    const pay = paySnap.data() || {};
+    const problem = refundProblem(pay, amountZMW);
+    if (problem) throw new HttpsError("failed-precondition", problem);
+
+    // The account this payment CREDITED: the child on a payment a guardian
+    // made for one. Nobody else's plan is ever touched.
+    const userId = pay.userId ? creditedUid(pay) : null;
+    let planProblem = null;
+    if (endPlan === true) {
+      const userRef = userId ? db.collection("users").doc(userId) : null;
+      const userSnap = userRef ? await tx.get(userRef) : null;
+      const user = userSnap && userSnap.exists ? userSnap.data() || {} : null;
+      planProblem = endPlanProblem({user, payment: pay, paymentId, now: new Date()});
+      if (!planProblem) tx.update(userRef, buildRevokeFields());
+    }
+    const accessEnded = endPlan === true && !planProblem;
+    tx.update(payRef, {
+      refund: {amountZMW, reason, by: actor.uid, at: FieldValue.serverTimestamp(), accessEnded},
+    });
+    return {pay, userId, accessEnded, planProblem};
+  });
+
+  await writeAuditLog({
+    actorUid: actor.uid,
+    actorEmail: actor.email,
+    action: "payment.refund",
+    targetType: "payment",
+    targetId: paymentId,
+    before: {arrivedZMW: arrivedZMW(pay)},
+    after: {refundedZMW: amountZMW, accessEnded},
+    metadata: {
+      userId, payerUid: pay.userId || null, planId: pay.planId || pay.plan || null,
+      amountZMW, reason: reason.slice(0, 200), accessEnded, planProblem,
+    },
+  });
+
+  return {ok: true, refund: {amountZMW, reason, by: actor.uid, accessEnded}, planProblem};
+}
+exports.adminRefundPaymentHandler = adminRefundPaymentHandler;
 
 /**
  * What the "Give access" form says about the money: null when the caller says

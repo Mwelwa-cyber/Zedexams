@@ -49,6 +49,7 @@ const {
   sumShardDocs,
 } = require("./shardedCounter");
 const reservation = require("./aiBudgetReservation");
+const {keptZMW} = require("./paymentMoneyCore");
 
 // All rates in USD per million tokens.
 const PRICE_PER_MTOK = {
@@ -690,8 +691,8 @@ async function getMonthToDateRevenueUsd() {
     let zmw = 0;
     snap.forEach((doc) => {
       const p = doc.data() || {};
-      // What really arrived, when that is known (a payment confirmed for less).
-      zmw += Number(p.amountReceivedZMW ?? p.amountZMW ?? 0) || 0;
+      // What we kept: what really arrived, less anything given back.
+      zmw += keptZMW(p);
     });
     const revenueUsd = zmw / (await getResolvedZmwPerUsd());
     revenueCache = {expiresAt: nowMs + REVENUE_CACHE_TTL_MS, monthKey, revenueUsd};

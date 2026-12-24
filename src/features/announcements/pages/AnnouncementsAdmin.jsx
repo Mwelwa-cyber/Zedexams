@@ -250,12 +250,13 @@ export default function AnnouncementsAdmin() {
                           </span>
                         </p>
                         {item.body && <p className="whitespace-pre-line break-words text-sm theme-text-muted">{item.body}</p>}
+                        {ended && <p className="mt-1 text-sm theme-text-muted">Its last day has passed. An old phone app can still show it for a few hours. Press Stop showing to end it there now.</p>}
                         <p className="mt-1 text-sm theme-text-muted">
                           {[fmt(item.createdAt), audienceLabel(item.audience), lookLabel(item.severity), item.showUntil && `Last day ${dayWords(item.showUntil)}`].filter(Boolean).join(' · ')}
                         </p>
                       </div>
                       <div className="flex shrink-0 flex-wrap gap-2">
-                        <Button variant="secondary" size="sm" className="!min-h-[44px]" disabled={busy} onClick={() => (live ? stop(item) : setAsking({ type: 'live', item }))}>{live ? 'Stop showing' : 'Show'}</Button>
+                        <Button variant="secondary" size="sm" className="!min-h-[44px]" disabled={busy} onClick={() => (item.active ? stop(item) : setAsking({ type: 'live', item }))}>{item.active ? 'Stop showing' : 'Show'}</Button>
                         <Button variant="secondary" size="sm" className="!min-h-[44px]" disabled={busy} onClick={() => (dirty ? setAsking({ type: 'switch', item }) : openForm(item))}>Edit</Button>
                         <Button variant="secondary" size="sm" className="!min-h-[44px]" disabled={busy} onClick={() => setAsking({ type: 'delete', item })}>Delete</Button>
                       </div>

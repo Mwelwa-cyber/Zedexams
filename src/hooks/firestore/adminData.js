@@ -27,6 +27,7 @@ import { normalizeSubject } from '../../config/curriculum.js'
 import { PLANS } from '../../engines/payment-engine/subscriptionConfig.js'
 import { resolveTermEnd } from '../../engines/payment-engine/subscriptionUpgrade.js'
 import { seenOrThrow } from '../../shared/utils/liveRead.js'
+import { keptZMW } from '../../shared/utils/paymentMoney.js'
 import {
   ADMIN_QUERY_LIMIT, ADMIN_RECENT_WINDOW_DAYS, TEACHER_QUERY_LIMIT, reportRead,
 } from './internal.js'
@@ -196,7 +197,7 @@ export async function countLearners() {
 }
 
 // The last 7 days against the 7 before: new accounts and payments of real
-// money (free access an admin gave is not a payment). Null = could not load.
+// money (free access an admin gave, or money given back, is not a payment). Null = could not load.
 export async function getWeekOnWeek(now = Date.now()) {
   const week = 7 * 24 * 60 * 60 * 1000
   const at = (ms) => Timestamp.fromMillis(ms)
@@ -212,7 +213,7 @@ export async function getWeekOnWeek(now = Date.now()) {
       where('confirmedAt', '>=', at(now - 2 * week)),
     )).then((snap) => {
       const paid = liveOnly(snap, { throwOnError: true }).docs.map((d) => d.data())
-        .filter((p) => paymentMoneyZMW(p) > 0)
+        .filter((p) => keptZMW(p) > 0)
       const recent = paid.filter((p) => (p.confirmedAt?.toMillis?.() ?? 0) >= now - week).length
       return [recent, paid.length - recent]
     }).catch(failed),
@@ -354,10 +355,6 @@ export async function getLearnerGameScoresForAdmin(uid, limitCount = 60) {
   return rows.map(r => ({ ...r, gameTitle: titles[r.gameId] || '' }))
 }
 
-export async function updateUserRole(userId, role) {
-  await updateDoc(doc(db, 'users', userId), { role })
-}
-
 export async function submitPaymentRequest(userId, displayName, email, plan, amountZMW, method, phoneNumber, transactionRef = '') {
   const ref = await addDoc(collection(db, 'payments'), {
     userId, displayName, email, plan, amountZMW, method, phoneNumber, transactionRef,
@@ -399,14 +396,6 @@ export async function getOlderPayments(after, limitCount = ADMIN_QUERY_LIMIT) {
 export async function getPaymentsByEmail(email, limitCount = 100) {
   const snap = liveOnly(await getDocs(query(collection(db, 'payments'), where('email', '==', String(email).trim().toLowerCase()), limit(limitCount))), { throwOnError: true })
   return snap.docs.map(d => ({ id: d.id, ...d.data() }))
-}
-
-/**
- * The money a payment brought in. `amountZMW` is the price; an admin who
- * confirms a payment of the wrong amount records what really arrived.
- */
-export function paymentMoneyZMW(payment) {
-  return Number(payment?.amountReceivedZMW ?? payment?.amountZMW) || 0
 }
 
 function toDateValue(value) {
@@ -648,7 +637,8 @@ export async function grantAccessByEmail({ email, planId, durationDays, paymentR
   }
 }
 
-// Today's revenue + activation count. Counts manual grants and any
+// Today's revenue + activation count. Money given back comes off the day the
+// payment was made (keptZMW), here, in the chart and in the sales file. Counts manual grants and any
 // legacy MoMo successes confirmed since 00:00 local time. Two reads
 // (count + small doc fetch) keeps the dashboard cheap.
 function todayPaymentsQuery() {
@@ -666,7 +656,7 @@ export async function getTodayPaymentStats(options) {
     const snap = liveOnly(await getDocs(todayPaymentsQuery()), options)
     let revenue = 0
     snap.docs.forEach((d) => {
-      revenue += paymentMoneyZMW(d.data())
+      revenue += keptZMW(d.data())
     })
     return { activations: snap.size, revenue }
   } catch (e) {
@@ -765,7 +755,7 @@ export async function getRevenueByDay(days = 7, options) {
       const dayKey = new Date(ts); dayKey.setHours(0, 0, 0, 0)
       const bucket = buckets.find((b) => b.date.getTime() === dayKey.getTime())
       if (!bucket) return
-      bucket.revenue += paymentMoneyZMW(data)
+      bucket.revenue += keptZMW(data)
       bucket.activations += 1
     })
     return buckets

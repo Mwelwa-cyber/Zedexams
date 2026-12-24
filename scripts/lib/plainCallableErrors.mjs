@@ -1,6 +1,8 @@
 import { resolve } from 'node:path'
+import { normalizePath } from 'vite'
 
-const WRAPPER = resolve(import.meta.dirname, '../../src/firebase/functionsPlain.js')
+// Vite names every file with forward slashes, on Windows too.
+const WRAPPER = normalizePath(resolve(import.meta.dirname, '../../src/firebase/functionsPlain.js'))
 
 /**
  * Sends the app's `firebase/functions` imports to src/firebase/functionsPlain.js,
@@ -13,7 +15,7 @@ export function plainCallableErrors() {
     enforce: 'pre',
     resolveId(source, importer) {
       if (source !== 'firebase/functions') return null
-      const from = String(importer || '').split('?')[0]
+      const from = normalizePath(String(importer || '').split('?')[0])
       if (from === WRAPPER || !from.includes('/src/') || from.includes('/node_modules/')) return null
       return WRAPPER
     },

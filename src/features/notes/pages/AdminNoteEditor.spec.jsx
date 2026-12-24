@@ -18,11 +18,18 @@ vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser:
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../../../shared/components/Toast', () => ({ useToast: () => toast }))
 vi.mock('../lib/smart', () => ({ generateNoteSmart: vi.fn(), smartErrorMessage: () => '' }))
-vi.mock('../lib/firestore', () => ({
-  createNote: vi.fn(), updateNote: vi.fn(), deleteNote: vi.fn(), getNote: vi.fn(),
+// What the server holds is what getNote answers; the save looks at it first, as
+// the real transaction does. updateNote stands for the write itself.
+vi.mock('../lib/firestore', () => {
+  const updateNote = vi.fn()
+  const getNote = vi.fn()
+  return {
+  createNote: vi.fn(), updateNote, deleteNote: vi.fn(), getNote,
+  saveNote: async (id, patch, check) => { check(await getNote(id)); await updateNote(id, patch) },
   publishNote: vi.fn(), unpublishNote: vi.fn(),
   watchNoteStatus: (_id, cb) => { status.tell = cb; return () => {} },
-}))
+  }
+})
 vi.mock('../components/NoteMetaPanel', () => ({
   NoteMetaPanel: ({ title, onTitleChange, onSubjectChange }) => (
     <div>
@@ -35,7 +42,7 @@ vi.mock('../components/StudyNoteEditor', () => ({
   StudyNoteEditor: ({ value, onChange }) => (
     <div>
       <span data-testid="blocks">{value.map((b) => b.text || b.type).join('|')}</span>
-      <button type="button" onClick={() => onChange([{ id: 'x', type: 'paragraph', text: 'New words' }])}>Edit blocks</button>
+      <button type="button" onClick={() => onChange([{ id: 'x', type: 'paragraph', text: 'New words' }, { id: 'k', type: 'keypoints', items: ['Roots drink.'] }])}>Edit blocks</button>
       <button type="button" onClick={() => onChange([...value, { id: 's', type: 'paragraph', text: 'New paragraph. Use **bold** for key terms.' }])}>Add sample</button>
     </div>
   ),
@@ -63,7 +70,7 @@ const open = (path) => render(
     </Routes>
   </MemoryRouter>,
 )
-const flush = () => act(async () => { await vi.advanceTimersByTimeAsync(0) })
+const flush = () => act(async () => { for (let i = 0; i < 5; i += 1) await vi.advanceTimersByTimeAsync(0) })
 const wait = (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 const type = (value) => fireEvent.change(screen.getByLabelText('Title'), { target: { value } })
 const later = () => { let done, fail; const p = new Promise((a, b) => { done = a; fail = b }); return { p, done, fail } }
@@ -106,6 +113,47 @@ describe('AdminNoteEditor — saving', () => {
     fireEvent.click(screen.getByRole('link', { name: /all notes/i }))
     await flush()
     expect(updateNote).toHaveBeenCalledWith('n1', expect.objectContaining({ title: 'Leaves and stems' }))
+  })
+
+  it('without internet keeps the words here, and saves them once it is back', async () => {
+    const offline = Object.assign(new Error('No internet.'), { code: 'unavailable' })
+    updateNote.mockRejectedValue(offline)
+    const { unmount } = open('/admin/lessons/n1/edit')
+    await flush()
+    type('Leaves and stems')
+    await wait(3000)
+    expect(screen.getByText('No internet. Kept on this device. It saves when you are back online.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: /all notes/i }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('kept on this device')
+    unmount()
+    await flush()
+
+    updateNote.mockReset()
+    updateNote.mockRejectedValueOnce(offline).mockResolvedValue(undefined)
+    open('/admin/lessons/n1/edit')
+    await flush()
+    expect(screen.getByLabelText('Title')).toHaveValue('Leaves and stems')
+    await wait(3000)
+    window.dispatchEvent(new Event('online'))
+    await flush()
+    expect(updateNote).toHaveBeenLastCalledWith('n1', expect.objectContaining({ title: 'Leaves and stems' }))
+    expect(screen.getByText('Saved')).toBeInTheDocument()
+    expect(localStorage).toHaveLength(0)
+  })
+
+  it('a save that landed as the page closed is not offered again', async () => {
+    const never = later()
+    updateNote.mockReturnValue(never.p)
+    const { unmount } = open('/admin/lessons/n1/edit')
+    await flush()
+    type('Leaves and stems')
+    unmount()
+    expect(localStorage).toHaveLength(1)
+    getNote.mockResolvedValue({ ...NOTE, title: 'Leaves and stems' })
+    open('/admin/lessons/n1/edit')
+    await flush()
+    expect(localStorage).toHaveLength(0)
+    expect(screen.queryByText(/changes from last time/)).toBeNull()
   })
 
   it('writes nothing when nothing was edited', async () => {
@@ -161,7 +209,8 @@ describe('AdminNoteEditor — making pictures', () => {
   })
 })
 
-const LIVE = { ...NOTE, status: 'published', blocks: [{ id: 'p', type: 'paragraph', text: 'Leaves make food.' }] }
+const PLAIN = [{ id: 'p', type: 'paragraph', text: 'Leaves make food.' }]
+const LIVE = { ...NOTE, status: 'published', blocks: [...PLAIN, { id: 'k', type: 'keypoints', items: ['Leaves need light.'] }] }
 const cleanupAndReopen = () => { cleanup(); open('/admin/lessons/n1/edit') }
 const press = (name) => fireEvent.click(screen.getByRole('button', { name }))
 const confirmBox = () => screen.getByRole('alertdialog')
@@ -256,7 +305,7 @@ describe('AdminNoteEditor: a note learners are reading', () => {
     press('Update the live note')
     await flush()
     expect(updateNote).not.toHaveBeenCalled()
-    expect(screen.getByText(/Block 2 \(Paragraph\) still has the example words/)).toBeInTheDocument()
+    expect(screen.getByText(/Block 3 \(Paragraph\) still has the example words/)).toBeInTheDocument()
   })
 
   it('stops autosaving when another admin publishes it while it is open here', async () => {
@@ -271,6 +320,89 @@ describe('AdminNoteEditor: a note learners are reading', () => {
     act(() => status.tell('draft'))
     await wait(2000)
     expect(updateNote).toHaveBeenCalledWith('n1', expect.objectContaining({ title: 'Half a wo' }))
+  })
+
+  it('does not save over words changed while it was live, once it is a draft again', async () => {
+    open('/admin/lessons/n1/edit')
+    await flush()
+    type('Mine')
+    await wait(1000)
+    getNote.mockResolvedValue({ ...LIVE, status: 'draft', title: 'Theirs' })
+    act(() => status.tell('draft'))
+    await wait(3000)
+    expect(updateNote).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Title')).toHaveValue('Theirs')
+    expect(screen.getByText(/this note has been changed since/)).toBeInTheDocument()
+    press('Open my changes')
+    expect(screen.getByLabelText('Title')).toHaveValue('Mine')
+    await wait(3000)
+    expect(updateNote).toHaveBeenCalledWith('n1', expect.objectContaining({ title: 'Mine' }))
+  })
+
+  it('leaves the waiting changes of another tab alone when this one is done', async () => {
+    open('/admin/lessons/n1/edit')
+    await flush()
+    type('Mine')
+    await wait(1000)
+    // Another tab types in the same note: its copy takes the place of this one.
+    const key = localStorage.key(0)
+    const draft = JSON.parse(localStorage.getItem(key))
+    localStorage.setItem(key, JSON.stringify({ ...draft, tab: 'other', form: { ...draft.form, title: 'Other tab' } }))
+    press('Update the live note')
+    await flush()
+    expect(updateNote).toHaveBeenCalledWith('n1', expect.objectContaining({ title: 'Mine' }))
+    getNote.mockResolvedValue({ ...LIVE, title: 'Mine' })
+    cleanupAndReopen()
+    await flush()
+    expect(screen.getByLabelText('Title')).toHaveValue('Mine')
+    press('Open my changes')
+    expect(screen.getByLabelText('Title')).toHaveValue('Other tab')
+  })
+
+  it('says so when learners cannot open the published note', async () => {
+    getNote.mockResolvedValue({ ...LIVE, blocks: PLAIN })
+    open('/admin/lessons/n1/edit')
+    await flush()
+    expect(screen.getByText(/there is a problem. Learners cannot open this note yet/)).toBeInTheDocument()
+    expect(screen.queryByText(/Learners are reading this note/)).toBeNull()
+    press('Edit blocks')
+    press('Update the live note')
+    await flush()
+    expect(screen.queryByText(/there is a problem/)).toBeNull()
+    expect(screen.getByText(/Learners are reading this note/)).toBeInTheDocument()
+  })
+
+  it('an automatic save is refused when the note went live and nobody told this page', async () => {
+    getNote.mockResolvedValue({ ...LIVE, status: 'draft' })
+    const { unmount } = open('/admin/lessons/n1/edit')
+    await flush()
+    getNote.mockResolvedValue(LIVE) // published elsewhere while this device was offline
+    type('Half a wo')
+    await wait(3000)
+    expect(updateNote).not.toHaveBeenCalled()
+    expect(screen.getByText('Not live yet. Kept on this device.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Update the live note' })).toBeEnabled()
+    unmount()
+    open('/admin/lessons/n1/edit')
+    await flush()
+    expect(screen.getByLabelText('Title')).toHaveValue('Half a wo')
+  })
+
+  it('asks again when a third version appears while the question is open', async () => {
+    open('/admin/lessons/n1/edit')
+    await flush()
+    type('Mine')
+    getNote.mockResolvedValue({ ...LIVE, title: 'Theirs' })
+    press('Update the live note')
+    await flush()
+    getNote.mockResolvedValue({ ...LIVE, title: 'Theirs, again' })
+    press('Use my version')
+    await flush()
+    expect(updateNote).not.toHaveBeenCalled()
+    expect(confirmBox()).toHaveTextContent('This note was changed since you opened it')
+    press('Use my version')
+    await flush()
+    expect(updateNote).toHaveBeenCalledTimes(1)
   })
 
   it('asks before leaving, and before hiding the note from learners', async () => {
@@ -347,6 +479,39 @@ describe('AdminNoteEditor: publishing', () => {
     expect(updateNote.mock.lastCall[1].blocks[0].text).toBe('New words')
     expect(updateNote.mock.invocationCallOrder.at(-1)).toBeLessThan(publishNote.mock.invocationCallOrder[0])
     expect(screen.getByRole('button', { name: 'Update the live note' })).toBeInTheDocument()
+  })
+
+  it('refuses a note learners have no page for', async () => {
+    getNote.mockResolvedValue({ ...draft, blocks: PLAIN })
+    open('/admin/lessons/n1/edit')
+    await flush()
+    press('Publish')
+    await flush()
+    expect(publishNote).not.toHaveBeenCalled()
+    expect(screen.getByText(/Learners cannot open this note yet. Add a Key points/)).toBeInTheDocument()
+  })
+
+  it('does not publish a note changed somewhere else: shows it, and keeps what was typed here', async () => {
+    getNote.mockResolvedValue(draft)
+    open('/admin/lessons/n1/edit')
+    await flush()
+    getNote.mockResolvedValue({ ...draft, title: 'Theirs' })
+    press('Publish')
+    await flush()
+    expect(publishNote).not.toHaveBeenCalled()
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/changed somewhere else, so it was not published/))
+    expect(screen.getByLabelText('Title')).toHaveValue('Theirs')
+    expect(screen.queryByText(/changes from last time/)).toBeNull()
+
+    type('Mine')
+    getNote.mockResolvedValue({ ...draft, title: 'Theirs, again' })
+    press('Publish')
+    await wait(3000)
+    expect(publishNote).not.toHaveBeenCalled()
+    expect(updateNote).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Title')).toHaveValue('Theirs, again')
+    press('Open my changes')
+    expect(screen.getByLabelText('Title')).toHaveValue('Mine')
   })
 
   it('does not publish when the latest edits could not be saved', async () => {

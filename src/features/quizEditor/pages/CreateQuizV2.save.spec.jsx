@@ -28,12 +28,13 @@ vi.mock('../../../utils/aiAssistant', () => ({ generateAIQuizQuestions: vi.fn(),
 vi.mock('../../../utils/questionBankService', () => ({ captureQuestionsToBank: vi.fn() }))
 vi.mock('../../../editor/RichContent.jsx', () => ({ getRichPlainText: () => '' }))
 vi.mock('../../../services/quizImport/documentQuizImporter', () => ({
-  importQuizDocument: vi.fn(), revokeImportedQuizAssets: vi.fn(),
+  importQuizDocument: vi.fn(), revokeImportedQuizAssets: vi.fn(), QUIZ_DOCUMENT_ACCEPT: '.docx',
 }))
 vi.mock('../components/ImportQuizPanel', () => ({ default: () => null }))
 vi.mock('../components/QuizSectionsEditor', () => ({
   default: ({ sections, onStandaloneChange, onStandaloneMove, onStandaloneImageUpload, onStandaloneOptionImageUpload }) => (
     <div>
+      <output data-testid="answers">{sections.map(s => String(s.question.correctAnswer)).join('|')}</output>
       <output data-testid="pictures">{sections.map(s => `${s.id}=${s.question.imageUrl}`).join(' ')}</output>
       <button type="button" onClick={() => onStandaloneChange(0, 'text', 'Edited stem')}>edit</button>
       <button type="button" onClick={() => onStandaloneMove(0, 1)}>move first down</button>
@@ -43,7 +44,9 @@ vi.mock('../components/QuizSectionsEditor', () => ({
   ),
 }))
 vi.mock('../components/QuizEditorPreviewPanel', () => ({ default: () => null }))
-vi.mock('../components/QuizVerifyModal', () => ({ default: () => null }))
+vi.mock('../components/QuizVerifyModal', () => ({
+  default: ({ open, onPublish }) => (open ? <button type="button" onClick={onPublish}>quality check done</button> : null),
+}))
 vi.mock('../components/BulkAnswerKey', () => ({ default: () => null }))
 vi.mock('../components/ReviewPanel', () => ({ default: () => null }))
 vi.mock('../components/StructuralValidationPanel', () => ({ default: () => null }))
@@ -62,6 +65,7 @@ vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../../../shared/components/AiGenerationProgress', () => ({ default: () => null }))
 
 import CreateQuizV2 from './CreateQuizV2'
+import { importQuizDocument } from '../../../services/quizImport/documentQuizImporter'
 
 
 const KEY = 'examprep:createquiz:draft:u1'
@@ -91,11 +95,22 @@ beforeEach(() => {
   ))
 })
 
+const publish = () => { click('🚀 Publish quiz'); click('quality check done') }
+
 describe('CreateQuizV2 — publishing', () => {
-  it('stores the questions while the quiz is a draft, and publishes last', async () => {
+  it('goes through the quality check first', async () => {
     seedDraft()
     open()
     click('🚀 Publish quiz')
+    expect(screen.getByText('quality check done')).toBeInTheDocument()
+    await act(async () => { await new Promise(done => { setTimeout(done, 20) }) })
+    expect(createQuiz).not.toHaveBeenCalled()
+  })
+
+  it('stores the questions while the quiz is a draft, and publishes last', async () => {
+    seedDraft()
+    open()
+    publish()
     await waitFor(() => expect(updateQuiz).toHaveBeenCalled())
     expect(createQuiz.mock.calls[0][0]).toMatchObject({ isPublished: false, status: 'draft' })
     expect(updateQuizWithQuestions.mock.calls[0][1]).toMatchObject({ isPublished: false, status: 'draft' })
@@ -107,11 +122,11 @@ describe('CreateQuizV2 — publishing', () => {
     seedDraft()
     updateQuizWithQuestions.mockRejectedValueOnce(new Error('connection lost'))
     open()
-    click('🚀 Publish quiz')
+    publish()
     await screen.findByText(/Failed to save/)
     expect(updateQuiz).not.toHaveBeenCalled()
 
-    click('🚀 Publish quiz')
+    publish()
     await waitFor(() => expect(updateQuiz).toHaveBeenCalledTimes(1))
     expect(createQuiz).toHaveBeenCalledTimes(1)
   })
@@ -120,15 +135,31 @@ describe('CreateQuizV2 — publishing', () => {
     seedDraft()
     updateQuiz.mockRejectedValueOnce(new Error('connection lost'))
     open()
-    click('🚀 Publish quiz')
+    publish()
     await screen.findByText(/Failed to save/)
-    click('🚀 Publish quiz')
+    publish()
     await waitFor(() => expect(updateQuiz).toHaveBeenCalledTimes(2))
     expect(updateQuizWithQuestions.mock.calls[1][2].map(q => q._id)).toEqual(['doc-l1', 'doc-l2'])
   })
 })
 
 describe('CreateQuizV2 — answers nobody chose', () => {
+  it('opens an imported question with nothing ticked, and does not publish it', async () => {
+    importQuizDocument.mockResolvedValue({
+      quiz: { title: 'Paper', subject: 'Science', grade: '7' },
+      sections: [{ ...question(1), question: { ...question(1).question, noAnswerFound: true } }, question(2)],
+      importStatus: 'needs_review', warnings: [], summary: {},
+    })
+    open('/admin/quizzes/new?mode=import')
+    fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [new File(['x'], 'p.docx')] } })
+    await waitFor(() => expect(screen.getByTestId('answers').textContent).toBe('|0'))
+    click('🚀 Publish quiz')
+    expect(screen.queryByText('quality check done')).toBeNull()
+    click('💾 Save draft')
+    await waitFor(() => expect(updateQuizWithQuestions).toHaveBeenCalled())
+    expect(updateQuizWithQuestions.mock.calls[0][2].map(q => q.answerKnown)).toEqual([false, null])
+  })
+
   it('is not published while a question has no answer', async () => {
     const stored = JSON.parse((seedDraft(), localStorage.getItem(KEY)))
     stored.sections[1].question.correctAnswer = ''

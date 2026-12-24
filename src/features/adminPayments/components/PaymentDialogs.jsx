@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import { arrivedZMW } from '../../../shared/utils/paymentMoney'
 import { canCheck, kwacha, planName } from '../lib/paymentWords'
 
 const INPUT = 'theme-input mt-1 w-full rounded-xl border theme-border px-3 py-2.5 text-base'
@@ -87,6 +88,60 @@ export function RejectPaymentDialog({ payment, busy, onConfirm, onCancel }) {
       confirmLabel="Reject payment"
       loading={busy}
       onConfirm={() => onConfirm(reason.trim())}
+      onCancel={onCancel}
+    />
+  )
+}
+
+/**
+ * Write down a refund the owner has already made. Nothing here moves money,
+ * and the first line says so. Mount it with `key={payment.id}`.
+ */
+export function RefundPaymentDialog({ payment, busy, onConfirm, onCancel }) {
+  const arrived = arrivedZMW(payment)
+  const [amount, setAmount] = useState(String(arrived))
+  const [reason, setReason] = useState('')
+  const [endPlan, setEndPlan] = useState(false)
+  const typed = amount.trim() === '' ? NaN : Number(amount)
+  const tooMuch = typed > arrived
+  const valid = typed > 0 && !tooMuch && reason.trim() !== ''
+  return (
+    <ConfirmDialog
+      open
+      title="Mark as refunded?"
+      message={(
+        <>
+          <p>
+            <strong className="theme-text">This does not send any money.</strong>{' '}
+            {payment.provider === 'google_play'
+              ? 'The refund itself is made in Google Play. Do that first, then write it down here.'
+              : `Send the money back to ${payment.displayName || payment.email || 'this person'} yourself first, then write it down here.`}
+          </p>
+          <label className="mt-3 block text-sm font-bold theme-text">
+            How much did you give back? (Kwacha)
+            <input type="number" inputMode="decimal" min={0} max={arrived} step="any" value={amount} onChange={(e) => setAmount(e.target.value)} className={INPUT} />
+            <span className={`mt-1 block text-xs font-normal ${tooMuch ? 'text-red-700' : 'theme-text-muted'}`}>
+              {tooMuch ? `Only ${kwacha(arrived)} arrived.` : `${kwacha(arrived)} arrived. What you give back comes off your income.`}
+            </span>
+          </label>
+          <label className="mt-3 block text-sm font-bold theme-text">
+            Why?
+            <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} placeholder="e.g. Paid twice" className={INPUT} />
+          </label>
+          <label className="mt-3 flex min-h-[44px] items-start gap-3 text-sm font-bold theme-text">
+            <input type="checkbox" checked={endPlan} onChange={(e) => setEndPlan(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0" />
+            <span>
+              End their plan now
+              <span className="block text-xs font-normal theme-text-muted">Only works when their plan came from this payment. A plan paid by another payment stays on.</span>
+            </span>
+          </label>
+        </>
+      )}
+      confirmLabel="Mark as refunded"
+      cancelLabel="Go back"
+      loading={busy}
+      confirmDisabled={!valid}
+      onConfirm={() => onConfirm({ amountZMW: typed, reason: reason.trim(), endPlan })}
       onCancel={onCancel}
     />
   )

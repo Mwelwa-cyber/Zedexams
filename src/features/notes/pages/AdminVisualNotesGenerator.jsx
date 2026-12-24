@@ -10,8 +10,8 @@
 //   3. The deck previews inline using the same SlideNotesReader the learner sees.
 //      Its id goes in the address (?gen=), so a refresh or Back finds it again.
 //   4. "Save as draft note" writes it into the lessons collection
-//      (noteFormat='visual_slides') and hands off to the note editor, where the
-//      existing Publish toggle makes it learner-visible.
+//      (noteFormat='visual_slides') and hands off to the note editor. It cannot
+//      be published there: learners have no page that opens slides.
 
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -198,8 +198,8 @@ export function AdminVisualNotesGenerator() {
           <Sparkles size={22} className="text-[var(--accent)]" /> Make picture slides
         </h1>
         <p className="text-sm text-neutral-500 mb-6">
-          Slides with pictures for one topic. Check them below, save them as a draft note, then publish the note when
-          you are happy with it. Learners see nothing before that.
+          Slides with pictures for one topic. Check them below, then save them as a draft note. Learners cannot open
+          picture slides yet, so they cannot be published.
         </p>
 
         <div className="bg-white rounded-2xl border border-neutral-200 p-5 mb-6 grid gap-4 sm:grid-cols-2">

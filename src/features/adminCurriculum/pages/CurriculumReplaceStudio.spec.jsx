@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { ToastProvider } from '../../../shared/components/Toast'
 
@@ -63,7 +63,7 @@ describe('CurriculumReplaceStudio', () => {
     const ask = await screen.findByRole('alertdialog')
     expect(ask).toHaveTextContent('Now: 152 topics, 2 subjects')
     expect(ask).toHaveTextContent('New: 14 topics, 1 subject')
-    expect(ask).toHaveTextContent('Teachers will lose these subjects: Mathematics')
+    expect(ask).toHaveTextContent('The new syllabus has no topics for: Mathematics. Teachers’ tools keep the topics built into the app for these.')
     expect(ask).toHaveTextContent('138 topics fewer')
     expect(ask).toHaveTextContent('Not read: Maths Grade 7.xlsx')
     const go = within(ask).getByRole('button', { name: 'Start using it' })
@@ -127,6 +127,19 @@ describe('CurriculumReplaceStudio', () => {
     fireEvent.change(name, { target: { value: 'New syllabus 2027' } })
     fireEvent.click(screen.getByRole('button', { name: /Next/ }))
     expect(where).toBe('?version=new-syllabus-2027')
+  })
+
+  it('going back says what happens to the Teaching books', async () => {
+    const meta = { version: NEW, previousVersion: NOW, usePrivateCurriculum: false }
+    for (const [previousUsePrivateCurriculum, said] of [[true, true], [false, false]]) {
+      svc.getActiveVersionMeta = vi.fn(async () => ({ ...meta, previousUsePrivateCurriculum }))
+      await open('/r')
+      fireEvent.click(screen.getByRole('button', { name: /^Go back to/ }))
+      const ask = await screen.findByRole('alertdialog')
+      if (said) expect(ask).toHaveTextContent('The AI tools read the Teaching books again.')
+      else expect(ask).not.toHaveTextContent('Teaching books')
+      cleanup()
+    }
   })
 
   it('once it is in use the steps are gone', async () => {

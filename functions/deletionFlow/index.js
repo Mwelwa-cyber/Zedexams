@@ -52,6 +52,7 @@ const crypto = require("crypto");
 const {HttpsError} = require("firebase-functions/v2/https");
 const {defineSecret} = require("firebase-functions/params");
 const {assertVerifiedAuth} = require("../authGuard");
+const {isAdminAccount, ADMIN_DELETION_MESSAGE} = require("../security/superAdminGuardCore");
 
 const core = require("./deletionRequestCore");
 const decisionContext = require("./decisionContextCore");
@@ -327,6 +328,10 @@ async function notifyGuardianOfRequest({guardianUid, requestId, learner}) {
  */
 async function requestAccountDeletion(request) {
   const uid = await assertVerifiedAuth(request, "Sign in first.");
+  const profile = await readProfile(uid);
+  if (isAdminAccount(profile?.role, request.auth.token?.role)) {
+    throw new HttpsError("failed-precondition", ADMIN_DELETION_MESSAGE, {reason: "admin-account"});
+  }
 
   const existing = await findOpenRequest(uid);
   const gate = core.canOpenRequest({existing});
@@ -336,7 +341,7 @@ async function requestAccountDeletion(request) {
     return {requestId: gate.existingId, state: existing.state, alreadyOpen: true};
   }
 
-  const [profile, links] = await Promise.all([readProfile(uid), readLinks(uid)]);
+  const links = await readLinks(uid);
   const isMinor = core.resolveIsMinor(profile);
   const opened = core.openRequest({isMinor, links, now: nowMs()});
 
@@ -706,6 +711,7 @@ async function runDeletionExecutionSweep() {
     now: nowMs(),
     commitTransition,
     serverTimestamp: FieldValue.serverTimestamp(),
+    readUser: readProfile,
     purge: purgeLearner,
   });
   const summary = {};

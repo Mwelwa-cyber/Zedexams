@@ -36,7 +36,7 @@ export function allFields(categories = SETTINGS_CATEGORIES) {
   for (const cat of categories) {
     for (const section of cat.sections || []) {
       for (const field of section.fields || []) {
-        out.push({ ...field, categoryId: cat.id, sectionId: section.id })
+        out.push({ ...field, categoryId: cat.id, sectionId: section.id, superAdminOnly: cat.superAdminOnly === true })
       }
     }
   }
@@ -47,6 +47,19 @@ export function buildDefaults(categories = SETTINGS_CATEGORIES) {
   let out = {}
   for (const field of allFields(categories)) {
     out = setPath(out, field.key, field.default)
+  }
+  return out
+}
+
+/**
+ * What Reset puts on the form: every default this admin may set. The settings
+ * only a super admin may change stay as they are for anybody else.
+ */
+export function resetValues(form, { topAdmin = false } = {}, categories = SETTINGS_CATEGORIES) {
+  let out = buildDefaults(categories)
+  if (topAdmin) return out
+  for (const field of allFields(categories)) {
+    if (field.superAdminOnly) out = setPath(out, field.key, getPath(form, field.key))
   }
   return out
 }
@@ -172,24 +185,30 @@ function setLeaf(target, path, value) {
 
 /**
  * Validate a parsed import payload against the registry. Only known field
- * keys are applied; wrong types are rejected per-field. Returns
- * { values, applied, errors } — values is the current form with valid
- * entries applied (caller stages it as unsaved changes).
+ * keys are applied; wrong types are rejected per-field. A setting only a super
+ * admin may change is left out for anybody else and listed in `locked`.
+ * Returns { values, applied, errors, locked } — values is the current form
+ * with valid entries applied (caller stages it as unsaved changes).
  */
-export function validateImport(payload, currentForm) {
+export function validateImport(payload, currentForm, { topAdmin = false } = {}) {
   const errors = []
   const applied = []
+  const locked = []
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-    return { values: currentForm, applied, errors: ['Not a configuration object.'] }
+    return { values: currentForm, applied, errors: ['Not a configuration object.'], locked }
   }
   const values = payload.kind === 'zedexams-platform-config' ? payload.values : payload
   if (!values || typeof values !== 'object') {
-    return { values: currentForm, applied, errors: ['No values found in the file.'] }
+    return { values: currentForm, applied, errors: ['No values found in the file.'], locked }
   }
   let form = currentForm
   for (const field of allFields()) {
     const v = getPath(values, field.key)
     if (v === undefined) continue
+    if (field.superAdminOnly && !topAdmin) {
+      locked.push(field.key)
+      continue
+    }
     const err = typeError(field, v)
     if (err) {
       errors.push(`${field.key}: ${err}`)
@@ -198,8 +217,8 @@ export function validateImport(payload, currentForm) {
     form = setPath(form, field.key, v)
     applied.push(field.key)
   }
-  if (!applied.length && !errors.length) errors.push('The file contains no recognised settings.')
-  return { values: form, applied, errors }
+  if (!applied.length && !errors.length && !locked.length) errors.push('The file contains no recognised settings.')
+  return { values: form, applied, errors, locked }
 }
 
 function typeError(field, v) {

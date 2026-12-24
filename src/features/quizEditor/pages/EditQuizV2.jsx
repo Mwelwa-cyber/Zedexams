@@ -63,6 +63,7 @@ import {
   importQuizDocument,
   revokeImportedQuizAssets,
 } from '../../../services/quizImport/documentQuizImporter'
+import { withoutGuessedAnswers } from '../../../services/quizImport/importedAnswers.js'
 import ImportQuizPanel from '../components/ImportQuizPanel'
 import QuizSectionsEditor from '../components/QuizSectionsEditor'
 import QuizEditorPreviewPanel from '../components/QuizEditorPreviewPanel'
@@ -1946,10 +1947,10 @@ export default function EditQuizV2() {
     setImportingDocument(true)
     setImportProgress(null)
     try {
-      const imported = await importQuizDocument(files, {
+      const imported = withoutGuessedAnswers(await importQuizDocument(files, {
         ...importOptions,
         onProgress: setImportProgress,
-      })
+      }))
 
       const hasExistingWork = !hasOnlyEmptyStarterSection(sections)
       const incomingSections = imported.sections?.length

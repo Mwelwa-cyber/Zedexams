@@ -239,7 +239,7 @@ export default function QuizVerifyModal({
   const canPublish = !loading
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 sm:p-4">
+    <div className="fixed inset-0 z-50 !m-0 flex items-center justify-center bg-black/50 p-2 sm:p-4">
       <div className="theme-card theme-border w-full max-w-2xl overflow-hidden rounded-3xl border-2 shadow-elev-md">
         <div className="theme-accent-fill theme-on-accent flex items-center justify-between gap-2 px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">

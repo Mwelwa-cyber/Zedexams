@@ -180,7 +180,7 @@ test('the staff pilot survives a config export and re-import', () => {
   // silently, which is why this is asserted rather than eyeballed.
   const key = `featureFlags.${ENGINE_FLAG_KEY}.rolloutUids`
   const blank = normalizeSettings({})
-  const imported = validateImport({ featureFlags: { [ENGINE_FLAG_KEY]: { rolloutUids: 'staff-1\nstaff-2' } } }, blank)
+  const imported = validateImport({ featureFlags: { [ENGINE_FLAG_KEY]: { rolloutUids: 'staff-1\nstaff-2' } } }, blank, { topAdmin: true })
   assert.deepEqual(imported.errors, [], imported.errors.join('; '))
   assert.ok(imported.applied.includes(key), 'an imported allow-list is silently discarded')
   assert.equal(getPath(imported.values, key), 'staff-1\nstaff-2')

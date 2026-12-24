@@ -50,6 +50,7 @@ import {
 import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 import useBackHandler from '../../../shared/hooks/useBackHandler.js'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import { isAdminRole } from '../../../utils/permissions'
 import '../settingsGroup.css'
 
 const CHILDLINE = '116'
@@ -187,6 +188,18 @@ export default function DeleteAccountPage() {
   useBackHandler(!existing && step > 1, () => { setStep((n) => n - 1); return true }, { web: true })
 
   if (loading) return <PageLoader />
+
+  // Guardian zone and Your data link here too. The server refuses an admin.
+  // One asked for before the account became an admin's can still be withdrawn.
+  if (!existing && isAdminRole(userProfile)) {
+    return (
+      <>
+        <SeoHelmet title="Delete account" path="/settings/delete" noIndex />
+        <LearnerPageTop back={settings} title="Delete account" />
+        <p className="lhx-del-intro">Admin accounts are removed by a super admin.</p>
+      </>
+    )
+  }
 
   const deleted = meta.deletedSummary.length ? meta.deletedSummary : [
     'Your profile and picture', 'Your notes and saved work',

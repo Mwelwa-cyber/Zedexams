@@ -33,6 +33,16 @@ describe('paymentRows', () => {
     expect(rows.map((r) => r.provider)).toEqual(['Free access', 'Paid outside the site', 'Granted by admin', 'Mobile money / card'])
     expect(totalPaidZMW(rows)).toBe(125)
   })
+  it('takes money given back off the total, and says so on the row', () => {
+    const pay = (over) => ({ userId: 'u', provider: 'lenco', status: 'confirmed', amountZMW: 50, createdAt: at('2026-12-01T08:00:00Z'), ...over })
+    const rows = paymentRows([
+      pay({ id: 'all', refund: { amountZMW: 50 } }), pay({ id: 'some', refund: { amountZMW: 20 } }), pay({ id: 'none' }),
+    ], [], 'u')
+    const by = Object.fromEntries(rows.map((r) => [r.id, r]))
+    expect([by.all.statusLabel, by.some.statusLabel, by.none.statusLabel]).toEqual(['Refunded', 'Part refunded', 'Paid'])
+    expect(by.some.amount).toBe(50)
+    expect(totalPaidZMW(rows)).toBe(80)
+  })
   it('totals only paid kwacha', () => {
     expect(totalPaidZMW(paymentRows(byUser, [], 'u'))).toBe(210)
     expect(totalPaidZMW([{ paid: true, currency: 'USD', amount: 5 }])).toBe(0)

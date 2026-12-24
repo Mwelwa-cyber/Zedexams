@@ -198,6 +198,16 @@ describe('AdminUsersList', () => {
     expect(screen.getByText('Super admin')).toBeInTheDocument()
   })
 
+  it('leaves another admin alone for an ordinary admin, and not for a super admin', () => {
+    h.users = [{ id: 'colleague', displayName: 'Joseph Phiri', role: 'admin', createdAt: at('2026-01-01T08:00:00Z') }]
+    const { unmount } = renderList('admin')
+    expect(screen.queryByRole('button', { name: /^More for/ })).not.toBeInTheDocument()
+    unmount()
+    h.viewer = 'superAdmin'
+    renderList('admin')
+    expect(screen.getByRole('button', { name: 'More for Joseph Phiri' })).toBeInTheDocument()
+  })
+
   it('offers no Suspend or Delete on your own account', () => {
     renderList()
     const row = screen.getAllByTestId('user-row').find((r) => within(r).queryByText('(you)'))

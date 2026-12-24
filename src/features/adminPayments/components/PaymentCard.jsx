@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../../../shared/components/Button'
 import { useToast } from '../../../shared/components/Toast'
@@ -7,9 +7,11 @@ import { useFirestore } from '../../../hooks/useFirestore'
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
 import { resendInvoiceEmail } from '../../../utils/invoices'
 import { getLencoPaymentStatus } from '../../../utils/lenco'
-import { adminConfirmPayment, adminRejectPayment } from '../lib/adminPaymentsService'
-import { canCheck, checkAnswer, isFreeGrant, kwacha, moneyOf, paymentStatus, plainReason, planName } from '../lib/paymentWords'
-import { ConfirmPaymentDialog, RejectPaymentDialog } from './PaymentDialogs'
+import { findUserById } from '../../../hooks/firestore/adminData'
+import { arrivedZMW, canRefund, isFreeGrant, isRefunded } from '../../../shared/utils/paymentMoney'
+import { adminConfirmPayment, adminRefundPayment, adminRejectPayment } from '../lib/adminPaymentsService'
+import { canCheck, checkAnswer, kwacha, paymentStatus, plainReason, planName, refundLine } from '../lib/paymentWords'
+import { ConfirmPaymentDialog, RefundPaymentDialog, RejectPaymentDialog } from './PaymentDialogs'
 import { serverMessage } from '../../../shared/utils/serverMessage.js'
 
 export function fmtDate(ts) {
@@ -22,6 +24,37 @@ export function fmtDate(ts) {
 export function StatusPill({ payment }) {
   const { label, tone } = paymentStatus(payment)
   return <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${tone}`}>{label}</span>
+}
+
+// Each admin's name is asked for once; the list may show the same one often.
+const adminNames = new Map()
+function adminName(uid) {
+  if (!adminNames.has(uid)) {
+    adminNames.set(uid, findUserById(uid).then((u) => u?.displayName || u?.email || '').catch(() => {
+      adminNames.delete(uid)
+      return ''
+    }))
+  }
+  return adminNames.get(uid)
+}
+
+/** "Refunded K15 on 24 Dec", then who wrote it down and why. */
+function RefundNote({ payment, viewerUid }) {
+  const { by, reason, accessEnded } = payment.refund || {}
+  const [who, setWho] = useState('')
+  useEffect(() => {
+    let cancelled = false
+    if (by && by !== viewerUid) adminName(by).then((name) => { if (!cancelled) setWho(name) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [by, viewerUid])
+  const name = by === viewerUid ? 'you' : who
+  return (
+    <div className="mt-2 rounded-xl border theme-border p-3 text-sm theme-text" data-testid="refund-note">
+      <p className="font-bold">{refundLine(payment)}{name ? `, by ${name}` : ''}</p>
+      {reason && <p className="break-words">Why: {reason}</p>}
+      {accessEnded && <p>Their plan was ended too.</p>}
+    </div>
+  )
 }
 
 /**
@@ -85,6 +118,15 @@ export default function PaymentCard({ payment: p, onChanged }) {
     onChanged(p.id, { status: 'rejected', reason: why || 'Rejected by admin.' })
   })
 
+  const refund = ({ amountZMW, reason: why, endPlan }) => run('refund', async () => {
+    const res = await adminRefundPayment({ paymentId: p.id, amountZMW, reason: why, endPlan })
+    const { refund: saved, planProblem } = res?.data || {}
+    toast.success(`Written down: ${kwacha(amountZMW)} given back to ${name}.${saved?.accessEnded ? ' Their plan has ended.' : ''}`)
+    // The part that was not done stays on the card, not in a message that fades.
+    if (planProblem) setAnswer({ ok: false, text: planProblem })
+    onChanged(p.id, { refund: { amountZMW, reason: why, by: currentUser.uid, at: new Date(), accessEnded: saved?.accessEnded === true } })
+  })
+
   const resend = () => run('resend', async () => {
     const result = await resendInvoiceEmail(p.id)
     toast.success(result?.emailedTo ? `Receipt sent to ${result.emailedTo}.` : 'Receipt sent.')
@@ -99,7 +141,7 @@ export default function PaymentCard({ payment: p, onChanged }) {
         <StatusPill payment={p} />
       </div>
       <p className="mt-1 text-sm font-bold theme-text">
-        {planName(p)} · {received ? <>{kwacha(moneyOf(p))} arrived <span className="font-normal theme-text-muted">(price {kwacha(p.amountZMW)})</span></> : kwacha(p.amountZMW)}
+        {planName(p)} · {received ? <>{kwacha(arrivedZMW(p))} arrived <span className="font-normal theme-text-muted">(price {kwacha(p.amountZMW)})</span></> : kwacha(p.amountZMW)}
       </p>
       {p.email && <p className="break-all text-sm theme-text-muted">{p.email}</p>}
       {p.phoneNumber && <p className="text-sm theme-text-muted">Paid from {p.phoneNumber}</p>}
@@ -112,6 +154,7 @@ export default function PaymentCard({ payment: p, onChanged }) {
           {' '}Their plan is off until you decide.
         </p>
       )}
+      {isRefunded(p) && <RefundNote payment={p} viewerUid={currentUser?.uid} />}
       {answer && <p role="status" className={`mt-2 rounded-xl border theme-border p-3 text-sm font-bold ${answer.ok ? 'text-green-700' : 'theme-text'}`}>{answer.text}</p>}
 
       {open && (
@@ -123,13 +166,19 @@ export default function PaymentCard({ payment: p, onChanged }) {
           <Button variant="secondary" disabled={Boolean(busy)} onClick={() => setAsking('reject')}>Reject</Button>
         </div>
       )}
-      {paid && !isFreeGrant(p) && p.provider !== 'manual_grant' && (
-        <div className="mt-3">
-          <Button variant="secondary" size="sm" className="!min-h-[44px]" loading={busy === 'resend'} onClick={resend}>Send the receipt again</Button>
+      {paid && !isFreeGrant(p) && (
+        <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
+          {p.provider !== 'manual_grant' && (
+            <Button variant="secondary" size="sm" className="!min-h-[44px]" loading={busy === 'resend'} disabled={Boolean(busy)} onClick={resend}>Send the receipt again</Button>
+          )}
+          {canRefund(p) && (
+            <Button variant="secondary" size="sm" className="!min-h-[44px]" disabled={Boolean(busy)} onClick={() => setAsking('refund')}>Mark as refunded</Button>
+          )}
         </div>
       )}
 
       {asking === 'confirm' && <ConfirmPaymentDialog payment={p} busy={busy === 'confirm'} onConfirm={confirm} onCancel={() => setAsking('')} />}
+      {asking === 'refund' && <RefundPaymentDialog payment={p} busy={busy === 'refund'} onConfirm={refund} onCancel={() => setAsking('')} />}
       {asking === 'reject' && <RejectPaymentDialog payment={p} busy={busy === 'reject'} onConfirm={reject} onCancel={() => setAsking('')} />}
     </div>
   )

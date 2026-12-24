@@ -13,7 +13,8 @@
  *                                ≤3 days, with a per-user cooldown stamp.
  *   • archiveOldNotifications  — delete notifications past their 90-day
  *                                expiresAt (the in-repo backstop for the
- *                                Firestore TTL policy).
+ *                                Firestore TTL policy). Also turns off
+ *                                announcements past their last day.
  *
  * Reminders dedupe two ways: a dedupeKey on the notification (createNotification
  * suppresses repeats inside 24h) AND a cooldown stamp written only on success.
@@ -23,6 +24,7 @@ const {FieldValue, Timestamp, getFirestore} = require("firebase-admin/firestore"
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {createNotification} = require("./createNotification");
 const {resolveExpiryReminderTarget, renewalReminderUnwanted} = require("./subscriptionExpiryReminderCore");
+const {turnOffEndedAnnouncements} = require("./endedAnnouncements");
 
 const BASE_OPTS = {
   timeZone: "Africa/Lusaka",
@@ -192,6 +194,12 @@ const archiveOldNotifications = onSchedule(
     {...BASE_OPTS, maxInstances: 1, schedule: "every day 03:30", timeoutSeconds: 540},
     async () => {
       const db = getFirestore();
+      try {
+        const off = await turnOffEndedAnnouncements({db});
+        if (off) console.log(`[archiveOldNotifications] turned off ${off} ended announcement(s)`);
+      } catch (err) {
+        console.error("[archiveOldNotifications] announcements failed", err);
+      }
       const now = Timestamp.now();
       let deleted = 0;
       try {

@@ -78,6 +78,14 @@ export function isAnswerMissing(question) {
   return answer === null || answer === undefined || String(answer).trim() === ''
 }
 
+/** An editor's questions → what a save writes: the flag beside each unanswered one. `null` takes an old flag off. */
+export function flagUnansweredQuestions(questions = []) {
+  return questions.map(question => {
+    const { answerKnown: _old, ...rest } = question
+    return { ...rest, answerKnown: isAnswerMissing(rest) ? false : null }
+  })
+}
+
 /** How many of these questions still have no answer. A quiz with any must not be published. */
 export function countUnansweredQuestions(questions) {
   return (Array.isArray(questions) ? questions : []).filter(isAnswerMissing).length

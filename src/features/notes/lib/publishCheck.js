@@ -3,6 +3,7 @@
 
 import { STUDY_BLOCK_TYPES, blankStudyBlocks, newStudyBlock, studyBlockLabel } from './studyBlocks.js'
 import { coerceStudyBlocks, isValidStudyBlock } from './studySchema.js'
+import { isReaderNote } from '../reader/readerCore.js'
 import { NOTE_FORMAT } from '../../../config/curriculum.js'
 
 // Words a new block starts with that a finished note may really keep.
@@ -63,6 +64,23 @@ export function hasNoteContent(format, form) {
   return false
 }
 
+/** Will this note open for a learner? Mirrors pages/LearnerNoteRead.jsx: a study
+ *  note with a reader block, or an old slide lesson. */
+export function learnersCanOpen(note) {
+  if (!note?.noteFormat) return Array.isArray(note?.slides) && note.slides.length > 0
+  return note.noteFormat === NOTE_FORMAT.STUDY && isReaderNote(coerceStudyBlocks(note.blocks))
+}
+
+/** Why a note of this type does not open for learners, and what to do. */
+export function cannotOpenWords(format) {
+  if (format === NOTE_FORMAT.STUDY) {
+    return 'Learners cannot open this note yet. Add a Key points, Keyword glossary, Section check or Your turn block.'
+  }
+  return format === NOTE_FORMAT.VISUAL
+    ? 'Learners cannot open picture slides yet. Write a Study note instead.'
+    : 'Learners cannot open this type of note yet. Write it as a Study note.'
+}
+
 /**
  * Why this note is not ready for learners, in plain words. [] means it is.
  */
@@ -71,17 +89,13 @@ export function publishProblems(form) {
   if (!String(form?.title || '').trim()) out.push('Give the note a title.')
   if (!form?.subject) out.push('Choose a subject.')
   const format = form?.noteFormat
-  if (format !== NOTE_FORMAT.STUDY) {
-    if (!hasNoteContent(format, form)) {
-      out.push(format === NOTE_FORMAT.FILE ? 'Upload the PDF or Word file.' : 'The note is empty. Write something first.')
-    }
-    return out
-  }
+  if (format !== NOTE_FORMAT.STUDY) return [...out, cannotOpenWords(format)]
   const blocks = Array.isArray(form?.blocks) ? form.blocks : []
   if (!coerceStudyBlocks(blocks).some((b) => b.type !== 'heading' && !(b.type === 'quiz' && !b.quizId))) {
     out.push('The note is empty. Add at least one block with words or a picture.')
     return out
   }
+  if (!isReaderNote(blocks)) out.push(cannotOpenWords(format))
   blocks.forEach((b, i) => {
     const where = `Block ${i + 1} (${plainName(b)})`
     if (!isValidStudyBlock(b)) { out.push(`${where} is not finished. Fill it in or delete it.`); return }

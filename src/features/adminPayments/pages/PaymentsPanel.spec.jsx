@@ -9,6 +9,7 @@ const extra = vi.hoisted(() => ({
 }))
 const service = vi.hoisted(() => ({
   adminConfirmPayment: vi.fn(async () => ({ data: {} })), adminRejectPayment: vi.fn(async () => ({ data: {} })),
+  adminRefundPayment: vi.fn(async () => ({ data: {} })),
   adminGrantPremium: vi.fn(async () => ({ data: {} })), adminRevokePremium: vi.fn(async () => ({ data: {} })),
 }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }))
@@ -251,7 +252,89 @@ describe('giving access by hand', () => {
   })
 })
 
+describe('Mark as refunded', () => {
+  const paidRow = { id: 'p1', displayName: 'Chanda Mwale', userId: 'u1', status: 'successful', planId: 'weekly', amountZMW: 15, provider: 'lenco' }
+  const openPaid = async (row = {}) => {
+    fs.getAllPayments.mockResolvedValue([{ ...paidRow, ...row }])
+    open('/admin/payments?tab=all')
+    await screen.findByText('Chanda Mwale')
+  }
+  const press = (name) => fireEvent.click(screen.getByRole('button', { name }))
+
+  it('starts at what arrived, needs a reason, says no money is sent, and leaves the plan alone', async () => {
+    service.adminRefundPayment.mockResolvedValueOnce({ data: { ok: true, refund: { accessEnded: false }, planProblem: null } })
+    await openPaid({ amountZMW: 50, amountReceivedZMW: 15 })
+    press('Mark as refunded')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('This does not send any money.')
+    expect(screen.getByLabelText(/How much did you give back/)).toHaveValue(15)
+    expect(screen.getByRole('checkbox', { name: /End their plan now/ })).not.toBeChecked()
+    const go = dialog().getByRole('button', { name: 'Mark as refunded' })
+    expect(go).toBeDisabled()
+    type(/^Why/, 'Paid twice')
+    for (const wrong of ['16', '0', '']) {
+      type(/How much did you give back/, wrong)
+      expect(go).toBeDisabled()
+    }
+    type(/How much did you give back/, '15')
+    fireEvent.click(go)
+    await waitFor(() => expect(service.adminRefundPayment).toHaveBeenCalledWith({ paymentId: 'p1', amountZMW: 15, reason: 'Paid twice', endPlan: false }))
+    const note = await screen.findByTestId('refund-note')
+    expect(note).toHaveTextContent(/^Refunded K15 on \d{1,2} \w{3}, by youWhy: Paid twice$/)
+    expect(within(screen.getByTestId('payment-card')).getByText('Refunded')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mark as refunded' })).not.toBeInTheDocument()
+  })
+
+  it('keeps on the card why a plan was left on', async () => {
+    service.adminRefundPayment.mockResolvedValueOnce({ data: { ok: true, refund: { accessEnded: false }, planProblem: 'Their plan now comes from another payment, so it was left on.' } })
+    await openPaid()
+    press('Mark as refunded')
+    type(/^Why/, 'Wrong account')
+    fireEvent.click(screen.getByRole('checkbox', { name: /End their plan now/ }))
+    fireEvent.click(dialog().getByRole('button', { name: 'Mark as refunded' }))
+    expect(await within(screen.getByTestId('payment-card')).findByRole('status')).toHaveTextContent('it was left on')
+    expect(service.adminRefundPayment.mock.calls[0][0].endPlan).toBe(true)
+    expect(screen.getByTestId('refund-note')).not.toHaveTextContent('plan was ended')
+  })
+
+  it('sends a Google Play refund to Google Play', async () => {
+    await openPaid({ provider: 'google_play' })
+    press('Mark as refunded')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('The refund itself is made in Google Play.')
+  })
+
+  it('names the admin who wrote it down', async () => {
+    extra.findUserById.mockResolvedValue({ id: 'other', displayName: 'Mutinta Zulu' })
+    await openPaid({ refund: { amountZMW: 5, reason: 'Half a week', by: 'other', at: new Date('2026-12-24T09:00:00Z'), accessEnded: true } })
+    expect(await screen.findByText(/^Refunded K5 on 24 Dec.*, by Mutinta Zulu$/)).toBeInTheDocument()
+    expect(screen.getByTestId('refund-note')).toHaveTextContent('Their plan was ended too.')
+    expect(within(screen.getByTestId('payment-card')).getByText('Part refunded')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['free access', { status: 'confirmed', provider: 'manual_grant', source: 'admin_grant', amountZMW: 0 }],
+    ['a rejected payment', { status: 'rejected' }],
+    ['a waiting payment', { status: 'pending' }],
+    ['a payment Google Play took back', { status: 'refunded', provider: 'google_play', refundedAt: new Date() }],
+  ])('is not offered on %s', async (_, row) => {
+    await openPaid(row)
+    expect(screen.queryByRole('button', { name: 'Mark as refunded' })).not.toBeInTheDocument()
+  })
+})
+
 describe('sales', () => {
+  it('counts what was kept in the total of the file', async () => {
+    extra.getConfirmedPaymentsBetween.mockResolvedValue([
+      { id: 'a', confirmedAt: new Date(), amountZMW: 50 }, { id: 'b', confirmedAt: new Date(), amountZMW: 50, refund: { amountZMW: 20 } },
+    ])
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    URL.revokeObjectURL = vi.fn()
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    open('/admin/payments?tab=grant')
+    fireEvent.click(await screen.findByRole('button', { name: 'Download' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/2 sales, K80/)))
+    click.mockRestore()
+  })
+
   it('exports every sale of the chosen month', async () => {
     extra.getConfirmedPaymentsBetween.mockResolvedValue(Array.from({ length: 25 }, (_, i) => ({ id: `p${i}`, confirmedAt: new Date(), amountZMW: 50 })))
     let blob

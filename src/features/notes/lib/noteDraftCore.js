@@ -2,12 +2,22 @@
 //
 // While a note is published, typing never reaches learners: the edit is kept
 // here until the admin presses "Update the live note". A note that cannot be
-// saved yet (no title or subject) is kept the same way. Pure apart from the
+// saved yet (no title or subject) is kept the same way, and so is a draft until
+// its save has reached the server. Pure apart from the
 // localStorage calls at the end, which never throw.
+//
+// Two tabs with the same note open share one place here. Each draft carries the
+// mark of the tab that wrote it, so a tab that has saved its own words clears
+// only its own copy, not the other tab's.
 
-import { normalizeSubject } from '../../../config/curriculum.js'
+import { NOTE_FORMAT, normalizeSubject } from '../../../config/curriculum.js'
 
 const PREFIX = 'zedexams-note-draft:'
+
+// New for every opened page, so a duplicated tab is a tab of its own.
+const TAB = typeof crypto !== 'undefined' && crypto.randomUUID
+  ? crypto.randomUUID()
+  : `${Date.now().toString(36)}-${Math.floor((globalThis.performance?.now?.() || 0) * 1000).toString(36)}`
 
 export const noteDraftKey = (uid, noteId) => `${PREFIX}${uid}:${noteId || 'new'}`
 /** Where a draft waits when its note was changed by somebody since, so new
@@ -59,8 +69,20 @@ export function noteSignature(note) {
   }))
 }
 
-export function buildNoteDraft({ base, form, now = Date.now() }) {
-  return { v: 1, base: base || '', savedAt: now, form }
+/** The same mark for a draft's form, as the save would have stored it: a page
+ *  closed just after its save landed leaves a draft of what is already stored. */
+export function draftSignature(form) {
+  const is = (format) => form.noteFormat === format
+  return noteSignature({
+    ...form,
+    content: is(NOTE_FORMAT.RICH_TEXT) ? form.content : '',
+    blocks: is(NOTE_FORMAT.STUDY) ? form.blocks : null,
+    fileUrl: is(NOTE_FORMAT.FILE) ? form.fileMeta?.url : null,
+  })
+}
+
+export function buildNoteDraft({ base, form, now = Date.now(), tab = TAB }) {
+  return { v: 1, base: base || '', savedAt: now, tab, form }
 }
 
 /** The saved draft, or null for anything that is not one. */
@@ -83,6 +105,17 @@ export function writeNoteDraft(key, draft) {
 
 export function removeNoteDraft(key) {
   try { localStorage.removeItem(key) } catch { /* nothing to remove */ }
+}
+
+/** After this tab stored its words: another tab's copy stays. */
+export function removeOwnNoteDraft(key) {
+  const draft = readNoteDraft(key)
+  if (!draft?.tab || draft.tab === TAB) removeNoteDraft(key)
+}
+
+/** This tab has put the draft back into its form, so it looks after it now. */
+export function takeOverNoteDraft(key, draft) {
+  writeNoteDraft(key, { ...draft, tab: TAB })
 }
 
 /** The notes this person has waiting changes for on this device. */

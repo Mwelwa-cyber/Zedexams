@@ -41,10 +41,19 @@ describe('AnnouncementsAdmin', () => {
     await waitFor(() => expect(guard.when).toBe(false))
   })
 
-  it('asks before an old one is shown again, and says one past its last day has ended', async () => {
-    h.rows = [{ id: 'a', title: 'Old one', active: true, showUntil: '2020-01-01', notificationsFannedOut: true }]
+  it('one past its last day can still be stopped, for old phone apps that show it', async () => {
+    h.rows = [{ id: 'a', title: 'Old one', active: true, showUntil: '2020-01-01' }]
     render(<AnnouncementsAdmin />)
     expect(await screen.findByText('Ended')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Show' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Stop showing' }))
+    await waitFor(() => expect(h.update).toHaveBeenCalledWith('a', { active: false }))
+  })
+
+  it('asks before an old one is shown again', async () => {
+    h.rows = [{ id: 'a', title: 'Old one', active: false, showUntil: '2020-01-01', notificationsFannedOut: true }]
+    render(<AnnouncementsAdmin />)
+    expect(await screen.findByText('Not showing')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Show' }))
     expect(h.update).not.toHaveBeenCalled()
     expect(screen.getByRole('alertdialog')).not.toHaveTextContent('notifications')

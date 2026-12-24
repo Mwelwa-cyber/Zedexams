@@ -219,7 +219,10 @@ async function runEchoTriage({db, draftReply, now = Date.now(), maxItems = MAX_I
   // it rarely consumes much of the budget, leaving the bulk for the
   // higher-volume, UI-less contactMessages backlog this fix targets.
   await drain("feedback", (d) => d.status === "new" && !d.echoProcessedAt);
-  await drain("contactMessages", (d) => !d.echoProcessedAt);
+  // A child safety report is a person's to answer: its words go to no model and
+  // no reply is drafted for it (the email reply tool refuses it too).
+  await drain("contactMessages", (d) => !d.echoProcessedAt &&
+    d.category !== "child_safety" && d.source !== "learner-wrong-guardian");
 
   // Persist how far each channel drained so the next run resumes after it.
   if (advanced) {

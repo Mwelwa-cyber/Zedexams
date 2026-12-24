@@ -54,6 +54,13 @@ const ACTIONS = {
     },
   },
   'payment.reject': { label: 'Payment rejected', say: (r, name) => `rejected ${name}'s payment` },
+  'payment.refund': {
+    label: 'Payment refunded',
+    say: (r, name) => {
+      const ended = r.after?.accessEnded ? ' and ended the plan' : ''
+      return `marked ${kwacha(r.metadata?.amountZMW) || 'a payment'} as given back to ${name}${ended}`
+    },
+  },
   'payment.grant': {
     label: 'Access given',
     say: (r, name) => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   TEACHER_PLAN_IDS, checkAnswer, filterPayments, grantMessage, learnerPlanIds, monthChoices, monthRange,
-  notMessaged, paymentStatus, plainReason, planGroupsFor, salesCsv,
+  notMessaged, paymentStatus, plainReason, planGroupsFor, refundLine, salesCsv,
 } from './paymentWords'
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
 
@@ -24,6 +24,18 @@ describe('words for a payment', () => {
     expect(paymentStatus({ status: 'confirmed', provider: 'manual_grant', source: 'admin_grant' }).label).toBe('Free access')
     expect(paymentStatus({ status: 'amount_mismatch' }).label).toBe('Wrong amount')
     expect(paymentStatus({ status: 'pending' }).group).toBe('waiting')
+  })
+  it('says a refunded payment is refunded, whoever made the refund', () => {
+    const now = new Date('2026-12-25T08:00:00Z')
+    const refund = { amountZMW: 15, at: new Date('2026-12-24T22:30:00Z') }
+    expect(paymentStatus({ status: 'successful', amountZMW: 15, refund })).toMatchObject({ label: 'Refunded', group: 'refunded' })
+    expect(paymentStatus({ status: 'successful', amountZMW: 50, refund }).label).toBe('Part refunded')
+    // By the Zambian calendar: 00:30 on the 25th.
+    expect(refundLine({ status: 'successful', amountZMW: 15, refund }, now)).toBe('Refunded K15 on 25 Dec')
+    expect(refundLine({ status: 'successful', amountZMW: 15, refund }, new Date('2027-02-01T08:00:00Z'))).toBe('Refunded K15 on 25 Dec 2026')
+    expect(paymentStatus({ status: 'refunded', amountZMW: 50, provider: 'google_play' }).label).toBe('Refunded')
+    expect(refundLine({ status: 'refunded', refundedAt: refund.at }, now)).toBe('Refunded in Google Play on 25 Dec')
+    expect(refundLine({ status: 'successful', amountZMW: 15 })).toBe(null)
   })
   it('says why a payment failed, and leaves words it does not know', () => {
     expect(plainReason('Insufficient funds')).toBe('Not enough money in their account')
@@ -91,7 +103,14 @@ describe('the sales file', () => {
       { id: 'a', confirmedAt: new Date(), planId: 'monthly', amountZMW: 50, amountReceivedZMW: 15 },
       { id: 'b', confirmedAt: new Date(), planId: 'monthly', amountZMW: 0, provider: 'manual_grant', source: 'admin_grant' },
     ]).split('\n')
-    expect(short).toContain(',Monthly,15,')
-    expect(gift).toContain(',Monthly,0,Free access,')
+    expect(short).toContain(',Monthly,15,0,15,')
+    expect(gift).toContain(',Monthly,0,0,0,Free access,')
+  })
+  it('has its own column for money given back, and what was kept', () => {
+    const [head, row] = salesCsv([
+      { id: 'a', confirmedAt: new Date(), planId: 'monthly', amountZMW: 50, provider: 'lenco', refund: { amountZMW: 20 } },
+    ]).split('\n')
+    expect(head).toContain('Amount (K),Refunded (K),Kept (K)')
+    expect(row).toContain(',Monthly,50,20,30,Mobile money,')
   })
 })

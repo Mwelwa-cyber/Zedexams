@@ -45,6 +45,7 @@ import { moveSectionInGroup } from '../lib/sectionMove.js'
 import { imagePositionForUpload } from '../lib/paperCropDefaults.js'
 import QuizEditorPreviewPanel from '../components/QuizEditorPreviewPanel'
 import QuizValidationChecklist from '../components/QuizValidationChecklist'
+import QuizVerifyModal from '../components/QuizVerifyModal'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import { useToast } from '../../../shared/components/Toast'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -55,6 +56,7 @@ import {
   importQuizDocument,
   revokeImportedQuizAssets,
 } from '../../../services/quizImport/documentQuizImporter'
+import { withoutGuessedAnswers } from '../../../services/quizImport/importedAnswers.js'
 
 // Both lists derive from the learner catalogue + the canonical ladder.
 const SUBJECTS = PAPER_SUBJECTS.map((s) => s.label)
@@ -375,6 +377,7 @@ export default function CreateQuizV2() {
   // inline issue badges + auto-open behaviour as the edit flow — see
   // PRs #657 / #659 for the original wiring on the edit side.
   const [checklistOpen, setChecklistOpen] = useState(false)
+  const [verifyOpen, setVerifyOpen] = useState(false)
   const checklistAutoOpenedRef = useRef(false)
 
   const serializedPreview = serializeQuizSections(sections, parts)
@@ -889,7 +892,7 @@ export default function CreateQuizV2() {
 
     setImportingDocument(true)
     try {
-      const imported = await importQuizDocument(files, importOptions)
+      const imported = withoutGuessedAnswers(await importQuizDocument(files, importOptions))
       setImportedAssets(assetsById(imported.imageAssets))
       setForm(current => ({
         ...current,
@@ -1460,6 +1463,13 @@ export default function CreateQuizV2() {
     return true
   }
 
+  // A new quiz goes live the way it does on Edit quiz: the checklist first, then
+  // the quality check, whose Publish button does the publishing.
+  function requestPublish() {
+    if (errorCount > 0) { setChecklistOpen(true); return }
+    if (validate()) setVerifyOpen(true)
+  }
+
   async function handleSave({ publish = false, submit = false } = {}) {
     if (!validate()) return
     if ((publish || submit) && errorCount > 0) {
@@ -1836,7 +1846,7 @@ export default function CreateQuizV2() {
           {saving ? 'Saving…' : anyUploading ? 'Uploading…' : '💾 Save draft'}
         </button>
         {isAdmin ? (
-          <button type="button" onClick={() => handleSave({ publish: true })} disabled={saving || anyUploading} className="btn-primary flex-1 py-3.5 font-black disabled:opacity-50 disabled:pointer-events-none">
+          <button type="button" onClick={requestPublish} disabled={saving || anyUploading} className="btn-primary flex-1 py-3.5 font-black disabled:opacity-50 disabled:pointer-events-none">
             {saving ? 'Publishing…' : anyUploading ? 'Uploading…' : '🚀 Publish quiz'}
           </button>
         ) : (
@@ -1845,6 +1855,16 @@ export default function CreateQuizV2() {
           </button>
         )}
       </div>
+
+      <QuizVerifyModal
+        open={verifyOpen}
+        form={form}
+        sections={sections}
+        parts={parts}
+        onClose={() => setVerifyOpen(false)}
+        onFixIssues={() => setVerifyOpen(false)}
+        onPublish={() => { setVerifyOpen(false); handleSave({ publish: true }) }}
+      />
 
       {/* Pre-publish checklist modal — same component the edit flow uses.
           Opened by the amber pill above when any issues are pending, and

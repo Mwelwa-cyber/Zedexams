@@ -88,7 +88,8 @@ describe('AdminUserProfile account actions', () => {
     expect(screen.getByText('Waiting for an answer')).toBeInTheDocument()
   })
 
-  it('says what an admin can do before making one', async () => {
+  it('says what an admin can do before a super admin makes one', async () => {
+    h.viewer = 'superAdmin'
     open({ role: 'teacher', email: 'c@x.zm' })
     fireEvent.click(await button('Admin'))
     expect(screen.getByRole('alertdialog')).toHaveTextContent('Make Chanda an admin?')
@@ -98,17 +99,56 @@ describe('AdminUserProfile account actions', () => {
     expect(h.toast.success).toHaveBeenCalledWith('Chanda is now an admin.')
   })
 
+  it('does not offer Admin to an ordinary admin, and says who can give it', async () => {
+    open({ role: 'teacher' })
+    expect(await button('Learner')).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Admin' })).not.toBeInTheDocument()
+    expect(screen.getByText('Only a super admin can make somebody an admin.')).toBeInTheDocument()
+    expect(await button('Suspend account')).toBeEnabled()
+  })
+
   it('does not offer Admin for an account marked under 18', async () => {
+    h.viewer = 'superAdmin'
     open({ isMinor: true })
     expect(await button('Admin')).toBeDisabled()
     expect(await button('Teacher')).toBeEnabled()
   })
 
-  it('leaves a super admin alone for an ordinary admin, and says why', async () => {
+  it('does not offer Admin for a learner whose age was never given', async () => {
+    h.viewer = 'superAdmin'
+    open({ role: 'learner', isMinor: undefined })
+    expect(await button('Admin')).toBeDisabled()
+    expect(screen.getByText(/we do not know their age\. If they are a grown-up, make them a teacher first\./)).toBeInTheDocument()
+  })
+
+  it('says that Admin takes super admin away from a super admin', async () => {
+    h.viewer = 'superAdmin'
     open({ role: 'superAdmin' })
-    expect(await screen.findByText('Only a super admin can change this account.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Suspend account' })).not.toBeInTheDocument()
-    expect(screen.getByText('Super admin')).toBeInTheDocument()
+    fireEvent.click(await button('Admin'))
+    const asked = screen.getByRole('alertdialog')
+    expect(asked).toHaveTextContent('Take super admin away from Chanda?')
+    expect(asked).toHaveTextContent('They stay an admin, but can no longer add or remove admins')
+    expect(asked).toHaveTextContent('This cannot be undone from this page.')
+    expect(asked).not.toHaveTextContent('will be able to see')
+    answer('Take it away')
+    await waitFor(() => expect(h.setRole).toHaveBeenCalledWith({ uid: 'u1', role: 'admin' }))
+  })
+
+  it.each([['admin', 'Admin'], ['superAdmin', 'Super admin']])('leaves an account with the role %s alone for an ordinary admin, and says who can change it', async (role, label) => {
+    open({ role })
+    expect(await screen.findByText(/This person is an admin\. Only a super admin can suspend or delete the account/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Suspend account|Delete account|Learner|Teacher/ })).not.toBeInTheDocument()
+    expect(screen.getByText(label)).toBeInTheDocument()
+  })
+
+  it('lets a super admin suspend an admin and take the role away', async () => {
+    h.viewer = 'superAdmin'
+    open({ role: 'admin' })
+    expect(await button('Suspend account')).toBeEnabled()
+    fireEvent.click(await button('Teacher'))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Chanda will no longer be an admin.')
+    answer('Make teacher')
+    await waitFor(() => expect(h.setRole).toHaveBeenCalledWith({ uid: 'u1', role: 'teacher' }))
   })
 })
 
@@ -137,9 +177,9 @@ describe('AdminUserProfile two-step reset', () => {
     expect(h.logout).toHaveBeenCalled()
   })
 
-  it('is not there for an ordinary admin or on a learner', async () => {
+  it('is not there for an ordinary admin', async () => {
     open({ role: 'admin' })
-    await button('Suspend account')
+    await screen.findByText(/This person is an admin/)
     expect(screen.queryByRole('button', { name: 'Reset two-step sign-in' })).not.toBeInTheDocument()
   })
 })

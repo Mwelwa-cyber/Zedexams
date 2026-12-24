@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   SUPER_ADMIN_ROLES,
   isSuperAdmin,
+  isTopAdmin,
   isAdminRole,
   adminPermissionFlags,
   resolvePermissionFlags,
@@ -17,6 +18,14 @@ describe('SUPER_ADMIN_ROLES', () => {
   it('contains exactly the two admin roles and is frozen', () => {
     expect(SUPER_ADMIN_ROLES).toEqual(['admin', 'superAdmin'])
     expect(Object.isFrozen(SUPER_ADMIN_ROLES)).toBe(true)
+  })
+})
+
+describe('isTopAdmin', () => {
+  it('is the super admin alone, never an ordinary admin', () => {
+    expect(isTopAdmin('superAdmin')).toBe(true)
+    expect(isTopAdmin({ role: 'superAdmin' })).toBe(true)
+    for (const who of ['admin', { role: 'admin' }, 'teacher', '', null, undefined]) expect(isTopAdmin(who)).toBe(false)
   })
 })
 

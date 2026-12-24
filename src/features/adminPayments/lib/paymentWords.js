@@ -6,6 +6,7 @@ import { PLANS } from '../../../engines/payment-engine/subscriptionConfig.js'
 import { availablePlans } from '../../../config/plans.js'
 import { csvCell } from '../../../utils/csvCell.js'
 import { LUSAKA_UTC_OFFSET_MS, lusakaDayString, lusakaParts } from '../../../shared/utils/lusakaWeek.js'
+import { arrivedZMW, isFreeGrant, isRefunded, keptZMW, refundLabel, refundedZMW } from '../../../shared/utils/paymentMoney.js'
 import { customerWhatsAppUrl } from './whatsappLink.js'
 
 // Only these open the teacher studios. A learner plan on a teacher account sets
@@ -33,11 +34,20 @@ export function planName(payment) {
 
 export const kwacha = (amount) => `K${(Number(amount) || 0).toLocaleString('en-GB')}`
 
-/** Access an admin gave for nothing. Older hand-made records do not say. */
-export const isFreeGrant = (p) => p?.provider === 'manual_grant' && p.source === 'admin_grant'
+/** "24 Dec", with the year when it is not this one, in Zambia. */
+function shortDay(value, now = new Date()) {
+  const d = value?.toDate?.() ?? (value ? new Date(value) : null)
+  if (!d || Number.isNaN(d.getTime())) return ''
+  const sameYear = lusakaParts(d).year === lusakaParts(now).year
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }), timeZone: 'Africa/Lusaka' })
+}
 
-export function moneyOf(payment) {
-  return Number(payment?.amountReceivedZMW ?? payment?.amountZMW) || 0
+/** "Refunded K15 on 24 Dec", or null for a payment that was not refunded. */
+export function refundLine(p, now) {
+  if (!isRefunded(p)) return null
+  const on = shortDay(p.refund?.at ?? p.refundedAt, now)
+  const what = p.refund ? `Refunded ${kwacha(refundedZMW(p))}` : 'Refunded in Google Play'
+  return on ? `${what} on ${on}` : what
 }
 
 const PAID = 'bg-green-100 text-green-800'
@@ -46,6 +56,7 @@ const WAITING = 'bg-yellow-100 text-yellow-800'
 
 /** { label, tone, group } — group is what the chips above the list filter by. */
 export function paymentStatus(p) {
+  if (isRefunded(p)) return { label: refundLabel(p), tone: 'bg-orange-100 text-orange-800', group: 'refunded' }
   switch (p?.status) {
     case 'successful': return { label: 'Paid', tone: PAID, group: 'paid' }
     case 'confirmed':
@@ -67,6 +78,7 @@ export const STATUS_CHIPS = [
   { id: 'waiting', label: 'Waiting' },
   { id: 'failed', label: 'Failed' },
   { id: 'mismatch', label: 'Wrong amount' },
+  { id: 'refunded', label: 'Refunded' },
 ]
 
 // The payment company's own words, in words the owner can act on. Tried in
@@ -200,11 +212,13 @@ function howPaid(p) {
   return 'Mobile money'
 }
 
+/** One line per sale: what arrived, what was given back, and what was kept. */
 export function salesCsv(rows) {
   return [
-    ['Date (Zambia)', 'Name', 'Email', 'Plan', 'Amount (K)', 'How', 'Reference', 'Payment number'],
+    ['Date (Zambia)', 'Name', 'Email', 'Plan', 'Amount (K)', 'Refunded (K)', 'Kept (K)', 'How', 'Reference', 'Payment number'],
     ...(rows || []).map((p) => [
-      lusakaStamp(p.confirmedAt), p.displayName || '', p.email || '', planName(p), moneyOf(p), howPaid(p),
+      lusakaStamp(p.confirmedAt), p.displayName || '', p.email || '', planName(p),
+      arrivedZMW(p), refundedZMW(p), keptZMW(p), howPaid(p),
       p.paymentReference || p.transactionRef || '', p.id,
     ]),
   ].map((line) => line.map(csvCell).join(',')).join('\n')

@@ -28,6 +28,11 @@ export function SaveIndicator({ state, error, dirty, live, missing, kept }) {
     return line('text-neutral-600', <Loader2 size={12} className="animate-spin" />,
       offline ? 'No internet. It saves when you are back online.' : 'Saving…')
   }
+  if (state === 'error' && error?.code === 'unavailable' && kept) {
+    return line('text-red-600', <AlertTriangle size={12} />, live
+      ? 'No internet. Not live yet. Kept on this device.'
+      : 'No internet. Kept on this device. It saves when you are back online.')
+  }
   if (state === 'error') {
     return line('text-red-600', <AlertTriangle size={12} />, error?.tooLarge ? error.message : 'Could not save. Try again.')
   }

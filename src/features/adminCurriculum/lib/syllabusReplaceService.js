@@ -237,6 +237,7 @@ export async function getActiveVersionMeta() {
       version: data.version || (await getActiveKbVersion()),
       previousVersion: data.previousVersion || null,
       usePrivateCurriculum: data.usePrivateCurriculum !== false,
+      previousUsePrivateCurriculum: data.previousUsePrivateCurriculum !== false,
       cacheBust: Number(data.cacheBust) || 0,
       activatedBy: data.activatedBy || null,
       activatedAt: data.activatedAt || null,

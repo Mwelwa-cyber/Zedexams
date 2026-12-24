@@ -321,6 +321,15 @@ export default function EmailDraftsPage() {
     })
   }, [])
 
+  // Closing or reloading the tab cannot send them, so the browser asks first.
+  const countingDown = Object.keys(rejecting).length > 0
+  useEffect(() => {
+    if (!countingDown) return undefined
+    const askFirst = (e) => { e.preventDefault(); e.returnValue = '' }
+    window.addEventListener('beforeunload', askFirst)
+    return () => window.removeEventListener('beforeunload', askFirst)
+  }, [countingDown])
+
   const tickable = visible.filter((d) => canTick(d) && !rejecting[d.id])
   const ticked = tickable.filter((d) => selected.has(d.id))
   const limitNote = () => toast.info(`You can send ${MAX_BULK} at a time.`)
@@ -566,7 +575,7 @@ export default function EmailDraftsPage() {
         <div className="space-y-3">
           {shown.map((d) => (rejecting[d.id] ? (
             <div key={d.id} role="status" className="flex items-center justify-between gap-3 rounded-2xl border theme-border theme-card p-4">
-              <p className="min-w-0 text-sm font-bold theme-text break-words">Rejected: the email to {d.name || d.to}</p>
+              <p className="min-w-0 text-sm font-bold theme-text break-words">Rejecting the email to {d.name || d.to}…</p>
               <button type="button" onClick={() => undoReject(d.id)} className="shrink-0 min-h-[44px] rounded-full border theme-border px-5 text-sm font-black">
                 Undo
               </button>

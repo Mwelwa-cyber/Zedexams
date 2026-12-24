@@ -174,8 +174,12 @@ describe('EmailDraftsPage', () => {
       const { unmount } = render(<EmailDraftsPage />)
       openAll()
       fireEvent.click(screen.getByRole('button', { name: 'Reject' }))
-      expect(screen.getByText('Rejected: the email to Chanda')).toBeInTheDocument()
+      expect(screen.getByText('Rejecting the email to Chanda…')).toBeInTheDocument()
+      // The server is not told yet, so closing the tab now would lose it.
+      const closing = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+      expect(closing()).toBe(true)
       fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+      expect(closing()).toBe(false)
       await act(() => vi.advanceTimersByTimeAsync(10_000))
       expect(calls).toEqual([])
       expect(screen.getByRole('article')).toBeInTheDocument()

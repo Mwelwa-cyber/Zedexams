@@ -10,6 +10,8 @@ assert.equal(line({ action: 'payment.grant', after: { subscriptionPlan: 'monthly
   'Chola Helper gave Gift Moyo the monthly plan for 30 days, free')
 assert.equal(line({ action: 'payment.confirm', targetType: 'payment', targetId: 'pay-1', metadata: { userId: 'g', planId: 'monthly', amountZMW: 50 } }),
   "Chola Helper confirmed Gift Moyo's K50 payment for the monthly plan")
+assert.equal(line({ action: 'payment.refund', targetType: 'payment', targetId: 'pay-1', after: { accessEnded: true }, metadata: { userId: 'g', amountZMW: 15 } }),
+  'Chola Helper marked K15 as given back to Gift Moyo and ended the plan')
 assert.equal(line({ action: 'settings.update', targetType: 'settings', targetId: 'global', before: { maintenanceMode: false }, after: { maintenanceMode: true } }),
   'Chola Helper changed the settings (maintenance mode: off to on)')
 // A person who starts their own trial did it, nobody did it to them.

@@ -10,7 +10,7 @@
 
 import {
   collection, doc, query, where, orderBy, limit as fsLimit,
-  getDoc, getDocs, addDoc, updateDoc,
+  getDoc, getDocs, addDoc, updateDoc, runTransaction,
   serverTimestamp, onSnapshot,
 } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
@@ -306,6 +306,31 @@ export async function createNote(data) {
  */
 export async function updateNote(id, patch) {
   if (!id) throw new Error('updateNote: id is required')
+  await updateDoc(doc(db, NOTES, id), await readyToStore(patch, () => getNote(id)))
+}
+
+/**
+ * The note editor's save. `updateNote` offline waits on the device and is sent
+ * whenever the connection returns, whatever the note has become by then: words
+ * typed into a draft could reach learners hours after somebody published it.
+ * This one saves now or fails. `check(stored)` sees the note as it is on the
+ * server and throws to refuse the save.
+ */
+export async function saveNote(id, patch, check = () => {}) {
+  if (!id) throw new Error('saveNote: id is required')
+  if (globalThis.navigator?.onLine === false) throw Object.assign(new Error('No internet.'), { code: 'unavailable' })
+  const ref = doc(db, NOTES, id)
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref)
+    if (!snap.exists()) throw new Error('The note is gone.')
+    const stored = { id, ...snap.data() }
+    check(stored)
+    tx.update(ref, await readyToStore(patch, () => stored))
+  })
+}
+
+/** A patch as it is stored. `readStored` is asked only when the patch needs it. */
+async function readyToStore(patch, readStored) {
   if ('status' in patch) {
     throw new Error('updateNote: use publishNote/unpublishNote to change status')
   }
@@ -325,7 +350,7 @@ export async function updateNote(id, patch) {
   if ('title' in safe || 'subject' in safe || 'blocks' in safe || 'topic' in safe) {
     const existing = 'blocks' in safe && 'title' in safe && 'subject' in safe
       ? null
-      : await getNote(id)
+      : await readStored()
     safe.searchText = buildNoteSearchText(
       {
         title:   'title'   in safe ? safe.title   : existing?.title,
@@ -337,8 +362,7 @@ export async function updateNote(id, patch) {
         : [],
     )
   }
-
-  await updateDoc(doc(db, NOTES, id), safe)
+  return safe
 }
 
 /** Mark a note as published, stamping publishedAt. */

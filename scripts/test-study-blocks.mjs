@@ -14,7 +14,7 @@ const {
   buildStudyExcerpt, studyReadingTime, studySpeechText,
   studyBlocksByteSize, isStudyBlocksOverSize, STUDY_BLOCKS_MAX_BYTES,
 } = await import('../src/features/notes/lib/studyBlocks.js')
-const { publishProblems, hasNoteContent } = await import('../src/features/notes/lib/publishCheck.js')
+const { publishProblems, hasNoteContent, learnersCanOpen } = await import('../src/features/notes/lib/publishCheck.js')
 const { noteRemoved, putBack } = await import('../src/features/notes/lib/removedBlocks.js')
 const { noteSignature, buildNoteDraft, parseNoteDraft } = await import('../src/features/notes/lib/noteDraftCore.js')
 const { readFileSync } = await import('node:fs')
@@ -102,7 +102,10 @@ test('isStudyBlocksOverSize is false for small notes, true past the cap', () => 
 test('no shipped note is stopped by the publish check, and the starter note is', () => {
   for (const seed of ['grade4Seed', 'grade7Seed']) {
     const { notes } = JSON.parse(readFileSync(new URL(`../src/features/notes/seed/${seed}.json`, import.meta.url), 'utf8'))
-    for (const n of notes) {
+    // The rest are held back by the import too: no learner page opens them.
+    const shipped = notes.filter((n) => learnersCanOpen({ ...n, noteFormat: 'study' }))
+    assert(shipped.length > notes.length / 2)
+    for (const n of shipped) {
       const problems = publishProblems({ ...n, noteFormat: 'study' })
       assert(!problems.length, `${n.title}: ${problems[0]}`)
     }
@@ -112,6 +115,18 @@ test('no shipped note is stopped by the publish check, and the starter note is',
   assert(!hasNoteContent('study', starter), 'the starter blocks are not the author’s work')
   assert(publishProblems({ title: '', subject: '', noteFormat: 'rich_text', content: '<p> </p>' }).length === 3)
   assert(hasNoteContent('rich_text', { content: '<p>Words</p>' }) && !hasNoteContent('rich_text', { content: '<p></p>' }))
+})
+
+test('a note learners have no page for is not published', () => {
+  const blocks = [{ id: 'a', type: 'paragraph', text: 'Leaves make food.' }]
+  const note = { title: 'Leaves', subject: 'Integrated Science', noteFormat: 'study', blocks }
+  assert(!learnersCanOpen(note) && publishProblems(note).length === 1)
+  const fixed = { ...note, blocks: [...blocks, { id: 'k', type: 'keypoints', items: ['Leaves need light.'] }] }
+  assert(learnersCanOpen(fixed) && publishProblems(fixed).length === 0)
+  for (const other of [{ noteFormat: 'rich_text', content: '<p>Words</p>' }, { noteFormat: 'file', fileUrl: 'https://x/a.pdf' }]) {
+    assert(!learnersCanOpen(other) && publishProblems({ ...note, ...other }).length === 1)
+  }
+  assert(learnersCanOpen({ slides: [{ t: 1 }] }), 'an old slide lesson opens in the lesson player')
 })
 
 test('deleted blocks go back to their own places, in any order', () => {

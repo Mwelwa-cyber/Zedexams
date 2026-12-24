@@ -50,7 +50,7 @@ const EXPECTED_SURFACE = [
   'grantAccessByEmail', 'grantPremium', 'rejectContent', 'rejectPayment', 'revokePremium',
   'saveAssessmentQuestions', 'saveQuestions', 'saveResult', 'submitForApproval',
   'submitPaymentRequest', 'updateAssessment', 'updateAssessmentWithQuestions',
-  'updateLesson', 'updateQuiz', 'updateQuizWithQuestions', 'updateUserRole',
+  'updateLesson', 'updateQuiz', 'updateQuizWithQuestions',
   'withdrawFromApproval',
 ]
 

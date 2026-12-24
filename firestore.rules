@@ -931,8 +931,26 @@ service cloud.firestore {
         // never claim a verification that didn't happen.
         && (!changedKeys().hasAny(['emailVerified', 'emailVerifiedAt'])
             || tokenEmailVerified());
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+      // An admin may change any other account, with one limit: giving or taking
+      // away admin access is a super admin's. That covers the role itself, and
+      // suspending, deleting or restoring somebody who is an admin. The same
+      // rule as functions/security/superAdminGuardCore.js.
+      function isAdminTier(role) {
+        return role == 'admin' || role == 'superAdmin';
+      }
+      function changesAdminAccess() {
+        return isAdminTier(incoming().get('role', ''))
+          ? changedKeys().hasAny([
+              'role', 'status', 'suspendedAt', 'suspendedBy', 'suspendReason',
+              'suspended', 'suspendedReason', 'scheduledDeletionAt',
+              'declineDeletionWarning', 'deletedAt', 'deletedBy',
+              'guardian', 'isMinor', 'dob'
+            ])
+          : isAdminTier(resource.data.get('role', ''));
+      }
+      allow update: if isAdmin() && (!changesAdminAccess() || isSuperAdmin());
+      allow delete: if isAdmin()
+        && (!isAdminTier(resource.data.get('role', '')) || isSuperAdmin());
 
       // ── users/{uid}/loginSessions/{sessionId} ──────────────────────
       // Settings › Security's "Active devices" and "Login history": one
@@ -1011,16 +1029,22 @@ service cloud.firestore {
     // switches (settings/global.featureFlags) change the site for everybody,
     // so only a super admin may touch them. The settings page writes only the
     // fields that changed, so an ordinary admin's save of anything else passes.
+    // The admin log names whoever this document says changed it
+    // (functions/auditLog.js), so a write must carry the writer's own name.
     function isPublicSettingsDoc(settingId) {
       return settingId in ['global', 'quizLibrary'];
     }
+    function signsSettingsChange() {
+      return request.resource.data.get('updatedBy', '') == request.auth.uid
+        && request.resource.data.get('updatedByEmail', '') == request.auth.token.get('email', '');
+    }
     match /settings/{settingId} {
       allow read: if isPublicSettingsDoc(settingId) || isAdmin();
-      allow create: if isAdmin() && (settingId != 'global'
-        || !('featureFlags' in request.resource.data) || isSuperAdmin());
-      allow update: if isAdmin() && (settingId != 'global'
-        || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['featureFlags'])
-        || isSuperAdmin());
+      allow create: if isAdmin() && (settingId != 'global' || (signsSettingsChange()
+        && (!('featureFlags' in request.resource.data) || isSuperAdmin())));
+      allow update: if isAdmin() && (settingId != 'global' || (signsSettingsChange()
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['featureFlags'])
+          || isSuperAdmin())));
       allow delete: if isAdmin() && (settingId != 'global' || isSuperAdmin());
     }
 
@@ -1499,8 +1523,11 @@ service cloud.firestore {
       // today's revenue / activations / CSV export queries have data to
       // aggregate. Learners themselves never create payment docs (the
       // legacy MoMo cloud function used to; that's gone).
-      allow create: if isAdmin();
-      allow update: if isAdmin();
+      // `refund` is the record that money was given back. Every sum of money
+      // takes it away, so only the adminRefundPayment callable writes it: once,
+      // checked against what arrived, and written in the activity log.
+      allow create: if isAdmin() && !('refund' in request.resource.data);
+      allow update: if isAdmin() && !changedKeys().hasAny(['refund']);
       allow delete: if isAdmin();
     }
 

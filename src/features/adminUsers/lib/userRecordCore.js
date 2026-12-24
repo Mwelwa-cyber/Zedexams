@@ -9,6 +9,7 @@
  * teacher tools on and the teacher's own dashboard reads.
  */
 import { toMillis } from '../../../shared/utils/loginSessionCore'
+import { arrivedZMW, keptZMW, refundLabel } from '../../../shared/utils/paymentMoney.js'
 import { PLAN_LABELS, normalizeTeacherPlan, resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
 import { PLANS, hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
 import { resolveSubscriptionStatus } from '../../../engines/payment-engine/subscriptionStatus'
@@ -52,18 +53,19 @@ export function paymentRows(byUser = [], forUser = [], uid = '') {
   return [...seen.values()]
     .map((p) => {
       const status = String(p.status || 'pending')
-      // What really arrived, when an admin confirmed a different amount.
-      const amount = Number(p.amountReceivedZMW ?? p.amountZMW)
+      const amount = p.amountReceivedZMW ?? p.amountZMW
       const paidFor = p.beneficiaryUid && p.beneficiaryUid !== p.userId
       return {
         id: p.id,
         at: toMillis(p.confirmedAt) ?? toMillis(p.createdAt),
         plan: p.planName || p.planId || '—',
-        amount: Number.isFinite(amount) ? amount : null,
+        // What really arrived, and what was kept after any refund.
+        amount: amount !== null && Number.isFinite(Number(amount)) ? arrivedZMW(p) : null,
+        kept: keptZMW(p),
         currency: p.currency || 'ZMW',
         provider: providerLabel(p),
         status,
-        statusLabel: PAYMENT_STATUS_LABELS[status] || status,
+        statusLabel: refundLabel(p) || PAYMENT_STATUS_LABELS[status] || status,
         paid: PAID.has(status),
         reference: p.paymentReference || '',
         // Who paid, when it was not this account.
@@ -77,9 +79,9 @@ export function paymentRows(byUser = [], forUser = [], uid = '') {
     .sort((a, b) => (b.at ?? -Infinity) - (a.at ?? -Infinity))
 }
 
-/** Sum of paid amounts in ZMW (other currencies are left out, not converted). */
+/** Sum of what was paid and kept, in ZMW (other currencies are left out, not converted). */
 export function totalPaidZMW(rows = []) {
-  return rows.reduce((sum, r) => (r.paid && r.currency === 'ZMW' && r.amount != null ? sum + r.amount : sum), 0)
+  return rows.reduce((sum, r) => (r.paid && r.currency === 'ZMW' && r.amount != null ? sum + r.kept : sum), 0)
 }
 
 export function formatKwacha(n) {

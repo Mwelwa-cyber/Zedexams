@@ -89,7 +89,6 @@ export function useFirestore() {
     // Users
     getAllUsers: admin.getAllUsers,
     getAllLearners: admin.getAllLearners,
-    updateUserRole: admin.updateUserRole,
 
     // Subscription / daily limit
     checkAndConsumeAttempt,

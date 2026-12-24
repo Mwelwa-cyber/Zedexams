@@ -20,6 +20,8 @@ assert.match(wrapper, /src\/firebase\/functionsPlain\.js$/)
 assert.equal(resolveId('firebase/functions', wrapper), null)
 assert.equal(resolveId('firebase/functions', '/repo/node_modules/x/src/a.js'), null)
 assert.equal(resolveId('firebase/auth', '/repo/src/utils/lenco.js'), null)
+// Windows paths: `normalizePath` turns them round only when run on Windows.
+assert.match(readFileSync('scripts/lib/plainCallableErrors.mjs', 'utf8'), /WRAPPER = normalizePath\([\s\S]*from = normalizePath\(/)
 assert.match(readFileSync('vite.config.js', 'utf8'), /plugins: \[[^\]]*plainCallableErrors\(\)/)
 
 console.log('serverMessage: all checks passed')

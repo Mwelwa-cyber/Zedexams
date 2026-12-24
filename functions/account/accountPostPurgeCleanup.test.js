@@ -211,7 +211,7 @@ test("deleting your own account is refused for an admin, before anything is remo
   const refusal = source.indexOf('{reason: "admin-account"}');
   assert.ok(refusal > 0, "deleteMyAccount no longer refuses an admin account");
   assert.ok(refusal < source.indexOf("await runAccountDeletion("), "the refusal must come before the deletion");
-  assert.match(source, /storedRole, request\.auth\.token\?\.role\]\.some\(\(role\) => role === "admin" \|\| role === "superAdmin"\)/);
+  assert.match(source, /isAdminAccount\(storedRole, request\.auth\.token\?\.role\)/);
 });
 
 // ── run ─────────────────────────────────────────────────────────────

@@ -16,6 +16,7 @@
  *        {
  *          version,                          // new active version
  *          usePrivateCurriculum: false,      // close the RAG short-circuit
+ *          previousUsePrivateCurriculum,     // the books setting to roll back to
  *          cacheBust: <prev + 1>,            // propagate to warm containers
  *          previousVersion,                  // for one-click rollback
  *          activatedBy, activatedAt, updatedAt
@@ -51,6 +52,7 @@ const {
   getActiveKbState,
 } = require("./cbcKnowledge");
 const {buildModuleId} = require("./curriculumModuleSchema");
+const {carryOverrides, booksAfterActivate} = require("./syllabusSwitch");
 
 const VERSION_REGEX = /^[A-Za-z0-9][A-Za-z0-9_.-]{2,79}$/;
 
@@ -305,11 +307,14 @@ exports.activateSyllabusVersion = onCall(
     }
     await writer.finish();
 
-    // 3. Flip the pointer. Single doc write → atomic.
+    // 3. Flip the pointer. Single doc write → atomic. The admin's corrections go
+    // across first, so no tool ever reads the new version without them.
     const previousVersion = activeBefore.version;
+    await carryOverrides(db, previousVersion, version);
+    const metaBefore = (await metaRef.get()).data();
     await metaRef.set({
       version,
-      usePrivateCurriculum: false,
+      ...booksAfterActivate(metaBefore),
       cacheBust: FieldValue.increment(1),
       previousVersion,
       activatedBy: uid,

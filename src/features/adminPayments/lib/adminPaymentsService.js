@@ -5,6 +5,7 @@ import { reportClientError } from '../../../utils/clientErrorReporting.js'
 const functions = getFunctions(app, 'us-central1')
 const confirmPaymentCallable = httpsCallable(functions, 'adminConfirmPayment')
 const rejectPaymentCallable = httpsCallable(functions, 'adminRejectPayment')
+const refundPaymentCallable = httpsCallable(functions, 'adminRefundPayment')
 const grantPremiumCallable = httpsCallable(functions, 'adminGrantPremium')
 const revokePremiumCallable = httpsCallable(functions, 'adminRevokePremium')
 
@@ -51,6 +52,14 @@ export function adminConfirmPayment({ paymentId, amountReceivedZMW }, fallback) 
 
 export function adminRejectPayment({ paymentId, reason = '' }, fallback) {
   return withFallback(() => rejectPaymentCallable({ paymentId, reason }), fallback, 'adminRejectPayment')
+}
+
+/**
+ * Write down that money was given back. It sends no money. There is no direct
+ * write to fall back on: firestore.rules lets no browser write a refund.
+ */
+export function adminRefundPayment({ paymentId, amountZMW, reason, endPlan = false }) {
+  return refundPaymentCallable({ paymentId, amountZMW, reason, endPlan })
 }
 
 /**

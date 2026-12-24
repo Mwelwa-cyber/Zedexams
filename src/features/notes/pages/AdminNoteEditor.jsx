@@ -13,9 +13,15 @@
 //   • A PUBLISHED note is never saved by typing, leaving or switching a type.
 //     The edit is kept on this device (lib/noteDraftCore.js) and only "Update
 //     the live note" writes it.
+//   • An existing note is saved now or not at all (lib/firestore.js saveNote):
+//     a save never waits for the internet and lands on a note that has since
+//     gone live. Until it has landed the words are kept on this device.
 //   • One save runs at a time; edits made while it runs are saved after it.
 //   • Nothing can be saved over an existing note until that note has loaded.
 //   • Publish and Update both run lib/publishCheck.js first; unpublish asks.
+//   • A note changed somewhere else is not published, and edits held back while
+//     it was live are not saved over it: the newest version is shown and the
+//     edits wait on this device (showNewest).
 //   • Changing the type keeps the old words until the new type has some.
 //   • Existing slide-built lessons (noteFormat='slides' or with a slides[]
 //     array) can be published, hidden or deleted here but not edited. They stay
@@ -43,13 +49,14 @@ const generateNotePicturesCallable = httpsCallable(
 
 import { useNote } from '../hooks/useNote'
 import { generateNoteSmart, smartErrorMessage } from '../lib/smart'
-import { createNote, updateNote, deleteNote, getNote, watchNoteStatus } from '../lib/firestore'
+import { createNote, saveNote, deleteNote, getNote, watchNoteStatus } from '../lib/firestore'
 import { buildExcerpt } from '../lib/format'
 import { blankStudyBlocks, buildStudyExcerpt, isStudyBlocksOverSize, withStoredPictures } from '../lib/studyBlocks'
 import { coerceStudyBlocks } from '../lib/studySchema'
-import { hasNoteContent, publishProblems } from '../lib/publishCheck'
+import { cannotOpenWords, hasNoteContent, learnersCanOpen, publishProblems } from '../lib/publishCheck'
 import {
-  buildNoteDraft, noteDraftKey, noteSignature, olderDraftKey, readNoteDraft, removeNoteDraft, writeNoteDraft,
+  buildNoteDraft, draftSignature, noteDraftKey, noteSignature, olderDraftKey, readNoteDraft, removeNoteDraft,
+  removeOwnNoteDraft, takeOverNoteDraft, writeNoteDraft,
 } from '../lib/noteDraftCore'
 
 import { NoteMetaPanel } from '../components/NoteMetaPanel'
@@ -130,6 +137,7 @@ export function AdminNoteEditor() {
   const [blocks,       setBlocks]       = useState(() => isNew ? blankStudyBlocks() : [])
   const [fileMeta,     setFileMeta]     = useState(null)
   const [status,       setStatus]       = useState(NOTE_STATUS.DRAFT)
+  const [readable,     setReadable]     = useState(true) // the stored note opens for learners
   // Generate the asset batch eagerly for new notes so inline image uploads
   // work before the first save. The same id is persisted on the doc on
   // first save so subsequent edits reuse the same Storage folder.
@@ -170,6 +178,10 @@ export function AdminNoteEditor() {
   const live    = status === NOTE_STATUS.PUBLISHED
   const liveRef = useRef(live)
   liveRef.current = live
+  // Set once the note is live: what was typed then is compared with the stored
+  // note before it is saved to the draft it becomes again.
+  const heldRef = useRef(false)
+  if (live) heldRef.current = true
 
   const isLegacySlides = noteFormat === NOTE_FORMAT.SLIDES
     || (note && !note.noteFormat && Array.isArray(note.slides) && note.slides.length > 0)
@@ -206,6 +218,8 @@ export function AdminNoteEditor() {
     savedSeqRef.current = editSeqRef.current
     storedFormatRef.current = formatOf(stored)
     storedSigRef.current = noteSignature(stored)
+    heldRef.current = false
+    setReadable(learnersCanOpen(stored))
     setLoadedId(stored.id)
     setDocId(stored.id)
     setStatus(stored.status || NOTE_STATUS.DRAFT)
@@ -235,7 +249,11 @@ export function AdminNoteEditor() {
     if (!note || note.id === createdIdRef.current) return
     fillFromNote(note)
     const key = noteDraftKey(currentUser?.uid, note.id)
-    const draft = readNoteDraft(key)
+    let draft = readNoteDraft(key)
+    if (draft && draftSignature({ ...draft.form, blocks: coerceStudyBlocks(draft.form.blocks) }) === storedSigRef.current) {
+      removeNoteDraft(key) // its save had landed
+      draft = null
+    }
     if (draft && draft.base !== storedSigRef.current) {
       if (writeNoteDraft(olderDraftKey(key), draft)) removeNoteDraft(key)
     }
@@ -243,6 +261,7 @@ export function AdminNoteEditor() {
       setWaiting(readNoteDraft(olderDraftKey(key)) ? 'conflict' : null)
       return
     }
+    takeOverNoteDraft(key, draft)
     fillForm(draft.form)
     editSeqRef.current += 1
     setWaiting('restored')
@@ -253,8 +272,10 @@ export function AdminNoteEditor() {
   useEffect(() => {
     if (!isNew || freshCheckedRef.current || !currentUser?.uid) return
     freshCheckedRef.current = true
-    const draft = readNoteDraft(noteDraftKey(currentUser.uid, null))
+    const key = noteDraftKey(currentUser.uid, null)
+    const draft = readNoteDraft(key)
     if (!draft || editSeqRef.current > 0) return
+    takeOverNoteDraft(key, draft)
     fillForm(draft.form)
     editSeqRef.current += 1
     setWaiting('fresh')
@@ -286,24 +307,41 @@ export function AdminNoteEditor() {
   canSaveRef.current = canSave
 
   // ── changes waiting on this device ──────────────────────────────────
-  // A published note, and one that cannot be saved yet, keep what was typed
-  // here. Everything else is on its way to the server.
+  // What was typed is kept here until it is stored. Only a new note that is
+  // being created is not: its first save waits on this device by itself, and a
+  // draft beside it would make the note a second time.
   const dirty = isDirty()
+  const form = useMemo(
+    () => ({ title, subject, grade, term, week, noteFormat, content, blocks, fileMeta, assetBatchId }),
+    [title, subject, grade, term, week, noteFormat, content, blocks, fileMeta, assetBatchId],
+  )
+  const formRef = useRef(form)
+  formRef.current = form
   const draftPayload = useMemo(() => (
-    dirty && ready && currentUser?.uid && !isLegacySlides && (live || !canSave)
-      ? { key: draftKey, form: { title, subject, grade, term, week, noteFormat, content, blocks, fileMeta, assetBatchId } }
-      : null
-  ), [dirty, ready, currentUser?.uid, isLegacySlides, live, canSave, draftKey,
-    title, subject, grade, term, week, noteFormat, content, blocks, fileMeta, assetBatchId])
+    dirty && ready && currentUser?.uid && !isLegacySlides && (docId || !canSave) ? { key: draftKey, form } : null
+  ), [dirty, ready, currentUser?.uid, isLegacySlides, docId, canSave, draftKey, form])
   const draftWrite = useDebouncedDraftWrite({
     payload: draftPayload,
     write: ({ key, form }) => setKeptHere(writeNoteDraft(key, buildNoteDraft({ base: storedSigRef.current, form }))),
   })
   const dropDraft = (...keys) => {
     draftWrite.cancel()
-    keys.forEach(removeNoteDraft)
+    keys.forEach(removeOwnNoteDraft)
     setKeptHere(true)
     setWaiting(null)
+  }
+
+  // The stored note was changed since this form was filled: show it as it is
+  // now, with anything typed here kept on the device and offered. False when
+  // the device could not keep it; the form then stays as it is.
+  const showNewest = (stored) => {
+    const unsent = isDirty()
+    const draft = buildNoteDraft({ base: storedSigRef.current, form: formRef.current })
+    if (unsent && !writeNoteDraft(olderDraftKey(draftKey), draft)) { setKeptHere(false); setSaveState('idle'); return false }
+    dropDraft(draftKey)
+    fillFromNote(stored)
+    setWaiting(readNoteDraft(olderDraftKey(draftKey)) ? 'conflict' : null)
+    return true
   }
 
   const problems = checking ? publishProblems({
@@ -317,6 +355,24 @@ export function AdminNoteEditor() {
     setChecking(found.length > 0)
     if (found.length) window.scrollTo?.({ top: 0, behavior: 'smooth' })
     return found.length === 0
+  }
+
+  // Set only while the admin's own "Update the live note" runs: the mark of the
+  // stored note it may replace. Every other save refuses a note that is live.
+  const mayReplaceRef = useRef(null)
+  const newerSigRef = useRef(null) // the version somebody else saved since
+  const checkStored = (stored) => {
+    if (stored.status === NOTE_STATUS.PUBLISHED && mayReplaceRef.current == null) {
+      throw Object.assign(new Error('The note is live now.'), { code: 'note-live' })
+    }
+    const mark = noteSignature(stored)
+    if (mayReplaceRef.current == null && heldRef.current && mark !== storedSigRef.current) {
+      throw Object.assign(new Error('The note was changed while it was live.'), { code: 'note-newer', stored })
+    }
+    if (mayReplaceRef.current != null && mark !== mayReplaceRef.current) {
+      newerSigRef.current = mark
+      throw Object.assign(new Error('The note was changed meanwhile.'), { code: 'note-changed' })
+    }
   }
 
   // Resolves true once the form as it stood is stored.
@@ -389,17 +445,22 @@ export function AdminNoteEditor() {
         // Not if the author has already left the editor.
         if (mountedRef.current) navigate(`/admin/lessons/${newId}/edit`, { replace: true, state: location.state })
       } else {
-        await updateNote(docIdRef.current, payload)
+        await saveNote(docIdRef.current, payload, checkStored)
       }
       savedSeqRef.current = seq
       storedFormatRef.current = saveAs
       storedSigRef.current = noteSignature(payload)
+      heldRef.current = liveRef.current
+      setReadable(learnersCanOpen(payload))
       // The stored note no longer holds the file, and the server removes it.
       if (stored === NOTE_FORMAT.FILE && saveAs !== NOTE_FORMAT.FILE) setFileMeta(null)
       if (!isDirty()) dropDraft(draftKey, noteDraftKey(currentUser.uid, docIdRef.current))
       setSaveState(isDirty() ? 'idle' : 'saved')
       return true
     } catch (err) {
+      if (err?.code === 'note-newer') { showNewest(err.stored); return false }
+      if (err?.code === 'note-live') setStatus(NOTE_STATUS.PUBLISHED)
+      if (err?.code === 'note-live' || err?.code === 'note-changed') { setSaveState('idle'); return false }
       console.error('save failed', err)
       setSaveError(err)
       setSaveState('error')
@@ -437,10 +498,12 @@ export function AdminNoteEditor() {
     }
     const onHide = () => { if (document.visibilityState === 'hidden') flush() }
     window.addEventListener('pagehide', flush)
+    window.addEventListener('online', flush)
     document.addEventListener('visibilitychange', onHide)
     return () => {
       mountedRef.current = false
       window.removeEventListener('pagehide', flush)
+      window.removeEventListener('online', flush)
       document.removeEventListener('visibilitychange', onHide)
       flush()
     }
@@ -453,7 +516,7 @@ export function AdminNoteEditor() {
     if (editSeqRef.current === savedSeqRef.current) return
     clearTimeout(saveTimeoutRef.current)
     saveTimeoutRef.current = setTimeout(() => {
-      if (liveRef.current || publishingRef.current) return
+      if (editSeqRef.current === savedSeqRef.current || liveRef.current || publishingRef.current) return
       if (canSaveRef.current && !makingPicturesRef.current) performSave()
     }, AUTOSAVE_DELAY_MS)
     return () => clearTimeout(saveTimeoutRef.current)
@@ -464,24 +527,40 @@ export function AdminNoteEditor() {
   const markDirty = () => { editSeqRef.current += 1; setSaveState('idle') }
 
   // ── learners ────────────────────────────────────────────────────────
-  const writeLiveNote = async () => {
+  // `over` is the mark of the version this one may replace.
+  const storeLive = async (over) => {
+    newerSigRef.current = null
+    mayReplaceRef.current = over
+    try { return await performSave() } finally { mayReplaceRef.current = null }
+  }
+  const writeLiveNote = async (over) => {
     setPendingConfirm(null)
-    if (await performSave()) toast.success('The live note is updated. Learners see it now.')
+    const ok = await storeLive(over)
+    if (newerSigRef.current) setPendingConfirm('overwrite')
+    else if (ok) toast.success('The live note is updated. Learners see it now.')
     else toast.error('Could not update the live note. Your changes are kept on this device.')
   }
 
   const updateLiveNote = async () => {
-    if (!readyForLearners()) return
-    const fresh = await getNote(docIdRef.current).catch(() => null)
-    if (fresh && noteSignature(fresh) !== storedSigRef.current) { setPendingConfirm('overwrite'); return }
-    await writeLiveNote()
+    if (readyForLearners()) await writeLiveNote(storedSigRef.current)
   }
 
   // Before "Publish": the note must be ready and stored, because from the
   // moment it is live nothing saves by itself.
   const beforePublish = async () => {
+    // From here to publishSettled nothing saves by itself.
+    publishingRef.current = true
+    setPublishing(true)
     if (!isLegacySlides) {
       if (!readyForLearners()) return false
+      await inFlightRef.current
+      const fresh = await getNote(docIdRef.current)
+      if (fresh && noteSignature(fresh) !== storedSigRef.current) {
+        toast.error(showNewest(fresh)
+          ? 'This note was changed somewhere else, so it was not published. This is the newest version. Check it, then publish.'
+          : 'This note was changed somewhere else, so it was not published. This device is too full to keep your changes: copy them, then open the note again.')
+        return false
+      }
       if (isDirty() || inFlightRef.current) {
         if (!(await performSave()) || isDirty()) {
           toast.error('Could not save your latest changes, so the note was not published. Try again.')
@@ -489,8 +568,6 @@ export function AdminNoteEditor() {
         }
       }
     }
-    publishingRef.current = true
-    setPublishing(true)
     return true
   }
   const publishSettled = () => { publishingRef.current = false; setPublishing(false) }
@@ -508,7 +585,8 @@ export function AdminNoteEditor() {
     try {
       const fresh = await getNote(docIdRef.current)
       if (!fresh) throw new Error('missing')
-      dropDraft(draftKey, ...(waiting === 'conflict' ? [olderDraftKey(draftKey)] : []))
+      dropDraft(draftKey)
+      if (waiting === 'conflict') removeNoteDraft(olderDraftKey(draftKey))
       fillFromNote(fresh)
       toast.success('Your changes were thrown away.')
     } catch {
@@ -564,7 +642,8 @@ export function AdminNoteEditor() {
     try {
       await inFlightRef.current
       await deleteNote(docIdRef.current)
-      dropDraft(draftKey, olderDraftKey(draftKey))
+      dropDraft()
+      ;[draftKey, olderDraftKey(draftKey)].forEach(removeNoteDraft)
       savedSeqRef.current = editSeqRef.current
       toast.success(`“${title.trim() || 'The note'}” is deleted.`)
       navigate(listPath, { replace: true })
@@ -596,7 +675,8 @@ export function AdminNoteEditor() {
     // The server writes the pictures into the STORED note, so store the latest
     // edits first, and take no more until it is done (the form is locked):
     // a save meanwhile would put the picture blocks back without pictures.
-    const stored = isDirty() || inFlightRef.current || note?.seedKey ? await performSave() : true
+    const stored = isDirty() || inFlightRef.current || note?.seedKey
+      ? await (live ? storeLive(storedSigRef.current) : performSave()) : true
     if (!stored) {
       setPicState('error')
       setPicResult({ error: 'Your latest edits could not be saved, so no pictures were made. Save the note and try again.' })
@@ -618,7 +698,8 @@ export function AdminNoteEditor() {
       makingPicturesRef.current = false
       try {
         const fresh = await getNote(docIdRef.current)
-        setBlocks((cur) => withStoredPictures(cur, fresh?.blocks))
+        if (fresh && !isDirty()) fillFromNote(fresh)
+        else setBlocks((cur) => withStoredPictures(cur, fresh?.blocks))
       } catch { /* the next save looks again */ }
       setPicState('error')
       setPicResult({ error: 'The pictures could not all be made. Any that were finished are in the note.' })
@@ -639,7 +720,7 @@ export function AdminNoteEditor() {
   const named = title.trim() ? `“${title.trim()}”` : 'this note'
   const question = !pendingConfirm ? null : pendingConfirm === 'delete' ? {
     title: `Delete ${named}?`,
-    message: live
+    message: live && readable
       ? 'Learners are reading this note now. It disappears for them, with its pictures, and cannot be brought back.'
       : 'The note and its pictures are deleted. This cannot be undone.',
     yes: 'Delete', danger: true, go: performDelete,
@@ -660,7 +741,7 @@ export function AdminNoteEditor() {
   } : pendingConfirm === 'overwrite' ? {
     title: 'This note was changed since you opened it',
     message: 'If you go on, your version replaces the newer one for learners.',
-    yes: 'Use my version', danger: true, go: writeLiveNote,
+    yes: 'Use my version', danger: true, go: () => writeLiveNote(newerSigRef.current),
   } : {
     title: `Change to ${FORMAT_NAMES[pendingConfirm.format]}?`,
     message: `The ${FORMAT_NAMES[noteFormat] || 'note'} you have now stays${live ? ' for learners' : ''} until ${pendingConfirm.format === NOTE_FORMAT.FILE ? 'you add a file' : 'you write something'} in the new type${live ? ' and update the live note' : ''}. After that it is replaced.`,
@@ -822,7 +903,12 @@ export function AdminNoteEditor() {
             onDiscard={() => setPendingConfirm('throwaway')}
           />
         )}
-        {live && !waiting && !isLegacySlides && !isVisual && (
+        {live && !readable && !isLegacySlides && (
+          <p className="text-sm text-red-800 bg-red-50 border border-red-200 rounded-xl p-3 mb-4">
+            This note is published, but there is a problem. {cannotOpenWords(storedFormatRef.current)}
+          </p>
+        )}
+        {live && readable && !waiting && !isLegacySlides && !isVisual && (
           <p className="text-sm text-neutral-700 bg-neutral-50 border border-neutral-200 rounded-xl p-3 mb-4">
             Learners are reading this note. What you change here reaches them only when you press “Update the live note”.
           </p>
@@ -853,8 +939,8 @@ export function AdminNoteEditor() {
             <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 mb-4 flex gap-3 items-start">
               <Sparkles size={18} className="text-violet-700 mt-0.5 shrink-0" />
               <div className="text-sm text-violet-900">
-                <strong>AI visual slide-notes.</strong> Preview the deck below and publish it when you're happy.
-                To change the content, generate a new deck — the slides aren't edited here.
+                <strong>AI picture slides.</strong> You can look at the slides below. Learners cannot open picture
+                slides yet, so they cannot be published. To change them, make new slides.
               </div>
             </div>
             <SlideNotesReader deck={note?.deck} />
@@ -917,7 +1003,7 @@ export function AdminNoteEditor() {
       </main>
 
       <LeaveGuard
-        when={dirty && !isLegacySlides && (live || !canSave)}
+        when={dirty && !isLegacySlides && (live || !canSave || saveState === 'error')}
         up={listPath}
         title={live ? 'Leave without updating the live note?' : 'Leave before this note is saved?'}
         message={keptHere

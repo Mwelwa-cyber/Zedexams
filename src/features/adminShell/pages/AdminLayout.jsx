@@ -20,6 +20,7 @@ import { useTeacherThemeValue, writeTeacherTheme } from '../../../contexts/teach
 import Icon from '../../../shared/components/Icon'
 import ErrorBoundary from '../../../shared/components/ErrorBoundary'
 import useIsMobile from '../../../shared/hooks/useIsMobile'
+import { confirmShellNavigation } from '../../../shared/utils/shellNavGuardCore'
 import { AdminBadgesContext, useAdminBadgeCounts } from '../lib/adminBadges'
 import { navCount, navUrgent } from '../lib/navBadge'
 import CommandPalette from '../components/CommandPalette'
@@ -126,10 +127,17 @@ export default function AdminLayout({ children }) {
   const initials = initialsOf(adminName)
   const roleName = userProfile?.role === 'superAdmin' ? 'Super admin' : 'Admin'
 
+  // The page may hold unsaved work, and its guard sees links only. These are
+  // buttons, so they ask it themselves.
   const handleLogout = useCallback(async () => {
+    if (!confirmShellNavigation()) return
     await logout()
     navigate('/login')
   }, [logout, navigate])
+  const openFromMenu = (to) => {
+    setMenuOpen(false)
+    if (confirmShellNavigation()) navigate(to)
+  }
 
   // Actions the palette can dispatch. Keyed by the `command` string on the
   // registry entry, so adding an action is a registry edit plus a handler
@@ -352,7 +360,7 @@ export default function AdminLayout({ children }) {
                     type="button"
                     role="menuitem"
                     className="tdv2-menu-item"
-                    onClick={() => { setMenuOpen(false); navigate('/admin/account') }}
+                    onClick={() => openFromMenu('/admin/account')}
                   >
                     <Icon as={UserRound} size="sm" strokeWidth={1.75} />
                     My account
@@ -361,7 +369,7 @@ export default function AdminLayout({ children }) {
                     type="button"
                     role="menuitem"
                     className="tdv2-menu-item"
-                    onClick={() => { setMenuOpen(false); navigate('/admin/settings') }}
+                    onClick={() => openFromMenu('/admin/settings')}
                   >
                     <Icon as={Settings} size="sm" strokeWidth={1.75} />
                     Site settings

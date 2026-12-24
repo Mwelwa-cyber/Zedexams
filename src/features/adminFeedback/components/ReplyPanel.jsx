@@ -31,14 +31,14 @@ const BTN = '!min-h-[44px]'
 export default function ReplyPanel({ item, kind = 'report', onSent }) {
   const toast = useToast()
   const suggested = item.echoDraftReply || ''
-  const [kept] = useState(() => readDraft(item.id))
+  const reply = item.reply || null
+  const sent = reply?.state === 'sent'
+  const [kept, setKept] = useState(() => readDraft(item.id))
   const [open, setOpen] = useState(Boolean(kept))
-  const [text, setText] = useState(kept ?? suggested)
+  const [text, setText] = useState(kept ?? (sent ? '' : suggested))
   const [asking, setAsking] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
-  const reply = item.reply || null
-  const sent = reply?.state === 'sent'
 
   const { cancel } = useDebouncedDraftWrite({
     payload: open && text.trim() && text !== suggested ? text : null,
@@ -63,22 +63,28 @@ export default function ReplyPanel({ item, kind = 'report', onSent }) {
     if (sending) return
     setSending(true)
     setError('')
+    let res = null
     try {
-      const res = await manageEmailDrafts({ op: 'replyToReport', kind, id: item.id, text: text.trim(), to: item.email })
-      cancel()
-      dropDraft(item.id)
-      toast.success(`Reply sent to ${res?.data?.to || item.email}`)
-      setOpen(false)
-      onSent()
+      res = await manageEmailDrafts({ op: 'replyToReport', kind, id: item.id, text: text.trim(), to: item.email })
     } catch (e) {
       setError(serverMessage(e) || 'Could not send the reply. Your words are still here.')
     }
     setSending(false)
     setAsking(false)
+    if (!res) return
+    // It is sent. Nothing below may show as a failed send, or leave the sent
+    // words in the box looking like a reply still to send.
+    cancel()
+    dropDraft(item.id)
+    setKept(null)
+    setText('')
+    setOpen(false)
+    toast.success(`Reply sent to ${res.data?.to || item.email}`)
+    onSent?.()
   }
 
   const toggleLabel = open
-    ? (suggested ? 'Hide suggested reply' : 'Hide reply')
+    ? (suggested && !sent ? 'Hide suggested reply' : 'Hide reply')
     : sent
       ? 'Write another reply'
       : (suggested ? 'Show suggested reply' : 'Write a reply')
@@ -112,7 +118,7 @@ export default function ReplyPanel({ item, kind = 'report', onSent }) {
                 className="theme-input w-full rounded-lg border theme-border p-3 text-base"
               />
               <p className="theme-text-muted">
-                {suggested ? 'A computer wrote this. ' : ''}
+                {suggested && !sent ? 'A computer wrote this. ' : ''}
                 Check it, then press Send reply. It goes to {item.email} from ZedExams.
               </p>
             </>

@@ -71,6 +71,19 @@ describe('LearnerSettingsPage (prototype-v6)', () => {
     expect(screen.getByText(/Made for Zambian learners/)).toBeInTheDocument()
   })
 
+  it('offers Delete account to a learner, and not to an admin looking at this side', () => {
+    const { unmount } = renderSettings()
+    expect(screen.getByText('Delete account')).toBeInTheDocument()
+    unmount()
+    for (const role of ['admin', 'superAdmin']) {
+      mockProfile = { ...mockProfile, role }
+      const view = renderSettings()
+      expect(screen.getByText('Report a problem')).toBeInTheDocument()
+      expect(screen.queryByText('Delete account')).toBeNull()
+      view.unmount()
+    }
+  })
+
   it('draws no control the product cannot honour', () => {
     renderSettings()
     // There is no learner-to-learner challenge in this product (the duel

@@ -33,6 +33,7 @@ export const ADMIN_CAPPED = [
   'backfillReferralCodes', 'getTtsControlRoom',
   'adminSetUserStatus', 'adminSetUserRole', 'adminGetUserSignIns', 'resetAdminMfa',
   'adminConfirmPayment', 'adminRejectPayment', 'adminGrantPremium', 'adminRevokePremium',
+  'adminRefundPayment',
   // Built by factories in agents/platformHealth.js (`function createX() { return onCall(`).
   // initializeAgentPipeline is the function deploy #852 failed on for CPU quota.
   'getPlatformHealth', 'initializeAgentPipeline', 'runSampleAgentJob',

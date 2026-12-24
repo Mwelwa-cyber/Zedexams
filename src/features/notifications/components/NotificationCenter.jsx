@@ -132,8 +132,8 @@ function NotificationRow({ n, onOpen, onDelete }) {
 
 /**
  * @param {object}   [props]
- * @param {Function} [props.pinned]       `({ close }) => node` drawn above the
- *   list — the admin shell's "Waiting on you" block. Absent everywhere else.
+ * @param {Function} [props.pinned]       `({ close }) => node` drawn first in
+ *   the scrolling list — the admin shell's "Waiting on you" block. Absent everywhere else.
  * @param {boolean}  [props.showSettings] the gear → /settings. The admin shell
  *   turns it off: admin alerts are `system`, always delivered in-app, and the
  *   learner/teacher preferences page has nothing to set for them.
@@ -285,8 +285,6 @@ export default function NotificationCenter({
           </div>
         </div>
 
-        {typeof pinned === 'function' ? pinned({ close }) : null}
-
         {/* Controls */}
         <div className="space-y-2 border-b theme-border px-4 py-2">
           <div className="flex items-center gap-2">
@@ -347,7 +345,10 @@ export default function NotificationCenter({
         </div>
 
         {/* List */}
-        <div className="flex-1 overflow-y-auto overscroll-contain">
+        <div className="flex-1 overflow-y-auto overscroll-contain" data-testid="notification-list">
+          {/* Scrolls with the list: however long it is, the notifications under
+              it and the buttons above it stay within reach. */}
+          {typeof pinned === 'function' ? pinned({ close }) : null}
           {loading && notifications.length === 0 ? (
             <div className="px-4 py-10 text-center text-body-sm theme-text-muted">Loading…</div>
           ) : feedError && notifications.length === 0 ? (

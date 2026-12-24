@@ -240,6 +240,9 @@ export default function CurriculumReplaceStudio() {
   const waiting = (stored.waiting || []).filter((v) => v.version !== versionId && v.version !== active.version)
   const kept = (stored.stored || []).filter((v) => v.version !== active.version && v.version !== active.previousVersion)
   const since = timestampToDate(active.activatedAt)
+  // The books setting comes back with the old syllabus (rollbackSyllabusVersion).
+  const booksNow = active.usePrivateCurriculum !== false
+  const booksBack = active.previousUsePrivateCurriculum !== false
   const canSwitch = versionId && !isLive && draft.topicCount > 0 && active.status === 'ready' && present !== undefined && !draftFailed
 
   return (
@@ -477,7 +480,7 @@ export default function CurriculumReplaceStudio() {
             <div className="max-h-[26vh] overflow-y-auto" tabIndex={0} role="group" aria-label="What changes">
               <Comparison active={active} present={present} draft={draft} verdict={verdict} />
             </div>
-            <p>Every teacher tool changes to it at once, and the AI tools stop reading the Teaching books. The old syllabus is kept, so you can go back.</p>
+            <p>The new topics are added to what teachers’ tools read, and the AI tools stop reading the Teaching books. Your corrections on Syllabus topics are kept. The old syllabus is kept, so you can go back.</p>
             {!verdict.complete && <TypeWord word={SWITCH_WORD} value={typed} onChange={setTyped} />}
           </div>
         )}
@@ -485,7 +488,7 @@ export default function CurriculumReplaceStudio() {
       <ConfirmDialog
         open={asking?.kind === 'back'}
         title={`Go back to ${syllabusName(active.previousVersion)}?`}
-        message={`Every teacher tool uses ${syllabusName(active.previousVersion)} again. ${syllabusName(active.version)} is kept, so you can change back.`}
+        message={`Teachers’ tools read the topics of ${syllabusName(active.previousVersion)} again. ${syllabusName(active.version)} is kept, so you can change back.${booksBack === booksNow ? '' : ` The AI tools ${booksBack ? 'read' : 'stop reading'} the Teaching books again.`}`}
         confirmLabel="Go back to it"
         variant="primary"
         loading={busy === 'back'}
@@ -524,7 +527,8 @@ function Comparison({ active, present, draft, verdict }) {
       <p><strong>New:</strong> {sizeOf(draft)}</p>
       {verdict.missing.length > 0 && (
         <p className="font-bold text-rose-700">
-          Teachers will lose these subjects: {verdict.missing.map(formatSubject).join(', ')}.
+          The new syllabus has no topics for: {verdict.missing.map(formatSubject).join(', ')}. Teachers’ tools keep the
+          topics built into the app for these.
         </p>
       )}
       {verdict.smaller && (

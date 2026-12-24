@@ -21,9 +21,10 @@ import ResetTwoStep from '../components/ResetTwoStep'
 import { planLine, formatDay } from '../lib/userRecordCore'
 import { ROLE_LABELS } from '../lib/userListCore'
 import {
-  ROLE_CHOICES, actionError, lockedReason, personName, roleDone, roleQuestion, statusDone, withStatus,
+  actionError, lockedReason, notAdminReason, personName, roleChoices, roleDone, roleQuestion, statusDone, withStatus,
 } from '../lib/accountActionsCore'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import { isAdminRole, isTopAdmin } from '../../../utils/permissions'
 import { adminSetUserStatus, adminSetUserRole } from '../../../utils/adminUsersService'
 import { useToast } from '../../../shared/components/Toast'
 
@@ -200,9 +201,10 @@ export default function AdminUserProfile() {
   const role = profile.role || 'learner'
   const locked = lockedReason({ person: profile, viewerUid: currentUser?.uid, viewerRole: userProfile?.role })
   const canSuspend = status !== 'suspended' && status !== 'deleted' && !profile.scheduledDeletionAt
-  const isAdminAccount = role === 'admin' || role === 'superAdmin'
-  const canResetTwoStep = isAdminAccount && userProfile?.role === 'superAdmin' && profile.id !== currentUser?.uid
-  const under18 = profile.isMinor === true
+  const isAdminAccount = isAdminRole(role)
+  const topAdmin = isTopAdmin(userProfile)
+  const canResetTwoStep = isAdminAccount && topAdmin && profile.id !== currentUser?.uid
+  const cannotBeAdmin = notAdminReason(profile)
   const roleAsk = pendingRole ? roleQuestion(pendingRole, profile) : null
   const name = personName(profile)
 
@@ -259,12 +261,12 @@ export default function AdminUserProfile() {
               <div className="theme-border border-t pt-3">
                 <p className="text-sm font-bold theme-text-muted mb-2">This person is a</p>
                 <div className="flex flex-wrap gap-2">
-                  {ROLE_CHOICES.map(({ role: r, label }) => (
+                  {roleChoices(userProfile?.role).map(({ role: r, label }) => (
                     <button
                       key={r}
                       type="button"
                       onClick={() => setPendingRole(r)}
-                      disabled={role === r || (r === 'admin' && under18)}
+                      disabled={role === r || (r === 'admin' && Boolean(cannotBeAdmin))}
                       aria-pressed={role === r}
                       className={`min-h-[44px] px-4 rounded-xl text-sm font-black border transition-colors ${
                         role === r
@@ -276,7 +278,8 @@ export default function AdminUserProfile() {
                     </button>
                   ))}
                 </div>
-                {under18 && <p className="mt-2 text-xs theme-text-muted">This account is marked under 18, so it cannot be an admin.</p>}
+                {!topAdmin && <p className="mt-2 text-xs theme-text-muted">Only a super admin can make somebody an admin.</p>}
+                {topAdmin && cannotBeAdmin && <p className="mt-2 text-xs theme-text-muted">{cannotBeAdmin}</p>}
               </div>
             </>
           )}

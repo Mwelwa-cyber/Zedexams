@@ -43,6 +43,7 @@ Module._load = function load(request, ...rest) {
 }
 const { applySyllabusOverrides: server } = require('../functions/teacherTools/syllabusOverrideMerge.js')
 const api = require('../functions/teacherTools/syllabusOverrides.js')
+const { carryOverrides, booksAfterActivate, booksAfterRollback } = require('../functions/teacherTools/syllabusSwitch.js')
 Module._load = realLoad
 
 const row = (TOPIC, sub, comp = '') => ({
@@ -184,6 +185,48 @@ await test('two rows sharing a topic and sub-topic are told apart', async () => 
   rows = read()
   assert.equal(rows.length, 5)
   assert.equal(rows[4].cells['SPECIFIC COMPETENCES'], 'first')
+})
+
+await test('corrections go with the switch to another syllabus, and back', async () => {
+  const kb = { v1: new Map(), v2: new Map() }
+  const at = (n) => ({ toMillis: () => n })
+  const db = {
+    collection: () => ({ doc: (v) => ({ collection: () => ({
+      get: async () => ({ docs: [...kb[v]].map(([id, d]) => ({ id, data: () => d })) }),
+      doc: (id) => ({ v, id }),
+    }) }) }),
+    batch: () => {
+      const todo = []
+      return { set: (ref, d) => todo.push([ref, d]), commit: async () => todo.forEach(([r, d]) => kb[r.v].set(r.id, d)) }
+    },
+  }
+  kb.v1.set('gone', { studioSubject: SUBJECT, sheet: SHEET, topic: '1.1 Sets', subtopic: '1.1.2 b', deleted: true, updatedAt: at(1) })
+  assert.equal(await carryOverrides(db, 'v1', 'v2'), 1)
+  assert.equal(server(base(), [...kb.v2.values()])[SUBJECT][SHEET].rows.length, 5, 'the deleted row came back')
+  // Corrected again on v2, with one of its own; v1 has one v2 never saw.
+  kb.v2.set('gone', { ...kb.v2.get('gone'), deleted: false, updatedAt: at(5) })
+  kb.v2.set('new', { updatedAt: at(6) })
+  kb.v1.set('left', { updatedAt: at(2) })
+  assert.equal(await carryOverrides(db, 'v2', 'v1'), 2)
+  assert.equal(kb.v1.get('gone').deleted, false)
+  assert.deepEqual([...kb.v1.keys()].sort(), ['gone', 'left', 'new'])
+  // Nothing newer to take: the later words in v2 stay.
+  kb.v1.set('gone', { deleted: true, updatedAt: at(3) })
+  assert.equal(await carryOverrides(db, 'v1', 'v2'), 1) // only 'left'
+  assert.equal(kb.v2.get('gone').deleted, false)
+  assert.equal(await carryOverrides(db, 'v1', 'v1'), 0)
+})
+
+await test('the Teaching books setting comes back with the syllabus it belongs to', async () => {
+  for (const before of [true, false]) {
+    const on = booksAfterActivate({ usePrivateCurriculum: before })
+    assert.deepEqual(on, { usePrivateCurriculum: false, previousUsePrivateCurriculum: before })
+    const back = booksAfterRollback(on)
+    assert.equal(back.usePrivateCurriculum, before)
+    assert.equal(booksAfterRollback(back).usePrivateCurriculum, false, 'forward again')
+  }
+  assert.equal(booksAfterRollback({ usePrivateCurriculum: false }).usePrivateCurriculum, true, 'a pointer from before this was kept')
+  assert.equal(booksAfterActivate(undefined).previousUsePrivateCurriculum, true)
 })
 
 console.log(`\nsyllabus override merge: ${passed} passed`)

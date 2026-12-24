@@ -23,6 +23,8 @@
  */
 
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const core = require("./deletionRequestCore");
 const {runDeletionRequestSweep, runDeletionExecutionSweep} = require("./deletionSweepCore");
@@ -32,6 +34,7 @@ const test = (name, fn) => tests.push([name, fn]);
 
 const NOW = Date.parse("2026-09-19T12:00:00Z");
 const days = (n) => n * core.MS_PER_DAY;
+const readUser = async (uid) => ({id: uid, role: "learner"});
 
 /**
  * A Firestore stand-in that answers exactly the two queries the sweeps make
@@ -204,6 +207,7 @@ test("a closed window purges, and only then writes completed", async () => {
     db: fakeDb({[core.STATE.SCHEDULED]: [scheduledDoc()]}),
     now: NOW,
     serverTimestamp: "STAMP",
+    readUser,
     purge: async (learnerId) => { order.push(`purge:${learnerId}`); },
     commitTransition: async (args) => { order.push(`commit:${args.patch.state}`); },
   });
@@ -218,6 +222,7 @@ test("A FAILED PURGE LEAVES THE REQUEST SCHEDULED, so the next sweep retries it"
     db: fakeDb({[core.STATE.SCHEDULED]: [scheduledDoc()]}),
     now: NOW,
     serverTimestamp: "STAMP",
+    readUser,
     purge: async () => { throw new Error("purge exploded"); },
     commitTransition: async (args) => { commits.push(args); },
   });
@@ -234,6 +239,7 @@ test("a window that has not closed is skipped, and nothing is purged", async () 
     db: fakeDb({[core.STATE.SCHEDULED]: [scheduledDoc({scheduledDeleteAt: NOW + days(5)})]}),
     now: NOW,
     serverTimestamp: "STAMP",
+    readUser,
     purge: async () => { purged += 1; },
     commitTransition: async () => {},
   });
@@ -248,6 +254,7 @@ test("a scheduled request with no date is skipped rather than purged", async () 
     db: fakeDb({[core.STATE.SCHEDULED]: [scheduledDoc({scheduledDeleteAt: null})]}),
     now: NOW + days(365),
     serverTimestamp: "STAMP",
+    readUser,
     purge: async () => { purged += 1; },
     commitTransition: async () => {},
   });
@@ -266,6 +273,7 @@ test("one failing purge does not stop the others", async () => {
     }),
     now: NOW,
     serverTimestamp: "STAMP",
+    readUser,
     purge: async (uid) => {
       if (uid === "la") throw new Error("no");
       purged.push(uid);
@@ -275,6 +283,34 @@ test("one failing purge does not stop the others", async () => {
   assert.deepEqual(purged, ["lb"]);
   assert.equal(summary.deleted, 1);
   assert.equal(summary.errors.length, 1);
+});
+
+test("an account that is an admin's now is never purged, and its request is closed", async () => {
+  for (const role of ["admin", "superAdmin"]) {
+    let purged = 0;
+    const commits = [];
+    const summary = await runDeletionExecutionSweep({
+      db: fakeDb({[core.STATE.SCHEDULED]: [scheduledDoc()]}),
+      now: NOW,
+      serverTimestamp: "STAMP",
+      readUser: async () => ({id: "l2", role}),
+      purge: async () => { purged += 1; },
+      commitTransition: async (args) => { commits.push(args); },
+    });
+    assert.equal(purged, 0);
+    assert.equal(summary.deleted, 0);
+    // Left scheduled, it would run the day after the admin role was taken away.
+    assert.deepEqual(commits.map((c) => c.patch.state), [core.STATE.CANCELLED]);
+  }
+});
+
+test("requestAccountDeletion refuses an admin before it opens anything", () => {
+  const source = fs.readFileSync(path.join(__dirname, "index.js"), "utf8");
+  const body = source.slice(source.indexOf("async function requestAccountDeletion("));
+  const refusal = body.indexOf("isAdminAccount(profile?.role, request.auth.token?.role)");
+  assert.ok(refusal > 0, "the stored role and the token must both be asked");
+  assert.ok(refusal < body.indexOf("findOpenRequest("));
+  assert.ok(refusal < body.indexOf("ref.set("));
 });
 
 /* ── The dependencies are required, not defaulted ────────────────────── */
@@ -289,9 +325,9 @@ test("a missing dependency throws before anything is purged", async () => {
   const full = {
     db, now: NOW, serverTimestamp: "STAMP",
     commitTransition: async () => {}, notifyLearner: async () => {},
-    purge: async () => {},
+    readUser, purge: async () => {},
   };
-  for (const missing of ["db", "now", "commitTransition", "serverTimestamp", "purge"]) {
+  for (const missing of ["db", "now", "commitTransition", "serverTimestamp", "readUser", "purge"]) {
     const deps = {...full};
     delete deps[missing];
     await assert.rejects(

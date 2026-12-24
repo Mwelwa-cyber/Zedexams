@@ -20,3 +20,13 @@ it('shows access given for nothing as free access, not as a payment of K0', asyn
   expect(paid).toHaveTextContent('K15')
   expect(within(paid).getByText('Paid')).toBeInTheDocument()
 })
+
+it('says Refunded to the customer', async () => {
+  getMyPayments.mockResolvedValueOnce([
+    { id: 'back', planName: 'Weekly', provider: 'lenco', amountZMW: 15, status: 'successful', refund: { amountZMW: 15, reason: 'private words' } },
+  ])
+  render(<PaymentHistoryCard />)
+  const row = await screen.findByRole('listitem')
+  expect(within(row).getByText('Refunded')).toBeInTheDocument()
+  expect(row).not.toHaveTextContent('private words')
+})

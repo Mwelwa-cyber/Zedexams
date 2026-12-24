@@ -123,6 +123,11 @@ console.log("aiBudgetRevenueLinked");
   ok("a payment confirmed for less counts what arrived",
     Math.abs((await getMonthToDateRevenueUsd()) - 200) < 0.001);
 
+  stubFirestore({revenueZmw: [2600, {amountZMW: 2600, refund: {amountZMW: 2600}}, {amountZMW: 5200, refund: {amountZMW: 2600}}]});
+  _resetBudgetCache();
+  ok("money given back does not raise the AI budget",
+    Math.abs((await getMonthToDateRevenueUsd()) - 200) < 0.001);
+
   // ── FLOOR protects the pre-revenue bootstrap ─────────────────────────────
   setEnv({AI_BUDGET_MODE: "revenue_linked", AI_BUDGET_FLOOR_USD: "25"});
   stubFirestore({revenueZmw: [], costUsd: 30}); // no revenue → ceiling = floor 25

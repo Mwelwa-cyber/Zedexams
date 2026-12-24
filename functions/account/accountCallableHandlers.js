@@ -42,6 +42,7 @@ const {
   runProfileBootstrap,
 } = require("./accountDeletionFlow");
 const {runPostPurgeCleanup} = require("./accountPostPurgeCleanup");
+const {isAdminAccount, ADMIN_DELETION_MESSAGE} = require("../security/superAdminGuardCore");
 
 /**
  * Re-throw an `AccountFlowError` as the callable error it describes. The flow
@@ -114,15 +115,13 @@ function buildAccountCallableHandlers({cleanString, buildBootstrappedUserProfile
       );
     }
 
-    // An admin account is not removed from its own settings page: one tap there
-    // could leave ZedExams with nobody who can run it. Another admin removes it
-    // from the user's page. The stored role and the token are both asked, so a
-    // token minted before a role change cannot answer for the account.
+    // An admin account is not removed from its own settings page (the same rule
+    // is in deletionFlow's requestAccountDeletion).
     const storedRole = (await getFirestore().doc(`users/${uid}`).get()).data()?.role;
-    if ([storedRole, request.auth.token?.role].some((role) => role === "admin" || role === "superAdmin")) {
+    if (isAdminAccount(storedRole, request.auth.token?.role)) {
       throw new HttpsError(
         "failed-precondition",
-        "Admin accounts are removed by a super admin.",
+        ADMIN_DELETION_MESSAGE,
         {reason: "admin-account"},
       );
     }

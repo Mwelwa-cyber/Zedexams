@@ -26,13 +26,7 @@ export function openUnansweredQuestions(questions = []) {
   ))
 }
 
-/** The editor's questions → what a save writes. `null` takes an old flag off. */
-export function flagUnansweredQuestions(questions = []) {
-  return questions.map(question => {
-    const { answerKnown: _old, ...rest } = question
-    return { ...rest, answerKnown: isAnswerMissing(rest) ? false : null }
-  })
-}
+export { flagUnansweredQuestions } from '../../../utils/quizValidation.js'
 
 /** A new passage or map whose first question has no answer ticked. */
 export function newPassageSection(overrides = {}) {

@@ -10,7 +10,8 @@ import { PLANS, daysUntilExpiry, hasPremiumAccess } from '../../../engines/payme
 import { resolveTermEnd } from '../../../engines/payment-engine/subscriptionUpgrade'
 import { adminGrantPremium, adminRevokePremium } from '../lib/adminPaymentsService'
 import { sendActivationConfirmation } from '../lib/whatsapp'
-import { customerWhatsAppUrl, dayWords, grantMessage, kwacha, moneyOf, planGroupsFor } from '../lib/paymentWords'
+import { customerWhatsAppUrl, dayWords, grantMessage, kwacha, planGroupsFor } from '../lib/paymentWords'
+import { arrivedZMW, refundLabel } from '../../../shared/utils/paymentMoney'
 import { serverMessage } from '../../../shared/utils/serverMessage.js'
 
 const LABEL = 'mb-1 block text-sm font-bold theme-text'
@@ -39,7 +40,7 @@ function PersonCard({ user, lastPayment, preview, onEnd }) {
       <p className="theme-text">{plan}</p>
       {lastPayment && (
         <p className="theme-text-muted">
-          Last payment: {kwacha(moneyOf(lastPayment))}{lastPayment.createdAt ? ` on ${dayWords(lastPayment.createdAt)}` : ''}
+          Last payment: {kwacha(arrivedZMW(lastPayment))}{lastPayment.createdAt ? ` on ${dayWords(lastPayment.createdAt)}` : ''}{refundLabel(lastPayment) ? ` (${refundLabel(lastPayment).toLowerCase()})` : ''}
         </p>
       )}
       {preview && <p className="mt-1 text-blue-700">{preview}</p>}

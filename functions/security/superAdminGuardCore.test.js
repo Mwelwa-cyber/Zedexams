@@ -5,7 +5,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const {refusesSuperAdminChange, refusesMinorAdmin} = require("./superAdminGuardCore");
+const {refusesSuperAdminChange, superAdminMessage, minorAdminRefusal, isAdminAccount} = require("./superAdminGuardCore");
 
 let passed = 0;
 function check(name, fn) {
@@ -25,14 +25,27 @@ check("a plain admin may not demote a superAdmin", () => {
 check("a plain admin may not change a superAdmin's status", () => {
   assert.equal(refusesSuperAdminChange({actorIsSuperAdmin: false, targetRole: "superAdmin"}), true);
 });
-check("a plain admin may still manage admins, teachers and learners", () => {
-  assert.equal(refusesSuperAdminChange({actorIsSuperAdmin: false, targetRole: "teacher", newRole: "admin"}), false);
-  assert.equal(refusesSuperAdminChange({actorIsSuperAdmin: false, targetRole: "admin", newRole: "teacher"}), false);
+check("a plain admin may not give or take away the admin role", () => {
+  assert.equal(refusesSuperAdminChange({actorIsSuperAdmin: false, targetRole: "teacher", newRole: "admin"}), true);
+  assert.equal(refusesSuperAdminChange({actorIsSuperAdmin: false, targetRole: "admin", newRole: "teacher"}), true);
+  // Suspending, deleting or restoring another admin is the same thing.
+  assert.equal(refusesSuperAdminChange({actorIsSuperAdmin: false, targetRole: "admin"}), true);
+});
+check("a plain admin may still manage teachers and learners", () => {
+  assert.equal(refusesSuperAdminChange({actorIsSuperAdmin: false, targetRole: "teacher", newRole: "learner"}), false);
+  assert.equal(refusesSuperAdminChange({actorIsSuperAdmin: false, targetRole: "learner", newRole: "teacher"}), false);
   assert.equal(refusesSuperAdminChange({actorIsSuperAdmin: false, targetRole: "learner"}), false);
+  assert.equal(refusesSuperAdminChange({actorIsSuperAdmin: false}), false);
+});
+check("the refusal says who can do it", () => {
+  assert.match(superAdminMessage("admin"), /Only a super admin can give or take away the admin role/);
+  assert.match(superAdminMessage(undefined), /Only a super admin can suspend, delete or restore an admin/);
 });
 check("a superAdmin may do all of it", () => {
   assert.equal(refusesSuperAdminChange({actorIsSuperAdmin: true, targetRole: "teacher", newRole: "superAdmin"}), false);
   assert.equal(refusesSuperAdminChange({actorIsSuperAdmin: true, targetRole: "superAdmin"}), false);
+  assert.equal(refusesSuperAdminChange({actorIsSuperAdmin: true, targetRole: "teacher", newRole: "admin"}), false);
+  assert.equal(refusesSuperAdminChange({actorIsSuperAdmin: true, targetRole: "admin"}), false);
 });
 check("fails closed: an unknown actor tier is treated as a plain admin", () => {
   assert.equal(refusesSuperAdminChange({targetRole: "superAdmin"}), true);
@@ -40,11 +53,26 @@ check("fails closed: an unknown actor tier is treated as a plain admin", () => {
 });
 
 check("an account marked under 18 may not become an admin, whoever asks", () => {
-  assert.equal(refusesMinorAdmin({isMinor: true, newRole: "admin"}), true);
-  assert.equal(refusesMinorAdmin({isMinor: true, newRole: "superAdmin"}), true);
-  assert.equal(refusesMinorAdmin({isMinor: true, newRole: "teacher"}), false);
-  assert.equal(refusesMinorAdmin({isMinor: false, newRole: "admin"}), false);
-  assert.equal(refusesMinorAdmin({newRole: "admin"}), false);
+  for (const role of ["learner", "teacher", undefined]) {
+    assert.match(minorAdminRefusal({isMinor: true, role, newRole: "admin"}), /under 18/);
+    assert.match(minorAdminRefusal({isMinor: true, role, newRole: "superAdmin"}), /under 18/);
+    assert.equal(minorAdminRefusal({isMinor: true, role, newRole: "teacher"}), null);
+  }
+});
+check("a learner whose age was never given is taken for a child; a teacher is not", () => {
+  for (const role of ["learner", undefined, null]) {
+    assert.match(minorAdminRefusal({role, newRole: "admin"}), /do not know their age/);
+    assert.equal(minorAdminRefusal({role, isMinor: false, newRole: "admin"}), null);
+    assert.equal(minorAdminRefusal({role, newRole: "teacher"}), null);
+  }
+  assert.equal(minorAdminRefusal({role: "teacher", newRole: "admin"}), null);
+  assert.equal(minorAdminRefusal({role: "superAdmin", newRole: "admin"}), null);
+});
+check("either the stored role or the token makes it an admin's account", () => {
+  assert.equal(isAdminAccount("learner", "admin"), true);
+  assert.equal(isAdminAccount("superAdmin", undefined), true);
+  assert.equal(isAdminAccount("learner", "teacher"), false);
+  assert.equal(isAdminAccount(undefined, undefined), false);
 });
 
 const src = fs.readFileSync(path.join(__dirname, "..", "adminUsers.js"), "utf8");
@@ -68,7 +96,7 @@ for (const [name, write] of [["adminSetUserRole", "userRef.update({role})"], ["a
 
 check("adminSetUserRole asks about under 18 before it writes", () => {
   const body = handlerBody("adminSetUserRole");
-  const guardAt = body.indexOf("refusesMinorAdmin({isMinor: before.isMinor, newRole: role})");
+  const guardAt = body.indexOf("minorAdminRefusal({isMinor: before.isMinor, role: before.role, newRole: role})");
   assert.ok(guardAt !== -1 && guardAt < body.indexOf("userRef.update({role})"));
 });
 

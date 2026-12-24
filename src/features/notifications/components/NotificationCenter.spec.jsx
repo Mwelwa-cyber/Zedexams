@@ -297,6 +297,11 @@ describe('NotificationCenter — per-shell options', () => {
     expect(screen.queryByRole('button', { name: 'Notification settings' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Lesson Plans' })).toBeNull()
     expect(screen.getByText('Admin things show here.')).toBeInTheDocument()
+    // It scrolls with the notifications: a long block above the list left the
+    // list no height, and Mark all read out of reach.
+    const list = screen.getByTestId('notification-list')
+    expect(list).toContainElement(screen.getByRole('button', { name: 'Pinned row' }))
+    expect(list).not.toContainElement(screen.getByRole('button', { name: 'Mark all read' }))
     fireEvent.click(screen.getByRole('button', { name: 'Pinned row' }))
     expect(setOpen).toHaveBeenCalledWith(false)
   })

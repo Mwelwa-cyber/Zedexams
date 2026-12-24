@@ -46,7 +46,10 @@ Module._load = function load(request, ...rest) {
   }
   return realLoad.call(this, request, ...rest);
 };
-const {adminConfirmPayment, adminGrantPremium} = require("./adminPayments");
+const {adminConfirmPayment, adminGrantPremium, adminRefundPaymentHandler: adminRefundPayment} = require("./adminPayments");
+// The real activation code: what a late webhook, the browser's poll and the
+// hourly reconcile all call.
+const {activateSubscriptionFromPayment, markPaymentFailed} = require("./subscriptionActivation");
 Module._load = realLoad;
 
 const refused = async (fn, pattern) => {
@@ -125,6 +128,106 @@ async function test(name, fn) {
     docs.set("payments/p2", {userId: "u1", planId: "monthly", amountZMW: 50, status: "pending"});
     await adminConfirmPayment({data: {paymentId: "p2"}});
     assert.equal("amountReceivedZMW" in docs.get("payments/p2"), false);
+  });
+
+  // ── Mark as refunded ─────────────────────────────────────────────────────
+  const DAY = 24 * 60 * 60 * 1000;
+  const at = (days) => ({toDate: () => new Date(Date.now() + days * DAY)});
+  const paidPayment = (over = {}) => ({
+    userId: "u1", planId: "monthly", amountZMW: 50, status: "successful", provider: "lenco", confirmedAt: at(-3), ...over,
+  });
+  const onPlan = (over = {}) => ({
+    displayName: "Chanda Mwale", role: "learner", premium: true, isPremium: true, plan: "premium",
+    subscriptionPlan: "monthly", subscriptionPaymentId: "p1", subscriptionExpiry: at(27), ...over,
+  });
+  const refund = (over = {}) => adminRefundPayment({data: {paymentId: "p1", amountZMW: 50, reason: "Paid twice", ...over}});
+  const refusedWith = (fn, code, pattern) => assert.rejects(fn, (err) => err.code === code && pattern.test(err.message));
+
+  await test("a refund is written once, changes no status and leaves the plan alone unless asked", async () => {
+    docs.set("payments/p1", paidPayment());
+    docs.set("users/u1", onPlan());
+    const user = docs.get("users/u1");
+    const out = await refund({amountZMW: "15", reason: "  Paid twice  "});
+    const pay = docs.get("payments/p1");
+    assert.deepEqual(pay.refund, {amountZMW: 15, reason: "Paid twice", by: "admin1", at: "NOW", accessEnded: false});
+    assert.deepEqual([pay.status, pay.amountZMW], ["successful", 50]);
+    assert.equal(docs.get("users/u1"), user, "the account was not touched");
+    assert.deepEqual([out.refund.accessEnded, out.planProblem], [false, null]);
+    assert.equal(audit.length, 1);
+    assert.equal(audit[0].action, "payment.refund");
+    assert.deepEqual([audit[0].metadata.amountZMW, audit[0].metadata.userId, audit[0].metadata.reason], [15, "u1", "Paid twice"]);
+
+    await refusedWith(() => refund({amountZMW: 5}), "failed-precondition", /already refunded/);
+    assert.equal(docs.get("payments/p1").refund.amountZMW, 15);
+    assert.equal(audit.length, 1, "a refused try is not recorded as a refund");
+  });
+
+  await test("a refund is refused for the wrong amount, no reason, free access or an unpaid payment", async () => {
+    docs.set("payments/p1", paidPayment({amountReceivedZMW: 15}));
+    await refusedWith(() => refund({amountZMW: 16}), "failed-precondition", /Only K15 arrived/);
+    await refusedWith(() => refund({amountZMW: 0}), "failed-precondition", /more than K0/);
+    await refusedWith(() => refund({amountZMW: undefined}), "failed-precondition", /more than K0/);
+    await refusedWith(() => refund({amountZMW: -5}), "invalid-argument", /Kwacha/);
+    await refusedWith(() => refund({amountZMW: 15, reason: "   "}), "invalid-argument", /Say why/);
+    await refusedWith(() => refund({paymentId: "nobody"}), "not-found", /not found/);
+    for (const status of ["pending", "rejected", "failed", "amount_mismatch"]) {
+      docs.set("payments/p1", paidPayment({status}));
+      await refusedWith(() => refund(), "failed-precondition", /was paid/);
+    }
+    docs.set("payments/p1", paidPayment({status: "confirmed", provider: "manual_grant", source: "admin_grant", amountZMW: 0}));
+    await refusedWith(() => refund({amountZMW: 1}), "failed-precondition", /free access/);
+    assert.equal(docs.get("payments/p1").refund, undefined);
+    assert.equal(audit.length, 0);
+  });
+
+  await test("ending the plan ends it for the account the payment credited, and nobody else", async () => {
+    // A guardian paid for a child: the child is credited. A brother holds a plan
+    // from the same payment by the guardian's own cascade.
+    docs.set("payments/p1", paidPayment({userId: "mum", beneficiaryUid: "u1"}));
+    docs.set("users/u1", onPlan());
+    docs.set("users/mum", {role: "parent", premium: true});
+    docs.set("users/brother", onPlan());
+    const others = [docs.get("users/mum"), docs.get("users/brother")];
+    const out = await refund({endPlan: true});
+    assert.equal(out.refund.accessEnded, true);
+    const child = docs.get("users/u1");
+    assert.deepEqual([child.premium, child.subscriptionPlan, child.subscriptionExpiry, child.subscriptionPaymentId], [false, "free", null, null]);
+    assert.equal(docs.get("payments/p1").refund.accessEnded, true);
+    assert.deepEqual([docs.get("users/mum"), docs.get("users/brother")], others);
+    assert.equal(audit[0].after.accessEnded, true);
+  });
+
+  await test("a plan another payment pays for stays on, the refund is still written, and the answer says so", async () => {
+    for (const [user, pattern] of [
+      [onPlan({subscriptionPaymentId: "p2"}), /another payment/],
+      [onPlan({subscriptionLifetime: true, subscriptionExpiry: null}), /no end date/],
+      [onPlan({subscriptionExpiry: at(40)}), /did not come from this payment/],
+    ]) {
+      docs.set("payments/p1", paidPayment());
+      docs.set("users/u1", user);
+      const out = await refund({endPlan: true});
+      assert.match(out.planProblem, pattern);
+      assert.equal(out.refund.accessEnded, false);
+      assert.equal(docs.get("users/u1"), user);
+      assert.equal(docs.get("payments/p1").refund.amountZMW, 50);
+    }
+  });
+
+  await test("nothing that arrives after a refund gives the access back", async () => {
+    docs.set("payments/p1", paidPayment());
+    docs.set("users/u1", onPlan());
+    await refund({endPlan: true});
+    const [pay, user] = [docs.get("payments/p1"), docs.get("users/u1")];
+    // The webhook, the poll and the reconcile job, late or sent twice.
+    const late = await activateSubscriptionFromPayment({paymentId: "p1", collectedAmount: 50, collectedCurrency: "ZMW"});
+    assert.equal(late.activated || false, false);
+    await markPaymentFailed({paymentId: "p1", reason: "reversed"});
+    // An admin's own Confirm, from a page that was open before the refund.
+    const again = await adminConfirmPayment({data: {paymentId: "p1"}});
+    assert.equal(again.alreadyConfirmed, true);
+    assert.equal(docs.get("payments/p1"), pay);
+    assert.equal(docs.get("users/u1"), user);
+    assert.equal(user.premium, false);
   });
 
   console.log(`\n${passed} passed`);

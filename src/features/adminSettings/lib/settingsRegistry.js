@@ -236,13 +236,16 @@ export const SETTINGS_CATEGORIES = [
     group: 'developer',
     label: 'Developer',
     icon: 'beaker',
-    blurb: 'Feature flags and configuration portability. Any admin can change these.',
+    blurb: 'Switches your developer uses. They change ZedExams for everybody.',
+    // firestore.rules refuses an ordinary admin's write to featureFlags; the
+    // page shows this section to them without letting them change it.
+    superAdminOnly: true,
     keywords: ['feature flags', 'flags', 'experiments', 'export', 'import', 'config', 'json'],
     sections: [
       {
         id: 'flags',
         title: 'Feature flags',
-        description: 'Live switches read by every connected client via settings/global.',
+        description: 'A change here reaches everyone as soon as it is saved.',
         fields: [
           { key: 'featureFlags.universalDrafts', label: 'Universal studio drafts', type: 'toggle', default: true, help: 'Auto-saves teacher studio inputs as drafts. Turning this off disables draft restore everywhere.', keywords: ['drafts', 'autosave', 'studios'] },
         ],

@@ -4,6 +4,7 @@
  * (functions/adminUsers.js); this keeps the screen from offering what it will
  * refuse, and says beforehand what is about to happen.
  */
+import { isAdminRole, isTopAdmin } from '../../../utils/permissions.js'
 import { planLine } from './userRecordCore'
 
 export function personName(person) {
@@ -12,8 +13,10 @@ export function personName(person) {
 
 /** Why the viewer cannot change this account, as one line. Null when they can. */
 export function lockedReason({ person, viewerUid, viewerRole }) {
-  if (viewerUid && person?.id === viewerUid) return 'This is your own account. Ask another admin to change it.'
-  if (person?.role === 'superAdmin' && viewerRole !== 'superAdmin') return 'Only a super admin can change this account.'
+  if (viewerUid && person?.id === viewerUid) return 'This is your own account. Ask a super admin to change it.'
+  if (isAdminRole(person) && !isTopAdmin(viewerRole)) {
+    return 'This person is an admin. Only a super admin can suspend or delete the account, or take away the admin role.'
+  }
   return null
 }
 
@@ -87,16 +90,41 @@ export function withStatus(person, target, reason = '', now = new Date()) {
   return next
 }
 
-export const ROLE_CHOICES = [
+/**
+ * Why this account cannot be made an admin, or null. The same rule and words as
+ * the server's (functions/security/superAdminGuardCore.js, minorAdminRefusal).
+ */
+export function notAdminReason(person) {
+  if (person?.isMinor === true) return 'This account is marked under 18, so it cannot be an admin.'
+  const role = person?.role
+  const learner = !role || role === 'learner' || role === 'student'
+  return learner && person?.isMinor !== false
+    ? "This is a learner's account and we do not know their age. If they are a grown-up, make them a teacher first."
+    : null
+}
+
+const ROLE_CHOICES = [
   { role: 'learner', label: 'Learner' },
   { role: 'teacher', label: 'Teacher' },
   { role: 'admin', label: 'Admin' },
 ]
 
-const isAdminRole = (role) => role === 'admin' || role === 'superAdmin'
+/** The roles this viewer may give. Admin is a super admin's to give. */
+export function roleChoices(viewerRole) {
+  return isTopAdmin(viewerRole) ? ROLE_CHOICES : ROLE_CHOICES.filter((c) => c.role !== 'admin')
+}
 
 export function roleQuestion(target, person) {
   const name = personName(person)
+  const topAdmin = isTopAdmin(person)
+  if (target === 'admin' && topAdmin) {
+    return {
+      title: `Take super admin away from ${name}?`,
+      lines: ['They stay an admin, but can no longer add or remove admins or change the Developer settings. This cannot be undone from this page.'],
+      confirmLabel: 'Take it away',
+      variant: 'danger',
+    }
+  }
   if (target === 'admin') {
     return {
       title: `Make ${name} an admin?`,
@@ -112,7 +140,7 @@ export function roleQuestion(target, person) {
   return {
     title: `Make ${name} a ${to}?`,
     lines: [
-      isAdminRole(person?.role) && `${name} will no longer be an admin.`,
+      isAdminRole(person?.role) && `${name} will no longer be ${topAdmin ? 'a super admin. This cannot be undone from this page.' : 'an admin.'}`,
       `They are signed out now, and see the ${to} side the next time they sign in.`,
     ].filter(Boolean),
     confirmLabel: `Make ${to}`,

@@ -959,6 +959,7 @@ function questionFromCurrent(current, answerKey = new Map()) {
   }
 
   let derivedExplanation = ''
+  let noAnswerFound = false
   if (type === 'mcq' || type === 'truefalse') {
     // True/False persists a fixed ['True','False'] list, so the answer must
     // be resolved against that exact array — not the raw source order,
@@ -966,8 +967,11 @@ function questionFromCurrent(current, answerKey = new Map()) {
     const index = isTrueFalse
       ? parseAnswerIndex(answerRaw, ['True', 'False'])
       : parseAnswerIndex(answerRaw, options, cleanedOptions)
+    // The 0 is only a placeholder; the mark says nobody chose it. The quiz
+    // editors turn it into "no answer" (importedAnswers.js).
     correctAnswer = index ?? 0
-    if (index === null) reviewNotes.push('Correct option was not clear.')
+    noAnswerFound = index === null
+    if (noAnswerFound) reviewNotes.push('Correct option was not clear.')
     // Answer-with-reasons documents put the reason on the Answer line itself
     // ("Answer: C — Many  'Many' is used with plural countable nouns."). Keep
     // it as the explanation when no explicit Explanation: line was given.
@@ -1023,6 +1027,7 @@ function questionFromCurrent(current, answerKey = new Map()) {
         ? ['True', 'False']
         : options,
     correctAnswer,
+    ...(noAnswerFound ? { noAnswerFound: true } : {}),
     explanation: cleanImportedText(current.explanationParts.join(' ')) || derivedExplanation,
     topic: '',
     // Shared marks policy (normalizeMarks / MARKS_BOUNDS.quiz): clamp to the

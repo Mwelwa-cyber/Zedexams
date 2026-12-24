@@ -3118,6 +3118,10 @@ exports.adminConfirmPayment = adminPayments.adminConfirmPayment;
 exports.adminRejectPayment = adminPayments.adminRejectPayment;
 exports.adminGrantPremium = adminPayments.adminGrantPremium;
 exports.adminRevokePremium = adminPayments.adminRevokePremium;
+exports.adminRefundPayment = onCall(
+    {maxInstances: 2, region: "us-central1", timeoutSeconds: 30},
+    (request) => adminPayments.adminRefundPaymentHandler(request),
+);
 
 // Admin-only callable that bulk-creates demo learner accounts with a
 // trial Premium subscription. Mirrors the layout the admin UI's
