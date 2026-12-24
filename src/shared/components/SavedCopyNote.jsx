@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react'
 
 export const SAVED_NOTE_DELAY_MS = 1500
 
-export default function SavedCopyNote({ state = null }) {
+export default function SavedCopyNote({ state = null, updating = 'Showing your saved copy while the latest loads.' }) {
   const [waited, setWaited] = useState(false)
   useEffect(() => {
     setWaited(false)
@@ -25,7 +25,7 @@ export default function SavedCopyNote({ state = null }) {
     return <p className="lhx-saved-note" role="note">Showing your saved copy. It updates when your connection is back.</p>
   }
   if (state === 'updating' && waited) {
-    return <p className="lhx-saved-note" role="note">Showing your saved copy while the latest loads.</p>
+    return <p className="lhx-saved-note" role="note">{updating}</p>
   }
   return null
 }

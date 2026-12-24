@@ -103,6 +103,8 @@ function ReportCard({ item, onSetStatus, busy }) {
         {item.phone && <> · <a className="underline theme-accent-text" href={`tel:${item.phone}`}>{item.phone}</a></>}
       </p>
 
+      {item.autoReply === 'sent' && <p className="text-sm theme-text-muted">They were sent the Childline 116 number straight away.</p>}
+      {item.autoReply === 'failed' && <p className="text-sm font-bold text-red-700">The automatic reply with Childline 116 did not go out. Please contact them now.</p>}
       {safety && status !== 'done' && <SafetySteps item={item} />}
       {!safety && item.learnerId && (
         <p className="text-sm"><Link className="underline theme-accent-text" to={`/admin/users/${item.learnerId}`}>Open learner&rsquo;s account</Link></p>

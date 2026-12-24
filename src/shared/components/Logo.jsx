@@ -3,7 +3,7 @@
  *
  * Assets in /public:
  *   /public/zedexams-logo.png        — original PNG (fallback for old browsers)
- *   /public/zedexams-logo.webp       — WebP variant (~78% smaller, served first)
+ *   /public/zedexams-logo.webp       — WebP variant (7 KB at 234x288, served first)
  *   /public/zedexams-logo-light.png  — dark-theme variant: the navy wordmark/
  *   /public/zedexams-logo-light.webp   tagline ink is white; mark unchanged
  *
@@ -41,6 +41,9 @@ function LogoPicture({ webp, png, imgClass, variantClass, decorative = false }) 
         aria-hidden={decorative || undefined}
         width={LOGO_W}
         height={LOGO_H}
+        // Only the copy for dark themes waits: it is hidden (never fetched) in a
+        // light one, while the everyday copy is on the first screen.
+        loading={decorative ? 'lazy' : undefined}
         className={imgClass}
       />
     </picture>

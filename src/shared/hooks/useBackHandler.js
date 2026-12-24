@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { handleBackPress, registerBackHandler } from '../utils/backHandlerCore'
-import { setPopGuard } from '../utils/navHistoryCore.js'
+import { holdPopupEntry, setPopGuard } from '../utils/navHistoryCore.js'
 import { isNativePlatform } from '../../utils/runtime.js'
 
 // The website's Back goes through one guard, held for as long as anything on
@@ -60,7 +60,15 @@ export default function useBackHandler(active, handler, { overlay = false, web =
  * The pop-up must have `aria-modal="true"` and close on Escape: Back is handed
  * to it as an Escape, exactly as the Android button is. One that ignores Escape
  * (a payment still going through) keeps the page for one press, not two.
+ *
+ * It also works on the first page of a visit, where nothing is behind the page
+ * for Back to go to: see `holdPopupEntry`.
  */
 export function useBackClosesPopup(open) {
-  useEffect(() => (open ? holdBrowserBack() : undefined), [open])
+  useEffect(() => {
+    if (!open || isNativePlatform()) return undefined
+    const letGo = holdPopupEntry()
+    const release = holdBrowserBack()
+    return () => { release(); letGo() }
+  }, [open])
 }

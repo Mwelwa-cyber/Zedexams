@@ -6,6 +6,7 @@ import { resolve } from 'node:path'
 import { NAVIGATE_FALLBACK_DENYLIST } from './scripts/lib/swNavigateFallback.mjs'
 import { PRECACHE_GLOB_IGNORES } from './scripts/lib/swPrecacheIgnores.mjs'
 import { firebaseStorageCaching } from './scripts/lib/swStorageCache.mjs'
+import { staffFilesOutOfInstall } from './scripts/lib/swStaffFiles.mjs'
 import { syllabiCaching } from './scripts/lib/swSyllabiCache.mjs'
 import { CSS_BUILD_TARGET } from './scripts/lib/cssBuildTarget.mjs'
 import { JS_BUILD_TARGET } from './scripts/lib/jsBuildTarget.mjs'
@@ -137,8 +138,8 @@ function firebaseMessagingSwConfig(env) {
   return {
     name: 'firebase-messaging-sw-config',
     apply: 'build',
-    writeBundle() {
-      const swPath = resolve(__dirname, 'dist/firebase-messaging-sw.js')
+    writeBundle({ dir }) {
+      const swPath = resolve(dir, 'firebase-messaging-sw.js')
       let sw
       try {
         sw = readFileSync(swPath, 'utf8')
@@ -188,9 +189,9 @@ function appShellCopy() {
   return {
     name: 'app-shell-copy',
     apply: 'build',
-    writeBundle() {
-      const indexPath = resolve(__dirname, 'dist/index.html')
-      if (existsSync(indexPath)) copyFileSync(indexPath, resolve(__dirname, 'dist/app.html'))
+    writeBundle({ dir }) {
+      const indexPath = resolve(dir, 'index.html')
+      if (existsSync(indexPath)) copyFileSync(indexPath, resolve(dir, 'app.html'))
     },
   }
 }
@@ -273,12 +274,14 @@ export default defineConfig(async ({ mode }) => {
   // Worked out once per build, from the finished module graph (codeSplitting).
   let sharedModules
   let firstIcons
+  const staffFiles = staffFilesOutOfInstall()
   return {
     plugins: [
       react(),
       plainCallableErrors(),
       buildStampMeta(env),
       appShellCopy(),
+      staffFiles.plugin,
       // ── PWA ────────────────────────────────────────────────────────────
       // First half of audit A1 (full PWA + offline). The manifest already
       // ships from public/manifest.webmanifest (#274) so VitePWA is told
@@ -322,7 +325,7 @@ export default defineConfig(async ({ mode }) => {
           // Pre-cache every shipped asset so the app shell works offline
           // after the first successful load. globPatterns are scoped to
           // dist/ at build time, not the public/ directory at runtime.
-          globPatterns: ['**/*.{js,css,html,svg,woff,woff2,ttf,png,webmanifest,ico}'],
+          globPatterns: ['**/*.{js,css,html,svg,woff,woff2,ttf,png,webmanifest,ico}', 'zedexams-logo*.webp'],
           // Keep the precache to the shell + core learner experience. Anything
           // here is downloaded on first install for EVERY visitor, so files
           // most installs never use are excluded — see the list and the reason
@@ -330,6 +333,12 @@ export default defineConfig(async ({ mode }) => {
           // styles still work offline after first use, via the same-origin
           // app-assets rule in runtimeCaching below.
           globIgnores: PRECACHE_GLOB_IGNORES,
+          // Built scripts and styles only a teacher or admin screen needs are
+          // taken off the list too, worked out from the build (swStaffFiles.mjs).
+          manifestTransforms: [staffFiles.trim],
+          // `?v=` only names a version of the same file (the logo), so the
+          // saved copy answers it. The first two are workbox's own defaults.
+          ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
           // Default is 2 MB. Bump so our largest hashed chunks (vendor,
           // index, react-vendor) all fit under the cache-eligible cap.
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
@@ -369,9 +378,16 @@ export default defineConfig(async ({ mode }) => {
               handler: 'CacheFirst',
               options: {
                 cacheName: 'app-assets',
-                expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 60 },
+                // Room for every page a teacher uses, and the last build's copies.
+                expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 60 },
                 cacheableResponse: { statuses: [0, 200] },
               },
+            },
+            // Profile pictures: 10 KB each, saved once somebody has seen them.
+            {
+              urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/images/avatars/'),
+              handler: 'CacheFirst',
+              options: { cacheName: 'avatars', expiration: { maxEntries: 20 } },
             },
             // Google Fonts — short cache for the CSS (font URLs change
             // when Google rolls fonts) and long cache for the woff2 files.

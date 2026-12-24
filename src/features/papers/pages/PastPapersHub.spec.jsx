@@ -22,7 +22,7 @@
  * with ?carryOn= naming the run, and the paper's quiz card leads back into it.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, within, fireEvent, act, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, within, fireEvent, act, waitFor } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({
@@ -43,7 +43,7 @@ const PAPERS = [
 ]
 const mockPapers = { rows: PAPERS, cached: null, error: null, fromCache: false }
 vi.mock('../../../utils/pastPapers', () => ({
-  PAPER_GRADES: ['7'],
+  PAPER_GRADES: ['7', '12'],
   getCachedPublishedPapers: () => mockPapers.cached,
   loadPublishedPapersWithSource: () => (mockPapers.error
     ? Promise.reject(mockPapers.error)
@@ -373,7 +373,7 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     fireEvent.click(within(screen.getByRole('group', { name: 'Year' })).getByRole('button', { name: '2023' }))
     const from = screen.getByRole('group', { name: 'Papers from' })
     fireEvent.click(within(from).getByRole('button', { name: 'PRISCA mock' }))
-    expect(screen.getByText('No papers for this choice yet.')).toBeInTheDocument()
+    expect(screen.getByText('No papers for this choice. We have 2023 and 2025.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Show all papers' }))
     expect(screen.getByRole('status')).toHaveTextContent('4 papers')
   })
@@ -506,7 +506,39 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     expect(JSON.parse(window.localStorage.getItem('zx_recent_papers'))).toEqual(['e25'])
   })
 
-  it('gives a signed-out visitor the brand row, which the CSS keeps to phones', async () => {
+  it('shows a visitor the practice this phone keeps, with a way to carry it on, and makes no read', async () => {
+    window.localStorage.setItem('zedexams:anonId', 'anon-1')
+    window.localStorage.setItem('zedexams:paperQuizRun:e25:anon-1:practice', JSON.stringify({
+      attemptId: null, mode: 'practice', answers: { q1: 0, q2: 1, q3: 2, q4: 0 }, savedAtMs: Date.now(),
+    }))
+    mount()
+    await screen.findByRole('heading', { name: '2025' })
+    expect(screen.getAllByText(/Question 5/).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('link', { name: /Carry on/ }).length).toBeGreaterThan(0)
+    expect(mockRecord.calls).toEqual([])
+  })
+
+  it('"grade 12" typed while Grade 7 is showing opens the Grade 12 list', async () => {
+    mount()
+    await screen.findByRole('heading', { name: '2025' })
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search papers' }), { target: { value: 'grade 12' } })
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Grade 12'))
+  })
+
+  it('a year there is no paper for names the years there are', async () => {
+    mount()
+    await screen.findByRole('heading', { name: '2025' })
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search papers' }), { target: { value: '1998' } })
+    expect(await screen.findByText(/Nothing found for “1998”\. We have 2023 and 2025\./)).toBeInTheDocument()
+  })
+
+  it('gives a signed-in account that is not a learner the brand row; a visitor has the shell’s own', async () => {
+    mount()
+    await screen.findByRole('heading', { name: '2025' })
+    expect(document.querySelector('header.zs-pp-brandrow')).toBeNull()
+    cleanup()
+    mockAuth.currentUser = { uid: 'u1' }
+    mockAuth.userProfile = { role: 'teacher' }
     mount()
     await screen.findByRole('heading', { name: '2025' })
     expect(document.querySelector('header.zs-pp-brandrow')).not.toBeNull()

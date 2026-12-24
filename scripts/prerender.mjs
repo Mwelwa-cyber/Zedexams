@@ -33,13 +33,17 @@
  *    fallback now points at /app.html. So fallback routes still get a neutral
  *    shell; only a literal request to "/" gets the homepage snapshot.
  *
- *  - Data-driven public pages (/papers, /games, /games/leaderboard, /status)
- *    ARE prerendered. They read live Firestore at runtime, so the snapshot
- *    bakes only the static page chrome + a loading state — but crucially the
- *    correct head/canonical. The live body re-renders on client boot and on
- *    Google's JS pass; the baked-but-stale body in the raw HTML is the price
- *    of giving each page a self-canonical, which is what gets them indexed at
- *    all instead of dropped as duplicates.
+ *  - Data-driven public pages (/games, /games/leaderboard, /status) ARE
+ *    prerendered. They read live Firestore at runtime, which is refused
+ *    here, so the snapshot holds the page's chrome with what the app itself
+ *    carries (or, on /status, its waiting words), and the correct
+ *    head/canonical. The live body re-renders on client boot and on
+ *    Google's JS pass.
+ *
+ *  - /papers is saved WITH its papers, and every paper gets a page of its own
+ *    (head only) and a line in sitemap-papers.xml, when the published list can
+ *    be read with the deploy account. When it cannot, that part is skipped with
+ *    a warning. See prerenderPapers.mjs.
  *
  *  - We keep createRoot (no switch to hydrateRoot). The client throws the
  *    snapshot away and re-renders on boot — a sub-frame flash we accept in
@@ -58,11 +62,17 @@ import { fileURLToPath } from 'node:url'
 import { buildRouteList } from './prerenderRoutes.mjs'
 import { MIN_ROOT_TEXT, prerenderRouteWithRetry } from './prerenderRetry.mjs'
 import { stripPreviewOrigin, mentionsPreviewOrigin } from './prerenderLocalLinks.mjs'
+import {
+  ANSWERED_ON_THIS_BROWSER, BLOCKED_WHILE_SAVING, LIVE_DATA, WAITS_FOR_LIVE_DATA, cleanSavedPage, loadsRecaptcha,
+} from './prerenderCleanup.mjs'
+import { paperPages, papersSeed, papersSitemap, usablePapers } from './prerenderPapers.mjs'
+import { loadAdminSdk } from './lib/adminSdk.mjs'
 import { pruneRuntimeStylesheets, shellFontsMedia, shellStylesheetHrefs } from './prerenderRuntimeCss.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
-const DIST = join(ROOT, 'dist')
+// PRERENDER_DIST: another build of the same tree, to try this out by hand.
+const DIST = process.env.PRERENDER_DIST ? resolve(process.env.PRERENDER_DIST) : join(ROOT, 'dist')
 
 // Per-route navigation/render timeout. The visible-text floor (MIN_ROOT_TEXT)
 // and the attempt budget moved to prerenderRetry.mjs, next to the policy that
@@ -72,6 +82,39 @@ const NAV_TIMEOUT_MS = 30_000
 /** Map a route to the dist file path Firebase serves as its directory index. */
 function outputPathFor(route) {
   return join(DIST, route.replace(/^\//, ''), 'index.html')
+}
+
+const PAPERS_READ_MS = 20_000
+
+/**
+ * The published papers, or [] with a warning. Never throws: a failed read must
+ * not stop a deploy. PRERENDER_PAPERS_FILE reads a saved list by hand instead.
+ */
+async function readPublishedPapers() {
+  try {
+    if (process.env.PRERENDER_PAPERS_FILE) {
+      return usablePapers(JSON.parse(readFileSync(process.env.PRERENDER_PAPERS_FILE, 'utf8')))
+    }
+    if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) throw new Error('no deploy account here')
+    const sdk = await loadAdminSdk()
+    const app = sdk.initializeApp({ credential: sdk.applicationDefault(), projectId: 'examsprepzambia' }, 'prerender')
+    let timer
+    try {
+      const snap = await Promise.race([
+        sdk.getFirestore(app).doc('pastPapersIndex/published').get(),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('no answer in time')), PAPERS_READ_MS) }),
+      ])
+      const papers = usablePapers(snap.data()?.papers)
+      if (!papers.length) throw new Error('the list is empty')
+      return papers
+    } finally {
+      clearTimeout(timer)
+      await sdk.deleteApp(app).catch(() => {})
+    }
+  } catch (err) {
+    console.warn(`::warning::[prerender] could not read the published papers (${err.message}). /papers is saved without them, and no paper gets its own page.`)
+    return []
+  }
 }
 
 async function launchBrowser() {
@@ -136,8 +179,12 @@ async function main() {
   const routes = [...buildRouteList(), '/']
   console.log(`[prerender] ${routes.length} route(s):`, routes.join(', '))
 
+  const papers = await readPublishedPapers()
+  const seededAt = Date.now()
+
   const server = await preview({
     root: ROOT,
+    build: { outDir: DIST },
     preview: { port: 0, strictPort: false, host: '127.0.0.1' },
   })
   const base = server.resolvedUrls.local[0].replace(/\/$/, '')
@@ -157,6 +204,18 @@ async function main() {
     }
     const page = await browser.newPage()
     try {
+      await page.setRequestInterception(true)
+      page.on('request', (req) => {
+        const url = req.url()
+        const live = LIVE_DATA.test(url)
+        if (live && WAITS_FOR_LIVE_DATA.includes(route)) return
+        const done = live || BLOCKED_WHILE_SAVING.test(url) ? req.abort() : req.continue()
+        done.catch(() => {}) // the page may already be closed
+      })
+      await page.evaluateOnNewDocument((answered, list) => {
+        for (const [key, value] of Object.entries(answered)) localStorage.setItem(key, value)
+        if (list) sessionStorage.setItem('zx_published_papers_v1', list)
+      }, ANSWERED_ON_THIS_BROWSER, papers.length ? JSON.stringify({ at: seededAt, papers }) : null)
       await page.goto(`${base}${route}`, {
         waitUntil: 'domcontentloaded',
         timeout: NAV_TIMEOUT_MS,
@@ -181,6 +240,10 @@ async function main() {
         { timeout: NAV_TIMEOUT_MS },
         MIN_ROOT_TEXT,
       )
+      // Give a page that is still drawing its grey boxes a moment to fill them.
+      if (!WAITS_FOR_LIVE_DATA.includes(route)) {
+        await page.waitForFunction(() => !document.querySelector('#root [aria-busy="true"], #root [class*="skel"]'), { timeout: 6000 }).catch(() => {})
+      }
       // Small settle so the remaining react-helmet-async tags (description,
       // og:*, twitter:*) have flushed alongside the canonical we waited on.
       await new Promise((r) => setTimeout(r, 250))
@@ -192,6 +255,8 @@ async function main() {
       if (pruned.removed.length) {
         console.log(`[prerender]   ${route}: dropped unused lazy CSS ${pruned.removed.join(', ')}`)
       }
+
+      await page.evaluate(cleanSavedPage)
 
       const snapshot = await page.evaluate(() => {
         // The shell (index.html) ships generic, homepage-flavoured <meta>
@@ -245,6 +310,12 @@ async function main() {
       if (mentionsPreviewOrigin(snapshot.html, base)) {
         throw new Error(`snapshot of ${route} still points at the prerender server (${base})`)
       }
+      if (loadsRecaptcha(snapshot.html)) {
+        throw new Error(`snapshot of ${route} still loads reCAPTCHA by itself`)
+      }
+      if (route === '/papers' && papers.length) {
+        snapshot.html = snapshot.html.replace(/<\/body>/, () => `${papersSeed(papers, seededAt)}\n</body>`)
+      }
       return snapshot
     } finally {
       await page.close().catch(() => {})
@@ -282,6 +353,19 @@ async function main() {
     console.error(`\n[prerender] FAILED on ${failures.length} route(s):`)
     for (const f of failures) console.error(`  ✗ ${f}`)
     process.exit(1)
+  }
+  if (papers.length) {
+    const pages = paperPages(shellHtml, papers)
+    for (const [route, html] of Object.entries(pages)) {
+      mkdirSync(dirname(outputPathFor(route)), { recursive: true })
+      writeFileSync(outputPathFor(route), html, 'utf8')
+    }
+    writeFileSync(join(DIST, 'sitemap-papers.xml'), papersSitemap(papers), 'utf8')
+    const robots = join(DIST, 'robots.txt')
+    const line = 'Sitemap: https://zedexams.com/sitemap-papers.xml'
+    const said = readFileSync(robots, 'utf8')
+    if (!said.includes(line)) writeFileSync(robots, `${said.trimEnd()}\n${line}\n`, 'utf8')
+    console.log(`[prerender] ✓ ${papers.length} papers: a page each (${Object.keys(pages).length} files) and sitemap-papers.xml`)
   }
   console.log(`\n[prerender] done — ${routes.length} route(s) prerendered.`)
 }

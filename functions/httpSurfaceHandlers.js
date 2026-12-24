@@ -51,9 +51,27 @@ exports.buildHttpSurfaceHandlers = (deps) => {
     isStaffRole,
     openaiApiKey,
     redactForLogs,
-    screenLearnerMessage,
     softVerifyAppCheckHttp,
   } = deps;
+
+  // Durable dedupe (SECURITY_ENDPOINT_AUDIT §4.1). `lastInboundId` only
+  // remembers the LAST id per conversation, so Meta redelivering A after B has
+  // already arrived gets A processed a second time — and neither of the two
+  // things that follow is idempotent: an Anthropic call and an outbound
+  // WhatsApp send to a real person. The ledger remembers every id, and the
+  // claim happens BEFORE either cost is incurred. Fails open, so a Firestore
+  // blip degrades to the single-id check rather than dropping a message.
+  async function claimMessage(db, msg) {
+    const {claimWebhookEvent} = require("./webhookEventLedger");
+    const {whatsappEventParts, PROVIDERS} = require("./webhookEventLedgerCore");
+    const claim = await claimWebhookEvent({
+      db,
+      provider: PROVIDERS.WHATSAPP,
+      parts: whatsappEventParts(msg),
+      meta: {messageId: msg.messageId || null},
+    });
+    return claim.shouldProcess;
+  }
 
   return {
     apiWhatsAppWebhook: async (req, res) => {
@@ -110,6 +128,27 @@ exports.buildHttpSurfaceHandlers = (deps) => {
         }
 
         const db = getFirestore();
+        const {normalizeToWhatsApp, sendWhatsAppText} = meta;
+
+        // Child safety first, for every message and before anything about the AI
+        // helper is read: a child who writes that they are being hurt gets the
+        // helpline and a person, whether or not the helper is paused or has a key.
+        const {handleUnsafeWhatsApp} = require("./learnerSafety/childSafetyReport");
+        const unsafe = await Promise.all(inbound.map((msg) => handleUnsafeWhatsApp({
+          msg,
+          db,
+          now: FieldValue.serverTimestamp(),
+          send: (body) => sendWhatsAppText({to: normalizeToWhatsApp(msg.from), body}),
+          claim: () => claimMessage(db, msg),
+          sendAlert: (alert) => require("./opsAlert").sendOpsAlert({
+            ...alert, fallbackSender: process.env.EMAIL_SMTP_USER || undefined,
+          }),
+        })));
+        const forHelper = inbound.filter((msg, i) => !unsafe[i] && msg.type === "text");
+        if (!forHelper.length) {
+          res.status(200).send("ok");
+          return;
+        }
 
         // Kill-switch — if an admin paused Bonga, log the inbound but don't reply.
         let paused = false;
@@ -137,10 +176,9 @@ exports.buildHttpSurfaceHandlers = (deps) => {
         };
 
         const {runBongaReply} = require("./agents/runners/bonga");
-        const {normalizeToWhatsApp, sendWhatsAppText} = meta;
 
         // Process at most a handful per delivery (Meta batches; abuse-bound).
-        for (const msg of inbound.slice(0, 5)) {
+        for (const msg of forHelper.slice(0, 5)) {
           const convRef = db.collection("whatsappConversations").doc(msg.from);
           let conv = {};
           try {
@@ -151,25 +189,7 @@ exports.buildHttpSurfaceHandlers = (deps) => {
           // Dedupe Meta redeliveries of the same inbound message id.
           if (msg.messageId && conv.lastInboundId === msg.messageId) continue;
 
-          // Durable dedupe (SECURITY_ENDPOINT_AUDIT §4.1). The check above only
-          // remembers the LAST id per conversation, so Meta redelivering A after
-          // B has already arrived gets A processed a second time — and neither
-          // of the two things that follow is idempotent: an Anthropic call and
-          // an outbound WhatsApp send to a real person. The ledger remembers
-          // every id, and the claim happens BEFORE either cost is incurred.
-          // Fails open, so a Firestore blip degrades to the single-id check
-          // rather than dropping a learner's message.
-          {
-            const {claimWebhookEvent} = require("./webhookEventLedger");
-            const {whatsappEventParts, PROVIDERS} = require("./webhookEventLedgerCore");
-            const claim = await claimWebhookEvent({
-              db,
-              provider: PROVIDERS.WHATSAPP,
-              parts: whatsappEventParts(msg),
-              meta: {messageId: msg.messageId || null},
-            });
-            if (!claim.shouldProcess) continue;
-          }
+          if (!(await claimMessage(db, msg))) continue;
 
           const history = Array.isArray(conv.history) ? conv.history : [];
           const {kind, reply, usedFallback} = await runBongaReply({

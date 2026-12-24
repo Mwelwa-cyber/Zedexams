@@ -50,7 +50,8 @@ export default function GuardianHandoffStep({
         <p className="text-[12.5px] text-[#7A4A2A] leading-[1.65]">
           <strong>{name}</strong> would like to use ZedExams for their schoolwork.
           On the next screen you&apos;ll see exactly what they can do, what we keep
-          about them, and how to say no. Nothing starts until you agree.
+          about them, and how to say no. They can use the free parts now. The rest
+          opens when you agree.
         </p>
       </div>
 

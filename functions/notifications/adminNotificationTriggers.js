@@ -11,6 +11,8 @@ const { onDocumentCreated } = require("firebase-functions/v2/firestore");
 const { defineSecret } = require("firebase-functions/params");
 const { notifyAdmins } = require("./notifyAudience");
 const { opsAlertSecrets } = require("../opsAlertSecrets");
+const { isChildSafetyReport } = require("../learnerSafety/learnerSafetyCore");
+const { fileChildSafetyReport } = require("../learnerSafety/childSafetyReport");
 const {
   isHighPriorityReport,
   buildHighPriorityReportAlert,
@@ -49,7 +51,9 @@ const onUserCreatedNotifyAdmins = onDocumentCreated(
     },
 );
 
-// New feedback / bug report submitted → tell the admins.
+// New feedback / bug report submitted → tell the admins. One whose words say a
+// child may be in danger is also filed as a child safety report, which emails
+// the team; Echo leaves the original alone (agents/runners/echo.js).
 const onFeedbackCreatedNotifyAdmins = onDocumentCreated(
     { document: "feedback/{feedbackId}", ...COMMON_OPTS },
     async (event) => {
@@ -64,6 +68,24 @@ const onFeedbackCreatedNotifyAdmins = onDocumentCreated(
         });
       } catch (err) {
         console.warn("[adminNotify] feedback notify failed", (err && err.message) || err);
+      }
+      if (!isChildSafetyReport(data)) return;
+      try {
+        await fileChildSafetyReport({
+          db: event.data.ref.firestore,
+          key: `feedback:${event.params.feedbackId}`,
+          now: new Date(),
+          report: {
+            source: "suggestion-box",
+            name: data.name || null,
+            email: data.email || null,
+            role: data.role || null,
+            learnerId: data.uid || null,
+            message: String(data.message || ""),
+          },
+        });
+      } catch (err) {
+        console.error("[adminNotify] child safety report not filed", (err && err.message) || err);
       }
     },
 );
@@ -83,11 +105,16 @@ const onFeedbackCreatedNotifyAdmins = onDocumentCreated(
  */
 async function emailHighPriorityReport({ ref, messageId, data, sendAlert, smtpUser }) {
   try {
+    const safety = isChildSafetyReport(data);
     const claimed = await ref.firestore.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
       if (!snap.exists || (snap.data() || {}).highPriorityAlertAt) return false;
       tx.update(ref, { highPriorityAlertAt: new Date() });
       return true;
+    }).catch((err) => {
+      // A child safety email that may go out twice beats one that never does.
+      if (safety) return true;
+      throw err;
     });
     if (!claimed) return { sent: false, skipped: "already-alerted" };
     const send = sendAlert || require("../opsAlert").sendOpsAlert;
@@ -118,11 +145,19 @@ const onContactMessageCreatedNotifyAdmins = onDocumentCreated(
       // without one. Stamp "new" so /admin/reports and the sidebar count can
       // tell what no admin has picked up yet. Server-written messages (the
       // learner's wrong-guardian report) already carry it and are left alone.
-      if (!data.status) {
+      // A message whose words or source make it a child safety report is marked
+      // as one too, so the inbox, its count and the reply tool treat it so.
+      const stamp = {};
+      if (!data.status) stamp.status = "new";
+      const safety = isChildSafetyReport(data);
+      if (safety && data.category !== "child_safety") {
+        Object.assign(stamp, { category: "child_safety", priority: "urgent" });
+      }
+      if (Object.keys(stamp).length) {
         try {
-          await event.data.ref.set({ status: "new" }, { merge: true });
+          await event.data.ref.set(stamp, { merge: true });
         } catch (err) {
-          console.warn("[adminNotify] contact status stamp failed", (err && err.message) || err);
+          console.warn("[adminNotify] contact stamp failed", (err && err.message) || err);
         }
       }
       const highPriority = isHighPriorityReport(data);
@@ -133,7 +168,7 @@ const onContactMessageCreatedNotifyAdmins = onDocumentCreated(
           name: data.name || "",
           role: data.role || "",
           message: data.message || "",
-          category: data.category || "",
+          category: safety ? "child_safety" : data.category || "",
           highPriority,
         });
       } catch (err) {

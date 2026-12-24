@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render as rtlRender, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 
 const h = vi.hoisted(() => ({ severity: 'info', showUntil: undefined }))
 vi.mock('../../../firebase/config', () => ({ db: {} }))
@@ -15,6 +16,8 @@ vi.mock('firebase/firestore', () => ({
 }))
 
 import AnnouncementBanner from './AnnouncementBanner'
+
+const render = (ui, path = '/dashboard') => rtlRender(<MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>)
 
 function luminance(rgb) {
   const [r, g, b] = rgb.match(/\d+/g).map(Number).map((v) => {
@@ -33,6 +36,12 @@ describe('AnnouncementBanner', () => {
     expect(bar.getAttribute('style')).not.toContain('var(')
     const [light, dark] = [luminance(bar.style.backgroundColor), luminance(bar.style.color)]
     expect((light + 0.05) / (dark + 0.05)).toBeGreaterThan(4.5)
+  })
+
+  it('waits while somebody is joining or setting up', () => {
+    render(<AnnouncementBanner />, '/register?step=age')
+    render(<AnnouncementBanner />, '/setup')
+    expect(screen.queryByText('New papers')).toBeNull()
   })
 
   it('stops by itself after its last day, on the Zambian calendar', () => {

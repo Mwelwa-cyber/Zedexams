@@ -125,7 +125,7 @@ function makeSWContext({ hasActiveWorker = true } = {}) {
   fn(swSelf, swCaches)
 
   async function fireInstall() {
-    for (const h of listeners['install'] || []) h({})
+    for (const h of listeners['install'] || []) h({ waitUntil() {} })
   }
 
   async function fireActivate() {
@@ -222,7 +222,7 @@ await testAsync('postMessage rejection is swallowed — does not reject the acti
   let activateResolved = false
   const waitingPromises = []
   const event = { waitUntil(p) { waitingPromises.push(p) } }
-  for (const h of listeners['install'] || []) h({})
+  for (const h of listeners['install'] || []) h({ waitUntil() {} })
   for (const h of listeners['activate'] || []) h(event)
 
   // Must settle without throwing

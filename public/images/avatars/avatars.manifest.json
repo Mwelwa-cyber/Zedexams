@@ -28,61 +28,61 @@
       "id": "questioner",
       "name": "The Questioner",
       "group": "junior",
-      "file": "avatars/01-questioner.png"
+      "file": "avatars/01-questioner.webp"
     },
     {
       "id": "raiser",
       "name": "Hand Raiser",
       "group": "junior",
-      "file": "avatars/02-raiser.png"
+      "file": "avatars/02-raiser.webp"
     },
     {
       "id": "bookworm",
       "name": "Bookworm",
       "group": "junior",
-      "file": "avatars/03-bookworm.png"
+      "file": "avatars/03-bookworm.webp"
     },
     {
       "id": "scientist",
       "name": "The Scientist",
       "group": "junior",
-      "file": "avatars/04-scientist.png"
+      "file": "avatars/04-scientist.webp"
     },
     {
       "id": "eagle",
       "name": "ZedExams Eagle",
       "group": "junior",
-      "file": "avatars/05-eagle.png"
+      "file": "avatars/05-eagle.webp"
     },
     {
       "id": "graduate",
       "name": "The Graduate",
       "group": "senior",
-      "file": "avatars/06-graduate.png"
+      "file": "avatars/06-graduate.webp"
     },
     {
       "id": "lateshift",
       "name": "Late Shift",
       "group": "senior",
-      "file": "avatars/07-lateshift.png"
+      "file": "avatars/07-lateshift.webp"
     },
     {
       "id": "focus",
       "name": "Focus Mode",
       "group": "senior",
-      "file": "avatars/08-headphones.png"
+      "file": "avatars/08-headphones.webp"
     },
     {
       "id": "proud",
       "name": "Proud",
       "group": "senior",
-      "file": "avatars/09-proud.png"
+      "file": "avatars/09-proud.webp"
     },
     {
       "id": "mature",
       "name": "Mature Student",
       "group": "senior",
-      "file": "avatars/10-mature.png"
+      "file": "avatars/10-mature.webp"
     }
   ]
 }

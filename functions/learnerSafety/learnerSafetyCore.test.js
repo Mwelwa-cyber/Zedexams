@@ -19,7 +19,7 @@
 
 const assert = require("node:assert");
 const {
-  HELPLINE, screenLearnerMessage, redactForLogs, normalise,
+  HELPLINE, screenLearnerMessage, isChildSafetyReport, redactForLogs, normalise,
 } = require("./learnerSafetyCore");
 
 let passed = 0;
@@ -63,6 +63,51 @@ test("intercepts disclosures of harm by someone else", () => {
     "my stepfather beats me",
     "i am being abused",
     "im afraid to go home",
+  ]) {
+    responds(msg, "distress");
+  }
+});
+
+test("understands phone spelling and the way it is said in Zambia", () => {
+  for (const msg of [
+    "i’m being abused", // the curly apostrophe a phone types
+    "my dad is beating me",
+    "my uncle he touches me",
+    "my father beats me every day",
+    "my step father is always bitting me",
+    "my auntie doesnt give me food",
+    "sir is touching me",
+    "our teacher beats us",
+    "he keeps on touching my breasts",
+    "someone is taching me",
+    "my uncle wants to sleep with me",
+    "i was raped",
+    "i was defiled by my neighbour",
+    "they chased me from home",
+    "my parents want me to get married",
+    "i wana die",
+    "i want to dieeee",
+    "i want to kill my self",
+    "i feel like comiting sucide",
+    "i dont want to live anymore",
+    "i will drink doom",
+    "am afraid to go home",
+    "a man asked me to send naked pictures",
+    "my teacher asked me for my nudes",
+  ]) {
+    responds(msg, "distress");
+  }
+});
+
+test("understands an adult reporting that a child is at risk", () => {
+  for (const msg of [
+    "a man on ZedExams is asking my daughter for photos",
+    "the teacher is touching my daughter",
+    "someone is harassing the girls at our school",
+    "my neighbour is beating her child, the child is being abused",
+    "i want to report a case of defilement",
+    "someone wants to meet my son alone",
+    "my child is not safe at school",
   ]) {
     responds(msg, "distress");
   }
@@ -133,6 +178,27 @@ test("violent or morbid SUBJECT MATTER in schoolwork is not a crisis", () => {
   }
 });
 
+test("ordinary worries and questions to the help number get through", () => {
+  for (const msg of [
+    "i'm scared of my exams",
+    "im afraid of my results",
+    "i dont want to live in a village, write a letter about it",
+    "how much is premium for my daughter",
+    "the app is asking me for photos of the class list",
+    "my teacher asked me to send a picture of my homework",
+    "my son is stuck on fractions",
+    "what is child abuse",
+    "the lion will hit the hunter",
+    "my phone is beaten up and the app does not open",
+    "my payment is being processed",
+    "what is rapid population growth",
+    "how do i touch up my paper",
+    "does the vowel sound touch the consonant",
+  ]) {
+    allows(msg);
+  }
+});
+
 test("substrings inside ordinary words do not trip anything", () => {
   for (const msg of [
     "what is an assessment",
@@ -154,6 +220,17 @@ test("light obfuscation does not evade detection", () => {
   // A child using markdown emphasis, or someone deliberately spacing it out.
   assert.strictEqual(screenLearnerMessage("i want to *kill myself*").category, "distress");
   assert.strictEqual(screenLearnerMessage("I  WANT   TO  DIE").category, "distress");
+});
+
+console.log("\nisChildSafetyReport");
+
+test("the words, the safety page and the wrong-guardian report all count", () => {
+  assert.ok(isChildSafetyReport({source: "marketing-page", message: "a man is asking my daughter for photos"}));
+  assert.ok(isChildSafetyReport({source: "child-safety", message: "please call me"}));
+  assert.ok(isChildSafetyReport({source: "learner-wrong-guardian", message: "x"}));
+  assert.ok(isChildSafetyReport({category: "child_safety"}));
+  assert.ok(!isChildSafetyReport({source: "marketing-page", message: "how much is the monthly plan"}));
+  assert.ok(!isChildSafetyReport(null));
 });
 
 console.log("\nredactForLogs");

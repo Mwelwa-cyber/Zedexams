@@ -22,7 +22,7 @@
  * page is simply an old tab that has not reloaded yet (a phone tab that was in
  * the background when the update landed, or a user who tapped "Later"). A plain
  * reload fixes that: the new worker serves the new shell. Purging instead
- * unregisters that new worker and throws away its precache (~14 MB, ~780
+ * unregisters that new worker and throws away its precache (~7 MB, ~580
  * files), so the next load re-downloads ALL of it, one file at a time, while
  * the user is trying to log in — minutes of a frozen-feeling site on a slow
  * Zambian mobile line. So recovery is a ladder (planChunkRecovery):

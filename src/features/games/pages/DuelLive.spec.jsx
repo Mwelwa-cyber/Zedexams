@@ -115,6 +115,8 @@ describe('DuelLive', () => {
     mockUser = null
     mount()
     expect(screen.getByText(/Sign in to race another learner/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', expect.stringContaining('/login'))
+    expect(screen.getByRole('link', { name: 'Race Zed instead' })).toHaveAttribute('href', '/games/duel')
   })
 
   it('a learner who has not agreed sees the agreement and is NOT queued', () => {

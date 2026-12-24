@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
-import Logo from '../../../shared/components/Logo'
+import { useAuth } from '../../../contexts/AuthContext'
+import PublicFooter from '../../../shared/components/PublicFooter'
+import PublicHeader from '../../../shared/components/PublicHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Button from '../../../shared/components/Button'
 import Card from '../../../shared/components/Card'
@@ -28,13 +30,15 @@ function Section({ children, className = '' }) {
   )
 }
 
-// How every lesson + quiz is actually made. This chain is the trust story.
+// How our notes, lessons and quizzes are made. Claims here are read by
+// scripts/test-plan-claims.mjs: say only what the code does. AI explanations go
+// straight to a learner, so the page must never promise a person sees everything.
 const PIPELINE = [
   { icon: PencilLine, name: 'Aria', step: 'Drafts it', body: 'Writes the lesson, notes or quiz from the Zambian CBC syllabus.' },
   { icon: BookOpen, name: 'Cala', step: 'Aligns to CBC', body: 'Checks every draft against the official curriculum and flags anything off-syllabus.' },
   { icon: ShieldCheck, name: 'Reva', step: 'Reviews it', body: 'Reads for teaching quality, tone and the right level for the grade.' },
-  { icon: CheckCircleIcon, name: 'A human', step: 'Approves it', body: 'Nothing reaches a learner until a person signs off. No exceptions.' },
-  { icon: Target, name: 'Vex', step: 'Checks the quiz', body: 'Scores every quiz for accuracy, grammar and grade-fit before it goes live.' },
+  { icon: CheckCircleIcon, name: 'A human', step: 'Approves it', body: 'A person approves our notes, lessons and quizzes before learners see them.' },
+  { icon: Target, name: 'Vex', step: 'Checks the quiz', body: 'Looks for wrong answers, grammar mistakes and questions that do not fit the grade.' },
 ]
 
 const TEAM = [
@@ -45,14 +49,14 @@ const TEAM = [
       { name: 'Aria', role: 'Content author', body: 'Drafts lessons, notes, homework and quizzes from the CBC syllabus.' },
       { name: 'Cala', role: 'Curriculum checker', body: 'Checks every draft against the official Zambian CBC curriculum.' },
       { name: 'Reva', role: 'Reviewer', body: 'Reads for teaching quality, tone and the right level for each grade.' },
-      { name: 'Pubo', role: 'Publisher', body: 'Publishes only what a human has approved — never anything automatic.' },
+      { name: 'Pubo', role: 'Publisher', body: 'Puts approved work on the site.' },
     ],
   },
   {
     label: 'Quality & safety',
     icon: ShieldCheck,
     members: [
-      { name: 'Vex', role: 'Quiz checker', body: 'Scores every quiz for accuracy, grammar and grade-fit before it can go live.' },
+      { name: 'Vex', role: 'Quiz checker', body: 'Helps the person making a quiz find wrong answers and grammar mistakes.' },
       { name: 'Quill', role: 'Daily QA', body: 'Runs nightly health checks across the whole platform.' },
       { name: 'Vigil', role: 'Site monitor', body: 'Watches the site around the clock and raises the alarm the moment anything breaks.' },
       { name: 'Marshal', role: 'Supervisor', body: 'Makes sure every other agent is doing its job, every single hour.' },
@@ -71,57 +75,43 @@ const TEAM = [
 
 const TRUST = [
   { icon: BookOpen, title: 'Aligned to the Zambian CBC', body: 'Every draft is checked against the official curriculum — not made up.' },
-  { icon: CheckCircleIcon, title: 'A human always approves', body: 'No lesson or quiz reaches a learner on an AI’s say-so alone.' },
-  { icon: ShieldCheck, title: 'Every quiz is checked', body: 'Answers, grammar and grade-fit are scored before anything goes live.' },
+  { icon: CheckCircleIcon, title: 'A person approves', body: 'A person approves our notes, lessons and quizzes before learners see them.' },
+  { icon: Sparkles, title: 'When AI answers at once', body: 'When a learner taps Explain this answer, AI writes the answer at once.' },
   { icon: Clock, title: 'Watched 24/7', body: 'Automatic monitors keep the platform healthy day and night.' },
 ]
 
 export default function AiTeam() {
+  const { currentUser } = useAuth()
   return (
     <div className="marketing-page min-h-screen theme-bg theme-text font-body">
       <SeoHelmet
         title="Meet the AI team behind ZedExams"
-        description="ZedExams is built by a small team of specialised AI agents — each accountable for one job, with a human approving everything that reaches a learner. See how we keep CBC content accurate, aligned and safe."
+        description="ZedExams uses a small team of AI helpers, each with one job. A person approves our notes, lessons and quizzes before learners see them."
         path="/company"
       />
 
-      {/* ── Header ─────────────────────────────────────────── */}
-      <header className="sticky top-0 z-30 backdrop-blur-md bg-[color:var(--bg)]/85 border-b theme-border">
-        <Section className="flex items-center justify-between py-3">
-          <Link to="/" aria-label="ZedExams home" className="flex items-center">
-            <Logo size="sm" />
-          </Link>
-          <nav className="flex min-w-0 items-center gap-1 sm:gap-3">
-            <Button as={Link} to="/login" variant="ghost" size="sm" className="max-[420px]:hidden">
-              Sign in
-            </Button>
-            <Button as={Link} to="/register" variant="primary" size="sm" className="shrink-0">
-              Get started
-            </Button>
-          </nav>
-        </Section>
-      </header>
+      <PublicHeader />
 
       {/* ── Hero ───────────────────────────────────────────── */}
       <Section className="pt-12 pb-10 sm:pt-16 sm:pb-14">
         <div className="max-w-3xl">
-          <div className="marketing-kicker">
-            <span aria-hidden="true" />
+          <p className="mb-5 inline-flex rounded-full border px-3 py-1.5 text-xs font-extrabold theme-card theme-border theme-text-muted">
             The team behind your CBC content
-          </div>
+          </p>
           <h1 className="marketing-hero-title">
-            Meet the AI team that builds — and checks — every ZedExams lesson.
+            Meet the AI team that helps us make ZedExams.
           </h1>
-          <p className="marketing-hero-copy">
-            ZedExams is built by a small company of specialised AI agents. Each one is
-            accountable for a single job, and a human approves everything that reaches a
-            learner. Here’s who they are — and how they keep your content accurate,
-            CBC-aligned and safe.
+          <p className="mb-8 mt-6 max-w-2xl text-lg leading-relaxed theme-text-muted">
+            Each AI helper has one job. A person approves our notes, lessons and quizzes before
+            learners see them. When a learner taps Explain this answer, AI writes the answer at
+            once.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Button as={Link} to="/register" variant="primary" size="lg">
-              Create a free account
-            </Button>
+            {!currentUser && (
+              <Button as={Link} to="/register" variant="primary" size="lg">
+                Create a free account
+              </Button>
+            )}
             <Button as={Link} to="/pricing" variant="secondary" size="lg">
               See pricing
             </Button>
@@ -133,10 +123,9 @@ export default function AiTeam() {
       <Section className="py-12 sm:py-16">
         <div className="mb-10 text-center">
           <p className="theme-accent-text mb-2 text-sm font-black uppercase tracking-wider">How a lesson is made</p>
-          <h2 className="font-display mb-3 text-3xl font-black sm:text-4xl">Five steps, every single time.</h2>
+          <h2 className="font-display mb-3 text-3xl font-black sm:text-4xl">Five steps.</h2>
           <p className="theme-text-muted mx-auto max-w-2xl text-lg">
-            Every quiz and lesson on ZedExams passes through this chain. Nothing is published
-            on an AI’s word alone.
+            This is how our notes, lessons and quizzes are made.
           </p>
         </div>
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -167,8 +156,7 @@ export default function AiTeam() {
           <p className="theme-accent-text mb-2 text-sm font-black uppercase tracking-wider">The roster</p>
           <h2 className="font-display mb-3 text-3xl font-black sm:text-4xl">A specialist for every job.</h2>
           <p className="theme-text-muted mx-auto max-w-2xl text-lg">
-            Each agent does one thing well and hands off to the next — so no single step is
-            ever skipped.
+            Each helper does one thing and hands its work to the next.
           </p>
         </div>
         <div className="space-y-10">
@@ -221,60 +209,31 @@ export default function AiTeam() {
         </div>
         <p className="theme-text-muted mx-auto mt-8 max-w-2xl text-center text-sm">
           Our agents are powered by Anthropic’s Claude models and a lot of careful Zambian
-          engineering. They do the repetitive work; a human always has the final word.
+          engineering. They do the repetitive work, and a person approves our notes, lessons and quizzes.
         </p>
       </Section>
 
       {/* ── CTA band ───────────────────────────────────────── */}
       <Section className="py-12 sm:py-16">
         <Card variant="hero" size="lg" className="text-center">
-          <h2 className="font-display text-2xl font-black text-white sm:text-3xl">Learn with a team that checks its work.</h2>
+          <h2 className="font-display text-2xl font-black text-white sm:text-3xl">Ready to start learning?</h2>
           <p className="mx-auto mt-2 max-w-xl text-white/85">
-            Daily CBC exams, quizzes, lessons and AI study help for Grade 7 — every piece
-            of it made and checked by the team above.
+            Today’s Quiz, past papers, notes and games for Grade 7.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <Button as={Link} to="/register" variant="primary" size="lg">
-              Create a free account
-            </Button>
-            <Button as={Link} to="/teachers" variant="secondary" size="lg">
-              I’m a teacher
+            {!currentUser && (
+              <Button as={Link} to="/register" variant="primary" size="lg" className="!bg-[color:var(--hero-cta-bg)] !text-[color:var(--hero-cta-text)] hover:!bg-[color:var(--hero-cta-bg)]">
+                Create a free account
+              </Button>
+            )}
+            <Button as={Link} to="/teachers" variant="ghost" size="lg" className="border-2 border-white/70 !text-white hover:!bg-white/10">
+              For teachers
             </Button>
           </div>
         </Card>
       </Section>
 
-      {/* ── Footer ─────────────────────────────────────────── */}
-      <footer className="border-t theme-border">
-        <Section className="py-10">
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            <div>
-              <Logo size="sm" />
-              <p className="theme-text-muted mt-3 max-w-xs text-sm">
-                CBC exam prep and AI teacher tools, built in Zambia for Zambian Grade 7
-                classrooms.
-              </p>
-            </div>
-            <div>
-              <p className="font-display theme-text mb-3 text-sm font-black uppercase tracking-wider">Get started</p>
-              <ul className="theme-text-muted space-y-2 text-sm">
-                <li><Link to="/register" className="hover:theme-text">Create a free account</Link></li>
-                <li><Link to="/login" className="hover:theme-text">Sign in</Link></li>
-                <li><Link to="/pricing" className="hover:theme-text">Pricing</Link></li>
-                <li><Link to="/papers" className="hover:theme-text">ECZ past papers</Link></li>
-              </ul>
-            </div>
-            <div>
-              <p className="font-display theme-text mb-3 text-sm font-black uppercase tracking-wider">Legal</p>
-              <ul className="theme-text-muted space-y-2 text-sm">
-                <li><Link to="/privacy" className="hover:theme-text">Privacy Policy</Link></li>
-                <li><Link to="/terms" className="hover:theme-text">Terms &amp; Conditions</Link></li>
-                <li><Link to="/status" className="hover:theme-text">Service Status</Link></li>
-              </ul>
-            </div>
-          </div>
-        </Section>
-      </footer>
+      <PublicFooter />
     </div>
   )
 }

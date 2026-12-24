@@ -25,6 +25,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import LearnerNavIcon from './LearnerNavIcon'
 import LearnerSidebarTerms from './LearnerSidebarTerms'
+import { VisitorSideButtons } from './VisitorSignIn'
 import useHideOnScroll from '../../../hooks/useHideOnScroll'
 import { owningLearnerTab, resolveLearnerTabs } from '../../../shared/constants/learnerTabs.js'
 import {
@@ -35,7 +36,7 @@ import scrollPageToTop from '../lib/scrollPageToTop'
 /** A tapped tab stays lit this long if its page never comes. */
 const PRESSED_MS = 8000
 
-export default function LearnerBottomNav({ homePath, learnerRoutesOpen, grade = null, pickedSubjects }) {
+export default function LearnerBottomNav({ homePath, learnerRoutesOpen, visitor = false, grade = null, pickedSubjects }) {
   // LinkedIn-style auto-hide, in step with the topbar: the bar folds down
   // while the learner scrolls into the page and returns on the first
   // scroll up, and at the end of the page. Desktop's sidebar ignores the
@@ -45,7 +46,7 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen, grade = 
   // hardcoded English here, so a Nyanja learner met a translated bar on
   // the legacy-chrome pages and an English one everywhere else.
   const { t } = useTranslation()
-  const tabs = resolveLearnerTabs({ homePath, learnerRoutesOpen })
+  const tabs = resolveLearnerTabs({ homePath, learnerRoutesOpen, visitor })
   // Tabs do not pile up in history (navHistoryCore.tabNavAction): Home → tab
   // adds one entry, tab → tab replaces it, tab → Home pops back. So from any
   // tab, back goes Home and then out, however many tabs were visited.
@@ -77,6 +78,12 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen, grade = 
   useEffect(() => (onOtherTabRoot ? declarePageParent(homeTo) : undefined), [onOtherTabRoot, homeTo])
   const actionFor = (to) => {
     const idx = readHistoryIdx()
+    // A visitor's Home and sign-in pages are outside this menu, so they are a
+    // step forward like any link: Back returns to the page they were on.
+    if (visitor && (to === homeTo || to.startsWith('/login'))) {
+      const homeBehind = to === homeTo && previousPathFor(idx)?.split('?')[0] === homeTo
+      return { type: homeBehind ? 'pop' : 'push' }
+    }
     return tabNavAction({
       from: location.pathname,
       to,
@@ -90,7 +97,7 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen, grade = 
   return (
     <nav className={`lhx-nav ${hidden ? 'lhx-nav-hidden' : ''}`} aria-label="Learner navigation">
       <div className="lhx-nav-brand" aria-hidden="true">
-        <img src="/zedexams-logo.webp" alt="" height="30" />
+        <img src="/zedexams-logo.webp?v=2" alt="" height="30" />
       </div>
       <div className="lhx-nav-inner">
         {tabs.map((tab) => {
@@ -153,6 +160,7 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen, grade = 
       {/* Computer sidebar only (CSS): the grade and its three terms. Only for
           an account the learner routes are open to — the subject pages they
           link to are learner-only. */}
+      {visitor && <VisitorSideButtons />}
       {learnerRoutesOpen && grade && <LearnerSidebarTerms grade={grade} picked={pickedSubjects} />}
     </nav>
   )

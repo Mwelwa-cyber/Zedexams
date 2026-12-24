@@ -15,7 +15,7 @@
  * is exercised.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { resolvePaperUrl } from '../../../utils/pastPapers'
 
@@ -125,6 +125,17 @@ describe('PastPaperViewer — load states', () => {
     expect(container.querySelector('.papers-proto.zs-paper')).not.toBeNull()
   })
 
+  it('a refused read of a paper that is not on the list says so, and offers another', async () => {
+    mockGetPaper.mockRejectedValue(Object.assign(new Error('no'), { code: 'permission-denied' }))
+    mockArchive.mockResolvedValue([{ id: 'm25', grade: 7, year: 2025, subject: 'mathematics', quizId: 'q' }])
+    renderViewer()
+    expect(await screen.findByText('Paper not found')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'See all past papers' })).toHaveClass('lhx-btn-primary')
+    expect(screen.getByRole('link', { name: 'Practise Grade 7 Mathematics 2025' })).toHaveAttribute('href', '/papers/m25/quiz')
+    mockArchive.mockResolvedValue([])
+  })
+
   it('retries the read when "Try again" is pressed', async () => {
     mockGetPaper.mockRejectedValueOnce(new Error('permission-denied'))
     mockGetPaper.mockResolvedValueOnce(publishedPaper())
@@ -133,6 +144,46 @@ describe('PastPaperViewer — load states', () => {
     retry.click()
     expect(await findHeader()).toBeInTheDocument()
     expect(mockGetPaper).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('PastPaperViewer — a visitor', () => {
+  const PDF = { assets: [{ role: 'paper', path: 'p.pdf', contentType: 'application/pdf' }], quizId: 'q' }
+  beforeEach(() => {
+    window.localStorage.clear()
+    mockAuth = { currentUser: null, isAdmin: false }
+    mockGetPaper.mockResolvedValue(publishedPaper(PDF))
+  })
+
+  it('is not offered Save offline, and both ways in come back to this paper', async () => {
+    renderViewer()
+    await findHeader()
+    expect(screen.queryByRole('button', { name: /Save offline/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login?next=%2Fpapers%2Fpaper-1')
+    expect(screen.getByRole('link', { name: 'Create free account' })).toHaveAttribute('href', '/register?next=%2Fpapers%2Fpaper-1')
+  })
+
+  it('finds the practice they left on this phone', async () => {
+    window.localStorage.setItem('zedexams:anonId', 'anon-1')
+    window.localStorage.setItem('zedexams:paperQuizRun:paper-1:anon-1:practice', JSON.stringify({ mode: 'practice', answers: { q1: 0 }, savedAtMs: 1 }))
+    renderViewer()
+    await findHeader()
+    await screen.findAllByText('Carry on quiz')
+    expect(document.querySelector('a[href="/papers/paper-1/quiz?mode=practice"]')).not.toBeNull()
+  })
+
+  it('shares the site’s own address, and copies nothing when they close the share window', async () => {
+    const share = vi.fn().mockRejectedValue(Object.assign(new Error('closed'), { name: 'AbortError' }))
+    const writeText = vi.fn()
+    Object.assign(navigator, { share, clipboard: { writeText } })
+    renderViewer()
+    await findHeader()
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }))
+    await waitFor(() => expect(share).toHaveBeenCalled())
+    expect(share.mock.calls[0][0].url).toBe(`${window.location.origin}/papers/paper-1`)
+    await Promise.resolve()
+    expect(writeText).not.toHaveBeenCalled()
+    delete navigator.share
   })
 })
 

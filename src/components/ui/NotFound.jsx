@@ -3,7 +3,7 @@
  *
  * App.jsx previously caught `path="*"` and silently bounced back to /, which
  * hid typos and broken links. This page gives users a clear message and a
- * way back to their role's home.
+ * way on: a signed-in person to their own home, a visitor to the public pages.
  */
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -15,8 +15,14 @@ import { resolveRouteNotFoundSeverity, SEVERITY } from '../../utils/routeNotFoun
 import SeoHelmet from '../../shared/components/SeoHelmet'
 import '../../shared/styles/learnerPalette.css'
 
+const VISITOR_LINKS = [
+  ['/papers', 'Past papers'],
+  ['/games', 'Games'],
+  ['/teachers', 'For teachers'],
+]
+
 export default function NotFound() {
-  const { userProfile } = useAuth()
+  const { currentUser, userProfile } = useAuth()
   const location = useLocation()
 
   // Record WHICH url missed, and what sent the user there. A 404 reached from
@@ -59,14 +65,15 @@ export default function NotFound() {
     }
   }, [location.pathname, location.search, userProfile?.role])
 
-  const homePath = getRoleLandingPath(userProfile, '/login')
+  const isVisitor = !currentUser && !userProfile
+  const homePath = getRoleLandingPath(userProfile, '/')
   const homeLabel = userProfile?.role === 'admin'
     ? 'Back to Admin'
     : userProfile?.role === 'teacher'
       ? 'Back to Teacher Home'
-      : userProfile
-        ? 'Go to Home'
-        : 'Go to Sign In'
+      : isVisitor
+        ? 'Go to home page'
+        : 'Go to Home'
 
   return (
     // Learners and visitors get the learner palette (2026-12-20); teachers and
@@ -98,6 +105,14 @@ export default function NotFound() {
         >
           {homeLabel}
         </Link>
+        {isVisitor && (
+          <nav aria-label="Other pages" className="mt-5 flex flex-wrap justify-center gap-x-5 text-sm">
+            {VISITOR_LINKS.map(([to, label]) => (
+              <Link key={to} to={to} className="inline-flex min-h-[44px] items-center font-bold theme-accent-text underline">{label}</Link>
+            ))}
+            <Link to="/login" className="inline-flex min-h-[44px] w-full items-center justify-center theme-text-muted underline">Sign in</Link>
+          </nav>
+        )}
       </div>
     </div>
   )

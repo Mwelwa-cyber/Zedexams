@@ -70,8 +70,10 @@ function matchesGrade(game, grade) {
  * So the live list is remembered each time it is read, and a slow load
  * counts over the remembered list instead of the seed. Ids and the few
  * fields a card prints, nothing about the learner. The seed is still the
- * answer on a device that has never once loaded the live list.
+ * answer on a device that has never once loaded the live list, and that device
+ * is given longer to load it first (FIRST_LIST_WAIT_MS).
  */
+const FIRST_LIST_WAIT_MS = 8000
 const ROTATION_KEY_PREFIX = 'zx:daily-rotation:v1:'
 const rotationKey = (grade) => `${ROTATION_KEY_PREFIX}${grade == null ? 'all' : Number(grade)}`
 
@@ -167,13 +169,15 @@ export async function getTodaysChallenge({ grade = null } = {}) {
 
   // 2. Rotation over published games, scoped to the grade in the query.
   let available = []
-  if (!liveReadsTimedOut) {
+  const firstList = !recallRotation(grade).length
+  if (!liveReadsTimedOut || firstList) {
     try {
       const constraints = [where('active', '==', true)]
       if (grade != null) constraints.push(where('grade', '==', Number(grade)))
       const snap = await withFirestoreReadTimeout(
         getDocs(query(collection(db, 'games'), ...constraints)),
         "today's challenge games list",
+        firstList ? FIRST_LIST_WAIT_MS : undefined,
       )
       available = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
       // The list everyone else is counting over. Kept for the slow load.

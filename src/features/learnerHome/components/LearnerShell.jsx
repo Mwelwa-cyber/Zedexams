@@ -18,8 +18,9 @@
  * public past-paper archive was handed a Home button that answered
  * "Teacher accounts stay in the teacher portal", inside this shell. So the
  * shell now reads the profile for exactly one purpose: telling the bar who
- * it is drawing for. Nothing else here branches on the account, and a
- * signed-out visitor still gets the full five tabs (see
+ * it is drawing for, which includes "nobody": a visitor is offered Sign in
+ * and Create free account (VisitorSignIn). A signed-out visitor still gets
+ * the full five tabs (see
  * `resolveLearnerTabs`), which is what keeps the route crawlable and the
  * sign-in funnel intact.
  */
@@ -34,6 +35,9 @@ import { backgroundClass } from '../../../shared/utils/learnerBackground.js'
 import useLearnerMenuColour from '../../../shared/hooks/useLearnerMenuColour.js'
 import { menuColourClass } from '../../../shared/utils/learnerMenuColour.js'
 import LearnerBottomNav from './LearnerBottomNav'
+import { VisitorTopRow } from './VisitorSignIn'
+import { hasAuthSessionHint } from '../../../firebase/authSessionHint'
+import { takeVisitorWork } from '../../../shared/utils/visitorWork'
 import PlanReminder from './PlanReminder'
 import LearnerTrialCard from './LearnerTrialCard'
 import { useNetworkStatus } from '../../../hooks/useNetworkStatus'
@@ -103,8 +107,14 @@ export default function LearnerShell({ children }) {
   // refuse, and tapping a learner tab sends them through sign-in and back to
   // the tab they wanted. `homePath` is read only when the answer is no, so a
   // visitor never needs one.
-  const { currentUser, userProfile } = useAuth()
+  const { currentUser, userProfile, authReady } = useAuth()
   const learnerRoutesOpen = !currentUser || !userProfile || canOpenLearnerRoutes(userProfile)
+
+  // Nobody is signed in. A phone that remembers a sign-in is given time to
+  // restore it, so a learner never sees Sign in flash past.
+  const visitor = !currentUser && (authReady || !hasAuthSessionHint())
+  // What they did before joining comes with them, from the first page they open.
+  useEffect(() => { takeVisitorWork(currentUser) }, [currentUser])
 
   // "Back online" toast — only after a real offline→online transition, never
   // on first mount (being online is the normal state, not news). "Syncing" is
@@ -127,6 +137,7 @@ export default function LearnerShell({ children }) {
   return (
     <div className={rootClass} onClickCapture={onClickCapture}>
       <div className={wide ? 'lhx-page lhx-page-wide' : 'lhx-page'}>
+        {visitor && <VisitorTopRow />}
         {/* No Suspense fallback: a banner that flashes a skeleton on every
             navigation would be worse than one that appears a moment late,
             and for almost everyone it never appears at all. */}
@@ -151,6 +162,7 @@ export default function LearnerShell({ children }) {
       )}
       <LearnerBottomNav
         learnerRoutesOpen={learnerRoutesOpen}
+        visitor={visitor}
         homePath={getRoleLandingPath(userProfile)}
         grade={currentUser ? userProfile?.grade ?? null : null}
         pickedSubjects={userProfile?.learnerSubjects}

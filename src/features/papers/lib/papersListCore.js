@@ -71,6 +71,15 @@ export function paperCount(n) {
   return `${count} ${count === 1 ? 'paper' : 'papers'}`
 }
 
+/** "We have 2023, 2024 and 2025.": what a search that found nothing says next. */
+export function yearsLine(years) {
+  const list = [...(years || [])].sort((a, b) => a - b)
+  if (!list.length) return ''
+  if (list.length === 1) return `We have ${list[0]}.`
+  if (list.length > 4) return `We have papers from ${list[0]} to ${list.at(-1)}.`
+  return `We have ${list.slice(0, -1).join(', ')} and ${list.at(-1)}.`
+}
+
 /** "18 papers · Grade 7 · newest first", the line above the list. */
 export function countLine(n, grade = null) {
   const count = Math.max(0, Number(n) || 0)

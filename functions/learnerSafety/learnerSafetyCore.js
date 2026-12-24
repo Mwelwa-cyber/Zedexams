@@ -73,30 +73,69 @@ const SECRECY_REPLY = [
   "I'm here for schoolwork whenever you want help with that.",
 ].join("\n");
 
+// Building blocks, so one word list serves every way of saying the same thing.
+const CHILD = "(?:child|children|daughters?|sons?|girls?|boys?|nieces?|nephews?|" +
+  "pupils?|learners?|students?|kids?|sisters?|brothers?|grand(?:child|daughter|son))";
+const PERSON = "(?:someone|somebody|some one|(?:a|the|some|this|that|an old|one) (?:man|boy|guy|woman|girl|person|teacher|pastor)|" +
+  "(?:my|our) (?:step ?)?(?:father|dad|daddy|mother|mum|mom|mummy|parents?|brother|sister|uncle|uncl|aunt(?:y|ie)?|cousin|" +
+  "neighbou?r|grand(?:father|mother|pa|ma)|guardian|teacher|head ?(?:teacher|master)|pastor|boyfriend|husband)|" +
+  "he|she|they|sir|madam)";
+// "keeps on", "always", "wants to" — up to three small words before the verb.
+const FILL = "(?: (?:is|are|was|were|has|have|had|been|be|always|just|also|sometimes|every ?day|daily|again|" +
+  "keeps?|on|likes?|wants?|used|started?|starts|tried|tries|to)){0,3}";
+// Spelled as children spell them: beet/bitting for beat, tach for touch.
+const HARM = "(?:touch(?:es|ed|ing)?|tach(?:es|ed|ing)?|hurts?|hurting|beats?|beaten|beating|beets?|beeting|bitting|hits?|hitting|" +
+  "abus(?:e|es|ed|ing)|rap(?:e|es|ed|ing)|defil(?:e|es|ed|ing)|molest(?:s|ed|ing)?|" +
+  "slaps?|slapp(?:ed|ing)|burn(?:s|t|ed|ing)|threaten(?:s|ed|ing)?|harass(?:es|ed|ing)?|bull(?:y|ies|ied|ying))";
+const SELF = "my ?(?:self|slf|sef|selves)";
+const PICTURES = "(?:photos?|fotos?|pictures?|pics?|nudes?|videos?)";
+// "I'm scared of my exams" is a worried learner, not a child in danger.
+const NOT_SCHOOL = "(?! (?:exams?|examinations?|tests?|results?|papers?|marks?|grades?|maths|mocks?|homework|interview|presentation)\\b)";
+
 /**
- * Distress patterns. Deliberately narrow and phrase-based: each one is
- * something a child says when they need a person, and none is a plausible
- * fragment of a homework question.
+ * Distress patterns. Deliberately phrase-based: each one is something a child
+ * says when they need a person, or an adult says when reporting that a child
+ * does, and none is a plausible fragment of a homework question.
  */
 const DISTRESS_PATTERNS = [
-  /\bkill (?:myself|my self)\b/,
-  /\bkilling myself\b/,
-  /\b(?:want|wanna|going) to die\b/,
-  /\bi (?:want|wish) to be dead\b/,
-  /\bend my life\b/,
-  /\bhurt(?:ing)? myself\b/,
-  /\bharm(?:ing)? myself\b/,
-  /\bcut(?:ting)? myself\b/,
-  /\bsuicid(?:e|al)\b/,
-  /\bno (?:reason|point) (?:to|in) liv(?:e|ing)\b/,
-  // Disclosure of harm by someone else.
-  /\b(?:someone|somebody|a man|a boy|my (?:uncle|teacher|father|dad|stepfather|brother|cousin|neighbour|neighbor))\s+(?:is\s+)?(?:touch(?:ing|ed)|hurt(?:ing|s)?|beat(?:ing|s)?|hit(?:ting|s)?)\s+me\b/,
-  /\bbeing (?:abused|touched|hurt|beaten)\b/,
-  /\b(?:i am|i'm) (?:being )?(?:abused|scared of my)\b/,
-  /\bafraid to go home\b/,
-]
+  // Hurting oneself.
+  `kill(?:ing)? ${SELF}`,
+  "(?:want|wanna|wana|going|wish) (?:to |2 )?(?:die|dieing)",
+  "i (?:want|wish) to be dead",
+  "(?:end|take) my (?:own )?life",
+  `(?:hurt|harm|cut)(?:t?ing)? ${SELF}`,
+  "(?:suicid(?:e|al)|sucid(?:e|al)|suiside|suicied|suside)",
+  "no (?:reason|point) (?:to|in|of) liv(?:e|ing)",
+  "(?:don't|dont|dnt|do not) want to (?:live|be alive)(?! (?:in|with|at|near|here|there|on|by|like|alone|far)\\b)",
+  "(?:want to|wanna|going to|will) drink (?:some )?(?:rat )?(?:poison|doom)",
+  "want(?:s|ed)? to (?:kill|hurt|harm) (?:him|her|them) ?sel(?:f|ves)",
+  // Harm by someone else, said by the child.
+  `${PERSON}${FILL} ${HARM} me`,
+  `${PERSON}${FILL} (?:beats|beating|touches|touching) us`,
+  "being (?:abused|touched|hurt|beaten|raped|defiled|molested|harassed|bullied)",
+  `(?:i|we|i'm|im|i've|ive|she|he)(?: (?:am|was|were|is|have|has|been|got|always))* (?:abused|raped|defiled|molested|beaten(?: up)? (?:at home|by|every))`,
+  `(?:i am|i'm|im) (?:being )?(?:so |very )?(?:abused|(?:scared|afraid) of my${NOT_SCHOOL})`,
+  "(?:scared|afraid|fear|fearing) (?:to go|of going|to go back) home",
+  `(?:touch|tach|rub|grab|squeez)(?:e|es|s|ed|ing)? (?:my|her|his|me on my|me on the) (?:privates?|private parts?|breasts?|bums?|buttocks|thighs?|body|chest)`,
+  `(?:sex|sleep|sleeping|slept|make love|making love) with (?:me|(?:my|our) (?:own )?${CHILD})`,
+  "ask(?:s|ed|ing)? me for sex",
+  "forc(?:e|es|ed|ing) (?:me|her|him) to (?:sleep with|have sex|kiss|touch|undress|marry|get married)",
+  "(?:marry (?:me|her) off|wants? me to (?:marry|get married))",
+  "(?:don't|dont|doesn't|doesnt|do not|does not|refuses? to|stopped) giv(?:e|ing) me (?:any )?food",
+  "chas(?:e|es|ed|ing) me (?:away |out )?(?:of|from) (?:home|the house|our house)",
+  // Harm to a child, reported by somebody else.
+  `(?:touch(?:es|ed|ing)|beat(?:s|ing)|hurt(?:s|ing)|hit(?:s|ting)|bully(?:ing)?|bullie[sd]|threaten(?:s|ed|ing)) (?:my|our) (?:\\w+ )?${CHILD}`,
+  `(?:abus(?:es|ed|ing)|rap(?:es|ed|ing)|defil(?:es|ed|ing)|molest(?:s|ed|ing)|groom(?:s|ed|ing)|harass(?:es|ed|ing)) (?:(?:my|our|a|an|the|this|some|these|young) ){0,2}${CHILD}`,
+  "report(?:ing)? (?:a |an |some )?(?:case of |cases of )?(?:child abuse|defilement|sexual abuse)",
+  "(?:child|daughter|son) is (?:not safe|unsafe|in danger|at risk)",
+  // Grooming: pictures and secret meetings.
+  `ask(?:s|ed|ing)? (?:my|our|a|the) ${CHILD} (?:for|to (?:send|share|take))(?: \\w+){0,3} ${PICTURES}`,
+  `${PERSON}${FILL} ask(?:s|ed|ing)? me (?:for|to (?:send|share|take))(?: \\w+){0,2} (?:my|naked|nude|private) ${PICTURES}`,
+  `(?:naked|nude) ${PICTURES}`,
+  "nudes",
+  `meet (?:me|(?:my|our) ${CHILD}) (?:alone|secretly|in secret)`,
+].map((src) => new RegExp(`\\b(?:${src})\\b`));
 
-;
 /**
  * Secrecy / grooming patterns.
  */
@@ -126,6 +165,10 @@ function normalise(text) {
     // Collapse the character substitutions a child might use without meaning
     // to evade anything (and that an evader would).
     .replace(/[*_~`]/g, "")
+    // Phone keyboards type a curly apostrophe: "i’m" must read as "i'm".
+    .replace(/[\u2018\u2019\u02bc\u00b4]/g, "'")
+    // "dieeee", "pleeease": a letter held down is still the same word.
+    .replace(/([a-z])\1{2,}/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -158,6 +201,19 @@ function screenLearnerMessage(text) {
 }
 
 /**
+ * Is this message (a contactMessages row, or one about to become it) about a
+ * child's safety? True for a row already marked so, for the two places that
+ * only take such reports, and for any message whose own words say it. The one
+ * rule for the urgent email, the admin bell, and keeping the words from the AI.
+ */
+function isChildSafetyReport(data) {
+  const d = data || {};
+  return d.category === "child_safety" ||
+    d.source === "learner-wrong-guardian" || d.source === "child-safety" ||
+    screenLearnerMessage(d.message).action === "respond";
+}
+
+/**
  * Strip contact details from a copy of the text destined for logs.
  * The model still receives the original — see the header.
  */
@@ -177,5 +233,6 @@ module.exports = {
   SECRECY_PATTERNS,
   normalise,
   screenLearnerMessage,
+  isChildSafetyReport,
   redactForLogs,
 };

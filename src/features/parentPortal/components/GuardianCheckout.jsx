@@ -159,7 +159,7 @@ export default function GuardianCheckout({
 
     if (!looksLikeZambianPhone(phone)) {
       setStage('error')
-      setMessage('Enter a valid Zambian mobile number, e.g. 0977 740 465.')
+      setMessage('Enter a valid Zambian mobile number, e.g. 097 123 4567.')
       return
     }
     if (!resolvedOperator) {
@@ -309,7 +309,7 @@ export default function GuardianCheckout({
         className="pax-field"
         inputMode="numeric"
         autoComplete="tel"
-        placeholder="e.g. 0977 740 465"
+        placeholder="e.g. 097 123 4567"
         value={phone}
         onChange={(e) => {
           setPhone(e.target.value)

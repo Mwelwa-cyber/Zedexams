@@ -20,6 +20,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getProgressShare } from '../services/parentShareService'
 import { SUBJECTS } from '../../../config/curriculum'
+import Button from '../../../shared/components/Button'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Logo from '../../../shared/components/Logo'
 import Skeleton from '../../../shared/components/Skeleton'
@@ -65,12 +66,30 @@ function ResultRow({ row }) {
   )
 }
 
-function ErrorPanel({ title, body }) {
+const ASK_NOW = 'Your child can send you their results on WhatsApp from My progress.'
+
+/** What to say when the link does not open. Only a lost connection can be tried again. */
+function problemWith(err) {
+  const code = String(err?.code || '').replace('functions/', '')
+  if (code === 'invalid-argument' || code === 'not-found') {
+    return { title: 'This link is not complete or not valid', body: ASK_NOW }
+  }
+  if (code === 'failed-precondition') {
+    return {
+      title: /revoked/i.test(err.message) ? 'This link has been turned off' : 'This link has expired',
+      body: ASK_NOW,
+    }
+  }
+  return { title: 'We can\'t open this link right now', body: 'Please check your connection and try again.', retry: true }
+}
+
+function ErrorPanel({ title, body, onRetry }) {
   return (
     <div className="min-h-screen theme-bg flex flex-col items-center justify-center px-4 text-center">
       <div className="text-5xl mb-3">📭</div>
       <h1 className="theme-text font-black text-xl">{title}</h1>
       <p className="theme-text-muted text-sm mt-2 max-w-sm">{body}</p>
+      {onRetry && <Button size="lg" className="mt-5" onClick={onRetry}>Try again</Button>}
       <p className="theme-text-muted text-xs mt-6">
         Powered by <Link to="/" className="theme-accent-text font-bold">ZedExams</Link>
       </p>
@@ -83,32 +102,22 @@ export default function ParentProgressView() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [tries, setTries] = useState(0)
 
   useEffect(() => {
     if (!token) return
     let cancelled = false
     setLoading(true)
+    setError(null)
     getProgressShare(token)
       .then((row) => { if (!cancelled) setData(row) })
       .catch((err) => {
         console.warn('[ParentProgressView] load failed', err)
-        if (!cancelled) {
-          // Map server messages to friendly headings.
-          const msg = err?.message || ''
-          if (/revoked/i.test(msg)) {
-            setError({ title: 'This link has been revoked', body: 'Your child can send you a fresh link from their ZedExams profile.' })
-          } else if (/expired/i.test(msg)) {
-            setError({ title: 'This link has expired', body: 'Progress links expire after 90 days. Ask your child to send you a new one.' })
-          } else if (/invalid/i.test(msg) || /not[- ]found/i.test(msg)) {
-            setError({ title: 'This link is not valid', body: 'Check the URL, or ask your child to share a fresh link from their profile.' })
-          } else {
-            setError({ title: 'We can\'t open this link right now', body: 'Please check your connection and try again.' })
-          }
-        }
+        if (!cancelled) setError(problemWith(err))
       })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [token])
+  }, [token, tries])
 
   if (loading) {
     return (
@@ -124,7 +133,7 @@ export default function ParentProgressView() {
     return (
       <>
         <SeoHelmet title="Progress link" path={`/parent/${token}`} noIndex />
-        <ErrorPanel title={error.title} body={error.body} />
+        <ErrorPanel title={error.title} body={error.body} onRetry={error.retry ? () => setTries((n) => n + 1) : null} />
       </>
     )
   }

@@ -21,6 +21,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../styles/parentApp.css'
+import { useAuth } from '../../../contexts/AuthContext'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { reportClientError } from '../../../utils/clientErrorReporting'
 import {
@@ -33,6 +34,7 @@ import { CHILDLINE, daysPhrase, requestView, statRows } from '../lib/guardianAct
 export default function GuardianRequestPage() {
   const { requestId } = useParams()
   const navigate = useNavigate()
+  const { logout } = useAuth()
   const [state, setState] = useState({ loading: true, payload: null, error: null })
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -94,9 +96,9 @@ export default function GuardianRequestPage() {
   return (
     <div className="lhx pax">
       <div className="lhx-page">
-        <SeoHelmet title="Account request · ZedExams" noIndex />
+        <SeoHelmet title="Account request" noIndex />
         <div className="pax-top">
-          <img className="pax-brand" src="/zedexams-logo.webp" alt="ZedExams" />
+          <img className="pax-brand" src="/zedexams-logo.webp?v=2" alt="ZedExams" />
           <span className="pax-role-pill">Guardian</span>
         </div>
 
@@ -131,6 +133,13 @@ export default function GuardianRequestPage() {
               It may have been sent to a different account. Make sure you are signed in with the
               email address the message was sent to.
             </p>
+            {/* Signed out, the route's guard opens sign in and comes back here. */}
+            <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" style={{ marginTop: 14 }} onClick={() => logout()}>
+              Sign in with another email
+            </button>
+            <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" style={{ marginTop: 8 }} onClick={() => navigate('/for-guardians')}>
+              My children
+            </button>
           </div>
         ) : view === 'decide' ? (
           <>

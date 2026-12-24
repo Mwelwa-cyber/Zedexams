@@ -80,7 +80,7 @@
  * failure never freezes the hub, with the seed catalogue as the fallback.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useNotifications } from '../../../contexts/NotificationContext'
@@ -127,6 +127,7 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { readJson } from '../../../shared/utils/safeStorage'
 import { readLearnerProgress } from '../lib/learnerProgressStore'
 import { beeOpenForGrade } from '../lib/spellingBeeCore'
+import { joinLink } from '../../../utils/returnTo'
 import { GamesHubTour } from '../../../shared/components/learnerTours'
 import Skeleton from '../../../shared/components/Skeleton'
 import GameIcon from '../components/GameIcon'
@@ -336,6 +337,7 @@ export default function GamesHub() {
   // spelling bank serves, behind the same guardian Challenges switch.
   const showLive = challengesAllowed && !!currentUser
   const showBee = showLive && userProfile?.role === 'learner' && beeOpenForGrade(grade)
+  const gameGone = Boolean(useLocation().state?.gameGone)
 
   return (
     <div className="lhx-gh">
@@ -344,7 +346,8 @@ export default function GamesHub() {
         description="Play Zambian CBC-aligned learning games with daily challenges, XP levels, badges and the leaderboard."
         path="/games"
       />
-      <GamesHubTour />
+      {/* A link to a game that is no longer here (PlayGame) ends on this page. */}
+      {!gameGone && <GamesHubTour />}
 
       {/* The tab bar. No back chevron: Games IS a tab, so "back" has no
           destination a learner asked for. */}
@@ -355,6 +358,7 @@ export default function GamesHub() {
             longer repeats it in a chip of its own. */}
         <Link to="/games/leaderboard" className="lhx-gh-board">Leaderboard</Link>
       </div>
+      {gameGone && <p className="lhx-stk-note" role="status">That game is not here any more. Try one of these.</p>}
 
       {/* Today’s challenge — one rotating game, NOT the /daily quiz. */}
       {state.loading ? (
@@ -537,7 +541,7 @@ export default function GamesHub() {
           practice-race row's shape, which is already the hub's "one
           tappable line" pattern. */}
       {progressMode === 'compact' && (
-        <Link to={currentUser ? '/games/stickers' : '/login'} className="lhx-gh-practice">
+        <Link to={currentUser ? '/games/stickers' : joinLink('/login', '/games')} className="lhx-gh-practice">
           <span className="lhx-gh-practice-ic" aria-hidden="true">{starterRow.icon}</span>
           <span className="lhx-gh-practice-body">
             <b>{starterRow.title}</b>

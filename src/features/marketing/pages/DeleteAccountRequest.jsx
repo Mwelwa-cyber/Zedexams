@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import LegalLayout from '../components/LegalLayout'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { apiUrl } from '../../../utils/runtime'
+import { focusFirstError, hasErrors, validateFields } from '../../../utils/formValidation'
 
 /**
  * Public account-deletion request page (zedexams.com/delete-account).
@@ -48,8 +49,14 @@ const ROLE_OPTIONS = [
 ]
 
 const FIELD_CLASS =
-  'w-full rounded-radius-md border theme-border theme-card theme-text px-3 py-2 ' +
+  'w-full min-h-[44px] rounded-radius-md border theme-border theme-card theme-text px-3 py-2 ' +
   'text-sm focus:outline-none focus:ring-2 focus:ring-[color:var(--accent)]'
+
+function FieldError({ id, children }) {
+  return children
+    ? <p id={id} role="alert" className="mt-1 text-sm font-bold text-[color:var(--danger-fg)]">{children}</p>
+    : null
+}
 
 function Label({ htmlFor, children }) {
   return (
@@ -62,11 +69,20 @@ function Label({ htmlFor, children }) {
 export default function DeleteAccountRequest() {
   const [status, setStatus] = useState('idle') // idle | sending | sent | error
   const [message, setMessage] = useState('')
+  const [errors, setErrors] = useState({})
 
   const handleSubmit = useCallback(async (event) => {
     event.preventDefault()
     const form = event.currentTarget
     const data = new FormData(form)
+
+    const found = validateFields({ email: String(data.get('email') || '') }, { email: ['required', 'email'] })
+    if (data.get('confirmed') !== 'on') found.confirmed = 'Tick this box to show you understand.'
+    setErrors(found)
+    if (hasErrors(found)) {
+      focusFirstError(found)
+      return
+    }
 
     setStatus('sending')
     setMessage('')
@@ -117,7 +133,8 @@ export default function DeleteAccountRequest() {
       <LegalLayout title="Delete your account">
         <p className="leading-relaxed theme-text-muted">
           You can delete your ZedExams account and its data here without signing in.
-          Requests are verified and completed within 7 days.
+          If you use the form on this page, we check it is you and finish within 7 days.
+          Deleting inside the app works differently, see below.
         </p>
 
         <section className="theme-card border theme-border rounded-radius-md p-4">
@@ -172,8 +189,10 @@ export default function DeleteAccountRequest() {
               <input
                 id="email" name="email" type="email" required
                 autoComplete="email" placeholder="you@example.com"
+                aria-invalid={!!errors.email} aria-describedby={errors.email ? 'email-error' : undefined}
                 className={FIELD_CLASS}
               />
+              <FieldError id="email-error">{errors.email}</FieldError>
 
               <Label htmlFor="name">Full name on the account</Label>
               <input
@@ -196,18 +215,20 @@ export default function DeleteAccountRequest() {
                 className={FIELD_CLASS}
               />
 
-              <div className="flex gap-3 items-start mt-4">
+              <label className="mt-4 flex min-h-[44px] cursor-pointer items-start gap-3 py-2 text-sm theme-text-muted leading-relaxed">
                 <input
                   id="confirmed" name="confirmed" type="checkbox" required
-                  className="mt-1 shrink-0"
+                  aria-invalid={!!errors.confirmed} aria-describedby={errors.confirmed ? 'confirmed-error' : undefined}
+                  className="h-6 w-6 shrink-0"
                 />
-                <label htmlFor="confirmed" className="text-sm theme-text-muted leading-relaxed">
+                <span>
                   I understand this permanently deletes the account, learning progress,
                   created content and subscription records. Limited
                   records may be kept where the law requires (for example payment records),
                   no longer linked to me.
-                </label>
-              </div>
+                </span>
+              </label>
+              <FieldError id="confirmed-error">{errors.confirmed}</FieldError>
 
               {status === 'error' && (
                 <p

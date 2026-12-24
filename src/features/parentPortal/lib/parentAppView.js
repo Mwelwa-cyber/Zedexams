@@ -30,3 +30,10 @@ const FEATURE_LABELS = {
 export function describeFeature(gateId) {
   return FEATURE_LABELS[gateId] || 'more of ZedExams'
 }
+
+/** How a parent pays now. The Android app names no way of paying but its own. */
+export function howToPay(native) {
+  return native
+    ? 'To pay for a plan, open ZedExams on your child’s phone and choose one.'
+    : 'To pay for a plan, open ZedExams on your child’s phone, choose one and use your own mobile-money number.'
+}

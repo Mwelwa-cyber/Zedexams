@@ -1,6 +1,6 @@
 # ZedExams
 
-> ZedExams is a CBC-aligned learning platform for Zambian learners and teachers. Learners (Grade 7 today, with more grades to follow) get ECZ-style practice quizzes and past papers, a five-question Daily Quiz, lessons and notes, learning games, and AI answer explanations. Teachers get AI tools to generate lesson plans, worksheets, schemes of work, assessments, and exam papers. Pricing is in ZMW with mobile money (MTN, Airtel, Zamtel).
+> ZedExams is a CBC-aligned learning platform for Zambian learners and teachers. Learners (the learner app is open to Grade 7 today, with more grades to follow) get ECZ-style practice quizzes and past papers, a five-question Daily Quiz, lessons and notes, and learning games. Teachers get AI tools to make lesson plans, schemes of work, tests and exam papers, and a class register. Pricing is in ZMW with mobile money (MTN, Airtel, Zamtel).
 
 ## Main pages
 
@@ -14,8 +14,8 @@
 
 ## Grade packs
 
-- [Grade 7](https://zedexams.com/grade-7): Grade 7 ECZ exam preparation resources.
-- [Grade 12](https://zedexams.com/grade-12): Grade 12 ECZ exam preparation resources.
+- [Grade 7](https://zedexams.com/grade-7): Grade 7 ECZ exam revision.
+- [Grade 12](https://zedexams.com/grade-12): Coming soon.
 
 ## Blog
 
@@ -23,7 +23,8 @@
 - [Grade 7 ECZ Maths Revision Guide](https://zedexams.com/blog/grade-7-ecz-maths-revision-guide): Revision guide for Grade 7 ECZ Mathematics.
 - [How to Revise Week by Week](https://zedexams.com/blog/how-to-revise-week-by-week): A week-by-week revision plan for exams.
 
-## Legal
+## Safety and legal
 
 - [Privacy Policy](https://zedexams.com/privacy): How ZedExams handles user data.
+- [Child safety](https://zedexams.com/child-safety): How ZedExams keeps children safe, and how to report a concern (Childline Zambia: 116).
 - [Terms of Service](https://zedexams.com/terms): Terms and conditions for using ZedExams.

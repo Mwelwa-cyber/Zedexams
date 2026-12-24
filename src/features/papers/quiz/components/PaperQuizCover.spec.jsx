@@ -370,4 +370,12 @@ describe('PaperQuizCover', () => {
       expect(props.onModeChange).not.toHaveBeenCalled()
     })
   })
+
+  it('asks whether practice done before signing in is theirs, and keeps it on yes', async () => {
+    const onKeepFound = vi.fn()
+    renderCover({ foundPractice: { answered: 12, finished: false }, onKeepFound })
+    expect(screen.getByText(/Before you signed in/)).toHaveTextContent('somebody answered 12 questions of this paper on this phone')
+    await userEvent.click(screen.getByRole('button', { name: /That was me/ }))
+    expect(onKeepFound).toHaveBeenCalledTimes(1)
+  })
 })

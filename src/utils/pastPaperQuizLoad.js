@@ -40,6 +40,17 @@ export const QUIZ_LOAD = {
   FAILED: 'failed',
 }
 
+/**
+ * With no internet Firestore answers from the phone, and does not say when all
+ * it has is nothing, or the few questions a topic quiz once read. Neither is
+ * the paper: showing it said "this paper has no questions yet". `expected` is
+ * the quiz's own count, which can differ a little from what is stored, so only
+ * a copy of less than half counts as not having it.
+ */
+export function savedCopyIsPart({ fromCache, held, expected }) {
+  return Boolean(fromCache) && (!held || held * 2 < (Number(expected) || 0))
+}
+
 /** True for a Firestore rules refusal, whatever wrapper it arrives in. */
 export function isPermissionDenied(err) {
   const code = String(err?.code ?? '').toLowerCase()

@@ -1,7 +1,8 @@
-import { lazy, Suspense, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
-import Logo from '../../../shared/components/Logo'
+import PublicFooter from '../../../shared/components/PublicFooter'
+import PublicHeader from '../../../shared/components/PublicHeader'
 import Button from '../../../shared/components/Button'
 import Card from '../../../shared/components/Card'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -130,9 +131,9 @@ const LEARNER_FAQ_NATIVE = [
   { q: 'Will it take money again by itself?', a: 'Google Play renews the plan until someone cancels it in the Play Store.' },
 ]
 
-function Section({ children, className = '', innerRef }) {
+function Section({ children, className = '', innerRef, id }) {
   return (
-    <section ref={innerRef} className={`mx-auto w-full max-w-6xl px-5 sm:px-8 ${className}`}>
+    <section ref={innerRef} id={id} className={`mx-auto w-full max-w-6xl px-5 sm:px-8 ${className}`}>
       {children}
     </section>
   )
@@ -182,9 +183,9 @@ function Feat({ children, onDark }) {
 function Row({ label, cells }) {
   return (
     <tr className="border-b theme-border last:border-b-0">
-      <td className="px-5 py-3.5 text-sm font-bold theme-text">{label}</td>
+      <td className="px-3 py-3 text-[13px] font-bold leading-snug theme-text sm:px-5 sm:py-3.5 sm:text-sm">{label}</td>
       {cells.map((cell, i) => (
-        <td key={i} className="px-5 py-3.5 text-sm text-center theme-text-muted">
+        <td key={i} className="px-1.5 py-3 text-center text-[13px] leading-snug theme-text-muted sm:px-5 sm:py-3.5 sm:text-sm">
           {cell === true ? (
             <span className="inline-grid place-items-center w-5 h-5 rounded-full bg-[color:var(--accent-bg)] theme-accent-text text-xs">✓</span>
           ) : cell === null ? (
@@ -197,6 +198,19 @@ function Row({ label, cells }) {
     </tr>
   )
 }
+
+function GroupRow({ children }) {
+  return (
+    <tr>
+      <td colSpan={4} className="bg-[color:var(--bg-subtle)] px-3 py-2.5 text-xs font-black uppercase tracking-wider theme-accent-text sm:px-5">
+        {children}
+      </td>
+    </tr>
+  )
+}
+
+// A studio is on the Free plan only when the catalogue gives it an allowance.
+const freeStudio = (tool) => (PLAN_LIMITS.free[tool] > 0 ? true : null)
 
 function PlanCard({ plan, billing, popular = false, onCta, native }) {
   // Native: the "Or K590 / year" style notes carry ZMW literals.
@@ -297,7 +311,7 @@ const LEARNER_RUNGS = [
   { ladderId: 'month', mascot: '\u2b50', meta: 'For keeping the habit', popular: true },
 ]
 
-function LearnerPlanCard({ rung, onCta, native }) {
+function LearnerPlanCard({ rung, onCta, native, forLearnersOnly }) {
   const plan = getPlan(rung.ladderId)
   // A rung the ladder no longer offers renders nothing rather than a card with
   // a blank price — the ladder is allowed to change without this page breaking.
@@ -339,7 +353,11 @@ function LearnerPlanCard({ rung, onCta, native }) {
       <div className={`text-xs mb-6 min-h-[18px] ${rung.popular ? 'text-white/70' : 'theme-text-muted'}`}>
         {native ? plan.blurb : `${plan.blurb} \u00b7 no auto-renewal`}
       </div>
-      <Button
+      {forLearnersOnly ? (
+        <p className={`text-sm font-bold ${rung.popular ? 'text-white/85' : 'theme-text-muted'}`}>
+          Learners buy this from their own account.
+        </p>
+      ) : <Button
         variant={rung.popular ? 'primary' : 'secondary'}
         size="lg"
         fullWidth
@@ -347,7 +365,7 @@ function LearnerPlanCard({ rung, onCta, native }) {
         className={rung.popular ? '!bg-[color:var(--hero-cta-bg)] !text-[color:var(--hero-cta-text)] hover:!bg-[color:var(--hero-cta-bg)]' : ''}
       >
         {`Get ${plan.label}`}
-      </Button>
+      </Button>}
     </Card>
   )
 }
@@ -388,7 +406,9 @@ export default function Plans() {
   }
 
   function ctaFor(key) {
-    return key === 'free' ? handleFreeCta : () => handlePaidCta(key)
+    if (key !== 'free') return () => handlePaidCta(key)
+    if (currentUser) return handleFreeCta
+    return () => { clearSignupPlan(); navigate('/register?role=teacher') }
   }
 
   /**
@@ -417,6 +437,9 @@ export default function Plans() {
   const learnerRef = useRef(null)
   const teacherRef = useRef(null)
   const jumpTo = (ref) => ref.current?.scrollIntoView?.({ block: 'start' })
+  // The home page's parents part links straight to the learner plans.
+  const { hash } = useLocation()
+  useEffect(() => { if (hash === '#learner-plans') jumpTo(learnerRef) }, [hash])
 
   // A learner whose grade has not opened is sold nothing here: their notes,
   // quizzes and games would stay closed after paying, and the server refuses
@@ -426,9 +449,11 @@ export default function Plans() {
     : null
 
   const learnerFaq = native ? LEARNER_FAQ_NATIVE : LEARNER_FAQ
-  const faqItems = showTeacherPlans
-    ? (native ? FAQ_NATIVE : FAQ)
-    : closedGrade ? CLOSED_GRADE_FAQ : learnerFaq
+  const teacherFaq = native ? FAQ_NATIVE : FAQ
+  // A visitor may be either, so they get both sets, each under its own name.
+  const faqGroups = !currentUser
+    ? [{ title: 'For teachers', items: teacherFaq }, { title: 'For learners and parents', items: learnerFaq }]
+    : [{ items: showTeacherPlans ? teacherFaq : closedGrade ? CLOSED_GRADE_FAQ : learnerFaq }]
 
   const upgradePlanIds = showUpgrade
     ? [`${showUpgrade}_monthly`, `${showUpgrade}_yearly`]
@@ -445,30 +470,7 @@ export default function Plans() {
         path="/pricing"
       />
       <div className="marketing-page min-h-screen theme-bg theme-text font-body">
-        {/* Top nav */}
-        <header className="sticky top-0 z-30 backdrop-blur-md bg-[color:var(--bg)]/85 border-b theme-border">
-          <Section className="flex items-center justify-between py-3">
-            <Link to="/" aria-label="ZedExams home" className="flex items-center">
-              <Logo size="sm" />
-            </Link>
-            <nav className="flex items-center gap-2 sm:gap-3">
-              {currentUser ? (
-                <Button as={Link} to={isTeacher ? '/teacher' : '/'} variant="ghost" size="sm" className="min-h-[44px]">
-                  {isTeacher ? 'Dashboard' : 'Home'}
-                </Button>
-              ) : (
-                <Button as={Link} to="/login" variant="ghost" size="sm" className="min-h-[44px]">
-                  Sign in
-                </Button>
-              )}
-              {!currentUser && (
-                <Button as={Link} to="/register" variant="primary" size="sm">
-                  Get started
-                </Button>
-              )}
-            </nav>
-          </Section>
-        </header>
+        <PublicHeader />
 
         {/* Hero */}
         <Section className="pt-10 pb-8 sm:pt-14">
@@ -510,13 +512,13 @@ export default function Plans() {
         </Section>
 
         {/* Billing toggle: teacher tiers only, so only where they are shown */}
-        {showTeacherPlans && <Section innerRef={teacherRef} className="flex justify-center pb-8 scroll-mt-20">
-          <div className="inline-flex gap-1 rounded-full theme-card border theme-border p-1.5 shadow-elev-sm" role="group" aria-label="Billing period">
+        {showTeacherPlans && <Section innerRef={teacherRef} className="flex justify-center pb-8 scroll-mt-24">
+          <div className="inline-flex flex-wrap justify-center gap-1 rounded-[28px] theme-card border theme-border p-1.5 shadow-elev-sm" role="group" aria-label="Billing period">
             <button
               type="button"
               aria-pressed={billing === 'monthly'}
               onClick={() => setBilling('monthly')}
-              className={`rounded-full px-5 py-2 text-sm font-black transition-all ${
+              className={`min-h-[44px] rounded-full px-5 py-2 text-sm font-black transition-all ${
                 billing === 'monthly' ? 'theme-accent-fill theme-on-accent' : 'theme-text-muted hover:theme-text'
               }`}
             >Monthly</button>
@@ -524,7 +526,7 @@ export default function Plans() {
               type="button"
               aria-pressed={billing === 'annual'}
               onClick={() => setBilling('annual')}
-              className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-black transition-all ${
+              className={`inline-flex items-center gap-2 min-h-[44px] rounded-full px-5 py-2 text-sm font-black transition-all ${
                 billing === 'annual' ? 'theme-accent-fill theme-on-accent' : 'theme-text-muted hover:theme-text'
               }`}
             >
@@ -565,7 +567,7 @@ export default function Plans() {
         {/* Learner plans. /pricing was teacher-only, so a learner (or the
             parent paying for one) who landed here found three teacher tiers
             and no way to buy what they actually came for. */}
-        {!closedGrade && <Section innerRef={learnerRef} className="pb-16 sm:pb-20 scroll-mt-20">
+        {!closedGrade && <Section innerRef={learnerRef} id="learner-plans" className="pb-16 sm:pb-20 scroll-mt-24">
           <SectionTag>For learners</SectionTag>
           <h2 className="font-display font-black text-3xl sm:text-4xl mb-3 max-w-xl">
             Studying for an exam? Start here.
@@ -585,6 +587,7 @@ export default function Plans() {
                 rung={rung}
                 onCta={() => handleLearnerCta(rung)}
                 native={native}
+                forLearnersOnly={!!currentUser && isTeacher}
               />
             ))}
           </div>
@@ -604,27 +607,35 @@ export default function Plans() {
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="bg-[color:var(--bg-subtle)]">
-                    <th className="px-5 py-4 text-left text-xs font-black uppercase tracking-wider theme-text-muted">Feature</th>
-                    <th className="px-5 py-4 text-center font-display font-black text-base theme-text">Free</th>
-                    <th className="px-5 py-4 text-center font-display font-black text-base theme-accent-text">Pro</th>
-                    <th className="px-5 py-4 text-center font-display font-black text-base theme-text">Max</th>
+                    <th className="px-3 py-3 text-left text-xs sm:px-5 sm:py-4 font-black uppercase tracking-wider theme-text-muted">Feature</th>
+                    <th className="px-1.5 py-3 text-center sm:px-5 sm:py-4 font-display font-black text-base theme-text">Free</th>
+                    <th className="px-1.5 py-3 text-center sm:px-5 sm:py-4 font-display font-black text-base theme-accent-text">Pro</th>
+                    <th className="px-1.5 py-3 text-center sm:px-5 sm:py-4 font-display font-black text-base theme-text">Max</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Made with AI each month</td></tr>
+                  <GroupRow>Made with AI each month</GroupRow>
                   <Row label="Lesson plans" cells={[String(PLAN_LIMITS.free.lesson_plan), '40', 'Unlimited']} />
                   <Row label="Schemes of work" cells={[`${PLAN_LIMITS.free.scheme_of_work} previews`, '6', 'Unlimited']} />
 
-                  <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Assessment papers / month</td></tr>
+                  <GroupRow>Assessment papers / month</GroupRow>
                   <Row label="Tests & examinations" cells={['By hand only', '3', 'Unlimited']} />
 
-                  <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Limits</td></tr>
+                  <GroupRow>Other studios</GroupRow>
+                  <Row label="Weekly Forecast" cells={[freeStudio('weekly_forecast'), true, true]} />
+                  <Row label="Record of Work" cells={[freeStudio('record_of_work'), true, true]} />
+                  <Row label="Class Timetable" cells={[freeStudio('class_timetable'), true, true]} />
+                  <Row label="Mark Schedule" cells={[freeStudio('mark_schedule'), true, true]} />
+                  <Row label="SBA" cells={[freeStudio('sba_task'), true, true]} />
+                  <Row label="Class Register" cells={[true, true, true]} />
+
+                  <GroupRow>Limits</GroupRow>
                   <Row label="Made with AI in a day" cells={['2', '10', '30']} />
 
-                  <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Export</td></tr>
+                  <GroupRow>Export</GroupRow>
                   <Row label="Word and PDF downloads" cells={[null, true, true]} />
 
-                  <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Support</td></tr>
+                  <GroupRow>Support</GroupRow>
                   <Row label="Help centre" cells={[true, true, true]} />
                   <Row label="Email support" cells={[null, '48h', '24h']} />
                 </tbody>
@@ -662,23 +673,28 @@ export default function Plans() {
           <h2 className="font-display font-black text-3xl sm:text-4xl mb-9 max-w-xl">
             The honest answers.
           </h2>
-          <div className="grid gap-3.5 md:grid-cols-2">
-            {faqItems.map((item) => (
-              <details
-                key={item.q}
-                className="group theme-card border theme-border rounded-2xl px-5 py-3 [&[open]]:border-[color:var(--accent)] transition-colors"
-              >
-                <summary className="flex min-h-[44px] items-center justify-between gap-3.5 cursor-pointer list-none font-display font-bold text-lg [&::-webkit-details-marker]:hidden">
-                  <span>{item.q}</span>
-                  <span className="text-2xl theme-text-muted group-open:theme-accent-text leading-none">
-                    <span className="group-open:hidden">+</span>
-                    <span className="hidden group-open:inline">–</span>
-                  </span>
-                </summary>
-                <p className="mt-3 text-sm theme-text-muted leading-relaxed">{item.a}</p>
-              </details>
-            ))}
-          </div>
+          {faqGroups.map(({ title, items }) => (
+            <div key={title || 'faq'} className="mb-10 last:mb-0">
+              {title && <h3 className="mb-4 font-display text-xl font-black">{title}</h3>}
+              <div className="grid gap-3.5 md:grid-cols-2">
+                {items.map((item) => (
+                  <details
+                    key={item.q}
+                    className="group theme-card border theme-border rounded-2xl px-5 py-3 [&[open]]:border-[color:var(--accent)] transition-colors"
+                  >
+                    <summary className="flex min-h-[44px] items-center justify-between gap-3.5 cursor-pointer list-none font-display font-bold text-lg [&::-webkit-details-marker]:hidden">
+                      <span>{item.q}</span>
+                      <span className="text-2xl theme-text-muted group-open:theme-accent-text leading-none">
+                        <span className="group-open:hidden">+</span>
+                        <span className="hidden group-open:inline">–</span>
+                      </span>
+                    </summary>
+                    <p className="mt-3 text-sm theme-text-muted leading-relaxed">{item.a}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          ))}
         </Section>
 
         {/* Footer CTA */}
@@ -705,17 +721,7 @@ export default function Plans() {
           </Card>
         </Section>
 
-        {/* Footer */}
-        <footer className="border-t theme-border">
-          <Section className="py-6 text-xs theme-text-muted flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
-            <span>© 2026 ZedExams · Made in Lusaka 🇿🇲</span>
-            <span className="flex items-center gap-4">
-              <Link to="/terms" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:theme-text">Terms</Link>
-              <Link to="/privacy" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:theme-text">Privacy</Link>
-              <Link to="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center hover:theme-text">Home</Link>
-            </span>
-          </Section>
-        </footer>
+        <PublicFooter />
       </div>
       {showUpgrade && (
         <Suspense fallback={null}>

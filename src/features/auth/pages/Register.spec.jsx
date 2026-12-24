@@ -675,3 +675,152 @@ describe('Register — somebody already signed in with a finished account', () =
     expect(mockNavigate).not.toHaveBeenCalled()
   })
 })
+
+describe('Register — a link that says who is joining', () => {
+  it('?role=teacher opens the teacher form, and its Back asks who is joining', async () => {
+    mount('/register?role=teacher')
+    expect(screen.getByRole('button', { name: /create teacher account/i })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(await screen.findByText(/first, who is joining/i)).toBeInTheDocument()
+    // Choosing Learner there stands over the link.
+    pickRole('learner')
+    expect(await screen.findByText(/when were you born/i)).toBeInTheDocument()
+  })
+})
+
+describe('Register — a refresh, or a look at the Terms', () => {
+  it('keeps the role, the name and the email; never the password or the 18+ tick', async () => {
+    const first = mount()
+    pickRole('teacher')
+    fireEvent.click(await screen.findByLabelText(/18 years or older/i))
+    fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'Mrs Banda' } })
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'b@school.zm' } })
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'secret99' } })
+    first.unmount()
+
+    mount('/register?step=auth')
+    expect(screen.getByRole('button', { name: /create teacher account/i })).toBeInTheDocument()
+    expect(screen.getByLabelText(/full name/i)).toHaveValue('Mrs Banda')
+    expect(screen.getByLabelText(/email address/i)).toHaveValue('b@school.zm')
+    expect(screen.getByLabelText(/^password$/i)).toHaveValue('')
+    expect(screen.getByLabelText(/18 years or older/i)).not.toBeChecked()
+    expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toContain('secret99')
+  })
+
+  it('does not show the next person what the last one typed', async () => {
+    sessionStorage.setItem('zedexams:signup', JSON.stringify({
+      role: 'teacher', displayName: 'Mrs Banda', email: 'b@school.zm', accountCreated: true,
+    }))
+    setAuth({ authReady: true, currentUser: null })
+    mount('/register?role=teacher')
+    await waitFor(() => expect(screen.getByLabelText(/full name/i)).toHaveValue(''))
+    expect(screen.getByLabelText(/email address/i)).toHaveValue('')
+  })
+})
+
+describe('Register — the page they were on', () => {
+  it('keeps ?next= on this device and hands it to sign in', () => {
+    mount('/register?next=/papers/p1')
+    expect(JSON.parse(localStorage.getItem('zedexams:return-to')).path).toBe('/papers/p1')
+    expect(screen.getByRole('link', { name: /sign in/i })).toHaveAttribute('href', '/login?next=%2Fpapers%2Fp1')
+  })
+})
+
+describe('Register — an email that already has an account', () => {
+  it('offers sign in and a new password, and hands over the email outside the address', async () => {
+    mockRegister.mockRejectedValue(Object.assign(new Error('x'), { code: 'auth/email-already-in-use' }))
+    await renderRegister()
+    fillValidLearner()
+    fireEvent.click(screen.getByRole('button', { name: /create free account/i }))
+    fireEvent.click(await screen.findByRole('button', { name: 'I forgot my password' }))
+    expect(mockNavigate).toHaveBeenCalledWith('/login?reset=1', { state: { email: 'learner@school.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(mockNavigate).toHaveBeenCalledWith('/login', { state: { email: 'learner@school.com' } })
+  })
+})
+
+describe('Register — a locked birthday', () => {
+  it('can be left by a Back to who is joining', async () => {
+    localStorage.setItem('zedexams:age-answer', JSON.stringify({ dob: '2014-03-14', dobSource: 'typed', at: Date.now() - 1000 }))
+    mount()
+    pickRole('learner')
+    expect(await screen.findByText(/you already told us this today/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(await screen.findByText(/first, who is joining/i)).toBeInTheDocument()
+  })
+})
+
+// Signed in with Google on the sign-in page, or left in the middle: the login
+// exists, the account does not (AuthContext, profileIssue 'join').
+describe('Register — finishing a Google sign-up', () => {
+  const finishGoogleSignUp = vi.fn()
+  const logout = vi.fn()
+  const joining = (over = {}) => setAuth({
+    authReady: true, currentUser: { uid: 'g1', email: 'chola@gmail.com', displayName: 'Chola' },
+    userProfile: null, profileIssue: 'join', finishGoogleSignUp, logout, ...over,
+  })
+
+  it('asks the birthday first, then makes the account with it and shows the grown-up step', async () => {
+    finishGoogleSignUp.mockResolvedValue('created')
+    mockEnsureUserProfile.mockResolvedValue({ role: 'learner' })
+    joining()
+    mount('/register?next=/papers/p1')
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
+    pickRole('learner')
+    await answerAge({ day: 14, month: 3, year: 2014 })
+    const create = await screen.findByRole('button', { name: 'Create my account' })
+    expect(screen.getByText('Step 3 of 4')).toBeInTheDocument() // Google has checked the email
+    expect(screen.queryByLabelText(/^password$/i)).toBeNull()
+    expect(finishGoogleSignUp).not.toHaveBeenCalled()
+    fireEvent.click(create)
+    expect(await screen.findByText(/how can we reach your grown-up/i)).toBeInTheDocument()
+    expect(finishGoogleSignUp).toHaveBeenCalledWith({
+      role: 'learner', onboarding: { dob: '2014-03-14', dobSource: 'typed' },
+    })
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it('makes no teacher account without the 18+ tick', async () => {
+    finishGoogleSignUp.mockResolvedValue('created')
+    mockEnsureUserProfile.mockResolvedValue({ role: 'teacher' })
+    joining()
+    mount('/register?role=teacher')
+    fireEvent.click(screen.getByRole('button', { name: 'Create my account' }))
+    expect(finishGoogleSignUp).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByLabelText(/18 years or older/i))
+    fireEvent.click(screen.getByRole('button', { name: 'Create my account' }))
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/teacher', { replace: true }))
+    expect(finishGoogleSignUp).toHaveBeenCalledWith({ role: 'teacher', onboarding: { ageConfirmed18Plus: true } })
+  })
+
+  it('a refresh on the last step keeps the answers', () => {
+    sessionStorage.setItem('zedexams:signup', JSON.stringify({ role: 'learner', dob: '2014-03-14', dobSource: 'typed', isMinor: true }))
+    joining()
+    mount('/register?step=auth')
+    expect(screen.getByRole('button', { name: 'Create my account' })).toBeInTheDocument()
+    expect(screen.getByText('chola@gmail.com')).toBeInTheDocument()
+  })
+
+  it('goes home when another tab already made the account', async () => {
+    finishGoogleSignUp.mockResolvedValue('exists')
+    mockEnsureUserProfile.mockResolvedValue({ role: 'teacher' })
+    joining()
+    mount('/register?role=teacher')
+    fireEvent.click(screen.getByLabelText(/18 years or older/i))
+    fireEvent.click(screen.getByRole('button', { name: 'Create my account' }))
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/teacher', { replace: true }))
+  })
+
+  it('can be left for another account', async () => {
+    joining()
+    mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Use another account' }))
+    await waitFor(() => expect(logout).toHaveBeenCalled())
+  })
+
+  it('shows neither set of buttons until it knows', () => {
+    joining({ profileIssue: null })
+    mount('/register?role=teacher')
+    expect(screen.queryByRole('button', { name: /google|create/i })).toBeNull()
+  })
+})

@@ -1,18 +1,16 @@
-import { Link } from 'react-router-dom'
 import {
   CheckBadgeIcon,
   SparklesIcon,
   ExclamationTriangleIcon,
 } from '@heroicons/react/24/solid'
-import { useAuth } from '../../../contexts/AuthContext'
 import { unsavedScoreLine } from '../lib/boardStanding'
+import SignInButton from './SignInButton'
 
 /**
  * Shared banners shown on every game engine's "Done" screen.
  */
 
 export function SaveBanner({ saveResult }) {
-  const { currentUser } = useAuth()
 
   if (!saveResult) {
     return (
@@ -44,14 +42,11 @@ export function SaveBanner({ saveResult }) {
             <SparklesIcon className="h-6 w-6" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-black">Sign in to save this score.</p>
+            <p className="text-sm font-black">Sign in and your next scores will be kept</p>
             <p className="mt-1 text-sm leading-6">
-              Your points, badges and best scores are kept when you are signed in.{' '}
-              <Link to={`/login?redirect=${encodeURIComponent(window.location.pathname)}`} className="font-black underline">
-                Sign in
-              </Link>
-              {currentUser && <span> (currently signed in as {currentUser.email})</span>}
+              This round is not saved.
             </p>
+            <div className="mt-3"><SignInButton /></div>
           </div>
         </div>
       </div>

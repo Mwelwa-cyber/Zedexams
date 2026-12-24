@@ -1,7 +1,5 @@
 import { Helmet } from 'react-helmet-async'
-
-const SITE = 'https://zedexams.com'
-const DEFAULT_IMAGE = `${SITE}/zedexams-logo.png?v=5`
+import { SITE, sharePictureFor } from '../utils/sharePicture'
 
 /**
  * Per-route head metadata.
@@ -13,7 +11,8 @@ const DEFAULT_IMAGE = `${SITE}/zedexams-logo.png?v=5`
  * matching tags from index.html on every navigation.
  *
  * Pass `path` as the route path (no origin) — we build the absolute
- * canonical and og:url from it.
+ * canonical and og:url from it. `image` is for a page with a picture of its
+ * own (a blog cover); every other page gets one of ours (sharePicture.js).
  *
  *   <SeoHelmet
  *     title="Games"
@@ -25,13 +24,14 @@ export default function SeoHelmet({
   title,
   description,
   path,
-  image = DEFAULT_IMAGE,
+  image,
   type = 'website',
   noIndex = false,
   jsonLd = null,
 }) {
   const fullTitle = title ? `${title} — ZedExams` : 'ZedExams'
   const url = path ? `${SITE}${path}` : SITE
+  const picture = sharePictureFor({ image, path })
 
   return (
     <Helmet>
@@ -43,11 +43,15 @@ export default function SeoHelmet({
       {description && <meta property="og:description" content={description} />}
       <meta property="og:url" content={url} />
       <meta property="og:type" content={type} />
-      <meta property="og:image" content={image} />
+      <meta property="og:image" content={picture.url} />
+      {picture.type && <meta property="og:image:type" content={picture.type} />}
+      {picture.width && <meta property="og:image:width" content={String(picture.width)} />}
+      {picture.height && <meta property="og:image:height" content={String(picture.height)} />}
+      {picture.alt && <meta property="og:image:alt" content={picture.alt} />}
 
       <meta name="twitter:title" content={fullTitle} />
       {description && <meta name="twitter:description" content={description} />}
-      <meta name="twitter:image" content={image} />
+      <meta name="twitter:image" content={picture.url} />
 
       {noIndex && <meta name="robots" content="noindex" />}
 

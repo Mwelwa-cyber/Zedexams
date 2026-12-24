@@ -522,8 +522,13 @@ test('a paper whose free set covers all of it is sittable by everybody', () => {
 
 test('signed out and empty are their own reasons, and neither is a paywall', () => {
   assert.equal(
-    resolveExamAccess({ signedIn: false, unlocked: false, freeSet: {}, totalQuestions: 60 }).reason,
+    resolveExamAccess({ signedIn: false, unlocked: false, freeSet: { coversWholePaper: true }, totalQuestions: 20 }).reason,
     EXAM_ACCESS.SIGNED_OUT,
+  )
+  // A free account would still not hold this paper, so "sign in" alone is a false promise.
+  assert.equal(
+    resolveExamAccess({ signedIn: false, unlocked: false, freeSet: { coversWholePaper: false }, totalQuestions: 60 }).reason,
+    EXAM_ACCESS.SIGNED_OUT_NEEDS_PREMIUM,
   )
   assert.equal(
     resolveExamAccess({ signedIn: true, unlocked: true, freeSet: {}, totalQuestions: 0 }).reason,
@@ -531,6 +536,7 @@ test('signed out and empty are their own reasons, and neither is a paywall', () 
   )
   // Offering an unlock for either would charge for something that would not help.
   assert.equal(unlockGateFor(EXAM_ACCESS.SIGNED_OUT), null)
+  assert.equal(unlockGateFor(EXAM_ACCESS.SIGNED_OUT_NEEDS_PREMIUM), null)
   assert.equal(unlockGateFor(EXAM_ACCESS.NO_QUESTIONS), null)
   assert.equal(unlockGateFor(EXAM_ACCESS.NEEDS_FULL_PAPER), 'PAPER_EXAM')
 })
@@ -542,10 +548,15 @@ test('every refusal names what the learner CAN do (§8: never a dead end)', () =
   })
   assert.match(EXAM_ACCESS_COPY[EXAM_ACCESS.NEEDS_FULL_PAPER].body, /Practis|Practic/)
   assert.match(EXAM_ACCESS_COPY[EXAM_ACCESS.SIGNED_OUT].body, /Practice works right now/)
+  assert.match(EXAM_ACCESS_COPY[EXAM_ACCESS.SIGNED_OUT_NEEDS_PREMIUM].body, /Practice works right now/)
 })
 
 test('no refusal mentions a price, a plan or a currency (§8)', () => {
-  const text = JSON.stringify(EXAM_ACCESS_COPY)
+  // One refusal names Premium, and only it: a visitor is told BEFORE making an
+  // account that the account alone does not open the exam (2026-12-24).
+  const { [EXAM_ACCESS.SIGNED_OUT_NEEDS_PREMIUM]: visitor, ...others } = EXAM_ACCESS_COPY
+  assert.match(visitor.title, /an account and Premium/)
+  const text = JSON.stringify([others, { ...visitor, title: '' }])
   ;[/kwacha/i, /ZMW/, /K\d/, /\bprice\b/i, /\bpremium\b/i, /\bplan\b/i, /\bpay\b/i, /\bsubscri/i]
     .forEach((re) => assert.equal(re.test(text), false, `copy is free of ${re}`))
 })

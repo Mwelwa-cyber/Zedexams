@@ -39,12 +39,11 @@ export default function AnalyticsConsentToggle() {
             Product analytics
           </p>
           <p className="theme-text-muted text-xs mt-1 max-w-prose leading-snug">
-            We use anonymous analytics to see which lessons help most.
-            We never share your data with anyone and you can change this
-            any time.
+            We use PostHog to see which lessons help. We never sell your
+            data. You can change this any time.
           </p>
-          <p className={`text-[11px] font-bold mt-2 ${
-            accepted ? 'text-emerald-700' : declined ? 'text-rose-700' : 'theme-text-muted'
+          <p className={`text-xs font-bold mt-2 ${
+            accepted ? 'text-success' : declined ? 'text-danger' : 'theme-text-muted'
           }`}>
             {accepted && '✓ Currently enabled'}
             {declined && '✕ Currently disabled'}

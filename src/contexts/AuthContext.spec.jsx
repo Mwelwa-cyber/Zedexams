@@ -70,6 +70,7 @@ vi.mock('firebase/firestore', () => ({
   doc: (...a) => ({ __ref: a }),
   onSnapshot: (_ref, next, error) => { h.snap.next = next; h.snap.error = error; return () => {} },
   getDoc: vi.fn(() => Promise.resolve({ exists: () => false })),
+  getDocFromServer: vi.fn(() => Promise.resolve({ exists: () => false })),
   setDoc: vi.fn(() => Promise.resolve()),
   updateDoc: vi.fn(() => Promise.resolve()),
   serverTimestamp: () => 'ts',
@@ -104,8 +105,8 @@ vi.mock('../hooks/useAuthRecovery', () => ({ useAuthRecovery: () => {} }))
 // NOTE: ../engines/payment-engine/subscriptionConfig and ../utils/permissions are deliberately
 // NOT mocked — the real role-resolution logic is what we're testing.
 
-import { createUserWithEmailAndPassword } from 'firebase/auth'
-import { setDoc } from 'firebase/firestore'
+import { createUserWithEmailAndPassword, signInWithPopup } from 'firebase/auth'
+import { getDoc, getDocFromServer, setDoc } from 'firebase/firestore'
 import { auth } from '../firebase/config'
 import { AuthProvider, useAuth } from './AuthContext'
 import { beginAccountDeletion, endAccountDeletion } from '../utils/accountDeletionState'
@@ -1330,5 +1331,144 @@ describe('AuthProvider resendVerificationEmail — ZedExams Support first, Fireb
     const { result, firebaseCalls } = await resendWith(() => Promise.reject(err))
     expect(result.err).toBe(err)
     expect(firebaseCalls).toBe(0)
+  })
+})
+
+/* ── a Google login is not an account yet ────────────────────────────────────
+   Google makes the login before anybody has asked "learner or teacher?" and
+   the birthday. Nothing may be written, or repaired into a learner, until they
+   have answered, however long that takes. */
+describe('AuthProvider — a new person who signs in with Google', () => {
+  let api
+  let claims
+  const user = {
+    uid: 'g1', email: 'chola@gmail.com', displayName: 'Chola', emailVerified: true,
+    providerData: [{ providerId: 'google.com' }],
+    getIdToken: vi.fn(() => Promise.resolve('tok')),
+    getIdTokenResult: vi.fn(() => Promise.resolve({ claims })),
+  }
+  function ApiProbe() { api = useAuth(); return null }
+  const missing = { exists: () => false }
+  const start = () => { render(<AuthProvider><ApiProbe /></AuthProvider>) }
+  const comeBack = async () => {
+    start()
+    auth.currentUser = user
+    act(() => { h.onAuthCb.current(user) })
+    await act(async () => { h.snap.next(missing) })
+  }
+
+  beforeEach(() => {
+    claims = { role: 'learner' } // what the server gives every new login
+    h.callable.mockReset().mockImplementation(() => Promise.resolve({ data: {} }))
+    getDoc.mockReset().mockResolvedValue(missing)
+    getDocFromServer.mockReset().mockResolvedValue(missing)
+    setDoc.mockReset().mockResolvedValue(undefined)
+    signInWithPopup.mockReset().mockImplementation(async () => {
+      auth.currentUser = user
+      h.onAuthCb.current(user)
+      h.snap.next(missing)
+      return { user }
+    })
+  })
+  afterEach(() => { auth.currentUser = null })
+
+  it('the sign-in page writes nothing, and says they must join', async () => {
+    start()
+    let cred
+    await act(async () => { cred = await api.loginWithGoogle() })
+    expect(cred.needsSignUp).toBe(true)
+    await act(async () => { h.snap.next(missing) }) // the re-attached listener
+    expect(api.profileIssue).toBe('join')
+    expect(setDoc).not.toHaveBeenCalled()
+    expect(h.callable).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a learner with no birthday', { role: 'learner', onboarding: {} }],
+    ['a teacher without the 18+ tick', { role: 'teacher', onboarding: { ageConfirmed18Plus: false } }],
+  ])('never writes %s', async (_who, answers) => {
+    start()
+    await act(async () => { await api.loginWithGoogle(answers) })
+    expect(setDoc).not.toHaveBeenCalled()
+    await act(async () => { await api.finishGoogleSignUp(answers).catch(() => null) })
+    expect(setDoc).not.toHaveBeenCalled()
+  })
+
+  it('a refresh, or coming back days later, still asks and never repairs', async () => {
+    await comeBack()
+    expect(api.profileIssue).toBe('join')
+    expect(h.callable).not.toHaveBeenCalled()
+    let profile
+    await act(async () => { profile = await api.ensureUserProfile(user) })
+    expect(profile).toBeNull()
+    expect(h.callable).not.toHaveBeenCalled()
+  })
+
+  it('writes the account they described once they have answered', async () => {
+    await comeBack()
+    setDoc.mockImplementation(async (_ref, record) => { h.snap.next({ exists: () => true, data: () => record }) })
+    let outcome
+    await act(async () => {
+      outcome = await api.finishGoogleSignUp({ role: 'learner', onboarding: { dob: '2014-03-14', dobSource: 'typed' } })
+    })
+    expect(outcome).toBe('created')
+    expect(setDoc.mock.calls[0][1]).toMatchObject({ role: 'learner', dob: '2014-03-14', isMinor: true })
+    expect(api.profileIssue).toBeNull()
+    expect(api.userProfile.role).toBe('learner')
+  })
+
+  it('leaves an account that is already there alone', async () => {
+    getDoc.mockResolvedValue({ exists: () => true, data: () => ({ role: 'teacher' }) })
+    start()
+    let cred
+    await act(async () => { cred = await api.loginWithGoogle({ role: 'learner', onboarding: { dob: '2014-03-14' } }) })
+    expect(cred).toMatchObject({ isNewAccount: false, needsSignUp: false })
+    expect(setDoc).not.toHaveBeenCalled()
+  })
+
+  it('still repairs a teacher or admin whose profile was lost', async () => {
+    claims = { role: 'teacher' }
+    await comeBack()
+    expect(h.callable).toHaveBeenCalledTimes(1)
+  })
+
+  it('with no internet it decides nothing', async () => {
+    getDocFromServer.mockRejectedValue(Object.assign(new Error('offline'), { code: 'unavailable' }))
+    await comeBack()
+    expect(api.profileIssue).toBe('unreadable')
+    expect(h.callable).not.toHaveBeenCalled()
+    expect(setDoc).not.toHaveBeenCalled()
+  })
+})
+
+describe('AuthProvider — why an account was signed out', () => {
+  let api
+  function ApiProbe() { api = useAuth(); return null }
+  const arrive = (profile) => {
+    render(<AuthProvider><ApiProbe /></AuthProvider>)
+    act(() => { h.onAuthCb.current({ uid: 'u1', getIdToken: vi.fn() }) })
+    act(() => { h.snap.next({ exists: () => true, data: () => profile }) })
+  }
+  beforeEach(() => { sessionStorage.clear() })
+  afterEach(() => { sessionStorage.clear() })
+
+  it.each([
+    ['suspended', { role: 'learner', status: 'suspended' }],
+    ['deleted', { role: 'learner', status: 'deleted' }],
+    ['declined', { role: 'learner', status: 'suspended', guardian: { consentStatus: 'denied' } }],
+  ])('keeps "%s" for the sign-in page, through a refresh, with no browser alert', (reason, profile) => {
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    arrive(profile)
+    expect(api.accountBlocked).toBe(reason)
+    expect(sessionStorage.getItem('auth:accountBlocked')).toBe(reason)
+    expect(alert).not.toHaveBeenCalled()
+    alert.mockRestore()
+  })
+
+  it('forgets it when an account that may come in signs in', () => {
+    sessionStorage.setItem('auth:accountBlocked', 'suspended')
+    arrive({ role: 'learner' })
+    expect(api.accountBlocked).toBeNull()
+    expect(sessionStorage.getItem('auth:accountBlocked')).toBeNull()
   })
 })

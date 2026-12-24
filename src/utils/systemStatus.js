@@ -33,16 +33,16 @@ export const STALE_AFTER_MS = 135 * 60 * 1000
 const COMPONENT_ORDER = ['pages', 'firebase', 'quizzes', 'images', 'dailyQuiz', 'playBilling']
 
 const LABELS = {
-  [STATUS.OPERATIONAL]: 'Operational',
-  [STATUS.DEGRADED]: 'Degraded',
-  [STATUS.PARTIAL_OUTAGE]: 'Partial outage',
-  [STATUS.MAJOR_OUTAGE]: 'Major outage',
-  [STATUS.MAINTENANCE]: 'Maintenance',
-  [STATUS.UNKNOWN]: 'Unknown',
+  [STATUS.OPERATIONAL]: 'Working',
+  [STATUS.DEGRADED]: 'Slow',
+  [STATUS.PARTIAL_OUTAGE]: 'Partly working',
+  [STATUS.MAJOR_OUTAGE]: 'Not working',
+  [STATUS.MAINTENANCE]: 'Being fixed',
+  [STATUS.UNKNOWN]: 'Not known',
 }
 
 export function statusLabel(status) {
-  return LABELS[status] || 'Unknown'
+  return LABELS[status] || LABELS[STATUS.UNKNOWN]
 }
 
 /** UI tone bucket: 'ok' | 'warn' | 'down' | 'unknown'. */
@@ -57,12 +57,12 @@ export function statusTone(status) {
 /** Headline for the whole page. */
 export function overallHeadline(overall) {
   switch (overall) {
-    case STATUS.OPERATIONAL: return 'All systems operational'
-    case STATUS.DEGRADED: return 'Some systems degraded'
-    case STATUS.PARTIAL_OUTAGE: return 'Partial outage'
-    case STATUS.MAJOR_OUTAGE: return 'Major outage'
-    case STATUS.MAINTENANCE: return 'Under maintenance'
-    default: return 'Status unknown'
+    case STATUS.OPERATIONAL: return 'Everything is working'
+    case STATUS.DEGRADED: return 'Some parts are slow'
+    case STATUS.PARTIAL_OUTAGE: return 'Some parts are not working'
+    case STATUS.MAJOR_OUTAGE: return 'ZedExams is not working'
+    case STATUS.MAINTENANCE: return 'We are fixing things'
+    default: return 'We can’t say right now'
   }
 }
 

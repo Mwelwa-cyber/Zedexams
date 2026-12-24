@@ -74,7 +74,7 @@ assert.match(css, /:where\(a, button, \[tabindex\]\):where\(:focus-visible\) \{\
   'the focus z-index rule moved — re-check the eye buttons against it')
 assert.doesNotMatch(css, /(?:input|select|textarea):focus-visible[^{}]*\{[^}]*z-index/,
   'a focused field is raised again — it covers the icon or eye button inside it')
-for (const file of ['src/features/auth/pages/Register.jsx', 'src/features/auth/pages/Login.jsx']) {
+for (const file of ['src/features/auth/components/EyeButton.jsx', 'src/features/auth/pages/Login.jsx']) {
   const src = read(file)
   const eyes = [...src.matchAll(/className="([^"]*)"[^>]*\n?[^>]*aria-label=\{[^}]*'Show password'/g)]
   assert.ok(eyes.length >= 1, `${file}: could not find the show-password button`)

@@ -2,7 +2,7 @@
 /**
  * One-off script: convert the dashboard PNG art to WebP.
  *
- * Inputs  → public/images/characters/*.png + public/zedexams-logo.png
+ * Inputs  → public/images/characters/*.png
  * Outputs → sibling .webp file at ~q80 (near-visually-lossless for UI art)
  *
  * Usage:
@@ -24,7 +24,6 @@ const ROOT = path.resolve(__dirname, '..')
 const TARGETS = [
   'public/images/characters/zed-zara-reading.png',
   'public/images/characters/zedbot-help.png',
-  'public/zedexams-logo.png',
 ]
 
 function fmt(bytes) {

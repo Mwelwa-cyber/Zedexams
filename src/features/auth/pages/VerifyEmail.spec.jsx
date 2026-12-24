@@ -42,6 +42,8 @@ function setAuth(overrides = {}) {
   })
 }
 
+const signupFlow = () => JSON.parse(sessionStorage.getItem('zedexams:signup') || 'null')
+
 function LandingProbe() {
   return <div data-testid="landing" />
 }
@@ -184,7 +186,7 @@ describe('VerifyEmail — actions', () => {
     await waitFor(() => expect(mockLogout).toHaveBeenCalled())
     setAuth({ currentUser: null, userProfile: null, emailVerified: null })
     rerender(page())
-    expect(screen.getByTestId('register-page')).toBeInTheDocument()
+    expect(screen.queryByTestId('login-page')).toBeNull()
     await act(async () => finish())
     expect(screen.getByTestId('register-page')).toBeInTheDocument()
   })
@@ -221,5 +223,60 @@ describe('VerifyEmail — actions', () => {
     renderPage()
     expect(screen.getByText(/makes a new account/i)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /^use a different email$/i })).toBeNull()
+  })
+})
+
+describe('VerifyEmail — starting again', () => {
+  const startAgain = async () => {
+    fireEvent.click(screen.getByRole('button', { name: /start again with a different email/i }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Start again' }))
+    await screen.findByTestId('register-page')
+  }
+
+  it('carries the name, the birthday and the grown-up, never the wrong address', async () => {
+    sessionStorage.clear(); localStorage.clear()
+    setAuth({
+      userProfile: {
+        id: 'u1', role: 'learner', displayName: 'Chola M', email: 'amina@example.zm',
+        dob: '2014-03-14', dobSource: 'year_only', guardian: { channel: 'email', contact: 'mum@example.zm' },
+      },
+    })
+    renderPage()
+    await startAgain()
+    expect(signupFlow()).toEqual({
+      role: 'learner', displayName: 'Chola M', dob: '2014-03-14', dobSource: 'year_only',
+      isMinor: true, guardianDraft: 'mum@example.zm',
+    })
+    // The first birthday answer still stands on this device.
+    expect(JSON.parse(localStorage.getItem('zedexams:age-answer')).dob).toBe('2014-03-14')
+  })
+
+  it('carries a teacher’s name and role, and asks the 18+ question again', async () => {
+    sessionStorage.clear()
+    setAuth({ userProfile: { id: 'u1', role: 'teacher', displayName: 'Mrs Banda', ageConfirmed18Plus: true } })
+    renderPage()
+    await startAgain()
+    expect(signupFlow()).toEqual({ role: 'teacher', displayName: 'Mrs Banda' })
+  })
+})
+
+describe('VerifyEmail — while they wait', () => {
+  afterEach(() => { vi.useRealTimers() })
+
+  it('asks by itself every 15 seconds for five minutes, then stops', () => {
+    vi.useFakeTimers()
+    setAuth()
+    renderPage()
+    expect(mockRefresh).toHaveBeenCalledTimes(1)
+    act(() => { vi.advanceTimersByTime(15_000) })
+    expect(mockRefresh).toHaveBeenCalledTimes(2)
+    act(() => { vi.advanceTimersByTime(60 * 60_000) })
+    expect(mockRefresh).toHaveBeenCalledTimes(21)
+  })
+
+  it('offers the past papers', () => {
+    setAuth()
+    renderPage()
+    expect(screen.getByRole('link', { name: /past papers/i })).toHaveAttribute('href', '/papers')
   })
 })

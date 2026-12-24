@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { isNativePlatform } from '../utils/runtime'
+import { handOverPageFiles, mayInstallNow } from '../utils/swFirstInstall'
 
 /**
  * usePwaUpdate — bridges vite-plugin-pwa's registerSW into React state
@@ -28,6 +29,8 @@ import { isNativePlatform } from '../utils/runtime'
  *   3. sw-reload-clients.js posts SW_RELOAD_REQUEST when a new SW
  *      activates; we surface the "New version available" prompt so the
  *      user can reload at a safe moment.
+ *   0. Someone who asked to save data, and has nothing here to keep, is not
+ *      given the 2.5 MB install at all (utils/swFirstInstall.js).
  *   4. onNeedReload (below) does the same from the page side, and — more
  *      importantly — stops vite-plugin-pwa from hard-reloading the tab itself
  *      the instant the new SW activates.
@@ -57,9 +60,14 @@ export function usePwaUpdate() {
     // when a new build activates so the page can reload at a safe moment
     // rather than being hard-navigated mid-operation.
     let onSwMessage = null
-    import('virtual:pwa-register')
-      .then(({ registerSW }) => {
-        if (cancelled) return
+    mayInstallNow()
+      .then((yes) => (yes ? import('virtual:pwa-register') : null))
+      .then((pwa) => {
+        if (cancelled || !pwa) return
+        const { registerSW } = pwa
+        // Not onOfflineReady: on a slow phone the first install outlives the
+        // page that started it, and only that page is told.
+        handOverPageFiles()
         const update = registerSW({
           // REQUIRED for the "safe moment" crossover to exist at all. In
           // autoUpdate mode vite-plugin-pwa's registerSW listens for the new

@@ -91,6 +91,12 @@ export async function getPracticeCursor(uid, paperId) {
 // node-tested) and re-exported here, where the page has always imported them.
 export { summarizeAttempts }
 
+/** The published papers' short list, to tell a paper that is gone from a bad connection. */
+export async function readPaperList() {
+  const snap = await getDoc(doc(db, 'pastPapersIndex', 'published'))
+  return snap.data()?.papers || []
+}
+
 /**
  * Everything the Papers list needs for its per-paper pills ("Best 68%",
  * "Question 12"), in four owner-only reads made once per visit: finished exam

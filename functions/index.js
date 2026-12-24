@@ -54,7 +54,7 @@ const {
   toAnthropicShape,
 } = require("./aiService");
 const {checkLearnerText, checkLearnerTextWindowed, LEARNER_BLOCK_MESSAGE} = require("./contentModeration");
-const {screenLearnerMessage, redactForLogs} = require("./learnerSafety/learnerSafetyCore");
+const {redactForLogs} = require("./learnerSafety/learnerSafetyCore");
 // Email-verification gate shared by callables + HTTP endpoints (see
 // authGuard.js for the exemption list).
 const {assertVerifiedAuth, assertDecodedVerified} = require("./authGuard");
@@ -632,7 +632,6 @@ const batch2HandlerDeps = {
   runScannedQuizImport,
   runSuggestQuizAnswers,
   runVex,
-  screenLearnerMessage,
   supportMailHeaders: require("./mailIdentity").supportMailHeaders,
   toAnthropicShape,
 };
@@ -701,7 +700,6 @@ const batch3HandlerDeps = {
   raisePlayConfigError,
   recordAppCheckCallable,
   redactForLogs,
-  screenLearnerMessage,
   shouldSendWebhookAlert,
   softVerifyAppCheckHttp,
 };
@@ -2593,7 +2591,9 @@ exports.lencoWebhook = onRequest({
 // deduped per Meta message id; and the model is told it has no account/payment
 // powers so it can't fabricate state. See functions/agents/runners/bonga.js.
 exports.apiWhatsAppWebhook = onRequest({
-  secrets: [...require("./metaWhatsApp").WHATSAPP_WEBHOOK_SECRETS, anthropicApiKey],
+  // The mail logins and the ops webhook are for the alert sent when a child
+  // safety report cannot be saved (learnerSafety/childSafetyReport.js).
+  secrets: opsAlertSecrets([...require("./metaWhatsApp").WHATSAPP_WEBHOOK_SECRETS, anthropicApiKey, emailSmtpUser, emailSmtpPassword]),
   region: "us-central1",
   timeoutSeconds: 60,
   memory: "256MiB",

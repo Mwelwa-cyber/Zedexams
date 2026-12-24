@@ -5,13 +5,15 @@ import { Mail, Eye, EyeOff } from 'lucide-react'
 import { useAuth, SESSION_EXPIRED_KEY, hasAuthSessionHint } from '../../../contexts/AuthContext'
 import { auth, assertAuthAttested, warmAuthAttestation } from '../../../firebase/config'
 import { isLearnerOnlyPath, resolvePostAuthPath, returnLocationFromSearch } from '../../../utils/navigation'
-import { previousPathFor, readHistoryIdx } from '../../../shared/utils/navHistoryCore.js'
+import { previousPathFor, readHistoryIdx, stepBack } from '../../../shared/utils/navHistoryCore.js'
 import { useBackTo, useGoUp } from '../../../shared/hooks/useGoBack'
+import { clearReturnTo, joinLink, rememberReturnTo } from '../../../utils/returnTo'
 import { isWithinVerificationGrace, needsEmailVerification as userNeedsVerification } from '../../../utils/verification'
 import { friendlyAuthMessage } from '../../../utils/friendlyErrors'
 import { assessAction, shouldBlock } from '../../../utils/recaptcha'
 import { getResolver } from '../../../services/adminMfa'
 import { isMfaRequiredError } from '../../../utils/mfaErrors'
+import { signInReason } from '../lib/signInReason'
 import MfaChallenge from '../components/MfaChallenge'
 import AuthShell, { AUTH_INPUT_CLASS, AUTH_LABEL_CLASS } from '../components/AuthShell'
 import Button from '../../../shared/components/Button'
@@ -21,6 +23,7 @@ import AuthDivider from '../components/AuthDivider'
 import SecurityReassurance from '../components/SecurityReassurance'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import FullScreenLoader from '../../../shared/components/FullScreenLoader'
+import SupportLinks from '../../../shared/components/SupportLinks'
 
 // Auth-error copy now lives centrally in src/utils/friendlyErrors.js
 // (friendlyAuthMessage) so Login + Register share one source of truth — see
@@ -58,6 +61,14 @@ async function diagnosePasswordFailure(email) {
   return null
 }
 
+// Why an account cannot come in (AuthContext's accountBlocked, or Firebase's
+// own auth/user-disabled).
+const BLOCKED_WORDS = {
+  suspended: 'This account is paused, so you cannot sign in with it. Message us and we will help.',
+  deleted: 'This account is closed. If that is a mistake, message us and we will help.',
+  declined: 'Your grown-up said no to this account. Ask them to message us if that was a mistake.',
+}
+
 // Shared with sign up (AuthShell), so the two doors keep one look.
 const INPUT_CLASS = AUTH_INPUT_CLASS
 const LABEL_CLASS = AUTH_LABEL_CLASS
@@ -65,7 +76,7 @@ const LABEL_CLASS = AUTH_LABEL_CLASS
 export default function Login() {
   const {
     login, loginWithGoogle, resetPassword, ensureUserProfile,
-    currentUser, userProfile, authReady, profileIssue,
+    currentUser, userProfile, authReady, profileIssue, accountBlocked,
     needsEmailVerification,
   } = useAuth()
   const navigate = useNavigate()
@@ -96,7 +107,28 @@ export default function Login() {
   // marketing page to somebody who just signed in. resolvePostAuthPath still
   // owns the role correction, so a teacher whose stashed `from` is a
   // learner-only path lands on /teacher rather than being bounced.
-  const postLoginPath = (profile) => resolvePostAuthPath(profile, fromPath, '/dashboard')
+  // Opening their page here is the one time it is opened (utils/returnTo).
+  const steppedBack = useRef(false)
+  const goAfterLogin = (profile) => {
+    if (steppedBack.current) return
+    if (fromPath) clearReturnTo()
+    const to = resolvePostAuthPath(profile, fromPath, '/dashboard')
+    // The page they asked for is the one behind: go back to it. Opening it
+    // again would leave two of it, and one press of Back that does nothing.
+    if (previousPathFor(readHistoryIdx()) === to) {
+      steppedBack.current = true
+      stepBack(navigate)
+      return
+    }
+    navigate(to, { replace: true })
+  }
+  // The email link often opens in another tab, which has no `state`.
+  const goToEmailCheck = () => {
+    rememberReturnTo(fromPath)
+    navigate('/verify-email', { replace: true, state: authState })
+  }
+  // A new person has no account until /register has asked who they are.
+  const registerPath = joinLink('/register', fromPath)
 
   // Start the device check (App Check) in the background once the form has
   // painted, so a real token is usually ready before the button is pressed.
@@ -119,7 +151,11 @@ export default function Login() {
     // dashboard, is where they continue. Carry fromPath through so verifying
     // returns them to the page they originally wanted.
     if (needsEmailVerification && !isWithinVerificationGrace(userProfile)) {
-      navigate('/verify-email', { replace: true, state: authState })
+      goToEmailCheck()
+      return
+    }
+    if (profileIssue === 'join') {
+      navigate(registerPath, { replace: true })
       return
     }
     if (profileIssue) {
@@ -128,18 +164,22 @@ export default function Login() {
       navigate('/', { replace: true })
       return
     }
-    if (userProfile) navigate(postLoginPath(userProfile), { replace: true })
-    // `postLoginPath` is recreated every render and would re-run this effect on
-    // each one; it is a pure function of `fromPath`, which IS declared.
+    if (userProfile) goAfterLogin(userProfile)
+    // The two `go…` functions are recreated every render and would re-run this
+    // effect on each one; they read only `fromPath` and `authState`, declared.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authReady, currentUser, userProfile, profileIssue, fromPath, navigate, needsEmailVerification, authState])
 
-  const [email, setEmail]         = useState('')
+  // Sign up and the password link hand over the email somebody already typed.
+  const knownEmail = location.state?.email || ''
+  const [email, setEmail]         = useState(knownEmail)
   const [password, setPassword]   = useState('')
   const [showPw, setShowPw]       = useState(false)
   const [loading, setLoading]     = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError]         = useState('')
+  const [disabled, setDisabled]   = useState(false)
+  const blocked = disabled ? 'suspended' : accountBlocked
   // Move keyboard/screen-reader focus to the alert when an error lands so
   // assistive tech announces it and a keyboard user isn't left hunting.
   const errorRef = useRef(null)
@@ -166,7 +206,7 @@ export default function Login() {
   // Forgot password flow. It lives in the address (/login?reset=1), so the
   // phone's own Back returns to the form instead of leaving sign-in.
   const forgotMode = new URLSearchParams(location.search).get('reset') === '1'
-  const [resetEmail, setResetEmail]       = useState('')
+  const [resetEmail, setResetEmail]       = useState(knownEmail)
   const [resetLoading, setResetLoading]   = useState(false)
   const [resetSuccess, setResetSuccess]   = useState(false)
   const [resetError, setResetError]       = useState('')
@@ -197,12 +237,16 @@ export default function Login() {
   // gate, then land the user. Used by the email/password flow, the Google flow,
   // AND the MFA challenge's onSuccess so all three continue identically.
   async function completePostLogin(cred) {
+    if (cred.needsSignUp) {
+      navigate(registerPath, { replace: true })
+      return
+    }
     const profile = await ensureUserProfile(cred.user)
     // Unverified email/password account (no grace window): continue at the
     // verification gate. location.state.from rides along so verifying lands
     // them on the page they originally asked for.
     if (userNeedsVerification(cred.user) && !isWithinVerificationGrace(profile)) {
-      navigate('/verify-email', { replace: true, state: authState })
+      goToEmailCheck()
       return
     }
     // A null profile after a successful auth is almost always a transient
@@ -219,12 +263,12 @@ export default function Login() {
       navigate('/', { replace: true })
       return
     }
-    navigate(postLoginPath(profile), { replace: true })
+    goAfterLogin(profile)
   }
 
   async function handleSubmit(e) {
     e.preventDefault()
-    setError('')
+    setError(''); setDisabled(false)
     setLoading(true)
     try {
       // App Check enforcement is ON for Firebase Authentication, and a
@@ -255,6 +299,7 @@ export default function Login() {
         setMfaResolver(getResolver(err))
         return
       }
+      if (err.code === 'auth/user-disabled') { setDisabled(true); return }
       let message = friendlyAuthMessage(err.code, { online: navigator.onLine })
       if (PASSWORD_FAILURE_CODES.has(err.code)) {
         const hint = await diagnosePasswordFailure(email)
@@ -265,7 +310,7 @@ export default function Login() {
   }
 
   async function handleGoogleSignIn() {
-    setError('')
+    setError(''); setDisabled(false)
     setGoogleLoading(true)
     try {
       // Same App Check attestation gate as handleSubmit above — see there and
@@ -281,6 +326,7 @@ export default function Login() {
         setMfaResolver(getResolver(err))
         return
       }
+      if (err.code === 'auth/user-disabled') { setDisabled(true); return }
       // Log the raw code+message so an unmapped failure (e.g. a native Google
       // Play Services error) is diagnosable from the device console / Sentry
       // rather than hidden behind the generic fallback copy.
@@ -323,7 +369,9 @@ export default function Login() {
       setResetError(
         err.code === 'functions/invalid-argument' || err.code === 'auth/invalid-email'
           ? 'Please enter a valid email address.'
-          : 'Failed to send reset email. Please try again.',
+          : navigator.onLine === false
+            ? 'No internet. Check your connection, then tap Send reset link again.'
+            : 'Failed to send reset email. Please try again.',
       )
     } finally { setResetLoading(false) }
   }
@@ -431,11 +479,17 @@ export default function Login() {
           <>
             <div className="text-center mt-3 mb-6">
               <h1 className="text-[30px] sm:text-[32px] font-bold text-[color:var(--text)] tracking-tight">Welcome back</h1>
-              <p className="text-[17px] sm:text-[18px] text-[color:var(--text-muted)] mt-1">Sign in to your account</p>
+              <p className="text-[17px] sm:text-[18px] text-[color:var(--text-muted)] mt-1">{signInReason(fromPath)}</p>
             </div>
 
-            {sessionExpired && (
-              <p
+            {blocked && (
+              <div role="alert" className="rounded-xl px-4 py-3 mb-4 bg-amber-50 text-amber-800 border border-amber-200">
+                <p className="text-[15px] text-center font-semibold">{BLOCKED_WORDS[blocked]}</p>
+                <SupportLinks className="mt-3" />
+              </div>
+            )}
+
+            {sessionExpired && (              <p
                 aria-live="polite"
                 className="text-[14px] text-center rounded-xl px-4 py-2.5 mb-4 bg-amber-50 text-amber-800 border border-amber-200"
               >
@@ -542,7 +596,7 @@ export default function Login() {
         <p className="text-center text-[15px] text-[color:var(--text-muted)] mt-6">
           New to ZedExams?{' '}
           <Link
-            to="/register"
+            to={registerPath}
             className="text-[var(--accent)] font-semibold hover:underline rounded-md focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--accent)]/30 inline-flex min-h-[44px] items-center px-1"
           >
             Create a free account

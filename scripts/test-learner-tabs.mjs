@@ -206,7 +206,14 @@ for (const tab of LEARNER_TABS) {
 
 /* ── 6. The resolver acts on it ───────────────────────────────────────── */
 
-// A learner, an admin and a signed-out visitor all see the bar unchanged.
+// A visitor keeps five tabs. Home is the front page, and a tab that needs an
+// account names the sign-in page itself, so Back returns to where they were.
+assert.deepEqual(
+  resolveLearnerTabs({ visitor: true }).map((t) => t.to),
+  ['/', '/papers', '/login?next=%2Fnotes', '/games', '/login?next=%2Fprogress'],
+)
+
+// A learner and an admin see the bar unchanged.
 // `resolveLearnerTabs` returns the registry itself in that case, so this is
 // identity rather than deep equality — a copy would mean a branch was taken.
 assert.equal(resolveLearnerTabs(), LEARNER_TABS, 'the default audience is the full bar')

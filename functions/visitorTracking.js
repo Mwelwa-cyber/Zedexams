@@ -17,8 +17,11 @@
  *   • No PII. We store path, referrer host, coarse device/browser/OS, and
  *     an opaque random visitorId/sessionId the client only sends after the
  *     user accepts the cookie-consent banner.
- *   • The raw IP is used transiently to read the edge country header and is
- *     never persisted.
+ *   • The country (from an edge header) is saved only for a visit the browser
+ *     says is not a learner's (`learner: false`). A learner's visit, a parent's
+ *     and one sent before the account is known carry none: /child-safety and
+ *     /privacy promise we do not estimate where a learner is.
+ *   • The raw IP is never persisted.
  *
  * Writes:
  *   visits/{autoId}                    — one doc per pageview (the live feed)
@@ -294,7 +297,7 @@ async function handleVisit(req, res, deps = {}) {
           browser: ua.browser,
           os: ua.os,
           isBot: ua.bot,
-          country: countryFrom(req) || null,
+          country: (req.body && req.body.learner === false && countryFrom(req)) || null,
           day: dayKey,
           createdAt: FieldValue.serverTimestamp(),
           // Nothing removed a visit document before this: no TTL policy, no

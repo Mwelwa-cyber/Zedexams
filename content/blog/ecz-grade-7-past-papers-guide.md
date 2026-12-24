@@ -3,6 +3,7 @@ slug: ecz-grade-7-past-papers-guide
 title: ECZ Grade 7 past papers — how to find them and use them properly
 description: Where to find Grade 7 ECZ past papers, and the practice routine that turns old papers into real marks instead of busywork.
 publishedAt: 2026-07-25
+updatedAt: 2026-12-24
 author: ZedExams Team
 tags: [grade-7, ecz, past-papers, revision]
 ---
@@ -16,14 +17,14 @@ the routine that actually converts them into marks.
 
 ## Where to find Grade 7 past papers
 
-The **[ZedExams past-paper archive](/papers)** collects Grade 7 ECZ
-papers by subject and year in one place, viewable on any phone. The
-list is free to browse; signing in lets you download the paper PDFs
-and track which ones you've already attempted.
+The **[Past papers page](/papers)** on ZedExams collects Grade 7
+papers by year and subject in one place, and it opens on any phone. You
+can read the papers and practise the first questions free, without an
+account. With a free account, ZedExams also keeps your best score for
+each paper.
 
-You can also practise the same content as topic quizzes — every paper
-in the archive maps to the topics on the Quizzes hub, so when a paper
-exposes a weak topic you can drill exactly that topic straight away.
+When a paper shows you a weak topic, open [Take a quiz](/quizzes) and
+practise that topic. You need a free account for that too.
 
 ## The three-pass method
 
@@ -65,7 +66,8 @@ gives you the schedule to hang it on.
 
 ## When a question stumps you
 
-Don't sit stuck for twenty minutes. Attempt it, mark it, then tap
-**Explain this answer** on your ZedExams results screen — it walks
-through the working step-by-step the way a teacher would, so the
-method clicks rather than just the correction.
+Don't sit stuck for twenty minutes. Try it, then look at the right
+answer. When you practise a paper on ZedExams, the right answer shows
+after each question, with a short explanation where we have one. Then
+close the page and do the same question again on paper, so you learn the
+method and not just the answer.

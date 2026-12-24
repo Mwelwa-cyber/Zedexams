@@ -21,6 +21,7 @@ import {
   filterPapers,
   resolveArchiveGrade,
   practiseInstead,
+  gradeInSearch,
 } from '../src/features/papers/lib/paperNav.js'
 
 let passed = 0
@@ -267,5 +268,10 @@ for (const rel of readdirSync(PAPERS_DIR, { recursive: true })) {
   assert(!/className="[^"]*\b(?:pq-back|tq-back|zs-paper-back)\b/.test(src), `${rel}: draws its own back button; use LearnerBackButton`)
 }
 assert(backButtons >= 5, 'the back buttons were found')
+
+assert(gradeInSearch('grade 12', ['7', '12']) === '12', 'a typed grade')
+assert(gradeInSearch('Maths Grade7 2024', ['7', '12']) === '7', 'a typed grade among other words')
+assert(gradeInSearch('grade 9', ['7', '12']) === null, 'a grade the archive does not have')
+assert(gradeInSearch('2012', ['7', '12']) === null, 'a year is not a grade')
 
 console.log(`\n✓ past-paper-nav: ${passed} assertions passed`)

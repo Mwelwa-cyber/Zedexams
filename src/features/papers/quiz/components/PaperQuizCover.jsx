@@ -25,13 +25,14 @@
  */
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 import { paperSourceLabel } from '../../../../config/paperSources'
 import {
   MODE_COPY, MODE_FEATURES, QUIZ_MODE, QUIZ_MODES,
 } from '../lib/quizModes'
 import { EXAM_ACCESS_COPY } from '../lib/examAccess'
+import { joinLink } from '../../../../utils/returnTo'
 import { useTheme } from '../../../../contexts/ThemeContext'
 import LearnerBackButton from '../../../../shared/components/LearnerBackButton'
 import ProgressRing from './ProgressRing'
@@ -183,6 +184,12 @@ export default function PaperQuizCover({
   // carries it on; `onStartAgain` clears it and opens question 1.
   place = null,
   onStartAgain,
+  // The last practice run finished on this phone: { right, total }, or null.
+  lastPractice = null,
+  /** Practice done here before signing in: `{answered, finished}`, or null. */
+  foundPractice = null,
+  onKeepFound,
+  onOpenPracticeAnswers,
   // One line the page needs to say above the choices, or ''.
   notice = '',
   // What Practice does for THIS paper (quizModes.modeFeatures).
@@ -213,6 +220,7 @@ export default function PaperQuizCover({
   const [askStartAgain, setAskStartAgain] = useState(false)
   const FONT_STEPS = [1, 1.15, 1.3, 0.9]
 
+  const { pathname } = useLocation()
   const examLocked = !examAccess.allowed
   const lockCopy = examLocked ? EXAM_ACCESS_COPY[examAccess.reason] : null
   const chooseMode = useStartOnAnOpenMode({ examAllowed: !examLocked, mode, onModeChange })
@@ -313,6 +321,36 @@ export default function PaperQuizCover({
             </button>
           )}
 
+          {lastPractice && !history && (
+            <button type="button" className="pq-best" onClick={onOpenPracticeAnswers}>
+              <span className="pq-best-text">
+                <p>
+                  {'Last time you practised, you got '}
+                  <b>{`${lastPractice.right} of ${lastPractice.total}`}</b>
+                  .
+                </p>
+                <span className="pq-best-link">See your answers</span>
+              </span>
+              <span className="pq-chev"><IconNext size={20} /></span>
+            </button>
+          )}
+
+          {foundPractice && (
+            <button type="button" className="pq-best" onClick={onKeepFound}>
+              <span className="pq-best-text">
+                <p>
+                  {'Before you signed in, somebody '}
+                  {foundPractice.finished ? 'finished practising this paper' : (
+                    <>answered <b>{`${foundPractice.answered} ${foundPractice.answered === 1 ? 'question' : 'questions'}`}</b> of this paper</>
+                  )}
+                  {' on this phone.'}
+                </p>
+                <span className="pq-best-link">That was me. Keep my answers</span>
+              </span>
+              <span className="pq-chev"><IconNext size={20} /></span>
+            </button>
+          )}
+
           {notice && <p className="pq-note"><IconInfo size={19} /><span>{notice}</span></p>}
 
           {/* An exam left running keeps its clock, so the learner is told
@@ -351,7 +389,7 @@ export default function PaperQuizCover({
             </div>
             {examLocked && lockCopy?.action && (
               <p className="pq-fineprint">
-                <Link to={lockCopy.actionHref} className="pq-chip">{lockCopy.action}</Link>
+                <Link to={joinLink(lockCopy.actionHref, pathname)} className="pq-chip">{lockCopy.action}</Link>
               </p>
             )}
           </section>

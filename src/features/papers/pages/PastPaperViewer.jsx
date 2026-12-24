@@ -36,8 +36,12 @@ import {
   removePaperOffline,
   sourcePaths,
 } from '../lib/paperOfflineStore'
-import { practiseInstead, siblingPapers } from '../lib/paperNav'
-import { carryOnHref, carryOnModeFromSearch } from '../lib/carryOnCore'
+import { practiseInstead, quizPath, siblingPapers } from '../lib/paperNav'
+import { findOutIfGone, insteadLabel } from '../lib/paperGone'
+import { RUN_MODE, carryOnHref, carryOnModeFromSearch } from '../lib/carryOnCore'
+import { devicePracticeRows } from '../quiz/lib/deviceRuns'
+import { joinLink } from '../../../utils/returnTo'
+import { siteOrigin } from '../../../utils/runtime'
 import { isOfficialSource, paperNumberLabel, paperSourceLabel } from '../../../config/paperSources'
 import { PaperSourceBadge } from '../components/PaperTitle'
 import { subjectMeta } from '../lib/paperVisuals'
@@ -70,6 +74,7 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerBackButton, { HomeButton } from '../../../shared/components/LearnerBackButton'
 import LearnerLoading from '../../../shared/components/LearnerLoading'
 import { useBackTo, useGoUp } from '../../../shared/hooks/useGoBack'
+import { paperPagePath, paperPageWords } from '../../../shared/utils/paperPageWords'
 import PaperOutline from '../components/viewer/PaperOutline'
 import {
   BookmarkSquareIcon,
@@ -108,19 +113,22 @@ function PaperViewer({ paperId }) {
   // Opened from a Carry on button on the Papers list: the quiz card leads
   // back into that run (`?carryOn=exam|practice`, lib/carryOnCore.js).
   const [searchParams] = useSearchParams()
-  const carryOnMode = carryOnModeFromSearch(searchParams)
+  // A visitor's half-done practice is on this phone only, so it is found here.
+  const uid = currentUser?.uid || null
+  const visitorRun = useMemo(
+    () => !uid && devicePracticeRows(null).some((r) => r.paperId === paperId && !r.finished),
+    [uid, paperId],
+  )
+  const carryOnMode = carryOnModeFromSearch(searchParams) || (visitorRun ? RUN_MODE.PRACTICE : null)
   const quizHref = carryOnMode ? carryOnHref(paperId, carryOnMode) : `/papers/${paperId}/quiz`
   const [paper, setPaper] = useState(null)
   const [loading, setLoading] = useState(true)
-  // Kept apart on purpose. `notFound` means the read succeeded and the
-  // paper genuinely doesn't exist (or isn't published) — the archive is the
-  // right next step. `loadError` means the READ itself failed (permission-
-  // denied, offline, a network blip) — the paper may be perfectly fine and
-  // the honest next step is to retry, not to tell a learner it was "moved
-  // or unpublished" when nobody knows that. PaperQuizPage already keeps
-  // these apart for the same paperId lookup; this page used to collapse
-  // both into one `errored` flag and show the not-found copy for either.
+  // Kept apart on purpose. `notFound`: there is no such published paper, so
+  // the archive is the right next step. `loadError`: the read failed (offline,
+  // a network blip) and the paper may be perfectly fine, so the next step is
+  // to try again. A refused read is told apart in lib/paperGone.js.
   const [notFound, setNotFound] = useState(false)
+  const [goneInstead, setGoneInstead] = useState(null)
   const [loadError, setLoadError] = useState(false)
   const [loadAttempt, setLoadAttempt] = useState(0)
   // Dashboard "Continue Reading" resume: local mirror + debounced
@@ -180,12 +188,15 @@ function PaperViewer({ paperId }) {
         if (cancelled) return
         if (!row || (row.status !== 'published' && !isAdmin)) {
           setNotFound(true)
+          setGoneInstead((await findOutIfGone(null, paperId, loadPublishedPapers))?.instead ?? null)
           return
         }
         setPaper(row)
       } catch (err) {
         console.warn('[PastPaperViewer] load failed', err)
-        if (!cancelled) setLoadError(true)
+        const gone = cancelled ? null : await findOutIfGone(err, paperId, loadPublishedPapers)
+        if (cancelled) return
+        if (gone) { setGoneInstead(gone.instead); setNotFound(true) } else setLoadError(true)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -547,14 +558,17 @@ function PaperViewer({ paperId }) {
   }, [quizMissing, paper])
 
   const handleShare = useCallback(async () => {
-    const url = typeof window !== 'undefined' ? window.location.href : `https://zedexams.com/papers/${paperId}`
+    // siteOrigin(): in the Android app the address bar is https://localhost.
+    const url = `${siteOrigin()}/papers/${paperId}`
     const shareData = { title: paper?.title || 'ECZ Past Paper', text: paper?.title, url }
     try {
       if (navigator.share) {
         await navigator.share(shareData)
         return
       }
-    } catch { /* user cancelled or share unsupported — fall through to copy */ }
+    } catch (err) {
+      if (err?.name === 'AbortError') return // they closed it: nothing was shared, copy nothing
+    }
     try {
       await navigator.clipboard.writeText(url)
       setShareNote('Link copied')
@@ -578,6 +592,7 @@ function PaperViewer({ paperId }) {
   if (loading || loadError || notFound || !paper) {
     return (
       <div className="papers-proto zs-paper min-h-screen theme-bg">
+        {!loading && !loadError && <SeoHelmet title="Paper not found" noIndex />}
         <div className="max-w-4xl mx-auto px-4 py-3">
           <PaperTopRow back={back} />
           {loading ? (
@@ -588,7 +603,7 @@ function PaperViewer({ paperId }) {
               <p>
                 {loadError
                   ? 'Check your connection and try again. If it still does not open, it may have been taken down.'
-                  : 'This past paper may have been moved or unpublished.'}
+                  : 'This past paper may have been moved or taken down.'}
               </p>
               <div className="lhx-btn-stack">
                 {loadError && (
@@ -603,6 +618,11 @@ function PaperViewer({ paperId }) {
                 >
                   See all past papers
                 </button>
+                {notFound && goneInstead && (
+                  <Link to={quizPath(goneInstead.id)} className="lhx-btn lhx-btn-second lhx-btn-block">
+                    {insteadLabel(goneInstead, subjectMeta(goneInstead.subject).fullLabel)}
+                  </Link>
+                )}
               </div>
             </div>
           )}
@@ -670,9 +690,8 @@ function PaperViewer({ paperId }) {
       style={dockActive ? { paddingBottom: 'calc(112px + env(safe-area-inset-bottom))' } : undefined}
     >
       <SeoHelmet
-        title={paper.title}
-        description={`${paper.examBoard || 'ECZ'} Grade ${paper.grade} ${subjectLabel} ${paper.year} past paper${paper.paperNumber ? `, Paper ${paper.paperNumber}` : ''}.`}
-        path={`/papers/${paperId}${paper.slug ? `/${paper.slug}` : ''}`}
+        {...paperPageWords({ ...paper, id: paperId })}
+        path={paperPagePath({ ...paper, id: paperId })}
         jsonLd={{
           '@context': 'https://schema.org',
           '@type': 'LearningResource',
@@ -737,7 +756,7 @@ function PaperViewer({ paperId }) {
             NOT here: the quiz card is the one way in (see PaperQuizPanel). */}
         <div className="mb-4">
           <div className="flex flex-wrap items-center gap-2">
-            {canDownloadPaper && (
+            {canDownloadPaper && currentUser && (
               <button
                 type="button"
                 onClick={toggleSaveOffline}
@@ -766,7 +785,7 @@ function PaperViewer({ paperId }) {
               <Upload size={16} strokeWidth={2.4} /> {shareNote || 'Share'}
             </button>
           </div>
-          {canDownloadPaper && !savedOffline && (
+          {canDownloadPaper && currentUser && !savedOffline && (
             <p className="mt-2 text-[13px] font-bold theme-text-muted">
               {`Save it to open this paper in the app without internet${previewSource.size ? ` (${formatBytes(previewSource.size)})` : ''}.`}
             </p>
@@ -821,12 +840,12 @@ function PaperViewer({ paperId }) {
             </p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <Link
-                to={`/login?next=/papers/${paperId}`}
+                to={joinLink('/login', `/papers/${paperId}`)}
                 className={`lhx-btn ${quizReady ? 'lhx-btn-second' : 'lhx-btn-primary'}`}
               >
                 Sign in
               </Link>
-              <Link to="/register" className="lhx-btn lhx-btn-quiet">
+              <Link to={joinLink('/register', `/papers/${paperId}`)} className="lhx-btn lhx-btn-quiet">
                 Create free account
               </Link>
             </div>

@@ -457,9 +457,24 @@ export default function AgeGateStep({ onAnswer, lockedDob = null, lockedDobSourc
       {/* Neutral by construction: the question, a reason that reveals
           nothing, and no mention of what any answer leads to. */}
       <div>
-        <h2 className="font-display font-black text-[19px] text-[#1A1F2E]">When were you born?</h2>
+        <h2 className="font-display font-black text-[19px] text-[#1A1F2E]">
+          {locked ? 'You already told us this today' : 'When were you born?'}
+        </h2>
         <p className="text-[13.5px] text-[#6B6560] mt-1">
-          We ask so we can set up the right account for you.
+          {locked ? (
+            <>
+              If it is wrong,{' '}
+              <a
+                href="https://wa.me/260977740465"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${AUTH_TEXT_LINK} text-[#8A4A2E]`}
+              >
+                message us on WhatsApp
+              </a>
+              {' '}before you go on.
+            </>
+          ) : 'We ask so we can set up the right account for you.'}
         </p>
       </div>
 

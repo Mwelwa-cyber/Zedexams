@@ -121,7 +121,7 @@ test('the fallback is the neutral shell, and the build writes it before the prec
   const vite = readFileSync(join(root, 'vite.config.js'), 'utf8')
   assert(/navigateFallback:\s*'\/app\.html'/.test(vite),
     'navigateFallback must be /app.html: the deployed index.html is the marketing home page')
-  assert(/writeBundle\(\)\s*\{[^}]*dist\/app\.html/.test(vite) && /^\s*appShellCopy\(\),/m.test(vite),
+  assert(/writeBundle\(\{ dir \}\)\s*\{[^}]*resolve\(dir, 'app\.html'\)/.test(vite) && /^\s*appShellCopy\(\),/m.test(vite),
     'dist/app.html must be written in writeBundle, or the worker cannot precache it')
 })
 

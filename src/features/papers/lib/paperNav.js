@@ -155,6 +155,14 @@ export function searchWords(query) {
     .filter(Boolean)
 }
 
+/** The archive grade typed in a search ("grade 12", "maths grade7"), or null. */
+export function gradeInSearch(query, grades) {
+  const words = searchWords(query)
+  const at = words.indexOf('grade')
+  const typed = at === -1 ? null : words[at + 1]
+  return (grades || []).map(String).find((g) => g === typed) ?? null
+}
+
 /**
  * Search + filter + sort a paper list. Every typed word has to be found, in
  * any order ("Maths 2023" and "2023 maths" find the same papers). `labelOf(subjectId)` is an

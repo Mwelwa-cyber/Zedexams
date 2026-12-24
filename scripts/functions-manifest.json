@@ -662,7 +662,7 @@
       "kind": "onRequest",
       "inline": false,
       "options": {
-        "secrets": "[...require(\"./metaWhatsApp\").WHATSAPP_WEBHOOK_SECRETS, anthropicApiKey]",
+        "secrets": "opsAlertSecrets([...require(\"./metaWhatsApp\").WHATSAPP_WEBHOOK_SECRETS, anthropicApiKey, emailSmtpUser, emailSmtpPassword])",
         "region": "\"us-central1\"",
         "timeoutSeconds": "60",
         "memory": "\"256MiB\""

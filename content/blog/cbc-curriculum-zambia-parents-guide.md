@@ -3,6 +3,7 @@ slug: cbc-curriculum-zambia-parents-guide
 title: Zambia's CBC explained — a parent's guide to the Competency-Based Curriculum
 description: What the Competency-Based Curriculum (CBC) means for your child in a Zambian primary school, how it changes homework and exams, and how to support learning at home.
 publishedAt: 2026-07-25
+updatedAt: 2026-12-24
 author: ZedExams Team
 tags: [cbc, parents, curriculum, zambia]
 ---
@@ -54,11 +55,11 @@ has never changed.
    minutes a day builds the steady record that continuous assessment
    rewards. Our [week-by-week revision routine](/blog/how-to-revise-week-by-week)
    is built around exactly this.
-3. **Use practice that gives instant feedback.** ZedExams quizzes are
-   CBC-aligned for Grades 4–7 and mark themselves immediately, so a
-   wrong answer becomes a lesson while the question is still fresh.
-   Learning [games](/games) do the same job for younger learners
-   without it feeling like homework.
+3. **Use practice that gives instant feedback.** ZedExams quizzes
+   show the right answer after each question, so a mistake becomes a
+   lesson while the question is still fresh. The learner app is open to
+   Grade 7 now, and more grades are coming. Learning [games](/games) do
+   the same job without feeling like homework.
 4. **For Grade 7 parents:** start [past-paper practice](/papers) six
    to eight weeks before the examinations, using the three-pass method
    in our [past-papers guide](/blog/ecz-grade-7-past-papers-guide).

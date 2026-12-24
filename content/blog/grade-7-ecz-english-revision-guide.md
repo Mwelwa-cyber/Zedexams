@@ -3,6 +3,7 @@ slug: grade-7-ecz-english-revision-guide
 title: Grade 7 ECZ English revision guide
 description: A six-week revision plan for the Grade 7 ECZ English paper — comprehension, structure, vocabulary and composition, with daily prompts you can do on ZedExams.
 publishedAt: 2026-07-25
+updatedAt: 2026-12-24
 author: ZedExams Team
 tags: [grade-7, english, ecz, revision]
 ---
@@ -51,10 +52,10 @@ learners who go back to the text every single time.
 - Prepositions (in, on, at, under, between)
 - Direct punctuation — capitals, full stops, commas in lists
 
-Each of these maps to a quiz on the Quizzes hub — open the Grade 7
-list, filter by English, and pick the topic chip. If an answer
-surprises you, tap **Explain this answer** on your results; the
-explanation sticks better than the correction alone.
+To practise, open [Take a quiz](/quizzes), choose English and pick a
+topic. After each question you see the right answer, with a short
+explanation where we have one. Read it before you go on: knowing why
+helps you more than the correction alone.
 
 ## Composition: the checklist beats inspiration
 

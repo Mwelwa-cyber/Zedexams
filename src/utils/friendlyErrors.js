@@ -382,6 +382,9 @@ export function friendlyAuthMessage(code, opts = {}) {
   if (code === 'auth/network-request-failed' && opts.online === true) {
     return `We reached the internet but couldn’t contact the ${noun} server. This is usually a VPN, ad-blocker, or a privacy/browser extension blocking Google — turn those off (or try a different browser or network) and ${verb} again.`
   }
+  if (code === 'auth/network-request-failed' && flow === 'signup') {
+    return 'No internet. Check your connection and tap Create account again.'
+  }
   const googleMessages = {
     'auth/operation-not-supported-in-this-environment': `Google ${noun} isn’t available in this app build. Please update the app from the Play Store, or ${verb} with your email and password.`,
     'auth/google-no-id-token': `Google ${noun} could not be completed. Please update the app, or ${verb} with your email and password.`,

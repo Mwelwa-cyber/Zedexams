@@ -57,6 +57,28 @@ function renderRunner(overrides = {}) {
   return props
 }
 
+describe('QuizRunner — the A to D keys', () => {
+  it('a letter is a tap on that answer; a letter with no answer is nothing', () => {
+    const props = renderRunner()
+    fireEvent.keyDown(document.body, { key: 'b' })
+    expect(props.onChoose).toHaveBeenCalledTimes(1)
+    expect(props.onChoose.mock.calls[0]).toEqual(expect.arrayContaining([1]))
+    fireEvent.keyDown(document.body, { key: 'd' })
+    fireEvent.keyDown(document.body, { key: 'Enter' })
+    expect(props.onChoose).toHaveBeenCalledTimes(1)
+  })
+
+  it('is off under the exit sheet and while typing', () => {
+    const props = renderRunner()
+    const box = document.body.appendChild(document.createElement('textarea'))
+    fireEvent.keyDown(box, { key: 'a' })
+    box.remove()
+    fireEvent.click(screen.getByRole('button', { name: /Leave/ }))
+    fireEvent.keyDown(document.body, { key: 'a' })
+    expect(props.onChoose).not.toHaveBeenCalled()
+  })
+})
+
 describe('QuizRunner — read-aloud', () => {
   it('stops the voice when the learner moves on or leaves', () => {
     const stop = vi.fn()

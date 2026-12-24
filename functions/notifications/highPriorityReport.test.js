@@ -11,10 +11,18 @@ const Module = require("node:module");
 
 // CI's coverage job runs with ROOT deps only; the trigger module needs just
 // these two shapes from firebase-functions at load time.
+const bell = [];
+const emails = [];
 const origLoad = Module._load;
 Module._load = function(request, ...rest) {
   if (request === "firebase-functions/v2/firestore") return {onDocumentCreated: (opts, fn) => ({opts, fn})};
   if (request === "firebase-functions/params") return {defineSecret: (name) => ({name, value: () => ""})};
+  if (request === "./notifyAudience") return {notifyAdmins: async (kind, d) => bell.push({kind, ...d})};
+  if (request === "../opsAlert") {
+    return {sendOpsAlert: async (a) => {
+      emails.push(a); return {delivered: true};
+    }};
+  }
   return origLoad.call(this, request, ...rest);
 };
 
@@ -26,6 +34,7 @@ const {
 const {
   emailHighPriorityReport,
   onContactMessageCreatedNotifyAdmins,
+  onFeedbackCreatedNotifyAdmins,
 } = require("./adminNotificationTriggers");
 
 let passed = 0;
@@ -66,6 +75,16 @@ function fakeRef(initial) {
   await test("a child safety report is always alerted", () => {
     assert.equal(isHighPriorityReport({message: "hello", category: "child_safety"}), true);
     assert.equal(isHighPriorityReport({message: "hello", source: "learner-wrong-guardian"}), true);
+  });
+  await test("so is any message that says a child may be in danger, whatever form it came from", () => {
+    for (const message of [
+      "a man on ZedExams is asking my daughter for photos",
+      "my teacher is touching me",
+      "my stepfather beats me",
+      "someone is harassing the girls at school",
+      "i dont want to live anymore",
+    ]) assert.equal(isHighPriorityReport({message, source: "marketing-page"}), true, message);
+    assert.equal(isHighPriorityReport({message: "please call me", source: "child-safety"}), true);
   });
   await test("a calm feature idea is not", () => {
     assert.equal(isHighPriorityReport({message: "Hope", source: "settings-report"}), false);
@@ -134,6 +153,63 @@ function fakeRef(initial) {
       },
     });
     assert.equal(r.sent, false);
+  });
+
+  await test("a child safety email still goes when the claim cannot be written", async () => {
+    const calls = [];
+    const down = {firestore: {runTransaction: async () => {
+      throw new Error("UNAVAILABLE");
+    }}};
+    const sendAlert = async (args) => {
+      calls.push(args); return {delivered: true};
+    };
+    await emailHighPriorityReport({ref: down, messageId: "m6", data: {message: "my uncle beats me"}, sendAlert});
+    assert.equal(calls.length, 1);
+    await emailHighPriorityReport({ref: down, messageId: "m7", data: {message: "refund please"}, sendAlert});
+    assert.equal(calls.length, 1);
+  });
+
+  console.log("child safety — what the triggers do with one");
+
+  await test("a contact message about a child at risk is marked, rung and emailed as child safety", async () => {
+    const ref = fakeRef({message: "a man on ZedExams is asking my daughter for photos", source: "marketing-page"});
+    ref.set = async (patch) => Object.assign(ref.state.doc, patch);
+    const data = {...ref.state.doc};
+    await onContactMessageCreatedNotifyAdmins.fn({params: {messageId: "m8"}, data: {exists: true, data: () => data, ref}});
+    assert.equal(ref.state.doc.category, "child_safety");
+    assert.equal(ref.state.doc.status, "new");
+    assert.equal(bell.at(-1).category, "child_safety");
+    assert.match(emails.at(-1).title, /^Child safety report/);
+    assert.equal(emails.at(-1).severity, "critical");
+  });
+  await test("an ordinary message is stamped new and nothing more", async () => {
+    const ref = fakeRef({message: "Hope", source: "settings-report"});
+    ref.set = async (patch) => Object.assign(ref.state.doc, patch);
+    const before = emails.length;
+    const data = {...ref.state.doc};
+    await onContactMessageCreatedNotifyAdmins.fn({params: {messageId: "m9"}, data: {exists: true, data: () => data, ref}});
+    assert.deepEqual(ref.state.doc, {message: "Hope", source: "settings-report", status: "new"});
+    assert.equal(emails.length, before);
+  });
+  await test("the same words in the suggestion box become a child safety report, once", async () => {
+    const saved = new Map();
+    const firestore = {collection: (c) => ({doc: (id) => ({create: async (d) => {
+      if (saved.has(id)) throw Object.assign(new Error("exists"), {code: 6});
+      saved.set(id, {c, ...d});
+    }})})};
+    const send = (message) => onFeedbackCreatedNotifyAdmins.fn({
+      params: {feedbackId: "f1"},
+      data: {exists: true, data: () => ({uid: "u1", name: "Chanda", message}), ref: {firestore}},
+    });
+    await send("more games please");
+    assert.equal(saved.size, 0);
+    await send("my uncle beats me");
+    await send("my uncle beats me");
+    assert.equal(saved.size, 1);
+    const [r] = saved.values();
+    assert.equal(r.c, "contactMessages");
+    assert.equal(r.category, "child_safety");
+    assert.equal(r.learnerId, "u1");
   });
 
   await test("the trigger binds the SMTP + ops webhook secrets and stays in africa-south1", () => {

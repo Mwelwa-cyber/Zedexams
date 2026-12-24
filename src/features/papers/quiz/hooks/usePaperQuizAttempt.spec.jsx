@@ -343,3 +343,56 @@ describe('practice again from question 1', () => {
     expect(result.current.practicePlace({ questions: QUESTIONS, freeSet: null, unlocked: true })).toEqual(before)
   })
 })
+
+describe('a visitor practising without an account', () => {
+  const VISITOR_KEY = 'zedexams:paperQuizRun:p1:anon:practice'
+  const DONE_KEY = 'zedexams:paperQuizDone:p1:anon'
+  const start = { mode: 'practice', strictForward: false, questions: QUESTIONS, freeSet: null, unlocked: false }
+  const visit = (props = { paperId: 'p1', uid: null }) => renderHook((p) => usePaperQuizAttempt(p), { initialProps: props })
+
+  it('starts from the phone at once, and never asks the server', async () => {
+    const { result } = visit()
+    await act(async () => { await result.current.start(start) })
+    expect(result.current.ready).toBe(true)
+    act(() => result.current.choose({ question: QUESTIONS[0], index: 1, reveal: true }))
+    expect(JSON.parse(localStorage.getItem(VISITOR_KEY)).answers).toEqual({ q1: 1 })
+    Object.values(svc).forEach((fn) => expect(fn).not.toHaveBeenCalled())
+  })
+
+  it('keeps the finished run until the next one has an answer', async () => {
+    const { result } = visit()
+    await act(async () => { await result.current.start(start) })
+    act(() => result.current.choose({ question: QUESTIONS[0], index: 0, reveal: true }))
+    act(() => result.current.choose({ question: QUESTIONS[1], index: 0, reveal: true }))
+    act(() => result.current.choose({ question: QUESTIONS[2], index: 0, reveal: true }))
+    await act(async () => { await result.current.submit({ questions: QUESTIONS }) })
+    expect(localStorage.getItem(VISITOR_KEY)).toBeNull()
+    expect(result.current.lastDone()).toMatchObject({ finished: true, right: 2, total: 3, answered: { q1: 0, q2: 0, q3: 0 } })
+
+    act(() => result.current.reset())
+    await act(async () => { await result.current.start(start) })
+    expect(localStorage.getItem(DONE_KEY)).not.toBeNull()
+    act(() => result.current.choose({ question: QUESTIONS[0], index: 1, reveal: true }))
+    expect(result.current.lastDone()).toBeNull()
+  })
+
+  it('the account they make carries the run on, once, and the server\'s own answers win', async () => {
+    localStorage.setItem(VISITOR_KEY, JSON.stringify({ attemptId: null, mode: 'practice', answers: { q1: 1, q2: 1 }, savedAtMs: Date.now() - 60_000 }))
+    const user = { uid: 'new', metadata: { creationTime: new Date().toUTCString() } }
+    const { result } = visit({ paperId: 'p1', uid: 'new', user })
+    expect(result.current.practicePlace({ questions: QUESTIONS, freeSet: null, unlocked: false })).toEqual({ question: 3, answered: 2 })
+    expect(localStorage.getItem(VISITOR_KEY)).toBeNull()
+
+    svc.startAttempt.mockResolvedValueOnce(served({ mode: 'practice', answers: { q1: 0 }, updatedAtMs: Date.now() - 3_600_000 }))
+    await act(async () => { await result.current.start(start) })
+    expect(result.current.answers).toEqual({ q1: 0, q2: 1 })
+  })
+
+  it('an account that was here before the visitor never gets the answers', () => {
+    localStorage.setItem(VISITOR_KEY, JSON.stringify({ attemptId: null, mode: 'practice', answers: { q1: 1 }, savedAtMs: Date.now() }))
+    const user = { uid: 'old', metadata: { creationTime: 'Mon, 02 Mar 2026 08:00:00 GMT' } }
+    const { result } = visit({ paperId: 'p1', uid: 'old', user })
+    expect(result.current.practicePlace({ questions: QUESTIONS, freeSet: null, unlocked: false })).toBeNull()
+    expect(localStorage.getItem(VISITOR_KEY)).not.toBeNull()
+  })
+})

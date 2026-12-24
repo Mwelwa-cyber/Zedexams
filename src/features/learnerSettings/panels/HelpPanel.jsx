@@ -39,7 +39,7 @@ export const FAQS = [
   },
   {
     q: 'Is ZedExams safe for children?',
-    a: 'Yes. There is no chatting anywhere on ZedExams — not between learners, and not with a bot. Leaderboards show only your first name and the first letter of your surname, and Spelling Bee challenges show only a nickname.',
+    a: 'Yes. There is no chatting inside ZedExams, not between learners and not with a computer. Our WhatsApp number is outside the app, and an AI helper may answer there. Leaderboards show only your first name and the first letter of your surname, and Spelling Bee challenges show only a nickname.',
   },
   {
     q: 'Does it work when my connection drops?',
@@ -69,6 +69,7 @@ export const FAQS = [
 
 /** The form's title and hint for the row that opened it, by its `source`. */
 const FORMS = {
+  'child-safety': { title: 'Report a safety worry', messagePlaceholder: 'Tell us what happened. You can write it in your own words.' },
   'settings-contact': { title: 'Ask us something', messagePlaceholder: 'Type your question here.' },
   'settings-report': { title: 'What went wrong?', messagePlaceholder: 'Tell us which page you were on and what happened.' },
   'settings-feature': { title: 'What is your idea?', messagePlaceholder: 'Tell us what you would like ZedExams to do.' },
@@ -113,6 +114,12 @@ export default function HelpPanel({ section }) {
             title="Childline Zambia"
             hint="Call 116 — free and private"
             href="tel:116"
+          />
+          <LinkRow
+            icon={ShieldCheck}
+            title="Report a safety worry"
+            hint="If you or another child may be in danger, tell us. A person reads it"
+            onClick={() => setContact('child-safety')}
           />
         </div>
       </Section>
@@ -172,6 +179,7 @@ export default function HelpPanel({ section }) {
           <LinkRow icon={Sparkles} title="About ZedExams" hint="Our mission and team" onClick={() => navigate('/company')} />
           {/* A learner's own plan page, not /pricing, which is written for visitors. */}
           <LinkRow icon={Info} title="My plan" hint="Your plan, and what Premium opens" onClick={() => navigate('/my-subscription')} />
+          <LinkRow icon={ShieldCheck} title="Child safety" hint="How we keep learners safe" onClick={() => navigate('/child-safety')} />
           <LinkRow icon={ShieldCheck} title="Privacy Policy" onClick={() => navigate('/privacy')} />
           <LinkRow icon={DocumentTextIcon} title="Terms & Conditions" onClick={() => navigate('/terms')} />
         </div>

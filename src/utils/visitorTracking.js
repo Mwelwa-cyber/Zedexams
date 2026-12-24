@@ -141,8 +141,11 @@ function send(payload) {
 /**
  * Record a pageview for the given path (defaults to the current location).
  * Safe to call on every route change.
+ *
+ * `learner: false` is sent only when the caller knows the visit is not a
+ * learner's: the server estimates a country for nobody else.
  */
-export function trackPageview(path) {
+export function trackPageview(path, { learner } = {}) {
   if (!isTrackableEnv()) return
   const p = path || window.location.pathname || '/'
 
@@ -158,6 +161,7 @@ export function trackPageview(path) {
       referrer: document.referrer || '',
       visitorId: getVisitorId(),
       sessionId: getSessionId(),
+      ...(learner === false ? { learner: false } : {}),
     })
   } catch {
     /* best effort */

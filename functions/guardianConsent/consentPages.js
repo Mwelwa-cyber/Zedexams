@@ -36,7 +36,9 @@
  * Decline carries no such box on purpose. The person who did NOT expect this
  * message is precisely the one who may not be a guardian, and making them
  * claim to be one before they can say "this wasn't me" would turn the safety
- * route into the harder of the two.
+ * route into the harder of the two. It is asked once more on a page of its own
+ * ("Remove Chola's account?"), because one slip of the thumb used to close a
+ * child's account. That page only asks: the POST from it decides.
  *
  * Pure module — string building only, no I/O.
  */
@@ -98,6 +100,10 @@ const STYLE = `
   .ok{border-left:4px solid var(--brand)}
   .bad{border-left:4px solid var(--danger)}
   a{color:var(--brand);font-weight:600}
+  a.next{display:block;text-align:center;text-decoration:none;font-weight:700;border-radius:8px;
+         padding:14px 20px;margin:14px 0;background:var(--brand);color:#fff}
+  a.back{display:block;text-align:center;text-decoration:none;font-weight:700;border-radius:8px;
+         padding:14px 20px;margin-top:10px;border:1px solid var(--border)}
   footer{text-align:center;font-size:.85rem;color:var(--muted);margin-top:24px}
 `;
 
@@ -113,10 +119,17 @@ ${body}
 </div></body></html>`;
 }
 
+const HOME_URL = "https://zedexams.com/";
+
+/** The way on. On the child's own phone, the next thing is to hand it back. */
+function nextButton(sameDevice) {
+  return `<a class="next" href="${HOME_URL}">${sameDevice ?
+    "Give the phone back and carry on" : `Go to ${esc(APP_NAME)}`}</a>`;
+}
+
 /**
- * The decision page. Both buttons POST to the same URL; the token travels in
- * a hidden field so it is not left in a referrer header when the guardian
- * follows a link away from the result page.
+ * The decision page. Approve POSTs; the remove button is a GET that opens
+ * renderRemovePage, which decides nothing by itself.
  */
 function renderDecisionPage({childName, token, actionUrl, viaEmail = false}) {
   const name = esc(childName);
@@ -154,23 +167,45 @@ function renderDecisionPage({childName, token, actionUrl, viaEmail = false}) {
     ${emailLine}
     <button type="submit" class="approve">Yes, approve this account</button>
   </form>
-  <form method="POST" action="${esc(actionUrl)}">
+  <form method="GET" action="${esc(actionUrl)}">
     <input type="hidden" name="token" value="${esc(token)}">
-    <input type="hidden" name="decision" value="decline">
-    <button type="submit" class="decline">I did not expect this — remove the account</button>
+    <input type="hidden" name="decline" value="1">
+    <button type="submit" class="decline">I did not expect this. Remove the account</button>
   </form>
 </div>`);
 }
 
-function renderApprovedPage({childName}) {
+/**
+ * Asks once more before an account is removed. The message's own "remove" link
+ * opens this page directly.
+ */
+function renderRemovePage({childName, token, actionUrl}) {
   const name = esc(childName);
+  return page("Remove the account", `
+<div class="card">
+  <h1>Remove ${name}'s account?</h1>
+  <p>They will not be able to use it. After 30 days we delete it for good.</p>
+  <form method="POST" action="${esc(actionUrl)}">
+    <input type="hidden" name="token" value="${esc(token)}">
+    <input type="hidden" name="decision" value="decline">
+    <button type="submit" class="decline">Yes, remove it</button>
+  </form>
+  <a class="back" href="${esc(actionUrl)}?token=${encodeURIComponent(token)}">Go back</a>
+</div>`);
+}
+
+function renderApprovedPage({childName, sameDevice = false}) {
+  const name = esc(childName);
+  // The spare wording ("your child") starts this sentence.
+  const start = name === "your child" ? "Your child" : name;
   return page("Approved", `
 <div class="card ok">
   <h1>Thank you</h1>
-  <p><strong>${name}'s account is now fully active.</strong></p>
+  <p><strong>${start}'s account is now fully active.</strong></p>
   <p>As a parent or guardian you can, at any time, review or correct what we hold
      about ${name}, or delete the account entirely — in the app under
      Settings → Account, or at <a href="${DELETE_URL}">zedexams.com/delete-account</a>.</p>
+  ${nextButton(sameDevice)}
   <p class="muted">Changed your mind? Email <a href="mailto:${SUPPORT_EMAIL}">${esc(SUPPORT_EMAIL)}</a>
      or WhatsApp ${esc(SUPPORT_WHATSAPP)} and we will remove the account.</p>
 </div>`);
@@ -183,6 +218,7 @@ function renderDeclinedPage() {
   <p>The account has been deactivated immediately and can no longer be used.</p>
   <p>If nobody resolves this within 30 days, the account and all of its data are
      deleted permanently.</p>
+  ${nextButton(false)}
   <p class="muted">If this was a mistake, email
      <a href="mailto:${SUPPORT_EMAIL}">${esc(SUPPORT_EMAIL)}</a> or WhatsApp
      ${esc(SUPPORT_WHATSAPP)}.</p>
@@ -203,20 +239,21 @@ const OUTCOME_PAGES = {
   <h1>This link is not valid</h1>
   <p>It may have been copied incompletely — links sometimes break across two lines
      in an email or message.</p>
-  <p>Ask the learner to open ${esc(APP_NAME)} and tap <strong>Resend</strong> on the
-     banner at the top of their screen, and we will send a fresh link.</p>
+  <p>Ask the learner to open ${esc(APP_NAME)}, go to <strong>Settings</strong>, then
+     <strong>Guardian</strong>, and tap <strong>Resend the link</strong>.</p>
 </div>`),
   expired: () => page("Link expired", `
 <div class="card bad">
   <h1>This link has expired</h1>
   <p>For safety, approval links stop working after 7 days.</p>
-  <p>Ask the learner to open ${esc(APP_NAME)} and tap <strong>Resend</strong> on the
-     banner at the top of their screen, and we will send a new one.</p>
+  <p>Ask the learner to open ${esc(APP_NAME)}, go to <strong>Settings</strong>, then
+     <strong>Guardian</strong>, and tap <strong>Resend the link</strong>.</p>
 </div>`),
   used: () => page("Already handled", `
 <div class="card">
   <h1>Already handled</h1>
   <p>This request has already been answered — there is nothing more to do.</p>
+  ${nextButton(false)}
   <p class="muted">If you did not answer it yourself, contact us at
      <a href="mailto:${SUPPORT_EMAIL}">${esc(SUPPORT_EMAIL)}</a> straight away.</p>
 </div>`),
@@ -225,6 +262,7 @@ const OUTCOME_PAGES = {
   <h1>This account was already declined</h1>
   <p>A parent or guardian said no to this account, so it cannot be approved from
      this link.</p>
+  ${nextButton(false)}
   <p>If that was a mistake, email
      <a href="mailto:${SUPPORT_EMAIL}">${esc(SUPPORT_EMAIL)}</a> or WhatsApp
      ${esc(SUPPORT_WHATSAPP)} and we will help.</p>
@@ -255,6 +293,7 @@ module.exports = {
   esc,
   page,
   renderDecisionPage,
+  renderRemovePage,
   renderApprovedPage,
   renderDeclinedPage,
   renderOutcomePage,

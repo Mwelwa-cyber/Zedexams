@@ -209,7 +209,11 @@ async function run() {
     const db = fakeDb({contactMessages: [
       {id: "s1", data: {category: "child_safety", message: "a child's words", createdAt: 1}},
       {id: "s2", data: {source: "learner-wrong-guardian", message: "not my grown-up", createdAt: 2}},
-      {id: "ok", data: {message: "How much is it?", createdAt: 3}},
+      {id: "s3", data: {source: "child-safety", message: "please phone me", createdAt: 3}},
+      {id: "s4", data: {source: "marketing-page", message: "a man on ZedExams is asking my daughter for photos", createdAt: 4}},
+      {id: "ok", data: {message: "How much is it?", createdAt: 5}},
+    ], feedback: [
+      {id: "f-s", data: {type: "other", status: "new", message: "my uncle beats me", createdAt: 1}},
     ]});
     const seen = [];
     const s = await runEchoTriage({db, draftReply: async ({item}) => {

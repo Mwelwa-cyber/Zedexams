@@ -8,7 +8,7 @@
  *     ends it.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom'
 
 const h = vi.hoisted(() => ({
@@ -31,10 +31,13 @@ vi.mock('../../../../shared/components/SeoHelmet', () => ({ default: () => null 
 vi.mock('../../../../utils/analytics', () => ({ capture: vi.fn() }))
 vi.mock('../../../../utils/visitorId', () => ({ resolveVisitorId: (uid) => uid || 'anon' }))
 vi.mock('../../../../utils/pastPaperLookup', () => ({
-  getPaperById: async () => ({
+  getPaperById: async () => {
+    if (h.refuse) throw h.refuse
+    return {
     id: 'p1', status: 'published', title: 'English 2025', subject: 'english', grade: '7', year: 2025,
     quizId: 'q', quizStatus: 'attached', durationMinutes: 60, ...h.paper,
-  }),
+    }
+  },
 }))
 vi.mock('../../../../utils/pastPaperQuiz', () => ({
   QUIZ_LOAD: { OK: 'ok', FAILED: 'failed' },
@@ -52,6 +55,7 @@ vi.mock('../services/paperQuizHistory', async () => ({
   listPaperAttempts: async () => h.attempts,
   getRunningExam: async () => h.running,
   getPracticeCursor: async () => h.cursor,
+  readPaperList: async () => [{ id: 'm24', grade: '7', year: 2024, subject: 'mathematics', quizId: 'q9' }],
 }))
 vi.mock('../services/paperQuizService', () => ({
   QUIZ_CALL: { OK: 'ok', UNAUTHENTICATED: 'u', NEEDS_FULL_PAPER: 'n', UNAVAILABLE: 'x', OFFLINE: 'offline', FAILED: 'failed' },
@@ -96,6 +100,7 @@ beforeEach(() => {
   marked = []
   subscribePaperExamMarked((e) => marked.push(e))
   h.auth = LEARNER
+  h.refuse = null
   h.paper = {}
   h.quiz = {}
   h.attempts = []
@@ -140,8 +145,36 @@ describe('a quiz that is not live', () => {
   ])('stays shut for a learner on %s', async (_, paper, quiz) => {
     Object.assign(h, { paper, quiz })
     mount()
-    expect(await screen.findByRole('heading', { name: 'Quiz not available' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /Quiz not available|Paper not found/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Start/ })).not.toBeInTheDocument()
+  })
+
+  it('a paper the database refuses is "not found", with another to practise', async () => {
+    h.refuse = Object.assign(new Error('no'), { code: 'permission-denied' })
+    mount()
+    expect(await screen.findByRole('heading', { name: 'Paper not found' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Practise Grade 7 Mathematics 2024' })).toHaveAttribute('href', '/papers/m24/quiz')
+  })
+
+  it('no signal keeps Try again', async () => {
+    h.refuse = Object.assign(new Error('no'), { code: 'unavailable' })
+    mount()
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    expect(screen.queryByText('Paper not found')).not.toBeInTheDocument()
+  })
+})
+
+describe('a visitor', () => {
+  it('sees the score of their last practice on this phone and can open the answers', async () => {
+    h.auth = { currentUser: null, userProfile: null, isLearner: false, isAdmin: false }
+    window.localStorage.setItem('zedexams:paperQuizDone:p1:anon', JSON.stringify({ answers: { q1: 0, q2: 1 }, right: 1, total: 2, finishedAtMs: Date.now() }))
+    mount()
+    expect(await screen.findByRole('button', { name: /you got 1 of 2.*See your answers/ })).toBeInTheDocument()
+    cleanup()
+    mount('/papers/p1/quiz?answers=practice')
+    expect(await screen.findByRole('link', { name: 'Create free account' })).toHaveAttribute('href', '/register?next=%2Fpapers%2Fp1%2Fquiz')
+    expect(screen.getByRole('link', { name: 'I have an account' })).toHaveAttribute('href', '/login?next=%2Fpapers%2Fp1%2Fquiz')
   })
 })
 

@@ -33,7 +33,7 @@ import {
   query,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
-import { QUIZ_LOAD, isPermissionDenied } from './pastPaperQuizLoad'
+import { QUIZ_LOAD, isPermissionDenied, savedCopyIsPart } from './pastPaperQuizLoad'
 
 // The load-outcome vocabulary lives in the pure `pastPaperQuizLoad.js` (no
 // Firebase import) so the plain-node tests can read it; re-exported here so
@@ -146,5 +146,8 @@ export async function loadPublicQuiz(quizId) {
     }
   }
   const questions = qs.docs.map((d) => ({ id: d.id, ...d.data() }))
+  if (savedCopyIsPart({ fromCache: qs.metadata?.fromCache, held: questions.length, expected: quiz.questionCount })) {
+    return { outcome: QUIZ_LOAD.FAILED, quiz, questions: [], denied: false, error: new Error('offline: questions not on this device') }
+  }
   return { outcome: QUIZ_LOAD.OK, quiz, questions, denied: false, error: null }
 }

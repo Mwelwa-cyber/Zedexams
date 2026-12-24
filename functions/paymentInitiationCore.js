@@ -26,6 +26,7 @@
  */
 
 const {normalizePhone} = require("./lencoService");
+const {teacherTierForPlan} = require("./adminPaymentsCore");
 
 // A payment attempt younger than this is treated as the SAME purchase
 // attempt and reused instead of creating a second charge. Mobile-money
@@ -349,7 +350,26 @@ function findPossibleDuplicateCharges({
   });
 }
 
+const LEARNER_PLAN_ON_TEACHER_MESSAGE =
+  "This is a teacher account, and this plan is for learners. It would not open your teacher tools. " +
+  "Choose a teacher plan, Pro or Max.";
+
+/**
+ * A learner plan opens nothing on a teacher account: the studios read only
+ * `teacherPlan`, which only a Pro or Max plan writes. `receiverRole` is the
+ * role of the account the plan is FOR, so a teacher or guardian paying for a
+ * linked child is not refused.
+ *
+ * @param {{plan: {id: string, kind?: string}, receiverRole?: string}} args
+ * @returns {string|null} what to tell the buyer, or null when it is fine
+ */
+function planReceiverProblem({plan, receiverRole}) {
+  if (receiverRole !== "teacher" || plan.kind === "topup" || teacherTierForPlan(plan.id)) return null;
+  return LEARNER_PLAN_ON_TEACHER_MESSAGE;
+}
+
 module.exports = {
+  planReceiverProblem,
   REUSE_WINDOW_MS,
   VERIFY_WINDOW_MS,
   UNKNOWN_LENCO_STATUS,

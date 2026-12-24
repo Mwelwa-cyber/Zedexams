@@ -15,6 +15,9 @@ vi.mock('../styles/parentApp.css', () => ({}))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../../../utils/clientErrorReporting', () => ({ reportClientError: vi.fn() }))
 
+const logout = vi.fn()
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ logout }) }))
+
 const getDeletionRequest = vi.fn()
 const respondToDeletionRequest = vi.fn()
 const cancelDeletionRequest = vi.fn()
@@ -127,4 +130,13 @@ describe('GuardianRequestPage', () => {
     renderPage()
     expect(await screen.findByText(/116/)).toBeInTheDocument()
   })
+})
+
+it('a request that is not theirs offers another email and their children', async () => {
+  getDeletionRequest.mockResolvedValue({ request: null })
+  renderPage()
+  fireEvent.click(await screen.findByRole('button', { name: /sign in with another email/i }))
+  expect(logout).toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: /my children/i }))
+  expect(await screen.findByText('guardian home')).toBeInTheDocument()
 })

@@ -511,6 +511,7 @@ export default function WordBuilderGame({ game }) {
             previousStars={results.previousStars}
             hasNextStage={Number(results.stage) < map.lastStage}
             study={currentUser ? gameStudyLink(game) : null}
+            askToSignIn={!currentUser}
             saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
             onMap={() => { setResults(null); setActive(null); setScreen('map') }}
             onNext={() => { setResults(null); setActive(null); openStage(Number(results.stage) + 1) }}

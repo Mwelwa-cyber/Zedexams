@@ -1,5 +1,6 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { ArrowTrendingUpIcon, SparklesIcon, TrophyIcon } from '@heroicons/react/24/solid'
+import { joinLink } from '../../../utils/returnTo'
 
 /**
  * Progression UI — the visible "goal to chase" built on src/utils/gameProgress.
@@ -45,6 +46,7 @@ export function RankBadge({ progress, className = '' }) {
  * number into something the learner is actively climbing.
  */
 export function LevelMeter({ progress, signedIn = true }) {
+  const { pathname } = useLocation()
   if (!progress) return null
   const t = tone(progress.rank)
   const atTop = !progress.nextRank
@@ -79,7 +81,7 @@ export function LevelMeter({ progress, signedIn = true }) {
 
           <div className="mt-1.5 text-[11px] font-semibold text-slate-500">
             {!signedIn ? (
-              <Link to="/login" className="font-extrabold text-[#0E5E70] underline">
+              <Link to={joinLink('/login', pathname)} className="font-extrabold text-[#0E5E70] underline">
                 Sign in to save your progress
               </Link>
             ) : atTop ? (

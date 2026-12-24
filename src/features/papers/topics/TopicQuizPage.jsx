@@ -1,5 +1,5 @@
 /**
- * /topics/:grade/:subject/:topic — ten past-paper questions on one topic.
+ * /topics/:grade/:subject/:topic — up to ten past-paper questions on one topic.
  *
  * Practice mode only, run by the same QuizRunner as the paper quiz: instant
  * feedback, the approved coaching where a question has it, and each question
@@ -13,7 +13,7 @@
  * away and draw a different ten.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
@@ -23,6 +23,7 @@ import LearnerLoading from '../../../shared/components/LearnerLoading'
 import FinishCard from '../../../shared/components/FinishCard'
 import { useBackTo, useGoUp } from '../../../shared/hooks/useGoBack'
 import { capture } from '../../../utils/analytics'
+import { takeVisitorWork } from '../../../shared/utils/visitorWork'
 import { WIN, publishLearnerWin } from '../../../shared/utils/learnerWins'
 import QuizRunner from '../quiz/components/QuizRunner'
 import { QUIZ_MODE } from '../quiz/lib/quizModes'
@@ -74,10 +75,20 @@ export default function TopicQuizPage() {
   const [revealed, setRevealed] = useState({})
   const [currentIndex, setCurrentIndex] = useState(0)
   const [marked, setMarked] = useState(null)
+  // `round` goes up only for a NEW set of questions; `loadAttempt` reads the
+  // same one again, so a retry on slow data never drops a half-done run.
   const [round, setRound] = useState(0)
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  const retryLoad = useCallback(() => setLoadAttempt((n) => n + 1), [])
+  const clearedForRound = useRef(0)
+  // How many questions this learner has on the topic, and how many need Premium.
+  const [pool, setPool] = useState({ mine: 0, premium: 0 })
   const [resumed, setResumed] = useState(false)
   // The refs this run was drawn from, so the run can be saved and picked up.
   const pickedRef = useRef(null)
+  // Read when a load runs, never a reason to load again: `runKey` has the uid.
+  const userRef = useRef(currentUser)
+  userRef.current = currentUser
   const runKey = topicRunKey({ uid: currentUser?.uid, grade, subject, topic })
   // A shared link opens this page with nothing behind it; leaving then goes to
   // the topics list.
@@ -102,16 +113,22 @@ export default function TopicQuizPage() {
           if (!cancelled) setScreen(SCREEN.MISSING)
           return
         }
-        // "Try another ten" (round > 0) asks for a fresh set; otherwise an
-        // unfinished run on this topic is picked up where it stopped.
-        const saved = round === 0
-          ? unpackTopicRun(readSaved(runKey), { allowed: availableRefs(entry.refs, { unlocked }) })
-          : null
+        if (cancelled) return
+        // A visitor who has just made an account brings their run with them.
+        takeVisitorWork(userRef.current)
+        const mine = availableRefs(entry.refs, { unlocked })
+        setPool({ mine: mine.length, premium: availableRefs(entry.refs, { unlocked: true }).length - mine.length })
+        // A new round asks for a fresh set, once; otherwise an unfinished run
+        // on this topic is picked up where it stopped.
+        if (clearedForRound.current !== round) {
+          clearedForRound.current = round
+          writeSaved(runKey, null)
+        }
+        const saved = unpackTopicRun(readSaved(runKey), { allowed: mine })
         // A run that cannot be picked up is NOT deleted here: the profile can
         // load after this first pass, and a premium learner's run only
         // becomes valid once `unlocked` is known. It is replaced as soon as
-        // a new run has an answer, and cleared on finish or "Try another ten".
-        if (round > 0) writeSaved(runKey, null)
+        // a new run has an answer, and cleared on finish or a new round.
         const picked = saved ? saved.picked : pickTopicQuestions(entry.refs, { unlocked })
         const loaded = await loadTopicQuestions(picked)
         if (cancelled) return
@@ -136,7 +153,7 @@ export default function TopicQuizPage() {
       }
     })()
     return () => { cancelled = true }
-  }, [grade, subject, topic, unlocked, round, runKey])
+  }, [grade, subject, topic, unlocked, round, loadAttempt, runKey])
 
   // Keep the run on this device while it is under way. Nothing is written
   // until there is an answer, so merely opening a topic never replaces a
@@ -165,9 +182,10 @@ export default function TopicQuizPage() {
   const title = meta ? `Grade ${meta.grade} ${meta.subject}: ${meta.label}` : 'Topic quiz'
   const seo = (
     <SeoHelmet
-      title={`${title} — topic quiz`}
-      description="Ten past-paper questions on one topic, with instant feedback."
+      title={meta ? `${title} — topic quiz` : title}
+      description="Up to ten past-paper questions on one topic, with instant feedback."
       path={`/topics/${grade}/${subject}/${topic}`}
+      noIndex={screen === SCREEN.MISSING}
     />
   )
 
@@ -218,7 +236,7 @@ export default function TopicQuizPage() {
         </div>
 
         {screen === SCREEN.LOADING && (
-          <LearnerLoading className="tq-wait" label="Picking ten questions…" onRetry={() => setRound((r) => r + 1)} />
+          <LearnerLoading className="tq-wait" label="Picking your questions…" onRetry={retryLoad} />
         )}
         {(screen === SCREEN.MISSING || screen === SCREEN.FAILED) && (
           <div className="tq-gone" role="status">
@@ -230,7 +248,7 @@ export default function TopicQuizPage() {
             </p>
             <div className="lhx-btn-stack">
               {screen === SCREEN.FAILED && (
-                <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => setRound((r) => r + 1)}>
+                <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={retryLoad}>
                   Try again
                 </button>
               )}
@@ -254,10 +272,15 @@ export default function TopicQuizPage() {
               percent={marked.percent}
               result={`${marked.right} of ${marked.total} right`}
               seed={marked.right}
-              next={{ label: 'Try another ten', onClick: () => setRound((r) => r + 1) }}
+              next={{ label: pool.mine > questions.length ? 'Try another ten' : 'Try these again', onClick: () => setRound((r) => r + 1) }}
               more={[{ label: 'Choose another topic', onClick: toTopics }]}
               home={null}
             />
+            {pool.premium > 0 && (
+              <p className="tq-premium">
+                <Link to="/pricing">{`${pool.premium} more ${pool.premium === 1 ? 'question' : 'questions'} with Premium`}</Link>
+              </p>
+            )}
             {marked.rows.some((row) => !row.correct) && (
               <>
                 <h2 className="tq-again">Look at these again</h2>

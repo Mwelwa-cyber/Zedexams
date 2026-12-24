@@ -32,7 +32,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import '../../../../shared/styles/learnerTheme.css'
 
@@ -77,13 +77,15 @@ import { resumeIndex } from '../lib/practiceSession'
 import { usePaperQuizAttempt } from '../hooks/usePaperQuizAttempt'
 import { TAP_GUARD_MS, tapClock } from '../../../../shared/hooks/useTapGuard'
 import { modeFromSearch } from '../../lib/carryOnCore'
-import { getPracticeCursor, getRunningExam, listPaperAttempts, summarizeAttempts } from '../services/paperQuizHistory'
+import { findOutIfGone, insteadLabel } from '../../lib/paperGone'
+import { getPracticeCursor, getRunningExam, listPaperAttempts, readPaperList, summarizeAttempts } from '../services/paperQuizHistory'
+import { claimVisitorWork, visitorWorkOn } from '../../../../shared/utils/visitorWork'
 import PaperQuizCover from '../components/PaperQuizCover'
 import QuizRunner from '../components/QuizRunner'
 import QuizResults from '../components/QuizResults'
 import '../paperQuiz.css'
 
-const NOT_FOUND = 'Paper not found.'
+const NOT_FOUND = 'This past paper may have been moved or taken down.'
 const SCREEN = { COVER: 'cover', RUNNER: 'runner', RESULTS: 'results' }
 
 /** Read the bookmark list the hub and the viewer share. */
@@ -109,6 +111,8 @@ export default function PaperQuizPage() {
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  // Another paper to practise, when this one is gone.
+  const [instead, setInstead] = useState(null)
   // Bumped by Try again: the paper and its quiz are read afresh.
   const [loadTry, setLoadTry] = useState(0)
   const [paper, setPaper] = useState(null)
@@ -147,7 +151,7 @@ export default function PaperQuizPage() {
   // interruption budget is refused while a learner is working (§8).
   useActivity('quiz_active')
 
-  const attempt = usePaperQuizAttempt({ paperId, uid })
+  const attempt = usePaperQuizAttempt({ paperId, uid, user: currentUser })
   const { abandonWaiting, review: openReview, reset: resetAttempt } = attempt
 
   // ── Load the paper and its quiz ────────────────────────────────────────
@@ -168,7 +172,12 @@ export default function PaperQuizPage() {
         // as "Paper not found." rather than a retriable load failure.
         // Never rejects, bounded 3s timeout.
         await whenAppCheckReady()
-        const p = await getPaperById(paperId)
+        const p = await getPaperById(paperId).catch(async (err) => {
+          const gone = await findOutIfGone(err, paperId, readPaperList)
+          if (!gone) throw err
+          if (!cancelled) setInstead(gone.instead)
+          return null
+        })
         if (cancelled) return
         if (!p) { setError(NOT_FOUND); return }
         // The rules already refuse a draft to a learner. This is for the copy
@@ -276,14 +285,21 @@ export default function PaperQuizPage() {
   const running = examAccess.allowed && minutesLeft > 0
     ? { minutesLeft, answered: runningExam.answered }
     : null
-  const { practicePlace, startAgain, leaveForNow } = attempt
+  const { practicePlace, lastDone, startAgain, leaveForNow } = attempt
+  // Goes up when practice done before signing in becomes this account's own.
+  const [kept, setKept] = useState(0)
   // Read again each time the cover comes back: the run just left is on the device.
   const place = useMemo(
     () => (onCover && total > 0
       ? practicePlace({ questions: catalogueQuestions, freeSet, unlocked, cursor: practiceCursor })
       : null),
-    [onCover, total, practicePlace, catalogueQuestions, freeSet, unlocked, practiceCursor],
+    [onCover, total, practicePlace, catalogueQuestions, freeSet, unlocked, practiceCursor, kept], // eslint-disable-line react-hooks/exhaustive-deps
   )
+  // Hidden while a run is half done: the button already offers that one.
+  const lastPractice = useMemo(() => (onCover && !place ? lastDone() : null), [onCover, place, lastDone, kept]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Somebody practised here before signing in. On a shared phone that may not
+  // be this learner, so they are asked.
+  const foundPractice = useMemo(() => (onCover && !place ? visitorWorkOn(paperId, uid) : null), [onCover, place, paperId, uid, kept]) // eslint-disable-line react-hooks/exhaustive-deps
   const practiceFeatures = useMemo(() => {
     const seen = unlocked || freeSet?.coversWholePaper
       ? catalogueQuestions
@@ -338,17 +354,23 @@ export default function PaperQuizPage() {
       setReview({ whenMs: run.whenMs, changed: run.changed, flagCount: run.flagCount })
       setScreen(SCREEN.RESULTS)
     }
-    if (!uid) { show(null); return undefined }
     if (answersMode === QUIZ_MODE.EXAM) {
-      if (attempts) show(reviewFromAttempt(newestResult(attempts), catalogueQuestions))
+      if (!uid) show(null)
+      else if (attempts) show(reviewFromAttempt(newestResult(attempts), catalogueQuestions))
     } else {
       const limit = unlocked ? Infinity : Number(freeSet?.toQuestion) || Infinity
-      getPracticeCursor(uid, paperId)
-        .then((cursor) => show(reviewFromPractice(cursor, catalogueQuestions, { limit })))
-        .catch(() => show(null))
+      const here = lastDone()
+      const open = (cursor) => {
+        // The newer of the account's finished run and this phone's.
+        const account = reviewFromPractice(cursor, catalogueQuestions, { limit })
+        const phone = reviewFromPractice(here, catalogueQuestions, { limit })
+        show(phone && (!account || phone.whenMs >= account.whenMs) ? phone : account)
+      }
+      if (!uid) open(null)
+      else getPracticeCursor(uid, paperId).then(open).catch(() => open(null))
     }
     return () => { cancelled = true }
-  }, [answersMode, reviewing, loading, catalogueQuestions, attempts, uid, paperId, unlocked, freeSet, openReview, resetAttempt, setSearchParams])
+  }, [answersMode, reviewing, loading, catalogueQuestions, attempts, uid, paperId, unlocked, freeSet, lastDone, openReview, resetAttempt, setSearchParams])
 
   // Links for the weak topics, read only when there are some to link.
   const hasWeakTopics = screen === SCREEN.RESULTS && (attempt.marked?.weakTopics.length || 0) > 0
@@ -547,7 +569,7 @@ export default function PaperQuizPage() {
   // ── Render ─────────────────────────────────────────────────────────────
 
   // Opening their answers: the cover would only flash past.
-  const openingAnswers = Boolean(answersMode && uid && !error && onCover && !reviewing)
+  const openingAnswers = Boolean(answersMode && (uid || answersMode === QUIZ_MODE.PRACTICE) && !error && onCover && !reviewing)
 
   if (loading || openingAnswers || error || !paper) {
     const waiting = loading || openingAnswers
@@ -564,12 +586,17 @@ export default function PaperQuizPage() {
               />
             ) : (
               <div className="pq-failed">
-                <h1 className="pq-title">Quiz not available</h1>
+                <h1 className="pq-title">{error === NOT_FOUND ? 'Paper not found' : 'Quiz not available'}</h1>
                 <p className="pq-tagline">{error || 'We could not load this quiz.'}</p>
                 <div className="lhx-btn-stack">
                   <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={goToPapers}>
-                    Choose another paper
+                    See all past papers
                   </button>
+                  {error === NOT_FOUND && instead && (
+                    <Link to={`/papers/${instead.id}/quiz`} className="lhx-btn lhx-btn-second lhx-btn-block">
+                      {insteadLabel(instead, PAPER_SUBJECTS.find((s) => s.id === instead.subject)?.label)}
+                    </Link>
+                  )}
                   {error !== NOT_FOUND && error !== LEARNER_QUIZ_PENDING_TEXT && (
                     <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={() => setLoadTry((n) => n + 1)}>
                       Try again
@@ -653,6 +680,7 @@ export default function PaperQuizPage() {
           topicLinks={topicLinks}
           freeSet={freeSet}
           unlocked={unlocked}
+          visitor={!uid}
           onFixup={handleFixup}
           onRetry={handleRetry}
           onDone={goToPapers}
@@ -668,7 +696,7 @@ export default function PaperQuizPage() {
     <div onClickCapture={ignoreSecondTap} className="pq">
       <SeoHelmet
         title={`${paper.title} — past-paper quiz`}
-        description={`Practise ${paper.title} (${paper.year || ''}) with instant feedback, or sit it as a timed exam.`}
+        description={`Practise ${paper.title} with instant feedback, or sit it as a timed exam.`}
         path={`/papers/${paperId}/quiz`}
       />
       {notLive && (
@@ -686,6 +714,10 @@ export default function PaperQuizPage() {
         running={running}
         place={place}
         onStartAgain={handleStartAgain}
+        lastPractice={lastPractice}
+        foundPractice={foundPractice}
+        onKeepFound={() => { claimVisitorWork(paperId, uid); setKept((n) => n + 1) }}
+        onOpenPracticeAnswers={() => navigate(answersPath(paperId, QUIZ_MODE.PRACTICE))}
         notice={notice}
         practiceFeatures={practiceFeatures}
         examAccess={examAccess}

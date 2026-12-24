@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { LockClosedIcon, PuzzlePieceIcon, SparklesIcon } from '@heroicons/react/24/solid'
 import {
@@ -18,16 +18,7 @@ import GameStickerStyles from '../../../shared/components/GameStickerStyles'
 import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import '../playGame.css'
-import TimedQuizGame from '../components/TimedQuizGame'
-import MeaningMatchGame from '../components/MeaningMatchGame'
-import WordPowerGame from '../components/WordPowerGame'
-import PunctuationProGame from '../components/PunctuationProGame'
-import LabelItGame from '../components/LabelItGame'
-import WordBuilderGame from '../components/WordBuilderGame'
-import NumberTargetGame from '../components/NumberTargetGame'
-import KnowZambiaGame from '../components/KnowZambiaGame'
-import FractionLadderGame from '../components/FractionLadderGame'
-import StoryTrailGame from '../components/StoryTrailGame'
+import SignInButton from '../components/SignInButton'
 import { RETIRED_GAME_TYPES } from '../../../data/gamesSeed'
 import {
   getGameAccessMeta,
@@ -38,6 +29,21 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerLoading from '../../../shared/components/LearnerLoading'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+
+// Each game's code is fetched when that game is opened, not with this page: all
+// of them together were 350 KB for a learner who came to play one.
+const ENGINES = {
+  timed_quiz: lazy(() => import('../components/TimedQuizGame')),
+  memory_match: lazy(() => import('../components/MeaningMatchGame')),
+  word_power: lazy(() => import('../components/WordPowerGame')),
+  punctuation: lazy(() => import('../components/PunctuationProGame')),
+  label_diagram: lazy(() => import('../components/LabelItGame')),
+  word_builder: lazy(() => import('../components/WordBuilderGame')),
+  number_target: lazy(() => import('../components/NumberTargetGame')),
+  map_place: lazy(() => import('../components/KnowZambiaGame')),
+  fraction_ladder: lazy(() => import('../components/FractionLadderGame')),
+  story_trail: lazy(() => import('../components/StoryTrailGame')),
+}
 
 // Game types whose engine brings its own full-screen `.lhx` chrome (exit
 // control, head bar, win screen) — these render bare, in the learner design
@@ -57,6 +63,8 @@ const PROTO_ENGINES = new Set([
   'fraction_ladder',
   'story_trail',
 ])
+
+const GETTING_READY = <LearnerLoading shape="cards" label="Getting your game ready…" />
 
 /**
  * /games/play/:gameId — play surface.
@@ -128,11 +136,11 @@ export default function PlayGame() {
   }, [wouldLock, grade])
   const checkingToday = wouldLock && todays.grade !== grade
 
-  if (notFound) return <Navigate to="/games" replace />
+  if (notFound) return <Navigate to="/games" replace state={{ gameGone: true }} />
   if (loading || !game || checkingToday) {
     return (
       <PlayPage title="Games">
-        <LearnerLoading shape="cards" label="Getting your game ready…" />
+        {GETTING_READY}
       </PlayPage>
     )
   }
@@ -310,7 +318,10 @@ function PremiumLockedState({ currentUser, grade, todaysGame, onUpgrade }) {
         {currentUser ? (
           <button type="button" className="lhx-btn lhx-btn-primary" onClick={onUpgrade}>Upgrade to play</button>
         ) : (
-          <Link to="/login" className="lhx-btn lhx-btn-primary">Log in to unlock</Link>
+          <>
+            <Link to="/pricing" className="lhx-btn lhx-btn-primary">See what Premium opens</Link>
+            <SignInButton look="second" label="Already have Premium? Sign in" />
+          </>
         )}
       </div>
       {freeGames.length > 0 && (
@@ -333,16 +344,14 @@ function PremiumLockedState({ currentUser, grade, todaysGame, onUpgrade }) {
 }
 
 function GameEngine({ game, onPlayingChange }) {
-  if (game.type === 'timed_quiz') return <TimedQuizGame game={game} onPlayingChange={onPlayingChange} />
-  if (game.type === 'memory_match') return <MeaningMatchGame game={game} />
-  if (game.type === 'word_power') return <WordPowerGame game={game} />
-  if (game.type === 'punctuation') return <PunctuationProGame game={game} />
-  if (game.type === 'label_diagram') return <LabelItGame game={game} />
-  if (game.type === 'word_builder') return <WordBuilderGame game={game} />
-  if (game.type === 'number_target') return <NumberTargetGame game={game} />
-  if (game.type === 'map_place') return <KnowZambiaGame game={game} />
-  if (game.type === 'fraction_ladder') return <FractionLadderGame game={game} />
-  if (game.type === 'story_trail') return <StoryTrailGame game={game} />
+  const Engine = ENGINES[game.type]
+  if (Engine) {
+    return (
+      <Suspense fallback={game.type === 'timed_quiz' ? GETTING_READY : <PlayPage title={game.title}>{GETTING_READY}</PlayPage>}>
+        <Engine game={game} {...(onPlayingChange && { onPlayingChange })} />
+      </Suspense>
+    )
+  }
 
   // The 2026-08 redesign retired the legacy mechanics (learner redesign
   // step 4). A live Firestore doc of a retired type can still be reached

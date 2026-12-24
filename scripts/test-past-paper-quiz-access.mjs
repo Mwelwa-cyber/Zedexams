@@ -30,7 +30,7 @@ import {
 
 // The pure half of the loader — importing `pastPaperQuiz.js` here would drag
 // the Firebase SDK into a plain-node test for three constants.
-import { QUIZ_LOAD, QUIZ_LOAD_TEXT, isPermissionDenied } from '../src/utils/pastPaperQuizLoad.js'
+import { QUIZ_LOAD, QUIZ_LOAD_TEXT, isPermissionDenied, savedCopyIsPart } from '../src/utils/pastPaperQuizLoad.js'
 
 let passed = 0
 function t(name, fn) {
@@ -236,6 +236,14 @@ t('every failing outcome has learner-facing copy', () => {
     assert.equal(typeof text, 'string')
     assert.ok(text.trim().length > 0, `no copy for ${outcome}`)
   }
+})
+
+t('with no internet, a phone that holds none or a few of the questions does not have the paper', () => {
+  assert.equal(savedCopyIsPart({ fromCache: true, held: 0, expected: 50 }), true)
+  assert.equal(savedCopyIsPart({ fromCache: true, held: 3, expected: 50 }), true)
+  assert.equal(savedCopyIsPart({ fromCache: true, held: 0, expected: undefined }), true)
+  assert.equal(savedCopyIsPart({ fromCache: true, held: 48, expected: 50 }), false)
+  assert.equal(savedCopyIsPart({ fromCache: false, held: 0, expected: 50 }), false)
 })
 
 t('no failure message tells the visitor the paper has no quiz', () => {

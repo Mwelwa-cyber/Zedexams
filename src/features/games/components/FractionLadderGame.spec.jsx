@@ -684,7 +684,7 @@ describe('a stage counts until its score is saved, per learner', () => {
     const { rerender } = draw()
     openStage('Level 1', 'Stage 2')
     playStageTwo()
-    expect(screen.getByText(/Sign in to save your score/)).toBeInTheDocument()
+    expect(screen.getByText(/Sign in and your next scores will be kept/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Back to the stages' }))
     expect(JSON.parse(window.localStorage.getItem(STORE)).stars).toHaveProperty('basics:2')
 

@@ -39,6 +39,9 @@ const SOURCE_LABELS = {
   'teacher-help-contact': 'Teacher: message support',
   'teacher-help': 'Teacher: help page',
   'marketing-page': 'Website contact form',
+  'child-safety': 'Child safety report',
+  whatsapp: 'WhatsApp message',
+  'suggestion-box': 'Suggestion box',
 }
 
 export function sourceLabel(source) {
@@ -50,7 +53,8 @@ export function sourceLabel(source) {
 }
 
 export function isChildSafety(message) {
-  return message?.category === 'child_safety' || message?.source === 'learner-wrong-guardian'
+  return message?.category === 'child_safety' ||
+    message?.source === 'learner-wrong-guardian' || message?.source === 'child-safety'
 }
 
 /** A problem report: the two "Report a problem" rows, or anything Echo filed as a bug. */

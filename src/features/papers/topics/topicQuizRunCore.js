@@ -20,15 +20,18 @@
  *   • anything malformed. Bad data means a fresh ten, never a crash.
  */
 
+import { TOPIC_RUN_PREFIX, TOPIC_VISITOR } from '../../../shared/utils/visitorWork.js'
+
 export const TOPIC_RUN_MAX_AGE_MS = 24 * 60 * 60 * 1000
 const VERSION = 1
 
 /**
  * Where a run is kept. The learner is part of the key: a phone is often
- * shared, and one learner must never pick up another's answers.
+ * shared, and one learner must never pick up another's answers. A visitor's run
+ * goes to the account they make next, and only that one (visitorWork.js).
  */
 export function topicRunKey({ uid, grade, subject, topic } = {}) {
-  return `zx.topicQuizRun.v${VERSION}:${uid || 'anon'}:${grade}/${subject}/${topic}`
+  return `${TOPIC_RUN_PREFIX}${uid || TOPIC_VISITOR}:${grade}/${subject}/${topic}`
 }
 
 const refKey = (r) => `${r?.quizId}::${r?.id}`

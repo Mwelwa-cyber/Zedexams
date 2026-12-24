@@ -98,6 +98,27 @@ describe('back, against the real router', () => {
     expect(readHistoryIdx()).toBe(start)
   })
 
+  it('a visitor sent to sign in by a tab comes back to the page they were on', async () => {
+    window.history.replaceState(null, '', '/papers')
+    render(
+      <BrowserRouter>
+        <Where />
+        <LearnerBottomNav homePath="/" learnerRoutesOpen visitor />
+      </BrowserRouter>,
+    )
+    const start = readHistoryIdx()
+    tapTab('Study notes')
+    expect(where()).toBe('/login')
+    expect(window.location.search).toBe('?next=%2Fnotes')
+    expect(readHistoryIdx()).toBe(start + 1)
+    await back()
+    await waitFor(() => expect(where()).toBe('/papers'))
+    tapTab('Home')
+    expect(where()).toBe('/')
+    await back()
+    await waitFor(() => expect(where()).toBe('/papers'))
+  })
+
   it('tapping Home from a tab pops back instead of stacking a second Home', async () => {
     render(<App />)
     const start = readHistoryIdx()
@@ -329,6 +350,94 @@ describe('the website’s own Back button', () => {
     await back()
     await waitFor(() => expect(where()).toBe('/progress'))
     unmount(); remove()
+  })
+})
+
+describe('a pop-up on the first page of a visit', () => {
+  function Popup({ title, onClose, children }) {
+    useBackClosesPopup(true)
+    return <BottomSheet open onClose={onClose} title={title}>{children}</BottomSheet>
+  }
+  function Landing() {
+    const [open, setOpen] = useState(null)
+    const { pathname, key } = useLocation()
+    return (
+      <>
+        <p data-testid="where">{pathname}</p>
+        <p data-testid="key">{key}</p>
+        <button type="button" onClick={() => setOpen('first')}>open</button>
+        {open === 'first' && (
+          <Popup title="First" onClose={() => setOpen(null)}>
+            <Link to="/terms" onClick={() => setOpen(null)}>terms</Link>
+            <button type="button" onClick={() => setOpen('second')}>next-popup</button>
+          </Popup>
+        )}
+        {open === 'second' && <Popup title="Second" onClose={() => setOpen(null)} />}
+      </>
+    )
+  }
+  const mount = () => {
+    // A tab opened on this page: an address outside the site is behind it.
+    window.history.replaceState({ outside: true }, '', '/outside')
+    window.history.pushState(null, '', '/grade-7')
+    const remove = installPopGuard()
+    const view = render(<BrowserRouter><Landing /></BrowserRouter>)
+    return () => { view.unmount(); remove() }
+  }
+  const settle = () => act(() => new Promise((done) => { setTimeout(done, 60) }))
+  const press = async () => { act(() => { window.history.back() }); await settle() }
+  const gone = (name) => expect(screen.queryByRole('dialog', { name })).toBeNull()
+
+  it('Back closes it and stays, and the next Back leaves as before', async () => {
+    const done = mount()
+    const key = screen.getByTestId('key').textContent
+    fireEvent.click(screen.getByText('open'))
+    await screen.findByRole('dialog', { name: 'First' })
+    await press()
+    gone('First')
+    expect(window.location.pathname).toBe('/grade-7')
+    expect(readHistoryIdx()).toBe(0)
+    expect(screen.getByTestId('key').textContent).toBe(key) // the router saw nothing
+    await press()
+    expect(window.location.pathname).toBe('/outside')
+    done()
+  })
+
+  it('closing it with Escape or the X leaves nothing behind', async () => {
+    const done = mount()
+    fireEvent.click(screen.getByText('open'))
+    await screen.findByRole('dialog', { name: 'First' })
+    expect(readHistoryIdx()).toBe(1)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await settle()
+    gone('First')
+    expect(readHistoryIdx()).toBe(0)
+    done()
+  })
+
+  it('a link inside it opens, and one Back returns to the page', async () => {
+    const done = mount()
+    fireEvent.click(screen.getByText('open'))
+    fireEvent.click(await screen.findByText('terms'))
+    await settle()
+    expect(screen.getByTestId('where').textContent).toBe('/terms')
+    await press()
+    expect(screen.getByTestId('where').textContent).toBe('/grade-7')
+    expect(readHistoryIdx()).toBe(0)
+    done()
+  })
+
+  it('a second pop-up straight after the first is closed by Back too', async () => {
+    const done = mount()
+    fireEvent.click(screen.getByText('open'))
+    fireEvent.click(await screen.findByText('next-popup'))
+    await settle()
+    gone('First')
+    await press()
+    gone('Second')
+    expect(window.location.pathname).toBe('/grade-7')
+    expect(readHistoryIdx()).toBe(0)
+    done()
   })
 })
 

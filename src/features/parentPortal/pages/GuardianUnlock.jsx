@@ -29,7 +29,7 @@ import '../styles/parentApp.css'
 import { resolveGuardianPayLink } from '../services/parentApp'
 import { makeGuardianLinkApi } from '../services/guardianLinkPay'
 import { reportClientError } from '../../../utils/clientErrorReporting'
-import { describeFeature } from '../lib/parentAppView'
+import { describeFeature, howToPay } from '../lib/parentAppView'
 import { ListSkeleton } from '../components/ParentPrimitives'
 import GuardianCheckout from '../components/GuardianCheckout'
 import { PLANS as CHECKOUT_PLANS } from '../../../engines/payment-engine/subscriptionConfig'
@@ -38,9 +38,9 @@ import { useNetworkStatus } from '../../../hooks/useNetworkStatus'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 
 const REASONS = {
-  missing: 'This link is incomplete. Open it straight from the message we sent you.',
+  missing: 'This link is not complete.',
   unknown: 'We could not find that request. It may have been sent a long time ago.',
-  expired: 'This link has expired. Ask your child to send a new one from their app.',
+  expired: 'This link has expired.',
   'already-paid': 'This has already been paid for — everything is unlocked.',
   withdrawn: 'This request is no longer open.',
   // The server caps this endpoint per source IP (it is unauthenticated, and
@@ -49,6 +49,9 @@ const REASONS = {
   // opened their email sees a sentence and a retry, not a failure page.
   'rate-limited': 'We are busy right now. Give it a minute and open the link again.',
 }
+
+// The app no longer sends these links, so a dead one cannot be asked for again.
+const NO_NEW_LINK = ['missing', 'unknown', 'expired', 'withdrawn']
 
 export default function GuardianUnlock() {
   const [params] = useSearchParams()
@@ -86,10 +89,10 @@ export default function GuardianUnlock() {
   return (
     <div className="lhx pax">
       <div className="lhx-page">
-        <SeoHelmet title="Unlock ZedExams · ZedExams" noIndex />
+        <SeoHelmet title="Unlock ZedExams" noIndex />
 
         <div className="pax-top">
-          <img className="pax-brand" src="/zedexams-logo.webp" alt="ZedExams" />
+          <img className="pax-brand" src="/zedexams-logo.webp?v=2" alt="ZedExams" />
           <span className="pax-role-pill">Guardian</span>
         </div>
 
@@ -97,7 +100,7 @@ export default function GuardianUnlock() {
           <ListSkeleton rows={1} height={180} />
         ) : error ? (
           <div className="lhx-card" style={{ padding: 18 }}>
-            <p className="lhx-set-title">Something went wrong</p>
+            <h1 className="lhx-set-title">Something went wrong</h1>
             <p className="lhx-set-desc" style={{ margin: '6px 0 14px' }} role="alert">{error}</p>
             <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={load}>
               Try again
@@ -105,11 +108,12 @@ export default function GuardianUnlock() {
           </div>
         ) : !link?.valid ? (
           <div className="lhx-card" style={{ padding: 18 }}>
-            <p className="lhx-set-title">
+            <h1 className="lhx-set-title">
               {link?.reason === 'already-paid' ? 'Already unlocked 🎉' : 'This link is not open'}
-            </p>
+            </h1>
             <p className="lhx-set-desc" style={{ margin: '6px 0 14px', lineHeight: 1.5 }}>
               {REASONS[link?.reason] || REASONS.unknown}
+              {(!REASONS[link?.reason] || NO_NEW_LINK.includes(link.reason)) && ` We do not send new links like this. ${howToPay(native)}`}
             </p>
             <button
               type="button"
@@ -171,7 +175,7 @@ export default function GuardianUnlock() {
               <div className="lhx-card" style={{ padding: 16 }}>
                 <p className="lhx-set-title">We cannot take this payment</p>
                 <p className="lhx-set-desc" style={{ margin: '6px 0 0', lineHeight: 1.5 }}>
-                  This request is missing its plan. Ask {link.childFirstName} to send a new one from their app.
+                  This request does not say which plan. {howToPay(native)}
                 </p>
               </div>
             )}
