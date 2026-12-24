@@ -1663,7 +1663,7 @@ export default function ClassTimetableStudio() {
     <div className="rounded-xl border p-3 text-xs space-y-1.5" style={statusStyle}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-black uppercase tracking-wide"
-          style={{ color: effectiveStatus === 'passed' ? '#1E8449' : effectiveStatus === 'warning' ? '#7a5800' : '#be3144' }}>
+          style={{ color: effectiveStatus === 'passed' ? 'var(--success-fg)' : effectiveStatus === 'warning' ? 'var(--warning-fg)' : 'var(--danger-fg)' }}>
           {effectiveStatus === 'passed' ? 'Curriculum check passed'
             : effectiveStatus === 'warning' ? 'Curriculum check — warnings'
               : 'Curriculum check failed'}
@@ -1705,7 +1705,7 @@ export default function ClassTimetableStudio() {
         {validation.bySubject.filter((r) => !r.schoolSubject && (r.selected || r.placed > 0)).map((r) => (
           <div key={r.label} className="flex items-center justify-between gap-2">
             <span>{r.displayLabel}{r.displayLabel !== r.label ? ` (${r.label})` : ''}</span>
-            <span className="font-black" style={{ color: r.status === 'ok' ? '#1E8449' : r.status === 'over' ? '#9a7000' : '#be3144' }}>
+            <span className="font-black" style={{ color: r.status === 'ok' ? 'var(--success-fg)' : r.status === 'over' ? 'var(--warning-fg)' : 'var(--danger-fg)' }}>
               {r.placed} of {r.target}
             </span>
           </div>
@@ -1866,7 +1866,7 @@ export default function ClassTimetableStudio() {
       {filled > 0 ? (
         <ClassTimetableView timetable={artifact} />
       ) : (
-        <div className="theme-border rounded-xl border border-dashed bg-white/60 py-14 text-center text-sm" style={{ color: 'var(--zt-text-muted)' }}>
+        <div className="theme-border rounded-xl border border-dashed theme-bg-subtle py-14 text-center text-sm" style={{ color: 'var(--zt-text-muted)' }}>
           Auto-fill or place a few lessons — your printable timetable shows here.
         </div>
       )}

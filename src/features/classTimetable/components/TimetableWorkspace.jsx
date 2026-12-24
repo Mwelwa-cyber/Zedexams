@@ -379,7 +379,7 @@ export default function TimetableWorkspace({
         </div>}
 
         {days.length === 0 ? (
-          <div className="theme-border rounded-xl border border-dashed bg-white/60 py-14 text-center text-sm" style={{ color: 'var(--zt-text-muted)' }}>
+          <div className="theme-border rounded-xl border border-dashed theme-bg-subtle py-14 text-center text-sm" style={{ color: 'var(--zt-text-muted)' }}>
             Pick at least one teaching day — open "Edit setup" from the ⋯ menu.
           </div>
         ) : !gridModel ? null : (

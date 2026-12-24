@@ -797,7 +797,7 @@ export default function MarkScheduleStudio() {
             {artifact ? (
               <MarkScheduleView schedule={artifact} mode={mode} />
             ) : (
-              <div className="rounded-xl border border-dashed theme-border bg-white/60 py-14 text-center text-sm" style={{ color: 'var(--zt-text-muted)' }}>
+              <div className="rounded-xl border border-dashed theme-border theme-bg-subtle py-14 text-center text-sm" style={{ color: 'var(--zt-text-muted)' }}>
                 Add pupils and their marks above — the schedule builds itself here as you type.
               </div>
             )}

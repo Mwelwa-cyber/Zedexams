@@ -204,7 +204,7 @@ export default function TimetableConflictPanel({
               { label: 'Warnings', value: summary.warnings },
             ].map((card) => (
               <div key={card.label} className="theme-border rounded-xl border bg-white px-3 py-2">
-                <div className="text-lg font-black" style={{ color: card.value > 0 ? '#be3144' : '#1E8449' }}>
+                <div className="text-lg font-black" style={{ color: card.value > 0 ? 'var(--danger-fg)' : 'var(--success-fg)' }}>
                   {card.value}
                 </div>
                 <div className="text-[11px] font-bold" style={{ color: 'var(--zt-text-muted)' }}>{card.label}</div>
@@ -236,7 +236,7 @@ export default function TimetableConflictPanel({
 
           {/* Conflict list / filtered-empty state */}
           {visible.length === 0 ? (
-            <div className="theme-border rounded-xl border border-dashed bg-white/60 px-3 py-4 text-center text-xs" style={{ color: 'var(--success-fg)' }}>
+            <div className="theme-border rounded-xl border border-dashed theme-bg-subtle px-3 py-4 text-center text-xs" style={{ color: 'var(--success-fg)' }}>
               <div className="font-black">No conflicts match the current filter</div>
               <span style={{ color: 'var(--zt-text-muted)' }}>
                 Switch the filter back to All to see every conflict.
@@ -268,7 +268,7 @@ export default function TimetableConflictPanel({
                           </span>
                         )}
                       </div>
-                      <p className="text-xs" style={{ color: '#33474d' }}>{c.message}</p>
+                      <p className="text-xs" style={{ color: 'var(--zt-text)' }}>{c.message}</p>
                       <BlockLine label="This timetable" block={c.currentBlock} className={currentClassName} />
                       <BlockLine label="Conflicting" block={c.siblingBlock || c.conflictingBlock} />
                       <div className="flex flex-wrap gap-1.5 pt-0.5">

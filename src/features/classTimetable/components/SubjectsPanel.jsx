@@ -313,7 +313,7 @@ export default function SubjectsPanel({
         })}
         <button type="button" onClick={onAddSubject}
           title="A subject your school teaches beyond the curriculum — placed and printed like any other, and never counted toward curriculum coverage."
-          className="theme-border theme-text-secondary rounded-xl border border-dashed bg-white/60 px-2.5 py-1.5 text-xs font-bold hover:theme-text">
+          className="theme-border theme-text-secondary rounded-xl border border-dashed theme-bg-subtle px-2.5 py-1.5 text-xs font-bold hover:theme-text">
           + Add subject
         </button>
       </div>
@@ -372,7 +372,7 @@ export default function SubjectsPanel({
                     className="studio-input w-12 !py-1 text-center text-xs font-bold" />
                 </label>
               ))}
-              <span className="text-[11px]" style={{ color: days.reduce((n, d) => n + (dayCounts[d] ?? timing.lessonPeriods), 0) === curriculum.totalPeriods ? '#1E8449' : '#9a7000' }}>
+              <span className="text-[11px]" style={{ color: days.reduce((n, d) => n + (dayCounts[d] ?? timing.lessonPeriods), 0) === curriculum.totalPeriods ? 'var(--success-fg)' : 'var(--warning-fg)' }}>
                 = {days.reduce((n, d) => n + (dayCounts[d] ?? timing.lessonPeriods), 0)} slots (curriculum needs {curriculum.totalPeriods})
               </span>
             </div>
