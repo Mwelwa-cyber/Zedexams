@@ -38,4 +38,19 @@ describe('AgentControlToggle', () => {
     render(<AgentControlToggle agentId="vex" />)
     expect(screen.getByRole('button', { name: 'Resume' })).toBeInTheDocument()
   })
+
+  it('shows the WhatsApp helper as off, says what must happen first, and turns it on and off', async () => {
+    const { unmount } = render(<AgentControlToggle agentId="bonga" />)
+    expect(screen.getByText('Off')).toBeInTheDocument()
+    expect(screen.getByText(/Privacy and Child Safety pages must first say/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on' }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(writes[0]).toMatchObject({ path: 'agentControl/bonga', data: { enabled: true, paused: false } })
+    unmount()
+    control = { enabled: true, paused: false }
+    render(<AgentControlToggle agentId="bonga" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off' }))
+    await waitFor(() => expect(writes).toHaveLength(2))
+    expect(writes[1].data).toMatchObject({ enabled: false, paused: false })
+  })
 })

@@ -39,7 +39,7 @@ export const FAQS = [
   },
   {
     q: 'Is ZedExams safe for children?',
-    a: 'Yes. There is no chatting inside ZedExams, not between learners and not with a computer. Our WhatsApp number is outside the app, and an AI helper may answer there. Leaderboards show only your first name and the first letter of your surname, and Spelling Bee challenges show only a nickname.',
+    a: 'Yes. There is no chatting inside ZedExams, not between learners and not with a computer. Our WhatsApp number is outside the app, and a person answers there. Leaderboards show only your first name and the first letter of your surname, and Spelling Bee challenges show only a nickname.',
   },
   {
     q: 'Does it work when my connection drops?',

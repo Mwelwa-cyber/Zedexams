@@ -100,9 +100,8 @@ export default function ChildSafety() {
             <strong>On WhatsApp</strong> —{' '}
             <a className="underline theme-accent-text" href={CONTACT_WHATSAPP_HREF} target="_blank" rel="noopener noreferrer">
               +260 977 740 465
-            </a>. An AI helper may answer this number first. When the words of a message
-            say that a child may be in danger, the AI is not used: we reply with
-            Childline 116 and a person reads the message.
+            </a>. A person reads and answers these messages, not an AI, and it can take
+            time. If a child is in danger now, call Childline 116 first.
           </li>
         </UL>
         <P>
@@ -171,8 +170,7 @@ export default function ChildSafety() {
           <li>
             <strong>There is no AI chat inside ZedExams.</strong> The AI features in the
             app are teacher tools and automatic marking, and neither is a conversation a
-            child can enter. Our WhatsApp number is different: an AI helper may answer
-            there, as section 2 says.
+            child can enter. No AI answers on our WhatsApp number either.
           </li>
           <li>
             <strong>Learner data is minimised.</strong> We never record a learner's

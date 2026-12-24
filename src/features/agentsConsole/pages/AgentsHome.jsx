@@ -7,7 +7,7 @@ import {
 import { db } from '../../../firebase/config'
 import { useAuth } from '../../../contexts/AuthContext'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import { AGENTS_BY_ID, DEPARTMENTS, isAgentPausable } from '../../../config/agents'
+import { AGENTS_BY_ID, DEPARTMENTS, isAgentOff, isAgentPausable } from '../../../config/agents'
 import AgentJobsQueue from '../components/AgentJobsQueue'
 import AgentRunHistory from '../components/AgentRunHistory'
 import AgentsDashboard from '../components/AgentsDashboard'
@@ -210,15 +210,21 @@ export function AgentControlToggle({ agentId }) {
     return () => unsub()
   }, [agentId])
 
+  const agent = AGENTS_BY_ID[agentId]
+
   async function setPaused(next) {
     setBusy(true)
     try {
       await setDoc(doc(db, `agentControl/${agentId}`), {
         paused: next,
+        // An agent that waits to be turned on goes back to off, not to paused.
+        ...(agent?.startsOff ? { paused: false, enabled: !next } : {}),
         updatedBy: currentUser?.uid || null,
         updatedAt: serverTimestamp(),
       }, { merge: true })
-      toast.success(next ? 'Paused. No new work starts.' : 'Running again.')
+      toast.success(agent?.startsOff
+        ? (next ? 'Turned off.' : 'Turned on.')
+        : (next ? 'Paused. No new work starts.' : 'Running again.'))
     } catch (e) {
       console.error('agent pause failed', e)
       toast.error('Not changed. Check your connection and try again.')
@@ -229,7 +235,8 @@ export function AgentControlToggle({ agentId }) {
 
   if (loading || !control) return null
 
-  const paused = Boolean(control?.paused)
+  const off = isAgentOff(agent, control)
+  const paused = Boolean(control?.paused) || off
   // No Pause for an agent that would not obey it. One already marked paused
   // still gets Resume, so the mark can be cleared.
   if (!paused && !isAgentPausable(agentId)) return null
@@ -240,10 +247,12 @@ export function AgentControlToggle({ agentId }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className={`text-sm font-black ${paused ? 'text-yellow-800' : 'theme-text'}`}>
-            {paused ? 'Paused' : 'Running'}
+            {agent?.startsOff ? (paused ? 'Off' : 'On') : paused ? 'Paused' : 'Running'}
           </p>
           <p className="text-xs theme-text-muted mt-0.5">
-            {paused
+            {off
+              ? agent.beforeTurningOn
+              : paused
               ? 'This agent starts no new work until you press Resume. Work already running will finish.'
               : 'This agent is working normally.'}
           </p>
@@ -267,7 +276,7 @@ export function AgentControlToggle({ agentId }) {
               : 'bg-gray-200 text-gray-700 hover:bg-yellow-100 hover:text-yellow-800'
           } disabled:opacity-50`}
         >
-          {paused ? 'Resume' : 'Pause'}
+          {agent?.startsOff ? (paused ? 'Turn on' : 'Turn off') : paused ? 'Resume' : 'Pause'}
         </button>
       </div>
     </section>

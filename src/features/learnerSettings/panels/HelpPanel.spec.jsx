@@ -115,7 +115,7 @@ describe('HelpPanel', () => {
 
   it('opens the child safety page, and says who answers on WhatsApp', () => {
     mount()
-    expect(FAQS.find((f) => /safe for children/.test(f.q)).a).toMatch(/AI helper may answer/)
+    expect(FAQS.find((f) => /safe for children/.test(f.q)).a).toMatch(/a person answers there/)
     fireEvent.click(screen.getByRole('button', { name: /^Child safety/ }))
     expect(screen.getByText('SAFETY ROUTE')).toBeInTheDocument()
   })

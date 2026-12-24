@@ -215,12 +215,15 @@ export const AGENTS = [
     name: 'Bonga',
     role: 'WhatsApp Reply Agent',
     department: 'support',
-    mission: 'The one agent that talks to people directly. Answers inbound WhatsApp messages on the ZedExams number — classifying each as study, support, or sales, drafting a reply, and auto-sending it inside WhatsApp\'s 24-hour customer-service window.',
+    // Off until an admin turns it on (agentControl/bonga.enabled).
+    startsOff: true,
+    beforeTurningOn: 'Before you turn it on: the Privacy and Child Safety pages must first say that an AI helper answers on WhatsApp, and the WhatsApp number must be connected to the site.',
+    mission: 'Off until you turn it on. Answers parents and teachers who write to the ZedExams WhatsApp number. It asks who is writing first, and sends learners to the notes and quizzes without using AI.',
     inputs: 'inbound WhatsApp messages (Meta webhook)',
     outputs: 'auto-sent WhatsApp reply + whatsappConversations/{phone} log',
     wraps: 'functions/index.js apiWhatsAppWebhook + functions/agents/runners/bonga.js (Anthropic Haiku)',
     runtime: ['cloud-function'],
-    invocation: 'Auto on every inbound WhatsApp message; auto-sends within the 24h window. Kill-switch: agentControl/bonga.paused.',
+    invocation: 'When agentControl/bonga.enabled is true: on every inbound WhatsApp message, auto-sends within the 24h window. Off by default.',
   },
   {
     id: 'compass',
@@ -264,6 +267,11 @@ export const AGENTS = [
 // session, or only when a person presses a button. Every other agent checks
 // agentControl/{id}.paused before it works, so only those get a Pause button.
 const NOT_PAUSABLE = new Set(['rex', 'ledger', 'mendi', 'dawn', 'vex'])
+
+/** An agent that waits to be turned on, and has not been. */
+export function isAgentOff(agent, control) {
+  return Boolean(agent?.startsOff) && control?.enabled !== true
+}
 
 export function isAgentPausable(agentId) {
   return !NOT_PAUSABLE.has(agentId)

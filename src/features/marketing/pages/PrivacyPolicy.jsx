@@ -93,11 +93,9 @@ export default function PrivacyPolicy() {
           message say that a child may be in danger, the AI is not used and a person reads it.
         </li>
         <li>
-          <strong>WhatsApp chats</strong> — if you write to our WhatsApp number, an AI helper
-          may answer you. Your messages go to our AI provider so it can write the answer, and
-          we keep your number, your WhatsApp name and the latest messages. A message that says
-          a child may be in danger is not given to the AI: we reply with Childline 116 and a
-          person reads it.
+          <strong>WhatsApp chats</strong> — if you write to our WhatsApp number, a person reads
+          and answers. We do not give these chats to an AI. We see your number, your WhatsApp
+          name and your messages.
         </li>
         <li>
           <strong>Newsletter</strong> — if you ask for our newsletter, we keep your email
@@ -228,8 +226,8 @@ export default function PrivacyPolicy() {
         </li>
         <li>
           There is no AI chat inside ZedExams. The AI features in the app are teacher tools
-          and automatic marking, which act on schoolwork and not on a conversation. An AI
-          helper may answer on our WhatsApp number (see section 2).
+          and automatic marking, which act on schoolwork and not on a conversation.
+          No AI answers on our WhatsApp number.
         </li>
         <li>
           A learner can report a concern from <strong>Settings → Help &amp; Support →

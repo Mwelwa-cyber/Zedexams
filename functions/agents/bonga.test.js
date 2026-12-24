@@ -17,6 +17,10 @@ const {
   buildAnthropicMessages,
   templateReply,
   assertsAccountState,
+  isHelperOn,
+  resolveAudience,
+  BONGA_SYSTEM_PROMPT,
+  LEARNER_REPLY,
   MAX_REPLY_CHARS,
 } = require("./runners/bonga");
 
@@ -43,8 +47,47 @@ ok("pricing → sales", classifyInbound("How much is the premium plan?") === "sa
 ok("payment → sales", classifyInbound("I want to pay with MTN mobile money") === "sales");
 ok("login problem → support", classifyInbound("I can't log in to my account") === "support");
 ok("broken → support", classifyInbound("the app is not working, blank screen") === "support");
-ok("CBC question → study", classifyInbound("Explain photosynthesis for grade 7") === "study");
-ok("sales beats study", classifyInbound("what is the price to learn science?") === "sales");
+ok("anything else → question", classifyInbound("Which topics are in grade 7 science?") === "question");
+ok("sales beats question", classifyInbound("what is the price to learn science?") === "sales");
+
+// ---------------------------------------------------------------------------
+// Off until switched on; parents and teachers only (owner, 2026-12-24)
+// ---------------------------------------------------------------------------
+ok("switched on", isHelperOn({enabled: true}) === true);
+for (const c of [null, undefined, {}, {paused: false}, {enabled: "yes"}, {enabled: true, paused: true}]) {
+  ok(`off for ${JSON.stringify(c)}`, isHelperOn(c) === false);
+}
+const DAY = 24 * 60 * 60 * 1000;
+const NOW = 100 * DAY;
+const who = (text, stored = null, storedAt = NOW) => resolveAudience({text, stored, storedAt, now: NOW});
+const SAID = {
+  learner: [
+    "Learner", "I am a learner", "I’m in Grade 7", "am in grade 7 at Libala", "I'm 12 years old", "pupil.",
+    "help with my homework", "my teacher gave us fractions", "am a student", "I am a child", "my mum said I can ask",
+  ],
+  parent: [
+    "Parent", "a parent", "I am a parent", "I’m her mother", "My daughter is in grade 7 at Libala",
+    "my son can't log in", "Dad 👍", "am the guardian",
+  ],
+  teacher: [
+    "teacher", "I am a teacher", "am a grade 7 teacher", "I'm a Grade 5 maths teacher", "I teach at Libala",
+    "my learners are in grade 7", "I am a student teacher",
+  ],
+};
+for (const [audience, texts] of Object.entries(SAID)) {
+  for (const text of texts) ok(`"${text}" → ${audience}, got ${who(text)}`, who(text) === audience);
+}
+for (const text of ["How much is it?", "Hello", "What is photosynthesis?", "Is grade 7 open?", ""]) {
+  ok(`"${text}" does not say who is writing`, who(text) === null);
+}
+ok("a learner's father is asked again, not taken for a learner", who("I am a learner's father") === null);
+ok("a known parent stays one", who("How much is it?", "parent") === "parent");
+ok("a child on a parent's phone is a learner", who("help with my homework", "parent") === "learner");
+ok("a learner cannot become a parent a minute later", who("I am a parent", "learner") === "learner");
+ok("the next day the phone may be back with a parent", who("I am a parent", "learner", NOW - DAY) === "parent");
+ok("a learner is never remembered as a known adult", who("How much is it?", "learner", NOW - DAY) === null);
+ok("the prompt does not tutor", /Do NOT teach a topic/.test(BONGA_SYSTEM_PROMPT) && !/patient tutor/.test(BONGA_SYSTEM_PROMPT));
+ok("a learner is pointed to the site and to 116", /zedexams\.com/.test(LEARNER_REPLY) && /116/.test(LEARNER_REPLY));
 
 // ---------------------------------------------------------------------------
 // buildAnthropicMessages — history + current turn, user-first invariant
@@ -95,7 +138,7 @@ ok("sales beats study", classifyInbound("what is the price to learn science?") =
 
   // Drafter throws → degrade to fallback, never throw.
   const r3 = await runBongaReply({
-    inbound: {text: "explain osmosis"},
+    inbound: {text: "What do I get?"},
     draftReply: async () => { throw new Error("model down"); },
   });
   ok("throwing drafter degrades to fallback", r3.usedFallback === true && r3.reply.length > 0);

@@ -2581,13 +2581,14 @@ exports.lencoWebhook = onRequest({
 
 // Bonga — inbound WhatsApp reply agent. Meta calls this webhook on every
 // message to the ZedExams WhatsApp number. GET is the one-time subscription
-// handshake; POST delivers messages. Bonga classifies (study / support /
-// sales), drafts a reply with Claude Haiku, and AUTO-SENDS it inside WhatsApp's
-// 24-hour customer-service window (the inbound message opens that window).
+// handshake; POST delivers messages. OFF until agentControl/bonga.enabled is
+// true, then for parents and teachers only: it asks who is writing, sends a
+// learner to the site without using AI, and otherwise drafts a reply with
+// Claude Haiku and AUTO-SENDS it inside WhatsApp's 24-hour window.
 //
 // Safety: the X-Hub-Signature-256 HMAC is validated against META_WHATSAPP_APP_
 // SECRET (fail-closed once that secret is set) so only Meta can trigger a send;
-// an agentControl/bonga.paused flag is an instant kill-switch; replies are
+// a setting that is missing or cannot be read means off; replies are
 // deduped per Meta message id; and the model is told it has no account/payment
 // powers so it can't fabricate state. See functions/agents/runners/bonga.js.
 exports.apiWhatsAppWebhook = onRequest({

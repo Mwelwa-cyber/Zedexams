@@ -150,12 +150,21 @@ exports.buildHttpSurfaceHandlers = (deps) => {
           return;
         }
 
-        // Kill-switch — if an admin paused Bonga, log the inbound but don't reply.
-        let paused = false;
+        // Off unless an admin has switched it on. A setting that cannot be read
+        // is off. While it is off nothing is answered and nothing is kept.
+        const {
+          isHelperOn, resolveAudience, runBongaReply, ASK_WHO, LEARNER_REPLY,
+        } = require("./agents/runners/bonga");
+        let control = null;
         try {
-          const ctrl = await db.collection("agentControl").doc("bonga").get();
-          paused = Boolean(ctrl.exists && ctrl.data() && ctrl.data().paused);
-        } catch (_e) { /* default to active */ }
+          const snap = await db.collection("agentControl").doc("bonga").get();
+          control = (snap.exists && snap.data()) || null;
+        } catch (_e) { control = null; }
+        if (!isHelperOn(control)) {
+          console.log("[whatsappWebhook] helper is off", {messages: forHelper.length});
+          res.status(200).send("ok");
+          return;
+        }
 
         // Resolve the Anthropic key once; degrade to the templated reply if unbound.
         let apiKey = "";
@@ -164,7 +173,7 @@ exports.buildHttpSurfaceHandlers = (deps) => {
         } catch (_e) { apiKey = ""; }
 
         const draftReply = async ({systemPrompt, messages}) => {
-          if (!apiKey || paused) return "";
+          if (!apiKey) return "";
           return await callAnthropic(apiKey, {
             systemPrompt,
             messages,
@@ -174,8 +183,6 @@ exports.buildHttpSurfaceHandlers = (deps) => {
             track: {tool: "bonga-whatsapp"},
           });
         };
-
-        const {runBongaReply} = require("./agents/runners/bonga");
 
         // Process at most a handful per delivery (Meta batches; abuse-bound).
         for (const msg of forHelper.slice(0, 5)) {
@@ -191,16 +198,41 @@ exports.buildHttpSurfaceHandlers = (deps) => {
 
           if (!(await claimMessage(db, msg))) continue;
 
-          const history = Array.isArray(conv.history) ? conv.history : [];
-          const {kind, reply, usedFallback} = await runBongaReply({
-            inbound: msg,
-            history,
-            draftReply,
+          const now = Date.now();
+          const audience = resolveAudience({
+            text: msg.text, stored: conv.audience || null, storedAt: conv.audienceAt || null, now,
           });
-
           const to = normalizeToWhatsApp(msg.from);
-          let sendResult = {status: "skipped", reason: paused ? "agent-paused" : "no-recipient"};
-          if (to && !paused) {
+
+          // A learner is pointed to the site. The AI never sees the message, and
+          // none of the words or the name are kept, earlier ones included.
+          if (audience === "learner") {
+            const sent = to ? await sendWhatsAppText({to, body: LEARNER_REPLY}) : {status: "skipped"};
+            try {
+              await convRef.set({
+                phone: msg.from,
+                audience,
+                audienceAt: now,
+                lastInboundId: msg.messageId || null,
+                lastKind: "learner",
+                lastReplyStatus: sent.status,
+                lastReplyAt: FieldValue.serverTimestamp(),
+              });
+            } catch (err) {
+              console.error("[whatsappWebhook] conversation write failed", err);
+            }
+            console.log("[whatsappWebhook] learner sent to the site", {status: sent.status});
+            continue;
+          }
+
+          const history = Array.isArray(conv.history) ? conv.history : [];
+          // Nobody reaches the AI before saying who they are.
+          const {kind, reply, usedFallback} = audience ?
+            await runBongaReply({inbound: msg, history, draftReply}) :
+            {kind: "who", reply: ASK_WHO, usedFallback: true};
+
+          let sendResult = {status: "skipped", reason: "no-recipient"};
+          if (to) {
             sendResult = await sendWhatsAppText({to, body: reply});
           }
 
@@ -215,6 +247,8 @@ exports.buildHttpSurfaceHandlers = (deps) => {
             await convRef.set({
               phone: msg.from,
               name: msg.name || conv.name || null,
+              audience,
+              audienceAt: audience ? now : null,
               lastInboundId: msg.messageId || null,
               lastInboundText: msg.text.slice(0, 500),
               lastInboundAt: FieldValue.serverTimestamp(),

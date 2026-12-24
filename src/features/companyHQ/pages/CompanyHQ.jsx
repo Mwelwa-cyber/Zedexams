@@ -25,6 +25,7 @@ import {
   getAgent,
   seedAgentActivity,
 } from '../lib/companyOrg'
+import { isAgentOff } from '../../../config/agents'
 import {
   Bot,
   TrendingUp,
@@ -151,7 +152,7 @@ function ModeToggle({ mode, setMode }) {
 }
 
 // ── agent + department cards ────────────────────────────────────────────────
-function AgentCard({ agent, paused, accent }) {
+function AgentCard({ agent, paused, off, accent }) {
   const spend = SPEND_LABEL[agent.spend] || SPEND_LABEL.none
   return (
     <div className={`rounded-xl border p-3 ${paused ? 'border-yellow-300 bg-yellow-50' : 'theme-card theme-border'}`}>
@@ -161,9 +162,9 @@ function AgentCard({ agent, paused, accent }) {
           <p className="truncate text-xs theme-text-muted">{agent.title}</p>
         </div>
         <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-black ${
-          paused ? 'bg-yellow-200 text-yellow-900' : `${ACCENT[accent]?.chip || ACCENT.slate.chip}`
+          paused ? 'bg-yellow-200 text-yellow-900' : off ? 'bg-slate-100 text-slate-700' : `${ACCENT[accent]?.chip || ACCENT.slate.chip}`
         }`}>
-          {paused ? 'Paused' : 'Active'}
+          {paused ? 'Paused' : off ? 'Off' : 'Active'}
         </span>
       </div>
       <p className="mt-1.5 text-xs leading-snug theme-text-muted line-clamp-2">{agent.mission}</p>
@@ -186,7 +187,7 @@ function AgentCard({ agent, paused, accent }) {
 function DepartmentSection({ dept, controlMap }) {
   const agents = agentsByDept(dept.id)
   const accent = ACCENT[dept.accent] || ACCENT.slate
-  const activeCount = agents.filter((a) => !controlMap?.[a.id]?.paused).length
+  const activeCount = agents.filter((a) => !controlMap?.[a.id]?.paused && !isAgentOff(a, controlMap?.[a.id])).length
   return (
     <section className="theme-card theme-border rounded-2xl border p-4">
       <header className="mb-3 flex items-start justify-between gap-3">
@@ -203,7 +204,7 @@ function DepartmentSection({ dept, controlMap }) {
       </header>
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {agents.map((a) => (
-          <AgentCard key={a.id} agent={a} accent={dept.accent} paused={Boolean(controlMap?.[a.id]?.paused)} />
+          <AgentCard key={a.id} agent={a} accent={dept.accent} paused={Boolean(controlMap?.[a.id]?.paused)} off={Boolean(controlMap) && isAgentOff(a, controlMap[a.id])} />
         ))}
       </div>
     </section>

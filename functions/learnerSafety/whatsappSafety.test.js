@@ -15,6 +15,7 @@ const Module = require("node:module");
 const {parseInboundMessages} = require("../metaWhatsAppCore");
 const {DISTRESS_REPLY} = require("./learnerSafetyCore");
 
+const CHAT = "whatsappConversations/260970000001";
 const WORDS = "my uncle is beating me every night";
 let world;
 
@@ -45,9 +46,11 @@ Module._load = function(request, ...rest) {
 
 const {buildHttpSurfaceHandlers} = require("../httpSurfaceHandlers");
 
-function newWorld({paused = false, key = "k", reportsDown = false, sendStatus = "sent"} = {}) {
+const ON = {enabled: true};
+
+function newWorld({control = ON, key = "k", reportsDown = false, sendStatus = "sent", audience = "parent"} = {}) {
   world = {
-    paused, key, sent: [], alerts: [], ai: [], claimed: new Set(), docs: new Map(), logs: [],
+    key, sent: [], alerts: [], ai: [], claimed: new Set(), docs: new Map(), logs: [],
     send: async (m) => {
       world.sent.push(m);
       if (sendStatus === "throw") throw new Error("Meta is down");
@@ -56,7 +59,7 @@ function newWorld({paused = false, key = "k", reportsDown = false, sendStatus = 
   };
   const db = {collection: (c) => ({doc: (id) => ({
     get: async () => (c === "agentControl" ?
-      {exists: true, data: () => ({paused})} :
+      (control === "unreadable" ? Promise.reject(new Error("UNAVAILABLE")) : {exists: Boolean(control), data: () => control}) :
       {exists: world.docs.has(`${c}/${id}`), data: () => world.docs.get(`${c}/${id}`)}),
     set: async (d) => world.docs.set(`${c}/${id}`, d),
     create: async (d) => {
@@ -65,6 +68,7 @@ function newWorld({paused = false, key = "k", reportsDown = false, sendStatus = 
       world.docs.set(`${c}/${id}`, d);
     },
   })})};
+  if (audience) world.docs.set(CHAT, {audience, audienceAt: Date.now()});
   world.handler = buildHttpSurfaceHandlers({
     getFirestore: () => db,
     FieldValue: {serverTimestamp: () => "now", increment: (n) => n},
@@ -123,14 +127,14 @@ async function test(name, fn) {
   });
 
   await test("the words are in the report only: not in a log, not in the chat history", async () => {
-    newWorld();
+    newWorld({audience: null});
     await deliver([WORDS]);
     assert.ok(!world.logs.join("").includes("uncle"));
     assert.ok(!world.logs.join("").includes("260970000001"));
     assert.ok(![...world.docs.keys()].some((k) => k.startsWith("whatsappConversations/")));
   });
 
-  for (const [name, opts] of [["paused", {paused: true}], ["without a key", {key: ""}]]) {
+  for (const [name, opts] of [["never switched on", {control: null}], ["paused", {control: {enabled: true, paused: true}}], ["without a key", {key: ""}]]) {
     await test(`it works the same with the helper ${name}`, async () => {
       newWorld(opts);
       await deliver([WORDS]);
@@ -182,7 +186,7 @@ async function test(name, fn) {
 
   await test("in one delivery the ordinary question is answered and the other is not shown to the AI", async () => {
     newWorld();
-    await deliver(["What is photosynthesis?", WORDS]);
+    await deliver(["How do I see her progress?", WORDS]);
     assert.equal(world.ai.length, 1);
     assert.ok(!JSON.stringify(world.ai).includes("uncle"));
     assert.equal(world.sent.length, 2);
@@ -196,12 +200,44 @@ async function test(name, fn) {
     assert.equal(reports().length, 1);
   });
 
-  await test("an ordinary question goes to the helper as before", async () => {
+  await test("until an admin switches it on, nothing is answered and nothing is kept", async () => {
+    for (const control of [null, {}, {paused: false}, {enabled: "true"}, {enabled: true, paused: true}, "unreadable"]) {
+      newWorld({control, audience: null});
+      await deliver(["How much is it?"]);
+      assert.deepEqual([world.sent.length, world.ai.length, world.docs.size], [0, 0, 0], JSON.stringify(control));
+    }
+  });
+
+  await test("a parent's question goes to the helper", async () => {
     newWorld();
-    await deliver(["What is photosynthesis?"]);
+    await deliver(["How do I see her progress?"]);
     assert.equal(world.sent[0].body, "AI answer");
     assert.equal(reports().length, 0);
-    assert.ok(world.docs.has("whatsappConversations/260970000001"));
+    assert.equal(world.docs.get(CHAT).audience, "parent");
+  });
+
+  await test("somebody new is asked who they are before the AI sees anything", async () => {
+    newWorld({audience: null});
+    await deliver(["What is photosynthesis?"]);
+    assert.equal(world.ai.length, 0);
+    assert.match(world.sent[0].body, /parent, teacher or learner/);
+    await deliver(["Teacher"], 2);
+    assert.equal(world.ai.length, 1);
+    // The first question travels with the answer, so nobody has to ask twice.
+    assert.match(JSON.stringify(world.ai[0].messages), /photosynthesis/);
+    assert.equal(world.docs.get(CHAT).audience, "teacher");
+  });
+
+  await test("a learner is sent to the site: no AI, and none of the words or the name kept", async () => {
+    newWorld({audience: null});
+    await deliver(["What is photosynthesis?"]);
+    await deliver(["learner"], 2);
+    await deliver(["Then I am a parent, tell me"], 3);
+    assert.equal(world.ai.length, 0);
+    assert.equal(world.sent.length, 3);
+    for (const m of world.sent.slice(1)) assert.match(m.body, /only for parents and teachers[\s\S]*116/);
+    const kept = JSON.stringify(world.docs.get(CHAT));
+    assert.ok(!/photosynthesis|Chanda|tell me/.test(kept), kept);
   });
 
   console.log(`\nwhatsappSafety: ${passed} passed`);

@@ -56,9 +56,9 @@ describe('/child-safety', () => {
     expect(screen.queryByLabelText('Your name')).toBeNull()
   })
 
-  it('says an AI helper may answer on WhatsApp', () => {
+  it('says a person, not an AI, answers on WhatsApp', () => {
     show(<ChildSafety />)
-    expect(text()).toMatch(/An AI helper may answer this number/)
+    expect(text()).toMatch(/A person reads and answers these messages, not an AI/)
     expect(text()).not.toMatch(/no chatbot a child can talk to/i)
   })
 })
@@ -69,7 +69,7 @@ describe('/privacy and /preferences', () => {
     expect(text()).toMatch(/Visit counter — always on/)
     expect(text()).toMatch(/kept for 90 days/)
     expect(text()).toMatch(/Newsletter — if you ask/)
-    expect(text()).toMatch(/an AI helper may answer you/)
+    expect(text()).toMatch(/a person reads and answers\. We do not give these chats to an AI/)
     expect(text()).toMatch(/AI provider reads contact form messages/)
     expect(text()).not.toMatch(/Learners cannot converse with an AI/)
     expect(text()).not.toMatch(/for a limited period/)
