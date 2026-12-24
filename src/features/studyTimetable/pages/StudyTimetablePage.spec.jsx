@@ -46,6 +46,13 @@ function mount() {
   return render(<MemoryRouter initialEntries={['/study-timetable']}><StudyTimetablePage /></MemoryRouter>)
 }
 
+// Only today is drawn in full; another day is one line until it is tapped.
+async function openDay(name) {
+  const day = await screen.findByRole('region', { name })
+  fireEvent.click(within(day).getByRole('button', { expanded: false }))
+  return day
+}
+
 beforeEach(() => {
   window.localStorage.clear()
   delete window.Notification
@@ -74,9 +81,27 @@ describe('StudyTimetablePage', () => {
     expect(within(screen.getByRole('region', { name: 'Sunday 20 Dec' })).getByText('Nothing planned.')).toBeInTheDocument()
   })
 
+  it('draws today in full and every other day as one line that opens when tapped', async () => {
+    mount()
+    const today = await screen.findByRole('region', { name: 'Today, Thursday 17 Dec' })
+    expect(within(today).getByRole('button', { name: /^Today, Thursday 17 Dec/ })).toHaveAttribute('aria-expanded', 'true')
+    const monday = screen.getByRole('region', { name: 'Monday 14 Dec' })
+    // Closed: the slot is named, with nothing to edit or add yet.
+    expect(within(monday).getByText('Unit 1: Fractions')).toBeInTheDocument()
+    expect(within(monday).queryByRole('button', { name: '+ Add slot' })).toBeNull()
+    expect(within(monday).queryByText('Break')).toBeNull()
+    await openDay('Monday 14 Dec')
+    expect(within(monday).getByRole('button', { name: '+ Add slot' })).toBeInTheDocument()
+    expect(within(monday).getByRole('button', { name: /^Edit Unit 1: Fractions/ })).toBeInTheDocument()
+    expect(within(monday).getByText('Break')).toBeInTheDocument()
+    // And closes again.
+    fireEvent.click(within(monday).getByRole('button', { expanded: true }))
+    expect(within(monday).queryByRole('button', { name: '+ Add slot' })).toBeNull()
+  })
+
   it('adds a study slot and saves only the timetable fields', async () => {
     mount()
-    const sunday = await screen.findByRole('region', { name: 'Sunday 20 Dec' })
+    const sunday = await openDay('Sunday 20 Dec')
     fireEvent.click(within(sunday).getByRole('button', { name: '+ Add slot' }))
     fireEvent.click(screen.getByRole('radio', { name: 'English' }))
     fireEvent.click(screen.getByRole('radio', { name: '60 min' }))
@@ -232,19 +257,19 @@ describe('StudyTimetablePage', () => {
 
   it('opens the form inside the day that was tapped, with focus in it', async () => {
     mount()
-    const sunday = await screen.findByRole('region', { name: 'Sunday 20 Dec' })
+    const sunday = await openDay('Sunday 20 Dec')
     fireEvent.click(within(sunday).getByRole('button', { name: '+ Add slot' }))
     const heading = within(sunday).getByRole('heading', { name: 'Add study slot' })
     expect(document.activeElement).toBe(heading)
     // The other days keep their own Add button.
-    const monday = screen.getByRole('region', { name: 'Monday 14 Dec' })
+    const monday = await openDay('Monday 14 Dec')
     expect(within(monday).getByRole('button', { name: '+ Add slot' })).toBeInTheDocument()
     expect(within(monday).queryByRole('heading', { name: 'Add study slot' })).toBeNull()
   })
 
   it('jumps straight to an hour with the 24-hour picker', async () => {
     mount()
-    const sunday = await screen.findByRole('region', { name: 'Sunday 20 Dec' })
+    const sunday = await openDay('Sunday 20 Dec')
     fireEvent.click(within(sunday).getByRole('button', { name: '+ Add slot' }))
     fireEvent.click(screen.getByRole('radio', { name: 'English' }))
     const hour = screen.getByRole('combobox', { name: 'Start time hour' })
@@ -332,7 +357,7 @@ describe('StudyTimetablePage', () => {
     it('a study slot saved in the wait is kept, and no week is offered over it', async () => {
       stored = { slots: [], busy: [] }
       const scoresArrive = await askWithLateScores()
-      const saturday = screen.getByRole('region', { name: 'Saturday 19 Dec' })
+      const saturday = await openDay('Saturday 19 Dec')
       fireEvent.click(within(saturday).getByRole('button', { name: '+ Add slot' }))
       fireEvent.click(screen.getByRole('radio', { name: 'English' }))
       await scoresArrive()
@@ -374,7 +399,7 @@ describe('StudyTimetablePage', () => {
 
   it('says when a day already gone comes round again', async () => {
     mount()
-    const monday = await screen.findByRole('region', { name: 'Monday 14 Dec' })
+    const monday = await openDay('Monday 14 Dec')
     expect(within(monday).getByText('Next: Mon 21 Dec')).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Friday 18 Dec' })).queryByText(/^Next:/)).toBeNull()
   })

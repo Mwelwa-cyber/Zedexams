@@ -1,3 +1,35 @@
-/* The free trial offer on Home: a plain card. Learner tokens, so Night needs nothing. */
+/* The free trial on Home. Learner tokens, so Night needs nothing. */
 .lhx .lhx-trial-card { background: var(--lhx-card); border-color: var(--lhx-line); }
-.lhx .lhx-trial-ic { color: var(--lhx-muted); }
+
+/* The ask: one short strip. The words on the left, the one button on the
+   right, and a 44px "Not now" in the corner. */
+.lhx .lhx-trial-offer {
+  position: relative;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px;
+  /* The title row is as tall as "Not now" (44px with the top padding), so its
+     tap area ends where the button's begins. */
+  padding: 6px 14px 10px; border-radius: 18px;
+  background: var(--lhx-card); box-shadow: var(--lhx-shadow);
+}
+.lhx .lhx-trial-offer-title {
+  grid-column: 1 / -1; margin: 0; padding-right: 34px;
+  min-height: 36px; display: flex; align-items: center;
+  font-size: 15px; font-weight: 800; line-height: 1.3; color: var(--lhx-ink);
+}
+.lhx .lhx-trial-offer-sub { margin: 0; font-size: var(--lhx-fs-small); font-weight: 600; line-height: 1.35; color: var(--lhx-muted); }
+.lhx .lhx-trial-offer-go { flex-shrink: 0; }
+.lhx .lhx-trial-offer-x {
+  position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 12px; background: none; box-shadow: none;
+  color: var(--lhx-muted); font: inherit; font-size: 22px; line-height: 1; cursor: pointer;
+}
+.lhx .lhx-trial-offer-x:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: -3px; }
+/* Wider than a phone: one row. Words, the button, then "Not now". */
+@media (min-width: 640px) {
+  .lhx .lhx-trial-offer { grid-template-columns: minmax(0, 1fr) auto 44px; gap: 0 12px; padding: 10px 6px 10px 20px; }
+  .lhx .lhx-trial-offer-title { grid-column: 1; padding-right: 0; min-height: 0; display: block; }
+  .lhx .lhx-trial-offer-sub { grid-column: 1; grid-row: 2; }
+  .lhx .lhx-trial-offer-go { grid-column: 2; grid-row: 1 / span 2; }
+  .lhx .lhx-trial-offer-x { position: static; grid-column: 3; grid-row: 1 / span 2; }
+}

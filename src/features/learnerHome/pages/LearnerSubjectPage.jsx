@@ -363,9 +363,13 @@ export default function LearnerSubjectPage() {
                     {strandGroups(model.rows).map((group) => (
                       <Fragment key={group.rows[0].key}>
                         {group.heading && <h2 className="lhx-subj-strand">{group.heading}</h2>}
-                        {group.rows.map((topic) => (
-                          <TopicRow key={topic.key} topic={topic} subjectId={subjectId} onOpen={openTopic} hideStrand={Boolean(group.heading)} />
-                        ))}
+                        {/* One card for the group, a hairline between topics
+                            (the Notes list does the same), not a card each. */}
+                        <div className="lhx-topic-list">
+                          {group.rows.map((topic) => (
+                            <TopicRow key={topic.key} topic={topic} subjectId={subjectId} onOpen={openTopic} hideStrand={Boolean(group.heading)} />
+                          ))}
+                        </div>
                       </Fragment>
                     ))}
                   </div>
@@ -376,14 +380,16 @@ export default function LearnerSubjectPage() {
                 {model.moreNotes.length > 0 && (
                   <div style={{ display: 'grid', gap: 10 }}>
                     <h2 className="lhx-section-title" style={{ margin: 0 }}>More notes</h2>
-                    {model.moreNotes.map((note) => (
-                      <TopicRow
-                        key={note.id}
-                        topic={{ name: note.title, noteTarget: note, status: note.done ? 'completed' : 'available', subtopics: [] }}
-                        subjectId={subjectId}
-                        onOpen={(topic) => openTopic(topic, 'subject_more_notes')}
-                      />
-                    ))}
+                    <div className="lhx-topic-list">
+                      {model.moreNotes.map((note) => (
+                        <TopicRow
+                          key={note.id}
+                          topic={{ name: note.title, noteTarget: note, status: note.done ? 'completed' : 'available', subtopics: [] }}
+                          subjectId={subjectId}
+                          onOpen={(topic) => openTopic(topic, 'subject_more_notes')}
+                        />
+                      ))}
+                    </div>
                   </div>
                 )}
               </>
@@ -437,14 +443,12 @@ function NextUp({ topic, onOpen }) {
 
 /** The topics with no note yet, behind one closed row. */
 function SoonTopics({ topics, subjectId }) {
-  const [open, setOpen] = useState(false)
+  // The shared fold (.lhx-more): a quiet line with an arrow, like every other
+  // closed list on the learner side, not a card of its own.
   return (
-    <details onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className="lhx-topic-row" style={{ cursor: 'pointer', listStyle: 'none' }}>
-        <span className="lhx-topic-name" style={{ flex: 1, minWidth: 0 }}>Coming soon ({topics.length})</span>
-        <span className="lhx-topic-sub">{open ? 'Hide' : 'Show'}</span>
-      </summary>
-      <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
+    <details className="lhx-more">
+      <summary>Coming soon ({topics.length})</summary>
+      <div className="lhx-topic-list" style={{ marginTop: 4 }}>
         {topics.map((topic) => <TopicRow key={topic.key} topic={topic} subjectId={subjectId} />)}
       </div>
     </details>

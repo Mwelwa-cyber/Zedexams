@@ -99,7 +99,7 @@ export default function BreakItUpCoach({ coach, attempt = '', audioUrl = '', onD
         <div className="lhx-sp-coach-body">
           {attempt && (
             <p className="lhx-sp-coach-miss">
-              You wrote <b>{attempt}</b> — it is <b>{coach.word}</b>
+              You wrote <b>{attempt}</b>. It is <b>{coach.word}</b>
             </p>
           )}
 

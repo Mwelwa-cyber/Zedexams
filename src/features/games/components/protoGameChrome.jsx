@@ -240,7 +240,8 @@ export function buildSaveNote({ signedIn, saveResult, streakResult }) {
 /**
  * The end screen of every game: the site's own FinishCard, with the stars and
  * the points in it. In this order: the result, ONE orange button (the next
- * step), the other choices as equal full-width buttons, then the answers.
+ * step), one white button, the rest behind "More" with the way out as a
+ * quiet link beside it, then the answers.
  *
  * The next step is `onContinue` when the game has one (the next stage, the
  * path, another picture). A game whose round has nowhere further to go passes
@@ -297,8 +298,18 @@ export function WinScreen({
     ...(nothingRight || !goOn ? [again, goOn] : [goOn, again]), ...more, read, exit,
   ].filter(Boolean)
   const board = leaderboard ? { label: 'See the leaderboard', to: '/games/leaderboard' } : null
-  const rest = others.slice(2)
+  // Past the orange button and one white one, the rest waits behind "More"
+  // (closed until tapped), so the end of a round is not a stack of five
+  // buttons. The way out is never one of the things behind "More": when it
+  // is not the white button itself, it is the quiet link in sight, and the
+  // leaderboard link goes behind "More" in its place.
+  const rest = others.slice(1)
   const long = rest.length > 0 || Boolean(action)
+  const exitQuiet = rest.includes(exit)
+  const tuckedRest = rest.filter((c) => c !== exit)
+  const wayOut = exitQuiet ? exit : board
+  const tuckBoard = exitQuiet && board
+  const hasTucked = tuckedRest.length > 0 || Boolean(action) || Boolean(tuckBoard)
 
   return (
     <div className="lhx-win" ref={showTop}>
@@ -333,20 +344,19 @@ export function WinScreen({
           </>
         )}
         next={next}
-        more={others.slice(0, 2)}
-        home={long ? null : board}
-      >
-        {long && (
-          <div className="lhx-btn-stack lhx-win-rest">
-            {rest.map((c) => (c.to
+        more={others.slice(0, 1)}
+        home={wayOut}
+        tucked={long && hasTucked ? (
+          <>
+            {tuckedRest.map((c) => (c.to
               ? <Link key={c.label} className="lhx-btn lhx-btn-second lhx-btn-block" to={c.to}>{c.label}</Link>
               : <button key={c.label} type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={c.onClick}>{c.label}</button>
             ))}
             {action}
-            {board && <Link className="lhx-btn lhx-btn-quiet lhx-btn-block" to={board.to}>{board.label}</Link>}
-          </div>
-        )}
-      </FinishCard>
+            {tuckBoard && <Link className="lhx-btn lhx-btn-quiet lhx-btn-block" to={board.to}>{board.label}</Link>}
+          </>
+        ) : undefined}
+      />
       {/* An engine's own lines: its star rule, what to practise next. */}
       {extra}
       {children}

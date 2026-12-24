@@ -1,6 +1,6 @@
 /**
  * ContinueLearningCard — the first big thing on Home: the orange card that
- * says what to do now. The subject's picture, "CONTINUE LEARNING · ENGLISH",
+ * says what to do now. The subject's picture, "Continue learning · English",
  * the note's full title (two lines when it needs them), the term, how far the
  * learner got, and one Continue button.
  *
@@ -87,7 +87,7 @@ export default function ContinueLearningCard({ resume, startHere = null, activeT
   // to the term about to open, not the one that just closed.
   if (!resume && startHere) {
     const term = startHere.term ?? activeTerm
-    const kicker = startHere.reason === 'next' ? 'UP NEXT' : 'START HERE'
+    const kicker = startHere.reason === 'next' ? 'Up next' : 'Start here'
     const subLine = [
       term ? `Term ${term}` : null,
       startHere.total > 1 ? `Topic ${startHere.position} of ${startHere.total}` : null,
@@ -140,7 +140,7 @@ export default function ContinueLearningCard({ resume, startHere = null, activeT
 
   return (
     <ContinueRow
-      kicker="CONTINUE LEARNING"
+      kicker="Continue learning"
       subject={resume.subjectLabel}
       subjectId={resume.subject}
       title={resume.title}

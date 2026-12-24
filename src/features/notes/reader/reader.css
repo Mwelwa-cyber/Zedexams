@@ -73,14 +73,18 @@
 
 /* ── Note header ───────────────────────────────────────────────── */
 
-.lhx-note-kicker { font-size: 12px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; color: var(--lhx-muted); margin-bottom: 6px; }
-.lhx-note-title { font-size: 24px; font-weight: 900; line-height: 1.25; margin-bottom: 6px; }
-.lhx-note-meta { font-size: 12.5px; color: var(--lhx-muted); font-weight: 700; margin-bottom: 18px; }
-.lhx-note-hint { font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); margin: -6px 0 16px; }
+/* The words above the note are kept short so the note itself starts high
+   on a phone: a quiet subject line, the title, then ONE row with the
+   reading time on the left and Learn / Revise on the right. */
+.lhx-note-kicker { font-size: 13px; font-weight: 600; color: var(--lhx-muted); margin-bottom: 2px; }
+.lhx-note-title { font-size: 22px; font-weight: 900; line-height: 1.2; margin-bottom: 8px; }
+.lhx-note-headrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.lhx-note-meta { font-size: 13px; color: var(--lhx-muted); font-weight: 600; margin: 0; }
+.lhx-note-hint { font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--lhx-muted); margin: 8px 0 0; }
 
 /* Learn / Revise segment — sized like the prototype's compact seg. */
-.lhx-note-mode { max-width: 220px; margin-bottom: 16px; }
-.lhx-note-mode .lhx-seg-btn { min-height: 44px; font-size: 12.5px; padding: 8px 4px; }
+.lhx-note-mode { flex: 0 0 auto; width: 172px; padding: 3px; border-radius: 14px; }
+.lhx-note-mode .lhx-seg-btn { min-height: 44px; font-size: 13px; font-weight: 800; padding: 8px 4px; border-radius: 11px; }
 
 /* ── Body text + keywords ──────────────────────────────────────── */
 
@@ -113,17 +117,18 @@
 
 /* ── Callouts ──────────────────────────────────────────────────── */
 
+/* A note in the margin, not another box on the paper: a line down its left
+   side and Zed beside the words. */
 .lhx-tipbox {
-  display: flex; gap: 12px; align-items: flex-start;
-  background: var(--lhx-indigo-soft);
-  border-radius: 18px; padding: 14px; margin-bottom: 16px;
-  font-size: 13.5px; font-weight: 700; line-height: 1.6;
+  display: flex; gap: 10px; align-items: center;
+  border-left: 3px solid var(--lhx-second-line);
+  padding: 2px 0 2px 12px; margin-bottom: 16px;
+  font-size: 14px; font-weight: 600; line-height: 1.55;
 }
 .lhx-tipbox b { font-weight: 900; }
 /* Only the box's own label is darker than the tip's words. */
 .lhx-tipbox .lhx-tip-lead { color: var(--lhx-indigo-text); }
-.lhx-tip-zed { width: 44px; height: 56px; object-fit: contain; flex-shrink: 0; border-radius: 10px; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-tipbox { background: #2d2d30; }
+.lhx-tip-zed { width: 38px; height: 48px; object-fit: contain; flex-shrink: 0; border-radius: 10px; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-tipbox .lhx-tip-lead { color: var(--lhx-indigo-text); }
 
 .lhx-ex-card {
@@ -132,11 +137,14 @@
 }
 
 /* Term rows (prototype .mean-row). */
+/* Written on the page as a list, one hairline between terms: a card for
+   every term made a screen of boxes with a few words in each. */
 .lhx-mean-row {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
-  background: var(--lhx-card); border-radius: 14px; box-shadow: var(--lhx-shadow);
-  padding: 10px 13px; margin-bottom: 8px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px;
+  border-bottom: 1px solid var(--lhx-line);
+  padding: 8px 0; margin-bottom: 0;
 }
+.lhx-mean-row:last-child { border-bottom: 0; }
 .lhx-mean-row .lhx-mean-term {
   min-width: 64px; max-width: 100%; flex-shrink: 0;
   color: var(--lhx-ink); font-weight: 900; font-size: 14px;
@@ -149,7 +157,7 @@
 }
 /* Beside a long word on a narrow phone the meaning has no room, so it goes
    on the next line instead of running off the page. */
-.lhx-mean-row .lhx-mean-def { flex: 1 1 130px; min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx-mean-row .lhx-mean-def { flex: 1 1 130px; min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; font-weight: 600; color: var(--lhx-muted); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-mean-row .lhx-mean-term.is-word { background: #3a3a3d; color: var(--lhx-indigo-text); }
 
 /* Key points (revise mode; prototype .keypoints). */
@@ -250,10 +258,9 @@
 
 /* ── Paced reveal (prototype .rv-continue / .rv-dots) ──────────── */
 
+/* No row of dots above the button: the line along the top of the screen
+   already shows how far through the note the learner is. */
 .lhx-rv-continue { margin: 8px 0 22px; animation: lhx-fadein 0.3s ease; }
-.lhx-rv-dots { display: flex; justify-content: center; gap: 6px; margin: 2px 0 10px; }
-.lhx-rv-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lhx-line); }
-.lhx-rv-dot.is-on { background: var(--lhx-indigo-text); width: 20px; border-radius: 4px; }
 
 /* ── Word-explainer bottom sheet (prototype .word-sheet) ───────── */
 
@@ -299,32 +306,37 @@
 /* `size: 'small'` keeps a picture modest on wide screens: at most 480px wide
    and 420px tall, centred, so a tall poster does not fill the page. */
 .lhx-note-img--small { display: block; width: auto; max-width: min(100%, 480px); max-height: 420px; margin: 0 auto 6px; }
-.lhx-note-figcap { text-align: center; font-size: 12px; color: var(--lhx-muted); font-weight: 700; margin-bottom: 16px; }
+.lhx-note-figcap { text-align: center; font-size: 12px; color: var(--lhx-muted); font-weight: 600; margin-bottom: 16px; }
 
 /* ── Starts-in / ends-in (`startend`) ─────────────────────────────── */
 .lhx-startend { display: flex; align-items: stretch; gap: 10px; margin-bottom: 16px; }
-.lhx-se-box { flex: 1; border-radius: 16px; padding: 11px 12px; text-align: center; }
+.lhx-se-box { flex: 1; border-radius: 14px; padding: 8px 10px; text-align: center; }
 .lhx-se-start { background: var(--lhx-indigo-soft); }
 .lhx-se-end { background: var(--lhx-indigo-soft); }
-.lhx-se-lab { font-size: 12px; font-weight: 900; letter-spacing: 0.6px; color: var(--lhx-muted); }
+.lhx-se-lab { font-size: 12px; font-weight: 700; letter-spacing: 0.4px; color: var(--lhx-muted); }
 .lhx-se-org { font-size: 15px; font-weight: 900; color: var(--lhx-ink); margin-top: 2px; }
 .lhx-se-arrow { align-self: center; font-size: 18px; font-weight: 900; color: var(--lhx-muted); }
 
 /* ── Journey of food (`flow`) ─────────────────────────────────────── */
 .lhx-flow { list-style: none; margin: 0 0 16px; padding: 0; }
 .lhx-flow-step {
-  display: flex; align-items: center; gap: 11px;
-  background: var(--lhx-card); border-radius: 16px; padding: 12px 14px;
-  box-shadow: var(--lhx-shadow-sm); font-size: 14px; font-weight: 700;
+  position: relative; display: flex; align-items: flex-start; gap: 11px;
+  padding: 7px 0; font-size: 14px; font-weight: 600; line-height: 1.5;
   color: var(--lhx-ink);
 }
-/* The arrow between steps is the whole point of `flow` over a plain
-   list — it says each step FEEDS the next. Drawn with ::after so the
-   markup stays an ordered list for anyone not looking at it. */
-.lhx-flow-step + .lhx-flow-step { margin-top: 26px; position: relative; }
-.lhx-flow-step + .lhx-flow-step::before {
-  content: '▼'; position: absolute; top: -22px; left: 50%;
-  transform: translateX(-50%); font-size: 12px; color: var(--lhx-muted);
+/* The line joining the numbers is the whole point of `flow` over a plain
+   list — it says each step FEEDS the next. It runs from under one number
+   to the top of the one below, with a small arrowhead, so six steps are
+   one chain and not six boxes. Drawn with pseudo-elements so the markup
+   stays an ordered list for anyone not looking at it. */
+.lhx-flow-step:not(:last-child)::before {
+  content: ''; position: absolute; left: 12px; top: 35px; bottom: -5px; width: 2px;
+  background: var(--lhx-second-line);
+}
+.lhx-flow-step:not(:last-child)::after {
+  content: ''; position: absolute; left: 9px; bottom: -6px; width: 6px; height: 6px;
+  border-right: 2px solid var(--lhx-second-line); border-bottom: 2px solid var(--lhx-second-line);
+  transform: rotate(45deg);
 }
 .lhx-flow-num {
   width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
@@ -340,16 +352,18 @@
 }
 .lhx-organ-chip {
   width: 100%; display: flex; align-items: center; gap: 10px;
-  background: var(--lhx-card); border: none; border-radius: 16px;
-  padding: 10px 12px; box-shadow: var(--lhx-shadow-sm);
-  font-family: inherit; font-size: 12.5px; font-weight: 800;
+  background: transparent; border: none; border-radius: 12px;
+  padding: 4px 4px 4px 0; min-height: 48px;
+  font-family: inherit; font-size: 13.5px; font-weight: 700;
   color: var(--lhx-ink); text-align: left; cursor: pointer;
 }
 .lhx-organ-pic {
   width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0;
   overflow: hidden; display: flex; align-items: center; justify-content: center;
-  background: var(--lhx-indigo-soft); font-size: 18px;
+  background: var(--lhx-card); box-shadow: 0 0 0 1px var(--lhx-line); font-size: 18px;
 }
+.lhx-organ-chip:active { background: var(--lhx-second-press); }
+.lhx-organ-chip:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
 .lhx-organ-pic img { width: 100%; height: 100%; object-fit: contain; }
 .lhx-organ-name { line-height: 1.25; min-width: 0; overflow-wrap: break-word; }
 
@@ -382,7 +396,7 @@
 /* A narrow phone on lined paper leaves about 48px for the name beside a big
    picture, and "compasses" needs 66, so the picture and the gaps shrink. */
 @media (max-width: 420px) {
-  .lhx-organ-grid--big .lhx-organ-chip { padding: 10px 8px; gap: 8px; }
+  .lhx-organ-grid--big .lhx-organ-chip { gap: 8px; }
   .lhx-organ-grid--big .lhx-organ-pic { width: 44px; height: 44px; }
 }
 /* The smallest phones: one card a row, so a name is not cut inside a word,
@@ -401,7 +415,7 @@
 /* ── Two doorways, one note ────────────────────────────────────── */
 
 /* Revise → the guided pass, for a topic that was never learned. */
-.lhx-learn-properly { margin: 4px 0 14px; }
+.lhx-learn-properly { margin: 12px 0 0; }
 
 /* Learn, re-opened part-way: "carry on where you stopped, or start
    over?" with a one-line recap of the last section read. */
@@ -628,7 +642,7 @@
 .lhx-note-body .lhx-note-p { font-size: calc(16px * var(--rp-scale, 1)); }
 .lhx-note-body .lhx-note-h2 { font-size: calc(19px * var(--rp-scale, 1)); }
 .lhx-note-body .lhx-note-h3 { font-size: calc(16px * var(--rp-scale, 1)); }
-.lhx-note-body .lhx-tipbox { font-size: calc(13.5px * var(--rp-scale, 1)); }
+.lhx-note-body .lhx-tipbox { font-size: calc(14px * var(--rp-scale, 1)); }
 .lhx-note-body .lhx-ex-card { font-size: calc(15px * var(--rp-scale, 1)); }
 .lhx-note-body .lhx-mean-row .lhx-mean-term { font-size: calc(14px * var(--rp-scale, 1)); }
 .lhx-note-body .lhx-mean-row .lhx-mean-def { font-size: calc(13.5px * var(--rp-scale, 1)); }
@@ -739,48 +753,52 @@
 /* Listen is an on/off switch. Off: a white card with a grey outline
    and the knob on the left. On: the card fills dark and the knob slides
    right. The words beside it change with it. */
-.lhx-listen-switch { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 10px; }
+/* Off, it is one quiet row under a hairline, not a card: listening is
+   optional, so it must not be the heaviest thing above the note. On, the
+   row fills so it is plain that the voice is running. */
+.lhx-listen-switch { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 0; }
 .lhx-listen-toggle {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px;
-  padding: 10px 14px; border-radius: 18px; text-align: left; cursor: pointer;
-  font: inherit; background: var(--lhx-card); color: var(--lhx-indigo-text);
-  border: 2px solid var(--lhx-second-line);
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px;
+  padding: 6px 2px; border-radius: 0; text-align: left; cursor: pointer;
+  font: inherit; background: transparent; color: var(--lhx-ink);
+  border: 0; border-top: 1px solid var(--lhx-line);
   transition: background 0.2s, color 0.2s;
 }
+.lhx-listen-toggle:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
 .lhx-listen-toggle .lhx-listen-icon {
-  font-size: 24px; width: 46px; height: 46px; flex-shrink: 0;
+  font-size: 18px; width: 30px; height: 30px; flex-shrink: 0;
   display: grid; place-items: center; border-radius: 50%;
-  background: var(--lhx-indigo-soft); color: var(--lhx-ink); transition: background 0.2s;
+  color: var(--lhx-ink); transition: background 0.2s;
 }
 .lhx-listen-toggle .lhx-listen-text { flex: 1; min-width: 0; }
-.lhx-listen-toggle .lhx-listen-text b { font-size: 17px; }
-.lhx-listen-toggle .lhx-listen-text small { font-size: 12.5px; color: var(--lhx-muted); opacity: 1; }
+.lhx-listen-toggle .lhx-listen-text b { font-size: 15px; font-weight: 800; }
+.lhx-listen-toggle .lhx-listen-text small { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); opacity: 1; }
 .lhx-lsw {
-  position: relative; flex-shrink: 0; width: 76px; height: 38px; border-radius: 999px;
+  position: relative; flex-shrink: 0; width: 68px; height: 32px; border-radius: 999px;
   background: var(--lhx-second-line); transition: background 0.2s;
 }
 .lhx-lsw i {
-  position: absolute; top: 4px; left: 4px; width: 30px; height: 30px; border-radius: 50%;
-  background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); transition: transform 0.2s;
+  position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.2s;
 }
 .lhx-lsw-word {
-  position: absolute; top: 0; bottom: 0; right: 10px; display: grid; place-items: center;
-  font-size: 12px; font-weight: 900; letter-spacing: 0.05em; color: var(--lhx-ink);
+  position: absolute; top: 0; bottom: 0; right: 8px; display: grid; place-items: center;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.02em; color: var(--lhx-ink);
 }
 .lhx-listen-switch.is-on .lhx-listen-toggle {
-  background: var(--lhx-indigo2); color: var(--lhx-on-brand); border-color: var(--lhx-indigo2);
+  background: var(--lhx-indigo2); color: var(--lhx-on-brand); border: 0;
+  border-radius: 14px; padding: 6px 12px;
 }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-listen-switch.is-on .lhx-listen-toggle { background: #414141; border-color: #64646c; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-listen-switch.is-on .lhx-listen-toggle { background: #414141; }
 .lhx-listen-switch.is-on .lhx-listen-icon { background: rgba(255, 255, 255, 0.2); color: var(--lhx-on-brand); }
 .lhx-listen-switch.is-on .lhx-listen-text small { color: var(--lhx-on-brand); opacity: 0.9; }
 .lhx-listen-switch.is-on .lhx-lsw { background: var(--lhx-green-btn); }
-.lhx-listen-switch.is-on .lhx-lsw i { transform: translateX(38px); }
-.lhx-listen-switch.is-on .lhx-lsw-word { right: auto; left: 10px; color: #fff; }
+.lhx-listen-switch.is-on .lhx-lsw i { transform: translateX(36px); }
+.lhx-listen-switch.is-on .lhx-lsw-word { right: auto; left: 9px; color: #fff; }
 .lhx-listen-icon { font-size: 20px; line-height: 1; }
 .lhx-listen-top { align-self: flex-start; }
-.lhx-note-hint.lhx-listen-tip { margin: 8px 0 8px; font-weight: 700; color: var(--lhx-muted); }
 .lhx-listen-text { display: flex; flex-direction: column; line-height: 1.2; }
-.lhx-listen-text small { font-weight: 700; font-size: 12px; opacity: 0.8; }
+.lhx-listen-text small { font-weight: 600; font-size: 12px; opacity: 0.8; }
 /* The page's inline bottom padding is set by the engine; the player bar
    needs more while it is open. */
 body.lhx-listening .lhx .lhx-page { padding-bottom: 120px !important; }

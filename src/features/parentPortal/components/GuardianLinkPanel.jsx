@@ -130,16 +130,18 @@ export default function GuardianLinkPanel({ approved = false }) {
   const childlineRow = (
     <a
       href={`tel:${CHILDLINE}`}
-      className="mt-3 flex min-h-[48px] items-center gap-2 rounded-2xl border theme-border px-3 py-2 text-sm font-bold theme-text"
+      className="mt-3 flex min-h-[48px] items-center gap-2 border-t theme-border pt-2 text-sm font-bold theme-text"
     >
       <span aria-hidden="true">☎️</span>
       <span>
-        Need to talk to someone? Childline Zambia · {CHILDLINE} — free, and
-        your grown-up is not told.
+        Need to talk to someone? Childline Zambia · {CHILDLINE}. It is free,
+        and your grown-up is not told.
       </span>
     </a>
   )
 
+  // One card, and nothing boxed inside it: each part is set apart by a
+  // hairline, so the page is not a card holding three more cards.
   return (
     <section className="theme-card rounded-2xl border theme-border p-4">
       <h2 className="text-base font-black theme-text">Your grown-ups</h2>
@@ -163,7 +165,7 @@ export default function GuardianLinkPanel({ approved = false }) {
 
           {/* ── Who is linked ───────────────────────────────────────── */}
           {loadFailed && (
-            <div role="alert" className="mt-3 rounded-xl theme-bg-subtle px-3 py-3 text-sm theme-text">
+            <div role="alert" className="mt-3 text-sm theme-text">
               <p>We could not check who is linked to your account.</p>
               <button
                 type="button"
@@ -175,21 +177,24 @@ export default function GuardianLinkPanel({ approved = false }) {
             </div>
           )}
           {loadFailed && active.length === 0 ? null : active.length === 0 ? (
-            <p className="mt-3 rounded-xl theme-bg-subtle px-3 py-3 text-sm theme-text-muted">
+            <p className="mt-3 text-sm theme-text-muted">
+              {/* Settings > Guardian says "Your account is approved" right above
+                  this card, so it is not said again. Never "nobody is linked"
+                  here: that would read as a step still to do. */}
               {approved
-                ? 'Your account is approved. You do not need to do anything.'
+                ? 'You do not need to do anything here.'
                 : 'Nobody is linked to your account yet.'}
             </p>
           ) : (
-            <ul className="mt-3 space-y-2">
+            <ul className="mt-3 space-y-3">
               {active.map(({ raw, link, state }) => {
                 const controls = statedControls(raw)
                 const withdrawn = state === LINK_CONSENT.WITHDRAWN
                 return (
-                  <li key={raw.id} className="rounded-xl theme-bg-subtle px-3 py-3">
+                  <li key={raw.id} className="border-t theme-border pt-3">
                     <div className="flex flex-wrap items-baseline gap-x-2">
                       <span className="text-sm font-black theme-text">{guardianName(raw)}</span>
-                      <span className="text-xs font-bold uppercase tracking-wider theme-text-muted">
+                      <span className="text-xs font-semibold theme-text-muted">
                         {withdrawn ? describeConsentState(state) : describeLinkMethod(link.method)}
                       </span>
                     </div>
@@ -247,21 +252,21 @@ export default function GuardianLinkPanel({ approved = false }) {
           )}
 
           {/* ── What they can and cannot see ────────────────────────── */}
-          <div className="mt-4 rounded-xl border theme-border p-3">
-            <p className="text-xs font-bold uppercase tracking-wider theme-text-muted">
+          <div className="mt-4 border-t theme-border pt-3">
+            <p className="text-sm font-bold theme-text">
               What your grown-ups can see
             </p>
             <ul className="mt-1 space-y-0.5">
               {GUARDIAN_VISIBILITY.can.map((line) => (
-                <li key={line} className="text-sm theme-text">✅ {line}</li>
+                <li key={line} className="text-sm theme-text-muted">✅ {line}</li>
               ))}
             </ul>
-            <p className="mt-2 text-xs font-bold uppercase tracking-wider theme-text-muted">
+            <p className="mt-3 text-sm font-bold theme-text">
               What they cannot see
             </p>
             <ul className="mt-1 space-y-0.5">
               {GUARDIAN_VISIBILITY.cannot.map((line) => (
-                <li key={line} className="text-sm theme-text">🚫 {line}</li>
+                <li key={line} className="text-sm theme-text-muted">🚫 {line}</li>
               ))}
             </ul>
           </div>

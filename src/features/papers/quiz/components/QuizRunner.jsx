@@ -387,7 +387,7 @@ export default function QuizRunner({
           {showResumed && (
             <div className="pq-resume-banner" role="status">
               <IconClock size={16} />
-              {exam ? 'Welcome back — your exam is still running.' : 'Welcome back — carrying on where you left off.'}
+              {exam ? 'Welcome back. Your exam is still running.' : 'Welcome back. You are carrying on where you left off.'}
             </div>
           )}
 

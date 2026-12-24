@@ -724,7 +724,7 @@
   border-radius: 14px; padding: 10px 14px;
   font-size: 14px; font-weight: 700; line-height: 1.4;
 }
-.lhx-saved-note { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--lhx-muted); }
+.lhx-saved-note { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--lhx-muted); }
 .lhx-pill-count {
   position: absolute; top: -3px; right: -3px;
   min-width: 20px; height: 20px; padding: 0 4px;
@@ -761,7 +761,7 @@
 }
 .lhx-hero-top { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; }
 .lhx-hero-title { font-size: 22px; font-weight: 900; letter-spacing: -0.01em; }
-.lhx-hero-sub { font-size: 13.5px; color: var(--lhx-muted); margin-top: 4px; max-width: 30ch; font-weight: 700; }
+.lhx-hero-sub { font-size: 13.5px; color: var(--lhx-muted); margin-top: 4px; max-width: 30ch; font-weight: 600; }
 .lhx-hero-art { width: 96px; height: 96px; object-fit: contain; flex-shrink: 0; }
 @media (min-width: 640px) { .lhx-hero-art { width: 120px; height: 120px; } }
 .lhx-hero-points { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--lhx-ink); }
@@ -773,7 +773,7 @@
   border-top: 1px solid var(--lhx-line);
   padding-top: 12px;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  font-size: 12.5px; color: var(--lhx-muted); font-weight: 700;
+  font-size: 12.5px; color: var(--lhx-muted); font-weight: 600;
 }
 .lhx-hero-resume strong { display: block; color: var(--lhx-ink); font-size: 13.5px; margin-top: 2px; }
 .lhx-hero-resume-track { width: 96px; }
@@ -815,7 +815,7 @@
 .lhx-cc-sub { font-size: 13px; font-weight: 700; opacity: 0.85; margin-bottom: 14px; }
 .lhx-cc-progress { height: 8px; background: var(--lhx-track); border-radius: 99px; margin-bottom: 16px; overflow: hidden; }
 .lhx-cc-progress i { display: block; height: 100%; border-radius: 99px; background: var(--lhx-green); transition: width 0.5s var(--lhx-ease); }
-.lhx-continue-meta { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); margin-top: 2px; }
+.lhx-continue-meta { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); margin-top: 2px; }
 
 /* ── Today's Quiz (prototype .daily-slim) ─────────────────────── */
 
@@ -828,7 +828,7 @@
 .lhx-ds-icon img { width: 40px; height: 40px; object-fit: contain; }
 .lhx-ds-body { flex: 1; min-width: 0; }
 .lhx-ds-title { display: block; font-weight: 900; font-size: 15px; }
-.lhx-ds-sub { display: block; font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 700; margin-top: 1px; }
+.lhx-ds-sub { display: block; font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 600; margin-top: 1px; }
 .lhx-play-pill-sm { min-height: 44px; box-sizing: border-box; padding: 9px 18px; font-size: 14px; flex-shrink: 0; }
 
 /* ── Explore (prototype .big-grid / .big-tile) ─────────────────── */
@@ -927,7 +927,7 @@
 .lhx-subject-icon { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 22px; }
 .lhx-subject-main { flex: 1; min-width: 0; }
 .lhx-subject-name { font-size: 15.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lhx-subject-meta { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); margin: 2px 0 8px; }
+.lhx-subject-meta { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); margin: 2px 0 8px; }
 .lhx-subject-pct { font-size: 13px; font-weight: 900; color: var(--lhx-coral-text); flex-shrink: 0; }
 .lhx-chevron { color: var(--lhx-faint); flex-shrink: 0; }
 /* ── My subjects cards ────────────────────────────────────────────
@@ -983,7 +983,7 @@
 
 /* ── Holiday revision (Home, between terms only) ───────────────── */
 
-.lhx-holiday-lead { font-size: 13px; font-weight: 800; color: var(--lhx-muted); margin: 0 0 10px; }
+.lhx-holiday-lead { font-size: 13px; font-weight: 700; color: var(--lhx-muted); margin: 0 0 10px; }
 .lhx-holiday-done { font-size: 14px; font-weight: 700; margin: 0 0 12px; }
 .lhx-holiday-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .lhx-holiday-row {
@@ -993,7 +993,7 @@
 }
 .lhx-holiday-main { flex: 1; min-width: 0; }
 .lhx-holiday-name { display: block; font-size: 14.5px; font-weight: 900; overflow-wrap: anywhere; }
-.lhx-holiday-sub { display: block; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); margin-top: 2px; }
+.lhx-holiday-sub { display: block; font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); margin-top: 2px; }
 
 /* ── Countdown card ────────────────────────────────────────────── */
 
@@ -1004,7 +1004,7 @@
   box-shadow: var(--lhx-shadow);
 }
 .lhx-countdown-next { font-size: 18px; font-weight: 900; margin-top: 4px; }
-.lhx-countdown-when { font-size: 13px; font-weight: 800; color: var(--lhx-muted); margin-top: 2px; }
+.lhx-countdown-when { font-size: 13px; font-weight: 700; color: var(--lhx-muted); margin-top: 2px; }
 .lhx-count-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-top: 14px; }
 .lhx-count-cell {
   text-align: center;
@@ -1023,15 +1023,15 @@
 .lhx-activity-icon { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .lhx-activity-main { flex: 1; min-width: 0; }
 .lhx-activity-title { font-size: 13.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lhx-activity-meta { font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); margin-top: 1px; }
+.lhx-activity-meta { font-size: var(--lhx-fs-label); font-weight: 600; color: var(--lhx-muted); margin-top: 1px; }
 .lhx-activity-score { font-size: 13.5px; font-weight: 900; color: var(--lhx-green-dark); flex-shrink: 0; }
 
 /* ── Empty / error / skeleton states ───────────────────────────── */
 
-.lhx-empty { text-align: center; padding: 22px 14px; color: var(--lhx-muted); font-size: 13.5px; font-weight: 700; line-height: 1.5; }
+.lhx-empty { text-align: center; padding: 22px 14px; color: var(--lhx-muted); font-size: 13.5px; font-weight: 600; line-height: 1.5; }
 .lhx-empty-icon { display: flex; justify-content: center; margin-bottom: 8px; color: var(--lhx-faint); }
 .lhx-error { text-align: center; padding: 18px 14px; }
-.lhx-error-text { font-size: 13.5px; font-weight: 700; color: var(--lhx-muted); margin-bottom: 10px; }
+.lhx-error-text { font-size: 13.5px; font-weight: 600; color: var(--lhx-muted); margin-bottom: 10px; }
 
 .lhx-skel { position: relative; overflow: hidden; background: var(--skeleton-base); border-radius: var(--lhx-radius-sm); }
 .lhx-skel::after {
@@ -1047,7 +1047,7 @@
 @keyframes lhx-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 
 /* LearnerLoading: the one waiting shape. */
-.lhx-stack > .lhx-loading-words { font-size: var(--lhx-fs-body); font-weight: 800; color: var(--lhx-muted); }
+.lhx-stack > .lhx-loading-words { font-size: var(--lhx-fs-body); font-weight: 700; color: var(--lhx-muted); }
 .lhx-loading-rows { display: flex; flex-direction: column; gap: 10px; }
 .lhx-loading-row {
   display: flex; align-items: center; gap: 12px; padding: 14px;
@@ -1092,7 +1092,7 @@
   margin: 12px 0 0;
 }
 .lhx-err-sub {
-  font-size: 13.5px; color: var(--lhx-muted); font-weight: 700;
+  font-size: 13.5px; color: var(--lhx-muted); font-weight: 600;
   line-height: 1.5;
   margin: 6px auto 18px; max-width: 290px;
 }
@@ -1244,7 +1244,7 @@
 .lhx-welcome-later:hover { background: var(--lhx-indigo-soft); }
 .lhx-sheet-user { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--lhx-line); }
 .lhx-sheet-name { font-size: 16px; font-weight: 900; }
-.lhx-sheet-sub { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx-sheet-sub { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); }
 .lhx-sheet-list { display: flex; flex-direction: column; padding-top: 6px; }
 .lhx-sheet-item { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 14.5px; font-weight: 700; width: 100%; text-align: left; border-radius: var(--lhx-radius-sm); padding: 0 8px; }
 .lhx-sheet-item:hover { background: var(--lhx-indigo-soft); }
@@ -1322,20 +1322,14 @@
 }
 .lhx-term-overview-main { flex: 1; min-width: 0; }
 .lhx-term-overview-title { font-size: 16px; font-weight: 900; }
-.lhx-term-overview-meta { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); margin: 2px 0 8px; }
+.lhx-term-overview-meta { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); margin: 2px 0 8px; }
 .lhx-term-overview-note { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); margin-top: 8px; line-height: 1.45; }
 
 .lhx-topic { display: flex; flex-direction: column; gap: 12px; }
 .lhx-topic-head { display: flex; gap: 12px; align-items: flex-start; }
-.lhx-topic-num {
-  width: 28px; height: 28px; border-radius: 999px; flex-shrink: 0;
-  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 13.5px; font-weight: 900;
-}
 .lhx-topic-body { flex: 1; min-width: 0; }
 .lhx-topic-title { font-size: 15.5px; font-weight: 900; }
-.lhx-topic-meta { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); margin-top: 2px; }
+.lhx-topic-meta { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); margin-top: 2px; }
 .lhx-topic-desc { font-size: 13px; font-weight: 600; color: var(--lhx-muted); margin-top: 4px; line-height: 1.45; }
 .lhx-topic-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 @media (min-width: 640px) { .lhx-topic-actions { grid-template-columns: repeat(4, 1fr); } }
@@ -1355,7 +1349,7 @@
 .lhx-resource-row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; width: 100%; text-align: left; }
 .lhx-resource-row + .lhx-resource-row { border-top: 1px solid var(--lhx-line); }
 .lhx-resource-title { font-size: 14px; font-weight: 800; }
-.lhx-resource-sub { font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); margin-top: 1px; }
+.lhx-resource-sub { font-size: var(--lhx-fs-label); font-weight: 600; color: var(--lhx-muted); margin-top: 1px; }
 
 /* ── Learn / Practice hub pages ────────────────────────────────── */
 
@@ -1370,11 +1364,11 @@
 .lhx-list-rows { display: flex; flex-direction: column; gap: 10px; }
 /* The top of a page (LearnerPageTop): Back on its own line, then the title,
    one line under it, and room on the right for one action. One title size. */
-.lhx-page-top { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.lhx-page-top { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .lhx-page-top-row { display: flex; align-items: center; gap: 12px; width: 100%; }
 .lhx-page-top-main { flex: 1; min-width: 0; }
 .lhx-page-title { font-size: var(--lhx-fs-title); font-weight: 900; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.lhx-page-sub { font-size: var(--lhx-fs-body); font-weight: 700; line-height: 1.4; color: var(--lhx-muted); margin-top: 3px; }
+.lhx-page-sub { font-size: var(--lhx-fs-body); font-weight: 600; line-height: 1.4; color: var(--lhx-muted); margin-top: 3px; }
 
 /* ── Back rows (prototype .back-row) ───────────────────────────── */
 
@@ -1410,7 +1404,7 @@
 .lhx-back-title { font-size: 18px; font-weight: 900; }
 /* As the page's own heading it is the same size as every other page title. */
 h1.lhx-back-title { font-size: var(--lhx-fs-title); line-height: 1.2; letter-spacing: -0.01em; }
-.lhx-back-sub { font-size: 12.5px; color: var(--lhx-muted); font-weight: 700; }
+.lhx-back-sub { font-size: 12.5px; color: var(--lhx-muted); font-weight: 600; }
 
 /* Back button (2026-12): LearnerBackButton renders `.lhx-back-pill` — a
    48px-tall pill with a bold arrow and a page-specific label ("Back to
@@ -1458,7 +1452,7 @@ h1.lhx-back-title { font-size: var(--lhx-fs-title); line-height: 1.2; letter-spa
 .lhx-tt-span {
   display: flex; align-items: center; gap: 8px;
   background: var(--lhx-card); border-radius: 16px;
-  padding: 12px 15px; font-size: 12.5px; font-weight: 800; color: var(--lhx-muted);
+  padding: 12px 15px; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted);
   box-shadow: var(--lhx-shadow);
 }
 .lhx-tt-span b { color: var(--lhx-ink); }
@@ -1474,7 +1468,7 @@ h1.lhx-back-title { font-size: var(--lhx-fs-title); line-height: 1.2; letter-spa
 .lhx-tt-dnum .m { font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; margin-top: 2px; }
 .lhx-tt-dnum.is-next { background: var(--lhx-action-fill); color: #fff; }
 .lhx-tt-dname { font-size: 15px; font-weight: 900; color: var(--lhx-ink); }
-.lhx-tt-dmeta { font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted); margin-top: 2px; }
+.lhx-tt-dmeta { font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); margin-top: 2px; }
 .lhx-tt-badge {
   margin-left: auto; font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase;
   padding: 5px 10px; border-radius: 999px; background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text);
@@ -1488,7 +1482,7 @@ h1.lhx-back-title { font-size: var(--lhx-fs-title); line-height: 1.2; letter-spa
   align-self: flex-start;
 }
 .lhx-tt-paper { font-size: 14px; font-weight: 900; line-height: 1.35; color: var(--lhx-ink); }
-.lhx-tt-pmeta { font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted); margin-top: 3px; }
+.lhx-tt-pmeta { font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); margin-top: 3px; }
 .lhx-tt-alt {
   margin-top: 8px; border-left: 3px solid var(--lhx-amber-line); background: var(--lhx-amber-wash); border-radius: 0 12px 12px 0;
   padding: 9px 11px; font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-amber-ink); line-height: 1.5;
@@ -1516,7 +1510,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-gz-gate { max-width: 330px; margin: 36px auto 0; text-align: center; }
 .lhx-gz-lock { font-size: 44px; margin-bottom: 10px; }
 .lhx-gz-gate h2 { font-size: 20px; font-weight: 900; margin-bottom: 6px; }
-.lhx-gz-gate p { font-size: 13px; color: var(--lhx-muted); font-weight: 700; line-height: 1.5; }
+.lhx-gz-gate p { font-size: 13px; color: var(--lhx-muted); font-weight: 600; line-height: 1.5; }
 .lhx-gz-q { font-size: 23px; font-weight: 900; margin: 18px 0 14px; color: var(--lhx-ink) !important; }
 .lhx-gz-input {
   display: block; margin: 0 auto;
@@ -1553,7 +1547,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-gz-mtile span { display: block; font-size: var(--lhx-fs-label); font-weight: 800; line-height: 1.25; }
 
 .lhx-gz-pad { padding: 6px 15px; }
-.lhx-gz-empty { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); line-height: 1.5; padding: 10px 0; }
+.lhx-gz-empty { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); line-height: 1.5; padding: 10px 0; }
 .lhx-gz-subj { display: flex; align-items: center; gap: 11px; padding: 11px 0; }
 .lhx-gz-subj + .lhx-gz-subj { border-top: 1px solid var(--lhx-line); }
 .lhx-gz-sicon { width: 34px; height: 34px; font-size: 15px; }
@@ -1562,7 +1556,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-gz-pct { font-size: var(--lhx-fs-label); font-weight: 900; color: var(--lhx-green-dark); width: 34px; text-align: right; flex-shrink: 0; }
 
 .lhx-gz-weak { padding: 14px 16px; margin-bottom: 16px; }
-.lhx-gz-weak-lead { font-size: 12.5px; color: var(--lhx-muted); font-weight: 700; margin-bottom: 10px; }
+.lhx-gz-weak-lead { font-size: 12.5px; color: var(--lhx-muted); font-weight: 600; margin-bottom: 10px; }
 .lhx-gz-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .lhx-gz-chip {
   background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text);
@@ -1577,12 +1571,12 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
 }
 .lhx-gz-atxt { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; }
-.lhx-gz-atime { font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 800; flex-shrink: 0; }
+.lhx-gz-atime { font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 700; flex-shrink: 0; }
 .lhx-gz-fineprint {
-  font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted);
+  font-size: var(--lhx-fs-label); font-weight: 600; color: var(--lhx-muted);
   line-height: 1.5; margin: -8px 4px 16px;
 }
-.lhx-gz-none { padding: 18px; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; font-weight: 700; line-height: 1.55; color: var(--lhx-muted); }
+.lhx-gz-none { padding: 18px; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; font-weight: 600; line-height: 1.55; color: var(--lhx-muted); }
 
 /* ── Settings rows (prototype .set-head / .set-group / .set-row) ── */
 
@@ -1607,11 +1601,11 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 }
 .lhx-set-txt { flex: 1; min-width: 0; }
 .lhx-set-title { display: block; font-weight: 800; font-size: 14px; }
-.lhx-set-desc { display: block; font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 700; margin-top: 1px; line-height: 1.35; }
-.lhx-set-val { font-size: 12.5px; color: var(--lhx-muted); font-weight: 800; flex-shrink: 0; }
+.lhx-set-desc { display: block; font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 600; margin-top: 1px; line-height: 1.35; }
+.lhx-set-val { font-size: 12.5px; color: var(--lhx-muted); font-weight: 700; flex-shrink: 0; }
 .lhx-set-chev { color: var(--lhx-faint); font-size: 18px; font-weight: 900; flex-shrink: 0; }
 .lhx-set-danger .lhx-set-title { color: var(--lhx-red-ink); }
-.lhx-set-footer { text-align: center; font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 700; padding: 4px 0 24px; }
+.lhx-set-footer { text-align: center; font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 600; padding: 4px 0 24px; }
 
 .lhx-switch {
   position: relative; width: 46px; height: 28px; border-radius: 999px; flex-shrink: 0;
@@ -1650,6 +1644,15 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
    thumb is the same false promise the tap target was, made with motion. */
 .lhx-topic-row--soon { cursor: default; }
 .lhx-topic-row--soon:active { transform: none; }
+/* A group of topics is ONE card with a hairline between rows, not a card
+   per topic (the Subject screen; the Notes hub's list does the same with its
+   own wrapper). A row in the list darkens under the thumb, it does not
+   shrink, and its focus ring is drawn inside so the card cannot clip it. */
+.lhx-topic-list { display: grid; background: var(--lhx-card); border-radius: 20px; box-shadow: var(--lhx-shadow); overflow: hidden; }
+.lhx-topic-list > .lhx-topic-row { background: transparent; box-shadow: none; border-radius: 0; }
+.lhx-topic-list > .lhx-topic-row + .lhx-topic-row { border-top: 1px solid var(--lhx-line); }
+.lhx-topic-list > button.lhx-topic-row:active { transform: none; background: var(--lhx-second-press); }
+.lhx-topic-list > .lhx-topic-row:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: -3px; }
 .lhx-topic-ic {
   width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0;
   background: var(--lhx-indigo-soft);
@@ -1657,7 +1660,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   font-size: 20px;
 }
 .lhx-topic-name { font-weight: 900; font-size: 14.5px; color: var(--lhx-ink); }
-.lhx-topic-sub { font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 700; }
+.lhx-topic-sub { font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 600; }
 .lhx-topic-st {
   width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
@@ -1703,14 +1706,14 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   text-align: center; box-shadow: var(--lhx-shadow);
 }
 .lhx-prof-stat b { display: block; font-size: 20px; font-weight: 900; color: var(--lhx-ink); }
-.lhx-prof-stat span { font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted); }
+.lhx-prof-stat span { font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); }
 .lhx-prof-xp { background: var(--lhx-card); border-radius: 18px; padding: 16px; box-shadow: var(--lhx-shadow); }
 .lhx-prof-xp-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; margin-bottom: 8px; }
 .lhx-prof-xp-bar { height: 10px; background: var(--lhx-track); border-radius: 99px; overflow: hidden; }
 .lhx-prof-xp-bar i { display: block; height: 100%; border-radius: 99px; background: var(--lhx-green); }
 .lhx-badge-shelf { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 10px; }
 .lhx-badge-chip { flex-shrink: 0; width: 72px; text-align: center; }
-.lhx-badge-name { font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted); line-height: 1.2; }
+.lhx-badge-name { font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); line-height: 1.2; }
 
 /* ── Notifications page (prototype-v6 .notif-*) ────────────────── */
 .lhx-notif-head-row { display: flex; align-items: center; justify-content: space-between; }
@@ -1731,8 +1734,8 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-ni-exam, .lhx-ni-streak, .lhx-ni-quiz, .lhx-ni-badge, .lhx-ni-duel, .lhx-ni-ok { background: var(--lhx-indigo-soft); }
 .lhx-notif-body { flex: 1; min-width: 0; }
 .lhx-notif-title { font-weight: 900; font-size: 14px; color: var(--lhx-ink); }
-.lhx-notif-text { font-size: 12.5px; color: var(--lhx-muted); font-weight: 700; margin-top: 2px; line-height: 1.4; }
-.lhx-notif-time { font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 800; margin-top: 4px; }
+.lhx-notif-text { font-size: 12.5px; color: var(--lhx-muted); font-weight: 600; margin-top: 2px; line-height: 1.4; }
+.lhx-notif-time { font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 700; margin-top: 4px; }
 
 /* ══ Night mode — component cases (prototype `#phone.night …`) ═══ */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-notif-dot { border-color: #1C1C1E; }
@@ -1830,7 +1833,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-av-bigrow { display: flex; align-items: center; gap: 14px; }
 .lhx-av-bigtext { flex: 1; min-width: 0; }
 .lhx-av-bigname { font-weight: 900; font-size: 15px; color: var(--lhx-ink); }
-.lhx-av-bigsub { font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 700; margin-top: 2px; }
+.lhx-av-bigsub { font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 600; margin-top: 2px; }
 .lhx-av-upload { margin-top: 10px; cursor: pointer; }
 .lhx-av-clear {
   display: block; margin-top: 8px; font-size: var(--lhx-fs-label); font-weight: 800;
@@ -1862,7 +1865,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 }
 .lhx-av-tile-img { width: 100%; max-width: 74px; aspect-ratio: 1; border-radius: 50%; display: block; }
 .lhx-av-tile span {
-  font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted);
+  font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted);
   line-height: 1.25; text-align: center;
 }
 .lhx-av-tile.is-on { border-color: var(--lhx-sel-line); background: var(--lhx-sel-fill); }
@@ -1890,7 +1893,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   font: inherit; font-size: 15px; font-weight: 700;
 }
 .lhx-av-input:focus { outline: 2px solid var(--lhx-indigo2); outline-offset: 1px; }
-.lhx-av-fhint { display: block; font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 700; margin-top: 5px; }
+.lhx-av-fhint { display: block; font-size: var(--lhx-fs-label); color: var(--lhx-muted); font-weight: 600; margin-top: 5px; }
 
 .lhx-av-error { color: var(--lhx-red); font-size: 12.5px; font-weight: 800; margin: 10px 4px 0; }
 .lhx-av-toast { color: var(--lhx-green-dark); font-size: 12.5px; font-weight: 800; margin: 10px 4px 0; }
@@ -1938,7 +1941,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   padding: 15px; margin-top: 18px;
 }
 .lhx-del-danger-title { font-weight: 900; font-size: 15px; color: var(--lhx-red-ink); }
-.lhx-del-danger-body { font-size: 12.5px; color: var(--lhx-muted); font-weight: 700; margin: 5px 0 13px; }
+.lhx-del-danger-body { font-size: 12.5px; color: var(--lhx-muted); font-weight: 600; margin: 5px 0 13px; }
 /* The danger look: it must not shout louder than "Keep my account". */
 .lhx-del-btn {
   background: var(--lhx-second-bg); color: var(--lhx-danger-ink);
@@ -1956,7 +1959,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 /* The escape hatch. Quiet, present on every step, and never a dead end. */
 .lhx-del-safe {
   margin-top: 18px; text-align: center;
-  font-size: var(--lhx-fs-label); line-height: 1.8; color: var(--lhx-muted); font-weight: 700;
+  font-size: var(--lhx-fs-label); line-height: 1.8; color: var(--lhx-muted); font-weight: 600;
 }
 .lhx-del-safe a, .lhx-del-link {
   color: var(--lhx-indigo-text); font-weight: 800; text-decoration: underline;
@@ -2004,7 +2007,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-plan-reminder-ic { font-size: 19px; flex-shrink: 0; }
 .lhx-plan-reminder-txt { flex: 1; min-width: 0; }
 .lhx-plan-reminder-title { display: block; font-weight: 900; font-size: 13.5px; color: var(--lhx-ink); }
-.lhx-plan-reminder-sub { display: block; font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); line-height: 1.35; }
+.lhx-plan-reminder-sub { display: block; font-size: var(--lhx-fs-label); font-weight: 600; color: var(--lhx-muted); line-height: 1.35; }
 .lhx-plan-reminder-btn {
   flex-shrink: 0;
   background: var(--lhx-action);
@@ -2089,8 +2092,8 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 }
 .lhx-cal-term-id { flex: 1; min-width: 0; }
 .lhx-cal-term-name { display: block; font-weight: 900; font-size: 15px; color: var(--lhx-ink); }
-.lhx-cal-term-dates { display: block; font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); margin-top: 2px; }
-.lhx-cal-term-note { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); margin-top: 10px; }
+.lhx-cal-term-dates { display: block; font-size: var(--lhx-fs-label); font-weight: 600; color: var(--lhx-muted); margin-top: 2px; }
+.lhx-cal-term-note { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); margin-top: 10px; }
 
 .lhx-cal-badge {
   flex-shrink: 0; border-radius: 999px; padding: 4px 10px;
@@ -2104,7 +2107,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-cal-week { margin-top: 12px; }
 .lhx-cal-week-line {
   display: flex; justify-content: space-between; gap: 10px;
-  font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted); margin-bottom: 6px;
+  font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); margin-bottom: 6px;
 }
 .lhx-cal-week-track { height: 8px; border-radius: 99px; background: var(--lhx-line); overflow: hidden; }
 .lhx-cal-week-fill { height: 100%; border-radius: 99px; background: var(--lhx-green); }
@@ -2148,7 +2151,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-cal-soon-name { flex: 1; min-width: 0; color: var(--lhx-ink); }
 .lhx-cal-soon-date { flex-shrink: 0; color: var(--lhx-muted); }
 
-.lhx-cal-foot { font-size: var(--lhx-fs-label); line-height: 1.6; font-weight: 700; color: var(--lhx-muted); }
+.lhx-cal-foot { font-size: var(--lhx-fs-label); line-height: 1.6; font-weight: 600; color: var(--lhx-muted); }
 
 /* The Grade · Term chip is a button now (it opens this screen), so it
    needs a tap target and an affordance the plain text never had. */
@@ -2274,6 +2277,27 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   .lhx-page.lhx-page-wide { max-width: 1280px; }
   .lhx-page-wide .lhx-subjects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* ── One fold (the less-crowded pass, 2026-12-24) ─────────────────────────
+   Anything a learner rarely needs (rules, "how to play", older history, a
+   rarely used choice) sits behind ONE kind of closed line: a <details
+   class="lhx-more">. The summary is a quiet 44px line with a small arrow at
+   its end; `.lhx-more-v` is the value it currently holds ("Bell",
+   "Grade 7 · Term 2"). A page adds only its own spacing and body layout.
+   FinishCard's "More" keeps its own button-sized line, same arrow. */
+.lhx-more > summary {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none;
+  font-size: 14px; font-weight: 700; line-height: 1.3; color: var(--lhx-second-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+.lhx-more > summary::-webkit-details-marker { display: none; }
+.lhx-more > summary::after {
+  content: ''; width: 7px; height: 7px; margin: -4px 3px 0 auto; flex-shrink: 0;
+  border-right: 2px solid var(--lhx-muted); border-bottom: 2px solid var(--lhx-muted); transform: rotate(45deg);
+}
+.lhx-more[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.lhx-more > summary:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; border-radius: 8px; }
+.lhx-more-v { font-weight: 600; color: var(--lhx-muted); }
 
 /* Toasts are drawn on <body>, outside `.lhx`, so their edge came from the
    reading theme (a pale blue by day). On a learner page it is the normal edge.

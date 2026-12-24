@@ -7,9 +7,10 @@
  * Three steps on one page:
  *   1. Pick a subject (its picture) and a topic (the learner's own quiz score
  *      beside it, under 60% marked "Needs work"). "Mix of everything" is the
- *      first row and already picked, unless a link named a topic. The bar at
- *      the foot holds 5, 10 or 20 and Start; the subject and number are
- *      remembered on this phone.
+ *      first row and already picked, unless a link named a topic. Step 3,
+ *      under the topics, holds 5, 10 or 20 and Start (in the page, not
+ *      floating over the list); the subject and number are remembered on
+ *      this phone.
  *   2. One question at a time, with the menu put away. Tapping an answer locks
  *      it: the pick turns green if right or red if not, the right answer is
  *      always green, and Z comes in under the answers with what was picked, the
@@ -93,8 +94,6 @@ const TEXT_SIZES = [
 
 /** On <body> while a question is up: takeQuiz.css puts the learner menu away. */
 const RUNNING_CLASS = 'zs-tq-running'
-/** On <body> while a quiz is being picked: see takeQuiz.css. */
-const SETUP_CLASS = 'zs-tq-picking'
 
 function lastPick() {
   try { return readLastPick(window.localStorage.getItem(LAST_PICK_KEY)) } catch { return readLastPick(null) }
@@ -405,14 +404,6 @@ export default function TakeQuizPage() {
     return () => document.body.classList.remove(RUNNING_CLASS)
   }, [step])
 
-  // While the Start bar is on the page, the Focus room's running timer moves off it.
-  const settingUp = step !== STEP.QUESTION && step !== STEP.RESULTS
-  useEffect(() => {
-    if (!settingUp) return undefined
-    document.body.classList.add(SETUP_CLASS)
-    return () => document.body.classList.remove(SETUP_CLASS)
-  }, [settingUp])
-
   const choose = useCallback((index) => {
     if (!ready() || !question || Number.isInteger(answers[question.id])) return
     setAnswers((prev) => ({ ...prev, [question.id]: index }))
@@ -521,10 +512,7 @@ export default function TakeQuizPage() {
           {subjects.length > 0 && (
             <>
               <section className="zs-tq-card" aria-labelledby="zs-tq-s1">
-                <div className="zs-tq-step-head">
-                  <h2 id="zs-tq-s1" className="zs-tq-step">1. Pick a subject</h2>
-                  {grade && <span className="zs-tq-chip">Grade {grade}</span>}
-                </div>
+                <h2 id="zs-tq-s1" className="zs-tq-step">1. Pick a subject</h2>
                 <div className="zs-tq-subjects">
                   {subjects.map((s) => (
                     <SubjectTile
@@ -555,9 +543,10 @@ export default function TakeQuizPage() {
                 )}
               </section>
 
-              {/* How many, and Start, in one bar that stays in view over the
-                  whole topic list. */}
-              <div className={`zs-tq-startbar ${topic ? 'is-on' : ''}`}>
+              {/* Step 3, in the page under the topics. On a phone it no longer
+                  floats over the list; on a computer it stays in view beside it. */}
+              <section className={`zs-tq-card zs-tq-startbar ${topic ? 'is-on' : ''}`} aria-labelledby="zs-tq-s3">
+                <h2 id="zs-tq-s3" className="zs-tq-step">3. How many questions?</h2>
                 {loadFailed && <p className="zs-tq-note" role="status">We could not load this quiz just now. Please try again.</p>}
                 {willMix && !topic.everything && <p className="zs-tq-mixed" role="note">{mixedLine(subject?.subject)}</p>}
                 <p className="zs-tq-start-line">
@@ -591,7 +580,7 @@ export default function TakeQuizPage() {
                     {step === STEP.LOADING ? 'Loading' : 'Start quiz'}
                   </button>
                 </div>
-              </div>
+              </section>
             </>
           )}
 

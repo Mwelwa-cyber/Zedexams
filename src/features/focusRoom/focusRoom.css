@@ -46,18 +46,19 @@
 /* ── Cards ──────────────────────────────────────────────────────── */
 .lhx .zs-focus-cols, .lhx .zs-focus-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .lhx .zs-focus-card { background: var(--lhx-card); border-radius: 22px; box-shadow: var(--lhx-shadow); padding: 18px; min-width: 0; }
-.lhx .zs-focus-title { margin: 0; font-size: 17px; font-weight: 900; color: var(--lhx-ink); }
-.lhx .zs-focus-cap { margin: 10px 0 0; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); line-height: 1.5; }
-.lhx .zs-focus-tip { margin: 0; padding: 0 4px; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); line-height: 1.5; }
+.lhx .zs-focus-title { margin: 0; font-size: 17px; font-weight: 800; color: var(--lhx-ink); }
+.lhx .zs-focus-cap { margin: 10px 0 0; font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); line-height: 1.5; }
+.lhx .zs-focus-tip { margin: 0; padding: 0 4px; font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); line-height: 1.5; }
 
 /* ── Timer ──────────────────────────────────────────────────────── */
 .lhx .zs-focus-timer { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+/* A plain line with a hairline under it, not a box inside the card. */
 .lhx .zs-focus-now {
-  width: 100%; display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap;
-  background: var(--lhx-indigo-soft); border-radius: 16px; padding: 10px 14px;
+  width: 100%; box-sizing: border-box; display: flex; align-items: baseline; gap: 4px 8px; flex-wrap: wrap;
+  padding: 0 0 12px; border-bottom: 1px solid var(--lhx-line);
 }
-.lhx .zs-focus-now-k { font-size: 12px; font-weight: 800; color: var(--lhx-muted); }
-.lhx .zs-focus-now-v { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 900; color: var(--lhx-ink); overflow-wrap: anywhere; }
+.lhx .zs-focus-now-k { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-focus-now-v { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 800; color: var(--lhx-ink); overflow-wrap: anywhere; }
 .lhx .zs-focus-change {
   border: 0; background: transparent; cursor: pointer; padding: 4px 2px;
   font: inherit; font-size: 13px; font-weight: 800; color: var(--lhx-link); text-decoration: underline;
@@ -84,16 +85,23 @@
 .lhx .zs-focus-ring.is-break .zs-focus-ring-fill { stroke: var(--zs-green); }
 .lhx .zs-focus-ring-txt { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .lhx .zs-focus-clock { font-size: 46px; font-weight: 900; color: var(--lhx-ink); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1; }
-.lhx .zs-focus-unit { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
-.lhx .zs-focus-mode { margin-top: 4px; font-size: 13px; font-weight: 900; color: var(--lhx-ink); }
+.lhx .zs-focus-unit { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-focus-mode { margin-top: 4px; font-size: 13px; font-weight: 800; color: var(--lhx-ink); }
 .lhx .zs-focus-ring.is-break .zs-focus-mode { color: var(--zs-green-ink); }
 
 .lhx .zs-focus-actions { display: flex; gap: 10px; width: 100%; max-width: 360px; }
 .lhx .zs-focus-actions .lhx-btn-primary { flex: 1; }
-.lhx .zs-focus-sessions { margin: 0; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); text-align: center; }
+.lhx .zs-focus-sessions { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); text-align: center; }
 
-/* ── What are you studying? ─────────────────────────────────────── */
-.lhx .zs-focus-choices { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
+/* ── What are you studying? ─────────────────────────────────────────
+   On a phone the list is put away until "Change" is tapped: the line at the
+   top of the timer already says what is picked. A computer has the room, so
+   it is always beside the timer and needs no "Change". */
+@media (max-width: 1099.98px) { .lhx .zs-focus-picker:not(.is-open) { display: none; } }
+@media (min-width: 1100px) { .lhx .zs-focus-change { display: none; } }
+.lhx .zs-focus-choices { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+/* Beside the timer the list scrolls in its card; on a phone the page scrolls. */
+@media (min-width: 1100px) { .lhx .zs-focus-choices { max-height: 320px; overflow-y: auto; } }
 .lhx .zs-focus-choice {
   width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; cursor: pointer;
   background: var(--lhx-card); border: 1.5px solid var(--zs-control); border-radius: 14px; padding: 10px 12px;
@@ -102,7 +110,7 @@
 .lhx :is(.zs-focus-choice, .zs-focus-match, .zs-focus-length, .zs-focus-tone):active { background: var(--lhx-second-press); }
 .lhx .zs-focus-choice.is-on { border-color: var(--zs-orange); background: var(--zs-orange-wash); }
 .lhx .zs-focus-choice-t { font-size: 13.5px; font-weight: 800; color: var(--lhx-ink); overflow-wrap: anywhere; }
-.lhx .zs-focus-choice-s { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-focus-choice-s { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); }
 
 
 /* ── Study length, confirm, the "Now studying" link ─────────────── */
@@ -120,7 +128,7 @@
 
 /* ── Find a topic ───────────────────────────────────────────────── */
 .lhx .zs-focus-search { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
-.lhx .zs-focus-search-k { font-size: 12px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-focus-search-k { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
 .lhx .zs-focus-search input {
   min-height: 44px; width: 100%; box-sizing: border-box; padding: 0 14px; border-radius: 14px; font: inherit;
   font-size: 16px; font-weight: 700; color: var(--lhx-ink);
@@ -136,14 +144,19 @@
 
 /* ── Your study history ─────────────────────────────────────────── */
 .lhx .zs-focus-hist-week { margin: 10px 0 0; font-size: 13.5px; font-weight: 700; color: var(--lhx-ink); }
-.lhx .zs-focus-hist { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; }
-.lhx .zs-focus-hist-row {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 10px;
-  border: 1.5px solid var(--zs-outline); border-radius: 12px;
-}
-.lhx .zs-focus-hist-when { grid-column: 1 / -1; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
-.lhx .zs-focus-hist-topic { font-size: 13px; font-weight: 800; color: var(--lhx-ink); overflow-wrap: anywhere; }
-.lhx .zs-focus-hist-min { font-size: 13px; font-weight: 800; color: var(--lhx-ink); white-space: nowrap; }
+/* Plain rows with a hairline between them; the page scrolls, not the list. */
+.lhx .zs-focus-hist { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; }
+.lhx .zs-focus-hist-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; padding: 8px 0; }
+.lhx .zs-focus-hist-row + .zs-focus-hist-row, .lhx .zs-focus-more .zs-focus-hist-row:first-child { border-top: 1px solid var(--lhx-line); }
+.lhx .zs-focus-hist-when { grid-column: 1 / -1; font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-focus-hist-topic { font-size: 13.5px; font-weight: 700; color: var(--lhx-ink); overflow-wrap: anywhere; }
+.lhx .zs-focus-hist-min { font-size: 13.5px; font-weight: 700; color: var(--lhx-ink); white-space: nowrap; }
+.lhx .zs-focus-more .zs-focus-hist { margin-top: 0; }
+
+/* ── "More" lines: the sound choice, the older history. The line itself
+   is the shared .lhx-more (learnerTheme.css). ─────────────────────── */
+.lhx .zs-focus-more { margin-top: 6px; }
+.lhx .zs-focus-more .zs-focus-tones { margin-top: 4px; }
 .lhx .zs-focus-share { margin-top: 12px; }
 
 /* ── Sounds ─────────────────────────────────────────────────────── */
@@ -173,7 +186,7 @@
 @media (max-width: 999px) and (max-height: 720px) {
   .lhx .zs-focus { gap: 10px; }
   .lhx .zs-focus-timer { gap: 10px; padding: 12px 14px; }
-  .lhx .zs-focus-now { padding: 6px 12px; }
+  .lhx .zs-focus-now { padding-bottom: 8px; }
   .lhx .zs-focus-modes { padding: 3px; }
   .lhx .zs-focus-ring { width: min(150px, 50vw); }
   .lhx .zs-focus-clock { font-size: 34px; }

@@ -26,8 +26,12 @@
  * can turn on "Ring on this phone": the phone sets each reminder itself and
  * rings until tapped, even with ZedExams closed (lib/phoneRing).
  *
- * The add/edit form opens inside the card of the day that was tapped, the
- * time picker jumps by hour and quarter, and the page opens on today's card.
+ * Less crowded (2026-12-24): today is drawn in full and every other day is
+ * one line (its study slots), opened with a tap. The break after a slot is one
+ * quiet line. The day strip went: the day lines do its job.
+ *
+ * The add/edit form opens inside the day that was tapped, the time picker
+ * jumps by hour and quarter, and the page opens on today.
  * With no study slots it opens at the top instead, on "Make a week for me":
  * one question, then the week drawn as a preview, saved in one write only when
  * the learner says "Use this week" (lib/studyTimetableCore `makeWeek`).
@@ -616,8 +620,33 @@ export default function StudyTimetablePage() {
   const monday = shiftDayKey(today, -todayIndex)
   const dayKeys = DAY_SHORT.map((_, i) => shiftDayKey(monday, i))
   const dayRefs = useRef([])
+  // The days drawn in full. Today to begin with; the rest are one line each
+  // until tapped.
+  const [openDays, setOpenDays] = useState(() => new Set([todayIndex]))
+  const openDay = (day) => setOpenDays((was) => (was.has(day) ? was : new Set(was).add(day)))
+  // A day with its form open stays open: closing it would hide the form, and
+  // would fold the day away the moment the slot is saved.
+  const toggleDay = (day) => setOpenDays((was) => {
+    if (editing?.day === day) return was.has(day) ? was : new Set(was).add(day)
+    const next = new Set(was)
+    if (next.has(day)) next.delete(day)
+    else next.add(day)
+    return next
+  })
+  // A closed day in one line: its study slots, else what it is busy with.
+  const daySummary = (rows) => {
+    const study = rows.filter((r) => r.type === 'study')
+    if (study.length > 0) {
+      return study.map((r) => (
+        <span key={r.id} className="zs-tt-sum-item"><b>{formatTime(r.start)}</b> <span>{r.slot.topic || subjectLabel(r.slot.subject)}</span></span>
+      ))
+    }
+    const busy = rows.filter((r) => r.type === 'busy')
+    if (busy.length > 0) return <span>No study · {busy.map((r) => busyName(r.busy.kind)).join(', ')}</span>
+    return <span>Nothing planned.</span>
+  }
 
-  const addSlot = (day) => setEditing({
+  const addSlot = (day) => { openDay(day); setEditing({
     isNew: true,
     day,
     draft: {
@@ -628,7 +657,7 @@ export default function StudyTimetablePage() {
       len: LENGTH,
       days: [day],
     },
-  })
+  }) }
 
   // Open on today's card, once, after the timetable has loaded. Scrolling
   // only: focus stays where it was, so a screen reader is not moved.
@@ -678,6 +707,7 @@ export default function StudyTimetablePage() {
   const acceptWeek = () => {
     persist(offer.timetable, { done: 'Your week is ready' })
     closeOffer(false)
+    openDay(todayIndex)
     const card = dayRefs.current[todayIndex]
     setTimeout(() => {
       card?.querySelector('.zs-tt-day-h')?.focus({ preventScroll: true })
@@ -729,21 +759,6 @@ export default function StudyTimetablePage() {
         <LearnerLoading shape="cards" label="Loading your timetable…" onRetry={() => setLoadTry((n) => n + 1)} />
       ) : (
         <>
-          <nav className="zs-tt-strip" aria-label="Days this week">
-            {dayKeys.map((key, i) => (
-              <button
-                key={key}
-                type="button"
-                className={`zs-tt-strip-day${i === todayIndex ? ' is-today' : i < todayIndex ? ' is-past' : ''}`}
-                aria-current={i === todayIndex ? 'date' : undefined}
-                onClick={() => dayRefs.current[i]?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              >
-                <span>{DAY_SHORT[i]}</span>
-                <b>{Number(key.slice(8))}</b>
-              </button>
-            ))}
-          </nav>
-
           {offer ? (
             <WeekOffer offer={offer} onUse={acceptWeek} onChange={() => closeOffer(true)} onCancel={() => closeOffer(false)} />
           ) : timetable.slots.length === 0 && !editing && subjects.length > 0 && (
@@ -757,84 +772,95 @@ export default function StudyTimetablePage() {
             />
           )}
 
-          {dayKeys.map((key, i) => {
-            const rows = dayRows(shown, i)
-            const [, m, d] = key.split('-').map(Number)
-            const past = i < todayIndex
-            const nextKey = past ? shiftDayKey(key, 7).split('-').map(Number) : null
-            const heading = `${i === todayIndex ? 'Today, ' : ''}${DAY_LONG[i]} ${d} ${MONTHS[m - 1]}`
-            return (
-              <section
-                key={key}
-                ref={(el) => { dayRefs.current[i] = el }}
-                className={`zs-tt-card zs-tt-day${i === todayIndex ? ' is-today' : past ? ' is-past' : ''}`}
-                aria-label={heading}
-              >
-                <h2 className="zs-tt-day-h" tabIndex={-1}>
-                  {heading}
-                  {past && <span className="zs-tt-day-next">Next: {DAY_SHORT[i]} {nextKey[2]} {MONTHS[nextKey[1] - 1]}</span>}
-                </h2>
-                {rows.length === 0 ? (
-                  <p className="zs-tt-cap">Nothing planned.</p>
-                ) : (
-                  <ul className="zs-tt-rows">
-                    {rows.map((r) => (
-                      <li key={r.id} className={`zs-tt-row is-${r.type}`}>
-                        <span className="zs-tt-time">
-                          <b>{formatTime(r.start)}</b>
-                          <span>to {formatTime(r.end)}</span>
-                        </span>
-                        <span className="zs-tt-what">
-                          {r.type === 'study' && (
-                            <>
-                              <span className="zs-tt-what-t">{r.slot.topic || subjectLabel(r.slot.subject)}</span>
-                              <span className="zs-tt-what-s">
-                                {offer ? `${r.slot.len} min` : (
-                                  <>{subjectLabel(r.slot.subject)} · <Link to={slotPath(r.slot, { topicSubjects, subjectLabel: subjectLabel(r.slot.subject) })}>Study ›</Link></>
-                                )}
+          <div className="zs-tt-card zs-tt-week">
+            {dayKeys.map((key, i) => {
+              const rows = dayRows(shown, i)
+              const [, m, d] = key.split('-').map(Number)
+              const past = i < todayIndex
+              const nextKey = past ? shiftDayKey(key, 7).split('-').map(Number) : null
+              const heading = `${i === todayIndex ? 'Today, ' : ''}${DAY_LONG[i]} ${d} ${MONTHS[m - 1]}`
+              // One day is open at a time to begin with (today); the rest are
+              // one line each. A week on offer is shown as lines only.
+              const isOpen = !offer && (openDays.has(i) || editing?.day === i)
+              const line = (
+                <>
+                  <span className="zs-tt-day-name">{heading}</span>
+                  {!isOpen && <span className="zs-tt-day-sum">{daySummary(rows)}</span>}
+                </>
+              )
+              return (
+                <section
+                  key={key}
+                  ref={(el) => { dayRefs.current[i] = el }}
+                  className={`zs-tt-day${i === todayIndex ? ' is-today' : past ? ' is-past' : ''}${isOpen ? ' is-open' : ''}`}
+                  aria-label={heading}
+                >
+                  <h2 className="zs-tt-day-h" tabIndex={-1}>
+                    {offer ? <span className="zs-tt-day-line">{line}</span> : (
+                      <button type="button" className="zs-tt-day-line" aria-expanded={isOpen} onClick={() => toggleDay(i)}>
+                        {line}
+                        <span className="zs-tt-day-chev" aria-hidden="true">›</span>
+                      </button>
+                    )}
+                  </h2>
+                  {isOpen && (
+                    <div className="zs-tt-day-body">
+                      {past && <p className="zs-tt-cap zs-tt-day-next">Next: {DAY_SHORT[i]} {nextKey[2]} {MONTHS[nextKey[1] - 1]}</p>}
+                      {rows.length === 0 ? (
+                        <p className="zs-tt-cap">Nothing planned.</p>
+                      ) : (
+                        <ul className="zs-tt-rows">
+                          {rows.map((r) => (
+                            <li key={r.id} className={`zs-tt-row is-${r.type}`}>
+                              <span className="zs-tt-time">
+                                <b>{formatTime(r.start)}</b>
+                                {r.type !== 'break' && <span>to {formatTime(r.end)}</span>}
                               </span>
-                            </>
-                          )}
-                          {r.type === 'break' && (
-                            <>
-                              <span className="zs-tt-what-t">Break</span>
-                              <span className="zs-tt-what-s">15 min. Stretch, drink water.</span>
-                            </>
-                          )}
-                          {r.type === 'busy' && (
-                            <>
-                              <span className="zs-tt-what-t">{busyName(r.busy.kind)}</span>
-                              <span className="zs-tt-what-s">Busy time, no study</span>
-                            </>
-                          )}
-                        </span>
-                        {r.type === 'study' && !offer && (
-                          <button
-                            type="button"
-                            className="lhx-btn lhx-btn-sm lhx-btn-second"
-                            aria-label={`Edit ${r.slot.topic || subjectLabel(r.slot.subject)}, ${DAY_LONG[i]} ${formatTime(r.start)}`}
-                            onClick={() => setEditing({ isNew: false, day: i, draft: r.slot })}
-                          >
-                            Edit
-                          </button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {offer ? null : editing && editing.day === i ? renderEditor() : (
-                  <button
-                    type="button"
-                    className="zs-tt-add"
-                    disabled={timetable.slots.length >= MAX_SLOTS || subjects.length === 0}
-                    onClick={() => addSlot(i)}
-                  >
-                    + Add slot
-                  </button>
-                )}
-              </section>
-            )
-          })}
+                              <span className="zs-tt-what">
+                                {r.type === 'study' && (
+                                  <>
+                                    <span className="zs-tt-what-t">{r.slot.topic || subjectLabel(r.slot.subject)}</span>
+                                    <span className="zs-tt-what-s">
+                                      {r.slot.topic ? `${subjectLabel(r.slot.subject)} · ` : ''}
+                                      <Link to={slotPath(r.slot, { topicSubjects, subjectLabel: subjectLabel(r.slot.subject) })}>Study ›</Link>
+                                    </span>
+                                  </>
+                                )}
+                                {r.type === 'break' && (
+                                  <span className="zs-tt-what-s"><span>Break</span>, 15 min</span>
+                                )}
+                                {r.type === 'busy' && <span className="zs-tt-what-t">{busyName(r.busy.kind)}</span>}
+                              </span>
+                              {r.type === 'study' && (
+                                <button
+                                  type="button"
+                                  className="lhx-btn lhx-btn-sm lhx-btn-quiet"
+                                  aria-label={`Edit ${r.slot.topic || subjectLabel(r.slot.subject)}, ${DAY_LONG[i]} ${formatTime(r.start)}`}
+                                  onClick={() => setEditing({ isNew: false, day: i, draft: r.slot })}
+                                >
+                                  Edit
+                                </button>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {editing && editing.day === i ? renderEditor() : (
+                        <button
+                          type="button"
+                          className="zs-tt-add"
+                          disabled={timetable.slots.length >= MAX_SLOTS || subjects.length === 0}
+                          onClick={() => addSlot(i)}
+                        >
+                          + Add slot
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </section>
+              )
+            })}
+          </div>
 
           {!offer && (
             <>

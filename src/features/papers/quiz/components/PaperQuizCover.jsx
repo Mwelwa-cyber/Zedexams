@@ -328,9 +328,11 @@ export default function PaperQuizCover({
             </p>
           )}
 
-          {/* 4 · Step 1 — the one decision this screen exists to ask for. */}
+          {/* 4 · The one decision this screen exists to ask for. It is asked
+              as a question, not numbered: with two choices and one switch
+              there are no steps to count (less crowded pass, 2026-12-24). */}
           <section className="pq-step" aria-labelledby="pq-step-mode">
-            <h2 className="pq-step-h" id="pq-step-mode">Step 1: Choose your mode</h2>
+            <h2 className="pq-step-h" id="pq-step-mode">How do you want to do it?</h2>
             <div className="pq-modes">
               {QUIZ_MODES.map((m) => (
                 <ModeCard
@@ -354,11 +356,12 @@ export default function PaperQuizCover({
             )}
           </section>
 
-          {/* 5 · Step 2 — Exam only; a clock-free mode has no use for it, and a
-              heading over nothing is worse than no heading. */}
+          {/* 5 · The one setting — Exam only; a clock-free mode has no use for
+              it. One switch needs no visible heading: the heading is kept for
+              a screen reader's outline and not drawn. */}
           {isExam && !examLocked && !running && (
-            <section className="pq-step" aria-labelledby="pq-step-settings">
-              <h2 className="pq-step-h" id="pq-step-settings">Step 2: Settings</h2>
+            <section className="pq-step is-settings" aria-labelledby="pq-step-settings">
+              <h2 className="sr-only" id="pq-step-settings">Exam settings</h2>
               <button
                 type="button"
                 className="pq-opt-row"
@@ -368,7 +371,7 @@ export default function PaperQuizCover({
               >
                 <span className="pq-t">
                   <b>Strict order</b>
-                  <span>Move forward only — you cannot return to a question once you leave it.</span>
+                  <span>Go forward only. You cannot go back to a question.</span>
                 </span>
                 <span className="pq-switch" aria-checked={strictForward} aria-hidden="true" />
               </button>

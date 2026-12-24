@@ -312,10 +312,25 @@ describe('WinScreen', () => {
     expect(points()).toHaveTextContent("This round's score: 40")
   })
 
+  it('keeps the way out in sight and never behind "More"', () => {
+    // Three choices: the orange one, one white one, and the way out as the
+    // quiet link. The leaderboard link is the thing that waits.
+    win({ onPlayAgain: () => {}, onExit: () => {} })
+    const more = document.querySelector('.lhx-finish details.lhx-finish-more')
+    expect([...more.querySelectorAll('.lhx-btn')].map((b) => b.textContent)).toEqual(['See the leaderboard'])
+    const exit = screen.getByRole('button', { name: 'Back to Games' })
+    expect(more.contains(exit)).toBe(false)
+  })
+
   it('has one orange button and the rest plain, all the full width, then the answers', () => {
     win({ onPlayAgain: () => {}, onExit: () => {}, study: { to: '/study-topic', label: 'Read about it' }, missed: [{ q: 'Capital of Zambia', a: 'Lusaka' }] })
     const buttons = [...document.querySelectorAll('.lhx-finish .lhx-btn')]
-    expect(buttons.map((b) => b.textContent)).toEqual(['Continue', 'Play again', 'Read about it', 'Back to Games', 'See the leaderboard'])
+    // Two buttons in sight; the rest is behind "More", closed until tapped,
+    // and the way out is the quiet link beside it.
+    expect(buttons.map((b) => b.textContent)).toEqual(['Continue', 'Play again', 'Read about it', 'See the leaderboard', 'Back to Games'])
+    const more = document.querySelector('.lhx-finish details.lhx-finish-more')
+    expect(more.open).toBe(false)
+    expect([...more.querySelectorAll('.lhx-btn')].map((b) => b.textContent)).toEqual(['Read about it', 'See the leaderboard'])
     expect(buttons.filter((b) => b.classList.contains('lhx-btn-primary'))).toHaveLength(1)
     expect(buttons.every((b) => b.classList.contains('lhx-btn-block'))).toBe(true)
     expect(buttons.at(-1).compareDocumentPosition(screen.getByText('Lusaka')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

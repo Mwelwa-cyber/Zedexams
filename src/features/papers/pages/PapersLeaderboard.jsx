@@ -141,12 +141,22 @@ export default function PapersLeaderboard() {
           </div>
         ) : (
           <div className="zs-pb-grid">
-            <div className="zs-pb-main">
-              <div className="zs-pb-seg" role="group" aria-label="Which week">
-                <button type="button" aria-pressed={!lastWeek} onClick={() => setWhich('this')}>This week</button>
-                <button type="button" aria-pressed={lastWeek} onClick={() => setWhich('last')}>Last week</button>
-              </div>
+            {/* Four parts, in reading order for a phone: which week, where
+                the learner stands, the board, then the rules (folded). From
+                1000px the CSS grid puts "you" and the rules in a side column. */}
+            <div className="zs-pb-seg" role="group" aria-label="Which week">
+              <button type="button" aria-pressed={!lastWeek} onClick={() => setWhich('this')}>This week</button>
+              <button type="button" aria-pressed={lastWeek} onClick={() => setWhich('last')}>Last week</button>
+            </div>
 
+            <section className="zs-pb-you" aria-labelledby="zs-pb-you-h">
+              <h2 id="zs-pb-you-h" className="zs-pb-h2">{card.head}</h2>
+              <p className="zs-pb-you-line">{card.line}</p>
+              <p className="zs-pb-you-next">{card.next}</p>
+              {!lastWeek && <p className="zs-pb-ends">{endsLine(daysUntilWeekReset(now))}</p>}
+            </section>
+
+            <div className="zs-pb-main">
               {loading ? (
                 <LearnerLoading shape="board" label="Loading the board…" onRetry={retry} />
               ) : failed && ranked.length === 0 ? (
@@ -182,24 +192,22 @@ export default function PapersLeaderboard() {
               )}
             </div>
 
-            <aside className="zs-pb-side">
-              <div className="zs-pb-you">
-                <h2 className="zs-pb-h2">{card.head}</h2>
-                <p className="zs-pb-you-line">{card.line}</p>
-                <p className="zs-pb-you-next">{card.next}</p>
-                {!lastWeek && <p className="zs-pb-ends">{endsLine(daysUntilWeekReset(now))}</p>}
-              </div>
-              <div className="zs-pb-how">
-                <h2 className="zs-pb-h2">How points work</h2>
+            {/* The rules are the same on every visit, so they are folded. The
+                one line a free learner needs (why they have no points yet)
+                stays in view under them. */}
+            <aside className="zs-pb-how">
+              <details className="lhx-more">
+                <summary>How points work</summary>
                 <ul>
-                  <li><span className="zs-pb-how-k">20</span><span>Finish a whole past paper in exam mode: 20 points.</span></li>
-                  <li><span className="zs-pb-how-k">+%</span><span>Your score adds 1 point for every 1%. So 68% gives you 88 points.</span></li>
-                  <li><span className="zs-pb-how-k">1st</span><span>Only your first full go at each paper counts, in exam mode. Practising a paper again is always fine, it just adds no points.</span></li>
-                  <li><span className="zs-pb-how-k">{grade}</span><span>Each grade has its own board. It starts again every Monday at 00:00.</span></li>
+                  <li>Finish a whole past paper in exam mode: 20 points.</li>
+                  <li>Plus 1 point for every 1% you score. So 68% gives you 88 points.</li>
+                  <li>Only your first full go at each paper counts, in exam mode. Practice adds no points.</li>
+                  <li>Each grade has its own board. A new one starts every Monday at 00:00.</li>
+                  <li>Only first names and the first letter of the surname show.</li>
+                  <li>Game points stay on the games leaderboard.</li>
                 </ul>
-                <p className="zs-pb-how-note">{EXAM_POINTS_LINE}</p>
-                <p className="zs-pb-small">Only first names and the first letter of the surname show. Game points stay on the games leaderboard.</p>
-              </div>
+              </details>
+              <p className="zs-pb-how-note">{EXAM_POINTS_LINE}</p>
             </aside>
           </div>
         )}

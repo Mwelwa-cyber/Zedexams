@@ -60,6 +60,30 @@ describe('FamilyCodePanel with allowNewCode={false}', () => {
     expect(await screen.findByText('Mrs Banda')).toBeInTheDocument()
   })
 
+  it('with hideLinked, a linked guardian alone draws nothing (the panel above names them)', async () => {
+    listMyLinkedParents.mockResolvedValue([{ ...pendingLink, status: 'active' }])
+    const { container } = render(<FamilyCodePanel allowNewCode={false} hideLinked />)
+    await waitFor(() => expect(listMyLinkedParents).toHaveBeenCalled())
+    await waitFor(() => expect(container).toBeEmptyDOMElement())
+  })
+
+  it('with hideLinked, a pending request is still asked', async () => {
+    listMyLinkedParents.mockResolvedValue([pendingLink, { ...pendingLink, id: 'dad_kid', parentDisplayName: 'Mr Banda', status: 'active' }])
+    render(<FamilyCodePanel allowNewCode={false} hideLinked />)
+    expect(await screen.findByRole('button', { name: /Yes, that is my grown-up/i })).toBeInTheDocument()
+    expect(screen.queryByText('Mr Banda')).toBeNull()
+  })
+
+  it('with hideLinked, saying yes tells the page so the panel above can name them', async () => {
+    listMyLinkedParents.mockResolvedValueOnce([pendingLink])
+    listMyLinkedParents.mockResolvedValue([{ ...pendingLink, status: 'active' }])
+    const onLinksChanged = vi.fn()
+    render(<FamilyCodePanel allowNewCode={false} hideLinked onLinksChanged={onLinksChanged} />)
+    await userEvent.click(await screen.findByRole('button', { name: /Yes, that is my grown-up/i }))
+    await waitFor(() => expect(onLinksChanged).toHaveBeenCalledTimes(1))
+    expect(respondToFamilyLink).toHaveBeenCalledWith('mum_kid', 'accept')
+  })
+
   it('a failed check is not "nothing here": it says so and can try again', async () => {
     listMyLinkedParents.mockRejectedValueOnce(new Error('offline'))
     listMyLinkedParents.mockResolvedValue([pendingLink])

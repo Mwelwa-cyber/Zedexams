@@ -434,7 +434,6 @@
 /* ── The result ───────────────────────────────────────────────────── */
 .quiz-results-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .quiz-share { margin-top: 12px; }
-.quiz-saved { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 14px 0 0; font-size: 13px; font-weight: 800; color: var(--lhx-muted); }
 .quiz-note { padding: 12px 16px; border-radius: 16px; background: var(--lhx-card); color: var(--lhx-ink); font-size: 14px; font-weight: 700; line-height: 1.45; }
 .quiz-note.is-warn { background: var(--warning-bg); color: var(--warning-fg); }
 .quiz-topics h2 { margin: 0 0 12px; font-size: var(--lhx-fs-section, 17px); font-weight: 900; }
@@ -451,7 +450,22 @@
 .quiz-notfound p { margin: 6px 0 18px; font-size: 15px; font-weight: 700; color: var(--lhx-muted); }
 /* Each choice in "Review answers", readable in light and Night. */
 .quiz-ans.is-right { background: var(--success-bg); color: var(--success-fg); font-weight: 800; }
-.quiz-ans.is-wrong { background: var(--danger-bg); color: var(--danger-fg); text-decoration: line-through; }
+/* No strike-through: a struck answer is hard for a child to read. The tint
+   and the words "Your answer" say it. */
+.quiz-ans.is-wrong { background: var(--danger-bg); color: var(--danger-fg); }
+.quiz-ans-tag { display: block; font-size: 12px; font-weight: 700; }
+/* The fold and each question: the same plain white card as the rest of the
+   page, with no second coloured edge. */
+.quiz-review-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px;
+  padding: 14px 20px; border: 0; color: var(--lhx-ink); font: inherit; font-size: 16px; font-weight: 800; text-align: left; cursor: pointer;
+}
+.quiz-review-toggle:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
+.quiz-review-count { font-size: 14px; font-weight: 600; color: var(--lhx-muted); }
+.quiz-review-q { padding: 16px; }
+/* "Explain this answer": words only, but still a full 44px target, in the
+   ink of the other quiet buttons, lined up with the answers above it. */
+.quiz-review-q .quiz-explain { min-height: 44px; margin-left: -6px; color: var(--lhx-second-ink); }
 .quiz-ans-text { color: var(--success-fg); }
 
 /* The result, its topics and its answers share one width on a computer. */

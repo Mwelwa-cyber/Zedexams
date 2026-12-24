@@ -711,7 +711,9 @@ export function zedRaceRow({ challengesAllowed = false } = {}) {
   if (!challengesAllowed) return null
   return {
     title: 'Race Zed',
-    sub: 'Practice race — Zed is our robot, not a learner',
+    // Short enough to be read whole on a 320px phone: the row cuts a long
+    // line, and "not a learner" is the part that must not be cut.
+    sub: 'Zed is our robot, not a learner',
   }
 }
 
@@ -731,9 +733,15 @@ export function zedRaceRow({ challengesAllowed = false } = {}) {
  * So the screen answers a question about the learner rather than
  * rendering one layout for both.
  *
- *   'full'    the two blocks, above the games — there is progress to show
- *   'compact' one row that names the next thing to aim at, below the
- *             games — there is not, so lead with something playable
+ *   'full'    "Your rewards": the level and the sticker count, one card of
+ *             two rows — there is progress to show
+ *   'compact' one row that names the next thing to aim at — there is
+ *             not
+ *
+ * Both sit BELOW the games since 2026-12-24 (the "less crowded" pass): the
+ * owner asked for the games on the first phone screen, and the level card
+ * plus the sticker shelf took about 300px above them. The mode still
+ * decides WHAT is shown; it no longer decides where.
  *
  * A signed-out visitor always gets 'compact': they have no progress at
  * all, and their level meter can only ever say "Sign in to earn XP",

@@ -3,7 +3,8 @@
 // /settings/profile — Name & avatar, and NOTHING else.
 //
 // Built to docs/learner/zedexams-avatars-mockup.html. What it holds is the
-// short list on purpose: a live preview, the picture, and two name fields.
+// short list on purpose: a live preview that also carries the picture's two
+// actions, the characters to pick from, and two name fields.
 // Email, grade, date of birth, gender, school, class, guardian details and
 // billing all used to sit on the same screen, which is how "Name & avatar" and
 // "Delete account" came to be the same URL. They live on their own routes now.
@@ -138,7 +139,6 @@ export default function NameAvatarPage() {
   const [groupId, setGroupId] = useState(() => groups[0]?.id)
   useEffect(() => { setGroupId(groups[0]?.id) }, [groups])
   const tiles = useMemo(() => avatarsInGroup(groupId), [groupId])
-  const ownGroup = groups[0]
 
   const streak = displayStreak(stats, lusakaDayString(new Date())).count
   const shownName = previewName(form)
@@ -256,16 +256,17 @@ export default function NameAvatarPage() {
 
       <LearnerPageTop back={{ label: back.label, go: leave }} title="Name & avatar" />
 
-      {/* This is how you'll appear — live. */}
+      {/* This is how you'll appear, live, and the picture's own two actions.
+          ONE card and one avatar: the preview and "Your picture" used to be
+          two cards showing the same face twice. */}
       <div className="lhx-av-preview" data-testid="name-avatar-preview">
         <div className="lhx-av-preview-label">This is how you&apos;ll appear</div>
-        <div className="lhx-av-preview-row">
+        <div className="lhx-av-me">
           <AvatarFace
             characterId={form.avatarCharacter}
             photoUrl={form.avatarPhotoUrl}
-            size={46}
+            size={72}
             name={shownName}
-            decorative
           />
           <span className="lhx-av-preview-text">
             <b>{shownName}</b>
@@ -275,39 +276,20 @@ export default function NameAvatarPage() {
             {onBoards && <small>On leaderboards: {onBoards}</small>}
           </span>
         </div>
-      </div>
-
-      {/* Your picture */}
-      <div className="lhx-set-head">Your picture</div>
-      <div className="lhx-av-card">
-        <div className="lhx-av-bigrow">
-          <AvatarFace
-            characterId={form.avatarCharacter}
-            photoUrl={form.avatarPhotoUrl}
-            size={92}
-            name={shownName}
-          />
-          <div className="lhx-av-bigtext">
-            <div className="lhx-av-bigname">
-              {form.avatarPhotoUrl
-                ? 'Your photo'
-                : getAvatar(form.avatarCharacter)?.name || 'No picture yet'}
-            </div>
-            <div className="lhx-av-bigsub">Tap a picture below. It saves by itself.</div>
-            <label className="lhx-btn lhx-btn-second lhx-btn-sm lhx-av-upload">
-              📷 Upload a photo
-              <input type="file" accept="image/*" onChange={onPhoto} hidden />
-            </label>
-            {(form.avatarPhotoUrl || form.avatarCharacter) && (
-              <button
-                type="button"
-                className="lhx-av-clear"
-                onClick={() => savePicture(avatarSelection('none'))}
-              >
-                Remove picture
-              </button>
-            )}
-          </div>
+        <div className="lhx-av-acts">
+          <label className="lhx-btn lhx-btn-second lhx-btn-sm lhx-av-upload">
+            Upload a photo
+            <input type="file" accept="image/*" onChange={onPhoto} hidden />
+          </label>
+          {(form.avatarPhotoUrl || form.avatarCharacter) && (
+            <button
+              type="button"
+              className="lhx-av-clear"
+              onClick={() => savePicture(avatarSelection('none'))}
+            >
+              Remove picture
+            </button>
+          )}
         </div>
       </div>
 
@@ -346,13 +328,6 @@ export default function NameAvatarPage() {
             )
           })}
         </div>
-
-        {ownGroup && (
-          <p className="lhx-av-hint">
-            {grade ? <>You&apos;re in <b>Grade {grade}</b>, so we show <b>{ownGroup.label}</b> first</> : <>We show <b>{ownGroup.label}</b> first</>}
-            {' '}— but you can pick any of them.
-          </p>
-        )}
       </div>
 
       {/* Your name */}
@@ -384,13 +359,12 @@ export default function NameAvatarPage() {
           />
           <span className="lhx-av-fhint">
             Leaderboards show your first name and the first letter of your surname
-            {onBoards ? `: ${onBoards}` : ''}
           </span>
         </label>
       </div>
 
-      {/* Looking for something else? */}
-      <div className="lhx-set-head">Looking for something else?</div>
+      {/* The only in-app way to Password, so it stays on the page. */}
+      <div className="lhx-set-head">More settings</div>
       <div className="lhx-set-group">
         <button type="button" className="lhx-set-row" onClick={() => navigate('/settings/learning')}>
           <span className="lhx-set-ic" aria-hidden="true">📚</span>

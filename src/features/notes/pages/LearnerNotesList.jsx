@@ -54,6 +54,16 @@
 // offline card that shows how many notes this device already holds
 // (lib/subjectCards.js).
 //
+// The less-crowded pass (2026-12-24) kept both designs and took boxes and
+// repeated words out of them. Pick a subject: the completed count is words
+// on the line under the name ("23 notes · 4 of 23 done"), not a pill; the
+// subjects with no notes yet are one line under the cards, not a card each;
+// "N subjects available" and "by term" are gone. A term's topics: one card
+// with a hairline between rows on a phone, each row showing at most three
+// facts on one quiet line (nothing for "Not started"), and Save sitting at
+// the row's right edge, where a tick and "Saved" go once the note is saved. A screen
+// reader still hears every fact (the row's aria-label).
+//
 // Maths topics carry a small drawing of the topic in place of the number
 // badge (a fraction, a little graph), and the Maths card has faint maths
 // drawings behind it in its empty space: the owner's picture of 2026-12-21
@@ -373,8 +383,8 @@ export function LearnerNotesList() {
     // Reading a new topic and going over a learned one take different times.
     const time = state.kind === 'learned' ? `${row.reviseMinutes} min to revise` : `${row.minutes} min`
     const saveFailedHere = failedId === row.id && downloadingId !== row.id && !downloaded
-    // One sentence for a screen reader: the badge and the pills are
-    // separate boxes on screen, and would otherwise run together.
+    // One sentence for a screen reader, with every fact. The row itself
+    // shows fewer: see `facts` below.
     const spoken = [
       number ? `${number} ${name}` : name,
       state.label,
@@ -382,6 +392,11 @@ export function LearnerNotesList() {
       best ? `quiz ${quizScoreLabel(best)}` : null,
       downloaded ? 'saved offline' : null,
     ].filter(Boolean).join(', ')
+    // One quiet line under the name, at most three facts. "Not started" on
+    // every untouched row said nothing, so those rows show the reading time
+    // alone; a learned topic with a quiz score shows the score in place of
+    // the revising time.
+    const showTime = !(state.kind === 'learned' && best)
     return (
       <div key={row.id} className={`lhx-note-row is-${state.kind}`}>
         <button
@@ -397,21 +412,26 @@ export function LearnerNotesList() {
           ) : (
             <span className="lhx-topic-ic" aria-hidden="true">{row.icon}</span>
           )}
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <span className="lhx-topic-name" style={{ display: 'block' }}>{name}</span>
+          <span className="lhx-note-row-text">
+            <span className="lhx-topic-name">{name}</span>
             <span className="lhx-topic-sub lhx-topic-meta">
-              <span className={`lhx-topic-state is-${state.kind}`}>
-                {state.kind === 'learned' && <CheckIcon />}{state.label}
-              </span>
-              <span>{time}</span>
-              {best && <span className="lhx-topic-quiz">Quiz {quizScoreLabel(best)}</span>}
-              {downloaded && <span className="lhx-note-offline-badge">Saved offline</span>}
-              {saveFailedHere && (
-                <span className="lhx-note-save-failed" role="status">Not saved. Check your internet and tap Save again.</span>
+              {state.kind !== 'new' && (
+                <span className={`lhx-topic-state is-${state.kind}`}>
+                  {state.kind === 'learned' && <CheckIcon />}{state.label}
+                </span>
               )}
+              {showTime && <span>{time}</span>}
+              {best && <span className="lhx-topic-quiz">Quiz {quizScoreLabel(best)}</span>}
             </span>
+            {saveFailedHere && (
+              <span className="lhx-note-save-failed" role="status">Not saved. Check your internet and tap Save again.</span>
+            )}
           </span>
-          <span className="lhx-gc-chev" aria-hidden="true">›</span>
+          {/* The right edge holds one thing. Saved: a tick and the word, in
+              the place Save had. A note that cannot be saved: the arrow. */}
+          {downloaded ? (
+            <span className="lhx-note-offline-badge" aria-hidden="true"><CheckIcon /><span>Saved</span></span>
+          ) : !row.downloadable && <span className="lhx-note-chev" aria-hidden="true"><ChevronIcon /></span>}
         </button>
         {row.downloadable && !downloaded && (
           <button
@@ -447,6 +467,7 @@ export function LearnerNotesList() {
           setParams(next, { replace: true })
         }}
         renderRow={renderRow}
+        picture={order?.subjectPictureUrl?.(order?.subjectIdOf?.(openSection.key) || openSection.key) || null}
         progressById={progressById}
         // Until the term order arrives a note's term is not known yet;
         // listing it under "Other notes" for a moment and then moving it
@@ -476,7 +497,7 @@ export function LearnerNotesList() {
         ref={searchRef}
         type="search"
         className="lhx-note-search"
-        placeholder="🔍 Search topics… try 'conjunctions'"
+        placeholder="Search notes"
         aria-label="Search notes"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
@@ -500,7 +521,7 @@ export function LearnerNotesList() {
                   <div className="lhx-section-head">
                     <h2 className="lhx-section-title">{section.label}</h2>
                   </div>
-                  <div className="lhx-note-grid" style={{ display: 'grid', gap: 10 }}>
+                  <div className="lhx-note-grid lhx-note-list">
                     {section.rows.map(renderRow)}
                   </div>
                 </section>
@@ -527,11 +548,8 @@ export function LearnerNotesList() {
             <section className="lhx-section" aria-label="Subjects">
               <div className="lhx-section-head">
                 <h2 className="lhx-section-title">Pick a subject</h2>
-                <span className="lhx-pick-count">
-                  {sections.length} {sections.length === 1 ? 'subject' : 'subjects'} available
-                </span>
               </div>
-              <div className="lhx-note-grid lhx-pick-grid" style={{ display: 'grid', gap: 12 }}>
+              <div className="lhx-note-grid lhx-pick-grid">
                 {sections.map((section, i) => {
                   const subjectId = order?.subjectIdOf?.(section.key) || section.key
                   const picture = order?.subjectPictureUrl?.(subjectId) || null
@@ -558,49 +576,23 @@ export function LearnerNotesList() {
                           <span className="lhx-pick-emoji">{subjectIcon(section.key)}</span>
                         ) : null}
                       </span>
-                      <span className="lhx-pick-body">
-                        <span className="lhx-pick-text">
-                          <span className="lhx-pick-name">{section.label}</span>
-                          <span className="lhx-pick-meta">{count} · by term</span>
+                      {/* One quiet line under the name, not a pill beside it. */}
+                      <span className="lhx-pick-text">
+                        <span className="lhx-pick-name">{section.label}</span>
+                        <span className="lhx-pick-meta">
+                          {count}{completed ? ` · ${completed.done} of ${completed.total} done` : ''}
                         </span>
-                        {completed && <span className="lhx-pick-pill">{completed.label}</span>}
                       </span>
                       <span className="lhx-pick-chev" aria-hidden="true"><ChevronIcon /></span>
                     </button>
                   )
                 })}
-                {/* Not buttons: there is nothing inside to open yet, and a tap
-                    into an empty list reads as a broken page. */}
-                {soonSubjects.map((subject, j) => {
-                  const subjectId = order?.subjectIdOf?.(subject.key) || subject.key
-                  const picture = order?.subjectPictureUrl?.(subjectId) || null
-                  const { tone, ink } = subjectCardTone(subjectId, sections.length + j)
-                  return (
-                    <div
-                      key={subject.key}
-                      className="lhx-pick-card is-soon"
-                      role="group"
-                      style={{ '--lhx-pick-tone': tone, '--lhx-pick-ink': ink }}
-                      aria-label={`${subject.label}, notes coming soon`}
-                    >
-                      <span className="lhx-pick-pic" aria-hidden="true">
-                        {picture ? (
-                          <img src={picture} alt="" width="64" height="64" decoding="async" />
-                        ) : orderSettled ? (
-                          <span className="lhx-pick-emoji">{subjectIcon(subject.key)}</span>
-                        ) : null}
-                      </span>
-                      <span className="lhx-pick-body">
-                        <span className="lhx-pick-text">
-                          <span className="lhx-pick-name">{subject.label}</span>
-                          <span className="lhx-pick-meta">No notes yet</span>
-                        </span>
-                        <span className="lhx-pick-pill">Notes coming soon</span>
-                      </span>
-                    </div>
-                  )
-                })}
               </div>
+              {/* One line, not a card each: there is nothing inside to open
+                  yet, and a card that opens nothing reads as a broken page. */}
+              {soonSubjects.length > 0 && (
+                <p className="lhx-pick-soon">Coming soon: {listInWords(soonSubjects.map((x) => x.label))}.</p>
+              )}
             </section>
           )}
 
@@ -611,7 +603,6 @@ export function LearnerNotesList() {
               onClick={downloadAll}
               disabled={offline.busy}
             >
-              <span className="lhx-pick-dl-ic" aria-hidden="true"><DownloadIcon /></span>
               <span className="lhx-pick-text">
                 <span className="lhx-pick-dl-title">Download all notes for offline</span>
                 <span className="lhx-pick-meta" aria-live="polite">{offline.line}</span>
@@ -668,8 +659,13 @@ function SubjectListShell({ grade, children }) {
 
 const notesLabel = (n) => `${n} ${n === 1 ? 'note' : 'notes'}`
 
+/** ["A", "B", "C"] → "A, B and C". */
+const listInWords = (names) => (names.length <= 1
+  ? names.join('')
+  : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
+
 /** Step two: one subject, the Term 1/2/3 tabs, and the chosen term's notes. */
-function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, loading, onRetry }) {
+function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, loading, onRetry, picture = null }) {
   const back = useBackTo('/notes')
   // Textbook order: 1.1 first. The rows arrive newest-published first.
   const termRows = sortTopicRows(section.rows.filter((r) => r.term === term))
@@ -691,13 +687,14 @@ function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, l
       <div className={`lhx-subject-card${art ? ' has-art' : ''}`} data-testid="subject-card">
         {art && <SubjectCardArt />}
         <div className="lhx-subject-card-top">
-          <span className="lhx-subject-card-ic" aria-hidden="true"><BookIcon /></span>
+          <span className="lhx-subject-card-ic" aria-hidden="true">
+            {picture ? <img src={picture} alt="" width="44" height="44" decoding="async" /> : <BookIcon />}
+          </span>
           <div>
             <h1 className="lhx-subject-card-title">{section.label}</h1>
+            {/* The number of topics is in the line under this one. */}
             <div className="lhx-subject-card-sub">
-              {[grade ? `Grade ${grade}` : null, `Term ${term}`, !loading && realRows.length > 0
-                ? `${realRows.length} ${realRows.length === 1 ? 'topic' : 'topics'}` : null]
-                .filter(Boolean).join(' · ')}
+              {[grade ? `Grade ${grade}` : null, `Term ${term}`].filter(Boolean).join(' · ')}
             </div>
           </div>
         </div>
@@ -743,7 +740,7 @@ function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, l
       ) : (
       <section className="lhx-section" aria-label={`${section.label} notes for Term ${term}`}>
         {termRows.length > 0 ? (
-          <div className="lhx-note-grid" style={{ display: 'grid', gap: 10 }}>
+          <div className="lhx-note-grid lhx-note-list">
             {termRows.map(renderRow)}
           </div>
         ) : (
@@ -770,7 +767,7 @@ function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, l
           <div className="lhx-section-head">
             <h2 className="lhx-section-title">Other notes</h2>
           </div>
-          <div className="lhx-note-grid" style={{ display: 'grid', gap: 10 }}>
+          <div className="lhx-note-grid lhx-note-list">
             {otherRows.map(renderRow)}
           </div>
         </section>

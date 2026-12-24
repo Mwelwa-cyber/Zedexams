@@ -3,8 +3,9 @@
  * paper, a note or a game.
  *
  * In this order: a character and the score, a line that uses the child's name,
- * one warm line, up to three small facts, then ONE main button (the next step),
- * the other choices, and a quiet way home.
+ * one warm line, up to three small facts on one quiet line, then ONE main
+ * button (the next step), ONE other choice and a quiet way home. Anything
+ * more is folded behind "More", closed until tapped, so nothing is lost.
  *
  * It draws only what it is given. It loads nothing, saves nothing and never
  * works out a score. A page with no score to show (a note, a practice set, a
@@ -24,7 +25,10 @@
  *   title,line your own words, when the ones in finishCardCore do not fit
  *   facts      up to three short strings. Only facts the page knows are true
  *   next       { label, to } or { label, onClick }: the main button
- *   more       the same shape, up to two: white buttons
+ *   more       the same shape, up to two. The first is a white button; the
+ *              second waits behind "More"
+ *   tucked     anything else that belongs behind "More" and not on the first
+ *              look: a share button, a footnote, a third choice
  *   home       the same shape. Left out: "Home". null: no home link
  *   seed       picks whose turn it is to appear (Zed, Chipo, Madam Mwila)
  *   calm       true: no falling paper, whatever the score
@@ -57,7 +61,7 @@ export default function FinishCard({
   percent, result, name, title, line, facts = [],
   next, more = [], home = HOME,
   seed = 0, calm = false, headingLevel = 2, focusTitle = false,
-  className = '', children,
+  className = '', tucked, children,
 }) {
   const p = finishPercent(percent)
   const Heading = headingLevel === 1 ? 'h1' : 'h2'
@@ -84,6 +88,9 @@ export default function FinishCard({
   }, [focusTitle, ready])
 
   const small = facts.filter(Boolean).slice(0, 3)
+  const others = more.filter(Boolean).slice(0, 2)
+  const folded = others.slice(1)
+  const hasMore = folded.length > 0 || Boolean(tucked)
   return (
     <section className={`lhx-finish ${className}`.trim()}>
       {!calm && finishCelebrates(p) && <Confetti fire={1} pieces={14} />}
@@ -120,8 +127,21 @@ export default function FinishCard({
       )}
       <div className="lhx-btn-stack lhx-finish-go">
         <Choice choice={next} look="lhx-btn-primary" />
-        {more.filter(Boolean).slice(0, 2).map((m, i) => <Choice key={i} choice={m} look="lhx-btn-second" />)}
-        <Choice choice={home} look="lhx-btn-quiet" />
+        <Choice choice={others[0]} look="lhx-btn-second" />
+        {(home?.label || hasMore) && (
+          <div className="lhx-finish-quiet">
+            {hasMore && (
+              <details className="lhx-finish-more">
+                <summary className="lhx-finish-more-sum">More</summary>
+                <div className="lhx-btn-stack lhx-finish-more-in">
+                  {folded.map((m, i) => <Choice key={i} choice={m} look="lhx-btn-second" />)}
+                  {tucked}
+                </div>
+              </details>
+            )}
+            <Choice choice={home} look="lhx-btn-quiet" />
+          </div>
+        )}
       </div>
       {children}
     </section>

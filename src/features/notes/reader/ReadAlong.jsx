@@ -600,7 +600,7 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
                     ? 'Downloading the reading. Keep this page open…'
                     : dl === 'failed'
                       ? 'The download did not finish. Check your connection and press again.'
-                      : `Download it once${reading.mb ? ` (${reading.mb} MB)` : ''}, then listen without data`}
+                      : `Download once${reading.mb ? ` (${reading.mb} MB)` : ''}, then no data needed`}
                 </small>
               </>
             ) : (
@@ -621,9 +621,6 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
           </button>
         )}
       </div>
-      {!open && !locked && !needsDownload && (
-        <p className="lhx-note-hint lhx-listen-tip">Switch listening on, then tap any word to hear {reading.voice || 'the reading'} read from there.</p>
-      )}
 
       {waiting && !open && (
         <div className="lhx-listen-bar is-waiting" role="region" aria-label="Note reading" data-testid="listen-waiting">

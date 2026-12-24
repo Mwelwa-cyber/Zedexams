@@ -303,15 +303,19 @@ describe('PaperQuizCover', () => {
     expect(setThemeMode).toHaveBeenCalledWith('light')
   })
 
-  it('puts both modes side by side under Step 1 and the settings under Step 2', () => {
+  // Less crowded pass (2026-12-24): the choice is asked as a question, not as
+  // "Step 1" and "Step 2", and the one exam setting keeps a heading for a
+  // screen reader only.
+  it('asks one question over the two modes and keeps the exam setting under its own heading', () => {
     renderCover({ mode: QUIZ_MODE.EXAM })
-    expect(screen.getByRole('heading', { name: 'Step 1: Choose your mode' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Step 2: Settings' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'How do you want to do it?' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Exam settings' })).toBeInTheDocument()
+    expect(screen.queryByText(/Step \d/)).not.toBeInTheDocument()
   })
 
-  it('drops the Step 2 heading with its content in practice mode', () => {
+  it('drops the settings heading with its content in practice mode', () => {
     renderCover({ mode: QUIZ_MODE.PRACTICE })
-    expect(screen.queryByRole('heading', { name: /Step 2/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Exam settings' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Start practising/ })).toBeInTheDocument()
     // The expanded Practice card already says it; a note would repeat it.
     expect(screen.queryByText(/Leaving early/)).not.toBeInTheDocument()

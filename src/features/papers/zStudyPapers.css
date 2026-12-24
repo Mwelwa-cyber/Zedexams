@@ -50,37 +50,56 @@
 
 /* ── Title ──────────────────────────────────────────────────────── */
 .lhx .zs-pp-top { padding: 6px 2px 0; }
-.lhx .zs-pp-h1 { margin: 0; font-size: 24px; font-weight: 900; color: var(--lhx-ink); letter-spacing: -0.02em; }
-.lhx .zs-pp-lead { margin: 2px 0 0; font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-pp-h1 { margin: 0; font-size: 24px; font-weight: 800; color: var(--lhx-ink); letter-spacing: -0.02em; }
+.lhx .zs-pp-lead { margin: 2px 0 0; font-size: 13.5px; font-weight: 600; color: var(--lhx-muted); }
 
 /* ── Segmented switches (grade, papers from) ────────────────────── */
 .lhx .zs-pp-seg { display: inline-flex; align-self: flex-start; padding: 4px; border-radius: 14px; background: var(--zs-soft); flex-wrap: wrap; }
 .lhx .zs-pp-seg button {
   min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent;
-  color: var(--lhx-ink); font: inherit; font-size: 13.5px; font-weight: 900; cursor: pointer;
+  color: var(--lhx-ink); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
 }
 .lhx .zs-pp-seg button[aria-pressed='true'] { background: var(--lhx-card); box-shadow: var(--zs-row-shadow); }
 .lhx .zs-pp-from { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.lhx .zs-pp-from-k { font-size: 13.5px; font-weight: 900; color: var(--lhx-muted); }
+.lhx .zs-pp-from-k { font-size: 13.5px; font-weight: 600; color: var(--lhx-muted); }
 
 /* ── Carry on ───────────────────────────────────────────────────── */
 .lhx .zs-pp-carry {
   display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px;
   background: var(--lhx-card); border: 1.5px solid var(--zs-outline); color: var(--lhx-ink); text-decoration: none;
 }
-.lhx .zs-pp-carry-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.lhx .zs-pp-carry-k { text-wrap: balance; font-size: 13px; font-weight: 900; color: var(--lhx-muted); }
-.lhx .zs-pp-carry-v { font-size: 15.5px; font-weight: 900; line-height: 1.3; overflow-wrap: anywhere; }
-.lhx .zs-pp-carry-sub { font-size: 13.5px; font-weight: 800; color: var(--lhx-ink); }
+/* Two lines and the button: the paper, then where the run stands. The
+   "Carry on where you left off" label is read out, not drawn (the button
+   says it), and a phone drops the icon tile so the words keep the width. */
+.lhx .zs-pp-carry-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lhx .zs-pp-carry-v { font-size: 15px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.lhx .zs-pp-carry-sub { font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--lhx-muted); }
+.lhx .zs-pp:not(.is-computer) .zs-pp-carry > .zs-pp-ic { display: none; }
 .lhx .zs-pp-carry:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
 
 /* Carry on and the leaderboard: stacked on a phone, side by side on a
    computer (Look B). */
-.lhx .zs-pp-cards { display: flex; flex-direction: column; gap: 12px; }
+.lhx .zs-pp-cards { display: flex; flex-direction: column; gap: 4px; }
 
 /* ── Search, year, chips ────────────────────────────────────────── */
 .lhx .zs-pp-filters { display: flex; flex-direction: column; gap: 10px; }
 .lhx .zs-pp-search { position: relative; min-width: 0; display: flex; align-items: center; }
+/* A phone: the search box and, beside it, the one button that opens the year
+   chips and the source switch. */
+.lhx .zs-pp-find { display: flex; gap: 8px; align-items: stretch; }
+.lhx .zs-pp-find .zs-pp-search { flex: 1 1 0; }
+.lhx .zs-pp-more {
+  flex: 0 1 auto; min-width: 0; max-width: 50%; min-height: 48px; display: inline-flex; align-items: center; gap: 4px;
+  padding: 0 12px; border-radius: 16px; border: 1.5px solid var(--zs-control); background: var(--lhx-card);
+  color: var(--lhx-ink); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+}
+.lhx .zs-pp-more > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lhx .zs-pp-more > svg { flex: 0 0 auto; color: var(--lhx-muted); transition: transform 0.15s; }
+.lhx .zs-pp-more[aria-expanded='true'] > svg { transform: rotate(180deg); }
+.lhx .zs-pp-more.is-on { border-color: var(--zs-orange); background: var(--zs-orange-wash); }
+.lhx .zs-pp-more:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 1px; }
+.lhx .zs-pp-more-panel { display: flex; flex-direction: column; gap: 10px; }
+@media (prefers-reduced-motion: reduce) { .lhx .zs-pp-more > svg { transition: none; } }
 .lhx .zs-pp-search svg { position: absolute; left: 14px; color: var(--lhx-muted); pointer-events: none; }
 .lhx .zs-pp-search input {
   width: 100%; box-sizing: border-box; min-height: 48px; border-radius: 16px; border: 1.5px solid var(--zs-control);
@@ -93,21 +112,20 @@
 }
 .lhx .zs-pp-chips::-webkit-scrollbar { display: none; }
 .lhx .zs-pp-chips button {
-  flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--zs-control);
-  background: var(--lhx-card); color: var(--lhx-ink); font: inherit; font-size: 14px; font-weight: 900; white-space: nowrap; cursor: pointer;
+  flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--zs-control);
+  background: var(--lhx-card); color: var(--lhx-ink); font: inherit; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer;
 }
 .lhx .zs-pp-chips button[aria-pressed='true'] { border-color: var(--zs-orange); background: var(--zs-orange-wash); }
 
 /* ── List ───────────────────────────────────────────────────────── */
-.lhx .zs-pp-count { margin: 0; font-size: 13.5px; font-weight: 800; color: var(--lhx-muted); }
 .lhx .zs-pp-yeargroup { display: flex; flex-direction: column; gap: 8px; }
-.lhx .zs-pp-yearhead { display: flex; align-items: baseline; gap: 8px; margin-top: 10px; }
-.lhx .zs-pp-yearhead h2 { margin: 0; font-size: 17px; font-weight: 900; color: var(--lhx-ink); }
-.lhx .zs-pp-yearhead span { font-size: 13.5px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-pp-yearhead { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
+.lhx .zs-pp-yearhead h2 { margin: 0; font-size: 17px; font-weight: 800; color: var(--lhx-ink); }
+.lhx .zs-pp-yearhead span { font-size: 13.5px; font-weight: 600; color: var(--lhx-muted); }
 .lhx .zs-pp-ic { width: 42px; height: 42px; border-radius: 14px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .lhx .zs-pp-src {
   flex: 0 0 auto; display: inline-block; padding: 2px 8px; border-radius: 9px;
-  font-size: 13px; font-weight: 900; line-height: 1.4; white-space: nowrap;
+  font-size: 13px; font-weight: 700; line-height: 1.4; white-space: nowrap;
 }
 .lhx .zs-pp-src.is-ecz { background: var(--zs-ecz-bg); color: var(--zs-ecz-ink); }
 .lhx .zs-pp-src.is-mock { background: var(--zs-mock-bg); color: var(--zs-mock-ink); }
@@ -115,7 +133,7 @@
 /* The learner's own record on the paper (mockup pills). */
 .lhx .zs-pp-st {
   flex: 0 0 auto; padding: 4px 10px; border-radius: 999px;
-  font-size: 13px; font-weight: 900; white-space: nowrap;
+  font-size: 13px; font-weight: 800; white-space: nowrap;
 }
 .lhx .zs-pp-st.is-best { background: var(--zs-best-bg); color: var(--zs-best-ink); }
 .lhx .zs-pp-st.is-progress { background: var(--zs-prog-bg); color: var(--zs-prog-ink); }
@@ -123,23 +141,37 @@
 .lhx .zs-pp-st.is-new { background: var(--zs-soft); color: var(--zs-soft-ink); }
 .lhx .zs-pp-empty {
   padding: 24px; text-align: center; border-radius: 18px; border: 1.5px dashed var(--zs-outline);
-  font-size: 14.5px; font-weight: 800; color: var(--lhx-muted);
+  font-size: 14.5px; font-weight: 600; color: var(--lhx-muted);
 }
 .lhx .zs-pp-empty p { margin: 0; }
 .lhx .zs-pp-empty .lhx-btn { margin-top: 14px; }
 
 /* ── Look A (phone): one row per paper ─────────────────────────── */
-.lhx .zs-pp-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.lhx .zs-pp-row {
-  position: relative; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px;
-  background: var(--lhx-card); border: 1.5px solid var(--zs-outline); box-shadow: var(--zs-row-shadow); color: var(--lhx-ink);
+/* A year is ONE white card with a hairline between its papers, not a
+   bordered box per paper (less crowded pass, 2026-12-24). */
+.lhx .zs-pp-rows {
+  list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 16px; background: var(--lhx-card); border: 1.5px solid var(--zs-outline); box-shadow: var(--zs-row-shadow);
 }
-.lhx .zs-pp-row:hover { border-color: var(--zs-control); }
+.lhx .zs-pp-row {
+  position: relative; display: flex; align-items: center; gap: 12px; padding: 12px; color: var(--lhx-ink);
+}
+.lhx .zs-pp-row + .zs-pp-row { border-top: 1px solid var(--zs-outline); }
+.lhx .zs-pp-row:hover { background: var(--zs-soft); }
+/* On a row an official paper's source is plain words in the detail line
+   ("ECZ · 60 questions · 60 min"); only a mock, the exception, keeps a tag. */
+.lhx .zs-pp-row .zs-pp-src.is-ecz { padding: 0; border-radius: 0; background: none; color: inherit; font-weight: inherit; font-size: inherit; }
+.lhx .zs-pp-row .zs-pp-src.is-ecz { margin-right: 4px; }
+.lhx .zs-pp-row .zs-pp-src.is-ecz::after { content: ' \00b7'; white-space: pre; }
+/* The detail line is running words on a row, so a long one wraps where a
+   sentence would, never as one block under the source. */
+.lhx .zs-pp-row .zs-pp-row-meta { display: block; line-height: 1.4; }
+.lhx .zs-pp-row .zs-pp-src.is-mock { display: block; width: fit-content; margin: 2px 0; }
 /* The subject icon (a phone row, Carry on) is one quiet grey tile; the
    subject's own colour is kept for the paper covers on a computer. */
 .lhx .zs-pp-ic.zs-pp-ic { background: var(--zs-soft); color: var(--lhx-ink); }
-.lhx .zs-pp-row-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.lhx .zs-pp-row-name { font-size: 15.5px; font-weight: 900; line-height: 1.25; color: var(--lhx-ink); text-decoration: none; }
+.lhx .zs-pp-row-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.lhx .zs-pp-row-name { font-size: 15.5px; font-weight: 800; line-height: 1.25; color: var(--lhx-ink); text-decoration: none; }
 /* The name's hit area covers the whole row, so a tap anywhere but the button
    opens the paper; the button sits above it (z-index). */
 .lhx .zs-pp-row-name::after, .lhx .zs-pp-cover-name::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
@@ -147,9 +179,9 @@
 .lhx .zs-pp-row-name:focus-visible::after, .lhx .zs-pp-cover-name:focus-visible::after { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
 .lhx .zs-pp-row-meta {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-  font-size: 13.5px; font-weight: 700; color: var(--lhx-muted);
+  font-size: 13.5px; font-weight: 600; color: var(--lhx-muted);
 }
-.lhx .zs-pp-row .zs-pp-st { margin-top: 2px; }
+.lhx .zs-pp-row .zs-pp-st { margin-top: 4px; }
 .lhx .zs-pp-st.is-practised { background: var(--zs-done-bg); color: var(--zs-done-ink); }
 .lhx .zs-pp-st.is-run { background: var(--zs-prog-bg); color: var(--zs-prog-ink); }
 
@@ -173,7 +205,7 @@
    words in both looks. */
 .lhx .zs-pp-cover-top { --zs-ecz-bg: #ffffff; --zs-ecz-ink: #1c2230; --zs-mock-bg: #ffffff; --zs-mock-ink: #1c2230; }
 .lhx .zs-pp-cover-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.lhx .zs-pp-cover-year { min-height: 34px; font-size: 34px; font-weight: 900; line-height: 1; letter-spacing: -0.02em; }
+.lhx .zs-pp-cover-year { min-height: 34px; font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
 /* A cover picture in place of the band (computer only, signed in): the top of
    the paper's own front page. The subject's colour stays as a stripe under it,
    from the band's own text colour. No year on it; the heading above says it. */
@@ -185,13 +217,13 @@
 .lhx .zs-pp-cover.has-pic .zs-pp-cover-name { font-size: 13.5px; font-weight: 800; }
 .lhx .zs-pp-cover.has-pic .zs-pp-cover-body { gap: 4px; padding-top: 8px; }
 .lhx .zs-pp-cover-body { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; }
-.lhx .zs-pp-cover-name { font-size: 15.5px; font-weight: 900; line-height: 1.2; color: var(--lhx-ink); text-decoration: none; }
-.lhx .zs-pp-cover-meta { font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-pp-cover-name { font-size: 15.5px; font-weight: 800; line-height: 1.2; color: var(--lhx-ink); text-decoration: none; }
+.lhx .zs-pp-cover-meta { font-size: 13px; font-weight: 600; color: var(--lhx-muted); }
 .lhx .zs-pp-bar { display: block; height: 6px; margin-top: 2px; border-radius: 999px; background: var(--zs-soft); overflow: hidden; }
 .lhx .zs-pp-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--zs-outline); }
 /* A bar that has moved is green, whatever the paper's state. */
 .lhx .zs-pp-bar.is-best > span, .lhx .zs-pp-bar.is-practised > span, .lhx .zs-pp-bar.is-run > span { background: var(--zs-bar); }
-.lhx .zs-pp-cover-st { font-size: 13px; font-weight: 900; color: var(--zs-read-ink); }
+.lhx .zs-pp-cover-st { font-size: 13px; font-weight: 700; color: var(--zs-read-ink); }
 .lhx .zs-pp-cover-st.is-best { color: var(--zs-best-ink); }
 .lhx .zs-pp-cover-st.is-practised { color: var(--zs-done-ink); }
 .lhx .zs-pp-cover-st.is-run { color: var(--zs-prog-ink); }
@@ -205,20 +237,21 @@
 .lhx .zs-pp.is-computer .zs-pp-h1 { font-size: 28px; }
 .lhx .zs-pp.is-computer .zs-pp-lead { font-size: 15px; }
 .lhx .zs-pp.is-computer .zs-pp-top .zs-pp-search { flex: 0 1 320px; }
-.lhx .zs-pp.is-computer .zs-pp-cards { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: stretch; }
+.lhx .zs-pp.is-computer .zs-pp-cards { gap: 12px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: stretch; }
 .lhx .zs-pp.is-computer .zs-pp-cards > :only-child { grid-column: 1 / -1; }
 .lhx .zs-pp.is-computer .zs-pp-chips { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
 .lhx .zs-pp.is-computer .zs-pp-yearhead h2 { font-size: 20px; }
 
 /* ── Quiet links ────────────────────────────────────────────────── */
-.lhx .zs-pp-quiet { display: flex; gap: 16px; flex-wrap: wrap; }
-.lhx .zs-pp-quiet a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 900; color: var(--zs-link); text-decoration: none; }
+.lhx .zs-pp-quiet { display: flex; gap: 0 16px; flex-wrap: wrap; }
+.lhx .zs-pp-quiet a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--zs-link); text-decoration: none; }
 .lhx .zs-pp-quiet a:hover { text-decoration: underline; }
 
 /* Narrow phones (320–399px): a smaller icon and button so the paper's name
    keeps the row's width. */
 @media (max-width: 399px) {
   .lhx .zs-pp-row { gap: 10px; padding: 10px; }
+  .lhx .zs-pp-more { padding: 0 10px; }
   .lhx .zs-pp-row > .zs-pp-ic { width: 36px; height: 36px; border-radius: 12px; }
   .lhx .zs-pp-row .zs-pp-act { padding: 6px 12px; }
 }

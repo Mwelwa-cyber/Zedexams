@@ -32,6 +32,9 @@ export function ParentBody() {
   const [form, setForm] = useState({ name: '', phone: '', email: '' })
   // Four optional boxes, folded away: nothing on this page waits for them.
   const [detailsOpen, setDetailsOpen] = useState(false)
+  // Goes up when the learner answers a request in the second panel, so the
+  // first reads the links again and names the grown-up they just said yes to.
+  const [linksRead, setLinksRead] = useState(0)
   const savedDetails = [pc.name, pc.phone, pc.email].filter(Boolean).join(' · ')
 
   // Seed the free-text fields once the profile arrives (keyed on uid so our own
@@ -74,9 +77,13 @@ export function ParentBody() {
         </Section>
       )}
 
-      {/* Both panels carry their own heading and card. */}
-      <div className="lset-slot"><GuardianLinkPanel approved={approved} /></div>
-      <div className="lset-slot"><FamilyCodePanel allowNewCode={false} /></div>
+      {/* Both panels carry their own heading and card. The first names every
+          linked grown-up, so the second does not list them again: it shows
+          only when there is a request to answer or an old code to turn off. */}
+      <div className="lset-slot"><GuardianLinkPanel key={linksRead} approved={approved} /></div>
+      <div className="lset-slot">
+        <FamilyCodePanel allowNewCode={false} hideLinked onLinksChanged={() => setLinksRead((n) => n + 1)} />
+      </div>
 
       <Section title="Parent details" hint="So we can reach them if you need help. Filling this in does not send them a message.">
         {!detailsOpen && (

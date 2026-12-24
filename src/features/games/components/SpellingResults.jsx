@@ -75,20 +75,22 @@ export default function SpellingResults({
           result={!isTricky && <BigStars count={stars} />}
           line={`${firstTryCorrect} of ${words} right first time${bestStreak > 1 ? ` · best streak ${bestStreak}` : ''}`}
           next={canGoOn ? { label: 'Next stage', onClick: onNext } : canRetry ? retry : map}
-          more={[canGoOn && canRetry && retry, (canGoOn || canRetry) && map]}
-          home={null}
+          // With both a next stage and a retry, the map is the quiet link in
+          // sight, never one of the things behind "More".
+          more={canGoOn && canRetry ? [retry] : [(canGoOn || canRetry) && map]}
+          home={canGoOn && canRetry ? map : null}
+          tucked={study ? <Link className="lhx-btn lhx-btn-second lhx-btn-block" to={study.to}>{study.label}</Link> : undefined}
         >
           {improved && previousStars > 0 && (
-            <p className="lhx-sp-win-improved">Better than last time — {previousStars}★ → {stars}★</p>
+            <p className="lhx-sp-win-improved">Better than last time: {previousStars}★ → {stars}★</p>
           )}
           {!improved && previousStars > stars && (
             // Said explicitly, because a learner who scores worse on a replay
             // needs to know their rating did not drop. It is the thing that
             // makes practising safe.
-            <p className="lhx-sp-win-kept">You keep your {previousStars}★ from before — nothing is lost by replaying.</p>
+            <p className="lhx-sp-win-kept">You keep your {previousStars}★ from before. Nothing is lost by replaying.</p>
           )}
-          {study && <Link className="lhx-btn lhx-btn-second lhx-btn-block lhx-win-rest" to={study.to}>{study.label}</Link>}
-          {canRetry && (
+          {canRetry && !(previousStars > stars) && (
             <p className="lhx-sp-win-kept">Three stars needs all {words} right first time. Playing again never loses a star.</p>
           )}
           {saveNote && <p className="lhx-sp-win-kept">{saveNote}</p>}
@@ -97,7 +99,7 @@ export default function SpellingResults({
 
       {mastered.length > 0 && (
         <section className="lhx-sp-list">
-          <h2>✓ Mastered — these are yours now</h2>
+          <h2>✓ Mastered: these are yours now</h2>
           {mastered.map((word) => (
             <p key={word} className="lhx-sp-list-row">
               {String(word).toLowerCase()}<em>3rd time right</em>

@@ -218,14 +218,17 @@ describe('GamesHub', () => {
     expect(screen.getByText(/points to level 3/)).toBeInTheDocument()
   })
 
-  it('badge shelf shows every badge, locking the unearned ones', async () => {
+  it('the stickers are one row: the count, the next one to win, and the way in', async () => {
     renderHub()
     await screen.findByText('Number Target: Master')
-    // The count is now the link into the Sticker Collection.
-    const shelfLink = screen.getByRole('link', { name: `1 of ${GAME_BADGES.length} ›` })
-    expect(shelfLink).toHaveAttribute('href', '/games/stickers')
-    expect(document.querySelectorAll('.lhx-badge.is-earned')).toHaveLength(1)
-    expect(document.querySelectorAll('.lhx-badge.is-locked')).toHaveLength(GAME_BADGES.length - 1)
+    // The shelf of ten (nine of them padlocks) left the hub on 2026-12-24,
+    // the "less crowded" pass. The row is the door to the Sticker
+    // Collection, which draws every sticker.
+    const row = screen.getByText('My stickers').closest('a')
+    expect(row).toHaveAttribute('href', '/games/stickers')
+    const next = GAME_BADGES.find((b) => b.id !== 'first-game')
+    expect(row).toHaveTextContent(`1 of ${GAME_BADGES.length} won. Next: ${next.name}`)
+    expect(document.querySelectorAll('.lhx-badge')).toHaveLength(0)
   })
 
   it('lists every playable pack for the learner\'s grade, mechanics first', async () => {
@@ -604,7 +607,7 @@ describe('GamesHub', () => {
     it('leads with the games instead of two empty blocks', async () => {
       renderHub()
       const games = await screen.findByRole('heading', { name: 'Your games' })
-      expect(screen.queryByRole('heading', { name: 'My stickers' })).toBeNull()
+      expect(screen.queryByText('My stickers')).toBeNull()
       expect(games).toBeInTheDocument()
       // The level strip goes with it — an empty meter is the same claim.
       expect(screen.queryByText(/^Games level \d/)).toBeNull()
@@ -615,25 +618,44 @@ describe('GamesHub', () => {
       const row = await screen.findByText(/first sticker/i)
       expect(row).toBeInTheDocument()
       // The padlock shelf is what this replaced; it must not also render.
-      expect(screen.queryByText(`0 of ${GAME_BADGES.length} \u203a`)).toBeNull()
+      expect(screen.queryByText(/0 of \d+ won/)).toBeNull()
     })
   })
 
   describe('a learner who has earned something', () => {
-    it('puts the level and the stickers back above the games', async () => {
+    it('shows the level and the stickers, below the games', async () => {
       // The default fixture already has history and one badge.
       renderHub()
-      expect(await screen.findByRole('heading', { name: 'My stickers' })).toBeInTheDocument()
+      const rewards = await screen.findByRole('heading', { name: 'Your rewards' })
+      expect(screen.getByText('My stickers')).toBeInTheDocument()
       expect(screen.getByText(/^Games level \d/)).toBeInTheDocument()
 
-      // ...and above, not merely present. compareDocumentPosition is the
-      // only ordering signal jsdom has, since it does layout nothing.
-      const stickers = screen.getByRole('heading', { name: 'My stickers' })
+      // Below, since 2026-12-24: the owner asked for a less crowded hub,
+      // and the level card and sticker shelf kept every game off the first
+      // phone screen. compareDocumentPosition is the only ordering signal
+      // jsdom has, since it lays nothing out.
       const games = screen.getByRole('heading', { name: 'Your games' })
-      const stickersComesFirst = Boolean(
-        stickers.compareDocumentPosition(games) & Node.DOCUMENT_POSITION_FOLLOWING,
+      const gamesComeFirst = Boolean(
+        games.compareDocumentPosition(rewards) & Node.DOCUMENT_POSITION_FOLLOWING,
       )
-      expect(stickersComesFirst).toBe(true)
+      expect(gamesComeFirst).toBe(true)
+    })
+  })
+
+  describe('the races', () => {
+    it('are one card: the live race, Race Zed and Spelling Bee as its rows', async () => {
+      mocks.auth = { currentUser: { uid: 'learner-1' }, userProfile: { grade: 7, role: 'learner' } }
+      renderHub()
+      const card = (await screen.findByRole('heading', { name: 'Races and challenges' }))
+        .closest('section').querySelector('.lhx-gh-rows')
+      expect([...card.children].map((el) => el.getAttribute('href')))
+        .toEqual(['/games/duel/live', '/games/duel', '/games/bee'])
+    })
+
+    it('the bar links to the leaderboard in words', async () => {
+      renderHub()
+      await screen.findByText('Number Target: Master')
+      expect(screen.getByRole('link', { name: 'Leaderboard' })).toHaveAttribute('href', '/games/leaderboard')
     })
   })
 

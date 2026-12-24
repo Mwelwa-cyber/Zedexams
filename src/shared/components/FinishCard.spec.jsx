@@ -53,6 +53,32 @@ describe('FinishCard', () => {
     expect(again).toHaveBeenCalledTimes(1)
   })
 
+  it('shows one other choice and folds the rest behind More, still in the page', () => {
+    const map = vi.fn()
+    const { container } = show({
+      percent: 70,
+      next: { label: 'Next stage', to: '/n' },
+      more: [{ label: 'Try again', to: '/a' }, { label: 'Back to the map', onClick: map }],
+      tucked: <button type="button">Send to my parent</button>,
+    })
+    const more = container.querySelector('details.lhx-finish-more')
+    expect(more.open).toBe(false)
+    expect(more.querySelector('summary')).toHaveTextContent('More')
+    // On the first look: the main button, one other, and Home.
+    const first = [...container.querySelectorAll('.lhx-finish-go .lhx-btn')].filter((b) => !more.contains(b))
+    expect(first.map((b) => b.textContent)).toEqual(['Next stage', 'Try again', 'Home'])
+    // Folded, not removed.
+    const folded = [...more.querySelectorAll('button')]
+    expect(folded.map((b) => b.textContent)).toEqual(['Back to the map', 'Send to my parent'])
+    fireEvent.click(folded[0])
+    expect(map).toHaveBeenCalledTimes(1)
+  })
+
+  it('draws no More when there is nothing to fold', () => {
+    const { container } = show({ percent: 70, next: { label: 'Go', to: '/n' }, more: [{ label: 'Again', to: '/a' }] })
+    expect(container.querySelector('.lhx-finish-more')).toBeNull()
+  })
+
   it('draws no ring and no score when there is none to show', () => {
     const { container } = show({ next: { label: 'Next note', to: '/notes/b' }, home: null })
     expect(container.querySelector('.lhx-finish-ring')).toBeNull()

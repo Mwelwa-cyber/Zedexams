@@ -33,3 +33,16 @@ a.lhx-set-row { color: inherit; text-decoration: none; }
 .lhx .lhx-av-clear { min-height: 44px; margin-top: 2px; font-size: var(--lhx-fs-small); }
 .lhx .lhx-av-input { scroll-margin-bottom: 170px; font-size: 16px; }
 .lhx .lhx-del-safe :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--lhx-fs-small); }
+
+/* Name & avatar: the preview card is also the picture card, so the face is on
+   the page once. No box inside the card; the two actions sit under a hairline. */
+.lhx .lhx-av-me { display: flex; align-items: center; gap: 14px; }
+.lhx .lhx-av-me .lhx-av-preview-text b { font-size: var(--lhx-fs-section); font-weight: 800; }
+.lhx .lhx-av-me .lhx-av-preview-text small { font-weight: 600; color: var(--lhx-muted); opacity: 1; line-height: 1.5; }
+.lhx .lhx-av-preview-label { opacity: 1; color: var(--lhx-muted); font-weight: 700; letter-spacing: 0.05em; }
+.lhx .lhx-av-acts {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px;
+  margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--lhx-line);
+}
+.lhx .lhx-av-acts .lhx-av-upload { margin-top: 0; }
+.lhx .lhx-av-acts .lhx-av-clear { margin-top: 0; display: inline-flex; align-items: center; }

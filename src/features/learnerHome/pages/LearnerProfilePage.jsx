@@ -8,11 +8,13 @@
 //   - hero: display name, grade · term · school, guardian chip (rendered
 //     ONLY when a guardian actually approved — an adult learner or a
 //     migration-era account shows no chip rather than a false claim)
-//   - level / streak / badges tiles + the XP bar: the learner ladder in
-//     /learnerStats (gamificationCore levelFromXp) and the sticker
-//     shelf in badges/{uid}
-//   - "This week": quizzes / games / topics counted over the last 7 days
-//     (useWeeklySummary)
+//   - level, XP bar and streak, inside the identity card: the learner
+//     ladder in /learnerStats (gamificationCore levelFromXp)
+//   - the sticker shelf from badges/{uid}, with the count in its heading
+//   - "This week": one line of quizzes / games / topics counted over the
+//     last 7 days (useWeeklySummary), with a link to My progress
+// Each thing is said once: Settings is the cog, My progress is the link
+// (and a tab), and the only button at the foot is Sign out.
 // The old shared ProfilePage remains for teachers/admins — see
 // src/app/routes/ProfileRoute.jsx.
 
@@ -112,6 +114,9 @@ export default function LearnerProfilePage() {
           the screen. On a phone both are plain columns, in this order. */}
       <div className="lhx-prof-grid">
         <div className="lhx-prof-side">
+          {/* ONE identity card: who they are, then their level and streak.
+              The level, streak and sticker tiles that used to sit under it
+              each repeated a block further down the page. */}
           <div className="lhx-prof-hero">
             <div className="lhx-prof-ava">
               <ProfileAvatar
@@ -122,39 +127,39 @@ export default function LearnerProfilePage() {
             <div className="lhx-prof-name">{userProfile?.displayName || 'Learner'}</div>
             {subLine && <div className="lhx-prof-sub">{subLine}</div>}
             {guardianVerified && <div className="lhx-prof-verify">✅ Guardian verified</div>}
-          </div>
 
-          <div className="lhx-prof-stats">
-            <div className="lhx-prof-stat"><b>{level?.level ?? 1}</b><span>LEVEL</span></div>
-            <div className="lhx-prof-stat"><b>🔥 {streak}</b><span>DAY STREAK</span></div>
-            <Link to="/games/stickers" className="lhx-prof-stat is-link" aria-label={`${earnedCount} ${earnedCount === 1 ? 'sticker' : 'stickers'}: open your Sticker Collection`}>
-              <b>{earnedCount}</b><span>STICKERS ›</span>
-            </Link>
-          </div>
-
-          <div className="lhx-prof-xp">
-            <div className="lhx-prof-xp-top">
-              <span>Level {level?.level ?? 1} · {level?.title || 'Beginner'}</span>
-              <span>
-                {level?.nextLevel
-                  ? `${level.totalXp} / ${level.nextLevel.threshold} XP`
-                  : `${level?.totalXp ?? 0} XP`}
-              </span>
-            </div>
-            <div className="lhx-prof-xp-bar" role="progressbar" aria-valuenow={level?.progress ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label="Progress to the next level">
-              <i style={{ width: `${level?.progress ?? 0}%` }} />
-            </div>
-            {level?.nextLevel && (
-              <div className="lhx-prof-xp-left">
-                {level.xpRemaining} XP to Level {level.nextLevel.level} 🚀
+            <div className="lhx-prof-level">
+              <div className="lhx-prof-xp-top">
+                <span>Level {level?.level ?? 1} · {level?.title || 'Beginner'}</span>
+                <span>
+                  {level?.nextLevel
+                    ? `${level.totalXp} / ${level.nextLevel.threshold} XP`
+                    : `${level?.totalXp ?? 0} XP`}
+                </span>
               </div>
-            )}
+              <div className="lhx-prof-xp-bar" role="progressbar" aria-valuenow={level?.progress ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label="Progress to the next level">
+                <i style={{ width: `${level?.progress ?? 0}%` }} />
+              </div>
+              <div className="lhx-prof-xp-left">
+                {level?.nextLevel
+                  ? <span>{level.xpRemaining} XP to Level {level.nextLevel.level}</span>
+                  : <span />}
+                <span>🔥 {streak} day streak</span>
+              </div>
+            </div>
           </div>
         </div>
         <div className="lhx-prof-main">
           <section aria-label="My stickers">
             <div className="lhx-section-head">
               <h2 className="lhx-section-title">My stickers</h2>
+              <Link
+                to="/games/stickers"
+                className="lhx-see-all lhx-prof-more"
+                aria-label={`${earnedCount} ${earnedCount === 1 ? 'sticker' : 'stickers'} won: open your Sticker Collection`}
+              >
+                {earnedCount} won · See all
+              </Link>
             </div>
             <div className="lhx-badge-shelf">
               {shelf.map((b) => {
@@ -174,27 +179,23 @@ export default function LearnerProfilePage() {
             </div>
           </section>
 
+          {/* One line, not three boxes. My progress (also a tab) has the detail. */}
           <section aria-label="This week">
             <div className="lhx-section-head">
               <h2 className="lhx-section-title">This week</h2>
+              <Link to="/progress" className="lhx-see-all lhx-prof-more">My progress</Link>
             </div>
-            <div className="lhx-prof-stats">
-              <div className="lhx-prof-stat"><b>{week.quizzes}</b><span>QUIZZES</span></div>
-              <div className="lhx-prof-stat"><b>{week.games}</b><span>GAMES</span></div>
-              <div className="lhx-prof-stat"><b>{week.topics}</b><span>TOPICS</span></div>
-            </div>
+            <p className="lhx-prof-week">
+              <span><b>{week.quizzes}</b> {week.quizzes === 1 ? 'quiz' : 'quizzes'}</span>
+              <span><b>{week.games}</b> {week.games === 1 ? 'game' : 'games'}</span>
+              <span><b>{week.topics}</b> {week.topics === 1 ? 'topic' : 'topics'}</span>
+            </p>
           </section>
 
-          <div className="lhx-prof-links lhx-btn-stack">
-            {/* My Progress is reached from Profile, as the mockup puts it. */}
-            <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={() => navigate('/progress')}>
-              📈&nbsp; My progress
-            </button>
-            <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={() => navigate('/settings')}>
-              ⚙️&nbsp; Settings
-            </button>
+          {/* Settings is the cog at the top of this page. */}
+          <div className="lhx-prof-out">
             <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-block" onClick={handleSignOut}>
-              ↩︎&nbsp; Sign out
+              Sign out
             </button>
           </div>
         </div>

@@ -160,7 +160,8 @@ describe('GuardianLinkPanel', () => {
   it('an approved account with nobody linked is told there is nothing to do', async () => {
     listMyLinkedParents.mockResolvedValue([])
     render(<GuardianLinkPanel approved />)
-    expect(await screen.findByText('Your account is approved. You do not need to do anything.')).toBeInTheDocument()
+    // The page says "Your account is approved" once, above this card.
+    expect(await screen.findByText('You do not need to do anything here.')).toBeInTheDocument()
     expect(screen.queryByText(/Nobody is linked/i)).toBeNull()
     // What an adult can see, and Childline, stay on the page in every state.
     expect(screen.getByText('What they cannot see')).toBeInTheDocument()
