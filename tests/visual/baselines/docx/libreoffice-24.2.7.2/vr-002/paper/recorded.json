@@ -3,9 +3,9 @@
   "family": "docx",
   "copy": "paper",
   "identity": "docx/libreoffice-24.2.7.2",
-  "sourceCommit": "a127ac969ce16db2b8daec1d91b8a9cf54aa17db",
-  "source": "3236",
-  "reason": "PR 3236 made the current header's light grey band print in browser print and Word, at the owner's request. Every fixture's page 1 header moved; nothing else did.",
+  "sourceCommit": "16b982f6f5556c9a0a21d8cfad8b74843aadf597",
+  "source": "3395",
+  "reason": "Planned print changes: number, question and marks on one line, no second title or empty badge space, page numbers, full-width answer lines in Word, true picture shape, marking key without answer lines. All pages compared before and after.",
   "environment": {
     "chromium": "157.0.8103.78",
     "chromiumPath": "/home/runner/.cache/puppeteer/chrome/linux-157.0.8103.78/chrome-linux64/chrome",
@@ -51,7 +51,7 @@
     "timeZone": "Africa/Lusaka",
     "fixedDate": "2026-01-15"
   },
-  "command": "soffice --headless --norestore --nolockcheck --nodefault --nofirststartwizard -env:UserInstallation=file:///tmp/visual-vr-002-ahsZBJ/.loprofile --convert-to pdf:writer_pdf_Export --outdir /tmp/visual-vr-002-ahsZBJ /tmp/visual-vr-002-ahsZBJ/vr-002.docx",
+  "command": "soffice --headless --norestore --nolockcheck --nodefault --nofirststartwizard -env:UserInstallation=file:///tmp/visual-vr-002-el2RdH/.loprofile --convert-to pdf:writer_pdf_Export --outdir /tmp/visual-vr-002-el2RdH /tmp/visual-vr-002-el2RdH/vr-002.docx",
   "pageCount": 1,
   "anchors": {
     "question_1": 1,
@@ -59,7 +59,7 @@
     "header": 1
   },
   "inkByPage": {
-    "1": 0.013777724647809615
+    "1": 0.014102328318681722
   },
   "figures": {
     "unresolvedFigureCount": 0,
@@ -80,7 +80,7 @@
   },
   "hashes": {
     "environment.json": "9f61185d7dd7e6891240fe452e00064c665b590b80494fc744cf52c76c04c2c4",
-    "layout.json": "a9073ba103900bb6f2caf5a65122da49ad25639622cfab13d26fcb5dace0e44b",
-    "page-01.png": "8efd97f1bcaef1ff5ab9cb6116b3af58b6384cf569b9a0bf4b13a71cb0c7f5c8"
+    "layout.json": "c49d47265073590dd73b4c4661a7b4339dad934dd092f26cb56c4ce86187e1cc",
+    "page-01.png": "d21ac71596af3222f3fe7483fa47386ff8d1f27d05f18f264a5256a945b842ab"
   }
 }

@@ -3,9 +3,9 @@
   "family": "docx",
   "copy": "paper",
   "identity": "docx/libreoffice-24.2.7.2",
-  "sourceCommit": "a127ac969ce16db2b8daec1d91b8a9cf54aa17db",
-  "source": "3236",
-  "reason": "PR 3236 made the current header's light grey band print in browser print and Word, at the owner's request. Every fixture's page 1 header moved; nothing else did.",
+  "sourceCommit": "16b982f6f5556c9a0a21d8cfad8b74843aadf597",
+  "source": "3395",
+  "reason": "Planned print changes: number, question and marks on one line, no second title or empty badge space, page numbers, full-width answer lines in Word, true picture shape, marking key without answer lines. All pages compared before and after.",
   "environment": {
     "chromium": "157.0.8103.78",
     "chromiumPath": "/home/runner/.cache/puppeteer/chrome/linux-157.0.8103.78/chrome-linux64/chrome",
@@ -51,7 +51,7 @@
     "timeZone": "Africa/Lusaka",
     "fixedDate": "2026-01-15"
   },
-  "command": "soffice --headless --norestore --nolockcheck --nodefault --nofirststartwizard -env:UserInstallation=file:///tmp/visual-vr-006-TK9exM/.loprofile --convert-to pdf:writer_pdf_Export --outdir /tmp/visual-vr-006-TK9exM /tmp/visual-vr-006-TK9exM/vr-006.docx",
+  "command": "soffice --headless --norestore --nolockcheck --nodefault --nofirststartwizard -env:UserInstallation=file:///tmp/visual-vr-006-ZX7Ghr/.loprofile --convert-to pdf:writer_pdf_Export --outdir /tmp/visual-vr-006-ZX7Ghr /tmp/visual-vr-006-ZX7Ghr/vr-006.docx",
   "pageCount": 3,
   "anchors": {
     "question_1": 1,
@@ -69,15 +69,15 @@
     "question_13": 2,
     "question_14": 2,
     "question_15": 2,
-    "question_16": 2,
+    "question_16": 3,
     "question_17": 3,
     "question_18": 3,
     "header": 1
   },
   "inkByPage": {
-    "1": 0.03488477949019752,
-    "2": 0.032672325008276014,
-    "3": 0.009620406812079303
+    "1": 0.045764060028690184,
+    "2": 0.04376080479641005,
+    "3": 0.0200366903299371
   },
   "figures": {
     "unresolvedFigureCount": 0,
@@ -100,9 +100,9 @@
   },
   "hashes": {
     "environment.json": "9f61185d7dd7e6891240fe452e00064c665b590b80494fc744cf52c76c04c2c4",
-    "layout.json": "c6618e3b3c3d0cd5e2bdd30e91e2163dfbdaf2f47f6b67a1075e0d4c9ee7120e",
-    "page-01.png": "e493b25dcea099e60f3b39700d316cc87ae5ca5a3a014db93fecf1456c86b504",
-    "page-02.png": "d78348783928aab5dd7999cdcf2ff41b27390cfa7237a3bf309f1c4a820b71b5",
-    "page-03.png": "0c3e254e7da07e08300e19ccdf60082923b71cafc37ce1169382ac93df8d5558"
+    "layout.json": "13987d305869237018150f6e35a09b914a802adf01c9c0fd18c4156484b83a9f",
+    "page-01.png": "6c0d64fb3ec9a039528c7f801a2ebe07d4136cdb363d9b9b49adf51ee6d19828",
+    "page-02.png": "871d2770f28a1cea477e1aac21f487ffcf931090ac2e3067d71d5f508aceb1b3",
+    "page-03.png": "f495958cab36bdc00d8acd49dae65617f747d604452f54465b69cab56a969cf1"
   }
 }
