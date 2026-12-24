@@ -3,9 +3,8 @@
  * (scripts/test-setup-wizard.mjs); what needs a DOM is the wiring — that the
  * subject list really re-derives from the grade the learner just tapped, that
  * the progress bar fills, and that the one profile write carries what the
- * four screens collected.
+ * two screens collected.
  */
-import { readFileSync } from 'node:fs'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
@@ -20,11 +19,6 @@ vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({ currentUser: { uid: 'u1' }, userProfile: mockProfile, updateProfileFields: mockUpdate, isLearner: true }),
 }))
 
-const mockRequestPush = vi.fn().mockResolvedValue('granted')
-vi.mock('../../../services/notifications/fcm', () => ({
-  requestPushPermission: (...a) => mockRequestPush(...a),
-}))
-
 import LearnerSetupPage from './LearnerSetupPage'
 import { GRADES, LEARNER_GRADES } from '../../../config/curriculum'
 
@@ -32,9 +26,9 @@ import { GRADES, LEARNER_GRADES } from '../../../config/curriculum'
 // Hard-coding a grade here is how the spec broke when the rollout narrowed.
 const OPEN_GRADE = LEARNER_GRADES[0]
 
-function mount() {
+function mount(at = '/setup') {
   return render(
-    <MemoryRouter initialEntries={['/setup']}>
+    <MemoryRouter initialEntries={[at]}>
       <Routes>
         <Route path="/setup" element={<LearnerSetupPage />} />
         <Route path="/dashboard" element={<div>HOME</div>} />
@@ -44,6 +38,7 @@ function mount() {
 }
 
 const cont = () => screen.getByRole('button', { name: /^continue$/i })
+const start = () => screen.getByRole('button', { name: /^start learning$/i })
 
 beforeEach(() => {
   mockUpdate.mockReset().mockResolvedValue(undefined)
@@ -51,12 +46,6 @@ beforeEach(() => {
 })
 
 describe('LearnerSetupPage', () => {
-  it('centres Zed’s picture, which is a block that text-align does not move', () => {
-    // As text: jsdom applies no stylesheet.
-    const css = readFileSync('src/features/learnerOnboarding/onboarding.css', 'utf8')
-    expect(/\.lhx-ob-hero img \{([^}]*)\}/.exec(css)[1]).toMatch(/margin-inline: auto;/)
-  })
-
   it('opens on the only open grade, already picked, for a learner with no grade', () => {
     mount()
     expect(screen.getByRole('heading', { name: /what grade are you in/i })).toBeInTheDocument()
@@ -72,7 +61,7 @@ describe('LearnerSetupPage', () => {
     expect(screen.queryByRole('button', { name: /^continue$/i })).toBeNull()
   })
 
-  it('"I’m in another grade" saves the real grade and skips the other steps', async () => {
+  it('"I’m in another grade" saves the real grade and skips the subjects', async () => {
     mount()
     fireEvent.click(screen.getByRole('button', { name: /another grade/i }))
     fireEvent.click(screen.getByRole('button', { name: 'Grade 5' }))
@@ -106,10 +95,10 @@ describe('LearnerSetupPage', () => {
     expect(screen.queryByRole('button', { name: 'Grade 9' })).toBeNull()
   })
 
-  it('fills one more progress dot per step', () => {
+  it('fills one more progress mark per step', () => {
     const { container } = mount()
     const on = () => container.querySelectorAll('.lhx-ob-step.is-on').length
-    expect(container.querySelectorAll('.lhx-ob-step')).toHaveLength(4)
+    expect(container.querySelectorAll('.lhx-ob-step')).toHaveLength(2)
     expect(on()).toBe(1)
     fireEvent.click(screen.getByRole('button', { name: 'Grade 7' }))
     fireEvent.click(cont())
@@ -131,26 +120,22 @@ describe('LearnerSetupPage', () => {
     mount()
     fireEvent.click(screen.getByRole('button', { name: 'Grade 7' }))
     fireEvent.click(cont())
-    expect(cont()).toBeEnabled()
+    expect(start()).toBeEnabled()
   })
 
-  it('walks all four screens and writes once, then lands Home', async () => {
+  it('asks two things, writes once, then lands Home', async () => {
     mount()
     fireEvent.click(screen.getByRole('button', { name: `Grade ${OPEN_GRADE}` }))
     fireEvent.click(cont())
     fireEvent.click(screen.getByRole('button', { name: /English/ }))
-    fireEvent.click(cont())
-    expect(screen.getByRole('heading', { name: /meet zed/i })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /nice to meet you/i }))
-    expect(screen.getByRole('heading', { name: /stay on track/i })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /yes, remind me/i }))
+    fireEvent.click(start())
 
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1))
     const patch = mockUpdate.mock.calls[0][0]
     expect(patch.grade).toBe(String(OPEN_GRADE))
     expect(patch.learnerSubjects).toEqual(['english'])
-    expect(patch.notificationPrefs.categories.learning).toBe(true)
-    expect(patch.notificationPrefs.channels.push).toBe(true)
+    // Reminders are not asked here and nothing is recorded about them.
+    expect('notificationPrefs' in patch).toBe(false)
     await waitFor(() => expect(screen.getByText('HOME')).toBeInTheDocument())
   })
 
@@ -160,9 +145,7 @@ describe('LearnerSetupPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Grade 7' }))
     fireEvent.change(screen.getByLabelText(/your school/i), { target: { value: ' Lusaka Academy ' } })
     fireEvent.click(cont())
-    fireEvent.click(cont())
-    fireEvent.click(screen.getByRole('button', { name: /nice to meet you/i }))
-    fireEvent.click(screen.getByRole('button', { name: /not now/i }))
+    fireEvent.click(start())
 
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1))
     expect(mockUpdate.mock.calls[0][0].school).toBe('Lusaka Academy')
@@ -172,26 +155,10 @@ describe('LearnerSetupPage', () => {
     mount()
     fireEvent.click(screen.getByRole('button', { name: 'Grade 7' }))
     fireEvent.click(cont())
-    fireEvent.click(cont())
-    fireEvent.click(screen.getByRole('button', { name: /nice to meet you/i }))
-    fireEvent.click(screen.getByRole('button', { name: /not now/i }))
+    fireEvent.click(start())
 
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1))
     expect('school' in mockUpdate.mock.calls[0][0]).toBe(false)
-  })
-
-  it('"Not now" still completes setup — it answers the question, it does not skip it', async () => {
-    mount()
-    fireEvent.click(screen.getByRole('button', { name: 'Grade 7' }))
-    fireEvent.click(cont())
-    fireEvent.click(cont())
-    fireEvent.click(screen.getByRole('button', { name: /nice to meet you/i }))
-    fireEvent.click(screen.getByRole('button', { name: /not now/i }))
-
-    await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1))
-    const patch = mockUpdate.mock.calls[0][0]
-    expect(patch.grade).toBe('7')
-    expect(patch.notificationPrefs.channels.push).toBe(false)
   })
 
   it('picking every subject stores "no narrowing" rather than freezing the list', async () => {
@@ -201,9 +168,7 @@ describe('LearnerSetupPage', () => {
     for (const b of screen.getAllByRole('button', { pressed: false })) {
       if (b.className.includes('lhx-ob-subject')) fireEvent.click(b)
     }
-    fireEvent.click(cont())
-    fireEvent.click(screen.getByRole('button', { name: /nice to meet you/i }))
-    fireEvent.click(screen.getByRole('button', { name: /not now/i }))
+    fireEvent.click(start())
 
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1))
     // Empty = every subject the grade takes, so a later curriculum change is
@@ -216,12 +181,10 @@ describe('LearnerSetupPage', () => {
     mount()
     fireEvent.click(screen.getByRole('button', { name: 'Grade 7' }))
     fireEvent.click(cont())
-    fireEvent.click(cont())
-    fireEvent.click(screen.getByRole('button', { name: /nice to meet you/i }))
-    fireEvent.click(screen.getByRole('button', { name: /yes, remind me/i }))
+    fireEvent.click(start())
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/couldn’t save/i))
-    expect(screen.getByRole('button', { name: /yes, remind me/i })).toBeEnabled()
+    expect(start()).toBeEnabled()
     expect(screen.queryByText('HOME')).toBeNull()
   })
 
@@ -231,19 +194,9 @@ describe('LearnerSetupPage', () => {
     expect(container.querySelector('.lhx-topbar')).toBeNull()
   })
 
-  it('"Yes, remind me" asks the device for push, and a refusal keeps push off', async () => {
-    mockRequestPush.mockResolvedValueOnce('denied')
-    mount()
-    fireEvent.click(screen.getByRole('button', { name: `Grade ${OPEN_GRADE}` }))
-    fireEvent.click(cont())
-    fireEvent.click(cont())
-    fireEvent.click(screen.getByRole('button', { name: /nice to meet you/i }))
-    fireEvent.click(screen.getByRole('button', { name: /yes, remind me/i }))
-    await waitFor(() => expect(mockUpdate).toHaveBeenCalled())
-    expect(mockRequestPush).toHaveBeenCalledWith('u1')
-    const patch = mockUpdate.mock.calls.at(-1)[0]
-    expect(patch.notificationPrefs.categories.learning).toBe(true)
-    expect(patch.notificationPrefs.channels.push).toBe(false)
+  it.each(['zed', 'notifications'])('an old link to the %s screen opens the first question', (step) => {
+    mount(`/setup?step=${step}`)
+    expect(screen.getByRole('heading', { name: /what grade are you in/i })).toBeInTheDocument()
   })
 
   it('offers a way out only to a learner who already has a grade', () => {

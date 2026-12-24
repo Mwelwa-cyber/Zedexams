@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs'
 /**
  * scripts/test-setup-wizard.mjs
  *
@@ -15,15 +14,19 @@ import {
   SETUP_STEP, SETUP_STEPS, normalizeGrade, initialSetupGrade, needsSetup, resolveSetupStep,
   stepIndex, nextStep, prevStep, canAdvance, buildSetupPatch, resolveSetupSubjects, cleanSchoolName, SCHOOL_NAME_MAX_LENGTH,
 } from '../src/features/learnerOnboarding/lib/setupWizardCore.js'
-import { normalizeNotificationPrefs } from '../src/engines/notification-engine/notificationPrefs.js'
 
 const GRADES = [4, 5, 6, 7]
 let passed = 0
 function test(name, fn) { fn(); passed += 1; console.log(`  ✓ ${name}`) }
 
-test('the four steps are the prototype\'s four, in its order', () => {
-  assert.deepEqual(SETUP_STEPS, ['grade', 'subjects', 'zed', 'notifications'])
-  assert.equal(SETUP_STEPS.length, 4, 'the progress bar draws one dot per step')
+test('set-up asks two things: the grade, then the subjects', () => {
+  assert.deepEqual(SETUP_STEPS, ['grade', 'subjects'])
+})
+
+test('an old link to a screen that was taken out opens the first question', () => {
+  for (const requested of ['zed', 'notifications']) {
+    assert.equal(resolveSetupStep({ requested, grade: 7 }), SETUP_STEP.GRADE)
+  }
 })
 
 test('normalizeGrade reads what Firestore actually stores', () => {
@@ -77,11 +80,9 @@ test('resolveSetupStep is total — every input lands on a legal step', () => {
 })
 
 test('subjects cannot be deep-linked before a grade exists', () => {
-  for (const step of ['subjects', 'zed', 'notifications']) {
-    assert.equal(resolveSetupStep({ requested: step, grade: null }), SETUP_STEP.GRADE)
-    assert.equal(resolveSetupStep({ requested: step, grade: '' }), SETUP_STEP.GRADE)
-    assert.equal(resolveSetupStep({ requested: step, grade: 7 }), step)
-  }
+  assert.equal(resolveSetupStep({ requested: 'subjects', grade: null }), SETUP_STEP.GRADE)
+  assert.equal(resolveSetupStep({ requested: 'subjects', grade: '' }), SETUP_STEP.GRADE)
+  assert.equal(resolveSetupStep({ requested: 'subjects', grade: 7 }), 'subjects')
 })
 
 test('the grade blocks; nothing else does', () => {
@@ -90,24 +91,22 @@ test('the grade blocks; nothing else does', () => {
   assert.equal(canAdvance(SETUP_STEP.GRADE, { grade: 7 }), true)
   // Picking no subjects is a legal answer, not an incomplete one.
   assert.equal(canAdvance(SETUP_STEP.SUBJECTS, { subjects: [] }), true)
-  assert.equal(canAdvance(SETUP_STEP.ZED, {}), true)
-  assert.equal(canAdvance(SETUP_STEP.NOTIFICATIONS, {}), true)
 })
 
 test('step navigation stops at both ends', () => {
   assert.equal(stepIndex('grade'), 0)
-  assert.equal(stepIndex('notifications'), 3)
+  assert.equal(stepIndex('subjects'), 1)
   assert.equal(stepIndex('nope'), -1)
   assert.equal(prevStep('grade'), null)
-  assert.equal(nextStep('notifications'), null)
+  assert.equal(nextStep('subjects'), null)
   assert.equal(nextStep('grade'), 'subjects')
-  assert.equal(prevStep('zed'), 'subjects')
+  assert.equal(prevStep('subjects'), 'grade')
   assert.equal(nextStep('nope'), null)
   assert.equal(prevStep('nope'), null)
 })
 
 test('the patch writes the grade as a string, matching every existing reader', () => {
-  const patch = buildSetupPatch({ grade: 7, subjects: ['english'], wantsReminders: true })
+  const patch = buildSetupPatch({ grade: 7, subjects: ['english'] })
   assert.equal(patch.grade, '7')
   assert.deepEqual(patch.learnerSubjects, ['english'])
 })
@@ -121,49 +120,10 @@ test('the school moved here from sign-up: saved when given, never wiped when bla
   assert.equal(cleanSchoolName(42), '')
 })
 
-test('the reminder answer lands on the EXISTING preference shape', () => {
-  // Not a new flag: a second source of truth for the same switch would drift
-  // the first time either it or Settings was edited.
-  const currentPrefs = normalizeNotificationPrefs({})
-  const yes = buildSetupPatch({ grade: 7, wantsReminders: true, currentPrefs })
-  assert.equal(yes.notificationPrefs.categories.learning, true)
-  assert.equal(yes.notificationPrefs.channels.push, true)
-  const no = buildSetupPatch({ grade: 7, wantsReminders: false, currentPrefs })
-  assert.equal(no.notificationPrefs.categories.learning, false)
-  assert.equal(no.notificationPrefs.channels.push, false)
-  // Unanswered writes nothing rather than writing a default.
-  assert.equal('notificationPrefs' in buildSetupPatch({ grade: 7, currentPrefs }), false)
-})
-
-test('a device that refused push permission keeps reminders but not push', () => {
-  const currentPrefs = normalizeNotificationPrefs({})
-  const refused = buildSetupPatch({ grade: 7, wantsReminders: true, currentPrefs, pushGranted: false })
-  assert.equal(refused.notificationPrefs.categories.learning, true)
-  assert.equal(refused.notificationPrefs.channels.push, false, 'push recorded on with no token to deliver to')
-  const granted = buildSetupPatch({ grade: 7, wantsReminders: true, currentPrefs, pushGranted: true })
-  assert.equal(granted.notificationPrefs.channels.push, true)
-})
-
-test('the setup page asks for push permission before saving', () => {
-  const src = readFileSync(new URL('../src/features/learnerOnboarding/pages/LearnerSetupPage.jsx', import.meta.url), 'utf8')
-  assert.match(src, /requestPushPermission\(/)
-  assert.match(src, /pushGranted/)
-})
-
-test('the whole prefs object is written — updateDoc replaces maps, it does not merge', () => {
-  // The failure this guards: returning a partial `{categories:{learning}}`
-  // through updateDoc DELETES payments, account, system, announcements and
-  // both quiet-hours settings. Silently, and only for learners who answered.
-  const currentPrefs = normalizeNotificationPrefs({
-    categories: { announcements: false },
-    quietHours: { enabled: true, start: '21:00', end: '07:00' },
-  })
-  const { notificationPrefs: out } = buildSetupPatch({ grade: 7, wantsReminders: true, currentPrefs })
-  assert.equal(out.categories.announcements, false, 'an unrelated category was lost')
-  assert.equal(out.categories.payments, true)
-  assert.equal(out.quietHours.enabled, true)
-  assert.equal(out.quietHours.start, '21:00')
-  assert.deepEqual(Object.keys(out).sort(), Object.keys(currentPrefs).sort())
+test('set-up writes nothing about reminders', () => {
+  // updateDoc replaces a map whole, so a partial one would wipe the choices
+  // already made in Settings.
+  assert.deepEqual(Object.keys(buildSetupPatch({ grade: 7, subjects: [] })).sort(), ['grade', 'learnerSetup', 'learnerSubjects'])
 })
 
 test('the patch never writes junk into the subject list', () => {

@@ -114,7 +114,7 @@ const LearnerSubjectPage = lazy(() => import('../features/learnerHome/pages/Lear
 const LearnerNotificationsPage = lazy(() => import('../features/notifications/pages/LearnerNotificationsPage'))
 const LearnerProfilePage = lazy(() => import('../features/learnerHome/pages/LearnerProfilePage'))
 const LearnerSchoolCalendarPage = lazy(() => import('../features/learnerHome/pages/LearnerSchoolCalendarPage'))
-// First-run setup (grade → subjects → Meet Zed → reminders). Mounted bare:
+// First-run setup (grade → subjects). Mounted bare:
 // the mockup hides the nav here, because setup is not somewhere you tab away
 // from half-done.
 const LearnerSetupPage = lazy(() => import('../features/learnerOnboarding/pages/LearnerSetupPage'))

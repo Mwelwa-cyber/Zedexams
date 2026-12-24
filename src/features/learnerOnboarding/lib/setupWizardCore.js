@@ -8,9 +8,10 @@
  * any of that; a learner reaches this wizard only once that flow has already
  * produced an account.
  *
- * What this owns is the half after the account exists: the four setup screens
- * (grade → subjects → Meet Zed → notifications) the prototype shows with a
- * four-dot progress bar.
+ * What this owns is the half after the account exists: grade, then subjects.
+ * The prototype had two more screens, Meet Zed and a reminder question. The
+ * owner took them out (2026-12-24): neither was needed to start learning, and
+ * reminders are in Settings.
  *
  * Written as pure rules, for the same two reasons signupFlowCore is:
  *
@@ -25,20 +26,16 @@
  * Pure: no DOM, no storage, no React, no Firebase.
  */
 
-/** The four screens, in the order the prototype shows them. */
+/** The two screens, in order. */
 export const SETUP_STEP = Object.freeze({
   GRADE: 'grade',
   SUBJECTS: 'subjects',
-  ZED: 'zed',
-  NOTIFICATIONS: 'notifications',
 })
 
-/** Step order — also the order of the four progress dots. */
+/** Step order — also the order of the progress marks. */
 export const SETUP_STEPS = Object.freeze([
   SETUP_STEP.GRADE,
   SETUP_STEP.SUBJECTS,
-  SETUP_STEP.ZED,
-  SETUP_STEP.NOTIFICATIONS,
 ])
 
 /**
@@ -99,9 +96,7 @@ export function needsSetup(profile, allowed) {
  * before a grade exists, because the subject list is derived from the grade —
  * a subjects screen with no grade behind it has nothing to offer.
  *
- * Meet Zed and the notification ask carry no prerequisite of their own: both
- * are things we tell the learner rather than ask them, so there is nothing
- * for them to be missing.
+ * An old link to one of the two screens that were taken out opens the first.
  */
 export function resolveSetupStep({ requested, grade } = {}) {
   const step = SETUP_STEPS.includes(requested) ? requested : SETUP_STEP.GRADE
@@ -146,20 +141,11 @@ export function canAdvance(step, draft = {}) {
  * reader is `resolveSetupSubjects` (shared/utils/learnerSubjects.js), and the two have to agree or an
  * empty pick would read as an empty app.
  *
- * The notification answer maps onto the EXISTING preference shape rather than
- * a new field: the wizard's one question ("want a gentle daily reminder?") is
- * the learning category plus the push channel, which is exactly what Settings
- * already toggles. A separate flag here would be a second source of truth for
- * the same switch, and the two would drift the first time either was edited.
- *
- * `currentPrefs` must be an ALREADY-NORMALIZED prefs object, and the whole
- * object is written back. That is not a style choice: the profile write is a
- * Firestore `updateDoc`, which REPLACES a map wholesale rather than merging
- * into it, so returning `{categories: {learning: x}}` would silently delete
- * every other category and both quiet-hours settings. Writing the full
- * normalized object is what the Settings page already does.
+ * Nothing about reminders is written here. A profile with no reminder choice
+ * reads the same defaults Settings shows, and the phone itself is asked only
+ * when the learner turns phone reminders on there.
  */
-export function buildSetupPatch({ grade, subjects, wantsReminders, currentPrefs, pushGranted, school } = {}) {
+export function buildSetupPatch({ grade, subjects, school } = {}) {
   const patch = {
     grade: String(grade),
     learnerSetup: { version: 1 },
@@ -170,15 +156,6 @@ export function buildSetupPatch({ grade, subjects, wantsReminders, currentPrefs,
   if (schoolName) patch.school = schoolName
   const picked = Array.isArray(subjects) ? subjects.filter((s) => typeof s === 'string' && s) : []
   patch.learnerSubjects = picked
-  if (typeof wantsReminders === 'boolean' && currentPrefs && typeof currentPrefs === 'object') {
-    patch.notificationPrefs = {
-      ...currentPrefs,
-      categories: { ...currentPrefs.categories, learning: wantsReminders },
-      // Push is on only where this device actually granted it. A caller that
-      // never asked (pushGranted undefined) keeps the old behaviour.
-      channels: { ...currentPrefs.channels, push: wantsReminders && pushGranted !== false },
-    }
-  }
   return patch
 }
 

@@ -480,6 +480,11 @@ they never saw. So `resolveLearnerGradeAccess`
   would be both false and inescapable, and would catch every admin and parent —
   they legitimately have no grade of their own.
 
+**The wizard asks two things, the grade and the subjects, and then opens Home
+(2026-12-24, owner).** The Meet Zed and reminder screens were taken out, and an
+old `?step=` link to either opens the first question. Reminders are in Settings;
+the wizard writes nothing about them.
+
 **`LearnerGradeGate` is composed inside `LearnerOnlyRoute`, not mounted per
 route.** `LearnerSetupGate` wraps `/dashboard` alone, which suffices for a
 redirect to a wizard. This gate cannot borrow that placement: "only Grade 7 may
@@ -1320,7 +1325,7 @@ and `sendAIChat` / `sendAIChatStream` in `src/utils/aiAssistant.js`.
   import, note import, the quiz editor, the Assessment Studio, answer
   explanations. Only the two chat exports were Zed's.
 - **The Zed MASCOT.** The character carries Race Zed, the games hub, GradeHub
-  art, the setup wizard, the notes reader tip boxes, notifications and the
+  art, the notes reader tip boxes, notifications and the
   marketing hero. It is not the chatbot and was explicitly kept.
 - **`CAPABILITY.AI_CHAT` in the consent taxonomy.** It now gates NOTHING —
   same treatment `SOCIAL` got when learner classes went — so consent records
