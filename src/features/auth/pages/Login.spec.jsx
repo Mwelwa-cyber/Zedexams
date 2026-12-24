@@ -636,7 +636,7 @@ describe('Login — ways back', () => {
   it('has a Back button to the front page, and the logo opens it too', () => {
     at('/login')
     expect(screen.getByRole('link', { name: 'ZedExams home' })).toHaveAttribute('href', '/')
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Home' }))
     expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true })
   })
 

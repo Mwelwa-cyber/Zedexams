@@ -627,7 +627,7 @@ describe('Register — ways back', () => {
   it('the first step goes back to the front page', () => {
     mount()
     expect(screen.getByRole('link', { name: 'ZedExams home' })).toHaveAttribute('href', '/')
-    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Back to Home' })).toBeInTheDocument()
   })
 
   it('the account step goes back to "who is joining", never to the age question', async () => {
