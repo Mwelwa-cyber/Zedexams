@@ -11,10 +11,9 @@ const gate = read('app/guards/StudioGate.jsx')
 
 // ── the table is the route table's ───────────────────────────────────
 for (const [route, tool] of Object.entries(GATED_ROUTES)) {
-  const esc = route.replace(/[-/]/g, '\\$&')
-  const viaStudio = new RegExp(`studio\\('${esc}', '${tool}'`)
-  const viaPage = new RegExp(`page\\('${esc}', <StudioGate tool="${tool}">`)
-  assert.ok(viaStudio.test(routes) || viaPage.test(routes), `${route} is not gated on ${tool} in teacherRoutes.jsx`)
+  const viaStudio = routes.includes(`studio('${route}', '${tool}'`)
+  const viaPage = routes.includes(`page('${route}', <StudioGate tool="${tool}">`)
+  assert.ok(viaStudio || viaPage, `${route} is not gated on ${tool} in teacherRoutes.jsx`)
 }
 // and every studio(...) route is in it.
 for (const [, route] of routes.matchAll(/^\s*studio\('([^':]+)', '[^']+'/gm)) {
