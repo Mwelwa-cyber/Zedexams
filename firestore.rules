@@ -1038,13 +1038,26 @@ service cloud.firestore {
       return request.resource.data.get('updatedBy', '') == request.auth.uid
         && request.resource.data.get('updatedByEmail', '') == request.auth.token.get('email', '');
     }
+    // notesSeedSync is the note auto-import's claim and record. Android apps up
+    // to 1.6.0 also run that import for a signed-in admin, from the notes they
+    // were built with, and would put those old notes back over the live ones.
+    // They cannot send `writtenAt`, so their claim is refused and they stop. It
+    // has to equal request.time: these are merge writes, and a stored value
+    // would let them pass. Remembering a deleted note needs no stamp.
+    function currentSeedSyncWrite(changed) {
+      return changed.hasOnly(['deletedSeedKeys'])
+        || request.resource.data.get('writtenAt', null) == request.time;
+    }
     match /settings/{settingId} {
       allow read: if isPublicSettingsDoc(settingId) || isAdmin();
       allow create: if isAdmin() && (settingId != 'global' || (signsSettingsChange()
-        && (!('featureFlags' in request.resource.data) || isSuperAdmin())));
+        && (!('featureFlags' in request.resource.data) || isSuperAdmin())))
+        && (settingId != 'notesSeedSync' || currentSeedSyncWrite(request.resource.data.keys().toSet()));
       allow update: if isAdmin() && (settingId != 'global' || (signsSettingsChange()
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['featureFlags'])
-          || isSuperAdmin())));
+          || isSuperAdmin())))
+        && (settingId != 'notesSeedSync'
+          || currentSeedSyncWrite(request.resource.data.diff(resource.data).affectedKeys()));
       allow delete: if isAdmin() && (settingId != 'global' || isSuperAdmin());
     }
 

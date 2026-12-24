@@ -2733,6 +2733,26 @@ async function main() {
     await assertSucceeds(setDoc(doc(admin, 'settings', 'speech'), { voice: 'a' }))
   })
 
+  await test('an old Android app cannot claim the note import; the website can', async () => {
+    const marker = doc(admin, 'settings', 'notesSeedSync')
+    const put = (fields) => setDoc(marker, fields, { merge: true })
+    const claim = { runningSince: Date.now(), runningBy: ADMIN }
+    // Nothing stored yet, then with the website's own stamp already stored.
+    for (let round = 0; round < 2; round += 1) {
+      const result = { runningSince: null, lastRunAt: Date.now(), fingerprint: `old-${round}`, importedAt: Date.now() }
+      await assertFails(put(claim))
+      await assertFails(put(result))
+      await assertFails(put({ ...claim, writtenAt: new Date(2030, 0, 1) }))
+      await assertSucceeds(put({ ...claim, writtenAt: serverTimestamp() }))
+      await assertSucceeds(put({ ...result, writtenAt: serverTimestamp() }))
+      // Remembering a deleted note carries no stamp.
+      await assertSucceeds(put({ deletedSeedKeys: [`g7-${round}`] }))
+    }
+    await assertFails(setDoc(doc(learnerA, 'settings', 'notesSeedSync'), { ...claim, writtenAt: serverTimestamp() }, { merge: true }))
+    await testEnv.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), 'settings', 'notesSeedSync')))
+    await assertSucceeds(put({ deletedSeedKeys: ['g7-1'] }))
+  })
+
   // ── default-deny fallback ────────────────────────────────────
   section('default-deny — unlisted collections are denied for every identity')
 

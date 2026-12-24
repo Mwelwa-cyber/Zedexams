@@ -5,6 +5,7 @@
 // without anyone pressing "Import Grade-7 set".
 
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
   SYNC_LOCK_MS, SYNC_RECHECK_MS, SYNC_RETRY_MS,
   fingerprintText, seedSyncDecision, seedSyncResultFields, seedSyncStatusLine,
@@ -94,6 +95,13 @@ test('the admin panel line says what the last run did', () => {
   assert.match(same, /from this button.*everything was already up to date/)
   const bad = seedSyncStatusLine(seedSyncResultFields('fp1', { error: 'offline' }, NOW))
   assert.match(bad, /had a problem: offline/)
+})
+
+test('every marker write but the deleted list carries the stamp the rules ask for', () => {
+  const src = readFileSync(new URL('./seedAutoSync.js', import.meta.url), 'utf8')
+  const writes = src.match(/(?:setDoc|tx\.set)\(markerRef\(\),[\s\S]*?\{ merge: true \}\)/g)
+  assert.equal(writes.length, 3)
+  for (const w of writes) assert.ok(/deletedSeedKeys/.test(w) || /writtenAt: serverTimestamp\(\)/.test(w), w)
 })
 
 console.log(`\nseedSyncCore: ${pass} passed`)
