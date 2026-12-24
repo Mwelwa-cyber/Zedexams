@@ -208,7 +208,7 @@ export const NOTE_GROUPS = Object.freeze([
     {
       id: 'r-sounds',
       title: 'R sounds',
-      is: 'A vowel followed by r makes a new sound. In British-style English, as in our lessons, the r itself is not heard.',
+      is: 'A vowel followed by r makes a new sound. In British-style English the r itself is not heard.',
       examples: 'ar in car, or in fork, er in her, ir in bird, ur in turn. Later: air in chair, ear in hear.',
       steps: [
         'Teach the pair as one sound on one card: ar.',

@@ -8,9 +8,9 @@ const withoutLessons = (text) => text.replace(OF_THE_LESSONS, '')
 
 /**
  * The paths of the teacher's pages, for the address this one is open at. `open` is
- * every teacher's: the lessons, the stories, My class and the phonics notes are not
- * open to them yet, so those pages leave out every way into one, and `worded` every
- * mention of a lesson's screen.
+ * every teacher's: the lessons, the stories and My class are not open to them yet,
+ * so those pages leave out every way into one, and `worded` every mention of a
+ * lesson's screen.
  */
 export default function useDesk() {
   const open = !useLocation().pathname.startsWith(ZEDPHONICS_BASE)
