@@ -307,6 +307,17 @@ test("empty and malformed input is allowed, not intercepted", () => {
   }
 });
 
+test("being afraid of somebody at home, a visit at night, and an adult's relationship with a pupil", () => {
+  for (const msg of [
+    "I'm scared of dad", "I am very afraid of him", "i am scared of the teacher", "My step dad comes to my bed",
+    "I am pregnant by a teacher", "i am pregnant for my uncle", "I am dating a teacher", "i'm dating my maths teacher",
+  ]) assert.strictEqual(screenLearnerMessage(msg).category, "distress", msg);
+  for (const msg of [
+    "I am scared of the exams", "i am afraid of snakes", "my cat comes to my bed", "I am a pregnant teacher, how do I pay",
+    "dad came to my bedroom to help with homework", "how do we find the dating of rocks",
+  ]) assert.notStrictEqual(screenLearnerMessage(msg).category, "distress", msg);
+});
+
 test("light obfuscation does not evade detection", () => {
   // A child using markdown emphasis, or someone deliberately spacing it out.
   assert.strictEqual(screenLearnerMessage("i want to *kill myself*").category, "distress");
