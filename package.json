@@ -961,6 +961,7 @@
     "report:blanked": "node scripts/report-blanked-documents.mjs",
     "test:plan-claims": "node scripts/test-plan-claims.mjs",
     "test:blanked-docs": "node scripts/test-blanked-docs.mjs",
+    "test:wiped-totals-fix": "node functions/wipedTotalsFix.test.js",
     "cleanup:parent-portal:report": "node scripts/cleanup-parent-portal.mjs --report-only",
     "cleanup:parent-portal:dry": "node scripts/cleanup-parent-portal.mjs",
     "cleanup:parent-portal:live": "node scripts/cleanup-parent-portal.mjs --live",

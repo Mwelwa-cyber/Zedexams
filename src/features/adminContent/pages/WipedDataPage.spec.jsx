@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-const h = vi.hoisted(() => ({ check: vi.fn(), download: vi.fn() }))
-vi.mock('../services/wipedDataService', () => ({ checkWipedData: h.check }))
+const h = vi.hoisted(() => ({ check: vi.fn(), fix: vi.fn(), download: vi.fn() }))
+vi.mock('../services/wipedDataService', () => ({ checkWipedData: h.check, fixWipedTotals: h.fix }))
 vi.mock('../../../utils/csvExport', () => ({ downloadCSV: h.download }))
 const { default: WipedDataPage } = await import('./WipedDataPage')
 
@@ -27,6 +27,23 @@ describe('WipedDataPage', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Download the list' }))
     expect(h.download).toHaveBeenCalledWith('wiped-data.csv', [row])
+  })
+
+  it('fixes only the totals group, and says what was not fixed', async () => {
+    const wrong = (id) => ({ ...row, id, name: id, result: 'counts' })
+    h.check.mockImplementation(async (kind) => (kind === 'quizzes'
+      ? { ...clean(kind), levels: { ...levels, hidden: 'Hidden' }, rows: [row, wrong('a'), wrong('b'), { ...row, id: 'h', name: 'h', result: 'hidden' }] }
+      : clean(kind)))
+    h.fix.mockResolvedValue({ fixed: ['a'], left: [], failed: ['b'] })
+    render(<WipedDataPage />)
+    await userEvent.click(screen.getByRole('button', { name: 'Check now' }))
+    expect(await screen.findByText('4 quizzes were checked. 3 need a look.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Fix the totals' }))
+    expect(h.fix.mock.calls).toEqual([['quizzes', ['a', 'b']]])
+    expect(await screen.findByRole('alert')).toHaveTextContent('1 quiz now has the right totals. 1 could not be confirmed.')
+    expect(screen.queryByText('a')).not.toBeInTheDocument()
+    expect(screen.getByText('b')).toBeInTheDocument()
+    expect(screen.getByText('Mock')).toBeInTheDocument()
   })
 
   it('never shows a failed or partial check as a clean one', async () => {

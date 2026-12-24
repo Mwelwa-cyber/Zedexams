@@ -64,11 +64,12 @@ export function quizNeedsQuestions(quiz) {
 
 /**
  * @returns null when nothing is wrong, else
- *   { level: 'content' | 'resaved' | 'counts', lostPassages, lostParts, questionCount,
+ *   { level: 'content' | 'resaved' | 'counts' | 'hidden', lostPassages, lostParts, questionCount,
  *     totalMarks, empty, draft }
  *   'content': passages or Parts are gone; only a backup has them.
  *   'resaved': a passage is there but blank, as an edit after the wipe leaves it.
  *   'counts':  the totals are wrong; the questions still give the right ones.
+ *   'hidden':  the same, on a quiz learners cannot see.
  */
 export function judgeQuiz(quiz, questions) {
   const lostPassages = isEmptyList(quiz.passages) ? distinct(questions, 'passageId') : 0
@@ -77,7 +78,7 @@ export function judgeQuiz(quiz, questions) {
   const blank = blankPassages(quiz)
   if (!lostPassages && !lostParts && !countReset && !blank) return null
   return {
-    level: lostPassages || lostParts ? 'content' : blank ? 'resaved' : 'counts',
+    level: lostPassages || lostParts ? 'content' : blank ? 'resaved' : quiz.isPublished === true ? 'counts' : 'hidden',
     blankPassages: blank,
     lostPassages,
     lostParts,
@@ -130,6 +131,23 @@ export function judgeClass(reg, roster) {
     resetLearners: reset.length,
     missing,
   }
+}
+
+/**
+ * The totals to write, or null when this document must be left alone.
+ *
+ * Only 'counts' is fixed. Where something else was lost, a total of 0 is part
+ * of the proof. A 'hidden' quiz keeps its 0 because the notes import reads it:
+ * 0 marks a quiz the bug turned off, which it makes again, and any other
+ * number marks one an admin turned off, which it leaves off
+ * (src/features/notes/lib/seedImport.js).
+ */
+export function totalsPatch(kindName, data, children) {
+  const v = KINDS[kindName].judge(data, children)
+  if (v?.level !== 'counts') return null
+  return kindName === 'quizzes'
+    ? { questionCount: v.questionCount, totalMarks: v.totalMarks }
+    : { learnerCount: v.learnerCount }
 }
 
 const cell = (v) => {
@@ -198,6 +216,7 @@ export const KINDS = {
       content: 'Passages or Parts lost (needs a backup)',
       resaved: 'Possible: a passage is blank, perhaps wiped and then saved again (needs a backup)',
       counts: 'Only the totals are wrong (can be worked out again)',
+      hidden: 'Totals wrong on a quiz learners cannot see (nothing to do)',
     },
   },
   classes: {

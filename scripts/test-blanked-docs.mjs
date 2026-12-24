@@ -7,7 +7,7 @@ import { quizWriteSchema } from '../src/shared/schemas/quiz.js'
 import { classRegisterWriteSchema } from '../src/shared/schemas/classRegister.js'
 import { rosterEntryWriteSchema } from '../src/shared/schemas/rosterEntry.js'
 import {
-  QUIZ_BLANKS, CLASS_BLANKS, quizNeedsQuestions, judgeQuiz, judgeClass, isResetLearner, isActiveRow, scanKind, toCsv,
+  QUIZ_BLANKS, CLASS_BLANKS, quizNeedsQuestions, judgeQuiz, judgeClass, isResetLearner, isActiveRow, scanKind, totalsPatch, toCsv,
 } from '../functions/shared/blankedDocs/blankedDocs.js'
 import { hydrateQuizSections, serializeQuizSections } from '../src/utils/quizSections.js'
 import { LEARNER_STATUS_VALUES, LEGACY_LEARNER_STATUSES, normalizeLearnerStatus } from '../src/utils/learnerStatus.js'
@@ -40,7 +40,7 @@ ok('publishing a quiz through the old path is caught', () => {
 ok('a quiz with no passages or Parts loses only its counts', () => {
   const plain = { ...quiz, passages: [], parts: [] }
   const v = judgeQuiz(oldUpdate(quizWriteSchema, plain, { reviewCount: 0 }), [{ marks: 1 }])
-  assert.equal(v.level, 'counts')
+  assert.equal(v.level, 'hidden', 'the save also took it offline')
   assert.equal(v.draft, true)
 })
 ok('lost passages are still seen after a later save put the count right', () => {
@@ -155,6 +155,19 @@ const wipedQuiz = { ...oldUpdate(quizWriteSchema, quiz, { isPublished: true }), 
     assert.deepEqual(part.rows.map((r) => r.id), ['b'])
   })
 }
+
+ok('the repair writes totals only, and only where nothing else was lost', () => {
+  const live = { ...quiz, isPublished: true, status: 'published', questionCount: 0, totalMarks: 0 }
+  assert.deepEqual(totalsPatch('quizzes', live, [{ marks: 2 }, {}, { marks: 0 }]), { questionCount: 3, totalMarks: 4 })
+  assert.deepEqual(totalsPatch('classes', { ...reg, learnerCount: 0 }, roster), { learnerCount: 2 })
+  for (const [why, data, children] of [
+    ['a draft', { ...live, isPublished: false }, questions],
+    ['lost passages', { ...live, passages: [] }, questions],
+    ['a right total', { ...live, questionCount: 5 }, questions],
+    ['no questions', live, []],
+  ]) assert.equal(totalsPatch('quizzes', data, children), null, why)
+  assert.equal(totalsPatch('classes', { ...reg, ...CLASS_BLANKS }, roster), null)
+})
 
 ok('nothing in the check writes', () => {
   const src = ['./report-blanked-documents.mjs', '../functions/shared/blankedDocs/blankedDocs.js', '../functions/blankedDataCheck.js']

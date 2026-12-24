@@ -18,6 +18,7 @@ const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 // Canonical event types (Phase 11). Kept as a frozen map so callers reference a
 // constant instead of a stray string literal.
 const SECURITY_EVENTS = Object.freeze({
+  ADMIN_WIPED_TOTALS_FIXED: "admin.wiped_totals.fixed",
   MFA_ENROLL_STARTED: "mfa.enroll.started",
   MFA_ENROLL_COMPLETED: "mfa.enroll.completed",
   MFA_ENROLL_FAILED: "mfa.enroll.failed",

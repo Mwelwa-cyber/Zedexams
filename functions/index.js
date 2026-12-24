@@ -2039,6 +2039,11 @@ exports.adminCheckWipedData = onCall(
     {maxInstances: 1, region: "us-central1", timeoutSeconds: 540, memory: "512MiB"},
     (request) => require("./blankedDataCheck").adminCheckWipedDataHandler(request),
 );
+// The same page's one repair: counts the real questions or learners again.
+exports.adminFixWipedTotals = onCall(
+    {maxInstances: 1, region: "us-central1", timeoutSeconds: 120, memory: "512MiB"},
+    (request) => require("./wipedTotalsFix").adminFixWipedTotalsHandler(request),
+);
 
 // Quill — nightly QA smoke (Africa/Lusaka 02:00). Writes a summary
 // agentJobs doc the /admin/agents dashboard surfaces in QA / Eng.
