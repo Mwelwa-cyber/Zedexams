@@ -40,7 +40,7 @@ function liveGradeList() {
 // Both open for a learner in any grade: neither route sits behind the grade gate.
 const OPEN_NOW = [
   { to: '/zedphonics', icon: BookOpen, title: 'Zedphonics', sub: 'Hear the sound of every letter' },
-  { to: '/papers', icon: FileText, title: 'Grade 7 past papers', sub: 'See what the exam is like' },
+  { to: '/papers?grade=7', icon: FileText, title: 'Grade 7 past papers', sub: 'See what the exam is like' },
 ]
 
 export default function GradeWaitlistScreen() {

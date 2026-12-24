@@ -34,28 +34,12 @@ export const PRECACHE_GLOB_IGNORES = [
   // does fall through to them, they load from the network as normal.
   '**/KaTeX_*.woff',
   '**/KaTeX_*.ttf',
-  // Teacher- and admin-only screens. Every visitor's phone downloaded these
-  // on first install and again after each deploy that changed them — about
-  // 2.5 MB before compression, most of it on learners' phones that never
-  // open them. On a weak connection that background download competes with
-  // the pages the learner is actually waiting for. A teacher's or admin's
-  // first online visit caches each one through the app-assets runtime rule
-  // in vite.config.js, so later visits still work offline.
-  //   seedImport — Admin › Notes "Import Grade-7 set" and its auto-sync (admins)
-  //   TeacherNotesGuides, AssessmentStudio, LessonPlanStudio,
-  //   ClassTimetableStudio — teacher studio routes (src/app/routes/teacherRoutes.jsx)
+  // Teacher and admin screens are not listed here: swStaffFiles.mjs works
+  // them out from the build. These three are data files and loaded parts that
+  // share no page name with the screen that opens them, kept as a second lock.
   '**/seedImport-*.js',
-  '**/TeacherNotesGuides-*.js',
-  // The Teacher's Guides themselves, one file per group of topics, named by
-  // subject in src/features/notes/guides/data, and what the page loads on a tap.
   '**/{eng,math,sci,soc}_[0-9a-z]*-*.js',
   '**/heldNotes-*.js',
-  '**/QuizPreview-*.js',
-  '**/noteQuizToPdf-*.js',
-  '**/SyllabiLibrary-*.js',
-  '**/AssessmentStudio-*.js',
-  '**/LessonPlanStudio-*.js',
-  '**/ClassTimetableStudio-*.js',
   // Zedphonics (src/features/zedphonics) — admin-only while it is being
   // built, with its own reading font. Take these out when learners get it.
   '**/Zedphonics-*.{js,css}',
@@ -63,4 +47,14 @@ export const PRECACHE_GLOB_IGNORES = [
   // Referenced only by the password-reset EMAIL (functions/index.js), which
   // loads it from https://zedexams.com — never by the app itself.
   '**/password-reset-logo.png',
+  // The PNG logos are for browsers without WebP, emails and pushes; the app
+  // draws the small WebP ones, which vite.config.js adds to the list.
+  '**/zedexams-logo*.png',
+  // The phone asks for these itself, once, when ZedExams is put on its home screen.
+  '**/icons/*{512,180}.png',
+  // Visit counting, loaded only after someone says yes to it.
+  '**/posthog-vendor-*.js',
+  // The old studio's scripts, which no page of the app loads. Its lesson.css
+  // is still used, and stays.
+  '**/studio/*.js',
 ]

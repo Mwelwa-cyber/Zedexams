@@ -12,43 +12,43 @@
   </url>
   <url>
     <loc>https://zedexams.com/pricing</loc>
-    <lastmod>2026-06-21</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://zedexams.com/teachers</loc>
-    <lastmod>2026-06-21</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://zedexams.com/privacy</loc>
-    <lastmod>2026-07-29</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://zedexams.com/terms</loc>
-    <lastmod>2026-07-29</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://zedexams.com/delete-account</loc>
-    <lastmod>2026-07-29</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://zedexams.com/child-safety</loc>
-    <lastmod>2026-07-29</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://zedexams.com/blog</loc>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -56,6 +56,12 @@
     <loc>https://zedexams.com/papers</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://zedexams.com/timetable</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://zedexams.com/games</loc>
@@ -70,7 +76,7 @@
   </url>
   <url>
     <loc>https://zedexams.com/blog/cbc-curriculum-zambia-parents-guide</loc>
-    <lastmod>2026-07-25</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -82,25 +88,25 @@
   </url>
   <url>
     <loc>https://zedexams.com/blog/ecz-grade-7-past-papers-guide</loc>
-    <lastmod>2026-07-25</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://zedexams.com/blog/grade-7-ecz-english-revision-guide</loc>
-    <lastmod>2026-07-25</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://zedexams.com/blog/grade-7-ecz-maths-revision-guide</loc>
-    <lastmod>2026-04-12</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://zedexams.com/blog/grade-7-study-plan-2027</loc>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -112,26 +118,20 @@
   </url>
   <url>
     <loc>https://zedexams.com/blog/how-to-revise-week-by-week</loc>
-    <lastmod>2026-03-29</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://zedexams.com/blog/make-the-most-of-the-december-holiday</loc>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://zedexams.com/grade-7</loc>
-    <lastmod>2026-06-21</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://zedexams.com/grade-12</loc>
-    <lastmod>2026-06-21</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
   </url>
 </urlset>

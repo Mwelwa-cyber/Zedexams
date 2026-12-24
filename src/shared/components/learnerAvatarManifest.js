@@ -1,12 +1,12 @@
 /**
  * Learner avatars — the manifest, and nothing that draws one.
  *
- * The art ships as ten circular PNGs under `public/images/avatars/`, beside
+ * The art ships as ten circular pictures (small WebP files) under `public/images/avatars/`, beside
  * `avatars.manifest.json` — the file the artwork was delivered with. THAT json
  * is the record; this module is the same data in a form both Vite and plain
  * `node` can import without JSON-import attributes, and
  * `learnerAvatarManifest.test.js` fails if the two disagree or if a `file`
- * names a PNG that is not on disk. So "read it from the manifest" stays true
+ * names a picture that is not on disk. So "read it from the manifest" stays true
  * while no consumer pays for a fetch.
  *
  * ── Grouped by GRADE, not by hobby ─────────────────────────────────────────
@@ -54,16 +54,16 @@ export const AVATAR_MANIFEST = Object.freeze({
     Object.freeze({ id: 'senior', label: 'Exam Candidates', grades: Object.freeze([10, 11, 12]) }),
   ]),
   avatars: Object.freeze([
-    Object.freeze({ id: 'questioner', name: 'The Questioner', group: 'junior', file: 'avatars/01-questioner.png' }),
-    Object.freeze({ id: 'raiser', name: 'Hand Raiser', group: 'junior', file: 'avatars/02-raiser.png' }),
-    Object.freeze({ id: 'bookworm', name: 'Bookworm', group: 'junior', file: 'avatars/03-bookworm.png' }),
-    Object.freeze({ id: 'scientist', name: 'The Scientist', group: 'junior', file: 'avatars/04-scientist.png' }),
-    Object.freeze({ id: 'eagle', name: 'ZedExams Eagle', group: 'junior', file: 'avatars/05-eagle.png' }),
-    Object.freeze({ id: 'graduate', name: 'The Graduate', group: 'senior', file: 'avatars/06-graduate.png' }),
-    Object.freeze({ id: 'lateshift', name: 'Late Shift', group: 'senior', file: 'avatars/07-lateshift.png' }),
-    Object.freeze({ id: 'focus', name: 'Focus Mode', group: 'senior', file: 'avatars/08-headphones.png' }),
-    Object.freeze({ id: 'proud', name: 'Proud', group: 'senior', file: 'avatars/09-proud.png' }),
-    Object.freeze({ id: 'mature', name: 'Mature Student', group: 'senior', file: 'avatars/10-mature.png' }),
+    Object.freeze({ id: 'questioner', name: 'The Questioner', group: 'junior', file: 'avatars/01-questioner.webp' }),
+    Object.freeze({ id: 'raiser', name: 'Hand Raiser', group: 'junior', file: 'avatars/02-raiser.webp' }),
+    Object.freeze({ id: 'bookworm', name: 'Bookworm', group: 'junior', file: 'avatars/03-bookworm.webp' }),
+    Object.freeze({ id: 'scientist', name: 'The Scientist', group: 'junior', file: 'avatars/04-scientist.webp' }),
+    Object.freeze({ id: 'eagle', name: 'ZedExams Eagle', group: 'junior', file: 'avatars/05-eagle.webp' }),
+    Object.freeze({ id: 'graduate', name: 'The Graduate', group: 'senior', file: 'avatars/06-graduate.webp' }),
+    Object.freeze({ id: 'lateshift', name: 'Late Shift', group: 'senior', file: 'avatars/07-lateshift.webp' }),
+    Object.freeze({ id: 'focus', name: 'Focus Mode', group: 'senior', file: 'avatars/08-headphones.webp' }),
+    Object.freeze({ id: 'proud', name: 'Proud', group: 'senior', file: 'avatars/09-proud.webp' }),
+    Object.freeze({ id: 'mature', name: 'Mature Student', group: 'senior', file: 'avatars/10-mature.webp' }),
   ]),
 })
 

@@ -72,9 +72,9 @@ export default function GuardianHomePage() {
   return (
     <div className="lhx pax">
       <div className="lhx-page">
-        <SeoHelmet title="Guardian · ZedExams" noIndex />
+        <SeoHelmet title="Guardian" noIndex />
         <div className="pax-top">
-          <img className="pax-brand" src="/zedexams-logo.webp" alt="ZedExams" />
+          <img className="pax-brand" src="/zedexams-logo.webp?v=2" alt="ZedExams" />
           <span className="pax-role-pill">Guardian</span>
         </div>
 

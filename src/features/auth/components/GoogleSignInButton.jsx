@@ -8,7 +8,7 @@ export default function GoogleSignInButton({ onClick, loading, disabled, label =
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={
-        'w-full min-h-[56px] flex items-center justify-center gap-3 ' +
+        'w-full min-h-[56px] px-4 flex items-center justify-center gap-3 ' +
         'rounded-[14px] border border-[color:var(--input-border)] bg-white text-[color:var(--text)] ' +
         'text-[16px] font-semibold font-body ' +
         'transition-all hover:bg-[color:var(--card-hover)] hover:border-[color:var(--text-muted)] ' +

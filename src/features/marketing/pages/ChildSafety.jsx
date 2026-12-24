@@ -1,4 +1,8 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../../../contexts/AuthContext'
+import Button from '../../../shared/components/Button'
+import ContactDialog from '../components/ContactDialog'
 import LegalLayout from '../components/LegalLayout'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 
@@ -30,12 +34,17 @@ function UL({ children }) {
  *
  * It is written to be true rather than impressive. Every control it claims is
  * one that exists in the codebase: the guardian consent flow, the in-app
- * reporting path in Settings → Help & support, and the analytics minimisation
+ * reporting path in Settings → Help & support and on this page, and the analytics minimisation
  * for learner accounts. A standards page that
  * promises moderation nobody performs is worse than none, because it is the
  * document a regulator will read back to you.
  */
 export default function ChildSafety() {
+  const { currentUser, userProfile } = useAuth()
+  const [reporting, setReporting] = useState(false)
+  const sender = currentUser
+    ? { name: userProfile?.displayName, email: currentUser.email, role: userProfile?.role }
+    : null
   return (
     <>
       <SeoHelmet
@@ -43,7 +52,7 @@ export default function ChildSafety() {
         description="ZedExams' standards against child sexual abuse and exploitation, how to report a concern, and how we protect learner data."
         path="/child-safety"
       />
-      <LegalLayout title="Child safety standards" lastUpdated="21 December 2026">
+      <LegalLayout title="Child safety standards" lastUpdated="24 December 2026">
         <P>
           ZedExams is a learning platform used by Zambian children. The learner app is
           currently open to Grade 7, so most learners are about 12 or 13 years old. This page sets out our standards for
@@ -66,11 +75,21 @@ export default function ChildSafety() {
         </P>
 
         <H2 id="reporting">2. How to report a concern</H2>
+        <P>
+          If a child is in danger now, contact the police, or call{' '}
+          <a className="font-black underline theme-accent-text" href="tel:116">Childline Zambia on 116</a>{' '}
+          (free from any network).
+        </P>
+        <div>
+          <Button type="button" variant="primary" className="min-h-[48px]" onClick={() => setReporting(true)}>
+            Report a safety concern
+          </Button>
+        </div>
         <UL>
           <li>
-            <strong>In the app</strong> — open <strong>Settings → Help &amp;
-            support</strong> and tap <strong>Report a problem</strong>. Write a short
-            message and send it, and a person reads it.
+            <strong>Here or in the app</strong> — press the button above, or open{' '}
+            <strong>Settings → Help &amp; Support</strong> and tap <strong>Report a safety
+            worry</strong>. You do not need an account to use the button. A person reads it.
           </li>
           <li>
             <strong>By email</strong> — write to{' '}
@@ -81,7 +100,8 @@ export default function ChildSafety() {
             <strong>On WhatsApp</strong> —{' '}
             <a className="underline theme-accent-text" href={CONTACT_WHATSAPP_HREF} target="_blank" rel="noopener noreferrer">
               +260 977 740 465
-            </a>.
+            </a>. A person reads and answers these messages, not an AI, and it can take
+            time. If a child is in danger now, call Childline 116 first.
           </li>
         </UL>
         <P>
@@ -89,11 +109,6 @@ export default function ChildSafety() {
           the same day. Anyone may report — a learner, a parent, a teacher, or someone
           who does not use ZedExams at all.
         </P>
-        <P>
-          If a child is in immediate danger, contact the police, or call{' '}
-          <strong>Childline Zambia on 116</strong> (free from any network).
-        </P>
-
         <H2 id="contact">3. Our point of contact</H2>
         <P>
           Child-safety matters are handled by the ZedExams support team, reachable at{' '}
@@ -122,8 +137,8 @@ export default function ChildSafety() {
             consent for the account and answer a request to delete it. They do not
             see the child's password, and a learner can send a summary of their own
             results to a parent whenever they choose. If a learner says something suggesting
-            they are being hurt, that message is not forwarded to a guardian — it
-            is answered with the helpline below and reviewed by a person, because
+            they are being hurt, that message is not forwarded to a guardian. A
+            person on our team reads it, and we show the helpline above, because
             the adult a child is disclosing may be the adult who is linked.
           </li>
           <li>
@@ -153,10 +168,9 @@ export default function ChildSafety() {
             off with <strong>Live challenges</strong> in the Guardian Zone.
           </li>
           <li>
-            <strong>There is no chatbot a child can talk to.</strong> ZedExams removed
-            its learner-facing AI assistant. The AI features that remain are teacher
-            tools and automatic marking — neither is a conversation a child can enter,
-            and neither takes free-form messages from a learner.
+            <strong>There is no AI chat inside ZedExams.</strong> The AI features in the
+            app are teacher tools and automatic marking, and neither is a conversation a
+            child can enter. No AI answers on our WhatsApp number either.
           </li>
           <li>
             <strong>Learner data is minimised.</strong> We never record a learner's
@@ -196,6 +210,14 @@ export default function ChildSafety() {
           update the date at the top of this page.
         </P>
       </LegalLayout>
+      <ContactDialog
+        open={reporting}
+        onClose={() => setReporting(false)}
+        source="child-safety"
+        sender={sender}
+        title="Report a safety concern"
+        messagePlaceholder="Tell us what happened and who may be in danger."
+      />
     </>
   )
 }

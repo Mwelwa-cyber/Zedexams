@@ -1,15 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import MissingProfileRecovery from './MissingProfileRecovery'
 
+let issue = 'unreadable'
 const ensureUserProfile = vi.fn()
 const logout = vi.fn().mockResolvedValue()
 
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({
     currentUser: { email: 'milton56836@gmail.com' },
-    profileIssue: 'unreadable',
+    profileIssue: issue,
     ensureUserProfile,
     logout,
   }),
@@ -24,6 +26,7 @@ beforeEach(() => {
   ensureUserProfile.mockReset()
   logout.mockClear()
   degraded = false
+  issue = 'unreadable'
 })
 
 describe('MissingProfileRecovery', () => {
@@ -36,7 +39,7 @@ describe('MissingProfileRecovery', () => {
   it('does not show a security-check hint or support links on first arrival when attestation is healthy', () => {
     render(<MissingProfileRecovery />)
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
-    expect(screen.queryByText(/Email support@zedexams\.com/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Email us$/i)).not.toBeInTheDocument()
   })
 
   it('surfaces the security-check hint on arrival when attestation is already degraded', () => {
@@ -67,11 +70,11 @@ describe('MissingProfileRecovery', () => {
     await user.click(repairButton)
 
     expect(await screen.findByText(/Still stuck after a few tries/i)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /support@zedexams\.com/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /email us/i })).toHaveAttribute(
       'href',
       'mailto:support@zedexams.com',
     )
-    expect(screen.getByRole('link', { name: /whatsapp support/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /whatsapp us/i })).toHaveAttribute(
       'href',
       'https://wa.me/260977740465',
     )
@@ -84,4 +87,23 @@ describe('MissingProfileRecovery', () => {
     await user.click(screen.getByRole('button', { name: /sign out/i }))
     expect(logout).toHaveBeenCalledTimes(1)
   })
+})
+
+function Where() {
+  const l = useLocation()
+  return <p data-testid="at">{l.pathname}{l.search}</p>
+}
+
+it('sends somebody who has not finished joining to sign up, keeping their page', () => {
+  issue = 'join'
+  render(
+    <MemoryRouter initialEntries={['/papers/p1']}>
+      <Routes>
+        <Route path="/papers/:id" element={<MissingProfileRecovery />} />
+        <Route path="/register" element={<Where />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+  expect(screen.getByTestId('at')).toHaveTextContent('/register?next=%2Fpapers%2Fp1')
+  expect(ensureUserProfile).not.toHaveBeenCalled()
 })

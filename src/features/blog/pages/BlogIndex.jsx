@@ -15,7 +15,8 @@
 import { Link } from 'react-router-dom'
 import { listAllPosts } from '../services/blogPosts'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import Logo from '../../../shared/components/Logo'
+import PublicFooter from '../../../shared/components/PublicFooter'
+import PublicHeader from '../../../shared/components/PublicHeader'
 
 function fmtDate(iso) {
   if (!iso) return ''
@@ -55,18 +56,17 @@ function PostCard({ post }) {
 export default function BlogIndex() {
   const posts = listAllPosts()
   return (
-    <div className="min-h-screen theme-bg pb-16">
+    <div className="min-h-screen theme-bg">
       <SeoHelmet
-        title="ZedExams Blog — Tips for learners, teachers and parents"
+        title="Blog: tips for learners, teachers and parents"
         description="Revision guides, ECZ exam tips, study habits and teaching how-tos for Zambian learners, teachers and parents."
         path="/blog"
       />
 
-      <header className="theme-hero px-4 pt-8 pb-12" data-bg-gradient="true">
+      <PublicHeader />
+
+      <section className="theme-hero px-4 pt-8 pb-12" data-bg-gradient="true">
         <div className="max-w-3xl mx-auto">
-          <Link to="/" className="inline-flex items-center gap-2 mb-4">
-            <Logo className="h-6 w-auto" />
-          </Link>
           <p className="text-white/80 font-black text-xs uppercase tracking-widest">ZedExams blog</p>
           <h1 className="text-white text-3xl sm:text-4xl font-black mt-1">Tips for learners, teachers and parents</h1>
           <p className="text-white/85 text-sm sm:text-base mt-2 max-w-2xl">
@@ -74,9 +74,9 @@ export default function BlogIndex() {
             written for Zambian classrooms.
           </p>
         </div>
-      </header>
+      </section>
 
-      <main className="max-w-3xl mx-auto px-4 -mt-6 space-y-4">
+      <main className="max-w-3xl mx-auto px-4 -mt-6 mb-16 space-y-4">
         {posts.length === 0 ? (
           <div className="theme-card border theme-border rounded-radius-md p-8 text-center">
             <div className="text-5xl mb-3">📝</div>
@@ -90,6 +90,7 @@ export default function BlogIndex() {
           posts.map((post) => <PostCard key={post.slug} post={post} />)
         )}
       </main>
+      <PublicFooter />
     </div>
   )
 }

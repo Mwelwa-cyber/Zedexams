@@ -18,7 +18,7 @@ describe('GradeWaitlistScreen', () => {
     render(<MemoryRouter><GradeWaitlistScreen /></MemoryRouter>)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Grade 5 is coming soon')
     expect(screen.getByRole('link', { name: /Zedphonics/ })).toHaveAttribute('href', '/zedphonics')
-    expect(screen.getByRole('link', { name: /Grade 7 past papers/ })).toHaveAttribute('href', '/papers')
+    expect(screen.getByRole('link', { name: /Grade 7 past papers/ })).toHaveAttribute('href', '/papers?grade=7')
     expect(screen.getByRole('button', { name: /Change my grade/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Sign out/ })).toBeInTheDocument()
   })

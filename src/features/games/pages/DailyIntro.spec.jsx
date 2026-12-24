@@ -108,6 +108,13 @@ describe('DailyIntro', () => {
     expect(screen.getByText('PLAY ROUTE')).toBeInTheDocument()
   })
 
+  it('a learner whose grade has not opened is told so, not that something broke', async () => {
+    mockProfile = { role: 'learner', grade: 5 }
+    mockChallenge = { game: null }
+    mount()
+    expect(await screen.findByText(/Grade 5 challenges are coming soon/)).toBeInTheDocument()
+  })
+
   it('a failed load offers the way back instead of a broken hero', async () => {
     mockChallenge = { game: null }
     mount()

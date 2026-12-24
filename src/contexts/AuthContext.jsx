@@ -12,7 +12,7 @@ import {
   sendPasswordResetEmail as sendPasswordResetEmailViaFirebase,
 } from 'firebase/auth'
 import { getFunctions, httpsCallable } from 'firebase/functions'
-import { doc, setDoc, getDoc, updateDoc, deleteField, serverTimestamp, onSnapshot } from 'firebase/firestore'
+import { doc, setDoc, getDoc, getDocFromServer, updateDoc, deleteField, serverTimestamp, onSnapshot } from 'firebase/firestore'
 import app, { auth, db, googleProvider, authPersistenceReady, ensureAuthAttestation } from '../firebase/config'
 import { isNativePlatform } from '../utils/runtime'
 import { getNativeGoogleCredential } from '../utils/nativeGoogleCredential'
@@ -77,6 +77,18 @@ const AuthContext = createContext(null)
 // because it lives in sessionStorage, not React state.
 export const SESSION_EXPIRED_KEY = 'auth:sessionExpired'
 
+// Why this tab signed an account out: 'suspended', 'deleted' or 'declined' (a
+// guardian said no). Login shows it until somebody signs in; kept in
+// sessionStorage so a refresh does not lose it.
+const ACCOUNT_BLOCKED_KEY = 'auth:accountBlocked'
+
+/** The reason this profile may not be used, or null. */
+export function blockedReason(profile) {
+  if (profile?.status === 'deleted') return 'deleted'
+  if (profile?.status !== 'suspended') return null
+  return profile.guardian?.consentStatus === 'denied' ? 'declined' : 'suspended'
+}
+
 // The "this device has a signed-in user" hint now lives in
 // firebase/authSessionHint so the boot-session guard can read it without
 // importing this module (which imports firebase/config — the other direction).
@@ -124,6 +136,22 @@ export function useAuth() {
 
 function toUserProfile(uid, data) {
   return data ? { id: uid, ...data } : null
+}
+
+/**
+ * The profile in `snap`, after asking the server when the copy saved on this
+ * phone says the account may not come in: it may have been let back in since.
+ * With no answer the saved copy stands.
+ */
+async function askServerIfBlocked(uid, snap) {
+  const saved = toUserProfile(uid, snap.data())
+  if (!blockedReason(saved) || !snap.metadata?.fromCache) return saved
+  try {
+    const fresh = await getDocFromServer(doc(db, 'users', uid))
+    return fresh.exists() ? toUserProfile(uid, fresh.data()) : saved
+  } catch {
+    return saved
+  }
 }
 
 // Multi-factor enrolment read straight from the Firebase Auth user — the
@@ -193,19 +221,42 @@ async function signInWithGoogleNative() {
   return signInWithCredential(auth, await getNativeGoogleCredential())
 }
 
-// Shared first-time-profile bootstrap for both the popup (web) and native
-// Google flows. New users get a default profile + referral mint; existing
+const isGoogleAccount = (user) => (user?.providerData || []).some((p) => p?.providerId === 'google.com')
+
+/**
+ * Is this somebody who signed in with Google and has not joined yet?
+ *
+ * Google makes the login before ZedExams has asked "learner or teacher?" and
+ * the birthday, and the person may refresh, or leave and come back next week.
+ * Their profile is not damaged, so it is never "repaired" into a learner;
+ * /register asks and writes it. The server is asked, because the phone's own
+ * copy says "no document" for a document it has never read. A raised role in
+ * the token means a real account lost its profile, and that one is repaired
+ * ('learner' proves nothing: every new login is given it).
+ */
+async function hasNotJoinedYet(user) {
+  if (!isGoogleAccount(user)) return false
+  const { claims } = await user.getIdTokenResult()
+  if ([ROLES.TEACHER, 'admin', 'superAdmin'].includes(claims?.role)) return false
+  return !(await getDocFromServer(doc(db, 'users', user.uid))).exists()
+}
+
+// The first profile of a Google account, on the web and in the app. Existing
 // users keep their saved doc untouched.
 //
-// Returns whether an account was CREATED. That answer is the difference
-// between signing up and signing in through the sign-up page, and the caller
-// needs it: an existing user must not be walked through onboarding, and above
-// all must not have a date of birth they gave us years ago overwritten by one
-// typed on the way past a screen.
+// Returns 'exists' | 'created' | 'unanswered'. An existing user must not be
+// walked through onboarding, and above all must not have a date of birth they
+// gave us years ago overwritten by one typed on the way past a screen. And
+// nothing is written for a new person until they have said who they are:
+// a learner their birthday, a teacher the 18+ tick.
 async function ensureGoogleUserProfile(cred, targetRole, onboarding = {}) {
   const userRef = doc(db, 'users', cred.user.uid)
   const snap = await getDoc(userRef)
-  if (snap.exists()) return false
+  if (snap.exists()) return 'exists'
+  const answered = targetRole === ROLES.LEARNER
+    ? !!onboarding.dob
+    : targetRole === ROLES.TEACHER && onboarding.ageConfirmed18Plus === true
+  if (!answered) return 'unanswered'
   // Audit C7 — same referral mint + capture as the email path.
   let referralCode = null
   try {
@@ -229,7 +280,7 @@ async function ensureGoogleUserProfile(cred, targetRole, onboarding = {}) {
   // which reads as `unknown` and therefore as FULL access. Same derivation,
   // same server-side recomputation, same pending guardian record.
   if (targetRole === ROLES.LEARNER) {
-    if (onboarding.dob) record.dob = String(onboarding.dob)
+    record.dob = String(onboarding.dob)
     // HOW the date was arrived at, recorded beside it. A date estimated from
     // a grade is weaker evidence than one the learner typed, and support
     // cannot tell them apart from the value alone. Nothing routes on it —
@@ -245,7 +296,7 @@ async function ensureGoogleUserProfile(cred, targetRole, onboarding = {}) {
         requestedAt: new Date().toISOString(),
       }
     }
-  } else if (onboarding.ageConfirmed18Plus === true) {
+  } else {
     record.ageConfirmed18Plus = true
   }
 
@@ -254,7 +305,7 @@ async function ensureGoogleUserProfile(cred, targetRole, onboarding = {}) {
   // Audit B2 — only emit on the first-time path so Google sign-IN by an
   // existing user doesn't get counted as a signup.
   capture('signup_completed', { role: targetRole, provider: 'google' })
-  return true
+  return 'created'
 }
 
 export function AuthProvider({ children }) {
@@ -285,7 +336,18 @@ export function AuthProvider({ children }) {
   // currentUser === null`) is exactly how a returning learner holding a valid
   // refresh token got bounced to /login on a cold load.
   const [authReady, setAuthReady] = useState(false)
+  // null | 'unreadable' | 'missing' | 'join' (hasNotJoinedYet: /register asks).
   const [profileIssue, setProfileIssue] = useState(null)
+  const [accountBlocked, setAccountBlockedState] = useState(() => {
+    try { return sessionStorage.getItem(ACCOUNT_BLOCKED_KEY) } catch { return null }
+  })
+  const setAccountBlocked = useCallback((reason) => {
+    setAccountBlockedState(reason)
+    try {
+      if (reason) sessionStorage.setItem(ACCOUNT_BLOCKED_KEY, reason)
+      else sessionStorage.removeItem(ACCOUNT_BLOCKED_KEY)
+    } catch { /* private mode: it still shows until a refresh */ }
+  }, [])
   // Explicit React state, NOT derived from currentUser at render time:
   // user.reload() mutates the Firebase User in place, so a verification that
   // completes mid-session would never re-render the guards without this.
@@ -481,30 +543,34 @@ export function AuthProvider({ children }) {
   // the Firebase JS SDK via signInWithCredential so the rest of the app sees
   // the same auth state it does on web.
   //
-  // New users get a default profile; the caller can pass `role` (used only on
-  // first sign-in) so the Register page can honour the selected
-  // Learner/Teacher tab. Existing users keep their saved role.
+  // The sign-up page passes `role` and `onboarding` (a learner's date of birth,
+  // a teacher's 18+ tick); they are used ONLY to make a new account. The
+  // sign-in page passes neither, so a new person there gets no account yet.
   //
-  // `onboarding` carries the sign-up flow's answers (a learner's date of
-  // birth, a teacher/parent's 18+ confirmation) and is applied ONLY when this
-  // sign-in mints a new account.
-  //
-  // The returned credential is tagged with `isNewAccount`. Tagging the SDK
-  // object rather than changing the return shape keeps the other caller
-  // (Login.jsx, which only wants the credential) working unchanged — this is
-  // a sign-up concern and should not ripple into sign-in.
+  // The returned credential is tagged: `isNewAccount` when this made one,
+  // `needsSignUp` when it did not and somebody must ask first (/register).
   const loginWithGoogle = useCallback(async ({ role, onboarding } = {}) => {
-    const targetRole = role === ROLES.TEACHER ? role : ROLES.LEARNER
     await authPersistenceReady
     return duringSignUp(async () => {
       const cred = isNativePlatform()
         ? await signInWithGoogleNative()
         : await signInWithPopup(auth, googleProvider)
-      const created = await ensureGoogleUserProfile(cred, targetRole, onboarding || {})
-      try { cred.isNewAccount = created } catch { /* frozen credential — caller falls back */ }
+      const outcome = await ensureGoogleUserProfile(cred, role, onboarding || {})
+      try {
+        cred.isNewAccount = outcome === 'created'
+        cred.needsSignUp = outcome === 'unanswered'
+      } catch { /* frozen credential — caller falls back */ }
       return cred
     })
   }, [duringSignUp])
+
+  // The rest of a Google sign-up for somebody already signed in (profileIssue
+  // 'join'). Returns 'created', or 'exists' when another tab got there first.
+  const finishGoogleSignUp = useCallback(({ role, onboarding }) => duringSignUp(async () => {
+    const outcome = await ensureGoogleUserProfile({ user: auth.currentUser }, role, onboarding || {})
+    if (outcome === 'unanswered') throw new Error('Sign-up answers are missing.')
+    return outcome
+  }), [duringSignUp])
 
   // Two delivery paths, tried in order, because one of them depends on
   // things we do not control.
@@ -605,17 +671,33 @@ export function AuthProvider({ children }) {
     return sendVerificationEmailWithFallback(user)
   }, [])
 
+  // A suspended or deleted account is signed out at once; the sign-in page then
+  // says why (accountBlocked).
+  const turnAway = useCallback((reason) => {
+    setAccountBlocked(reason)
+    setUserProfile(null)
+    setProfileIssue(null)
+    setLoading(false)
+    return signOut(auth).catch(() => null)
+  }, [setAccountBlocked])
+
   const fetchUserProfile = useCallback(async (uid, { updateState = true } = {}) => {
+    const take = async (snap) => {
+      const profile = await askServerIfBlocked(uid, snap)
+      const blocked = blockedReason(profile)
+      // Signed out before this returns, so the caller does not take them on
+      // to a page they cannot have.
+      if (blocked) {
+        if (auth.currentUser?.uid === uid) await turnAway(blocked)
+      } else if (updateState) {
+        setUserProfile(profile)
+        setProfileIssue(null)
+      }
+      return profile
+    }
     try {
       const snap = await getDoc(doc(db, 'users', uid))
-      if (snap.exists()) {
-        const profile = toUserProfile(uid, snap.data())
-        if (updateState) {
-          setUserProfile(profile)
-          setProfileIssue(null)
-        }
-        return profile
-      }
+      if (snap.exists()) return await take(snap)
     } catch (e) {
       // Stale-token / App-Check-placeholder recovery. The profile onSnapshot
       // listener below already retries this exact failure once (forced ID
@@ -644,15 +726,7 @@ export function AuthProvider({ children }) {
             auth.currentUser?.uid === uid ? auth.currentUser.getIdToken(true) : Promise.resolve(),
           ])
           const retrySnap = await getDoc(doc(db, 'users', uid))
-          if (retrySnap.exists()) {
-            const profile = toUserProfile(uid, retrySnap.data())
-            if (updateState) {
-              setUserProfile(profile)
-              setProfileIssue(null)
-            }
-            return profile
-          }
-          return null
+          return retrySnap.exists() ? await take(retrySnap) : null
         } catch (retryErr) {
           console.error('fetchUserProfile (retry after attestation/token refresh):', retryErr)
         }
@@ -662,8 +736,10 @@ export function AuthProvider({ children }) {
       if (updateState) setProfileIssue('unreadable')
     }
     return null
-  }, [])
+  }, [turnAway])
 
+  // Repairs a lost profile and returns it, or returns null and says why in
+  // `profileIssue`.
   const bootstrapMissingProfile = useCallback(async (user) => {
     const uid = user?.uid
     if (!uid) return null
@@ -679,6 +755,21 @@ export function AuthProvider({ children }) {
 
     const request = (async () => {
       try {
+        if (await hasNotJoinedYet(user)) {
+          // Asked again next time: they may sign out and come back.
+          bootstrapInFlightRef.current.delete(uid)
+          setProfileIssue('join')
+          return null
+        }
+      } catch (e) {
+        // Not known, so nothing is written. Repair, or the next time the
+        // connection is back, asks again.
+        console.error('hasNotJoinedYet:', e)
+        bootstrapInFlightRef.current.delete(uid)
+        setProfileIssue('unreadable')
+        return null
+      }
+      try {
         const result = await bootstrapUserProfileCallable()
         const profileData = result?.data?.profile
         if (profileData) {
@@ -687,9 +778,12 @@ export function AuthProvider({ children }) {
           setProfileIssue(null)
           return profile
         }
-        return await fetchUserProfile(uid)
+        const profile = await fetchUserProfile(uid)
+        if (!profile) setProfileIssue('missing')
+        return profile
       } catch (e) {
         console.error('bootstrapUserProfile:', e)
+        setProfileIssue('missing')
         return null
       } finally {
         bootstrapInFlightRef.current.delete(uid)
@@ -706,10 +800,10 @@ export function AuthProvider({ children }) {
 
     const profile = await fetchUserProfile(targetUser.uid)
     if (profile || options.allowBootstrap === false) return profile
+    // Signed out while it was being read (turnAway): nothing to repair.
+    if (auth.currentUser === null) return null
 
-    const repairedProfile = await bootstrapMissingProfile(targetUser)
-    if (!repairedProfile && !isSignUpInFlight()) setProfileIssue('missing')
-    return repairedProfile
+    return bootstrapMissingProfile(targetUser)
   }, [bootstrapMissingProfile, fetchUserProfile])
 
   // Closes over the `currentUser` STATE (not auth.currentUser), so it declares
@@ -1051,46 +1145,43 @@ export function AuthProvider({ children }) {
         try { unsubProfile() } catch { /* listener already torn down */ }
         unsubProfile = null
       }
-      unsubProfile = onSnapshot(
+      const settle = (profile) => {
+        const blocked = blockedReason(profile)
+        if (blocked) {
+          void turnAway(blocked)
+          return
+        }
+        setAccountBlocked(null)
+        setUserProfile(profile)
+        setProfileIssue(null)
+        setLoading(false)
+        if (import.meta.env.DEV) console.info('[auth] profile loaded, role:', profile?.role)
+        // Audit B2 — identify with uid + role only (no email).
+        // Safe to call repeatedly; PostHog dedupes on uid.
+        identifyUser(user.uid, profile?.role)
+        // The role is only known here, not at the onAuthStateChanged
+        // call below, and it is what decides whether either replay
+        // system may record this session (Privacy Policy §4).
+        setSentryUser(user.uid, profile?.role)
+      }
+      // The newest snapshot. A slow question to the server about an older one
+      // has nothing left to say.
+      let newest = null
+      const mine = onSnapshot(
         doc(db, 'users', user.uid),
         (snap) => {
           if (disposedRef.current) return
+          newest = snap
           if (snap.exists()) {
             repairHeldRef.current = false
-            const profile = toUserProfile(user.uid, snap.data())
-            // Soft-suspend: if an admin has flipped status to
-            // 'suspended' or 'deleted', sign the user out immediately
-            // and surface a clear message via window.alert. The
-            // ProtectedRoute layer would otherwise let them keep
-            // navigating until the session expires.
-            const status = profile?.status || 'active'
-            if (status === 'suspended' || status === 'deleted') {
-              setUserProfile(null)
-              setProfileIssue(null)
-              setLoading(false)
-              signOut(auth).catch(() => null)
-              if (typeof window !== 'undefined') {
-                setTimeout(() => {
-                  window.alert(
-                    status === 'suspended'
-                      ? 'Your account has been suspended. Please contact support.'
-                      : 'This account is no longer active.',
-                  )
-                }, 50)
-              }
+            const saved = toUserProfile(user.uid, snap.data())
+            if (!snap.metadata?.fromCache || !blockedReason(saved)) {
+              settle(saved)
               return
             }
-            setUserProfile(profile)
-            setProfileIssue(null)
-            setLoading(false)
-            if (import.meta.env.DEV) console.info('[auth] profile loaded, role:', profile?.role)
-            // Audit B2 — identify with uid + role only (no email).
-            // Safe to call repeatedly; PostHog dedupes on uid.
-            identifyUser(user.uid, profile?.role)
-            // The role is only known here, not at the onAuthStateChanged
-            // call below, and it is what decides whether either replay
-            // system may record this session (Privacy Policy §4).
-            setSentryUser(user.uid, profile?.role)
+            void askServerIfBlocked(user.uid, snap).then((profile) => {
+              if (!disposedRef.current && unsubProfile === mine && newest === snap) settle(profile)
+            })
             return
           }
 
@@ -1124,7 +1215,6 @@ export function AuthProvider({ children }) {
               setSentryUser(user.uid, repairedProfile?.role)
             } else {
               setUserProfile(null)
-              setProfileIssue('missing')
             }
             setLoading(false)
           })()
@@ -1205,6 +1295,7 @@ export function AuthProvider({ children }) {
           setLoading(false)
         },
       )
+      unsubProfile = mine
     }
 
     subscribeProfileRef.current = () => {
@@ -1416,7 +1507,7 @@ export function AuthProvider({ children }) {
       }
       unsub()
     }
-  }, [bootstrapMissingProfile, expireSession])
+  }, [bootstrapMissingProfile, expireSession, setAccountBlocked, turnAway])
 
   // On tab/app resume, force an ID-token refresh and re-establish the profile
   // snapshot if it was dropped. If the session is genuinely dead, expire it
@@ -1443,8 +1534,8 @@ export function AuthProvider({ children }) {
    * their value stops a token refresh re-rendering every consumer of theirs.
    *
    * AuthProvider has no such ancestor. Its only re-render triggers are its own
-   * seven useState values — currentUser, userProfile, loading, authSettled,
-   * authReady, profileIssue, emailVerified — and every one of them is a dependency of this
+   * eight useState values — currentUser, userProfile, loading, authSettled,
+   * authReady, profileIssue, accountBlocked, emailVerified — and every one of them is a dependency of this
    * object (useAuthRecovery holds refs and effects only, no state). So this memo
    * is invalidated on essentially every render that actually occurs, and it does
    * NOT meaningfully reduce consumer re-renders. Do not cite it as if it did.
@@ -1461,20 +1552,20 @@ export function AuthProvider({ children }) {
    * change across all 219 consumers and belongs in its own PR.
    */
   const value = useMemo(() => ({
-    currentUser, userProfile, loading, authSettled, authReady, profileIssue,
+    currentUser, userProfile, loading, authSettled, authReady, profileIssue, accountBlocked,
     emailVerified,
     needsEmailVerification: !!currentUser && emailVerified === false,
     refreshEmailVerification, resendVerificationEmail,
-    login, loginWithGoogle, register, logout, resetPassword,
+    login, loginWithGoogle, finishGoogleSignUp, register, logout, resetPassword,
     fetchUserProfile, ensureUserProfile, refreshProfile, retrySession, updateProfileFields, updateLearnerGrade,
     isLearner, isTeacher, isAdmin, isAdminOnly, isSuperAdmin, isPremium, isPaidTeacher, canAccessFullContent, canAccessLearnerPortal,
     permissions,
     userStatus, isSuspended,
     mfaEnrolled,
   }), [
-    currentUser, userProfile, loading, authSettled, authReady, profileIssue, emailVerified,
+    currentUser, userProfile, loading, authSettled, authReady, profileIssue, accountBlocked, emailVerified,
     refreshEmailVerification, resendVerificationEmail,
-    login, loginWithGoogle, register, logout, resetPassword,
+    login, loginWithGoogle, finishGoogleSignUp, register, logout, resetPassword,
     fetchUserProfile, ensureUserProfile, refreshProfile, retrySession, updateProfileFields, updateLearnerGrade,
     isLearner, isTeacher, isAdmin, isAdminOnly, isSuperAdmin, isPremium, isPaidTeacher, canAccessFullContent, canAccessLearnerPortal,
     permissions, userStatus, isSuspended, mfaEnrolled,

@@ -117,7 +117,7 @@ export default function LearnerHeader({ streak = null, children = null }) {
           aria-label="ZedExams home"
           onClick={onHome ? (event) => { event.preventDefault(); scrollPageToTop() } : homeLink.onClick}
         >
-          <img src="/zedexams-logo.webp" alt="ZedExams" height="30" />
+          <img src="/zedexams-logo.webp?v=2" alt="ZedExams" height="30" />
         </Link>
         <div className="lhx-top-right">
           {showStreak && (

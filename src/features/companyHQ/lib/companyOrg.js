@@ -111,7 +111,8 @@ export const AGENTS = [
 
   { id: 'bonga', name: 'Bonga', title: 'WhatsApp Reply Agent', dept: 'support',
     model: 'Haiku 4.5', runsVia: 'sync', cadence: 'On every WhatsApp message', spend: 'low',
-    mission: 'Answers people who write to ZedExams on WhatsApp.' },
+    startsOff: true,
+    mission: 'Answers parents and teachers who write to ZedExams on WhatsApp. Learners are sent to the site.' },
 
   // ── Growth ───────────────────────────────────────────────────────────
   { id: 'anchor', name: 'Anchor', title: 'Retention Agent', dept: 'growth',

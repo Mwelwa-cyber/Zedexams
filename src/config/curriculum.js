@@ -100,11 +100,19 @@ export const TEACHER_ONLY_NOTE_GRADES = Object.freeze([4])
 export const isTeacherOnlyNoteGrade = (grade) => TEACHER_ONLY_NOTE_GRADES.includes(Number(grade))
 
 /**
- * A grade that exists in the catalogue but has not opened to learners yet.
+ * Every grade a learner account may carry: the catalogue, plus the grades the
+ * home page says are coming before there is anything to author for them. A
+ * Grade 12 learner is saved in Grade 12 and meets the waitlist screen, instead
+ * of having to pick a grade that is not theirs. Lists nothing for authoring.
+ */
+export const LEARNER_ACCOUNT_GRADES = Object.freeze([...GRADES, 12])
+
+/**
+ * A grade a learner may be saved in that has not opened yet.
  * Drives the waitlist screen's "Grade 5 is coming soon" copy.
  */
 export const isPendingLearnerGrade = (grade) =>
-  GRADES.includes(Number(grade)) && !isLearnerGrade(grade)
+  LEARNER_ACCOUNT_GRADES.includes(Number(grade)) && !isLearnerGrade(grade)
 
 /** Learning Areas (subjects) — 8 as per CBC Upper Primary.
  *

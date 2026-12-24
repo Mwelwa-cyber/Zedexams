@@ -23,7 +23,7 @@ const {
   BEFORE_APPROVAL, buildConsentEmail, buildConsentWhatsAppText, buildConsentPreview, safeName, PREVIEW_LINK,
 } = require("./consentMessages");
 const {
-  esc, renderDecisionPage, renderApprovedPage, renderDeclinedPage, renderOutcomePage,
+  esc, renderDecisionPage, renderRemovePage, renderApprovedPage, renderDeclinedPage, renderOutcomePage,
 } = require("./consentPages");
 
 // The handler pulls in firebase-functions; skip that half on a root-deps run
@@ -194,10 +194,35 @@ async function test(name, fn) {
     // If approve were a GET, every mail scanner following URLs in the message
     // would approve accounts — and the same mechanism offers decline, which
     // deactivates and schedules deletion.
-    const html = renderDecisionPage({childName: "Chanda", token: "a".repeat(64), actionUrl: "https://z.test/consent"});
-    const forms = html.match(/<form[^>]*method="POST"/gi) || [];
-    assert.strictEqual(forms.length, 2, "expected an approve form and a decline form");
-    assert.ok(!/href="[^"]*decline=1/.test(html), "decline must not be a followable link on this page");
+    const args = {childName: "Chanda", token: "a".repeat(64), actionUrl: "https://z.test/consent"};
+    const ask = renderDecisionPage(args);
+    const remove = renderRemovePage(args);
+    const posts = (html) => html.split("<form").slice(1).filter((f) => /^[^>]*method="POST"/i.test(f));
+    assert.strictEqual(posts(ask).length, 1);
+    assert.ok(/name="decision" value="approve"/.test(posts(ask)[0]));
+    assert.strictEqual(posts(remove).length, 1);
+    assert.ok(/name="decision" value="decline"/.test(posts(remove)[0]));
+    assert.ok(!/href="[^"]*decline=1/.test(ask), "decline must not be a followable link on this page");
+  });
+
+  await test("removing the account is asked once more, with a way back", () => {
+    const token = "a".repeat(64);
+    const html = renderRemovePage({childName: "Chola", token, actionUrl: "https://z.test/consent"});
+    assert.ok(/Remove Chola's account\?/.test(html) && /Yes, remove it/.test(html));
+    assert.ok(html.includes(`href="https://z.test/consent?token=${token}">Go back`), "the way back is the question page");
+    assert.ok(!/type="checkbox"/.test(html), "no box to tick");
+  });
+
+  await test("the pages after a decision have a way on", () => {
+    assert.ok(/Give the phone back and carry on/.test(renderApprovedPage({childName: "Chola", sameDevice: true})));
+    assert.ok(/Go to ZedExams/.test(renderApprovedPage({childName: "Chola"})));
+    for (const html of [renderDeclinedPage(), renderOutcomePage("used"), renderOutcomePage("declined_earlier")]) {
+      assert.ok(/class="next" href="https:\/\/zedexams\.com\/">Go to ZedExams/.test(html));
+    }
+  });
+
+  await test("an account with no name reads as a sentence", () => {
+    assert.ok(renderApprovedPage({childName: safeName("")}).includes("<strong>Your child's account is now fully active."));
   });
 
   await test("the email names the Terms and says one tap also confirms the address", () => {
@@ -259,7 +284,8 @@ async function test(name, fn) {
     const html = renderDecisionPage({childName: "Chanda", token: "t", actionUrl: "/consent"});
     const forms = html.split("<form").slice(1);
     const approve = forms.find((f) => /value="approve"/.test(f));
-    const decline = forms.find((f) => /value="decline"/.test(f));
+    const decline = renderRemovePage({childName: "Chanda", token: "t", actionUrl: "/consent"})
+        .split("<form").slice(1).find((f) => /value="decline"/.test(f));
     assert.ok(/name="confirm"[^>]*value="yes"/.test(approve), "approve needs the confirmation");
     assert.ok(/required/.test(approve), "and the browser should ask for it too");
     assert.ok(!/name="confirm"/.test(decline), "decline must stay the easier route");
@@ -458,6 +484,18 @@ async function test(name, fn) {
     assert.strictEqual(res.statusCode, 200);
     assert.ok(/Approve Chanda's account\?/.test(res.body), "expected the decision page");
     assert.strictEqual(db.__state.record.used, false, "a GET must not consume the token");
+
+    // The message's own remove link only asks, too.
+    const remove = fakeRes();
+    await handleConsent(fakeReq({query: {token: "a".repeat(64), decline: "1"}}), remove, deps(db));
+    assert.ok(/Remove Chanda's account\?/.test(remove.body), "expected the remove question");
+    assert.strictEqual(db.__state.record.used, false);
+  });
+
+  await test("the approved page knows the child by the name they typed", async () => {
+    const db = fakeDb({record: live(), user: {displayName: "Chola Mwila"}});
+    const r = await applyDecision(db, {id: "hash", __kind: "request"}, "approve");
+    assert.strictEqual(r.childName, "Chola Mwila");
   });
 
   await test("a malformed token is refused without touching the database", async () => {

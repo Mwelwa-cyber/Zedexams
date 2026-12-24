@@ -97,6 +97,14 @@ exports.buildPaymentHandlers = (deps) => {
     return {status: "pending", needsSupport: true, message: PAID_NEEDS_SUPPORT_MESSAGE};
   };
 
+  // A learner plan is refused when the account it is FOR is a teacher's. See
+  // paymentInitiationCore.planReceiverProblem.
+  const refuseWrongReceiver = (plan, receiverRole) => {
+    const {planReceiverProblem} = require("./paymentInitiationCore");
+    const message = planReceiverProblem({plan, receiverRole});
+    if (message) throw new HttpsError("permission-denied", message, {reason: "teacher-account"});
+  };
+
   return {
     resendInvoiceEmail: async (request) => {
       const uid = await assertVerifiedAuth(request, "Sign in required.");
@@ -177,6 +185,9 @@ exports.buildPaymentHandlers = (deps) => {
       const db = getFirestore();
       const userSnap = await db.collection("users").doc(uid).get();
       const user = userSnap.exists ? (userSnap.data() || {}) : {};
+      // A quote for a linked child is about the child, whose link is checked
+      // when the payment starts; every other quote is for the caller.
+      if (!request.data?.beneficiaryUid) refuseWrongReceiver(plan, user.role);
       const {quoteUpgradeForUser, projectRenewalDate} = require("./subscriptionUpgrade");
       const quote = quoteUpgradeForUser(user, planId);
       const renewal = projectRenewalDate(user, planId);
@@ -249,7 +260,7 @@ exports.buildPaymentHandlers = (deps) => {
       const rawPhone = cleanString(request.data?.phone, 20);
       const phoneNumber = lenco.normalizePhone(rawPhone);
       if (!phoneNumber) {
-        throw new HttpsError("invalid-argument", "Enter a valid Zambian mobile number, e.g. 0977 740 465.");
+        throw new HttpsError("invalid-argument", "Enter a valid Zambian mobile number, e.g. 097 123 4567.");
       }
       const operator = cleanString(request.data?.operator, 12).toLowerCase() || lenco.detectOperator(rawPhone);
       if (!operator) {
@@ -281,6 +292,7 @@ exports.buildPaymentHandlers = (deps) => {
         throw new HttpsError(guardianAuth.code, guardianAuth.message, {reason: guardianAuth.reason});
       }
       const {beneficiaryUid, beneficiary, guardianRequestId} = guardianAuth;
+      refuseWrongReceiver(plan, (beneficiaryUid ? beneficiary : user)?.role);
 
       // ── Already paying on the other rail? ─────────────────────────────
       //

@@ -1494,7 +1494,6 @@ h1.lhx-back-title { font-size: var(--lhx-fs-title); line-height: 1.2; letter-spa
 /* The pills that can be tapped are full tap targets; the others are labels. */
 button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-tt-altpill[aria-pressed='true'] { background: var(--lhx-sel-fill); color: var(--lhx-sel-ink); box-shadow: inset 0 0 0 1.5px var(--lhx-sel-line); }
-.lhx-tt-brief { opacity: 0.72; }
 .lhx-tt-done { opacity: 0.62; }
 /* Sessions carry no actions — the per-session Practise / Past papers
    buttons were removed, so .lhx-tt-act* went with them. */

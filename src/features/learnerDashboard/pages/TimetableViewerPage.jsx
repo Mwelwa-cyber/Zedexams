@@ -17,34 +17,37 @@
  * the timetable is only a few pages, so it should open like a native PDF
  * — full-bleed on a phone, scroll straight down through the pages.
  *
- * The PDF path is hardcoded to the bundled 2026 asset for now; when a
- * new year's PDF ships, either replace the asset or thread the active
- * timetable's `pdfUrl` (examTimetables doc) through a validated query
- * param.
+ * The file and the year come from the active timetable, so a new year needs no
+ * change here. The bundled 2026 file is what shows until that is read.
  */
 
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import PdfScrollViewer from '../../../shared/components/PdfScrollViewer'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import useExamTimetables from '../../../hooks/useExamTimetables'
 import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 import '../../../shared/styles/learnerTheme.css'
 
-const TIMETABLE_PDF_URL = '/timetables/grade-7-2026-exam-timetable.pdf'
+const BUNDLED = { pdfUrl: '/timetables/grade-7-2026-exam-timetable.pdf', year: 2026 }
 
 export default function TimetableViewerPage() {
   const back = useBackTo('/timetable')
+  const { active } = useExamTimetables(7)
+  const { pdfUrl, year } = active?.pdfUrl ? active : BUNDLED
+  const over = active?.pdfUrl && Date.parse(active.endsAt) < Date.now()
   return (
     <div className="lhx lhx-bare" style={{ minHeight: '100vh' }}>
-      <SeoHelmet title="2026 Exam Timetable (Official PDF)" path="/timetable/pdf" noIndex />
+      <SeoHelmet title={`${year} Exam Timetable (Official PDF)`} path="/timetable/pdf" noIndex />
       <div className="lhx-page">
-        <LearnerPageTop back={back} title="2026 PSLE exam timetable" sub="Grade 7 · ECZ 2026 · official PDF" />
+        <LearnerPageTop back={back} title={`${year} PSLE exam timetable`} sub={`Grade 7 · ECZ ${year} · official PDF`} />
+        {over && <p className="lhx-stk-note" role="status">These exams are finished. The next timetable is not out yet.</p>}
 
         {/* The pages stack and the page scrolls, centred with a readable
             width on larger screens. */}
         <div className="mx-auto mt-3 w-full max-w-3xl">
           <PdfScrollViewer
-            url={TIMETABLE_PDF_URL}
-            title="2026 PSLE Exam Timetable"
+            url={pdfUrl}
+            title={`${year} PSLE Exam Timetable`}
           />
         </div>
       </div>

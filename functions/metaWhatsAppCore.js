@@ -68,8 +68,10 @@ function verifyWebhookSignature({rawBody, signature, appSecret}) {
 /**
  * Flatten a Meta webhook POST body into the inbound text messages we act on.
  * Meta nests events as entry[].changes[].value.messages[]; the sender's display
- * name lives in the sibling `contacts[]` array. Keeps only `text` messages and
- * ignores status callbacks (delivered/read) + unsupported media.
+ * name lives in the sibling `contacts[]` array. Keeps `text` messages, and the
+ * words written under a photo, video or file (`type` says which, so the child
+ * safety check sees them and the AI helper, which cannot see the photo, does
+ * not). Ignores status callbacks (delivered/read) and media with no words.
  *
  * @param {Object} body  Parsed JSON webhook body.
  * @returns {Array<{from: string, messageId: string, text: string,
@@ -90,8 +92,8 @@ function parseInboundMessages(body) {
         if (c?.wa_id) names[c.wa_id] = c?.profile?.name || null;
       }
       for (const msg of messages) {
-        if (!msg || msg.type !== "text") continue;
-        const text = String(msg?.text?.body || "").trim();
+        if (!msg) continue;
+        const text = String((msg.type === "text" ? msg.text?.body : msg[msg.type]?.caption) || "").trim();
         if (!text) continue;
         const from = String(msg.from || "").replace(/[^\d]/g, "");
         if (!from) continue;
@@ -102,7 +104,7 @@ function parseInboundMessages(body) {
           text,
           timestamp: Number.isFinite(tsSec) ? tsSec * 1000 : null,
           name: names[from] || null,
-          type: "text",
+          type: msg.type,
         });
       }
     }

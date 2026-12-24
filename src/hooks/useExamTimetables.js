@@ -19,6 +19,8 @@ import { db } from '../firebase/config'
 import { FALLBACK_TIMETABLES } from '../config/examTimetable2026'
 import { validateTimetable } from '../utils/examTimetableLogic'
 
+const SLOW_MS = 2000
+
 export default function useExamTimetables(grade) {
   const gradeNum = parseInt(grade, 10)
   const [state, setState] = useState({
@@ -49,14 +51,15 @@ export default function useExamTimetables(grade) {
         }
       }
 
-      let usedFallback = false
-      if (timetables.length === 0) {
-        timetables = FALLBACK_TIMETABLES.map(validateTimetable).filter(
-          (t) => t && t.grade === gradeNum,
-        )
-        usedFallback = true
-      }
+      show(timetables, error)
+      clearTimeout(slow)
+    }
 
+    function show(found, error = null) {
+      const usedFallback = found.length === 0
+      const timetables = usedFallback
+        ? FALLBACK_TIMETABLES.map(validateTimetable).filter((t) => t && t.grade === gradeNum)
+        : found
       timetables.sort((a, b) => b.year - a.year)
       const active = timetables.find((t) => t.active) || timetables[0] || null
       const archived = timetables.filter((t) => t !== active)
@@ -64,9 +67,15 @@ export default function useExamTimetables(grade) {
       if (!cancelled) setState({ active, archived, loading: false, error, usedFallback })
     }
 
+    // A stalled connection can take many seconds to give up. The bundled copy
+    // is already here, so show it and let the live one replace it.
+    const slow = setTimeout(() => {
+      if (FALLBACK_TIMETABLES.some((t) => t.grade === gradeNum)) show([])
+    }, SLOW_MS)
     load()
     return () => {
       cancelled = true
+      clearTimeout(slow)
     }
   }, [gradeNum])
 

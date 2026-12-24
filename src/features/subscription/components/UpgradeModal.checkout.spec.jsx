@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { handleBackPress, __resetBackHandlers } from '../../../shared/utils/backHandlerCore'
@@ -101,7 +102,7 @@ function openCheckout() {
   fireEvent.click(screen.getByRole('button', { name: /^Continue with / }))
 }
 
-const phoneInput = () => screen.getByPlaceholderText('0977 740 465')
+const phoneInput = () => screen.getByPlaceholderText('097 123 4567')
 const payButton = () => screen.getByRole('button', { name: /Pay K\d+/ })
 
 describe('Lenco checkout step', () => {
@@ -452,6 +453,16 @@ describe('Lenco checkout step — an under-18 learner pays with a parent\'s numb
     sessionStorage.clear()
     mockAuth.profile = { role: 'learner', isMinor: true, email: 'chanda@example.zm' }
     getUpgradeQuote.mockResolvedValue({ ...MONTHLY_QUOTE })
+  })
+
+  it('does not call one plan on its own the most popular, or cheaper than a plan it does not show', () => {
+    const { unmount } = render(<MemoryRouter><UpgradeModal portal="learner" planIds={['monthly']} defaultPlanId="monthly" onClose={vi.fn()} /></MemoryRouter>)
+    expect(document.body.textContent).not.toMatch(/most popular|vs weekly/i)
+    expect(screen.getByRole('link', { name: 'Other plans' })).toHaveAttribute('href', '/pricing#learner-plans')
+    unmount()
+    render(<UpgradeModal portal="learner" planIds={['weekly', 'monthly']} defaultPlanId="monthly" onClose={vi.fn()} />)
+    expect(document.body.textContent).toMatch(/most popular/i)
+    expect(screen.queryByRole('link', { name: 'Other plans' })).toBeNull()
   })
 
   it('lists only the past papers for a learner whose grade is not open', () => {

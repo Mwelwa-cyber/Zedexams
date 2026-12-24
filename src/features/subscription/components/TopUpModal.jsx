@@ -104,7 +104,7 @@ export default function TopUpModal({ onClose, feature }) {
     if (busy) return
     setError('')
     const operatorToSend = detectedOperator
-    if (!phoneValid) { setError('Enter a valid Zambian mobile number, e.g. 0977 740 465.'); return }
+    if (!phoneValid) { setError('Enter a valid Zambian mobile number, e.g. 097 123 4567.'); return }
     if (!operatorToSend) { setError('We could not detect Airtel, MTN or Zamtel from this number. Check the number and try again.'); return }
 
     setPayState(checkAgain ? 'checking' : 'starting')
@@ -296,7 +296,7 @@ export default function TopUpModal({ onClose, feature }) {
                   autoComplete="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="0977 740 465"
+                  placeholder="097 123 4567"
                   className={`w-full border-2 rounded-xl px-3 py-2.5 text-base focus:outline-none ${
                     phone === '' || phoneValid ? 'border-gray-200 focus:border-[#B8860B]' : 'border-red-300 focus:border-red-500'
                   }`}

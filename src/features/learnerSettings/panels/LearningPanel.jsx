@@ -19,6 +19,12 @@ export default function LearningPanel({ section }) {
   const { commit, profile, readProfile } = useSettingsSave()
   const [soundsOn, setSoundsOn] = useAllSounds()
 
+  // A learner may be saved in a grade that has not opened: show theirs, never
+  // the first one on the list in its place.
+  const saved = Number(profile?.grade)
+  const grades = GRADE_NUMBERS.map((g) => ({ value: String(g), label: `Grade ${g}` }))
+  if (saved && !GRADE_NUMBERS.includes(saved)) grades.push({ value: String(saved), label: `Grade ${saved} (coming soon)` })
+
   const subjects = getGradeSubjects(profile?.grade)
   const subjectIds = subjects.map((s) => s.id)
   const picked = resolveSetupSubjects(profile?.learnerSubjects, subjectIds)
@@ -34,7 +40,7 @@ export default function LearningPanel({ section }) {
             label="Grade"
             value={String(profile?.grade ?? 4)}
             onChange={(v) => commit({ grade: Number(v) })}
-            options={GRADE_NUMBERS.map((g) => ({ value: String(g), label: `Grade ${g}` }))}
+            options={grades}
           />
         </div>
       </Section>

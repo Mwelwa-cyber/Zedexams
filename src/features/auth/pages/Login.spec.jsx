@@ -55,6 +55,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
 })
 
 import { useAuth, hasAuthSessionHint } from '../../../contexts/AuthContext'
+import { auth } from '../../../firebase/config'
 import { getResolver, findTotpHint } from '../../../services/adminMfa'
 import Login from './Login'
 
@@ -635,7 +636,7 @@ describe('Login — ways back', () => {
   it('has a Back button to the front page, and the logo opens it too', () => {
     at('/login')
     expect(screen.getByRole('link', { name: 'ZedExams home' })).toHaveAttribute('href', '/')
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Home' }))
     expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true })
   })
 
@@ -653,4 +654,125 @@ describe('Login — ways back', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }))
     expect(mockNavigate).toHaveBeenCalledWith('/login', { replace: true })
   })
+})
+
+describe('Login — the page they were on, and new people', () => {
+  const at = (entry, auth = {}) => {
+    setAuth(auth)
+    return render(<MemoryRouter initialEntries={[entry]}><Login /></MemoryRouter>)
+  }
+
+  it('says what signing in opens, or the plain line when it does not know', () => {
+    const first = at('/login?next=/notes')
+    expect(screen.getByText('Sign in to open your notes')).toBeInTheDocument()
+    first.unmount()
+    const second = at('/login?next=%2Fprogress%3Fa%3D1')
+    expect(screen.getByText('Sign in to see your progress')).toBeInTheDocument()
+    second.unmount()
+    at('/login')
+    expect(screen.getByText('Sign in to your account')).toBeInTheDocument()
+  })
+
+  it('hands ?next= to sign up, and drops an unsafe one', () => {
+    at('/login?next=/papers/p1')
+    expect(screen.getByRole('link', { name: /create a free account/i })).toHaveAttribute('href', '/register?next=%2Fpapers%2Fp1')
+    document.body.innerHTML = ''
+    at('/login?next=https://bad.example')
+    expect(screen.getByRole('link', { name: /create a free account/i })).toHaveAttribute('href', '/register')
+  })
+
+  it('sends a new Google person to sign up instead of making an account', async () => {
+    mockLoginWithGoogle.mockResolvedValue({ user: { uid: 'g1' }, needsSignUp: true })
+    at('/login?next=/papers/p1')
+    fireEvent.click(screen.getByRole('button', { name: /google/i }))
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/register?next=%2Fpapers%2Fp1', { replace: true }))
+    expect(mockEnsureUserProfile).not.toHaveBeenCalled()
+  })
+
+  it('sends one who never finished there too, days later', async () => {
+    at('/login', { authReady: true, currentUser: { uid: 'g1' }, userProfile: null, profileIssue: 'join' })
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/register', { replace: true }))
+  })
+
+  it('keeps the page for after the email check', async () => {
+    localStorage.clear()
+    mockLogin.mockResolvedValue({ user: { uid: 'u', emailVerified: false, providerData: [{ providerId: 'password' }] } })
+    mockEnsureUserProfile.mockResolvedValue({ id: 'u', role: 'learner' })
+    at('/login?next=/papers/p1')
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'a@b.zm' } })
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'pass123' } })
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/verify-email', expect.anything()))
+    expect(JSON.parse(localStorage.getItem('zedexams:return-to')).path).toBe('/papers/p1')
+  })
+
+  it('fills in the email that sign up or the reset link hands over', () => {
+    at({ pathname: '/login', state: { email: 'mum@example.com' } })
+    expect(screen.getByLabelText(/email address/i)).toHaveValue('mum@example.com')
+  })
+})
+
+describe('Login — an account that may not come in', () => {
+  // AuthContext signs it out while the page is still reading the profile.
+  it.each([
+    ['email', null], ['email, profile read first', { id: 'u', role: 'learner', status: 'suspended' }],
+  ])('stays here with the reason (%s)', async (_how, profile) => {
+    mockLogin.mockResolvedValue({ user: { uid: 'u' } })
+    mockEnsureUserProfile.mockImplementation(async () => { auth.currentUser = null; return profile })
+    setAuth({ accountBlocked: 'declined' })
+    renderLogin()
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'a@b.zm' } })
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'pass123' } })
+    fireEvent.click(screen.getByRole('button', { name: /^sign in/i }))
+    await waitFor(() => expect(mockEnsureUserProfile).toHaveBeenCalled())
+    await waitFor(() => expect(screen.getByRole('button', { name: /^sign in/i })).toBeEnabled())
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    delete auth.currentUser
+  })
+
+  it('does not also blame Google', async () => {
+    mockLoginWithGoogle.mockImplementation(async () => {
+      auth.currentUser = null
+      throw Object.assign(new Error('x'), { code: 'permission-denied' })
+    })
+    setAuth({ accountBlocked: 'suspended' })
+    renderLogin()
+    const google = screen.getByRole('button', { name: /google/i })
+    fireEvent.click(google)
+    await waitFor(() => expect(mockLoginWithGoogle).toHaveBeenCalled())
+    await waitFor(() => expect(google).toBeEnabled())
+    expect(screen.queryByText(/google sign-in failed/i)).toBeNull()
+    expect(screen.getByRole('alert')).toHaveTextContent(/paused/)
+    delete auth.currentUser
+  })
+
+  it('says a grown-up said no, with a way to a person', () => {
+    setAuth({ accountBlocked: 'declined' })
+    renderLogin()
+    expect(screen.getByRole('alert')).toHaveTextContent(/your grown-up said no to this account/i)
+    expect(screen.getByRole('link', { name: 'WhatsApp us' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Email us' })).toBeInTheDocument()
+  })
+
+  it('says a switched-off account is paused, not that the password was wrong', async () => {
+    mockLogin.mockRejectedValue(Object.assign(new Error('x'), { code: 'auth/user-disabled' }))
+    setAuth()
+    renderLogin()
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'a@b.zm' } })
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'pass123' } })
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
+    expect(await screen.findByText(/this account is paused/i)).toBeInTheDocument()
+  })
+})
+
+it('Reset password says when it is the internet', async () => {
+  const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  mockResetPassword.mockRejectedValue(new Error('internal'))
+  setAuth()
+  render(<MemoryRouter initialEntries={['/login?reset=1']}><Login /></MemoryRouter>)
+  fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'a@b.zm' } })
+  fireEvent.click(screen.getByRole('button', { name: /send reset link/i }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('No internet. Check your connection, then tap Send reset link again.')
+  online.mockRestore()
 })

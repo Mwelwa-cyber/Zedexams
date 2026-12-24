@@ -86,6 +86,7 @@ const {
 } = require("./consentRecord");
 const {
   renderDecisionPage,
+  renderRemovePage,
   renderApprovedPage,
   renderDeclinedPage,
   renderOutcomePage,
@@ -594,7 +595,7 @@ async function applyDecision(db, docRef, decision) {
       tx.update(docRef, {used: true, outcome: "denied", decidedAt: now});
       return {
         outcome: "declined",
-        childName: userSnap.data()?.firstName,
+        childName: userSnap.data()?.firstName || userSnap.data()?.displayName,
         learnerUid: record.uid,
       };
     }
@@ -610,7 +611,7 @@ async function applyDecision(db, docRef, decision) {
     tx.update(docRef, {used: true, outcome: "granted", decidedAt: now});
     return {
       outcome: "approved",
-      childName: userSnap.data()?.firstName,
+      childName: userSnap.data()?.firstName || userSnap.data()?.displayName,
       // Handed back so the caller can converge this approval onto a real
       // guardian ACCOUNT (functions/guardianLink/convergence.js). It is
       // done outside the transaction deliberately: attaching involves an
@@ -618,6 +619,7 @@ async function applyDecision(db, docRef, decision) {
       // not roll back a consent decision the guardian has already been
       // shown a success page for.
       learnerUid: record.uid,
+      sameDevice: record.channel === "same_device",
       guardianContact: record.contact || "",
       guardianMethod: record.method || "email",
       evidence: {
@@ -714,8 +716,14 @@ async function handleConsent(req, res, deps = {}) {
       }).catch(() => {});
 
       const userSnap = await db.doc(`users/${record.uid}`).get();
+      const childName = safeName(userSnap.data()?.firstName || userSnap.data()?.displayName);
+      // The message's "remove" link, and the remove button on the decision
+      // page. It asks; only the POST from it decides.
+      if (String(req.query?.decline || "") === "1") {
+        return send(200, renderRemovePage({childName, token, actionUrl: CONSENT_URL}));
+      }
       return send(200, renderDecisionPage({
-        childName: safeName(userSnap.data()?.firstName || userSnap.data()?.displayName),
+        childName,
         token,
         actionUrl: CONSENT_URL,
         viaEmail: (record.channel || record.method) === "email",
@@ -756,7 +764,9 @@ async function handleConsent(req, res, deps = {}) {
           evidence: result.evidence,
         });
       }
-      return send(200, renderApprovedPage({childName: safeName(result.childName)}));
+      return send(200, renderApprovedPage({
+        childName: safeName(result.childName), sameDevice: result.sameDevice,
+      }));
     }
     if (result.outcome === "declined") {
       await afterDecline(result.learnerUid, deps);

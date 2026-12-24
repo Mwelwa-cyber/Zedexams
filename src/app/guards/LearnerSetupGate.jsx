@@ -26,7 +26,7 @@
  */
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
-import { GRADES } from '../../config/curriculum'
+import { LEARNER_ACCOUNT_GRADES } from '../../config/curriculum'
 import { needsSetup } from '../../features/learnerOnboarding'
 
 export default function LearnerSetupGate({ children }) {
@@ -43,7 +43,7 @@ export default function LearnerSetupGate({ children }) {
   //      flags cannot turn a cold start into a redirect to /setup.
   if (!authReady) return children
   if (!isLearner) return children
-  if (!needsSetup(userProfile, GRADES)) return children
+  if (!needsSetup(userProfile, LEARNER_ACCOUNT_GRADES)) return children
 
   return <Navigate to="/setup" replace />
 }

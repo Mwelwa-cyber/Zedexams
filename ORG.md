@@ -319,7 +319,7 @@ teacher submits brief
 | Vigil | 50,000 / 20,000 tokens | One small Haiku call only on failed hours |
 | Vex | 100,000 / 30,000 tokens | One Haiku call per Verify & publish |
 | Qix | 200,000 / 40,000 tokens | One Haiku review per new question; dedup hits skip the call |
-| Bonga | 200,000 / 60,000 tokens | One Haiku reply per inbound WhatsApp message |
+| Bonga | 200,000 / 60,000 tokens | Off until switched on. Then one Haiku reply per message from a parent or teacher |
 
 Caps are enforced via `functions/teacherTools/usageMeter.js` keyed by a
 synthetic ownerUid `agent:<id>` so per-agent spend is auditable in

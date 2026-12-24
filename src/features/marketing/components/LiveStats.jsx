@@ -26,9 +26,9 @@ import Skeleton from '../../../shared/components/Skeleton'
 const STATS_REF_PATH = ['publicStats', 'global']
 const numberFmt = new Intl.NumberFormat('en-ZM')
 
-function StatCard({ value, label, hint, loading }) {
+function StatCard({ value, label, hint, loading, className = '' }) {
   return (
-    <div className="theme-card border theme-border rounded-radius-md p-5 text-center min-w-0">
+    <div className={`theme-card border theme-border rounded-radius-md p-5 text-center min-w-0 ${className}`}>
       {loading ? (
         <div aria-hidden="true" className="space-y-2">
           <Skeleton width={96} height={36} className="mx-auto !rounded-md" />
@@ -116,6 +116,7 @@ export default function LiveStats() {
           value={stats?.gamesPlayedThisWeek ?? 0}
           label="Games this week"
           hint="last 7 days"
+          className="col-span-2 sm:col-span-1"
         />
       </div>
     </section>

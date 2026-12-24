@@ -3,6 +3,7 @@ slug: grade-7-ecz-maths-revision-guide
 title: Grade 7 ECZ Mathematics revision guide
 description: A week-by-week revision plan covering every topic on the Grade 7 ECZ Mathematics paper, with practice prompts you can do on ZedExams.
 publishedAt: 2026-04-12
+updatedAt: 2026-12-24
 author: ZedExams Team
 tags: [grade-7, mathematics, ecz, revision]
 ---
@@ -36,29 +37,27 @@ sprints).
 - Time-and-distance word problems
 - Reading bar charts and pictographs
 
-If a learner can do those six topics confidently, they're already
-clearing 50% on the paper before they even hit algebra.
+Get confident with those six topics first. They give you a strong base
+before you start algebra.
 
 ## Practising on ZedExams
 
-Each topic above maps directly to a quiz on **/quizzes** — open the
-Grade 7 list, filter by Mathematics, and the topic chips at the top
-let you pick "Fractions" or "Measurements" without scrolling.
+Open [Take a quiz](/quizzes), choose Mathematics, pick a topic and
+choose 5, 10 or 20 questions. You need a free account.
 
-If a question stumps you, tap **Explain this answer** on your results
-— it walks you through the working step-by-step in the same way a
-teacher would.
+After each question you see the right answer, with a short explanation
+where we have one. If a question stumps you, read it, then work the
+question out again on paper.
 
 ## A week-1 plan you can copy
 
-- **Monday**: 10 fraction questions on the Quizzes hub. Mark the ones
+- **Monday**: 10 fraction questions in Take a quiz. Write down the ones
   you got wrong — don't just look at the score.
 - **Wednesday**: 5 percentage-of-a-quantity questions. Same routine.
 - **Friday**: Re-attempt the wrong ones from Monday + Wednesday.
-- **Sunday**: A mixed 15-question quiz. Aim for 80% before moving on.
+- **Sunday**: A 20-question quiz on the topic you find hardest. Aim for 80% before moving on.
 
-Print this page or save it as a PDF — schools we've worked with often
-post it on the classroom wall.
+Print this page and put it where you study.
 
 ## When to graduate to past papers
 
@@ -66,8 +65,8 @@ After week 4. By then you'll know which topics still wobble, and a
 full past paper exposes them under timed pressure without penalising
 you for the topics you haven't reached yet.
 
-The official ECZ archive is on the **/papers** route once you're signed
-in. Start with two papers from different years, then layer mark
-schemes — don't grade yourself before you've tried all the questions.
+You can find Grade 7 papers on the [Past papers](/papers) page. Start
+with two papers from different years, and try all the questions before
+you look at the answers.
 
 Good luck. Steady wins.

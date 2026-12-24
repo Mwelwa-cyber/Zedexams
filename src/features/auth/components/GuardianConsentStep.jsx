@@ -97,11 +97,12 @@ function failureMessage(err) {
  * @param {() => void} [props.onSkip]     Continue without asking anyone yet.
  * @param {boolean} [props.emailCheckNext] An email sign-up: their own email is checked next.
  * @param {string} [props.childName]      Shown to the grown-up on the hand-off screen.
+ * @param {string} [props.firstContact]   The email they gave before starting again.
  */
-export default function GuardianConsentStep({ onSent, onSkip, childName, emailCheckNext = false }) {
+export default function GuardianConsentStep({ onSent, onSkip, childName, firstContact = '', emailCheckNext = false }) {
   const [step, setStep] = useState(STEP.ASK)
   const [channel, setChannel] = useState(DEFAULT_CONTACT_CHANNEL)
-  const [contact, setContact] = useState('')
+  const [contact, setContact] = useState(firstContact)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirmation, setConfirmation] = useState(null)
@@ -347,7 +348,7 @@ export default function GuardianConsentStep({ onSent, onSkip, childName, emailCh
       {/* Purpose limitation, stated where the contact is asked for rather
           than in a policy page nobody opens. */}
       <p className="text-[11.5px] text-[#6B6560] text-center leading-[1.7]">
-        We only use this to ask permission and send progress updates.
+        We only use this to ask permission and, sometimes, to tell them how your learning is going.
         We never sell it or send adverts.
       </p>
 

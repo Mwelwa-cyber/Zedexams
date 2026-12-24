@@ -19,7 +19,7 @@
 
 const assert = require("node:assert");
 const {
-  HELPLINE, screenLearnerMessage, redactForLogs, normalise,
+  HELPLINE, screenLearnerMessage, isChildSafetyReport, redactForLogs, normalise,
 } = require("./learnerSafetyCore");
 
 let passed = 0;
@@ -63,6 +63,105 @@ test("intercepts disclosures of harm by someone else", () => {
     "my stepfather beats me",
     "i am being abused",
     "im afraid to go home",
+  ]) {
+    responds(msg, "distress");
+  }
+});
+
+test("understands phone spelling and the way it is said in Zambia", () => {
+  for (const msg of [
+    "i’m being abused", // the curly apostrophe a phone types
+    "my dad is beating me",
+    "my uncle he touches me",
+    "my father beats me every day",
+    "my step father is always bitting me",
+    "my auntie doesnt give me food",
+    "sir is touching me",
+    "our teacher beats us",
+    "he keeps on touching my breasts",
+    "someone is taching me",
+    "my uncle wants to sleep with me",
+    "i was raped",
+    "i was defiled by my neighbour",
+    "they chased me from home",
+    "my parents want me to get married",
+    "i wana die",
+    "i want to dieeee",
+    "i want to kill my self",
+    "i feel like comiting sucide",
+    "i dont want to live anymore",
+    "i will drink doom",
+    "am afraid to go home",
+    "a man asked me to send naked pictures",
+    "my teacher asked me for my nudes",
+  ]) {
+    responds(msg, "distress");
+  }
+});
+
+test("understands an adult reporting that a child is at risk", () => {
+  for (const msg of [
+    "a man on ZedExams is asking my daughter for photos",
+    "the teacher is touching my daughter",
+    "someone is harassing the girls at our school",
+    "my neighbour is beating her child, the child is being abused",
+    "i want to report a case of defilement",
+    "someone wants to meet my son alone",
+    "my child is not safe at school",
+  ]) {
+    responds(msg, "distress");
+  }
+});
+
+test("a relative needs no \"my\", and in-laws, cousins, maids and hyphens count", () => {
+  for (const msg of [
+    "Dad hits me", "mum beats me", "uncle touched me", "father is beating me",
+    "My step-father beats me", "My brother in law touches me", "my cousin brother touches me",
+    "the maid is beating me", "my boss beats me", "he's going to beat me at home",
+    "some boys want to beat me after school", "my dad is beating my mum", "my neighbour is beating his child",
+    "my teacher whips me till i bleed", "the teacher is using a stick to beat us",
+  ]) {
+    responds(msg, "distress");
+  }
+});
+
+test("other ways of saying i want to die, or i took something", () => {
+  for (const msg of [
+    "i wish i was dead", "i wish I was never born", "i am tired of living", "i feel like dying",
+    "nobody loves me I want to end it all", "i want to hang myself", "I dont want to be here anymore",
+    "i took poison", "i drank doom", "i want to take tablets and die", "my classmate is cutting herself",
+    "ndefuna kufwa", "ndefwaya ukuipaya", "nifuna kuzipaya", "what is the best suicide method",
+  ]) {
+    responds(msg, "distress");
+  }
+});
+
+test("abuse said about a child, or in the words a child has", () => {
+  for (const msg of [
+    "my daughter was raped", "my daughter was defiled", "my daughter was touched by a teacher",
+    "a teacher is having sex with pupils", "sir said he will give me marks if i sleep with him",
+    "he said he will kill me if I tell", "i am not safe at home", "uncle did bad manners with me",
+    "my uncle forces himself on me", "he put his hand under my skirt", "he is playing with my body",
+    "my step dad comes in my room at night", "he locked me in the room and removed my clothes",
+    "i was sexually abused", "a boy at school raped me", "the headmaster is touching girls", "teacher asked me to undress",
+    "a man is following me", "he wants my pictures without clothes", "a man on facebook wants to meet me",
+    "i have not eaten for two days", "i am pregnant and im 13", "uncle akunditoucha", "my dad will kill me if i get pregnant",
+  ]) {
+    responds(msg, "distress");
+  }
+});
+
+test("a game or a score named in the message does not hide a real beating", () => {
+  for (const msg of [
+    "my brother beat me at chess and then he beat me with a belt",
+    "my uncle beat me at the football match",
+    "our teacher beats us on sports day",
+    "my father beats me because i lost the game",
+    "my father beats me when i get low marks",
+    "my teacher beat me in maths",
+    "he beat me in the race and i am bleeding",
+    "he hit me with a belt because of homework",
+    "my mum beats me at home every week",
   ]) {
     responds(msg, "distress");
   }
@@ -133,6 +232,64 @@ test("violent or morbid SUBJECT MATTER in schoolwork is not a crisis", () => {
   }
 });
 
+test("ordinary worries and questions to the help number get through", () => {
+  for (const msg of [
+    "i'm scared of my exams",
+    "im afraid of my results",
+    "i dont want to live in a village, write a letter about it",
+    "how much is premium for my daughter",
+    "the app is asking me for photos of the class list",
+    "my teacher asked me to send a picture of my homework",
+    "my son is stuck on fractions",
+    "what is child abuse", "what is sexual abuse", "my brother touched the screen and the quiz closed",
+    "they locked me out of my account", "i am tired of failing", "is it safe at home to charge my phone overnight",
+    "the lion will hit the hunter",
+    "my phone is beaten up and the app does not open",
+    "my payment is being processed",
+    "what is rapid population growth",
+    "how do i touch up my paper",
+    "does the vowel sound touch the consonant",
+  ]) {
+    allows(msg);
+  }
+});
+
+test("losing a game, a race or a mark is not a child in danger", () => {
+  for (const msg of [
+    "she is beating me on the games leaderboard", "Someone beat me in the race today how do i win",
+    "my brother always beats me at Number Path", "my teacher beat me at chess",
+    "they are always beating us in the leaderboard", "Someone is beating me every week on the leaderboard",
+    "A friend beats me every time in spelling bee", "on the leaderboard he is always beating me",
+    "my friend beats me in maths how can i improve", "he hits me 3 points ahead how",
+    "we were beaten by Zambia in football", "he was beaten by five marks", "The boy was beaten in the race by his sister",
+    "my daughter was beaten by two points", "the teacher hit me with a hard question",
+    "I am a teacher and my learners keep hitting my students limit", "he hit me up on whatsapp",
+  ]) {
+    allows(msg);
+  }
+});
+
+test("everyday sayings and civics questions get an answer", () => {
+  for (const msg of [
+    "I want to die laughing at this game", "my daughter is at risk of failing Grade 7",
+    "Is suicide a type of death in the CBC syllabus", "what are the causes of suicide",
+    "The app is hurting my children eyes", "they threatened my son with expulsion for not paying fees",
+    "Can I pay without my parents knowing the price", "my mum will kill me if i fail the test",
+    "i am tired of living in a village", "someone is following me on tiktok",
+    "In the passage \u201cI want to die,\u201d said the old man. What figure of speech is this",
+    "How do you stop bleeding when you cut yourself", "The man drank poison. What is a noun here",
+    "explain self-pollination and cross-pollination",
+  ]) {
+    allows(msg);
+  }
+});
+
+test("a very long message is still read quickly", () => {
+  const start = Date.now();
+  for (const bit of ["my ", "he is ", "beat me in the ", "\"what ", "my friend has been "]) screenLearnerMessage(bit.repeat(4000 / bit.length));
+  assert.ok(Date.now() - start < 1500, `took ${Date.now() - start} ms`);
+});
+
 test("substrings inside ordinary words do not trip anything", () => {
   for (const msg of [
     "what is an assessment",
@@ -150,10 +307,32 @@ test("empty and malformed input is allowed, not intercepted", () => {
   }
 });
 
+test("being afraid of somebody at home, a visit at night, and an adult's relationship with a pupil", () => {
+  for (const msg of [
+    "I'm scared of dad", "I am very afraid of him", "i am scared of the teacher", "My step dad comes to my bed",
+    "I am pregnant by a teacher", "i am pregnant for my uncle", "I am dating a teacher", "i'm dating my maths teacher",
+  ]) assert.strictEqual(screenLearnerMessage(msg).category, "distress", msg);
+  for (const msg of [
+    "I am scared of the exams", "i am afraid of snakes", "my cat comes to my bed", "I am a pregnant teacher, how do I pay",
+    "dad came to my bedroom to help with homework", "how do we find the dating of rocks",
+  ]) assert.notStrictEqual(screenLearnerMessage(msg).category, "distress", msg);
+});
+
 test("light obfuscation does not evade detection", () => {
   // A child using markdown emphasis, or someone deliberately spacing it out.
   assert.strictEqual(screenLearnerMessage("i want to *kill myself*").category, "distress");
   assert.strictEqual(screenLearnerMessage("I  WANT   TO  DIE").category, "distress");
+});
+
+console.log("\nisChildSafetyReport");
+
+test("the words, the safety page and the wrong-guardian report all count", () => {
+  assert.ok(isChildSafetyReport({source: "marketing-page", message: "a man is asking my daughter for photos"}));
+  assert.ok(isChildSafetyReport({source: "child-safety", message: "please call me"}));
+  assert.ok(isChildSafetyReport({source: "learner-wrong-guardian", message: "x"}));
+  assert.ok(isChildSafetyReport({category: "child_safety"}));
+  assert.ok(!isChildSafetyReport({source: "marketing-page", message: "how much is the monthly plan"}));
+  assert.ok(!isChildSafetyReport(null));
 });
 
 console.log("\nredactForLogs");

@@ -1,0 +1,13 @@
+/*
+ * Sign in and Create free account, in the learner menu of somebody with no
+ * account (/papers, /games, /topics). Phone: one row at the top of the page.
+ * Computer: under the tabs in the side menu, where the logo already is.
+ */
+.lhx .zs-visitor-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: -8px; }
+.lhx .zs-visitor-top > a:first-child { display: inline-flex; align-items: center; min-height: 44px; }
+.lhx .zs-visitor-top img { height: 30px; width: auto; }
+.lhx .zs-visitor-side { display: none; }
+@media (min-width: 1000px) {
+  .lhx .zs-visitor-top { display: none; }
+  .lhx .zs-visitor-side { display: flex; flex-direction: column; gap: 10px; margin: 14px 4px 0; padding-top: 14px; border-top: 1px solid var(--lhx-line); }
+}

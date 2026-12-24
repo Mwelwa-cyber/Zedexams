@@ -21,6 +21,7 @@ import { UNAVAILABLE_STUDIOS } from '../src/config/studioAvailability.js'
 const SURFACES = [
   'src/features/marketing/pages/Plans.jsx',
   'src/features/marketing/pages/TeachersLanding.jsx',
+  'src/features/marketing/pages/AiTeam.jsx',
   'src/engines/payment-engine/subscriptionConfig.js',
   'src/features/subscription/components/UpgradeModal.jsx',
   'src/features/subscription/components/PlayUpgradePanel.jsx',
@@ -57,6 +58,7 @@ const LEARNER_SURFACES = [
   'src/features/marketing/pages/GradePackLanding.jsx',
   'src/features/marketing/pages/Plans.jsx',
   'src/features/marketing/pages/Marketing.jsx',
+  'src/features/marketing/pages/AiTeam.jsx',
   'src/engines/payment-engine/learnerBenefits.js',
   'src/engines/payment-engine/subscriptionConfig.js',
   'src/engines/payment-engine/subscriptionStatus.js',

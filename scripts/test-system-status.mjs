@@ -79,7 +79,7 @@ const freshDoc = (overall = STATUS.OPERATIONAL, generatedAt = 1_000_000) => ({
   const now = 1_000_000 + 60_000
   const view = computeStatusView(freshDoc(STATUS.MAJOR_OUTAGE), now)
   ok('fresh major outage → major_outage', view.overall === STATUS.MAJOR_OUTAGE)
-  ok('major outage headline', overallHeadline(STATUS.MAJOR_OUTAGE) === 'Major outage')
+  ok('major outage headline', overallHeadline(STATUS.MAJOR_OUTAGE) === 'ZedExams is not working')
 }
 
 // 6. Tone mapping sanity.

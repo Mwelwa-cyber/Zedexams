@@ -129,37 +129,48 @@ describe('ExamTimetablePage', () => {
     expect(screen.getByText('Today')).toBeInTheDocument()
   })
 
-  it('AFTER the season: congratulations + all five resource links, never empty', () => {
-    at('2026-11-05T10:00:00+02:00')
+  it('AFTER the season: says the next timetable is not out, never a guessed date', () => {
+    at('2026-12-24T10:00:00+02:00')
     renderPage()
-    expect(
-      screen.getByText(/2026 Primary School Leaving Examination Completed/i),
-    ).toBeInTheDocument()
-    // The season-over card is now the ONLY "Past papers" link on the
-    // page — the day cards carry no per-session actions.
-    expect(screen.getByRole('link', { name: /past papers/i })).toHaveAttribute(
-      'href',
-      '/papers?grade=7',
-    )
-    expect(screen.getByRole('link', { name: /revision notes/i })).toHaveAttribute('href', '/notes')
-    expect(screen.getByRole('link', { name: /games/i })).toHaveAttribute('href', '/games')
-    // Only the mockup's destinations — Practice Quizzes and Bridge
-    // Lessons pointed at surfaces the learner mockup does not have.
-    expect(screen.queryByRole('link', { name: /practice quizzes/i })).toBeNull()
-    expect(screen.queryByRole('link', { name: /bridge lessons/i })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'The 2027 timetable is not out yet' })).toBeInTheDocument()
+    expect(screen.getByText(/The 2026 exam week began on 26 October\. The 2027 exams may begin\s+around the same time, but only ECZ can give the real dates\./)).toBeInTheDocument()
+    expect(screen.queryByText(/October 2027/)).toBeNull()
+    expect(screen.queryByRole('timer')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Practise with past papers' })).toHaveAttribute('href', '/papers?grade=7')
   })
 
-  it('names the class that wrote and gives the next class an estimate, which leads from January', () => {
-    at('2026-12-23T10:00:00+02:00')
-    const { unmount } = renderPage()
-    expect(screen.getByText(/Congratulations to the 2026 Grade 7 learners/)).toBeInTheDocument()
-    expect(screen.getByText(/^Writing next year\? The next Grade 7 exams are about 26 October 2027\. This date is an estimate\.$/)).toBeInTheDocument()
-    unmount()
+  it('AFTER the season: the finished week stays closed until it is asked for, and is read-only', () => {
     at('2027-01-15T10:00:00+02:00')
     renderPage()
-    expect(screen.queryByText(/Congratulations/)).toBeNull()
-    expect(screen.getByText('Next Grade 7 exams: about 26 October 2027')).toBeInTheDocument()
-    expect(screen.getByText(/This date is an estimate/)).toBeInTheDocument()
+    expect(screen.getByText('The 2027 timetable is not out yet')).toBeInTheDocument()
+    expect(screen.getByText('Last timetable, October 2026')).toBeInTheDocument()
+    expect(screen.queryByText('English Language')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show the 2026 timetable' }))
+    expect(screen.getByText('English Language')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cinyanja' })).toBeNull()
+    expect(screen.getByRole('link', { name: /official ecz timetable/i })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the 2026 timetable' }))
+    expect(screen.queryByText('English Language')).toBeNull()
+  })
+
+  it('opens for a visitor on Grade 7, without the reminders an account keeps', () => {
+    useAuth.mockReturnValue({ currentUser: null, userProfile: null })
+    renderPage()
+    expect(useExamTimetables).toHaveBeenLastCalledWith(7)
+    expect(screen.getByText(/Paper 1\/1/)).toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: /exam reminders/i })).toBeNull()
+  })
+
+  it('shows a Grade 5 learner the Grade 7 timetable: Grade 5 has no ECZ exam', () => {
+    useAuth.mockReturnValue({ currentUser: { uid: 'u5' }, userProfile: { role: 'learner', grade: 5 } })
+    renderPage()
+    expect(useExamTimetables).toHaveBeenLastCalledWith(7)
+  })
+
+  it('shows a teacher the Grade 7 timetable whatever grade their profile holds', () => {
+    useAuth.mockReturnValue({ currentUser: { uid: 't1' }, userProfile: { role: 'teacher', grade: 5 }, isTeacher: true })
+    renderPage()
+    expect(useExamTimetables).toHaveBeenLastCalledWith(7)
   })
 
   it('clearing your paper is remembered too', () => {

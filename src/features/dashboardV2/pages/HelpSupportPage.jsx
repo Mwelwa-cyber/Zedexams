@@ -47,6 +47,10 @@ const CONTACT_COPY = {
     title: 'Report a problem',
     placeholder: 'What were you doing, and what went wrong? Tell us the page or studio too.',
   },
+  'child-safety': {
+    title: 'Report a safety concern',
+    placeholder: 'What happened, and is a child in danger now? If so, call Childline 116 first. It is free.',
+  },
 }
 
 const FAQS = [
@@ -173,6 +177,13 @@ export default function HelpSupportPage() {
       title: 'Report a problem',
       hint: 'Something broken or looking wrong? Tell us.',
       onClick: () => setContactSource('teacher-help-report'),
+    },
+    {
+      id: 'safety',
+      icon: ShieldCheck,
+      title: 'Report a safety concern',
+      hint: 'Worried about a child? Tell us. A person reads it.',
+      onClick: () => setContactSource('child-safety'),
     },
     {
       id: 'suggest',

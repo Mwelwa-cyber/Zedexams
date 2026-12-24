@@ -10,6 +10,7 @@ let auth
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => auth }))
 
 import SignupPlanReturn from './SignupPlanReturn'
+import { readReturnTo, rememberReturnTo } from '../utils/returnTo'
 import { readSignupPlan, rememberSignupPlan, SIGNUP_PLAN_TTL_MS } from '../utils/signupPlan'
 
 function Where() {
@@ -73,5 +74,74 @@ describe('SignupPlanReturn', () => {
     expect(readSignupPlan()).toBeNull()
     rememberSignupPlan({ role: 'learner', planId: 'weekly' }, Date.now() - SIGNUP_PLAN_TTL_MS)
     expect(readSignupPlan()).toBeNull()
+  })
+})
+
+describe('SignupPlanReturn — an account that already has it', () => {
+  const later = new Date(Date.now() + 86_400_000).toISOString()
+  const as = (who, extra) => ({ ...who, userProfile: { ...who.userProfile, ...extra } })
+  const paid = (plan) => ({ subscriptionStatus: 'active', subscriptionPlan: plan, subscriptionExpiry: later })
+
+  it('takes a Premium learner to the page, not to the checkout', () => {
+    auth = as(learner, paid('monthly'))
+    rememberSignupPlan({ role: 'learner', planId: 'weekly' })
+    rememberReturnTo('/papers/p1/quiz')
+    expect(open('/dashboard')).toBe('/papers/p1/quiz -')
+    expect(readSignupPlan()).toBeNull()
+  })
+
+  it('does the same on a free trial, unless there is only the plan', () => {
+    auth = as(learner, { learnerTrialEndsAt: later })
+    rememberSignupPlan({ role: 'learner', planId: 'weekly' })
+    rememberReturnTo('/papers/p1/quiz')
+    expect(open('/dashboard')).toBe('/papers/p1/quiz -')
+    document.body.innerHTML = ''
+    rememberSignupPlan({ role: 'learner', planId: 'weekly' })
+    expect(open('/dashboard')).toBe('/my-subscription weekly')
+  })
+
+  it.each([
+    ['max_monthly', 'pro_monthly', '/teacher -'],
+    ['pro_monthly', 'pro_yearly', '/teacher -'],
+    ['pro_monthly', 'max_monthly', '/teacher/subscription max_monthly'],
+  ])('a teacher on %s who chose %s ends on %s', (has, chose, where) => {
+    auth = as(teacher, paid(has))
+    rememberSignupPlan({ role: 'teacher', planId: chose })
+    expect(open('/teacher')).toBe(where)
+  })
+})
+
+describe('SignupPlanReturn — the page they were on', () => {
+  it('opens it once they are home, once', () => {
+    auth = learner
+    rememberReturnTo('/papers/p1')
+    expect(open('/dashboard')).toBe('/papers/p1 -')
+    expect(readReturnTo()).toBeNull()
+  })
+
+  it('waits for the email check and the set-up', () => {
+    rememberReturnTo('/papers/p1')
+    auth = { ...learner, needsEmailVerification: true }
+    expect(open('/dashboard')).toBe('/dashboard -')
+    document.body.innerHTML = ''
+    auth = { ...learner, userProfile: { role: 'learner' } }
+    expect(open('/dashboard')).toBe('/dashboard -')
+    expect(readReturnTo()).toBe('/papers/p1')
+  })
+
+  it('opens a chosen plan first and the page the next time they are home', () => {
+    auth = learner
+    rememberSignupPlan({ role: 'learner', planId: 'weekly' })
+    rememberReturnTo('/papers/p1')
+    expect(open('/dashboard')).toBe('/my-subscription weekly')
+    document.body.innerHTML = ''
+    expect(open('/dashboard')).toBe('/papers/p1 -')
+  })
+
+  it('drops a page this kind of account cannot open', () => {
+    auth = teacher
+    rememberReturnTo('/notes/n1')
+    expect(open('/teacher')).toBe('/teacher -')
+    expect(readReturnTo()).toBeNull()
   })
 })

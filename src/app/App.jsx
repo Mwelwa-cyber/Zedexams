@@ -100,7 +100,7 @@ function ThemeApplicator() {
   return null
 }
 
-const Login = lazy(() => import('../features/auth/pages/Login'))
+const Login = lazyWithPreload(() => import('../features/auth/pages/Login'))
 const Register = lazy(() => import('../features/auth/pages/Register'))
 const AuthAction = lazy(() => import('../features/auth/pages/AuthAction'))
 const VerifyEmail = lazy(() => import('../features/auth/pages/VerifyEmail'))
@@ -114,7 +114,7 @@ const LearnerSubjectPage = lazy(() => import('../features/learnerHome/pages/Lear
 const LearnerNotificationsPage = lazy(() => import('../features/notifications/pages/LearnerNotificationsPage'))
 const LearnerProfilePage = lazy(() => import('../features/learnerHome/pages/LearnerProfilePage'))
 const LearnerSchoolCalendarPage = lazy(() => import('../features/learnerHome/pages/LearnerSchoolCalendarPage'))
-// First-run setup (grade → subjects → Meet Zed → reminders). Mounted bare:
+// First-run setup (grade → subjects). Mounted bare:
 // the mockup hides the nav here, because setup is not somewhere you tab away
 // from half-done.
 const LearnerSetupPage = lazy(() => import('../features/learnerOnboarding/pages/LearnerSetupPage'))
@@ -211,10 +211,29 @@ const WinUpgradeHost = lazy(() => import('../features/subscription/components/Wi
 const FocusTimerHost = lazy(() => import('../features/focusRoom/components/FocusTimerHost'))
 const SurveyPrompt = lazy(() => import('../components/ui/SurveyPrompt'))
 const SignupPlanReturn = lazy(() => import('./SignupPlanReturn'))
-const NotesSeedAutoSync = lazy(() => import('../features/notes/components/NotesSeedAutoSync'))
+const NotesSeedAutoSync = lazy(() => import('../features/notes/components/NotesSeedAutoSync').catch(leftOut))
 const SlotReminders = lazy(() => import('../features/studyTimetable/components/SlotReminders'))
-const StudioFeedbackPrompt = lazy(() => import('../features/studioFeedback/components/StudioFeedbackPrompt'))
+const StudioFeedbackPrompt = lazy(() => import('../features/studioFeedback/components/StudioFeedbackPrompt').catch(leftOut))
 const NotFound = lazy(() => import('../components/ui/NotFound'))
+
+/**
+ * Holds back the parts of the app that do nothing without an account, so a
+ * visitor on a slow phone never downloads them. Being lazy is not enough: a
+ * lazy part is fetched as soon as it is drawn, even when it draws nothing.
+ */
+function SignedInOnly({ role = 'currentUser', children }) {
+  return useAuth()[role] ? <Suspense fallback={null}>{children}</Suspense> : null
+}
+
+/**
+ * For a staff part drawn over every page. Its file is not in the offline
+ * install (scripts/lib/swStaffFiles.mjs), so without internet it can be
+ * missing, and then it is left out: it must never take the page down with it.
+ */
+function leftOut() {
+  return { default: () => null }
+}
+
 // lazyWithPreload so main.jsx can fetch the home page before React's first
 // render (see preloadHomePage below).
 const Marketing = lazyWithPreload(() => import('../features/marketing/pages/Marketing'))
@@ -229,6 +248,16 @@ const Marketing = lazyWithPreload(() => import('../features/marketing/pages/Mark
  */
 export function preloadHomePage() {
   return Marketing.preload()
+}
+
+/** Start the sign-in page's own file at once, for a visit that opens on it. */
+export function preloadLoginPage() {
+  return Login.preload()
+}
+
+/** The same wait for the saved /papers page, which holds the list of papers. */
+export function preloadPapersPage() {
+  return Promise.all([LearnerLayout.preload(), PastPapersHub.preload()]).then(() => {})
 }
 
 /**
@@ -686,7 +715,7 @@ export default function App() {
       <LearningMomentToasts />
       {/* The Focus room timer keeps running on every page: plays its cue,
           counts a finished session, shows a small pill. Signed-in only. */}
-      <Suspense fallback={null}><FocusTimerHost /></Suspense>
+      <SignedInOnly><FocusTimerHost /></SignedInOnly>
       {/* Cookie consent (audit D2) — first-visit banner, decline-by-
           default. Self-hides once a decision is recorded. */}
       <CookieConsentBanner />
@@ -744,24 +773,27 @@ export default function App() {
       {/* Brings the live notes and their end quizzes up to date with the
           deployed notes bundle, the same import as Admin › Notes › "Import
           Grade-7 set", whenever the bundle changed (headless; admins only). */}
-      <Suspense fallback={null}><NotesSeedAutoSync /></Suspense>
+      <SignedInOnly role="isAdmin"><NotesSeedAutoSync /></SignedInOnly>
       {/* A plan chosen on /pricing or /grade-7 before signing up opens once
           the new account reaches its landing page (headless). */}
-      <Suspense fallback={null}><SignupPlanReturn /></Suspense>
+      <SignedInOnly><SignupPlanReturn /></SignedInOnly>
       {/* Announces a My timetable study slot when it starts: a short sound
           and a card, plus a browser notification if the learner turned that
           on. Only while ZedExams is open; learners only. In the Android
-          app it also keeps the phone's own ringing reminders in step. */}
-      <Suspense fallback={null}><SlotReminders /></Suspense>
+          app it also keeps the phone's own ringing reminders in step, and
+          takes them off when nobody is signed in, so there it always runs. */}
+      {isNativePlatform()
+        ? <Suspense fallback={null}><SlotReminders /></Suspense>
+        : <SignedInOnly><SlotReminders /></SignedInOnly>}
       {/* In-app survey pop-up for learners/teachers: after 3+ minutes of use,
           at most twice per survey, never over a quiz/exam/game (no-op for
           admins and signed-out visitors). Surveys are written in Admin ›
           Inbox › Surveys. */}
-      <Suspense fallback={null}><SurveyPrompt /></Suspense>
+      <SignedInOnly><SurveyPrompt /></SignedInOnly>
       {/* Small corner card asking a teacher, once per studio tool, how the
           item they just made turned out — about a minute after it was made
           (no-op for learners, admins and signed-out visitors). */}
-      <Suspense fallback={null}><StudioFeedbackPrompt /></Suspense>
+      <SignedInOnly role="isTeacher"><StudioFeedbackPrompt /></SignedInOnly>
       <div id="main" tabIndex={-1}>
         <Suspense fallback={<PageLoader />}>
           <RouteErrorBoundary>
@@ -954,9 +986,11 @@ export default function App() {
                 exam timetable and old bookmarks still mean the exams by it. */}
             <Route path="/school-calendar" element={<ProtectedRoute><LearnerOnlyRoute><LearnerSchoolCalendarPage /></LearnerOnlyRoute></ProtectedRoute>} />
             {/* Interactive exam timetable — the prototype's timetable screen
-                (Home chip + Papers row tap through here). The PDF twin stays
-                below, outside the shell. */}
-            <Route path="/timetable"       element={<ProtectedRoute><LearnerOnlyRoute><ExamTimetablePage /></LearnerOnlyRoute></ProtectedRoute>} />
+                (Home chip + Papers row tap through here). PUBLIC since
+                2026-12-24 (owner): exam dates are public information, and
+                parents look for them before they have an account. The PDF
+                twin stays below, outside the shell, and is public too. */}
+            <Route path="/timetable"       element={<ExamTimetablePage />} />
             {/* The Notes tab — the prototype-v4 revision hub. Individual
                 notes (/notes/:id) stay full-screen outside the shell. */}
             <Route path="/notes"           element={<ProtectedRoute><LearnerOnlyRoute><LearnerGate><LearnerNotesList /></LearnerGate></LearnerOnlyRoute></ProtectedRoute>} />
@@ -1020,7 +1054,7 @@ export default function App() {
           {/* The official ECZ PDF stays readable in-app at /timetable/pdf
               (Android WebViews drop external PDF links); the interactive
               /timetable lives in the LearnerLayout group above. */}
-          <Route path="/timetable/pdf"     element={<ProtectedRoute><LearnerOnlyRoute><TimetableViewerPage /></LearnerOnlyRoute></ProtectedRoute>} />
+          <Route path="/timetable/pdf"     element={<TimetableViewerPage />} />
           {/* The Daily Quiz — five questions, once a day, the same five for
               every learner in the grade. Outside the shell: it is an
               immersive run, like the quiz runner. */}
@@ -1300,14 +1334,9 @@ export default function App() {
         <Suspense fallback={null}>
         {/* Paywall — listens for paywall.show(reason, ctx) from anywhere */}
           <PaywallHost />
-          {/* "Pick up where you left off" card after a successful upgrade
-              returned the teacher to the studio a paywall interrupted. */}
-          <PostUpgradeContinuation />
           {/* Android only: restore/verify Google Play subscriptions on open.
               Gated so the web bundle never loads the billing chunk. */}
           {isNativePlatform() && <NativePlayBillingSync />}
-          {/* Popup #1 — Feature Locked; listens for lockedFeature.show({feature,audience}) */}
-          <LockedFeatureModal />
           {/* Popup #2 — Quiz Limit Reached; listens for paywall.show('quiz-preview-limit') */}
           <QuizLimitPopup />
           {/* Tier 2 — the contextual unlock sheet. Opens ONLY from a tapped
@@ -1318,18 +1347,25 @@ export default function App() {
               intent moment of the day, before any value had landed, and it
               showed a price to learners who have no mobile money account. */}
           <UnlockSheetHost />
-          {/* "Your plan ends in 3 days / tomorrow / today" — for people who
-              HAVE paid, at most once per step, and only when the interruption
-              budget allows (owner request 2026-12-14). Not the deleted
-              interstitial above: that one spoke to everyone who had not paid,
-              on every visit. */}
-          <PlanEndingPopup />
-          {/* The upgrade pop-up for a learner on the free plan, after they
-              finish a quiz or carry their streak on (owner request
-              2026-12-21). Never on a mount, a sign-in or a page change: it
-              needs a win, waits until the learner has left their results, and
-              asks the interruption budget. */}
-          <WinUpgradeHost />
+          <SignedInOnly>
+            {/* "Pick up where you left off" card after a successful upgrade
+                returned the teacher to the studio a paywall interrupted. */}
+            <PostUpgradeContinuation />
+            {/* Popup #1 — Feature Locked; listens for lockedFeature.show({feature,audience}) */}
+            <LockedFeatureModal />
+            {/* "Your plan ends in 3 days / tomorrow / today" — for people who
+                HAVE paid, at most once per step, and only when the interruption
+                budget allows (owner request 2026-12-14). Not the deleted
+                interstitial above: that one spoke to everyone who had not paid,
+                on every visit. */}
+            <PlanEndingPopup />
+            {/* The upgrade pop-up for a learner on the free plan, after they
+                finish a quiz or carry their streak on (owner request
+                2026-12-21). Never on a mount, a sign-in or a page change: it
+                needs a win, waits until the learner has left their results, and
+                asks the interruption budget. */}
+            <WinUpgradeHost />
+          </SignedInOnly>
         </Suspense>
       </div>
       </PlatformSettingsProvider>

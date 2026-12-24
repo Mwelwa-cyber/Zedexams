@@ -370,4 +370,20 @@ describe('PaperQuizCover', () => {
       expect(props.onModeChange).not.toHaveBeenCalled()
     })
   })
+
+  it('still opens the last practice when there is an exam score too', async () => {
+    const onOpenPracticeAnswers = vi.fn()
+    renderCover({ history: { attempts: 1, best: { right: 20, total: 50 } }, lastPractice: { right: 12, total: 30 }, onOpenPracticeAnswers })
+    expect(screen.getByText('See my answers')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Last time you practised, you got 12 of 30/ }))
+    expect(onOpenPracticeAnswers).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks whether practice done before signing in is theirs, and keeps it on yes', async () => {
+    const onKeepFound = vi.fn()
+    renderCover({ foundPractice: { answered: 12, finished: false }, onKeepFound })
+    expect(screen.getByText(/Before you signed in/)).toHaveTextContent('somebody answered 12 questions of this paper on this phone')
+    await userEvent.click(screen.getByRole('button', { name: /That was me/ }))
+    expect(onKeepFound).toHaveBeenCalledTimes(1)
+  })
 })

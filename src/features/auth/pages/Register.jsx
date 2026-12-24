@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
-import { assertAuthAttested, warmAuthAttestation } from '../../../firebase/config'
+import { auth, assertAuthAttested, warmAuthAttestation } from '../../../firebase/config'
 import { getRoleLandingPath } from '../../../utils/navigation'
+import { joinLink, rememberReturnTo, returnPathFromSearch } from '../../../utils/returnTo'
 import { captureReferralFromUrl } from '../../../utils/referrals'
 import { friendlyAuthMessage } from '../../../utils/friendlyErrors'
 import { assessAction, shouldBlock } from '../../../utils/recaptcha'
@@ -14,6 +15,7 @@ import { DOB_SOURCE, isKnownDobSource } from '../../../utils/ageAnswerCore'
 import AuthShell, { AUTH_INPUT_CLASS, AUTH_LABEL_CLASS, AUTH_TEXT_LINK } from '../components/AuthShell'
 import Button from '../../../shared/components/Button'
 import { useBackTo } from '../../../shared/hooks/useGoBack'
+import EyeButton from '../components/EyeButton'
 import GoogleSignInButton from '../components/GoogleSignInButton'
 import FullScreenLoader from '../../../shared/components/FullScreenLoader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -112,6 +114,27 @@ function releaseAgeLockForNextLearner() {
   releaseAgeGateDevice().catch(() => null)
 }
 
+/**
+ * The form as this visit starts it. `?role=` (the links on /teachers, or
+ * a learner's plan) says who is joining; after that, what they picked or typed
+ * before a refresh or a look at the Terms. The password is never kept, and the
+ * 18+ box is ticked again.
+ */
+function startForm(searchParams, flow) {
+  const asked = searchParams.get('role')
+  return {
+    displayName: flow.displayName || '',
+    email: flow.email || '',
+    password: '',
+    grade: '',
+    role: [asked, flow.role].find((r) => SIGNUP_ROLES.includes(r)) || 'learner',
+    // Teacher only. Stored as the boolean attestation it is —
+    // `ageConfirmed18Plus: true` — never as a date, because a checkbox is not
+    // a birthday and recording it as one would put us back where we started.
+    ageConfirmed18Plus: false,
+  }
+}
+
 /** Leave for the email check, saying so if the email did not go out. */
 function goToEmailCheck(navigate, sendFailed) {
   navigate('/verify-email', sendFailed
@@ -120,7 +143,10 @@ function goToEmailCheck(navigate, sendFailed) {
 }
 
 export default function Register() {
-  const { register, loginWithGoogle, ensureUserProfile, authReady, currentUser, userProfile } = useAuth()
+  const {
+    register, loginWithGoogle, finishGoogleSignUp, ensureUserProfile, logout,
+    authReady, currentUser, userProfile, profileIssue,
+  } = useAuth()
   const navigate     = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   // Audit C7 — capture ?ref= once on mount and stash in localStorage.
@@ -137,19 +163,9 @@ export default function Register() {
     const captured = captureReferralFromUrl(searchParams)
     if (captured) setReferralCode(captured)
   }, [searchParams])
-  const [form, setForm] = useState({
-    displayName: '',
-    email: '',
-    password: '',
-    grade: '',
-    // ?role=teacher (used by the /teachers landing CTAs) preselects the
-    // teacher account type; anything else falls back to learner.
-    role: searchParams.get('role') === 'teacher' ? 'teacher' : 'learner',
-    // Teacher only. Stored as the boolean attestation it is —
-    // `ageConfirmed18Plus: true` — never as a date, because a checkbox is not
-    // a birthday and recording it as one would put us back where we started.
-    ageConfirmed18Plus: false,
-  })
+  // The page they were on when they went to join opens once they have.
+  const returnPath = returnPathFromSearch(`?${searchParams}`)
+  useEffect(() => { rememberReturnTo(returnPath) }, [returnPath])
   // What the flow has established so far. Mirrored into sessionStorage on
   // every change so a Google sign-in that tears the page down (the native
   // Android shell, or any browser that falls back to a redirect) comes back
@@ -161,7 +177,9 @@ export default function Register() {
   //   guardianContact — who we messaged, set once the request is away
   //   guardianChannel — whatsapp or email, so a resend goes the same way the
   //                     first message did
+  //   displayName, email — what they typed (never the password)
   const [flow, setFlow] = useState(() => readSignupFlow())
+  const [form, setForm] = useState(() => startForm(searchParams, flow))
   // A stored flow whose account already exists belongs to whoever made it. With
   // nobody signed in, that person has left: the next one starts at the
   // beginning, not on somebody else's guardian screen. Judged once, on the
@@ -173,7 +191,8 @@ export default function Register() {
     if (currentUser) return
     clearSignupFlow()
     setFlow({})
-  }, [authReady, currentUser])
+    setForm(startForm(searchParams, {}))
+  }, [authReady, currentUser, searchParams])
   // Somebody already signed in with a finished account has nothing to sign up
   // for: send them home, as /login does. Judged once, on how they ARRIVED, so
   // an account this visit is creating is never moved off the page, and neither
@@ -195,6 +214,8 @@ export default function Register() {
   const [loading, setLoading]         = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError]             = useState('')
+  // The email they typed already has an account: the way in, not an error.
+  const [emailTaken, setEmailTaken]   = useState(false)
   // Per-field validation messages, keyed by field name. Drives the inline
   // errors + the scroll-to-first-invalid behaviour (see handleSubmit).
   const [fieldErrors, setFieldErrors] = useState({})
@@ -207,8 +228,11 @@ export default function Register() {
   // `step`, so there is exactly one place a screen can be reached from and
   // exactly one rule saying whether it may be.
   const requestedStep = searchParams.get('step')
+  // A link that already says "teacher" opens the teacher's form; its Back goes
+  // to "who is joining?".
+  const linkStep = searchParams.get('role') === 'teacher' ? STEP.AUTH : null
   const step = resolveStep({
-    requested: requestedStep,
+    requested: requestedStep || linkStep,
     role: form.role,
     dob: flow.dob,
     isMinor: flow.isMinor,
@@ -229,8 +253,7 @@ export default function Register() {
   // them in, so that check is counted. A Google account is already checked;
   // the count drops by one as soon as we know that is what they used.
   const flowSteps = stepsForRole(form.role)
-  const emailCheckSteps = flow.provider === 'google' ? 0 : 1
-  const stepIndex = Math.max(0, flowSteps.indexOf(step))
+    const stepIndex = Math.max(0, flowSteps.indexOf(step))
 
   // Keep the URL honest about where the user actually is. `replace` so the
   // back button walks the flow rather than bouncing off a redirect.
@@ -253,6 +276,8 @@ export default function Register() {
   const advance = useCallback((patch, nextStep) => {
     setFlow(writeSignupFlow(patch))
     const next = new URLSearchParams(searchParams)
+    // Their own choice, now in the flow, stands over the link they came by.
+    if (patch.role) next.delete('role')
     next.set('step', nextStep)
     setSearchParams(next, { replace: false })
   }, [searchParams, setSearchParams])
@@ -268,6 +293,8 @@ export default function Register() {
       setForm(f => ({ ...f, [field]: value }))
       // Clear a field's error the moment the user starts fixing it.
       setFieldErrors(prev => (prev[field] ? { ...prev, [field]: '' } : prev))
+      if (field !== 'password') writeSignupFlow({ [field]: value })
+      if (field === 'email') setEmailTaken(false)
     }
   }
 
@@ -331,6 +358,11 @@ export default function Register() {
     }
   }
 
+  // Signed in with Google, and no account yet: they came from the sign-in page,
+  // or left in the middle. They answer the same questions, then one button.
+  const [finishStarted, setFinishStarted] = useState(false)
+  const finishingGoogle = !!currentUser && !flow.accountCreated && (profileIssue === 'join' || finishStarted)
+
   /** Shared bail-out for both auth methods: no confirmation, no account. */
   function blockedByAdultConfirmation() {
     if (!needsAdultConfirmation(form.role) || form.ageConfirmed18Plus) return false
@@ -358,43 +390,80 @@ export default function Register() {
       await assertAuthAttested()
       const cred = await loginWithGoogle({
         role: form.role,
-        // Onboarding answers, applied ONLY when this Google sign-in mints a
-        // new account. An existing user's saved date of birth is never
-        // overwritten by whatever was typed on the way in.
-        onboarding: isLearner
-          ? { dob: flow.dob, dobSource: flow.dobSource }
-          : { ageConfirmed18Plus: form.ageConfirmed18Plus === true },
+        onboarding: signupAnswers(),
       })
       const profile = await ensureUserProfile(cred.user)
-      if (isLearner && cred.isNewAccount !== false) releaseAgeLockForNextLearner()
-
-      // An account that already existed means this was a sign-IN through the
-      // sign-up page. No onboarding writes happened; send them to their
-      // dashboard rather than through a flow their account has outgrown.
-      if (cred.isNewAccount === false) {
-        clearSignupFlow()
-        navigate(getRoleLandingPath(profile, '/'), { replace: true })
-        return
-      }
-
-      if (isLearner && flow.isMinor) {
-        // Stay on the page — the account exists and is already usable in
-        // limited mode; the guardian screen attaches a consent request to it.
-        advance({ accountCreated: true, provider: 'google' }, STEP.GUARDIAN)
-        return
-      }
-      clearSignupFlow()
-      // A null profile after successful auth is most likely a transient network
-      // read error, not a missing profile. AuthContext's onSnapshot listener
-      // runs concurrently and will populate the profile or set profileIssue on
-      // its own. Calling logout() here would destroy a valid Firebase session.
-      // Navigate to "/" and let RootRedirect / MissingProfileRecovery handle it.
-      navigate(getRoleLandingPath(profile, '/'), { replace: true })
+      if (turnedAway()) return
+      afterGoogle(cred.isNewAccount !== false, profile)
     } catch (err) {
       if (err.code === 'auth/cancelled-popup-request') return
+      if (err.code === 'permission-denied' && turnedAway()) return
       console.error('[Google sign-up]', err?.code, err?.message)
       setError(friendlyAuthMessage(err.code, { flow: 'signup', online: navigator.onLine, fallback: 'Google sign-in failed. Please try again.' }))
     } finally { setGoogleLoading(false) }
+  }
+
+  /**
+   * Their account was already here and is paused, closed or refused, so
+   * AuthContext signed them out again. The sign-in page says why.
+   */
+  function turnedAway() {
+    if (auth.currentUser !== null) return false
+    navigate('/login', { replace: true })
+    return true
+  }
+
+  /** What a new Google account is made with. Never written over an old one. */
+  function signupAnswers() {
+    return isLearner
+      ? { dob: flow.dob, dobSource: flow.dobSource }
+      : { ageConfirmed18Plus: form.ageConfirmed18Plus === true }
+  }
+
+  function afterGoogle(isNewAccount, profile) {
+    if (isLearner && isNewAccount) releaseAgeLockForNextLearner()
+    if (isNewAccount && isLearner && flow.isMinor) {
+      // Stay on the page — the account exists and is already usable in
+      // limited mode; the guardian screen attaches a consent request to it.
+      advance({ accountCreated: true, provider: 'google' }, STEP.GUARDIAN)
+      return
+    }
+    // An account that already existed means this was a sign-IN through the
+    // sign-up page: straight to their dashboard, with nothing written.
+    //
+    // A null profile after successful auth is most likely a transient network
+    // read error, not a missing profile. AuthContext's onSnapshot listener
+    // runs concurrently and will populate the profile or set profileIssue on
+    // its own. Calling logout() here would destroy a valid Firebase session.
+    // Navigate to "/" and let RootRedirect / MissingProfileRecovery handle it.
+    clearSignupFlow()
+    navigate(getRoleLandingPath(profile, '/'), { replace: true })
+  }
+
+  async function handleFinishGoogle() {
+    setError('')
+    if (blockedByAdultConfirmation()) return
+    setGoogleLoading(true)
+    // From here the page is theirs until it is left: the profile arriving must
+    // not bring the sign-up buttons back, or skip the grown-up step.
+    setFinishStarted(true)
+    arrivedSignedInRef.current = false
+    try {
+      const outcome = await finishGoogleSignUp({ role: form.role, onboarding: signupAnswers() })
+      afterGoogle(outcome === 'created', await ensureUserProfile(currentUser))
+    } catch (err) {
+      console.error('[Google sign-up, finish]', err?.code, err?.message)
+      setFinishStarted(false)
+      setError(navigator.onLine === false
+        ? 'No internet. Check your connection, then tap Create my account again.'
+        : 'We could not make your account just now. Please try again.')
+    } finally { setGoogleLoading(false) }
+  }
+
+  async function useAnotherAccount() {
+    await logout()
+    setFlow({})
+    setForm(startForm(searchParams, {}))
   }
 
   async function handleSubmit(e) {
@@ -415,7 +484,7 @@ export default function Register() {
     }
     setFieldErrors({})
 
-    setError(''); setLoading(true)
+    setError(''); setEmailTaken(false); setLoading(true)
     try {
       // Same App Check attestation gate as handleGoogleSignUp above — see
       // there and firebase/config.js for the full account.
@@ -481,6 +550,7 @@ export default function Register() {
       // verification page.
       goToEmailCheck(navigate, verificationSendFailed)
     } catch (err) {
+      if (err.code === 'auth/email-already-in-use') { setEmailTaken(true); return }
       // Never echo a raw Firebase message to the learner — map the code, and
       // fall back to calm generic copy when it's unmapped.
       setError(friendlyAuthMessage(err.code, { flow: 'signup', online: navigator.onLine }))
@@ -505,7 +575,10 @@ export default function Register() {
 
   // One step back, until the account is made. The account step goes back to
   // "who is joining?" and never to the age question: the first answer to that
-  // is the answer, and a Back straight after it would invite another.
+  // is the answer, and a Back straight after it would invite another. An age
+  // question this device has already answered is only a page to read, so it has
+  // one. Signed in with Google, "who is joining?" has none: every page behind
+  // it sends them here, and "Use another account" is the way out.
   const leave = useBackTo('/')
   const goToRole = useCallback(() => {
     const next = new URLSearchParams(searchParams)
@@ -513,17 +586,32 @@ export default function Register() {
     setSearchParams(next, { replace: true })
   }, [searchParams, setSearchParams])
   let back = null
-  if (step === STEP.ROLE) back = leave
-  if (step === STEP.AUTH && !flow.accountCreated) back = { label: 'Back', go: goToRole }
+  if (step === STEP.ROLE && !finishingGoogle) back = leave
+  if ((step === STEP.AUTH && !flow.accountCreated) || (step === STEP.AGE && lockedDob)) {
+    back = { label: 'Back', go: goToRole }
+  }
 
+  // Signed in, and it is not known yet whether they have an account: neither
+  // set of buttons is right until it is.
+  if (step === STEP.AUTH && currentUser && !userProfile && !profileIssue && !loading && !googleLoading) {
+    return <FullScreenLoader label="One moment…" />
+  }
   if (leaving) return <FullScreenLoader label="Opening your home page…" />
+
+  // The email goes in the page's state, not in the address.
+  const openSignIn = (to) => navigate(joinLink(to, returnPath), { state: { email: form.email.trim() } })
+  const errorBox = (
+    <p aria-live="polite" className="text-danger bg-danger-subtle border rounded-xl px-4 py-3 text-body-sm" style={{ borderColor: 'var(--danger-fg)' }}>
+      {error}
+    </p>
+  )
 
   return (
     <AuthShell
-      title="Create your account"
+      title={finishingGoogle ? 'One more step' : 'Create your account'}
       subtitle={step === STEP.ROLE ? 'First, who is joining?' : null}
       back={back}
-      logoLink={!flow.accountCreated}
+      logoLink={!flow.accountCreated && !finishingGoogle}
     >
       <SeoHelmet
         title="Create account"
@@ -532,7 +620,7 @@ export default function Register() {
         noIndex
       />
 
-        <SignupProgress index={stepIndex} total={flowSteps.length + emailCheckSteps} />
+        <SignupProgress index={stepIndex} total={flowSteps.length + (finishingGoogle || flow.provider === 'google' ? 0 : 1)} />
 
         {/* ── Step: role select ─────────────────────────────────────────
             No date of birth here and no sign-up buttons here. Both moved
@@ -645,7 +733,8 @@ export default function Register() {
             />
           ) : (
             <GuardianConsentStep
-              childName={form.displayName}
+              childName={form.displayName || userProfile?.displayName || currentUser?.displayName}
+              firstContact={flow.guardianDraft}
               emailCheckNext={flow.provider !== 'google'}
               onSent={({ guardianContact, channel }) => setFlow(writeSignupFlow({
                 guardianContact, guardianChannel: channel,
@@ -714,13 +803,22 @@ export default function Register() {
           <span aria-hidden="true">📄</span>
           <span>
             By signing up, you agree to our{' '}
-            <Link to="/terms" className="text-[var(--accent)] font-semibold underline">Terms &amp; Conditions</Link>
+            <Link to="/terms" className={`${AUTH_TEXT_LINK} text-[var(--accent)]`}>Terms &amp; Conditions</Link>
             {' '}and{' '}
-            <Link to="/privacy" className="text-[var(--accent)] font-semibold underline">Privacy Policy</Link>.
+            <Link to="/privacy" className={`${AUTH_TEXT_LINK} text-[var(--accent)]`}>Privacy Policy</Link>.
             {isLearner && ' If you are under 18, your grown-up will be asked to agree too.'}
           </span>
         </p>
 
+        {finishingGoogle ? (
+          <div className="space-y-3.5">
+            {error && errorBox}
+            <Button type="button" variant="primary" size="lg" fullWidth loading={googleLoading} onClick={handleFinishGoogle}>
+              {googleLoading ? 'Creating account…' : 'Create my account'}
+            </Button>
+          </div>
+        ) : (
+        <>
         <div className="mb-4">
           <GoogleSignInButton
             onClick={handleGoogleSignUp}
@@ -797,7 +895,7 @@ export default function Register() {
                 aria-describedby={fieldErrors.password ? 'password-error' : undefined}
                 className={`${INPUT_CLASS} pr-11 ${fieldErrors.password ? '!border-red-500' : ''}`}
               />
-              <EyeBtn shown={showPw} onClick={() => setShowPw(v => !v)} />
+              <EyeButton shown={showPw} onClick={() => setShowPw(v => !v)} />
             </div>
             {fieldErrors.password && (
               <p id="password-error" className="text-red-600 text-[11.5px] mt-1">{fieldErrors.password}</p>
@@ -821,10 +919,21 @@ export default function Register() {
             <p className="text-[11px] text-[color:var(--text-muted)] mt-0.5">Tap the eye to check what you typed.</p>
           </div>
 
-          {error && (
-            <p aria-live="polite" className="text-danger bg-danger-subtle border rounded-xl px-4 py-3 text-body-sm" style={{ borderColor: 'var(--danger-fg)' }}>
-              {error}
-            </p>
+          {error && errorBox}
+          {emailTaken && (
+            <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">
+              <p className="text-[14px] font-semibold mb-2">
+                This email already has an account. Sign in, or set a new password if you forgot it.
+              </p>
+              <div className="grid gap-2">
+                <Button type="button" variant="secondary" fullWidth className="min-h-[48px]" onClick={() => openSignIn('/login')}>
+                  Sign in
+                </Button>
+                <Button type="button" variant="secondary" fullWidth className="min-h-[48px]" onClick={() => openSignIn('/login?reset=1')}>
+                  I forgot my password
+                </Button>
+              </div>
+            </div>
           )}
 
           <Button
@@ -841,14 +950,23 @@ export default function Register() {
         </form>
         </>
         )}
+        </>
+        )}
 
         {/* Once the account exists there is nothing left to sign in to — and
             offering "Already registered?" on the neutral age screen would put
             an escape hatch next to the one question we need answered. */}
-        {(step === STEP.ROLE || step === STEP.AUTH) && (
+        {finishingGoogle ? (
+          <p className="text-center text-[13px] text-[color:var(--text-muted)] mt-4 break-words">
+            You signed in with Google as <strong>{currentUser.email}</strong>.{' '}
+            <button type="button" onClick={useAnotherAccount} disabled={googleLoading} className={`${AUTH_TEXT_LINK} text-[var(--accent)]`}>
+              Use another account
+            </button>
+          </p>
+        ) : (step === STEP.ROLE || step === STEP.AUTH) && !flow.accountCreated && (
           <p className="text-center text-[13px] text-[color:var(--text-muted)] mt-4">
             Already registered?{' '}
-            <Link to="/login" className={`${AUTH_TEXT_LINK} text-[var(--accent)]`}>
+            <Link to={joinLink('/login', returnPath)} className={`${AUTH_TEXT_LINK} text-[var(--accent)]`}>
               Sign In
             </Link>
           </p>
@@ -921,22 +1039,6 @@ function Field({ label, id, icon, type = 'text', error, hint, ...rest }) {
         <p id={`${id}-hint`} className="text-[12px] text-[color:var(--text-muted)] mt-1 leading-[1.45]">{hint}</p>
       )}
     </div>
-  )
-}
-
-function EyeBtn({ shown, onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      onMouseDown={e => e.preventDefault()}
-      className="absolute right-1.5 top-1/2 -translate-y-1/2 z-[2] flex items-center justify-center w-11 h-11 rounded-lg text-[15px] leading-none select-none text-[color:var(--text-muted)] hover:text-[color:var(--text)] transition-transform active:scale-90 bg-transparent shadow-none p-0 min-h-0"
-      aria-label={shown ? 'Hide password' : 'Show password'}
-      aria-pressed={shown}
-      tabIndex={-1}
-    >
-      <span aria-hidden="true">{shown ? '🙈' : '👁'}</span>
-    </button>
   )
 }
 

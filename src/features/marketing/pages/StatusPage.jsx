@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
+import LegalLayout from '../components/LegalLayout'
+import Button from '../../../shared/components/Button'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { probeConnection } from '../../../utils/connectionProbe'
 import {
@@ -27,7 +29,7 @@ import {
  *      refreshed recently, computeStatusView down-grades it to UNKNOWN rather
  *      than showing a stale "operational". If Firestore itself is down we can't
  *      read the doc → UNKNOWN (never "operational").
- *   2. A lightweight, independent CDN reachability probe (a HEAD on a static
+ *   2. A lightweight, independent reachability probe (a HEAD on a static
  *      asset) shown separately as "your connection" — a second signal that does
  *      NOT depend on the same Firestore data plane the doc lives in.
  */
@@ -48,8 +50,8 @@ function StatusDot({ tone }) {
 function ComponentRow({ label, status, recovering, hint }) {
   const tone = statusTone(status)
   return (
-    <li className="flex items-center justify-between p-4">
-      <div>
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 p-4">
+      <div className="min-w-0 flex-1 basis-32">
         <p className="theme-text font-black text-sm">{label}</p>
         {hint ? <p className="theme-text-muted text-xs">{hint}</p> : null}
       </div>
@@ -63,13 +65,15 @@ function ComponentRow({ label, status, recovering, hint }) {
   )
 }
 
-const HINTS = {
-  pages: 'Public web app and sign-in pages.',
-  firebase: 'Cloud Firestore + Storage — quizzes, results, files.',
-  quizzes: 'Published quiz content integrity.',
-  images: 'Generated question / passage diagrams.',
-  dailyQuiz: "Each grade's five-question Daily Quiz.",
-  playBilling: 'Android in-app subscription verification.',
+// Plain words for each check, by the monitor's own key. A check added there
+// without a row here shows the monitor's label.
+const PLAIN = {
+  pages: ['Website', 'Opening pages and signing in.'],
+  firebase: ['Saving your work', 'Your scores, documents and files.'],
+  quizzes: ['Quizzes', 'The questions and answers in our quizzes.'],
+  images: ['Pictures', 'Pictures in questions and notes.'],
+  dailyQuiz: ["Today's Quiz", 'The five questions for each day.'],
+  playBilling: ['Paying in the Android app', 'Checking payments made with Google Play.'],
 }
 
 function ageLabel(ageMs) {
@@ -118,69 +122,60 @@ export default function StatusPage() {
 
   const overall = view ? view.overall : STATUS.UNKNOWN
   const stale = view ? view.stale : true
-  const headline = view ? overallHeadline(overall) : 'Checking systems…'
+  const headline = view ? overallHeadline(overall) : 'Checking…'
 
   return (
-    <main className="min-h-screen theme-bg flex flex-col items-center px-4 py-12">
+    <>
       <SeoHelmet
-        title="Service status"
-        description="Live health of ZedExams — website, database, quizzes, images, the daily quiz, and Android app payments. If something seems broken, check here first."
+        title="Is ZedExams working?"
+        description="See if ZedExams is working right now: the website, saving your work, quizzes, pictures, Today's Quiz and payments in the Android app."
         path="/status"
       />
-      <div className="w-full max-w-2xl">
-        <header className="mb-8 text-center">
-          <p className="theme-text-muted font-black text-xs uppercase tracking-widest mb-2">Service status</p>
-          <h1 className="theme-text text-3xl sm:text-4xl font-black leading-tight">{headline}</h1>
-          <p className="theme-text-muted text-sm mt-3">
-            {!view
-              ? 'Loading the latest health report…'
-              : stale
-                ? 'Our monitoring data is out of date, so we can’t confirm current status. If something is broken, contact us below.'
-                : overall === STATUS.OPERATIONAL
-                  ? 'ZedExams is up and running normally.'
-                  : 'One or more systems are reporting issues. We’re investigating.'}
-          </p>
-        </header>
+      <LegalLayout title={headline}>
+        <p className="theme-text-muted text-sm">
+          {!view
+            ? 'Looking for the latest check…'
+            : stale
+              ? 'Our last check is too old, so we can’t say how things are now. If something is not working, write to us below.'
+              : overall === STATUS.OPERATIONAL
+                ? 'ZedExams is working normally.'
+                : 'Something is not working as it should. Our team can see it.'}
+        </p>
 
-        <ul className="theme-card theme-border rounded-radius-md border divide-y divide-current/10 shadow-elev-sm">
+        <ul className="theme-card theme-border rounded-radius-md border divide-y divide-[color:var(--border)] shadow-elev-sm">
           {(view ? view.components : []).map((c) => (
             <ComponentRow
               key={c.key}
-              label={c.label}
+              label={PLAIN[c.key]?.[0] || c.label}
               status={c.status}
               recovering={c.recovering}
-              hint={HINTS[c.key]}
+              hint={PLAIN[c.key]?.[1]}
             />
           ))}
-          {/* Independent second signal — reachability of the CDN, not from Firestore. */}
+          {/* Independent second signal: not from Firestore. */}
           <ComponentRow
-            label="Your connection"
+            label="Your internet"
             status={connection === 'ok' ? STATUS.OPERATIONAL : connection === 'down' ? STATUS.MAJOR_OUTAGE : STATUS.UNKNOWN}
-            hint="Can your device reach the ZedExams CDN right now?"
+            hint="Can your phone or computer reach ZedExams right now?"
           />
         </ul>
 
-        <footer className="mt-6 text-center">
+        <div className="text-center">
           <p className="theme-text-muted text-xs">
             {view && view.generatedAt
-              ? `Last monitor check ${ageLabel(view.ageMs)}${stale ? ' — data is stale, showing “unknown”.' : ''}`
+              ? `Last checked ${ageLabel(view.ageMs)}.`
               : loadError
-                ? 'Could not reach our monitoring data.'
-                : 'No monitoring data yet.'}
+                ? 'We could not load the last check.'
+                : 'No check to show yet.'}
           </p>
-          <button
-            type="button"
-            onClick={refresh}
-            disabled={refreshing}
-            className="mt-3 inline-flex items-center gap-2 rounded-full theme-card border theme-border theme-text font-black text-xs px-4 py-2 hover:theme-bg-subtle disabled:opacity-50"
-          >
-            {refreshing ? 'Refreshing…' : 'Refresh now'}
-          </button>
-          <p className="theme-text-muted text-xs mt-6 leading-relaxed">
-            Need help right now? Email <a className="theme-accent-text font-bold" href="mailto:support@zedexams.com">support@zedexams.com</a> or WhatsApp <a className="theme-accent-text font-bold" href="https://wa.me/260977740465">+260 977 740 465</a>.
+          <Button type="button" variant="secondary" onClick={refresh} disabled={refreshing} className="mt-3 min-h-[44px]">
+            {refreshing ? 'Checking…' : 'Check again'}
+          </Button>
+          <p className="theme-text-muted text-sm mt-6 leading-relaxed [overflow-wrap:anywhere]">
+            Need help? Email <a className="theme-accent-text font-bold underline" href="mailto:support@zedexams.com">support@zedexams.com</a> or WhatsApp <a className="theme-accent-text font-bold underline" href="https://wa.me/260977740465" target="_blank" rel="noopener noreferrer">+260 977 740 465</a>.
           </p>
-        </footer>
-      </div>
-    </main>
+        </div>
+      </LegalLayout>
+    </>
   )
 }

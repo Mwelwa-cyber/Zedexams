@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import Logo from '../../../shared/components/Logo'
+import PublicFooter from '../../../shared/components/PublicFooter'
+import PublicHeader from '../../../shared/components/PublicHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Button from '../../../shared/components/Button'
 import Card from '../../../shared/components/Card'
@@ -35,14 +36,8 @@ import {
   GraduationCap,
   Users,
   CheckCircleIcon,
-  Send,
-  Mail,
   ChevronRight,
 } from '../../../shared/components/icons'
-
-// Public contact channels surfaced in the footer. WhatsApp opens the chat
-// directly; the contact form opens an in-app modal that writes to the
-// `contactMessages` Firestore collection.
 
 // The hero photo in three widths, so each screen downloads the smallest one
 // that is sharp enough. Keep in step with the preload in public/boot.js.
@@ -51,11 +46,6 @@ const HERO_PHOTO_SRCSET = [
   '/images/hero/teacher-learner-photo-960.webp 960w',
   '/images/hero/teacher-learner-photo.webp 1280w',
 ].join(', ')
-
-const CONTACT_WHATSAPP_NUMBER = '+260 977 740 465'
-const CONTACT_WHATSAPP_HREF = 'https://wa.me/260977740465'
-const CONTACT_EMAIL = 'support@zedexams.com'
-const CONTACT_EMAIL_HREF = `mailto:${CONTACT_EMAIL}`
 
 // ── Prices resolved once from config (single source of truth) ──────────────
 const LEARNER_WEEKLY = PLANS.weekly.priceZMW          // 15
@@ -70,23 +60,6 @@ const LEARNER_TRIAL = LEARNER_TRIAL_DAYS === 1 ? '1 free day' : `${LEARNER_TRIAL
 const LEARNER_TRIAL_WORDS = LEARNER_TRIAL_DAYS === 1 ? 'one free day' : LEARNER_TRIAL
 const TEACHER_TRIAL = `${TEACHER_TRIAL_DAYS}-day Pro trial`
 
-// Small inline brand-mark SVG for WhatsApp — heroicons doesn't ship one.
-function WhatsAppIcon({ size = 16, className = '' }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-      focusable="false"
-      className={className}
-    >
-      <path d="M19.05 4.91A10.05 10.05 0 0 0 12.04 2C6.5 2 2 6.5 2 12.04c0 1.77.46 3.5 1.34 5.02L2 22l5.07-1.32a10.05 10.05 0 0 0 4.97 1.27h.01c5.54 0 10.04-4.5 10.04-10.04a9.96 9.96 0 0 0-3.04-7.0ZM12.05 20.27h-.01a8.34 8.34 0 0 1-4.25-1.16l-.3-.18-3.01.79.81-2.94-.2-.31a8.32 8.32 0 0 1-1.27-4.43c0-4.6 3.74-8.34 8.35-8.34 2.23 0 4.32.87 5.9 2.45a8.27 8.27 0 0 1 2.44 5.9c0 4.61-3.75 8.35-8.34 8.35Zm4.58-6.24c-.25-.13-1.49-.74-1.72-.82-.23-.08-.4-.13-.57.13-.17.25-.65.82-.79.99-.15.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.74-.66-1.24-1.47-1.39-1.72-.15-.25-.02-.39.11-.51.11-.11.25-.29.38-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.13-.57-1.37-.78-1.87-.21-.49-.42-.43-.57-.44h-.49c-.17 0-.43.06-.65.31-.22.25-.86.84-.86 2.06 0 1.21.88 2.38 1 2.55.13.17 1.74 2.66 4.22 3.73.59.25 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.49-.61 1.7-1.2.21-.59.21-1.09.15-1.2-.06-.11-.23-.17-.48-.3Z" />
-    </svg>
-  )
-}
-
 // Hero highlight chips (under the CTAs). The grade/curriculum split is
 // deliberate and truthful: the learner app is CBC Grade 7 TODAY — Grades 4–6
 // are built but not open, so claiming them here would sell a learner an empty
@@ -96,10 +69,27 @@ function WhatsAppIcon({ size = 16, className = '' }) {
 const HERO_CHIPS = [
   { icon: GraduationCap, label: 'Grade 7', sub: 'for learners · more grades soon' },
   { icon: BookOpen, label: 'CBC + OBC', sub: 'Nursery–Form 4 · teacher tools' },
-  { icon: Sparkles, label: 'AI powered', sub: 'drafts in seconds' },
+  { icon: Sparkles, label: 'AI powered', sub: 'drafts in about a minute' },
   { icon: ComputerDesktop, label: 'Any device', sub: 'phone, tablet, laptop' },
   { icon: ShieldCheck, label: 'Secure & private', sub: 'learner data never sold' },
 ]
+
+function HeroChips({ className }) {
+  return (
+    <ul className={`m-0 list-none flex-wrap gap-2.5 p-0 ${className}`} aria-label="ZedExams highlights">
+      {HERO_CHIPS.map(({ icon, label, sub }) => (
+        <li
+          key={label}
+          className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 backdrop-blur"
+        >
+          <Icon as={icon} size="sm" className="text-[#F9A825]" />
+          <span className="text-sm font-black text-white">{label}</span>
+          <span className="hidden text-xs text-white/60 sm:inline">{sub}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 // Teacher studios and class tools, grouped for the "what you can make" grid.
 // No studio counts: the list changes (Notes, Homework, Flashcards and
@@ -150,9 +140,9 @@ const AUDIENCES = [
       'Generate lesson plans, schemes of work, weekly forecasts and records of work',
       'Build tests and exam papers with ready-made covers, aligned to CBC or OBC',
       'Keep a class register and print the term summary',
-      'Export to Word or PDF, then print and go',
+      'Word, PDF and print, with the free trial, Pro and Max',
     ],
-    cta: { label: 'Start free', to: '/register' },
+    cta: { label: 'Start free', to: '/register?role=teacher' },
   },
 ]
 
@@ -199,15 +189,15 @@ const FAQ = [
   },
   {
     q: 'Does it work on slow internet or basic phones?',
-    a: 'Yes. Pages are light, there is a data-saver mode in your dashboard settings, and most things still work on slower 3G. We test on common Zambian network conditions.',
+    a: 'Yes. Pages are light, and most things still work on slower 3G. We test on common Zambian network conditions.',
   },
   {
     q: 'Can I print lesson plans and assessments?',
-    a: 'Every teacher document downloads as DOCX (editable in Word) or PDF (ready to print). No copying-and-pasting from a chat window.',
+    a: 'Yes. Teacher documents come out as Word files you can edit, or as PDF ready to print. Word, PDF and print come with the free trial, Pro and Max. On the Free plan you can still make documents and keep them in your library.',
   },
   {
     q: 'What grades are supported?',
-    a: "Learners study Grade 7 today, with full CBC alignment — Grades 4 to 6 open next, as their content is finished. Teachers can generate material far wider — Nursery through Form 4 on the 2023 CBC, plus the 2013 Outcome-Based Curriculum for Grades 1 to 12. More learner grades are on the roadmap — WhatsApp us if you'd like to be notified when your grade is ready.",
+    a: "Learners study Grade 7 today, with full CBC alignment — Grades 4, 5, 6 and 12 open next, as their content is finished. Teachers can generate material far wider — Nursery through Form 4 on the 2023 CBC, plus the 2013 Outcome-Based Curriculum for Grades 1 to 12. More learner grades are on the roadmap — WhatsApp us if you'd like to be notified when your grade is ready.",
   },
 ]
 
@@ -238,6 +228,15 @@ function Section({ children, className = '', id }) {
       {children}
     </section>
   )
+}
+
+/** "50 questions, 60 minutes"; whatever the paper does not state is left out. */
+function paperSize(paper) {
+  const minutes = paper.durationMinutes || paper.printedSpec?.durationMinutes
+  return [
+    paper.questionCount > 0 && `${paper.questionCount} questions`,
+    minutes > 0 && `${minutes} minutes`,
+  ].filter(Boolean).join(', ')
 }
 
 // Featured past-paper-quiz section — fetches a handful of published
@@ -284,9 +283,7 @@ function PastPaperPreviewSection() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="theme-text font-black text-sm leading-snug">{p.title}</p>
-                  <p className="theme-text-muted text-xs mt-1">
-                    Grade {p.grade} · {p.year} · {subjectMeta?.shortLabel || subjectMeta?.label || p.subject}
-                  </p>
+                  {paperSize(p) && <p className="theme-text-muted text-xs mt-1">{paperSize(p)}</p>}
                 </div>
               </div>
               <Button
@@ -295,7 +292,7 @@ function PastPaperPreviewSection() {
                 variant="primary"
                 size="sm"
                 fullWidth
-                className="mt-auto"
+                className="mt-auto min-h-[44px]"
               >
                 Take the quiz
               </Button>
@@ -304,10 +301,40 @@ function PastPaperPreviewSection() {
         })}
       </div>
       <div className="mt-6 text-center">
-        <Link to="/papers" className="theme-accent-text font-black text-sm hover:underline">
+        <Link to="/papers" className="inline-flex min-h-[44px] items-center theme-accent-text font-black text-sm hover:underline">
           Browse the full archive →
         </Link>
       </div>
+    </Section>
+  )
+}
+
+// The parent pays and says yes to the account, but signs in to nothing. The
+// Android app names no way to pay (Google Play's own sheet does that).
+function ParentsSection({ native }) {
+  const lines = [
+    'Your child gets short Grade 7 notes, past paper quizzes and games that work on a phone.',
+    'You do not need an account. Your child creates one, and we email you to ask for your okay.',
+    !native && 'If you want Premium, you pay with your own phone: Airtel Money, MTN MoMo or Zamtel. It does not renew by itself.',
+    'Your child can send you their scores on WhatsApp.',
+  ].filter(Boolean)
+  return (
+    <Section id="for-parents" className="scroll-mt-24 py-8 sm:py-12">
+      <Card variant="elevated" size="lg" className="mx-auto max-w-3xl">
+        <h2 className="font-display font-black text-2xl sm:text-3xl mb-4">For parents</h2>
+        <ul className="space-y-2.5 mb-6 theme-text-muted">
+          {lines.map((line) => (
+            <li key={line} className="flex gap-2.5">
+              <Icon as={CheckCircleIcon} size="sm" className="mt-1 shrink-0 text-[color:var(--accent)]" />
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap gap-3">
+          <Button as={Link} to="/pricing#learner-plans" variant="primary">See learner plans</Button>
+          <Button as={Link} to="/child-safety" variant="secondary">How we keep children safe</Button>
+        </div>
+      </Card>
     </Section>
   )
 }
@@ -375,7 +402,7 @@ function ZStudyPreview() {
 }
 
 // Mock teacher lesson-plan output — styled like a real printed A4 sheet to
-// prove the CBC lesson plan generator drafts a full, structured plan in seconds.
+// prove the CBC lesson plan generator drafts a full, structured plan.
 function LessonPlanPreview() {
   return (
     <Card variant="elevated" size="lg" className="overflow-hidden">
@@ -388,9 +415,6 @@ function LessonPlanPreview() {
             <Icon as={BookOpen} size="md" />
           </div>
           <div>
-            <p className="text-xs font-black uppercase tracking-wider theme-text-muted">
-              Generated in 7 seconds
-            </p>
             <h3 className="font-display font-black text-lg leading-tight">
               Grade 6 Integrated Science · The Water Cycle lesson plan
             </h3>
@@ -507,25 +531,11 @@ export default function Marketing() {
     <div className="marketing-page min-h-screen theme-bg theme-text font-body">
       <SeoHelmet
         title="Zambian CBC exam prep that fits the classroom"
-        description="Z-Study, a daily CBC quiz, past papers and educational games for Grade 7 learners. Lesson plans, tests and a class register for Zambian teachers, all in one place."
+        description="Past papers with quizzes, short notes and learning games for Grade 7 learners in Zambia. AI lesson plans, tests and a class register for teachers."
         path="/"
       />
       {/* Top nav */}
-      <header className="safe-top sticky top-0 z-30 backdrop-blur-md bg-[color:var(--bg)]/85 border-b theme-border">
-        <Section className="flex items-center justify-between py-3">
-          <Link to="/" aria-label="ZedExams home" className="flex items-center">
-            <Logo size="sm" />
-          </Link>
-          <nav className="flex min-w-0 items-center gap-1 sm:gap-3">
-            <Button as={Link} to="/login" variant="ghost" size="sm" className="shrink-0">
-              Sign in
-            </Button>
-            <Button as={Link} to="/register" variant="primary" size="sm" className="shrink-0">
-              Get started
-            </Button>
-          </nav>
-        </Section>
-      </header>
+      <PublicHeader />
 
       {/* Hero — full-bleed photo, text overlaid on the left */}
       <section className="marketing-hero relative overflow-hidden">
@@ -567,45 +577,39 @@ export default function Marketing() {
             </div>
             <h1
               className="marketing-hero-title"
-              style={{ maxWidth: '15ch', fontSize: 'clamp(2.5rem, 4.8vw, 4.25rem)' }}
+              style={{ maxWidth: '15ch', fontSize: 'clamp(min(2.5rem, 12.5vw), 4.8vw, 4.25rem)' }}
             >
-              The AI partner for{' '}
-              <span style={{ color: '#66BB6A' }}>Teachers</span>{' '}
-              &amp;{' '}
-              <span style={{ color: '#F9A825' }}>Learners</span>
+              {/* No grade in the headline: it stays right as grades open. The
+                  line under it is the one to change. */}
+              Get ready for your <span style={{ color: '#F9A825' }}>exams</span>
             </h1>
             <p className="marketing-hero-copy">
-              AI lesson plans, schemes of work, tests and exams, and a class register for
-              teachers, plus Z-Study, past papers and educational games for Grade 7 learners.
-              Grades 4–6 are coming next. All aligned to the CBC (2023) and OBC (2013) curricula.
+              Past papers, notes and games for Grade 7 learners. Grades 4, 5, 6 and 12 are
+              coming. Teachers get AI lesson plans, tests and a class register.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Button as={Link} to="/register" variant="primary" size="lg">
-                Get started free
+              <Button as={Link} to="/papers" variant="primary" size="lg">
+                Try a free past paper quiz
               </Button>
-              <Button as="a" href="#what-you-can-make" variant="secondary" size="lg" trailingIcon={<Icon as={ChevronRight} size="sm" />}>
-                See how it works
-              </Button>
+              {/* One group, so the two never end up on different lines. */}
+              <div className="flex flex-wrap gap-3">
+                <Button as={Link} to="/teachers" variant="secondary" size="lg">
+                  I am a teacher
+                </Button>
+                <Button as="a" href="#for-parents" variant="secondary" size="lg">
+                  I am a parent
+                </Button>
+              </div>
             </div>
             <p className="mt-3 text-sm text-white/60">
               No card needed. Learners can try a free day; teachers get a {TEACHER_TRIAL}.
             </p>
-            <div className="mt-8 flex flex-wrap gap-2.5" aria-label="ZedExams highlights">
-              {HERO_CHIPS.map(({ icon, label, sub }) => (
-                <div
-                  key={label}
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 backdrop-blur"
-                >
-                  <Icon as={icon} size="sm" className="text-[#F9A825]" />
-                  <span className="text-sm font-black text-white">{label}</span>
-                  <span className="hidden text-xs text-white/60 sm:inline">{sub}</span>
-                </div>
-              ))}
-            </div>
+            {/* On a phone the tags come after the photo, so the photo shows sooner. */}
+            <HeroChips className="mt-8 hidden lg:flex" />
           </div>
 
           {/* Mobile/tablet: stacked photo under the text */}
-          <div className="mt-10 lg:hidden">
+          <div className="mt-8 lg:hidden">
             {/* Below the hero text on a phone, so not the first thing seen:
                 normal priority, and a size picked for the screen instead of
                 the full 1280 px photo. */}
@@ -620,6 +624,7 @@ export default function Marketing() {
               loading="eager"
               decoding="async"
             />
+            <HeroChips className="mt-6 flex" />
           </div>
         </Section>
       </section>
@@ -628,8 +633,12 @@ export default function Marketing() {
         <ZStudyPreview />
       </Section>
 
+      {/* Past-paper quizzes — try-before-signup hook. Renders nothing
+          until at least one published paper has an attached quiz. */}
+      <PastPaperPreviewSection />
+
       {/* What you can make — the teacher studio grid */}
-      <Section id="what-you-can-make" className="pt-8 pb-16 sm:py-20">
+      <Section className="pt-8 pb-16 sm:py-20">
         <div className="text-center mb-12">
           <p className="text-sm font-black uppercase tracking-wider theme-accent-text mb-2">
             For teachers · AI studios and class tools
@@ -639,7 +648,7 @@ export default function Marketing() {
           </h2>
           <p className="theme-text-muted text-lg max-w-2xl mx-auto">
             Give ZedExams the grade, subject and topic. It drafts classroom-ready material in
-            seconds — aligned to the CBC (2023) or the 2013 Outcome-Based Curriculum.
+            about a minute, aligned to the CBC (2023) or the 2013 Outcome-Based Curriculum.
           </p>
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -672,7 +681,8 @@ export default function Marketing() {
               <div>
                 <p className="font-display font-black text-lg leading-tight">AI creates. You edit.</p>
                 <p className="theme-text-muted text-sm">
-                  Download to Word or PDF, print, and keep every document in your library.
+                  Keep every document in your library. Word, PDF and print come with the free
+                  trial, Pro and Max.
                 </p>
               </div>
             </div>
@@ -713,10 +723,6 @@ export default function Marketing() {
           </ul>
         </div>
       </Section>
-
-      {/* Past-paper quizzes — try-before-signup hook. Renders nothing
-          until at least one published paper has an attached quiz. */}
-      <PastPaperPreviewSection />
 
       {/* Audience tracks — two equal primary tracks */}
       <Section className="py-16 sm:py-20">
@@ -769,6 +775,8 @@ export default function Marketing() {
         </div>
       </Section>
 
+      <ParentsSection native={native} />
+
       {/* Teacher proof — realistic lesson-plan output preview */}
       <Section className="py-16 sm:py-20">
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-12 items-center">
@@ -777,7 +785,7 @@ export default function Marketing() {
               For teachers
             </p>
             <h2 className="font-display font-black text-3xl sm:text-4xl mb-4">
-              Generate a lesson plan in seconds.
+              Generate a lesson plan in about a minute.
             </h2>
             <p className="theme-text-muted text-lg mb-6">
               Give ZedExams the grade, subject, and topic. Get a structured, CBC-aligned lesson
@@ -796,7 +804,7 @@ export default function Marketing() {
               ))}
             </ul>
             <div className="flex flex-wrap gap-3">
-              <Button as={Link} to="/register" variant="primary" size="lg">
+              <Button as={Link} to="/register?role=teacher" variant="primary" size="lg">
                 Start free
               </Button>
               <Button as={Link} to="/teachers" variant="secondary" size="lg">
@@ -944,100 +952,11 @@ export default function Marketing() {
         </Card>
       </Section>
 
-      {/* Footer with visible contact */}
-      <footer className="border-t theme-border">
-        <Section className="py-10">
-          {/* Newsletter signup — audit C6, list builder. White card on the
-              cream footer so it reads as a sharp, deliberate surface rather
-              than fading into the background band. */}
-          <div className="mb-10">
-            <div className="theme-card border theme-border rounded-2xl shadow-elev-sm p-5 sm:p-6">
-              <NewsletterSignup source="marketing-footer" />
-            </div>
-          </div>
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <Logo size="sm" />
-              <p className="mt-3 text-sm theme-text-muted max-w-xs">
-                CBC exam prep and AI teacher tools, built in Zambia for Zambian Grade 7
-                classrooms.
-              </p>
-            </div>
-            <div>
-              <p className="font-display font-black text-sm uppercase tracking-wider theme-text mb-3">
-                Get started
-              </p>
-              <ul className="space-y-2 text-sm theme-text-muted">
-                <li><Link to="/register" className="hover:theme-text">Create a free account</Link></li>
-                <li><Link to="/login" className="hover:theme-text">Sign in</Link></li>
-                <li><Link to="/papers" className="hover:theme-text">ECZ past papers</Link></li>
-                <li><Link to="/games" className="hover:theme-text">Educational games</Link></li>
-                <li><Link to="/blog" className="hover:theme-text">Blog</Link></li>
-                <li><Link to="/company" className="hover:theme-text">Meet our AI team</Link></li>
-              </ul>
-            </div>
-            <div>
-              <p className="font-display font-black text-sm uppercase tracking-wider theme-text mb-3">
-                Legal
-              </p>
-              <ul className="space-y-2 text-sm theme-text-muted">
-                <li><Link to="/privacy" className="hover:theme-text">Privacy Policy</Link></li>
-                <li><Link to="/terms" className="hover:theme-text">Terms &amp; Conditions</Link></li>
-                <li><Link to="/preferences" className="hover:theme-text">Privacy preferences</Link></li>
-                <li><Link to="/status" className="hover:theme-text">Service Status</Link></li>
-              </ul>
-            </div>
-            <div>
-              <p className="font-display font-black text-sm uppercase tracking-wider theme-text mb-3">
-                Talk to us
-              </p>
-              <ul className="space-y-2 text-sm theme-text-muted">
-                <li>
-                  <a
-                    href={CONTACT_WHATSAPP_HREF}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 hover:theme-text"
-                  >
-                    <WhatsAppIcon size={16} />
-                    WhatsApp {CONTACT_WHATSAPP_NUMBER}
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={CONTACT_EMAIL_HREF}
-                    className="inline-flex items-center gap-2 hover:theme-text"
-                  >
-                    <Icon as={Mail} size="sm" />
-                    {CONTACT_EMAIL}
-                  </a>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => openContact('footer')}
-                    className="inline-flex items-center gap-2 hover:theme-text"
-                  >
-                    <Icon as={Send} size="sm" />
-                    Contact form
-                  </button>
-                </li>
-              </ul>
-            </div>
-          </div>
-          <div className="mt-8 pt-6 border-t theme-border text-xs theme-text-help flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <span>© {new Date().getFullYear()} ZedExams. All rights reserved.</span>
-            <nav className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <Link to="/privacy"     className="hover:theme-text">Privacy</Link>
-              <Link to="/terms"       className="hover:theme-text">Terms</Link>
-              <Link to="/preferences" className="hover:theme-text">Preferences</Link>
-              <Link to="/status"      className="hover:theme-text">Status</Link>
-              <span aria-hidden="true">·</span>
-              <span>Made in Zambia.</span>
-            </nav>
-          </div>
-        </Section>
-      </footer>
+      <PublicFooter onContact={() => openContact('footer')}>
+        <div className="theme-card border theme-border rounded-2xl shadow-elev-sm p-5 sm:p-6">
+          <NewsletterSignup source="marketing-footer" />
+        </div>
+      </PublicFooter>
 
       <ContactDialog
         open={contactOpen}

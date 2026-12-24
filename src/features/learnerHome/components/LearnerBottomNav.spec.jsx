@@ -57,6 +57,7 @@ function mount(path = '/papers') {
 beforeEach(() => {
   mockAuth.currentUser = null
   mockAuth.userProfile = null
+  mockAuth.authReady = undefined
 })
 
 describe('the learner tab bar, by audience', () => {
@@ -121,12 +122,27 @@ describe('the learner tab bar, by audience', () => {
     expect(papers.textContent).toBe('Papers')
   })
 
-  it('keeps all five tabs for a signed-out visitor', () => {
-    // There is no account to refuse: ProtectedRoute sends them to sign in and
-    // resolvePostAuthPath returns them to the tab they tapped. Narrowing this
-    // bar would break that funnel to prevent a refusal they never meet — and
-    // /papers has to stay crawlable.
+  it('gives a visitor all five tabs: Home is the front page, a tab that needs an account names sign-in', () => {
+    mockAuth.authReady = true
+    expect(mount('/papers').filter((t) => t.label).map((t) => t.to))
+      .toEqual(['/', '/papers', '/login?next=%2Fnotes', '/games', '/login?next=%2Fprogress'])
+  })
+
+  it('offers a visitor Sign in and Create free account, back to the page they are on', () => {
+    mockAuth.authReady = true
+    mount('/papers?grade=12')
+    const next = '?next=%2Fpapers%3Fgrade%3D12'
+    // One at the top of a phone, one in the computer's side menu (CSS shows one).
+    expect(screen.getAllByRole('link', { name: 'Sign in' }).map((a) => a.getAttribute('href'))).toEqual([`/login${next}`, `/login${next}`])
+    expect(screen.getByRole('link', { name: 'Create free account' })).toHaveAttribute('href', `/register${next}`)
+  })
+
+  it('never flashes Sign in at a learner whose sign-in is being restored', () => {
+    mockAuth.authReady = false
+    window.localStorage.setItem('auth:hasSession', '1')
     expect(mount('/papers').map((t) => t.to)).toEqual(['/dashboard', '/papers', '/notes', '/games', '/progress'])
+    expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull()
+    window.localStorage.removeItem('auth:hasSession')
   })
 
   it('keeps all five tabs while the profile is still loading', () => {

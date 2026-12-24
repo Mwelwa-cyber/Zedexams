@@ -64,18 +64,6 @@
   margin-bottom: 18px;
 }
 
-.lhx-ob-hero { text-align: center; padding: 26px 10px 6px; }
-
-/* Tailwind makes every img a block, which text-align does not centre. */
-.lhx-ob-hero img {
-  margin-inline: auto;
-  width: 118px;
-  height: 118px;
-  object-fit: contain;
-}
-
-.lhx-ob-emoji { font-size: 60px; line-height: 1; }
-
 /* ── Grade grid (prototype .grade-grid) ────────────────────────── */
 
 /* Two columns, not the prototype's three: the prototype's grid held six

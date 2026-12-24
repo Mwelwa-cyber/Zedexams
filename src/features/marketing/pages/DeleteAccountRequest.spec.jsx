@@ -40,6 +40,15 @@ describe('DeleteAccountRequest', () => {
     expect(fetch.mock.calls[0][0]).toBe('/api/account/delete-request')
   })
 
+  it('says beside each box what is missing, and sends nothing', async () => {
+    render(<MemoryRouter><DeleteAccountRequest /></MemoryRouter>)
+    await userEvent.type(document.querySelector('[name="email"]'), 'parent@')
+    await userEvent.click(document.querySelector('form button[type="submit"]'))
+    expect(document.getElementById('email-error')).toHaveTextContent(/email/i)
+    expect(document.getElementById('confirmed-error')).toHaveTextContent('Tick this box to show you understand.')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it('uses the full address inside the Android app', async () => {
     native = true
     fetch.mockResolvedValue({ ok: true, json: async () => ({ ok: true, message: 'ok then' }) })

@@ -42,7 +42,7 @@ const UpgradeModal = lazy(() => import('./UpgradeModal'))
 
 export default function AdultUnlockSheet({ gate, context = {}, onClose, onCheckoutChange }) {
   const copy = resolveGateCopy(gate, context)
-  const { userProfile } = useAuth()
+  const { currentUser, userProfile } = useAuth()
   const guardianPays = isGuardianPayer(userProfile)
   // On Android the purchase must go through Google Play Billing, which owns
   // the price display. Showing our own Kwacha figures there would put two
@@ -212,7 +212,7 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose, onChecko
         onClick={handlePay}
         className={`lhx-btn lhx-btn-block ${trialOffered ? 'lhx-btn-second mt-3' : 'lhx-btn-primary mt-4'}`}
       >
-        {native ? 'See plans' : guardianPays ? 'Pay with a parent’s number' : 'Pay with mobile money'}
+        {native ? 'See plans' : !currentUser ? 'Choose this plan' : guardianPays ? 'Pay with a parent’s number' : 'Pay with mobile money'}
       </button>
 
       <button

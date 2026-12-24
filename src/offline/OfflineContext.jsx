@@ -10,6 +10,7 @@
  */
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { deriveStatus, statusLabel, statusTone, shouldShowIndicator, STATUS } from './connectivityCore.js'
+import { hasAuthSessionHint } from '../firebase/authSessionHint.js'
 import { start as startEngine, subscribe as subscribeEngine, enqueueAction, flush } from './syncEngine.js'
 
 const OfflineContext = createContext(null)
@@ -82,7 +83,8 @@ export function OfflineProvider({ children }) {
     syncing,
     updating,
     status,
-    label: statusLabel(status, pending),
+    // Outside AuthProvider, so it reads the device's own signed-in mark.
+    label: statusLabel(status, pending, { signedIn: hasAuthSessionHint() }),
     tone: statusTone(status),
     showIndicator: shouldShowIndicator(status),
     STATUS,

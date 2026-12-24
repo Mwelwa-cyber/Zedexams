@@ -175,7 +175,7 @@ describe('/pricing — learner plans', () => {
       mockNative = native
       const { unmount } = renderPage()
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Grade 5 is not open yet.')
-      expect(screen.getByRole('link', { name: 'Open the past papers' })).toHaveAttribute('href', '/papers')
+      expect(screen.getByRole('link', { name: 'Open the past papers' })).toHaveAttribute('href', '/papers?grade=7')
       expect(screen.queryByRole('button', { name: /^Get / })).toBeNull()
       expect(document.body.textContent).not.toMatch(/for your grade|free trial|Every note|quiz and game|We accept/i)
       unmount()
@@ -197,5 +197,38 @@ describe('/pricing — learner plans', () => {
     renderPage()
     expect(document.body.textContent).not.toMatch(/MoMo[^.]{0,20}card/i)
     expect(screen.queryByText('Card')).toBeNull()
+  })
+})
+
+describe('/pricing — who each part is for', () => {
+  it('sells a teacher no learner plan', () => {
+    mockAuth = { currentUser: { uid: 't1' }, isTeacher: true, userProfile: { role: 'teacher' } }
+    renderPage()
+    const section = learnerSection()
+    expect(within(section).queryByRole('button', { name: /^Get / })).toBeNull()
+    expect(within(section).getAllByText('Learners buy this from their own account.')).toHaveLength(3)
+  })
+
+  it('signs a visitor who picks the teacher Free plan up as a teacher', async () => {
+    renderPage()
+    await userEvent.click(screen.getByRole('button', { name: 'Start free' }))
+    expect(navigate).toHaveBeenCalledWith('/register?role=teacher')
+  })
+
+  it('answers a visitor for teachers and for learners', () => {
+    renderPage()
+    expect(screen.getByRole('heading', { name: 'For teachers' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'For learners and parents' })).toBeInTheDocument()
+    expect(screen.getByText('Will it take money again by itself?')).toBeInTheDocument()
+  })
+
+  it('says which studios Free leaves out, from the plan catalogue', () => {
+    renderPage()
+    const freeCell = (name) => screen.getByRole('cell', { name }).closest('tr').children[1].textContent
+    for (const name of ['Weekly Forecast', 'Record of Work', 'Class Timetable', 'Mark Schedule', 'SBA']) {
+      expect(freeCell(name)).toBe('—')
+    }
+    expect(freeCell('Class Register')).toBe('✓')
+    expect(PLAN_LIMITS.free.sba_task).toBe(0)
   })
 })

@@ -21,23 +21,24 @@ export default function CookiePreferences() {
     <>
       <SeoHelmet
         title="Privacy preferences"
-        description="Manage how ZedExams uses privacy-friendly product analytics on this device, and read our Privacy Policy and Terms."
+        description="Choose whether ZedExams may use PostHog on this device to see which lessons help."
         path="/preferences"
         noIndex
       />
       <LegalLayout title="Privacy preferences">
         <p className="leading-relaxed theme-text-muted">
-          Manage how ZedExams uses privacy-friendly product analytics on this
-          device. Your choice is saved in this browser, applies straight away,
-          and you can change it any time — no account needed.
+          Choose whether we may use PostHog on this device. Your choice is
+          saved in this browser and works straight away. You do not need an
+          account, and you can change it any time.
         </p>
 
         <AnalyticsConsentToggle />
 
         <p className="leading-relaxed theme-text-muted">
           The same choice decides whether we keep a lasting visitor ID for our own
-          page-view counter. Page views themselves are always counted, without one.
-          Learner accounts get reduced analytics whatever is chosen here: no screen
+          page-view counter. Page views themselves are always counted, without one:
+          the page, the kind of device and the site you came from, and for people who
+          are not learners we may also save the country. Learner accounts get reduced analytics whatever is chosen here: no screen
           recording, no location estimate, and nothing that identifies the learner.
         </p>
 

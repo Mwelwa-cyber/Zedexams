@@ -9,6 +9,7 @@
  *   title: Grade 7 ECZ Mathematics revision guide
  *   description: A week-by-week plan covering every topic on the paper.
  *   publishedAt: 2026-04-12
+ *   updatedAt: 2026-12-24   # optional: set it when the text changes
  *   author: ZedExams Team
  *   tags: [grade-7, mathematics, ecz]
  *   image: /blog/grade-7-maths.jpg   # optional: cover picture and OG card
@@ -91,6 +92,7 @@ function compilePost(filePath, raw) {
     title: meta.title || slug,
     description: meta.description || '',
     publishedAt: meta.publishedAt || null,
+    updatedAt: meta.updatedAt || null,
     author: meta.author || 'ZedExams Team',
     tags: Array.isArray(meta.tags) ? meta.tags : [],
     image: meta.image || null,

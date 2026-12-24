@@ -32,6 +32,7 @@ import { Link } from 'react-router-dom'
 import { TRICKY_STAGE } from '../lib/spellingMapCore'
 import FinishCard from '../../../shared/components/FinishCard'
 import { showTop } from '../lib/showTop'
+import SignInButton from './SignInButton'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 
 function BigStars({ count }) {
@@ -51,6 +52,7 @@ export default function SpellingResults({
   previousStars = 0,
   hasNextStage = true,
   saveNote = null,
+  askToSignIn = false,
   study = null,
   onNext,
   onReplay,
@@ -94,6 +96,7 @@ export default function SpellingResults({
             <p className="lhx-sp-win-kept">Three stars needs all {words} right first time. Playing again never loses a star.</p>
           )}
           {saveNote && <p className="lhx-sp-win-kept">{saveNote}</p>}
+          {askToSignIn && <SignInButton look="second" />}
         </FinishCard>
       </div>
 

@@ -33,7 +33,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 import { barTone, chosenText, filterRows, reviewFilters, verdictBand } from '../lib/attemptMarking'
 import { formatDuration } from '../lib/examClock'
@@ -50,6 +50,7 @@ import { IconBook, IconChevronDown, IconPlay } from './QuizIcons'
 import { OptionPicture, QuestionFigureAndStem, QuestionInstruction, QuestionStimulus } from './QuestionCard'
 import RichContent from '../../../../editor/RichContent'
 import TickPageQuestion from './TickPageQuestion'
+import { joinLink } from '../../../../utils/returnTo'
 import { hasTickPage } from '../../../../utils/tickPageCore'
 
 /** How many questions the review shows before "Show all". */
@@ -162,6 +163,21 @@ function AnswerRow({ row, question, onOpenNote, onOpenGame }) {
   )
 }
 
+/** What a free account adds, for somebody without one. No price: it is free. */
+function FreeAccountCard() {
+  const { pathname } = useLocation()
+  return (
+    <div className="pq-card">
+      <h3>Make a free account</h3>
+      <p className="pq-sub">Read the paper itself, sit the daily quiz, and save your place on any phone.</p>
+      <div className="lhx-btn-stack">
+        <Link to={joinLink('/register', pathname)} className="lhx-btn lhx-btn-second lhx-btn-block">Create free account</Link>
+        <Link to={joinLink('/login', pathname)} className="lhx-btn lhx-btn-quiet lhx-btn-block">I have an account</Link>
+      </div>
+    </div>
+  )
+}
+
 /**
  * The line under a part's bar. "All correct" is a claim about the MARKS, so it
  * is decided by right === total and never by whether a topic was recorded: a
@@ -197,6 +213,8 @@ export default function QuizResults({
   topicLinks = {},
   freeSet,
   unlocked = false,
+  // Nobody is signed in.
+  visitor = false,
   onFixup,
   onRetry,
   onDone,
@@ -334,6 +352,8 @@ export default function QuizResults({
               </div>
             </>
           )}
+
+          {visitor && !fixup && <FreeAccountCard />}
 
           {showParts && <div className="pq-card">
             <h3>How each part went</h3>

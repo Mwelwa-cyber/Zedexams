@@ -51,9 +51,26 @@ exports.buildHttpSurfaceHandlers = (deps) => {
     isStaffRole,
     openaiApiKey,
     redactForLogs,
-    screenLearnerMessage,
     softVerifyAppCheckHttp,
   } = deps;
+
+  // Durable dedupe (SECURITY_ENDPOINT_AUDIT §4.1). `lastInboundId` only
+  // remembers the LAST id per conversation, so Meta redelivering A after B has
+  // already arrived gets A processed a second time — and neither of the two
+  // things that follow is idempotent: an Anthropic call and an outbound
+  // WhatsApp send to a real person. The ledger remembers every id, and the
+  // claim happens BEFORE either cost is incurred. Fails open, so a Firestore
+  // blip degrades to the single-id check rather than dropping a message.
+  async function claimMessage(db, msg) {
+    const {claimWebhookEvent} = require("./webhookEventLedger");
+    const {whatsappEventParts, PROVIDERS} = require("./webhookEventLedgerCore");
+    return await claimWebhookEvent({
+      db,
+      provider: PROVIDERS.WHATSAPP,
+      parts: whatsappEventParts(msg),
+      meta: {messageId: msg.messageId || null},
+    });
+  }
 
   return {
     apiWhatsAppWebhook: async (req, res) => {
@@ -99,8 +116,9 @@ exports.buildHttpSurfaceHandlers = (deps) => {
         return;
       }
 
-      // Always ack Meta with 200 at the end so it doesn't retry a payload we've
-      // already accepted; processing errors are logged, not surfaced as non-200.
+      // Ack Meta with 200 at the end so it doesn't retry a payload we've already
+      // accepted; processing errors are logged, not surfaced as non-200. The one
+      // exception is when we could not save who is writing (503, claims released).
       try {
         const inbound = meta.parseInboundMessages(req.body || {});
         if (!inbound.length) {
@@ -110,13 +128,38 @@ exports.buildHttpSurfaceHandlers = (deps) => {
         }
 
         const db = getFirestore();
+        const {normalizeToWhatsApp, sendWhatsAppText} = meta;
 
-        // Kill-switch — if an admin paused Bonga, log the inbound but don't reply.
-        let paused = false;
+        // Child safety first, for every message and before anything about the AI
+        // helper is read: a child who writes that they are being hurt gets the
+        // helpline and a person, whether or not the helper is paused or has a key.
+        const {handleUnsafeWhatsApp} = require("./learnerSafety/childSafetyReport");
+        const unsafe = await Promise.all(inbound.map((msg) => handleUnsafeWhatsApp({
+          msg,
+          db,
+          now: FieldValue.serverTimestamp(),
+          send: (body) => sendWhatsAppText({to: normalizeToWhatsApp(msg.from), body}),
+          claim: async () => (await claimMessage(db, msg)).shouldProcess,
+          sendAlert: (alert) => require("./opsAlert").sendOpsAlert({
+            ...alert, fallbackSender: process.env.EMAIL_SMTP_USER || undefined,
+          }),
+        })));
+        // Off unless an admin has switched it on. A setting that cannot be read
+        // is off. While it is off nothing is answered and nothing is kept.
+        const {
+          isHelperOn, runBongaReply, ASK_WHO, ASK_AGAIN, THANK_ADULT, LEARNER_REPLY,
+        } = require("./agents/runners/bonga");
+        const {resolveAudience, isOnlyAnswer} = require("./agents/runners/bongaAudience");
+        let control = null;
         try {
-          const ctrl = await db.collection("agentControl").doc("bonga").get();
-          paused = Boolean(ctrl.exists && ctrl.data() && ctrl.data().paused);
-        } catch (_e) { /* default to active */ }
+          const snap = await db.collection("agentControl").doc("bonga").get();
+          control = (snap.exists && snap.data()) || null;
+        } catch (_e) { control = null; }
+        if (!isHelperOn(control)) {
+          console.log("[whatsappWebhook] helper is off", {messages: inbound.length});
+          res.status(200).send("ok");
+          return;
+        }
 
         // Resolve the Anthropic key once; degrade to the templated reply if unbound.
         let apiKey = "";
@@ -125,7 +168,7 @@ exports.buildHttpSurfaceHandlers = (deps) => {
         } catch (_e) { apiKey = ""; }
 
         const draftReply = async ({systemPrompt, messages}) => {
-          if (!apiKey || paused) return "";
+          if (!apiKey) return "";
           return await callAnthropic(apiKey, {
             systemPrompt,
             messages,
@@ -136,86 +179,148 @@ exports.buildHttpSurfaceHandlers = (deps) => {
           });
         };
 
-        const {runBongaReply} = require("./agents/runners/bonga");
-        const {normalizeToWhatsApp, sendWhatsAppText} = meta;
+        // One number at a time, so that "I am a learner" in the last message of a
+        // delivery also covers the ones before it.
+        const byPhone = new Map();
+        inbound.forEach((msg, i) => {
+          byPhone.set(msg.from, [...(byPhone.get(msg.from) || []), {...msg, unsafe: unsafe[i]}]);
+        });
+        let left = 5; // At most a handful of answers per delivery (Meta batches; abuse-bound).
+        let deliverAgain = false;
 
-        // Process at most a handful per delivery (Meta batches; abuse-bound).
-        for (const msg of inbound.slice(0, 5)) {
-          const convRef = db.collection("whatsappConversations").doc(msg.from);
-          let conv = {};
-          try {
-            const snap = await convRef.get();
-            conv = (snap.exists && snap.data()) || {};
-          } catch (_e) { conv = {}; }
-
-          // Dedupe Meta redeliveries of the same inbound message id.
-          if (msg.messageId && conv.lastInboundId === msg.messageId) continue;
-
-          // Durable dedupe (SECURITY_ENDPOINT_AUDIT §4.1). The check above only
-          // remembers the LAST id per conversation, so Meta redelivering A after
-          // B has already arrived gets A processed a second time — and neither
-          // of the two things that follow is idempotent: an Anthropic call and
-          // an outbound WhatsApp send to a real person. The ledger remembers
-          // every id, and the claim happens BEFORE either cost is incurred.
-          // Fails open, so a Firestore blip degrades to the single-id check
-          // rather than dropping a learner's message.
-          {
-            const {claimWebhookEvent} = require("./webhookEventLedger");
-            const {whatsappEventParts, PROVIDERS} = require("./webhookEventLedgerCore");
-            const claim = await claimWebhookEvent({
-              db,
-              provider: PROVIDERS.WHATSAPP,
-              parts: whatsappEventParts(msg),
-              meta: {messageId: msg.messageId || null},
-            });
+        for (const [phone, sentNow] of byPhone) {
+          const convRef = db.collection("whatsappConversations").doc(phone);
+          const claims = [];
+          const fresh = [];
+          for (const msg of sentNow) {
+            if (msg.unsafe) continue; // answered and filed above, under its own claim
+            const claim = await claimMessage(db, msg);
             if (!claim.shouldProcess) continue;
+            claims.push(claim.key);
+            fresh.push(msg);
           }
+          const unsafeHere = sentNow.some((msg) => msg.unsafe);
+          if (!fresh.length && !unsafeHere) continue;
 
-          const history = Array.isArray(conv.history) ? conv.history : [];
-          const {kind, reply, usedFallback} = await runBongaReply({
-            inbound: msg,
-            history,
-            draftReply,
-          });
-
-          const to = normalizeToWhatsApp(msg.from);
-          let sendResult = {status: "skipped", reason: paused ? "agent-paused" : "no-recipient"};
-          if (to && !paused) {
-            sendResult = await sendWhatsAppText({to, body: reply});
-          }
-
-          // Append both turns, trimmed, so the next message has context.
-          const nextHistory = [
-            ...history,
-            {role: "user", text: msg.text, at: msg.timestamp || Date.now()},
-            {role: "assistant", text: reply, at: Date.now()},
-          ].slice(-16);
-
+          // Who is writing is settled and SAVED before anything is sent, from the
+          // record as it is at that moment. So "I am a learner" holds for the
+          // next message, however quickly it follows.
+          let settled;
           try {
-            await convRef.set({
-              phone: msg.from,
-              name: msg.name || conv.name || null,
-              lastInboundId: msg.messageId || null,
-              lastInboundText: msg.text.slice(0, 500),
-              lastInboundAt: FieldValue.serverTimestamp(),
-              lastKind: kind,
-              lastReplyText: reply.slice(0, 1000),
-              lastReplyStatus: sendResult.status,
-              lastReplyError: sendResult.error || null,
-              lastReplyUsedFallback: Boolean(usedFallback),
-              lastReplyAt: FieldValue.serverTimestamp(),
-              messageCount: FieldValue.increment(1),
-              history: nextHistory,
-            }, {merge: true});
+            const settle = () => db.runTransaction(async (tx) => {
+              const snap = await tx.get(convRef);
+              const live = (snap.exists && snap.data()) || {};
+              const now = Date.now();
+              // For the time the ledger is down: the last id at least is known.
+              const texts = sentNow.filter((m) => m.unsafe || (fresh.includes(m) && !(m.messageId && m.messageId === live.lastInboundId)));
+              if (!texts.length) return null;
+              const who = resolveAudience({
+                texts: texts.map((m) => m.text),
+                stored: live.audience || null,
+                storedAt: live.audienceAt || null,
+                seenAt: live.seenAt || null,
+                askedAt: live.askedAt || null,
+                now,
+              });
+              // After a cry for help the helper keeps quiet and forgets a parent's
+              // answer: whoever writes next is asked first.
+              const audience = unsafeHere && who.audience !== "learner" ? null : who.audience;
+              const toAnswer = unsafeHere ? [] : texts.filter((m) => m.type === "text");
+              const record = {
+                phone,
+                audience,
+                audienceAt: who.saidNow ? now : (live.audienceAt || null),
+                seenAt: now,
+                askedAt: !audience && toAnswer.length ? now : null,
+                lastInboundId: texts[texts.length - 1].messageId || null,
+              };
+              // Nothing said by a learner or a stranger is kept, nor what was
+              // kept before; a parent's or teacher's chat carries on.
+              const known = audience === "parent" || audience === "teacher";
+              tx.set(convRef, known ? {...live, ...record} : record);
+              return {audience, toAnswer, askedBefore: Boolean(live.askedAt)};
+            });
+            settled = await settle().catch(settle);
           } catch (err) {
-            console.error("[whatsappWebhook] conversation write failed", err);
+            // This number may have said "learner". Not knowing means no reply:
+            // the claims go back and Meta is asked to deliver it again.
+            console.error("[whatsappWebhook] who is writing could not be settled", err);
+            const {releaseWebhookEvent} = require("./webhookEventLedger");
+            await Promise.all(claims.map((key) => releaseWebhookEvent({db, key})));
+            deliverAgain = true;
+            continue;
+          }
+          if (!settled || !settled.toAnswer.length) continue;
+
+          const {audience, toAnswer, askedBefore} = settled;
+          const to = normalizeToWhatsApp(phone);
+          const say = async (body) => (to ? await sendWhatsAppText({to, body}) : {status: "skipped", reason: "no-recipient"});
+
+          // A learner is pointed to the site. Somebody who has not said who they
+          // are is asked, once per delivery. The AI sees neither.
+          if (audience === "learner" || !audience) {
+            const sent = await say(audience ? LEARNER_REPLY : askedBefore ? ASK_AGAIN : ASK_WHO);
+            console.log("[whatsappWebhook] fixed reply", {kind: audience || "who", status: sent.status});
+            continue;
           }
 
-          console.log("[whatsappWebhook] replied", {
-            from: msg.from, kind, status: sendResult.status, usedFallback,
-          });
+          // Another message may have changed who is writing since then.
+          const stillThem = async () => {
+            try {
+              const snap = await convRef.get();
+              const live = (snap.exists && snap.data()) || {};
+              return live.audience === audience ? live : null;
+            } catch (err) {
+              console.error("[whatsappWebhook] conversation read failed", err);
+              return null;
+            }
+          };
+
+          for (const msg of toAnswer.slice(0, left)) {
+            left -= 1;
+            const conv = await stillThem();
+            if (!conv) break;
+            const {kind, reply, usedFallback} = isOnlyAnswer(msg.text) ?
+              {kind: "answered", reply: THANK_ADULT, usedFallback: true} :
+              await runBongaReply({inbound: msg, history: Array.isArray(conv.history) ? conv.history : [], draftReply});
+            if (!(await stillThem())) break;
+            const sent = await say(reply);
+
+            try {
+              await db.runTransaction(async (tx) => {
+                const snap = await tx.get(convRef);
+                const live = (snap.exists && snap.data()) || {};
+                if (live.audience !== audience) return;
+                tx.set(convRef, {
+                  ...live,
+                  name: msg.name || live.name || null,
+                  lastInboundText: msg.text.slice(0, 500),
+                  lastInboundAt: FieldValue.serverTimestamp(),
+                  lastKind: kind,
+                  lastReplyText: reply.slice(0, 1000),
+                  lastReplyStatus: sent.status,
+                  lastReplyError: sent.error || null,
+                  lastReplyUsedFallback: Boolean(usedFallback),
+                  lastReplyAt: FieldValue.serverTimestamp(),
+                  // Both turns, trimmed, so the next message has context.
+                  history: [
+                    ...(Array.isArray(live.history) ? live.history : []),
+                    {role: "user", text: msg.text, at: msg.timestamp || Date.now()},
+                    {role: "assistant", text: reply, at: Date.now()},
+                  ].slice(-16),
+                });
+              });
+            } catch (err) {
+              console.error("[whatsappWebhook] conversation write failed", err);
+            }
+            console.log("[whatsappWebhook] replied", {kind, status: sent.status, usedFallback});
+          }
         }
 
+        if (deliverAgain) {
+          res.status(503).send("try again");
+          return;
+        }
         res.status(200).send("ok");
       } catch (err) {
         console.error("[whatsappWebhook] processing error", err);

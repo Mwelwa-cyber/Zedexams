@@ -29,6 +29,7 @@ import Confetti from '../../../shared/components/Confetti'
 import FinishCard from '../../../shared/components/FinishCard'
 import { showTop } from '../lib/showTop'
 import { useLeaveSheet } from './LeaveSheet'
+import SignInButton from './SignInButton'
 
 /**
  * The top bar every game round shares: leave, where the learner is, the
@@ -231,7 +232,7 @@ export function gameTags(tags) {
  * `saveResult.standing` (useGameFinish) says why the rules refused a score.
  */
 export function buildSaveNote({ signedIn, saveResult, streakResult }) {
-  if (!signedIn) return 'Sign in to save your score, earn badges and climb the leaderboard.'
+  if (!signedIn) return 'Sign in and your next scores will be kept.'
   if (saveResult && !saveResult.ok) return unsavedScoreLine(saveResult.standing, saveResult.reason)
   if (streakResult?.isDaily) return `✅ Daily challenge done. Challenge days in a row: ${streakResult.streak}`
   return null
@@ -285,7 +286,7 @@ export function WinScreen({
   extra = null,
   children = null,
 }) {
-  const { userProfile } = useAuth()
+  const { currentUser, userProfile } = useAuth()
   const savedLine = savedScoreLine(boardStanding(userProfile))
   const missedNow = missed.filter((m) => m?.a)
 
@@ -305,6 +306,8 @@ export function WinScreen({
   // leaderboard link goes behind "More" in its place.
   const rest = others.slice(1)
   const long = rest.length > 0 || Boolean(action)
+  // A visitor's round cannot be saved afterwards, so this is about the next one.
+  const askToSignIn = !currentUser && Boolean(saveNote)
   const exitQuiet = rest.includes(exit)
   const tuckedRest = rest.filter((c) => c !== exit)
   const wayOut = exitQuiet ? exit : board
@@ -356,7 +359,9 @@ export function WinScreen({
             {tuckBoard && <Link className="lhx-btn lhx-btn-quiet lhx-btn-block" to={board.to}>{board.label}</Link>}
           </>
         ) : undefined}
-      />
+      >
+        {askToSignIn && <SignInButton look="second" />}
+      </FinishCard>
       {/* An engine's own lines: its star rule, what to practise next. */}
       {extra}
       {children}

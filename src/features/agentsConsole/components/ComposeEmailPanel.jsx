@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { GRADES } from '../../../config/curriculum'
+import { LEARNER_ACCOUNT_GRADES } from '../../../config/curriculum'
 import { useDebouncedDraftWrite } from '../../../hooks/useDebouncedDraftWrite'
 import { callErrorWords } from '../lib/emailDraftCore'
 
@@ -173,7 +173,7 @@ export default function ComposeEmailPanel({ run, uid, onSaved, onClose }) {
                   className="mt-1 block rounded-xl border theme-border px-3 py-2 text-sm font-bold text-gray-800 normal-case tracking-normal"
                 >
                   <option value="">All grades</option>
-                  {GRADES.map((g) => <option key={g} value={String(g)}>Grade {g}</option>)}
+                  {LEARNER_ACCOUNT_GRADES.map((g) => <option key={g} value={String(g)}>Grade {g}</option>)}
                 </select>
               </label>
             )}

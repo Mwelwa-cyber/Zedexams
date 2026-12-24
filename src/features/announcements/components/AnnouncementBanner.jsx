@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -13,7 +14,11 @@ const AUDIENCE_BY_ROLE = {
   student: ['all', 'learners'],
 }
 
+/** Joining and setting up: the notice waits, and still shows on Home later. */
+const QUIET_PATHS = /^\/(?:register|verify-email|auth\/action|setup)(?:\/|$)/
+
 export default function AnnouncementBanner() {
+  const { pathname } = useLocation()
   const { userProfile } = useAuth()
   const [items, setItems] = useState([])
   const [dismissed, setDismissed] = useState(() => {
@@ -43,7 +48,7 @@ export default function AnnouncementBanner() {
     .filter(it => audience.includes(it.audience || 'all'))
     .filter(it => !dismissed[it.id] && !hasEnded(it))
 
-  if (visible.length === 0) return null
+  if (visible.length === 0 || QUIET_PATHS.test(pathname)) return null
 
   return (
     <div className="w-full">

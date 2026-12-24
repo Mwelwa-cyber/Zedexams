@@ -103,7 +103,7 @@ const EXEMPT = [
   // The one provider-backed HTTP surface with no per-user limiter: it is not an
   // authenticated user endpoint. Its own controls are the X-Hub-Signature-256
   // HMAC (fail-closed once the secret is set), per-message-id dedupe, and the
-  // agentControl/bonga.paused kill-switch.
+  // agentControl/bonga.enabled switch, which is off until an admin sets it.
   {name: "apiWhatsAppWebhook", reason: "Meta webhook (HMAC-verified), not an authenticated user surface; Meta msg-id dedupe + kill-switch"},
 
   // Provider-backed Firestore triggers / cron families — excluded from the

@@ -109,6 +109,19 @@ test('no lazy popup host shares the page <Suspense fallback={<PageLoader />}>', 
   }
 })
 
+console.log('\nWhat a visitor does not download')
+test('parts that need an account wait for one', () => {
+  const shell = appCode.slice(appCode.indexOf('export default function App()'))
+  const outside = shell.replace(/<SignedInOnly\b[\s\S]*?<\/SignedInOnly>/g, '')
+  for (const host of ['FocusTimerHost', 'NotesSeedAutoSync', 'SignupPlanReturn', 'SurveyPrompt', 'StudioFeedbackPrompt',
+    'PostUpgradeContinuation', 'LockedFeatureModal', 'PlanEndingPopup', 'WinUpgradeHost']) {
+    assert(new RegExp(`<${host}\\b`).test(shell), `<${host} /> is no longer drawn by App.jsx`)
+    assert(!new RegExp(`<${host}\\b`).test(outside), `<${host} /> must sit inside <SignedInOnly>: every visitor downloads it otherwise`)
+  }
+  assert(/isNativePlatform\(\)\s*\? <Suspense fallback=\{null\}><SlotReminders \/>/.test(shell),
+    'in the Android app SlotReminders must run signed out too: it takes the last learner’s ringing reminders off the phone')
+})
+
 if (failed) {
   console.error(`\n─── ${failed} home-first-paint check(s) failed ───`)
   process.exit(1)

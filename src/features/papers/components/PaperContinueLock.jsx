@@ -121,10 +121,10 @@ export default function PaperContinueLock({
               key={plan.id}
               type="button"
               onClick={() => handleUnlock(plan)}
-              className="rounded-xl border-2 theme-border theme-card px-2 py-2.5 text-center shadow-none"
-              style={plan.highlight ? { borderColor: 'var(--lhx-action)' } : undefined}
+              className="rounded-xl border-2 border-solid theme-card px-2 py-2.5 text-center shadow-elev-sm transition-transform active:scale-[0.97]"
+              style={{ borderColor: plan.highlight ? 'var(--lhx-action)' : 'var(--text-muted)' }}
             >
-              <span className="block text-[12px] font-black theme-text-muted">
+              <span className="block text-[13px] font-black theme-text">
                 {plan.label}
               </span>
               {!native && (

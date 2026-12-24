@@ -279,6 +279,27 @@ export default function QuizRunner({
     }
   }, [question, isRevealed, marking, onChoose, exam, playRight, playWrong, playCue, streak])
 
+  // The A / B / C / D keys, for a learner on a laptop: the same press as a tap
+  // on that answer. Enter is left alone, because it presses whatever button is
+  // in focus. No dependency list: it answers the question on screen.
+  const optionCount = Array.isArray(question?.options) ? question.options.length : 0
+  useEffect(() => {
+    if (sheet !== null || marking || isRevealed || optionCount === 0) return undefined
+    const onKey = (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat || event.defaultPrevented) return
+      const el = event.target
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(el?.tagName) || el?.isContentEditable) return
+      // An open pop-up (the report form, the unlock sheet) is not an answer.
+      if (document.querySelector('[aria-modal="true"]')) return
+      const at = 'abcdef'.indexOf(String(event.key).toLowerCase())
+      if (String(event.key).length !== 1 || at < 0 || at >= optionCount) return
+      event.preventDefault()
+      handleChoose(at)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
   const goTo = useCallback((index) => {
     onNavigate(Math.max(0, Math.min(total - 1, index)))
   }, [onNavigate, total])

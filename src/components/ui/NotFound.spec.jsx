@@ -76,9 +76,21 @@ describe('NotFound', () => {
     expect(seoProps[0].path).toBe('/teacher/some/deep/typo')
   })
 
-  it('sends a signed-out visitor to sign in', () => {
+  it('sends a visitor to the public pages, with signing in as the last choice', () => {
     renderAt('/nope')
-    expect(screen.getByRole('link', { name: /Go to Sign In/ })).toBeInTheDocument()
+    expect(screen.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['Go to home page', '/'],
+      ['Past papers', '/papers'],
+      ['Games', '/games'],
+      ['For teachers', '/teachers'],
+      ['Sign in', '/login'],
+    ])
+  })
+
+  it('shows a signed-in person their own button only', () => {
+    mockAuth = { currentUser: { uid: 'u1' }, userProfile: { role: 'learner' } }
+    renderAt('/nope')
+    expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(['Go to Home'])
   })
 
   it('sends a teacher back to their own landing page', () => {

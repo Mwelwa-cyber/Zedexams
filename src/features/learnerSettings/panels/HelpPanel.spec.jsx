@@ -39,6 +39,7 @@ function mount(path = '/') {
       <Routes>
         <Route path="/" element={<HelpPanel section={section} />} />
         <Route path="/my-subscription" element={<div>PLAN ROUTE</div>} />
+        <Route path="/child-safety" element={<div>SAFETY ROUTE</div>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -112,6 +113,13 @@ describe('HelpPanel', () => {
     expect(text).toContain('Settings → Grade & subjects')
   })
 
+  it('opens the child safety page, and says who answers on WhatsApp', () => {
+    mount()
+    expect(FAQS.find((f) => /safe for children/.test(f.q)).a).toMatch(/a person answers there/)
+    fireEvent.click(screen.getByRole('button', { name: /^Child safety/ }))
+    expect(screen.getByText('SAFETY ROUTE')).toBeInTheDocument()
+  })
+
   it('puts Childline first, then our team, then the questions', () => {
     mount()
     const titles = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
@@ -119,6 +127,7 @@ describe('HelpPanel', () => {
   })
 
   it.each([
+    [/Report a safety worry/, 'Report a safety worry', 'child-safety'],
     [/Message support/, 'Ask us something', 'settings-contact'],
     [/Report a problem/, 'What went wrong?', 'settings-report'],
     [/Suggest a feature/, 'What is your idea?', 'settings-feature'],

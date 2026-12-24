@@ -3,6 +3,7 @@ slug: how-to-revise-week-by-week
 title: How to revise for ECZ exams, week by week
 description: A practical week-by-week routine that turns the last six weeks before your ECZ exam into steady, low-stress progress.
 publishedAt: 2026-03-29
+updatedAt: 2026-12-24
 author: ZedExams Team
 tags: [revision, ecz, study-tips]
 ---
@@ -31,12 +32,13 @@ Total: 90 minutes a week. That's it. Anyone can fit 90 minutes.
 
 ## What "session" means in practice
 
-Open ZedExams. Pick the topic for the day. Run the quiz. If you score
+Open [Take a quiz](/quizzes). Pick the topic for the day. Do the quiz. If you score
 above 80%, move to the next topic next session. If below 60%, repeat
 the same topic two days later. Between 60–80%, do recovery first.
 
-The grade hub on `/dashboard` already groups topics by subject, and
-your **My Results** page shows which topics you've cleared.
+[My progress](/progress) shows your scores, the topics you are strong
+in and the topics to work on. The learner app is open to Grade 7 now,
+and more grades are coming.
 
 ## Mock papers — when and how often
 
@@ -53,9 +55,8 @@ go back to the recovery slot for two more weeks.
 ## Sleep is a study technique
 
 The night before the exam: stop revising at 7pm. Eat something simple.
-Sleep at your normal time. Cramming overnight loses you ~10% on
-recall the next morning — that's the difference between merit and
-distinction.
+Sleep at your normal time. A tired learner
+remembers less, however much they read the night before.
 
 ## What we hear works for Zambian classrooms
 
@@ -63,9 +64,9 @@ distinction.
   miss alone. Group study turns into hangouts.
 - **Print one mock paper.** Tactile pen-on-paper at least once
   matters — exam day is paper.
-- **Use "Explain this answer" when you're stuck.** On any quiz result
-  it explains the answer in plain words. It's not cheating — it's a
-  teacher who doesn't get tired at 11pm.
+- **Read why, not just what.** In Take a quiz the right answer shows
+  after each question, with a short explanation where we have one. Read
+  it before you go to the next question.
 
 Steady wins. Stick to 90 minutes a week, follow the schedule, and the
 exam is just one more session that happens to have a date.

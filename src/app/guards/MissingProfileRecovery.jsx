@@ -5,18 +5,27 @@
 // Repair (or the background onSnapshot retry) restores the profile, the guard
 // re-renders and they continue exactly where they were. The Firebase session
 // itself is never touched here except by the explicit Sign Out button.
+//
+// 'join' is not damage: a new person signed in with Google and has not said yet
+// whether they are a learner or a teacher. /register asks them, and brings them
+// back to the page they were opening.
 import { useEffect, useState } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
+import SupportLinks from '../../shared/components/SupportLinks'
+import { joinLink } from '../../utils/returnTo'
 import { attestationDegraded } from '../../firebase/appCheckResilient'
-
-const SUPPORT_EMAIL = 'support@zedexams.com'
-const SUPPORT_WHATSAPP_HREF = 'https://wa.me/260977740465'
 
 // After this many failed repairs, stop suggesting the same button on its own
 // and surface a human channel too. A device that genuinely can't attest (see
 // attestationDegraded()) fails this identically every time — "keep tapping
 // Repair" is not a plan once that's been shown to be true.
 const SUPPORT_FALLBACK_AFTER_ATTEMPTS = 2
+
+function GoJoin() {
+  const { pathname, search } = useLocation()
+  return <Navigate to={joinLink('/register', `${pathname}${search}`)} replace />
+}
 
 export default function MissingProfileRecovery() {
   const { currentUser, profileIssue, ensureUserProfile, logout } = useAuth()
@@ -60,6 +69,8 @@ export default function MissingProfileRecovery() {
       setWorking(false)
     }
   }
+
+  if (profileIssue === 'join') return <GoJoin />
 
   const description = profileIssue === 'unreadable'
     ? 'We signed you in, but ZedExams could not read your account profile yet.'
@@ -114,19 +125,7 @@ export default function MissingProfileRecovery() {
         {showSupportFallback && (
           <div className="mt-6 pt-6 border-t theme-border text-body-sm theme-text-muted text-left">
             <p className="mb-2">Still stuck after a few tries? Reach us directly:</p>
-            <div className="flex flex-col gap-1">
-              <a className="font-bold underline theme-text" href={`mailto:${SUPPORT_EMAIL}`}>
-                Email {SUPPORT_EMAIL}
-              </a>
-              <a
-                className="font-bold underline theme-text"
-                href={SUPPORT_WHATSAPP_HREF}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                WhatsApp support
-              </a>
-            </div>
+            <SupportLinks />
           </div>
         )}
       </div>

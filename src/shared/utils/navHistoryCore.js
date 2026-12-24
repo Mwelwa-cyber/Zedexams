@@ -139,6 +139,9 @@ export function backAction({ idx, fallback } = {}) {
 // is never returned to. Names match the page's own title, and the button's
 // words are "Back to " + the name.
 const BACK_PAGES = [
+  [/^\/$/, 'Home'],
+  [/^\/pricing$/, 'Pricing'],
+  [/^\/(blog|blog\/[^/]+)$/, 'the blog'],
   [/^\/(dashboard|dashboard-preview)$/, 'Home'],
   [/^\/papers$/, 'Papers'],
   [/^\/papers\/leaderboard$/, 'the leaderboard'],
@@ -363,8 +366,9 @@ export function scrollTargetFor({ navigationType, key } = {}) {
 //
 // Guards stack: a pop-up over a page with its own guard is asked first.
 //
-// It cannot help on the very first page of a visit: there the browser leaves
-// the site without telling the page (that is what `beforeunload` is for).
+// By itself it cannot help on the very first page of a visit: there the browser
+// leaves the site without telling the page (that is what `beforeunload` is
+// for). A pop-up gets an entry of its own there, see holdPopupEntry.
 
 const popGuards = []
 /**
@@ -415,6 +419,54 @@ export function stepBack(navigate, now = Date.now()) {
   navigate(-1)
 }
 
+// ── A pop-up on the first page of a visit ───────────────────────────────────
+//
+// A page opened from a link has nothing behind it, so Back with a pop-up open
+// would leave the site. One extra entry for the same address, marked `popup`,
+// gives Back something to press; it is taken away again when the pop-up closes.
+// The router is never told about either step: it is the same page.
+
+let popups = 0
+let popupTimer = null
+let droppingPopup = false
+let listeners = 0
+
+// The page's own guard ("Leave this quiz?") stands where the page is, and that
+// moves up one with the extra entry and back down without it.
+const moveGuards = (from, to) => popGuards.forEach((guard) => { if (guard.idx === from) guard.idx = to })
+
+const onPopupEntry = (state) => state?.popup === true && readHistoryIdx(state) === 1
+
+function pushPopupEntry(win) {
+  const state = win.history?.state
+  if (readHistoryIdx(state ?? null) !== 0) return
+  win.history.pushState({ ...state, idx: 1, popup: true }, '')
+  moveGuards(0, 1)
+  pathsByIdx.set(1, pathsByIdx.get(0) ?? `${win.location.pathname}${win.location.search}`)
+}
+
+/** Call when a pop-up opens on the website. Returns what to call when it closes. */
+export function holdPopupEntry(win = typeof window !== 'undefined' ? window : null) {
+  if (!win) return () => {}
+  popups += 1
+  clearTimeout(popupTimer)
+  if (!droppingPopup) pushPopupEntry(win)
+  let held = true
+  return () => {
+    if (!held) return
+    held = false
+    popups -= 1
+    if (popups > 0) return
+    // A moment later, so a link followed in the same tap, or a second pop-up,
+    // comes first. After a link the entry is no longer on top, and stays.
+    popupTimer = setTimeout(() => {
+      if (popups > 0 || !onPopupEntry(win.history?.state)) return
+      droppingPopup = listeners > 0
+      win.history.go(-1)
+    }, 0)
+  }
+}
+
 /** Install the listener. Call once, before the router mounts. */
 export function installPopGuard(win = typeof window !== 'undefined' ? window : null) {
   if (!win || typeof win.addEventListener !== 'function') return () => {}
@@ -443,6 +495,16 @@ export function installPopGuard(win = typeof window !== 'undefined' ? window : n
   }
   const onPop = (event) => {
     const to = readHistoryIdx(event.state ?? win.history?.state ?? null)
+    if (droppingPopup) {
+      droppingPopup = false
+      event.stopImmediatePropagation()
+      moveGuards(1, 0)
+      if (popups > 0) pushPopupEntry(win) // another one opened meanwhile
+      return
+    }
+    // An entry left behind by a pop-up whose link was followed: step over it.
+    const leftover = popups === 0 && onPopupEntry(event.state)
+    const stepOver = () => { event.stopImmediatePropagation(); win.history.go(-1) }
     if (undoing) {
       // An entry the router did not write: let it through rather than guess.
       if (to == null) { clearTimeout(late); undoing = null; return }
@@ -454,15 +516,23 @@ export function installPopGuard(win = typeof window !== 'undefined' ? window : n
       else stepHome(to)
       return
     }
-    if (passNext) { passNext = false; return }
+    if (passNext) {
+      if (leftover) { stepOver(); return }
+      passNext = false
+      return
+    }
     const guard = popGuards[popGuards.length - 1]
-    if (!guard || to == null || to === guard.idx) return
+    if (!guard || to == null || to === guard.idx) {
+      if (leftover) stepOver()
+      return
+    }
     event.stopImmediatePropagation()
     undoing = { guard, home: guard.idx, delta: to - guard.idx, tries: 0 }
     stepHome(to)
   }
   win.addEventListener('popstate', onPop)
-  return () => win.removeEventListener('popstate', onPop)
+  listeners += 1
+  return () => { listeners -= 1; win.removeEventListener('popstate', onPop) }
 }
 
 /** Test seam. */
@@ -471,4 +541,7 @@ export function resetPopGuards() {
   undoing = null
   passNext = false
   lastStep = { entry: null, at: -Infinity }
+  clearTimeout(popupTimer)
+  popups = 0
+  droppingPopup = false
 }

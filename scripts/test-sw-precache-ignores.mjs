@@ -19,7 +19,15 @@ assert.ok(ignored('assets/KaTeX_AMS-Regular-DRggAlZN.ttf'))
 assert.equal(ignored('assets/KaTeX_Main-Regular-B22Nviop.woff2'), false)
 
 assert.ok(ignored('password-reset-logo.png'))
-assert.equal(ignored('zedexams-logo.png'), false)
+// The app draws the small WebP logos; the PNG ones are 60 KB each and only for
+// emails, pushes and very old browsers.
+assert.ok(ignored('zedexams-logo.png') && ignored('zedexams-logo-light.png'))
+assert.equal(ignored('zedexams-logo.webp'), false)
+assert.ok(ignored('images/icons/icon-512.png') && ignored('images/icons/icon-maskable-512.png'))
+assert.equal(ignored('images/icons/icon-192.png'), false, 'the tab picture works offline')
+assert.ok(ignored('assets/posthog-vendor-Ab12Cd34.js'))
+assert.ok(ignored('studio/06-generate.js'))
+assert.equal(ignored('studio/lesson.css'), false, 'a printed or previewed plan is drawn with it')
 
 // Lazy heavy chunks stay out.
 assert.ok(ignored('assets/pdfjs-CaaTTNDc.js'))
@@ -28,13 +36,8 @@ assert.ok(ignored('assets/pdf-vendor-4aI8i2js.js'))
 assert.ok(ignored('notes/heart.png'))
 assert.ok(ignored('studio/vendor/html-docx.js'))
 
-// Teacher- and admin-only screens stay out of every learner's install.
-for (const chunk of ['assets/seedImport-BpmIOUCr.js', 'assets/TeacherNotesGuides-CqeM9RUi.js',
-  'assets/AssessmentStudio-CutEGS9t.js', 'assets/LessonPlanStudio-Bk7PiHtM.js',
-  'assets/ClassTimetableStudio-D2hHGrll.js', 'assets/Zedphonics-B1OjMJsW.js',
-  'assets/eng_a-DEMeeVAI.js', 'assets/math_a-CmxPLoAE.js', 'assets/sci_b-DrVQZT1E.js', 'assets/soc_0-CyNOfXf5.js',
-  'assets/heldNotes-BMZU9Hgz.js', 'assets/QuizPreview-Dw3K3OVB.js', 'assets/noteQuizToPdf-BgYFRxNQ.js',
-  'assets/SyllabiLibrary-DollgHEY.js',
+// Teacher and admin screens are worked out from the build: test-sw-staff-files.mjs.
+for (const chunk of ['assets/seedImport-BpmIOUCr.js', 'assets/Zedphonics-B1OjMJsW.js', 'assets/heldNotes-BMZU9Hgz.js',
   'assets/Zedphonics-B25C64B0.css', 'assets/andika-latin-700-normal-CEI3Ihzt.woff2']) {
   assert.ok(ignored(chunk), `${chunk} should not be precached`)
 }

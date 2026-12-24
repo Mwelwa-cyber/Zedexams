@@ -24,7 +24,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { serverTimestamp } from 'firebase/firestore'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -33,6 +33,7 @@ import { useLeaveSheet } from '../components/LeaveSheet'
 import { LeaveRoundButton } from '../components/protoGameChrome'
 import DuelScores from '../components/DuelScores'
 import BackToGames from '../components/BackToGames'
+import SignInButton from '../components/SignInButton'
 import Confetti from '../../../shared/components/Confetti'
 import LearnerLoading from '../../../shared/components/LearnerLoading'
 import FinishCard from '../../../shared/components/FinishCard'
@@ -245,7 +246,13 @@ export default function DuelLive() {
             ? 'Challenges are switched off for this account. A parent or guardian controls this in the Guardian Zone.'
             : 'Sign in to race another learner.'}
         </div>
-        <BackToGames className="lhx-btn lhx-btn-primary lhx-btn-block" />
+        {!uid && (
+          <>
+            <SignInButton />
+            <Link to="/games/duel" className="lhx-btn lhx-btn-second lhx-btn-block">Race Zed instead</Link>
+          </>
+        )}
+        <BackToGames className={`lhx-btn ${uid ? 'lhx-btn-primary' : 'lhx-btn-quiet'} lhx-btn-block`} />
       </div></div></div>
     )
   }

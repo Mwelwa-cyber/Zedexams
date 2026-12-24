@@ -138,8 +138,22 @@ describe('GuardianUnlock', () => {
     expect(screen.queryByTestId('guardian-checkout')).toBeNull()
   })
 
+  it('a dead link says how to pay now', async () => {
+    resolveGuardianPayLink.mockResolvedValue({ valid: false, reason: 'expired' })
+    renderPage()
+    expect(await screen.findByText(/use your own mobile-money number/i)).toBeTruthy()
+    expect(screen.queryByText(/ask your child to send a new one/i)).toBeNull()
+  })
+
   describe('inside the Android app', () => {
     beforeEach(() => isNativePlatform.mockReturnValue(true))
+
+    it('a dead link names no payment method either', async () => {
+      resolveGuardianPayLink.mockResolvedValue({ valid: false, reason: 'expired' })
+      const { container } = renderPage()
+      await screen.findByText(/choose one/i)
+      expect(container.textContent).not.toMatch(/mobile.money|airtel|mtn|zamtel|lenco/i)
+    })
 
     it('never renders the mobile-money checkout or names a payment method', async () => {
       const { container } = renderPage()

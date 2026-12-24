@@ -87,7 +87,25 @@ export default function PrivacyPolicy() {
         </li>
         <li>
           <strong>Reports and messages you send us</strong> — what you write when you use
-          the contact form, Report a problem, or Report a mistake on a quiz question.
+          the contact form, Report a problem, the suggestion box, or Report a mistake on a quiz
+          question. Our AI provider reads contact form messages and suggestions to sort them
+          and to suggest an answer, and a person decides what to send. When the words of a
+          message say that a child may be in danger, the AI is not used and a person reads it.
+        </li>
+        <li>
+          <strong>WhatsApp chats</strong> — if you write to our WhatsApp number, a person reads
+          and answers. We do not give these chats to an AI. We see your number, your WhatsApp
+          name and your messages.
+        </li>
+        <li>
+          <strong>Newsletter</strong> — if you ask for our newsletter, we keep your email
+          address so we can send it. Every newsletter has a link to stop it.
+        </li>
+        <li>
+          <strong>Visit counter — always on.</strong> When someone opens a page we save which
+          page it was, the kind of device and browser, and the site they came from. We do not
+          save a name or an account with it. For people who are not learners we may also save
+          the country. Each visit is kept for 90 days; after that only the daily totals stay.
         </li>
         <li>
           <strong>Guardian contact and consent records</strong> — for learners under 18,
@@ -170,8 +188,8 @@ export default function PrivacyPolicy() {
 
       <H2>4. Children's privacy</H2>
       <P>
-        ZedExams is designed for Zambian upper-primary learners in Grades 4–7 (typically
-        aged 9–12); the learner app is currently open to Grade 7. If you
+        ZedExams is designed for Zambian upper-primary learners in Grades 4–7. The learner
+        app is currently open to Grade 7, and most Grade 7 learners are 12 or 13 years old. If you
         are a learner under 18, please use ZedExams with the awareness of your parent,
         guardian, or teacher. We rely on schools and parents/guardians to confirm that a
         learner is permitted to create an account.
@@ -207,13 +225,13 @@ export default function PrivacyPolicy() {
           The same protections apply to parent and guardian accounts.
         </li>
         <li>
-          Learners cannot converse with an AI on ZedExams. The AI features that remain
-          are teacher tools and automatic marking, which act on schoolwork rather than
-          on a conversation.
+          There is no AI chat inside ZedExams. The AI features in the app are teacher tools
+          and automatic marking, which act on schoolwork and not on a conversation.
+          No AI answers on our WhatsApp number.
         </li>
         <li>
-          A learner can report a concern from <strong>Settings → Help &amp; support →
-          Report a problem</strong>, and reports about a child&apos;s safety are reviewed
+          A learner can report a concern from <strong>Settings → Help &amp; Support →
+          Report a safety worry</strong>, and reports about a child&apos;s safety are reviewed
           the same day. See our{' '}
           <Link className="underline theme-accent-text" to="/child-safety">child safety standards</Link>.
         </li>
@@ -241,8 +259,8 @@ export default function PrivacyPolicy() {
         </li>
         <li>
           <strong>AI providers</strong> — when you use an AI feature (the teacher
-          generators, answer explanations, or short-answer marking),
-          your prompts are sent to the AI model provider (currently Anthropic Claude, OpenAI
+          generators, answer explanations, or short-answer marking) or write to us (see section 2),
+          your words are sent to the AI model provider (currently Anthropic Claude, OpenAI
           and/or Google Gemini) so they can generate a response. They process the prompts as a
           processor only and do not use them to train their models for other customers.
         </li>
@@ -286,7 +304,11 @@ export default function PrivacyPolicy() {
       <UL>
         <li>Account data is kept while your account is active.</li>
         <li>Quiz/exam attempts and progress are kept while your account is active so you can see your history.</li>
-        <li>AI generation logs are kept for a limited period for debugging and abuse prevention.</li>
+        <li>
+          Records of what our AI tools made, and WhatsApp chats, do not have an end date yet.
+          You can ask us to delete yours at any time.
+        </li>
+        <li>Each page visit is kept for 90 days, then only daily totals stay.</li>
         <li>If you opted in to analytics, events are retained by PostHog according to our project settings, and any session replay is automatically deleted after 30 days.</li>
         <li>If you delete your account, we delete or anonymise your personal data within a reasonable period, unless we are required to keep something for legal or accounting reasons.</li>
       </UL>

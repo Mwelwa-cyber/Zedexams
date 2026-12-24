@@ -42,9 +42,12 @@ import {
   submitAttempt as callSubmit,
   QUIZ_CALL,
 } from '../services/paperQuizService'
+import {
+  clearDone, clearRun, readDone, readPracticeRun, readRun, splitOldRun, writeDone, writeRun,
+} from '../lib/deviceRuns'
 import { resolveVisitorId } from '../../../../utils/visitorId'
+import { takeVisitorWork } from '../../../../shared/utils/visitorWork'
 
-const LOCAL_PREFIX = 'zedexams:paperQuizRun:'
 const ABANDON_PREFIX = 'zedexams:paperQuizAbandon:'
 const PATCH_DEBOUNCE_MS = 900
 // Practice's "Question N" cursor on the Papers list. Sent at most this often
@@ -65,43 +68,6 @@ const START_ERROR = {
   [QUIZ_CALL.UNAVAILABLE]: 'This paper\'s quiz is not ready yet. Try another paper.',
   [QUIZ_CALL.OFFLINE]: 'You need a connection to start an exam, so the clock is honest. Practice works offline.',
   [QUIZ_CALL.FAILED]: 'Something went wrong starting your paper. Please try again.',
-}
-
-// One device copy per paper AND mode, so sitting the exam never overwrites the
-// learner's practice run. The exam keeps the original key; a practice run
-// saved there before the split is still read, and moved when either starts.
-function localKey(paperId, uid, mode) {
-  const base = `${LOCAL_PREFIX}${paperId}:${resolveVisitorId(uid)}`
-  return mode === QUIZ_MODE.PRACTICE ? `${base}:practice` : base
-}
-
-function readLocal(paperId, uid, mode) {
-  try {
-    return JSON.parse(window.localStorage.getItem(localKey(paperId, uid, mode)) || 'null')
-  } catch { return null }
-}
-
-function writeLocal(paperId, uid, value) {
-  try {
-    // `savedAtMs` lets a resume tell whether this copy is newer than the
-    // server's (attemptResume.js).
-    window.localStorage.setItem(localKey(paperId, uid, value.mode), JSON.stringify({ ...value, savedAtMs: Date.now() }))
-  } catch { /* private mode, quota — the server copy is the durable one */ }
-}
-
-function clearLocal(paperId, uid, mode) {
-  try { window.localStorage.removeItem(localKey(paperId, uid, mode)) } catch { /* ignore */ }
-}
-
-/** Move a practice run saved under the shared key to its own. */
-function splitOldLocal(paperId, uid) {
-  if (readLocal(paperId, uid, QUIZ_MODE.EXAM)?.mode !== QUIZ_MODE.PRACTICE) return
-  try {
-    const from = localKey(paperId, uid, QUIZ_MODE.EXAM)
-    const to = localKey(paperId, uid, QUIZ_MODE.PRACTICE)
-    if (!window.localStorage.getItem(to)) window.localStorage.setItem(to, window.localStorage.getItem(from))
-    window.localStorage.removeItem(from)
-  } catch { /* storage unavailable: nothing to move */ }
 }
 
 // Exams the learner chose not to count while the server could not be told.
@@ -146,7 +112,11 @@ async function sendPendingAbandons(uid, paperId = null) {
   return failed
 }
 
-export function usePaperQuizAttempt({ paperId, uid }) {
+/**
+ * `user` is the signed-in account: practice done on this phone before it was
+ * made is moved to it (visitorWork.js) before anything here is read.
+ */
+export function usePaperQuizAttempt({ paperId, uid, user = null }) {
   const [record, setRecord] = useState(null)
   const [questions, setQuestions] = useState([])
   const [answers, setAnswers] = useState({})
@@ -284,11 +254,15 @@ export function usePaperQuizAttempt({ paperId, uid }) {
     setFinishReason('')
     setMarked(null)
     fixupRef.current = false
-    splitOldLocal(paperId, uid)
+    takeVisitorWork(user)
+    splitOldRun(paperId, uid)
     // The run being left keeps its place before the next one replaces it.
     flushProgress()
     try {
       const exam = isExam(nextMode)
+      // The server refuses every visitor, so asking it only made them wait:
+      // their practice starts from the questions already on the phone.
+      if (!uid && !exam) return startPracticeLocally({ catalogue, freeSet, unlocked })
       // An exam the learner chose not to count must be closed before anything
       // else starts on this paper, or the server would resume or mark it.
       const notClosed = await sendPendingAbandons(uid, paperId)
@@ -329,7 +303,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
       const { answers: resumedAnswers, toPatch } = mergeResumedAnswers({
         serverAnswers: data.attempt.answers || {},
         serverUpdatedAtMs: data.attempt.updatedAtMs,
-        local: readLocal(paperId, uid, nextMode),
+        local: readRun(paperId, uid, nextMode),
         attemptId: data.attempt.attemptId,
         mode: nextMode,
         clockOffsetMs: offset,
@@ -344,14 +318,14 @@ export function usePaperQuizAttempt({ paperId, uid }) {
       // make a resume feel like a reset.
       setRevealed(exam ? {} : Object.fromEntries(Object.keys(resumedAnswers).map((id) => [id, true])))
       setCurrentIndex(resumeIndex({ questions: bounded, answered: resumedAnswers }))
-      writeLocal(paperId, uid, { attemptId: data.attempt.attemptId, mode: nextMode, answers: resumedAnswers })
+      writeRun(paperId, uid, { attemptId: data.attempt.attemptId, mode: nextMode, answers: resumedAnswers })
       return { ok: true, onServer: true, resumed: carriedOn, strictForward: data.attempt.strictForward === true }
     } finally {
       setStarting(false)
     }
 
     function startPracticeLocally({ catalogue, freeSet: fs, unlocked: un }) {
-      const local = normalizeSession({ answered: readLocal(paperId, uid, QUIZ_MODE.PRACTICE)?.answers })
+      const local = normalizeSession({ answered: readRun(paperId, uid, QUIZ_MODE.PRACTICE)?.answers })
       const bounded = boundToFreeSet(catalogue, fs, un)
       setRecord(null)
       setQuestions(bounded)
@@ -363,7 +337,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
       startedAtRef.current = Date.now()
       return { ok: true, resumed: Object.keys(local.answered).length > 0 }
     }
-  }, [paperId, uid, queuePatch, flushProgress])
+  }, [paperId, uid, user, queuePatch, flushProgress])
 
   /**
    * Where "Carry on" would open this learner's practice run, or null. The
@@ -371,14 +345,19 @@ export function usePaperQuizAttempt({ paperId, uid }) {
    * one. Nothing is started or sent.
    */
   const practicePlace = useCallback(({ questions: catalogue, freeSet, unlocked, cursor = null }) => {
-    const own = readLocal(paperId, uid, QUIZ_MODE.PRACTICE)
-    const shared = own ? null : readLocal(paperId, uid, QUIZ_MODE.EXAM)
+    takeVisitorWork(user)
     return savedPlace({
       questions: boundToFreeSet(catalogue, freeSet, unlocked),
-      device: own || (shared?.mode === QUIZ_MODE.PRACTICE ? shared : null),
+      device: readPracticeRun(paperId, uid),
       cursor,
     })
-  }, [paperId, uid])
+  }, [paperId, uid, user])
+
+  /** The last practice run finished on this phone, as a finished cursor, or null. */
+  const lastDone = useCallback(() => {
+    takeVisitorWork(user)
+    return readDone(paperId, uid)
+  }, [paperId, uid, user])
 
   /**
    * Practice again from question 1: the account's place is emptied and its
@@ -404,8 +383,8 @@ export function usePaperQuizAttempt({ paperId, uid }) {
           return { ok: false, reason: closed.reason }
         }
       }
-      splitOldLocal(paperId, uid)
-      clearLocal(paperId, uid, QUIZ_MODE.PRACTICE)
+      splitOldRun(paperId, uid)
+      clearRun(paperId, uid, QUIZ_MODE.PRACTICE)
     } finally {
       setStarting(false)
     }
@@ -420,7 +399,9 @@ export function usePaperQuizAttempt({ paperId, uid }) {
     setAnswers((prev) => {
       const next = { ...prev, [question.id]: index }
       if (!fixupRef.current) {
-        writeLocal(paperId, uid, { attemptId: record?.attemptId || null, mode, answers: next })
+        writeRun(paperId, uid, { attemptId: record?.attemptId || null, mode, answers: next })
+        // The new run takes the finished one's place on the cover.
+        if (!isExam(mode)) clearDone(paperId, uid)
         // Practice's cursor for the Papers list, online or offline.
         if (!isExam(mode)) queueProgress(next, position)
       }
@@ -487,7 +468,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
         if (Array.isArray(data.questions) && data.questions.length) setQuestions(carryStimuli(data.questions, qs))
         setTimeUsedSec(data.timeUsedSec ?? null)
         setFinishReason(data.status === 'expired' ? 'timeup' : 'submitted')
-        clearLocal(paperId, uid, QUIZ_MODE.EXAM)
+        clearRun(paperId, uid, QUIZ_MODE.EXAM)
         return {
           ok: true,
           marked: m,
@@ -514,7 +495,9 @@ export function usePaperQuizAttempt({ paperId, uid }) {
         discardPendingPatch()
         if (record?.attemptId) callAbandon({ attemptId: record.attemptId, completed: true })
         queueProgress(answers, qs.length, { finished: true, now: true })
-        clearLocal(paperId, uid, QUIZ_MODE.PRACTICE)
+        clearRun(paperId, uid, QUIZ_MODE.PRACTICE)
+        // Leaving or reloading the results must not lose them.
+        writeDone(paperId, uid, { answers, right: m.right, total: m.total })
       }
       return { ok: true, marked: m }
     } finally {
@@ -554,7 +537,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
         writePendingAbandons(uid, readPendingAbandons(uid).filter((a) => a.attemptId !== attemptId))
       }
     }
-    clearLocal(paperId, uid, mode)
+    clearRun(paperId, uid, mode)
     setRecord(null)
     setAnswers({})
     setFlags({})
@@ -615,7 +598,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
   const reset = useCallback(() => {
     discardPendingPatch()
     // A fix-up set never had a copy: clearing here would drop a practice run.
-    if (!fixupRef.current) clearLocal(paperId, uid, mode)
+    if (!fixupRef.current) clearRun(paperId, uid, mode)
     fixupRef.current = false
     setIsFixup(false)
     setSubmitError('')
@@ -659,6 +642,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
     start,
     startAgain,
     practicePlace,
+    lastDone,
     leaveForNow,
     choose,
     toggleFlag,
@@ -673,7 +657,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
   }), [
     record, questions, answers, flags, revealed, currentIndex, clockOffsetMs, resumed,
     starting, submitting, startError, submitError, boardNote, boardPoints, isFixup, marked,
-    timeUsedSec, finishReason, start, startAgain, practicePlace, leaveForNow, choose, toggleFlag, goTo, submit, abandon, startFixup, review, abandonWaiting, reset, secondsIn,
+    timeUsedSec, finishReason, start, startAgain, practicePlace, lastDone, leaveForNow, choose, toggleFlag, goTo, submit, abandon, startFixup, review, abandonWaiting, reset, secondsIn,
   ])
 }
 

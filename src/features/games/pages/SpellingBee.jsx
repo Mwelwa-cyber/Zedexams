@@ -27,6 +27,7 @@ import LearnerLoading from '../../../shared/components/LearnerLoading'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 import BackToGames from '../components/BackToGames'
+import SignInButton from '../components/SignInButton'
 import {
   declineBeeChallenge, findBeeFriend, loadBeeChallenge, loadBeeHome, sendBeeChallenge,
 } from '../services/spellingBeeService'
@@ -454,7 +455,7 @@ function BeeHubPage({ signedIn }) {
       {signedIn ? <BeeHub /> : (
         <div className="bee-card bee-centre">
           <p className="bee-sub">Sign in to challenge another learner to 10 words.</p>
-          <Link to="/login" className="lhx-btn lhx-btn-primary lhx-btn-block">Sign in</Link>
+          <SignInButton />
         </div>
       )}
     </Shell>

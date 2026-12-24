@@ -75,6 +75,7 @@ that hasn't come yet.
 Open **Print & Export**. Choose the full term, one month, or your own
 dates, then **Print**, **Download PDF**, **Export CSV** or **Export
 Excel**. The term summary can also be downloaded as a Word file.
+Printing and downloads come with the free trial, Pro and Max.
 
 ## Close the term
 

@@ -68,7 +68,7 @@ test('avatarSrc builds a served path under the public base', () => {
   for (const avatar of AVATARS) {
     const src = avatarSrc(avatar)
     assert.ok(src.startsWith(AVATAR_BASE), `${avatar.id} -> ${src}`)
-    assert.ok(src.endsWith('.png'), `${avatar.id} -> ${src}`)
+    assert.ok(src.endsWith('.webp'), `${avatar.id} -> ${src}`)
     assert.ok(!src.includes('avatars/avatars/'), `doubled segment: ${src}`)
   }
   assert.equal(avatarSrc(null), null)

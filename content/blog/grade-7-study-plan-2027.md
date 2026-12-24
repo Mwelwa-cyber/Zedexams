@@ -3,6 +3,7 @@ slug: grade-7-study-plan-2027
 title: Grade 7 in 2027 — a study plan from January to October
 description: A term-by-term plan for Grade 7 learners in 2027, from the first week of school to the examinations, with short sessions you can fit around school and home.
 publishedAt: 2026-12-13
+updatedAt: 2026-12-24
 author: ZedExams Team
 tags: [learners, grade-7, revision, study-tips]
 ---
@@ -22,8 +23,8 @@ This term is about getting into a routine while the work is still new.
 
 - **Learn each topic the week your teacher teaches it.** After school,
   spend 25 minutes on that day's topic. If ZedExams has a note for it,
-  read the note first in [Notes](/notes), then try a quiz on the
-  [Quizzes hub](/quizzes).
+  read the note first in [Notes](/notes), then try a quiz on it in
+  [Take a quiz](/quizzes).
 - **Do [Today's Quiz](/daily)** on as many days as you can. It is short,
   and it keeps old topics fresh.
 - **Keep a "wrong answers" page** in an exercise book. Every time you
@@ -55,8 +56,9 @@ Now the focus moves to past papers and timing.
   timed attempt, fix the mistakes with your books open, then redo them
   with your books closed.
 - Go back to your wrong answers list and clear one topic at a time.
-- When a question stumps you, tap **Explain this answer** on your quiz
-  results. It walks through the working step by step.
+- When you practise a past paper on ZedExams, the right answer shows
+  after each question, with a short explanation where we have one. Read
+  it before you go on.
 - Follow our subject guides for the last six weeks:
   [Mathematics](/blog/grade-7-ecz-maths-revision-guide) and
   [English](/blog/grade-7-ecz-english-revision-guide).

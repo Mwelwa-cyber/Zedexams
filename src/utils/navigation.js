@@ -82,7 +82,7 @@ export const LEARNER_ONLY_SEGMENTS = Object.freeze([
   // The learner's own study timetable (/study-timetable), Z-Study.
   'study-timetable',
   'subjects',
-  'timetable',
+  // 'timetable' left this list on 2026-12-24: the exam timetable is public.
 ])
 
 const LEARNER_ONLY = new Set(LEARNER_ONLY_SEGMENTS)

@@ -11,7 +11,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
 const mocks = vi.hoisted(() => ({
   getGame: vi.fn(),
@@ -128,10 +128,28 @@ describe('PlayGame — learner look', () => {
     expect(links).toEqual(['/games/play/g-other', '/games/play/g-free'])
   })
 
-  it('asks a signed-out visitor to log in instead', async () => {
+  it('a visitor sees what Premium opens first, then a way to sign in to this game', async () => {
     mocks.auth = { currentUser: null, userProfile: null }
     renderPage()
-    expect(await screen.findByRole('link', { name: 'Log in to unlock' })).toHaveAttribute('href', '/login')
+    const premium = await screen.findByRole('link', { name: 'See what Premium opens' })
+    expect(premium).toHaveAttribute('href', '/pricing')
+    expect(premium).toHaveClass('lhx-btn-primary')
+    expect(screen.getByRole('link', { name: 'Already have Premium? Sign in' }))
+      .toHaveAttribute('href', '/login?next=%2Fgames%2Fplay%2Fmath_ratio_percent_g7')
     mocks.auth = { currentUser: { uid: 'learner-1' }, userProfile: { grade: 7 } }
+  })
+
+  it('a game that is not there says so on the Games page', async () => {
+    mocks.getGame.mockResolvedValue(null)
+    function Games() { return <p>GAMES {String(useLocation().state?.gameGone)}</p> }
+    render(
+      <MemoryRouter initialEntries={['/games/play/nope']}>
+        <Routes>
+          <Route path="/games/play/:gameId" element={<PlayGame />} />
+          <Route path="/games" element={<Games />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByText('GAMES true')).toBeInTheDocument()
   })
 })

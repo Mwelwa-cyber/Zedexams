@@ -18,6 +18,7 @@ import {
   REPORT_REASON_LABELS,
   questionPathFor,
 } from '../../../shared/utils/questionReportCore'
+import { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
 import { questionSnapshot } from '../lib/questionSnapshot'
 import '../questionReports.css'
 
@@ -62,6 +63,7 @@ export default function ReportMistakeButton({
     [path, quizId, question, bank],
   )
   const [open, setOpen] = useState(false)
+  useBackClosesPopup(open)
   const [reason, setReason] = useState('')
   const [note, setNote] = useState('')
   const [phase, setPhase] = useState('idle') // idle | sending | already | limit | failed

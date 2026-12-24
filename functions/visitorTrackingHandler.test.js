@@ -12,19 +12,16 @@
 
 const assert = require("node:assert");
 
-// visitorTracking.js requires `firebase-functions/v2/https` (the onRequest
-// wrapper) at load. That is a functions/ dependency, but the CI node runners
-// (`test:all` and the functions-coverage run) install ONLY root deps — the
-// convention is that every plain-node test is root-install-safe. So when
-// firebase-functions isn't resolvable, skip cleanly (exit 0) rather than
-// aborting the whole suite: this test still runs locally and anywhere the
-// functions deps are installed.
-try {
-  require.resolve("firebase-functions/v2/https");
-} catch (_e) {
-  console.log("visitorTracking handler: skipped — firebase-functions not installed (root-deps run).");
-  process.exit(0);
-}
+// visitorTracking.js wraps the handler in onRequest/onSchedule at load. Those
+// come from firebase-functions, which the CI node runners do not install, so
+// they are stubbed and the handler itself runs everywhere.
+const Module = require("node:module");
+const origLoad = Module._load;
+Module._load = function(request, ...rest) {
+  if (request === "firebase-functions/v2/https") return {onRequest: (_o, fn) => fn};
+  if (request === "firebase-functions/v2/scheduler") return {onSchedule: (_o, fn) => fn};
+  return origLoad.call(this, request, ...rest);
+};
 const {handleVisit, RATE_LIMIT_BUDGET_MS} = require("./visitorTracking");
 const {VISIT_RETENTION_DAYS} = require("./visitorTrackingCore");
 
@@ -154,6 +151,20 @@ async function run() {
     // /admin/visitors trend chart and its 7d/30d tiles are built from.
     ok("the visit still records its Lusaka day for the rollups",
         typeof visit.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(visit.day));
+  }
+
+  // 1b. The country is kept only when the browser says this is not a learner.
+  {
+    const saved = async (body) => {
+      const db = makeDb();
+      await handleVisit(makeReq({body, headers: {"x-country-code": "zm"}}), makeRes(), {
+        db, enforceRateLimit: allow, applyCors: noopCors, log: () => {},
+      });
+      return db.added[0].country;
+    };
+    ok("a visitor's or teacher's visit keeps the country", await saved({path: "/pricing", learner: false}) === "ZM");
+    ok("a learner's visit saves no country", await saved({path: "/papers", learner: true}) === null);
+    ok("a visit that does not say saves no country", await saved({path: "/papers"}) === null);
   }
 
   // 2. Non-POST → 405 + method_not_allowed category (a caller bug, must be visible).

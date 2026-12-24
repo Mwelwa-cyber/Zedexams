@@ -2,9 +2,8 @@
  * /blog/:slug — single blog post page (audit C5).
  *
  * Renders the markdown HTML produced at build time by blogPosts.js
- * (via marked). Sanitisation isn't strictly required since posts are
- * author-written, but we still set rel=noopener on outbound links
- * via a small post-process below.
+ * (via marked). Its links are plain <a> tags, so one click handler on the
+ * body opens the same-site ones inside the app instead of loading it again.
  *
  * SEO:
  *   - SeoHelmet feeds title + description + canonical.
@@ -12,11 +11,13 @@
  *   - 404 → friendly "post not found" panel with a link back to /blog.
  */
 
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { getPostBySlug } from '../services/blogPosts'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import Logo from '../../../shared/components/Logo'
+import Button from '../../../shared/components/Button'
+import PublicFooter from '../../../shared/components/PublicFooter'
+import PublicHeader from '../../../shared/components/PublicHeader'
 
 // Posts that were taken down. Their old addresses were shared, so they send
 // the reader to the blog index instead of a "Post not found" page.
@@ -30,26 +31,50 @@ function fmtDate(iso) {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })
 }
 
+/** Where a click on the post's text should go inside the app, or null to leave it to the browser. */
+function inAppTarget(event) {
+  if (event.defaultPrevented || event.button !== 0) return null
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null
+  const link = event.target.closest('a[href]')
+  if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return null
+  if (link.origin !== window.location.origin) return null
+  if (link.hash && link.pathname === window.location.pathname) return null
+  if (/\.[a-z0-9]+$/i.test(link.pathname)) return null
+  return link.pathname + link.search + link.hash
+}
+
+function NextStep({ tags }) {
+  const step = tags.includes('teachers')
+    ? { to: '/teachers', title: 'Teaching this week?', button: 'Make a lesson plan free' }
+    : { to: '/papers', title: 'Ready to practise?', button: 'Try a Grade 7 past paper free' }
+  return (
+    <aside className="mt-10 rounded-2xl border theme-border theme-card p-5 text-center">
+      <p className="font-display text-lg font-black theme-text">{step.title}</p>
+      <Button as={Link} to={step.to} variant="primary" className="mt-3 min-h-[48px]">{step.button}</Button>
+    </aside>
+  )
+}
+
 function NotFound() {
   return (
-    <div className="min-h-screen theme-bg flex flex-col items-center justify-center px-4 text-center">
-      <div className="text-5xl mb-3">🔎</div>
-      <h1 className="theme-text font-black text-xl">Post not found</h1>
-      <p className="theme-text-muted text-sm mt-2 max-w-sm">
-        This post may have been moved or unpublished.
-      </p>
-      <Link
-        to="/blog"
-        className="mt-6 theme-accent-fill theme-on-accent rounded-full px-5 py-2.5 text-sm font-black hover:opacity-90"
-      >
-        ← Back to blog
-      </Link>
+    <div className="min-h-screen theme-bg flex flex-col">
+      <SeoHelmet title="Page not found" noIndex />
+      <PublicHeader />
+      <main className="flex flex-1 flex-col items-center justify-center px-4 py-16 text-center">
+        <h1 className="theme-text font-display font-black text-2xl">We can’t find this post</h1>
+        <p className="theme-text-muted text-sm mt-2 max-w-sm">
+          It may have been moved or taken down.
+        </p>
+        <Button as={Link} to="/blog" variant="primary" className="mt-6 min-h-[48px]">See all posts</Button>
+      </main>
+      <PublicFooter />
     </div>
   )
 }
 
 export default function BlogPost() {
   const { slug } = useParams()
+  const navigate = useNavigate()
   if (RETIRED_SLUGS.has(slug)) return <Navigate to="/blog" replace />
   const post = getPostBySlug(slug)
   if (!post) return <NotFound />
@@ -60,6 +85,7 @@ export default function BlogPost() {
     headline: post.title,
     description: post.description || undefined,
     datePublished: post.publishedAt || undefined,
+    dateModified: post.updatedAt || undefined,
     author: {
       '@type': 'Organization',
       name: post.author || 'ZedExams',
@@ -81,7 +107,7 @@ export default function BlogPost() {
   }
 
   return (
-    <div className="min-h-screen theme-bg pb-16">
+    <div className="min-h-screen theme-bg">
       <SeoHelmet
         title={post.title}
         description={post.description || undefined}
@@ -93,19 +119,13 @@ export default function BlogPost() {
         <script type="application/ld+json">{JSON.stringify(articleJsonLd)}</script>
       </Helmet>
 
-      <header className="theme-card border-b theme-border px-4 py-3">
-        <div className="max-w-3xl mx-auto flex items-center gap-3 text-xs font-bold theme-text-muted">
-          <Link to="/" className="hover:theme-text"><Logo className="h-5 w-auto" /></Link>
-          <span aria-hidden="true">/</span>
-          <Link to="/blog" className="hover:theme-text">Blog</Link>
-          <span aria-hidden="true">/</span>
-          <span className="theme-text truncate">{post.title}</span>
-        </div>
-      </header>
+      <PublicHeader />
 
+      <main>
       <article className="max-w-2xl mx-auto px-4 py-8">
         <p className="theme-text-muted text-[11px] uppercase tracking-widest font-bold">
           {fmtDate(post.publishedAt)}
+          {post.updatedAt ? ` · updated ${fmtDate(post.updatedAt)}` : ''}
           {post.readingMinutes ? ` · ${post.readingMinutes} min read` : ''}
         </p>
         <h1 className="theme-text font-display font-black text-3xl sm:text-4xl mt-2 leading-tight">
@@ -135,21 +155,26 @@ export default function BlogPost() {
         )}
 
         <div
-          className="blog-prose mt-8 theme-text"
-          // Posts are author-written and built into the bundle. No UGC,
-          // no XSS surface; same trust boundary as any other component
-          // in the app shell.
-           
+          // The two extras: a gap between paragraphs, and tables that fit a 320px phone.
+          className="blog-prose mt-8 theme-text [&_p+p]:!mt-4 max-[359px]:[&_td]:!px-1.5 max-[359px]:[&_th]:!px-1.5"
+          onClick={(event) => {
+            const to = inAppTarget(event)
+            if (!to) return
+            event.preventDefault()
+            navigate(to)
+          }}
+          // Posts are author-written and built into the bundle: no user
+          // content reaches this.
           dangerouslySetInnerHTML={{ __html: post.html }}
         />
 
-        <hr className="my-10 theme-border" />
-        <p className="theme-text-muted text-sm text-center">
-          More posts on the <Link to="/blog" className="theme-accent-text font-bold underline">blog index</Link>
-          {' · '}
-          Practising on ZedExams? <Link to="/register" className="theme-accent-text font-bold underline">Create a free account</Link>.
+        <NextStep tags={post.tags} />
+        <p className="mt-6 text-center text-sm">
+          <Link to="/blog" className="theme-accent-text inline-flex min-h-[44px] items-center font-bold underline">See all posts</Link>
         </p>
       </article>
+      </main>
+      <PublicFooter />
     </div>
   )
 }

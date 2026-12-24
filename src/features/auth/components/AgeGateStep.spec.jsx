@@ -348,3 +348,10 @@ describe('AgeGateStep — retry cooldown', () => {
     await waitFor(() => expect(onAnswer).toHaveBeenCalled())
   })
 })
+
+it('a locked answer says so, and how to put a wrong one right', () => {
+  setup({ lockedDob: '2015-06-03' })
+  expect(screen.getByRole('heading', { name: 'You already told us this today' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: /message us on whatsapp/i })).toHaveAttribute('href', 'https://wa.me/260977740465')
+  expect(screen.queryByText(/when were you born/i)).toBeNull()
+})

@@ -8,19 +8,16 @@
  * Echo's rule here, at the moment the message is written, means the admin
  * hears about it straight away rather than after Echo's next 2-hourly sweep,
  * and the alert and the label can never disagree. Child safety reports are
- * always alerted: they are the most urgent kind there is.
+ * always alerted: they are the most urgent kind there is. What counts as one is
+ * learnerSafety/learnerSafetyCore.isChildSafetyReport, words included.
  *
  * Pure and dependency-free: unit-tests under plain `node`.
  */
 
 const {classifyItem} = require("../agents/runners/echo");
+const {isChildSafetyReport} = require("../learnerSafety/learnerSafetyCore");
 
 const REPORTS_URL = "https://zedexams.com/admin/reports";
-
-function isChildSafetyReport(data) {
-  const d = data || {};
-  return d.category === "child_safety" || d.source === "learner-wrong-guardian";
-}
 
 /** True when a new contact message should email the admins. Pure. */
 function isHighPriorityReport(data) {
@@ -46,6 +43,8 @@ function buildHighPriorityReportAlert({messageId, data}) {
     `From: ${who}${d.role ? ` (${d.role})` : ""}`,
     contact ? `Contact: ${contact}` : null,
     d.source ? `Sent from: ${d.source}` : null,
+    d.autoReply === "sent" ? "The automatic reply with Childline 116 was sent." : null,
+    d.autoReply === "failed" ? "The automatic reply with Childline 116 did NOT go out. Please contact them now." : null,
     "",
     "Message:",
     String(d.message || "").slice(0, 2000),

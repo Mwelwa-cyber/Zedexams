@@ -113,8 +113,8 @@ require('./functions/index.js'); console.log(mb(),'MiB');
 
 | Function | Trigger | Secrets | Auth | File |
 |---|---|---|---|---|
-| `getUpgradeQuote` | onCall | — | verified | index.js:3145 |
-| `initiateLencoPayment` | onCall | LENCO_API_KEY, EMAIL_SMTP_* | verified | index.js:3174 |
+| `getUpgradeQuote` | onCall | — | verified; refuses a learner plan for a teacher | index.js:3145 |
+| `initiateLencoPayment` | onCall | LENCO_API_KEY, EMAIL_SMTP_* | verified; refuses a learner plan for a teacher | index.js:3174 |
 | `submitLencoOtp` | onCall | LENCO_API_KEY, EMAIL_SMTP_* | verified (owner) | index.js:3403 |
 | `getLencoPaymentStatus` | onCall | LENCO_API_KEY, EMAIL_SMTP_* | verified (owner/admin) | index.js:3451 |
 | `recoverMyPendingPayments` | onCall | LENCO_API_KEY, EMAIL_SMTP_* | verified | index.js:3517 |
@@ -134,7 +134,7 @@ require('./functions/index.js'); console.log(mb(),'MiB');
 
 ## Notifications / messaging
 
-`apiWhatsAppWebhook` (Bonga; onRequest, HMAC x-hub-signature-256, ANTHROPIC + WhatsApp secrets), (`weeklyParentDigest` and `triggerWeeklyParentDigest` were removed 2026-10), `dailyStreakReminders`/`dailyPracticeReminders`/`weeklyRevisionReminder`/`inactiveLearnerReminder`/`subscriptionExpiryReminders`/`archiveOldNotifications` (crons). Firestore triggers (africa-south1): `onLearnerStatsWritten`, `onAnnouncementWritten`, `onUserCreatedNotifyAdmins`, `onFeedbackCreatedNotifyAdmins`, `onContactMessageCreatedNotifyAdmins`.
+`apiWhatsAppWebhook` (Bonga, off until `agentControl/bonga.enabled`, then parents and teachers only; onRequest, HMAC x-hub-signature-256, ANTHROPIC + WhatsApp secrets, and since 2026-12-24 EMAIL_SMTP_* + OPS_ALERT_WEBHOOK_URL; every message is checked for child safety before the on/off switch and the model), (`weeklyParentDigest` and `triggerWeeklyParentDigest` were removed 2026-10), `dailyStreakReminders`/`dailyPracticeReminders`/`weeklyRevisionReminder`/`inactiveLearnerReminder`/`subscriptionExpiryReminders`/`archiveOldNotifications` (crons). Firestore triggers (africa-south1): `onLearnerStatsWritten`, `onAnnouncementWritten`, `onUserCreatedNotifyAdmins`, `onFeedbackCreatedNotifyAdmins`, `onContactMessageCreatedNotifyAdmins`.
 
 ## Scheduled crons (non-agent)
 

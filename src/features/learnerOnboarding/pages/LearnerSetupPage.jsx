@@ -1,9 +1,9 @@
 /**
- * LearnerSetupPage — the prototype's first-run setup wizard, and only that.
+ * LearnerSetupPage — the first-run setup wizard, and only that.
  *
- *   pick grade → pick subjects → Meet Zed → notification ask
+ *   pick grade → pick subjects → Home
  *
- * with the four-dot progress bar the mockup draws across all four screens.
+ * with one progress mark for each screen.
  *
  * WHAT THIS DELIBERATELY DOES NOT DO. The prototype's onboarding also has a
  * welcome screen, a role picker, an age gate, a guardian-email step and the
@@ -18,14 +18,12 @@
  * The chrome is hidden here (no bottom nav, no header) per the mockup —
  * setup is not somewhere you tab away from half-done.
  */
-import { useCallback, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../onboarding.css'
 import { useAuth } from '../../../contexts/AuthContext'
-import { GRADES, LEARNER_GRADES, getGradeSubjects, isLearnerGrade } from '../../../config/curriculum'
-import { normalizeNotificationPrefs } from '../../../engines/notification-engine/notificationPrefs'
-import { requestPushPermission } from '../../../services/notifications/fcm'
+import { LEARNER_ACCOUNT_GRADES, LEARNER_GRADES, getGradeSubjects, isLearnerGrade } from '../../../config/curriculum'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { capture } from '../../../utils/analytics'
 import {
@@ -39,10 +37,10 @@ import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 // Grades we know but have not opened to learners yet. A learner in one of them
 // is saved in their real grade and meets the waitlist screen, instead of having
 // to say Grade 7 to get in.
-const OTHER_GRADES = GRADES.filter((g) => !isLearnerGrade(g))
+const OTHER_GRADES = LEARNER_ACCOUNT_GRADES.filter((g) => !isLearnerGrade(g))
 
 export default function LearnerSetupPage() {
-  const { userProfile, currentUser, updateProfileFields } = useAuth()
+  const { userProfile, updateProfileFields } = useAuth()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
 
@@ -57,6 +55,18 @@ export default function LearnerSetupPage() {
     (typeof userProfile?.school === 'string' ? userProfile.school : ''))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [done, setDone] = useState(false)
+  const location = useLocation()
+
+  // Saved: step back over the set-up screens and put Home in place of the first
+  // one, so Back from Home never asks "What grade are you in?" again.
+  useEffect(() => {
+    if (!done) return
+    const behind = previousPathFor(readHistoryIdx())
+    // Home itself, or its "coming soon" screen, may be behind: do not add another.
+    if (behind && /^\/(setup|dashboard)([?#]|$)/.test(behind)) navigate(-1)
+    else navigate('/dashboard', { replace: true })
+  }, [done, location.key, navigate])
 
   // The URL proposes; resolveSetupStep decides. Same contract as the sign-up
   // flow: a deep link, a refresh and the back button all go through one rule.
@@ -77,17 +87,9 @@ export default function LearnerSetupPage() {
   const toggleSubject = (id) => setSubjects((prev) =>
     prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id])
 
-  const finish = useCallback(async (wantsReminders) => {
+  const finish = useCallback(async () => {
     setSaving(true)
     setError('')
-    // Ask the OS FIRST, while the tap is still a user gesture, and register
-    // this device's token. Recording push "on" without a token left reminders
-    // with nowhere to go. A refusal still keeps the study-reminder category
-    // (in-app and email reminders work without it).
-    let pushGranted = false
-    if (wantsReminders) {
-      try { pushGranted = (await requestPushPermission(currentUser?.uid)) === 'granted' } catch { pushGranted = false }
-    }
     try {
       const patch = buildSetupPatch({
         grade,
@@ -96,26 +98,22 @@ export default function LearnerSetupPage() {
         // — store it as "no narrowing" so a later curriculum change is picked
         // up rather than frozen at whatever the catalogue held today.
         subjects: subjects.length === gradeSubjects.length ? [] : subjects,
-        wantsReminders,
-        currentPrefs: normalizeNotificationPrefs(userProfile?.notificationPrefs),
-        pushGranted,
       })
       await updateProfileFields(patch)
       capture('learner_setup_completed', {
         grade,
         subjectCount: subjects.length,
-        reminders: wantsReminders,
       })
-      navigate('/dashboard', { replace: true })
+      setDone(true)
     } catch {
       // Never strand a child on a dead screen: the wizard's whole job is one
       // profile write, so the only honest recovery is to offer it again.
       setError('We couldn’t save that. Check your connection and try again.')
       setSaving(false)
     }
-  }, [grade, school, subjects, gradeSubjects.length, userProfile, currentUser, updateProfileFields, navigate])
+  }, [grade, school, subjects, gradeSubjects.length, updateProfileFields])
 
-  // A grade that has not opened skips the other steps: there is nothing behind
+  // A grade that has not opened skips the subjects: there is nothing behind
   // them yet. Home then shows the waitlist screen with the real grade on it.
   const saveOtherGrade = useCallback(async () => {
     setSaving(true)
@@ -123,14 +121,15 @@ export default function LearnerSetupPage() {
     try {
       await updateProfileFields(buildSetupPatch({ grade: otherGrade, school, subjects: [] }))
       capture('learner_setup_other_grade', { grade: otherGrade })
-      navigate('/dashboard', { replace: true })
+      setDone(true)
     } catch {
       setError('We couldn’t save that. Check your connection and try again.')
       setSaving(false)
     }
-  }, [otherGrade, school, updateProfileFields, navigate])
+  }, [otherGrade, school, updateProfileFields])
 
   const back = prevStep(step)
+  const following = nextStep(step)
   const index = stepIndex(step)
   // Each step is its own history entry, so the arrow steps back through them as
   // the phone's Back does. Pushing the step before would make Back go forward.
@@ -140,7 +139,8 @@ export default function LearnerSetupPage() {
   const canLeave = Boolean(userProfile?.grade)
   const goBack = () => {
     const behind = previousPathFor(readHistoryIdx())
-    if (behind?.startsWith('/setup') && behind.includes(`step=${back}`)) stepBack(navigate)
+    // Plain /setup is the first question, with no step in its address.
+    if (behind?.startsWith('/setup') && (behind.includes(`step=${back}`) || !behind.includes('step='))) stepBack(navigate)
     else goto(back, { replace: true })
   }
 
@@ -249,58 +249,12 @@ export default function LearnerSetupPage() {
               </ul>
             </>
           )}
-
-          {step === SETUP_STEP.ZED && (
-            <>
-              <div className="lhx-ob-hero">
-                <img src="/images/characters/poses/zed-waving.webp" alt="" width="118" height="118" />
-              </div>
-              <h1 className="lhx-ob-title" style={{ textAlign: 'center' }}>Meet Zed</h1>
-              <p className="lhx-ob-sub" style={{ textAlign: 'center' }}>
-                I’m your study buddy! I host your daily quiz, cheer you on, and show you
-                why an answer is right after every question.
-              </p>
-            </>
-          )}
-
-          {step === SETUP_STEP.NOTIFICATIONS && (
-            <>
-              <div className="lhx-ob-hero">
-                <div className="lhx-ob-emoji" aria-hidden="true">🔔</div>
-              </div>
-              <h1 className="lhx-ob-title" style={{ textAlign: 'center' }}>Stay on track</h1>
-              <p className="lhx-ob-sub" style={{ textAlign: 'center' }}>
-                Want a gentle daily reminder to keep your streak and get ready for exams?
-                You choose — and can change it any time in Settings.
-              </p>
-            </>
-          )}
         </div>
 
         {/* The footer is the only place the wizard moves forward from, so the
             enabled/disabled state has exactly one source. */}
         <div className="lhx-ob-foot">
-        {step === SETUP_STEP.NOTIFICATIONS ? (
-          <div className="lhx-btn-stack">
-            <button
-              type="button"
-              className="lhx-btn lhx-btn-primary lhx-btn-block"
-              aria-busy={saving || undefined}
-              disabled={saving}
-              onClick={() => finish(true)}
-            >
-              {saving ? 'Saving…' : 'Yes, remind me'}
-            </button>
-            <button
-              type="button"
-              className="lhx-btn lhx-btn-second lhx-btn-block"
-              disabled={saving}
-              onClick={() => finish(false)}
-            >
-              Not now
-            </button>
-          </div>
-        ) : step === SETUP_STEP.GRADE && otherGrade !== null ? (
+        {step === SETUP_STEP.GRADE && otherGrade !== null ? (
           <button
             type="button"
             className="lhx-btn lhx-btn-primary lhx-btn-block"
@@ -314,10 +268,11 @@ export default function LearnerSetupPage() {
           <button
             type="button"
             className="lhx-btn lhx-btn-primary lhx-btn-block"
-            disabled={!canAdvance(step, { grade })}
-            onClick={() => goto(nextStep(step))}
+            aria-busy={saving || undefined}
+            disabled={saving || !canAdvance(step, { grade })}
+            onClick={() => { if (following) goto(following); else finish() }}
           >
-            {step === SETUP_STEP.ZED ? 'Nice to meet you!' : 'Continue'}
+            {saving ? 'Saving…' : following ? 'Continue' : 'Start learning'}
           </button>
         )}
         </div>

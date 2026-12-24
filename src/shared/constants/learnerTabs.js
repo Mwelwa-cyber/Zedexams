@@ -77,6 +77,13 @@ export const LEARNER_TABS = Object.freeze([
   { id: 'progress', to: '/progress', end: false, labelKey: 'nav.progress', label: 'My progress', shortLabelKey: 'nav.progressShort', shortLabel: 'Progress', learnerOnly: true },
 ].map(Object.freeze))
 
+/** The same five for somebody with no account (see `visitor` below). */
+const VISITOR_TABS = Object.freeze(LEARNER_TABS.map((tab) => {
+  if (tab.id === 'home') return Object.freeze({ ...tab, to: '/' })
+  if (tab.learnerOnly) return Object.freeze({ ...tab, to: `/login?next=${encodeURIComponent(tab.to)}` })
+  return tab
+}))
+
 /**
  * The tabs to draw for the account looking at them.
  *
@@ -115,16 +122,21 @@ export const LEARNER_TABS = Object.freeze([
  * ## `learnerRoutesOpen`
  *
  * The caller answers it with `canOpenLearnerRoutes` (one predicate, shared
- * with the guard). A SIGNED-OUT visitor is open, deliberately: they have no
- * account to be refused, `ProtectedRoute` sends them to sign in, and
- * `resolvePostAuthPath` returns them to the tab they tapped. Narrowing their
- * bar would break that funnel to fix a refusal they never meet.
+ * with the guard).
  *
- * @param {{homePath?: string, learnerRoutesOpen?: boolean}} [audience]
+ * ## `visitor`
+ *
+ * Nobody is signed in. They keep all five tabs, but Home is the front page and
+ * a tab that needs an account names the sign-in page itself, with the tab as
+ * the page to open next. Sent to `/notes` instead, the guard REPLACED that
+ * entry with /login, and Back then skipped the page they were on (2026-12-24).
+ *
+ * @param {{homePath?: string, learnerRoutesOpen?: boolean, visitor?: boolean}} [audience]
  *   `homePath` is consulted ONLY when the account cannot open learner routes,
  *   so a signed-out caller never has to invent one.
  */
-export function resolveLearnerTabs({ homePath = '/dashboard', learnerRoutesOpen = true } = {}) {
+export function resolveLearnerTabs({ homePath = '/dashboard', learnerRoutesOpen = true, visitor = false } = {}) {
+  if (visitor) return VISITOR_TABS
   if (learnerRoutesOpen) return LEARNER_TABS
   return Object.freeze(
     LEARNER_TABS

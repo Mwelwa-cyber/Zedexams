@@ -9,6 +9,7 @@ import {
   ALL, sourceKey, sourceOptions, paperMeta, subjectLine, countLine,
   narrowPapers, groupPapers, subjectChips, carryOnPaper,
   summarizeMyPapers, paperStatus, readListChoices, writeListChoices,
+  yearsLine,
 } from './papersListCore.js'
 
 let failures = 0
@@ -168,6 +169,13 @@ test('the choices in the address: read back as written, and nonsense is "all"', 
   assert.equal(readListChoices(kept, { sources: ['ecz'], subjects: [] }).subject, ALL)
   assert.equal(readListChoices(new URLSearchParams('year=20')).year, ALL)
   assert.equal(writeListChoices(kept, { year: ALL, source: ALL, subject: ALL, saved: false, query: '' }).toString(), 'grade=12&carryOn=1')
+})
+
+test('a search that finds nothing names the years there are', () => {
+  assert.equal(yearsLine([2025, 2024, 2023]), 'We have 2023, 2024 and 2025.')
+  assert.equal(yearsLine([2025]), 'We have 2025.')
+  assert.equal(yearsLine([2015, 2016, 2017, 2018, 2020]), 'We have papers from 2015 to 2020.')
+  assert.equal(yearsLine([]), '')
 })
 
 if (failures) {

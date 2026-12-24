@@ -95,8 +95,8 @@ Theme pinning: removed 2026-08 — the saved reading theme applies on public/aut
 | `/my-stats` | `StudentDashboard` | Legacy stats page (Navbar chrome). |
 | `/study-plan` | `StudyPlanPage` | |
 | `/calendar` | `LearnerCalendar` | |
-| `/timetable` | `ExamTimetablePage` | Interactive exam schedule (Firestore + bundled fallback). |
-| `/timetable/pdf` | `TimetableViewerPage` | Inline official ECZ PDF (Android WebView drops external PDF links). |
+| `/timetable` | `ExamTimetablePage` | Interactive exam schedule (Firestore + bundled fallback). Public since 2026-12-24. |
+| `/timetable/pdf` | `TimetableViewerPage` | Inline official ECZ PDF (Android WebView drops external PDF links). Public since 2026-12-24. |
 | `/exams` | `DailyExamsHub` | |
 | `/exams/leaderboard` | `ExamLeaderboardPage` | |
 | `/exam/:examId` | `DailyExamRunner` | |

@@ -1,5 +1,5 @@
 /**
- * /topics — pick a topic, get ten past-paper questions on it.
+ * /topics — pick a topic, get up to ten past-paper questions on it.
  *
  * Lists what the nightly index found, one subject at a time: the subjects of
  * the grade as pictures (the same row Take a quiz has), then that subject's
@@ -115,13 +115,13 @@ export default function TopicQuizHubPage() {
     <div className="lhx-stack tq-hub">
       <SeoHelmet
         title="Topic quizzes — past-paper questions by topic"
-        description="Ten questions on one topic, taken from several years of ECZ past papers."
+        description="Up to ten questions on one topic, taken from several years of ECZ past papers."
         path="/topics"
       />
       <LearnerPageTop
         back={back}
         title="Quiz by topic"
-        sub="Ten questions on one topic, from many years of past papers."
+        sub="Up to ten questions on one topic, from many years of past papers."
       />
 
       {error ? (

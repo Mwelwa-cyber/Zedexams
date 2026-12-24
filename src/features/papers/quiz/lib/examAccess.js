@@ -32,6 +32,8 @@ export const EXAM_ACCESS = Object.freeze({
   OK: 'ok',
   /** Nobody is signed in — an exam has to be recorded against someone. */
   SIGNED_OUT: 'signed_out',
+  /** Nobody is signed in, and a free account would still not hold the whole paper. */
+  SIGNED_OUT_NEEDS_PREMIUM: 'signed_out_needs_premium',
   /** Signed in, but the free set does not reach the end of this paper. */
   NEEDS_FULL_PAPER: 'needs_full_paper',
   /** The quiz carries no questions, so there is nothing to sit. */
@@ -49,7 +51,9 @@ export const EXAM_ACCESS = Object.freeze({
 export function resolveExamAccess({ signedIn, unlocked, freeSet, totalQuestions } = {}) {
   const total = Number(totalQuestions) || 0
   if (total <= 0) return { allowed: false, reason: EXAM_ACCESS.NO_QUESTIONS }
-  if (!signedIn) return { allowed: false, reason: EXAM_ACCESS.SIGNED_OUT }
+  if (!signedIn) {
+    return { allowed: false, reason: freeSet?.coversWholePaper === true ? EXAM_ACCESS.SIGNED_OUT : EXAM_ACCESS.SIGNED_OUT_NEEDS_PREMIUM }
+  }
   if (unlocked) return { allowed: true, reason: EXAM_ACCESS.OK }
   // A paper whose free set covers the whole thing is fully sittable by
   // everybody. This is the case that keeps a demo or short paper from being
@@ -71,6 +75,14 @@ export const EXAM_ACCESS_COPY = Object.freeze({
     body: 'An exam goes on your record, so it needs an account. Practice works right now without one.',
     action: 'Create a free account',
     actionHref: '/register',
+  },
+  // Said before they make an account, not after: "sign in" alone would promise
+  // an exam the free account still cannot open.
+  [EXAM_ACCESS.SIGNED_OUT_NEEDS_PREMIUM]: {
+    title: 'The timed exam needs an account and Premium',
+    body: 'Practice works right now without one.',
+    action: 'I have an account. Sign in',
+    actionHref: '/login',
   },
   [EXAM_ACCESS.NEEDS_FULL_PAPER]: {
     title: 'Exam mode needs the whole paper',

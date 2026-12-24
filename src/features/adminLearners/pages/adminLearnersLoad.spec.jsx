@@ -72,6 +72,13 @@ describe('AdminLearners', () => {
     expect(getResultsInWindow).not.toHaveBeenCalled()
   })
 
+  it('offers every grade once', () => {
+    render(<MemoryRouter><AdminLearners /></MemoryRouter>)
+    const values = [...screen.getByRole('option', { name: /All grades/ }).closest('select').options].map((o) => o.value)
+    expect(new Set(values).size).toBe(values.length)
+    expect(values).toContain('12')
+  })
+
   it('reports results it could not load, and recovers on Try again', async () => {
     getResultsInWindow.mockRejectedValueOnce(new Error('offline')).mockResolvedValue([])
     render(<MemoryRouter><AdminLearners /></MemoryRouter>)

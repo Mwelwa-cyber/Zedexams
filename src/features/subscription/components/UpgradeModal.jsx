@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, Loader2, Lock, Sparkles, X } from '../../../shared/components/icons'
 import { isNativePlatform } from '../../../utils/runtime'
 import { markPremiumActionPaid } from '../lib/pendingPremiumAction'
@@ -29,6 +29,7 @@ import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
 import { checkAgainPayload } from '../lib/checkAgain'
 import useCheckoutDialog from '../lib/useCheckoutDialog'
+import MakeAccountFirst from './MakeAccountFirst'
 import NetworkField from './NetworkField'
 import PaymentStatusTracker from './PaymentStatusTracker'
 import PaymentUnclear from './PaymentUnclear'
@@ -128,6 +129,10 @@ const accessLength = (item) => (item.durationDays === 1 ? '24 hours' : `${item.d
 const PlayUpgradePanel = lazy(() => import('./PlayUpgradePanel'))
 
 export default function UpgradeModal(props) {
+  // A visitor has no account for the plan to open on, so they are never shown a
+  // checkout, on the web or in the app.
+  const { currentUser } = useAuth()
+  if (!currentUser) return <MakeAccountFirst {...props} />
   if (isNativePlatform()) {
     return (
       <Suspense fallback={null}>
@@ -153,7 +158,10 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
     DEFAULT_PLAN_ORDER_BY_PORTAL[portal] || DEFAULT_PLAN_ORDER_BY_PORTAL.generic
   const visiblePlanIds = (planIds && planIds.length ? planIds : defaultOrder)
     .filter((id) => PLANS[id])
-  const popularPlanId = copy.popularPlanId && visiblePlanIds.includes(copy.popularPlanId)
+  // One plan on its own is not "most popular" or "save vs weekly": there is
+  // nothing beside it to compare.
+  const onlyPlan = visiblePlanIds.length === 1
+  const popularPlanId = !onlyPlan && copy.popularPlanId && visiblePlanIds.includes(copy.popularPlanId)
     ? copy.popularPlanId
     : null
   const [step, setStep] = useState('plans')
@@ -432,7 +440,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
     if (!plan || busy) return
     // The button is disabled until these hold; belt-and-braces for keyboard
     // submission paths.
-    if (!phoneValid) { setError('Enter a valid Zambian mobile number, e.g. 0977 740 465.'); return }
+    if (!phoneValid) { setError('Enter a valid Zambian mobile number, e.g. 097 123 4567.'); return }
     if (!detectedOperator) { setError('We could not detect Airtel, MTN or Zamtel from this number. Check the number and try again.'); return }
     setError('')
     setQuoteNotice('')
@@ -640,7 +648,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                           </span>
                           <span>
                             <span className="block font-black text-gray-900 text-base leading-tight">{item.name}</span>
-                            <span className="block text-gray-500 text-xs">{item.tagline}</span>
+                            {!onlyPlan && <span className="block text-gray-500 text-xs">{item.tagline}</span>}
                           </span>
                         </div>
                         <div className="text-right shrink-0">
@@ -701,6 +709,16 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                   )
                 })}
               </div>
+
+              {onlyPlan && !isTeacherPortal(portal) && (
+                <Link
+                  to="/pricing#learner-plans"
+                  onClick={onClose}
+                  className="mb-2 inline-flex min-h-[44px] items-center text-sm font-bold underline theme-text"
+                >
+                  Other plans
+                </Link>
+              )}
 
               <div className="flex items-center gap-2.5 rounded-2xl bg-gray-50 px-4 py-3 text-center">
                 <Icon as={Lock} size="sm" className="shrink-0 text-gray-400" />
@@ -851,7 +869,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                     <p className="mt-2 text-xs text-white/70">
                       {isUpgrade && renewalDateLabel
                         ? `One-off charge for the ${daysRemaining} day${daysRemaining === 1 ? '' : 's'} left. Ends on ${renewalDateLabel}.`
-                        : `${accessLength(plan)} of full access${renewalDateLabel ? ` · until ${renewalDateLabel}` : `. ${plan.tagline}`}`}
+                        : `${accessLength(plan)} of full access${renewalDateLabel ? ` · until ${renewalDateLabel}` : onlyPlan ? '' : `. ${plan.tagline}`}`}
                     </p>
                     {quoteState === 'loading' && (
                       <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-white/50">
@@ -1084,7 +1102,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                           maxLength={12}
                           value={phone}
                           onChange={(e) => setPhone(formatZambianPhoneInput(e.target.value))}
-                          placeholder="0977 740 465"
+                          placeholder="097 123 4567"
                           aria-invalid={phone !== '' && !phoneValid}
                           className={`w-full border-2 rounded-xl pl-9 pr-3 py-2.5 text-base focus:outline-none ${
                             phone === '' || phoneValid ? 'border-gray-200 focus:border-orange-400' : 'border-red-300 focus:border-red-500'
@@ -1093,7 +1111,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                       </div>
                       {phone !== '' && !phoneValid && (
                         <p className="mt-1 text-xs text-red-600" role="alert">
-                          Enter a valid Zambian mobile number, e.g. 0977 740 465.
+                          Enter a valid Zambian mobile number, e.g. 097 123 4567.
                         </p>
                       )}
                     </div>

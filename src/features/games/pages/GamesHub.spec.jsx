@@ -80,7 +80,7 @@ vi.mock('../../../utils/gameTombstones', () => ({
   isDeletedGame: () => false,
 }))
 vi.mock('../../../shared/components/learnerTours', () => ({
-  GamesHubTour: () => null,
+  GamesHubTour: () => <p>TOUR</p>,
 }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({
   default: () => null,
@@ -128,6 +128,12 @@ beforeEach(() => {
 })
 
 describe('GamesHub', () => {
+  it('a link to a game that is gone says so, and starts no tour over it', async () => {
+    render(<MemoryRouter initialEntries={[{ pathname: '/games', state: { gameGone: true } }]}><GamesHub /></MemoryRouter>)
+    expect(await screen.findByText('That game is not here any more. Try one of these.')).toBeInTheDocument()
+    expect(screen.queryByText('TOUR')).not.toBeInTheDocument()
+  })
+
   it('names the game it opens, under the destination\'s own word', async () => {
     renderHub()
     // The card used to read "Today's quiz · Play with Zed" whatever the

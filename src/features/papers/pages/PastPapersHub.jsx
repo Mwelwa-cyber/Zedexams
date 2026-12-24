@@ -42,8 +42,7 @@
  *   - A phone row says "Not started" by saying nothing: only a paper with a
  *     record (a best score, a run, read only) carries a pill.
  *   - My attempts, the ECZ exam timetable and Quiz by topic are quiet links
- *     at the bottom. The timetable link shows only to an account that can
- *     open /timetable (a teacher browses this page too).
+ *     at the bottom.
  *
  * The route is open (no auth required) so search engines can index the list
  * and signed-out visitors browse before signing up; the PDF itself is gated by
@@ -66,7 +65,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { whenAppCheckReady } from '../../../firebase/config'
-import { canOpenLearnerRoutes } from '../../../utils/navigation'
 import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import {
@@ -75,14 +73,17 @@ import {
   loadPublishedPapersWithSource,
 } from '../../../utils/pastPapers'
 import { listMyPaperRecord } from '../quiz/services/paperQuizHistory'
-import { deriveYears, filterPapers, resolveArchiveGrade } from '../lib/paperNav'
+import { devicePracticeRows, withDeviceRuns } from '../quiz/lib/deviceRuns'
+import { takeVisitorWork } from '../../../shared/utils/visitorWork'
+import { joinLink } from '../../../utils/returnTo'
+import { deriveYears, filterPapers, gradeInSearch, resolveArchiveGrade } from '../lib/paperNav'
 import {
-  ALL, countLine, groupPapers, narrowPapers, readListChoices, sourceOptions, subjectChips, summarizeMyPapers, writeListChoices,
+  ALL, countLine, groupPapers, narrowPapers, readListChoices, sourceOptions, subjectChips, summarizeMyPapers, writeListChoices, yearsLine,
 } from '../lib/papersListCore'
 import { paperRowName } from '../lib/papersRowCore'
 import { carryOnLine, carryOnRun, carryOnRuns } from '../lib/carryOnCore'
 import { CARD_KIND, COMPUTER_QUERY, carryOnSubline, paperCard, yearHeading, yearPapers } from '../lib/papersLooksCore'
-import { PAPER_SUBJECTS } from '../../../config/curriculum'
+import { PAPER_SUBJECTS, isPendingLearnerGrade } from '../../../config/curriculum'
 import { subjectMeta } from '../lib/paperVisuals'
 import '../papersTheme.css'
 import '../zStudyPapers.css'
@@ -284,6 +285,8 @@ export default function PastPapersHub() {
     profileGrade: userProfile?.grade,
     isLearner,
     grades: PAPER_GRADES,
+    comingSoon: isPendingLearnerGrade(userProfile?.grade),
+    ownPapers: loaded.some((p) => String(p.grade) === String(userProfile?.grade)),
   })
 
   const gradePapers = useMemo(() => loaded.filter((p) => String(p.grade) === grade), [loaded, grade])
@@ -306,7 +309,9 @@ export default function PastPapersHub() {
     const next = debouncedQuery.trim()
     if (next === wroteQuery.current) return
     wroteQuery.current = next
-    choose({ query: next })
+    // "grade 12" typed while Grade 7 is showing means the other list.
+    const typed = showGradeToggle ? gradeInSearch(next, PAPER_GRADES) : null
+    choose({ query: next, ...(typed && typed !== grade && { grade: typed, year: ALL, subject: ALL }) })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new word is written; `choose` is made afresh every render
   }, [debouncedQuery])
   // Changed from outside: the Papers tab tapped again clears the address.
@@ -367,11 +372,18 @@ export default function PastPapersHub() {
 
   // The learner's own record on each paper, for each card ("Best 68%",
   // "Question 12 of 50"): three reads of the learner's own lists, made once
-  // for the whole page, never one per paper. Signed-out visitors see "Not
-  // started" on every quiz paper and make no read. The same record feeds the
+  // for the whole page, never one per paper. A signed-out visitor makes no
+  // read: their record is what this phone keeps. The same record feeds the
   // Carry on card and each card's Carry on button (`carryOnRuns`).
   const uid = currentUser?.uid || null
   const [record, setRecord] = useState(null)
+  // Practice kept on this phone: all a visitor has, and what they bring with
+  // them when they join. No read.
+  const [deviceRows, setDeviceRows] = useState([])
+  useLayoutEffect(() => {
+    takeVisitorWork(currentUser)
+    setDeviceRows(devicePracticeRows(uid))
+  }, [currentUser, uid])
   useEffect(() => {
     if (!uid) { setRecord(null); return undefined }
     let cancelled = false
@@ -381,7 +393,8 @@ export default function PastPapersHub() {
       .catch(() => { if (!cancelled) setRecord(null) })
     return () => { cancelled = true }
   }, [uid])
-  const mine = useMemo(() => (record ? summarizeMyPapers(record) : null), [record])
+  const known = useMemo(() => (record || deviceRows.length ? withDeviceRuns(record, deviceRows) : null), [record, deviceRows])
+  const mine = useMemo(() => (known ? summarizeMyPapers(known) : null), [known])
 
   // The weekly board card (Z-Study): for a signed-in learner with a grade.
   // Two cheap reads, the learner's own row and a count for their place.
@@ -423,8 +436,8 @@ export default function PastPapersHub() {
 
   const savedCount = gradePapers.filter((p) => savedIds.has(p.id)).length
   const unlocked = hasPremiumAccess(userProfile)
-  const carryOn = useMemo(() => carryOnRun(record, gradePapers, Date.now(), { unlocked }), [record, gradePapers, unlocked])
-  const runs = useMemo(() => carryOnRuns(record, gradePapers, Date.now(), { unlocked }), [record, gradePapers, unlocked])
+  const carryOn = useMemo(() => carryOnRun(known, gradePapers, Date.now(), { unlocked }), [known, gradePapers, unlocked])
+  const runs = useMemo(() => carryOnRuns(known, gradePapers, Date.now(), { unlocked }), [known, gradePapers, unlocked])
   // A saved list can be on screen before the learner's own record has loaded.
   // Until it has, no card claims "Not started".
   const recordPending = Boolean(uid) && !record
@@ -432,7 +445,6 @@ export default function PastPapersHub() {
     const c = paperCard(e, { best: mine?.best, practised: mine?.practised, practising: mine?.practising, runs, unlocked })
     return recordPending && c.kind === CARD_KIND.NEW ? { ...c, text: '' } : c
   })
-  const timetableOpenable = !userProfile || canOpenLearnerRoutes(userProfile)
   const filtered = source !== ALL || year !== ALL || subject !== ALL || savedOnly || searching
   const showAll = () => {
     wroteQuery.current = ''
@@ -475,10 +487,9 @@ export default function PastPapersHub() {
         path="/papers"
       />
 
-      {/* Phones only for a visitor (zStudyPapers.css): from 1000px the shell's
-          sidebar carries the ZedExams logo, and two logos side by side is one
-          too many. */}
-      {!reachedAsTab && (
+      {/* Phones only (zStudyPapers.css): from 1000px the shell's sidebar carries
+          the logo. A visitor has the shell's own row, with Sign in on it. */}
+      {currentUser && !reachedAsTab && (
         <header className="zs-pp-brandrow sticky top-0 z-30 theme-bg">
           <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
             <Link to="/" className="flex items-center gap-2 min-w-0">
@@ -614,15 +625,17 @@ export default function PastPapersHub() {
           </div>
         ) : (
           <>
-            <SavedCopyNote state={saved} />
+            <SavedCopyNote state={saved} updating="Checking for new papers…" />
             {groups.length === 0 ? (
               <div className="zs-pp-empty">
                 <p>
-                  {searching
-                    ? `Nothing found for “${debouncedQuery.trim()}”. Try Mathematics, English or a year.`
-                    : 'No papers for this choice yet.'}
+                  {gradePapers.length === 0
+                    ? `There are no Grade ${grade} papers here yet.`
+                    : searching
+                      ? `Nothing found for “${debouncedQuery.trim()}”. ${yearsLine(years)}`
+                      : `No papers for this choice. ${yearsLine(years)}`}
                 </p>
-                {filtered && <button type="button" className="lhx-btn lhx-btn-second" onClick={showAll}>Show all papers</button>}
+                {gradePapers.length > 0 && filtered && <button type="button" className="lhx-btn lhx-btn-second" onClick={showAll}>Show all papers</button>}
               </div>
             ) : (
               groups.map((g) => {
@@ -651,8 +664,8 @@ export default function PastPapersHub() {
         )}
 
         <nav className="zs-pp-quiet" aria-label="More">
-          <Link to={currentUser ? '/my-papers' : '/login'}>My attempts ›</Link>
-          {timetableOpenable && <Link to="/timetable">ECZ exam timetable ›</Link>}
+          <Link to={currentUser ? '/my-papers' : joinLink('/login', '/my-papers')}>My attempts ›</Link>
+          <Link to="/timetable">ECZ exam timetable ›</Link>
           <Link to="/topics">Quiz by topic ›</Link>
         </nav>
       </main>

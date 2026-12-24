@@ -88,6 +88,8 @@ export function buildRouteList() {
     '/blog',
     // ECZ past-paper archive + public games surfaces (data-driven; see above).
     '/papers',
+    // The exam timetable, open to everyone. Its bundled copy renders without Firestore.
+    '/timetable',
     '/games',
     '/games/leaderboard',
     '/status',

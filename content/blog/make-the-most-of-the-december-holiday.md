@@ -3,6 +3,7 @@ slug: make-the-most-of-the-december-holiday
 title: How to use the December holiday well
 description: A simple plan for learners for the December school holiday — rest, a little learning each week, and a strong start when school opens in January.
 publishedAt: 2026-12-13
+updatedAt: 2026-12-24
 author: ZedExams Team
 tags: [learners, holidays, study-tips]
 image: /blog/december-holiday-cover.jpg
@@ -39,7 +40,7 @@ Use the sessions like this:
 3. **Practise with quick feedback.** A short quiz on ZedExams tells you
    straight away what you got right and wrong. If you are going into
    Grade 7, try [Today's Quiz](/daily) and the
-   [Quizzes hub](/quizzes).
+   topic quizzes in [Take a quiz](/quizzes).
 
 ## Read something every day
 

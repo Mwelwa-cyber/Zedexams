@@ -8,16 +8,18 @@
  * with /pricing so the numbers can't drift.
  */
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
-import Logo from '../../../shared/components/Logo'
+import PublicFooter from '../../../shared/components/PublicFooter'
+import PublicHeader from '../../../shared/components/PublicHeader'
 import Button from '../../../shared/components/Button'
 import Card from '../../../shared/components/Card'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { PLAN_PRICES } from '../../../config/teacherPlanPricing'
 import { FREE_PREVIEW_LIMITS, PLAN_LIMITS } from '../../../engines/payment-engine/teacherPlans'
 import { isNativePlatform } from '../../../utils/runtime'
+import { getRoleLandingPath } from '../../../utils/navigation'
 import { TEACHER_SAMPLES } from '../../../data/teacherSamples'
 import { LessonPlanView } from '../../../features/lessonPlanStudio'
 import LessonPlanOfficialTable from '../components/LessonPlanOfficialTable'
@@ -67,7 +69,7 @@ const STEPS = [
   {
     icon: '🖨️',
     title: 'Edit, export, teach',
-    body: 'Adjust anything, then export to Word — plus Excel and per-pupil report cards for mark schedules — or print straight from the browser. Your library keeps every document you make.',
+    body: 'Change anything you like. Your library keeps every document you make. Word, PDF and print come with the free trial, Pro and Max.',
   },
 ]
 
@@ -96,6 +98,23 @@ const TEACHER_FAQ_NATIVE = TEACHER_FAQ.map((item) =>
       }
     : item
 )
+
+// A sample made in a studio the Free plan opens only as a locked sample. Tests
+// are not here: a Free teacher can type their own.
+const needsPaidPlan = (tool) => tool !== 'term_test' && !(PLAN_LIMITS.free[tool] > 0)
+
+/**
+ * The button that starts a teacher: a visitor signs up, a teacher opens the
+ * tools they already have. A signed-in learner gets none, because this page
+ * has nothing for that account to open.
+ */
+function TeacherStartButton({ children, ...props }) {
+  const { currentUser, userProfile } = useAuth()
+  if (!currentUser) return <Button as={Link} to="/register?role=teacher" {...props}>{children}</Button>
+  const home = getRoleLandingPath(userProfile, '/')
+  if (home !== '/teacher' && home !== '/admin') return null
+  return <Button as={Link} to="/teacher" {...props}>Open my tools</Button>
+}
 
 function SampleRenderer({ sample, showAnswers, planLayout, testVariant, scheduleMode }) {
   switch (sample.tool) {
@@ -156,6 +175,7 @@ function SampleLibrary() {
   const [testVariant, setTestVariant] = useState('midterm')
   // Mark schedule view: 'marks' (raw, out of each subject max) | 'percent'.
   const [scheduleMode, setScheduleMode] = useState('marks')
+  const panelRef = useRef(null)
   // Falls back to the first AVAILABLE sample: the flag can turn off under a
   // page that is already open, and `activeId` would then name a missing tab.
   const active = samples.find((s) => s.id === activeId) || samples[0]
@@ -163,6 +183,13 @@ function SampleLibrary() {
   // Flashcards are a compact grid — collapsing them just hides half the fun.
   const collapsible = active.tool !== 'flashcards'
   const isCollapsed = collapsible && !expanded
+
+  // Closing a long document takes the page away from under the reader, so go
+  // back to the top of the sample they were reading.
+  function toggleExpanded() {
+    setExpanded(!expanded)
+    if (expanded) requestAnimationFrame(() => panelRef.current?.scrollIntoView?.({ block: 'start' }))
+  }
 
   function selectSample(id) {
     setActiveId(id)
@@ -190,7 +217,7 @@ function SampleLibrary() {
             aria-selected={s.id === active.id}
             aria-controls="sample-panel"
             onClick={() => selectSample(s.id)}
-            className={`rounded-full px-4 py-2 text-sm font-black transition-all border ${
+            className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-black transition-all border ${
               s.id === active.id
                 ? 'theme-accent-fill theme-on-accent border-transparent shadow-elev-sm'
                 : 'theme-card theme-border theme-text-muted hover:theme-text'
@@ -205,9 +232,10 @@ function SampleLibrary() {
       {/* Active sample */}
       <div
         id="sample-panel"
+        ref={panelRef}
         role="tabpanel"
         aria-labelledby={`sample-tab-${active.id}`}
-        className="mt-5"
+        className="mt-5 scroll-mt-24"
       >
         <Card variant="elevated" size="lg" className="overflow-hidden">
           {/* Meta strip */}
@@ -222,6 +250,11 @@ function SampleLibrary() {
                     {chip}
                   </span>
                 ))}
+                {needsPaidPlan(active.tool) && (
+                  <span className="rounded-full bg-[color:var(--accent-bg)] px-2.5 py-1 text-[11px] font-black theme-accent-text">
+                    In the free trial, Pro and Max
+                  </span>
+                )}
               </div>
               <p className="theme-text-muted text-sm mt-2 max-w-xl">{active.blurb}</p>
             </div>
@@ -240,14 +273,14 @@ function SampleLibrary() {
               </button>
             )}
             {active.tool === 'lesson_plan' && (
-              <div className="shrink-0 inline-flex gap-1 rounded-full theme-card border theme-border p-1" role="group" aria-label="Lesson plan layout">
+              <div className="inline-flex flex-wrap gap-1 rounded-[26px] theme-card border theme-border p-1" role="group" aria-label="Lesson plan layout">
                 {[['table', 'Official table'], ['app', 'App view']].map(([key, label]) => (
                   <button
                     key={key}
                     type="button"
                     onClick={() => setPlanLayout(key)}
                     aria-pressed={planLayout === key}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-black transition-all ${
+                    className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-black transition-all ${
                       planLayout === key
                         ? 'theme-accent-fill theme-on-accent'
                         : 'theme-text-muted hover:theme-text'
@@ -259,14 +292,14 @@ function SampleLibrary() {
               </div>
             )}
             {active.tool === 'term_test' && (
-              <div className="shrink-0 inline-flex gap-1 rounded-full theme-card border theme-border p-1" role="group" aria-label="Test paper">
+              <div className="inline-flex flex-wrap gap-1 rounded-[26px] theme-card border theme-border p-1" role="group" aria-label="Test paper">
                 {[['midterm', 'Mid-term'], ['endOfTerm', 'End of term']].map(([key, label]) => (
                   <button
                     key={key}
                     type="button"
                     onClick={() => setTestVariant(key)}
                     aria-pressed={testVariant === key}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-black transition-all ${
+                    className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-black transition-all ${
                       testVariant === key
                         ? 'theme-accent-fill theme-on-accent'
                         : 'theme-text-muted hover:theme-text'
@@ -278,14 +311,14 @@ function SampleLibrary() {
               </div>
             )}
             {active.tool === 'mark_schedule' && (
-              <div className="shrink-0 inline-flex gap-1 rounded-full theme-card border theme-border p-1" role="group" aria-label="Schedule view">
+              <div className="inline-flex flex-wrap gap-1 rounded-[26px] theme-card border theme-border p-1" role="group" aria-label="Schedule view">
                 {[['marks', 'Raw marks'], ['percent', 'Percentages'], ['card', 'Report card']].map(([key, label]) => (
                   <button
                     key={key}
                     type="button"
                     onClick={() => setScheduleMode(key)}
                     aria-pressed={scheduleMode === key}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-black transition-all ${
+                    className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-black transition-all ${
                       scheduleMode === key
                         ? 'theme-accent-fill theme-on-accent'
                         : 'theme-text-muted hover:theme-text'
@@ -313,7 +346,7 @@ function SampleLibrary() {
 
           {collapsible && (
             <div className="mt-3 flex justify-center">
-              <Button variant="secondary" size="sm" onClick={() => setExpanded(v => !v)}>
+              <Button variant="secondary" size="sm" onClick={toggleExpanded}>
                 {expanded ? 'Collapse' : 'Show the full document'}
               </Button>
             </div>
@@ -327,9 +360,9 @@ function SampleLibrary() {
                 ? <>{active.label} studio coming soon — your documents will look exactly like this</>
                 : <>Made with the {active.madeWith || active.label} studio · exports to {active.exports || 'DOCX'}</>}
             </p>
-            <Button as={Link} to="/register?role=teacher" variant="primary" size="sm">
+            <TeacherStartButton variant="primary" size="sm">
               Make one for your class
-            </Button>
+            </TeacherStartButton>
           </div>
         </Card>
       </div>
@@ -354,7 +387,7 @@ function PricingStrip() {
           className="relative"
         >
           {tier.popular && (
-            <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-white/20 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-white">
+            <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-white px-3 py-1 text-[11px] font-black uppercase tracking-wider" style={{ color: '#1A1F2E' }}>
               Most popular
             </span>
           )}
@@ -381,7 +414,6 @@ function PricingStrip() {
 }
 
 export default function TeachersLanding() {
-  const { currentUser, isTeacher } = useAuth()
 
   return (
     <>
@@ -391,31 +423,7 @@ export default function TeachersLanding() {
         path="/teachers"
       />
       <div className="marketing-page min-h-screen theme-bg theme-text font-body">
-        {/* Top nav */}
-        <header className="sticky top-0 z-30 backdrop-blur-md bg-[color:var(--bg)]/85 border-b theme-border">
-          <Section className="flex items-center justify-between py-3">
-            <Link to="/" aria-label="ZedExams home" className="flex items-center">
-              <Logo size="sm" />
-            </Link>
-            <nav className="flex items-center gap-2 sm:gap-3">
-              <Button as={Link} to="/pricing" variant="ghost" size="sm">
-                Pricing
-              </Button>
-              {currentUser ? (
-                <Button as={Link} to={isTeacher ? '/teacher' : '/'} variant="ghost" size="sm">
-                  Dashboard
-                </Button>
-              ) : (
-                <Button as={Link} to="/login" variant="ghost" size="sm">
-                  Sign in
-                </Button>
-              )}
-              <Button as={Link} to="/register?role=teacher" variant="primary" size="sm">
-                Start free
-              </Button>
-            </nav>
-          </Section>
-        </header>
+        <PublicHeader register="/register?role=teacher" />
 
         {/* Hero */}
         <Section className="pt-10 pb-8 sm:pt-14">
@@ -432,10 +440,10 @@ export default function TeachersLanding() {
               Plus a class register for your attendance.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Button as={Link} to="/register?role=teacher" variant="primary" size="lg"
+              <TeacherStartButton variant="primary" size="lg"
                 className="!bg-[color:var(--hero-cta-bg)] !text-[color:var(--hero-cta-text)] hover:!bg-[color:var(--hero-cta-bg)]">
                 Start free
-              </Button>
+              </TeacherStartButton>
               <Button as="a" href="#samples" variant="ghost" size="lg" className="!text-white hover:!bg-white/10">
                 See real samples ↓
               </Button>
@@ -490,7 +498,7 @@ export default function TeachersLanding() {
             <h2 className="font-display font-black text-3xl sm:text-4xl tracking-tight">
               Start free. Upgrade when your week gets busy.
             </h2>
-            <Link to="/pricing" className="text-sm font-black theme-accent-text hover:underline shrink-0">
+            <Link to="/pricing" className="inline-flex min-h-[44px] items-center text-sm font-black theme-accent-text hover:underline">
               Compare full plans →
             </Link>
           </div>
@@ -523,25 +531,15 @@ export default function TeachersLanding() {
               Join Zambian teachers who plan with ZedExams. Free to start, no card required.
             </p>
             <div className="mt-7 flex justify-center">
-              <Button as={Link} to="/register?role=teacher" variant="primary" size="lg"
+              <TeacherStartButton variant="primary" size="lg"
                 className="!bg-[color:var(--hero-cta-bg)] !text-[color:var(--hero-cta-text)] hover:!bg-[color:var(--hero-cta-bg)]">
                 Create your first document
-              </Button>
+              </TeacherStartButton>
             </div>
           </Card>
         </Section>
 
-        {/* Slim footer */}
-        <footer className="border-t theme-border">
-          <Section className="py-6 flex flex-wrap items-center justify-between gap-3 text-xs theme-text-muted">
-            <span>© {new Date().getFullYear()} ZedExams</span>
-            <nav className="flex items-center gap-4">
-              <Link to="/pricing" className="hover:theme-text font-bold">Pricing</Link>
-              <Link to="/privacy" className="hover:theme-text font-bold">Privacy</Link>
-              <Link to="/terms" className="hover:theme-text font-bold">Terms</Link>
-            </nav>
-          </Section>
-        </footer>
+        <PublicFooter />
       </div>
     </>
   )

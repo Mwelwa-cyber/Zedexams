@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import App, { preloadHomePage, preloadLearnerHome } from './app/App'
+import App, { preloadHomePage, preloadLearnerHome, preloadLoginPage, preloadPapersPage } from './app/App'
+import { takeSavedPapersList } from './app/savedPapersList'
 import { hasAuthSessionHint } from './firebase/authSessionHint'
 import { isNativePlatform } from './utils/runtime'
 import AppProviders from './app/providers/AppProviders'
@@ -87,6 +88,8 @@ bootstrapCurriculumCatalogue({ capture: captureAnalytics, reportError: reportCli
 // step. Only for a visitor with no signed-in hint (a returning user is sent to
 // their dashboard, not the home page) and never longer than HOME_CHUNK_WAIT_MS,
 // so a stalled download cannot hold the app back: React then renders as before.
+// The saved /papers page waits in the same way, signed in or not, and starts
+// from the list of papers saved inside it.
 const HOME_CHUNK_WAIT_MS = 4000
 
 function shouldWaitForHomePage() {
@@ -99,6 +102,10 @@ function shouldWaitForHomePage() {
   } catch {
     return false
   }
+}
+
+function shouldWaitForPapersPage() {
+  return !isNativePlatform() && window.location.pathname === '/papers' && takeSavedPapersList()
 }
 
 /**
@@ -139,15 +146,18 @@ function renderApp() {
 }
 
 if (opensLearnerHome()) preloadLearnerHome()
+if (window.location.pathname === '/login') preloadLoginPage()
 
-if (shouldWaitForHomePage()) {
+const waitForHome = shouldWaitForHomePage()
+if (waitForHome || shouldWaitForPapersPage()) {
   let rendered = false
   const renderOnce = () => {
     if (rendered) return
     rendered = true
     renderApp()
   }
-  preloadHomePage().finally(renderOnce)
+  if (waitForHome) preloadHomePage().finally(renderOnce)
+  else preloadPapersPage().finally(renderOnce)
   setTimeout(renderOnce, HOME_CHUNK_WAIT_MS)
 } else {
   renderApp()

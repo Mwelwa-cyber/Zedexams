@@ -561,7 +561,7 @@ describe('NumberTargetGame', () => {
       startLevel('Start level 1')
       await playLevel()
       await act(async () => {})
-      expect(screen.getByText(/Sign in to save your score/)).toBeInTheDocument()
+      expect(screen.getByText(/Sign in and your next scores will be kept/)).toBeInTheDocument()
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
       })

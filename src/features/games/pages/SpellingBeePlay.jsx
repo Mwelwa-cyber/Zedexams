@@ -34,6 +34,7 @@ import { readJson, removeKey, writeJson } from '../../../shared/utils/safeStorag
 import LearnerLoading from '../../../shared/components/LearnerLoading'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import { GameTopBar, ZSays } from '../components/protoGameChrome'
+import SignInButton from '../components/SignInButton'
 
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('')
 const progressKey = (id, uid) => `zedexams:spelling-bee:${id}:${uid}`
@@ -184,7 +185,7 @@ export default function SpellingBeePlay() {
   )
 
   if (!currentUser) {
-    return page(<div className="bee-card bee-centre"><p className="bee-sub">Sign in to play.</p><Link to="/login" className="lhx-btn lhx-btn-primary lhx-btn-block">Sign in</Link></div>)
+    return page(<div className="bee-card bee-centre"><p className="bee-sub">Sign in to play.</p><SignInButton to={`/games/bee/${challengeId}`} /></div>)
   }
   if (error) {
     return page(<div className="bee-card bee-centre" role="alert"><p className="bee-sub">{error}</p><Link to={`/games/bee/${challengeId}`} className="lhx-btn lhx-btn-primary lhx-btn-block">Back to the challenge</Link></div>)

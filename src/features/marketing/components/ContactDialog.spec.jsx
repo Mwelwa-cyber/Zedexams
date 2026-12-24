@@ -66,11 +66,56 @@ describe('ContactDialog', () => {
 const SENDER = { name: 'Bwalya Chanda', email: 'bwalya@school.zm', role: 'teacher' }
 
 describe('ContactDialog for a teacher', () => {
-  it('asks a visitor for their details, starting on parent, as before', () => {
+  it('asks a visitor for their details, and does not guess who they are', async () => {
     render(<ContactDialog open onClose={vi.fn()} />)
     expect(screen.getByRole('heading', { name: 'Talk to us' })).toBeInTheDocument()
     expect(screen.getByLabelText('Your name')).toHaveValue('')
-    expect(screen.getByLabelText("I'm a…")).toHaveValue('parent')
+    expect(screen.getByLabelText("I'm a…")).toHaveValue('')
+    expect(screen.getByRole('option', { name: 'Choose one' })).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Mary' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'mary@example.com' } })
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hello' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
+    await screen.findByText('Message sent')
+    expect(addDoc.mock.calls[0][1]).not.toHaveProperty('role')
+  })
+
+  it('takes a visitor to the box that needs fixing and says so beside it', () => {
+    render(<ContactDialog open onClose={vi.fn()} />)
+    const send = () => fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
+    const name = screen.getByLabelText('Your name')
+    const email = screen.getByLabelText('Email')
+
+    send()
+    expect(name).toHaveFocus()
+    expect(name).toHaveAccessibleDescription('Please enter your name.')
+
+    fireEvent.change(name, { target: { value: 'Mary' } })
+    fireEvent.change(email, { target: { value: 'mary@' } })
+    send()
+    expect(email).toHaveFocus()
+    expect(email).toHaveAccessibleDescription('Please enter a valid email address.')
+    expect(name).not.toHaveAttribute('aria-invalid')
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(addDoc).not.toHaveBeenCalled()
+  })
+
+  it('lets the phone fill in name, email and number', () => {
+    render(<ContactDialog open onClose={vi.fn()} />)
+    expect(screen.getByLabelText('Your name')).toHaveAttribute('autocomplete', 'name')
+    expect(screen.getByLabelText('Email')).toHaveAttribute('autocomplete', 'email')
+    expect(screen.getByLabelText(/Phone/)).toHaveAttribute('autocomplete', 'tel')
+  })
+
+  it('shows Childline 116 on a child safety report, before and after sending', async () => {
+    render(<ContactDialog open onClose={vi.fn()} sender={SENDER} source="child-safety" />)
+    expect(screen.getByRole('link', { name: '116' })).toHaveAttribute('href', 'tel:116')
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'I am worried about a child' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
+    await screen.findByText('Message sent')
+    expect(addDoc.mock.calls[0][1].source).toBe('child-safety')
+    expect(screen.getByRole('link', { name: '116' })).toHaveAttribute('href', 'tel:116')
   })
 
   it('does not ask a signed-in teacher for what we know, and sends it', async () => {

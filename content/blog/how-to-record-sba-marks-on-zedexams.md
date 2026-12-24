@@ -83,6 +83,7 @@ auto-fill find last year's marks.
 Open the **Reports** tab and download any record as **Excel** or
 **Word** for your files or your head teacher. If you don't see your SBA
 record there, switch the view to **All terms**.
+Downloads come with the free trial, Pro and Max.
 
 ## Two habits that save trouble
 

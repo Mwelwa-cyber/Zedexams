@@ -480,6 +480,15 @@ they never saw. So `resolveLearnerGradeAccess`
   would be both false and inescapable, and would catch every admin and parent —
   they legitimately have no grade of their own.
 
+**The wizard asks two things, the grade and the subjects, and then opens Home
+(2026-12-24, owner).** The Meet Zed and reminder screens were taken out, and an
+old `?step=` link to either opens the first question. Reminders are in Settings;
+the wizard writes nothing about them, and the alerts switch reads "on" only when
+this device has said yes (`pushShownOn`). Finishing steps back over the set-up
+screens, so Back from Home never reopens them. A learner may be saved in any
+`LEARNER_ACCOUNT_GRADES` grade, which adds Grade 12 to the catalogue: they meet
+the waitlist screen.
+
 **`LearnerGradeGate` is composed inside `LearnerOnlyRoute`, not mounted per
 route.** `LearnerSetupGate` wraps `/dashboard` alone, which suffices for a
 redirect to a wizard. This gate cannot borrow that placement: "only Grade 7 may
@@ -1320,24 +1329,25 @@ and `sendAIChat` / `sendAIChatStream` in `src/utils/aiAssistant.js`.
   import, note import, the quiz editor, the Assessment Studio, answer
   explanations. Only the two chat exports were Zed's.
 - **The Zed MASCOT.** The character carries Race Zed, the games hub, GradeHub
-  art, the setup wizard, the notes reader tip boxes, notifications and the
+  art, the notes reader tip boxes, notifications and the
   marketing hero. It is not the chatbot and was explicitly kept.
 - **`CAPABILITY.AI_CHAT` in the consent taxonomy.** It now gates NOTHING —
   same treatment `SOCIAL` got when learner classes went — so consent records
   already stored against it keep their meaning, and a future conversational
   surface has to claim an existing capability rather than invent a sixth.
-- **`learnerSafety/` and `contentModeration.js`.** Generic screening with no
-  caller today; kept for the next surface a learner types into.
+- **`learnerSafety/` and `contentModeration.js`.** Both are in use:
+  `contentModeration.js` screens a learner's short answer, and `learnerSafety/`
+  screens every WhatsApp message and spots child-safety reports (see Bonga).
 
 **What went with it and is worth knowing.** The guardian `askZed` CONTROL and
 the `askZed` LINK PERMISSION were removed — a switch that governs nothing must
 not be drawn — which leaves **no control claiming `enforcement: 'server'`**;
 the test that keeps that claim honest is now vacuous by design rather than
 deleted. The one in-app child-safety reporting path was the Report control on
-each AI response, so `/child-safety` now points at Settings → Help & support →
-"Report a problem" (`ContactDialog` → `contactMessages`), which is a real
-surface. `softVerifyAppCheckHttp` has no callers left, so no HTTP path reports
-an `invalid` App Check token separately any more.
+each AI response. Its replacement is on `/child-safety` itself: "Report a safety
+concern" (`ContactDialog`, `source: 'child-safety'` → `contactMessages`), which
+needs no account. Learner and teacher Help have the same report.
+`softVerifyAppCheckHttp` is still called by `/api/tts`.
 
 **Stored data was not migrated.** `learnerSettings.zedAi`,
 `learnerSettings.aiAssistant`, `guardianControls.askZed` and
@@ -1628,8 +1638,8 @@ learner who has read a locked note's free part is not offered that note again.
   child can come back to needs a row there. The app's own step back is
   `stepBack(navigate)`, never a bare `navigate(-1)`. On the website a page asks
   before Back with `useBackHandler(active, fn, { web: true })`, and a pop-up
-  closes with `useBackClosesPopup(open)`; keep the guard on while its question is
-  open. `installPopGuard()` is called once, in `App.jsx`. A new page inside the
+  closes with `useBackClosesPopup(open)`, also on the first page of a visit
+  (`holdPopupEntry`); keep the guard on while its question is open. `installPopGuard()` is called once, in `App.jsx`. A new page inside the
   learner shell belongs to a tab: add it to `OWNED_PATHS` in `learnerTabs.js`.
 - **Shared learner parts** (`src/shared/components`): `LearnerPageTop`,
   `HomeButton` (`to="/"` on a page open to visitors), `LearnerLoading`,
@@ -1683,6 +1693,39 @@ day of the 2026 Term 2→3 break resolves as a holiday), `test:learner-home`,
 FREEZE THE CLOCK rather than mocking the calendar, and the distinction is the
 point: the bug was the real calendar not being consulted, so a stub agreeing
 with the expectation proves nothing.
+
+### Public pages and joining: rules (2026-12-24)
+
+- **Links to join carry the way back.** Use `joinLink('/register' | '/login', path)`
+  (`src/utils/returnTo.js`), never a bare address. `SignupPlanReturn` opens the
+  wanted page once after joining, the chosen plan first. A new reason for sending
+  someone to sign in needs its line in `features/auth/lib/signInReason.js`.
+- **A Google account with no profile has not joined.** `hasNotJoinedYet`
+  (`AuthContext`) asks the server, and `/register` asks for the role and the age.
+  Never give such an account a learner profile by itself.
+- **A visitor's practice is on their phone only** (`papers/quiz/lib/deviceRuns.js`).
+  `takeVisitorWork` (`shared/utils/visitorWork.js`) moves it only to an account made
+  after it, within 24 hours. An older account is asked first: phones are shared.
+- **A buyer needs an account first** (`MakeAccountFirst` in `UpgradeModal`). The server
+  refuses a learner plan for a teacher: `planReceiverProblem`, `test:payment-receiver`.
+- Public pages use `PublicHeader` and `PublicFooter`; legal pages use `LegalLayout`. In
+  the learner shell a visitor sees tabs from `resolveLearnerTabs({ visitor: true })`.
+- A visitor cannot read the notes list: add a new Grade 7 subject to `gradeNotes.js`.
+- **Child-safety reports have one rule**, `isChildSafetyReport`
+  (`learnerSafetyCore.js`): the urgent email, the admin bell and Echo all use it.
+- **Consent links: a GET decides nothing**, because email apps open links by
+  themselves. "Remove the account" is a question page; only its POST decides.
+- "Paper not found" shows only when the paper list was read and lacks the paper
+  (`paperGone.js`). A refused or partial read is a failed load.
+- **Saved pages** (`scripts/prerender*.mjs`): live data is refused except on `/status`
+  and `/papers`, and a page that still loads reCAPTCHA fails the build. Each paper
+  gets a page; its words come from `shared/utils/paperPageWords.js`, as in the app.
+- **A new staff feature folder** not named `admin…` or `teacher…` goes in
+  `STAFF_SCREENS` (`swStaffFiles.mjs`), or every phone downloads it. In `App.jsx`, a
+  staff part drawn on every page ends its import with `.catch(leftOut)`.
+- Share pictures: `sharePictureFor` (`shared/utils/sharePicture.js`), 1200x630.
+- Site map dates of legal pages come from the page's own `lastUpdated`; run
+  `npm run sitemap` after changing one. A `noindex` page stays out of the map.
 
 ### The parent portal is being retired in stages (2026-10)
 
@@ -1812,8 +1855,11 @@ subject chips, with a "Saved" chip for papers bookmarked in the viewer. On a
 phone the year chips and the "Papers from" switch sit behind ONE button beside
 the search box ("Year, source"; it names what is picked and opens by itself
 when the address carries a year or source); a computer keeps them open. My
-attempts, the ECZ exam timetable (only for an account that can open
-`/timetable`) and Quiz by topic are quiet links at the foot. The list's rules
+attempts, the ECZ exam timetable and Quiz by topic are quiet links at the foot.
+**`/timetable` and `/timetable/pdf` are open to everyone (2026-12-24)**, in the
+sitemap and prerendered. Between the last paper and the next timetable the page
+says "The 2027 timetable is not out yet", never a guessed date, and keeps the
+finished week behind a button. The list's rules
 are in `features/papers/lib/papersListCore.js` (`test:papers-list`). Each
 paper row ends in a pill: "Best 68%" (best finished exam attempt), "Question
 12" (a practice run or live exam to carry on), "Read only" (no quiz) or "New".
@@ -1823,7 +1869,8 @@ For a signed-in account the page makes three owner-only, equality-only reads
 once (`listMyPaperRecord` in `quiz/services/paperQuizHistory.js`: submitted and
 in-progress `paperQuizAttempts`, `practiceProgress`), folded by
 `summarizeMyPapers` and labelled by `paperStatus`; a failed read shows "Not started".
-A signed-out visitor makes no read.
+A signed-out visitor makes no such read: their pills and Carry on come from this
+phone (`quiz/lib/deviceRuns.js`).
 
 **Cover pictures on the computer cards (2026-12-20).** On a computer, a paper
 card shows the top of that paper's own front page in place of its coloured
@@ -2135,8 +2182,9 @@ Two rules override everything else in this area:
   guardian-initiated payment (`beneficiaryUid` set) does not take this route; it
   has its own. `/child-safety` and the Privacy Policy state this, so a change to
   the rule changes them too.
-- **The in-paper free set never walls the learner.** `PublicQuizRunner` ends the
-  RUN at the free-set boundary and goes to the results screen; the offer is an
+- **The in-paper free set never walls the learner.** The paper quiz
+  (`papers/quiz/pages/PaperQuizPage.jsx`) ends the RUN at the free-set boundary
+  and goes to the results screen (`QuizResults.jsx`); the offer is an
   inline `PaperContinueLock` that leads the results body (2026-10: directly under the
   score, not below a 30-row review) and states what finishing costs — "you need to
   pay K7 for 24 hours or K15 for a week or K50 for a month" — with Day pass, Weekly and
@@ -2144,9 +2192,9 @@ Two rules override everything else in this area:
   is a WEB-ONLY rung (`webOnly` in `src/config/plans.js`; `availablePlans(now, {native})`
   drops it in the Android build, whose learner Play panel sells subscriptions only). Inside the Android build the cards name the
   plan and print no Kwacha figure; Google Play's sheet owns the price. The free score,
-  free review and free weak topic stay reachable beneath it, never gated. Answers are written to a local draft BEFORE the results render (the
-  route's zero-Firestore-write property is unchanged — see
-  `features/papers/lib/paperAttemptDraft.js`). Papers declare
+  free review and free weak topic stay reachable beneath it, never gated. Practice answers and a finished practice are kept on the device
+  (`papers/quiz/lib/deviceRuns.js`), so leaving the results does not lose them; the
+  browser writes nothing to Firestore. Papers declare
   `freeSet: { toQuestion, sectionId }` landing on a section boundary.
 - **Surfaces live where their consumers can reach them without the checkout.**
   The subscription front door eagerly exports `UpgradeModal`; `PlanChip` and
@@ -2163,8 +2211,7 @@ Two rules override everything else in this area:
   server-side and guarded).
 
 Tests: `test:entitlements`, `test:guardian-unlock`, plus the Vitest specs beside
-each surface (`ContextualUnlockSheet`, `MomentOfWinModal`, `FreeSetResults`,
-`FreeSetMeter`, `paperAttemptDraft`, `PublicQuizRunner.freeset`).
+each surface (`ContextualUnlockSheet`, `MomentOfWinModal`, `QuizResults`).
 
 ### A past paper's clock is the paper's own (2026-08-20)
 
@@ -3434,7 +3481,7 @@ Beyond the content line, a fleet of **ops/growth agents** runs on schedules in `
 | **Vigil** (`hourlyMonitor`, runner `monitor.js`) | hourly | checks pages/Firebase/images/quizzes + today's daily quiz per live grade (builds a missing one so no learner pays the self-heal, and escalates a THIN bank — the one thing self-healing cannot fix); on failure asks Haiku for fixes, emails + files a GitHub bug issue → Mendi |
 | **Marshal** (`hourlyAgentSupervisor`, runner `marshal.js`) | hourly | the watchdog-of-watchdogs: confirms every scheduled agent that writes a predictable rollup actually ran in its window, surfaces stuck jobs / tripped breakers / recent failures into a single company-health verdict for the `/admin/company` HQ (files an `awaiting_approval` job when something's wrong). Deterministic, no LLM |
 | **Till** (`hourlyRevenueReconcile`) | hourly | re-queries Lenco for stale "pending" payments; finishes what a dropped webhook missed via the idempotent activation path |
-| **Echo** (`supportTriage`) | every 2h | classifies + prioritises new feedback + public `contactMessages`, drafts replies (Haiku) — never sends |
+| **Echo** (`supportTriage`) | every 2h | classifies + prioritises new feedback + public `contactMessages`, drafts replies (Haiku) — never sends. Skips child-safety reports (`isChildSafetyReport`): those are for a person |
 | **Gate** (`contentAutoPublish`) | every 30m | auto-approves content jobs passing a strict bar; OFF unless `agentControl/content.autoPublish === true` |
 | **Compass** (`weeklyProductSignal`) | Mon 06:00 | deterministic "what to build next" backlog from quiz/exam attempts |
 | **Anchor** (`weeklyRetentionScan`) | Mon 07:00 | finds learners who went quiet 14–45d ago + drafts a win-back nudge |
@@ -3517,7 +3564,7 @@ secret or gets `contents: write`.
 
 The full agent roster (including departments + invocation modes) is the single source of truth in `src/config/agents.js`; keep it and [`ORG.md`](./ORG.md) in sync when you add one.
 
-**Bonga** (`apiWhatsAppWebhook`, runner `functions/agents/runners/bonga.js`) is the one agent that talks to people directly. It's an `onRequest` webhook Meta calls on every inbound WhatsApp message: it classifies the message (study / support / sales), drafts a reply with Claude Haiku (`functions/agents/runners/bonga.js` is the pure, unit-testable brain; the model + Firestore I/O live in the webhook), and **auto-sends** the reply inside WhatsApp's 24-hour customer-service window via `metaWhatsApp.sendWhatsAppText`. Safety rails: the `X-Hub-Signature-256` HMAC is validated against `META_WHATSAPP_APP_SECRET` (fail-closed once set), `agentControl/bonga.paused` is an instant kill-switch, replies dedupe per Meta message id, and the system prompt forbids fabricating account/payment state. Conversations + reply status log to `whatsappConversations/{phone}`. New secrets: `META_WHATSAPP_VERIFY_TOKEN` (GET handshake) + `META_WHATSAPP_APP_SECRET` (payload HMAC), alongside the existing `META_WHATSAPP_TOKEN` / `META_WHATSAPP_PHONE_NUMBER_ID`. The pure webhook helpers (handshake match, signature check, payload parse) live in `functions/metaWhatsAppCore.js` so they test under plain `node` with no firebase-functions dep (the `*Core.js` split). Meta's webhook URL is `https://zedexams.com/api/whatsapp/webhook`.
+**Bonga** (`apiWhatsAppWebhook`, runner `functions/agents/runners/bonga.js`) is the one agent that talks to people directly. **It is OFF until an admin turns it on (`agentControl/bonga.enabled === true` and not `paused`; missing or unreadable means off), and then it serves parents and teachers only (owner, 2026-12-24).** While it is off nothing is answered or stored, except that the child-safety check still runs on every message. When it is on, it ASKS who is writing and the person answers with a number (1 parent, 2 teacher, 3 learner); `bongaAudience.js` reads the answer. Do not go back to working it out from free text: two versions did, and both let children through. An adult counts only from an answer to that question whose every word is known, or a whole "I am a parent" sentence ("Good morning teacher" is a greeting). It lasts one chat (20 quiet minutes end it, two hours at most) because phones are shared, and a message that might be a child's makes it ask again. A learner gets one fixed message with the site and Childline 116, and stays a learner for a day. The answer is saved in a transaction BEFORE anything is sent, and read again before each AI call and each reply; if it cannot be saved nobody is answered and Meta gets a 503. After a child-safety message the helper keeps quiet and forgets a parent's answer. Neither a learner's nor a stranger's words or name are kept. The switch is on `/admin/agents/bonga` (`startsOff` in `src/config/agents.js`). The Privacy, Child Safety and learner Help pages say that a person answers on WhatsApp, so change them BEFORE turning it on. The webhook also refuses everything until its two Meta secrets are stored and bound (docs/architecture.md). It's an `onRequest` webhook Meta calls on every inbound WhatsApp message. **Child safety comes first**: `handleUnsafeWhatsApp` (`functions/learnerSafety/childSafetyReport.js`, `test:whatsapp-safety`) checks every message and caption before the on/off switch, the API key and the model; a match gets the fixed Childline 116 reply and one urgent `child_safety` row in `contactMessages`, and its words never reach the model, the logs or `whatsappConversations`. For the rest it classifies the message (question / support / sales), drafts a reply with Claude Haiku (`functions/agents/runners/bonga.js` is the pure, unit-testable brain; the model + Firestore I/O live in the webhook), and **auto-sends** the reply inside WhatsApp's 24-hour customer-service window via `metaWhatsApp.sendWhatsAppText`. Safety rails: the `X-Hub-Signature-256` HMAC is validated against `META_WHATSAPP_APP_SECRET` (fail-closed once set), replies dedupe per Meta message id, and the system prompt forbids fabricating account/payment state. Conversations + reply status log to `whatsappConversations/{phone}`. New secrets: `META_WHATSAPP_VERIFY_TOKEN` (GET handshake) + `META_WHATSAPP_APP_SECRET` (payload HMAC), alongside the existing `META_WHATSAPP_TOKEN` / `META_WHATSAPP_PHONE_NUMBER_ID`. The pure webhook helpers (handshake match, signature check, payload parse) live in `functions/metaWhatsAppCore.js` so they test under plain `node` with no firebase-functions dep (the `*Core.js` split). Meta's webhook URL is `https://zedexams.com/api/whatsapp/webhook`.
 
 ### Ops alerts — email always, Slack opt-in (and the deploy trap behind it)
 
@@ -3572,7 +3619,8 @@ version 1, a Slack incoming webhook for `#zedexams-ops`); retiring the chat
 channel means deleting the `list.push(...)` in `opsAlertSecrets.js` and
 redeploying *before* destroying the secret. Every function whose
 `secrets` calls `opsAlertSecrets(...)` carries it (grep for it; there is no
-second list to keep). Since 2026-12-24 that includes `auditSettingsOnWrite`.
+second list to keep). Since 2026-12-24 that includes `auditSettingsOnWrite` and
+`apiWhatsAppWebhook`.
 
 **Sentry does NOT observe Cloud Functions, and is not going to (#2230).**
 `Sentry.init` lives only in `src/utils/sentry.js`; nothing under `functions/`
@@ -3839,7 +3887,9 @@ VitePWA `generateSW` with `registerType: 'autoUpdate'` — the new SW activates 
 
 **The worker answers app pages with `/app.html`, never `/index.html`** (the deployed `index.html` is the prerendered home page), and never answers an address a Cloud Function serves: a new `firebase.json` function rewrite must be on the list in `scripts/lib/swNavigateFallback.mjs` (`test:sw-navigate-fallback` reads `firebase.json`). It stores only readable copies of Storage pictures (`scripts/lib/swStorageCache.mjs`). Tapped web pushes reach an open tab through `src/app/NotificationLinkListener.jsx`. `build.target` is `scripts/lib/jsBuildTarget.mjs`, the same floor as the CSS.
 
-**A page change must not rename the other pages' files (2026-12).** The worker downloads every renamed file again, one at a time. Code the entry shares with lazy pages sits in its own `app-shared` chunk (`scripts/lib/sharedAppChunk.mjs`, `codeSplitting` in `vite.config.js`; the npm packages group has the higher priority, or `app-shared` swallows Firebase and Sentry), apart from `App.jsx`, which names every page's hashed file. While it sat in the entry chunk, every deploy renamed ~340 files (~1.9 MB gzipped), even an admin-only one. `check:bundle-edges` fails if any chunk imports the entry; `test:shared-app-chunk` covers the rule.
+**The install saves what a visitor or learner can open, not the whole app (2026-12-24).** `scripts/lib/swStaffFiles.mjs` works it out from the build graph and leaves out files only teachers and admins reach; those are saved on first use (`app-assets`), and `public/sw-reload-clients.js` uses `dist/app-files.json` to keep the pages a person has used across an update. A visitor who asked to save data is not given the worker (`src/utils/swFirstInstall.js`). `test:sw-staff-files`.
+
+**A page change must not rename the other pages' files (2026-12).** The worker downloads every renamed file it keeps again, one at a time. Code the entry shares with lazy pages sits in its own `app-shared` chunk (`scripts/lib/sharedAppChunk.mjs`, `codeSplitting` in `vite.config.js`; the npm packages group has the higher priority, or `app-shared` swallows Firebase and Sentry), apart from `App.jsx`, which names every page's hashed file. While it sat in the entry chunk, every deploy renamed ~340 files (~1.9 MB gzipped), even an admin-only one. `check:bundle-edges` fails if any chunk imports the entry; `test:shared-app-chunk` covers the rule.
 
 **Recovery never deletes what a learner saved.** `src/utils/swRecovery.js`
 (mirrored in `public/boot.js`) keeps `SAVED_CONTENT_CACHES` (note pictures, note

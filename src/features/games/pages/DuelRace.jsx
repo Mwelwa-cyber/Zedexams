@@ -31,6 +31,7 @@ import { loadDeletedGameIds } from '../../../utils/gameTombstones'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
 import { BadgePop, LeaveRoundButton, buildSaveNote } from '../components/protoGameChrome'
 import BackToGames from '../components/BackToGames'
+import SignInButton from '../components/SignInButton'
 import DuelScores from '../components/DuelScores'
 import Confetti from '../../../shared/components/Confetti'
 import FinishCard from '../../../shared/components/FinishCard'
@@ -219,7 +220,7 @@ const VERDICT_COPY = {
   tie: { title: 'It’s a draw!', sub: 'One more race settles it.' },
 }
 
-function ResultScreen({ outcome, note, onRematch, onBack }) {
+function ResultScreen({ outcome, note, askToSignIn, onRematch, onBack }) {
   const verdict = duelVerdict(outcome.score, outcome.zedScore)
   const copy = VERDICT_COPY[verdict]
   return (
@@ -234,6 +235,7 @@ function ResultScreen({ outcome, note, onRematch, onBack }) {
         home={null}
       >
         <p className="lhx-win-note">This was a practice race with Zed.{note ? ` ${note.replace(/\.?$/, '.')}` : ''}</p>
+        {askToSignIn && <SignInButton look="second" />}
       </FinishCard>
     </div>
   )
@@ -376,6 +378,7 @@ export default function DuelRace() {
           <ResultScreen
             outcome={outcome}
             note={raceNote}
+            askToSignIn={!currentUser}
             onRematch={rematch}
             onBack={goUp}
           />

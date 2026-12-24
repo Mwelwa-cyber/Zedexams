@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   applyActionCode,
   checkActionCode,
@@ -8,27 +8,43 @@ import {
 } from 'firebase/auth'
 import { doc, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { auth, db } from '../../../firebase/config'
-import Logo from '../../../shared/components/Logo'
+import AuthShell, { AUTH_INPUT_CLASS, AUTH_LABEL_CLASS } from '../components/AuthShell'
+import EyeButton from '../components/EyeButton'
 import Button from '../../../shared/components/Button'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { MIN_PASSWORD_LENGTH, passwordIssue } from '../../../utils/passwordPolicy'
 
-const INPUT_CLASS =
-  'w-full h-[46px] rounded-[10px] border-[1.5px] border-[#2A2A3C] bg-white ' +
-  'text-[#1A1F2E] text-sm font-body px-3.5 outline-none transition-colors ' +
-  'placeholder:text-[#B0AEBB] focus:border-[var(--accent)] ' +
-  'focus:ring-[3px] focus:ring-black/5'
-
 const FRIENDLY = {
-  'auth/expired-action-code':  'This link has expired. Please request a new one.',
-  'auth/invalid-action-code':  'This link is invalid or has already been used.',
+  'auth/expired-action-code':  'This link is old and no longer works.',
+  'auth/invalid-action-code':  'This link has already been used, or is not complete.',
+  'auth/network-request-failed': 'No internet. Check your connection, then open the link again.',
   'auth/user-disabled':        'This account has been disabled. Please contact support.',
   'auth/user-not-found':       'We could not find an account for this link.',
   'auth/weak-password':        'That password is too weak. Use at least 6 characters.',
 }
 
+const TEXT = 'text-center text-[15px] leading-relaxed text-[color:var(--text-muted)] break-words'
+
 function friendlyError(err, fallback) {
   return FRIENDLY[err?.code] ?? fallback
+}
+
+// Firebase restores a signed-in session a moment after the page opens. Never
+// longer than this: the link has been checked either way.
+const SESSION_WAIT_MS = 5000
+
+/** The signed-in person as the server knows them now, or null. */
+async function freshUser() {
+  await Promise.race([
+    auth.authStateReady(),
+    new Promise((resolve) => setTimeout(resolve, SESSION_WAIT_MS)),
+  ])
+  const user = auth.currentUser
+  if (user) {
+    await user.reload()
+    if (user.emailVerified) await user.getIdToken(true)
+  }
+  return user
 }
 
 export default function AuthAction() {
@@ -45,7 +61,7 @@ export default function AuthAction() {
 
   // Password-reset form state
   const [newPassword, setNewPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPw, setShowPw] = useState(false)
   const [submitting, setSubmitting]   = useState(false)
 
   useEffect(() => {
@@ -76,10 +92,9 @@ export default function AuthAction() {
           // of after the old token's ≤1h lifetime. Best-effort — a sessionless
           // open (e.g. link tapped on another device) just skips this.
           try {
-            if (auth.currentUser) {
-              await auth.currentUser.reload()
-              await auth.currentUser.getIdToken(true)
-              updateDoc(doc(db, 'users', auth.currentUser.uid), {
+            const user = await freshUser()
+            if (user) {
+              updateDoc(doc(db, 'users', user.uid), {
                 emailVerified: true,
                 emailVerifiedAt: serverTimestamp(),
               }).catch(() => null)
@@ -103,8 +118,19 @@ export default function AuthAction() {
         setError('Unsupported action. Please request a new email.')
         setStatus('error')
       } catch (err) {
+        // A verify link opened a second time (a mail program may open it first)
+        // is not a problem for somebody it has already verified.
+        const user = mode === 'verifyEmail' ? await freshUser().catch(() => null) : null
         if (cancelled) return
-        setError(friendlyError(err, 'This link could not be verified. Please request a new email.'))
+        if (user?.emailVerified) {
+          setAccountEmail(user.email ?? '')
+          setStatus('success')
+          return
+        }
+        const used = err?.code === 'auth/invalid-action-code' || err?.code === 'auth/expired-action-code'
+        setError(mode === 'verifyEmail' && used && !user
+          ? 'You may already be verified. Try signing in.'
+          : friendlyError(err, 'This link could not be verified. Please request a new email.'))
         setStatus('error')
       }
     }
@@ -125,11 +151,6 @@ export default function AuthAction() {
       setError(policyIssue)
       return
     }
-    if (newPassword !== confirmPassword) {
-      setError('Passwords do not match.')
-      return
-    }
-
     setSubmitting(true)
     try {
       await confirmPasswordReset(auth, oobCode, newPassword)
@@ -141,162 +162,113 @@ export default function AuthAction() {
     }
   }
 
+  // What a link that did not work leads to.
+  const wayOn = mode === 'resetPassword'
+    ? { label: 'Send me a new link', to: '/login?reset=1' }
+    : mode === 'verifyEmail' && auth.currentUser
+      ? { label: 'Get a new link', to: '/verify-email' }
+      : { label: 'Go to sign in', to: '/login' }
+
+  const title = {
+    loading: 'Checking your link…',
+    form: 'Set a new password',
+    success: { resetPassword: 'Password updated', verifyEmail: 'Email verified', recoverEmail: 'Email change reverted' }[mode],
+    error: 'This link did not work',
+  }[status]
+
   return (
-    <div
-      className="min-h-screen flex items-center justify-center p-6 relative overflow-hidden"
-      style={{
-        backgroundColor: 'var(--zt-surface)',
-        '--accent': '#B44F2D',
-        '--accent-bg': '#F8EADF',
-        '--accent-fg': '#83372C',
-      }}
-    >
+    <AuthShell title={title} logoLink={status !== 'form'}>
       <SeoHelmet
         title="Account action"
         description="Confirming your email or password reset link."
         path="/auth/action"
         noIndex
       />
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full opacity-10"
-          style={{ background: 'radial-gradient(circle, var(--accent) 0%, transparent 70%)' }} />
-        <div className="absolute -bottom-16 -left-16 w-56 h-56 rounded-full opacity-10"
-          style={{ background: 'radial-gradient(circle, var(--accent) 0%, transparent 70%)' }} />
-      </div>
 
-      <div className="bg-white rounded-[18px] shadow-xl w-full max-w-[400px] sm:max-w-[520px] px-8 pt-9 pb-8 animate-scale-in relative z-10">
-        <div className="flex flex-col items-center mb-2.5 gap-1">
-          <Logo variant="full" size="md" />
-          <p className="text-[12px] text-[#6E7280] font-body">Practise smart.</p>
-        </div>
+      {status === 'loading' && (
+        <p className={TEXT}>One moment while ZedExams checks this email link.</p>
+      )}
 
-        {status === 'loading' && (
-          <div className="text-center py-10">
-            <h2 className="text-[20px] font-bold text-[#1A1F2E]">Verifying your link…</h2>
-            <p className="text-[13px] text-[#6E7280] mt-2">One moment while ZedExams checks this email link.</p>
-          </div>
-        )}
-
-        {status === 'form' && mode === 'resetPassword' && (
-          <div className="animate-slide-up">
-            <div className="text-center mb-6">
-              <h2 className="text-[20px] font-bold text-[#1A1F2E]">Set a new password</h2>
-              <p className="text-[13px] text-[#6E7280] mt-1">
-                {accountEmail ? <>For <span className="font-semibold text-[#1A1F2E]">{accountEmail}</span></> : 'Enter your new password below.'}
-              </p>
-            </div>
-
-            <form onSubmit={handlePasswordReset} className="space-y-4">
-              <div>
-                <label htmlFor="new-password" className="block text-[13px] font-medium text-[#1A1F2E] mb-1.5">
-                  New password
-                </label>
+      {status === 'form' && (
+        <>
+          {accountEmail && (
+            <p className={`${TEXT} mb-5`}>
+              For <span className="font-semibold text-[color:var(--text)] break-all">{accountEmail}</span>
+            </p>
+          )}
+          <form onSubmit={handlePasswordReset} className="space-y-4">
+            <div>
+              <label htmlFor="new-password" className={AUTH_LABEL_CLASS}>New password</label>
+              <div className="relative">
                 <input
                   id="new-password"
-                  type="password"
+                  type={showPw ? 'text' : 'password'}
                   value={newPassword}
                   onChange={e => setNewPassword(e.target.value)}
                   required
                   minLength={MIN_PASSWORD_LENGTH}
                   autoComplete="new-password"
                   placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
-                  className={INPUT_CLASS}
+                  className={`${AUTH_INPUT_CLASS} pr-12`}
                 />
+                <EyeButton shown={showPw} onClick={() => setShowPw(v => !v)} />
               </div>
-
-              <div>
-                <label htmlFor="confirm-password" className="block text-[13px] font-medium text-[#1A1F2E] mb-1.5">
-                  Confirm new password
-                </label>
-                <input
-                  id="confirm-password"
-                  type="password"
-                  value={confirmPassword}
-                  onChange={e => setConfirmPassword(e.target.value)}
-                  required
-                  minLength={MIN_PASSWORD_LENGTH}
-                  autoComplete="new-password"
-                  placeholder="Re-type your new password"
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              {error && (
-                <p aria-live="polite" className="text-danger bg-danger-subtle border rounded-xl px-4 py-3 text-body-sm" style={{ borderColor: 'var(--danger-fg)' }}>
-                  {error}
-                </p>
-              )}
-
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                fullWidth
-                loading={submitting}
-              >
-                {submitting ? 'Saving…' : 'Save new password'}
-              </Button>
-            </form>
-          </div>
-        )}
-
-        {status === 'success' && (
-          <div className="text-center py-6 animate-slide-up">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-success-subtle">
-              <span aria-hidden="true" className="text-success text-2xl">✓</span>
+              <p className="text-[13px] text-[color:var(--text-muted)] mt-1.5">Tap the eye to check what you typed.</p>
             </div>
-            {mode === 'resetPassword' && (
-              <>
-                <h2 className="text-[20px] font-bold text-[#1A1F2E]">Password updated</h2>
-                <p className="text-[13px] text-[#6E7280] mt-2">
-                  You can now sign in to ZedExams with your new password.
-                </p>
-              </>
-            )}
-            {mode === 'verifyEmail' && (
-              <>
-                <h2 className="text-[20px] font-bold text-[#1A1F2E]">Email verified</h2>
-                <p className="text-[13px] text-[#6E7280] mt-2">
-                  {auth.currentUser
-                    ? <>Thanks for confirming {accountEmail || 'your email address'}. You&apos;re all set.</>
-                    : <>Thanks for confirming {accountEmail || 'your email address'}. You can now sign in to ZedExams.</>}
-                </p>
-              </>
-            )}
-            {mode === 'recoverEmail' && (
-              <>
-                <h2 className="text-[20px] font-bold text-[#1A1F2E]">Email change reverted</h2>
-                <p className="text-[13px] text-[#6E7280] mt-2">
-                  Your ZedExams sign-in email has been restored to {accountEmail || 'the previous address'}.
-                </p>
-              </>
-            )}
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
-              className="mt-6"
-              onClick={() => navigate(auth.currentUser ? '/' : '/login', { replace: true })}
-            >
-              {/* With a live session, "/" → RootRedirect lands the user on
-                  their role dashboard; signed-out opens the login form. */}
-              {auth.currentUser ? 'Continue to your dashboard' : 'Continue to sign in'}
-            </Button>
-          </div>
-        )}
 
-        {status === 'error' && (
-          <div className="text-center py-6 animate-slide-up">
-            <h2 className="text-[20px] font-bold text-[#1A1F2E]">Something went wrong</h2>
-            <p className="text-[13px] text-[#6E7280] mt-2">{error}</p>
-            <p className="text-[12.5px] text-[#6E7280] mt-4">
-              <Link to="/login" className="text-[var(--accent)] font-semibold hover:underline">
-                Back to sign in
-              </Link>
-            </p>
-          </div>
-        )}
-      </div>
-    </div>
+            {error && (
+              <p aria-live="polite" className="text-danger bg-danger-subtle border rounded-xl px-4 py-3 text-body-sm" style={{ borderColor: 'var(--danger-fg)' }}>
+                {error}
+              </p>
+            )}
+
+            <Button type="submit" variant="primary" size="lg" fullWidth loading={submitting}>
+              {submitting ? 'Saving…' : 'Save new password'}
+            </Button>
+          </form>
+        </>
+      )}
+
+      {status === 'success' && (
+        <>
+          <p className={TEXT}>
+            {mode === 'resetPassword' && 'You can now sign in to ZedExams with your new password.'}
+            {mode === 'verifyEmail' && (auth.currentUser
+              ? <>Thanks for confirming {accountEmail || 'your email address'}. You&apos;re all set.</>
+              : <>Thanks for confirming {accountEmail || 'your email address'}. You can now sign in to ZedExams.</>)}
+            {mode === 'recoverEmail' && <>Your ZedExams sign-in email has been restored to {accountEmail || 'the previous address'}.</>}
+          </p>
+          {/* With a live session, "/" → RootRedirect lands the user on their
+              role dashboard; signed-out opens the login form. */}
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
+            className="mt-6"
+            onClick={() => navigate(auth.currentUser ? '/' : '/login', {
+              replace: true,
+              state: auth.currentUser ? null : { email: accountEmail },
+            })}
+          >
+            {auth.currentUser ? 'Continue' : 'Continue to sign in'}
+          </Button>
+        </>
+      )}
+
+      {status === 'error' && (
+        <>
+          <p role="alert" className={TEXT}>{error}</p>
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
+            className="mt-6"
+            onClick={() => navigate(wayOn.to, { replace: true })}
+          >
+            {wayOn.label}
+          </Button>
+        </>
+      )}
+    </AuthShell>
   )
 }

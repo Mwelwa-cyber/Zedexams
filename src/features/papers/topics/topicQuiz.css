@@ -60,3 +60,5 @@
 .tq-review-meta { font-size: 12px; font-weight: 700; color: var(--pq-ink-2); }
 .tq-review-q { font-size: 15px; font-weight: 700; color: var(--pq-ink); }
 .tq-review-right { font-weight: 800; color: var(--pq-ink); border-left: 4px solid var(--pq-green); padding-left: 8px; }
+.tq-premium { margin: 4px 0 0; text-align: center; font-size: 15px; font-weight: 700; }
+.tq-premium a { display: inline-flex; align-items: center; min-height: 44px; color: var(--pq-indigo); text-decoration: underline; text-underline-offset: 3px; }

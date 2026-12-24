@@ -1,18 +1,36 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { resolvePostAuthPath } from '../../../utils/navigation'
 import { friendlyVerificationError } from '../../../utils/verification'
-import Logo from '../../../shared/components/Logo'
+import { requiresGuardianConsent } from '../../../utils/guardianConsent'
+import { clearReturnTo } from '../../../utils/returnTo'
+import { lockAgeAnswer, writeSignupFlow } from '../../../utils/signupOnboarding'
 import Button from '../../../shared/components/Button'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
-import { AUTH_TEXT_LINK } from '../components/AuthShell'
+import AuthShell, { AUTH_TEXT_LINK } from '../components/AuthShell'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import FullScreenLoader from '../../../shared/components/FullScreenLoader'
 
 // Silent focus/visibility re-checks are throttled so switching tabs
 // repeatedly doesn't hammer the Auth server.
 const AUTO_CHECK_THROTTLE_MS = 10_000
+// With the page open in front of them it also asks by itself, for the first
+// five minutes only: every question is a call to the sign-in server.
+const AUTO_CHECK_EVERY_MS = 15_000
+const AUTO_CHECK_TIMES = 20
+
+/** What a second sign-up need not ask again (never the address: it was wrong). */
+function answersToKeep(profile) {
+  if (!profile) return null
+  const { role, displayName, dob, dobSource, guardian } = profile
+  return {
+    role,
+    displayName,
+    ...(role === 'learner' && dob ? { dob, dobSource, isMinor: requiresGuardianConsent(dob) } : {}),
+    ...(guardian?.channel === 'email' && guardian.contact ? { guardianDraft: guardian.contact } : {}),
+  }
+}
 
 /**
  * The verification gate for unverified email/password accounts. Every route
@@ -33,9 +51,9 @@ export default function VerifyEmail() {
   const [resending, setResending] = useState(false)
   // Which question is open: 'email' or 'signout'. Both end the session.
   const [asking, setAsking] = useState('')
-  // Where the page goes once nobody is signed in. Signing out redraws this page
-  // before `logout` returns, so the way on has to be known by then.
-  const [afterSignOut, setAfterSignOut] = useState('/login')
+  // Signing out redraws this page before `logout` returns; while they start
+  // again it waits here, so their answers are kept before /register reads them.
+  const [startingAgain, setStartingAgain] = useState(false)
   const [cooldown, setCooldown] = useState(0)
   const [feedback, setFeedback] = useState(null) // { kind: 'ok'|'err'|'info', text }
   const lastAutoCheckRef = useRef(0)
@@ -64,23 +82,40 @@ export default function VerifyEmail() {
     const onFocus = () => silentCheck()
     window.addEventListener('focus', onFocus)
     document.addEventListener('visibilitychange', onFocus)
+    let left = AUTO_CHECK_TIMES
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') silentCheck()
+      left -= 1
+      if (!left) clearInterval(timer)
+    }, AUTO_CHECK_EVERY_MS)
     return () => {
+      clearInterval(timer)
       window.removeEventListener('focus', onFocus)
       document.removeEventListener('visibilitychange', onFocus)
     }
   }, [currentUser, emailVerified, silentCheck])
 
+  // Where a guard, or the sign-in page, found them. Opening it here is the one
+  // time it is opened (utils/returnTo).
+  const from = location.state?.from
+  const fromPath = from ? `${from.pathname || ''}${from.search || ''}` || null : null
+  useEffect(() => {
+    if (emailVerified && fromPath) clearReturnTo()
+  }, [emailVerified, fromPath])
+
   // ── Guard block: this page renders ONLY for signed-in, unverified users ──
   if (!authReady || loading || (currentUser && emailVerified === null)) {
     return <FullScreenLoader label="Restoring your session…" />
   }
-  if (!currentUser) return <Navigate to={afterSignOut} replace />
+  if (!currentUser) {
+    return startingAgain
+      ? <FullScreenLoader label="One moment…" />
+      : <Navigate to="/login" replace />
+  }
   if (emailVerified) {
     // Same rule as Login: the stashed page is honoured only when this account
     // can actually open it, so verifying never lands a teacher on a learner
     // route they were bounced from.
-    const from = location.state?.from
-    const fromPath = from ? `${from.pathname || ''}${from.search || ''}` || null : null
     return <Navigate to={resolvePostAuthPath(userProfile, fromPath, '/')} replace />
   }
 
@@ -130,13 +165,18 @@ export default function VerifyEmail() {
     // An unverified account can't prove it owns the old address, so the safe
     // "change email" is: sign out and register again with the right one.
     // (In-place verifyBeforeUpdateEmail is a possible future enhancement.)
-    setAfterSignOut('/register')
+    const answers = answersToKeep(userProfile)
+    setStartingAgain(true)
     await logout()
-    navigate('/register', { replace: true })
+    if (answers) {
+      writeSignupFlow(answers)
+      // The birthday they gave is still the answer on this device.
+      if (answers.dob) lockAgeAnswer(answers.dob, answers.dobSource)
+    }
+    navigate(answers ? '/register?step=auth' : '/register', { replace: true })
   }
 
   async function handleSignOut() {
-    setAfterSignOut('/login')
     await logout()
     navigate('/login', { replace: true })
   }
@@ -144,48 +184,24 @@ export default function VerifyEmail() {
   const busy = checking || resending
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center p-4 sm:p-6 relative overflow-y-auto"
-      style={{
-        backgroundColor: 'var(--zt-surface)',
-        '--accent': '#B44F2D',
-        '--accent-bg': '#F8EADF',
-        '--accent-fg': '#83372C',
-      }}
-    >
+    <AuthShell title="Verify your email" logoLink={false}>
       <SeoHelmet
         title="Verify your email"
         description="Confirm your email address to start using ZedExams."
         path="/verify-email"
         noIndex
       />
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full opacity-10"
-          style={{ background: 'radial-gradient(circle, var(--accent) 0%, transparent 70%)' }} />
-        <div className="absolute -bottom-16 -left-16 w-56 h-56 rounded-full opacity-10"
-          style={{ background: 'radial-gradient(circle, var(--accent) 0%, transparent 70%)' }} />
-      </div>
 
-      <div className="bg-white rounded-[18px] shadow-xl w-full max-w-[calc(100vw-2rem)] sm:max-w-[520px] px-5 sm:px-8 pt-9 pb-8 animate-scale-in relative z-10">
-        <div className="flex flex-col items-center mb-2.5 gap-1">
-          <Logo variant="full" size="md" />
-          <p className="text-[12px] text-[#6E7280] font-body">Practise smart.</p>
-        </div>
-
-        <div className="text-center mb-6 animate-slide-up">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent-bg)]">
-            <span aria-hidden="true" className="text-2xl">✉️</span>
-          </div>
-          <h1 className="text-[20px] font-bold text-[#1A1F2E]">Verify your email</h1>
-          <p className="text-[13px] text-[#6E7280] mt-2 leading-relaxed">
+        <div className="text-center mb-6 text-[15px] leading-relaxed text-[color:var(--text-muted)]">
+          <p>
             {sendFailed ? 'We could not send the link to' : 'We sent a verification link to'}
             {' '}
-            <span className="font-semibold text-[#1A1F2E] break-all">
+            <span className="font-semibold text-[color:var(--text)] break-all">
               {currentUser.email || 'your email address'}
             </span>
             .
           </p>
-          <p className="text-[13px] text-[#6E7280] mt-2 leading-relaxed">
+          <p className="mt-2">
             {sendFailed ? (
               <>Your account is made. Check your internet, then tap <strong>Send the link</strong> to try again.</>
             ) : (
@@ -235,7 +251,12 @@ export default function VerifyEmail() {
           </Button>
         </div>
 
-        <div className="flex items-center justify-center gap-3 mt-4 text-[14px]">
+        <p className="mt-3 text-center text-[14px] text-[color:var(--text-muted)]">
+          While you wait,{' '}
+          <Link to="/papers" className={`${AUTH_TEXT_LINK} text-[var(--accent)]`}>look at the past papers</Link>
+        </p>
+
+        <div className="flex items-center justify-center gap-3 mt-1 text-[14px]">
           <button
             type="button"
             onClick={() => setAsking('email')}
@@ -244,12 +265,12 @@ export default function VerifyEmail() {
           >
             Start again with a different email
           </button>
-          <span aria-hidden="true" className="text-[#ddd]">|</span>
+          <span aria-hidden="true" className="text-[color:var(--border)]">|</span>
           <button
             type="button"
             onClick={() => setAsking('signout')}
             disabled={busy}
-            className={`${AUTH_TEXT_LINK} text-[#6E7280] disabled:opacity-50`}
+            className={`${AUTH_TEXT_LINK} text-[color:var(--text-muted)] disabled:opacity-50`}
           >
             Sign out
           </button>
@@ -259,10 +280,8 @@ export default function VerifyEmail() {
             account"; it actually signs out and registers a NEW one, because an
             unverified account cannot prove it owns the old address (see
             handleChangeEmail). Without this sentence the first account is
-            abandoned silently — and for an under-18 signup that leaves a minor
-            record with an undeliverable address and no guardian attached to
-            it. */}
-        <p className="mt-3 text-center text-[11.5px] leading-snug text-[#6E7280]">
+            abandoned silently. */}
+        <p className="mt-3 text-center text-[11.5px] leading-snug text-[color:var(--text-muted)]">
           Starting again makes a new account. This one stays unverified and
           unused.
         </p>
@@ -283,7 +302,6 @@ export default function VerifyEmail() {
             else handleSignOut()
           }}
         />
-      </div>
-    </div>
+    </AuthShell>
   )
 }

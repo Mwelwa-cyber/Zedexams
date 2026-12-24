@@ -23,6 +23,8 @@
  * a free templated acknowledgement when no model key is configured.
  */
 
+const {isChildSafetyReport} = require("../../learnerSafety/learnerSafetyCore");
+
 const MAX_ITEMS = 40;
 
 // Words that push an item to "high" regardless of its category — money,
@@ -218,11 +220,10 @@ async function runEchoTriage({db, draftReply, now = Date.now(), maxItems = MAX_I
   // `maxItems` budget. Feedback (low-volume in-app suggestion box) goes first so
   // it rarely consumes much of the budget, leaving the bulk for the
   // higher-volume, UI-less contactMessages backlog this fix targets.
-  await drain("feedback", (d) => d.status === "new" && !d.echoProcessedAt);
   // A child safety report is a person's to answer: its words go to no model and
   // no reply is drafted for it (the email reply tool refuses it too).
-  await drain("contactMessages", (d) => !d.echoProcessedAt &&
-    d.category !== "child_safety" && d.source !== "learner-wrong-guardian");
+  await drain("feedback", (d) => d.status === "new" && !d.echoProcessedAt && !isChildSafetyReport(d));
+  await drain("contactMessages", (d) => !d.echoProcessedAt && !isChildSafetyReport(d));
 
   // Persist how far each channel drained so the next run resumes after it.
   if (advanced) {
