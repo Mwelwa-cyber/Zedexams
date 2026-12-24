@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import Desk, { PartWord, PartWords } from '../components/Desk'
 import { DownIcon } from '../components/Icons'
 import { Note, NoteList } from '../components/PhonicsNotes'
-import { notesPath, soundsPath, teacherPath } from '../lib/paths'
+import useDesk from '../hooks/useDesk'
 import { GUIDE_PARTS, TRY_WORDS } from '../lib/teacher/guideParts'
 import { partsOf, wordOf } from '../lib/teacher/parts'
 import { NOTES, noteFor } from '../lib/teacher/phonicsNotes'
@@ -41,16 +41,17 @@ function TryIt() {
 /**
  * How to teach reading, in nine short parts. One is open at a time: under its
  * own button on a phone, beside the list on a computer. The phonics notes are
- * further in, at ?note=.
+ * further in, at ?note=, and only for admins until the owner has read them.
  */
 export default function ZedphonicsGuidePage() {
   const [params, setParams] = useSearchParams()
+  const { open: forAll, worded, notesPath, soundsPath, teacherPath } = useDesk()
   const open = GUIDE_PARTS.find((p) => p.id === params.get('part')) || GUIDE_PARTS[0]
   const here = useRef(null)
   const tapped = useRef(false)
   // On a phone the part above closes, so the one just opened would jump off the screen.
   useEffect(() => { if (tapped.current) here.current?.scrollIntoView?.({ block: 'nearest' }) }, [open])
-  if (params.has('note')) {
+  if (params.has('note') && !forAll) {
     const note = noteFor(params.get('note'))
     return note ? <Note note={note} /> : <NoteList />
   }
@@ -68,7 +69,7 @@ export default function ZedphonicsGuidePage() {
               {on && (
                 <div className="zph-guide-part">
                   <h2>{part.title}</h2>
-                  {part.say.map(([kind, text, words]) => <Line key={text} kind={kind} text={text} words={words} n={kind === 'step' ? n += 1 : 0} />)}
+                  {part.say.map(([kind, text, words]) => <Line key={text} kind={kind} text={worded(text)} words={words} n={kind === 'step' ? n += 1 : 0} />)}
                   {part.tryIt && <TryIt />}
                 </div>
               )}
@@ -77,7 +78,7 @@ export default function ZedphonicsGuidePage() {
         })}
       </div>
       <Link className="zph-desk-go is-main" to={soundsPath()}>See how to teach one sound</Link>
-      <Link className="zph-desk-go" to={notesPath()}>Read the {NOTES.length} phonics notes</Link>
+      {!forAll && <Link className="zph-desk-go" to={notesPath()}>Read the {NOTES.length} phonics notes</Link>}
     </Desk>
   )
 }

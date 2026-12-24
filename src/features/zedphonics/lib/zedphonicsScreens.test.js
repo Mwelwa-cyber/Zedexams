@@ -18,7 +18,7 @@ import { ALPHABET, PICTURES, STAGES, lessonFor, lessonSteps } from './zedphonics
 import { doorFit, wordToTry } from './doors.js'
 import { TRACE_LETTERS } from './traceLetters.js'
 import { freshTrace, pathPoints, roomOf, spotAt, traceStep, traceStrokes, traceTo, tracedOf } from './traceCore.js'
-import { ZEDPHONICS_BASE, alphabetPath, birdsPath, checkPath, everydayPath, lessonPath, stagePath, storiesPath } from './paths.js'
+import { TEACHER_DESK, ZEDPHONICS_BASE, alphabetPath, birdsPath, checkPath, everydayPath, lessonPath, stagePath, storiesPath } from './paths.js'
 import { BIRD_GROUPS } from './birds.js'
 import { SONG, songOf } from './birdSong.js'
 import { A_DAY, KNOWN, NO_DAYS, dayKey, dayNumber, finishDay, nextWord, optionsOf, startWords, tapWord, wordsOn } from './everydayCore.js'
@@ -182,6 +182,11 @@ assert.equal(ALPHABET.length, ALL_LETTERS)
 
 // ── Where it lives: under /admin until it opens to learners ────────────────────
 for (const path of [ZEDPHONICS_BASE, alphabetPath(), lessonPath('t')]) assert.match(path, /^\/admin\/zedphonics/)
+// Every teacher has these four, not only an admin; a learner has none of them.
+const app = readFileSync(new URL('../../../app/App.jsx', import.meta.url), 'utf8')
+for (const path of [TEACHER_DESK.teacherPath(), TEACHER_DESK.guidePath(), TEACHER_DESK.soundsPath(), TEACHER_DESK.worksheetsPath()]) {
+  assert.match(app, new RegExp(`path="${path}"\\s+element=\\{<ProtectedRoute requiredRole="teacher"><Zedphonics\\w+ /></ProtectedRoute>\\}`), path)
+}
 
 // ── What is kept on the device ─────────────────────────────────────────────
 const store = new Map()

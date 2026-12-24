@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { paywall } from '../../../engines/payment-engine/paywall'
 import { spotAt, traceStrokes } from '../lib/traceCore'
 import { TRACE_LETTERS } from '../lib/traceLetters'
+import { GUIDE_PARTS } from '../lib/teacher/guideParts'
 import { LESSONS } from '../lib/zedphonicsContent'
 import WordMap from '../components/WordMap'
 import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsGuidePage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsOpenPage, ZedphonicsPicturesPage, ZedphonicsSoundsPage, ZedphonicsStoriesPage, ZedphonicsTeacherPage, ZedphonicsWordsPage, ZedphonicsWorksheetsPage } from './Zedphonics'
@@ -43,6 +44,9 @@ const open = (path) => render(
       <Route path="/admin/zedphonics/teacher/sounds" element={<ZedphonicsSoundsPage />} />
       <Route path="/admin/zedphonics/worksheets" element={<ZedphonicsWorksheetsPage />} />
       <Route path="/admin/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
+      {[['teacher', ZedphonicsTeacherPage], ['teacher/guide', ZedphonicsGuidePage], ['teacher/sounds', ZedphonicsSoundsPage], ['worksheets', ZedphonicsWorksheetsPage]].map(([path, Page]) => (
+        <Route key={path} path={`/zedphonics/${path}`} element={<Page />} />
+      ))}
     </Routes>
   </MemoryRouter>,
 )
@@ -523,15 +527,10 @@ describe('Zedphonics for every teacher and learner', () => {
     expect(doors()).toHaveLength(5)
   })
 
-  it('leads a teacher and an admin back to their own home', () => {
-    account.isTeacher = true
-    open('/zedphonics')
-    expect(screen.getByRole('link', { name: 'Teacher home' }).getAttribute('href')).toBe('/teacher')
-    cleanup()
+  it('leads an admin to the whole of it', () => {
     account.isAdmin = true
     open('/zedphonics')
     expect(screen.getByRole('link', { name: 'Admin view' }).getAttribute('href')).toBe('/admin/zedphonics')
-    delete account.isTeacher
     delete account.isAdmin
   })
 })
@@ -1339,5 +1338,72 @@ describe('the front page', () => {
     expect(screen.getByText('1 of 20 sets of words done')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Words with at, done' }).querySelector('.zph-pic')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Words with an, next' }).querySelector('.zph-pic')).toBeNull()
+  })
+})
+
+describe('the page every teacher has', () => {
+  const links = () => [...document.querySelectorAll('a')].map((a) => a.getAttribute('href'))
+  const tap = (name) => fireEvent.click(screen.getByRole('link', { name }))
+  const ask = vi.fn()
+  let stop
+  beforeEach(() => {
+    // An ordinary teacher on the free plan: no admin, nothing paid.
+    Object.assign(account, { isTeacher: true, isAdmin: false, userProfile: { role: 'teacher' } })
+    stop = paywall.subscribe(ask)
+    ask.mockClear(); file.downloadSheet.mockClear(); file.printSheet.mockClear()
+  })
+  afterEach(() => {
+    stop()
+    for (const k of ['isTeacher', 'isAdmin', 'userProfile']) delete account[k]
+  })
+
+  it('has the alphabet, the worksheets and the guide, also from the front page', () => {
+    open('/zedphonics')
+    expect(screen.getByRole('heading', { name: 'Zedphonics for teachers' })).toBeTruthy()
+    expect(links()).toEqual(['/teacher', '/zedphonics/alphabet?for=class', '/zedphonics/worksheets', '/zedphonics/teacher/guide'])
+    tap(/The alphabet/)
+    expect(screen.getByText('Letter 1 of 26')).toBeTruthy()
+    press('Leave the alphabet')
+    tap(/Worksheets/)
+    expect(screen.getByRole('img', { name: 'The worksheet Trace the letter s' })).toBeTruthy()
+    tap('For teachers')
+    tap(/How to teach reading/)
+    expect(screen.getByText(/Children read with the sound/)).toBeTruthy()
+    tap('See how to teach one sound')
+    expect(screen.getByText('Tap a sound to read how to teach it.')).toBeTruthy()
+    tap('How to teach reading')
+    tap('For teachers')
+    expect(screen.getByRole('heading', { name: 'Zedphonics for teachers' })).toBeTruthy()
+  })
+
+  it('leads nowhere that is not open to them yet, and does not speak of it', () => {
+    const check = (path) => {
+      cleanup()
+      open(path)
+      expect(links().filter((to) => !/^\/(zedphonics\/|teacher$)/.test(to)), path).toEqual([])
+      expect(document.body.textContent, path).not.toMatch(/Show it to the class|Short story|phonics notes|slides?,? (st shares|they share)/i)
+    }
+    check('/zedphonics/teacher')
+    for (const { id } of GUIDE_PARTS) check(`/zedphonics/teacher/guide?part=${id}`)
+    for (let n = 1; n <= 9; n += 1) check(`/zedphonics/teacher/sounds?show=1&stage=${n}`)
+    for (const id of ['s', 'bl', 'sh']) check(`/zedphonics/teacher/sounds?card=${id}`)
+    check('/zedphonics/worksheets')
+    // The owner reads the notes first: their address opens the guide.
+    check('/zedphonics/teacher/guide?note=blending')
+    expect(screen.getByRole('heading', { name: 'How to teach reading' })).toBeTruthy()
+  })
+
+  it('shows every sheet free, and asks for a paid plan before a file or a print', async () => {
+    open('/zedphonics/worksheets')
+    press('Download Trace the letter s')
+    press('Print Trace the letter s')
+    expect(ask.mock.calls.map(([e]) => e.reason)).toEqual(['download-locked', 'download-locked'])
+    expect(file.downloadSheet).not.toHaveBeenCalled()
+    expect(file.printSheet).not.toHaveBeenCalled()
+    cleanup()
+    account.userProfile = { role: 'teacher', teacherPlan: 'pro' }
+    open('/zedphonics/worksheets')
+    await act(async () => press('Download Trace the letter s'))
+    expect(file.downloadSheet).toHaveBeenCalledTimes(1)
   })
 })

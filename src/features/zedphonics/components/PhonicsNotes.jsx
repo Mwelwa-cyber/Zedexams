@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { guidePath, notePath, notesPath } from '../lib/paths'
+import useDesk from '../hooks/useDesk'
 import { NOTE_GROUPS, noteAfter } from '../lib/teacher/phonicsNotes'
 import Desk from './Desk'
 
@@ -8,6 +8,7 @@ const toTop = () => document.querySelector('.zph-desk')?.scrollTo?.(0, 0)
 
 /** All the notes, group by group. */
 export function NoteList() {
+  const { guidePath, notePath } = useDesk()
   return (
     <Desk back="How to teach reading" backTo={guidePath()} title="Phonics notes" about="Short notes for a teacher who has never studied phonics. Tap one to read it.">
       <div className="zph-notes">
@@ -32,6 +33,7 @@ const Table = ({ rows: [head, ...rows] }) => (
 /** One note: what it is, examples, how to teach it and the mistake to avoid. */
 export function Note({ note }) {
   const navigate = useNavigate()
+  const { notePath, notesPath } = useDesk()
   useEffect(toTop, [note])
   const { title, is, examples, points, table, steps, more, mistake } = note
   const extra = more && <p>{more}</p>

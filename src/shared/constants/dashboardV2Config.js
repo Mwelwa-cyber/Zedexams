@@ -72,7 +72,7 @@ export const TEACHER_NAV_GROUPS = [
       { id: 'assessments', label: 'Assessments', icon: FileText, to: '/teacher/assessment-papers' },
       { id: 'notes-guides', label: 'Notes & Guides', icon: BookMarked, to: '/teacher/notes-guides' },
       { id: 'past-papers', label: 'Past Papers', icon: FileClock, to: '/papers' },
-      { id: 'zedphonics', label: 'Zedphonics', icon: Turtle, to: '/zedphonics' },
+      { id: 'zedphonics', label: 'Zedphonics', icon: Turtle, to: '/zedphonics/teacher' },
       { id: 'register', label: 'Class List', icon: ListChecks, to: '/teacher/register' },
       { id: 'attendance', label: 'Class Register', icon: ClipboardCheck, to: '/teacher/attendance' },
       { id: 'syllabi', label: 'Syllabi Studio', icon: Files, to: '/teacher/syllabi' },

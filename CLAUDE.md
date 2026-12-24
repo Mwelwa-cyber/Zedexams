@@ -756,7 +756,7 @@ The short stories (`StoryRun.jsx`, `lib/stories.js`) follow letter groups 1
 and 2: read each sentence, and only then see its picture, then read the whole
 story, then find each missing last word.
 
-- **Hidden.** Fourteen routes under `/admin/zedphonics`, `ProtectedRoute` +
+- **Hidden.** Every route under `/admin/zedphonics`, `ProtectedRoute` +
   `AdminMfaGate`, no `AdminLayout` (each screen fills the window). The only
   link is a tab in `adminNav.js`. Nothing a learner, parent or teacher opens
   may link to it. `lib/paths.js` holds the base path and the ways out
@@ -765,8 +765,14 @@ story, then find each missing last word.
 - **What everyone has is `/zedphonics`**: any signed-in teacher or learner, of any
   grade, opens the alphabet free (`ZedphonicsOpenPage.jsx`), and sees every other
   part greyed out as "Coming soon". It reads and saves nothing. The way in is
-  `ZedphonicsCard`, on the learner's Home and the teacher's. The whole of
-  Zedphonics stays under `/admin/zedphonics` until the owner opens it.
+  `ZedphonicsCard`, on the learner's Home. The whole of Zedphonics stays under
+  `/admin/zedphonics` until the owner opens it.
+- **What every teacher has is `/zedphonics/teacher`** (the side menu; `/zedphonics`
+  sends a teacher there): the alphabet, the worksheets and the guide with its
+  sound cards, `requiredRole="teacher"`. The same page components serve both
+  addresses; `hooks/useDesk.js` gives the paths, and with `open` true leaves out
+  the lessons, the stories, My class and the phonics notes (the owner reads those
+  first). A new link on a teacher's page must be checked against `open`.
 - **The front page is five doors** (the owner's ask: a front page with everything
   on it was too much for a child): Learn my sounds, Everyday words, Games (only
   the games), Write it and Stories (`components/doors/`, sizes in
