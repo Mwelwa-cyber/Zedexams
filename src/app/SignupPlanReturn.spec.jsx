@@ -77,6 +77,40 @@ describe('SignupPlanReturn', () => {
   })
 })
 
+describe('SignupPlanReturn — an account that already has it', () => {
+  const later = new Date(Date.now() + 86_400_000).toISOString()
+  const as = (who, extra) => ({ ...who, userProfile: { ...who.userProfile, ...extra } })
+  const paid = (plan) => ({ subscriptionStatus: 'active', subscriptionPlan: plan, subscriptionExpiry: later })
+
+  it('takes a Premium learner to the page, not to the checkout', () => {
+    auth = as(learner, paid('monthly'))
+    rememberSignupPlan({ role: 'learner', planId: 'weekly' })
+    rememberReturnTo('/papers/p1/quiz')
+    expect(open('/dashboard')).toBe('/papers/p1/quiz -')
+    expect(readSignupPlan()).toBeNull()
+  })
+
+  it('does the same on a free trial, unless there is only the plan', () => {
+    auth = as(learner, { learnerTrialEndsAt: later })
+    rememberSignupPlan({ role: 'learner', planId: 'weekly' })
+    rememberReturnTo('/papers/p1/quiz')
+    expect(open('/dashboard')).toBe('/papers/p1/quiz -')
+    document.body.innerHTML = ''
+    rememberSignupPlan({ role: 'learner', planId: 'weekly' })
+    expect(open('/dashboard')).toBe('/my-subscription weekly')
+  })
+
+  it.each([
+    ['max_monthly', 'pro_monthly', '/teacher -'],
+    ['pro_monthly', 'pro_yearly', '/teacher -'],
+    ['pro_monthly', 'max_monthly', '/teacher/subscription max_monthly'],
+  ])('a teacher on %s who chose %s ends on %s', (has, chose, where) => {
+    auth = as(teacher, paid(has))
+    rememberSignupPlan({ role: 'teacher', planId: chose })
+    expect(open('/teacher')).toBe(where)
+  })
+})
+
 describe('SignupPlanReturn — the page they were on', () => {
   it('opens it once they are home, once', () => {
     auth = learner

@@ -321,7 +321,7 @@ export default function PaperQuizCover({
             </button>
           )}
 
-          {lastPractice && !history && (
+          {lastPractice && (
             <button type="button" className="pq-best" onClick={onOpenPracticeAnswers}>
               <span className="pq-best-text">
                 <p>

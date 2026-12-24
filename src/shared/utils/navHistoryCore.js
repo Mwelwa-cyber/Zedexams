@@ -431,12 +431,17 @@ let popupTimer = null
 let droppingPopup = false
 let listeners = 0
 
+// The page's own guard ("Leave this quiz?") stands where the page is, and that
+// moves up one with the extra entry and back down without it.
+const moveGuards = (from, to) => popGuards.forEach((guard) => { if (guard.idx === from) guard.idx = to })
+
 const onPopupEntry = (state) => state?.popup === true && readHistoryIdx(state) === 1
 
 function pushPopupEntry(win) {
   const state = win.history?.state
   if (readHistoryIdx(state ?? null) !== 0) return
   win.history.pushState({ ...state, idx: 1, popup: true }, '')
+  moveGuards(0, 1)
   pathsByIdx.set(1, pathsByIdx.get(0) ?? `${win.location.pathname}${win.location.search}`)
 }
 
@@ -493,6 +498,7 @@ export function installPopGuard(win = typeof window !== 'undefined' ? window : n
     if (droppingPopup) {
       droppingPopup = false
       event.stopImmediatePropagation()
+      moveGuards(1, 0)
       if (popups > 0) pushPopupEntry(win) // another one opened meanwhile
       return
     }

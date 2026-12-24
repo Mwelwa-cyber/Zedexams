@@ -4,7 +4,9 @@
  * for each answer the service can give.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { BrowserRouter } from 'react-router-dom'
+import { installPopGuard } from '../../../shared/utils/navHistoryCore'
 
 const mocks = vi.hoisted(() => ({ submitQuestionReport: vi.fn() }))
 vi.mock('../../../services/questionReports', () => ({
@@ -89,5 +91,21 @@ describe('ReportMistakeButton', () => {
     if (!screen.queryByRole('dialog')) fireEvent.click(screen.getByRole('button', { name: /report a mistake/i }))
     expect(screen.getByRole('button', { name: /send report/i }).disabled).toBe(true)
     expect(screen.getByLabelText(/tell us more/i).value).toBe('')
+  })
+
+  it('closes with the browser Back and stays on the page, even the first of a visit', async () => {
+    const settle = () => act(() => new Promise((done) => { setTimeout(done, 60) }))
+    window.history.replaceState({ outside: true }, '', '/outside')
+    window.history.pushState(null, '', '/daily')
+    const remove = installPopGuard()
+    const view = render(<BrowserRouter><ReportMistakeButton uid="u1" surface="daily" quizId="qz" question={question()} /></BrowserRouter>)
+    fireEvent.click(screen.getByRole('button', { name: /report a mistake/i }))
+    await settle()
+    act(() => { window.history.back() })
+    await settle()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(window.location.pathname).toBe('/daily')
+    view.unmount()
+    remove()
   })
 })

@@ -138,6 +138,22 @@ function toUserProfile(uid, data) {
   return data ? { id: uid, ...data } : null
 }
 
+/**
+ * The profile in `snap`, after asking the server when the copy saved on this
+ * phone says the account may not come in: it may have been let back in since.
+ * With no answer the saved copy stands.
+ */
+async function askServerIfBlocked(uid, snap) {
+  const saved = toUserProfile(uid, snap.data())
+  if (!blockedReason(saved) || !snap.metadata?.fromCache) return saved
+  try {
+    const fresh = await getDocFromServer(doc(db, 'users', uid))
+    return fresh.exists() ? toUserProfile(uid, fresh.data()) : saved
+  } catch {
+    return saved
+  }
+}
+
 // Multi-factor enrolment read straight from the Firebase Auth user — the
 // tamper-proof source of truth for "does this admin have MFA" (never a
 // Firestore boolean). Guarded so a user object without MFA support degrades to
@@ -655,17 +671,33 @@ export function AuthProvider({ children }) {
     return sendVerificationEmailWithFallback(user)
   }, [])
 
+  // A suspended or deleted account is signed out at once; the sign-in page then
+  // says why (accountBlocked).
+  const turnAway = useCallback((reason) => {
+    setAccountBlocked(reason)
+    setUserProfile(null)
+    setProfileIssue(null)
+    setLoading(false)
+    return signOut(auth).catch(() => null)
+  }, [setAccountBlocked])
+
   const fetchUserProfile = useCallback(async (uid, { updateState = true } = {}) => {
+    const take = async (snap) => {
+      const profile = await askServerIfBlocked(uid, snap)
+      const blocked = blockedReason(profile)
+      // Signed out before this returns, so the caller does not take them on
+      // to a page they cannot have.
+      if (blocked) {
+        if (auth.currentUser?.uid === uid) await turnAway(blocked)
+      } else if (updateState) {
+        setUserProfile(profile)
+        setProfileIssue(null)
+      }
+      return profile
+    }
     try {
       const snap = await getDoc(doc(db, 'users', uid))
-      if (snap.exists()) {
-        const profile = toUserProfile(uid, snap.data())
-        if (updateState) {
-          setUserProfile(profile)
-          setProfileIssue(null)
-        }
-        return profile
-      }
+      if (snap.exists()) return await take(snap)
     } catch (e) {
       // Stale-token / App-Check-placeholder recovery. The profile onSnapshot
       // listener below already retries this exact failure once (forced ID
@@ -694,15 +726,7 @@ export function AuthProvider({ children }) {
             auth.currentUser?.uid === uid ? auth.currentUser.getIdToken(true) : Promise.resolve(),
           ])
           const retrySnap = await getDoc(doc(db, 'users', uid))
-          if (retrySnap.exists()) {
-            const profile = toUserProfile(uid, retrySnap.data())
-            if (updateState) {
-              setUserProfile(profile)
-              setProfileIssue(null)
-            }
-            return profile
-          }
-          return null
+          return retrySnap.exists() ? await take(retrySnap) : null
         } catch (retryErr) {
           console.error('fetchUserProfile (retry after attestation/token refresh):', retryErr)
         }
@@ -712,7 +736,7 @@ export function AuthProvider({ children }) {
       if (updateState) setProfileIssue('unreadable')
     }
     return null
-  }, [])
+  }, [turnAway])
 
   // Repairs a lost profile and returns it, or returns null and says why in
   // `profileIssue`.
@@ -732,6 +756,8 @@ export function AuthProvider({ children }) {
     const request = (async () => {
       try {
         if (await hasNotJoinedYet(user)) {
+          // Asked again next time: they may sign out and come back.
+          bootstrapInFlightRef.current.delete(uid)
           setProfileIssue('join')
           return null
         }
@@ -774,6 +800,8 @@ export function AuthProvider({ children }) {
 
     const profile = await fetchUserProfile(targetUser.uid)
     if (profile || options.allowBootstrap === false) return profile
+    // Signed out while it was being read (turnAway): nothing to repair.
+    if (auth.currentUser === null) return null
 
     return bootstrapMissingProfile(targetUser)
   }, [bootstrapMissingProfile, fetchUserProfile])
@@ -1117,35 +1145,43 @@ export function AuthProvider({ children }) {
         try { unsubProfile() } catch { /* listener already torn down */ }
         unsubProfile = null
       }
-      unsubProfile = onSnapshot(
+      const settle = (profile) => {
+        const blocked = blockedReason(profile)
+        if (blocked) {
+          void turnAway(blocked)
+          return
+        }
+        setAccountBlocked(null)
+        setUserProfile(profile)
+        setProfileIssue(null)
+        setLoading(false)
+        if (import.meta.env.DEV) console.info('[auth] profile loaded, role:', profile?.role)
+        // Audit B2 — identify with uid + role only (no email).
+        // Safe to call repeatedly; PostHog dedupes on uid.
+        identifyUser(user.uid, profile?.role)
+        // The role is only known here, not at the onAuthStateChanged
+        // call below, and it is what decides whether either replay
+        // system may record this session (Privacy Policy §4).
+        setSentryUser(user.uid, profile?.role)
+      }
+      // The newest snapshot. A slow question to the server about an older one
+      // has nothing left to say.
+      let newest = null
+      const mine = onSnapshot(
         doc(db, 'users', user.uid),
         (snap) => {
           if (disposedRef.current) return
+          newest = snap
           if (snap.exists()) {
             repairHeldRef.current = false
-            const profile = toUserProfile(user.uid, snap.data())
-            // A suspended or deleted account is signed out at once; the
-            // sign-in page then says why (accountBlocked).
-            const blocked = blockedReason(profile)
-            setAccountBlocked(blocked)
-            if (blocked) {
-              setUserProfile(null)
-              setProfileIssue(null)
-              setLoading(false)
-              signOut(auth).catch(() => null)
+            const saved = toUserProfile(user.uid, snap.data())
+            if (!snap.metadata?.fromCache || !blockedReason(saved)) {
+              settle(saved)
               return
             }
-            setUserProfile(profile)
-            setProfileIssue(null)
-            setLoading(false)
-            if (import.meta.env.DEV) console.info('[auth] profile loaded, role:', profile?.role)
-            // Audit B2 — identify with uid + role only (no email).
-            // Safe to call repeatedly; PostHog dedupes on uid.
-            identifyUser(user.uid, profile?.role)
-            // The role is only known here, not at the onAuthStateChanged
-            // call below, and it is what decides whether either replay
-            // system may record this session (Privacy Policy §4).
-            setSentryUser(user.uid, profile?.role)
+            void askServerIfBlocked(user.uid, snap).then((profile) => {
+              if (!disposedRef.current && unsubProfile === mine && newest === snap) settle(profile)
+            })
             return
           }
 
@@ -1259,6 +1295,7 @@ export function AuthProvider({ children }) {
           setLoading(false)
         },
       )
+      unsubProfile = mine
     }
 
     subscribeProfileRef.current = () => {
@@ -1470,7 +1507,7 @@ export function AuthProvider({ children }) {
       }
       unsub()
     }
-  }, [bootstrapMissingProfile, expireSession, setAccountBlocked])
+  }, [bootstrapMissingProfile, expireSession, setAccountBlocked, turnAway])
 
   // On tab/app resume, force an ID-token refresh and re-establish the profile
   // snapshot if it was dropped. If the session is genuinely dead, expire it

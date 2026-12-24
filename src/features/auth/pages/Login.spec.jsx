@@ -55,6 +55,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
 })
 
 import { useAuth, hasAuthSessionHint } from '../../../contexts/AuthContext'
+import { auth } from '../../../firebase/config'
 import { getResolver, findTotpHint } from '../../../services/adminMfa'
 import Login from './Login'
 
@@ -712,6 +713,40 @@ describe('Login — the page they were on, and new people', () => {
 })
 
 describe('Login — an account that may not come in', () => {
+  // AuthContext signs it out while the page is still reading the profile.
+  it.each([
+    ['email', null], ['email, profile read first', { id: 'u', role: 'learner', status: 'suspended' }],
+  ])('stays here with the reason (%s)', async (_how, profile) => {
+    mockLogin.mockResolvedValue({ user: { uid: 'u' } })
+    mockEnsureUserProfile.mockImplementation(async () => { auth.currentUser = null; return profile })
+    setAuth({ accountBlocked: 'declined' })
+    renderLogin()
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'a@b.zm' } })
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'pass123' } })
+    fireEvent.click(screen.getByRole('button', { name: /^sign in/i }))
+    await waitFor(() => expect(mockEnsureUserProfile).toHaveBeenCalled())
+    await waitFor(() => expect(screen.getByRole('button', { name: /^sign in/i })).toBeEnabled())
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    delete auth.currentUser
+  })
+
+  it('does not also blame Google', async () => {
+    mockLoginWithGoogle.mockImplementation(async () => {
+      auth.currentUser = null
+      throw Object.assign(new Error('x'), { code: 'permission-denied' })
+    })
+    setAuth({ accountBlocked: 'suspended' })
+    renderLogin()
+    const google = screen.getByRole('button', { name: /google/i })
+    fireEvent.click(google)
+    await waitFor(() => expect(mockLoginWithGoogle).toHaveBeenCalled())
+    await waitFor(() => expect(google).toBeEnabled())
+    expect(screen.queryByText(/google sign-in failed/i)).toBeNull()
+    expect(screen.getByRole('alert')).toHaveTextContent(/paused/)
+    delete auth.currentUser
+  })
+
   it('says a grown-up said no, with a way to a person', () => {
     setAuth({ accountBlocked: 'declined' })
     renderLogin()

@@ -354,6 +354,38 @@ describe('the website’s own Back button', () => {
 })
 
 describe('a pop-up on the first page of a visit', () => {
+  // A quiz already asks "Leave this quiz?" when its Report window opens.
+  it('Back closes it over a page that asks before leaving, each time', async () => {
+    const leave = vi.fn()
+    function Busy() {
+      const [open, setOpen] = useState(false)
+      useBackHandler(!open, leave, { web: true })
+      useBackHandler(true, leave, { web: true })
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>open</button>
+          {open && <Popup title="Report" onClose={() => setOpen(false)} />}
+        </>
+      )
+    }
+    window.history.replaceState({ outside: true }, '', '/outside')
+    window.history.pushState(null, '', '/daily')
+    const remove = installPopGuard()
+    const view = render(<BrowserRouter><Busy /></BrowserRouter>)
+    for (let i = 0; i < 2; i += 1) {
+      fireEvent.click(screen.getByText('open'))
+      await screen.findByRole('dialog', { name: 'Report' })
+      await settle()
+      await press()
+      gone('Report')
+      expect(window.location.pathname).toBe('/daily')
+    }
+    expect(leave).not.toHaveBeenCalled()
+    expect(readHistoryIdx()).toBe(0)
+    view.unmount()
+    remove()
+  })
+
   function Popup({ title, onClose, children }) {
     useBackClosesPopup(true)
     return <BottomSheet open onClose={onClose} title={title}>{children}</BottomSheet>

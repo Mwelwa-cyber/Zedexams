@@ -13,6 +13,7 @@ import TeacherNotifications from '../components/TeacherNotifications'
 import { MobileHeader, MobileBottomNav, NavDrawer } from '../components/MobileChrome'
 import { TEACHER_NAV_GROUPS } from '../../../shared/constants/dashboardV2Config'
 import { teacherFromAuth } from '../../../shared/utils/dashboardV2Data'
+import { keepTeacherPages } from '../../../utils/swFirstInstall'
 import { TEACHER_SEARCH_EVENT } from '../../../shared/utils/teacherSearchOpener'
 import useDashboardTheme from '../hooks/useDashboardTheme'
 import useIsMobile from '../../../shared/hooks/useIsMobile'
@@ -106,6 +107,9 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
   // Feeds Settings › Security (Active devices, Login history) and honours a
   // remote "sign out this device".
   useLoginSessionRecorder()
+
+  // Their pages open without internet after an update too.
+  useEffect(() => { keepTeacherPages() }, [])
 
   // A page (currently the Class Register) can register an unsaved-changes gate
   // via the module-scope shell-nav registry. The shell's own nav lives outside

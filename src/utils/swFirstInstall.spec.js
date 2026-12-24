@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { handOverPageFiles, mayInstallNow } from './swFirstInstall'
+import { handOverPageFiles, keepTeacherPages, mayInstallNow } from './swFirstInstall'
 
 const set = (target, key, value) => Object.defineProperty(target, key, { value, configurable: true })
 let names
@@ -68,4 +68,20 @@ describe('a page opened before the worker was in charge', () => {
     await handOverPageFiles()
     expect(posted).not.toHaveBeenCalled()
   })
+})
+
+// Opened at "/" and moved on to /teacher, a window still says "/" to the worker.
+it('the teacher menu tells the worker a teacher is here, once a visit', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout'] })
+  set(navigator, 'serviceWorker', { ready: Promise.resolve(), controller: null })
+  const early = keepTeacherPages()
+  await vi.runAllTimersAsync()
+  await early
+  set(navigator, 'serviceWorker', { ready: Promise.resolve(), controller: { postMessage: posted } })
+  const both = [keepTeacherPages(), keepTeacherPages()]
+  await vi.runAllTimersAsync()
+  await Promise.all(both)
+  await keepTeacherPages()
+  vi.useRealTimers()
+  expect(posted.mock.calls).toEqual([[{ type: 'KEEP_FILES', paths: [], teacher: true }]])
 })

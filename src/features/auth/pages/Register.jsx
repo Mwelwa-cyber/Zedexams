@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
-import { assertAuthAttested, warmAuthAttestation } from '../../../firebase/config'
+import { auth, assertAuthAttested, warmAuthAttestation } from '../../../firebase/config'
 import { getRoleLandingPath } from '../../../utils/navigation'
 import { joinLink, rememberReturnTo, returnPathFromSearch } from '../../../utils/returnTo'
 import { captureReferralFromUrl } from '../../../utils/referrals'
@@ -393,12 +393,24 @@ export default function Register() {
         onboarding: signupAnswers(),
       })
       const profile = await ensureUserProfile(cred.user)
+      if (turnedAway()) return
       afterGoogle(cred.isNewAccount !== false, profile)
     } catch (err) {
       if (err.code === 'auth/cancelled-popup-request') return
+      if (err.code === 'permission-denied' && turnedAway()) return
       console.error('[Google sign-up]', err?.code, err?.message)
       setError(friendlyAuthMessage(err.code, { flow: 'signup', online: navigator.onLine, fallback: 'Google sign-in failed. Please try again.' }))
     } finally { setGoogleLoading(false) }
+  }
+
+  /**
+   * Their account was already here and is paused, closed or refused, so
+   * AuthContext signed them out again. The sign-in page says why.
+   */
+  function turnedAway() {
+    if (auth.currentUser !== null) return false
+    navigate('/login', { replace: true })
+    return true
   }
 
   /** What a new Google account is made with. Never written over an old one. */

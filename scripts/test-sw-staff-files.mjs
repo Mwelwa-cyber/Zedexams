@@ -148,4 +148,13 @@ w = worker({ stored: { 'app-assets': { '/app-files.json': newList } }, site })
 await w.fire('message', { data: { type: 'KEEP_FILES', paths: ['/assets/TeacherLayout-NEWNEW12.js'] } })
 assert.deepEqual(w.used(), START)
 
+// Opened from the home screen at "/", a teacher's window still reads "/" at an
+// update, so nothing is kept then. The teacher menu's own message puts it right.
+w = worker({ site, windows: ['/'] })
+await w.fire('install')
+assert.deepEqual(w.used(), ['/app-files.json'])
+await w.fire('message', { data: { type: 'KEEP_FILES', paths: [], teacher: true } })
+assert.deepEqual(w.used(), START)
+assert.match(read('src/features/teacherShell/pages/TeacherLayout.jsx'), /useEffect\(\(\) => \{ keepTeacherPages\(\) \}, \[\]\)/)
+
 console.log('sw-staff-files: ok')

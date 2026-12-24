@@ -54,3 +54,25 @@ export async function handOverPageFiles() {
     worker.controller.postMessage({ type: 'KEEP_FILES', paths })
   } catch { /* the page still works; it is kept the next time it is opened */ }
 }
+
+let toldWorker = false
+
+/**
+ * A teacher's own pages are not in the install, and at an update the worker can
+ * only see the address a window was first opened at: "/" from the home screen,
+ * for somebody who is on /teacher. So the teacher menu says so itself, once a
+ * visit. It costs no data when the pages are already saved.
+ */
+export async function keepTeacherPages() {
+  const worker = navigator.serviceWorker
+  if (!worker || toldWorker) return
+  try {
+    await worker.ready
+    // After the page they are looking at has loaded.
+    await new Promise((done) => { setTimeout(done, 5000) })
+    // No controller: a first visit, which handOverPageFiles looks after.
+    if (!worker.controller || toldWorker) return
+    toldWorker = true
+    worker.controller.postMessage({ type: 'KEEP_FILES', paths: [], teacher: true })
+  } catch { /* they are kept as they are opened */ }
+}

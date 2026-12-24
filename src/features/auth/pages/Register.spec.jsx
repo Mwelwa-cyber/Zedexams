@@ -49,6 +49,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
 })
 
 import { useAuth } from '../../../contexts/AuthContext'
+import { auth } from '../../../firebase/config'
 import Register from './Register'
 
 const mockRegister = vi.fn()
@@ -460,6 +461,23 @@ describe('Register — an existing account short-circuits (criterion 8)', () => 
     await waitFor(() => expect(mockNavigate).toHaveBeenCalled())
     expect(screen.queryByText(/ask a parent or guardian/i)).toBeNull()
     expect(mockRegister).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['read first', () => { mockLoginWithGoogle.mockResolvedValue({ user: { uid: 'uid-9' }, isNewAccount: false }) }],
+    ['refused half way', () => { mockLoginWithGoogle.mockImplementation(async () => { auth.currentUser = null; throw Object.assign(new Error('x'), { code: 'permission-denied' }) }) }],
+  ])('takes a paused account to the sign-in page, which says why (%s)', async (_how, google) => {
+    google()
+    mockEnsureUserProfile.mockImplementation(async () => { auth.currentUser = null; return { uid: 'uid-9', status: 'suspended' } })
+    mount()
+    pickRole('learner')
+    await answerAge({ day: 3, month: 6, year: 2015 })
+    await waitFor(() => expect(screen.getByRole('button', { name: /google/i })).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: /google/i }))
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/login', { replace: true }))
+    expect(mockNavigate).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText(/google sign-in failed/i)).toBeNull()
+    delete auth.currentUser
   })
 
   it('routes a NEW minor Google sign-up to the guardian screen instead', async () => {

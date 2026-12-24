@@ -1404,6 +1404,18 @@ describe('AuthProvider — a new person who signs in with Google', () => {
     expect(h.callable).not.toHaveBeenCalled()
   })
 
+  it('asks again when they use another account and then come back to this one', async () => {
+    h.disarmGuard.mockReturnValue({ preserved: false, verdict: null })
+    await comeBack()
+    auth.currentUser = null
+    act(() => { h.onAuthCb.current(null) })
+    expect(api.profileIssue).toBeNull()
+    auth.currentUser = user
+    act(() => { h.onAuthCb.current(user) })
+    await act(async () => { h.snap.next(missing) })
+    expect(api.profileIssue).toBe('join')
+  })
+
   it('writes the account they described once they have answered', async () => {
     await comeBack()
     setDoc.mockImplementation(async (_ref, record) => { h.snap.next({ exists: () => true, data: () => record }) })
@@ -1463,6 +1475,45 @@ describe('AuthProvider — why an account was signed out', () => {
     expect(sessionStorage.getItem('auth:accountBlocked')).toBe(reason)
     expect(alert).not.toHaveBeenCalled()
     alert.mockRestore()
+  })
+
+  // The phone's own copy answers first and may be days old.
+  const savedCopy = async (profile, server) => {
+    if (server instanceof Error) getDocFromServer.mockReset().mockRejectedValue(server)
+    else getDocFromServer.mockReset().mockResolvedValue({ exists: () => true, data: () => server })
+    h.signOut.mockClear()
+    render(<AuthProvider><ApiProbe /></AuthProvider>)
+    act(() => { h.onAuthCb.current({ uid: 'u1', getIdToken: vi.fn() }) })
+    await act(async () => { h.snap.next({ exists: () => true, data: () => profile, metadata: { fromCache: true } }) })
+  }
+
+  it('lets in an account the phone remembers as paused but the server has let back in', async () => {
+    await savedCopy({ role: 'teacher', status: 'suspended' }, { role: 'teacher', status: 'active' })
+    expect(h.signOut).not.toHaveBeenCalled()
+    expect(api.userProfile).toMatchObject({ role: 'teacher', status: 'active' })
+    expect(api.accountBlocked).toBeNull()
+  })
+
+  it.each([
+    ['the server agrees', { role: 'learner', status: 'suspended' }],
+    ['the server cannot be reached', Object.assign(new Error('offline'), { code: 'unavailable' })],
+  ])('still turns it away when %s', async (_when, server) => {
+    await savedCopy({ role: 'learner', status: 'suspended' }, server)
+    expect(h.signOut).toHaveBeenCalledTimes(1)
+    expect(api.accountBlocked).toBe('suspended')
+    expect(api.userProfile).toBeNull()
+  })
+
+  it('has signed a blocked account out by the time the sign-in page gets its profile', async () => {
+    render(<AuthProvider><ApiProbe /></AuthProvider>)
+    const user = { uid: 'u1', getIdToken: vi.fn() }
+    auth.currentUser = user
+    getDoc.mockReset().mockResolvedValue({ exists: () => true, data: () => ({ role: 'learner', status: 'suspended', guardian: { consentStatus: 'denied' } }) })
+    h.signOut.mockImplementationOnce(async () => { auth.currentUser = null })
+    await act(async () => { await api.ensureUserProfile(user) })
+    expect(auth.currentUser).toBeNull()
+    expect(api.accountBlocked).toBe('declined')
+    expect(api.userProfile).toBeNull()
   })
 
   it('forgets it when an account that may come in signs in', () => {

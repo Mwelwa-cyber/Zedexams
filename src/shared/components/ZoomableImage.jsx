@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useBackClosesPopup } from '../hooks/useBackHandler'
 
 // Wraps an <img> with a click-to-zoom lightbox. Used for question and passage
 // illustrations where students need to read fine details (maps, diagrams).
@@ -19,6 +20,7 @@ import { useEffect, useState } from 'react'
 export default function ZoomableImage({ src, alt, className = '', wrapperClassName = '', fallbackText = '', priority = false }) {
   const [open, setOpen] = useState(false)
   const [failed, setFailed] = useState(false)
+  useBackClosesPopup(open)
 
   // Reset the failure state when the src changes so a corrected URL gets a
   // fresh load attempt instead of staying stuck on the placeholder.

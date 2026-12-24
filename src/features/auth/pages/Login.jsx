@@ -242,6 +242,9 @@ export default function Login() {
       return
     }
     const profile = await ensureUserProfile(cred.user)
+    // A paused, closed or refused account has just been signed out again, and
+    // this page is the one that says why (accountBlocked).
+    if (auth.currentUser === null) return
     // Unverified email/password account (no grace window): continue at the
     // verification gate. location.state.from rides along so verifying lands
     // them on the page they originally asked for.
@@ -327,6 +330,9 @@ export default function Login() {
         return
       }
       if (err.code === 'auth/user-disabled') { setDisabled(true); return }
+      // Google let them in and we signed them out again (a paused or refused
+      // account) while their profile was being read. The page already says why.
+      if (auth.currentUser === null && err.code === 'permission-denied') return
       // Log the raw code+message so an unmapped failure (e.g. a native Google
       // Play Services error) is diagnosable from the device console / Sentry
       // rather than hidden behind the generic fallback copy.

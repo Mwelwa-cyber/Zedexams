@@ -117,7 +117,8 @@
 
   // The very first visit runs before this worker is in charge, so the page
   // tells it which files it loaded (src/hooks/usePwaUpdate.js). Only the ones
-  // on the list, which the install did not save, are kept.
+  // on the list, which the install did not save, are kept. The teacher menu
+  // sends one too, with `teacher` (src/utils/swFirstInstall.js).
   self.addEventListener('message', function (event) {
     if (!event.data || event.data.type !== 'KEEP_FILES' || !Array.isArray(event.data.paths)) return
     event.waitUntil((async function () {
@@ -125,7 +126,7 @@
       var list = await (await cache.match(LIST)).json()
       var paths = event.data.paths.filter(function (path) { return list.files.indexOf(String(path).slice(1)) !== -1 })
       await saveAll(cache, paths)
-      await saveAll(cache, filesFor(list, paths))
+      await saveAll(cache, filesFor(list, paths, event.data.teacher === true))
     })().catch(function () {}))
   })
 
