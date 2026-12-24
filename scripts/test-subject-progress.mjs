@@ -142,14 +142,34 @@ test('a topic passed at the pass mark is done', () => {
 test('an answered topic counts as material even when its quiz is gone', () => {
   // The quiz was unpublished after the attempt, or the catalogue read came
   // back short. Either way a real score must not be erased into "coming soon".
+  // Punctuation has nothing to do yet, so it is not counted against them.
   const topics = buildSubjectTopics({
     rows: [{ name: 'Nouns' }, { name: 'Punctuation' }],
     subjectQuizzes: [],
     results: [{ quizId: 'gone', topicScores: { Nouns: { correct: 9, total: 10 } } }],
   })
   const summary = summariseSubjectProgress(topics)
-  assert.equal(summary.state, 'in-progress')
-  assert.equal(summary.percent, 50)
+  assert.equal(summary.state, 'complete')
+  assert.equal(summary.percent, 100)
+  assert.equal(summary.coming, 1)
+})
+
+test('only topics that are ready count, and reading all of them is 100%', () => {
+  // Owner, 2026-12-24: the percentage counts only topics that are ready.
+  const rows = ['Fractions', 'Decimals', 'Angles', 'Ratio', 'Time', 'Money', 'Sets', 'Graphs', 'Area', 'Mass']
+    .map((name) => ({ name }))
+  const notes = [0, 1, 2, 3].map((i) => ({ id: `n${i}`, topic: rows[i].name, title: rows[i].name }))
+  const at = (read) => summariseSubjectProgress(buildSubjectTopics({
+    rows, subjectNotes: notes, termNotes: notes,
+    noteProgress: read.map((i) => ({ noteId: `n${i}`, status: 'completed' })),
+  }))
+  assert.equal(at([]).total, 4)
+  assert.equal(at([0]).percent, 25)
+  assert.equal(subjectRowMeta({ term: 1, summary: at([0]) }), 'Term 1 · 1 of 4 topics done')
+  const all = at([0, 1, 2, 3])
+  assert.equal(all.percent, 100)
+  assert.equal(all.state, 'complete')
+  assert.equal(all.coming, 6)
 })
 
 test('a failed catalogue read says nothing rather than "coming soon"', () => {
@@ -345,9 +365,10 @@ test('the home row and the subject screen measure the same topics', () => {
   const b = computeSubjectProgress(args)
   assert.equal(a.summary.percent, b.summary.percent)
   assert.equal(a.summary.done, 2)
-  // The denominator is the rows the screen renders — planned plus unplaced.
-  assert.equal(a.summary.total, a.topics.length)
-  assert.equal(a.summary.percent, Math.round((2 / a.topics.length) * 100))
+  // The denominator is the rows the screen lists above "Coming soon".
+  assert.equal(a.summary.total, arrangeTopicRows(a.topics).rows.length)
+  assert.equal(a.summary.coming, arrangeTopicRows(a.topics).soon.length)
+  assert.equal(a.summary.percent, 100)
 })
 
 test('the percentage divides by the topic count the row prints', () => {
@@ -529,7 +550,9 @@ test('Social Studies says "coming soon" over no topic that has a note', () => {
 // ── What the subject screen shows first, and which term it opens on ──
 
 test('topics that open come first and carry the arrow; untouched ones with no note are folded', () => {
-  const t = (name, note, status = 'available') => ({ name, status, noteTarget: note ? { id: note } : null })
+  const t = (name, note, status = 'available') => ({
+    name, status, noteTarget: note ? { id: note } : null, hasMaterial: Boolean(note) || status !== 'available',
+  })
   const topics = [
     t('No note 1'), t('Read', 'n1', 'completed'), t('No note, tried', null, 'in-progress'),
     t('Next', 'n2'), t('No note 2'), t('Later', 'n3'),
@@ -539,8 +562,9 @@ test('topics that open come first and carry the arrow; untouched ones with no no
   assert.deepEqual(rows.filter((r) => r.current).map((r) => r.name), ['Next'])
   assert.deepEqual(soon.map((r) => r.name), ['No note 1', 'No note 2'])
   assert.equal(readyCount, 3)
-  // The percentage still counts every topic of the term.
-  assert.equal(summariseSubjectProgress(topics).total, 6)
+  // The percentage counts exactly the rows shown, never the folded ones.
+  assert.equal(summariseSubjectProgress(topics).total, rows.length)
+  assert.equal(summariseSubjectProgress(topics).coming, soon.length)
   // Nothing opens: no arrow at all rather than one on a dead end.
   assert.equal(arrangeTopicRows([t('A'), t('B')]).rows.length, 0)
   assert.deepEqual(arrangeTopicRows(null), { rows: [], soon: [], readyCount: 0 })

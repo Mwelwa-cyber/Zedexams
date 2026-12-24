@@ -332,8 +332,8 @@ describe('LearnerSubjectPage', () => {
   // what that measurement is allowed to SAY.
 
   it('reports how many of THIS term\u2019s topics are done, not the year\u2019s', async () => {
-    // Grade 7 Science Term 3 is the six rows the plan places there.
-    // The old page divided by the five all-year catalogue topics.
+    // Only the topics that are ready count (owner, 2026-12-24): here the two
+    // with a quiz, not every row the plan places in Term 3 and not the year's.
     mockQuizzes = [
       { id: 'q1', subject: 'science', grade: '7', topic: 'Energy' },
       { id: 'q2', subject: 'science', grade: '7', topic: 'Lightning' },
@@ -343,10 +343,7 @@ describe('LearnerSubjectPage', () => {
     ]
     renderSubject('/subjects/science?term=3')
     await waitFor(() => expect(screen.getByText('Energy')).toBeInTheDocument())
-    const rowCount = document.querySelectorAll('.lhx-topic-row:not(summary)').length
-    // Not the five all-year catalogue topics the old page divided by.
-    expect(rowCount).not.toBe(5)
-    expect(screen.getByText(new RegExp(`1 of ${rowCount} topics done`))).toBeInTheDocument()
+    expect(screen.getByText(/1 of 2 topics done/)).toBeInTheDocument()
   })
 
   it('a term with nothing published says so instead of reporting zero', async () => {

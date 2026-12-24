@@ -163,7 +163,7 @@ describe('MyProgressPage', () => {
   it('in the holiday, names and opens the term the subjects are counted for', () => {
     mockDash.data = withProgress({ activeTerm: { term: 3, source: 'holiday' }, subjectsTerm: 1 })
     mount(<MyProgressPage />, '/progress')
-    expect(screen.getByText('of Term 1 topics, all subjects')).toBeInTheDocument()
+    expect(screen.getByText('of the Term 1 topics ready now')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Integrated Science/ }))
     expect(screen.getByText('SUBJECT /subjects/science?term=1')).toBeInTheDocument()
   })

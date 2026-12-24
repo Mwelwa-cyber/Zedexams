@@ -35,9 +35,10 @@
  *
  * WHAT THIS MODULE MEASURES INSTEAD.
  *
- *   - **The denominator is the term's own topic rows** — the same list the
- *     subject screen renders and the same number the home row prints. If the
- *     row says "7 topics", the percentage is out of those seven.
+ *   - **The denominator is the term's READY topics** (owner, 2026-12-24) — the
+ *     rows the subject screen lists above "Coming soon", and the same number
+ *     the home row prints. If the row says "7 topics", the percentage is out of
+ *     those seven. `countedTopics` in learnerHomeCore is the one rule.
  *   - **Evidence is attributed to a topic, never counted blind.** A quiz result
  *     reaches a topic through the quiz's own `topic`, or through a
  *     `topicScores` key that MATCHES a row by the repo's own title matcher
@@ -64,7 +65,7 @@ import {
   bestTitleMatch, titlesMatch, withSubtopicParts,
 } from '../../../config/gradeTermPlan.js'
 import { deriveTermPlan } from '../../../config/termDivision.js'
-import { deriveTopicTerms, topicsForTerm, normalizeTerm, topicOpenTarget } from './learnerHomeCore.js'
+import { deriveTopicTerms, topicsForTerm, normalizeTerm, topicOpenTarget, isReadyTopic, countedTopics } from './learnerHomeCore.js'
 
 /**
  * The score at which a quiz result finishes its topic.
@@ -98,8 +99,8 @@ const isRealTopicKey = (key) => {
 }
 
 /**
- * The term's topic rows for one subject — the list the subject screen renders,
- * and the denominator every percentage here is measured against.
+ * The term's topic rows for one subject — the list the subject screen renders.
+ * Percentages are measured against the ready ones among them.
  *
  * Unchanged in behaviour from the derivation that lived inside
  * LearnerSubjectPage; lifted out so the home row and the subject screen count
@@ -528,21 +529,19 @@ export function notesWithoutRow({ subjectId, grade, notes = [] } = {}) {
  * topic the learner already has a mark in, so work they did is never folded
  * away. `soon`: the rest, for one closed "Coming soon" row. `current` marks
  * the first unfinished topic that opens; it is for display only and changes no
- * status. Neither the order nor the fold touches the percentage, which still
- * divides by every row of the term.
+ * status. The percentage counts exactly `rows`, never `soon`.
  */
 export function arrangeTopicRows(topics = []) {
   const list = Array.isArray(topics) ? topics : []
   const ready = list.filter((t) => topicOpenTarget(t))
   const rest = list.filter((t) => !topicOpenTarget(t))
-  const touched = (t) => t.status === 'completed' || t.status === 'in-progress'
   const currentIdx = ready.findIndex((t) => t.status !== 'completed')
   return {
     rows: [
       ...ready.map((t, i) => ({ ...t, current: i === currentIdx })),
-      ...rest.filter(touched),
+      ...rest.filter(isReadyTopic),
     ],
-    soon: rest.filter((t) => !touched(t)),
+    soon: rest.filter((t) => !isReadyTopic(t)),
     readyCount: ready.length,
   }
 }
@@ -639,36 +638,41 @@ export function nextSubjectNote({ subjectId, grade, notes = [], currentId, compl
 /**
  * Fold the term's topics into the one verdict both screens print.
  *
- * `percent` is `done / total` over the term's rows — never over "rows we
- * happen to have published", which would report a subject finished the moment
- * its single note was read. When nothing at all is published for the term
+ * `percent` is `done / total` over the term's ready topics ({@link countedTopics}),
+ * by the owner's decision of 2026-12-24: topics nobody can open yet do not hold a
+ * learner's number down. It can therefore drop when new notes are published.
+ * `total` is that count wherever there is a measurement, and every row of the
+ * term otherwise; `coming` is how many rows are not ready. When nothing at all is published for the term
  * there is no measurement to make and `percent` is **null**, not 0: "we have
  * not built this yet" and "you have not started it" are different facts and
  * the row says which one it is.
  */
 export function summariseSubjectProgress(topics = [], { materialsKnown = true } = {}) {
   const list = Array.isArray(topics) ? topics : []
-  const total = list.length
+  const counted = countedTopics(list)
   const done = list.filter((t) => t.status === 'completed').length
   const inProgress = list.filter((t) => t.status === 'in-progress').length
   const withMaterial = list.filter((t) => t.hasMaterial).length
   const touched = done + inProgress
 
   let state
-  if (total === 0) state = 'no-topics'
+  if (list.length === 0) state = 'no-topics'
   // A read that FAILED is not a catalogue that is empty. Reporting "material
   // coming soon" because the notes query was denied, or came back short, is
   // the same class of mistake this whole module exists to remove — an absence
   // of evidence rendered as a finding. The row says nothing instead.
   else if (withMaterial === 0) state = materialsKnown ? 'no-material' : 'unknown'
   else if (touched === 0) state = 'not-started'
-  else if (done >= total) state = 'complete'
+  else if (done >= counted.length) state = 'complete'
   else state = 'in-progress'
 
   const measurable = state === 'not-started' || state === 'in-progress' || state === 'complete'
 
+  const total = measurable ? counted.length : list.length
+
   return {
     total,
+    coming: list.length - counted.length,
     done,
     inProgress,
     touched,

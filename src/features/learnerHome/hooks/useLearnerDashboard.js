@@ -333,8 +333,8 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
       // this screen's notion of "a note for this subject" and "a result for
       // this subject", which is a storage question rather than a progress one.
       //
-      // The percentage is `topics done / the term's topics` — the SAME list
-      // whose length this row prints. It used to print the term's topic count
+      // The percentage is `topics done / the term's ready topics` — the SAME
+      // list whose length this row prints. It used to print the term's topic count
       // and divide by the whole-year catalogue, so a Grade 7 Science row read
       // "Term 1 · 3 topics" over a denominator of five.
       const subjectResults = new Map()
