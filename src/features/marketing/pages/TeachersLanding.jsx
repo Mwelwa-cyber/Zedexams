@@ -17,7 +17,8 @@ import Button from '../../../shared/components/Button'
 import Card from '../../../shared/components/Card'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { PLAN_PRICES } from '../../../config/teacherPlanPricing'
-import { FREE_PREVIEW_LIMITS, PLAN_LIMITS } from '../../../engines/payment-engine/teacherPlans'
+import { PLAN_LIMITS } from '../../../engines/payment-engine/teacherPlans'
+import { FREE_TEACHER_MONTH } from '../lib/freeTeacherPlan'
 import { isNativePlatform } from '../../../utils/runtime'
 import { getRoleLandingPath } from '../../../utils/navigation'
 import { TEACHER_SAMPLES } from '../../../data/teacherSamples'
@@ -51,10 +52,6 @@ function SectionTag({ children }) {
   )
 }
 
-// What the Free plan really gives, read from the plan catalogue.
-const FREE_EVERY_MONTH =
-  `${PLAN_LIMITS.free.lesson_plan} lesson plans and ${PLAN_LIMITS.free.scheme_of_work} short schemes of work (${FREE_PREVIEW_LIMITS.schemePreviewWeeks} weeks each)`
-
 const STEPS = [
   {
     icon: '🎯',
@@ -84,7 +81,7 @@ const TEACHER_FAQ = [
   },
   {
     q: 'What does it cost to start?',
-    a: `Nothing. The Free plan gives you ${FREE_EVERY_MONTH} every month, made with AI, and you can type your own tests. Paid plans are paid with MTN, Airtel or Zamtel mobile money, and your account unlocks as soon as the payment goes through.`,
+    a: `Nothing. The Free plan gives you ${FREE_TEACHER_MONTH} every month, made with AI, and you can type your own tests. Paid plans are paid with MTN, Airtel or Zamtel mobile money, and your account unlocks as soon as the payment goes through.`,
   },
 ]
 
@@ -94,7 +91,7 @@ const TEACHER_FAQ_NATIVE = TEACHER_FAQ.map((item) =>
   item.q === 'What does it cost to start?'
     ? {
         ...item,
-        a: `Nothing. The Free plan gives you ${FREE_EVERY_MONTH} every month, made with AI, and you can type your own tests. Paid plans are paid for through Google Play.`,
+        a: `Nothing. The Free plan gives you ${FREE_TEACHER_MONTH} every month, made with AI, and you can type your own tests. Paid plans are paid for through Google Play.`,
       }
     : item
 )
@@ -371,7 +368,7 @@ function SampleLibrary() {
 }
 
 const TIER_BLURBS = {
-  free: { name: 'Free', mascot: '🐢', blurb: `${FREE_EVERY_MONTH} every month, made with AI. You can also type your own tests.` },
+  free: { name: 'Free', mascot: '🐢', blurb: `${FREE_TEACHER_MONTH} every month, made with AI. You can also type your own tests.` },
   pro:  { name: 'Pro',  mascot: '🦊', blurb: 'For the everyday teacher — full monthly allowances, Word and PDF downloads.', popular: true },
   max:  { name: 'Max',  mascot: '🦅', blurb: 'For heavy users — effectively unlimited documents and a higher daily cap.' },
 }
@@ -450,8 +447,8 @@ export default function TeachersLanding() {
             </div>
             <p className="mt-4 text-sm text-white/70">
               {isNativePlatform()
-                ? `${FREE_EVERY_MONTH} free every month · upgrade any time through Google Play`
-                : `${FREE_EVERY_MONTH} free every month · pay with MTN, Airtel or Zamtel mobile money when you upgrade`}
+                ? `${FREE_TEACHER_MONTH} free every month · upgrade any time through Google Play`
+                : `${FREE_TEACHER_MONTH} free every month · pay with MTN, Airtel or Zamtel mobile money when you upgrade`}
             </p>
           </Card>
         </Section>
