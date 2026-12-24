@@ -1812,8 +1812,11 @@ subject chips, with a "Saved" chip for papers bookmarked in the viewer. On a
 phone the year chips and the "Papers from" switch sit behind ONE button beside
 the search box ("Year, source"; it names what is picked and opens by itself
 when the address carries a year or source); a computer keeps them open. My
-attempts, the ECZ exam timetable (only for an account that can open
-`/timetable`) and Quiz by topic are quiet links at the foot. The list's rules
+attempts, the ECZ exam timetable and Quiz by topic are quiet links at the foot.
+**`/timetable` and `/timetable/pdf` are open to everyone (2026-12-24)**, in the
+sitemap and prerendered. Between the last paper and the next timetable the page
+says "The 2027 timetable is not out yet", never a guessed date, and keeps the
+finished week behind a button. The list's rules
 are in `features/papers/lib/papersListCore.js` (`test:papers-list`). Each
 paper row ends in a pill: "Best 68%" (best finished exam attempt), "Question
 12" (a practice run or live exam to carry on), "Read only" (no quiz) or "New".

@@ -56,6 +56,7 @@ const ROUTE_META = {
   // The page says noindex while there is nothing for Grade 12 yet.
   '/grade-12': { noindex: true },
   '/papers': { changefreq: 'weekly', priority: '0.9' },
+  '/timetable': { changefreq: 'weekly', priority: '0.8', lastmod: '2026-12-24' },
   '/blog': { changefreq: 'weekly', priority: '0.7' }, // lastmod: newest post, added below
   '/games': { changefreq: 'weekly', priority: '0.8', lastmod: '2026-08-17' },
   // Prerendered, but the page itself says noindex (GamesLeaderboard.jsx: a

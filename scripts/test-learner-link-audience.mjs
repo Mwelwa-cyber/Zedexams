@@ -77,9 +77,9 @@ const landsOn = (path) => redirects.get(path) ?? path
  *    if that ever grows a "who mounts this" answer, derive this from it.
  *
  * 2. GATED — files OUTSIDE those areas where the link is real but guarded on
- *    the account. Text alone cannot tell a gated link from an ungated one —
- *    `PastPapersHub` still contains the literal `to="/timetable"` after being
- *    fixed, because what changed is whether the card renders. So each entry
+ *    the account. Text alone cannot tell a gated link from an ungated one:
+ *    the literal stays in the file, and what changes is whether it renders.
+ *    So each entry
  *    here must name the predicate, and the file must actually contain it: rip
  *    the gate out and the build fails rather than quietly passing.
  */
@@ -91,14 +91,12 @@ const LEARNER_ONLY_AREAS = [
   ['src/features/papers/takeQuiz/', '/take-quiz, the Z-Study Take a quiz screen'],
   ['src/features/learnerSettings/', 'learner settings, mounted from the learner shell'],
   ['src/features/learnerOnboarding/', 'the setup wizard behind LearnerSetupGate'],
-  ['src/features/learnerDashboard/', 'the learner profile and the timetable PDF viewer'],
   ['src/features/dailyQuiz/pages/', '/daily and its leaderboard'],
   ['src/features/dailyExams/pages/', '/exam-results, kept so past attempts stay readable'],
   ['src/features/quiz/pages/', 'the learner quiz runtime'],
   ['src/features/notifications/pages/', 'the learner notification centre'],
   ['src/features/notes/pages/Learner', 'the learner notes list and reader'],
   ['src/features/notes/pages/ReaderPreview', '/notes/reader-preview'],
-  ['src/features/examTimetable/pages/', '/timetable itself'],
 ]
 
 const GATED = new Map([
@@ -106,7 +104,6 @@ const GATED = new Map([
   ['src/app/guards/LearnerSetupGate.jsx', { needs: null, why: 'runs INSIDE LearnerOnlyRoute; /setup is the wizard it redirects to' }],
   ['src/shared/components/ComingSoon.jsx', { needs: null, why: 'rendered only by LessonLibrary and QuizList, both LearnerOnlyRoute pages' }],
   ['src/features/subscription/pages/LearnerSubscriptionPage.jsx', { needs: null, why: "rendered only by App.jsx's SubscriptionRoute, and only for a learner account; its back fallback is /dashboard" }],
-  ['src/features/papers/pages/PastPapersHub.jsx', { needs: 'canOpenLearnerRoutes', why: 'public hub: the exam-timetable link renders only for an account that can open /timetable' }],
 ])
 
 // `GamesShell` is deliberately NOT here. Its header home button was the second
@@ -181,7 +178,7 @@ assert.deepEqual(
   'These link to a page LearnerOnlyRoute refuses. If the surface is reachable by a teacher, a '
   + 'guardian or a signed-out visitor, that link is one tap from "Teacher accounts stay in the '
   + 'teacher portal" — retarget it with getRoleLandingPath, or drop it for accounts that cannot '
-  + 'open it (see PastPapersHub\'s timetable link and GamesShell for one of each). Only if the file '
+  + 'open it (see GamesShell). Only if the file '
   + 'genuinely renders behind the guard does it belong in ALLOWED, with the reason written out.',
 )
 
@@ -225,7 +222,10 @@ assert.deepEqual(
 /* ── 4. The guard can fail ────────────────────────────────────────────── */
 
 // The two real regressions, in the shapes they actually had.
-assert.ok(isLearnerOnlyPath(landsOn('/timetable')), 'Mutation check: the PastPapersHub card destination must classify')
+// (/timetable was the first of them; it opened to everyone on 2026-12-24, so a
+// page that is still learner-only stands in for it.)
+assert.ok(isLearnerOnlyPath(landsOn('/school-calendar')), 'Mutation check: a learner page must classify')
+assert.ok(!isLearnerOnlyPath(landsOn('/timetable')), 'The exam timetable is public')
 assert.ok(isLearnerOnlyPath(landsOn('/dashboard')), 'Mutation check: the GamesShell button destination must classify')
 // …and through a redirect, which is how /lessons escaped the first sweep.
 assert.equal(landsOn('/lessons'), '/notes')

@@ -11,6 +11,7 @@ const LINK = 'inline-flex min-h-[44px] items-center gap-2 text-left [overflow-wr
 
 const PAGES = [
   ['/papers', 'ECZ past papers'],
+  ['/timetable', 'Exam timetable'],
   ['/games', 'Games'],
   ['/pricing', 'Pricing'],
   ['/teachers', 'For teachers'],

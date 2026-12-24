@@ -147,7 +147,7 @@ test('App.jsx <Navigate> fallback for /teachers/* -> /teachers', () => {
 console.log('\npublic routes are reachable without auth')
 const PUBLIC_ROUTES = [
   '/', '/pricing', '/teachers', '/grade-7', '/grade-12', '/privacy', '/terms',
-  '/papers', '/blog', '/status', '/login', '/register',
+  '/papers', '/timetable', '/timetable/pdf', '/blog', '/status', '/login', '/register',
   '/games', '/games/leaderboard',
 ]
 for (const p of PUBLIC_ROUTES) {

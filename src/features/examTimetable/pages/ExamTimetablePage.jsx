@@ -16,8 +16,11 @@
  * Papers tab. The season logic is unchanged from the previous page:
  *   BEFORE the exams  → hero counts down to the first SAT paper
  *   DURING the season → hero shows today's paper with time remaining
- *   AFTER the season  → congratulations + revision resource links; from the
- *                       next January, the next exams' estimated date
+ *   AFTER the season  → "The 2027 timetable is not out yet", past papers, and
+ *                       the finished timetable behind a button
+ *
+ * PUBLIC (2026-12-24): a visitor, a parent or a teacher reads it without a
+ * learner account. Reminders are for a signed-in account only.
  *
  * Functional carry-overs from the pre-redesign page (working features,
  * restyled rather than dropped): the per-device choose-ONE selection
@@ -120,6 +123,10 @@ function spanText(timetable) {
     : `${sd} ${monthName(sm)} – ${ed} ${monthName(em)} ${timetable.year}`
 }
 
+const monthOf = (iso) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { month: 'long' })
+const dayMonth = (iso) => `${parseInt(iso.slice(8, 10), 10)} ${monthOf(iso)}`
+const monthYear = (iso) => `${monthOf(iso)} ${iso.slice(0, 4)}`
+
 function fmtWhen(iso) {
   const dateStr = iso.slice(0, 10)
   const d = new Date(`${dateStr}T12:00:00`)
@@ -204,55 +211,75 @@ function TimetableHero({ timetable, nowMs }) {
   )
 }
 
-// Resource links once the season is over — the page never goes empty
-// after the last paper.
-// Only the mockup's destinations: Past Papers, Notes and Games. The
-// list used to include Practice Quizzes and Bridge Lessons, neither of
-// which exists anywhere in the learner mockup.
-const SEASON_OVER_LINKS = (grade) => [
-  { label: '📄 Past Papers', to: `/papers?grade=${grade}` },
-  { label: '📒 Revision Notes', to: '/notes' },
-  { label: '🎮 Games', to: '/games' },
-]
-
 /**
- * Until the end of the exam year this congratulates the class that has just
- * written. The class writing next reads this page too (Home's estimate chip
- * opens it), so it always gives their estimated date, and from January that
- * leads.
+ * Between the last paper and the next timetable. Parents read this page as well
+ * as learners, so it leads with what they came to find out (the new dates are
+ * not out) and never prints a guess as a date: only ECZ sets them. The finished
+ * week stays closed until asked for, so nobody takes it for the new one.
  */
 function SeasonOverCard({ timetable, nowMs }) {
-  const nextClass = Number(lusakaDateString(nowMs).slice(0, 4)) > Number(timetable.year)
-  const estimate = estimateNextExam(timetable.startsAt, nowMs)
-  const estimateText = estimate
-    ? estimate.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Lusaka' })
-    : ''
+  const nextYear = estimateNextExam(timetable.startsAt, nowMs)?.date.getUTCFullYear() || Number(timetable.year) + 1
   return (
     <section className="lhx-card">
-      <p className="lhx-kicker">{timetable.shortName} · {timetable.board}</p>
-      <h2 className="lhx-section-title" style={{ marginTop: 4 }}>
-        {nextClass && estimate
-          ? `Next Grade ${timetable.grade} exams: about ${estimateText}`
-          : `🎉 ${timetable.year} ${timetable.examName} Completed`}
-      </h2>
+      <p className="lhx-kicker">Grade {timetable.grade} · {timetable.board}</p>
+      <h2 className="lhx-section-title" style={{ marginTop: 4 }}>The {nextYear} timetable is not out yet</h2>
       <p className="lhx-page-sub" style={{ marginTop: 6 }}>
-        {nextClass && estimate
-          ? `This date is an estimate. The new timetable is not out yet. The ${timetable.year} timetable is below.`
-          : `Congratulations to the ${timetable.year} Grade ${timetable.grade} learners — you made it! Keep the momentum going while you wait for your results:`}
+        The {timetable.year} exam week began on {dayMonth(timetable.startsAt)}. The {nextYear} exams may begin
+        around the same time, but only {timetable.board} can give the real dates.
       </p>
-      {!nextClass && estimate && (
-        <p className="lhx-page-sub" style={{ marginTop: 6 }}>
-          Writing next year? The next Grade {timetable.grade} exams are about {estimateText}. This date is an estimate.
-        </p>
-      )}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
-        {SEASON_OVER_LINKS(timetable.grade).map((l) => (
-          <Link key={l.label} to={l.to} className="lhx-btn lhx-btn-second lhx-btn-block">
-            {l.label}
-          </Link>
-        ))}
-      </div>
+      <p className="lhx-page-sub" style={{ marginTop: 6 }}>
+        We will put the new timetable here when {timetable.board} releases it.
+      </p>
+      <Link to={`/papers?grade=${timetable.grade}`} className="lhx-btn lhx-btn-primary lhx-btn-block" style={{ marginTop: 14 }}>
+        Practise with past papers
+      </Link>
     </section>
+  )
+}
+
+/** The timetable whose exams are over, closed until tapped and read-only. */
+function LastTimetable({ timetable, nowMs }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <section className="lhx-card">
+        <h2 className="lhx-section-title">Last timetable, {monthYear(timetable.startsAt)}</h2>
+        <p className="lhx-page-sub" style={{ marginTop: 6 }}>
+          These exams are finished. Well done to everyone who wrote them. Use it to see how the exam week looks.
+        </p>
+        <button
+          type="button"
+          className="lhx-btn lhx-btn-second lhx-btn-block"
+          style={{ marginTop: 12 }}
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+        >
+          {open ? 'Hide' : 'Show'} the {timetable.year} timetable
+        </button>
+      </section>
+      {open && (
+        <>
+          <ExamSpan timetable={timetable} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {timetable.days.map((day) => (
+              <DayCard key={day.date} day={day} timetableId={timetable.id} nowMs={nowMs} archived />
+            ))}
+          </div>
+          <OfficialPdfRows pdfUrl={timetable.pdfUrl} />
+        </>
+      )}
+    </>
+  )
+}
+
+function ExamSpan({ timetable }) {
+  return (
+    <div className="lhx-tt-span">
+      <span aria-hidden="true">📘</span>
+      <span>
+        <b>{timetable.examName}</b> · {timetable.board} · {timetable.days.length} days · {spanText(timetable)}
+      </span>
+    </div>
   )
 }
 
@@ -523,10 +550,10 @@ function PastTimetables({ archived, nowMs }) {
 
 export default function ExamTimetablePage() {
   const back = useBackTo('/papers')
-  const { currentUser, userProfile } = useAuth()
-  // Grade-agnostic page; learners without a grade set get the Grade-7
-  // PSLE timetable, matching the Home chip's gate.
-  const grade = parseInt(userProfile?.grade, 10) || 7
+  const { currentUser, userProfile, isTeacher } = useAuth()
+  // ECZ examines Grades 7 and 12. A visitor, a teacher and a learner in any
+  // other grade read the Grade 7 timetable.
+  const grade = !isTeacher && Number(userProfile?.grade) === 12 ? 12 : 7
   const { active, archived, loading, error } = useExamTimetables(grade)
 
   // 1 s clock for the hero; minute-floored clock for everything else.
@@ -577,11 +604,15 @@ export default function ExamTimetablePage() {
 
   return (
     <>
-      <SeoHelmet title="Exam Timetable" path="/timetable" noIndex />
+      <SeoHelmet
+        title="Grade 7 exam timetable (ECZ)"
+        description="The ECZ Grade 7 exam timetable for Zambia: exam days, papers and times. When the new timetable is not out yet, this page says so and shows the last one."
+        path="/timetable"
+      />
       <LearnerPageTop
         back={back}
         title="Exam Timetable"
-        sub={active ? `Grade ${active.grade} · ${active.board} ${active.year}` : ''}
+        sub={!active ? '' : phase === PHASE.AFTER ? `Grade ${active.grade}` : `Grade ${active.grade} · ${active.board} ${active.year}`}
       />
 
       {loading ? (
@@ -604,37 +635,32 @@ export default function ExamTimetablePage() {
       ) : (
         <>
           {phase === PHASE.AFTER ? (
-            <SeasonOverCard timetable={active} nowMs={nowMinuteMs} />
+            <>
+              <SeasonOverCard timetable={active} nowMs={nowMinuteMs} />
+              <LastTimetable timetable={active} nowMs={nowMinuteMs} />
+            </>
           ) : (
-            <TimetableHero timetable={active} nowMs={nowMs} />
+            <>
+              <TimetableHero timetable={active} nowMs={nowMs} />
+              <ExamSpan timetable={active} />
+              <ReminderBanners reminders={dueReminders} onDismiss={dismissReminder} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {active.days.map((day) => (
+                  <DayCard
+                    key={day.date}
+                    day={day}
+                    timetableId={active.id}
+                    nowMs={nowMinuteMs}
+                    nextKey={nextPaperKey}
+                  />
+                ))}
+              </div>
+              {currentUser && (
+                <ReminderCard prefs={prefs} onToggleEnabled={toggleEnabled} onToggleOffset={toggleOffset} />
+              )}
+              <OfficialPdfRows pdfUrl={active.pdfUrl} />
+            </>
           )}
-
-          <div className="lhx-tt-span">
-            <span aria-hidden="true">📘</span>
-            <span>
-              <b>{active.examName}</b> · {active.board} · {active.days.length} days · {spanText(active)}
-            </span>
-          </div>
-
-          <ReminderBanners reminders={dueReminders} onDismiss={dismissReminder} />
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {active.days.map((day) => (
-              <DayCard
-                key={day.date}
-                day={day}
-                timetableId={active.id}
-                nowMs={nowMinuteMs}
-                nextKey={nextPaperKey}
-              />
-            ))}
-          </div>
-
-          {phase !== PHASE.AFTER && (
-            <ReminderCard prefs={prefs} onToggleEnabled={toggleEnabled} onToggleOffset={toggleOffset} />
-          )}
-
-          <OfficialPdfRows pdfUrl={active.pdfUrl} />
 
           <PastTimetables archived={archived} nowMs={nowMinuteMs} />
         </>

@@ -8,6 +8,7 @@
 - [Pricing](https://zedexams.com/pricing): Subscription plans and pricing in ZMW.
 - [For Teachers](https://zedexams.com/teachers): AI-powered lesson planning and assessment tools for Zambian teachers.
 - [Past Papers](https://zedexams.com/papers): Browsable archive of ECZ past papers.
+- [Exam Timetable](https://zedexams.com/timetable): The ECZ Grade 7 exam timetable, open to everyone.
 - [Games](https://zedexams.com/games): Educational learning games aligned to the CBC curriculum.
 - [Games Leaderboard](https://zedexams.com/games/leaderboard): Live leaderboard for ZedExams learning games.
 - [Status](https://zedexams.com/status): Service status page.

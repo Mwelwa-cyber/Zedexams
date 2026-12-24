@@ -122,14 +122,14 @@ afterEach(() => {
 })
 
 describe('PastPapersHub exam-timetable link', () => {
-  it('is hidden from a teacher, who cannot open /timetable', async () => {
+  it('is shown to a teacher too: /timetable is open to everyone', async () => {
     mockAuth.currentUser = { uid: 'u1' }
     mockAuth.userProfile = { role: 'teacher' }
     mount()
     // Wait for the list itself, so absence is measured on a settled render.
     await screen.findByRole('status')
     await screen.findByRole('heading', { name: '2025' })
-    expect(timetableLink()).not.toBeInTheDocument()
+    expect(timetableLink()).toHaveAttribute('href', '/timetable')
   })
 
   it('is shown to a learner', async () => {

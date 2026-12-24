@@ -42,8 +42,7 @@
  *   - A phone row says "Not started" by saying nothing: only a paper with a
  *     record (a best score, a run, read only) carries a pill.
  *   - My attempts, the ECZ exam timetable and Quiz by topic are quiet links
- *     at the bottom. The timetable link shows only to an account that can
- *     open /timetable (a teacher browses this page too).
+ *     at the bottom.
  *
  * The route is open (no auth required) so search engines can index the list
  * and signed-out visitors browse before signing up; the PDF itself is gated by
@@ -66,7 +65,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { whenAppCheckReady } from '../../../firebase/config'
-import { canOpenLearnerRoutes } from '../../../utils/navigation'
 import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import {
@@ -445,7 +443,6 @@ export default function PastPapersHub() {
     const c = paperCard(e, { best: mine?.best, practised: mine?.practised, practising: mine?.practising, runs, unlocked })
     return recordPending && c.kind === CARD_KIND.NEW ? { ...c, text: '' } : c
   })
-  const timetableOpenable = !userProfile || canOpenLearnerRoutes(userProfile)
   const filtered = source !== ALL || year !== ALL || subject !== ALL || savedOnly || searching
   const showAll = () => {
     wroteQuery.current = ''
@@ -666,7 +663,7 @@ export default function PastPapersHub() {
 
         <nav className="zs-pp-quiet" aria-label="More">
           <Link to={currentUser ? '/my-papers' : joinLink('/login', '/my-papers')}>My attempts ›</Link>
-          {timetableOpenable && <Link to="/timetable">ECZ exam timetable ›</Link>}
+          <Link to="/timetable">ECZ exam timetable ›</Link>
           <Link to="/topics">Quiz by topic ›</Link>
         </nav>
       </main>

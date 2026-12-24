@@ -986,9 +986,11 @@ export default function App() {
                 exam timetable and old bookmarks still mean the exams by it. */}
             <Route path="/school-calendar" element={<ProtectedRoute><LearnerOnlyRoute><LearnerSchoolCalendarPage /></LearnerOnlyRoute></ProtectedRoute>} />
             {/* Interactive exam timetable — the prototype's timetable screen
-                (Home chip + Papers row tap through here). The PDF twin stays
-                below, outside the shell. */}
-            <Route path="/timetable"       element={<ProtectedRoute><LearnerOnlyRoute><ExamTimetablePage /></LearnerOnlyRoute></ProtectedRoute>} />
+                (Home chip + Papers row tap through here). PUBLIC since
+                2026-12-24 (owner): exam dates are public information, and
+                parents look for them before they have an account. The PDF
+                twin stays below, outside the shell, and is public too. */}
+            <Route path="/timetable"       element={<ExamTimetablePage />} />
             {/* The Notes tab — the prototype-v4 revision hub. Individual
                 notes (/notes/:id) stay full-screen outside the shell. */}
             <Route path="/notes"           element={<ProtectedRoute><LearnerOnlyRoute><LearnerGate><LearnerNotesList /></LearnerGate></LearnerOnlyRoute></ProtectedRoute>} />
@@ -1052,7 +1054,7 @@ export default function App() {
           {/* The official ECZ PDF stays readable in-app at /timetable/pdf
               (Android WebViews drop external PDF links); the interactive
               /timetable lives in the LearnerLayout group above. */}
-          <Route path="/timetable/pdf"     element={<ProtectedRoute><LearnerOnlyRoute><TimetableViewerPage /></LearnerOnlyRoute></ProtectedRoute>} />
+          <Route path="/timetable/pdf"     element={<TimetableViewerPage />} />
           {/* The Daily Quiz — five questions, once a day, the same five for
               every learner in the grade. Outside the shell: it is an
               immersive run, like the quiz runner. */}
