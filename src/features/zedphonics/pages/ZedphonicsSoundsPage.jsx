@@ -82,7 +82,7 @@ export default function ZedphonicsSoundsPage() {
                   {list.name && <h2>{list.name}</h2>}
                   <div className="zph-pick-tiles">
                     {tiles.map((t) => (
-                      <Link key={t.key} to={show ? toClass(lessonPath(t.lesson)) : cardPath(t.card)} aria-label={`${show ? 'Show' : 'How to teach'} ${t.shown}${t.like ? ` as in ${t.like}` : ''}`}>
+                      <Link key={t.key} className={t.shown.length > 5 ? 'is-long' : undefined} to={show ? toClass(lessonPath(t.lesson)) : cardPath(t.card)} aria-label={`${show ? 'Show' : 'How to teach'} ${t.shown}${t.like ? ` as in ${t.like}` : ''}`}>
                         <b>{t.shown}</b>{t.like && <small>{t.like}</small>}
                       </Link>
                     ))}
