@@ -29,12 +29,18 @@
  *     above the list. A paper whose quiz is not ready (or is switched off: the
  *     index publishes it as pending, functions/pastPapersIndexHelpers.js)
  *     says "Read only, quiz coming soon" and offers the paper to read.
- *   - Above the list: Carry on (the newest such run), the leaderboard card,
- *     a source switch (All, ECZ, then each mock publisher in the archive),
- *     one search box, a row of year chips and a row of subject chips. Every
+ *   - Above the list: Carry on (the newest such run), the leaderboard link,
+ *     one search box and a row of subject chips. On a phone the year chips
+ *     and the source switch (All, ECZ, then each mock publisher) are folded
+ *     behind one "Year, source" button beside the search box, so the papers
+ *     are on the first screen (less crowded pass, 2026-12-24); the button
+ *     names what is chosen and the fold opens by itself when a year or a
+ *     source is chosen. On a computer both rows stay open. Every
  *     choice is kept in the address, so a paper opened from a filtered list
  *     goes back to that list. Papers saved with the bookmark in the
  *     viewer stay one tap away: a "Saved" chip leads the subject chips.
+ *   - A phone row says "Not started" by saying nothing: only a paper with a
+ *     record (a best score, a run, read only) carries a pill.
  *   - My attempts, the ECZ exam timetable and Quiz by topic are quiet links
  *     at the bottom. The timetable link shows only to an account that can
  *     open /timetable (a teacher browses this page too).
@@ -86,7 +92,7 @@ import SavedCopyNote from '../../../shared/components/SavedCopyNote'
 import LearnerLoading from '../../../shared/components/LearnerLoading'
 import { readArray, writeJson } from '../../../shared/utils/safeStorage'
 import { PAPER_BOOKMARKS_KEY, RECENT_PAPERS_KEY } from '../lib/paperStorageKeys'
-import { ChevronRight, Search, TrophyIcon as Trophy } from '../../../shared/components/icons'
+import { ChevronDown, ChevronRight, Search, TrophyIcon as Trophy } from '../../../shared/components/icons'
 import { weekIdFor } from '../../../shared/utils/lusakaWeek'
 import { cardLine } from '../lib/papersBoardCore'
 import { getMyPapersEntry, getMyPapersRank } from '../services/papersBoardService'
@@ -182,7 +188,7 @@ function PaperRow({ card, onOpen }) {
           <SourceBadge source={card.source} />
           <span>{card.detail}</span>
         </span>
-        {card.text ? <span className={`zs-pp-st is-${card.kind}`}>{card.text}</span> : null}
+        {card.text && card.kind !== CARD_KIND.NEW ? <span className={`zs-pp-st is-${card.kind}`}>{card.text}</span> : null}
       </span>
       <CardAction card={card} onOpen={onOpen} />
     </li>
@@ -434,6 +440,20 @@ export default function PastPapersHub() {
     choose({ source: ALL, saved: false, subject: ALL, year: ALL, query: '' })
   }
 
+  // A phone folds the year chips and the source switch behind one button; it
+  // opens by itself while either is chosen, so a choice is never out of sight.
+  // (null until the button is pressed; after that the learner's own choice.)
+  const [moreOpen, setMoreOpen] = useState(null)
+  const hasSources = sources.length > 2
+  const hasMore = years.length > 0 || hasSources
+  const moreChosen = [
+    year !== ALL ? String(year) : null,
+    source !== ALL ? (sources.find((o) => o.id === source)?.label || null) : null,
+  ].filter(Boolean)
+  const showMore = computer || (moreOpen ?? moreChosen.length > 0)
+  // "Year, source", or the one there is ("Year" / "Source").
+  const moreLabel = years.length > 0 ? (hasSources ? 'Year, source' : 'Year') : 'Source'
+
   const searchBox = (
     <label className="zs-pp-search">
       <Search size={18} strokeWidth={2.2} aria-hidden="true" />
@@ -475,11 +495,11 @@ export default function PastPapersHub() {
         <div className="zs-pp-top">
           <div className="zs-pp-top-txt">
             <h1 className="zs-pp-h1">Past papers</h1>
-            <p className="zs-pp-lead">
-              {computer
-                ? `Grade ${grade} · every paper shows its subject and year on the front`
-                : `Grade ${grade} ECZ papers. Pick a paper and start.`}
-            </p>
+            {/* One line under the title: the grade and, once the list is in,
+                how many papers the choices leave. */}
+            {loading || loadFailed
+              ? <p className="zs-pp-lead">{`Grade ${grade}`}</p>
+              : <p className="zs-pp-lead" role="status">{countLine(shown.length, grade)}</p>}
           </div>
           {computer && searchBox}
         </div>
@@ -500,7 +520,7 @@ export default function PastPapersHub() {
               <Link to={carryOn.href} className="zs-pp-carry">
                 <SubjectIcon subject={carryOn.paper.subject} />
                 <span className="zs-pp-carry-txt">
-                  <span className="zs-pp-carry-k">Carry on where you left off</span>
+                  <span className="zs-pp-carry-k sr-only">Carry on where you left off</span>
                   <span className="zs-pp-carry-v">
                     {subjectLabel(carryOn.paper.subject)} · {paperRowName(carryOn.paper)}
                   </span>
@@ -512,7 +532,7 @@ export default function PastPapersHub() {
 
             {boardGrade && (
               <Link to="/papers/leaderboard" className="zs-pp-board">
-                <span className="zs-pp-board-ic" aria-hidden="true"><Trophy size={24} strokeWidth={2} /></span>
+                <span className="zs-pp-board-ic" aria-hidden="true"><Trophy size={20} strokeWidth={2} /></span>
                 <span className="zs-pp-board-txt">
                   <span className="zs-pp-board-name">Past papers leaderboard</span>
                   <span className="zs-pp-board-line">{cardLine({ grade: boardGrade, entry: board.entry, rank: board.rank })}</span>
@@ -524,27 +544,48 @@ export default function PastPapersHub() {
         )}
 
         <div className="zs-pp-filters">
-          {!computer && searchBox}
-          {years.length > 0 && (
-            <div className="zs-pp-chips zs-pp-years" role="group" aria-label="Year">
-              <button type="button" aria-pressed={year === ALL} onClick={() => choose({ year: ALL })}>All years</button>
-              {years.map((y) => (
-                <button key={y} type="button" aria-pressed={year === y} onClick={() => choose({ year: y })}>
-                  {y}
+          {!computer && (
+            <div className="zs-pp-find">
+              {searchBox}
+              {hasMore && (
+                <button
+                  type="button"
+                  className={`zs-pp-more${moreChosen.length ? ' is-on' : ''}`}
+                  aria-expanded={showMore}
+                  aria-controls="zs-pp-more-panel"
+                  aria-label={moreChosen.length ? `${moreLabel}: ${moreChosen.join(', ')}` : moreLabel}
+                  onClick={() => setMoreOpen(!showMore)}
+                >
+                  <span>{moreChosen.length ? moreChosen.join(', ') : moreLabel}</span>
+                  <ChevronDown size={16} strokeWidth={2.6} aria-hidden="true" />
                 </button>
-              ))}
+              )}
             </div>
           )}
-          {sources.length > 2 && (
-            <div className="zs-pp-from">
-              <span className="zs-pp-from-k">Papers from</span>
-              <div className="zs-pp-seg" role="group" aria-label="Papers from">
-                {sources.map((o) => (
-                  <button key={o.id} type="button" aria-pressed={source === o.id} onClick={() => choose({ source: o.id })}>
-                    {o.label}
+          {showMore && hasMore && (
+            <div className="zs-pp-more-panel" id="zs-pp-more-panel">
+            {years.length > 0 && (
+              <div className="zs-pp-chips zs-pp-years" role="group" aria-label="Year">
+                <button type="button" aria-pressed={year === ALL} onClick={() => choose({ year: ALL })}>All years</button>
+                {years.map((y) => (
+                  <button key={y} type="button" aria-pressed={year === y} onClick={() => choose({ year: y })}>
+                    {y}
                   </button>
                 ))}
               </div>
+            )}
+            {hasSources && (
+              <div className="zs-pp-from">
+                <span className="zs-pp-from-k">Papers from</span>
+                <div className="zs-pp-seg" role="group" aria-label="Papers from">
+                  {sources.map((o) => (
+                    <button key={o.id} type="button" aria-pressed={source === o.id} onClick={() => choose({ source: o.id })}>
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             </div>
           )}
           {(chips.length > 1 || savedCount > 0) && (
@@ -574,7 +615,6 @@ export default function PastPapersHub() {
         ) : (
           <>
             <SavedCopyNote state={saved} />
-            <p className="zs-pp-count" role="status">{countLine(shown.length, grade)}</p>
             {groups.length === 0 ? (
               <div className="zs-pp-empty">
                 <p>

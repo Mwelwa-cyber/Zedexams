@@ -145,7 +145,7 @@ export function coachingHeadline({ correct, seed = 0 }) {
 export function coachingSubline(coaching) {
   if (coaching.correct) {
     return coaching.chosenLetter
-      ? `You picked ${coaching.chosenLetter} — that's the right one.`
+      ? `You picked ${coaching.chosenLetter}. That's the right one.`
       : "That's the right one."
   }
   return coaching.answerLabel

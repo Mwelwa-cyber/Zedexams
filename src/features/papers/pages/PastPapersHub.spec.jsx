@@ -80,6 +80,13 @@ function asComputer() {
   }))
 }
 
+// On a phone the year chips and the source switch sit behind one button
+// beside the search box (less crowded pass, 2026-12-24).
+const openYearAndSource = () => {
+  const more = screen.getByRole('button', { name: /^Year, source/ })
+  if (more.getAttribute('aria-expanded') !== 'true') fireEvent.click(more)
+}
+
 const timetableLink = () => screen.queryByRole('link', { name: /ECZ exam timetable/i })
 
 let at = ''
@@ -245,8 +252,11 @@ describe('PastPapersHub opening from the saved list', () => {
     mockAuth.userProfile = { role: 'learner', grade: '7' }
     mockAuth.isLearner = true
     mockPapers.cached = PAPERS
+    // The computer covers are where "Not started" is still written; a phone
+    // row leaves it out (2026-12-24).
+    asComputer()
     mount()
-    expect(screen.getByRole('heading', { name: '2025' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '2025 papers' })).toBeInTheDocument()
     expect(screen.queryByText('Not started')).not.toBeInTheDocument()
     expect((await screen.findAllByText('Not started')).length).toBeGreaterThan(0)
   })
@@ -268,7 +278,8 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     const english = card('2025', 'English 2025, ECZ')
     expect(english).toHaveTextContent('ECZ')
     expect(english).toHaveTextContent('60 questions')
-    expect(english).toHaveTextContent('Not started')
+    // A phone row says "Not started" by saying nothing (2026-12-24).
+    expect(english).not.toHaveTextContent('Not started')
     expect(action('2025', 'English 2025, ECZ')).toHaveAccessibleName('Open: English 2025, ECZ')
     expect(action('2025', 'English 2025, ECZ')).toHaveTextContent('Open')
     expect(action('2023', 'Mathematics 2023, ECZ')).toHaveAttribute('href', '/papers/m23')
@@ -329,8 +340,19 @@ describe('PastPapersHub list on a phone (Look A)', () => {
   it('narrows to one source with the switch', async () => {
     mount()
     await screen.findByRole('heading', { name: '2025' })
+    // Folded on a phone until asked for.
+    expect(screen.queryByRole('group', { name: 'Papers from' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Year' })).not.toBeInTheDocument()
+    openYearAndSource()
     const from = screen.getByRole('group', { name: 'Papers from' })
     fireEvent.click(within(from).getByRole('button', { name: 'PRISCA mock' }))
+    expect(screen.getByRole('status')).toHaveTextContent('1 paper · Grade 7')
+    // The button now names the choice, and can fold the rows away again
+    // without dropping it.
+    const more = screen.getByRole('button', { name: 'Year, source: PRISCA mock' })
+    fireEvent.click(more)
+    expect(screen.queryByRole('group', { name: 'Papers from' })).not.toBeInTheDocument()
+    expect(more).toHaveTextContent('PRISCA mock')
     expect(screen.getByRole('status')).toHaveTextContent('1 paper · Grade 7')
     expect(screen.queryByRole('heading', { name: '2023' })).not.toBeInTheDocument()
   })
@@ -347,6 +369,7 @@ describe('PastPapersHub list on a phone (Look A)', () => {
   it('offers Show all papers when a choice leaves nothing', async () => {
     mount()
     await screen.findByRole('heading', { name: '2025' })
+    openYearAndSource()
     fireEvent.click(within(screen.getByRole('group', { name: 'Year' })).getByRole('button', { name: '2023' }))
     const from = screen.getByRole('group', { name: 'Papers from' })
     fireEvent.click(within(from).getByRole('button', { name: 'PRISCA mock' }))
@@ -417,7 +440,9 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     expect(await within(year('2025')).findByText('Best 68%')).toBeInTheDocument()
     expect(action('2025', 'Mathematics 2025, ECZ')).toHaveAccessibleName('Try again: Mathematics 2025, ECZ')
     expect(action('2025', 'Mathematics 2025, ECZ')).toHaveAttribute('href', '/papers/m25/quiz')
-    expect(within(card('2025', 'English 2025, ECZ')).getByText('Not started')).toBeInTheDocument()
+    // No record, no pill: the row's button already says Open.
+    expect(within(card('2025', 'English 2025, ECZ')).queryByText('Not started')).not.toBeInTheDocument()
+    expect(card('2025', 'English 2025, ECZ').querySelector('.zs-pp-st')).toBeNull()
     expect(mockRecord.calls).toEqual(['u1'])
   })
 
@@ -470,7 +495,7 @@ describe('PastPapersHub list on a phone (Look A)', () => {
   it('makes no record read for a signed-out visitor', async () => {
     mount()
     await screen.findByRole('heading', { name: '2025' })
-    expect(within(year('2025')).getAllByText('Not started').length).toBeGreaterThan(0)
+    expect(action('2025', 'English 2025, ECZ')).toHaveTextContent('Open')
     expect(mockRecord.calls).toEqual([])
   })
 
@@ -599,6 +624,7 @@ describe('the list is kept in the address', () => {
   it('writes each choice down, and opens the same list from it', async () => {
     const { unmount } = mount()
     await screen.findByRole('heading', { name: '2025' })
+    openYearAndSource()
     fireEvent.click(within(screen.getByRole('group', { name: 'Year' })).getByRole('button', { name: '2025' }))
     fireEvent.click(within(screen.getByRole('group', { name: 'Subject' })).getByRole('button', { name: 'Mathematics' }))
     fireEvent.click(within(screen.getByRole('group', { name: 'Papers from' })).getByRole('button', { name: 'PRISCA mock' }))
@@ -609,6 +635,8 @@ describe('the list is kept in the address', () => {
     mount(`/papers${at}`)
     await screen.findByRole('heading', { name: '2025' })
     expect(screen.getByRole('status')).toHaveTextContent(words)
+    // A list opened with a year or a source chosen shows those rows open.
+    expect(within(screen.getByRole('group', { name: 'Year' })).getByRole('button', { name: '2025' })).toHaveAttribute('aria-pressed', 'true')
     expect(within(screen.getByRole('group', { name: 'Subject' })).getByRole('button', { name: 'Mathematics' })).toHaveAttribute('aria-pressed', 'true')
   })
 

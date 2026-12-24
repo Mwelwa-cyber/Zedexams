@@ -48,6 +48,16 @@ import { topicsOfSubject } from '../../../shared/utils/notesTopics.js'
 import { topicKey } from '../../../shared/utils/topicQuizLinks.js'
 import { loadStudyHistory } from '../services/studyHistoryService'
 
+// History rows on the first look; the rest of the 14 days are one tap away.
+const HISTORY_SHOWN = 3
+const historyRow = (e) => (
+  <li key={e.id} className="zs-focus-hist-row">
+    <span className="zs-focus-hist-topic">{e.topic}</span>
+    <span className="zs-focus-hist-min">{minutesText(e.minutes)}</span>
+    <span className="zs-focus-hist-when">{[dayLabel(e.day), sessionEndText(e)].filter(Boolean).join(' · ')}</span>
+  </li>
+)
+
 const RING_R = 102
 const RING_C = 2 * Math.PI * RING_R
 
@@ -133,11 +143,25 @@ export default function FocusRoomPage() {
   const matches = useMemo(() => searchChoices(searchable, query), [searchable, query])
 
   const pick = timer.pick || choices[0] || null
+  // On a phone the list of what to study is put away until "Change" is
+  // tapped; on a computer it is always beside the timer (focusRoom.css).
+  const [picking, setPicking] = useState(false)
+  const timerRef = useRef(null)
   const choose = (c) => {
     changeTimer((s) => setPick(s, c))
     setQuery('')
+    if (picking) {
+      setPicking(false)
+      timerRef.current?.scrollIntoView?.({ block: 'nearest' })
+    }
   }
   const pickerRef = useRef(null)
+  const togglePicker = () => {
+    const open = !picking
+    setPicking(open)
+    // After the list is drawn, so there is something to focus.
+    if (open) setTimeout(() => pickerRef.current?.querySelector('input, [aria-checked="true"]')?.focus(), 0)
+  }
 
   // Stopping a running clock asks first: the time so far would not count.
   const [asked, setConfirm] = useState(null) // null | 'reset' | 'study' | 'break'
@@ -199,7 +223,7 @@ export default function FocusRoomPage() {
       </div>
 
       <div className="zs-focus-cols">
-        <section className="zs-focus-card zs-focus-timer" aria-label="Study timer">
+        <section className="zs-focus-card zs-focus-timer" aria-label="Study timer" ref={timerRef}>
           <div className="zs-focus-now">
             <span className="zs-focus-now-k">Now studying</span>
             {pick && pick.to
@@ -209,32 +233,18 @@ export default function FocusRoomPage() {
               <button
                 type="button"
                 className="zs-focus-change"
-                onClick={() => pickerRef.current?.querySelector('input, [aria-checked="true"]')?.focus()}
+                aria-expanded={picking}
+                aria-controls="zs-focus-picker"
+                onClick={togglePicker}
               >
-                Change
+                {picking ? 'Close' : 'Change'}
               </button>
             )}
           </div>
 
           <div className="zs-focus-modes" role="group" aria-label="Timer">
-            <button type="button" aria-pressed={study} onClick={() => (study && !timer.running ? null : askOrDo('study'))}>Study {timer.minutes} min</button>
+            <button type="button" aria-pressed={study} onClick={() => (study && !timer.running ? null : askOrDo('study'))}>Study</button>
             <button type="button" aria-pressed={!study} onClick={() => (!study && !timer.running ? null : askOrDo('break'))}>Break {breakMin} min</button>
-          </div>
-
-          <div className="zs-focus-lengths" role="radiogroup" aria-label="How long to study">
-            {STUDY_LENGTHS.map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                aria-checked={timer.minutes === m}
-                disabled={timer.running && timer.minutes !== m}
-                className={`zs-focus-length${timer.minutes === m ? ' is-on' : ''}`}
-                onClick={() => changeTimer((s) => setLength(s, m))}
-              >
-                {m} min
-              </button>
-            ))}
           </div>
 
           <div className={`zs-focus-ring${study ? '' : ' is-break'}`} role="timer" aria-label={clockLabel(timer.left)}>
@@ -254,6 +264,24 @@ export default function FocusRoomPage() {
             </div>
           </div>
 
+          {/* Nothing to choose while the clock runs. */}
+          {!timer.running && (
+            <div className="zs-focus-lengths" role="radiogroup" aria-label="How long to study">
+              {STUDY_LENGTHS.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={timer.minutes === m}
+                  className={`zs-focus-length${timer.minutes === m ? ' is-on' : ''}`}
+                  onClick={() => changeTimer((s) => setLength(s, m))}
+                >
+                  {m} min
+                </button>
+              ))}
+            </div>
+          )}
+
           {confirm ? (
             <div className="zs-focus-confirm" role="group" aria-labelledby="zs-focus-confirm-q">
               <p id="zs-focus-confirm-q" className="zs-focus-confirm-q">Stop the timer? The time so far won’t count.</p>
@@ -272,7 +300,7 @@ export default function FocusRoomPage() {
         </section>
 
         <div className="zs-focus-side">
-          <section className="zs-focus-card zs-focus-picker" aria-labelledby="zs-focus-pick-title" ref={pickerRef}>
+          <section id="zs-focus-picker" className={`zs-focus-card zs-focus-picker${picking || searchable.length <= 1 ? ' is-open' : ''}`} aria-labelledby="zs-focus-pick-title" ref={pickerRef}>
             <h2 id="zs-focus-pick-title" className="zs-focus-title">What are you studying?</h2>
             {loading && !data ? (
               <p className="zs-focus-cap">Loading your subjects…</p>
@@ -346,6 +374,8 @@ export default function FocusRoomPage() {
                 <span className="zs-focus-switch-track" aria-hidden="true"><i /></span>
               </button>
             </div>
+            <details className="lhx-more zs-focus-more">
+              <summary>Change the sound <span className="lhx-more-v">{TONES[sound.tone]}</span></summary>
             <div className="zs-focus-tones" role="radiogroup" aria-label="Sound">
               {TONES.map((name, i) => (
                 <button
@@ -363,6 +393,7 @@ export default function FocusRoomPage() {
             <p className="zs-focus-cap">
               Tap a sound to hear it. One chime when study starts, two when the break starts, three when it is time to study again.
             </p>
+            </details>
           </section>
 
           <section className="zs-focus-card zs-focus-history" aria-labelledby="zs-focus-hist-title">
@@ -374,15 +405,13 @@ export default function FocusRoomPage() {
             ) : (
               <>
                 <p className="zs-focus-hist-week">This week: <strong>{minutesText(week)}</strong></p>
-                <ul className="zs-focus-hist">
-                  {recent.map((e) => (
-                    <li key={e.id} className="zs-focus-hist-row">
-                      <span className="zs-focus-hist-when">{[dayLabel(e.day), sessionEndText(e)].filter(Boolean).join(' · ')}</span>
-                      <span className="zs-focus-hist-topic">{e.topic}</span>
-                      <span className="zs-focus-hist-min">{minutesText(e.minutes)}</span>
-                    </li>
-                  ))}
-                </ul>
+                <ul className="zs-focus-hist">{recent.slice(0, HISTORY_SHOWN).map(historyRow)}</ul>
+                {recent.length > HISTORY_SHOWN && (
+                  <details className="lhx-more zs-focus-more">
+                    <summary>Show the last 14 days <span className="lhx-more-v">{recent.length - HISTORY_SHOWN} more</span></summary>
+                    <ul className="zs-focus-hist">{recent.slice(HISTORY_SHOWN).map(historyRow)}</ul>
+                  </details>
+                )}
                 <div className="zs-focus-share"><ShareWithParent message={shareMessage} className="lhx-btn lhx-btn-second" /></div>
               </>
             )}

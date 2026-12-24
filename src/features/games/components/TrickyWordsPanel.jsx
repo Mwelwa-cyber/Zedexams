@@ -36,7 +36,7 @@ export default function TrickyWordsPanel({ pool = {}, onTakeOn, onBack }) {
         <h2>Your tricky words</h2>
         {records.length > 0 ? (
           <p>
-            The {records.length} {records.length === 1 ? 'word' : 'words'} you keep missing — nobody else has this list.
+            The {records.length} {records.length === 1 ? 'word' : 'words'} you keep missing. Nobody else has this list.
           </p>
         ) : (
           // The empty state is a real state, not a gap. A learner with nothing
@@ -63,7 +63,7 @@ export default function TrickyWordsPanel({ pool = {}, onTakeOn, onBack }) {
 
       {records.length > 0 && (
         <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block lhx-sp-cta" onClick={onTakeOn}>
-          Take them on{records.length > TRICKY_STAGE_WORDS ? ` — ${TRICKY_STAGE_WORDS} at a time` : ''}
+          Take them on{records.length > TRICKY_STAGE_WORDS ? `, ${TRICKY_STAGE_WORDS} at a time` : ''}
         </button>
       )}
       <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block lhx-sp-wide" onClick={onBack}>Back to the map</button>

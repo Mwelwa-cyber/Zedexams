@@ -474,7 +474,7 @@ export default function SpellingRound({
 
         {verdict === 'no' && (
           <div className="lhx-sp-fb is-no">
-            <p className="lhx-sp-fb-title">Not quite — look again</p>
+            <p className="lhx-sp-fb-title">Not quite. Look again</p>
             <p className="lhx-sp-fb-you">You built <b>{guess}</b></p>
             <p className="lhx-sp-fb-word">
               {answer.split('').map((letter, i) => (
@@ -494,7 +494,7 @@ export default function SpellingRound({
                 <button type="button" className="lhx-btn lhx-btn-primary" onClick={openCoach}>✂️ Let&apos;s fix this</button>
               )}
               <button type="button" className="lhx-btn lhx-btn-second lhx-sp-ghost" onClick={skipCoaching}>
-                {availableCoach ? 'Skip — I’ve got it' : 'Got it →'}
+                {availableCoach ? 'Skip, I’ve got it' : 'Got it →'}
               </button>
             </div>
             <p className="lhx-sp-fb-note">This one comes back later with no help.</p>

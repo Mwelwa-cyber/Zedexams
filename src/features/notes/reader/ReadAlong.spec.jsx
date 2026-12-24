@@ -158,7 +158,7 @@ describe('Listen is part of the paid note', () => {
     let finish
     downloadReading.mockImplementation(() => new Promise((r) => { finish = r }))
     renderEngine({ reading: LOCKED_READING })
-    expect(screen.getByTestId('listen-download')).toHaveTextContent('Download it once (3.6 MB), then listen without data')
+    expect(screen.getByTestId('listen-download')).toHaveTextContent('Download once (3.6 MB), then no data needed')
     await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
     expect(downloadReading).toHaveBeenCalledWith(LOCKED_READING)
     expect(playSpy).not.toHaveBeenCalled()
@@ -268,7 +268,7 @@ describe('Listen is part of the paid note', () => {
     await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
     await act(async () => { view.rerender(notePage({ ...LOCKED_READING, audioPath: 'note-audio/new.mp3' })) })
     await act(async () => { finish({ audio: 'blob:old', words: TIMINGS }) })
-    expect(screen.getByTestId('listen-download')).toHaveTextContent('Download it once')
+    expect(screen.getByTestId('listen-download')).toHaveTextContent('Download once')
   })
 })
 

@@ -6,56 +6,26 @@
 
 .lhx-lb { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 640px; margin: 0 auto; }
 
-/* ── Reset pill + last week's winner ──────────────────────────────── */
+/* ── When the board starts again, and last week's winner ─────────── */
 
-/* Two cards that WRAP rather than squeeze. Below ~380px "👑 Last week:
-   Chanda M." cannot share a line with the reset pill without truncating a
-   learner's name to two letters, so it takes its own line instead. */
-.lhx-lb-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-}
-
-/* The reset pill is CONTENT-SIZED and the winner card takes the rest.
-   An even 46/46 split wrapped "Resets Monday · 4 days" onto two lines at
-   390px — measured, not guessed — which is a fixed string that always fits
-   on one, beside a learner's name which is the thing that should truncate.
-   Below ~330px the winner card's 140px basis drops it to its own line
-   rather than shortening a name to two letters. */
-.lhx-lb-meta-reset { flex: 0 1 auto; white-space: nowrap; }
-.lhx-lb-meta-winner { flex: 1 1 140px; }
-
-.lhx-lb-meta-card {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  background: var(--lhx-card);
-  border-radius: 14px;
-  padding: 10px 12px;
-  box-shadow: var(--lhx-shadow-sm);
-  font-size: 13px;
-  font-weight: 800;
+/* One quiet line of words under the numbers. The two facts wrap as whole
+   phrases, so a learner's name is never squeezed to two letters beside
+   the reset date on a narrow phone. */
+.lhx-lb-when {
+  margin: -4px 2px 0;
+  display: flex; flex-wrap: wrap; gap: 2px 16px;
+  font-size: 13px; font-weight: 600; line-height: 1.5;
   color: var(--lhx-muted);
 }
-
-.lhx-lb-meta-card b {
-  color: var(--lhx-ink);
-  font-weight: 900;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lhx-lb-meta-em { font-size: 14px; flex: none; }
+.lhx-lb-when > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lhx-lb-when b { color: var(--lhx-ink); font-weight: 800; }
 
 /* ── "Everyone else" ──────────────────────────────────────────────── */
 
 .lhx-lb-h2 {
   margin: 4px 0 -2px;
   font-size: var(--lhx-fs-section);
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.01em;
   color: var(--lhx-ink);
 }
@@ -68,7 +38,7 @@
   border: 1px solid var(--lhx-line);
   color: var(--lhx-ink);
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.5;
 }
 .lhx-lb-why a { color: var(--lhx-indigo-text); font-weight: 900; text-decoration: underline; }
@@ -77,7 +47,7 @@
   margin: 6px 0 0;
   text-align: center;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.55;
   color: var(--lhx-muted);
 }
@@ -94,5 +64,5 @@
 
 .lhx-lb-panel-em { font-size: 38px; line-height: 1; }
 .lhx-lb-panel h2 { margin: 10px 0 0; font-size: 16.5px; font-weight: 900; color: var(--lhx-ink); }
-.lhx-lb-panel p { margin: 7px 0 0; font-size: 13px; font-weight: 700; line-height: 1.55; color: var(--lhx-muted); }
+.lhx-lb-panel p { margin: 7px 0 0; font-size: 13px; font-weight: 600; line-height: 1.55; color: var(--lhx-muted); }
 .lhx-lb-panel .lhx-btn { margin-top: 15px; }

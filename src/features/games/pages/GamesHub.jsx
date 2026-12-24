@@ -2,9 +2,11 @@
  * /games — the learner Games hub.
  *
  * Built to `docs/learner/zedexams-games-hub-mockup.html`. Renders inside
- * LearnerLayout (the 4-tab shell) in the `.lhx` design system: a 52px bar,
- * the two hero cards, the level strip, the achievements shelf and the
- * "Your games" list.
+ * LearnerLayout in the `.lhx` design system. Since the 2026-12-24 "less
+ * crowded" pass the order is: a 52px bar (title and a Leaderboard link),
+ * today's challenge, ONE "Races and challenges" card (live race, Race Zed,
+ * Spelling Bee), the "Your games" list, and "Your rewards" (level and
+ * stickers) last, so a game list reaches the first phone screen.
  *
  * ── What the 2026-08-19 pass changed, and why ───────────────────────────
  *
@@ -107,7 +109,6 @@ import {
   unavailableRowCopy,
   zedRaceRow,
 } from '../lib/gamesHubCore'
-import StickerArt, { wonFirst } from '../../../shared/components/StickerArt'
 import { GAME_BADGES } from '../../../data/gameBadges'
 import {
   CATALOGUE_MECHANICS,
@@ -251,6 +252,8 @@ export default function GamesHub() {
   const progress = levelInfo(totalPoints)
   const earnedIds = new Set(Object.keys(state.badgesById || {}))
   const earnedCount = GAME_BADGES.filter((b) => earnedIds.has(b.id)).length
+  // The next sticker to win, in the collection's own order.
+  const nextSticker = GAME_BADGES.find((b) => !earnedIds.has(b.id)) || null
 
   // Whether the Level strip and the Achievements shelf lead this page or
   // collapse to one line under it. See progressBlockMode.
@@ -328,6 +331,11 @@ export default function GamesHub() {
   // `zedRaceRow` owns why it is a row, why it is not also gated on being
   // signed in, and why it does not try to predict a fieldable race.
   const zedRace = zedRaceRow({ challengesAllowed })
+  // The live race is signed-in only: the queue is written as the learner's
+  // own doc. Spelling Bee is for signed-in learners in the grade the
+  // spelling bank serves, behind the same guardian Challenges switch.
+  const showLive = challengesAllowed && !!currentUser
+  const showBee = showLive && userProfile?.role === 'learner' && beeOpenForGrade(grade)
 
   return (
     <div className="lhx-gh">
@@ -342,16 +350,10 @@ export default function GamesHub() {
           destination a learner asked for. */}
       <div className="lhx-gh-bar">
         <h1 className="lhx-gh-title">Educational games</h1>
-        {/* Its own mark, not Home's flame: Home's streak counts any learning,
-            this counts days the games challenge was played. */}
-        <span className="lhx-gh-streak" title={`Challenge days in a row: ${streakDays}`}>
-          <span aria-hidden="true">📅</span>
-          <span className="lhx-sr-only">Challenge days in a row: </span>
-          {streakDays}
-        </span>
-        <Link to="/games/leaderboard" className="lhx-gh-icon-btn" aria-label="Leaderboard">
-          <span aria-hidden="true">🏆</span>
-        </Link>
+        {/* One quiet link. The count of challenge days is on today's
+            challenge card just below and on the leaderboard, so the bar no
+            longer repeats it in a chip of its own. */}
+        <Link to="/games/leaderboard" className="lhx-gh-board">Leaderboard</Link>
       </div>
 
       {/* Today’s challenge — one rotating game, NOT the /daily quiz. */}
@@ -380,116 +382,82 @@ export default function GamesHub() {
         />
       )}
 
-      {/* The LIVE challenge — real same-grade matchmaking on the server
-          model (#2465). Signed-in only: the queue is written as the
-          learner's own doc. */}
-      {challengesAllowed && currentUser && (
-        <HeroCard
-          as={Link}
-          to="/games/duel/live"
-          variant="race"
-          avatar={<span aria-hidden="true">⚔️</span>}
-          eyebrow="Live challenge"
-          grade={grade}
-          title="Race a learner"
-          sub={liveCopy.live ? (
-            <>
-              <span className="lhx-gh-live-dot" aria-hidden="true" />
-              {liveCopy.sub}
-            </>
-          ) : liveCopy.sub}
-          action="Play"
-        />
-      )}
-
-      {/* Race Zed — the practice race, subordinate to the live card by
-          design. It is a ROW because two coral heroes made the real
-          opponent look like a variant of the bot (#2496); it is here at
-          all because that removal's own promise ("/games/duel is still
-          reachable") stopped being true the moment nothing linked to it.
-          Gated on challengesAllowed ALONE — a signed-out visitor gets no
-          live card, so this is their only race. See zedRaceRow. */}
-      {zedRace && (
-        <Link to="/games/duel" className="lhx-gh-practice">
-          <span className="lhx-gh-practice-ic" aria-hidden="true">🤖</span>
-          <span className="lhx-gh-practice-body">
-            <b>{zedRace.title}</b>
-            <span>{zedRace.sub}</span>
-          </span>
-          <span className="lhx-gh-practice-chev" aria-hidden="true">›</span>
-        </Link>
-      )}
-
-      {/* Spelling Bee challenge — turn based, a friend's code or any
-          learner in the grade. Signed-in learners in the grade the spelling
-          bank serves (Grade 7) only — the server refuses anyone else — and
-          behind the same guardian Challenges switch. */}
-      {challengesAllowed && currentUser && userProfile?.role === 'learner' && beeOpenForGrade(grade) && (
-        <Link
-          to={invite ? invite.to : '/games/bee'}
-          className="lhx-gh-practice"
-          onClick={() => { if (invite) markRead(invite.id) }}
-        >
-          <span className="lhx-gh-practice-ic" aria-hidden="true">🐝</span>
-          <span className="lhx-gh-practice-body">
-            <b>Spelling Bee</b>
-            <span>{invite ? `${invite.who} has challenged you` : 'Challenge a friend to the same 10 words'}</span>
-          </span>
-          {invite
-            ? <span className="lhx-gh-practice-go">Play</span>
-            : <span className="lhx-gh-practice-chev" aria-hidden="true">›</span>}
-        </Link>
-      )}
-
-      {/* Level + stickers, ABOVE the games — but only for a learner
-          who has something in them. See progressBlockMode: for everyone
-          else these two blocks say nothing except that the learner has
-          nothing, and they said it across more than half of the first
-          screen (LEARNER_UI_AUDIT L-16). */}
-      {progressMode === 'full' && (
-        <>
-        {/* Level strip. */}
-        <div className="lhx-lvl">
-          <div className="lhx-lvl-top">
-            <div className="lhx-lvl-badge" aria-hidden="true">{progress.rank?.emoji || '🎓'}</div>
-            <div className="lhx-lvl-name">
-              <b>Games level {progress.level}</b>
-              <span>{progress.rank?.title || 'Learner'}</span>
-            </div>
-            <div className="lhx-lvl-xp">
-              {currentUser ? `${progress.pointsToNext} points to level ${progress.level + 1}` : 'Sign in to earn points'}
-            </div>
-          </div>
-          <div className="lhx-lvl-track"><i style={{ width: `${progress.progress}%` }} /></div>
-        </div>
-
-        {/* Stickers. */}
-        <section>
+      {/* Races and challenges: ONE card with a hairline between the rows,
+          not three boxes. The live race keeps its own Play button and its
+          grade, so the real opponent still does not read as a variant of
+          the robot (#2496). */}
+      {(showLive || zedRace || showBee) && (
+        <section aria-labelledby="lhx-gh-others-title">
           <div className="lhx-gh-sect">
-            <h2 className="lhx-gh-sect-title">My stickers</h2>
-            {/* The count doubles as the door to the Sticker Collection. */}
-            <Link to="/games/stickers" className="lhx-gh-sect-link">{earnedCount} of {GAME_BADGES.length} ›</Link>
+            <h2 className="lhx-gh-sect-title" id="lhx-gh-others-title">Races and challenges</h2>
           </div>
-          <div className="lhx-badge-shelf">
-            {wonFirst(GAME_BADGES, earnedIds).map((badge) => {
-              const earned = earnedIds.has(badge.id)
-              return (
-                <Link
-                  key={badge.id}
-                  to="/games/stickers"
-                  className={`lhx-badge ${earned ? 'is-earned' : 'is-locked'}`}
-                  title={earned ? badge.description : badge.hint}
-                >
-                  <StickerArt badge={badge} earned={earned} />
-                  <span className="lhx-badge-nm">{badge.name}</span>
-                  <span className="lhx-sr-only">{earned ? 'Won' : 'Not won yet'}</span>
+          <div className="lhx-gh-card">
+            <div className="lhx-gh-rows">
+              {/* The LIVE challenge — real same-grade matchmaking on the server
+                  model (#2465). Signed-in only: the queue is written as the
+                  learner's own doc. */}
+              {showLive && (
+                <HeroCard
+                  as={Link}
+                  to="/games/duel/live"
+                  variant="race"
+                  avatar={<span aria-hidden="true">⚔️</span>}
+                  eyebrow="Live challenge"
+                  grade={grade}
+                  title="Race a learner"
+                  sub={liveCopy.live ? (
+                    <>
+                      <span className="lhx-gh-live-dot" aria-hidden="true" />
+                      {liveCopy.sub}
+                    </>
+                  ) : liveCopy.sub}
+                  action="Play"
+                />
+              )}
+
+              {/* Race Zed — the practice race, subordinate to the live card by
+                  design. It is a ROW because two coral heroes made the real
+                  opponent look like a variant of the bot (#2496); it is here at
+                  all because that removal's own promise ("/games/duel is still
+                  reachable") stopped being true the moment nothing linked to it.
+                  Gated on challengesAllowed ALONE — a signed-out visitor gets no
+                  live card, so this is their only race. See zedRaceRow. */}
+              {zedRace && (
+                <Link to="/games/duel" className="lhx-gh-practice">
+                  <span className="lhx-gh-practice-ic" aria-hidden="true">🤖</span>
+                  <span className="lhx-gh-practice-body">
+                    <b>{zedRace.title}</b>
+                    <span>{zedRace.sub}</span>
+                  </span>
+                  <span className="lhx-gh-practice-chev" aria-hidden="true">›</span>
                 </Link>
-              )
-            })}
+              )}
+
+              {/* Spelling Bee challenge — turn based, a friend's code or any
+                  learner in the grade. Signed-in learners in the grade the spelling
+                  bank serves (Grade 7) only — the server refuses anyone else — and
+                  behind the same guardian Challenges switch. */}
+              {showBee && (
+                <Link
+                  to={invite ? invite.to : '/games/bee'}
+                  className="lhx-gh-practice"
+                  onClick={() => { if (invite) markRead(invite.id) }}
+                >
+                  <span className="lhx-gh-practice-ic" aria-hidden="true">🐝</span>
+                  <span className="lhx-gh-practice-body">
+                    <b>Spelling Bee</b>
+                    <span>{invite ? `${invite.who} has challenged you` : 'Challenge a friend to the same 10 words'}</span>
+                  </span>
+                  {invite
+                    ? <span className="lhx-gh-practice-go">Play</span>
+                    : <span className="lhx-gh-practice-chev" aria-hidden="true">›</span>}
+                </Link>
+              )}
+            </div>
           </div>
         </section>
-        </>
       )}
+
       {/* Your games — first for a learner with no progress yet, because a
           playable game is the one thing this page can offer them. */}
       <section>
@@ -503,7 +471,7 @@ export default function GamesHub() {
             ))}
           </div>
         ) : (
-          <>
+          <div className="lhx-gh-groups">
             {/* One block per subject instead of one long list. Each block
                 shows its first GROUP_PREVIEW_ROWS rows and keeps the rest
                 in the page behind "Show all", so every game is still a
@@ -519,11 +487,51 @@ export default function GamesHub() {
                 onToggle={() => toggleGroup(group.key)}
               />
             ))}
-          </>
+          </div>
         )}
       </section>
 
-      {/* The compact twin of the two blocks above: one row, below the
+      {/* Your rewards, BELOW the games: the games are what a learner came
+          for, so they reach the first screen. One card, two rows. The ten
+          stickers themselves are one tap away on the Sticker Collection,
+          so the hub names the count and the next one to win instead of
+          drawing nine padlocks. Only for a learner who has something here
+          (progressBlockMode); everyone else gets the one line below. */}
+      {progressMode === 'full' && (
+        <section aria-labelledby="lhx-gh-rewards-title">
+          <div className="lhx-gh-sect">
+            <h2 className="lhx-gh-sect-title" id="lhx-gh-rewards-title">Your rewards</h2>
+          </div>
+          <div className="lhx-gh-card">
+            <div className="lhx-gh-rows">
+              <div className="lhx-lvl">
+                <div className="lhx-lvl-top">
+                  <div className="lhx-lvl-name">
+                    <b>Games level {progress.level}</b>
+                    <span>{progress.rank?.title || 'Learner'}</span>
+                  </div>
+                  <div className="lhx-lvl-xp">
+                    {currentUser ? `${progress.pointsToNext} points to level ${progress.level + 1}` : 'Sign in to earn points'}
+                  </div>
+                </div>
+                <div className="lhx-lvl-track"><i style={{ width: `${progress.progress}%` }} /></div>
+              </div>
+              <Link to="/games/stickers" className="lhx-gh-practice">
+                <span className="lhx-gh-practice-body">
+                  <b>My stickers</b>
+                  <span>
+                    {earnedCount} of {GAME_BADGES.length} won
+                    {nextSticker ? `. Next: ${nextSticker.name}` : ''}
+                  </span>
+                </span>
+                <span className="lhx-gh-practice-chev" aria-hidden="true">›</span>
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* The compact twin of the card above: one row, below the
           games, that names the next thing to aim at rather than
           inventorying what the learner has not got. It reuses the
           practice-race row's shape, which is already the hub's "one

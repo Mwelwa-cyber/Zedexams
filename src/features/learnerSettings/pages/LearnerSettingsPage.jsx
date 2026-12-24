@@ -214,13 +214,15 @@ export default function LearnerSettingsPage() {
       <SeoHelmet title="Settings" path="/settings" noIndex />
       <LearnerPageTop back={back} title="Settings" />
 
+      {/* A row has a second line only where the title does not already say
+          it: "Night mode" and "Push notifications" need no explanation. */}
       <SettingsGroup id="set-appearance" title="Appearance">
         <ToggleRow
-          icon="🌙" title="Night mode" desc="Easier on the eyes at night"
+          icon="🌙" title="Night mode"
           checked={night} onChange={setNight}
         />
         <ToggleRow
-          icon="🔊" title="Sound & effects" desc="Taps and correct/wrong sounds"
+          icon="🔊" title="Sound & effects"
           checked={soundsOn} onChange={setSoundsOn}
         />
         <LinkRow
@@ -235,7 +237,7 @@ export default function LearnerSettingsPage() {
 
       <SettingsGroup id="set-notifications" title="Notifications">
         <ToggleRow
-          icon="📲" title="Push notifications" desc="Alerts on your phone"
+          icon="📲" title="Push notifications"
           checked={notif.channels.push}
           onChange={setPush} note={noteFor('push')}
         />
@@ -245,12 +247,12 @@ export default function LearnerSettingsPage() {
           onChange={(on) => setCategory('learning', on)} note={noteFor('learning')}
         />
         <ToggleRow
-          icon="📅" title="Exam reminders" desc="Alerts as your exams get near"
+          icon="📅" title="Exam reminders"
           checked={notif.categories.assessments}
           onChange={(on) => setCategory('assessments', on)} note={noteFor('assessments')}
         />
         <ToggleRow
-          icon="📣" title="App news" desc="New features and updates"
+          icon="📣" title="App news"
           checked={notif.categories.announcements}
           onChange={(on) => setCategory('announcements', on)} note={noteFor('announcements')}
         />

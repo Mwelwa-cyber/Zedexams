@@ -110,6 +110,12 @@ export default function SpellingStageMap({
   // because seeing what is coming is most of what makes a ladder feel like one.
   const [shownId, setShownId] = useState(currentChapter?.id ?? chapters[0]?.id ?? null)
   const currentRef = useRef(null)
+  // On a phone the list of chapters is folded behind "All chapters" on the
+  // chapter card, so the trail starts on the first screen instead of under
+  // nine chips. On a computer the list is always open in the side column
+  // (spelling.css), and this is not drawn.
+  const [chaptersOpen, setChaptersOpen] = useState(false)
+  const chapToggleRef = useRef(null)
 
   // Land the learner on the stage they are about to play, not at stage 1 —
   // in a long chapter that is a long scroll to reach the only tappable node.
@@ -172,7 +178,7 @@ export default function SpellingStageMap({
         // reached the server is still playing on a real record — it is the
         // one on this device — and the honest line is which one it is.
         <p className="lhx-sp-offline" role="status">
-          Playing offline — your progress is saved on this device and will sync when you are back online.
+          Playing offline. Your progress is saved on this device and will sync when you are back online.
         </p>
       )}
 
@@ -201,10 +207,24 @@ export default function SpellingStageMap({
               <b>{counts.done} of {counts.total} stages done</b>
               <span>{counts.left > 0 ? `${counts.left} to go` : 'All done'}</span>
             </p>
+            {chapters.length > 1 && (
+              <button
+                type="button"
+                ref={chapToggleRef}
+                className="lhx-sp-chaptoggle"
+                aria-expanded={chaptersOpen}
+                aria-controls="lhx-sp-chapnav"
+                onClick={() => setChaptersOpen((open) => !open)}
+              >
+                <span>All chapters</span>
+                <span className="lhx-sp-chaptoggle-n">{chapters.length} chapters</span>
+                <span className={`lhx-sp-chaptoggle-ic${chaptersOpen ? ' is-open' : ''}`} aria-hidden="true">›</span>
+              </button>
+            )}
           </section>
 
           {chapters.length > 1 && (
-            <nav className="lhx-sp-chapnav" aria-label="Chapters">
+            <nav id="lhx-sp-chapnav" className={`lhx-sp-chapnav${chaptersOpen ? '' : ' is-closed'}`} aria-label="Chapters">
               <h2 className="lhx-sp-side-h">Chapters</h2>
               <ol>
                 {chapters.map((c) => (
@@ -213,7 +233,14 @@ export default function SpellingStageMap({
                       type="button"
                       className={`lhx-sp-chapnav-b ${c.id === chapter.id ? 'is-on' : ''} ${c.locked ? 'is-locked' : ''}`.replace(/\s+/g, ' ').trim()}
                       aria-pressed={c.id === chapter.id}
-                      onClick={() => setShownId(c.id)}
+                      onClick={() => {
+                        setShownId(c.id)
+                        setChaptersOpen(false)
+                        // On a phone the list closes under the finger, so
+                        // focus goes back to the row that opened it. On a
+                        // computer that row is not drawn and focus stays.
+                        chapToggleRef.current?.focus({ preventScroll: true })
+                      }}
                     >
                       <span className="lhx-sp-chapnav-n" aria-hidden="true">{c.index}</span>
                       <span className="lhx-sp-chapnav-t">{c.title}</span>
@@ -337,11 +364,15 @@ export default function SpellingStageMap({
           )}
 
           {howTo.length > 0 && (
+            // Closed until asked for: the start sheet of every stage says
+            // the same three steps before the round begins.
             <section className="lhx-sp-howto" aria-label="How to play">
-              <h2 className="lhx-sp-side-h">How to play</h2>
-              <ol>
-                {howTo.map((step) => <li key={step}>{step}</li>)}
-              </ol>
+              <details className="lhx-more">
+                <summary>How to play</summary>
+                <ol>
+                  {howTo.map((step) => <li key={step}>{step}</li>)}
+                </ol>
+              </details>
             </section>
           )}
         </div>
@@ -489,7 +520,7 @@ export function StageIntroSheet({
         <div className="lhx-sp-go">
           <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={resume ? onResume : onStart}>
             {resume
-              ? `Carry on — ${resumeLeft(resume)} words left`
+              ? `Carry on: ${resumeLeft(resume)} words left`
               : stage === TRICKY_STAGE ? 'Take them on' : `Start stage ${stage}`}
           </button>
         </div>

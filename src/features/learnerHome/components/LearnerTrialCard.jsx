@@ -9,9 +9,10 @@
  * LearnerTrialOffer (Home only, under Continue) is the ask: a learner who has
  * never had a trial or a plan, whose grade is open, and not while the
  * first-visit welcome is waiting to be answered. The learner's own work comes
- * first on the page. "Start free trial" opens the confirm step
- * (LearnerTrialConfirm); nothing starts until "Start my free trial" is pressed
- * there. "Not now" hides it for the day; twice, for a week.
+ * first on the page, so the ask is one short strip. "Start free trial" opens
+ * the confirm step (LearnerTrialConfirm); nothing starts until "Start my free
+ * trial" is pressed there. Its × is "Not now": it hides the ask for the day;
+ * twice, for a week.
  *
  * Whether the trial is live is read off the profile (learnerTrialEndsAt) the
  * same way every entitlement reader does; nothing here grants anything.
@@ -19,8 +20,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
-import Icon from '../../../shared/components/Icon'
-import { Sparkles } from '../../../shared/components/icons'
 import { isReminderSuppressedPath } from '../../../shared/utils/reminderVisibility'
 import { WELCOME_STORAGE_KEYS, accountCreatedMs, shouldShowWelcome } from '../../../shared/utils/welcomeFirstWinCore'
 import LearnerTrialConfirm from '../../../shared/components/LearnerTrialConfirm'
@@ -151,27 +150,19 @@ export function LearnerTrialOffer({ className = '' }) {
   }
   const length = LEARNER_TRIAL_DAYS === 1 ? '1 day' : `${LEARNER_TRIAL_DAYS} days`
   return (
-    <section aria-label="Free trial offer" className={`${CARD} ${className}`}>
-      {/* Short on purpose. What the trial opens is on the confirm step. */}
-      <h2 className="text-base font-black leading-snug theme-text">
-        <Icon as={Sparkles} size="sm" strokeWidth={2.1} className="lhx-trial-ic mr-1.5 inline-block align-[-3px]" />
-        Try everything free for {length}
-      </h2>
-      <p className="mt-1 text-[13px] font-semibold leading-snug theme-text-muted">
-        No payment. Your free {LEARNER_TRIAL_DAYS === 1 ? 'day starts' : 'days start'} only when you say yes.
+    <section aria-label="Free trial offer" className={`lhx-trial-offer ${className}`}>
+      {/* One short strip, so Today's plan stays on the first phone screen.
+          What the trial opens is on the confirm step. */}
+      <h2 className="lhx-trial-offer-title">Try everything free for {length}</h2>
+      <p className="lhx-trial-offer-sub">
+        No payment. It starts only when you say yes.
       </p>
-      <div className="lhx-btn-row mt-2.5">
-        <button type="button" onClick={() => { setConfirming(true); capture('learner_trial_offer_opened', { surface: 'learner-home' }) }} className="lhx-btn lhx-btn-sm lhx-btn-second">
-          Start free trial
-        </button>
-        <button
-          type="button"
-          onClick={hideOffer}
-          className="lhx-btn lhx-btn-sm lhx-btn-quiet"
-        >
-          Not now
-        </button>
-      </div>
+      <button type="button" onClick={() => { setConfirming(true); capture('learner_trial_offer_opened', { surface: 'learner-home' }) }} className="lhx-btn lhx-btn-sm lhx-btn-second lhx-trial-offer-go">
+        Start free trial
+      </button>
+      <button type="button" onClick={hideOffer} aria-label="Not now" className="lhx-trial-offer-x">
+        <span aria-hidden="true">×</span>
+      </button>
     </section>
   )
 }

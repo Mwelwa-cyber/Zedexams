@@ -7,8 +7,10 @@
  * learner's light or Night theme like Take a quiz does. It used to mount the
  * legacy Navbar and a pinned light palette (`.force-light-theme`).
  *
- * Search, a grade and (when the quizzes carry one) a term, then a card per
- * subject that opens to its quizzes. For a free learner the lock is said once,
+ * Search, then a card per subject that opens to its quizzes. The grade and
+ * (when the quizzes carry one) the term sit behind one closed line that names
+ * what is picked, so the subjects are on the first phone screen. A quiz row is
+ * its name, one quiet line of facts, and a small lock or arrow. For a free learner the lock is said once,
  * at the top, with the free way on; every lock opens the same unlock sheet as
  * the rest of the app.
  */
@@ -17,12 +19,9 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import {
   ChevronDown,
   ChevronRight,
-  ClipboardList,
-  Clock,
   Lock,
   PencilLine,
   Search,
-  StarIcon,
   X,
 } from '../../../shared/components/icons'
 import { useLearnerFirestore } from '../../../hooks/useLearnerFirestore'
@@ -84,6 +83,13 @@ function resolveAllowedGrades(profileGrade) {
 // ── Inline quiz row (revealed inside an expanded subject card) ─────────────
 function QuizRow({ quiz, locked, free, onStart }) {
   const title = shortQuizTitle(quiz.title)
+  const meta = [
+    quiz.questionCount > 0 && `${quiz.questionCount} ${quiz.questionCount === 1 ? 'question' : 'questions'}`,
+    quiz.duration > 0 && `${quiz.duration} min`,
+    quiz.term && `Term ${quiz.term}`,
+    quiz.totalMarks > 0 && quiz.totalMarks !== quiz.questionCount
+      && `${quiz.totalMarks} ${quiz.totalMarks === 1 ? 'mark' : 'marks'}`,
+  ].filter(Boolean)
   return (
     <button
       type="button"
@@ -91,40 +97,21 @@ function QuizRow({ quiz, locked, free, onStart }) {
       aria-label={locked ? `Unlock ${title}` : `Start ${title}`}
       className={`zs-ql-quiz${locked ? ' is-locked' : ''}`}
     >
-      {locked && (
-        <span className="zs-ql-quiz-icon" aria-hidden="true">
-          <Icon as={Lock} size="sm" />
-        </span>
-      )}
       <span className="zs-ql-quiz-main">
         <span className="zs-ql-quiz-title">
           <span className="zs-ql-quiz-name">{title}</span>
           {free && <span className="zs-ql-tag is-free">Free</span>}
         </span>
         {quiz.topic && !topicRepeatsTitle(quiz.topic, title) && <span className="zs-ql-quiz-topic">{quiz.topic}</span>}
-        <span className="zs-ql-quiz-meta">
-          {/* Only what the quiz really has: many carry no length or term. */}
-          {quiz.questionCount > 0 && (
-            <span className="zs-ql-meta">
-              <Icon as={ClipboardList} size="xs" /> {quiz.questionCount} {quiz.questionCount === 1 ? 'question' : 'questions'}
-            </span>
-          )}
-          {quiz.duration > 0 && (
-            <span className="zs-ql-meta">
-              <Icon as={Clock} size="xs" /> {quiz.duration} min
-            </span>
-          )}
-          {quiz.term && <span className="zs-ql-tag">Term {quiz.term}</span>}
-          {quiz.totalMarks > 0 && quiz.totalMarks !== quiz.questionCount && (
-            <span className="zs-ql-meta">
-              <Icon as={StarIcon} size="xs" /> {quiz.totalMarks} {quiz.totalMarks === 1 ? 'mark' : 'marks'}
-            </span>
-          )}
-        </span>
+        {/* One quiet line, and only what the quiz really has: many carry no
+            length or term. */}
+        {meta.length > 0 && <span className="zs-ql-quiz-meta">{meta.join(' · ')}</span>}
       </span>
-      <span className="zs-ql-go">
-        {locked ? 'Unlock' : 'Start'}
-        {!locked && <Icon as={ChevronRight} size="xs" />}
+      {/* The lock is explained once, at the top of the page. A row only
+          marks itself: a small lock, or an arrow when it opens. The row's
+          name says which ("Unlock …" / "Start …"). */}
+      <span className="zs-ql-go" aria-hidden="true">
+        <Icon as={locked ? Lock : ChevronRight} size="sm" />
       </span>
     </button>
   )
@@ -343,6 +330,7 @@ export default function QuizList() {
   const noMatch = !loading && !loadError && filtering && filteredQuizzes.length === 0
 
   const freeCount = quizzes.filter(q => q?.isDemo).length
+  const hasFilters = allowedGrades.length > 1 || terms.length > 0 || Boolean(termF)
 
   return (
     <div className="zs-ql">
@@ -354,24 +342,28 @@ export default function QuizList() {
       {/* The lock, said once, with a free way on as the main button. */}
       {isDemoOnly && (
         <section className="zs-ql-card zs-ql-locked" aria-labelledby="zs-ql-locked">
-          <h2 id="zs-ql-locked" className="zs-ql-step">
-            {location.state?.blocked ? 'That quiz comes with Premium' : 'These quizzes come with Premium'}
-          </h2>
-          <p>
-            {freeCount > 0 ? `${freeCount} here ${freeCount === 1 ? 'is' : 'are'} free to try. ` : ''}
-            Take a quiz has free questions.
-          </p>
-          <div className="lhx-btn-row">
-            <Link to="/take-quiz" className="lhx-btn lhx-btn-primary">Take a quiz</Link>
-            <button type="button" className="lhx-btn lhx-btn-second" onClick={unlock}>
-              <Icon as={Lock} size="sm" /> Unlock all quizzes
+          <div className="zs-ql-locked-words">
+            <h2 id="zs-ql-locked" className="zs-ql-locked-title">
+              {location.state?.blocked ? 'That quiz comes with Premium' : 'These quizzes come with Premium'}
+            </h2>
+            <p>
+              {freeCount > 0
+                ? `${freeCount} here ${freeCount === 1 ? 'is' : 'are'} free to try.`
+                : 'There are free questions in Take a quiz.'}
+            </p>
+          </div>
+          <div className="zs-ql-locked-acts">
+            <Link to="/take-quiz" className="lhx-btn lhx-btn-primary lhx-btn-sm">Take a quiz</Link>
+            <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-sm" onClick={unlock}>
+              Unlock all quizzes
             </button>
           </div>
         </section>
       )}
 
-      {/* Find one: search, grade, term */}
-      <section className="zs-ql-card zs-ql-filters">
+      {/* Find one: search on show; grade and term folded into one quiet line
+          that names what is picked. */}
+      <section className="zs-ql-filters">
         <label className="zs-ql-search">
           <span className="sr-only">Search quizzes</span>
           <span className="zs-ql-search-icon" aria-hidden="true"><Icon as={Search} size="sm" /></span>
@@ -387,6 +379,13 @@ export default function QuizList() {
             </button>
           )}
         </label>
+        {hasFilters && (
+        <details className="lhx-more zs-ql-more">
+          <summary>
+            <span className="lhx-more-v">Grade {gradeF} · {termF ? `Term ${termF}` : 'All terms'}</span>
+            <span className="zs-ql-more-act">Change</span>
+          </summary>
+          <div className="zs-ql-more-body">
         {allowedGrades.length > 1 && (
           <div className="zs-ql-chips" role="group" aria-label="Pick your grade">
             {allowedGrades.map(g => {
@@ -428,6 +427,9 @@ export default function QuizList() {
               )
             })}
           </div>
+        )}
+          </div>
+        </details>
         )}
       </section>
 

@@ -316,7 +316,7 @@ describe('LearnerHomePage', () => {
   it('shows the Continue row with subject, topic, the note’s own term and progress', () => {
     mockDashboard.data = { ...baseData, learningResume: { ...baseData.learningResume, term: 1 } }
     renderHome()
-    expect(screen.getByText('CONTINUE LEARNING')).toBeInTheDocument()
+    expect(screen.getByText('Continue learning')).toBeInTheDocument()
     // The full title is the card's heading, never cut to fit beside the subject.
     expect(screen.getByRole('heading', { name: 'The Human Body — Respiratory System' })).toBeInTheDocument()
     expect(screen.getByText(/Integrated Science/, { selector: '.zs-continue-subject' })).toBeInTheDocument()
@@ -423,8 +423,8 @@ describe('LearnerHomePage', () => {
       },
     }
     renderHome()
-    expect(screen.getByText('START HERE')).toBeInTheDocument()
-    expect(screen.queryByText('CONTINUE LEARNING')).toBeNull()
+    expect(screen.getByText('Start here')).toBeInTheDocument()
+    expect(screen.queryByText('Continue learning')).toBeNull()
     expect(screen.getByRole('heading', { name: '1.1 Cells' })).toBeInTheDocument()
     expect(screen.getByText('Term 2 · Topic 1 of 5')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Start learning 1.1 Cells/ })).toBeInTheDocument()
@@ -454,7 +454,7 @@ describe('LearnerHomePage', () => {
       },
     }
     renderHome()
-    expect(screen.getByText('UP NEXT')).toBeInTheDocument()
+    expect(screen.getByText('Up next')).toBeInTheDocument()
   })
 
   it('a real resume outranks a start suggestion', () => {
@@ -463,8 +463,8 @@ describe('LearnerHomePage', () => {
       startHere: { kind: 'start', reason: 'first', id: 'x', title: 'Other', subjectLabel: 'Maths', position: 1, total: 3 },
     }
     renderHome()
-    expect(screen.getByText('CONTINUE LEARNING')).toBeInTheDocument()
-    expect(screen.queryByText('START HERE')).toBeNull()
+    expect(screen.getByText('Continue learning')).toBeInTheDocument()
+    expect(screen.queryByText('Start here')).toBeNull()
   })
 
   it('shows the Continue Learning empty state with no resume signal', () => {

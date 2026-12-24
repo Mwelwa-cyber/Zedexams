@@ -9,6 +9,7 @@ import {
   respondToFamilyLink,
 } from '../services/familyPortal'
 import { reportClientError } from '../../../utils/clientErrorReporting'
+import { LINK_CONSENT, readLinkState } from '../../../utils/guardianLink'
 import Button from '../../../shared/components/Button'
 
 /**
@@ -62,8 +63,17 @@ function linkState(link) {
  * On that mount it draws nothing when there is nothing to answer: no pending
  * request, no active code and no linked guardian. A FAILED check is not that,
  * and says so with a way to try again.
+ *
+ * `hideLinked`: leave out the list of linked guardians. Settings > Guardian
+ * passes it because GuardianLinkPanel, directly above, already names each one
+ * and carries the same "ask to remove". With it, a learner who has a linked
+ * guardian and nothing to answer sees this panel not at all.
+ *
+ * `onLinksChanged`: called after the child answers a request, so the page can
+ * read the links again for the panel above. Without it a guardian the child
+ * has just said yes to would be on neither panel until the page was reloaded.
  */
-export default function FamilyCodePanel({ allowNewCode = true }) {
+export default function FamilyCodePanel({ allowNewCode = true, hideLinked = false, onLinksChanged }) {
   const { currentUser } = useAuth()
   const [activeCode, setActiveCode] = useState(null)
   const [parents, setParents] = useState([])
@@ -128,6 +138,7 @@ export default function FamilyCodePanel({ allowNewCode = true }) {
     try {
       await respondToFamilyLink(linkId, decision)
       await load()
+      onLinksChanged?.()
     } catch (err) {
       reportClientError(err, 'family.respondToFamilyLink')
       setError(err?.message || 'Could not save that. Please try again.')
@@ -167,7 +178,11 @@ export default function FamilyCodePanel({ allowNewCode = true }) {
   }
 
   const pending = parents.filter((p) => linkState(p) === 'pending')
-  const confirmed = parents.filter((p) => linkState(p) === 'active')
+  // `hideLinked` leaves out exactly the links GuardianLinkPanel draws (every
+  // one whose folded state is not pending), so a link is never on neither.
+  const confirmed = parents
+    .filter((p) => linkState(p) === 'active')
+    .filter((p) => !(hideLinked && readLinkState(p) !== LINK_CONSENT.PENDING))
 
   if (!allowNewCode) {
     if (loading) return null
@@ -245,10 +260,10 @@ export default function FamilyCodePanel({ allowNewCode = true }) {
               </p>
               <ul className="mt-2 space-y-2">
                 {pending.map((p) => (
-                  <li key={p.id} className="rounded-lg bg-white/70 px-3 py-2">
+                  <li key={p.id}>
                     <p className="text-sm font-bold text-amber-900">
                       {p.parentDisplayName || 'Someone'} wants to be your guardian
-                      {p.parentEmail ? ` (${p.parentEmail})` : ''} — is this your grown-up?
+                      {p.parentEmail ? ` (${p.parentEmail})` : ''}. Is this your grown-up?
                     </p>
                     <p className="mt-0.5 text-xs font-bold text-amber-800">
                       If you say yes they can see how you are getting on and change

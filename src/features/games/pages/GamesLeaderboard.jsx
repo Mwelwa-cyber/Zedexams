@@ -203,24 +203,14 @@ export default function GamesLeaderboard() {
             </p>
           )}
 
-          <div className="lhx-lb-meta">
-            <div className="lhx-lb-meta-card lhx-lb-meta-reset">
-              <span className="lhx-lb-meta-em" aria-hidden="true">🗓</span>
-              <span>
-                {resetPill.label} · <b>{resetPill.detail}</b>
-              </span>
-            </div>
-            {/* No previous winner → no card at all. "Last week: —" is a
-                puzzle, and an invented name is worse than both. */}
-            {winner && (
-              <div className="lhx-lb-meta-card lhx-lb-meta-winner">
-                <span className="lhx-lb-meta-em" aria-hidden="true">👑</span>
-                <span>
-                  Last week: <b>{winner.name}</b>
-                </span>
-              </div>
-            )}
-          </div>
+          {/* One quiet line, not two boxed cards: when the board starts
+              again and, if there was one, who won last week. No previous
+              winner → no words about one. "Last week: —" is a puzzle, and
+              an invented name is worse than both. */}
+          <p className="lhx-lb-when">
+            <span>{resetPill.label} · <b>{resetPill.detail}</b></span>
+            {winner && <span>Last week: <b>{winner.name}</b></span>}
+          </p>
 
           {state === BOARD_STATE.EMPTY ? (
             <EmptyPanel canJoin={canJoin} />
@@ -237,11 +227,8 @@ export default function GamesLeaderboard() {
                 </>
               )}
 
-              <p className="lhx-lb-note">
-                {footer[0]}
-                <br />
-                {footer[1]}
-              </p>
+              {/* The Monday reset is said once, in the line under the numbers. */}
+              <p className="lhx-lb-note">{footer[0]}</p>
             </>
           )}
 
@@ -303,7 +290,7 @@ function ErrorPanel({ onRetry }) {
     <div className="lhx-lb-panel" role="alert">
       <div className="lhx-lb-panel-em" aria-hidden="true">📡</div>
       <h2>We couldn’t load the board</h2>
-      <p>Check your connection and try again — your points are safe.</p>
+      <p>Check your connection and try again. Your points are safe.</p>
       <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={onRetry}>
         Try again
       </button>

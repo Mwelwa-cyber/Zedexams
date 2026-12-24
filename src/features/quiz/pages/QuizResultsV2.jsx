@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ChevronDown, ChevronUp, ListChecks, Sparkles, Check } from '../../../shared/components/icons'
+import { ChevronDown, ChevronUp } from '../../../shared/components/icons'
 import { useFirestore } from '../../../hooks/useFirestore'
 import { optionLabel } from '../../../utils/mcqChoices'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -353,9 +353,9 @@ export default function QuizResultsV2() {
     const correct = isQuestionCorrect(question, userAnswer)
 
     return (
-      <div key={question.id} className={`theme-card theme-text rounded-2xl border-2 p-4 shadow-sm ${
-        correct ? 'border-green-200' : userAnswer === undefined ? 'border-gray-200' : 'border-red-200'
-      }`}>
+      // Right or wrong is said by the round mark and by the tinted answer.
+      // The card itself keeps one plain edge.
+      <div key={question.id} className="quiz-cover-card quiz-review-q theme-text">
         <div className="mb-2 flex items-start gap-2">
           <span className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-xs font-black ${
             correct ? 'bg-green-500 text-white'
@@ -408,8 +408,8 @@ export default function QuizResultsV2() {
                       className="quiz-option-image"
                     />
                   )}
-                  {optionIndex === question.correctAnswer && ' ✅'}
-                  {optionIndex === userAnswer && !correct && ' (your answer)'}
+                  {optionIndex === question.correctAnswer && <span className="quiz-ans-tag">Right answer</span>}
+                  {optionIndex === userAnswer && !correct && <span className="quiz-ans-tag">Your answer</span>}
                 </div>
               )
             })
@@ -422,11 +422,11 @@ export default function QuizResultsV2() {
 
           <div className="mt-3">
             <Button
-              variant="secondary"
+              variant="ghost"
               size="sm"
+              className="quiz-explain"
               onClick={() => handleExplainAnswer(question, userAnswer)}
               loading={aiLoading[question.id]}
-              leadingIcon={<Icon as={Sparkles} size="sm" />}
             >
               {aiLoading[question.id] ? 'Explaining…' : 'Explain this answer'}
             </Button>
@@ -472,9 +472,8 @@ export default function QuizResultsV2() {
             className="lhx-btn lhx-btn-second lhx-btn-block quiz-share"
           />
         )}
-        {syncState !== 'pending' && syncState !== 'failed' && (
-          <p className="quiz-saved"><Icon as={Check} size="xs" /> Result saved to your history</p>
-        )}
+        {/* A saved result says nothing: only a result that has NOT reached
+            the server speaks, in the notes below. */}
       </FinishCard>
 
       {/* The score above was worked out on this phone. While the server has
@@ -512,10 +511,10 @@ export default function QuizResultsV2() {
             type="button"
             onClick={() => setShowReview(current => !current)}
             aria-expanded={showReview}
-            className="theme-card theme-border flex w-full items-center justify-between rounded-2xl border p-4 text-left font-black shadow-elev-sm hover:shadow-elev-md transition-all duration-fast ease-out"
+            className="quiz-cover-card quiz-review-toggle"
           >
-            <span className="flex items-center gap-2 text-display-md theme-text" style={{ fontSize: 16 }}>
-              <Icon as={ListChecks} size="md" /> Review answers <span className="theme-text-muted text-sm font-bold">({questions.length})</span>
+            <span>
+              Review answers <span className="quiz-review-count">({questions.length})</span>
             </span>
             <Icon as={showReview ? ChevronUp : ChevronDown} size="md" className="theme-text-muted" />
           </button>

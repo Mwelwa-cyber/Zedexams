@@ -25,15 +25,39 @@ body.data-saver .lhx-finish-face:has(img) { display: none; }
 
 .lhx-finish-title { margin: 12px 0 0; font-size: 26px; font-weight: 900; line-height: 1.2; letter-spacing: -0.01em; color: var(--fin-ink); overflow-wrap: anywhere; }
 .lhx-finish-title:focus, .lhx-finish-title:focus-visible { outline: none; box-shadow: none; }
-.lhx-finish-result { margin: 6px 0 0; font-size: var(--lhx-fs-section, 17px); font-weight: 900; color: var(--fin-ink); }
-.lhx-finish-line { margin: 4px 0 0; font-size: var(--lhx-fs-body, 15px); font-weight: 700; line-height: 1.45; color: var(--fin-muted); }
-.lhx-finish-facts { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.lhx-finish-facts li {
-  padding: 7px 13px; border-radius: var(--lhx-corner-pill, 999px);
-  border: 2px solid var(--fin-line);
-  font-size: var(--lhx-fs-small, 13px); font-weight: 900; color: var(--fin-ink);
-}
+.lhx-finish-result { margin: 6px 0 0; font-size: var(--lhx-fs-section, 17px); font-weight: 800; color: var(--fin-ink); }
+.lhx-finish-line { margin: 4px 0 0; font-size: var(--lhx-fs-body, 15px); font-weight: 600; line-height: 1.45; color: var(--fin-muted); }
+/* The small facts: one quiet line with a dot between, not a row of pills.
+   They are not buttons, so they must not look like something to press. */
+.lhx-finish-facts { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 0; }
+.lhx-finish-facts li { font-size: var(--lhx-fs-small, 13px); font-weight: 700; line-height: 1.4; color: var(--fin-muted); }
+.lhx-finish-facts li + li::before { content: '·'; margin: 0 8px; }
 .lhx-finish-go { margin-top: 18px; }
+
+/* Under the two buttons: "More" and the way home share one line. Opened,
+   "More" takes the whole line, shows what was folded away, and Home drops
+   under it. */
+.lhx-finish-quiet { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 0 8px; margin-top: -4px; }
+.lhx-finish-quiet > .lhx-btn { flex: 1 1 0; width: auto; min-width: 0; }
+.lhx-finish-more { flex: 1 1 0; min-width: 0; }
+.lhx-finish-more[open] { flex-basis: 100%; }
+.lhx-finish-more-sum {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  box-sizing: border-box; min-height: 48px; padding: 8px 18px; list-style: none;
+  border-radius: var(--lhx-corner-control, 16px);
+  font-size: var(--lhx-fs-btn, 16px); font-weight: 900; line-height: 1.2;
+  color: var(--lhx-second-ink, var(--fin-ink)); cursor: pointer;
+  -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.lhx-finish-more-sum::-webkit-details-marker { display: none; }
+.lhx-finish-more-sum::after {
+  content: ''; width: 7px; height: 7px; margin-top: -4px; flex-shrink: 0;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg);
+}
+.lhx-finish-more[open] > .lhx-finish-more-sum::after { margin-top: 4px; transform: rotate(-135deg); }
+.lhx-finish-more-sum:active { background: var(--lhx-second-press, #eef0f4); }
+.lhx-finish-more-sum:focus-visible { outline: 3px solid var(--lhx-ring, #1c2230); outline-offset: 3px; }
+.lhx-finish-more-in { padding: 4px 0 8px; }
 
 @media (min-width: 640px) {
   .lhx-finish { padding: 28px 32px 18px; }

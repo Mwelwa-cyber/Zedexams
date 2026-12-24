@@ -6,34 +6,44 @@
  */
 
 .lhx .zs-pb {
-  /* Neutral: a card has one 1.5px grey edge and no shadow, the number tiles
-     are grey, and the "ends" line is amber (a deadline). */
+  /* Neutral: a card has one 1.5px grey edge and no shadow, and the "ends"
+     line is amber (a deadline). */
   --zs-pb-orange: var(--lhx-ring);
   --zs-pb-orange-ink: var(--lhx-amber-ink);
-  --zs-pb-orange-wash: var(--lhx-indigo-soft);
-  --zs-pb-tile-ink: var(--lhx-ink);
   --zs-pb-soft: var(--lhx-indigo-soft);
   --zs-pb-outline: var(--lhx-line);
   --zs-pb-shadow: none;
   max-width: 1040px; width: 100%; margin: 0 auto; padding: 0 16px 24px; box-sizing: border-box;
   display: flex; flex-direction: column; gap: 12px; color: var(--lhx-ink);
 }
-.lhx .zs-pb-h2 { margin: 0 0 8px; font-size: 16px; font-weight: 900; }
-.lhx .zs-pb-grid { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
-.lhx .zs-pb-main { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
-.lhx .zs-pb-side { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.lhx .zs-pb-h2 { margin: 0 0 8px; font-size: 16px; font-weight: 800; }
+/* A phone reads top to bottom: which week, where you stand, the board, the
+   rules. From the shell's computer line "you" and the rules sit in a side
+   column beside the board (less crowded pass, 2026-12-24). */
+.lhx .zs-pb-grid { display: flex; flex-direction: column; gap: 14px; }
+.lhx .zs-pb-main { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+@media (min-width: 1000px) {
+  .lhx .zs-pb-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); grid-template-rows: auto auto 1fr;
+    column-gap: 16px; row-gap: 14px; align-items: start;
+  }
+  .lhx .zs-pb-grid > .zs-pb-seg { grid-column: 1; grid-row: 1; justify-self: start; }
+  .lhx .zs-pb-grid > .zs-pb-main { grid-column: 1; grid-row: 2 / span 2; }
+  .lhx .zs-pb-grid > .zs-pb-you { grid-column: 2; grid-row: 1 / span 2; }
+  .lhx .zs-pb-grid > .zs-pb-how { grid-column: 2; grid-row: 3; }
+}
 
 .lhx .zs-pb-seg { display: inline-flex; align-self: flex-start; padding: 4px; border-radius: 14px; background: var(--zs-pb-soft); }
 .lhx .zs-pb-seg button {
   min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent;
-  font: inherit; font-size: 14px; font-weight: 900; color: var(--lhx-ink); cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 700; color: var(--lhx-ink); cursor: pointer;
 }
 .lhx .zs-pb-seg button[aria-pressed='true'] { background: var(--lhx-card); box-shadow: var(--zs-pb-shadow); }
 .lhx .zs-pb-seg button:focus-visible { outline: 3px solid var(--zs-pb-orange); outline-offset: 2px; }
 
 .lhx .zs-pb-note, .lhx .zs-pb-panel {
   margin: 0; padding: 20px; border-radius: 18px; border: 1.5px dashed var(--zs-pb-outline);
-  font-size: 14.5px; font-weight: 800; color: var(--lhx-muted); text-align: center;
+  font-size: 14.5px; font-weight: 600; color: var(--lhx-muted); text-align: center;
 }
 .lhx .zs-pb-panel { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .lhx .zs-pb-panel p { margin: 0; }
@@ -42,21 +52,20 @@
 
 /* The podium and the rows are shared: shared/components/LearnerBoardRow. */
 
-.lhx .zs-pb-you, .lhx .zs-pb-how {
+.lhx .zs-pb-you {
   padding: 16px; border-radius: 20px; background: var(--lhx-card);
   border: 1.5px solid var(--zs-pb-outline); box-shadow: var(--zs-pb-shadow);
 }
-.lhx .zs-pb-you-line { margin: 0; font-size: 16px; font-weight: 900; }
-.lhx .zs-pb-you-next { margin: 4px 0 0; font-size: 14px; font-weight: 700; color: var(--lhx-muted); }
-.lhx .zs-pb-ends { margin: 10px 0 0; font-size: 13px; font-weight: 900; color: var(--zs-pb-orange-ink); }
-.lhx .zs-pb-how ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.lhx .zs-pb-how li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; font-weight: 700; }
-.lhx .zs-pb-how-k {
-  flex: 0 0 auto; min-width: 40px; height: 30px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
-  background: var(--zs-pb-orange-wash); color: var(--zs-pb-tile-ink); font-weight: 900; font-size: 13px;
-}
-.lhx .zs-pb-how-note { margin: 12px 0 0; font-size: 14px; font-weight: 800; color: var(--lhx-ink); }
-.lhx .zs-pb-small { margin: 12px 0 0; font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-pb-you .zs-pb-h2 { margin-bottom: 4px; font-size: 13.5px; font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-pb-you-line { margin: 0; font-size: 17px; font-weight: 800; }
+.lhx .zs-pb-you-next { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-pb-ends { margin: 8px 0 0; font-size: 13px; font-weight: 700; color: var(--zs-pb-orange-ink); }
+/* The rules: no box of their own. A closed disclosure, then the one line
+   about the free plan, which stays in view. */
+.lhx .zs-pb-how { padding: 0 2px; }
+.lhx .zs-pb-how ul { margin: 0 0 10px; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 6px; }
+.lhx .zs-pb-how li { font-size: 14px; font-weight: 600; line-height: 1.45; color: var(--lhx-ink); }
+.lhx .zs-pb-how-note { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.45; color: var(--lhx-muted); }
 
 /* The card on the Papers list that opens the board. */
 .lhx .zs-pp-board {
@@ -70,15 +79,19 @@
   background: #fdf0c8; color: #7a5200;
 }
 .lhx .zs-pp-board-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.lhx .zs-pp-board-name { font-size: 15.5px; font-weight: 900; }
-.lhx .zs-pp-board-line { font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-pp-board-name { font-size: 15px; font-weight: 800; }
+.lhx .zs-pp-board-line { font-size: 13px; font-weight: 600; color: var(--lhx-muted); }
+/* On a phone the board is one quiet line under Carry on, not a second card:
+   no box, no tile, the trophy and the learner's place (less crowded pass,
+   2026-12-24). The computer keeps the card beside Carry on. */
+.lhx .zs-pp:not(.is-computer) .zs-pp-board { min-height: 44px; padding: 0 4px; gap: 8px; border: 0; border-radius: 12px; background: none; }
+.lhx .zs-pp:not(.is-computer) .zs-pp-board-ic { width: auto; height: auto; background: none; color: var(--lhx-muted); }
+.lhx .zs-pp:not(.is-computer) .zs-pp-board-name { font-size: 14px; font-weight: 700; }
 
 /* ── Night ──────────────────────────────────────────────────────── */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-pb {
   --zs-pb-orange: #f06122;
   --zs-pb-orange-ink: #ff9a6b;
-  --zs-pb-orange-wash: #333336;
-  --zs-pb-tile-ink: var(--lhx-ink);
   --zs-pb-soft: #333336;
   --zs-pb-outline: rgba(255, 255, 255, 0.16);
   --zs-pb-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);

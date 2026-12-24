@@ -3,7 +3,7 @@
  * TimetableEditPhone, TimetableSettingsPhone; light and Night). Scoped under
  * `.lhx .zs-tt`, drawn from the learner tokens; the mockup's own colours are
  * tokens here with their Night values at the foot. One reading column at
- * every width: a week is a list.
+ * every width: a week is a list. Today is open; the other days are one line.
  */
 
 .lhx .zs-tt {
@@ -44,47 +44,52 @@
 .lhx .zs-tt-status.is-error button { color: #ffffff; }
 
 .lhx .zs-tt-card { background: var(--lhx-card); border-radius: 22px; box-shadow: var(--lhx-shadow); padding: 16px; min-width: 0; }
-.lhx .zs-tt-title { margin: 0; font-size: 17px; font-weight: 900; color: var(--lhx-ink); outline: none; }
-.lhx .zs-tt-cap { margin: 6px 0 0; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); line-height: 1.5; }
+.lhx .zs-tt-title { margin: 0; font-size: 17px; font-weight: 800; color: var(--lhx-ink); outline: none; }
+.lhx .zs-tt-cap { margin: 6px 0 0; font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); line-height: 1.5; }
 .lhx .zs-tt-empty { display: flex; flex-direction: column; gap: 12px; }
-.lhx .zs-tt-empty p { margin: 0; font-size: 14px; font-weight: 700; color: var(--lhx-ink); line-height: 1.5; }
+.lhx .zs-tt-empty p { margin: 0; font-size: 14px; font-weight: 600; color: var(--lhx-ink); line-height: 1.5; }
 .lhx .zs-tt-when { display: grid; gap: 10px; }
 @media (min-width: 640px) { .lhx .zs-tt-when { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-/* ── Day strip ──────────────────────────────────────────────────── */
-.lhx .zs-tt-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.lhx .zs-tt-strip-day {
-  display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; padding: 8px 0; border-radius: 14px;
-  background: var(--lhx-card); box-shadow: var(--lhx-shadow-sm); border: 0; cursor: pointer; font: inherit;
-}
-.lhx .zs-tt-strip-day span { font-size: 12px; font-weight: 800; color: var(--lhx-muted); }
-.lhx .zs-tt-strip-day b { font-size: 16px; font-weight: 900; color: var(--lhx-ink); }
-.lhx .zs-tt-strip-day:active { transform: scale(0.96); }
-.lhx .zs-tt-strip-day.is-past { background: transparent; box-shadow: none; }
-.lhx .zs-tt-strip-day.is-past b { color: var(--lhx-muted); }
-.lhx .zs-tt-strip-day.is-today { background: var(--lhx-action); box-shadow: none; }
-.lhx .zs-tt-strip-day.is-today span, .lhx .zs-tt-strip-day.is-today b { color: #fff; }
-
-/* ── A day ──────────────────────────────────────────────────────── */
+/* ── The week ───────────────────────────────────────────────────────
+   One card. Today is drawn in full; every other day is one line until it is
+   tapped. A hairline between days, no box inside the card. */
+.lhx .zs-tt-week { padding-top: 4px; padding-bottom: 4px; }
 .lhx .zs-tt-day { scroll-margin-top: 80px; }
-.lhx .zs-tt-day.is-today { box-shadow: 0 0 0 2px var(--zs-orange); }
-.lhx .zs-tt-day-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin: 0 0 6px; font-size: 15px; font-weight: 900; color: var(--lhx-ink); outline: none; }
-/* A day already gone this week: quieter, with the date it comes round again. */
-.lhx .zs-tt-day.is-past { box-shadow: none; border: 1px solid var(--lhx-line); }
-.lhx .zs-tt-day.is-past .zs-tt-day-h { color: var(--lhx-muted); }
-.lhx .zs-tt-day-next { font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); }
-.lhx .zs-tt-day.is-today .zs-tt-day-h { color: var(--zs-orange-ink); }
-.lhx .zs-tt-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lhx .zs-tt-day + .zs-tt-day { border-top: 1px solid var(--lhx-line); }
+.lhx .zs-tt-day-h { margin: 0; font: inherit; outline: none; }
+.lhx .zs-tt-day-line {
+  position: relative; box-sizing: border-box; width: 100%; min-height: 52px; padding: 8px 28px 8px 0;
+  display: flex; flex-direction: column; justify-content: center; gap: 1px;
+  border: 0; background: transparent; font: inherit; text-align: left; color: inherit;
+}
+.lhx button.zs-tt-day-line { cursor: pointer; }
+.lhx span.zs-tt-day-line { padding-right: 0; }
+.lhx .zs-tt-day-name { font-size: 14.5px; font-weight: 800; color: var(--lhx-ink); }
+.lhx .zs-tt-day.is-past .zs-tt-day-name { color: var(--lhx-muted); }
+.lhx .zs-tt-day.is-today .zs-tt-day-name { color: var(--zs-orange-ink); }
+.lhx .zs-tt-day-sum { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: 13px; font-weight: 600; color: var(--lhx-muted); line-height: 1.4; }
+.lhx .zs-tt-sum-item b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.lhx .zs-tt-day-chev {
+  position: absolute; right: 4px; top: 50%; font-size: 20px; font-weight: 700; line-height: 1; color: var(--lhx-muted);
+  transform: translateY(-50%) rotate(90deg); transition: transform 0.15s;
+}
+.lhx .zs-tt-day-line[aria-expanded='true'] .zs-tt-day-chev { transform: translateY(-50%) rotate(-90deg); }
+@media (prefers-reduced-motion: reduce) { .lhx .zs-tt-day-chev { transition: none; } }
+.lhx .zs-tt-day-body { padding-bottom: 14px; }
+.lhx .zs-tt-day-next { margin: 0 0 8px; }
+.lhx .zs-tt-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .lhx .zs-tt-row { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 14px; background: var(--zs-grey-wash); }
-.lhx .zs-tt-row.is-break { background: transparent; }
-.lhx .zs-tt-row.is-busy { background: transparent; box-shadow: inset 0 0 0 1px var(--zs-outline); }
+/* A break and a busy time are plain lines: only study is a filled row. */
+.lhx .zs-tt-row:is(.is-break, .is-busy) { background: transparent; padding-top: 3px; padding-bottom: 3px; }
 .lhx .zs-tt-time { display: flex; flex-direction: column; min-width: 56px; }
-.lhx .zs-tt-time b { font-size: 14px; font-weight: 900; color: var(--lhx-ink); font-variant-numeric: tabular-nums; }
-.lhx .zs-tt-time span { font-size: 12px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-tt-time b { font-size: 14px; font-weight: 800; color: var(--lhx-ink); font-variant-numeric: tabular-nums; }
+.lhx .zs-tt-time span { font-size: 12px; font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-tt-row.is-break .zs-tt-time b { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); }
 .lhx .zs-tt-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.lhx .zs-tt-what-t { font-size: 13.5px; font-weight: 800; color: var(--lhx-ink); overflow-wrap: anywhere; }
-.lhx .zs-tt-what-s { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
-.lhx .zs-tt-row.is-break .zs-tt-what-t { color: var(--lhx-muted); }
+.lhx .zs-tt-what-t { font-size: 14px; font-weight: 800; color: var(--lhx-ink); overflow-wrap: anywhere; }
+.lhx .zs-tt-row.is-busy .zs-tt-what-t { font-weight: 700; }
+.lhx .zs-tt-what-s { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); }
 /* 44px to tap; the row keeps its height. */
 .lhx .zs-tt-what-s a { display: inline-flex; align-items: center; min-height: 44px; margin: -13px -8px; padding: 0 8px; color: var(--lhx-link); font-weight: 800; text-decoration: none; }
 .lhx .zs-tt-what-s a:hover { text-decoration: underline; }
@@ -99,11 +104,10 @@
 /* ── Editor and forms ───────────────────────────────────────────── */
 .lhx .zs-tt-editor {
   /* Opens inside the card of the day that was tapped. */
-  margin-top: 12px; padding: 14px; border-radius: 18px; background: var(--lhx-card);
-  box-shadow: 0 0 0 2px var(--zs-control); scroll-margin: 90px 0 120px;
+  margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--lhx-line); scroll-margin: 90px 0 120px;
 }
 .lhx .zs-tt-field { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
-.lhx .zs-tt-label { font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-tt-label { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
 .lhx .zs-tt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .lhx .zs-tt-chip {
   border: 1.5px solid var(--zs-control); background: var(--lhx-card); border-radius: 99px; min-height: 44px; padding: 0 14px;
@@ -155,8 +159,8 @@
 
 /* ── Reminders ──────────────────────────────────────────────────── */
 .lhx .zs-tt-rem-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.lhx .zs-tt-rem-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: var(--zs-grey-wash); }
-.lhx .zs-tt-rem-label { font-size: 13px; font-weight: 800; color: var(--lhx-ink); }
+.lhx .zs-tt-rem-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--lhx-line); }
+.lhx .zs-tt-rem-label { font-size: 13px; font-weight: 700; color: var(--lhx-ink); }
 .lhx .zs-tt-rem-row .lhx-btn { flex-shrink: 0; }
 .lhx .zs-tt-rem-open { margin-top: 10px; }
 .lhx .zs-tt-switch {
@@ -172,11 +176,12 @@
 .lhx .zs-tt-switch[aria-checked='true'] .zs-tt-switch-track i { transform: translateX(18px); }
 
 /* ── Busy times ─────────────────────────────────────────────────── */
-.lhx .zs-tt-busy-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.lhx .zs-tt-busy-list li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 14px; background: var(--zs-grey-wash); }
+.lhx .zs-tt-busy-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; }
+.lhx .zs-tt-busy-list li { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.lhx .zs-tt-busy-list li + li { border-top: 1px solid var(--lhx-line); }
 .lhx .zs-tt-busy-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .lhx .zs-tt-busy-name { font-size: 13.5px; font-weight: 800; color: var(--lhx-ink); }
-.lhx .zs-tt-busy-days { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-tt-busy-days { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); }
 
 .lhx .zs-tt :is(button, a, select):focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
 

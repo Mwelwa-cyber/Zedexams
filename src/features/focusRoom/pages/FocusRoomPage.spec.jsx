@@ -174,6 +174,29 @@ describe('FocusRoomPage', () => {
     expect(screen.getByText('Fractions: dividing', { selector: '.zs-focus-now-v' })).toBeInTheDocument()
   })
 
+  it('keeps the list of what to study put away until Change, and puts it away again after a pick', () => {
+    mount()
+    const change = screen.getByRole('button', { name: 'Change' })
+    const picker = document.getElementById('zs-focus-picker')
+    expect(change).toHaveAttribute('aria-expanded', 'false')
+    expect(picker).not.toHaveClass('is-open')
+    fireEvent.click(change)
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveAttribute('aria-expanded', 'true')
+    expect(picker).toHaveClass('is-open')
+    fireEvent.click(screen.getByRole('radio', { name: /Fractions: dividing/ }))
+    expect(picker).not.toHaveClass('is-open')
+    expect(screen.getByText('Fractions: dividing', { selector: '.zs-focus-now-v' })).toBeInTheDocument()
+  })
+
+  it('has nothing to choose while the clock runs: the lengths come back when it stops', () => {
+    mount()
+    expect(screen.getAllByRole('radio', { name: /^\d+ min$/ })).toHaveLength(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
+    expect(screen.queryByRole('radio', { name: '25 min' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    expect(screen.getByRole('radio', { name: '25 min' })).toBeInTheDocument()
+  })
+
   it('searches topics, offers only list items, and never keeps what was typed', () => {
     mount()
     const box = screen.getByRole('searchbox', { name: 'Find a topic' })

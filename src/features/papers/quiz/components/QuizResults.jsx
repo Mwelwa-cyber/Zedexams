@@ -170,7 +170,7 @@ function AnswerRow({ row, question, onOpenNote, onOpenGame }) {
  */
 function partNote(s) {
   if (s.mostMissed) return `Most missed: ${s.mostMissed}`
-  if (s.total > 0 && s.right === s.total) return 'All correct — nothing to fix here.'
+  if (s.total > 0 && s.right === s.total) return 'All correct. Nothing to fix here.'
   const missed = s.total - s.right
   return `${missed} missed in this part.`
 }
@@ -337,9 +337,6 @@ export default function QuizResults({
 
           {showParts && <div className="pq-card">
             <h3>How each part went</h3>
-            <p className="pq-sub">
-              The paper is split the way the real one is. This is where your marks came from.
-            </p>
             {marked.bySection.map((s) => (
               <div className="pq-bar-row" key={s.key}>
                 <div className="pq-bar-head">
@@ -359,11 +356,13 @@ export default function QuizResults({
           {wrongCount > 0 ? (
             <div className="pq-card">
               <h3>{marked.weakTopics.length > 0 ? 'What to work on next' : 'Questions to fix'}</h3>
-              <p className="pq-sub">
-                {marked.weakTopics.length > 0
-                  ? 'Ranked by how many marks it cost you in this paper.'
-                  : `You missed ${wrongCount} question${wrongCount === 1 ? '' : 's'}. This paper does not name a topic for ${wrongCount === 1 ? 'it' : 'them'}, so go through ${wrongCount === 1 ? 'it' : 'them'} one by one.`}
-              </p>
+              {/* The numbers 1, 2, 3 already say the order; only the case with
+                  no topics needs a sentence. */}
+              {marked.weakTopics.length === 0 && (
+                <p className="pq-sub">
+                  {`You missed ${wrongCount} question${wrongCount === 1 ? '' : 's'}. This paper does not name a topic for ${wrongCount === 1 ? 'it' : 'them'}, so go through ${wrongCount === 1 ? 'it' : 'them'} one by one.`}
+                </p>
+              )}
               {marked.weakTopics.slice(0, 3).map((t, i) => (
                 <div className="pq-focus" key={t.topicId}>
                   <div className="pq-focus-rank">{i + 1}</div>
@@ -393,7 +392,7 @@ export default function QuizResults({
                 </div>
               ))}
               <p className="pq-fineprint">
-                {`"${fix.label}" opens only the questions you missed, as practice. ${missedExplained
+                {`"${fix.label}" is practice on the ones you missed. ${missedExplained
                   ? 'Each one is explained one by one.'
                   : 'You see the right answer to each one.'}`}
               </p>

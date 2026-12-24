@@ -86,9 +86,6 @@ export default function MyGoalsCard({ grade, topicScores, scoresFailed = false }
         </p>
       ) : (
         <>
-          <p className="zs-prog-cap">
-            The bar fills from your quiz scores. The line on it is your goal.
-          </p>
           <ul className="zs-prog-goal-list">
             {rows.map((r) => (
               <li key={r.key}>

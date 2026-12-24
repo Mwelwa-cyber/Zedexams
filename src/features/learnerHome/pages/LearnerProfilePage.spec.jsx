@@ -1,9 +1,10 @@
 /**
  * LearnerProfilePage.spec — the prototype-v6 "My Profile" view (step 10).
  * Pins: real-data hero (name, grade · term · school), the guardian chip
- * only when a guardian actually approved, the level/streak/badges tiles,
- * the XP bar maths, the earned-then-locked badge shelf, the this-week
- * tiles, and the settings/sign-out actions.
+ * only when a guardian actually approved, the level, XP bar maths and
+ * streak inside that one card, the earned-then-locked badge shelf with
+ * its count, the this-week line, and that each way out is on the page
+ * once (the Settings cog, the My progress link, Sign out).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
@@ -90,7 +91,7 @@ describe('LearnerProfilePage (prototype-v6)', () => {
     expect(screen.getByText('Milton Phiri')).toBeInTheDocument()
     expect(screen.getByText('Grade 7 · Term 2 · Kabulonga Primary')).toBeInTheDocument()
     expect(screen.getByText('✅ Guardian verified')).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByText('2')).toBeInTheDocument()) // badge count
+    await waitFor(() => expect(screen.getByText('2 won · See all')).toBeInTheDocument()) // badge count
   })
 
   it('says the school is closed during a holiday instead of naming a term flatly', () => {
@@ -110,14 +111,17 @@ describe('LearnerProfilePage (prototype-v6)', () => {
     expect(screen.queryByText('✅ Guardian verified')).not.toBeInTheDocument()
   })
 
-  it('shows the learner ladder: level tile, streak tile and the XP bar maths', () => {
+  it('shows the learner ladder once, inside the identity card: level, XP bar maths and streak', () => {
     renderProfile()
-    expect(screen.getByText('LEVEL')).toBeInTheDocument()
-    expect(screen.getByText('🔥 12')).toBeInTheDocument()
-    expect(screen.getByText('Level 4 · Achiever')).toBeInTheDocument()
-    expect(screen.getByText('520 / 700 XP')).toBeInTheDocument()
-    expect(screen.getByText('180 XP to Level 5 🚀')).toBeInTheDocument()
-    expect(screen.getByRole('progressbar', { name: /next level/i })).toHaveAttribute('aria-valuenow', '28')
+    const card = within(document.querySelector('.lhx-prof-hero'))
+    expect(card.getByText('Level 4 · Achiever')).toBeInTheDocument()
+    expect(card.getByText('520 / 700 XP')).toBeInTheDocument()
+    expect(card.getByText('180 XP to Level 5')).toBeInTheDocument()
+    expect(card.getByText('🔥 12 day streak')).toBeInTheDocument()
+    expect(card.getByRole('progressbar', { name: /next level/i })).toHaveAttribute('aria-valuenow', '28')
+    // The level is not repeated in a tile of its own.
+    expect(screen.getAllByText(/Level 4/)).toHaveLength(1)
+    expect(document.querySelector('.lhx-prof-stat')).toBeNull()
   })
 
   it('the sticker shelf lists the whole catalogue, won first, the rest grey with a lock', async () => {
@@ -134,18 +138,24 @@ describe('LearnerProfilePage (prototype-v6)', () => {
     expect(medals[1].classList.contains('is-won')).toBe(true)
   })
 
-  it('shows the this-week tiles from the weekly summary', () => {
+  it('shows this week as one line from the weekly summary, with the way to My progress', () => {
     renderProfile()
-    expect(screen.getByText('QUIZZES')).toBeInTheDocument()
-    expect(screen.getByText('5')).toBeInTheDocument()
-    expect(screen.getByText('9')).toBeInTheDocument()
-    expect(screen.getByText('GAMES')).toBeInTheDocument()
-    expect(screen.getByText('TOPICS')).toBeInTheDocument()
+    const week = screen.getByRole('region', { name: 'This week' })
+    expect(week.querySelector('.lhx-prof-week').textContent).toBe('5 quizzes9 games7 topics')
+    expect(within(week).getByRole('link', { name: 'My progress' })).toHaveAttribute('href', '/progress')
   })
 
-  it('Settings navigates and Sign out logs out then lands on /login', async () => {
+  it('the sticker count opens the Sticker Collection', async () => {
     renderProfile()
-    fireEvent.click(screen.getByRole('button', { name: '⚙️ Settings' }))
+    const link = await screen.findByRole('link', { name: /2 stickers won: open your Sticker Collection/ })
+    expect(link).toHaveAttribute('href', '/games/stickers')
+  })
+
+  it('Settings is on the page once (the cog), and Sign out logs out then lands on /login', async () => {
+    renderProfile()
+    const page = within(document.querySelector('.lhx-page'))
+    expect(page.queryByRole('button', { name: /settings/i })).toBeNull()
+    fireEvent.click(page.getByRole('link', { name: 'Settings' }))
     expect(screen.getByText('SETTINGS ROUTE')).toBeInTheDocument()
 
     renderProfile()

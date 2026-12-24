@@ -249,30 +249,30 @@ describe('LearnerNotesList — Pick a subject cards (the owner\'s design)', () =
     readerNote({ id: 's2', title: '1.2 Blood', subject: 'science' }),
   ]
 
-  it('says how many subjects there are', () => {
+  // Less-crowded pass (2026-12-24): the cards are the count, so no
+  // "N subjects available" beside the heading.
+  it('does not count the subjects the learner can already see', () => {
     notes = grade7()
     renderHub()
-    expect(screen.getByRole('region', { name: 'Subjects' })).toHaveTextContent('2 subjects available')
+    expect(screen.getByRole('region', { name: 'Subjects' })).not.toHaveTextContent('available')
   })
 
-  it('lists the grade\'s subjects with no notes as "Notes coming soon" cards that open nothing', () => {
+  // Less-crowded pass (2026-12-24): one line under the cards, not a card each.
+  it('names the grade\'s subjects with no notes on one "Coming soon" line that opens nothing', () => {
     notes = grade7()
     renderHub()
     const region = screen.getByRole('region', { name: 'Subjects' })
+    expect(region).toHaveTextContent('Coming soon: Mathematics, Social Studies, Technology Studies, Expressive Art and Home Economics.')
     for (const label of ['Technology Studies', 'Expressive Art', 'Home Economics']) {
-      const card = within(region).getByRole('group', { name: `${label}, notes coming soon` })
-      expect(card).toHaveTextContent('Notes coming soon')
-      expect(card.tagName).not.toBe('BUTTON')
       expect(within(region).queryByRole('button', { name: new RegExp(`^${label}`) })).toBeNull()
     }
-    // The count still says how many subjects have notes to open.
-    expect(region).toHaveTextContent('2 subjects available')
+    expect(within(region).getAllByRole('button')).toHaveLength(2)
   })
 
   it('shows a subject once when its notes store the subject\'s label, not its id', () => {
     // Real notes (the seed sets, the importer) store the label. Keying the
     // hub by that label lowercased put the subject on the page twice: a card
-    // with its notes and an empty "Notes coming soon" card for the same subject.
+    // with its notes and an empty "coming soon" entry for the same subject.
     notes = [
       readerNote({ id: 'e1', title: '1.1 Greetings', subject: 'English' }),
       readerNote({ id: 'm1', title: '1.1 Fractions', subject: 'Mathematics' }),
@@ -284,12 +284,13 @@ describe('LearnerNotesList — Pick a subject cards (the owner\'s design)', () =
     const region = screen.getByRole('region', { name: 'Subjects' })
     for (const label of ['English', 'Mathematics', 'Integrated Science', 'Social Studies']) {
       expect(within(region).getAllByRole('button', { name: new RegExp(`^${label},`) })).toHaveLength(1)
-      expect(within(region).queryByRole('group', { name: `${label}, notes coming soon` })).toBeNull()
     }
-    expect(within(region).getByRole('button', { name: /^Social Studies,/ })).toHaveTextContent('2 notes · by term')
-    expect(region).toHaveTextContent('4 subjects available')
-    // The other three subjects are still there, once each, as coming soon.
-    expect(within(region).getAllByRole('group')).toHaveLength(3)
+    expect(within(region).getByRole('button', { name: /^Social Studies,/ })).toHaveTextContent('2 notes')
+    expect(within(region).getAllByRole('button')).toHaveLength(4)
+    // The other three subjects are still there, once each, as coming soon,
+    // and none of the four with notes is named there as well.
+    const soon = region.querySelector('.lhx-pick-soon').textContent
+    expect(soon).toBe('Coming soon: Technology Studies, Expressive Art and Home Economics.')
   })
 
   it('still opens a subject from a link saved under its old key', async () => {
@@ -304,16 +305,15 @@ describe('LearnerNotesList — Pick a subject cards (the owner\'s design)', () =
     progress = { e1: { status: 'completed' }, e2: { status: 'completed' }, e3: { status: 'in-progress', percent: 80 } }
     renderHub()
     const english = screen.getByRole('button', { name: /^English/ })
-    expect(english).toHaveTextContent('3 notes · by term')
-    expect(english).toHaveTextContent('2/3 completed')
+    expect(english).toHaveTextContent('3 notes · 2 of 3 done')
     expect(english).toHaveAttribute('aria-label', 'English, 3 notes, 2 of 3 completed')
-    expect(screen.getByRole('button', { name: /^Integrated Science/ })).toHaveTextContent('0/2 completed')
+    expect(screen.getByRole('button', { name: /^Integrated Science/ })).toHaveTextContent('0 of 2 done')
   })
 
   it('gives a subject with only the demo note no completed pill', () => {
     notes = [readerNote({ id: 's1', title: '1.1 The Digestive System', subject: 'science' })]
     renderHub()
-    expect(screen.getByRole('button', { name: /^English/ })).not.toHaveTextContent('completed')
+    expect(screen.getByRole('button', { name: /^English/ })).not.toHaveTextContent('done')
   })
 
   it('shows Home\'s subject picture once the subject module arrives', async () => {
@@ -510,7 +510,11 @@ describe('LearnerNotesList — a term\'s topic list (design A)', () => {
     expect(within(bar).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
     expect(screen.getByRole('button', { name: /^1\.1 Greetings/ })).toHaveTextContent('Learned')
     expect(screen.getByRole('button', { name: /^1\.3 Pronouns/ })).toHaveTextContent('Started · 40%')
-    expect(screen.getByRole('button', { name: /^1\.8 Tenses/ })).toHaveTextContent('Not started')
+    // "Not started" on every untouched row said nothing: the row shows its
+    // reading time alone, and a screen reader still hears the state.
+    const fresh = screen.getByRole('button', { name: /^1\.8 Tenses/ })
+    expect(fresh).not.toHaveTextContent('Not started')
+    expect(fresh).toHaveAttribute('aria-label', expect.stringContaining('Not started'))
   })
 
   it('shows the learner\'s best quiz score on a topic with a quiz', async () => {

@@ -97,6 +97,30 @@ describe('QuizList', () => {
     expect(screen.queryByText(/upgrade|demo|locked/i)).toBeNull()
   })
 
+  it('keeps the grade and term behind one closed line that names what is picked', async () => {
+    const { container } = mount()
+    await screen.findByRole('button', { name: /English/ })
+    const more = container.querySelector('details.zs-ql-more')
+    expect(more).not.toBeNull()
+    expect(more.open).toBe(false)
+    expect(more.querySelector('summary')).toHaveTextContent('Grade 7 · All terms')
+    expect(more.querySelector('[aria-label="Pick your grade"]')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Term 1/ }))
+    expect(more.querySelector('summary')).toHaveTextContent('Grade 7 · Term 1')
+  })
+
+  it('a locked row marks itself with a small lock and says "Unlock" only in its name', async () => {
+    mockDemoOnly = true
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /English/ }))
+    const locked = screen.getByRole('button', { name: `Unlock ${NAME}` })
+    expect(locked).not.toHaveTextContent(/Unlock|Start/)
+    expect(locked.querySelectorAll('svg')).toHaveLength(1)
+    const free = screen.getByRole('button', { name: 'Start Nouns' })
+    expect(free).toHaveTextContent('Free')
+    expect(free).toHaveTextContent('5 questions · 15 min · Term 1')
+  })
+
   it('every lock opens the unlock sheet the rest of the app opens', async () => {
     mockDemoOnly = true
     mount()

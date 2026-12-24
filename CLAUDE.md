@@ -1629,7 +1629,9 @@ learner who has read a locked note's free part is not offered that note again.
   learner shell belongs to a tab: add it to `OWNED_PATHS` in `learnerTabs.js`.
 - **Shared learner parts** (`src/shared/components`): `LearnerPageTop`,
   `HomeButton` (`to="/"` on a page open to visitors), `LearnerLoading`,
-  `QuizTopBar`, `FinishCard` (the end of a quiz, paper, note or game),
+  `QuizTopBar`, `FinishCard` (the end of a quiz, paper, note or game: one main
+  button, one other, the rest behind "More" through `more` / `tucked`; the way
+  out is never folded),
   `LearnerBoardRow`, `BottomSheet look="learner"` (a tap outside closes on `click`, never
   `pointerdown`, or the tap lands on the answer behind it), and `ConfirmDialog
   emphasis="cancel"` for "Leave?" (staying is the bright button). `useTapGuard`
@@ -1654,6 +1656,18 @@ learner who has read a locked note's free part is not offered that note again.
   Kept on purpose: the orange Continue card, the orange tab pill, one soft
   colour per subject on the Games and Notes hubs (English is teal), paper
   covers, the Background and Menu colour options, the ruled note page.
+- **Less crowded (2026-12-24, the pass after the colours).** What the learner
+  came for is on the first phone screen (360x740): `test-games-hub-layout`
+  holds a whole game row there, and the hub's level and stickers sit BELOW the
+  games. Each thing is said once. A group shows one main button and at most
+  two others; the rest is folded, never removed. A list is ONE card with a
+  hairline between rows, not a card per row (`.lhx-topic-list`, the Notes and
+  Papers lists); no box inside a card. Rules, "how to play", older history and
+  rarely used choices sit behind the one fold, `<details class="lhx-more">`
+  (`learnerTheme.css`; `.lhx-more-v` is the value it holds): do not write
+  another disclosure style. Titles are 800, helper and meta text 600. The
+  amber "clock keeps running" rule, Childline 116, prices, what stays free and
+  guardian approval wording stay in view, never behind a fold.
 - On a signed-in device `main.jsx` starts downloading the learner menu and Home
   before the session is restored (`test:home-first-paint`).
 
@@ -1790,12 +1804,17 @@ and PRISCA mock") that opens to its papers, each with its source tag and
 "50 questions · 90 min" or "Read only, quiz coming soon". Above the list:
 Carry on (the paper last opened on this device), one search box, a row
 of year chips, a "Papers from" switch (All, ECZ, then each mock publisher) and the
-subject chips, with a "Saved" chip for papers bookmarked in the viewer. My
+subject chips, with a "Saved" chip for papers bookmarked in the viewer. On a
+phone the year chips and the "Papers from" switch sit behind ONE button beside
+the search box ("Year, source"; it names what is picked and opens by itself
+when the address carries a year or source); a computer keeps them open. My
 attempts, the ECZ exam timetable (only for an account that can open
 `/timetable`) and Quiz by topic are quiet links at the foot. The list's rules
 are in `features/papers/lib/papersListCore.js` (`test:papers-list`). Each
 paper row ends in a pill: "Best 68%" (best finished exam attempt), "Question
 12" (a practice run or live exam to carry on), "Read only" (no quiz) or "New".
+On a phone a year is one card with hairlines between papers, and a paper with
+no record carries no pill at all; computer covers still say "Not started".
 For a signed-in account the page makes three owner-only, equality-only reads
 once (`listMyPaperRecord` in `quiz/services/paperQuizHistory.js`: submitted and
 in-progress `paperQuizAttempts`, `practiceProgress`), folded by

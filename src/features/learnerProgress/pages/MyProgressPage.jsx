@@ -81,7 +81,6 @@ function SummaryTiles({ overall, term, streak, best, finished }) {
       <div className="zs-prog-tile is-green">
         <div className="zs-prog-tile-k">Finished this week</div>
         <div className="zs-prog-tile-v">{finished == null ? '—' : finished}</div>
-        <div className="zs-prog-tile-s">quizzes, notes, papers, games and more</div>
       </div>
     </section>
   )
@@ -93,7 +92,6 @@ function SubjectsCard({ subjects, term, openTerm }) {
     <section className="zs-prog-card zs-prog-subjects" aria-labelledby="zs-prog-subjects-title">
       <div className="zs-prog-head">
         <h2 id="zs-prog-subjects-title" className="zs-prog-title">My subjects</h2>
-        <span className="zs-prog-cap">Tap a subject to see its topics</span>
       </div>
       {subjects.length === 0 ? (
         <EmptyState icon="learn">Your subjects will appear here once your grade is set.</EmptyState>
@@ -182,7 +180,7 @@ function WeekCard({ week, studiedDays, parentMessage }) {
       <p className="zs-prog-cap">
         {studiedDays == null
           ? 'We could not load all of this week, so some things may be missing.'
-          : `Studied ${studiedDays} of 7 days · number = things finished`}
+          : `Studied ${studiedDays} of 7 days. The number is what you finished that day.`}
       </p>
       <ol className="zs-prog-days">
         {week.map((d) => {
@@ -221,7 +219,7 @@ function TopicsCard({ weakTopics, unlocked }) {
         </p>
       ) : (
         <>
-          <p className="zs-prog-cap">Your lowest quiz scores. A little practice here helps most.</p>
+          <p className="zs-prog-cap">Your lowest quiz scores.</p>
           <ul className="zs-prog-topics">
             {rows.map((t, i) => {
               const dest = practiceDestination(t, { unlocked })
@@ -260,7 +258,7 @@ function StrongCard({ strongTopics }) {
         <p className="zs-prog-empty">Score 80% or more on a topic and it shows here.</p>
       ) : (
         <>
-          <p className="zs-prog-cap">Your best quiz scores. Practise now and then to keep them.</p>
+          <p className="zs-prog-cap">Your best quiz scores.</p>
           <ul className="zs-prog-topics">
             {strongTopics.map((t) => (
               <li key={`${t.subject}|${t.topic}`} className="zs-prog-topic">

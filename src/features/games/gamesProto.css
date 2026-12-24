@@ -77,24 +77,14 @@
 @media (max-width: 379px) {
   .lhx-gh-title { font-size: 19px; }
 }
-.lhx-gh-streak {
-  flex: none;
-  display: inline-flex; align-items: center; gap: 4px;
-  height: 32px; padding: 0 12px; border-radius: 999px;
-  background: var(--lhx-card); border: 1px solid var(--lhx-line);
-  font-size: 13px; font-weight: 800; color: var(--lhx-ink);
+/* The way to the leaderboard: quiet words, not a boxed trophy. 44px tall
+   to tap; the padding keeps the words off the screen edge. */
+.lhx-gh-board {
+  flex: none; display: inline-flex; align-items: center;
+  min-height: 44px; padding: 0 4px;
+  font-size: 13.5px; font-weight: 800; color: var(--lhx-indigo-text);
   white-space: nowrap;
 }
-.lhx-gh-icon-btn {
-  flex: none; position: relative;
-  width: 36px; height: 36px; border-radius: 12px;
-  display: flex; align-items: center; justify-content: center;
-  background: var(--lhx-card); border: 1px solid var(--lhx-line);
-  font-size: 16px;
-}
-/* 44px to tap, 36px to look at. */
-.lhx-gh-icon-btn::before { content: ''; position: absolute; inset: -5px; }
-.lhx-gh-icon-btn:active { transform: scale(0.94); }
 
 /* ── Hub: hero cards ───────────────────────────────────────────── */
 
@@ -204,11 +194,11 @@
 /* One line each, ellipsed — rule 4 of the layout harness: a long string
    truncates, it never reflows the row. */
 .lhx-gh-practice-body b {
-  display: block; font-size: 14px; font-weight: 900; letter-spacing: -0.01em; color: var(--lhx-ink);
+  display: block; font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em; color: var(--lhx-ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .lhx-gh-practice-body span {
-  display: block; font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); margin-top: 2px;
+  display: block; font-size: var(--lhx-fs-label); font-weight: 600; color: var(--lhx-muted); margin-top: 2px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .lhx-gh-practice-chev {
@@ -224,6 +214,28 @@
 }
 .lhx-gh-practice:active { transform: scale(0.99); }
 
+/* ── Hub: one card, hairline rows ────────────────────────────────
+ * "Races and challenges" and "Your rewards" are each ONE white card whose
+ * rows are split by a hairline, instead of a bordered box per row. The
+ * card's edge is `--lhx-shadow` (the learner look's 1px edge), so nothing
+ * inside it carries a border or a shadow of its own.
+ *
+ * The -1px margin with a top and left border on every row is what lets
+ * the same markup be a column on a phone and a row of columns on a
+ * computer: the outer lines fall outside the card and are clipped. */
+.lhx-gh-card {
+  background: var(--lhx-card); box-shadow: var(--lhx-shadow);
+  border-radius: 20px; overflow: hidden;
+}
+.lhx-gh-rows { display: flex; flex-direction: column; margin: -1px 0 0 -1px; }
+.lhx-gh-card .lhx-gh-rows > * {
+  border: 0; border-top: 1px solid var(--lhx-line); border-left: 1px solid var(--lhx-line);
+  border-radius: 0; box-shadow: none; background: transparent;
+}
+.lhx-gh-card .lhx-gh-rows > .lhx-gh-practice { min-height: 60px; padding: 10px 14px; }
+.lhx-gh-card .lhx-gh-rows > .lhx-gh-hero { padding: 12px 14px; }
+.lhx-gh-card .lhx-gh-rows > .lhx-lvl { padding: 13px 14px; }
+
 /* ── Hub: level strip ──────────────────────────────────────────── */
 
 /* 78px, not the 150px billboard it replaced: "224 XP to Level 7" sits
@@ -232,23 +244,19 @@
   background: var(--lhx-card); border: 1px solid var(--lhx-line);
   border-radius: 20px; padding: 13px 14px;
 }
-.lhx-lvl-top { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
-.lhx-lvl-badge {
-  flex: none; width: 38px; height: 38px; border-radius: 13px;
-  background: var(--lhx-indigo-soft);
-  display: flex; align-items: center; justify-content: center; font-size: 19px;
-}
+.lhx-lvl-top { display: flex; align-items: baseline; gap: 10px; margin-bottom: 9px; }
 .lhx-lvl-name { flex: 1; min-width: 0; }
 .lhx-lvl-name b {
-  display: block; font-size: 15px; font-weight: 900; letter-spacing: -0.01em; color: var(--lhx-ink);
+  display: block; font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em; color: var(--lhx-ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .lhx-lvl-name span {
-  display: block; font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); margin-top: 1px;
+  display: block; font-size: var(--lhx-fs-label); font-weight: 600; color: var(--lhx-muted); margin-top: 1px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.lhx-lvl-xp { flex: none; font-size: 12px; font-weight: 800; color: var(--lhx-indigo-text); white-space: nowrap; }
-.lhx-lvl-track { height: 9px; border-radius: 999px; background: var(--lhx-track); overflow: hidden; }
+/* A status, not a link: muted, so it does not look tappable. */
+.lhx-lvl-xp { flex: none; font-size: 12px; font-weight: 600; color: var(--lhx-muted); white-space: nowrap; }
+.lhx-lvl-track { height: 6px; border-radius: 999px; background: var(--lhx-track); overflow: hidden; }
 .lhx-lvl-track i {
   display: block; height: 100%; border-radius: 999px;
   background: var(--lhx-green);
@@ -263,7 +271,7 @@
   display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
   margin: 4px 2px 9px;
 }
-.lhx-gh-sect-title { margin: 0; font-size: 15.5px; font-weight: 900; letter-spacing: -0.01em; color: var(--lhx-ink); }
+.lhx-gh-sect-title { margin: 0; font-size: 15.5px; font-weight: 800; letter-spacing: -0.01em; color: var(--lhx-ink); }
 .lhx-gh-sect-link { flex: none; font-size: 12.5px; font-weight: 800; color: var(--lhx-indigo-text); white-space: nowrap; }
 
 /* ── Hub: game rows ────────────────────────────────────────────── */
@@ -298,7 +306,7 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .lhx-game-main span {
-  display: block; font-size: 12px; font-weight: 700; color: var(--lhx-muted); margin-top: 2px;
+  display: block; font-size: 12px; font-weight: 600; color: var(--lhx-muted); margin-top: 2px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .lhx-game-end { flex: none; display: flex; align-items: center; gap: 6px; }
@@ -331,7 +339,8 @@
 
 /* "Your games" is split into one block per subject so the page reads as
    four short lists rather than one long one. */
-.lhx-gh-group + .lhx-gh-group { margin-top: 16px; }
+/* The groups: a column on a phone, two across on a computer (below). */
+.lhx-gh-groups { display: flex; flex-direction: column; gap: 16px; }
 .lhx-gh-group-head {
   display: flex; align-items: center; gap: 9px;
   margin: 0 2px 8px;
@@ -360,8 +369,8 @@
  * place, below. Text pairs are 4.5:1 or better on their grounds. */
 .lhx-gh-group {
   --gh-panel: #edfaf9; --gh-band: #c8efec; --gh-edge: #9ddcd7; --gh-tile: #dff5f3; --gh-ink: #0f5f5c;
-  border: 2px solid var(--gh-edge); border-radius: 20px; overflow: hidden;
-  background: var(--gh-panel);
+  border: 1px solid var(--gh-edge); border-radius: 20px; overflow: hidden;
+  background: var(--lhx-card);
 }
 .lhx-gh-group.g-math { --gh-panel: #eef8ff; --gh-band: #c9ecfb; --gh-edge: #9fd8f0; --gh-tile: #e4f5fd; --gh-ink: #16607f; }
 .lhx-gh-group.g-sci  { --gh-panel: #effbf2; --gh-band: #c9f0d4; --gh-edge: #9fdcb2; --gh-tile: #e2f7e8; --gh-ink: #17663b; }
@@ -382,29 +391,45 @@
 .lhx-gh-group-ic { flex: none; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
 .lhx-gh-group .lhx-gh-group-title { font-size: 17px; font-weight: 800; color: var(--gh-ink); }
 .lhx-gh-group .lhx-gh-group-count { font-size: 13px; font-weight: 700; color: var(--gh-ink); }
-.lhx-gh-group-body { padding: 8px; }
+/* Less crowded (2026-12-24): the subject keeps its coloured band and its
+   tinted picture tiles, and the games under it are ONE white list with a
+   hairline between rows, not a bordered card per game inside a tinted
+   panel. The status is quiet words at the end of the row ("Best 120",
+   "New", "Premium", "Soon"); an unplayed game shows only the arrow, because
+   the whole row is the Play button and saying Play on every row said it ten
+   times. The word stays in the markup for a screen reader. */
+.lhx-gh-group-body { padding: 0; }
+.lhx-gh-group .lhx-gh-list { gap: 0; }
 
 /* Rows in a group may take two lines, so a long name such as
    "Zambia: Land & Government" is read whole instead of cut. */
-.lhx-gh-group .lhx-game { height: auto; min-height: 72px; border-radius: 16px; }
-.lhx-gh-group .lhx-game-main b { white-space: normal; font-size: 16px; line-height: 1.25; }
-.lhx-gh-group .lhx-game-icon {
-  width: 48px; height: 48px; background: var(--gh-tile); border: 1px solid var(--gh-edge);
+.lhx-gh-group .lhx-game {
+  height: auto; min-height: 66px; padding: 10px 14px;
+  border: 0; border-radius: 0; background: transparent;
 }
-.lhx-gh-group .lhx-game-chev { display: none; }
+.lhx-gh-group .lhx-game + .lhx-game { border-top: 1px solid var(--lhx-line); }
+.lhx-gh-group .lhx-game:active { transform: none; background: var(--lhx-indigo-soft); }
+.lhx-gh-group .lhx-game-main b { white-space: normal; font-size: 15.5px; font-weight: 800; line-height: 1.25; }
+.lhx-gh-group .lhx-game-icon { width: 44px; height: 44px; background: var(--gh-tile); }
 .lhx-gh-group .lhx-game-pill {
-  height: 32px; padding: 0 12px; gap: 5px; font-size: 13px;
+  height: auto; padding: 0; gap: 5px; border: 0; border-radius: 0;
+  background: transparent; box-shadow: none;
+  font-size: 12.5px; font-weight: 700; color: var(--lhx-muted);
 }
-/* A best score and "New" are statuses: a plain grey pill. Play is the
-   outlined secondary button; the hub's one filled orange Play is today's
-   challenge. */
-.lhx-gh-group .lhx-game-pill:is(.is-best, .is-new) { background: var(--lhx-indigo-soft); color: var(--lhx-ink); }
-.lhx-gh-group .lhx-game-pill.is-play { background: var(--lhx-second-bg); color: var(--lhx-second-ink); box-shadow: inset 0 0 0 2px var(--lhx-second-line); }
-.lhx-gh-group .lhx-game-pill.is-locked { border: 1px solid var(--gh-edge); background: var(--lhx-card); color: var(--lhx-ink); }
-.lhx-gh-group .lhx-game-pill.is-soon { background: var(--lhx-indigo-soft); color: var(--lhx-muted); }
+.lhx-gh-group .lhx-game-pill:is(.is-best, .is-new, .is-play) .lhx-game-pill-ic { display: none; }
+.lhx-gh-group .lhx-game-pill.is-new { color: var(--lhx-ink); }
+/* Read out, not drawn: the row is the button. */
+.lhx-gh-group .lhx-game-pill.is-play {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+.lhx-gh-group .lhx-game-end { position: relative; }
+/* The last row of the list, not a boxed button under it. */
 .lhx-gh-group .lhx-gh-group-more {
-  gap: 6px; border: 1px solid var(--lhx-line); background: var(--lhx-card);
-  color: var(--lhx-ink); font-size: 14px; font-weight: 800;
+  gap: 6px; margin-top: 0; min-height: 48px;
+  border: 0; border-top: 1px solid var(--lhx-line); border-radius: 0;
+  background: transparent; color: var(--lhx-indigo-text);
+  font-size: 13.5px; font-weight: 800;
 }
 .lhx-gh-group-more-ic.is-open { transform: rotate(180deg); }
 
@@ -418,31 +443,9 @@
  * (Home's Today's Quiz row) and is untouched.
  * ───────────────────────────────────────────────────────────────── */
 
-/* ── Hub: badge shelf ──────────────────────────────────────────── */
-
-/* The native scrollbar is hidden and replaced by scroll-snap plus a
- * deliberately part-visible tile at the right edge: a tan scrollbar rule
- * under a row of stickers reads as a rendering artefact, while half a
- * tile reads as "there is more". Hiding a scrollbar without giving the
- * row an affordance of its own would just hide the fact that it scrolls,
- * so the two go together. */
-.lhx-badge-shelf {
-  display: flex; gap: 10px; overflow-x: auto;
-  padding: 2px 2px 6px; -webkit-overflow-scrolling: touch;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;      /* Firefox */
-  -ms-overflow-style: none;   /* legacy Edge */
-}
-.lhx-badge-shelf::-webkit-scrollbar { display: none; }
-/* `position`: the words for a screen reader are absolutely placed, and without
-   this they escaped the scrolling row and made the whole page wider than a phone. */
-.lhx-badge {
-  position: relative; flex-shrink: 0; width: 84px; padding-top: 2px; text-align: center; color: var(--lhx-ink); text-decoration: none; scroll-snap-align: start; }
-.lhx-badge-nm {
-  font-size: var(--lhx-fs-label); font-weight: 800; line-height: 1.25;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-.lhx-badge.is-locked .lhx-badge-nm { color: var(--lhx-muted); }
+/* The sticker shelf left the hub on 2026-12-24: "Your rewards" names the
+   count and the next sticker, and the stickers themselves are on the
+   Sticker Collection (`/games/stickers`), one tap away. */
 
 /* ── Daily-challenge intro (prototype view-daily-intro) ────────── */
 
@@ -1789,25 +1792,21 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 
 /* ── Hub: desktop (≥1100px) ────────────────────────────────────────
  * The hub was one 780px stack on every monitor. On the wide learner
- * column the two hero cards sit side by side, so do the practice row and
- * the level strip, and the catalogue is two columns of the same 68px
- * rows. A wrapping flex row rather than a grid, because three of these
- * four blocks are conditional: an odd one out grows to fill its row
- * instead of leaving a hole beside it. */
+ * column the rows of each card sit side by side and the subject groups
+ * are two across. Flex for the card rows, because they are conditional:
+ * whichever are there share the width with no hole beside them. */
 @media (min-width: 1100px) {
-  .lhx-page-wide .lhx-gh { flex-direction: row; flex-wrap: wrap; gap: 16px 20px; }
-  .lhx-page-wide .lhx-gh > * { flex: 1 1 100%; min-width: 0; }
-  .lhx-page-wide .lhx-gh > :is(.lhx-gh-hero, .lhx-gh-practice, .lhx-lvl) { flex: 1 1 calc(50% - 10px); }
+  .lhx-page-wide .lhx-gh { gap: 18px; }
   .lhx-page-wide .lhx-gh-title { font-size: 28px; }
-  .lhx-page-wide .lhx-gh-list {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px;
+  /* The rows of a card sit side by side: three races, or level and stickers. */
+  .lhx-page-wide .lhx-gh-rows { flex-direction: row; }
+  .lhx-page-wide .lhx-gh-rows > * { flex: 1 1 0; min-width: 0; }
+  /* Subject groups two across, each one a single column of rows, so an odd
+     game never leaves an empty tinted half beside it. */
+  .lhx-page-wide .lhx-gh-groups {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 20px; align-items: start;
   }
-  /* Ten badges fit across at this width — nothing to scroll to. */
-  .lhx-page-wide .lhx-gh .lhx-badge-shelf {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-    gap: 14px 10px; overflow: visible;
-  }
-  .lhx-page-wide .lhx-gh .lhx-badge { width: auto; }
 }
 
 /* Live challenge: a same-grade learner is waiting right now. */

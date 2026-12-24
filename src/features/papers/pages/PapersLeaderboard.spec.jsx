@@ -95,6 +95,17 @@ describe('PapersLeaderboard', () => {
     expect(screen.getByText(/sitting the whole paper as an exam needs a paid plan/)).toBeInTheDocument()
   })
 
+  // Less crowded pass (2026-12-24): the rules are folded, but the line about
+  // the free plan stays in view, outside the fold.
+  it('folds the rules behind "How points work" and keeps the free plan line outside it', () => {
+    mount()
+    const rules = screen.getByText('How points work').closest('details')
+    expect(rules).not.toHaveAttribute('open')
+    expect(rules).toHaveTextContent('Only your first full go at each paper counts')
+    expect(rules).toHaveTextContent('A new one starts every Monday at 00:00')
+    expect(rules).not.toContainElement(screen.getByText(/needs a paid plan/))
+  })
+
   it('moves to the new week at Monday 00:00 Lusaka without a reload', () => {
     vi.useFakeTimers()
     // Sunday 20 December 2026, 23:59 in Lusaka (UTC+2).

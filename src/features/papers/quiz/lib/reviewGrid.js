@@ -101,7 +101,7 @@ export function submitSheetLines(summary) {
     lines.push({
       tone: 'warn',
       icon: 'warn',
-      text: `${summary.blank} question${summary.blank > 1 ? 's are' : ' is'} still blank. Blank answers score nothing — a guess costs you nothing.`,
+      text: `${summary.blank} question${summary.blank > 1 ? 's are' : ' is'} still blank. Blank answers score nothing, and a guess costs you nothing.`,
     })
   }
   if (summary.flagged > 0) {

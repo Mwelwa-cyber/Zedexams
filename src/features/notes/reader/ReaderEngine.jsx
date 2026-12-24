@@ -3,7 +3,7 @@
  *
  * Renders a `noteFormat: 'study'` block list full-screen in the learner
  * design system: a bar that stays at the top (NoteBar), kicker/title/meta,
- * the 📖 Learn / ⚡ Revise segment, keyword bubbles opening the
+ * the Learn / Revise segment, keyword bubbles opening the
  * word-explainer sheet, and the interactive cards (ReaderBlock.jsx).
  *
  * ONE content source, TWO views. Learn and Revise are doorways into the
@@ -12,7 +12,8 @@
  * per mode, so editing the note once changes both views by construction.
  *
  * Learn mode paces the note: sections (level-2 headings) reveal one at
- * a time behind a "Continue ▾" button with progress dots — an honest
+ * a time behind a "Continue ▾" button (the line along the top of the screen
+ * shows how far through the note the learner is) — an honest
  * reveal of real content, the same idea as the teacher studios' Live
  * Generation Canvas. Revise mode shows the whole note at once, with the
  * key points hoisted to the top, the quiz block and the label-diagram game
@@ -48,6 +49,17 @@ import { useReadingPrefs } from './useReadingPrefs'
 import { readingClassName, readingScale } from './readingPrefsCore'
 import ReadAlong, { ReadFocusContext, WordClipContext, useWordClip } from './ReadAlong'
 import { clipKey } from './noteReadings'
+
+// The "tap an underlined word" line is an instruction, so it goes once the
+// learner has opened a word on this device. Storage that cannot be read
+// counts as not seen: the line then shows, as it always did.
+const WORD_HINT_KEY = 'zs:note:word-hint-seen'
+function wordHintWasSeen() {
+  try { return window.localStorage.getItem(WORD_HINT_KEY) === '1' } catch { return false }
+}
+function rememberWordHint() {
+  try { window.localStorage.setItem(WORD_HINT_KEY, '1') } catch { /* private mode: say it again next time */ }
+}
 
 /** Word-explainer bottom sheet (prototype .word-sheet). */
 function WordSheet({ entry, clipUrl = null, onClose, onReadFrom = null, voice = '' }) {
@@ -201,9 +213,14 @@ export default function ReaderEngine({
   }, [])
 
   const wordElRef = useRef(null) // the purple word that was tapped
+  const [wordHintSeen, setWordHintSeen] = useState(wordHintWasSeen)
   const openWord = (raw, el = null) => {
     const entry = glossary.get(normalizeKeyword(raw))
-    if (entry) { wordElRef.current = el; setWord(entry) }
+    if (entry) {
+      wordElRef.current = el
+      setWord(entry)
+      if (!wordHintSeen) { setWordHintSeen(true); rememberWordHint() }
+    }
   }
 
   const hasWord = (raw) => glossary.has(normalizeKeyword(raw))
@@ -456,17 +473,21 @@ export default function ReaderEngine({
         <div>
           {note.kicker && <div className="lhx-note-kicker">{note.kicker}</div>}
           <h1 className="lhx-note-title" ref={titleRef} onClick={onNoteTap}>{note.title}</h1>
-          <p className="lhx-note-meta">
-            {meta.minutes} min read · {meta.sections} {meta.sections === 1 ? 'section' : 'sections'}
-            {completed && <span className="lhx-note-done"> · ✓ Finished</span>}
-          </p>
-          <div className="lhx-seg lhx-note-mode" role="tablist" aria-label="Reading mode">
-            <button type="button" role="tab" aria-selected={mode === 'learn'} className="lhx-seg-btn" onClick={() => switchMode('learn')}>
-              📖 Learn
-            </button>
-            <button type="button" role="tab" aria-selected={mode === 'revise'} className="lhx-seg-btn" onClick={() => switchMode('revise')}>
-              ⚡ Revise
-            </button>
+          {/* One row: how long it is, and the two doorways. The number of
+              sections is on the bar above (and in the list on a computer). */}
+          <div className="lhx-note-headrow">
+            <p className="lhx-note-meta">
+              {meta.minutes} min read
+              {completed && <span className="lhx-note-done"> · ✓ Finished</span>}
+            </p>
+            <div className="lhx-seg lhx-note-mode" role="tablist" aria-label="Reading mode">
+              <button type="button" role="tab" aria-selected={mode === 'learn'} className="lhx-seg-btn" onClick={() => switchMode('learn')}>
+                Learn
+              </button>
+              <button type="button" role="tab" aria-selected={mode === 'revise'} className="lhx-seg-btn" onClick={() => switchMode('revise')}>
+                Revise
+              </button>
+            </div>
           </div>
           <ReadAlong
             ref={readAlongRef}
@@ -480,8 +501,9 @@ export default function ReaderEngine({
             resumeLabel={listenFromHeading}
             onStart={() => setAsking(false)}
           />
-          {hasKeywords && mode === 'learn' && (
-            <p className="lhx-note-hint">💡 Tap any underlined word to see how to use it, with extra examples.</p>
+          {/* Said until the learner has opened one word on this device. */}
+          {hasKeywords && mode === 'learn' && !wordHintSeen && (
+            <p className="lhx-note-hint">Tap an underlined word to see what it means and how to use it.</p>
           )}
           {/* Revising a topic never taught: offer the guided pass, resumed
               at the first section still un-revealed. */}
@@ -534,16 +556,9 @@ export default function ReaderEngine({
           )}
 
           {paced && shown < maxStep && !asking && (
-            <>
-              <div className="lhx-rv-dots" aria-hidden="true">
-                {Array.from({ length: maxStep + 1 }, (_, i) => (
-                  <span key={i} className={`lhx-rv-dot ${i === shown ? 'is-on' : ''}`} />
-                ))}
-              </div>
-              <button ref={continueRef} type="button" className="lhx-btn lhx-btn-primary lhx-btn-block lhx-rv-continue" onClick={() => advance()}>
-                {shown === 0 ? "Let's begin ▾" : 'Continue ▾'}
-              </button>
-            </>
+            <button ref={continueRef} type="button" className="lhx-btn lhx-btn-primary lhx-btn-block lhx-rv-continue" onClick={() => advance()}>
+              {shown === 0 ? "Let's begin ▾" : 'Continue ▾'}
+            </button>
           )}
 
           {/* The free preview ends here: the lock replaces everything that

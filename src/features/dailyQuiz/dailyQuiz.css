@@ -80,8 +80,8 @@
 }
 .dq-sound[aria-pressed="true"] { color: var(--lhx-muted, #586172); }
 .dq-sound:focus-visible { outline: 3px solid var(--lhx-ring, #1c2230); outline-offset: 2px; }
-.dq-source { margin: -4px 0 8px; font-size: var(--lhx-fs-label, 12px); font-weight: 800; color: var(--lhx-muted, #586172); }
-.dq-stem { font-size: 18px; font-weight: 800; line-height: 1.42; }
+.dq-source { margin: -4px 0 8px; font-size: var(--lhx-fs-label, 12px); font-weight: 600; color: var(--lhx-muted, #586172); }
+.dq-stem { font-size: 18px; font-weight: 700; line-height: 1.42; }
 
 /* ── options ──────────────────────────────────────────────────────── */
 .dq-opts { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -94,7 +94,8 @@
   font: inherit;
   min-height: 52px;
   font-size: 16px;
-  font-weight: 800;
+  /* The answer reads lighter than the question, as in the quiz runner. */
+  font-weight: 600;
   color: inherit;
   background: var(--lhx-card, #fff);
   border: 2px solid var(--lhx-line, #d5dae3);
@@ -145,11 +146,11 @@
 .dq-fb.is-wrong { background: var(--dq-bad-soft); border: 1px solid var(--dq-bad-line); color: var(--dq-bad-ink); }
 
 .dq-next { scroll-margin-bottom: 16px; }
-.dq-marking { margin: 0; text-align: center; font-size: var(--lhx-fs-small, 13px); font-weight: 800; color: var(--lhx-muted, #586172); }
+.dq-marking { margin: 0; text-align: center; font-size: var(--lhx-fs-small, 13px); font-weight: 600; color: var(--lhx-muted, #586172); }
 
 /* A short message with one button: nothing loaded, nothing to play. */
 .dq-say h2 { margin: 0; font-size: var(--lhx-fs-section, 17px); font-weight: 900; }
-.dq-say p { margin: 4px 0 14px; font-size: 14px; font-weight: 700; line-height: 1.45; color: var(--lhx-muted, #586172); }
+.dq-say p { margin: 4px 0 14px; font-size: 14px; font-weight: 600; line-height: 1.45; color: var(--lhx-muted, #586172); }
 
 /* ── the hero / intro ─────────────────────────────────────────────── */
 /* A plain card, like every other card on the page. */

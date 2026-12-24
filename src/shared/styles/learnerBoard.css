@@ -1,13 +1,17 @@
 /* The learner leaderboards' shared look (LearnerBoardRow.jsx). Colours are the
    learner tokens, so Night follows by itself; only the three medals are fixed. */
 
-.lhx-rank-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+/* One strip with a hairline between the three numbers, not three boxes. */
+.lhx-rank-stats {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0;
+  border-radius: var(--lhx-corner-control); background: var(--lhx-card); box-shadow: 0 0 0 1px var(--lhx-line);
+}
 .lhx-rank-stat {
   display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; min-width: 0;
-  padding: 12px 6px; border-radius: var(--lhx-corner-control); text-align: center;
-  background: var(--lhx-card); border: 1.5px solid var(--lhx-line);
+  padding: 12px 6px; text-align: center;
 }
-.lhx-rank-stat dt { font-size: var(--lhx-fs-label); font-weight: 800; line-height: 1.25; color: var(--lhx-muted); }
+.lhx-rank-stat + .lhx-rank-stat { border-left: 1px solid var(--lhx-line); }
+.lhx-rank-stat dt { font-size: var(--lhx-fs-label); font-weight: 600; line-height: 1.25; color: var(--lhx-muted); }
 .lhx-rank-stat dd { margin: 0; font-size: 20px; font-weight: 900; line-height: 1.2; color: var(--lhx-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 /* Second, first, third: first in the middle and tallest, so the order can be
@@ -20,7 +24,7 @@
   position: relative; flex: 1 1 0; min-width: 0; max-width: 200px;
   display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
   padding: 16px 6px 12px; border-radius: 18px;
-  background: var(--lhx-card); border: 1.5px solid var(--lhx-line); color: var(--lhx-ink);
+  background: var(--lhx-card); border: 1px solid var(--lhx-line); color: var(--lhx-ink);
 }
 .lhx-rank-step.is-step1 { padding-top: 26px; padding-bottom: 26px; border-color: #f5b301; }
 .lhx-rank-step.is-step2 { padding-bottom: 18px; }
@@ -34,27 +38,35 @@
 .lhx-rank-medal.is-rank2 { background: #cbd5e1; color: #1e293b; }
 .lhx-rank-medal.is-rank3 { background: #e0a370; color: #4a2508; }
 
-.lhx-rank-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+/* Everybody else: ONE card with a hairline between the rows, not a box a row. */
+.lhx-rank-list {
+  list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column;
+  border-radius: 16px; background: var(--lhx-card); box-shadow: 0 0 0 1px var(--lhx-line);
+}
+.lhx-rank-list > li + li { border-top: 1px solid var(--lhx-line); }
 .lhx-rank-row {
   position: relative;
-  display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 8px 14px 8px 10px;
-  border-radius: 16px; background: var(--lhx-card); border: 1.5px solid var(--lhx-line); color: var(--lhx-ink);
+  display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 14px 8px 10px;
+  color: var(--lhx-ink);
 }
-.lhx-rank-no { flex: none; min-width: 28px; text-align: center; font-size: 15px; font-weight: 900; color: var(--lhx-muted); font-variant-numeric: tabular-nums; }
+.lhx-rank-no { flex: none; min-width: 28px; text-align: center; font-size: 15px; font-weight: 800; color: var(--lhx-muted); font-variant-numeric: tabular-nums; }
 .lhx-rank-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.lhx-rank-name { font-size: 15px; font-weight: 900; line-height: 1.3; overflow-wrap: anywhere; }
+.lhx-rank-name { font-size: 15px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
 .lhx-rank-step .lhx-rank-name { max-width: 100%; font-size: 14px; }
-.lhx-rank-sub { font-size: 13px; font-weight: 700; line-height: 1.35; color: var(--lhx-muted); }
+.lhx-rank-sub { font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--lhx-muted); }
 .lhx-rank-pts { flex: none; font-size: 15px; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.lhx-rank-gap { text-align: center; font-weight: 900; color: var(--lhx-muted); }
+.lhx-rank-gap { padding: 2px 0; text-align: center; font-weight: 900; color: var(--lhx-muted); }
 
 .lhx-rank-face {
   flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
   font-size: 16px; font-weight: 900; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
 }
 
-/* You: an orange edge, a warm wash and a star, on the podium and in the list. */
-.lhx-rank-row.is-me, .lhx-rank-step.is-me { background: var(--lhx-coral-soft); border-color: var(--lhx-action); border-width: 2px; }
+/* You: an orange edge, a warm wash and a star, on the podium and in the list.
+   In the list the edge is drawn inside the row, so the rows do not move. */
+.lhx-rank-step.is-me { background: var(--lhx-coral-soft); border-color: var(--lhx-action); border-width: 2px; }
+.lhx-rank-list > .lhx-rank-row.is-me { background: var(--lhx-coral-soft); border-radius: 16px; border-top-color: transparent; box-shadow: inset 0 0 0 2px var(--lhx-action); }
+.lhx-rank-list > .lhx-rank-row.is-me + li { border-top-color: transparent; }
 .is-me > .lhx-rank-face { background: var(--lhx-action); color: var(--lhx-action-ink); }
 .is-me > .lhx-rank-no { color: var(--lhx-ink); }
 

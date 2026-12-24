@@ -289,7 +289,10 @@ describe('GamesLeaderboard', () => {
     renderBoard()
     expect(await screen.findByText(/Everyone in Grade 7 gets the same challenge each day\./))
       .toBeInTheDocument()
-    expect(screen.getByText(/resets every Monday/)).toBeInTheDocument()
+    // Said once since 2026-12-24 (the "less crowded" pass): the line under
+    // the numbers carries the reset, so the footer no longer repeats it.
+    expect(screen.getByText(/Resets Monday/)).toBeInTheDocument()
+    expect(screen.queryByText(/resets every Monday/)).toBeNull()
   })
 
   it('a one-learner board renders a podium of one rather than breaking', async () => {

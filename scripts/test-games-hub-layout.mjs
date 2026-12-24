@@ -382,11 +382,6 @@ function measure() {
     barHeight: document.querySelector('.lhx-gh-bar')?.offsetHeight ?? null,
     progressBars: document.querySelectorAll('.lhx-game .lhx-gc-bar, .lhx-game progress, .lhx-game-bar').length,
     dailyGradeAsked: window.__gamesHubDailyGradeAsked,
-    shelfScrollbar: (() => {
-      const shelf = document.querySelector('.lhx-badge-shelf')
-      if (!shelf) return null
-      return { hidden: shelf.offsetHeight - shelf.clientHeight === 0, snap: getComputedStyle(shelf).scrollSnapType }
-    })(),
     under,
     oneLiners,
     error: window.__gamesHubError || null,
@@ -631,19 +626,31 @@ try {
         `${where}: the daily quiz was asked for grade ${bottom.dailyGradeAsked}, not the learner's ${FIXTURE.profile.grade}`,
       )
       check(bottom.barHeight === 52, `${where}: the top bar is ${bottom.barHeight}px, not 52`)
-      check(
-        bottom.shelfScrollbar?.hidden === true,
-        `${where}: the achievements shelf still reserves a native scrollbar`,
-      )
-      check(
-        (bottom.shelfScrollbar?.snap || '').includes('mandatory'),
-        `${where}: the achievements shelf has no scroll-snap (${bottom.shelfScrollbar?.snap})`,
-      )
-
       // Screenshots: top of the hub and the scrolled state, both states
       // the acceptance asks to see.
       await p.evaluate(() => window.scrollTo(0, 0))
       await new Promise((r) => setTimeout(r, 350))
+      // 7. A game on the first phone screen (the 2026-12-24 "less crowded"
+      // pass). The sticker shelf this used to measure left the hub then;
+      // with it and the level card above the list, the first screen held
+      // seven blocks and no game row. Whole row above the tab bar, not a
+      // sliver of it.
+      if (vp.id === 'phone') {
+        const fold = await p.evaluate(() => {
+          const row = document.querySelector('.lhx-game:not([hidden])')
+          const nav = document.querySelector('.lhx-nav')
+          return {
+            rowBottom: row ? Math.round(row.getBoundingClientRect().bottom) : null,
+            navTop: nav ? Math.round(nav.getBoundingClientRect().top) : window.innerHeight,
+            shelf: document.querySelectorAll('.lhx-badge-shelf').length,
+          }
+        })
+        check(
+          fold.rowBottom !== null && fold.rowBottom <= fold.navTop,
+          `${where}: no whole game row on the first screen (first row ends at ${fold.rowBottom}px, the tab bar starts at ${fold.navTop}px)`,
+        )
+        check(fold.shelf === 0, `${where}: the sticker shelf is back on the hub`)
+      }
       await p.screenshot({ path: join(OUT, `${vp.id}-${theme.id}-top.png`) })
       await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
       await new Promise((r) => setTimeout(r, 120))

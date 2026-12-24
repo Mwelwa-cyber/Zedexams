@@ -31,7 +31,9 @@ describe('ReaderEngine', () => {
     renderEngine()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Conjunctions')
     expect(screen.getByText(CONJUNCTIONS_NOTE.kicker)).toBeInTheDocument()
-    expect(screen.getByText(/min read · 3 sections/)).toBeInTheDocument()
+    // The number of sections is said once, on the bar at the top.
+    expect(screen.getByText(/^\d+ min read$/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /See all 3 sections/ })).toBeInTheDocument()
   })
 
   it('Learn mode paces the note: sections reveal behind Continue', () => {

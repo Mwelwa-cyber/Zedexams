@@ -13,7 +13,7 @@
   width: 100%;
   border: none; outline: none;
   border-radius: 16px; padding: 14px 16px;
-  font: inherit; font-weight: 700; font-size: 14px;
+  font: inherit; font-weight: 600; font-size: 15px;
   background: var(--lhx-card); color: var(--lhx-ink);
   box-shadow: var(--lhx-shadow);
 }
@@ -23,7 +23,7 @@
 
 /* Nothing matched: what to try instead. */
 .lhx-note-none { text-align: center; }
-.lhx-note-none p { margin: 0 0 12px; font-size: var(--lhx-fs-body); font-weight: 700; line-height: 1.45; color: var(--lhx-muted); overflow-wrap: anywhere; }
+.lhx-note-none p { margin: 0 0 12px; font-size: var(--lhx-fs-body); font-weight: 600; line-height: 1.45; color: var(--lhx-muted); overflow-wrap: anywhere; }
 .lhx-note-none .lhx-btn-row { justify-content: center; }
 .lhx-note-none .lhx-btn { flex: 0 1 auto; min-width: 140px; }
 /* A computer's search box starts at the left edge, so this does too. */
@@ -32,34 +32,57 @@
   .lhx-note-none .lhx-btn-row { justify-content: flex-start; }
 }
 
-/* ── Row affordances: learned state + per-note offline download ──── */
+/* ── The topic list: one card, a hairline between topics ──────────
+   A phone showed one bordered card per topic with a second small card
+   beside it for Save, so eight topics were sixteen boxes with a ragged
+   right edge. The term's topics are now ONE card; each row is separated
+   from the next by a hairline. On a computer the list is laid in columns
+   (below), where a row is its own card again. */
+.lhx-note-grid { display: grid; gap: 12px; }
+.lhx-note-list {
+  gap: 0; background: var(--lhx-card); border-radius: 20px; box-shadow: var(--lhx-shadow);
+}
 
 /* The row is a flex pair, not one button: a download control nested
    inside the open-the-note button would be invalid HTML and would fire
    both actions on one tap. */
-.lhx-note-row { display: flex; align-items: stretch; gap: 8px; }
-.lhx-note-row .lhx-topic-row { flex: 1; min-width: 0; }
+.lhx-note-row { display: flex; align-items: stretch; }
+.lhx-note-list .lhx-note-row + .lhx-note-row { border-top: 1px solid var(--lhx-line); }
+.lhx-note-row .lhx-topic-row {
+  flex: 1; min-width: 0; min-height: 60px;
+  background: transparent; box-shadow: none; border-radius: 20px; padding: 10px 12px 10px 14px;
+}
+/* A row inside the list does not shrink under the thumb: it darkens. */
+.lhx-note-row .lhx-topic-row:active { transform: none; background: var(--lhx-second-press); }
+.lhx-note-row .lhx-topic-row:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: -3px; }
+.lhx-note-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lhx-note-row .lhx-topic-name { font-weight: 800; font-size: 15px; line-height: 1.3; }
+.lhx-note-chev { flex-shrink: 0; display: flex; color: var(--lhx-faint); }
+.lhx-note-chev svg { width: 18px; height: 18px; }
 
 /* Save for offline: an icon WITH its word. A bare ⬇ beside every row
-   read as a mystery button. */
+   read as a mystery button. It sits at the row's right edge with no box of
+   its own; once the note is saved a tick and "Saved" take its place. */
 .lhx-note-dl {
-  flex-shrink: 0; width: 52px; border: 0; border-radius: 16px;
-  background: var(--lhx-card); color: var(--lhx-indigo-text);
-  box-shadow: var(--lhx-shadow); cursor: pointer; font-family: inherit;
+  flex-shrink: 0; width: 56px; min-height: 48px; border: 0; border-radius: 20px;
+  background: transparent; color: var(--lhx-muted);
+  cursor: pointer; font-family: inherit;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   font-size: 16px; line-height: 1;
 }
-.lhx-note-dl-label { font-size: var(--lhx-fs-label); font-weight: 900; }
-.lhx-note-dl:active, .lhx-pick-dl:active:not(:disabled) { transform: scale(0.98); }
-.lhx-note-dl:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
+.lhx-note-dl svg { width: 18px; height: 18px; }
+.lhx-note-dl-label { font-size: var(--lhx-fs-label); font-weight: 700; }
+.lhx-note-dl:active { background: var(--lhx-second-press); }
+.lhx-pick-dl:active:not(:disabled) { transform: scale(0.98); }
+.lhx-note-dl:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: -3px; }
 .lhx-note-dl:disabled { opacity: 0.6; cursor: default; }
 
 /* ── Design A: subject card, number badge, state pill, quiz score ─ */
 
 /* The subject's card: a plain card like every other, in both themes. */
 .lhx-subject-card {
-  background: var(--lhx-card); color: var(--lhx-ink); border-radius: 24px; padding: 18px;
-  display: flex; flex-direction: column; gap: 14px;
+  background: var(--lhx-card); color: var(--lhx-ink); border-radius: 20px; padding: 14px 16px 16px;
+  display: flex; flex-direction: column; gap: 12px;
   box-shadow: var(--lhx-shadow);
 }
 .lhx-subject-card-top { display: flex; align-items: center; gap: 12px; }
@@ -95,54 +118,78 @@
    row's state like the number did. */
 .lhx-topic-drawing svg { display: block; }
 .lhx-subject-card-ic {
-  width: 48px; height: 48px; border-radius: 16px; flex-shrink: 0;
+  width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0; overflow: hidden;
   background: var(--lhx-indigo-soft);
   display: flex; align-items: center; justify-content: center;
 }
-.lhx-subject-card-title { margin: 0; font-size: 24px; font-weight: 900; line-height: 1.1; color: inherit; }
-.lhx-subject-card-sub { font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
+.lhx-subject-card-ic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lhx-subject-card-title { margin: 0; font-size: 22px; font-weight: 900; line-height: 1.15; color: inherit; }
+.lhx-subject-card-sub { font-size: 13px; font-weight: 600; color: var(--lhx-muted); }
 
-.lhx-term-progress { display: flex; flex-direction: column; gap: 8px; }
+.lhx-term-progress { display: flex; flex-direction: column; gap: 6px; }
 .lhx-term-progress-line {
   display: flex; justify-content: space-between; align-items: baseline;
-  font-size: 14px; font-weight: 800;
+  font-size: 13.5px; font-weight: 700;
 }
+.lhx-term-progress-line span:last-child { font-weight: 600; color: var(--lhx-muted); }
 .lhx-term-progress-bar {
-  height: 10px; border-radius: 999px; background: var(--lhx-track); overflow: hidden;
+  height: 6px; border-radius: 999px; background: var(--lhx-track); overflow: hidden;
 }
 .lhx-term-progress-bar i {
   display: block; height: 100%; border-radius: 999px;
   background: var(--lhx-green); transition: width 0.4s ease;
 }
 
-.lhx-topic-num {
-  width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0;
+.lhx-note-row .lhx-topic-num {
+  width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
   background: var(--lhx-indigo-soft); color: var(--lhx-ink);
-  font-weight: 900; font-size: 14px; font-variant-numeric: tabular-nums;
+  font-weight: 800; font-size: 13.5px; font-variant-numeric: tabular-nums;
 }
-.lhx-note-row.is-learned .lhx-topic-num { background: var(--lhx-green-dark); color: var(--lhx-card); }
+.lhx-note-row .lhx-topic-ic { width: 38px; height: 38px; border-radius: 12px; font-size: 18px; }
+/* Learned is said once, in green words on the line under the name; the
+   badge takes a soft green, not a second solid block of it. */
+.lhx-note-row.is-learned .lhx-topic-num { background: var(--lhx-green-soft); color: var(--lhx-green-dark); }
 
+/* The facts under a topic's name: plain words with a dot between them,
+   not a pill each. */
 .lhx-topic-meta {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 2px;
+  overflow: hidden;
 }
-.lhx-topic-state {
-  display: inline-flex; align-items: center; gap: 3px;
-  font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 10px;
-  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
+/* Every fact carries its dot in a 12px slot that sits in the gap before it.
+   A fact that starts a line (the first one, or one a narrow phone wrapped)
+   has that slot outside the line's left edge, where it is cut off, so no
+   line ever begins with a dot. */
+.lhx-topic-meta > span { position: relative; margin-left: -12px; padding-left: 12px; }
+.lhx-topic-meta > span::before {
+  content: '·'; position: absolute; left: 0; top: 0; bottom: 0; width: 12px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--lhx-faint); font-weight: 600;
 }
-.lhx-topic-state.is-learned { background: var(--lhx-green-soft); color: var(--lhx-green-dark); }
-.lhx-topic-state.is-started { background: var(--lhx-indigo-soft); color: var(--lhx-ink); }
-.lhx-topic-quiz { font-weight: 800; color: var(--lhx-indigo-text); }
-.lhx-note-offline-badge { font-weight: 700; }
-.lhx-note-save-failed { font-weight: 800; color: var(--lhx-red-ink, var(--lhx-red)); }
-.lhx-term-count { margin-left: 6px; font-size: 12px; font-weight: 800; opacity: 0.75; }
+.lhx-topic-state { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: var(--lhx-ink); }
+.lhx-topic-state.is-learned { color: var(--lhx-green-dark); }
+.lhx-topic-quiz { font-weight: 600; }
+/* Saved for offline: the same shape and place as the Save button it replaces. */
+.lhx-note-offline-badge {
+  flex-shrink: 0; width: 44px; margin-right: -6px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font-size: var(--lhx-fs-label); font-weight: 700; line-height: 1; color: var(--lhx-green-dark);
+}
+.lhx-note-offline-badge svg { width: 16px; height: 16px; }
+.lhx-note-save-failed { margin-top: 2px; font-size: var(--lhx-fs-label); font-weight: 700; line-height: 1.35; color: var(--lhx-red-ink, var(--lhx-red)); }
+.lhx-term-count { margin-left: 6px; font-size: 12px; font-weight: 700; opacity: 0.75; }
 .lhx-pick-stop { align-self: center; min-width: 140px; }
 
 /* Desktop (≥1100px): a subject's notes in columns rather than one row
    per line across the whole page. */
 @media (min-width: 1100px) {
-  .lhx-page-wide .lhx-note-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px !important; }
+  .lhx-page-wide .lhx-note-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; }
+  /* In columns a topic is its own card: one long card cannot be split
+     across two columns with its hairlines still meaning anything. */
+  .lhx-page-wide .lhx-note-list { background: none; box-shadow: none; border-radius: 0; }
+  .lhx-page-wide .lhx-note-list .lhx-note-row { background: var(--lhx-card); border-radius: 20px; box-shadow: var(--lhx-shadow); }
+  .lhx-page-wide .lhx-note-list .lhx-note-row + .lhx-note-row { border-top: 0; }
   .lhx-page-wide .lhx-note-search { max-width: 560px; }
 }
 @media (min-width: 1500px) {
@@ -155,11 +202,11 @@
    everything is mixed over --lhx-card, so Night mode needs no rules of
    its own: the card darkens and the theme's inks lighten. The fill is one
    flat soft colour and the tinted border is the card's only edge. */
-.lhx-pick-count { font-size: 13.5px; font-weight: 700; color: var(--lhx-muted); white-space: nowrap; }
+.lhx-pick-soon { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.45; color: var(--lhx-muted); }
 
 .lhx-pick-card {
   display: flex; align-items: center; gap: 12px; width: 100%;
-  padding: 14px 10px 14px 12px; border-radius: 22px; cursor: pointer;
+  padding: 10px; border-radius: 20px; cursor: pointer;
   border: 1.5px solid color-mix(in srgb, var(--lhx-pick-tone) 34%, var(--lhx-card));
   background: color-mix(in srgb, var(--lhx-pick-tone) 11%, var(--lhx-card));
   font: inherit; text-align: left; color: var(--lhx-ink);
@@ -171,50 +218,29 @@
 
 /* Home's subject pictures already sit on their own rounded tile. */
 .lhx-pick-pic {
-  width: 58px; height: 58px; flex-shrink: 0; border-radius: 18px; overflow: hidden;
+  width: 52px; height: 52px; flex-shrink: 0; border-radius: 16px; overflow: hidden;
   display: flex; align-items: center; justify-content: center;
   background: color-mix(in srgb, var(--lhx-pick-tone) 18%, var(--lhx-card));
 }
 .lhx-pick-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .lhx-pick-emoji { font-size: 30px; line-height: 1; }
 
-/* Name and count on the left, the pill on the right; on a narrow phone
-   the pill drops under the count instead of squeezing the name. */
-.lhx-pick-body {
-  flex: 1; min-width: 0;
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px;
-}
-.lhx-pick-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 108px; }
-.lhx-pick-name { font-size: 17px; font-weight: 900; line-height: 1.2; letter-spacing: -0.01em; color: var(--lhx-ink); }
-.lhx-pick-meta { font-size: 13.5px; font-weight: 700; color: var(--lhx-muted); }
-.lhx-pick-pill {
-  flex-shrink: 0; white-space: nowrap;
-  padding: 5px 10px; border-radius: 999px;
-  font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums;
-  color: var(--lhx-pick-ink);
-  background: color-mix(in srgb, var(--lhx-pick-tone) 22%, var(--lhx-card));
-}
-/* A subject with no notes yet: the same card, quieter, and not tappable. */
-.lhx-pick-card.is-soon { cursor: default; }
-.lhx-pick-card.is-soon:active { transform: none; }
-.lhx-pick-card.is-soon .lhx-pick-pic { opacity: 0.8; }
-.lhx-pick-chev { flex-shrink: 0; display: flex; color: var(--lhx-pick-ink); opacity: 0.85; }
+/* The name, and under it one quiet line: how many notes, how many done. */
+.lhx-pick-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 108px; }
+.lhx-pick-name { font-size: 16.5px; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; color: var(--lhx-ink); }
+.lhx-pick-meta { font-size: 13.5px; font-weight: 600; color: var(--lhx-muted); font-variant-numeric: tabular-nums; }
+.lhx-pick-chev { flex-shrink: 0; display: flex; color: var(--lhx-pick-ink); opacity: 0.7; }
+.lhx-pick-chev svg { width: 18px; height: 18px; }
 
 /* Download all notes for offline: a card, not a bare button. */
 .lhx-pick-dl {
   display: flex; align-items: center; gap: 12px; width: 100%;
-  padding: 16px 12px; border-radius: 22px; cursor: pointer;
-  border: 1.5px solid var(--lhx-line); background: var(--lhx-card);
+  padding: 12px 12px 12px 16px; border-radius: 20px; cursor: pointer;
+  border: 1px solid var(--lhx-line); background: var(--lhx-card);
   font: inherit; text-align: left; color: var(--lhx-ink);
 }
 .lhx-pick-dl:disabled { cursor: default; }
-.lhx-pick-dl-ic {
-  width: 52px; height: 52px; flex-shrink: 0; border-radius: 14px;
-  display: flex; align-items: center; justify-content: center;
-  background: var(--lhx-indigo-soft); color: var(--lhx-ink);
-}
-.lhx-pick-dl-ic svg { width: 24px; height: 24px; }
-.lhx-pick-dl-title { font-size: 16px; font-weight: 900; line-height: 1.25; color: var(--lhx-ink); }
+.lhx-pick-dl-title { font-size: 15px; font-weight: 800; line-height: 1.25; color: var(--lhx-ink); }
 .lhx-pick-ring { position: relative; width: 44px; height: 44px; flex-shrink: 0; color: var(--lhx-indigo-text); }
 .lhx-pick-ring svg { display: block; }
 .lhx-pick-ring circle { fill: none; stroke-width: 3; }
