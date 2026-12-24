@@ -231,6 +231,23 @@ async function main() {
     assert.notStrictEqual(err.code, "permission-denied");
   });
 
+  await test("the retired Grade 7 pack can be neither quoted nor charged", async () => {
+    // A page opened before the pack left sale can still send its id.
+    for (const planId of ["grade7_monthly", "grade7_termly"]) {
+      for (const callable of ["getUpgradeQuote", "initiateLencoPayment"]) {
+        const {handlers, firestoreCalls} = buildWithSpies();
+        const err = await rejects(() => handlers[callable]({
+          auth: {uid: ADULT},
+          data: {planId, phone: "0977740465"},
+        }));
+        assert.strictEqual(err.code, "failed-precondition");
+        assert.strictEqual(err.details.reason, "plan-retired");
+        assert.match(err.message, /Monthly is K50/);
+        assert.strictEqual(firestoreCalls.length, 0, "refused before anything is written");
+      }
+    }
+  });
+
   await test("ownership is still enforced after the age gate", async () => {
     // The invoice read comes back non-existent for an allowed caller, so the
     // body's own not-found path runs. The point is that the age gate did not

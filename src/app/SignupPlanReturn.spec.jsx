@@ -38,10 +38,10 @@ describe('SignupPlanReturn', () => {
     expect(readSignupPlan()).toBeNull()
   })
 
-  it('goes back to /grade-7 for the Grade 7 pack', () => {
+  it('opens the K50 plan chosen on the Grade 7 page', () => {
     auth = learner
-    rememberSignupPlan({ role: 'learner', planId: 'grade7_termly' })
-    expect(open('/dashboard')).toBe('/grade-7 grade7_termly')
+    rememberSignupPlan({ role: 'learner', planId: 'monthly' })
+    expect(open('/dashboard')).toBe('/my-subscription monthly')
   })
 
   it('opens a teacher plan from the teacher home', () => {

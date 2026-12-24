@@ -1578,7 +1578,10 @@ learner who has read a locked note's free part is not offered that note again.
   the Guardian Zone and Holiday revision (`test:subject-progress`).
 - The learner's paid plan is called **Premium**, the teacher's **Pro**. What
   Premium opens is ONE list, `src/engines/payment-engine/learnerBenefits.js`
-  (`test:plan-claims`, which also reads `/grade-7` and `/pricing`).
+  (`test:plan-claims`, which also reads `/grade-7` and `/pricing`). The Grade 7
+  pack (K75/K200) is off sale (owner, 2026-12-24): `/grade-7` sells Monthly at
+  K50, and `retired: true` in `functions/plans.js` makes the server refuse a new
+  purchase. The two plan ids stay so running packs and old invoices still resolve.
 - The free-trial CARD offers the trial on Home only; the unlock sheet
   (`AdultUnlockSheet`) also offers it when a lock is tapped. Guardian approval has
   one owner, `GuardianConsentBanner`, on `/settings/guardian` and `/guardian`;

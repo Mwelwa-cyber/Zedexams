@@ -168,10 +168,11 @@ exports.buildPaymentHandlers = (deps) => {
       // refused.
       await assertMayStartPurchase(uid);
 
-      const {getPlan} = require("./plans");
+      const {getPlan, retiredPlanMessage} = require("./plans");
       const planId = cleanString(request.data?.planId, 60);
       const plan = getPlan(planId);
       if (!plan) throw new HttpsError("invalid-argument", "Unknown plan.");
+      if (plan.retired) throw new HttpsError("failed-precondition", retiredPlanMessage(plan), {reason: "plan-retired"});
 
       const db = getFirestore();
       const userSnap = await db.collection("users").doc(uid).get();
@@ -218,7 +219,7 @@ exports.buildPaymentHandlers = (deps) => {
       await assertMayStartPurchase(uid);
 
       const lenco = require("./paymentProvider").getPaymentProvider();
-      const {getPlan} = require("./plans");
+      const {getPlan, retiredPlanMessage} = require("./plans");
 
       const planId = cleanString(request.data?.planId, 60);
       const requestedMethod = cleanString(request.data?.method, 20);
@@ -231,6 +232,7 @@ exports.buildPaymentHandlers = (deps) => {
       const method = "mobile_money";
       const plan = getPlan(planId);
       if (!plan) throw new HttpsError("invalid-argument", "Unknown plan.");
+      if (plan.retired) throw new HttpsError("failed-precondition", retiredPlanMessage(plan), {reason: "plan-retired"});
 
       const apiKey = lencoApiKeyValue();
       if (!apiKey) {

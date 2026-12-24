@@ -15,10 +15,9 @@ const KEY = 'zedexams:signup-plan'
 /** A choice older than this is not acted on. */
 export const SIGNUP_PLAN_TTL_MS = 24 * 60 * 60 * 1000
 
-/** The page each audience buys on. The Grade 7 pack is sold on its own page. */
-export function signupPlanPath({ role, planId }) {
-  if (role === 'teacher') return '/teacher/subscription'
-  return String(planId || '').startsWith('grade7_') ? '/grade-7' : '/my-subscription'
+/** The page each audience buys on. */
+export function signupPlanPath({ role }) {
+  return role === 'teacher' ? '/teacher/subscription' : '/my-subscription'
 }
 
 /** Keeps the latest choice. Choosing a free plan (no `planId`) forgets an earlier paid one. */

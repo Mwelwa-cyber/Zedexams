@@ -10,6 +10,7 @@
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { PLANS } from '../src/engines/payment-engine/subscriptionConfig.js'
 import { LEARNER_BENEFITS, LEARNER_PAPER_BENEFITS } from '../src/engines/payment-engine/learnerBenefits.js'
 import { PRO_BENEFITS } from '../src/engines/payment-engine/subscriptionStatus.js'
@@ -120,6 +121,17 @@ assert.doesNotMatch(LEARNER_PAPER_BENEFITS.join('\n'), /note|your grade/i)
 const gradePage = readFileSync(new URL('../src/features/marketing/pages/GradePackLanding.jsx', import.meta.url), 'utf8')
 assert.match(gradePage, /subjects: getGradeSubjects\(7\)/)
 assert.ok(getGradeSubjects(7).length > 0)
+// The Grade 7 pack is off sale (owner, 2026-12-24): it cost K75 for what Monthly
+// opens at K50. The page sells Monthly, no screen offers the pack, and the
+// server refuses it (functions/paymentHandlers.childPrice.test.js).
+assert.match(gradePage, /planId: 'monthly'/)
+for (const file of [...LEARNER_SURFACES.filter((f) => !f.endsWith('subscriptionConfig.js')), 'src/utils/signupPlan.js', 'src/features/adminPayments/pages/PaymentsPanel.jsx']) {
+  assert.doesNotMatch(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), /grade7_|K75/, `${file} still sells the Grade 7 pack`)
+}
+const serverPlans = createRequire(import.meta.url)('../functions/plans.js').PLANS
+for (const id of ['grade7_monthly', 'grade7_termly']) {
+  assert.ok(PLANS[id].retired && serverPlans[id].retired, `${id} must stay off sale on both sides`)
+}
 // White-on-orange buttons: a text override under the variant's own fill was unreadable.
 assert.doesNotMatch(gradePage, /!text-\[#0B1A2C\]/)
 

@@ -89,11 +89,8 @@ export function UpgradeBanner({ onUpgradeClick }) {
   const [show, setShow] = useState(true)
   if (canAccessFullContent || !show) return null
 
-  // Entry price = the cheapest plan the learner upgrade modal actually sells
-  // (the Grade-7 pack). Pulled from config so the banner can't drift from what
-  // checkout charges — the old hardcoded "From K50" referenced a legacy plan
-  // that's no longer purchasable, undercutting the real K75 price.
-  const entryPriceZMW = PLANS.grade7_monthly?.priceZMW ?? 75
+  // Read from config so the banner can't drift from what checkout charges.
+  const monthlyPriceZMW = PLANS.monthly.priceZMW
 
   return (
     <div className="theme-card border-2 theme-border rounded-2xl p-4 flex items-center justify-between gap-3 shadow-elev-sm">
@@ -104,7 +101,7 @@ export function UpgradeBanner({ onUpgradeClick }) {
       <div className="flex items-center gap-2 flex-shrink-0">
         <Button variant="primary" size="sm" onClick={onUpgradeClick}>
           {/* Android: no ZMW price literals — Google Play shows its own price. */}
-          {isNativePlatform() ? 'Go Premium' : `From K${entryPriceZMW}/mo`}
+          {isNativePlatform() ? 'Go Premium' : `Go Premium · K${monthlyPriceZMW}/mo`}
         </Button>
         <button
           onClick={() => setShow(false)}
