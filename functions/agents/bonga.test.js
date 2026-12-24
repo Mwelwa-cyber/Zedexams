@@ -18,11 +18,11 @@ const {
   templateReply,
   assertsAccountState,
   isHelperOn,
-  resolveAudience,
   BONGA_SYSTEM_PROMPT,
   LEARNER_REPLY,
   MAX_REPLY_CHARS,
 } = require("./runners/bonga");
+const {resolveAudience, isOnlyAnswer} = require("./runners/bongaAudience");
 
 // Import from the dependency-free core so this test runs under plain `node`
 // (no firebase-functions). metaWhatsApp.js wraps these with the secret reads.
@@ -59,33 +59,60 @@ for (const c of [null, undefined, {}, {paused: false}, {enabled: "yes"}, {enable
 }
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = 100 * DAY;
-const who = (text, stored = null, storedAt = NOW) => resolveAudience({text, stored, storedAt, now: NOW});
-const SAID = {
-  learner: [
-    "Learner", "I am a learner", "I’m in Grade 7", "am in grade 7 at Libala", "I'm 12 years old", "pupil.",
-    "help with my homework", "my teacher gave us fractions", "am a student", "I am a child", "my mum said I can ask",
-  ],
+const who = (text, stored = null, storedAt = NOW) =>
+  resolveAudience({texts: [].concat(text), stored, storedAt, now: NOW}).audience;
+const LEARNERS = [
+  "Learner", "I am a learner", "I’m in Grade 7", "am in grade 7 at Libala", "I'm 12 years old", "pupil.", "am a student",
+  "help with my homework", "my teacher gave us fractions", "I am a child", "Our teacher gave us homework",
+  "I am in grade seven", "Iam in grade 7", "I am at grade 7", "i am a g7 pupil", "Grade 7 pupil here", "Grade 7 learner",
+  "Learner here", "Learner please", "yes, learner", "learners", "leaner", "Am a leaner in grade 7", "We are grade 7 learners",
+  "I am 12", "I'm aged 12", "Am a girl aged 13 pliz help me with fractions", "I am a girl in grade 7",
+  "I am a primary school pupil", "I am still a pupil", "I am her son", "I'm his daughter", "I am writing my grade 7 exams",
+  "Ndili mu grade 7", "Hi, I am Chanda, a learner", "I am using my mum's phone", "my maths teacher said so",
+];
+for (const text of LEARNERS) {
+  ok(`"${text}" → learner`, who(text) === "learner");
+  // The same on a phone where a parent answered before.
+  ok(`"${text}" on a parent's phone → learner`, who(text, "parent") === "learner");
+}
+const ADULTS = {
   parent: [
-    "Parent", "a parent", "I am a parent", "I’m her mother", "My daughter is in grade 7 at Libala",
-    "my son can't log in", "Dad 👍", "am the guardian",
+    "Parent", "a parent", "I am a parent", "I’m her mother", "I am a learner's father", "Dad 👍", "am the guardian", "parents",
+    "I am a grade 7 parent", "I am a grade 7 learner's father", "I am a grade 7 pupil's mum", "Mother of a pupil",
+    "Parent of a grade 7 learner", "Grandmother", "I am a parent and my kids father paid", "I am a parent, how much is premium?",
   ],
   teacher: [
-    "teacher", "I am a teacher", "am a grade 7 teacher", "I'm a Grade 5 maths teacher", "I teach at Libala",
-    "my learners are in grade 7", "I am a student teacher",
+    "teacher", "I am a teacher", "am a grade 7 teacher", "I'm a Grade 5 maths teacher", "I teach at Libala", "Teacher please",
+    "I am a student teacher", "Yes, teacher", "teachers", "Teacher, grade 7", "I am a teacher, my head teacher wants a scheme",
+    "I'm a teacher and my fellow teacher told me about this", "I'm a grade 5, 6 and 7 teacher",
+    "I'm a grade 7 mathematics and science teacher", "Good morning, I am the head teacher at Libala",
   ],
 };
-for (const [audience, texts] of Object.entries(SAID)) {
+for (const [audience, texts] of Object.entries(ADULTS)) {
   for (const text of texts) ok(`"${text}" → ${audience}, got ${who(text)}`, who(text) === audience);
 }
-for (const text of ["How much is it?", "Hello", "What is photosynthesis?", "Is grade 7 open?", ""]) {
-  ok(`"${text}" does not say who is writing`, who(text) === null);
+// Not an answer: these get the question, never a guess that lets the AI in.
+for (const text of [
+  "How much is it?", "Hello", "What is photosynthesis?", "Is grade 7 open?", "", "I am not a teacher", "am not the teacher",
+  "I am looking for a teacher", "I'm asking for a teacher", "I'm afraid of the teacher", "I am dating a teacher",
+  "I am with mum", "Hi, am with mum, what is a noun?", "am with dad", "I am using mum phone", "I am asking dad to pay",
+  "I am not parent", "my kid brother and I need help with maths", "my boy friend is in my class", "Dad and I need help",
+  "Teacher, help me with maths", "mum is not here", "My daughter is in grade 7 at Libala", "my son can't log in",
+  "my school headteacher wants lesson plans", "my childs homework is not opening", "My daughter teacher told me about this",
+  "I'm doing grade 7 with my son", "I am looking for grade 7 papers", "I am 15 minutes away",
+]) {
+  const got = who(text);
+  ok(`"${text}" is not taken for an adult, got ${got}`, got !== "parent" && got !== "teacher");
 }
-ok("a learner's father is asked again, not taken for a learner", who("I am a learner's father") === null);
-ok("a known parent stays one", who("How much is it?", "parent") === "parent");
-ok("a child on a parent's phone is a learner", who("help with my homework", "parent") === "learner");
+for (const text of ["my childs homework is not opening", "my son homework is not opening", "My daughter teacher told me about this", "I'm doing grade 7 with my son", "I am looking for grade 7 papers", "I am 15 minutes away", "my learners are in grade 7", "How much is it?"]) {
+  ok(`"${text}" does not make a known parent a learner`, who(text, "parent") === "parent");
+}
+ok("one message that says learner decides for the whole delivery", who(["What is a noun?", "I am a learner", "I am a parent"]) === "learner");
 ok("a learner cannot become a parent a minute later", who("I am a parent", "learner") === "learner");
 ok("the next day the phone may be back with a parent", who("I am a parent", "learner", NOW - DAY) === "parent");
 ok("a learner is never remembered as a known adult", who("How much is it?", "learner", NOW - DAY) === null);
+ok("a parent is asked again after a week", who("How much is it?", "parent", NOW - 8 * DAY) === null);
+ok("only the answer", isOnlyAnswer("Teacher please") && !isOnlyAnswer("I am a parent, how much is premium?") && !isOnlyAnswer("Hello"));
 ok("the prompt does not tutor", /Do NOT teach a topic/.test(BONGA_SYSTEM_PROMPT) && !/patient tutor/.test(BONGA_SYSTEM_PROMPT));
 ok("a learner is pointed to the site and to 116", /zedexams\.com/.test(LEARNER_REPLY) && /116/.test(LEARNER_REPLY));
 

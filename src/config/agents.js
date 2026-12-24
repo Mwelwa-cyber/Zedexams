@@ -217,7 +217,7 @@ export const AGENTS = [
     department: 'support',
     // Off until an admin turns it on (agentControl/bonga.enabled).
     startsOff: true,
-    beforeTurningOn: 'Before you turn it on: the Privacy and Child Safety pages must first say that an AI helper answers on WhatsApp, and the WhatsApp number must be connected to the site.',
+    beforeTurningOn: 'Before you turn it on: the Privacy, Child Safety and learner Help pages must first say that an AI helper answers on WhatsApp. Then connect the WhatsApp number to the site and turn this on together: while the number is connected and this is off, ordinary messages reach nobody.',
     mission: 'Off until you turn it on. Answers parents and teachers who write to the ZedExams WhatsApp number. It asks who is writing first, and sends learners to the notes and quizzes without using AI.',
     inputs: 'inbound WhatsApp messages (Meta webhook)',
     outputs: 'auto-sent WhatsApp reply + whatsappConversations/{phone} log',

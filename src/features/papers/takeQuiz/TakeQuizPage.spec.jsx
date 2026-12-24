@@ -227,7 +227,7 @@ describe('TakeQuizPage', () => {
     mount()
     await start()
     // The menu is put away while a question is up, and there is one way out.
-    expect(document.body).toHaveClass('zs-tq-running')
+    await waitFor(() => expect(document.body).toHaveClass('zs-tq-running'))
     // No race invite, reminder or offer may open over a question.
     expect(activeContexts()).toContain('quiz_active')
     expect(screen.queryByRole('button', { name: /^Back/ })).toBeNull()

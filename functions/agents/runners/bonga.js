@@ -3,7 +3,7 @@
  *
  * OFF until an admin switches it on (`agentControl/bonga.enabled`), and then
  * for PARENTS AND TEACHERS ONLY (owner, 2026-12-24). It asks who is writing
- * before anything reaches the model. A learner gets one fixed message that
+ * before anything reaches the model (bongaAudience.js). A learner gets one fixed message that
  * points to the notes and quizzes: no AI reads what they wrote and none of
  * their words are kept.
  *
@@ -67,66 +67,15 @@ function isHelperOn(control) {
 }
 
 const ASK_WHO = "Hello, this is ZedExams. Who is writing, please? Reply with" +
-  " one word: parent, teacher or learner.";
+  " one word: parent, teacher or learner. Then send your question.";
+
+const THANK_ADULT = "Thank you. How can we help you?";
 
 const LEARNER_REPLY = "Hello! This number is only for parents and teachers. For" +
   " your schoolwork, open zedexams.com: it has notes, quizzes and past papers." +
   "\n\nIf somebody is hurting you or you feel unsafe, tell an adult you trust" +
-  " and call Childline on 116. It is free.";
-
-// A learner who is sent away could write "parent" a moment later. A phone is
-// often shared, though, so the answer lasts a day and not for ever.
-const LEARNER_HOLD_MS = 24 * 60 * 60 * 1000;
-
-// "I am in grade 7", "I'm 12 years old", "my homework", "my teacher said".
-// Not "I am a grade 7 teacher", and not "I am a learner's mother".
-const SAYS_LEARNER_RE = new RegExp(
-    "\\b(i'?m|i am|am) +(only +|just +)?(a +|the +)?" +
-    "((in +|doing +)?(grade|form) *\\d+\\b(?![\\w ]{0,20}teacher)" +
-    "|1?\\d *(years?|yrs?) *old\\b" +
-    "|(learner|student|pupil|kid|child)\\b(?!'| teacher))" +
-    "|\\bmy +(\\w+ +)?(teacher|homework|mum|mom|mother|dad|father|parents)\\b",
-    "i",
-);
-const SAYS_PARENT_RE = new RegExp(
-    "\\b(i'?m|i am|am) +(a +|the +|her +|his +|their +)?(\\w+ +)?(parent|mother|father|mum|mom|dad|guardian)\\b" +
-    "|\\bmy +(\\w+ +)?(son|daughter|child|children|kid|kids|boy|girl|grandchild|niece|nephew)\\b",
-    "i",
-);
-const SAYS_TEACHER_RE = new RegExp(
-    "\\b(i'?m|i am|am) +(a +|the +|an +)?([\\w-]+ +){0,3}(teacher|headteacher|lecturer)\\b" +
-    "|\\bi teach\\b|\\bmy +(\\w+ +)?(learners|pupils|students)\\b",
-    "i",
-);
-// The one-word answer to ASK_WHO.
-const ONE_WORD = new Map(Object.entries({
-  parent: "parent", guardian: "parent", mother: "parent", father: "parent", mum: "parent", mom: "parent", dad: "parent",
-  teacher: "teacher", headteacher: "teacher",
-  learner: "learner", student: "learner", pupil: "learner", child: "learner",
-}));
-
-/**
- * Who is writing: 'parent', 'teacher', 'learner', or null when they have not
- * said. A message that reads like a learner's wins over everything else, so a
- * child on a parent's phone is not handed to the helper.
- *
- * @param {Object} args
- * @param {string} args.text
- * @param {string|null} [args.stored]    the answer kept for this number
- * @param {number|null} [args.storedAt]  when it was given (ms)
- * @param {number} args.now              ms
- * @returns {'parent'|'teacher'|'learner'|null}
- */
-function resolveAudience({text, stored = null, storedAt = null, now}) {
-  const t = String(text || "").replace(/[\u2018\u2019]/g, "'").trim();
-  const word = ONE_WORD.get(t.toLowerCase().replace(/^(a|the) +/, "").replace(/[^a-z]+$/, ""));
-  if (word === "learner" || SAYS_LEARNER_RE.test(t)) return "learner";
-  if (stored === "learner" && now - (Number(storedAt) || 0) < LEARNER_HOLD_MS) return "learner";
-  if (word) return word;
-  if (SAYS_TEACHER_RE.test(t)) return "teacher";
-  if (SAYS_PARENT_RE.test(t)) return "parent";
-  return stored === "parent" || stored === "teacher" ? stored : null;
-}
+  " and call Childline on 116. It is free." +
+  "\n\nIf you are a parent or a teacher, please email support@zedexams.com.";
 
 /**
  * Is `text` a bare greeting/acknowledgement (no real question)? Trailing emoji
@@ -351,8 +300,8 @@ async function runBongaReply({inbound, history = [], draftReply}) {
 
 module.exports = {
   isHelperOn,
-  resolveAudience,
   ASK_WHO,
+  THANK_ADULT,
   LEARNER_REPLY,
   runBongaReply,
   classifyInbound,

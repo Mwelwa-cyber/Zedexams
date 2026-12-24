@@ -57,9 +57,12 @@ function newWorld({control = ON, key = "k", reportsDown = false, sendStatus = "s
       return {status: sendStatus};
     },
   };
-  const db = {collection: (c) => ({doc: (id) => ({
+  const db = {
+  runTransaction: (fn) => fn({get: (ref) => ref.get(), set: (ref, d) => ref.set(d)}),
+  collection: (c) => ({doc: (id) => ({
     get: async () => (c === "agentControl" ?
       (control === "unreadable" ? Promise.reject(new Error("UNAVAILABLE")) : {exists: Boolean(control), data: () => control}) :
+      world.chatDown && c === "whatsappConversations" ? Promise.reject(new Error("UNAVAILABLE")) :
       {exists: world.docs.has(`${c}/${id}`), data: () => world.docs.get(`${c}/${id}`)}),
     set: async (d) => world.docs.set(`${c}/${id}`, d),
     create: async (d) => {
@@ -74,7 +77,9 @@ function newWorld({control = ON, key = "k", reportsDown = false, sendStatus = "s
     FieldValue: {serverTimestamp: () => "now", increment: (n) => n},
     getAnthropicApiKey: () => key,
     callAnthropic: async (_k, args) => {
-      world.ai.push(args); return "AI answer";
+      world.ai.push(args);
+      await world.whileThinking?.();
+      return "AI answer";
     },
   }).apiWhatsAppWebhook;
 }
@@ -216,28 +221,62 @@ async function test(name, fn) {
     assert.equal(world.docs.get(CHAT).audience, "parent");
   });
 
-  await test("somebody new is asked who they are before the AI sees anything", async () => {
+  await test("somebody new is asked who they are, once, and none of it is kept or seen by the AI", async () => {
     newWorld({audience: null});
-    await deliver(["What is photosynthesis?"]);
+    await deliver(["Good morning", "What is photosynthesis?", "my name is Chanda"]);
     assert.equal(world.ai.length, 0);
+    assert.equal(world.sent.length, 1);
     assert.match(world.sent[0].body, /parent, teacher or learner/);
-    await deliver(["Teacher"], 2);
+    assert.ok(!/photosynthesis|Chanda/.test(JSON.stringify(world.docs.get(CHAT))));
+    await deliver(["Teacher please"], 4);
+    assert.match(world.sent[1].body, /How can we help/);
+    assert.equal(world.ai.length, 0);
+    await deliver(["How do I make a test?"], 5);
     assert.equal(world.ai.length, 1);
-    // The first question travels with the answer, so nobody has to ask twice.
-    assert.match(JSON.stringify(world.ai[0].messages), /photosynthesis/);
     assert.equal(world.docs.get(CHAT).audience, "teacher");
   });
 
   await test("a learner is sent to the site: no AI, and none of the words or the name kept", async () => {
-    newWorld({audience: null});
-    await deliver(["What is photosynthesis?"]);
-    await deliver(["learner"], 2);
-    await deliver(["Then I am a parent, tell me"], 3);
+    newWorld();
+    await deliver(["How much is it?"]);
+    assert.match(JSON.stringify(world.docs.get(CHAT)), /How much/);
+    world.sent.length = world.ai.length = 0;
+    await deliver(["What is photosynthesis?", "I am in grade 7"], 2);
+    await deliver(["I am a parent, tell me"], 4);
     assert.equal(world.ai.length, 0);
-    assert.equal(world.sent.length, 3);
-    for (const m of world.sent.slice(1)) assert.match(m.body, /only for parents and teachers[\s\S]*116/);
+    assert.equal(world.sent.length, 2);
+    for (const m of world.sent) assert.match(m.body, /only for parents and teachers[\s\S]*116/);
     const kept = JSON.stringify(world.docs.get(CHAT));
-    assert.ok(!/photosynthesis|Chanda|tell me/.test(kept), kept);
+    assert.ok(!/photosynthesis|Chanda|tell me|How much/.test(kept), kept);
+  });
+
+  await test("a parent on the same phone is let back in a day after the learner wrote, however often they ask", async () => {
+    newWorld({audience: null});
+    const HOUR = 3600000;
+    world.docs.set(CHAT, {audience: "learner", audienceAt: Date.now() - 20 * HOUR});
+    await deliver(["I am a parent"]);
+    assert.equal(world.docs.get(CHAT).audience, "learner");
+    assert.ok(Date.now() - world.docs.get(CHAT).audienceAt > 19 * HOUR);
+    world.docs.get(CHAT).audienceAt -= 5 * HOUR;
+    await deliver(["I am a parent"], 2);
+    assert.equal(world.docs.get(CHAT).audience, "parent");
+  });
+
+  await test("\"learner\" said while the AI is still writing is not saved over", async () => {
+    newWorld();
+    world.whileThinking = async () => {
+      world.whileThinking = null;
+      await deliver(["I am a learner"], 9);
+    };
+    await deliver(["What do you have?"]);
+    assert.deepEqual([world.docs.get(CHAT).audience, "history" in world.docs.get(CHAT)], ["learner", false]);
+  });
+
+  await test("when the saved answer cannot be read, nobody is answered", async () => {
+    newWorld();
+    world.chatDown = true;
+    await deliver(["I am a parent, what is a noun?"]);
+    assert.deepEqual([world.sent.length, world.ai.length], [0, 0]);
   });
 
   console.log(`\nwhatsappSafety: ${passed} passed`);

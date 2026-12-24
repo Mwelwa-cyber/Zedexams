@@ -153,8 +153,9 @@ exports.buildHttpSurfaceHandlers = (deps) => {
         // Off unless an admin has switched it on. A setting that cannot be read
         // is off. While it is off nothing is answered and nothing is kept.
         const {
-          isHelperOn, resolveAudience, runBongaReply, ASK_WHO, LEARNER_REPLY,
+          isHelperOn, runBongaReply, ASK_WHO, THANK_ADULT, LEARNER_REPLY,
         } = require("./agents/runners/bonga");
+        const {resolveAudience, isOnlyAnswer} = require("./agents/runners/bongaAudience");
         let control = null;
         try {
           const snap = await db.collection("agentControl").doc("bonga").get();
@@ -184,90 +185,97 @@ exports.buildHttpSurfaceHandlers = (deps) => {
           });
         };
 
-        // Process at most a handful per delivery (Meta batches; abuse-bound).
-        for (const msg of forHelper.slice(0, 5)) {
-          const convRef = db.collection("whatsappConversations").doc(msg.from);
+        // One number at a time, so that "I am a learner" in the last message of a
+        // delivery also covers the ones before it.
+        const byPhone = new Map();
+        for (const msg of forHelper) byPhone.set(msg.from, [...(byPhone.get(msg.from) || []), msg]);
+        let left = 5; // At most a handful of answers per delivery (Meta batches; abuse-bound).
+
+        for (const [phone, sentNow] of byPhone) {
+          const startedAt = Date.now();
+          const convRef = db.collection("whatsappConversations").doc(phone);
           let conv = {};
           try {
             const snap = await convRef.get();
             conv = (snap.exists && snap.data()) || {};
-          } catch (_e) { conv = {}; }
+          } catch (err) {
+            // This number may have said "learner". Not knowing means no reply.
+            console.error("[whatsappWebhook] conversation read failed", err);
+            continue;
+          }
 
           // Dedupe Meta redeliveries of the same inbound message id.
-          if (msg.messageId && conv.lastInboundId === msg.messageId) continue;
+          const fresh = [];
+          for (const msg of sentNow) {
+            if (msg.messageId && conv.lastInboundId === msg.messageId) continue;
+            if (await claimMessage(db, msg)) fresh.push(msg);
+          }
+          if (!fresh.length) continue;
 
-          if (!(await claimMessage(db, msg))) continue;
-
-          const now = Date.now();
-          const audience = resolveAudience({
-            text: msg.text, stored: conv.audience || null, storedAt: conv.audienceAt || null, now,
+          const last = fresh[fresh.length - 1];
+          const to = normalizeToWhatsApp(phone);
+          const say = async (body) => (to ? await sendWhatsAppText({to, body}) : {status: "skipped", reason: "no-recipient"});
+          const {audience, saidNow} = resolveAudience({
+            texts: fresh.map((msg) => msg.text),
+            stored: conv.audience || null,
+            storedAt: conv.audienceAt || null,
+            now: startedAt,
           });
-          const to = normalizeToWhatsApp(msg.from);
+          const audienceAt = saidNow ? startedAt : (conv.audienceAt || null);
 
-          // A learner is pointed to the site. The AI never sees the message, and
-          // none of the words or the name are kept, earlier ones included.
-          if (audience === "learner") {
-            const sent = to ? await sendWhatsAppText({to, body: LEARNER_REPLY}) : {status: "skipped"};
+          // Never saves over "learner" said while this delivery was being answered.
+          const save = async (data) => {
             try {
-              await convRef.set({
-                phone: msg.from,
-                audience,
-                audienceAt: now,
-                lastInboundId: msg.messageId || null,
-                lastKind: "learner",
-                lastReplyStatus: sent.status,
-                lastReplyAt: FieldValue.serverTimestamp(),
+              await db.runTransaction(async (tx) => {
+                const snap = await tx.get(convRef);
+                const live = (snap.exists && snap.data()) || {};
+                if (audience !== "learner" && live.audience === "learner" && (live.audienceAt || 0) >= startedAt) return;
+                tx.set(convRef, {phone, audience, audienceAt, lastInboundId: last.messageId || null, ...data});
               });
             } catch (err) {
               console.error("[whatsappWebhook] conversation write failed", err);
             }
-            console.log("[whatsappWebhook] learner sent to the site", {status: sent.status});
+          };
+
+          // A learner is pointed to the site. Somebody who has not said who they
+          // are is asked, once per delivery. The AI sees neither, and neither the
+          // words nor the name are kept, earlier ones included.
+          if (audience === "learner" || !audience) {
+            const kind = audience || "who";
+            const sent = await say(audience ? LEARNER_REPLY : ASK_WHO);
+            await save({lastKind: kind, lastReplyStatus: sent.status, lastReplyAt: FieldValue.serverTimestamp()});
+            console.log("[whatsappWebhook] fixed reply", {kind, status: sent.status});
             continue;
           }
 
-          const history = Array.isArray(conv.history) ? conv.history : [];
-          // Nobody reaches the AI before saying who they are.
-          const {kind, reply, usedFallback} = audience ?
-            await runBongaReply({inbound: msg, history, draftReply}) :
-            {kind: "who", reply: ASK_WHO, usedFallback: true};
+          let history = Array.isArray(conv.history) ? conv.history : [];
+          for (const msg of fresh.slice(0, left)) {
+            left -= 1;
+            const {kind, reply, usedFallback} = isOnlyAnswer(msg.text) ?
+              {kind: "answered", reply: THANK_ADULT, usedFallback: true} :
+              await runBongaReply({inbound: msg, history, draftReply});
+            const sent = await say(reply);
 
-          let sendResult = {status: "skipped", reason: "no-recipient"};
-          if (to) {
-            sendResult = await sendWhatsAppText({to, body: reply});
-          }
-
-          // Append both turns, trimmed, so the next message has context.
-          const nextHistory = [
-            ...history,
-            {role: "user", text: msg.text, at: msg.timestamp || Date.now()},
-            {role: "assistant", text: reply, at: Date.now()},
-          ].slice(-16);
-
-          try {
-            await convRef.set({
-              phone: msg.from,
+            // Append both turns, trimmed, so the next message has context.
+            history = [
+              ...history,
+              {role: "user", text: msg.text, at: msg.timestamp || Date.now()},
+              {role: "assistant", text: reply, at: Date.now()},
+            ].slice(-16);
+            await save({
               name: msg.name || conv.name || null,
-              audience,
-              audienceAt: audience ? now : null,
-              lastInboundId: msg.messageId || null,
               lastInboundText: msg.text.slice(0, 500),
               lastInboundAt: FieldValue.serverTimestamp(),
               lastKind: kind,
               lastReplyText: reply.slice(0, 1000),
-              lastReplyStatus: sendResult.status,
-              lastReplyError: sendResult.error || null,
+              lastReplyStatus: sent.status,
+              lastReplyError: sent.error || null,
               lastReplyUsedFallback: Boolean(usedFallback),
               lastReplyAt: FieldValue.serverTimestamp(),
-              messageCount: FieldValue.increment(1),
-              history: nextHistory,
-            }, {merge: true});
-          } catch (err) {
-            console.error("[whatsappWebhook] conversation write failed", err);
+              history,
+            });
+            console.log("[whatsappWebhook] replied", {kind, status: sent.status, usedFallback});
           }
-
-          console.log("[whatsappWebhook] replied", {
-            from: msg.from, kind, status: sendResult.status, usedFallback,
-          });
         }
 
         res.status(200).send("ok");
