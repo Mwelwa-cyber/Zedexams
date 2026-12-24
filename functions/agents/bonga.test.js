@@ -127,7 +127,7 @@ ok("the next day the phone may be back with a parent", who("I am a parent", {sto
 ok("a learner is never remembered as a known adult", who("How much is it?", {stored: "learner", storedAt: NOW - 24 * HOUR}) === null);
 ok("only the answer", isOnlyAnswer("1") && isOnlyAnswer("Teacher please") && !isOnlyAnswer("I am a parent, how much is premium?") && !isOnlyAnswer("Hello"));
 ok("the prompt does not tutor", /Do NOT teach a topic/.test(BONGA_SYSTEM_PROMPT) && !/patient tutor/.test(BONGA_SYSTEM_PROMPT));
-ok("a learner is pointed to the site and to 116", /zedexams\.com/.test(LEARNER_REPLY) && /116/.test(LEARNER_REPLY));
+ok("a learner is pointed to the site and to 116", LEARNER_REPLY.split(/[\s:]+/).includes("zedexams.com") && /116/.test(LEARNER_REPLY));
 
 // ---------------------------------------------------------------------------
 // buildAnthropicMessages — history + current turn, user-first invariant

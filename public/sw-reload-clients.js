@@ -120,11 +120,16 @@
   // on the list, which the install did not save, are kept. The teacher menu
   // sends one too, with `teacher` (src/utils/swFirstInstall.js).
   self.addEventListener('message', function (event) {
+    // Only our own pages can reach this worker; an old browser may leave this empty.
+    if (event.origin && event.origin !== self.location.origin) return
     if (!event.data || event.data.type !== 'KEEP_FILES' || !Array.isArray(event.data.paths)) return
     event.waitUntil((async function () {
       var cache = await caches.open(USED)
       var list = await (await cache.match(LIST)).json()
-      var paths = event.data.paths.filter(function (path) { return list.files.indexOf(String(path).slice(1)) !== -1 })
+      // Addresses come from this build's own list, never from the message.
+      var asked = new Set(event.data.paths)
+      var paths = list.files.map(function (file) { return '/' + file })
+        .filter(function (path) { return asked.has(path) })
       await saveAll(cache, paths)
       await saveAll(cache, filesFor(list, paths, event.data.teacher === true))
     })().catch(function () {}))

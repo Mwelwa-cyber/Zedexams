@@ -29,7 +29,9 @@ export const STAFF_SCREENS = new RegExp('/src/(?:' + [
 ].join('|') + ')')
 
 /** Admins need a connection for anything they do, so nothing of theirs is kept ready. */
-const ADMIN_SCREENS = /\/src\/features\/(?:admin[A-Z]\w*|agentsConsole|companyHQ|uiAudit|zedphonics)\/|\/(?:Admin\w*|\w+Admin|NotesSeedAutoSync)\.jsx?$/
+const ADMIN_FEATURES = /\/src\/features\/(?:admin[A-Z]\w*|agentsConsole|companyHQ|uiAudit|zedphonics)\//
+const ADMIN_FILES = /\/(?:Admin\w*|\w+Admin|NotesSeedAutoSync)\.jsx?$/
+const isAdminScreen = (id) => ADMIN_FEATURES.test(id) || ADMIN_FILES.test(id)
 
 /**
  * The pages a teacher keeps ready from the first visit, so an update never
@@ -80,7 +82,7 @@ export const learnerFiles = (chunks) => reachable(chunks, STAFF_SCREENS)
  */
 export function appFilesList(chunks, saved, all) {
   const byFile = new Map(chunks.map((c) => [c.file, c]))
-  const notAdmin = reachable(chunks, ADMIN_SCREENS)
+  const notAdmin = reachable(chunks, { test: isAdminScreen })
   const files = all.filter((f) => !saved.has(f))
   const place = new Map(files.map((f, i) => [f, i]))
   const pages = {}

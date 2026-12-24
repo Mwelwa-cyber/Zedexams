@@ -82,7 +82,7 @@ function worker({ stored = {}, site = {}, windows = [] }) {
   const handlers = {}
   const asked = []
   const context = {
-    self: { registration: { active: {} }, addEventListener: (name, fn) => { (handlers[name] ||= []).push(fn) }, clients: { claim() {}, matchAll: async () => windows.map((path) => ({ url: ORIGIN + path, postMessage() {} })) } },
+    self: { location: { origin: ORIGIN }, registration: { active: {} }, addEventListener: (name, fn) => { (handlers[name] ||= []).push(fn) }, clients: { claim() {}, matchAll: async () => windows.map((path) => ({ url: ORIGIN + path, postMessage() {} })) } },
     caches: { open, delete: async () => true, match: async (path) => { for (const box of boxes.values()) if (box.has(path)) return answer(box.get(path)); return undefined } },
     fetch: async (path) => {
       asked.push(path)
@@ -143,6 +143,11 @@ w = worker({ stored: { 'app-assets': { '/app-files.json': newList } }, site })
 await w.fire('message', { data: { type: 'KEEP_FILES', paths: ['/assets/index-AAAAAAAA.js', NEW, 'https://evil.test/x.js', '/index.html'] } })
 assert.deepEqual(w.used(), ['/app-files.json', NEW, '/assets/charts-NEWNEW12.js'])
 
+// Nothing is saved for a page of another site.
+w = worker({ stored: { 'app-assets': { '/app-files.json': newList } }, site })
+await w.fire('message', { origin: 'https://evil.test', data: { type: 'KEEP_FILES', paths: [NEW], teacher: true } })
+assert.deepEqual(w.used(), ['/app-files.json'])
+
 // And a teacher's first visit gets the pages they start from.
 w = worker({ stored: { 'app-assets': { '/app-files.json': newList } }, site })
 await w.fire('message', { data: { type: 'KEEP_FILES', paths: ['/assets/TeacherLayout-NEWNEW12.js'] } })
@@ -153,7 +158,7 @@ assert.deepEqual(w.used(), START)
 w = worker({ site, windows: ['/'] })
 await w.fire('install')
 assert.deepEqual(w.used(), ['/app-files.json'])
-await w.fire('message', { data: { type: 'KEEP_FILES', paths: [], teacher: true } })
+await w.fire('message', { origin: ORIGIN, data: { type: 'KEEP_FILES', paths: [], teacher: true } })
 assert.deepEqual(w.used(), START)
 assert.match(read('src/features/teacherShell/pages/TeacherLayout.jsx'), /useEffect\(\(\) => \{ keepTeacherPages\(\) \}, \[\]\)/)
 
