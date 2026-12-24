@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
@@ -7,7 +7,7 @@ import { SamplePage } from '../components/doors/DoorPages'
 import FrontDoors from '../components/doors/FrontDoors'
 import Stage from '../components/Stage'
 import useVoice from '../hooks/useVoice'
-import { openExits } from '../lib/paths'
+import { TEACHER_DESK, openExits } from '../lib/paths'
 
 function Doors({ exits, door, onDoor }) {
   const voice = useVoice()
@@ -18,7 +18,8 @@ function Doors({ exits, door, onDoor }) {
 
 /**
  * Zedphonics for every teacher and learner: the alphabet is open and free, and
- * everything else is there to see, greyed out. It reads and saves nothing.
+ * everything else is there to see, greyed out. It reads and saves nothing. A
+ * teacher goes on to the teachers' page, where the worksheets and the guide are.
  */
 export default function ZedphonicsOpenPage() {
   const { isAdmin, isTeacher } = useAuth()
@@ -26,11 +27,12 @@ export default function ZedphonicsOpenPage() {
   const door = params.get('door') === 'learn' ? 'learn' : null
   const setDoor = (id) => setParams(id ? { door: id } : {}, { replace: !id })
   useBackHandler(door !== null, () => setDoor(null))
+  if (isTeacher && !isAdmin) return <Navigate to={TEACHER_DESK.teacherPath()} replace />
   return (
     <>
       <SeoHelmet title="Zedphonics" path="/zedphonics" />
       <Stage label="Zedphonics">
-        <Doors exits={openExits({ isAdmin, isTeacher })} door={door} onDoor={setDoor} />
+        <Doors exits={openExits({ isAdmin })} door={door} onDoor={setDoor} />
       </Stage>
     </>
   )

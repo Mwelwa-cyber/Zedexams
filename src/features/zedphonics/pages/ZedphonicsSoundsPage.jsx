@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Desk, { PartWords } from '../components/Desk'
 import { BookIcon, DownIcon } from '../components/Icons'
-import { cardPath, lessonPath, soundsPath, storiesPath, teacherPath, toClass } from '../lib/paths'
+import useDesk from '../hooks/useDesk'
+import { lessonPath, storiesPath, toClass } from '../lib/paths'
 import { storyAfter } from '../lib/stories'
 import { TEACHER_STAGES, lessonOf } from '../lib/teacher/pick'
 import { SOUND_CARDS, cardFor } from '../lib/teacher/soundCards'
@@ -14,7 +15,8 @@ const ORDER = ['Listen', 'Say it', 'Slide slowly', 'Slide fast', 'Read']
 function Card({ card }) {
   const at = SOUND_CARDS.indexOf(card), many = SOUND_CARDS.length
   const navigate = useNavigate()
-  const lesson = lessonOf(card)
+  const { open, worded, cardPath, soundsPath } = useDesk()
+  const lesson = !open && lessonOf(card)
   const turn = (d) => navigate(cardPath(SOUND_CARDS[(at + d + many) % many].id), { replace: true })
   const [game, how] = card.game
   useEffect(() => { document.querySelector('.zph-desk')?.scrollTo?.(0, 0) }, [card])
@@ -25,7 +27,7 @@ function Card({ card }) {
         <div><h1>{card.title || `How to teach ${card.big}`}</h1><p>{card.like} · Stage {card.stage}, {STAGES[card.stage - 1].name}</p></div>
       </header>
       <div className="zph-card-facts">
-        <section><h2>How to say it</h2><p>{card.say}</p></section>
+        <section><h2>How to say it</h2><p>{worded(card.say)}</p></section>
         <section><h2>Mouth and voice</h2><p>{card.mouth}</p></section>
         <section><h2>Words to try, easiest first</h2><PartWords words={card.words} />{card.few && <p className="zph-card-few">{card.few}</p>}</section>
         <section><h2>Watch out for</h2><p>{card.slip}</p></section>
@@ -43,22 +45,27 @@ function Card({ card }) {
 
 /**
  * Every sound, stage by stage, none of them locked. A tap either shows the
- * lesson to the class or opens the card on how to teach it.
+ * lesson to the class or opens the card on how to teach it. Every teacher has the
+ * cards; the lessons and the stories are not open to them yet.
  */
 export default function ZedphonicsSoundsPage() {
   const [params, setParams] = useSearchParams()
+  const { open: forAll, cardPath, guidePath, teacherPath } = useDesk()
   const card = cardFor(params.get('card'))
   if (card) return <Card card={card} />
-  const show = params.get('show') === '1'
+  const show = !forAll && params.get('show') === '1'
   const open = params.has('stage') ? Number(params.get('stage')) : 1
   const go = (next) => setParams({ ...(show && { show: '1' }), stage: String(open), ...next }, { replace: true })
   return (
-    <Desk back="For teachers" backTo={teacherPath()} title="Pick a sound to teach" about="Every stage is open to you. Nothing here changes a learner’s level.">
-      <div className="zph-pick-mode" role="group" aria-label="What a tap does">
+    <Desk
+      {...(forAll ? { back: 'How to teach reading', backTo: guidePath() } : { back: 'For teachers', backTo: teacherPath() })}
+      title="Pick a sound to teach" about={forAll ? 'Tap a sound to read how to teach it.' : 'Every stage is open to you. Nothing here changes a learner’s level.'}
+    >
+      {!forAll && <div className="zph-pick-mode" role="group" aria-label="What a tap does">
         <button type="button" aria-pressed={show} onClick={() => go({ show: '1' })}>Show it to the class</button>
         <button type="button" aria-pressed={!show} onClick={() => setParams({ stage: String(open) }, { replace: true })}>How to teach it</button>
         <p>{show ? 'Tap a sound to show it to the class.' : 'Tap a sound to read how to teach it. The class does not see this.'}</p>
-      </div>
+      </div>}
       <div className="zph-pick">
         {TEACHER_STAGES.map(({ n, name, icon, tint, about, lists }) => (
           <section key={n} className={`zph-desk-card${open === n ? ' is-open' : ''}`}>
@@ -69,7 +76,7 @@ export default function ZedphonicsSoundsPage() {
             </button>
             {open === n && lists.map((list, i) => {
               const tiles = show ? list.tiles.filter((t) => t.lesson) : list.tiles
-              const story = storyAfter(n, i + 1)
+              const story = !forAll && storyAfter(n, i + 1)
               return (
                 <div key={list.name}>
                   {list.name && <h2>{list.name}</h2>}

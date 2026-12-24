@@ -1282,15 +1282,21 @@ export default function App() {
 
           {/* ── Zedphonics for everyone signed in ───────────────
               The alphabet, free for every teacher and learner of any grade (so
-              no LearnerOnlyRoute), with the rest shown as "Coming soon". */}
+              no LearnerOnlyRoute), with the rest shown as "Coming soon". The
+              teachers' page has the worksheets, free to look at, and the guide.
+              Like the admin's they fill the window, so no TeacherLayout. */}
           <Route path="/zedphonics"                     element={<ProtectedRoute><ZedphonicsOpenPage /></ProtectedRoute>} />
           <Route path="/zedphonics/alphabet"            element={<ProtectedRoute><ZedphonicsAlphabetPage open /></ProtectedRoute>} />
+          <Route path="/zedphonics/teacher"             element={<ProtectedRoute requiredRole="teacher"><ZedphonicsTeacherPage /></ProtectedRoute>} />
+          <Route path="/zedphonics/teacher/guide"       element={<ProtectedRoute requiredRole="teacher"><ZedphonicsGuidePage /></ProtectedRoute>} />
+          <Route path="/zedphonics/teacher/sounds"      element={<ProtectedRoute requiredRole="teacher"><ZedphonicsSoundsPage /></ProtectedRoute>} />
+          <Route path="/zedphonics/worksheets"          element={<ProtectedRoute requiredRole="teacher"><ZedphonicsWorksheetsPage /></ProtectedRoute>} />
 
           {/* ── Zedphonics (admin only for now) ─────────────────
               Children's reading lessons, still being built. Same guards as
               every /admin route, but NOT wrapped in AdminLayout: each screen
               fills the whole window and turns itself sideways on a phone.
-              No learner, parent or teacher page links here: theirs is above. */}
+              No learner, parent or teacher page links here: theirs are above. */}
           <Route path="/admin/zedphonics"               element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsHomePage /></AdminMfaGate></ProtectedRoute>} />
           <Route path="/admin/zedphonics/alphabet"      element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsAlphabetPage /></AdminMfaGate></ProtectedRoute>} />
           <Route path="/admin/zedphonics/birds"         element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><ZedphonicsBirdsPage /></AdminMfaGate></ProtectedRoute>} />

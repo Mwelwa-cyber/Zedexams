@@ -90,6 +90,10 @@ createRoot(document.getElementById('root')).render(
     <Route path="/admin/zedphonics/teacher/sounds" element={<ZedphonicsSoundsPage />} />
     <Route path="/admin/zedphonics/worksheets" element={<ZedphonicsWorksheetsPage />} />
     <Route path="/admin/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
+    <Route path="/zedphonics/teacher" element={<ZedphonicsTeacherPage />} />
+    <Route path="/zedphonics/teacher/guide" element={<ZedphonicsGuidePage />} />
+    <Route path="/zedphonics/teacher/sounds" element={<ZedphonicsSoundsPage />} />
+    <Route path="/zedphonics/worksheets" element={<ZedphonicsWorksheetsPage />} />
   </Routes></BrowserRouter>)
 `
 
@@ -551,12 +555,14 @@ async function lookAtTeacher(page, size, base) {
     for (const p of await wrong()) problems.push(`${what}: ${p}`)
     if (PICTURES) await page.screenshot({ path: join(PICTURES, `${size.name}--${what}.webp`), type: 'webp', quality: 80 })
   }
-  const visit = async (path, what) => {
-    await page.goto(`${base}/admin/zedphonics/${path}`, { waitUntil: 'load', timeout: 30_000 })
+  const visit = async (path, what, at = '/admin/zedphonics') => {
+    await page.goto(`${base}${at}/${path}`, { waitUntil: 'load', timeout: 30_000 })
     await page.waitForSelector('.zph-desk')
     await look(what)
   }
   await visit('teacher', 'teacher')
+  // What every teacher has: the same pages with fewer ways on, so one of each.
+  for (const [path, what] of [['teacher', 'all'], ['teacher/guide', 'guide'], ['teacher/sounds', 'sounds'], ['teacher/sounds?card=bl', 'card'], ['worksheets', 'worksheets']]) await visit(path, `open-teacher-${what}`, '/zedphonics')
   // My class: nobody yet, a choice of classes, the children, and one child, whose lesson moves them on.
   await visit('teacher/class', 'class-none')
   await page.evaluate(() => [...document.querySelectorAll('.zph-desk button')].find((b) => b.textContent === 'Add from Class List').click())

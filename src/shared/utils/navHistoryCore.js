@@ -172,7 +172,7 @@ const BACK_PAGES = [
   [/^\/settings$/, 'Settings'],
   [/^\/offline$/, 'Downloads'],
   [/^\/my-subscription$/, 'My subscription'],
-  [/^\/zedphonics$/, 'Zedphonics'],
+  [/^\/zedphonics(\/teacher)?$/, 'Zedphonics'],
 ]
 
 /**

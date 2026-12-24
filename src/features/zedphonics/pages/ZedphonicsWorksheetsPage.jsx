@@ -4,7 +4,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { BackIcon, CloseIcon, DownloadIcon, PrintIcon } from '../components/Icons'
-import { teacherPath } from '../lib/paths'
+import useDesk from '../hooks/useDesk'
 import { downloadSheet, printSheet, sheetUrl } from '../lib/worksheets/sheetFile'
 import { allHere, fetchPictures } from '../lib/worksheets/sheetPictures'
 import { SHEET_GROUPS, SHEETS, topicFor } from '../lib/worksheets/sheets'
@@ -66,6 +66,7 @@ function Large({ sheet, onClose, children }) {
  */
 export default function ZedphonicsWorksheetsPage() {
   const { userProfile, isAdmin } = useAuth()
+  const { teacherPath } = useDesk()
   const [params, setParams] = useSearchParams()
   const topic = topicFor(params.get('topic'))
   const [large, setLarge] = useState(null)
