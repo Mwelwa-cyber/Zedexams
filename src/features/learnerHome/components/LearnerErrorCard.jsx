@@ -22,7 +22,7 @@ export default function LearnerErrorCard({ onRetry }) {
       <button type="button" className="lhx-btn lhx-btn-primary lhx-err-btn" onClick={onRetry}>
         ↻&nbsp; Try again
       </button>
-      <button type="button" className="lhx-btn lhx-btn-white lhx-err-btn" onClick={() => navigate('/dashboard')}>
+      <button type="button" className="lhx-btn lhx-btn-second lhx-err-btn" onClick={() => navigate('/dashboard')}>
         Go to Home
       </button>
     </div>

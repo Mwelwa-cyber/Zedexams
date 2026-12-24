@@ -143,7 +143,7 @@ test('the summary reads the server numbers rather than recomputing them', () => 
 
 test('a practice result says it does not count instead of showing zero points', () => {
   const s = buildResultSummary({ credited: 3, total: 5, points: 0, ranked: false })
-  assert.match(s.pointsLine, /doesn’t count/)
+  assert.match(s.line, /doesn’t count/)
   assert.equal(s.bonus, false)
 })
 
@@ -154,7 +154,30 @@ test('a practice result never reads as a score of zero', () => {
   })
   assert.doesNotMatch(s.headline, /0 out of 5/)
   assert.match(s.headline, /4 of 5 answered/)
-  assert.notEqual(s.emoji, '💪')
+  assert.equal(s.percent, null)
+})
+
+test('a learner waiting for a guardian sees their score, and no board points', () => {
+  // The first reply carries rankHidden; the same result reopened later does not.
+  for (const extra of [{ rankHidden: true }, { submittedAt: { _seconds: 1 } }]) {
+    const s = buildResultSummary({ credited: 4, total: 5, points: 40, ranked: false, ...extra })
+    assert.equal(s.headline, '4 out of 5')
+    assert.equal(s.percent, 80)
+    assert.equal(s.onBoard, false)
+    assert.match(s.line, /once your parent or guardian says it’s OK/)
+    assert.doesNotMatch(s.line, /points/)
+  }
+})
+
+test('a learner hidden from leaderboards is never told their points went on one', () => {
+  const s = buildResultSummary({ credited: 5, total: 5, points: 60, allCorrect: true, ranked: true }, { offBoard: true })
+  assert.equal(s.line, 'Your score is saved.')
+  assert.equal(s.bonus, false)
+  assert.equal(s.onBoard, false)
+})
+
+test('no points earned is not "+0 points"', () => {
+  assert.equal(buildResultSummary({ credited: 0, total: 5, points: 0, ranked: true }).line, 'Your score is saved.')
 })
 
 test('no result yields null rather than a zeroed summary', () => {

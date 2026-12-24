@@ -27,7 +27,7 @@ describe('zedNudgeText', () => {
     expect(zedNudgeText(3, 10)).toBe('Keep going! You have answered 3 of 10.')
   })
 
-  it('points to Submit once everything has an answer', () => {
-    expect(zedNudgeText(10, 10)).toBe('Every question has an answer. Press Submit when you are ready.')
+  it('points to the finish once everything has an answer', () => {
+    expect(zedNudgeText(10, 10)).toBe('Every question has an answer. Check them, or finish the quiz.')
   })
 })

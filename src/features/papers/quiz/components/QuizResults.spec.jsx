@@ -10,7 +10,7 @@
  * pin the fix at the seam that was actually missing.
  */
 
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
@@ -59,11 +59,19 @@ vi.mock('../../../../utils/analytics', () => ({ capture: vi.fn() }))
 import QuizResults from './QuizResults'
 import { markPaper } from '../lib/attemptMarking'
 import { QUIZ_MODE } from '../lib/quizModes'
+import { tapClock } from '../../../../shared/hooks/useTapGuard'
+
+let clock = 0
+beforeEach(() => {
+  // Every tap here is a second after the last, so none is a double tap.
+  vi.spyOn(tapClock, 'now').mockImplementation(() => { clock += 1000; return clock })
+})
 
 const QUESTIONS = [
   { id: 'q1', n: 1, section: 'Grammar', text: 'Question one', options: ['a', 'an'], correctAnswer: 'A' },
   { id: 'q2', n: 2, section: 'Grammar', text: 'Question two', options: ['a', 'an'], correctAnswer: 'A' },
 ]
+const BACK = { label: 'Back to the paper', go: () => {} }
 const ANSWERS = { q1: 0, q2: 0 } // both correct — the lock is about what's unseen, not the score
 
 const FREE_SET = {
@@ -90,7 +98,7 @@ function renderResults(props = {}) {
         reason="completed"
         onFixup={vi.fn()}
         onRetry={vi.fn()}
-        onDone={vi.fn()}
+        onDone={vi.fn()} back={BACK}
         onOpenNote={vi.fn()}
         onOpenGame={vi.fn()}
         {...props}
@@ -158,7 +166,7 @@ describe('a paper whose questions name no topic (a picture paper)', () => {
           reason="completed"
           onFixup={vi.fn()}
           onRetry={vi.fn()}
-          onDone={vi.fn()}
+          onDone={vi.fn()} back={BACK}
           onOpenNote={vi.fn()}
           onOpenGame={vi.fn()}
         />
@@ -198,7 +206,7 @@ describe('reviewing a tick-on-the-paper answer', () => {
         <QuizResults
           paper={{ id: 'p3', title: 'Special Paper' }} mode={QUIZ_MODE.PRACTICE} marked={marked}
           questions={QS} timeUsedSec={10} flagCount={0} reason="completed"
-          onFixup={vi.fn()} onRetry={vi.fn()} onDone={vi.fn()} onOpenNote={vi.fn()} onOpenGame={vi.fn()}
+          onFixup={vi.fn()} onRetry={vi.fn()} onDone={vi.fn()} back={BACK} onOpenNote={vi.fn()} onOpenGame={vi.fn()}
         />
       </MemoryRouter>,
     )
@@ -227,7 +235,7 @@ describe('reviewing a question shows it as it was asked', () => {
           paper={{ id: 'p1', title: 'English 2021', year: 2021 }}
           mode={QUIZ_MODE.PRACTICE} marked={marked} questions={QS}
           timeUsedSec={60} flagCount={0} reason="completed"
-          onFixup={vi.fn()} onRetry={vi.fn()} onDone={vi.fn()} onOpenNote={vi.fn()} onOpenGame={vi.fn()}
+          onFixup={vi.fn()} onRetry={vi.fn()} onDone={vi.fn()} back={BACK} onOpenNote={vi.fn()} onOpenGame={vi.fn()}
         />
       </MemoryRouter>,
     )
@@ -338,5 +346,37 @@ describe('weekly board points', () => {
     // A server that does not send points yet, or a hand-in that earned none.
     renderResults({ mode: QUIZ_MODE.EXAM, reason: 'submitted', unlocked: true })
     expect(screen.queryByRole('link', { name: 'See your place this week' })).toBeNull()
+  })
+})
+
+describe('one clear next step', () => {
+  const QS = Array.from({ length: 9 }, (_, i) => ({ id: `w${i}`, n: i + 1, text: `Stem ${i + 1}`, options: ['x', 'y'], correctAnswer: 0 }))
+  const wrong = Object.fromEntries(QS.map((q, i) => [q.id, i < 7 ? 1 : 0]))
+  const primaries = () => [...document.querySelectorAll('.lhx-btn-primary')].map((b) => b.textContent)
+
+  it('leads with the mistakes, and puts the other choices above the answers', () => {
+    const onFixup = vi.fn()
+    renderResults({ questions: QS, marked: markPaper({ questions: QS, answers: wrong }), unlocked: true, onFixup })
+    expect(primaries()).toEqual(['Fix these 7 questions'])
+    fireEvent.click(screen.getByRole('button', { name: 'Fix these 7 questions' }))
+    expect(onFixup).toHaveBeenCalledTimes(1)
+    const review = screen.getByText('Go through the paper')
+    for (const name of ['Try the whole paper again', 'Back to past papers']) {
+      const button = screen.getByRole('button', { name })
+      expect(button.compareDocumentPosition(review) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+  })
+
+  it('opens on five of the wrong answers, with the rest one tap away', () => {
+    renderResults({ questions: QS, marked: markPaper({ questions: QS, answers: wrong }), unlocked: true })
+    expect(document.querySelectorAll('.pq-ans-row')).toHaveLength(5)
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 7' }))
+    expect(document.querySelectorAll('.pq-ans-row')).toHaveLength(7)
+    expect(screen.queryByRole('button', { name: /^Show all/ })).toBeNull()
+  })
+
+  it('sends a perfect paper back to the papers', () => {
+    renderResults({ freeSet: FREE_SET, unlocked: true })
+    expect(primaries()).toEqual(['Back to past papers'])
   })
 })

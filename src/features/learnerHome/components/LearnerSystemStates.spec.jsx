@@ -8,9 +8,10 @@
  * the prototype's error card INSIDE the chrome — navigation still
  * mounted, Try again and Go to Home both live.
  */
+import { Suspense, lazy } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 // The shell reads the profile for one thing only — telling the tab bar who it
@@ -29,6 +30,7 @@ vi.mock('../../../utils/swRecovery', () => ({
 
 import LearnerShell from './LearnerShell'
 import LearnerLayout from './LearnerLayout'
+import { tapClock } from '../../../shared/hooks/useTapGuard.js'
 
 function setNavigatorOnline(value) {
   Object.defineProperty(window.navigator, 'onLine', { value, configurable: true })
@@ -134,5 +136,57 @@ describe('LearnerLayout error boundary', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Go to Home' }))
     expect(screen.getByText('HOME PAGE')).toBeInTheDocument()
     expect(screen.queryByText('Oops — something went wrong')).toBeNull()
+  })
+})
+
+describe('a double tap opens a page once', () => {
+  // The next page never arrives, as on a slow phone, so the old one stays up.
+  const Never = lazy(() => new Promise(() => {}))
+  function Cards() {
+    const navigate = useNavigate()
+    return (
+      <>
+        <button type="button" onClick={() => navigate('/note')}>Open note</button>
+        <Link to="/other">Other page</Link>
+      </>
+    )
+  }
+  let now = 1000
+  let steps = 0
+  beforeEach(() => {
+    now = 1000
+    vi.spyOn(tapClock, 'now').mockImplementation(() => now)
+    window.history.replaceState(null, '', '/dashboard')
+    steps = window.history.length
+    render(
+      <BrowserRouter>
+        <LearnerShell>
+          <Suspense fallback={null}>
+            <Routes>
+              <Route path="/dashboard" element={<Cards />} />
+              <Route path="/note" element={<Never />} />
+              <Route path="/other" element={<Never />} />
+            </Routes>
+          </Suspense>
+        </LearnerShell>
+      </BrowserRouter>,
+    )
+  })
+  afterEach(() => vi.restoreAllMocks())
+
+  it('drops the second tap, so one Back is enough', () => {
+    const card = screen.getByRole('button', { name: 'Open note' })
+    fireEvent.click(card)
+    now += 150
+    fireEvent.click(card)
+    expect(window.location.pathname).toBe('/note')
+    expect(window.history.length).toBe(steps + 1)
+  })
+
+  it('still lets a learner tap something else a moment later', () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Open note' }))
+    now += 900
+    fireEvent.click(screen.getByRole('link', { name: 'Other page' }))
+    expect(window.location.pathname).toBe('/other')
   })
 })

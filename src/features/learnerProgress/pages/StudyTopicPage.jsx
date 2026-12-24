@@ -5,7 +5,10 @@
  * Home's Study tools and from My progress's My goals card.
  *
  * Without a topic in the link it is a picker: the learner's subjects, then
- * their topics, each with their own quiz score. The topics are the grade's
+ * their topics, each with their own quiz score: up to three under 60% first
+ * ("Work on these first"), then all the others, with a search box when the
+ * list is long. The picked subject is in the address (`?subject=…`), so coming
+ * back from a topic opens the list it was picked from. The topics are the grade's
  * published notes (one per note, section number dropped) merged with the
  * topic-quiz catalog, so the list works before any paper is tagged.
  * With a topic (`?subject=…&topic=…`):
@@ -23,12 +26,14 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { ChevronRight } from 'lucide-react'
 import '../../../shared/styles/learnerTheme.css'
 import '../studyTopic.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 import { capture } from '../../../utils/analytics'
 import { getTopicCatalog } from '../../../utils/topicQuizCatalog.js'
 import { getActiveTerm, getNextTerm } from '../../../utils/moeCalendar'
@@ -38,7 +43,7 @@ import { mergeTopicSubjects, subjectsFromNotes } from '../../../shared/utils/not
 import { fetchLearnerNotes } from '../../notes'
 import { useLearnerDashboard, noteTermLookup, subjectPictureForSlug } from '../../learnerHome'
 import {
-  GOAL_TARGETS, MAX_GOALS, dateChoices, goalSummary, goalFor, goalsFull, labelFromKey, setGoal, removeGoal, studyTopicPath, shortDay,
+  GOAL_TARGETS, MAX_GOALS, SEARCH_OVER, dateChoices, findTopics, goalSummary, goalFor, goalsFull, labelFromKey, setGoal, removeGoal, splitWorkFirst, studyTopicPath, shortDay,
 } from '../lib/studyGoalsCore'
 import { loadStudyGoals, saveStudyGoals } from '../lib/studyGoalsService'
 
@@ -69,8 +74,31 @@ function scoreText(score, state) {
   return state === 'failed' ? '—' : 'Not tried yet'
 }
 
+function TopicList({ subject, rows, scoresState, labelledBy }) {
+  return (
+    <ul className="zs-st-topics" aria-labelledby={labelledBy}>
+      {rows.map(({ topic, score }) => (
+        <li key={topic.key}>
+          <Link className="zs-st-topic lhx-press" to={studyTopicPath({ subject: subject.slug, topic: topic.key })}>
+            <span className="zs-st-topic-name">{topic.label}</span>
+            <span className="zs-st-topic-score">{scoreText(score, scoresState)}</span>
+            <ChevronRight size={18} aria-hidden="true" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function Picker({ subjects, scores, scoresState, slug, onSubject }) {
   const subject = subjects.find((s) => s.slug === slug) || subjects[0] || null
+  const [typed, setTyped] = useState('')
+  useEffect(() => { setTyped('') }, [subject?.slug])
+  const scoreOf = (t) => topicScore(scores, { slug: subject.slug, key: t.key })
+  const searchable = (subject?.topics.length || 0) > SEARCH_OVER
+  const searching = searchable && typed.trim() !== ''
+  const found = searching ? findTopics(subject.topics, typed) : []
+  const { first, rest } = subject ? splitWorkFirst(subject.topics, scoreOf) : { first: [], rest: [] }
   return (
     <>
       <section className="zs-st-card" aria-labelledby="zs-st-subjects">
@@ -93,19 +121,38 @@ function Picker({ subjects, scores, scoresState, slug, onSubject }) {
       {subject && (
         <section className="zs-st-card" aria-labelledby="zs-st-topics">
           <h2 id="zs-st-topics" className="zs-st-title">Pick a topic</h2>
-          <ul className="zs-st-topics">
-            {subject.topics.map((t) => {
-              const score = topicScore(scores, { slug: subject.slug, key: t.key })
-              return (
-                <li key={t.key}>
-                  <Link className="zs-st-topic" to={studyTopicPath({ subject: subject.slug, topic: t.key })}>
-                    <span className="zs-st-topic-name">{t.label}</span>
-                    <span className="zs-st-topic-score">{scoreText(score, scoresState)}</span>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
+          {searchable && (
+            <input
+              type="search"
+              className="zs-st-find"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder="Find a topic"
+              aria-label="Find a topic"
+              autoComplete="off"
+            />
+          )}
+          {searching ? (
+            <>
+              <p className="zs-st-found" role="status">
+                {found.length === 0
+                  ? 'No topic with that name. Try a shorter word.'
+                  : `${found.length} ${found.length === 1 ? 'topic' : 'topics'} found`}
+              </p>
+              <TopicList subject={subject} scoresState={scoresState} labelledBy="zs-st-topics" rows={found.map((topic) => ({ topic, score: scoreOf(topic) }))} />
+            </>
+          ) : (
+            <>
+              {first.length > 0 && (
+                <>
+                  <h3 id="zs-st-first" className="zs-st-sub">Work on these first</h3>
+                  <TopicList subject={subject} rows={first} scoresState={scoresState} labelledBy="zs-st-first" />
+                  {rest.length > 0 && <h3 id="zs-st-rest" className="zs-st-sub">All the other topics</h3>}
+                </>
+              )}
+              {rest.length > 0 && <TopicList subject={subject} rows={rest} scoresState={scoresState} labelledBy={first.length > 0 ? 'zs-st-rest' : 'zs-st-topics'} />}
+            </>
+          )}
         </section>
       )}
     </>
@@ -135,9 +182,9 @@ function GoalCard({ goal, now, choices, saving, failed, onSave, onRemove }) {
         <h2 id="zs-st-goal" className="zs-st-title">Your goal</h2>
         <p className="zs-st-saved" role="status">Goal saved. {goalSummary({ target: goal.target, day: goal.by, now })}</p>
         <p className="zs-st-cap">You’ll see it on My progress, filling up as your quiz scores on this topic go up.</p>
-        <div className="zs-st-row">
-          <button type="button" className="zs-st-ghost" onClick={startChange}>Change goal</button>
-          <button type="button" className="zs-st-quiet" disabled={saving} onClick={onRemove}>Remove goal</button>
+        <div className="lhx-btn-row zs-st-row">
+          <button type="button" className="lhx-btn lhx-btn-second" onClick={startChange}>Change goal</button>
+          <button type="button" className="lhx-btn lhx-btn-quiet" disabled={saving} onClick={onRemove}>Remove goal</button>
         </div>
         {failed && <p className="zs-st-error" role="alert">We couldn’t save that just now. Please try again.</p>}
       </section>
@@ -170,8 +217,9 @@ function GoalCard({ goal, now, choices, saving, failed, onSave, onRemove }) {
       {failed && <p className="zs-st-error" role="alert">We couldn’t save that just now. Please try again.</p>}
       <button
         type="button"
-        className="zs-st-save"
+        className="lhx-btn lhx-btn-second lhx-btn-block zs-st-save"
         disabled={saving || !chosen}
+        aria-busy={saving || undefined}
         onClick={() => onSave({ target, by: chosen.day })}
       >
         {saving ? 'Saving…' : 'Save goal'}
@@ -185,7 +233,7 @@ export default function StudyTopicPage() {
   const uid = currentUser?.uid || null
   const location = useLocation()
   const navigate = useNavigate()
-  const goUp = useGoUp('/dashboard')
+  const back = useBackTo('/dashboard')
   const dashboard = useLearnerDashboard({ extras: true })
   const scores = dashboard.data?.progress?.topicScores || []
   // `scoresFailed`: the page loaded, but the learner's results could not be read.
@@ -203,7 +251,6 @@ export default function StudyTopicPage() {
   const [goalsTry, setGoalsTry] = useState(0)
   const [saving, setSaving] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
-  const [pickSlug, setPickSlug] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -301,13 +348,10 @@ export default function StudyTopicPage() {
   return (
     <div className="zs-st">
       <SeoHelmet title="Study a topic" path="/study-topic" noIndex />
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Home" onClick={goUp} />
-        <h1 className="zs-st-h1">Study a topic</h1>
-      </div>
+      <LearnerPageTop back={back} title="Study a topic" />
 
       {listsReady && catalogFailed && !subjects.length && <p className="zs-st-note" role="status">We could not load the topics just now. Please try again.</p>}
-      {!listsReady && !subjects.length && <p className="zs-st-note" role="status">Loading…</p>}
+      {!listsReady && !subjects.length && <LearnerLoading shape="list" label="Loading topics…" />}
       {listsReady && !catalogFailed && !subjects.length && <p className="zs-st-note" role="status">Topics for your grade are coming soon.</p>}
 
       {subjects.length > 0 && !topic && (
@@ -315,8 +359,9 @@ export default function StudyTopicPage() {
           subjects={subjects}
           scores={scores}
           scoresState={scoresState}
-          slug={pickSlug || slug}
-          onSubject={setPickSlug}
+          slug={slug}
+          // In the address, so Back from a topic returns to this subject.
+          onSubject={(next) => navigate(`/study-topic?subject=${encodeURIComponent(next)}`, { replace: true })}
         />
       )}
 
@@ -336,13 +381,11 @@ export default function StudyTopicPage() {
               )}
               {goal && <span className="zs-st-score-goal">Goal: {goal.target}% by {shortDay(goal.by)}</span>}
             </div>
-            <div className="zs-st-row">
-              <button type="button" className="zs-st-ghost" onClick={() => navigate(readNotesPath(topic, subjectId))}>
-                Read notes
-              </button>
-              <Link className="zs-st-go" to={takeQuizLink(slug, key)}>Take a quiz</Link>
+            <div className="lhx-btn-row zs-st-row">
+              <Link className="lhx-btn lhx-btn-primary" to={takeQuizLink(slug, key)}>Take a quiz</Link>
+              <Link className="lhx-btn lhx-btn-second" to={readNotesPath(topic, subjectId)}>Read notes</Link>
             </div>
-            <Link className="zs-st-other" to="/study-topic">Pick another topic ›</Link>
+            <Link className="lhx-btn lhx-btn-quiet lhx-btn-block" to={`/study-topic?subject=${encodeURIComponent(slug)}`}>Pick another topic</Link>
           </section>
 
           {goals == null ? (
@@ -351,8 +394,8 @@ export default function StudyTopicPage() {
               {goalsFailed ? (
                 <>
                   <p className="zs-st-error" role="alert">We couldn’t load your goals just now.</p>
-                  <div className="zs-st-row">
-                    <button type="button" className="zs-st-ghost" onClick={() => setGoalsTry((n) => n + 1)}>Try again</button>
+                  <div className="lhx-btn-row zs-st-row">
+                    <button type="button" className="lhx-btn lhx-btn-second" onClick={() => setGoalsTry((n) => n + 1)}>Try again</button>
                   </div>
                 </>
               ) : <p className="zs-st-cap" role="status">Loading your goals…</p>}
@@ -363,11 +406,11 @@ export default function StudyTopicPage() {
               <p className="zs-st-cap" role="status">You have {MAX_GOALS} goals. Remove one to add another.</p>
               <ul className="zs-st-topics">
                 {goals.map((g) => (
-                  <li key={`${g.subject}/${g.topic}`} className="zs-st-topic">
+                  <li key={`${g.subject}/${g.topic}`} className="zs-st-topic is-plain">
                     <span className="zs-st-topic-name">{goalName(g)}</span>
                     <button
                       type="button"
-                      className="zs-st-quiet"
+                      className="lhx-btn lhx-btn-sm lhx-btn-danger"
                       disabled={saving}
                       aria-label={`Remove goal: ${goalName(g)}`}
                       onClick={() => remove(g)}

@@ -33,7 +33,8 @@ import {
   AccessibilityCard, PremiumCard, SecurityPrivacyCard, HelpCard,
 } from './components/DashboardCards'
 import './learnerSettings.css'
-import LearnerBackButton from '../../shared/components/LearnerBackButton'
+import LearnerPageTop from '../../shared/components/LearnerPageTop'
+import { useBackTo } from '../../shared/hooks/useGoBack.js'
 
 const PANELS = {
   account: lazy(() => import('./panels/MyAccountPanel')),
@@ -110,6 +111,12 @@ function NavItem({ section, active, onClick }) {
       </span>
     </button>
   )
+}
+
+/** The top of a panel on its own route. learnerSettings.css hides the panel's own heading. */
+function BareTop({ title }) {
+  const back = useBackTo('/settings')
+  return <LearnerPageTop back={back} title={title} />
 }
 
 /* ── Inner shell (inside the save provider) ───────────────────── */
@@ -213,13 +220,7 @@ function LearnerSettingsInner({ bare = false, forceSection = null }) {
     return (
       <div className="lset lset--bare" data-accent={personalisation.accent} data-card-style={personalisation.cardStyle}>
         <SeoHelmet title={activeSection?.label || 'Settings'} path="/settings" noIndex />
-        <div className="lhx-back-row">
-          {/* Route-mounted panels have no `?section=` to strip, so closeDetail
-              would leave the child exactly where they are. Navigate instead. */}
-          <LearnerBackButton label="Back to Settings" onClick={() => (forceSection ? navigate('/settings') : closeDetail())} />
-          {/* The page's one heading; learnerSettings.css hides the panel's own. */}
-          <h1 className="lhx-back-title">{activeSection?.label || 'Settings'}</h1>
-        </div>
+        <BareTop title={activeSection?.label || 'Settings'} />
         <Suspense fallback={<PageLoader />}>
           {ActivePanel && (
             <ActivePanel key={detailId} section={activeSection} pushToast={pushToast} navigate={navigate} />

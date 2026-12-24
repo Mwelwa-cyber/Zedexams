@@ -18,7 +18,7 @@
  * half checks the arrangement.
  */
 import { readFileSync } from 'node:fs'
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
@@ -48,24 +48,40 @@ const css = readFileSync('src/features/games/components/spelling.css', 'utf8')
 const has = (text) => expect(css).toContain(text)
 
 describe('SpellingStageMap header', () => {
-  it('is the back pill, the title and the star chip, as direct children', () => {
+  it('is the shared page top: Back above, then the title with the stars beside it', () => {
     renderMap({ title: 'Story Trail' })
-    const head = document.querySelector('header.lhx-sp-map-head')
-    const classes = [...head.children].map((node) => node.className)
-    expect(classes).toEqual(['lhx-back-pill', 'lhx-sp-map-title', 'lhx-sp-starchip'])
+    const head = document.querySelector('header.lhx-page-top')
     expect(screen.getByRole('button', { name: 'Back to Games' })).toBe(head.children[0])
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Story Trail')
+    // The title shares a line with the star chip only, never with Back, so it
+    // keeps its width on a small phone.
+    expect(head.children[1].contains(screen.getByRole('heading', { level: 1 }))).toBe(true)
+    expect(head.children[1].contains(screen.getByLabelText('0 stars earned'))).toBe(true)
+  })
+})
+
+describe('SpellingStageMap where the page opens', () => {
+  const open = (currentAt) => {
+    const seen = vi.fn()
+    const had = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = seen
+    try {
+      const nodes = Array.from({ length: 6 }, (_, i) => ({
+        ...CHAPTER.nodes[0], stage: i + 1, id: `s${i + 1}`,
+        state: i < currentAt ? 'done' : i === currentAt ? 'current' : 'locked',
+      }))
+      const chapter = { ...CHAPTER, nodes }
+      renderMap({ map: { ...MAP, chapters: [chapter], currentChapter: chapter, currentStage: currentAt + 1 } })
+    } finally { Element.prototype.scrollIntoView = had }
+    return seen
+  }
+
+  it('stays at the top for the first stages, so the title and Back are on screen', () => {
+    expect(open(0)).not.toHaveBeenCalled()
   })
 
-  it('gives the back pill a row of its own, so the title keeps the full width', () => {
-    has('.lhx .lhx-sp-map-head { flex-wrap: wrap; row-gap: 6px; }')
-    has('.lhx .lhx-sp-map-head > .lhx-back-pill { order: -1; }')
-    // The line break between the pill and the title.
-    has(".lhx .lhx-sp-map-head::after { content: ''; order: 0; flex-basis: 100%; height: 0; }")
-    has('.lhx .lhx-sp-map-head > .lhx-sp-map-title,\n.lhx .lhx-sp-map-head > .lhx-sp-starchip { order: 1; }')
-    // Written without `:has()`, which the old WebViews the build targets lack.
-    const block = css.slice(css.indexOf('.lhx .lhx-sp-map-head { flex-wrap'), css.indexOf('.lhx .lhx-sp-starchip {'))
-    expect(block).not.toContain(':has(')
+  it('goes down to a stage further along the trail', () => {
+    expect(open(4)).toHaveBeenCalled()
   })
 })
 

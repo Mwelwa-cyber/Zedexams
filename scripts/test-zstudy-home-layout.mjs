@@ -72,7 +72,7 @@ function buildFixture(tools) {
   const planRows = ['Read a note', 'Take a quiz', 'Past papers'].map((t, i) => `
           <li class="zs-plan-row${i === 0 ? ' is-next' : ''}"><span class="zs-plan-mark"><span class="zs-plan-ring"></span></span>
             <span class="zs-plan-text"><span class="zs-plan-title">${t}</span><span class="zs-plan-detail">Any topic you are learning</span></span>
-            <button type="button" class="zs-plan-start">Start</button></li>`).join('')
+            <button type="button" class="lhx-btn lhx-btn-sm ${i === 0 ? 'lhx-btn-primary' : 'lhx-btn-second'} zs-plan-start">Start</button></li>`).join('')
   const subjects = SUBJECTS.map((name) => `
           <div role="listitem" class="zs-subject-item"><button type="button" class="lhx-subject-row zs-subject lhx-press">
             <span class="lhx-subject-icon zs-subject-pic"></span>
@@ -91,7 +91,7 @@ function buildFixture(tools) {
     <div class="zs-stat"><div class="zs-stat-body"><dt>Study streak</dt><dd>6 days</dd></div></div>
     <div class="zs-stat"><div class="zs-stat-body"><dt>This week</dt><dd>4/7 days</dd></div></div></dl></section>
   <section class="zs-continue"><span class="zs-continue-ic"></span><div class="zs-continue-main">
-    <p class="zs-continue-kicker">CONTINUE LEARNING</p><p class="zs-continue-title">Mathematics · Fractions: adding and subtracting</p></div>
+    <p class="zs-continue-kicker">CONTINUE LEARNING<span class="zs-continue-subject"> · Integrated Science</span></p><h2 class="zs-continue-title">2.3 Fractions: adding and subtracting mixed numbers</h2></div>
     <button type="button" class="zs-continue-btn"><span class="zs-continue-btn-text">Continue</span></button></section>
   <div class="zs-row">
     <section class="zs-card zs-plan"><div class="zs-card-head"><h2 class="zs-card-title">Today’s plan</h2>

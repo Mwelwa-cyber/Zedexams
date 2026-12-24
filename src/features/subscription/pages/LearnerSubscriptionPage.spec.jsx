@@ -43,6 +43,12 @@ describe('planWhenLine', () => {
 })
 
 describe('LearnerSubscriptionPage', () => {
+  it('names the page its Back opens', () => {
+    mount()
+    expect(screen.getByRole('heading', { level: 1, name: 'My subscription' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Back to Home' })).toBeInTheDocument()
+  })
+
   it('offers Premium to a free learner, with no price on the page', () => {
     const { container } = mount()
     expect(screen.getByRole('heading', { level: 1, name: 'My subscription' })).toBeTruthy()

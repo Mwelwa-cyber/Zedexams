@@ -17,9 +17,9 @@
  *    is what happened.
  * 2. **Answers persist as they are given.** Every tap writes locally and
  *    debounces to the server. Nothing is held in memory until submit.
- * 3. **Only the exit sheet ends an exam.** `beforeunload` warns; going through
- *    with it lands back here. Backgrounding, rotating and reloading all
- *    resume.
+ * 3. **Only the exit sheet's red button ends an exam.** `beforeunload` warns;
+ *    going through with it lands back here. Backgrounding, rotating,
+ *    reloading and "Leave for now" all resume.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -46,6 +46,13 @@ import { ReportMistakeButton } from '../../../questionReports'
 
 const FONT_STEPS = [1, 1.15, 1.3, 0.9]
 
+/** "14:32" on the learner's own clock: when the exam's time runs out. */
+function endTime(expiresAtMs, offsetMs) {
+  const at = Number(expiresAtMs) - (Number(offsetMs) || 0)
+  if (!(Number(expiresAtMs) > 0)) return ''
+  return new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+}
+
 /**
  * The live clock.
  *
@@ -53,7 +60,7 @@ const FONT_STEPS = [1, 1.15, 1.3, 0.9]
  * on a 60-question paper that would re-render every option row sixty times a
  * minute on a phone that cannot spare it.
  */
-function ExamClock({ expiresAtMs, offsetMs, onExpire }) {
+function ExamClock({ expiresAtMs, offsetMs, onExpire, marking = false }) {
   const [seconds, setSeconds] = useState(() => remainingSeconds({ expiresAtMs, nowMs: Date.now(), offsetMs }))
   const firedRef = useRef(false)
   // Tick for each of the last 5 seconds and Buzz at zero, once per second
@@ -89,6 +96,8 @@ function ExamClock({ expiresAtMs, offsetMs, onExpire }) {
   }, [expiresAtMs, offsetMs, onExpire])
 
   const tone = timerTone(seconds)
+  // Handed in: a clock still counting would say there is time to lose.
+  if (marking) return <div className="pq-timer">Marking…</div>
   return (
     <div
       className={`pq-timer ${tone === 'warn' ? 'is-warn' : tone === 'danger' ? 'is-danger' : ''}`}
@@ -125,6 +134,8 @@ export default function QuizRunner({
   onSubmit,
   onAbandon,
   onSwitchToPractice,
+  // An exam left running: its clock goes on and nothing is thrown away.
+  onLeaveForNow,
   onExit,
   // "Report a mistake": { uid, surface, quizId, context } from the page, or
   // null for no button (guests, specs).
@@ -132,6 +143,7 @@ export default function QuizRunner({
 }) {
   const [fontStep, setFontStep] = useState(0)
   const [sheet, setSheet] = useState(null)
+  const [leaving, setLeaving] = useState('')
   const [shakingIndex, setShakingIndex] = useState(null)
   const [celebrateToken, setCelebrateToken] = useState(0)
   const [streak, setStreak] = useState(0)
@@ -227,8 +239,18 @@ export default function QuizRunner({
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
   }, [exam])
 
+  // One hand-in at a time: while the paper is being marked nothing on this
+  // screen can be changed or left.
+  const marking = exam && submitting
+
+  // The pop-up says "Marking your paper…" until the reply. If marking failed
+  // it closes, so the message and its Try again are in view.
+  useEffect(() => { if (submitError) setSheet(null) }, [submitError])
+  // The clock can run out behind another pop-up.
+  useEffect(() => { if (marking) setSheet((open) => (open === 'submit' ? open : null)) }, [marking])
+
   const handleChoose = useCallback((index) => {
-    if (!question) return
+    if (!question || marking) return
     if (isRevealed) return
     const wasCorrect = onChoose(question, index)
     // An exam shows no verdict, so the tap only says the answer was taken.
@@ -255,7 +277,7 @@ export default function QuizRunner({
       setShakingIndex(index)
       setTimeout(() => setShakingIndex(null), 480)
     }
-  }, [question, isRevealed, onChoose, exam, playRight, playWrong, playCue, streak])
+  }, [question, isRevealed, marking, onChoose, exam, playRight, playWrong, playCue, streak])
 
   const goTo = useCallback((index) => {
     onNavigate(Math.max(0, Math.min(total - 1, index)))
@@ -273,11 +295,17 @@ export default function QuizRunner({
     else onExit()
   }, [exam, onExit])
 
-  // Android back in an exam opens the exit sheet rather than leaving — the
-  // same question the on-screen arrow asks. Only asked when no sheet is open
-  // (an open sheet takes the press first; see backHandlerCore.js). Practice
-  // has nothing to lose, so its back is left alone.
-  useBackHandler(exam && sheet === null, () => { setSheet('exit') })
+  // Back in an exam, the phone's or the browser's, opens the exit sheet rather
+  // than leaving: the same question the on-screen arrow asks. An open sheet
+  // takes the press first (backHandlerCore.js). Practice has nothing to lose,
+  // so its back is left alone.
+  useBackHandler(exam && sheet === null, () => { if (!marking) setSheet('exit') }, { web: true })
+
+  // The pop-up stays, showing it is working, until the exam is really closed.
+  const endExam = async (what, how) => {
+    setLeaving(what)
+    try { await how() } finally { setLeaving(''); setSheet(null) }
+  }
 
   const pct = total > 0 ? (currentIndex / total) * 100 : 0
 
@@ -296,7 +324,7 @@ export default function QuizRunner({
             across sixty questions of wildly different lengths. */}
         <div className="pq-runner-sheet">
           <div className="pq-runner-top">
-            <button type="button" className="pq-icon-btn is-ghost" onClick={handleExit} aria-label={exam ? 'Leave the exam' : 'Leave practice'}>
+            <button type="button" className="pq-icon-btn is-ghost" onClick={handleExit} disabled={marking} aria-label={exam ? 'Leave the exam' : 'Leave practice'}>
               <IconBack size={20} />
             </button>
             {exam && attempt?.expiresAtMs ? (
@@ -304,6 +332,7 @@ export default function QuizRunner({
                 expiresAtMs={attempt.expiresAtMs}
                 offsetMs={clockOffsetMs}
                 onExpire={() => submitFor('timeup')}
+                marking={marking}
               />
             ) : (
               <div className="pq-mode-pill is-practice">Practice</div>
@@ -345,10 +374,10 @@ export default function QuizRunner({
               <p style={{ flex: '1 1 180px' }}>{submitError}</p>
               <button
                 type="button"
-                className="pq-nav-btn is-primary"
-                style={{ flex: '0 0 auto', minHeight: 44 }}
+                className="lhx-btn lhx-btn-second lhx-btn-sm"
                 onClick={() => submitFor(lastSubmitReason.current)}
                 disabled={submitting}
+                aria-busy={submitting || undefined}
               >
                 {submitting ? 'Marking…' : 'Try again'}
               </button>
@@ -420,19 +449,25 @@ export default function QuizRunner({
               {exam ? (
                 <>
                   {canGoBack && (
-                    <button type="button" className="pq-nav-btn" onClick={() => goTo(currentIndex - 1)}>
+                    <button type="button" className="lhx-btn lhx-btn-second" onClick={() => goTo(currentIndex - 1)} disabled={marking}>
                       <IconPrev size={18} />
                       Back
                     </button>
                   )}
-                  {last ? (
-                    <button type="button" className="pq-nav-btn is-finish" onClick={() => setSheet('submit')}>
-                      Finish and submit
+                  {last || marking ? (
+                    <button
+                      type="button"
+                      className="lhx-btn lhx-btn-primary pq-foot-go"
+                      onClick={() => setSheet('submit')}
+                      disabled={marking}
+                      aria-busy={marking || undefined}
+                    >
+                      {marking ? 'Marking your paper…' : 'Finish and submit'}
                     </button>
                   ) : (
                     <button
                       type="button"
-                      className="pq-nav-btn is-primary"
+                      className="lhx-btn lhx-btn-primary pq-foot-go"
                       onClick={() => goNext(nextIndex({ currentIndex, total, strictForward }))}
                     >
                       Next
@@ -445,7 +480,7 @@ export default function QuizRunner({
                   {/* Practice: Back to the question before. Its answer stays
                       locked with its coaching, so looking again changes nothing. */}
                   {canGoBack && (
-                    <button type="button" className="pq-nav-btn" onClick={() => goTo(currentIndex - 1)}>
+                    <button type="button" className="lhx-btn lhx-btn-second" onClick={() => goTo(currentIndex - 1)}>
                       <IconPrev size={18} />
                       Back
                     </button>
@@ -453,9 +488,10 @@ export default function QuizRunner({
                   {isRevealed ? (
                     <button
                       type="button"
-                      className={`pq-nav-btn ${last ? 'is-finish' : 'is-primary'}`}
+                      className="lhx-btn lhx-btn-primary pq-foot-go"
                       onClick={() => (last ? onSubmit({ reason: 'completed' }) : goNext(currentIndex + 1))}
                       disabled={submitting}
+                      aria-busy={submitting || undefined}
                     >
                       {last ? (submitting ? 'Marking…' : 'See how you did') : 'Continue'}
                       <IconNext size={18} />
@@ -492,7 +528,7 @@ export default function QuizRunner({
           showClock={exam && Boolean(attempt?.expiresAtMs)}
           submitting={submitting}
           onGoToBlank={(i) => { setSheet(null); goTo(i) }}
-          onSubmit={() => { setSheet(null); submitFor('submitted') }}
+          onSubmit={() => submitFor('submitted')}
           onClose={() => setSheet(null)}
         />
       )}
@@ -500,9 +536,12 @@ export default function QuizRunner({
         <ExitSheet
           answered={summary.answered}
           total={total}
+          until={endTime(attempt?.expiresAtMs, clockOffsetMs)}
           onStay={() => setSheet(null)}
-          onSwitchToPractice={() => { setSheet(null); onSwitchToPractice() }}
-          onLeave={() => { setSheet(null); onAbandon() }}
+          onLeaveForNow={() => { setSheet(null); onLeaveForNow() }}
+          working={leaving}
+          onSwitchToPractice={() => endExam('switch', onSwitchToPractice)}
+          onLeave={() => endExam('leave', onAbandon)}
         />
       )}
     </div>

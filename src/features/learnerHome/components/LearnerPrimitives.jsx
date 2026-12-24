@@ -5,6 +5,7 @@
  */
 import { RefreshCw } from 'lucide-react'
 import LearnerIcon from './LearnerIcon'
+import './learnerPrimitives.css'
 
 export function ProgressBar({ percent, label, tone = '', white = false }) {
   const value = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)))
@@ -55,7 +56,22 @@ export function ProgressRing({ percent, size = 56, stroke = 5, tone = 'var(--lhx
   )
 }
 
-export function EmptyState({ icon = 'learn', children }) {
+/**
+ * Nothing here yet. `children` are the words. A page that can say what to do
+ * next also passes `pose` (Zed: 'waving', 'thinking'…), a short `title` and
+ * `action` (its buttons), and the icon gives way to Zed.
+ */
+export function EmptyState({ icon = 'learn', pose = '', title = '', titleAs: Title = 'h2', action = null, children }) {
+  if (pose || title || action) {
+    return (
+      <div className="lhx-start">
+        {pose && <img className="lhx-start-zed" src={`/images/characters/poses/zed-${pose}.webp`} alt="" width="104" height="104" decoding="async" />}
+        {title && <Title className="lhx-start-title">{title}</Title>}
+        {children && <p className="lhx-start-text">{children}</p>}
+        {action && <div className="lhx-btn-row lhx-start-actions">{action}</div>}
+      </div>
+    )
+  }
   return (
     <div className="lhx-empty">
       <span className="lhx-empty-icon"><LearnerIcon name={icon} size={24} /></span>
@@ -69,7 +85,7 @@ export function ErrorState({ children = 'Something went wrong loading this secti
     <div className="lhx-error" role="alert">
       <p className="lhx-error-text">{children}</p>
       {onRetry && (
-        <button type="button" className="lhx-btn lhx-btn-sm lhx-btn-soft" onClick={onRetry}>
+        <button type="button" className="lhx-btn lhx-btn-sm lhx-btn-second" onClick={onRetry}>
           <RefreshCw size={18} aria-hidden="true" />
           Try again
         </button>

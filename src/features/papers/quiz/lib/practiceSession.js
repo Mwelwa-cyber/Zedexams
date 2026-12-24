@@ -91,6 +91,30 @@ export function resumeIndex({ questions = [], answered = {} } = {}) {
   return idx === -1 ? list.length - 1 : idx
 }
 
+/**
+ * Where "Carry on" would open a half-done practice run, or null when there is
+ * nothing to carry on: no answers yet, or every question answered.
+ *
+ * `device` is this phone's copy ({ attemptId, answers }), `cursor` the
+ * account's. The rules are the ones Start itself follows, so the button never
+ * promises a place Start will not open: the server only picks up a cursor that
+ * says it is unfinished, and once it says finished, a device copy of that
+ * server run is over too.
+ *
+ * @param {Array} questions the run's own questions (the free ones, without a plan)
+ * @returns {{question: number, answered: number} | null}
+ */
+export function savedPlace({ questions = [], device = null, cursor = null } = {}) {
+  const list = Array.isArray(questions) ? questions : []
+  const over = cursor?.finished === true && Boolean(device?.attemptId)
+  const mine = over ? {} : normalizeSession({ answered: device?.answers }).answered
+  const account = cursor?.finished === false ? normalizeSession(cursor).answered : {}
+  const answered = { ...account, ...mine }
+  const done = list.filter((q) => Number.isInteger(answered[q?.id])).length
+  if (done === 0 || done >= list.length) return null
+  return { question: resumeIndex({ questions: list, answered }) + 1, answered: done }
+}
+
 /** True when there is real work to come back to — drives the resume banner. */
 export function hasResumableWork(session, totalQuestions = 0) {
   const s = normalizeSession(session)

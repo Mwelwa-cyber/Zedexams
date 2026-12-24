@@ -29,10 +29,10 @@ import { isPendingLearnerGrade } from '../../../config/curriculum'
 import { isNativePlatform } from '../../../utils/runtime'
 import UpgradeModal from '../components/UpgradeModal'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import Icon from '../../../shared/components/Icon'
 import { Check, Lock } from '../../../shared/components/icons'
-import { useGoBack } from '../../../shared/hooks/useGoBack'
+import { useBackTo } from '../../../shared/hooks/useGoBack'
 
 function formatDate(value) {
   if (!value) return null
@@ -55,7 +55,7 @@ export function planWhenLine({ hasAccess, status, expiryLabel, daysLeft, gradeCl
 
 export default function LearnerSubscriptionPage() {
   const { userProfile } = useAuth()
-  const goBack = useGoBack('/dashboard')
+  const back = useBackTo('/dashboard')
   const { status, audience, isPro, isTrial, planLabel, benefits, expiry, daysLeft } = useSubscriptionReminder()
   const routeState = useLocation().state
   const hasAccess = isPro || isTrial
@@ -73,14 +73,9 @@ export default function LearnerSubscriptionPage() {
     <>
       <SeoHelmet title="My subscription" path="/my-subscription" noIndex />
 
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back" onClick={goBack} />
-      </div>
+      <LearnerPageTop back={back} title="My subscription" sub="Your plan and what it opens." />
 
       <div className="zs-sub">
-        <h1 className="zs-sub-h1">My subscription</h1>
-        <p className="zs-sub-lead">Your plan and what it opens.</p>
-
         <section className="zs-sub-plan" aria-label="Current plan">
           <p className="zs-sub-kicker">Current plan</p>
           <p className="zs-sub-name">{planLabel || 'Free'}</p>
@@ -124,7 +119,7 @@ export default function LearnerSubscriptionPage() {
           {isNativePlatform() && userProfile?.subscriptionProvider === 'google_play' && (
             <button
               type="button"
-              className="lhx-btn lhx-btn-white lhx-btn-block"
+              className="lhx-btn lhx-btn-second lhx-btn-block"
               onClick={() =>
                 import('../../../utils/playBilling').then((m) =>
                   m.openPlaySubscriptionManagement(userProfile?.googlePlayProductId))}

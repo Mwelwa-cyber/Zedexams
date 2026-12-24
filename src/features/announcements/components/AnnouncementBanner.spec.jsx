@@ -1,0 +1,37 @@
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+
+const h = vi.hoisted(() => ({ severity: 'info' }))
+vi.mock('../../../firebase/config', () => ({ db: {} }))
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ userProfile: { role: 'learner' } }) }))
+vi.mock('firebase/firestore', () => ({
+  collection: () => ({}),
+  query: () => ({}),
+  where: () => ({}),
+  onSnapshot: (_q, next) => {
+    next({ docs: [{ id: 'a', data: () => ({ title: 'New papers', body: 'Open Past papers.', severity: h.severity }) }] })
+    return () => {}
+  },
+}))
+
+import AnnouncementBanner from './AnnouncementBanner'
+
+function luminance(rgb) {
+  const [r, g, b] = rgb.match(/\d+/g).map(Number).map((v) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+describe('AnnouncementBanner', () => {
+  // The bar keeps its pale colour at night, so its words may not follow the theme.
+  it.each(['info', 'warn', 'success'])('%s: words can be read on their bar in every theme', (severity) => {
+    h.severity = severity
+    render(<AnnouncementBanner />)
+    const bar = screen.getByText('New papers').closest('[style]')
+    expect(bar.getAttribute('style')).not.toContain('var(')
+    const [light, dark] = [luminance(bar.style.backgroundColor), luminance(bar.style.color)]
+    expect((light + 0.05) / (dark + 0.05)).toBeGreaterThan(4.5)
+  })
+})

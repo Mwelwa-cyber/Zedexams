@@ -157,6 +157,16 @@ describe('GuardianLinkPanel', () => {
     expect(screen.getByText(/lessons and past papers still work/i)).toBeInTheDocument()
   })
 
+  it('an approved account with nobody linked is told there is nothing to do', async () => {
+    listMyLinkedParents.mockResolvedValue([])
+    render(<GuardianLinkPanel approved />)
+    expect(await screen.findByText('Your account is approved. You do not need to do anything.')).toBeInTheDocument()
+    expect(screen.queryByText(/Nobody is linked/i)).toBeNull()
+    // What an adult can see, and Childline, stay on the page in every state.
+    expect(screen.getByText('What they cannot see')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Childline/ })).toHaveAttribute('href', 'tel:116')
+  })
+
   it('says so when nobody is linked, rather than rendering an empty box', async () => {
     listMyLinkedParents.mockResolvedValue([])
     render(<GuardianLinkPanel />)

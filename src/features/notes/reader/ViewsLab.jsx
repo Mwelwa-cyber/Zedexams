@@ -236,8 +236,8 @@ function Faces({ block, solid, onWord }) {
       {won && (
         <div className="lhx-fb-row">
           {last
-            ? <button type="button" className="lhx-fb-again" onClick={again}>↺ Start again</button>
-            : <button type="button" className="lhx-fb-go" onClick={next}>Next question →</button>}
+            ? <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-sm" onClick={again}>↺ Start again</button>
+            : <button type="button" className="lhx-btn lhx-btn-second lhx-btn-sm" onClick={next}>Next question →</button>}
         </div>
       )}
     </>
@@ -310,10 +310,10 @@ function Stepper({ steps, render, onWord }) {
       <div className="lhx-gs-num" style={{ marginTop: 10 }}>STEP {i + 1} OF {steps.length}</div>
       <p className="lhx-fb-say lhx-vl-say" role="status" style={{ marginTop: 0 }}><InlineText text={steps[i].say} onWord={onWord} /></p>
       <div className="lhx-fb-row">
-        <button type="button" className="lhx-fb-again" disabled={i === 0} onClick={() => setI(i - 1)}>← Back</button>
+        <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-sm" disabled={i === 0} onClick={() => setI(i - 1)}>← Back</button>
         {i < last
-          ? <button type="button" className="lhx-fb-go" onClick={() => setI(i + 1)}>Next step →</button>
-          : <button type="button" className="lhx-fb-again" onClick={() => setI(0)}>↺ Start again</button>}
+          ? <button type="button" className="lhx-btn lhx-btn-second lhx-btn-sm" onClick={() => setI(i + 1)}>Next step →</button>
+          : <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-sm" onClick={() => setI(0)}>↺ Start again</button>}
       </div>
     </>
   )
@@ -422,7 +422,7 @@ function Reveal({ block, solid, onWord }) {
       <Paper viewBox={iso.viewBox} label={`${solid.name} in isometric with its sizes`}><Shapes list={iso.shapes} font={iso.font} /></Paper>
       <p className="lhx-fb-say"><InlineText text={block.ask || `Draw the front view, end view and plan in **${angle} angle** on paper. Then check your drawing.`} onWord={onWord} /></p>
       {!open
-        ? <div className="lhx-fb-row"><button type="button" className="lhx-fb-go" onClick={() => setOpen(true)}>I have drawn it. Show the answer</button></div>
+        ? <div className="lhx-fb-row"><button type="button" className="lhx-btn lhx-btn-second lhx-btn-sm" onClick={() => setOpen(true)}>I have drawn it. Show the answer</button></div>
         : (
           <>
             <Paper viewBox={made.viewBox} label={`The finished ${angle} angle drawing of the ${solid.name}`}>

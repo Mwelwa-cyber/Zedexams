@@ -14,11 +14,14 @@
  */
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
+import { useState } from 'react'
 import Button from '../../../shared/components/Button'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 
 export default function FamilyClosed() {
   const { currentUser, logout } = useAuth()
   const navigate = useNavigate()
+  const [asking, setAsking] = useState(false)
 
   // Signed in: "/" would send a parent straight back here (RootRedirect resolves
   // it by role), so the way out is to sign out first and THEN go home.
@@ -47,9 +50,19 @@ export default function FamilyClosed() {
             >
               My children &amp; consent
             </Link>
-            <Button variant="primary" size="lg" fullWidth onClick={signOutAndGoHome}>
+            <Button variant="primary" size="lg" fullWidth onClick={() => setAsking(true)}>
               Sign out and go to ZedExams
             </Button>
+            <ConfirmDialog
+              open={asking}
+              emphasis="cancel"
+              title="Sign out of ZedExams?"
+              message="You will need to sign in again to come back."
+              cancelLabel="Stay signed in"
+              confirmLabel="Sign out"
+              onCancel={() => setAsking(false)}
+              onConfirm={() => { setAsking(false); signOutAndGoHome() }}
+            />
           </>
         ) : (
           <Link

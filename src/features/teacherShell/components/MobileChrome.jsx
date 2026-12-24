@@ -124,7 +124,7 @@ export function NavDrawer({
 
   return (
     <div className={`tdv2m-drawer-root ${open ? 'is-open' : ''}`} aria-hidden={!open}>
-      <div className="tdv2m-backdrop" onPointerDown={onClose} />
+      <div className="tdv2m-backdrop" onClick={onClose} />
       <div
         className="tdv2m-drawer"
         role="dialog"

@@ -1,31 +1,62 @@
-/* Topic quizzes — the hub and the results screen. The runner itself is the
-   paper quiz's, so it carries its own styles (paperQuiz.css). */
+/* Topic quizzes: the list (/topics, inside the learner shell, so it reads the
+   `--lhx-*` colours) and the quiz's own result (outside the shell, on the
+   paper quiz's `--pq-*` colours). The runner is the paper quiz's. */
+
+/* ── The list ───────────────────────────────────────────────────── */
+.lhx .tq-h2 { margin: 0 0 10px; font-size: var(--lhx-fs-section); font-weight: 900; color: var(--lhx-ink); }
+.lhx .tq-grades { display: flex; flex-wrap: wrap; gap: 8px; }
+.lhx .tq-grades button {
+  min-height: 44px; padding: 0 16px; border-radius: var(--lhx-corner-pill); cursor: pointer;
+  border: 2px solid var(--lhx-second-line); background: var(--lhx-second-bg); color: var(--lhx-ink);
+  font: inherit; font-size: var(--lhx-fs-body); font-weight: 900;
+}
+.lhx .tq-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.lhx .tq-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; cursor: pointer;
+  border: 2px solid var(--lhx-line); border-radius: var(--lhx-corner-control); background: var(--lhx-card); color: var(--lhx-ink);
+  font: inherit; font-size: var(--lhx-fs-small); font-weight: 800; line-height: 1.25; text-align: center; overflow-wrap: anywhere;
+}
+.lhx .tq-tile > span:last-child { min-width: 0; max-width: 100%; }
+.lhx .tq-tile img, .lhx .tq-tile-letter { width: 48px; height: 48px; border-radius: 12px; }
+.lhx .tq-tile-letter { display: grid; place-items: center; background: var(--lhx-track); font-size: 22px; font-weight: 900; }
+.lhx :is(.tq-tile, .tq-grades button)[aria-pressed='true'] { border-color: var(--lhx-ring); background: var(--lhx-second-press); }
+.lhx :is(.tq-tile, .tq-row, .tq-grades button):focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
+
+.lhx .tq-rows { list-style: none; margin: 0; padding: 4px 0; overflow: hidden; }
+.lhx .tq-rows li + li { border-top: 1px solid var(--lhx-line); }
+.lhx .tq-row {
+  box-sizing: border-box; width: 100%; min-height: 60px; padding: 10px 14px 10px 16px;
+  display: flex; align-items: center; gap: 10px; border: 0; background: transparent; cursor: pointer;
+  color: var(--lhx-ink); font: inherit; text-align: left; text-decoration: none;
+}
+.lhx .tq-row:active { background: var(--lhx-track); }
+.lhx .tq-row svg { flex-shrink: 0; color: var(--lhx-muted); }
+.lhx .tq-row:focus-visible { outline-offset: -4px; border-radius: var(--lhx-corner-control); }
+.lhx .tq-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lhx .tq-row-name { font-size: var(--lhx-fs-btn); font-weight: 900; line-height: 1.3; overflow-wrap: anywhere; }
+.lhx .tq-row-meta { font-size: var(--lhx-fs-small); font-weight: 700; color: var(--lhx-muted); }
+.lhx .tq-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.lhx .tq-empty p { margin: 0; font-size: var(--lhx-fs-body); font-weight: 700; color: var(--lhx-ink); }
+
+@media (min-width: 1000px) {
+  .lhx .tq-tiles { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+  .lhx .tq-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1px; background: var(--lhx-card); }
+  .lhx .tq-rows li + li { border-top: 0; }
+  .lhx .tq-rows li:nth-child(n + 3) { border-top: 1px solid var(--lhx-line); }
+  .lhx .tq-rows li:nth-child(even) { border-left: 1px solid var(--lhx-line); }
+}
+
+/* ── The quiz page's own screens ────────────────────────────────── */
 .tq { min-height: 100vh; background: var(--pq-bg); color: var(--pq-ink); }
-.tq-wrap { max-width: 640px; margin: 0 auto; padding: 24px 18px 48px; }
-.tq-hero { background: var(--pq-grad-hero); color: #fff; border-radius: 22px; padding: 22px 20px; margin-bottom: 20px; }
-.tq-hero .tq-kicker, .tq-hero .tq-title, .tq-hero .tq-lead { color: #fff; }
-.tq-kicker { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--pq-ink-3); }
-.tq-title { font-size: 24px; font-weight: 800; margin: 6px 0 4px; line-height: 1.2; }
-.tq-lead { margin: 0; font-size: 15px; opacity: .92; }
-.tq-note { color: var(--pq-ink-2); font-size: 15px; margin: 16px 0; }
-.tq-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-.tq-chip { border: 2px solid var(--pq-line); background: var(--pq-surface); color: var(--pq-ink-2); border-radius: 999px; padding: 6px 14px; font-weight: 700; cursor: pointer; }
-.tq-chip.is-on { border-color: var(--pq-indigo); color: var(--pq-indigo); background: var(--pq-indigo-100); }
-.tq-subject { margin-bottom: 22px; }
-.tq-subject-name { font-size: 18px; font-weight: 800; margin: 0 0 10px; }
-.tq-topics { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.tq-topic { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 16px; background: var(--pq-surface); border: 2px solid var(--pq-line); color: inherit; text-decoration: none; }
-.tq-topic:active { border-color: var(--pq-indigo); }
-.tq-topic.is-locked { opacity: .6; }
-.tq-topic-name { font-weight: 800; font-size: 16px; }
-.tq-topic-meta { font-size: 13px; color: var(--pq-ink-3); font-weight: 600; }
-.tq-score { background: var(--pq-surface); border-radius: 20px; padding: 22px; text-align: center; margin: 18px 0; border: 2px solid var(--pq-line); }
-.tq-score-big { font-size: 40px; font-weight: 800; color: var(--pq-indigo); }
-.tq-score-sub { color: var(--pq-ink-2); font-weight: 600; }
-.tq-review { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 6px; }
-.tq-review li { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; background: var(--pq-surface); border-radius: 12px; padding: 10px 12px; font-size: 14px; color: var(--pq-ink-2); }
-.tq-again { font-size: 17px; font-weight: 800; margin: 0 0 10px; color: var(--pq-ink); }
-.tq-review-meta { font-size: 12px; font-weight: 700; color: var(--pq-ink-3); }
+.tq-wrap { max-width: 640px; margin: 0 auto; padding: calc(var(--pq-safe-t) + 12px) 16px 48px; }
+.tq-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tq-wait { padding-top: 20px; }
+.tq-gone { padding-top: 48px; text-align: center; }
+.tq-gone h1 { margin: 0; font-size: 22px; font-weight: 900; line-height: 1.2; }
+.tq-gone p { margin: 8px 0 20px; font-size: 15px; font-weight: 700; color: var(--pq-ink-2); }
+.tq-review { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 8px; }
+.tq-review li { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; background: var(--pq-surface); border-radius: 16px; padding: 12px 14px; font-size: 14px; color: var(--pq-ink-2); }
+.tq-again { font-size: 17px; font-weight: 900; margin: 22px 0 10px; color: var(--pq-ink); }
+.tq-review-meta { font-size: 12px; font-weight: 700; color: var(--pq-ink-2); }
 .tq-review-q { font-size: 15px; font-weight: 700; color: var(--pq-ink); }
 .tq-review-right { font-weight: 800; color: var(--pq-ink); border-left: 4px solid var(--pq-green); padding-left: 8px; }
-.tq-back { display: block; text-align: center; margin-top: 16px; color: var(--pq-indigo); font-weight: 700; text-decoration: none; }

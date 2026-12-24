@@ -5,10 +5,7 @@
  * classes (paperVisuals.js), so a subject has one colour across Papers.
  */
 
-.lhx .zs-ma { --skeleton-base: #dfe1f7; --skeleton-hi: #f7f8ff; display: flex; flex-direction: column; gap: 14px; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .zs-ma { --skeleton-base: #333336; --skeleton-hi: #45454a; }
-.lhx .zs-ma-h1 { margin: 0; font-size: 24px; font-weight: 900; color: var(--lhx-ink); }
-.lhx .zs-ma-lead { margin: -6px 0 0; font-size: 14px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-ma { display: flex; flex-direction: column; gap: 14px; }
 .lhx .zs-ma-section { margin: 4px 0 0; font-size: 16px; font-weight: 900; color: var(--lhx-ink); }
 .lhx .zs-ma-list { display: flex; flex-direction: column; gap: 10px; }
 @media (min-width: 1000px) {
@@ -24,13 +21,12 @@
 }
 .lhx .zs-ma-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .lhx .zs-ma-title { margin: 0; font-size: 15px; font-weight: 900; color: var(--lhx-ink); }
-.lhx .zs-ma-sub { margin: 0; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
-.lhx .zs-ma-meta { margin: 0; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-ma-sub { margin: 0; font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-ma-meta { margin: 0; font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
 .lhx .zs-ma-meta strong { color: var(--lhx-ink); font-weight: 900; }
 .lhx .zs-ma-bar { height: 6px; border-radius: 999px; background: var(--lhx-track); overflow: hidden; margin-top: 2px; }
 .lhx .zs-ma-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--lhx-indigo2); }
 .lhx .zs-ma-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.lhx .zs-ma-actions .lhx-btn-white { color: var(--lhx-indigo-text); }
 
 .lhx .zs-ma-actions .is-wide { grid-column: 1 / -1; }
 

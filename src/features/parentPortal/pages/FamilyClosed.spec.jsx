@@ -50,6 +50,8 @@ describe('FamilyClosed', () => {
     mount('/family')
     expect(screen.queryByRole('link', { name: /go to zedexams/i })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /sign out and go to zedexams/i }))
+    expect(auth.logout).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
     expect(auth.logout).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/))
   })

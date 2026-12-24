@@ -22,22 +22,28 @@
  * is done today.
  */
 import { useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../progress.css'
 import {
-  useLearnerDashboard, EmptyState, ErrorState, SectionSkeleton,
+  useLearnerDashboard, EmptyState, ErrorState, subjectPictureUrl, subjectPictureForSlug,
 } from '../../learnerHome'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { capture } from '../../../utils/analytics'
 import { termLabelShort } from '../../../utils/learnerCalendar'
 import { listSessions } from '../../../utils/examTimetableLogic'
 import { buildStudyPlan, focusReason, daysUntil, practiceDestination } from '../lib/progressCore'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { subjectSlug } from '../../../shared/utils/topicQuizLinks.js'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
 
-const TOPIC_ICON = '🎯'
+/** The subject's own picture, whether the row says "science" or "Integrated Science". */
+function pictureFor(item) {
+  const id = item.practice?.subjectId || item.subject
+  return subjectPictureUrl(id) || subjectPictureForSlug(subjectSlug(item.subjectLabel || item.subject || ''))
+}
 
 // "General" is the bucket for questions with no topic, not a topic: say what
 // it is rather than print the bucket's name (the quiz's own topic, when the
@@ -48,7 +54,7 @@ const titleOf = (item) => (item.untagged && item.displayTopic === item.topic
 
 export default function StudyPlanPage() {
   const navigate = useNavigate()
-  const goUp = useGoUp('/progress')
+  const back = useBackTo('/progress')
   const { loading, error, data, learner, timetables, refresh } = useLearnerDashboard({ extras: true })
 
   const plan = useMemo(() => buildStudyPlan(data?.weakTopics), [data?.weakTopics])
@@ -72,13 +78,10 @@ export default function StudyPlanPage() {
   }, [timetables])
 
   const destinationFor = (item) => practiceDestination(item, { unlocked })
-  const practise = (item) => {
-    const dest = destinationFor(item)
-    capture('study_plan_practise', {
-      topic: item.topic, subject: item.subject, destination: dest.kind,
-    })
-    navigate(dest.path)
-  }
+  const record = (item) => capture('study_plan_practise', {
+    topic: item.topic, subject: item.subject, destination: destinationFor(item).kind,
+  })
+  const practise = (item) => { record(item); navigate(destinationFor(item).path) }
 
   const reading = data?.learningResume || null
   const checklist = [
@@ -105,18 +108,16 @@ export default function StudyPlanPage() {
   return (
     <div className="lhx-sp">
       <SeoHelmet title="Study Plan" path="/study-plan" noIndex />
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to My progress" onClick={goUp} />
-        <div>
-          <h1 className="lhx-back-title">Study Plan</h1>
-          {data?.activeTerm?.term && <div className="lhx-back-sub">{termLabelShort(data.calendar, data.activeTerm.term)}</div>}
-        </div>
-      </div>
+      <LearnerPageTop
+        back={back}
+        title="Study Plan"
+        sub={data?.activeTerm?.term ? termLabelShort(data.calendar, data.activeTerm.term) : ''}
+      />
 
       {error ? (
         <div className="lhx-card"><ErrorState onRetry={refresh}>We couldn’t load your study plan.</ErrorState></div>
       ) : loading ? (
-        <div className="lhx-card"><SectionSkeleton lines={5} height={56} /></div>
+        <LearnerLoading shape="list" label="Loading your study plan…" onRetry={refresh} />
       ) : (
         <>
           {/* The countdown appears only when a timetable is published —
@@ -137,30 +138,43 @@ export default function StudyPlanPage() {
               <div className="lhx-card"><ErrorState onRetry={refresh}>We couldn’t load your scores.</ErrorState></div>
             ) : plan.length === 0 ? (
               <div className="lhx-card">
-                <EmptyState icon="learn">
-                  Nothing to focus on yet — finish a few quizzes and the topics worth practising will appear here.
+                <EmptyState
+                  pose="thinking"
+                  title="Nothing to focus on yet"
+                  titleAs="h3"
+                  action={<Link to="/take-quiz" className="lhx-btn lhx-btn-primary">Take a quiz</Link>}
+                >
+                  Finish a few quizzes and the topics to practise show up here.
                 </EmptyState>
               </div>
             ) : (
               <ul className="lhx-sp-list">
-                {plan.map((item) => {
+                {plan.map((item, i) => {
                   const dest = destinationFor(item)
                   const title = titleOf(item)
+                  const reason = focusReason(item)
+                  const picture = pictureFor(item)
+                  // The top row is also the "Practise" row of Today's plan.
+                  const today = i === 0 && !finished.quiz
                   return (
-                    <li key={`${item.subject}|${item.topic}`} className="lhx-card lhx-sp-topic">
-                      <span className="lhx-sp-ic" aria-hidden="true">{TOPIC_ICON}</span>
-                      <span className="lhx-sp-txt">
-                        <b>{title}</b>
-                        <small>{focusReason(item)}</small>
-                        {dest.hint && <small className="lhx-sp-quiz">{dest.hint}</small>}
-                      </span>
-                      <button
-                        type="button"
-                        className="lhx-sp-practise"
-                        onClick={() => practise(item)}
+                    <li key={`${item.subject}|${item.topic}`}>
+                      {/* One link, the whole card. The pill only looks like a button. */}
+                      <Link
+                        to={dest.path}
+                        className="lhx-card lhx-press lhx-sp-topic"
+                        aria-label={`${dest.action}: ${[title, reason, today ? 'in today’s plan' : ''].filter(Boolean).join(', ')}`}
+                        onClick={() => record(item)}
                       >
-                        {dest.action}
-                      </button>
+                        {picture
+                          ? <img className="lhx-sp-ic" src={picture} alt="" width="44" height="44" decoding="async" />
+                          : <span className="lhx-sp-ic" aria-hidden="true">{(item.subjectLabel || title).charAt(0)}</span>}
+                        <span className="lhx-sp-txt">
+                          <b>{title}{today && <span className="lhx-sp-tag">Today</span>}</b>
+                          <small>{reason}</small>
+                          {dest.hint && <small className="lhx-sp-quiz">{dest.hint}</small>}
+                        </span>
+                        <span className={`lhx-btn lhx-btn-sm ${i === 0 ? 'lhx-btn-primary' : 'lhx-btn-second'}`}>{dest.action}</span>
+                      </Link>
                     </li>
                   )
                 })}

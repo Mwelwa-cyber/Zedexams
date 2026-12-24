@@ -4104,9 +4104,10 @@ body {
   box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
   border-radius: 8px;
 }
-/* Make sure the ring shows above sibling content */
-a:focus-visible, button:focus-visible, input:focus-visible,
-select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+/* Make sure the ring shows above sibling content. In :where(), so it weighs
+   nothing: a control placed by its own class (.absolute, .fixed) must not jump
+   when it is focused. Not on fields: a raised field covers the icon inside it. */
+:where(a, button, [tabindex]):where(:focus-visible) {
   position: relative; z-index: 1;
 }
 
@@ -7885,20 +7886,15 @@ html[data-theme='night'] body [class*='bg-gradient-to-'][class*='from-'][class*=
 }
 
 /* ── Quiz runner on a phone turned sideways ─────────────────────────────────
- * In landscape a phone is only ~360-420px tall. The quiz runner pinned a
- * header at the top AND a three-row bar (section label, section dots, Prev /
- * Submit / Next) at the bottom, which left a thin strip for the question. On a
- * short landscape screen the header now scrolls away with the page, the bottom
- * bar keeps only the Prev / Submit / Next row, and the page's bottom padding
- * shrinks to match. Answered/left counts stay in the header.
+ * In landscape a phone is only ~360-420px tall. A pinned header AND a pinned
+ * bar left a thin strip for the question, so on a short landscape screen the
+ * header scrolls away with the page and the bottom bar (Previous / Next) and
+ * the page's bottom padding shrink to match.
  * Unlayered so it outranks the Tailwind utilities on the same elements.
  * Guarded by src/features/quiz/pages/quizLandscapeLayout.test.js. */
 @media (orientation: landscape) and (max-height: 500px) {
   .zx-quiz-top {
     position: static !important;
-  }
-  .zx-quiz-bottom-progress {
-    display: none !important;
   }
   .zx-quiz-bottom > div {
     padding-top: 0.5rem !important;

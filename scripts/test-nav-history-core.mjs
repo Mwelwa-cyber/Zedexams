@@ -10,12 +10,12 @@ import {
   upAction, backAction, tabNavAction, TAB_FROM_HOME,
   rememberScroll, recallScroll, resetScrollMemory, scrollTargetFor,
   declarePageParent, declaredPageParent, resetPageParents, noHistoryBackAction, EXIT_CONFIRM_WINDOW_MS,
-  installPopGuard, setPopGuard,
+  installPopGuard, setPopGuard, allowNextPop, stepBack, resetPopGuards, backPageName, backTo,
 } from '../src/shared/utils/navHistoryCore.js'
 
 let passed = 0
 function test(name, fn) {
-  resetNavHistory(); resetScrollMemory(); resetPageParents()
+  resetNavHistory(); resetScrollMemory(); resetPageParents(); resetPopGuards()
   fn()
   passed += 1
   console.log(`  ✓ ${name}`)
@@ -253,6 +253,132 @@ test('a page whose history index is unknown is never guarded, so nobody is trapp
   win.move(-1)
   assert.deepEqual(win.routerSaw, [0])
   remove()
+})
+
+test('a press never reaches a guard until the URL is home, however fast Back is pressed', () => {
+  const { win, remove } = fakeWindow(5)
+  const queue = []
+  win.history.go = (n) => queue.push(n)
+  let asked = 0
+  setPopGuard(() => { asked += 1 }, 5)
+  win.move(-1)
+  win.move(-1) // before the first was undone
+  assert.equal(asked, 0)
+  while (queue.length) win.move(queue.shift())
+  // Whatever order the browser answers in, it ends on this page, asked once.
+  assert.equal(win.at, 5)
+  assert.equal(asked, 1)
+  assert.deepEqual(win.routerSaw, [])
+  remove()
+})
+
+test('a pop-up over a guarded page is asked first; the page is asked for the next press', () => {
+  const { win, remove } = fakeWindow(2)
+  const seen = []
+  setPopGuard(() => seen.push('page'), 2)
+  const closePopup = setPopGuard(() => { seen.push('popup'); closePopup() }, 2)
+  win.move(-1); win.move(-1)
+  assert.deepEqual(seen, ['popup', 'page'])
+  assert.equal(win.at, 2)
+  remove()
+})
+
+test("the app's own step back is not asked about, and the next press is", () => {
+  const { win, remove } = fakeWindow(2)
+  let asked = 0
+  setPopGuard(() => { asked += 1 }, 2)
+  allowNextPop()
+  win.move(-1)
+  assert.deepEqual([win.at, asked], [1, 0])
+  win.move(-1)
+  assert.deepEqual([win.at, asked], [2, 1]) // back to the guarded entry
+  remove()
+})
+
+test('two taps on one back button go back one page', () => {
+  const steps = []
+  const go = (n) => steps.push(n)
+  stepBack(go, 1000); stepBack(go, 1200)
+  assert.deepEqual(steps, [-1])
+  stepBack(go, 3000) // it did not move, and the learner tries again
+  assert.deepEqual(steps, [-1, -1])
+})
+
+test('a new page opened in the same place answers its first tap', () => {
+  const steps = []
+  const go = (n) => steps.push(n)
+  globalThis.window = { history: { state: { idx: 2, key: 'a' } } }
+  try {
+    stepBack(go, 1000)
+    window.history.state = { idx: 2, key: 'b' }
+    stepBack(go, 1200); stepBack(go, 1300)
+    assert.deepEqual(steps, [-1, -1])
+  } finally { delete globalThis.window }
+})
+
+// ── A back button that says where it goes ───────────────────────────────────
+
+const SUBJECTS = { mathematics: 'Mathematics' }
+const back = (args) => backTo({ idx: 3, fallback: '/notes', subjectName: (id) => SUBJECTS[id], ...args })
+
+test('back goes to the page the learner came from, and the words say so', () => {
+  const pop = (label) => ({ type: 'pop', label })
+  const from = (previousPath, currentPath = '/notes/n1') => back({ previousPath, currentPath })
+  assert.deepEqual(from('/dashboard'), pop('Back to Home'))
+  assert.deepEqual(from('/progress'), pop('Back to My progress'))
+  assert.deepEqual(from('/subjects/mathematics?term=2'), pop('Back to Mathematics'))
+  assert.deepEqual(from('/subjects/unheard-of'), pop('Back to the subject'))
+  assert.deepEqual(from('/study-topic?subject=a&topic=b'), pop('Back to the topic'))
+  assert.deepEqual(from('/notes'), pop('Back to Notes'))
+})
+
+test('back never returns into a quiz, a result, sign-in, or another page like this one', () => {
+  const home = { type: 'replace', to: '/notes', label: 'Back to Notes' }
+  for (const previousPath of [
+    '/quiz/q1', '/results/r1', '/daily', '/login', '/register', '/papers/p1/quiz', '/papers/p1/practice',
+    '/topics/7/science/plants', '/games/play/g1', '/games/bee/c1/play', '/exam-results/a1', '/setup',
+    '/notes/n2', '/notes/reader-preview', '/admin/users', null,
+  ]) {
+    assert.deepEqual(back({ previousPath, currentPath: '/notes/n1' }), home, String(previousPath))
+  }
+  // Nothing behind at all: a notification, a shared link, a cold start.
+  assert.deepEqual(back({ idx: 0, previousPath: null, currentPath: '/notes/n1' }), home)
+  assert.deepEqual(back({ idx: null, previousPath: '/dashboard', currentPath: '/notes/n1' }), home)
+})
+
+test("the page's own list is always a page to go back to, and an unnamed one just says Back", () => {
+  assert.deepEqual(back({ previousPath: '/games/duel', currentPath: '/x', fallback: '/games/duel' }), { type: 'pop', label: 'Back' })
+  // Same page name behind, but it IS the fallback: a topic's back to the topic list.
+  assert.deepEqual(
+    back({ previousPath: '/study-topic', currentPath: '/study-topic?topic=b', fallback: '/study-topic' }),
+    { type: 'pop', label: 'Back to topics' },
+  )
+  assert.equal(backPageName('/papers/p1/grade-7-science'), 'the paper')
+  assert.equal(backPageName('/papers/leaderboard'), 'the leaderboard')
+})
+
+test('the page behind survives a reload, and is not passed on by a copied entry', () => {
+  const entry = { state: { idx: 1, key: 'k1' } }
+  globalThis.window = { history: { get state() { return entry.state }, replaceState: (state) => { entry.state = state } } }
+  try {
+    recordHistoryEntry(0, '/progress')
+    recordHistoryEntry(1, '/study-topic?topic=b')
+    assert.equal(entry.state.key, 'k1') // the router's own fields are untouched
+    resetNavHistory() // a reload: the entry stays, the memory does not
+    recordHistoryEntry(1, '/study-topic?topic=b')
+    assert.equal(previousPathFor(1), '/progress')
+    resetNavHistory()
+    entry.state = { ...entry.state, idx: 2 } // PaperReaderOverlay's marker entry
+    assert.equal(previousPathFor(2), null)
+  } finally { delete globalThis.window }
+})
+
+test('with nothing behind, a topic goes up to the topic list', () => {
+  assert.deepEqual(
+    noHistory({ pathname: '/study-topic?topic=b', parent: '/study-topic' }),
+    { type: 'replace', to: '/study-topic' },
+  )
+  assert.deepEqual(noHistory({ pathname: '/study-topic', parent: '/study-topic' }), { type: 'confirm-exit' })
 })
 
 console.log(`\nnav-history-core: ${passed} tests passed`)

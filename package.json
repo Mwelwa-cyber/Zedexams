@@ -485,6 +485,7 @@
     "test:scroll-to-top": "node scripts/test-scroll-to-top.mjs",
     "test:back-handler-core": "node scripts/test-back-handler-core.mjs",
     "test:question-report-core": "node scripts/test-question-report-core.mjs",
+    "test:notes-search-suggest": "node src/features/notes/lib/searchSuggest.test.js",
     "test:syllabi-place": "node src/features/teacherHome/lib/syllabiPlaceCore.test.js",
     "test:plan-locks": "node src/features/dashboardV2/lib/planLocks.test.js",
     "test:dashboard-today": "node src/features/dashboardV2/lib/todayCore.test.js",

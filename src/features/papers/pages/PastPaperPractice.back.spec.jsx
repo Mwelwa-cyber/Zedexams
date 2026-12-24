@@ -1,12 +1,11 @@
 /**
  * Timed practice and the Android back button.
  *
- * The run has no exit button, and leaving files the attempt as abandoned —
- * so back must ask first. Driven through handleBackPress(), the call the
+ * Leaving files the attempt as abandoned, so Leave and back both ask first. Driven through handleBackPress(), the call the
  * Capacitor listener makes.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
@@ -26,6 +25,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../../utils/pastPapers', () => mocks)
 
 import PastPaperPractice from './PastPaperPractice'
+import { tapClock } from '../../../shared/hooks/useTapGuard'
 import { handleBackPress, __resetBackHandlers } from '../../../shared/utils/backHandlerCore'
 
 /** The clock is the learner's to start. */
@@ -45,8 +45,11 @@ function renderRun() {
   )
 }
 
+let clock = 0
 beforeEach(() => {
   vi.clearAllMocks()
+  // Every tap here is a second after the last, so none is a double tap.
+  vi.spyOn(tapClock, 'now').mockImplementation(() => { clock += 1000; return clock })
   __resetBackHandlers()
   mocks.getPaper.mockResolvedValue({
     id: 'p1', status: 'published', title: 'Mathematics 2024', grade: 7, year: 2024,
@@ -84,7 +87,7 @@ describe('timed practice — Android back', () => {
       act(() => { handled = handleBackPress() })
       expect(handled).toBe(true)
     })
-    fireEvent.click(screen.getByText('Leave'))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Leave' }))
     expect(await screen.findByText('PAPER PAGE')).toBeInTheDocument()
     expect(mocks.abandonPaperAttempt).toHaveBeenCalledWith('att1')
   })
@@ -127,5 +130,34 @@ describe('timed practice — Android back', () => {
     fireEvent.click(again)
     await startRun()
     expect(mocks.startPaperAttempt).toHaveBeenCalledTimes(1)
+  })
+
+  it('has a Leave button on screen that asks the same question, with staying first', async () => {
+    renderRun()
+    await startRun()
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
+    const ask = screen.getByRole('alertdialog')
+    expect(ask).toHaveTextContent('Leave this practice run?')
+    expect([...ask.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(['Keep going', 'Leave'])
+    expect(mocks.abandonPaperAttempt).not.toHaveBeenCalled()
+  })
+
+  it('has a way back before the clock starts', async () => {
+    renderRun()
+    await screen.findByRole('button', { name: 'Start' })
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the paper' }))
+    expect(await screen.findByText('PAPER PAGE')).toBeInTheDocument()
+    expect(mocks.startPaperAttempt).not.toHaveBeenCalled()
+  })
+
+  it('ends on the time, with one main step and the way to the paper', async () => {
+    renderRun()
+    await startRun()
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Finish' }).at(-1))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Time recorded' })).toBeInTheDocument()
+    expect(document.querySelectorAll('.lhx-btn-primary')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Read this paper' }))
+    expect(await screen.findByText('PAPER PAGE')).toBeInTheDocument()
   })
 })

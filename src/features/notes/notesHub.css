@@ -19,6 +19,19 @@
 }
 .lhx-note-search::placeholder { color: var(--lhx-muted); }
 
+.lhx-note-search:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
+
+/* Nothing matched: what to try instead. */
+.lhx-note-none { text-align: center; }
+.lhx-note-none p { margin: 0 0 12px; font-size: var(--lhx-fs-body); font-weight: 700; line-height: 1.45; color: var(--lhx-muted); overflow-wrap: anywhere; }
+.lhx-note-none .lhx-btn-row { justify-content: center; }
+.lhx-note-none .lhx-btn { flex: 0 1 auto; min-width: 140px; }
+/* A computer's search box starts at the left edge, so this does too. */
+@media (min-width: 1000px) {
+  .lhx-note-none { text-align: left; }
+  .lhx-note-none .lhx-btn-row { justify-content: flex-start; }
+}
+
 /* ── Row affordances: learned state + per-note offline download ──── */
 
 /* The row is a flex pair, not one button: a download control nested
@@ -36,8 +49,10 @@
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   font-size: 16px; line-height: 1;
 }
-.lhx-note-dl-label { font-size: 10.5px; font-weight: 900; }
+.lhx-note-dl-label { font-size: var(--lhx-fs-label); font-weight: 900; }
 .lhx-note-dl { color: var(--lhx-blue-deep); }
+.lhx-note-dl:active, .lhx-pick-dl:active:not(:disabled) { transform: scale(0.98); }
+.lhx-note-dl:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
 .lhx-note-dl:disabled { opacity: 0.6; cursor: default; }
 
 /* ── Design A: subject card, number badge, state pill, quiz score ─ */
@@ -159,7 +174,7 @@
 }
 .lhx-pick-card:active { transform: scale(0.98); }
 .lhx-pick-card:focus-visible,
-.lhx-pick-dl:focus-visible { outline: 3px solid var(--lhx-indigo2); outline-offset: 2px; }
+.lhx-pick-dl:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
 
 /* Home's subject pictures already sit on their own rounded tile. */
 .lhx-pick-pic {

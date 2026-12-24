@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import {
   GOAL_TARGETS, MAX_GOALS, dayString, shortDay, dateChoices, goalSummary,
   cleanGoal, normalizeGoals, goalFor, goalsFull, setGoal, removeGoal, toStoredGoals,
-  labelFromKey, goalRow, studyTopicPath,
+  labelFromKey, goalRow, studyTopicPath, splitWorkFirst, findTopics,
 } from './studyGoalsCore.js'
 
 let failures = 0
@@ -111,6 +111,24 @@ test('My goals: the bar fills to the score, the line sits at the target', () => 
 test('the Study a topic link', () => {
   assert.equal(studyTopicPath({ subject: 'mathematics', topic: 'fractions' }), '/study-topic?subject=mathematics&topic=fractions')
   assert.equal(studyTopicPath({}), '/study-topic')
+})
+
+test('the picker: up to three topics under 60% first, lowest first, then the rest in order', () => {
+  const topics = ['a', 'b', 'c', 'd', 'e', 'f'].map((key) => ({ key, label: `Topic ${key.toUpperCase()}` }))
+  const scores = { a: 90, b: 55, c: 20, d: 40, e: 59 }
+  const { first, rest } = splitWorkFirst(topics, (t) => scores[t.key] ?? null)
+  assert.deepEqual(first.map((r) => r.topic.key), ['c', 'd', 'b'])
+  assert.deepEqual(rest.map((r) => r.topic.key), ['a', 'e', 'f'])
+  assert.equal(rest[2].score, null) // not tried is not weak
+  assert.deepEqual(splitWorkFirst(null, () => null), { first: [], rest: [] })
+  assert.deepEqual(splitWorkFirst([topics[0]], () => 60).first, []) // 60% is not under 60%
+})
+
+test('finding a topic by part of its name', () => {
+  const topics = [{ key: 'a', label: 'Operations on Fractions' }, { key: 'b', label: 'Decimals' }]
+  assert.deepEqual(findTopics(topics, ' FRACT ').map((t) => t.key), ['a'])
+  assert.equal(findTopics(topics, '').length, 2)
+  assert.deepEqual(findTopics(topics, 'zz'), [])
 })
 
 if (failures) {

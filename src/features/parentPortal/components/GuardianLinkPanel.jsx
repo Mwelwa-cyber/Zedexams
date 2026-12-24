@@ -24,6 +24,7 @@
 //      what pays for the child not being able to unlink alone.
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import '../../../shared/styles/learnerTheme.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import {
   GUARDIAN_CONTROL_COPY,
@@ -69,7 +70,12 @@ function statedControls(link) {
     }))
 }
 
-export default function GuardianLinkPanel() {
+/**
+ * @param {{approved?: boolean}} props `approved`: this account already has its
+ *   approval. An adult can approve from an email without being linked here, so
+ *   an empty list then means nothing is left to do, not that a step is missing.
+ */
+export default function GuardianLinkPanel({ approved = false }) {
   const { currentUser } = useAuth()
   const [links, setLinks] = useState([])
   const [loading, setLoading] = useState(true)
@@ -124,7 +130,7 @@ export default function GuardianLinkPanel() {
   const childlineRow = (
     <a
       href={`tel:${CHILDLINE}`}
-      className="mt-3 flex items-center gap-2 rounded-xl border theme-border px-3 py-2 text-xs font-bold theme-text"
+      className="mt-3 flex min-h-[48px] items-center gap-2 rounded-2xl border theme-border px-3 py-2 text-sm font-bold theme-text"
     >
       <span aria-hidden="true">☎️</span>
       <span>
@@ -136,14 +142,14 @@ export default function GuardianLinkPanel() {
 
   return (
     <section className="theme-card rounded-2xl border theme-border p-4">
-      <h2 className="text-sm font-black theme-text">Your grown-ups</h2>
-      <p className="mt-0.5 text-xs theme-text-muted">
+      <h2 className="text-base font-black theme-text">Your grown-ups</h2>
+      <p className="mt-0.5 text-sm theme-text-muted">
         These are the people linked to your account. You can see exactly what
         they can see.
       </p>
 
       {loading ? (
-        <p className="mt-3 text-xs theme-text-muted">Loading…</p>
+        <p className="mt-3 text-sm theme-text-muted">Loading…</p>
       ) : (
         <>
           {/* The pending "X wants to be your guardian" ask, and its
@@ -157,20 +163,22 @@ export default function GuardianLinkPanel() {
 
           {/* ── Who is linked ───────────────────────────────────────── */}
           {loadFailed && (
-            <div role="alert" className="mt-3 rounded-xl theme-bg-subtle px-3 py-3 text-xs theme-text">
+            <div role="alert" className="mt-3 rounded-xl theme-bg-subtle px-3 py-3 text-sm theme-text">
               <p>We could not check who is linked to your account.</p>
               <button
                 type="button"
                 onClick={() => { setLoading(true); load() }}
-                className="mt-2 font-black underline"
+                className="lhx-btn lhx-btn-second lhx-btn-sm mt-2"
               >
                 Try again
               </button>
             </div>
           )}
           {loadFailed && active.length === 0 ? null : active.length === 0 ? (
-            <p className="mt-3 rounded-xl theme-bg-subtle px-3 py-3 text-xs theme-text-muted">
-              Nobody is linked to your account yet.
+            <p className="mt-3 rounded-xl theme-bg-subtle px-3 py-3 text-sm theme-text-muted">
+              {approved
+                ? 'Your account is approved. You do not need to do anything.'
+                : 'Nobody is linked to your account yet.'}
             </p>
           ) : (
             <ul className="mt-3 space-y-2">
@@ -181,13 +189,13 @@ export default function GuardianLinkPanel() {
                   <li key={raw.id} className="rounded-xl theme-bg-subtle px-3 py-3">
                     <div className="flex flex-wrap items-baseline gap-x-2">
                       <span className="text-sm font-black theme-text">{guardianName(raw)}</span>
-                      <span className="text-[11px] font-bold uppercase tracking-wider theme-text-muted">
+                      <span className="text-xs font-bold uppercase tracking-wider theme-text-muted">
                         {withdrawn ? describeConsentState(state) : describeLinkMethod(link.method)}
                       </span>
                     </div>
 
                     {withdrawn ? (
-                      <p className="mt-1 text-xs theme-text-muted">
+                      <p className="mt-1 text-sm theme-text-muted">
                         They ended this link, so they can no longer see anything
                         about you. Your lessons and past papers still work.
                       </p>
@@ -196,13 +204,13 @@ export default function GuardianLinkPanel() {
                         {controls.length > 0 && (
                           <ul className="mt-2 space-y-0.5">
                             {controls.map((c) => (
-                              <li key={c.key} className="text-xs theme-text-muted">
+                              <li key={c.key} className="text-sm theme-text-muted">
                                 {c.label}: <strong className="theme-text">{c.value}</strong>
                               </li>
                             ))}
                           </ul>
                         )}
-                        <div className="mt-2 flex flex-wrap gap-3">
+                        <div className="lhx-btn-row mt-3">
                           <button
                             type="button"
                             disabled={Boolean(busy)}
@@ -211,7 +219,8 @@ export default function GuardianLinkPanel() {
                               () => reportGuardianLink(link.parentUid),
                               'Could not send that. Please try again.',
                             )}
-                            className="text-xs font-black text-rose-700 underline decoration-dotted disabled:opacity-50"
+                            aria-busy={busy === `report:${raw.id}` || undefined}
+                            className="lhx-btn lhx-btn-danger lhx-btn-sm"
                           >
                             This isn&apos;t my grown-up
                           </button>
@@ -223,7 +232,8 @@ export default function GuardianLinkPanel() {
                               () => requestGuardianUnlink(link.parentUid),
                               'Could not send that. Please try again.',
                             )}
-                            className="text-xs font-bold theme-text-muted underline decoration-dotted disabled:opacity-50"
+                            aria-busy={busy === `unlink:${raw.id}` || undefined}
+                            className="lhx-btn lhx-btn-second lhx-btn-sm"
                           >
                             Ask to remove them
                           </button>
@@ -238,20 +248,20 @@ export default function GuardianLinkPanel() {
 
           {/* ── What they can and cannot see ────────────────────────── */}
           <div className="mt-4 rounded-xl border theme-border p-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider theme-text-muted">
+            <p className="text-xs font-bold uppercase tracking-wider theme-text-muted">
               What your grown-ups can see
             </p>
             <ul className="mt-1 space-y-0.5">
               {GUARDIAN_VISIBILITY.can.map((line) => (
-                <li key={line} className="text-xs theme-text">✅ {line}</li>
+                <li key={line} className="text-sm theme-text">✅ {line}</li>
               ))}
             </ul>
-            <p className="mt-2 text-[11px] font-bold uppercase tracking-wider theme-text-muted">
+            <p className="mt-2 text-xs font-bold uppercase tracking-wider theme-text-muted">
               What they cannot see
             </p>
             <ul className="mt-1 space-y-0.5">
               {GUARDIAN_VISIBILITY.cannot.map((line) => (
-                <li key={line} className="text-xs theme-text">🚫 {line}</li>
+                <li key={line} className="text-sm theme-text">🚫 {line}</li>
               ))}
             </ul>
           </div>
@@ -259,12 +269,12 @@ export default function GuardianLinkPanel() {
           {childlineRow}
 
           {notice && (
-            <p className="mt-2 rounded-lg border theme-border theme-bg-subtle px-3 py-2 text-xs font-bold theme-text">
+            <p role="status" className="mt-2 rounded-lg border theme-border theme-bg-subtle px-3 py-2 text-sm font-bold theme-text">
               {notice}
             </p>
           )}
           {error && (
-            <p className="mt-2 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800">
+            <p role="alert" className="mt-2 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-bold text-rose-800">
               ⚠️ {error}
             </p>
           )}

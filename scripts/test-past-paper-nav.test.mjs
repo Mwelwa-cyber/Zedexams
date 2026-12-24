@@ -8,6 +8,7 @@
  * the pure Grade → Year → Subject → Paper → Quiz logic is verifiable in
  * isolation and the /papers/:id/quiz link contract can't regress.
  */
+import { readdirSync, readFileSync } from 'node:fs'
 import {
   ANY,
   deriveYears,
@@ -19,6 +20,7 @@ import {
   isSpecimen,
   filterPapers,
   resolveArchiveGrade,
+  practiseInstead,
 } from '../src/features/papers/lib/paperNav.js'
 
 let passed = 0
@@ -238,5 +240,32 @@ eq(resolveArchiveGrade({ isLearner: false, profileGrade: 7, grades: G }).grade, 
 // render, before the profile has loaded.
 eq(resolveArchiveGrade().grade, '7', 'no arguments still yields a grade')
 eq(resolveArchiveGrade().showGradeToggle, true, 'no arguments still yields a toggle decision')
+
+// ── A paper with no quiz offers the newest one of its subject that has ───
+const LISTED = [
+  { id: 'old', grade: '7', subject: 'mathematics', year: 2020, quizId: 'q1' },
+  { id: 'new', grade: '7', subject: 'mathematics', year: 2024, quizId: 'q2' },
+  { id: 'other', grade: '7', subject: 'english', year: 2025, quizId: 'q3' },
+  { id: 'none', grade: '7', subject: 'mathematics', year: 2025 },
+]
+eq(practiseInstead(LISTED, LISTED[3])?.id, 'new', 'the newest paper of that subject with a quiz')
+eq(practiseInstead([LISTED[3]], LISTED[3]) ?? null, null, 'nothing to offer when no paper has a quiz')
+
+// ── Back buttons (2026-12) ───────────────────────────────────────────────
+// Every past-papers page takes its back button's words AND its place from
+// useBackTo / useGoUp. A plain navigate() or a link pushes the page again, so
+// the phone's own Back then walks in circles.
+const PAPERS_DIR = new URL('../src/features/papers/', import.meta.url)
+let backButtons = 0
+for (const rel of readdirSync(PAPERS_DIR, { recursive: true })) {
+  if (!rel.endsWith('.jsx') || rel.endsWith('.spec.jsx')) continue
+  const src = readFileSync(new URL(rel, PAPERS_DIR), 'utf8')
+  for (const [tag] of src.matchAll(/<LearnerBackButton\b[^>]*?\/>/gs)) {
+    backButtons++
+    assert(!/\sto=|navigate/.test(tag) && !/=>/.test(tag), `${rel}: a back button must use useBackTo or useGoUp, not its own link: ${tag}`)
+  }
+  assert(!/className="[^"]*\b(?:pq-back|tq-back|zs-paper-back)\b/.test(src), `${rel}: draws its own back button; use LearnerBackButton`)
+}
+assert(backButtons >= 5, 'the back buttons were found')
 
 console.log(`\n✓ past-paper-nav: ${passed} assertions passed`)

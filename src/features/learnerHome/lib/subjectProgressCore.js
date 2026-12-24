@@ -814,3 +814,29 @@ export function orderSubjectsForHome(subjects = []) {
     ...list.filter((s) => isQuietSubject(s)),
   ]
 }
+
+/**
+ * A subject's rows under strand headings ("Fractions", "Ratio and Proportion"),
+ * in the order they came. Headings are used only when every strand's rows sit
+ * together and one of them has more than one row; otherwise there is a single
+ * group with no heading and each row says its own strand.
+ *
+ * @param {Array<{strand?: string}>} rows
+ * @returns {Array<{heading: string|null, rows: Array}>}
+ */
+export function strandGroups(rows) {
+  const list = Array.isArray(rows) ? rows : []
+  if (list.length === 0) return []
+  const groups = []
+  for (const row of list) {
+    const strand = String(row?.strand || '').trim()
+    const last = groups[groups.length - 1]
+    if (last && last.heading === strand) last.rows.push(row)
+    else groups.push({ heading: strand, rows: [row] })
+  }
+  const together = groups.length > 1
+    && groups.every((g) => g.heading)
+    && new Set(groups.map((g) => g.heading)).size === groups.length
+    && groups.some((g) => g.rows.length > 1)
+  return together ? groups : [{ heading: null, rows: list }]
+}

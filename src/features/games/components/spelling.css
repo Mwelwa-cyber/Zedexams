@@ -26,7 +26,6 @@
 
 /* ══ shared chrome ═══════════════════════════════════════════════════ */
 
-.lhx .lhx-sp-map-head,
 .lhx .lhx-sp-round-head {
   display: flex; align-items: center; gap: 10px;
   padding: 12px 14px; min-height: 56px;
@@ -44,22 +43,6 @@
   display: grid; place-items: center; cursor: pointer;
 }
 
-.lhx .lhx-sp-map-title { flex: 1; min-width: 0; margin: 0; font-size: 20px; font-weight: 900; color: var(--lhx-ink); }
-
-/* THE BACK PILL GETS A ROW OF ITS OWN on the stage map. It is the wide
-   "← Back to Games" pill now, not the 44px box this header was laid out
-   around, and beside it on a 360px phone there was no room left for the
-   title: "Spelling" was cut off under the star chip and "Story Trail" broke
-   onto two lines. This is the same arrangement `.lhx-back-row` gives every
-   other learner page, written out here without `:has()` so it also holds on
-   the old Android WebViews the build targets. The zero-height `::after` is
-   the line break: pill before it, title and stars after it. */
-.lhx .lhx-sp-map-head { flex-wrap: wrap; row-gap: 6px; }
-.lhx .lhx-sp-map-head > .lhx-back-pill { order: -1; }
-.lhx .lhx-sp-map-head::after { content: ''; order: 0; flex-basis: 100%; height: 0; }
-.lhx .lhx-sp-map-head > .lhx-sp-map-title,
-.lhx .lhx-sp-map-head > .lhx-sp-starchip { order: 1; }
-
 .lhx .lhx-sp-starchip {
   flex: 0 0 auto; padding: 6px 12px; border-radius: 999px;
   background: var(--lhx-amber-wash); color: var(--lhx-amber-ink);
@@ -74,23 +57,9 @@
   font-size: 13.5px; font-weight: 700; line-height: 1.55; text-align: center;
 }
 
-.lhx .lhx-sp-cta {
-  display: block; width: calc(100% - 32px); margin: 14px 16px 0;
-  min-height: 52px; padding: 15px; border: none; border-radius: 15px;
-  background: linear-gradient(180deg, var(--lhx-coral1), var(--lhx-coral2));
-  color: var(--lhx-on-brand); font: inherit; font-size: 16px; font-weight: 800;
-  box-shadow: 0 3px 0 var(--lhx-coral-shadow); cursor: pointer;
-}
-.lhx .lhx-sp-cta:active { transform: translateY(2px); box-shadow: none; }
-
-.lhx .lhx-sp-ghost {
-  min-height: 44px; padding: 12px 16px; border-radius: 14px;
-  background: var(--lhx-card); border: 1.5px solid var(--lhx-line);
-  color: var(--lhx-indigo-text); font: inherit; font-size: 14.5px; font-weight: 800;
-  cursor: pointer;
-}
-.lhx .lhx-sp-ghost:disabled { opacity: .45; cursor: default; }
-.lhx .lhx-sp-wide { display: block; width: calc(100% - 32px); margin: 9px 16px 0; }
+/* Buttons are the shared .lhx-btn; these only place them. */
+.lhx .lhx-sp-cta { width: calc(100% - 32px); margin: 14px 16px 0; }
+.lhx .lhx-sp-wide { width: calc(100% - 32px); margin: 9px 16px 0; }
 
 /* Focus is always visible, and on the token colour rather than the UA
    default, which is invisible on the coral buttons. */
@@ -99,7 +68,8 @@
 .lhx .lhx-sp-coach :focus-visible,
 .lhx .lhx-sp-results :focus-visible,
 .lhx .lhx-sp-tricky :focus-visible,
-.lhx .lhx-sp-sheet :focus-visible {
+.lhx .lhx-sp-sheet :focus-visible,
+.lhx .lhx-sp-start :focus-visible {
   outline: 3px solid var(--lhx-indigo-text); outline-offset: 2px;
 }
 
@@ -110,6 +80,10 @@
  * 1000px they are two columns (see "the stage map on a computer" below).
  */
 
+/* In line with the cards under it, which sit 14px in. */
+.lhx .lhx-sp-map > .lhx-page-top,
+.lhx .lhx-sp-results > .lhx-page-top,
+.lhx .lhx-sp-tricky > .lhx-page-top { padding: 0 14px 8px; }
 .lhx .lhx-sp-map-about {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
   padding: 0 14px 10px;
@@ -140,12 +114,12 @@
 .lhx .lhx-sp-chapcard-n {
   flex: 0 0 auto; width: 44px; height: 44px; border-radius: 14px;
   display: grid; place-items: center;
-  background: linear-gradient(180deg, var(--lhx-coral1), var(--lhx-coral2));
+  background: var(--lhx-action-fill);
   color: var(--lhx-on-brand); font-size: 20px; font-weight: 900;
 }
 .lhx .lhx-sp-chapcard-text { flex: 1 1 0; min-width: 0; }
 .lhx .lhx-sp-chapter-n {
-  display: block; font-size: 11px; font-weight: 800; letter-spacing: .09em;
+  display: block; font-size: var(--lhx-fs-label); font-weight: 800; letter-spacing: .09em;
   text-transform: uppercase; color: var(--lhx-muted);
 }
 .lhx .lhx-sp-chapter-t {
@@ -230,8 +204,8 @@
 .lhx .lhx-sp-node-sub { font-size: 12px; font-weight: 700; line-height: 1.3; color: var(--lhx-muted); }
 .lhx .lhx-sp-node-chip {
   display: inline-flex; align-items: center; min-height: 22px; padding: 2px 10px; border-radius: 99px;
-  background: linear-gradient(180deg, var(--lhx-coral1), var(--lhx-coral2)); color: var(--lhx-on-brand);
-  font-size: 11.5px; font-weight: 900; letter-spacing: .02em;
+  background: var(--lhx-action-fill); color: var(--lhx-on-brand);
+  font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: .02em;
 }
 
 .lhx .lhx-sp-circ {
@@ -246,9 +220,9 @@
    and the 5px drop sit outside that. None of it takes up layout space, so
    the "Play now" label, 2px under the box, was painted over. */
 .lhx .lhx-sp-circ.is-current {
-  background: linear-gradient(180deg, var(--lhx-coral1), var(--lhx-coral2));
+  background: var(--lhx-action-fill);
   color: var(--lhx-on-brand); transform: scale(1.12);
-  box-shadow: 0 5px 0 var(--lhx-coral-shadow), 0 0 0 7px var(--lhx-coral-soft);
+  box-shadow: 0 5px 0 var(--lhx-action-edge), 0 0 0 7px var(--lhx-coral-soft);
   margin-bottom: 13px;
 }
 .lhx .lhx-sp-circ.is-locked { background: var(--lhx-line); color: var(--lhx-faint); cursor: default; }
@@ -292,7 +266,7 @@
 .lhx .lhx-sp-nextup .lhx-sp-side-h,
 .lhx .lhx-sp-nextup-t,
 .lhx .lhx-sp-nextup-chips { display: none; }
-.lhx .lhx-sp-nextup-go { display: block; width: 100%; margin: 0; box-shadow: 0 8px 22px rgba(40, 44, 90, .22); }
+.lhx .lhx-sp-nextup-go { width: 100%; margin: 0; }
 
 .lhx .lhx-sp-howto { padding: 14px; }
 .lhx .lhx-sp-howto ol {
@@ -314,6 +288,14 @@
 @keyframes lhx-sp-rise { from { transform: translateY(24px); opacity: .4; } to { transform: none; opacity: 1; } }
 
 .lhx .lhx-sp-grab { display: block; width: 44px; height: 5px; margin: 0 auto 15px; border-radius: 99px; background: var(--lhx-line); }
+/* What a start sheet holds, inside the shared pop-up: its parts carry their
+   own 16px sides, the pop-up's body has 20. */
+.lhx .lhx-sp-start { margin: 0 -16px; }
+/* Its Start button stays at the bottom edge of the pop-up while the rest
+   scrolls behind it: on a small phone it sat below the edge. The -20px is the
+   padding under the pop-up's body, which a sticky box otherwise stops above. */
+.lhx .lhx-sp-go { position: sticky; bottom: -20px; z-index: 1; padding: 12px 16px; background: var(--lhx-card); }
+.lhx .lhx-sp-go + .lhx-sp-wide { margin-top: 0; }
 .lhx .lhx-sp-sheet-title { margin: 0 16px; font-size: 21px; font-weight: 900; color: var(--lhx-ink); }
 .lhx .lhx-sp-sheet-sub { margin: 3px 16px 0; font-size: 13px; color: var(--lhx-muted); }
 
@@ -322,7 +304,7 @@
   flex: 1; padding: 11px 6px; border-radius: 13px; text-align: center; background: var(--lhx-bg);
 }
 .lhx .lhx-sp-sheet-stats b { display: block; font-size: 18px; font-weight: 900; color: var(--lhx-ink); }
-.lhx .lhx-sp-sheet-stats span { display: block; font-size: 11px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .lhx-sp-sheet-stats span { display: block; font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); }
 
 .lhx .lhx-sp-sheet-tricky {
   margin: 0 16px 14px; padding: 12px; border-radius: 14px;
@@ -387,7 +369,7 @@
 }
 
 .lhx .lhx-sp-stagelab {
-  margin: 0 16px 10px; font-size: 11.5px; font-weight: 800;
+  margin: 0 16px 10px; font-size: var(--lhx-fs-label); font-weight: 800;
   letter-spacing: .06em; text-transform: uppercase; color: var(--lhx-muted);
 }
 
@@ -396,7 +378,7 @@
   background: var(--lhx-card); text-align: center;
 }
 .lhx .lhx-sp-kicker {
-  margin: 0 0 12px; font-size: 11px; font-weight: 800;
+  margin: 0 0 12px; font-size: var(--lhx-fs-label); font-weight: 800;
   letter-spacing: .09em; text-transform: uppercase; color: var(--lhx-muted);
 }
 .lhx .lhx-sp-again { color: var(--lhx-coral-text); }
@@ -420,7 +402,7 @@
 .lhx .lhx-sp-top { margin: 12px 16px 4px; }
 /* Small labels: "Fill the gap" over the sentence, "Your word" over the slots. */
 .lhx .lhx-sp-lab {
-  margin: 14px 0 0; font-size: 11px; font-weight: 800;
+  margin: 14px 0 0; font-size: var(--lhx-fs-label); font-weight: 800;
   letter-spacing: .09em; text-transform: uppercase; color: var(--lhx-muted);
 }
 .lhx .lhx-sp-lab + .lhx-sp-sentence { margin-top: 4px; }
@@ -497,7 +479,7 @@
 .lhx .lhx-sp-node-hard {
   display: inline-flex; align-items: center; min-height: 20px; padding: 1px 8px; border-radius: 99px;
   background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
-  font-size: 11.5px; font-weight: 900; line-height: 1.3;
+  font-size: var(--lhx-fs-label); font-weight: 900; line-height: 1.3;
 }
 .lhx .lhx-sp-sheet-hard {
   margin: 10px 16px 0; padding: 9px 12px; border-radius: 12px;
@@ -509,16 +491,7 @@
 .lhx .lhx-sp-controls { display: flex; gap: 9px; margin: 14px 16px 0; }
 .lhx .lhx-sp-controls .lhx-sp-ghost { flex: 1; }
 
-.lhx .lhx-sp-check {
-  display: block; width: calc(100% - 32px); margin: 10px 16px 0;
-  min-height: 52px; padding: 15px; border: none; border-radius: 15px;
-  background: linear-gradient(180deg, var(--lhx-coral1), var(--lhx-coral2));
-  color: var(--lhx-on-brand); font: inherit; font-size: 16px; font-weight: 800;
-  box-shadow: 0 3px 0 var(--lhx-coral-shadow); cursor: pointer;
-}
-.lhx .lhx-sp-check:disabled {
-  background: var(--lhx-line); color: var(--lhx-faint); box-shadow: none; cursor: default;
-}
+.lhx .lhx-sp-check { width: calc(100% - 32px); margin: 10px 16px 0; }
 
 .lhx .lhx-sp-feedback { margin: 0 16px; }
 .lhx .lhx-sp-fb { margin-top: 14px; padding: 14px; border-radius: 15px; font-size: 14px; line-height: 1.6; }
@@ -535,11 +508,6 @@
 .lhx .lhx-sp-fb-note { margin: 10px 0 0; font-size: 12px; font-weight: 700; color: var(--lhx-muted); }
 .lhx .lhx-sp-fb-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
 .lhx .lhx-sp-fb-actions > * { flex: 1 1 140px; }
-.lhx .lhx-sp-fix {
-  min-height: 44px; padding: 12px; border: none; border-radius: 14px;
-  background: linear-gradient(180deg, var(--lhx-coral1), var(--lhx-coral2));
-  color: var(--lhx-on-brand); font: inherit; font-size: 14.5px; font-weight: 800; cursor: pointer;
-}
 
 /* ══ the coach ═══════════════════════════════════════════════════════ */
 
@@ -556,7 +524,7 @@
 
 .lhx .lhx-sp-coach-card { margin: 0 16px 13px; padding: 16px; border-radius: 18px; background: var(--lhx-card); }
 .lhx .lhx-sp-coach-kicker {
-  margin: 0 0 6px; font-size: 11px; font-weight: 800;
+  margin: 0 0 6px; font-size: var(--lhx-fs-label); font-weight: 800;
   letter-spacing: .09em; text-transform: uppercase; color: var(--lhx-muted);
 }
 .lhx .lhx-sp-coach-blurb { margin: 0 0 12px; font-size: 13px; line-height: 1.55; color: var(--lhx-muted); }
@@ -574,7 +542,7 @@
 .lhx .lhx-sp-chunk-n {
   position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
   padding: 0 5px; border-radius: 99px; background: var(--lhx-card);
-  font-size: 11px; font-weight: 800; letter-spacing: 0; color: var(--lhx-muted);
+  font-size: var(--lhx-fs-label); font-weight: 800; letter-spacing: 0; color: var(--lhx-muted);
 }
 /* The trap is marked by colour AND an underline — colour alone would be the
    whole signal for a learner who cannot see the difference. */
@@ -657,13 +625,11 @@
 
 /* ══ results and tricky words ════════════════════════════════════════ */
 
-.lhx .lhx-sp-win { padding: 16px 16px 4px; text-align: center; }
-.lhx .lhx-sp-bigstars { margin: 0; font-size: 38px; letter-spacing: 4px; color: var(--lhx-yellow); }
+.lhx .lhx-sp-win { padding: 8px 16px 16px; }
+.lhx .lhx-sp-bigstars { display: block; line-height: 1.2; font-size: 38px; letter-spacing: 4px; color: var(--lhx-yellow); }
 .lhx .lhx-sp-bigstars .is-off { color: var(--lhx-line); }
-.lhx .lhx-sp-win-title { margin: 6px 0 0; font-size: 21px; font-weight: 900; color: var(--lhx-ink); }
-.lhx .lhx-sp-win-sub { margin: 3px 0 0; font-size: 12.5px; color: var(--lhx-muted); }
 .lhx .lhx-sp-win-improved { margin: 8px 0 0; font-size: 13px; font-weight: 800; color: var(--lhx-green-dark); }
-.lhx .lhx-sp-win-kept { margin: 8px 0 0; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .lhx-sp-win-kept { margin: 10px 0 0; font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
 
 .lhx .lhx-sp-list { margin: 12px 16px; padding: 14px; border-radius: 18px; background: var(--lhx-card); }
 .lhx .lhx-sp-list h2 { margin: 0 0 8px; font-size: 13.5px; font-weight: 900; color: var(--lhx-ink); }
@@ -674,18 +640,11 @@
 }
 .lhx .lhx-sp-list-row:last-of-type { border-bottom: none; }
 .lhx .lhx-sp-list-row em {
-  margin-left: auto; font-style: normal; font-size: 11.5px; font-weight: 800;
+  margin-left: auto; font-style: normal; font-size: var(--lhx-fs-label); font-weight: 800;
   color: var(--lhx-muted); white-space: nowrap;
 }
 .lhx .lhx-sp-list-more { margin: 6px 0 0; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
 
-.lhx .lhx-sp-next-note {
-  margin: 12px 16px; padding: 13px; border-radius: 14px;
-  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
-  font-size: 12.5px; line-height: 1.55;
-}
-.lhx .lhx-sp-next-note b { display: block; margin-bottom: 3px; }
-.lhx .lhx-sp-savenote { margin: 10px 16px; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); text-align: center; }
 
 .lhx .lhx-sp-tricky-hero { padding: 10px 16px 4px; text-align: center; }
 .lhx .lhx-sp-tricky-badge {
@@ -741,7 +700,6 @@
     display: block; margin: 0 0 8px; font-size: 17px; font-weight: 900; line-height: 1.3; color: var(--lhx-ink);
   }
   .lhx .lhx-sp-wide-page .lhx-sp-nextup-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
-  .lhx .lhx-sp-wide-page .lhx-sp-nextup-go { box-shadow: none; }
 
   /* The chapters are a list in a card, each with where it stands. */
   .lhx .lhx-sp-wide-page .lhx-sp-chapnav {
@@ -767,7 +725,6 @@
   .lhx .lhx-sp-tile:active,
   .lhx .lhx-sp-option:active,
   .lhx .lhx-sp-chunk:active,
-  .lhx .lhx-sp-cta:active,
   .lhx .lhx-sp-circ:not(:disabled):active { transform: none; }
 }
 
@@ -790,7 +747,7 @@
 .lhx .lhx-sp-admin-bar {
   display: flex; flex-wrap: wrap; gap: 9px; align-items: flex-end; margin: 0 16px 12px;
 }
-.lhx .lhx-sp-admin-bar label { display: grid; gap: 4px; font-size: 11.5px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .lhx-sp-admin-bar label { display: grid; gap: 4px; font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted); }
 .lhx .lhx-sp-admin-bar select,
 .lhx .lhx-sp-admin-bar input {
   min-height: 44px; padding: 10px 12px; border-radius: 12px;
@@ -842,7 +799,7 @@
 .lhx .lhx-sp-admin-problem { flex: 1 0 100%; font-size: 12px; font-weight: 700; color: var(--lhx-red-ink); }
 
 .lhx .lhx-sp-admin-pill {
-  padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 800;
+  padding: 3px 9px; border-radius: 999px; font-size: var(--lhx-fs-label); font-weight: 800;
   text-transform: uppercase; letter-spacing: .04em;
   background: var(--lhx-line); color: var(--lhx-muted);
 }

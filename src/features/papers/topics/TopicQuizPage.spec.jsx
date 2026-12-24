@@ -80,7 +80,7 @@ describe('TopicQuizPage', () => {
     const leaf = await screen.findByText('Leaf')
     fireEvent.click(leaf)
     fireEvent.click(await screen.findByText('See how you did'))
-    expect(await screen.findByText('1 of 1')).toBeTruthy()
+    expect(await screen.findByText('1 of 1 right')).toBeTruthy()
     expect(screen.getByText('Try another ten')).toBeTruthy()
     expect(screen.queryByText('Look at these again')).toBeNull()
     // A finished run is not offered again.

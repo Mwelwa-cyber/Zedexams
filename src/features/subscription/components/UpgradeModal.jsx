@@ -43,10 +43,21 @@ const DEFAULT_PLAN_ORDER_BY_PORTAL = {
 // Teacher plans list their own features; learner plans all open the same things.
 const isTeacherPortal = (portal) => portal === 'teacher' || portal === 'maxUpgrade'
 
+// The learner button family (learnerTheme.css), with a fallback for a page that
+// does not load that sheet.
+const LEARNER_MAIN = {
+  className: '!min-h-[52px] !rounded-2xl !px-3 max-[359px]:!text-[15px]',
+  style: { background: 'var(--lhx-action, var(--accent))', color: 'var(--lhx-action-ink, var(--accent-text, #fff))' },
+}
+
 // Per-portal presentation. `emblem` is the badge glyph in the header circle,
 // `chips` is the optional feature-strip under the subtitle, and `popularPlanId`
 // flags the plan that gets the "Most popular" ribbon. Everything else about a
 // plan (price, features, tagline) still comes from PLANS — this is chrome only.
+// The window's own X and Back: 44px to hit, the same on every step.
+const CLOSE_BTN = 'absolute top-2 right-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-gray-500 hover:text-gray-700 p-0 bg-transparent shadow-none'
+const BACK_BTN = 'absolute top-2 left-2 inline-flex h-11 items-center gap-1 rounded-full px-3 text-sm font-bold text-gray-600 hover:text-gray-800 disabled:opacity-40 bg-transparent shadow-none'
+
 const PORTAL_COPY = {
   learner: {
     emblem: '✨',
@@ -102,6 +113,9 @@ function billingUnit(item) {
   return ''
 }
 
+// How long a plan runs, in words. A day pass is 24 hours from payment.
+const accessLength = (item) => (item.durationDays === 1 ? '24 hours' : `${item.durationDays} days`)
+
 // Android (Capacitor) builds sell through Google Play Billing ONLY — Play
 // policy forbids alternative payment flows for digital goods in the app, so
 // the Lenco mobile-money checkout below must never render natively. This
@@ -142,6 +156,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
     ? copy.popularPlanId
     : null
   const [step, setStep] = useState('plans')
+  const [benefitsOpen, setBenefitsOpen] = useState(false)
   const [selectedPlanId, setSelectedPlanId] = useState(
     defaultPlanId && visiblePlanIds.includes(defaultPlanId) ? defaultPlanId : null
   )
@@ -268,6 +283,8 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
   const busy = payState === 'starting' || payState === 'processing' || payState === 'verifying' ||
     payState === 'checking'
   const isYearly = plan?.billing === 'yearly'
+  // A learner's window carries the same main button as the page behind it.
+  const mainButton = isTeacherPortal(portal) ? {} : LEARNER_MAIN
 
   function handleContinue() {
     if (!plan) return
@@ -346,12 +363,23 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
     onClose()
   }
 
-  const { dialogProps, leavePrompt } = useCheckoutDialog({
+  // One step back: checkout → the parent step (or the plans) → the plans.
+  // Null on the first step and after paying, where Back closes the window.
+  function backToPreviousStep() {
+    if (step === 'checkout') {
+      resetCheckout()
+      setStep(guardianPays ? 'confirm' : 'plans')
+    } else setStep('plans')
+  }
+  const hasStepBehind = step === 'confirm' || (step === 'checkout' && !busy && payState !== 'success')
+
+  const { dialogProps, leavePrompt, requestClose } = useCheckoutDialog({
     label: copy.title,
     onClose,
     inProgress: busy || payState === 'otp',
     leaveMessage: 'If the payment is approved on the phone, access still opens by itself. No need to pay again.',
     onLeave: () => handleCancelPending('escape'),
+    onBack: hasStepBehind ? backToPreviousStep : null,
     view: `${step}:${payState}`,
   })
 
@@ -498,22 +526,22 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
         {step === 'plans' && (
           <>
             {/* ── Header ─────────────────────────────────────────── */}
-            <div className="relative shrink-0 soft-tint-head bg-gradient-to-b from-orange-100 via-orange-50 to-white px-6 pt-6 pb-5 text-center">
+            <div className="relative shrink-0 soft-tint-head bg-gradient-to-b from-orange-100 via-orange-50 to-white px-4 pt-4 pb-3 text-center sm:px-6 sm:pt-6 sm:pb-5">
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close upgrade dialog"
                 style={{ position: 'absolute' }}
-                className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 min-h-0 p-1 bg-transparent shadow-none"
+                className={CLOSE_BTN}
               >
                 <Icon as={X} size="md" />
               </button>
-              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-400 to-orange-500 text-2xl shadow-lg shadow-orange-500/30">
+              <div className="mx-auto mb-3 hidden h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-400 to-orange-500 text-2xl shadow-lg shadow-orange-500/30 sm:flex">
                 {copy.emblem
                   ? <span aria-hidden="true">{copy.emblem}</span>
                   : <Icon as={Sparkles} size="lg" className="text-white" />}
               </div>
-              <h2 className="text-2xl font-black text-gray-900">{copy.title}</h2>
+              <h2 className="px-9 text-lg font-black leading-snug text-gray-900 min-[360px]:text-xl sm:px-0 sm:text-2xl">{copy.title}</h2>
               <p className="text-sm text-gray-500 mt-1">{papersOnly ? 'Open every past paper quiz in full' : copy.subtitle}</p>
               {copy.chips?.length > 0 && (
                 <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
@@ -529,7 +557,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
             {/* ── Plan picker ────────────────────────────────────── */}
             {/* pt-4 keeps the "Most popular" ribbon (which pokes -top-2.5 above
                 its card) clear of this scroll container's overflow clip. */}
-            <div className="px-6 pt-4 pb-6 overflow-y-auto flex-1">
+            <div className="px-4 pt-4 pb-4 overflow-y-auto flex-1 sm:px-6">
               {pendingReferralCredits > 0 && (
                 <div
                   className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
@@ -546,9 +574,26 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
               )}
 
               {!isTeacherPortal(portal) && (
-                <section className="mb-5" aria-label="What Premium adds">
-                  <p className="mb-2 text-sm font-black text-gray-900">Every plan opens</p>
-                  <BenefitChecklist items={papersOnly ? LEARNER_PAPER_BENEFITS : LEARNER_BENEFITS} />
+                <section className="mb-3 sm:mb-5" aria-label="What Premium adds">
+                  {/* On a phone the list is one line until it is asked for, so
+                      the plans and the button below them are on the screen. */}
+                  {!papersOnly && !benefitsOpen && (
+                    <div className="flex items-center justify-between gap-2 sm:hidden">
+                      <p className="text-sm font-bold text-gray-700">Every plan opens all the notes, quizzes and past papers.</p>
+                      <button
+                        type="button"
+                        onClick={() => setBenefitsOpen(true)}
+                        aria-expanded="false"
+                        className="min-h-[44px] shrink-0 px-2 text-sm font-black theme-text underline bg-transparent shadow-none"
+                      >
+                        See all
+                      </button>
+                    </div>
+                  )}
+                  <div className={papersOnly || benefitsOpen ? '' : 'hidden sm:block'}>
+                    <p className="mb-2 text-sm font-black text-gray-900">Every plan opens</p>
+                    <BenefitChecklist items={papersOnly ? LEARNER_PAPER_BENEFITS : LEARNER_BENEFITS} />
+                  </div>
                 </section>
               )}
 
@@ -566,10 +611,10 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                       key={planId}
                       onClick={() => setSelectedPlanId(planId)}
                       aria-pressed={active}
-                      className={`relative w-full text-left p-4 pt-5 rounded-2xl border-2 transition-all min-h-0 ${
+                      className={`relative w-full text-left p-4 pt-5 rounded-2xl border-2 border-solid transition-all min-h-0 ${
                         active
                           ? 'border-orange-400 soft-tint-orange ring-2 ring-orange-200'
-                          : 'border-gray-200 bg-white hover:border-gray-300'
+                          : 'border-gray-300 bg-white hover:border-gray-400'
                       }`}
                     >
                       {isPopular && (
@@ -582,10 +627,12 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-2.5">
                           <span
-                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-lg"
+                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-solid ${
+                              active ? 'border-green-700 bg-green-700 text-white' : 'border-gray-400 bg-white'
+                            }`}
                             aria-hidden="true"
                           >
-                            {item.badge || '⭐'}
+                            {active && <Icon as={Check} size="xs" strokeWidth={3.4} />}
                           </span>
                           <span>
                             <span className="block font-black text-gray-900 text-base leading-tight">{item.name}</span>
@@ -651,7 +698,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                 })}
               </div>
 
-              <div className="mb-4 flex items-center gap-2.5 rounded-2xl bg-gray-50 px-4 py-3 text-center">
+              <div className="flex items-center gap-2.5 rounded-2xl bg-gray-50 px-4 py-3 text-center">
                 <Icon as={Lock} size="sm" className="shrink-0 text-gray-400" />
                 <p className="text-xs text-gray-500 text-left">
                   <span className="font-semibold text-gray-600">Secure payments with Lenco Mobile Money.</span>{' '}
@@ -659,15 +706,20 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                 </p>
               </div>
 
+            </div>
+
+            {/* Outside the scrolling part, so the way on is always in sight,
+                and it names what was picked. */}
+            <div className="shrink-0 border-t border-gray-200 bg-white px-4 pt-3 pb-4 sm:px-6">
               <Button
                 variant="primary"
                 size="lg"
                 fullWidth
-                disabled={!selectedPlanId}
+                disabled={!plan}
                 onClick={handleContinue}
-                trailingIcon={selectedPlanId ? <Icon as={ArrowRight} size="sm" /> : undefined}
+                {...mainButton}
               >
-                {selectedPlanId ? 'Continue to Payment' : 'Select a plan'}
+                {plan ? `Continue with ${plan.name}, K${effectivePrice}` : 'Pick a plan first'}
               </Button>
             </div>
           </>
@@ -680,23 +732,23 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                 type="button"
                 onClick={() => setStep('plans')}
                 style={{ position: 'absolute' }}
-                className="absolute top-4 left-4 inline-flex items-center gap-1 text-sm font-semibold text-gray-500 hover:text-gray-700 min-h-0 p-1 bg-transparent shadow-none"
+                className={BACK_BTN}
               >
-                <Icon as={ArrowLeft} size="xs" /> Back
+                <Icon as={ArrowLeft} size="sm" /> Back
               </button>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close upgrade dialog"
                 style={{ position: 'absolute' }}
-                className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 min-h-0 p-1 bg-transparent shadow-none"
+                className={CLOSE_BTN}
               >
                 <Icon as={X} size="md" />
               </button>
-              <div className="mx-auto mt-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-400 to-orange-500 text-2xl shadow-lg shadow-orange-500/30" aria-hidden="true">
+              <div className="mx-auto mt-2 hidden h-14 w-14 items-center justify-center rounded-2xl sm:flex bg-gradient-to-br from-orange-400 to-orange-500 text-2xl shadow-lg shadow-orange-500/30" aria-hidden="true">
                 👋
               </div>
-              <h2 className="mt-3 text-2xl font-black text-gray-900">Ask a parent or guardian</h2>
+              <h2 className="mt-9 text-2xl font-black text-gray-900 sm:mt-3">Ask a parent or guardian</h2>
               <p className="mt-1 text-sm text-gray-500">
                 Ask your parent or guardian to help you complete this payment.
               </p>
@@ -715,7 +767,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                 {plan.durationDays ? (
                   <div className="flex justify-between gap-3 py-0.5">
                     <dt className="text-gray-500">Access</dt>
-                    <dd className="font-semibold text-gray-800">{plan.durationDays} days</dd>
+                    <dd className="font-semibold text-gray-800">{accessLength(plan)}</dd>
                   </div>
                 ) : null}
               </dl>
@@ -730,7 +782,8 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                 variant="primary"
                 size="lg"
                 fullWidth
-                className="mt-5"
+                {...mainButton}
+                className={`mt-5 ${mainButton.className || ''}`}
                 onClick={() => setStep('checkout')}
                 trailingIcon={<Icon as={ArrowRight} size="sm" />}
               >
@@ -745,37 +798,28 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
 
         {step === 'checkout' && plan && (
           <>
-            {/* ── Header with wallet illustration ────────────────── */}
+            {/* ── Header ───────────────────────────────────────── */}
             <div className="relative shrink-0 soft-tint-head bg-gradient-to-b from-orange-100 via-orange-50 to-white px-6 pt-4 pb-5 text-center">
               <button
                 type="button"
-                onClick={() => { if (!busy) { resetCheckout(); setStep(guardianPays ? 'confirm' : 'plans') } }}
+                onClick={() => { if (!busy) backToPreviousStep() }}
                 disabled={busy}
                 style={{ position: 'absolute' }}
-                className="absolute top-4 left-4 inline-flex items-center gap-1 text-sm font-semibold text-gray-500 hover:text-gray-700 disabled:opacity-40 min-h-0 p-1 bg-transparent shadow-none"
+                className={BACK_BTN}
               >
-                <Icon as={ArrowLeft} size="xs" /> Back
+                <Icon as={ArrowLeft} size="sm" /> Back
               </button>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={requestClose}
                 aria-label="Close upgrade dialog"
                 style={{ position: 'absolute' }}
-                className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 min-h-0 p-1 bg-transparent shadow-none"
+                className={CLOSE_BTN}
               >
                 <Icon as={X} size="md" />
               </button>
 
-              {!dataSaver && (
-                <img
-                  src="/images/upgrade-wallet.webp"
-                  alt=""
-                  aria-hidden="true"
-                  className="mx-auto mt-2 h-24 w-auto drop-shadow-sm"
-                  loading="lazy"
-                />
-              )}
-              <h2 className="mt-2 text-2xl font-black text-gray-900">
+              <h2 className="mt-9 text-2xl font-black text-gray-900 sm:mt-2">
                 {isUpgrade ? 'Complete your upgrade' : 'Complete your payment'}
               </h2>
               <p className="mt-1 flex flex-wrap items-center justify-center gap-2 text-sm text-gray-500">
@@ -803,7 +847,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                     <p className="mt-2 text-xs text-white/70">
                       {isUpgrade && renewalDateLabel
                         ? `One-off charge for the ${daysRemaining} day${daysRemaining === 1 ? '' : 's'} left. Ends on ${renewalDateLabel}.`
-                        : `${plan.durationDays} days of full access${renewalDateLabel ? ` · until ${renewalDateLabel}` : `. ${plan.tagline}`}`}
+                        : `${accessLength(plan)} of full access${renewalDateLabel ? ` · until ${renewalDateLabel}` : `. ${plan.tagline}`}`}
                     </p>
                     {quoteState === 'loading' && (
                       <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-white/50">
@@ -821,7 +865,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                         <button
                           type="button"
                           onClick={() => setQuoteAttempt((n) => n + 1)}
-                          className="font-semibold text-amber-200 underline min-h-0 p-0 bg-transparent shadow-none"
+                          className="min-h-[44px] px-1 font-semibold text-amber-200 underline bg-transparent shadow-none"
                         >
                           Try again
                         </button>
@@ -1064,7 +1108,8 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                     variant="primary"
                     size="lg"
                     fullWidth
-                    className="mt-4"
+                    {...mainButton}
+                    className={`mt-4 ${mainButton.className || ''}`}
                     disabled={busy || !phoneValid || !detectedOperator || quoteState === 'refused'}
                     onClick={handlePay}
                   >

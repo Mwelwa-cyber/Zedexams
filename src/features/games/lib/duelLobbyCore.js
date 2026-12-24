@@ -161,14 +161,27 @@ export function normalizeNudgeLog(raw) {
   }
 }
 
-/** Paths where the pop-up stays away: the race screens themselves, where
- *  the learner is already searching or racing. (Quiz and paper screens are
- *  outside the learner shell, so it is never mounted there.) The games hub
- *  is NOT quiet: a learner browsing games is the likeliest to say yes, and
- *  the hub card alone was easy to miss. */
+/**
+ * Where the pop-up stays away: a race, a game or Spelling Bee being played, a
+ * quiz, a note or paper being read, a lesson, the focus timer, setting up.
+ *
+ * Take a Quiz and the Focus room are INSIDE the learner menu, where this is
+ * mounted, so being mounted proves nothing. Screens outside the menu are listed
+ * as well, so moving one inside cannot bring the pop-up with it. The pages that
+ * list things (Games, Papers, Notes, the boards) are not quiet: a learner
+ * looking around is the likeliest to say yes. A page that is busy only part of
+ * the time says so itself with useActivity() (see DuelNudge).
+ */
+const QUIET_PATHS = [
+  /^\/games\/(duel|bee|play)(\/|$)/,
+  /^\/(take-quiz|quizzes|quiz|results|exam|exam-results|focus|setup)(\/|$)/,
+  /^\/daily$/,
+  /^\/(notes|papers|lessons)\/(?!leaderboard$)[^/]/,
+  /^\/topics\/[^/]/,
+]
 export function nudgeQuietPath(pathname) {
   const p = String(pathname || '').replace(/\/+$/, '') || '/'
-  return p === '/games/duel' || p.startsWith('/games/duel/')
+  return QUIET_PATHS.some((quiet) => quiet.test(p))
 }
 
 /**

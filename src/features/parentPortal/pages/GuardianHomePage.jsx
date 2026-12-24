@@ -17,6 +17,7 @@ import { useCallback, useEffect, useState } from 'react'
 import '../../../shared/styles/learnerTheme.css'
 import '../styles/parentApp.css'
 import { useAuth } from '../../../contexts/AuthContext'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { reportClientError } from '../../../utils/clientErrorReporting'
 import { listMyLinks, withdrawGuardianConsent } from '../services/guardianActions'
@@ -31,6 +32,7 @@ export default function GuardianHomePage() {
   const [confirmingId, setConfirmingId] = useState(null)
   const [busyId, setBusyId] = useState(null)
   const [notice, setNotice] = useState('')
+  const [askSignOut, setAskSignOut] = useState(false)
   const [actionError, setActionError] = useState('')
 
   const load = useCallback(async () => {
@@ -94,7 +96,7 @@ export default function GuardianHomePage() {
         ) : error ? (
           <div className="lhx-card" style={{ padding: 18 }}>
             <p className="lhx-set-desc" role="alert" style={{ margin: '0 0 12px' }}>{error}</p>
-            <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" onClick={load}>Try again</button>
+            <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={load}>Try again</button>
           </div>
         ) : links.length === 0 ? (
           <div className="lhx-card" style={{ padding: 18 }}>
@@ -123,12 +125,12 @@ export default function GuardianHomePage() {
                       <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" disabled={busyId === link.id} onClick={() => withdraw(link)}>
                         Yes, withdraw my consent
                       </button>
-                      <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" style={{ marginTop: 8 }} disabled={busyId === link.id} onClick={() => setConfirmingId(null)}>
+                      <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" style={{ marginTop: 8 }} disabled={busyId === link.id} onClick={() => setConfirmingId(null)}>
                         Go back
                       </button>
                     </>
                   ) : (
-                    <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" onClick={() => { setConfirmingId(link.id); setNotice(''); setActionError('') }}>
+                    <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={() => { setConfirmingId(link.id); setNotice(''); setActionError('') }}>
                       Withdraw my consent
                     </button>
                   )
@@ -141,9 +143,19 @@ export default function GuardianHomePage() {
         <p className="pax-note" style={{ marginTop: 16 }}>
           If a child is in danger, {CHILDLINE.name} is {CHILDLINE.number}, free from any network.
         </p>
-        <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" style={{ marginTop: 12 }} onClick={() => logout()}>
+        <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" style={{ marginTop: 12 }} onClick={() => setAskSignOut(true)}>
           Sign out
         </button>
+        <ConfirmDialog
+          open={askSignOut}
+          emphasis="cancel"
+          title="Sign out of ZedExams?"
+          message="You will need to sign in again to come back."
+          cancelLabel="Stay signed in"
+          confirmLabel="Sign out"
+          onCancel={() => setAskSignOut(false)}
+          onConfirm={() => { setAskSignOut(false); logout() }}
+        />
         <div style={{ height: 20 }} />
       </div>
     </div>

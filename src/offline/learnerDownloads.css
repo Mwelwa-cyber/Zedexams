@@ -6,8 +6,6 @@
  */
 
 .lhx .zs-dl { display: flex; flex-direction: column; gap: 14px; }
-.lhx .zs-dl-h1 { margin: 0; font-size: 24px; font-weight: 900; color: var(--lhx-ink); }
-.lhx .zs-dl-lead { margin: -6px 0 0; font-size: 14px; font-weight: 700; color: var(--lhx-muted); }
 
 .lhx .zs-dl-use { display: flex; flex-direction: column; gap: 10px; }
 .lhx .zs-dl-use-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
@@ -50,5 +48,8 @@
 
 .lhx .zs-dl-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 @media (min-width: 560px) { .lhx .zs-dl-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.lhx .zs-dl-actions .lhx-btn { color: var(--lhx-indigo-text); }
+.lhx .zs-dl-said { margin: 0; font-size: 15px; font-weight: 800; text-align: center; color: var(--lhx-green-dark); }
+/* Stays on the page while empty, so a screen reader hears the words arrive. */
+.lhx .zs-dl-said:empty { margin-top: -14px; }
+.lhx .zs-dl-said.is-bad { color: var(--lhx-red-ink); }
 .lhx .zs-dl-note { margin: 0; font-size: 12.5px; font-weight: 700; line-height: 1.5; color: var(--lhx-muted); }

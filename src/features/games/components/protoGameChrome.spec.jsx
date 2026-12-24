@@ -233,9 +233,14 @@ describe('every game has Z say the answer feedback', () => {
 
 describe('the Next button', () => {
   it('is orange, not green', () => {
-    const next = rule('.lhx-wp-next')
-    expect(next).toMatch(/var\(--lhx-coral1\), var\(--lhx-coral2\)/)
-    expect(next).not.toMatch(/green/)
+    // It is the shared orange button in every game; the games' own rule only
+    // places it.
+    expect(rule('.lhx-wp-next')).not.toMatch(/background|color/)
+    for (const file of ['WordPowerGame.jsx', 'PunctuationProGame.jsx', 'LabelItGame.jsx', 'StoryTrailGame.jsx', 'KnowZambiaModes.jsx']) {
+      const source = readFileSync(`src/features/games/components/${file}`, 'utf8')
+      expect(source, file).toMatch(/lhx-btn lhx-btn-primary lhx-btn-block lhx-wp-next/)
+      expect(source, file).not.toMatch(/className="lhx-wp-next/)
+    }
   })
 })
 
@@ -256,8 +261,8 @@ describe('QLine', () => {
     expect(container.querySelector('.lhx-qbadge')).toBeNull()
   })
 
-  it('the badge is orange', () => {
-    expect(rule('.lhx-qbadge')).toMatch(/var\(--lhx-coral1\), var\(--lhx-coral2\)/)
+  it('the badge is the orange white words can be read on', () => {
+    expect(rule('.lhx-qbadge')).toMatch(/background: var\(--lhx-action-fill\)/)
   })
 })
 
@@ -285,14 +290,13 @@ describe('WinScreen', () => {
   )
   const points = () => document.querySelector('.lhx-win-points')
 
-  it('shows Z, the stars, the points and a way to the leaderboard', () => {
+  it('shows the stars, the points and a way to the leaderboard', () => {
     win({ saved: true })
-    expect(document.querySelector('.lhx-win-z')).toHaveAttribute('src', ZED_POSES.ok)
     expect(screen.getByLabelText('2 of 3 stars')).toBeInTheDocument()
     expect(points()).toHaveTextContent('+40 points')
     expect(points()).toHaveTextContent("Added to this week's leaderboard")
     expect(screen.getByRole('link', { name: 'See the leaderboard' })).toHaveAttribute('href', '/games/leaderboard')
-    expect(screen.getByRole('button', { name: 'CONTINUE ▸' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument()
   })
 
   it('does not say the points were added until the score is saved', () => {
@@ -308,9 +312,13 @@ describe('WinScreen', () => {
     expect(points()).toHaveTextContent("This round's score: 40")
   })
 
-  it('Z cheers for two stars or more and urges on for fewer', () => {
-    win({ stars: 1 })
-    expect(document.querySelector('.lhx-win-z')).toHaveAttribute('src', ZED_POSES.go)
+  it('has one orange button and the rest plain, all the full width, then the answers', () => {
+    win({ onPlayAgain: () => {}, onExit: () => {}, study: { to: '/study-topic', label: 'Read about it' }, missed: [{ q: 'Capital of Zambia', a: 'Lusaka' }] })
+    const buttons = [...document.querySelectorAll('.lhx-finish .lhx-btn')]
+    expect(buttons.map((b) => b.textContent)).toEqual(['Continue', 'Play again', 'Read about it', 'Back to Games', 'See the leaderboard'])
+    expect(buttons.filter((b) => b.classList.contains('lhx-btn-primary'))).toHaveLength(1)
+    expect(buttons.every((b) => b.classList.contains('lhx-btn-block'))).toBe(true)
+    expect(buttons.at(-1).compareDocumentPosition(screen.getByText('Lusaka')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('keeps an engine button under Continue, and can leave the leaderboard link out', () => {

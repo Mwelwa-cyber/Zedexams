@@ -64,6 +64,9 @@ function NoteStub() {
   return <div>NOTE {id}</div>
 }
 
+// The list's own row: the Next up card above it can name the same topic.
+const rowNamed = (name) => screen.getByText(name, { selector: '.lhx-topic-name' })
+
 function renderSubject(path = '/subjects/science') {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -160,8 +163,8 @@ describe('LearnerSubjectPage', () => {
       subject: 'science', term: '1', topic: 'The Digestive System', title: 'The Digestive System',
     }]
     renderSubject('/subjects/science?term=1')
-    await waitFor(() => expect(screen.getByText('The Digestive System')).toBeInTheDocument())
-    const row = screen.getByText('The Digestive System').closest('button')
+    await waitFor(() => expect(rowNamed('The Digestive System')).toBeInTheDocument())
+    const row = rowNamed('The Digestive System').closest('button')
     // The strand is part of the accessible name: "Multiplication" alone
     // names two different rows on the Grade 7 Mathematics tab, and a
     // button collapses to its name for a screen reader.
@@ -176,8 +179,8 @@ describe('LearnerSubjectPage', () => {
       subject: 'science', term: '1', topic: 'The Digestive System', title: 'The Digestive System',
     }]
     renderSubject('/subjects/science?term=1')
-    await waitFor(() => expect(screen.getByText('The Digestive System')).toBeInTheDocument())
-    fireEvent.click(screen.getByText('The Digestive System').closest('button'))
+    await waitFor(() => expect(rowNamed('The Digestive System')).toBeInTheDocument())
+    fireEvent.click(rowNamed('The Digestive System').closest('button'))
     await waitFor(() => expect(screen.getByText('NOTE n9')).toBeInTheDocument())
   })
 
@@ -255,8 +258,8 @@ describe('LearnerSubjectPage', () => {
       subject: 'science', title: '2.1 Diseases',
     }]
     renderSubject('/subjects/science?term=1')
-    await waitFor(() => expect(screen.getByText('Diseases — Viruses & Bacteria')).toBeInTheDocument())
-    const row = screen.getByText('Diseases — Viruses & Bacteria').closest('button')
+    await waitFor(() => expect(rowNamed('Diseases — Viruses & Bacteria')).toBeInTheDocument())
+    const row = rowNamed('Diseases — Viruses & Bacteria').closest('button')
     expect(within(row).queryByText('Note coming soon')).toBeNull()
     fireEvent.click(row)
     await waitFor(() => expect(screen.getByText('NOTE n7')).toBeInTheDocument())
@@ -271,8 +274,8 @@ describe('LearnerSubjectPage', () => {
       { id: 'nB', noteFormat: 'study', isPublished: true, grade: '7', subject: 'science', title: '4.3 Fruits and Seeds' },
     ]
     renderSubject('/subjects/science?term=1')
-    await waitFor(() => expect(screen.getByText('Fruits & Seeds as Food')).toBeInTheDocument())
-    fireEvent.click(screen.getByText('Fruits & Seeds as Food').closest('button'))
+    await waitFor(() => expect(rowNamed('Fruits & Seeds as Food')).toBeInTheDocument())
+    fireEvent.click(rowNamed('Fruits & Seeds as Food').closest('button'))
     await waitFor(() => expect(screen.getByText('NOTE nA')).toBeInTheDocument())
   })
 
@@ -450,6 +453,23 @@ describe('LearnerSubjectPage', () => {
     expect(within(fold).getByText('The Digestive System')).toBeInTheDocument()
     expect(within(fold).queryByRole('button')).toBeNull()
     expect(document.querySelectorAll('.lhx-st-now')).toHaveLength(1)
+  })
+
+  it('has one Next up card: the first topic not done, which opens it', async () => {
+    mockMaterials = [note('n1', '2.2 Fruits')]
+    renderSubject('/subjects/science?term=1')
+    const card = await screen.findByRole('region', { name: 'Next up' })
+    expect(within(card).getAllByRole('button')).toHaveLength(1)
+    fireEvent.click(within(card).getByRole('button', { name: 'Start: Fruits & Seeds as Food — Health' }))
+    await waitFor(() => expect(screen.getByText('NOTE n1')).toBeInTheDocument())
+  })
+
+  it('draws no Next up card when nothing in the term opens', async () => {
+    mockMaterials = []
+    renderSubject('/subjects/science?term=1')
+    await screen.findByRole('heading', { level: 1 })
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
+    expect(screen.queryByRole('region', { name: 'Next up' })).toBeNull()
   })
 
   it('lists a note no topic names under More notes', async () => {

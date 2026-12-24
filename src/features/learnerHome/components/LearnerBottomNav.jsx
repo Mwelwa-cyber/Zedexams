@@ -20,36 +20,27 @@
  * drawn for teachers and guardians too; `resolveLearnerTabs` is what stops
  * it offering them a tab the app would then refuse.
  */
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import LearnerNavIcon from './LearnerNavIcon'
 import LearnerSidebarTerms from './LearnerSidebarTerms'
 import useHideOnScroll from '../../../hooks/useHideOnScroll'
-import { resolveLearnerTabs } from '../../../shared/constants/learnerTabs.js'
+import { owningLearnerTab, resolveLearnerTabs } from '../../../shared/constants/learnerTabs.js'
 import {
-  tabNavAction, previousPathFor, readHistoryIdx, TAB_FROM_HOME, declarePageParent,
+  tabNavAction, previousPathFor, readHistoryIdx, stepBack, TAB_FROM_HOME, declarePageParent,
 } from '../../../shared/utils/navHistoryCore.js'
+import scrollPageToTop from '../lib/scrollPageToTop'
 
-// Smooth, unless the learner asked the system for less motion. The plain
-// two-argument call is the fallback for WebViews that refuse the options form.
-function scrollPageToTop() {
-  let reduce = false
-  try {
-    reduce = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
-  } catch { /* treat as no preference */ }
-  try {
-    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
-  } catch {
-    window.scrollTo(0, 0)
-  }
-}
+/** A tapped tab stays lit this long if its page never comes. */
+const PRESSED_MS = 8000
 
 export default function LearnerBottomNav({ homePath, learnerRoutesOpen, grade = null, pickedSubjects }) {
   // LinkedIn-style auto-hide, in step with the topbar: the bar folds down
   // while the learner scrolls into the page and returns on the first
-  // scroll up. Desktop's sidebar ignores the hidden class in CSS.
-  const hidden = useHideOnScroll()
+  // scroll up, and at the end of the page. Desktop's sidebar ignores the
+  // hidden class in CSS.
+  const hidden = useHideOnScroll({ showAtEnd: true })
   // Labels resolve through i18n like the other bar's do. They used to be
   // hardcoded English here, so a Nyanja learner met a translated bar on
   // the legacy-chrome pages and an English one everywhere else.
@@ -62,6 +53,20 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen, grade = 
   const navigate = useNavigate()
   const tabPaths = tabs.map((tab) => tab.to)
   const homeTo = tabs.find((tab) => tab.id === 'home')?.to ?? homePath
+  // A tap lights its tab at once, before the page has arrived. It is tied to
+  // the entry it was made on, so the page's arrival puts the light back on
+  // whatever is really open.
+  const [pressed, setPressed] = useState(null)
+  const pressedTo = pressed?.key === location.key ? pressed.to : null
+  useEffect(() => {
+    if (!pressed) return undefined
+    const id = setTimeout(() => setPressed(null), PRESSED_MS)
+    return () => clearTimeout(id)
+  }, [pressed])
+  // An inner page (a subject, Take a quiz) lights the tab it belongs to, more
+  // quietly: the learner is inside it, and tapping it still goes to its page.
+  // A visitor's bar has no such claim on a Home that is not the learner's.
+  const owner = learnerRoutesOpen === false ? null : owningLearnerTab(location.pathname)
   // A tab opened with nothing behind it (a notification, a cold start) still
   // goes Home on Android back, then out — the same rule as when there is
   // history. Only where a Home tab is offered, and only on a tab's own root:
@@ -111,9 +116,10 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen, grade = 
                 if (event.defaultPrevented || event.button !== 0
                   || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
                 const action = actionFor(tab.to)
+                if (action.type !== 'none') setPressed({ to: tab.to, key: location.key })
                 if (action.type === 'pop') {
                   event.preventDefault()
-                  navigate(-1)
+                  stepBack(navigate)
                   return
                 }
                 // Tapping the tab you are already on goes to the top of it
@@ -126,7 +132,11 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen, grade = 
                 }
               }}
               aria-label={label}
-              className={({ isActive }) => `lhx-nav-item ${isActive ? 'is-active' : ''}`}
+              className={({ isActive }) => {
+                const lit = pressedTo ? pressedTo === tab.to : isActive
+                const owns = !lit && !pressedTo && owner === tab.id
+                return `lhx-nav-item ${lit ? 'is-active' : ''}${owns ? 'is-owner' : ''}`
+              }}
             >
               {/* react-router sets aria-current="page" on the active link */}
               <LearnerNavIcon id={tab.id} />

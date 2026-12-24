@@ -31,9 +31,6 @@ t('index.css has the short-landscape rule', () => {
 t('in short landscape the header stops being pinned', () => {
   assert.match(block, /\.zx-quiz-top\s*\{[^}]*position:\s*static/)
 })
-t('in short landscape the bottom bar drops its progress rows', () => {
-  assert.match(block, /\.zx-quiz-bottom-progress\s*\{[^}]*display:\s*none/)
-})
 t('in short landscape the page padding shrinks to the one-row bar', () => {
   assert.match(block, /\.zx-quiz-body\s*\{[^}]*padding-bottom/)
 })
@@ -41,14 +38,11 @@ t('the quiz runner uses every class the rule targets', () => {
   assert.match(jsx, /className="[^"]*\bzx-quiz-top\b[^"]*\bsticky\b/)
   assert.match(jsx, /className="[^"]*\bzx-quiz-body\b/)
   assert.match(jsx, /className="[^"]*\bzx-quiz-bottom\b[^"]*\bfixed\b/)
-  // The section label row, and whichever progress row is shown (dots or bar).
-  const progressRows = jsx.match(/\bzx-quiz-bottom-progress\b/g) || []
-  assert.equal(progressRows.length, 3)
 })
-t('the Prev / Submit / Next row is NOT hidden', () => {
-  const navRowAt = jsx.indexOf('← Prev')
-  const navRowStart = jsx.lastIndexOf('<div className="', navRowAt)
-  assert.doesNotMatch(jsx.slice(navRowStart, navRowAt), /zx-quiz-bottom-progress/)
+t('the bottom bar is the one row of buttons, with no progress rows above it', () => {
+  const bar = jsx.slice(jsx.indexOf('zx-quiz-bottom fixed'))
+  assert.match(bar, /Previous[\s\S]*Next[\s\S]*Finish quiz/)
+  assert.doesNotMatch(bar, /quiz-strip|zx-quiz-bottom-progress/)
 })
 
 console.log(`\n${passed} passed`)

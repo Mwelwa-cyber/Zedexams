@@ -14,12 +14,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
-import { useGoUp } from '../../../shared/hooks/useGoBack'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { useBackTo } from '../../../shared/hooks/useGoBack'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import LearnerBoardRow, { LearnerPodium } from '../../../shared/components/LearnerBoardRow'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { daysUntilWeekReset, previousWeekId, weekIdFor } from '../../../shared/utils/lusakaWeek'
 import {
-  EXAM_POINTS_LINE, endsLine, initialOf, msUntilLusakaMidnight, papersText, podiumOrder, pointsText,
+  EXAM_POINTS_LINE, endsLine, initialOf, msUntilLusakaMidnight, ordinal, papersText, pointsText,
   rankEntries, splitBoard, weekLine, youCard,
 } from '../lib/papersBoardCore'
 import {
@@ -32,30 +34,19 @@ function gradeOf(profile) {
   return Number.isInteger(n) && n > 0 ? n : null
 }
 
-function Avatar({ row }) {
-  return (
-    <span className={`zs-pb-av${row.isMe ? ' is-me' : ''}`} aria-hidden="true">
-      {initialOf(row.displayName)}
-    </span>
-  )
-}
-
-function Row({ row }) {
-  return (
-    <li className={`zs-pb-row${row.isMe ? ' is-me' : ''}`}>
-      <span className="zs-pb-rank">{row.rank ?? '–'}</span>
-      <Avatar row={row} />
-      <span className="zs-pb-row-txt">
-        <span className="zs-pb-name">{row.displayName || 'Learner'}</span>
-        <span className="zs-pb-sub">{row.isMe ? `That's you · ${papersText(row.papers)}` : papersText(row.papers)}</span>
-      </span>
-      <span className="zs-pb-pts">{pointsText(row.points)}</span>
-    </li>
-  )
+function placeOf(r) {
+  const papers = papersText(r.papers)
+  const name = r.displayName || 'Learner'
+  return {
+    rank: r.rank, name, initial: initialOf(r.displayName), isMe: r.isMe,
+    points: pointsText(r.points),
+    sub: r.isMe ? `That's you · ${papers}` : papers,
+    spoken: `${r.rank ? `${ordinal(r.rank)}: ` : ''}${name}${r.isMe ? ' (you)' : ''}, ${pointsText(r.points)}, ${papers}`,
+  }
 }
 
 export default function PapersLeaderboard() {
-  const goUp = useGoUp('/papers')
+  const back = useBackTo('/papers')
   const { currentUser, userProfile } = useAuth()
   const uid = currentUser?.uid || null
   const grade = gradeOf(userProfile)
@@ -84,6 +75,8 @@ export default function PapersLeaderboard() {
 
   const [entries, setEntries] = useState(null)
   const [failed, setFailed] = useState(false)
+  const [tries, setTries] = useState(0)
+  const retry = () => setTries((n) => n + 1)
   const [mine, setMine] = useState(null)
   const [myRank, setMyRank] = useState(null)
 
@@ -102,7 +95,7 @@ export default function PapersLeaderboard() {
       setEntries(rows || [])
       setFailed(Boolean(error))
     })
-  }, [uid, grade, weekId, lastWeek])
+  }, [uid, grade, weekId, lastWeek, tries])
 
   const ranked = useMemo(() => rankEntries(entries || [], uid), [entries, uid])
   const inList = ranked.find((r) => r.isMe) || null
@@ -130,23 +123,21 @@ export default function PapersLeaderboard() {
     <div className="papers-proto">
       <SeoHelmet title="Past papers leaderboard" path="/papers/leaderboard" noIndex />
       <div className="zs-pb">
-        <div className="lhx-back-row">
-          <LearnerBackButton label="Back to Past papers" onClick={goUp} />
-        </div>
-        <header className="zs-pb-head">
-          <h1 className="zs-pb-h1">Past papers leaderboard</h1>
-          {grade && <p className="zs-pb-week">{weekLine({ grade, lastWeek, now })}</p>}
-        </header>
+        <LearnerPageTop
+          back={back}
+          title="Past papers leaderboard"
+          sub={grade ? weekLine({ grade, lastWeek, now }) : undefined}
+        />
 
         {!uid ? (
           <div className="zs-pb-panel">
             <p>Sign in to see this week's board for your grade.</p>
-            <Link to="/login?redirect=/papers/leaderboard" className="zs-pb-btn">Sign in</Link>
+            <Link to="/login?redirect=/papers/leaderboard" className="lhx-btn lhx-btn-primary">Sign in</Link>
           </div>
         ) : !grade ? (
           <div className="zs-pb-panel">
             <p>Choose your grade in Settings to see your grade's board.</p>
-            <Link to="/settings" className="zs-pb-btn">Open Settings</Link>
+            <Link to="/settings" className="lhx-btn lhx-btn-primary">Open Settings</Link>
           </div>
         ) : (
           <div className="zs-pb-grid">
@@ -157,9 +148,12 @@ export default function PapersLeaderboard() {
               </div>
 
               {loading ? (
-                <p className="zs-pb-note" role="status">Loading the board…</p>
+                <LearnerLoading shape="board" label="Loading the board…" onRetry={retry} />
               ) : failed && ranked.length === 0 ? (
-                <p className="zs-pb-note" role="status">We could not load the board just now. Please try again later.</p>
+                <div className="zs-pb-note" role="status">
+                  <p>We could not load the board just now. Check your connection.</p>
+                  <button type="button" className="lhx-btn lhx-btn-second" onClick={retry}>Try again</button>
+                </div>
               ) : ranked.length === 0 ? (
                 <p className="zs-pb-note" role="status">
                   {lastWeek ? 'Nobody finished a paper last week.' : 'Nobody has finished a paper this week yet. Finish a whole paper in exam mode to be first.'}
@@ -168,32 +162,17 @@ export default function PapersLeaderboard() {
                 <>
                   <section aria-labelledby="zs-pb-top">
                     <h2 id="zs-pb-top" className="zs-pb-h2">Top three</h2>
-                    <ol className="zs-pb-podium">
-                      {podiumOrder(podium).map((r) => (
-                        <li key={r.uid} className={`zs-pb-step is-p${podium.indexOf(r) + 1}${r.isMe ? ' is-me' : ''}`}>
-                          {podium.indexOf(r) === 0 && (
-                            <svg className="zs-pb-crown" width="26" height="20" viewBox="0 0 26 20" aria-hidden="true">
-                              <path d="M2 17 4 5l6 6 3-9 3 9 6-6 2 12z" fill="#f5b301" stroke="#3d2c00" strokeWidth="1.4" strokeLinejoin="round" />
-                            </svg>
-                          )}
-                          <Avatar row={r} />
-                          <span className="zs-pb-name">{r.displayName || 'Learner'}</span>
-                          <span className="zs-pb-pts">{pointsText(r.points)}</span>
-                          <span className="zs-pb-sub">{r.isMe ? "That's you" : papersText(r.papers)}</span>
-                          <span className="zs-pb-medal" aria-label={`Place ${r.rank}`}>{r.rank}</span>
-                        </li>
-                      ))}
-                    </ol>
+                    <LearnerPodium label="Top three" places={podium.map((r) => ({ ...placeOf(r), sub: r.isMe ? "That's you" : papersText(r.papers) }))} />
                   </section>
                   {(rest.length > 0 || pinned) && (
                     <section aria-labelledby="zs-pb-rest">
                       <h2 id="zs-pb-rest" className="zs-pb-h2">Everyone else</h2>
-                      <ol className="zs-pb-list">
-                        {rest.map((r) => <Row key={r.uid} row={r} />)}
+                      <ol className="lhx-rank-list">
+                        {rest.map((r) => <LearnerBoardRow key={r.uid} {...placeOf(r)} />)}
                         {pinned && (
                           <>
-                            <li className="zs-pb-gap" aria-hidden="true">···</li>
-                            <Row row={pinned} />
+                            <li className="lhx-rank-gap" aria-hidden="true">···</li>
+                            <LearnerBoardRow {...placeOf(pinned)} />
                           </>
                         )}
                       </ol>

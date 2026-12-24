@@ -1,17 +1,71 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+/**
+ * The contact form asks a signed-in learner for the message and nothing they
+ * have already told us; on the public pages it asks who is writing.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-const addDoc = vi.hoisted(() => vi.fn())
+const addDoc = vi.fn(() => Promise.resolve({ id: 'm1' }))
+vi.mock('firebase/firestore', () => ({
+  addDoc: (...a) => addDoc(...a), collection: () => 'contactMessages', serverTimestamp: () => 'now',
+}))
 vi.mock('../../../firebase/config', () => ({ db: {} }))
-vi.mock('firebase/firestore', () => ({ addDoc, collection: () => ({}), serverTimestamp: () => 'now' }))
 
 import ContactDialog from './ContactDialog'
 
-const SENDER = { name: 'Bwalya Chanda', email: 'bwalya@school.zm', role: 'teacher' }
+const learner = { name: 'Chanda Mwale', email: 'chanda@example.com', role: 'learner' }
+const mount = (props = {}) => render(<ContactDialog open onClose={vi.fn()} {...props} />)
+
+beforeEach(() => addDoc.mockClear())
+afterEach(() => { document.documentElement.style.overflow = '' })
 
 describe('ContactDialog', () => {
-  beforeEach(() => { addDoc.mockReset(); addDoc.mockResolvedValue({ id: 'm1' }) })
+  it('asks a learner we know for the message only, and sends who they are', async () => {
+    mount({ sender: learner, title: 'What went wrong?', source: 'settings-report' })
+    expect(screen.getByRole('dialog', { name: 'What went wrong?' })).toBeInTheDocument()
+    expect(screen.getAllByRole('textbox')).toHaveLength(1)
+    expect(screen.queryByLabelText(/Phone/)).toBeNull()
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.getByText(/We will write to chanda@example.com/)).toBeInTheDocument()
 
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'The quiz froze' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
+    await screen.findByText('Message sent')
+    expect(addDoc).toHaveBeenCalledWith('contactMessages', expect.objectContaining({
+      name: 'Chanda Mwale', email: 'chanda@example.com', role: 'learner', message: 'The quiz froze', source: 'settings-report',
+    }))
+  })
+
+  it('asks a learner with no email on the account for one, and for nothing else about them', () => {
+    mount({ sender: { ...learner, email: '' } })
+    expect(screen.getByLabelText('Email')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Your name')).toBeNull()
+    expect(screen.queryByLabelText(/Phone/)).toBeNull()
+    expect(screen.queryByRole('combobox')).toBeNull()
+  })
+
+  it('still asks a visitor who they are', () => {
+    mount()
+    expect(screen.getByLabelText('Your name')).toBeInTheDocument()
+    expect(screen.getByLabelText('Email')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Phone/)).toBeInTheDocument()
+    expect(screen.getByRole('combobox')).toBeInTheDocument()
+  })
+
+  it('says out loud what is missing, and closes on Escape', async () => {
+    const onClose = vi.fn()
+    mount({ sender: learner, onClose })
+    await waitFor(() => expect(screen.getByLabelText('Message')).toHaveFocus())
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Please write a short message.')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
+const SENDER = { name: 'Bwalya Chanda', email: 'bwalya@school.zm', role: 'teacher' }
+
+describe('ContactDialog for a teacher', () => {
   it('asks a visitor for their details, starting on parent, as before', () => {
     render(<ContactDialog open onClose={vi.fn()} />)
     expect(screen.getByRole('heading', { name: 'Talk to us' })).toBeInTheDocument()

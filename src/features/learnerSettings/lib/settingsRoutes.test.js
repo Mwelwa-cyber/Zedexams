@@ -11,6 +11,7 @@
  */
 
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
 
 import {
   SETTINGS_ROUTES,
@@ -116,6 +117,24 @@ test('every redirect target that is not the index is a declared route', () => {
   for (const s of ['account', 'parent', 'help', 'security', 'notifications', 'learning', 'data', 'delete']) {
     const to = redirectForSection(s)
     assert.ok(declared.has(to), `${s} -> ${to} is not in SETTINGS_ROUTES`)
+  }
+})
+
+/* ── Back ────────────────────────────────────────────────────────────────── */
+
+test('no settings screen adds a second Settings to the history when it goes back', () => {
+  // `navigate('/settings')` from a settings screen PUSHES: Settings, the screen,
+  // Settings. The phone's Back then opens the screen again, and an unsaved name
+  // is lost on the way. useBackTo steps back instead.
+  const root = new URL('../', import.meta.url)
+  const pages = readdirSync(new URL('pages', root)).filter((f) => f.endsWith('Page.jsx')).map((f) => `pages/${f}`)
+  assert.ok(pages.length >= 6, 'the settings pages were not found')
+  const files = ['LearnerSettings.jsx', ...pages,
+    ...['Learning', 'Notifications', 'Parent', 'Security', 'PrivacySecurity', 'Help'].map((p) => `panels/${p}Panel.jsx`)]
+  for (const file of files) {
+    const src = readFileSync(new URL(file, root), 'utf8')
+    assert.doesNotMatch(src, /navigate\(\s*['"`]\/(settings|profile)['"`]/, `${file} pushes its parent page`)
+    assert.doesNotMatch(src, /window\.confirm/, `${file} asks with the browser's own box`)
   }
 })
 

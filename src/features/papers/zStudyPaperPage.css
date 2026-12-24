@@ -27,7 +27,16 @@
   --zs-orange: #f06122;
   --zs-outline: #e2ddf7;
   --zs-row-shadow: 0 4px 12px rgba(90, 100, 200, 0.10);
-  --zs-start-shadow: 0 8px 18px rgba(240, 97, 34, 0.30);
+
+  /* The shared learner parts (back button, loading shapes) read these, and
+     this page is drawn outside `.lhx`. */
+  --lhx-card: var(--card);
+  --lhx-ink: var(--text);
+  --lhx-muted: var(--text-muted);
+  --lhx-line: var(--zs-outline);
+  --lhx-indigo-text: var(--lhx-second-ink);
+  --lhx-shadow: var(--zs-row-shadow);
+
   --zs-ok-bg: #dcfce7;
   --zs-ok-ink: #15803d;
 
@@ -45,12 +54,12 @@
   --accent-fg: #ff9a6b;
   --zs-outline: rgba(255, 255, 255, 0.16);
   --zs-row-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
-  --zs-start-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
   --zs-ok-bg: #173327;
   --zs-ok-ink: #7bd9a3;
 }
 
 /* ── Sticky top: breadcrumb + action pills ───────────────────────── */
+.zs-paper .zs-paper-bar .lhx-back-pill { box-shadow: none; padding-left: 6px; }
 .zs-paper .zs-paper-bar {
   background: var(--card);
   border-bottom: 1.5px solid var(--zs-outline);
@@ -95,28 +104,13 @@
 .zs-paper .zs-paper-stat dt { font-size: 13px; font-weight: 800; color: var(--text-muted); }
 .zs-paper .zs-paper-stat dd { margin: 2px 0 0; font-size: 18px; font-weight: 900; color: var(--text); white-space: nowrap; }
 
-/* The one start button on the page. A flat fill rather than the list's
-   orange gradient: white words on the gradient's light end measure 3.3:1. */
-.zs-paper .zs-paper-start {
-  margin-top: 14px; width: 100%; min-height: 48px; box-sizing: border-box;
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  border-radius: 16px; background: var(--accent); color: var(--accent-text);
-  font-size: 15.5px; font-weight: 900; text-decoration: none;
-  box-shadow: var(--zs-start-shadow);
-}
-.zs-paper .zs-paper-start:active { transform: scale(0.98); }
-.zs-paper .zs-paper-start:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
+.zs-paper .zs-paper-gap { margin-top: 14px; }
 
-.zs-paper .zs-paper-ghost {
-  margin-top: 12px; width: 100%; min-height: 44px; box-sizing: border-box;
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  border-radius: 16px; border: 2px solid var(--zs-outline); background: var(--card);
-  color: var(--text); font: inherit; font-size: 14.5px; font-weight: 900;
-  text-decoration: none; cursor: pointer;
-}
-.zs-paper .zs-paper-ghost:hover { border-color: var(--zs-orange); }
-.zs-paper .zs-paper-ghost:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
+/* The paper could not be opened, or is not there. */
+.zs-paper .zs-paper-gone { padding-top: 48px; text-align: center; }
+.zs-paper .zs-paper-gone h1 { font-size: var(--lhx-fs-title); font-weight: 900; color: var(--text); }
+.zs-paper .zs-paper-gone p { margin-top: 8px; font-size: var(--lhx-fs-body); font-weight: 700; color: var(--text-muted); }
+.zs-paper .zs-paper-gone .lhx-btn-stack { max-width: 360px; margin: 20px auto 0; }
 
-@media (prefers-reduced-motion: reduce) {
-  .zs-paper .zs-paper-start:active { transform: none; }
-}
+/* Inside the shared pop-up, which is drawn on <body>. */
+.zs-paper-ask { margin: 0; font-size: var(--lhx-fs-body); font-weight: 700; line-height: 1.5; }

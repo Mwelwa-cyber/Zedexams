@@ -23,6 +23,9 @@ import '../gamesProto.css'
 import '../spellingBee.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 import BackToGames from '../components/BackToGames'
 import {
   declineBeeChallenge, findBeeFriend, loadBeeChallenge, loadBeeHome, sendBeeChallenge,
@@ -37,33 +40,25 @@ function Avatar({ name, tone = 'indigo' }) {
   return <span className={`bee-av bee-av-${tone}`} aria-hidden="true">{initials(name)}</span>
 }
 
-function Shell({ title, children }) {
+function Shell({ back, children }) {
   return (
     // Rendered INSIDE the learner shell (LearnerLayout already draws the
     // `.lhx` root and the `.lhx-page` column). A second `.lhx` here added
     // the sidebar's width as padding a second time, which pushed the page
     // off to the right on a computer.
     <div className="bee-page">
-      <SeoHelmet title={title} path="/games/bee" noIndex />
+      <SeoHelmet title="Spelling Bee" path="/games/bee" noIndex />
+      <LearnerPageTop back={back} title="Spelling Bee" sub="You and another learner spell the same 10 words." />
       {children}
     </div>
   )
 }
 
-function Problem({ text, back = true }) {
+function Problem({ text }) {
   return (
     <div className="bee-card bee-centre" role="alert">
       <p className="bee-sub">{text}</p>
-      {back && <BackToGames className="lhx-btn lhx-btn-primary lhx-btn-block" />}
-    </div>
-  )
-}
-
-function Loading() {
-  return (
-    <div className="bee-card bee-centre" role="status">
-      <span className="bee-icon" aria-hidden="true">🐝</span>
-      <p className="bee-sub">Getting Spelling Bee ready…</p>
+      <BackToGames className="lhx-btn lhx-btn-second lhx-btn-block" />
     </div>
   )
 }
@@ -146,21 +141,14 @@ function BeeHub() {
   }
 
   if (error) return <Problem text={error} />
-  if (!home) return <Loading />
+  if (!home) return <LearnerLoading shape="cards" label="Getting Spelling Bee ready…" />
   if (!home.allowed) return <Problem text={reasonText(home.reason)} />
 
   const canSend = !sending && (mode === 'any' || (friend?.found && code.length === 5))
 
   return (
     <>
-      <header className="bee-head">
-        <span className="bee-icon" aria-hidden="true">🐝</span>
-        <div>
-          <div className="bee-chips"><span>Spelling</span><span>Grade {home.grade}</span><span>10 words</span></div>
-          <h1 className="bee-title">Spelling Bee</h1>
-        </div>
-      </header>
-      <p className="bee-sub">Challenge another learner. You both spell the same 10 words, each in your own time.</p>
+      <p className="bee-sub">Each of you plays in your own time. The one who spells more words right wins.</p>
 
       {lists.invites.length > 0 && (
         <section className="bee-section" aria-label="New challenges">
@@ -242,7 +230,7 @@ function BeeHub() {
           ))}
         </section>
       )}
-      <Link to="/games/leaderboard" className="bee-link">See the games leaderboard</Link>
+      <Link to="/games/leaderboard" className="lhx-btn lhx-btn-quiet lhx-btn-block">See the games leaderboard</Link>
     </>
   )
 }
@@ -255,7 +243,7 @@ function SentOrMyTurn({ view, justSent }) {
     <>
       <div className="bee-card bee-centre">
         <span className="bee-icon bee-icon-big" aria-hidden="true">🐝</span>
-        <h1 className="bee-title">{justSent ? 'Challenge sent!' : 'Your turn'}</h1>
+        <h2 className="bee-title">{justSent ? 'Challenge sent!' : 'Your turn'}</h2>
         {justSent && <p className="bee-sub">{view.theirName} will see it the next time they open ZedExams.</p>}
         <div className="bee-vs-one">
           <Avatar name={view.theirName} tone="coral" />
@@ -271,7 +259,7 @@ function SentOrMyTurn({ view, justSent }) {
       <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => navigate(`/games/bee/${view.id}/play`)}>
         Play my round now
       </button>
-      <Link to="/games/bee" className="bee-btn-quiet">Play later</Link>
+      <Link to="/games/bee" className="lhx-btn lhx-btn-second lhx-btn-block">Play later</Link>
     </>
   )
 }
@@ -296,7 +284,7 @@ function Invitation({ view, onChange }) {
       <div className="bee-card bee-centre">
         <div className="bee-label">New challenge</div>
         <Avatar name={view.theirName} tone="coral" />
-        <h1 className="bee-title">{view.theirName} has challenged you to a Spelling Bee</h1>
+        <h2 className="bee-title">{view.theirName} has challenged you to a Spelling Bee</h2>
         <div className="bee-chips bee-chips-centre"><span>Spelling</span><span>Grade {view.grade}</span><span>{view.wordCount} words</span></div>
         <p className="bee-sub">Play by <b>{formatBeeTime(view.expiresAtMs)}</b>. After that the challenge closes.</p>
       </div>
@@ -310,7 +298,7 @@ function Invitation({ view, onChange }) {
       <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => navigate(`/games/bee/${view.id}/play`)}>
         Accept and play
       </button>
-      <button type="button" className="bee-btn-quiet" onClick={notNow} disabled={busy}>Not now</button>
+      <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={notNow} disabled={busy}>Not now</button>
       <p className="bee-note bee-centre-text">Saying no is fine. A parent or guardian can switch challenges off in Settings.</p>
     </>
   )
@@ -324,7 +312,7 @@ function MissedWords({ view }) {
     <div className="bee-card">
       <div className="bee-label">Words to practise</div>
       <div className="bee-wordchips">{missed.map((w) => <span key={w.word}>{w.word}</span>)}</div>
-      <button type="button" className="bee-btn-quiet" onClick={() => navigate(`/games/bee/${view.id}/play?practise=1`)}>
+      <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={() => navigate(`/games/bee/${view.id}/play?practise=1`)}>
         Practise the {missed.length === 1 ? 'word' : `${missed.length} words`} I missed
       </button>
     </div>
@@ -335,7 +323,7 @@ function Waiting({ view }) {
   return (
     <>
       <div className="bee-card bee-centre">
-        <h1 className="bee-title">Your round is done</h1>
+        <h2 className="bee-title">Your round is done</h2>
         <p className="bee-sub">You spelled {view.myCorrect} of {view.wordCount} words right.</p>
         <div className="bee-vs">
           <div><Avatar name={view.myName} /><span className="bee-sub">You</span><b>{view.myName}</b><span className="bee-score">{view.myCorrect}<small> / {view.wordCount}</small></span></div>
@@ -344,7 +332,7 @@ function Waiting({ view }) {
         <p className="bee-sub">{view.theirName} has until <b>{formatBeeTime(view.expiresAtMs)}</b>. We will tell you when the result is in.</p>
       </div>
       <MissedWords view={view} />
-      <BackToGames className="bee-btn-quiet" />
+      <BackToGames className="lhx-btn lhx-btn-second lhx-btn-block" />
     </>
   )
 }
@@ -359,7 +347,7 @@ function Result({ view }) {
   return (
     <>
       <div className="bee-card bee-centre">
-        <h1 className="bee-title">{resultHeadline(r)}</h1>
+        <h2 className="bee-title">{resultHeadline(r)}</h2>
         <p className="bee-sub">{r.myCorrect} words to {r.theirCorrect}. Same {view.wordCount} words for both of you.</p>
         <div className="bee-vs">
           <div className={iWon ? 'is-win' : ''}>
@@ -407,10 +395,10 @@ function Result({ view }) {
         {sending ? 'Sending…' : `Challenge ${view.theirName} again`}
       </button>
       <div className="bee-two">
-        <Link to="/games/bee" className="bee-btn-quiet">New challenge</Link>
-        <BackToGames className="bee-btn-quiet" />
+        <Link to="/games/bee" className="lhx-btn lhx-btn-second lhx-btn-block">New challenge</Link>
+        <BackToGames className="lhx-btn lhx-btn-second lhx-btn-block" />
       </div>
-      <Link to="/games/leaderboard" className="bee-link">See the leaderboard</Link>
+      <Link to="/games/leaderboard" className="lhx-btn lhx-btn-quiet lhx-btn-block">See the leaderboard</Link>
     </>
   )
 }
@@ -419,7 +407,7 @@ function Closed({ view }) {
   return (
     <>
       <div className="bee-card bee-centre">
-        <h1 className="bee-title">This challenge has closed</h1>
+        <h2 className="bee-title">This challenge has closed</h2>
         {view.iPlayed ? (
           <>
             <p className="bee-sub">{view.theirName} did not play this one. You spelled {view.myCorrect} of {view.wordCount} words right.</p>
@@ -431,7 +419,7 @@ function Closed({ view }) {
       </div>
       <MissedWords view={view} />
       <Link to="/games/bee" className="lhx-btn lhx-btn-primary lhx-btn-block">Spelling Bee</Link>
-      <BackToGames className="bee-btn-quiet" />
+      <BackToGames className="lhx-btn lhx-btn-second lhx-btn-block" />
     </>
   )
 }
@@ -450,7 +438,7 @@ function BeeChallenge({ id }) {
   useEffect(() => load(), [load])
 
   if (error) return <Problem text={error} />
-  if (!view) return <Loading />
+  if (!view) return <LearnerLoading shape="cards" label="Getting your challenge ready…" />
   const screen = screenFor(view)
   if (screen === 'invite') return <Invitation view={view} onChange={setView} />
   if (screen === 'myTurn') return <SentOrMyTurn view={view} justSent={params.get('sent') === '1'} />
@@ -459,23 +447,28 @@ function BeeChallenge({ id }) {
   return <Closed view={view} />
 }
 
-export default function SpellingBee() {
-  const { currentUser } = useAuth()
-  const { challengeId } = useParams()
-  if (!currentUser) {
-    return (
-      <Shell title="Spelling Bee">
+function BeeHubPage({ signedIn }) {
+  const back = useBackTo('/games')
+  return (
+    <Shell back={back}>
+      {signedIn ? <BeeHub /> : (
         <div className="bee-card bee-centre">
-          <h1 className="bee-title">Spelling Bee</h1>
           <p className="bee-sub">Sign in to challenge another learner to 10 words.</p>
           <Link to="/login" className="lhx-btn lhx-btn-primary lhx-btn-block">Sign in</Link>
         </div>
-      </Shell>
-    )
-  }
-  return (
-    <Shell title="Spelling Bee">
-      {challengeId ? <BeeChallenge id={challengeId} /> : <BeeHub />}
+      )}
     </Shell>
   )
+}
+
+function BeeChallengePage({ id }) {
+  const back = useBackTo('/games/bee')
+  return <Shell back={back}><BeeChallenge id={id} /></Shell>
+}
+
+export default function SpellingBee() {
+  const { currentUser } = useAuth()
+  const { challengeId } = useParams()
+  if (currentUser && challengeId) return <BeeChallengePage id={challengeId} />
+  return <BeeHubPage signedIn={Boolean(currentUser)} />
 }

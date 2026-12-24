@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom'
+import { useHomeLink } from '../hooks/useGoBack'
+import '../styles/homeButton.css'
 
 /**
  * LearnerBackButton — the one back button on learner pages (2026-12).
@@ -10,9 +12,13 @@ import { Link } from 'react-router-dom'
  *
  * The label names where the button goes, so it changes page by page
  * ("Back to Notes", "Back to Games", "Back to Home"). Where it goes is
- * still the page's own business: pass `onClick` (normally `useGoUp` /
- * `useGoBack` from shared/hooks/useGoBack.js, which keep history honest)
- * or, for a plain link, `to`.
+ * still the page's own business. Normally:
+ *
+ *   const back = useBackTo('/papers')   // shared/hooks/useGoBack.js
+ *   <LearnerBackButton label={back.label} onClick={back.go} />
+ *
+ * which keeps the words, the place and the phone's own Back button in step.
+ * A plain link takes `to`.
  *
  * Inside `.lhx-back-row` the pill sits on its own line above the page
  * title (see `.lhx-back-pill` in learnerTheme.css), so a long
@@ -56,5 +62,27 @@ export default function LearnerBackButton({ label = 'Back', onClick, to, classNa
       <BackArrow />
       <span>{label}</span>
     </button>
+  )
+}
+
+/**
+ * HomeButton: a round house button for a full-screen page that has no menu (a
+ * note, a paper, a quiz result). Not for a running quiz or game, where the way
+ * out has to ask first.
+ *
+ *   <HomeButton />           a learner's page
+ *   <HomeButton to="/" />    a page open to everyone: "/" opens the right home
+ *                            for whoever is looking
+ *
+ * It brings its own styles, so it works outside the learner shell too.
+ */
+export function HomeButton({ to = '/dashboard', className = '', ...rest }) {
+  const link = useHomeLink(to)
+  return (
+    <Link {...link} className={`lhx-home-btn${className ? ` ${className}` : ''}`} aria-label="Home" title="Home" {...rest}>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+        <path d="M3 11.2 12 4l9 7.2M5.5 9.6V20h13V9.6" /><path d="M10 20v-5.5h4V20" />
+      </svg>
+    </Link>
   )
 }

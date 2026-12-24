@@ -36,10 +36,13 @@ vi.mock('../../../firebase/config', () => ({
 }))
 
 const mockGetPaper = vi.fn()
+const mockSiblings = vi.fn(async () => [])
+const mockArchive = vi.fn(async () => [])
 vi.mock('../../../utils/pastPapers', () => ({
   getPaper: (...a) => mockGetPaper(...a),
   listMyPaperAttempts: vi.fn().mockResolvedValue([]),
-  listPublishedPapers: vi.fn().mockResolvedValue([]),
+  listPublishedPapers: (...a) => mockSiblings(...a),
+  loadPublishedPapers: (...a) => mockArchive(...a),
   resolvePaperUrl: vi.fn().mockResolvedValue(''),
 }))
 
@@ -314,13 +317,73 @@ describe('PastPaperViewer — one way into the quiz', () => {
   })
 
   it('puts the phone quiz card above the paper, not below it', async () => {
-    mockGetPaper.mockResolvedValue(publishedPaper({ quizId: 'q1', quizStatus: 'attached' }))
+    mockGetPaper.mockResolvedValue(publishedPaper({ quizId: 'q1', quizStatus: 'attached', markSchemePath: 'papers/a/marks.pdf' }))
     renderViewer()
     await screen.findAllByText('Quiz available')
     const firstStart = screen.getAllByRole('link', { name: /Start quiz/ })[0]
     const tab = screen.getByRole('tab', { name: /Question Paper/ })
     // DOCUMENT_POSITION_FOLLOWING: the tab comes after the start button.
     expect(firstStart.compareDocumentPosition(tab) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe('PastPaperViewer — a tidy page with one way out (2026-12-24)', () => {
+  it('has the shared back button and home, and no breadcrumb copies of it', async () => {
+    mockGetPaper.mockResolvedValue(publishedPaper())
+    renderViewer()
+    await findHeader()
+    expect(screen.getByRole('button', { name: 'Back to Papers' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).not.toBeInTheDocument()
+  })
+
+  it('shows each tool once, and no Answers tab until there are answers', async () => {
+    mockGetPaper.mockResolvedValue(publishedPaper({ pdfPath: 'papers/a/p.pdf' }))
+    renderViewer()
+    await findHeader()
+    expect(screen.getAllByRole('button', { name: /Save offline/ })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: /Full screen/ })).toHaveLength(1)
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+  })
+
+  it('asks before showing the answers', async () => {
+    window.localStorage.clear()
+    mockGetPaper.mockResolvedValue(publishedPaper({ markSchemePath: 'papers/a/marks.pdf' }))
+    renderViewer()
+    await findHeader()
+    fireEvent.click(screen.getByRole('tab', { name: 'Answers' }))
+    expect(screen.getByRole('dialog', { name: 'Show the answers?' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep trying first' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Question Paper' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('a paper with no quiz offers the newest one in the subject that has a quiz', async () => {
+    const row = (id, year, more) => ({ id, year, grade: 7, subject: 'Mathematics', source: 'ecz', ...more })
+    mockArchive.mockResolvedValue([
+      row('old', 2020, { quizId: 'a', quizStatus: 'attached' }),
+      row('best', 2024, { quizId: 'b', quizStatus: 'attached' }),
+      row('newer-no-quiz', 2025, { quizStatus: 'pending' }),
+      row('other-grade', 2025, { quizId: 'c', quizStatus: 'attached', grade: 12 }),
+    ])
+    mockGetPaper.mockResolvedValue(publishedPaper({ quizStatus: 'pending', quizId: null }))
+    renderViewer()
+    const links = await screen.findAllByRole('link', { name: /^Practise .* 2024 instead$/ })
+    expect(links[0]).toHaveAttribute('href', '/papers/best/quiz')
+    mockArchive.mockResolvedValue([])
+  })
+
+  it('goes to the next subject in place of this one, so Back still leaves', async () => {
+    mockSiblings.mockResolvedValue([
+      { id: 'paper-1', grade: 7, year: 2019, subject: 'Mathematics', source: 'ecz' },
+      { id: 'p-sci', grade: 7, year: 2019, subject: 'integrated-science', source: 'ecz' },
+    ])
+    mockGetPaper.mockResolvedValue(publishedPaper())
+    renderViewer()
+    const nav = await screen.findByRole('navigation', { name: 'Other subjects' })
+    expect(nav.querySelectorAll('a').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Back to Subjects')).not.toBeInTheDocument()
+    mockSiblings.mockResolvedValue([])
   })
 })
 

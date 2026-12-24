@@ -16,6 +16,7 @@
  *
  * Pure: no React, no Firebase, no DOM. `test:study-goals` runs it under node.
  */
+import { NEEDS_WORK_BELOW } from '../../../shared/utils/topicQuizLinks.js'
 
 /** The mockup's three targets, with the word under each. */
 export const GOAL_TARGETS = Object.freeze([
@@ -168,4 +169,35 @@ export function studyTopicPath({ subject, topic } = {}) {
   const q = new URLSearchParams({ subject })
   if (topic) q.set('topic', topic)
   return `/study-topic?${q.toString()}`
+}
+
+// ── The topic picker ───────────────────────────────────────────────
+
+/** Under this the topic needs work: the mark Take a quiz uses too. */
+export const WORK_FIRST_UNDER = NEEDS_WORK_BELOW
+export const WORK_FIRST_SHOWN = 3
+/** A search box only where the list is longer than this. */
+export const SEARCH_OVER = 10
+
+/**
+ * The picker's two groups: up to three topics the learner scored under 60% on,
+ * lowest first, then the rest in the order they came.
+ *
+ * @param {Array<{key: string, label: string}>} topics
+ * @param {(topic: object) => number|null} scoreOf
+ */
+export function splitWorkFirst(topics, scoreOf) {
+  const list = (Array.isArray(topics) ? topics : []).map((topic) => ({ topic, score: scoreOf(topic) }))
+  const first = list
+    .filter((r) => r.score != null && r.score < WORK_FIRST_UNDER)
+    .sort((a, b) => a.score - b.score)
+    .slice(0, WORK_FIRST_SHOWN)
+  return { first, rest: list.filter((r) => !first.includes(r)) }
+}
+
+/** The topics whose name holds what was typed. Capitals do not matter. */
+export function findTopics(topics, typed) {
+  const want = String(typed || '').trim().toLowerCase()
+  const list = Array.isArray(topics) ? topics : []
+  return want ? list.filter((t) => String(t.label || '').toLowerCase().includes(want)) : list
 }

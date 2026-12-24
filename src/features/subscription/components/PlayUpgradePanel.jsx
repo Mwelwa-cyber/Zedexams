@@ -317,7 +317,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
             onClick={onClose}
             aria-label="Close upgrade dialog"
             style={{ position: 'absolute' }}
-            className="absolute top-3 right-4 text-white/80 hover:text-white min-h-0 p-1 bg-transparent shadow-none"
+            className="absolute top-1.5 right-1.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-white/80 hover:text-white p-0 bg-transparent shadow-none"
           >
             <Icon as={X} size="md" />
           </button>
@@ -397,7 +397,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
                     <button
                       key={product.planId}
                       onClick={() => setSelectedPlanId(product.planId)}
-                      className={`w-full text-left p-4 rounded-2xl border-2 transition-all min-h-0 ${active ? activeBorder + ' ring-2 ring-offset-1 ring-current' : 'border-gray-200 hover:border-gray-300'}`}
+                      className={`w-full text-left p-4 rounded-2xl border-2 border-solid transition-all min-h-0 ${active ? activeBorder + ' ring-2 ring-offset-1 ring-current' : 'border-gray-200 hover:border-gray-300'}`}
                     >
                       <div className="flex items-center justify-between">
                         <div>
@@ -437,7 +437,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
               <button
                 type="button"
                 onClick={handleRestore}
-                className="mt-3 w-full text-center text-sm font-bold text-[#B8860B] bg-transparent shadow-none min-h-0"
+                className="mt-2 min-h-[44px] w-full text-center text-sm font-bold text-[#855F00] bg-transparent shadow-none"
               >
                 Restore purchases
               </button>

@@ -237,6 +237,55 @@ export function nextSubjectFor(timetable, subjectIds = []) {
   return best || ''
 }
 
+// ── "Make a week for me" ────────────────────────────────────────────
+//
+// One question ("When do you like to study?"), then Monday to Friday, one
+// 45-minute slot a day. Nothing is saved until the learner says so.
+
+/** The three answers: the first start time tried, and the time to be done by. */
+export const WEEK_TIMES = Object.freeze([
+  Object.freeze({ id: 'before', label: 'Before school', from: 5 * 60 + 30, until: 7 * 60 }),
+  Object.freeze({ id: 'after', label: 'After school', from: 16 * 60, until: 18 * 60 }),
+  Object.freeze({ id: 'evening', label: 'In the evening', from: 18 * 60 + 30, until: 21 * 60 }),
+])
+const WEEK_LENGTH = 45
+/** Where a subject with no scores yet sits: after the weak ones, before the strong. */
+const NO_SCORE = 70
+
+/** Subject ids, lowest average score first. `scores` is `{ [subjectId]: 0–100 }`. */
+export function weakestFirst(subjectIds, scores = {}) {
+  const score = (id) => (Number.isFinite(scores?.[id]) ? scores[id] : NO_SCORE)
+  return [...(subjectIds || [])].map((id, i) => ({ id, i }))
+    .sort((a, b) => score(a.id) - score(b.id) || a.i - b.i)
+    .map((x) => x.id)
+}
+
+/**
+ * The learner's timetable with a study slot added on each weekday, one subject
+ * a day in the order given, clear of busy times and of what is already there.
+ * A day with no room in that part of the day gets nothing and is listed in
+ * `skipped`.
+ *
+ * @param {{when: string, subjectIds: string[], makeId?: () => string}} choice
+ * @returns {{timetable: object, added: number, skipped: number[]}}
+ */
+export function makeWeek(timetable, { when, subjectIds, makeId = () => newId('s') } = {}) {
+  let next = normalizeTimetable(timetable)
+  const time = WEEK_TIMES.find((t) => t.id === when)
+  if (!time || !subjectIds?.length) return { timetable: next, added: 0, skipped: [] }
+  const skipped = []
+  let added = 0
+  for (let day = 0; day < 5; day += 1) {
+    let start = time.from
+    const slot = () => ({ id: 'try', subject: subjectIds[added % subjectIds.length], topic: '', start, len: WEEK_LENGTH, days: [day] })
+    while (start + WEEK_LENGTH <= time.until && clashesFor(slot(), next).length > 0) start += 15
+    if (start + WEEK_LENGTH > time.until || next.slots.length >= MAX_SLOTS) { skipped.push(day); continue }
+    next = withSlot(next, { ...slot(), id: makeId() })
+    added += 1
+  }
+  return { timetable: next, added, skipped }
+}
+
 /** "Mon to Fri", "Sat, Sun", "Every day". */
 export function daysLabel(days) {
   const d = cleanDays(days)

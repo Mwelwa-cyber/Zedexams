@@ -12,7 +12,7 @@
 import assert from 'node:assert/strict'
 import {
   examReadiness, weeklyActivity, buildStudyPlan, focusReason, daysUntil, toMillis,
-  practiceDestination,
+  hasFinishedSomething, practiceDestination,
   finishedThisWeek, weeklyScoreAverages, scoreNote,
 } from '../src/features/learnerProgress/lib/progressCore.js'
 
@@ -226,5 +226,17 @@ test('the score line names both weeks it compares', () => {
   assert.equal(bars[4].avg, null) // an empty week is not 0%
   assert.equal(weeklyScoreAverages([], 'paper', now).every((b) => b.avg === null), true)
 }
+
+test('a brand-new learner has finished nothing; anything recorded counts, and a failed read is not "nothing"', () => {
+  const empty = { finishedMarks: [], scoreMarks: [], strongTopics: [], bestStreak: 0 }
+  const fresh = { progress: empty, weakTopics: [], streak: 0, studyDaysThisWeek: 0, subjects: [{ done: 0 }] }
+  assert.equal(hasFinishedSomething(fresh), false)
+  // Games, the Daily Quiz and the Focus room arrive as finished marks too.
+  assert.equal(hasFinishedSomething({ ...fresh, progress: { ...empty, finishedMarks: [{ kind: 'game', at: 1 }] } }), true)
+  assert.equal(hasFinishedSomething({ ...fresh, progress: { ...empty, bestStreak: 1 } }), true)
+  assert.equal(hasFinishedSomething({ ...fresh, subjects: [{ done: 1 }] }), true)
+  assert.equal(hasFinishedSomething({ ...fresh, progress: { ...empty, scoresFailed: true } }), true)
+  assert.equal(hasFinishedSomething({ ...fresh, progress: null }), true)
+})
 
 console.log(`\nprogress-core: ${passed} tests passed`)

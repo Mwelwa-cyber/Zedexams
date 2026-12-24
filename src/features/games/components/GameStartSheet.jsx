@@ -6,13 +6,14 @@
  * back, a half-finished stage). The games mock-up draws the same sheet for
  * every game: what you are about to play, how to play it, how the stars
  * work and a tip from Z, then Start. This is that sheet without Spelling's
- * extras, drawn with the same classes so the two look alike.
+ * extras, drawn with the same classes so the two look alike. The frame, its
+ * Close button, Escape, Back and focus are the shared BottomSheet's.
  *
  * It only SAYS things. Starting is the caller's `onStart`; nothing is
  * scored, saved or reported by opening or closing it.
  */
-import { useEffect } from 'react'
 import './spelling.css'
+import BottomSheet from '../../../shared/components/BottomSheet'
 import { ZED_POSES } from './protoGameChrome'
 
 const STAR_ROWS = [
@@ -22,7 +23,6 @@ const STAR_ROWS = [
 ]
 
 export default function GameStartSheet({
-  label,
   title,
   sub = '',
   facts = [],
@@ -36,24 +36,13 @@ export default function GameStartSheet({
   onStart,
   onClose,
 }) {
-  // Escape closes the sheet, and so does the Android back button, which
-  // reaches an open dialog as an Escape (shared/utils/backHandlerCore.js).
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose?.() }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
-
   const shown = facts.filter(Boolean)
   const stars = Math.max(0, Math.min(3, Math.floor(Number(best) || 0)))
   const ruleRows = STAR_ROWS.filter((row) => rules[row.stars])
 
   return (
-    <div className="lhx-sp-sheet-wrap" role="dialog" aria-modal="true" aria-label={label || title}>
-      <button type="button" className="lhx-sp-scrim" onClick={onClose} aria-label="Close" />
-      <div className="lhx-sp-sheet">
-        <span className="lhx-sp-grab" aria-hidden="true" />
-        <h2 className="lhx-sp-sheet-title">{title}</h2>
+    <BottomSheet look="learner" open onClose={onClose} title={title}>
+      <div className="lhx-sp-start">
         {sub && <p className="lhx-sp-sheet-sub">{sub}</p>}
 
         {(shown.length > 0 || stars > 0) && (
@@ -99,9 +88,11 @@ export default function GameStartSheet({
 
         {note && <p className="lhx-sp-sheet-note">{note}</p>}
 
-        <button type="button" className="lhx-sp-cta" onClick={onStart}>{startLabel}</button>
-        <button type="button" className="lhx-sp-ghost lhx-sp-wide" onClick={onClose}>{closeLabel}</button>
+        <div className="lhx-sp-go">
+          <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={onStart}>{startLabel}</button>
+        </div>
+        <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block lhx-sp-wide" onClick={onClose}>{closeLabel}</button>
       </div>
-    </div>
+    </BottomSheet>
   )
 }

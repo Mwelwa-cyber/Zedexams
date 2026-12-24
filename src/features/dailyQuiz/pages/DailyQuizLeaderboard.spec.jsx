@@ -53,4 +53,17 @@ describe('DailyQuizLeaderboard', () => {
     expect(await screen.findByText(/couldn’t load the board/)).toBeInTheDocument()
     expect(values()).toEqual(['—', '—', '—'])
   })
+
+  it('puts the top three on the podium, the rest in rows, and the learner below the top ten', async () => {
+    const others = Array.from({ length: 11 }, (_, i) => ({ uid: `u${i}`, points: 200 - i * 10, displayName: `Learner ${i}` }))
+    getWeeklyBoard.mockResolvedValue([...others, { uid: 'me', points: 10, displayName: 'Chanda M.' }])
+    mount()
+    const podium = await screen.findByRole('list', { name: 'Top three this week' })
+    expect([...podium.children].map((li) => li.textContent.includes('Learner 0'))).toEqual([false, true, false])
+    const rows = document.querySelectorAll('.lhx-rank-row')
+    expect(rows).toHaveLength(8) // places 4 to 10, then the learner
+    expect(rows[7].className).toContain('is-me')
+    expect(rows[7].textContent).toContain('12')
+    expect(rows[7].textContent).toContain('You')
+  })
 })

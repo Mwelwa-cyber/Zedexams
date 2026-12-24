@@ -51,7 +51,7 @@ describe('NotificationsPanel push row', () => {
   it('says when the browser has blocked notifications', async () => {
     pushPermission.mockResolvedValue('denied')
     renderPanel()
-    expect(await screen.findByText(/Blocked — allow notifications/)).toBeInTheDocument()
+    expect(await screen.findByText(/Blocked. Allow notifications/)).toBeInTheDocument()
   })
 
   it('works on a device that has push, and re-reads the permission after asking', async () => {
@@ -61,7 +61,7 @@ describe('NotificationsPanel push row', () => {
     requestPushPermission.mockResolvedValue('denied')
     fireEvent.click(pushSwitch())
     expect(pushSwitch()).toHaveAttribute('aria-checked', 'true')
-    expect(await screen.findByText(/Blocked — allow notifications/)).toBeInTheDocument()
+    expect(await screen.findByText(/Blocked. Allow notifications/)).toBeInTheDocument()
     expect(pushSwitch()).toHaveAttribute('aria-checked', 'false')
   })
 })

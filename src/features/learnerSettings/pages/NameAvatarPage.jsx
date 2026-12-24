@@ -15,19 +15,20 @@
 // beside the grade and streak, and under it the name the leaderboards print,
 // which comes from the FULL name ("Lydia B.") whatever they asked to be called.
 //
-// ── Save is inert until something changed ──────────────────────────────────
+// ── A picture saves itself; a name waits for Save ──────────────────────────
 //
-// Not a flag — a comparison against what is stored, so typing a letter and
-// deleting it again puts the bar back to sleep. The rules are in
-// `lib/nameAvatarFormCore.js` and node-tested; this file is the wiring.
+// Tapping a character, choosing a photo or removing the picture is a finished
+// choice, so it is saved at once, with Undo beside "Picture saved". A half-typed
+// name is not, so the names keep the Save button. It sits above the phone's
+// menu bar and shows only while there is something to save: a comparison with
+// what is stored, so typing a letter and deleting it again hides it. The rules
+// are in `lib/nameAvatarFormCore.js` and node-tested; this file is the wiring.
 //
-// ── Leaving with unsaved changes ───────────────────────────────────────────
+// ── Leaving with an unsaved name ───────────────────────────────────────────
 //
-// Two exits, two guards, because they are different mechanisms: the browser's
-// beforeunload covers closing the tab or a hard reload, and the in-app back
-// button asks directly. React Router's declarative BrowserRouter gives us no
-// useBlocker, so an SPA navigation from the shell's own nav is NOT intercepted
-// — which is why the sticky bar stays visible rather than hiding on scroll.
+// Back (on the page, on the phone and in the browser) asks first, and
+// beforeunload covers closing the tab. React Router's BrowserRouter gives us
+// no useBlocker, so a tap on the menu is not stopped.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -36,6 +37,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import CharacterAvatar from '../../../shared/components/CharacterAvatar'
 import useLearnerStats from '../../../hooks/useLearnerStats'
+import { sendOrQueue } from '../../../shared/utils/sendOrQueue.js'
 import { displayStreak } from '../../../utils/gamificationCore'
 import { lusakaDayString } from '../../../shared/utils/lusakaWeek.js'
 import {
@@ -52,7 +54,11 @@ import {
   previewName,
   boardName,
 } from '../lib/nameAvatarFormCore'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+import useBackHandler from '../../../shared/hooks/useBackHandler.js'
+import '../settingsGroup.css'
 
 const PHOTO_SIZE = 256
 
@@ -96,14 +102,17 @@ function AvatarFace({ characterId, photoUrl, size, name, decorative = false }) {
 
 export default function NameAvatarPage() {
   const navigate = useNavigate()
+  const back = useBackTo('/settings')
   const { currentUser, userProfile, updateProfileFields } = useAuth()
   const { stats } = useLearnerStats(currentUser?.uid)
 
   const baseline = useMemo(() => formFromProfile(userProfile), [userProfile])
   const [form, setForm] = useState(baseline)
   const [saving, setSaving] = useState(false)
+  // { text, undo? }: `undo` is the picture fields to put back.
   const [toast, setToast] = useState(null)
   const [error, setError] = useState('')
+  const [asking, setAsking] = useState(false)
 
   // Re-seed from the profile ONLY while the form is untouched. A profile
   // snapshot can land mid-edit (another tab, a server write), and overwriting
@@ -116,6 +125,14 @@ export default function NameAvatarPage() {
     if (!dirtyRef.current) setForm(baseline)
   }, [baseline])
 
+  // What is really stored, for a picture that did not save.
+  const storedPicture = { avatarCharacter: baseline.avatarCharacter, avatarPhotoUrl: baseline.avatarPhotoUrl }
+  const savedPicture = useRef(storedPicture)
+  savedPicture.current = storedPicture
+  // The names alone: the only part that waits for Save.
+  const nameForm = { ...form, ...storedPicture }
+  const namesDirty = isDirty(baseline, nameForm)
+
   const grade = userProfile?.grade
   const groups = useMemo(() => groupsForGrade(grade), [grade])
   const [groupId, setGroupId] = useState(() => groups[0]?.id)
@@ -126,17 +143,39 @@ export default function NameAvatarPage() {
   const streak = displayStreak(stats, lusakaDayString(new Date())).count
   const shownName = previewName(form)
   const onBoards = boardName(form.displayName)
-  const gate = canSave(baseline, form, { saving })
+  const gate = canSave(baseline, nameForm, { saving })
 
   const setField = (key) => (event) => {
     setError('')
     setForm((f) => ({ ...f, [key]: event.target.value }))
   }
 
-  const pickCharacter = (id) => {
+  // Taps can come faster than a slow save. Each one is told apart by its turn,
+  // so only the newest may put a picture back or say what happened.
+  const formRef = useRef(form)
+  formRef.current = form
+  const pictureTurn = useRef(0)
+  const savePicture = useCallback(async (next, { undoing = false } = {}) => {
+    const { avatarCharacter, avatarPhotoUrl } = formRef.current
+    const before = { avatarCharacter, avatarPhotoUrl }
+    if (next.avatarCharacter === before.avatarCharacter && next.avatarPhotoUrl === before.avatarPhotoUrl) return
+    const turn = ++pictureTurn.current
     setError('')
-    setForm((f) => ({ ...f, ...avatarSelection('character', id) }))
-  }
+    setToast({ text: 'Saving your picture…' })
+    setForm((f) => ({ ...f, ...next }))
+    try {
+      const outcome = await sendOrQueue(Promise.resolve(updateProfileFields?.(next)))
+      if (turn !== pictureTurn.current) return
+      setToast(undoing
+        ? { text: 'Your old picture is back.' }
+        : { text: outcome === 'queued' ? 'Picture kept. It will send when you are online.' : 'Picture saved.', undo: before })
+    } catch {
+      if (turn !== pictureTurn.current) return
+      setToast(null)
+      setForm((f) => ({ ...f, ...savedPicture.current }))
+      setError('Your picture did not save. Check your internet and try again.')
+    }
+  }, [updateProfileFields])
 
   const onPhoto = useCallback((event) => {
     const file = event.target.files?.[0]
@@ -168,25 +207,25 @@ export default function NameAvatarPage() {
         )
         // Re-encoding through a canvas is also what strips the EXIF block, so
         // the GPS tag on a photo taken at a child's home never leaves the device.
-        setForm((f) => ({ ...f, ...avatarSelection('photo', canvas.toDataURL('image/jpeg', 0.82)) }))
+        savePicture(avatarSelection('photo', canvas.toDataURL('image/jpeg', 0.82)))
       }
       img.onerror = () => setError('We could not open that picture. Try another one.')
       img.src = String(reader.result || '')
     }
     reader.onerror = () => setError('We could not read that picture. Try another one.')
     reader.readAsDataURL(file)
-  }, [])
+  }, [savePicture])
 
   const save = async () => {
     if (!gate.ok) return
-    const patch = dirtyPatch(baseline, form)
+    const patch = dirtyPatch(baseline, nameForm)
     setSaving(true)
     setError('')
     try {
-      await updateProfileFields?.(patch)
-      setToast('Saved. This is how you appear now.')
+      const outcome = await sendOrQueue(Promise.resolve(updateProfileFields?.(patch)))
+      setToast({ text: outcome === 'queued' ? 'Name kept. It will send when you are online.' : 'Saved. This is how you appear now.' })
     } catch {
-      setError('We could not save that. Check your connection and try again.')
+      setError('That did not save. Check your internet and try again.')
     } finally {
       setSaving(false)
     }
@@ -194,7 +233,7 @@ export default function NameAvatarPage() {
 
   useEffect(() => {
     if (!toast) return undefined
-    const t = setTimeout(() => setToast(null), 2600)
+    const t = setTimeout(() => setToast(null), toast.undo ? 8000 : 4000)
     return () => clearTimeout(t)
   }, [toast])
 
@@ -206,19 +245,16 @@ export default function NameAvatarPage() {
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
 
-  const back = () => {
-    if (dirty && !window.confirm('You have changes you have not saved. Leave without saving?')) return
-    navigate('/settings')
-  }
+  const leave = () => (namesDirty ? setAsking(true) : back.go())
+  // Held while the question is open too: let go of it there and "Leave" would
+  // meet it again on the way out and ask a second time.
+  useBackHandler(namesDirty, () => setAsking(true), { web: true })
 
   return (
     <>
       <SeoHelmet title="Name & avatar" path="/settings/profile" noIndex />
 
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Settings" onClick={back} />
-        <h1 className="lhx-back-title">Name &amp; avatar</h1>
-      </div>
+      <LearnerPageTop back={{ label: back.label, go: leave }} title="Name & avatar" />
 
       {/* This is how you'll appear — live. */}
       <div className="lhx-av-preview" data-testid="name-avatar-preview">
@@ -257,8 +293,8 @@ export default function NameAvatarPage() {
                 ? 'Your photo'
                 : getAvatar(form.avatarCharacter)?.name || 'No picture yet'}
             </div>
-            <div className="lhx-av-bigsub">Tap any picture below to change it</div>
-            <label className="lhx-btn lhx-btn-soft lhx-btn-sm lhx-av-upload">
+            <div className="lhx-av-bigsub">Tap a picture below. It saves by itself.</div>
+            <label className="lhx-btn lhx-btn-second lhx-btn-sm lhx-av-upload">
               📷 Upload a photo
               <input type="file" accept="image/*" onChange={onPhoto} hidden />
             </label>
@@ -266,7 +302,7 @@ export default function NameAvatarPage() {
               <button
                 type="button"
                 className="lhx-av-clear"
-                onClick={() => setForm((f) => ({ ...f, ...avatarSelection('none') }))}
+                onClick={() => savePicture(avatarSelection('none'))}
               >
                 Remove picture
               </button>
@@ -302,7 +338,7 @@ export default function NameAvatarPage() {
                 type="button"
                 className={`lhx-av-tile${on ? ' is-on' : ''}`}
                 aria-pressed={on}
-                onClick={() => pickCharacter(a.id)}
+                onClick={() => savePicture(avatarSelection('character', a.id))}
               >
                 <CharacterAvatar characterId={a.id} className="lhx-av-tile-img" decorative />
                 <span>{a.name}</span>
@@ -373,26 +409,50 @@ export default function NameAvatarPage() {
         </button>
       </div>
 
-      {error && <p className="lhx-av-error" role="alert">{error}</p>}
-      {toast && <p className="lhx-av-toast" role="status">✓ {toast}</p>}
-
-      {/* Sticky save — visible always, enabled only when something changed. */}
-      <div className="lhx-av-savebar">
-        <button
-          type="button"
-          className="lhx-btn lhx-btn-primary lhx-btn-block"
-          disabled={!gate.ok}
-          onClick={save}
-        >
-          {/* Never "Saved" at rest: nothing has been saved this visit, and a
-              button that claims otherwise tells a child their unsaved edit
-              landed. Disabled says "nothing to do" on its own. */}
-          {saving ? 'Saving…' : 'Save changes'}
-        </button>
+      {/* Fixed above the menu bar, so what happened is seen wherever the
+          learner has scrolled to. */}
+      <div className="lset-dock">
+        <div role="status">
+          {toast && !error && (
+            <div className="lset-dock-note">
+              <span>{toast.text}</span>
+              {toast.undo && (
+                <button type="button" className="lhx-btn lhx-btn-second lhx-btn-sm" onClick={() => savePicture(toast.undo, { undoing: true })}>
+                  Undo
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        {error && <p className="lset-dock-note is-error" role="alert">{error}</p>}
         {gate.reason && gate.reason !== 'clean' && gate.reason !== 'saving' && (
-          <p className="lhx-av-error" role="alert">{gate.reason}</p>
+          <p className="lset-dock-note is-error" role="alert">{gate.reason}</p>
+        )}
+        {(namesDirty || saving) && (
+          <div className="lset-dock-save">
+            <button
+              type="button"
+              className="lhx-btn lhx-btn-primary lhx-btn-block"
+              disabled={!gate.ok}
+              aria-busy={saving || undefined}
+              onClick={save}
+            >
+              {saving ? 'Saving…' : 'Save my name'}
+            </button>
+          </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={asking}
+        emphasis="cancel"
+        title="Leave without saving?"
+        message="Your new name is not saved yet."
+        cancelLabel="Stay here"
+        confirmLabel="Leave"
+        onCancel={() => setAsking(false)}
+        onConfirm={() => { setAsking(false); back.go() }}
+      />
     </>
   )
 }

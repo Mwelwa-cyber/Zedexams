@@ -23,11 +23,12 @@
  * `resolveLearnerTabs`), which is what keeps the route crawlable and the
  * sign-in funnel intact.
  */
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../../../shared/styles/zStudyChrome.css'
 import '../../../shared/styles/zStudyBackgrounds.css'
+import { TAP_GUARD_MS, tapClock } from '../../../shared/hooks/useTapGuard.js'
 import useLearnerBackground from '../../../shared/hooks/useLearnerBackground.js'
 import { backgroundClass } from '../../../shared/utils/learnerBackground.js'
 import useLearnerMenuColour from '../../../shared/hooks/useLearnerMenuColour.js'
@@ -58,13 +59,38 @@ const DuelNudge = lazy(() => import('../../games/index.js')
 
 const BACK_ONLINE_MS = 4000
 
+/**
+ * A double tap opens a page once. While the next page downloads, the old one
+ * is still under the finger, so the second tap used to add the same page to
+ * history again and Back then seemed to do nothing. The second tap is dropped
+ * only while a page is on its way, and only for the length of a double tap, so
+ * a learner who changes their mind can still tap something else.
+ */
+function useOneOpenPerDoubleTap(location) {
+  const shownHref = useRef(null)
+  const tappedAt = useRef(-Infinity)
+  useLayoutEffect(() => { shownHref.current = window.location.href }, [location])
+  return useCallback((event) => {
+    const now = tapClock.now()
+    const opening = shownHref.current !== null && shownHref.current !== window.location.href
+    if (opening && now - tappedAt.current < TAP_GUARD_MS) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
+    tappedAt.current = now
+  }, [])
+}
+
 export default function LearnerShell({ children }) {
   const online = useNetworkStatus()
   const offline = online === false
   // The hubs have a desktop layout and take the wide column; a single list
   // or a page of reading keeps the narrower one. Decided per route — see
   // learnerPageWidth.
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
+  const onClickCapture = useOneOpenPerDoubleTap(location)
   const wide = learnerPageWidth(pathname) === PAGE_WIDTH.WIDE
   // The learner's Z-Study background (Settings > Background), behind every
   // learner page: full on Home and the Background screen, soft elsewhere.
@@ -99,7 +125,7 @@ export default function LearnerShell({ children }) {
   }, [offline])
 
   return (
-    <div className={rootClass}>
+    <div className={rootClass} onClickCapture={onClickCapture}>
       <div className={wide ? 'lhx-page lhx-page-wide' : 'lhx-page'}>
         {/* No Suspense fallback: a banner that flashes a skeleton on every
             navigation would be worse than one that appears a moment late,
@@ -109,8 +135,8 @@ export default function LearnerShell({ children }) {
             the root strip was painted over by this shell's sidebar. It also
             claims the slot so the root strips stand down. */}
         <PlanReminder />
-        {/* The opt-in free trial: offered on Home, and one line on every page
-            while it runs or has just ended. */}
+        {/* One line on every page while a free trial runs or has just ended.
+            The offer itself is drawn by Home, under the learner's own work. */}
         <LearnerTrialCard className="mb-3" />
         {backOnline && (
           <div className="lhx-online-toast" role="status">

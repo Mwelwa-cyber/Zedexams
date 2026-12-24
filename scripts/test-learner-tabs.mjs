@@ -47,7 +47,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { LEARNER_TABS, activeLearnerTab, resolveLearnerTabs } from '../src/shared/constants/learnerTabs.js'
+import { LEARNER_TABS, activeLearnerTab, owningLearnerTab, resolveLearnerTabs } from '../src/shared/constants/learnerTabs.js'
 import { isLearnerOnlyPath, canOpenLearnerRoutes, getRoleLandingPath } from '../src/utils/navigation.js'
 import { makeRouteMatcher } from './lib/declaredRoutes.mjs'
 
@@ -161,6 +161,30 @@ assert.equal(activeLearnerTab('/daily'), null)
 assert.equal(activeLearnerTab('/papers-archive'), null)
 assert.equal(activeLearnerTab(''), null)
 assert.equal(activeLearnerTab(undefined), null)
+
+/* ── 4b. Every page with the menu belongs to a tab ────────────────────── */
+
+assert.equal(owningLearnerTab('/papers/abc123'), 'papers')
+assert.equal(owningLearnerTab('/study-plan'), 'progress')
+assert.equal(owningLearnerTab('/subjects/science'), 'home')
+assert.equal(owningLearnerTab('/settings/background'), 'home')
+assert.equal(owningLearnerTab('/daily/leaderboard'), 'home')
+assert.equal(owningLearnerTab('/timetable'), 'papers')
+assert.equal(owningLearnerTab('/quizzes-archive'), null)
+assert.equal(owningLearnerTab('/teacher'), null)
+assert.equal(owningLearnerTab(undefined), null)
+// A new page inside the learner menu must be given a tab, or the menu shows a
+// child nowhere at all. Read from the route table, so none can be forgotten.
+{
+  const app = read('src/app/App.jsx')
+  const blocks = [...app.matchAll(/<Route element=\{<LearnerLayout \/>\}>([\s\S]*?)\n {10}<\/Route>/g)].map((m) => m[1])
+  const paths = blocks.flatMap((block) => [...block.matchAll(/<Route path="([^"]+)"/g)].map((m) => m[1]))
+  assert.ok(blocks.length >= 3 && paths.length >= 25, `parsed ${paths.length} menu pages — parser drifted?`)
+  for (const path of paths) {
+    if (app.includes(`path="${path}" element={<Navigate`)) continue
+    assert.ok(owningLearnerTab(path), `${path} has the learner menu but no tab lights on it: add it to OWNED_PATHS in learnerTabs.js`)
+  }
+}
 
 /* ── 5. `learnerOnly` agrees with the route table ─────────────────────── */
 

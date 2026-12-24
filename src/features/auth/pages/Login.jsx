@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { fetchSignInMethodsForEmail, signOut } from 'firebase/auth'
 import { Mail, Eye, EyeOff } from 'lucide-react'
-import { ArrowLeft } from '../../../shared/components/icons'
 import { useAuth, SESSION_EXPIRED_KEY, hasAuthSessionHint } from '../../../contexts/AuthContext'
 import { auth, assertAuthAttested, warmAuthAttestation } from '../../../firebase/config'
-import { resolvePostAuthPath, returnLocationFromSearch } from '../../../utils/navigation'
+import { isLearnerOnlyPath, resolvePostAuthPath, returnLocationFromSearch } from '../../../utils/navigation'
+import { previousPathFor, readHistoryIdx } from '../../../shared/utils/navHistoryCore.js'
+import { useBackTo, useGoUp } from '../../../shared/hooks/useGoBack'
 import { isWithinVerificationGrace, needsEmailVerification as userNeedsVerification } from '../../../utils/verification'
 import { friendlyAuthMessage } from '../../../utils/friendlyErrors'
 import { assessAction, shouldBlock } from '../../../utils/recaptcha'
@@ -162,12 +163,35 @@ export default function Login() {
     return false
   })
 
-  // Forgot password flow
-  const [forgotMode, setForgotMode]       = useState(false)
+  // Forgot password flow. It lives in the address (/login?reset=1), so the
+  // phone's own Back returns to the form instead of leaving sign-in.
+  const forgotMode = new URLSearchParams(location.search).get('reset') === '1'
   const [resetEmail, setResetEmail]       = useState('')
   const [resetLoading, setResetLoading]   = useState(false)
   const [resetSuccess, setResetSuccess]   = useState(false)
   const [resetError, setResetError]       = useState('')
+
+  function openReset() {
+    const params = new URLSearchParams(location.search)
+    params.set('reset', '1')
+    setResetEmail(email)
+    navigate(`/login?${params}`, { state: location.state })
+  }
+  // Leaving it any way (this button or the phone's Back) clears what it said.
+  useEffect(() => {
+    if (!forgotMode) { setResetSuccess(false); setResetError('') }
+  }, [forgotMode])
+  // Straight to the reset view from a link: there is no form behind it.
+  const closeReset = useGoUp('/login')
+
+  // Back leaves by the page they came from (a past paper), or the front page.
+  // Never to a learner's own page: signed out, that page sends them here again.
+  const backTo = useBackTo('/')
+  const goFrontPage = useGoUp('/')
+  const cameFrom = previousPathFor(readHistoryIdx())
+  const back = forgotMode
+    ? { label: 'Back to sign in', go: closeReset }
+    : isLearnerOnlyPath(cameFrom) ? { label: 'Back', go: goFrontPage } : backTo
 
   // Shared post-first-factor tail: resolve the profile, honour the verification
   // gate, then land the user. Used by the email/password flow, the Google flow,
@@ -329,7 +353,7 @@ export default function Login() {
   }
 
   return (
-    <AuthShell>
+    <AuthShell back={back}>
       <SeoHelmet
         title="Sign in"
         description="Sign in to your ZedExams account."
@@ -340,18 +364,8 @@ export default function Login() {
         {forgotMode ? (
           /* ── Forgot Password Flow ── */
           <div className="animate-slide-up motion-reduce:animate-none mt-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              leadingIcon={<Icon as={ArrowLeft} size="sm" />}
-              onClick={() => { setForgotMode(false); setResetSuccess(false); setResetError('') }}
-              className="mb-5"
-            >
-              Back to sign in
-            </Button>
-
             <div className="text-center mb-6">
-              <h2 className="text-[24px] font-bold text-[color:var(--text)]">Reset password</h2>
+              <h1 className="text-[24px] font-bold text-[color:var(--text)]">Reset password</h1>
               <p className="text-[15px] text-[color:var(--text-muted)] mt-1">Enter your email and we'll send you a reset link.</p>
             </div>
 
@@ -363,12 +377,13 @@ export default function Login() {
                 <p className="text-success text-display-md">Check your inbox</p>
                 <p className="text-success text-body-sm mt-1 opacity-80">If an account exists for that email, we&apos;ve sent a link to reset your password.</p>
                 <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => { setForgotMode(false); setResetSuccess(false) }}
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  onClick={closeReset}
                   className="mt-4"
                 >
-                  Back to sign in
+                  Go to sign in
                 </Button>
               </div>
             ) : (
@@ -465,7 +480,7 @@ export default function Login() {
                   <label htmlFor="login-password" className={`${LABEL_CLASS} mb-0`}>Password</label>
                   <button
                     type="button"
-                    onClick={() => { setForgotMode(true); setResetEmail(email) }}
+                    onClick={openReset}
                     className="text-[14px] font-medium text-[var(--accent)] hover:opacity-75 bg-transparent shadow-none px-1 py-2 min-h-[44px] inline-flex items-center rounded-lg"
                   >
                     Forgot password?

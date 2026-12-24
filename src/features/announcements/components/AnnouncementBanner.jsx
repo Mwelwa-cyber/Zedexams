@@ -3,10 +3,12 @@ import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import { useAuth } from '../../../contexts/AuthContext'
 
+// Fixed colours in every theme: a word colour that changes at night goes pale
+// on these pale bars.
 const SEVERITY_STYLE = {
   info:    { background: '#dbeafe', color: '#1e3a8a' },
   warn:    { background: '#fde68a', color: '#78350f' },
-  success: { background: '#d1fae5', color: 'var(--success-fg)' },
+  success: { background: '#d1fae5', color: '#065f46' },
 }
 
 const AUDIENCE_BY_ROLE = {

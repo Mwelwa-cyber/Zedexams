@@ -36,12 +36,10 @@
  *
  * WHAT IS DELIBERATELY NOT ASSERTED, AND WHY
  * ------------------------------------------
- * - **The brand gradients** (`--lhx-coral1/2`, `--lhx-indigo1`) under
- *   white button labels. White measures 2.2–3.5:1 on them. They are the
- *   locked prototype's identity (`zedexams-learner-prototype-v3.html`)
- *   and repainting them is a brand decision for the owner, not a fix to
- *   make inside a contrast test. Stated here rather than silently omitted:
- *   this is a known, open gap, not a surface nobody looked at.
+ * - **The indigo gradient** (`--lhx-indigo1`) under white words, 3.5:1 at its
+ *   light end. Bright orange under white words WAS on this list; since 2026-12
+ *   white words sit on `--lhx-action`, which section 5 measures, and the
+ *   places not yet moved are counted there and may only go down.
  * - **Progress-bar fills against their track.** The bar is never the only
  *   carrier of its value — the percentage is printed beside it and
  *   `aria-valuenow` is on the element — which is the 1.4.11 exception.
@@ -357,6 +355,113 @@ for (const [look, palette] of [['light', DAY], ['Night', NIGHT]]) {
   assert.ok(palette['--skeleton-base'] && palette['--skeleton-hi'], `lhx ${look} must set --skeleton-base and --skeleton-hi`)
 }
 assert.notEqual(DAY['--skeleton-base'], NIGHT['--skeleton-base'], 'the loading blocks need their own Night colour')
+
+/* ── 5. The shared look: buttons, sizes, and what is left to move ─────── */
+
+/**
+ * The four buttons are painted from tokens on :root, because the end of a quiz
+ * and a "Leave?" question are drawn outside `.lhx`. Night flips them on <body>.
+ */
+const LOOK_DAY = { ...DAY, ...readBlock(css, /^:root, \.lhx-day \{/m, 'the button colours') }
+const LOOK_NIGHT = {
+  ...LOOK_DAY, ...NIGHT,
+  ...readBlock(css, /^:is\(body\.theme-midnight, html\[data-theme='night'\] body\) \{/m, 'the Night button colours'),
+}
+assert.notEqual(LOOK_DAY['--lhx-second-ink'], LOOK_NIGHT['--lhx-second-ink'], 'the Night button colours stopped matching')
+
+const LOOK = [
+  ['--lhx-action-ink', ['--lhx-action', '--lhx-action-press'], 'the main button'],
+  ['--lhx-second-ink', ['--lhx-second-bg', '--lhx-second-press', '--lhx-card', '--lhx-bg'], 'the second and quiet buttons'],
+  ['--lhx-danger-ink', ['--lhx-second-bg', '--lhx-danger-press'], 'the danger button'],
+  ['--lhx-off-ink', ['--lhx-off-bg', '--lhx-card', '--lhx-bg'], 'a switched-off button'],
+]
+for (const [look, palette] of [['light', LOOK_DAY], ['Night', LOOK_NIGHT]]) {
+  for (const [ink, surfaces, what] of LOOK) {
+    for (const on of surfaces) check(`shared look ${look}`, palette, ink, on, BODY, what, '--lhx-card')
+  }
+  for (const on of ['--lhx-card', '--lhx-bg']) check(`shared look ${look}`, palette, '--lhx-ring', on, LARGE, 'the keyboard ring', '--lhx-card')
+  // Every colour in the orange gradient carries white words.
+  for (const hex of palette['--lhx-action-fill'].match(/#[0-9a-f]{6}/gi)) {
+    checked += 1
+    assert.ok(contrast(WHITE, hex) >= BODY - 0.05, `${look}: white on ${hex} in --lhx-action-fill`)
+  }
+}
+assert.deepEqual(failures, [], `\n  ${failures.join('\n  ')}\n`)
+
+const plain = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '')
+const themeRules = plain(css)
+const rule = (selector) => themeRules.split(`\n${selector} {`)[1]?.split('}')[0] ?? assert.fail(`learnerTheme.css no longer has ${selector}`)
+
+assert.match(rule('.lhx-btn'), /min-height: 48px/, 'a learner button is 48px high')
+assert.match(rule('.lhx-btn'), /font-size: var\(--lhx-fs-btn\)/, 'one word size on every button, at every width')
+assert.match(rule('.lhx-btn-sm'), /min-height: 44px/, 'the small button is still a full tap target')
+assert.match(rule('.lhx-btn-primary'), /background: var\(--lhx-action\)/, 'the main button takes its colour from the one token')
+assert.ok(!/\.lhx-btn[^{}]*\{[^}]*font-size:\s*[\d.]+px/.test(themeRules), 'a button size is written loose; use --lhx-fs-btn or --lhx-fs-body')
+assert.ok(!/\.lhx-btn[^{}]*\{[^}]*opacity:\s*0?\.\d/.test(themeRules), 'a switched-off button is a readable grey, never a faded one')
+
+// Screens built from the generic utilities press the same orange.
+assert.match(readFileSync(resolve(root, 'src/shared/styles/learnerPalette.css'), 'utf8'), new RegExp(`--accent: ${LOOK_DAY['--lhx-action']}`), 'learnerPalette.css --accent must be --lhx-action')
+
+/**
+ * The pressed look every tap gets by default must weigh nothing. Written with
+ * `:active` outside `:where()` it out-ranks a page's own `.foo { transform }`,
+ * and a centred button jumps sideways under the finger.
+ */
+const press = themeRules.split('\n').filter((l) => l.includes('.papers-proto, .quiz-proto') && l.includes(':active'))
+assert.equal(press.length, 2, 'the default pressed look is gone')
+for (const line of press) {
+  const selector = line.slice(0, line.indexOf('{')).trim()
+  assert.ok(/^(:where\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*)+$/.test(selector), `the default pressed look must sit wholly inside :where(): ${selector}`)
+}
+
+/**
+ * Shrink only. `hot` is a rule with white words on bright orange (2.2 to 3.3
+ * to 1); use --lhx-action or --lhx-action-fill. `small` is a text size under
+ * 12px. A sheet not named here may have none. When you move a page, lower its
+ * numbers; never raise one.
+ */
+const LEFT = {
+  'src/shared/styles/learnerTheme.css': [0, 0],
+  'src/shared/styles/zStudyChrome.css': [0, 1],
+  'src/features/dailyQuiz/dailyQuiz.css': [0, 0],
+  'src/features/focusRoom/focusRoom.css': [0, 0],
+  'src/features/games/components/spelling.css': [0, 0],
+  'src/features/games/components/storyTrail.css': [0, 0],
+  'src/features/games/gamesLeaderboard.css': [0, 0],
+  'src/features/games/gamesProto.css': [6, 0],
+  'src/features/games/playGame.css': [0, 0],
+  'src/features/games/spellingBee.css': [0, 0],
+  'src/features/learnerHome/zStudyHome.css': [0, 0],
+  'src/features/learnerProgress/progress.css': [0, 0],
+  'src/features/learnerProgress/studyTopic.css': [0, 0],
+  'src/features/learnerProgress/zStudyProgress.css': [0, 0],
+  'src/features/learnerSettings/learnerSettings.css': [2, 0],
+  'src/features/notes/notesHub.css': [0, 0],
+  'src/features/notes/reader/reader.css': [4, 0],
+  'src/features/papers/papersTheme.css': [0, 0],
+  'src/features/papers/quiz/paperQuiz.css': [0, 0],
+  'src/features/papers/takeQuiz/takeQuiz.css': [0, 0],
+  'src/features/papers/topics/topicQuiz.css': [0, 0],
+  'src/features/papers/zStudyMyAttempts.css': [0, 0],
+  'src/features/papers/zStudyPapers.css': [0, 0],
+  'src/features/papers/zStudyPapersBoard.css': [0, 0],
+  'src/features/quiz/quizList.css': [0, 0],
+  'src/features/quiz/quizTheme.css': [0, 0],
+  'src/features/studyTimetable/studyTimetable.css': [0, 0],
+  'src/features/subscription/learnerSubscription.css': [0, 0],
+  'src/shared/components/finishCard.css': [0, 0],
+}
+const WHITE_WORDS = /(?<![-\w])color:\s*(?:#fff\b|#ffffff|white\b|var\(--lhx-on-brand)/i
+const HOT_GROUND = /background[^;]*(?:--lhx-coral[12]|--zs-orange\)|--zs-orange[123]|#f06122|#ff5c39|#ff9057|#ff8a)/i
+const countSmall = (text) => (text.match(/font-size:\s*(?:\d|1[01])(?:\.\d+)?px/g) || []).length
+const countHot = (text) => [...text.matchAll(/\{([^{}]*)\}/g)].filter(([, body]) => WHITE_WORDS.test(body) && HOT_GROUND.test(body)).length
+assert.equal(countSmall('.a{font-size: 11.5px}.b{font-size: 12px}.c{font-size: 9px}'), 2)
+assert.equal(countHot('.a{background: var(--lhx-coral1); color: #fff}.b{background: var(--lhx-action); color: #fff}'), 1)
+for (const [file, [small, hot]] of Object.entries(LEFT)) {
+  const text = plain(readFileSync(resolve(root, file), 'utf8'))
+  assert.ok(countSmall(text) <= small, `${file}: ${countSmall(text)} text sizes under 12px, and it had ${small}. Use --lhx-fs-label (12px) or larger.`)
+  assert.ok(countHot(text) <= hot, `${file}: ${countHot(text)} rules put white words on bright orange, and it had ${hot}. Use --lhx-action.`)
+}
 
 /* ── 4. Prove the gate can fail ───────────────────────────────────────── */
 

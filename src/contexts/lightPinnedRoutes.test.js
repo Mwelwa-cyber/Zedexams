@@ -69,8 +69,11 @@ const app = read('src/app/App.jsx')
 assert.match(app, /setLightPinned\(lightPinned\)/, 'App.jsx no longer sets the light pin per route')
 
 /* ── the show-password eye stays above the focused input ──────────────── */
-assert.match(css, /input:focus-visible,[\s\S]{0,120}position: relative; z-index: 1;/,
-  'the focused-input z-index rule moved — re-check the eye buttons against it')
+// Focus raises links and buttons only. A raised field would cover the eye.
+assert.match(css, /:where\(a, button, \[tabindex\]\):where\(:focus-visible\) \{\s*position: relative; z-index: 1;/,
+  'the focus z-index rule moved — re-check the eye buttons against it')
+assert.doesNotMatch(css, /(?:input|select|textarea):focus-visible[^{}]*\{[^}]*z-index/,
+  'a focused field is raised again — it covers the icon or eye button inside it')
 for (const file of ['src/features/auth/pages/Register.jsx', 'src/features/auth/pages/Login.jsx']) {
   const src = read(file)
   const eyes = [...src.matchAll(/className="([^"]*)"[^>]*\n?[^>]*aria-label=\{[^}]*'Show password'/g)]

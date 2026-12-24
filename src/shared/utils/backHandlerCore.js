@@ -33,6 +33,14 @@
  * (scripts/test-back-handler-core.mjs).
  */
 
+/*
+ * On the WEBSITE nothing calls this for an ordinary page. A page or pop-up that
+ * asks for it (`useBackHandler(…, { web: true })`, `useBackClosesPopup`) gets
+ * the browser's Back offered to the same list, with one difference: only page
+ * handlers registered with `web` are asked, because the others (the app's exit
+ * prompt, a screen's own inner steps) were written for the Android button.
+ */
+
 const overlayHandlers = []
 const pageHandlers = []
 let lastEscapeTarget = null
@@ -43,12 +51,13 @@ let lastEscapeTarget = null
  * The most recent registration is asked first. Returns a disposer.
  *
  * @param {() => (boolean|void)} fn
- * @param {{overlay?: boolean}} [options] overlay handlers outrank open dialogs.
+ * @param {{overlay?: boolean, web?: boolean}} [options] overlay handlers outrank
+ *   open dialogs; `web` page handlers are asked by the browser's Back too.
  */
-export function registerBackHandler(fn, { overlay = false } = {}) {
+export function registerBackHandler(fn, { overlay = false, web = false } = {}) {
   if (typeof fn !== 'function') return () => {}
   const list = overlay ? overlayHandlers : pageHandlers
-  const entry = { fn }
+  const entry = { fn, web }
   list.push(entry)
   return () => {
     const i = list.indexOf(entry)
@@ -56,8 +65,9 @@ export function registerBackHandler(fn, { overlay = false } = {}) {
   }
 }
 
-function runHandlers(list) {
+function runHandlers(list, webOnly = false) {
   for (let i = list.length - 1; i >= 0; i -= 1) {
+    if (webOnly && !list[i].web) continue
     let taken = false
     // A handler that throws must not swallow the press for everyone after it.
     try { taken = list[i].fn() !== false } catch { taken = false }
@@ -139,7 +149,8 @@ function sendEscape(dialog, doc, view) {
  * Offer one back press to the registry. Returns true when something took it,
  * false when the caller should fall back to history.
  *
- * @param {{document?: Document, window?: Window}} [env]
+ * @param {{document?: Document, window?: Window, web?: boolean}} [env] `web`: the
+ *   press came from the browser, not from the Android app.
  */
 export function handleBackPress(env = {}) {
   const doc = env.document ?? (typeof document !== 'undefined' ? document : null)
@@ -165,7 +176,7 @@ export function handleBackPress(env = {}) {
   // Either nothing is open, or what is open already ignored one Escape.
   if (!dialog && !popup) lastEscapeTarget = null
 
-  return runHandlers(pageHandlers)
+  return runHandlers(pageHandlers, env.web === true)
 }
 
 /** Test-only: drop every handler and the Escape memory. */

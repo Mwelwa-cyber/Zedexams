@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import Button from '../../../shared/components/Button'
+import { AUTH_TEXT_LINK } from './AuthShell'
 
 // Lazy, and mounted only once it is opened. The dialog reaches Firestore
 // through the marketing front door, so a static import would put that whole
@@ -85,7 +86,7 @@ export default function GuardianNoContactHelp({
       <button
         type="button"
         onClick={onBack}
-        className="w-full text-[13px] text-[#6B6560] underline bg-transparent shadow-none py-1"
+        className={`${AUTH_TEXT_LINK} w-full justify-center text-[14px] text-[#6B6560]`}
       >
         ← Back
       </button>

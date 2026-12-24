@@ -14,15 +14,15 @@ const store = { entries: [], payloads: {} }
 vi.mock('./offlineStore.js', () => ({
   listEntries: vi.fn(async () => store.entries),
   getContent: vi.fn(async (type, id) => ({ payload: store.payloads[`${type}:${id}`] ?? null })),
-  getMeta: vi.fn(async () => null),
-  clearUnpinned: vi.fn(async () => {}),
+  getMeta: vi.fn(async () => store.lastSyncAt ?? null),
+  clearUnpinned: vi.fn(async () => { if (!store.stuck) store.entries = store.entries.filter((e) => e.pinned) }),
   clearPinned: vi.fn(async () => { store.entries = store.entries.map((e) => ({ ...e, pinned: false })) }),
 }))
 const unpin = vi.fn(async (type, id) => {
   store.entries = store.entries.map((e) => (e.type === type && e.id === id ? { ...e, pinned: false } : e))
 })
 vi.mock('./contentCache.js', () => ({ unpin: (...a) => unpin(...a), runMaintenance: vi.fn(async () => {}) }))
-vi.mock('./OfflineContext.jsx', () => ({ useOffline: () => ({ refresh: vi.fn(), pending: 0, online: true }) }))
+vi.mock('./OfflineContext.jsx', () => ({ useOffline: () => ({ refresh: async () => { if (!store.stuck) store.lastSyncAt = Date.now() }, pending: 0, online: true }) }))
 
 import LearnerDownloadsPage, { savedItemTitle, storageBarParts } from './LearnerDownloadsPage'
 
@@ -38,6 +38,8 @@ beforeEach(() => {
   unpin.mockClear()
   store.entries = []
   store.payloads = {}
+  store.lastSyncAt = null
+  store.stuck = false
 })
 
 describe('savedItemTitle', () => {
@@ -71,5 +73,26 @@ describe('LearnerDownloadsPage', () => {
     mount()
     expect(await screen.findByRole('heading', { level: 1, name: 'Downloads and storage' })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Back to Settings/ })).toBeTruthy()
+  })
+
+  it('says what each button did, and never claims something that did not happen', async () => {
+    store.entries = [{ key: 'note:x', type: 'note', id: 'x', size: 4096, pinned: false }]
+    mount()
+    const clear = await screen.findByRole('button', { name: 'Clear files saved while reading' })
+    await waitFor(() => expect(clear).toBeEnabled())
+    store.stuck = true
+    fireEvent.click(clear)
+    expect(await screen.findByText('That did not work. Try again.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Sync now' }))
+    expect(await screen.findByText(/Not everything is synced yet/)).toBeTruthy()
+
+    store.stuck = false
+    await waitFor(() => expect(clear).toBeEnabled())
+    fireEvent.click(clear)
+    expect(await screen.findByText(/^Cleared 4/)).toBeTruthy()
+    // Nothing left to clear: the button is switched off.
+    expect(clear).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Sync now' }))
+    expect(await screen.findByText('Everything is synced.')).toBeTruthy()
   })
 })

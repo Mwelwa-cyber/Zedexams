@@ -469,7 +469,7 @@ export default function AdminLayout({ children }) {
           </header>
 
           <div className={`tdv2m-drawer-root ${mobileOpen ? 'is-open' : ''}`} aria-hidden={!mobileOpen}>
-            <div className="tdv2m-backdrop" onPointerDown={closeDrawer} />
+            <div className="tdv2m-backdrop" onClick={closeDrawer} />
             <div className="tdv2m-drawer" role="dialog" aria-modal="true" aria-label="Admin navigation">
               <div className="tdv2m-drawer-head">
                 <LogoChip />

@@ -107,8 +107,9 @@ describe('TimedQuizGame keeps the next tap on the screen', () => {
     mountGame()
     const rules = screen.getByText(/no clock, take your time/i).closest('ul')
     expect(comesBefore(startButton(), rules)).toBe(true)
-    // The title and what the game is about still come first.
-    expect(comesBefore(screen.getByRole('heading', { level: 2 }), startButton())).toBe(true)
+    // What the game is about still comes first. The game's name is the page's
+    // own heading, above this card, so the card does not print it again.
+    expect(screen.queryByRole('heading')).toBeNull()
     expect(comesBefore(screen.getByText('Sharing, percentages and rates.'), startButton())).toBe(true)
     // All four rule lines are still on the card.
     expect(within(rules).getAllByRole('listitem')).toHaveLength(4)

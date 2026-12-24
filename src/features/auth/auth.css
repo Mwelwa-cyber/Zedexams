@@ -1,0 +1,22 @@
+/* The Back button on the sign-in and sign-up pages. The same pill as on every
+   learner page (LearnerBackButton); its look is written here because these two
+   doors do not load the learner stylesheet, which is large and would slow the
+   first page somebody opens on a phone. */
+.auth-page .lhx-back-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 48px; max-width: 100%; box-sizing: border-box;
+  padding: 0 18px 0 13px; border-radius: 99px;
+  border: 1.5px solid var(--border, #E4E9F0);
+  background: var(--card, #fff); color: var(--accent);
+  font-family: inherit; font-size: 15px; font-weight: 900; line-height: 1.2;
+  text-decoration: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.auth-page .lhx-back-pill:active { transform: scale(0.96); }
+.auth-page .lhx-back-pill:focus-visible,
+.auth-page .auth-logo-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.auth-page .auth-top { margin: -14px 0 6px -8px; }
+.auth-page .auth-logo-link { display: inline-block; border-radius: 16px; }
+@media (prefers-reduced-motion: reduce) {
+  .auth-page .lhx-back-pill:active { transform: none; }
+}

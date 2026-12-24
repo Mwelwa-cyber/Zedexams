@@ -5,10 +5,10 @@
  * now: Play joins the live challenge (the matcher pairs them with the learner
  * who has waited longest), No thanks closes it.
  *
- * Mounted once in the learner shell, so it never appears over a quiz or a
- * paper (those screens are outside the shell) and stays off the race screens
- * (nudgeQuietPath). It does show on the games hub: a learner browsing games
- * is the likeliest to say yes.
+ * It never opens over something a learner is in the middle of: a race, a quiz,
+ * a note, a paper, the focus timer (nudgeQuietPath, and any screen that says it
+ * is busy with useActivity) or another pop-up. It does show on the games hub: a
+ * learner browsing games is the likeliest to say yes.
  *
  * It reminds rather than nags (see duelLobbyCore): it shows only when
  * somebody ELSE is actually waiting (a learner searching on another device
@@ -19,9 +19,10 @@
  * close first. It names nobody — the lobby it reads holds counts and times
  * only.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import './duelNudge.css'
+import BottomSheet from '../../../shared/components/BottomSheet'
+import { activeContexts } from '../../../services/entitlements/activity'
 import { useAuth } from '../../../contexts/AuthContext'
 import { duelAllowed } from '../lib/duelAccess'
 import { useDuelLobby } from '../hooks/useDuelLobby'
@@ -35,10 +36,14 @@ const logKey = (uid) => `zedexams:duel-nudge:${uid}`
 
 const POPUP_SELECTOR = '[role="dialog"], [role="alertdialog"], [aria-modal="true"]'
 
-/** Is some other pop-up (welcome, survey, a sheet…) open right now? */
-function otherPopupOpen(self) {
+/**
+ * Is another pop-up open, has a screen said the learner is busy, or is the
+ * focus timer still going on another page (its little clock is on the screen)?
+ */
+function busyNow() {
   if (typeof document === 'undefined') return false
-  return Array.from(document.querySelectorAll(POPUP_SELECTOR)).some((el) => !self?.contains(el))
+  return activeContexts().length > 0
+    || document.querySelector(`${POPUP_SELECTOR}, .zs-ftimer-pill`) !== null
 }
 
 export default function DuelNudge() {
@@ -53,8 +58,6 @@ export default function DuelNudge() {
   const lobby = useDuelLobby(grade, { enabled: allowed })
   const [open, setOpen] = useState(false)
   const [others, setOthers] = useState(0)
-  const rootRef = useRef(null)
-  const playRef = useRef(null)
 
   useEffect(() => {
     if (!allowed) { setOpen(false); return undefined }
@@ -66,7 +69,7 @@ export default function DuelNudge() {
     const prefs = normalizeNotificationPrefs(userProfile?.notificationPrefs)
     const may = (view, log, now) => shouldNudge({ view, log, now, pathname, allowed, prefs })
     if (!may(lobby, readJson(logKey(uid), {}), Date.now())) return undefined
-    if (otherPopupOpen(rootRef.current)) return undefined // try again on the next tick
+    if (busyNow()) return undefined // try again on the next tick
     // Is the waiting learner this account itself (searching on another
     // device or tab)? One read of our own queue doc, only now, when the
     // pop-up is about to show.
@@ -78,7 +81,7 @@ export default function DuelNudge() {
       // Re-check the caps: another tab may have shown it while we read.
       const log = readJson(logKey(uid), {})
       if (n < 1 || !may({ ...lobby, waitingNow: n }, log, now)) return
-      if (otherPopupOpen(rootRef.current)) return
+      if (busyNow()) return
       writeJson(logKey(uid), logShown(log, now))
       setOthers(n)
       setOpen(true)
@@ -93,15 +96,6 @@ export default function DuelNudge() {
     writeJson(logKey(uid), logSnoozed(readJson(logKey(uid), {})))
   }, [uid])
 
-  // Focus Play when it opens; Escape means No thanks.
-  useEffect(() => {
-    if (!open) return undefined
-    playRef.current?.focus?.()
-    const onKey = (e) => { if (e.key === 'Escape') noThanks() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, noThanks])
-
   if (!open) return null
 
   const play = () => {
@@ -114,26 +108,14 @@ export default function DuelNudge() {
     : `${others} Grade ${grade} learners want to race`
 
   return (
-    <div className="lhx-duel-pop-wrap" ref={rootRef}>
-      <div className="lhx-duel-pop-backdrop" aria-hidden="true" onClick={noThanks} />
-      <div
-        className="lhx-duel-pop"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="lhx-duel-pop-title"
-        aria-describedby="lhx-duel-pop-body"
-      >
-        <div className="lhx-duel-pop-ic" aria-hidden="true">⚔️</div>
-        <div className="lhx-duel-pop-live"><span aria-hidden="true" /> Live challenge</div>
-        <h2 id="lhx-duel-pop-title" className="lhx-duel-pop-title">{headline}</h2>
-        <p id="lhx-duel-pop-body" className="lhx-duel-pop-body">
-          5 quick questions, head to head. Do you want to play now?
-        </p>
-        <div className="lhx-duel-pop-actions">
-          <button ref={playRef} type="button" className="lhx-duel-pop-play" onClick={play}>Play</button>
-          <button type="button" className="lhx-duel-pop-no" onClick={noThanks}>No thanks</button>
-        </div>
+    <BottomSheet look="learner" open onClose={noThanks} title={headline}>
+      <p style={{ margin: 0 }}>
+        5 quick questions, head to head. Do you want to play now?
+      </p>
+      <div className="lhx-popup-actions">
+        <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={play}>Play</button>
+        <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-block" onClick={noThanks}>No thanks</button>
       </div>
-    </div>
+    </BottomSheet>
   )
 }

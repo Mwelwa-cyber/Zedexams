@@ -459,7 +459,7 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, h
       )
     case 'quiz':
       return block.quizId ? (
-        <Link to={`/quiz/${block.quizId}`} className="lhx-btn lhx-btn-primary lhx-btn-block" style={{ marginBottom: 16 }}>
+        <Link to={`/quiz/${block.quizId}`} className="lhx-btn lhx-btn-second lhx-btn-block lhx-note-quizlink">
           📝 {block.quizTitle ? `Take the ${block.quizTitle}` : 'Take the topic quiz'}
         </Link>
       ) : null

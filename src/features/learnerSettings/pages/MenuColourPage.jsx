@@ -10,23 +10,20 @@
 
 import '../../../shared/styles/learnerTheme.css'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import useLearnerMenuColour from '../../../shared/hooks/useLearnerMenuColour.js'
 import { MENU_COLOURS, menuColourName } from '../../../shared/utils/learnerMenuColour.js'
 
 export default function MenuColourPage() {
-  const goUp = useGoUp('/settings')
+  const back = useBackTo('/settings')
   const [colour, setColour] = useLearnerMenuColour()
 
   return (
     <>
       <SeoHelmet title="Menu colour" path="/settings/menu-colour" noIndex />
 
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Settings" onClick={goUp} />
-        <h1 className="lhx-back-title">Menu colour</h1>
-      </div>
+      <LearnerPageTop back={back} title="Menu colour" />
 
       <div className="lhx-av-card zs-menup">
         <p className="lhx-del-intro" style={{ marginTop: 0 }}>

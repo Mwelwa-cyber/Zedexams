@@ -30,6 +30,7 @@ vi.mock('../services/dailyQuizService', () => ({
 }))
 
 import DailyQuizPage from './DailyQuizPage'
+import { tapClock } from '../../../shared/hooks/useTapGuard'
 import { handleBackPress, __resetBackHandlers } from '../../../shared/utils/backHandlerCore'
 
 const QUESTIONS = [
@@ -71,8 +72,17 @@ const ranked = (over = {}) => ({
   questions: QUESTIONS, alreadyPlayed: false, result: null, canRank: true, ...over,
 })
 
+// Every look at the clock is a second later, so a test's taps are never a
+// double tap. `freeze()` stops it, to make one.
+let clock = 0
+let step = 1000
+const freeze = () => { step = 0 }
+const wait = () => { clock += 1000 }
+
 beforeEach(() => {
   vi.clearAllMocks()
+  step = 1000
+  vi.spyOn(tapClock, 'now').mockImplementation(() => { clock += step; return clock })
   __resetBackHandlers()
   mocks.getTodaysQuiz.mockResolvedValue(ranked())
 })
@@ -109,6 +119,39 @@ describe('DailyQuizPage', () => {
     fireEvent.click(await screen.findByText('Start today’s quiz'))
     expect(await screen.findByText('What is ¾ of 48?')).toBeInTheDocument()
     expect(screen.getByText('Question 1 of 2')).toBeInTheDocument()
+  })
+
+  it('a double tap on Start does not answer question 1', async () => {
+    mocks.answerDailyQuizQuestion.mockResolvedValue({
+      questionId: 'q1', correct: true, correctAnswer: 0, explanation: '', finalised: false, answeredCount: 1, total: 2,
+    })
+    renderPage()
+    const startButton = await screen.findByText('Start today’s quiz')
+    freeze()
+    fireEvent.click(startButton)
+    // The second tap lands where the answers now are.
+    fireEvent.click(screen.getByText('32'))
+    expect(mocks.answerDailyQuizQuestion).not.toHaveBeenCalled()
+    expect(screen.getByText('32').closest('button')).not.toBeDisabled()
+    wait()
+    fireEvent.click(screen.getByText('32'))
+    expect(mocks.answerDailyQuizQuestion).toHaveBeenCalledTimes(1)
+    // Nor does a double tap on an answer skip its verdict.
+    fireEvent.click(await screen.findByText('Next question'))
+    expect(screen.getByText('Question 1 of 2')).toBeInTheDocument()
+  })
+
+  it('shows a tapped answer as picked, never as right, until it is marked', async () => {
+    let reply
+    mocks.answerDailyQuizQuestion.mockReturnValue(new Promise((resolve) => { reply = resolve }))
+    renderPage()
+    fireEvent.click(await screen.findByText('Start today’s quiz'))
+    fireEvent.click(await screen.findByText('32'))
+    const option = () => screen.getByText('32').closest('button')
+    expect(option()).toHaveClass('is-picked')
+    expect(option()).not.toHaveClass('is-correct')
+    await act(async () => { reply({ questionId: 'q1', correct: false, correctAnswer: 1, explanation: '' }) })
+    expect(option()).toHaveClass('is-wrong')
   })
 
   it('names the past paper a question came from, and says nothing for a bank question', async () => {
@@ -252,7 +295,10 @@ describe('DailyQuizPage', () => {
     // Before the quiz starts there is nothing to ask about.
     await screen.findByText('Start today’s quiz')
     expect(handleBackPress()).toBe(false)
+    mocks.answerDailyQuizQuestion.mockResolvedValue({ questionId: 'q1', correct: true, correctAnswer: 0, explanation: '' })
     fireEvent.click(screen.getByText('Start today’s quiz'))
+    fireEvent.click(screen.getByText('32'))
+    await screen.findByText('Next question')
     let handled
     act(() => { handled = handleBackPress() })
     expect(handled).toBe(true)
@@ -279,6 +325,9 @@ describe('DailyQuizPage', () => {
     }))
     renderPage()
     expect(await screen.findByText(/parent or guardian says it’s OK/)).toBeInTheDocument()
+    // Their quiz was marked, so they see their score, and no board points.
+    expect(screen.getByText('2 out of 2')).toBeInTheDocument()
+    expect(screen.queryByText(/points/)).toBeNull()
   })
 
   it('a practice set is labelled, and never claims points', async () => {
@@ -331,8 +380,10 @@ describe('DailyQuizPage', () => {
     await screen.findByText('What is ¾ of 48?')
     expect(container.querySelector('.lhx.lhx-bare .dq .dq-opt')).not.toBeNull()
     // Part-way through, the button asks before it leaves.
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Home' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Leave this quiz' }))
     expect(screen.getByText('Leave today’s quiz?')).toBeInTheDocument()
+    // Nothing answered yet, so nothing is said to be kept.
+    expect(screen.getByText('You can come back and start it any time today.')).toBeInTheDocument()
   })
 
   it('offers to practise the topic of a missed question, and only of a missed one', async () => {

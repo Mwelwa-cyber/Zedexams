@@ -114,7 +114,7 @@ describe('?answers=', () => {
     mount('/papers/p1/quiz?answers=exam')
     expect(await screen.findByRole('heading', { level: 1, name: 'Your answers' })).toBeInTheDocument()
     expect(screen.getByText(/3 December 2026/)).toBeInTheDocument()
-    expect(screen.getByText(/50% ·/)).toBeInTheDocument()
+    expect(screen.getByText('50%')).toBeInTheDocument()
     expect(await screen.findByRole('link', { name: 'Read the note on Tenses' })).toHaveAttribute('href', '/notes/n1')
     expect(screen.getByRole('link', { name: 'Practise Tenses' })).toHaveAttribute('href', '/take-quiz?subject=english&topic=tenses')
     // An old result is not a new one.
@@ -148,8 +148,7 @@ describe('?answers=', () => {
   it('shows how many questions they flagged in that exam', async () => {
     h.attempts = [{ ...DONE, flags: ['q1', 'q2'] }]
     mount('/papers/p1/quiz?answers=exam')
-    const label = await screen.findByText('Flagged')
-    expect(label.parentElement).toHaveTextContent('2')
+    expect(await screen.findByText('2 flagged')).toBeInTheDocument()
   })
 
   it('opens a finished practice run', async () => {
@@ -184,6 +183,22 @@ describe('an exam still running', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Exam/ }))
   }
 
+  it('"Leave for now" keeps the exam and offers it on the cover', async () => {
+    h.start.mockResolvedValue(served('exam'))
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: 'Start the exam' }))
+    await screen.findByText('First one')
+    fireEvent.click(screen.getAllByText('cat')[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Leave the exam' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Leave for now/ }))
+    expect(await screen.findByText('Your exam is still running.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Carry on the exam' })).toBeInTheDocument()
+    expect(h.abandon).not.toHaveBeenCalled()
+    // The second tap of a double tap must not pick Practice, which ends the exam.
+    fireEvent.click(screen.getByRole('button', { name: /^Practice/ }))
+    expect(screen.getByRole('button', { name: 'Carry on the exam' })).toBeInTheDocument()
+  })
+
   it('is not offered again once practice has ended it', async () => {
     h.running = { id: 'a1', expiresAtMs: Date.now() + 10 * 60_000, answered: 1 }
     h.start.mockResolvedValue(served('practice'))
@@ -214,6 +229,22 @@ describe('an exam still running', () => {
     await screen.findByText('First one')
     expect(h.start).toHaveBeenCalledWith(expect.objectContaining({ mode: 'exam' }))
     expect(screen.getByRole('button', { name: 'Leave the exam' })).toBeInTheDocument()
+  })
+})
+
+describe('a half-done practice run', () => {
+  it('is named on the button, from the account when the device has nothing', async () => {
+    h.cursor = { finished: false, answered: { q1: 1 } }
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /^Practice/ }))
+    expect(await screen.findByRole('button', { name: 'Carry on from question 2' })).toBeInTheDocument()
+  })
+
+  it('is a plain start for somebody new', async () => {
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /^Practice/ }))
+    expect(screen.getByRole('button', { name: 'Start practising' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Start again/ })).not.toBeInTheDocument()
   })
 })
 

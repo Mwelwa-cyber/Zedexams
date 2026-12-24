@@ -3,8 +3,8 @@
  * Pure helpers plus the render rules: sections in authored order, only
  * rendered sections can be tapped, the end quiz respects the preview lock.
  */
-import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import NoteSidePanel, { noteSections, noteEndQuiz, noteSectionId } from './NoteSidePanel'
 
@@ -44,22 +44,27 @@ describe('noteEndQuiz', () => {
 describe('<NoteSidePanel>', () => {
   const renderPanel = (props) => render(
     <MemoryRouter>
-      <NoteSidePanel blocks={BLOCKS} progress={42.4} {...props} />
+      <NoteSidePanel blocks={BLOCKS} sections={noteSections(BLOCKS)} progress={42.4} {...props} />
     </MemoryRouter>,
   )
 
   it('enables only the sections on the page and shows progress and the quiz', () => {
-    renderPanel({ renderedEntries: [{ sectionNumber: 1 }, { sectionNumber: null }] })
+    const onPick = vi.fn()
+    renderPanel({ open: new Set([1]), current: 1, onPick })
     expect(screen.getByText('42% read')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /What a constitution is/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /What a constitution is/ })).toHaveAttribute('aria-current', 'true')
+    fireEvent.click(screen.getByRole('button', { name: /What a constitution is/ }))
+    expect(onPick).toHaveBeenCalledWith(1)
     expect(screen.getByRole('button', { name: /Why it matters/ })).toBeDisabled()
     expect(screen.getByRole('link', { name: /Take the end quiz/ })).toHaveAttribute('href', '/quiz/q123')
   })
 
   it('renders nothing for a note with one section and no quiz', () => {
+    const ONE = [{ type: 'heading', level: 2, text: 'Only' }]
     const { container } = render(
       <MemoryRouter>
-        <NoteSidePanel blocks={[{ type: 'heading', level: 2, text: 'Only' }]} />
+        <NoteSidePanel blocks={ONE} sections={noteSections(ONE)} open={new Set()} onPick={() => {}} />
       </MemoryRouter>,
     )
     expect(container.firstChild).toBeNull()

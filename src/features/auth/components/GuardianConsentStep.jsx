@@ -10,6 +10,8 @@ import {
   OFFERED_CONTACT_CHANNELS,
   normalizeGuardianContact,
 } from '../../../utils/guardianConsent'
+import useBackHandler from '../../../shared/hooks/useBackHandler'
+import { AUTH_TEXT_LINK } from './AuthShell'
 import GuardianContactConfirm from './GuardianContactConfirm'
 import GuardianHandoffStep from './GuardianHandoffStep'
 import GuardianNoContactHelp from './GuardianNoContactHelp'
@@ -103,6 +105,14 @@ export default function GuardianConsentStep({ onSent, onSkip, childName, emailCh
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirmation, setConfirmation] = useState(null)
+
+  // The phone's own Back returns to the first screen of this step, as the Back
+  // drawn on the others does.
+  useBackHandler(step !== STEP.ASK, () => {
+    if (busy) return
+    setError('')
+    setStep(STEP.ASK)
+  }, { web: true })
 
   const isWhatsApp = channel === CONTACT_CHANNEL.WHATSAPP
   const whileWaiting = emailCheckNext
@@ -309,7 +319,7 @@ export default function GuardianConsentStep({ onSent, onSkip, childName, emailCh
       <button
         type="submit"
         disabled={busy}
-        className="w-full rounded-[10px] bg-[#C5613F] text-white font-black py-3 text-[14px] disabled:opacity-60"
+        className="w-full rounded-[10px] bg-[#C5613F] text-white font-black min-h-[52px] py-3 text-[15px] disabled:opacity-60"
       >
         {busy ? 'Checking…' : isWhatsApp ? 'Send the message' : 'Send the email'}
       </button>
@@ -346,7 +356,7 @@ export default function GuardianConsentStep({ onSent, onSkip, childName, emailCh
         <button
           type="button"
           onClick={() => { setError(''); setStep(STEP.HELP) }}
-          className="text-[#C5613F] font-bold underline bg-transparent shadow-none p-0"
+          className={`${AUTH_TEXT_LINK} text-[#C5613F]`}
         >
           Tell us and we&apos;ll help
         </button>
@@ -356,7 +366,7 @@ export default function GuardianConsentStep({ onSent, onSkip, childName, emailCh
         <button
           type="button"
           onClick={onSkip}
-          className="w-full text-[13px] text-[#6B6560] underline bg-transparent shadow-none py-1"
+          className={`${AUTH_TEXT_LINK} w-full justify-center text-[14px] text-[#6B6560]`}
         >
           I&apos;ll do this later
         </button>

@@ -16,6 +16,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { capture } from '../../../utils/analytics'
+import { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
 import useConsentAnswered from '../../../shared/hooks/useConsentAnswered'
 import {
   WELCOME_EVENTS,
@@ -79,6 +80,9 @@ export default function WelcomeFirstWin() {
     setOpen(false)
   }, [])
 
+  // The phone's Back closes this and stays on Home.
+  useBackClosesPopup(open)
+
   useLayoutEffect(() => {
     if (open) startRef.current?.focus()
   }, [open])
@@ -138,13 +142,13 @@ export default function WelcomeFirstWin() {
         </p>
         <button
           type="button"
-          className="lhx-play-pill lhx-welcome-start"
+          className="lhx-btn lhx-btn-primary lhx-btn-block"
           ref={startRef}
           onClick={start}
         >
           Play today’s quiz
         </button>
-        <button type="button" className="lhx-welcome-later" onClick={dismiss}>
+        <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-block" onClick={dismiss}>
           I’ll look around first
         </button>
       </div>

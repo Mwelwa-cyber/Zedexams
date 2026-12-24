@@ -131,11 +131,11 @@ function* sourceFiles(dir) {
 }
 
 // `to="/x"`, `to={'/x'}`, `href="/x"`, `navigate('/x')`, `navigate("/x")`,
-// and the back-arrow hooks `useGoUp('/x')` / `useGoBack('/x')`
-// (src/shared/hooks/useGoBack.js). Those two are destinations exactly as a
+// and the back-arrow hooks `useGoUp('/x')` / `useGoBack('/x')` / `useBackTo('/x')`
+// (src/shared/hooks/useGoBack.js). Those are destinations exactly as a
 // `navigate('/x')` is — they replaced fifteen of them — so leaving them out
 // would have shrunk what this guard reads while it went on reporting green.
-const LINK = /(?:\bto=|\bhref=|\bnavigate\(|\buseGoUp\(|\buseGoBack\()\s*[{(]?\s*['"](\/[A-Za-z0-9\-_/]*)['"]/g
+const LINK = /(?:\bto=|\bhref=|\bnavigate\(|\buseGoUp\(|\buseGoBack\(|\buseBackTo\()\s*[{(]?\s*['"](\/[A-Za-z0-9\-_/]*)['"]/g
 // A destination the parser cannot resolve to a literal.
 const DYNAMIC = /(?:\bto=\{(?!\s*['"])|\bnavigate\(\s*`)/g
 
@@ -159,6 +159,16 @@ for (const full of sourceFiles(join(root, 'src'))) {
       offences.push({ rel, line: i + 1, raw: m[1], destination })
     }
   })
+}
+
+// `<HomeButton />` with no `to` opens /dashboard: on a page open to everyone it
+// must be `<HomeButton to="/" />`.
+for (const full of sourceFiles(join(root, 'src'))) {
+  const rel = relative(root, full)
+  if (inLearnerArea(rel) || rel === 'src/shared/components/LearnerBackButton.jsx') continue
+  for (const m of readFileSync(full, 'utf8').matchAll(/^(?!\s*\*).*<HomeButton\b(?![^>]*\bto=)/gm)) {
+    offences.push({ rel, line: '?', raw: m[0].trim(), destination: '/dashboard' })
+  }
 }
 
 assert.ok(scanned > 500, `Scanned only ${scanned} source files — walker drifted?`)

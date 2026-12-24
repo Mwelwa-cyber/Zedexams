@@ -149,10 +149,10 @@ export default function BreakItUpCoach({ coach, attempt = '', audioUrl = '', onD
             )}
           </section>
 
-          <button type="button" className="lhx-sp-cta" onClick={() => setPhase('rebuild')}>
+          <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block lhx-sp-cta" onClick={() => setPhase('rebuild')}>
             Now you build it →
           </button>
-          <button type="button" className="lhx-sp-ghost lhx-sp-wide" onClick={onSkip}>
+          <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block lhx-sp-wide" onClick={onSkip}>
             Skip — I&apos;ve got it
           </button>
         </div>
@@ -199,7 +199,7 @@ export default function BreakItUpCoach({ coach, attempt = '', audioUrl = '', onD
             <p className="lhx-sp-coach-hint">No rush. Pick the pieces in the right order.</p>
           </section>
 
-          <button type="button" className="lhx-sp-ghost lhx-sp-wide" onClick={onSkip}>
+          <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block lhx-sp-wide" onClick={onSkip}>
             Skip — I&apos;ve got it
           </button>
         </div>
@@ -240,7 +240,7 @@ export default function BreakItUpCoach({ coach, attempt = '', audioUrl = '', onD
             </section>
           )}
 
-          <button type="button" className="lhx-sp-cta" onClick={onDone}>Back to the round →</button>
+          <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block lhx-sp-cta" onClick={onDone}>Back to the round →</button>
         </div>
       )}
     </div>

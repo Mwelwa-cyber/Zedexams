@@ -317,13 +317,69 @@ describe('LearnerHomePage', () => {
     mockDashboard.data = { ...baseData, learningResume: { ...baseData.learningResume, term: 1 } }
     renderHome()
     expect(screen.getByText('CONTINUE LEARNING')).toBeInTheDocument()
-    expect(screen.getByText('· The Human Body — Respiratory System')).toBeInTheDocument()
+    // The full title is the card's heading, never cut to fit beside the subject.
+    expect(screen.getByRole('heading', { name: 'The Human Body — Respiratory System' })).toBeInTheDocument()
     expect(screen.getByText(/Integrated Science/, { selector: '.zs-continue-subject' })).toBeInTheDocument()
     expect(screen.getByText('Term 1', { selector: '.zs-continue-sub' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Continue learning The Human Body/ })).toBeInTheDocument()
     // Progress is a real bar, not a number the card invented.
     const bar = screen.getByRole('progressbar', { name: /Respiratory System: 57% complete/ })
     expect(bar.firstChild.style.width).toBe('57%')
+  })
+
+  it('a plan row for the note on the Continue card does not name it again, and is not the next one', () => {
+    mockDashboard.data = {
+      ...baseData,
+      planWeakTopic: { topic: 'Tenses', displayTopic: 'Tenses', subjectLabel: 'English', untagged: false },
+    }
+    renderHome()
+    const plan = screen.getByRole('heading', { name: 'Today’s plan' }).closest('section')
+    const rows = [...plan.querySelectorAll('.zs-plan-row')]
+    expect(rows[0]).toHaveTextContent('Read the note above')
+    expect(rows[0]).not.toHaveTextContent('Respiratory System')
+    // Its one button still says what it opens.
+    expect(within(rows[0]).getByRole('button', { name: 'Start: Read: The Human Body — Respiratory System' })).toBeInTheDocument()
+    expect(rows[1].classList.contains('is-next')).toBe(true)
+    // One solid button in the plan: the next row's.
+    expect(plan.querySelectorAll('.lhx-btn-primary')).toHaveLength(1)
+    expect(within(rows[1]).getByRole('button')).toHaveClass('lhx-btn-primary')
+  })
+
+  it('a done row keeps a way back in', () => {
+    mockDashboard.data = { ...baseData, studyToday: { note: true, quiz: false, paper: false } }
+    renderHome()
+    expect(screen.getByRole('link', { name: 'Open again: Read: The Human Body — Respiratory System' })).toHaveAttribute('href', '/notes/n1')
+  })
+
+  it('the three numbers answer a tap: the goal opens the whole plan, the others My progress', () => {
+    renderHome()
+    const greeting = document.querySelector('.zs-greet')
+    fireEvent.click(within(greeting).getByRole('button', { name: 'Open today’s plan' }))
+    expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('heading', { name: 'Today’s plan' })).toHaveFocus()
+    expect(within(greeting).getByRole('link', { name: 'Study streak: open My progress' })).toHaveAttribute('href', '/progress')
+    expect(within(greeting).getByRole('link', { name: 'This week: open My progress' })).toHaveAttribute('href', '/progress')
+  })
+
+  it('what to do now comes first and Zedphonics last', () => {
+    renderHome()
+    const order = ['.zs-greet', '.zs-continue', '.zs-plan', '.lhx-daily-slim', '.zs-subjects', '.zph-home-card'].map((q) => document.querySelector(q))
+    order.forEach((el) => expect(el).not.toBeNull())
+    for (let i = 1; i < order.length; i += 1) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+  })
+
+  it('offers the free trial under Continue, also to a learner with nothing to continue', () => {
+    localStorage.clear()
+    for (const learningResume of [baseData.learningResume, null]) {
+      mockDashboard.data = { ...baseData, learningResume }
+      const { unmount } = renderHome()
+      const offer = screen.getByRole('region', { name: 'Free trial offer' })
+      const card = document.querySelector('.zs-continue, .zs-continue-empty')
+      expect(card.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      unmount()
+    }
   })
 
   it('names no term beside a note whose term is not known', () => {
@@ -369,7 +425,7 @@ describe('LearnerHomePage', () => {
     renderHome()
     expect(screen.getByText('START HERE')).toBeInTheDocument()
     expect(screen.queryByText('CONTINUE LEARNING')).toBeNull()
-    expect(screen.getByText('· 1.1 Cells')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '1.1 Cells' })).toBeInTheDocument()
     expect(screen.getByText('Term 2 · Topic 1 of 5')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Start learning 1.1 Cells/ })).toBeInTheDocument()
     expect(screen.queryByRole('progressbar', { name: /Cells/ })).toBeNull()

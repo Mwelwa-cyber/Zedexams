@@ -17,7 +17,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
@@ -67,6 +67,17 @@ const META = {
 
 const renderPage = () => render(<MemoryRouter><DeleteAccountPage /></MemoryRouter>)
 
+const Where = () => <output data-testid="where">{useLocation().pathname}</output>
+const renderAtRoute = () => render(
+  <MemoryRouter initialEntries={['/settings/delete']}>
+    <Where />
+    <Routes>
+      <Route path="/settings/delete" element={<DeleteAccountPage />} />
+      <Route path="*" element={null} />
+    </Routes>
+  </MemoryRouter>,
+)
+
 beforeEach(() => {
   getDeletionRequest.mockReset()
   requestAccountDeletion.mockReset()
@@ -90,6 +101,17 @@ describe('DeleteAccountPage', () => {
     expect(screen.getByRole('button', { name: /Continue to delete/ })).toBeInTheDocument()
   })
 
+  it('each step says where Back goes, and Keep my account goes back to Settings', async () => {
+    renderAtRoute()
+    fireEvent.click(await screen.findByRole('button', { name: /Continue to delete/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to step 1' }))
+    expect(screen.getByText(/Step 1 of 2/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Back to Settings' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep my account' }))
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/settings$/)
+    expect(requestAccountDeletion).not.toHaveBeenCalled()
+  })
+
   it('shows what goes and what stays before it will send anything', async () => {
     renderPage()
     await waitFor(() => expect(screen.getByRole('button', { name: /Continue to delete/ })).toBeInTheDocument())
@@ -102,7 +124,7 @@ describe('DeleteAccountPage', () => {
     expect(requestAccountDeletion).not.toHaveBeenCalled()
     // Nothing cancels a deletion on sign-in, so the page must not say it does.
     expect(screen.queryByText(/signing in brings it back/i)).toBeNull()
-    expect(screen.getByText('Keep it')).toBeInTheDocument()
+    expect(screen.getByText(/tap “Keep it”/)).toBeInTheDocument()
   })
 
   it('does not promise a guardian it has not asked yet', async () => {

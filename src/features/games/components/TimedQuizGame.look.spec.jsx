@@ -254,7 +254,11 @@ describe('the quiz end screen', () => {
     // Nothing left to tell a learner who already has all three.
     expect(screen.queryByText('All 3 right gets 3 stars.')).toBeNull()
     expect(screen.getByRole('link', { name: 'See the leaderboard' }).getAttribute('href')).toBe('/games/leaderboard')
-    expect(document.querySelector('img.lhx-win-z').getAttribute('src')).toMatch(/zed-celebrate/)
+    // The shared end card: one orange button, the rest plain and as wide.
+    const buttons = [...document.querySelectorAll('.lhx-finish .lhx-btn')]
+    expect(buttons.filter((b) => b.classList.contains('lhx-btn-primary')).map((b) => b.textContent)).toEqual(['Play again'])
+    expect(buttons.length).toBeGreaterThan(1)
+    expect(buttons.every((b) => b.classList.contains('lhx-btn-block'))).toBe(true)
     // The old five-star row is gone: one star count on the screen.
     expect(screen.getAllByRole('img', { name: /of 3 stars/ })).toHaveLength(1)
   })
@@ -277,7 +281,9 @@ describe('the quiz end screen', () => {
     // The question that went wrong, with its right answer.
     const again = screen.getByRole('region', { name: 'Look at these again' })
     expect(within(again).getAllByRole('listitem')).toHaveLength(1)
-    expect(document.querySelector('img.lhx-win-z').getAttribute('src')).toMatch(/zed-lets-go/)
+    // Buttons first, then the answers to look at.
+    const play = screen.getByRole('button', { name: 'Play again' })
+    expect(play.compareDocumentPosition(again) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('tells a child waiting for approval the truth about the leaderboard', async () => {

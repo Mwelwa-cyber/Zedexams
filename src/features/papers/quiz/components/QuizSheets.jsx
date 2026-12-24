@@ -1,66 +1,28 @@
 /**
- * The three bottom sheets: the review grid, the submit confirmation, and the
- * exit warning.
+ * The runner's pop-ups: the review grid, the hand-in question, the leaving
+ * question, and the cover's two (end an exam, start practice again).
  *
- * ── The rule all three share ─────────────────────────────────────────────
+ * All of them are the shared `BottomSheet`, so Escape, a tap outside, a swipe
+ * and the phone's or browser's Back close them the same way as every other
+ * learner pop-up. Closing is always the harmless answer: it means "stay".
+ * The pop-up is drawn on <body>, outside `.pq`, so the contents bring the
+ * quiz's own colours with them (`pq pq-pop`).
  *
  * §8's carried-over guardrail: "the 'leave' path always has a way out that is
- * not the guardian and not a dead end." Every sheet here has at least two ways
- * out and the least destructive one is the primary button. The exit sheet has
- * three (stay · switch to practice · leave and void) and that is the point of
- * it — a learner who taps "back" mid-exam is usually not trying to throw the
- * paper away, they are trying to escape a screen.
- *
- * The exit sheet is also the only one a scrim tap cannot close, because
- * dismissing it accidentally is indistinguishable from choosing to stay — and
- * a learner who meant to leave will tap again.
+ * not the guardian and not a dead end." Every sheet has at least two ways out
+ * and the least destructive one is the main button.
  */
 
-import { useEffect, useRef } from 'react'
-
-import useBackHandler from '../../../../shared/hooks/useBackHandler'
+import BottomSheet from '../../../../shared/components/BottomSheet'
 import { CELL } from '../lib/reviewGrid'
 import { formatDuration } from '../lib/examClock'
 import { IconBolt, IconClock, IconFlag, IconWarn } from './QuizIcons'
 
-/**
- * The sheet shell: scrim, grabber, focus trap, Escape.
- *
- * Focus moves INTO the sheet on open and back to the opener on close. Without
- * it a keyboard or screen-reader learner opens the review grid and their focus
- * is still behind it, on the runner they can no longer see.
- */
-function Sheet({ title, onClose, dismissible = true, children }) {
-  const ref = useRef(null)
-  const returnFocusTo = useRef(null)
-
-  useEffect(() => {
-    returnFocusTo.current = document.activeElement
-    const node = ref.current
-    node?.querySelector('h2')?.focus?.()
-    node?.focus?.()
-    function onKey(e) {
-      if (e.key === 'Escape' && dismissible) onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      const back = returnFocusTo.current
-      if (back && typeof back.focus === 'function') back.focus()
-    }
-  }, [dismissible, onClose])
-
+function Sheet({ title, onClose, busy = false, children }) {
   return (
-    <div
-      className="pq-scrim"
-      onClick={(e) => { if (dismissible && e.target === e.currentTarget) onClose() }}
-      role="presentation"
-    >
-      <div className="pq-sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref}>
-        <div className="pq-grabber" aria-hidden="true" />
-        {children}
-      </div>
-    </div>
+    <BottomSheet look="learner" open onClose={onClose} title={title} busy={busy}>
+      <div className="pq pq-pop">{children}</div>
+    </BottomSheet>
   )
 }
 
@@ -80,7 +42,6 @@ export function ReviewGridSheet({
   const limited = Number.isFinite(maxIndex)
   return (
     <Sheet title="Your paper" onClose={onClose}>
-      <h2>Your paper</h2>
       <p className="pq-lede">
         {limited ? 'Tap a question you have answered to look at it again.' : 'Tap any question to jump to it.'}
       </p>
@@ -116,9 +77,11 @@ export function ReviewGridSheet({
         {`${summary.answered} of ${summary.total} answered`}
         {showFlags && summary.flagged > 0 ? ` · ${summary.flagged} flagged` : ''}
       </p>
-      <button type="button" className="pq-cta is-secondary" onClick={onClose}>
-        {`Back to question ${currentIndex + 1}`}
-      </button>
+      <div className="lhx-popup-actions">
+        <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={onClose}>
+          {`Back to question ${currentIndex + 1}`}
+        </button>
+      </div>
     </Sheet>
   )
 }
@@ -130,87 +93,100 @@ export function ReviewGridSheet({
  * The copy tells the truth: a guess costs you nothing. That line is not
  * encouragement, it is the actual scoring rule, and a learner who does not
  * know it leaves marks on the table out of caution.
+ *
+ * It stays open while the paper is being marked: the tap is answered on the
+ * button that was pressed, and nothing can close it until the reply is in.
  */
 export function SubmitSheet({ summary, lines, secondsLeft, showClock, onGoToBlank, onSubmit, onClose, submitting }) {
+  const blank = summary.firstBlankIndex != null
   return (
-    <Sheet title="Finish the exam?" onClose={onClose}>
-      <h2>Finish the exam?</h2>
-      <p className="pq-lede">
-        Once you submit, your answers are marked and you will see everything you got right and wrong.
-      </p>
-      {lines.map((l) => (
-        <div className={`pq-warn ${l.tone === 'warn' ? '' : ''}`} key={l.text}>
-          {l.icon === 'flag' ? <IconFlag size={19} /> : <IconWarn size={19} />}
-          <p>{l.text}</p>
-        </div>
-      ))}
-      {showClock && (
-        <div className="pq-warn">
-          <IconClock size={19} />
-          <p>{'You still have '}<b>{formatDuration(secondsLeft)}</b>{' left.'}</p>
-        </div>
-      )}
-      {summary.firstBlankIndex != null && (
+    <Sheet title="Finish the exam?" onClose={onClose} busy={submitting}>
+      {submitting ? (
+        <p className="pq-lede" role="status">Your answers are being marked. Keep this page open.</p>
+      ) : (
         <>
-          <button type="button" className="pq-cta is-secondary" onClick={() => onGoToBlank(summary.firstBlankIndex)}>
-            Go to the first blank one
-          </button>
-          <div className="pq-stack" />
+          <p className="pq-lede">
+            Once you submit, your answers are marked and you will see everything you got right and wrong.
+          </p>
+          {lines.map((l) => (
+            <div className="pq-warn" key={l.text}>
+              {l.icon === 'flag' ? <IconFlag size={19} /> : <IconWarn size={19} />}
+              <p>{l.text}</p>
+            </div>
+          ))}
+          {showClock && (
+            <div className="pq-warn">
+              <IconClock size={19} />
+              <p>{'You still have '}<b>{formatDuration(secondsLeft)}</b>{' left.'}</p>
+            </div>
+          )}
         </>
       )}
-      <button type="button" className="pq-cta" onClick={onSubmit} disabled={submitting}>
-        {submitting ? 'Marking your paper…' : 'Submit my answers'}
-      </button>
-      <div className="pq-stack" />
-      <button type="button" className="pq-cta is-quiet" onClick={onClose}>Keep working</button>
+      <div className="lhx-popup-actions">
+        {blank && (
+          <button
+            type="button"
+            className="lhx-btn lhx-btn-second lhx-btn-block"
+            onClick={() => onGoToBlank(summary.firstBlankIndex)}
+            disabled={submitting}
+          >
+            Go to the first blank one
+          </button>
+        )}
+        <button
+          type="button"
+          className="lhx-btn lhx-btn-primary lhx-btn-block"
+          onClick={onSubmit}
+          disabled={submitting}
+          aria-busy={submitting || undefined}
+        >
+          {submitting ? 'Marking your paper…' : 'Submit my answers'}
+        </button>
+        <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-block" onClick={onClose} disabled={submitting}>
+          Keep working
+        </button>
+      </div>
     </Sheet>
   )
 }
 
 /**
- * §2 — the exit sheet. Three ways out and no dead end.
+ * §2 — the exit sheet. Four ways on, the harmless ones first.
  *
- * Not dismissible by scrim tap: an accidental dismissal is indistinguishable
- * from choosing to stay, and this is the one sheet where the wrong reading
- * costs a learner their paper.
+ * "Leave for now" ends nothing: the exam stays on the server with its clock
+ * running, exactly as it does when the page is closed, and the cover offers
+ * "Carry on the exam". Only the red button ends it.
  */
-export function ExitSheet({ answered, total, onStay, onSwitchToPractice, onLeave, leaving }) {
-  // Escape cannot close this sheet (see above), so the Android back button
-  // is told what it means here: the least destructive way out, "stay".
-  useBackHandler(true, onStay, { overlay: true })
+export function ExitSheet({
+  answered, total, until = '', onStay, onLeaveForNow, onSwitchToPractice, onLeave,
+  // 'leave' or 'switch' while the server is being told; '' otherwise.
+  working = '',
+}) {
+  const busy = Boolean(working)
   return (
-    <Sheet title="Leave the exam?" onClose={onStay} dismissible={false}>
-      <h2>Leave the exam?</h2>
+    <Sheet title="Leave the exam?" onClose={onStay} busy={busy}>
       <p className="pq-lede">
-        {'The clock is still running. If you leave now this attempt '}
-        <b>will not be counted</b>
-        {' — no score, nothing saved to your results.'}
+        {'You have answered '}
+        <b>{`${answered} of ${total}`}</b>
+        {' questions. If you leave for now your answers are kept, but the clock does not stop'}
+        {until ? <>{'. It runs out at '}<b>{until}</b></> : null}
+        .
       </p>
-      <div className="pq-warn is-danger">
-        <IconWarn size={19} />
-        <p>
-          {'You have answered '}
-          <b>{`${answered} of ${total}`}</b>
-          {' questions. All of it will be lost.'}
-        </p>
+      <div className="lhx-popup-actions">
+        <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={onStay} disabled={busy}>Stay in the exam</button>
+        <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={onLeaveForNow} disabled={busy}>
+          {until ? `Leave for now. Clock runs until ${until}` : 'Leave for now. The clock keeps running'}
+        </button>
+        <button type="button" className="lhx-btn lhx-btn-danger lhx-btn-block" onClick={onLeave} disabled={busy} aria-busy={working === 'leave' || undefined}>
+          {working === 'leave' ? 'Ending the exam…' : 'End the exam with no score'}
+        </button>
       </div>
-      <div className="pq-warn">
-        <IconBolt size={19} />
-        <p>
-          {'Want to keep going but without the clock? '}
-          <b>Practice mode</b>
-          {' explains every answer as you go — but it does not count as an exam attempt.'}
-        </p>
-      </div>
-      <button type="button" className="pq-cta is-secondary" onClick={onStay}>Stay in the exam</button>
-      <div className="pq-stack" />
-      <button type="button" className="pq-cta is-quiet" onClick={onSwitchToPractice}>
-        Switch to practice instead
-      </button>
-      <div className="pq-stack" />
-      <button type="button" className="pq-cta is-quiet is-danger" onClick={onLeave} disabled={leaving}>
-        {leaving ? 'Leaving…' : "Leave — don't count this"}
-      </button>
+      <p className="pq-pop-foot">
+        <IconBolt size={17} />
+        <button type="button" className="pq-textbtn" onClick={onSwitchToPractice} disabled={busy}>
+          {working === 'switch' ? 'Opening practice…' : 'Switch to practice (this ends the exam)'}
+        </button>
+      </p>
     </Sheet>
   )
 }
@@ -222,7 +198,6 @@ export function ExitSheet({ answered, total, onStay, onSwitchToPractice, onLeave
 export function EndExamSheet({ answered, total, minutesLeft, onCarryOn, onPractise, onClose }) {
   return (
     <Sheet title="End your exam?" onClose={onClose}>
-      <h2>End your exam?</h2>
       <p className="pq-lede">Your exam on this paper is still running. If you start practice, the exam ends and you get no score.</p>
       <div className="pq-warn is-danger">
         <IconWarn size={19} />
@@ -234,9 +209,33 @@ export function EndExamSheet({ answered, total, minutesLeft, onCarryOn, onPracti
           {' left.'}
         </p>
       </div>
-      <button type="button" className="pq-cta is-secondary" onClick={onCarryOn}>Carry on the exam</button>
-      <div className="pq-stack" />
-      <button type="button" className="pq-cta is-quiet is-danger" onClick={onPractise}>End the exam and practise</button>
+      <div className="lhx-popup-actions">
+        <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={onCarryOn}>Carry on the exam</button>
+        <button type="button" className="lhx-btn lhx-btn-danger lhx-btn-block" onClick={onPractise}>End the exam and practise</button>
+      </div>
+    </Sheet>
+  )
+}
+
+/** The cover's question before a half-done practice run is thrown away. */
+export function StartAgainSheet({ question, onCarryOn, onStartAgain, onClose, busy }) {
+  return (
+    <Sheet title="Start again from question 1?" onClose={onClose} busy={busy}>
+      <p className="pq-lede">{`You are on question ${question}. Starting again clears the answers you gave in this practice.`}</p>
+      <div className="lhx-popup-actions">
+        <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={onCarryOn} disabled={busy}>
+          {`Carry on from question ${question}`}
+        </button>
+        <button
+          type="button"
+          className="lhx-btn lhx-btn-danger lhx-btn-block"
+          onClick={onStartAgain}
+          disabled={busy}
+          aria-busy={busy || undefined}
+        >
+          Start again
+        </button>
+      </div>
     </Sheet>
   )
 }

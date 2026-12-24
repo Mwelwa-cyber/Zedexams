@@ -449,13 +449,16 @@ const HOLIDAY_ITEMS = 3
  *   term?: number|null, practice?: {path?: string}}>} args.weakTopics
  * @param {boolean} [args.hasHistory] false for a learner with nothing recorded yet
  * @param {Set<string>} [args.skipNoteIds] as {@link pickStartHere}
+ * @param {{noteId?: string|null, topics?: Array<{topic: string, subject?: string}>}} [args.inPlan]
+ *   what Today's plan already offers, so Home does not offer it twice. When
+ *   that would leave nothing, the list is kept as it was.
  * @returns {null | {term: number, nextTerm: number|null, daysUntilOpen: number|null,
  *   done: number, total: number, allDone: boolean,
  *   items: Array<{kind: 'weak'|'finish'|'read', title: string, subjectLabel: string,
  *     term: number|null, to: string, percent?: number}>}}
  */
 export function buildHolidayRevision({
-  calendar, term, subjects, weakTopics, hasHistory = true, skipNoteIds = new Set(),
+  calendar, term, subjects, weakTopics, hasHistory = true, skipNoteIds = new Set(), inPlan = null,
 } = {}) {
   if (!calendar || calendar.phase !== 'holiday' || !hasHistory) return null
   if (!Number.isInteger(term) || term < 1 || term > 3) return null
@@ -467,12 +470,18 @@ export function buildHolidayRevision({
   const total = counted.length
   const done = counted.filter((t) => t.status === 'completed').length
 
-  const candidates = []
+  const subjectOf = (value) => normalizeSubject(String(value || '')).toLowerCase()
+  const planTopics = new Set((inPlan?.topics || [])
+    .filter((t) => topicKey(t?.topic))
+    .map((t) => `${subjectOf(t.subject)}|${topicKey(t.topic)}`))
+  const planTo = inPlan?.noteId ? `/notes/${inPlan.noteId}` : null
+
+  const all = []
   for (const w of Array.isArray(weakTopics) ? weakTopics : []) {
     const name = String(w?.topic || '').trim()
     // "General" is the bucket for untagged questions, not a topic to revise.
     if (!name || name.toLowerCase() === 'general') continue
-    candidates.push({
+    all.push({
       kind: 'weak',
       title: name,
       subjectLabel: w.subjectLabel || '',
@@ -489,7 +498,7 @@ export function buildHolidayRevision({
     for (const s of list) {
       for (const t of s.topics) {
         if (!t || t.status !== wanted || !openable(t)) continue
-        candidates.push({
+        all.push({
           kind: wanted === 'in-progress' ? 'finish' : 'read',
           title: t.noteTarget.title || t.name,
           subjectLabel: s.label || '',
@@ -500,6 +509,10 @@ export function buildHolidayRevision({
       }
     }
   }
+
+  const fresh = all.filter((c) => c.to !== planTo
+    && !(c.kind === 'weak' && planTopics.has(`${subjectOf(c.subjectKey)}|${topicKey(c.title)}`)))
+  const candidates = fresh.length > 0 ? fresh : all
 
   const picked = []
   const seenSubjects = new Set()

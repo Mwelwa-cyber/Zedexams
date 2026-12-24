@@ -120,18 +120,18 @@ describe('LearnerProfilePage (prototype-v6)', () => {
     expect(screen.getByRole('progressbar', { name: /next level/i })).toHaveAttribute('aria-valuenow', '28')
   })
 
-  it('the achievements shelf lists the whole catalogue, earned first, locked greyed', async () => {
+  it('the sticker shelf lists the whole catalogue, won first, the rest grey with a lock', async () => {
     renderProfile()
     await waitFor(() => {
       // Every catalogue badge is on the shelf by name.
       for (const b of GAME_BADGES) expect(screen.getByText(b.name)).toBeInTheDocument()
     })
-    const medals = document.querySelectorAll('.lhx-badge-medal')
+    const medals = document.querySelectorAll('.lhx-badge-chip .lhx-sticker')
     expect(medals.length).toBe(GAME_BADGES.length)
-    expect(document.querySelectorAll('.lhx-badge-medal.is-locked').length).toBe(GAME_BADGES.length - 2)
+    expect(document.querySelectorAll('.lhx-sticker.is-off').length).toBe(GAME_BADGES.length - 2)
     // Earned come first.
-    expect(medals[0].classList.contains('is-locked')).toBe(false)
-    expect(medals[1].classList.contains('is-locked')).toBe(false)
+    expect(medals[0].classList.contains('is-won')).toBe(true)
+    expect(medals[1].classList.contains('is-won')).toBe(true)
   })
 
   it('shows the this-week tiles from the weekly summary', () => {

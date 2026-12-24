@@ -22,8 +22,6 @@
   gap: 14px;
 }
 
-.lhx .zs-tt-h1 { margin: 0; font-size: 22px; font-weight: 900; color: var(--lhx-ink); letter-spacing: -0.02em; }
-.lhx .zs-tt-sub { font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
 /* The last change, above the bottom menu (the reminder card sits higher in the stack). */
 .lhx .zs-tt-status {
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 60;
@@ -46,23 +44,33 @@
 .lhx .zs-tt-card { background: var(--lhx-card); border-radius: 22px; box-shadow: var(--lhx-shadow); padding: 16px; min-width: 0; }
 .lhx .zs-tt-title { margin: 0; font-size: 17px; font-weight: 900; color: var(--lhx-ink); outline: none; }
 .lhx .zs-tt-cap { margin: 6px 0 0; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); line-height: 1.5; }
-.lhx .zs-tt-empty p { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--lhx-ink); line-height: 1.5; }
+.lhx .zs-tt-empty { display: flex; flex-direction: column; gap: 12px; }
+.lhx .zs-tt-empty p { margin: 0; font-size: 14px; font-weight: 700; color: var(--lhx-ink); line-height: 1.5; }
+.lhx .zs-tt-when { display: grid; gap: 10px; }
+@media (min-width: 640px) { .lhx .zs-tt-when { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* ── Day strip ──────────────────────────────────────────────────── */
-.lhx .zs-tt-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.lhx .zs-tt-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .lhx .zs-tt-strip-day {
-  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-radius: 14px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; padding: 8px 0; border-radius: 14px;
   background: var(--lhx-card); box-shadow: var(--lhx-shadow-sm); border: 0; cursor: pointer; font: inherit;
 }
-.lhx .zs-tt-strip-day span { font-size: 11px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-tt-strip-day span { font-size: 12px; font-weight: 800; color: var(--lhx-muted); }
 .lhx .zs-tt-strip-day b { font-size: 16px; font-weight: 900; color: var(--lhx-ink); }
-.lhx .zs-tt-strip-day.is-today { background: var(--zs-orange); }
+.lhx .zs-tt-strip-day:active { transform: scale(0.96); }
+.lhx .zs-tt-strip-day.is-past { background: transparent; box-shadow: none; }
+.lhx .zs-tt-strip-day.is-past b { color: var(--lhx-muted); }
+.lhx .zs-tt-strip-day.is-today { background: var(--lhx-action-fill); }
 .lhx .zs-tt-strip-day.is-today span, .lhx .zs-tt-strip-day.is-today b { color: #fff; }
 
 /* ── A day ──────────────────────────────────────────────────────── */
 .lhx .zs-tt-day { scroll-margin-top: 80px; }
 .lhx .zs-tt-day.is-today { box-shadow: 0 0 0 2px var(--zs-orange), var(--lhx-shadow); }
-.lhx .zs-tt-day-h { margin: 0 0 6px; font-size: 15px; font-weight: 900; color: var(--lhx-ink); }
+.lhx .zs-tt-day-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin: 0 0 6px; font-size: 15px; font-weight: 900; color: var(--lhx-ink); outline: none; }
+/* A day already gone this week: quieter, with the date it comes round again. */
+.lhx .zs-tt-day.is-past { box-shadow: none; border: 1px solid var(--lhx-line); }
+.lhx .zs-tt-day.is-past .zs-tt-day-h { color: var(--lhx-muted); }
+.lhx .zs-tt-day-next { font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); }
 .lhx .zs-tt-day.is-today .zs-tt-day-h { color: var(--zs-orange-ink); }
 .lhx .zs-tt-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .lhx .zs-tt-row { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 14px; background: var(--zs-orange-wash); }
@@ -70,22 +78,20 @@
 .lhx .zs-tt-row.is-busy { background: var(--zs-grey-wash); }
 .lhx .zs-tt-time { display: flex; flex-direction: column; min-width: 56px; }
 .lhx .zs-tt-time b { font-size: 14px; font-weight: 900; color: var(--lhx-ink); font-variant-numeric: tabular-nums; }
-.lhx .zs-tt-time span { font-size: 11px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-tt-time span { font-size: 12px; font-weight: 700; color: var(--lhx-muted); }
 .lhx .zs-tt-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .lhx .zs-tt-what-t { font-size: 13.5px; font-weight: 800; color: var(--lhx-ink); overflow-wrap: anywhere; }
-.lhx .zs-tt-what-s { font-size: 11.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-tt-what-s { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
 .lhx .zs-tt-row.is-break .zs-tt-what-t { color: var(--zs-green-ink); }
-.lhx .zs-tt-what-s a { color: var(--zs-orange-ink); font-weight: 800; text-decoration: none; }
+/* 44px to tap; the row keeps its height. */
+.lhx .zs-tt-what-s a { display: inline-flex; align-items: center; min-height: 44px; margin: -13px -8px; padding: 0 8px; color: var(--zs-orange-ink); font-weight: 800; text-decoration: none; }
 .lhx .zs-tt-what-s a:hover { text-decoration: underline; }
-.lhx .zs-tt-edit, .lhx .zs-tt-link {
-  border: 0; background: var(--lhx-card); color: var(--zs-orange-ink); border-radius: 99px; padding: 6px 12px;
-  font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; flex-shrink: 0;
-}
-.lhx .zs-tt-link { background: transparent; text-decoration: underline; padding: 6px 4px; }
+.lhx :is(.zs-tt-row, .zs-tt-busy-list) .lhx-btn { flex-shrink: 0; }
 .lhx .zs-tt-add {
   margin-top: 10px; width: 100%; border: 1.5px dashed var(--zs-outline); background: transparent; border-radius: 14px;
-  padding: 10px; font: inherit; font-size: 13px; font-weight: 800; color: var(--zs-orange-ink); cursor: pointer;
+  min-height: 44px; padding: 10px; font: inherit; font-size: 14px; font-weight: 800; color: var(--zs-orange-ink); cursor: pointer;
 }
+.lhx .zs-tt-add:active { background: var(--zs-orange-wash); }
 .lhx .zs-tt-add:disabled { opacity: 0.5; cursor: default; }
 
 /* ── Editor and forms ───────────────────────────────────────────── */
@@ -98,17 +104,17 @@
 .lhx .zs-tt-label { font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); }
 .lhx .zs-tt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .lhx .zs-tt-chip {
-  border: 1.5px solid var(--zs-outline); background: var(--lhx-card); border-radius: 99px; padding: 7px 12px;
-  font: inherit; font-size: 13px; font-weight: 800; color: var(--lhx-ink); cursor: pointer;
+  border: 1.5px solid var(--zs-outline); background: var(--lhx-card); border-radius: 99px; min-height: 44px; padding: 0 14px;
+  font: inherit; font-size: 13.5px; font-weight: 800; color: var(--lhx-ink); cursor: pointer;
 }
 .lhx .zs-tt-chip[aria-checked='true'] { border-color: var(--zs-orange); background: var(--zs-orange-wash); color: var(--zs-orange-ink); }
 .lhx .zs-tt-select {
-  width: 100%; border: 1.5px solid var(--zs-outline); border-radius: 12px; padding: 10px 12px;
-  font: inherit; font-size: 14px; font-weight: 700; color: var(--lhx-ink); background: var(--lhx-card);
+  width: 100%; min-height: 48px; border: 1.5px solid var(--zs-outline); border-radius: 12px; padding: 10px 12px;
+  font: inherit; font-size: 16px; font-weight: 700; color: var(--lhx-ink); background: var(--lhx-card);
 }
 .lhx .zs-tt-step { display: inline-flex; align-items: center; gap: 10px; }
 .lhx .zs-tt-step button {
-  width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--zs-outline); background: var(--lhx-card);
+  width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--zs-outline); background: var(--lhx-card);
   font: inherit; font-size: 20px; font-weight: 900; color: var(--lhx-ink); cursor: pointer;
 }
 .lhx .zs-tt-step button:disabled { opacity: 0.4; cursor: default; }
@@ -129,36 +135,28 @@
 @media (min-width: 640px) {
   .lhx .zs-tt-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.lhx .zs-tt-days-pick { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.lhx .zs-tt-days-pick { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+/* Two rows on a phone, so each day is wide enough for a thumb. */
+@media (max-width: 479px) { .lhx .zs-tt-days-pick { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .lhx .zs-tt-days-pick button {
-  border: 1.5px solid var(--zs-outline); background: var(--lhx-card); border-radius: 10px; padding: 8px 0;
-  font: inherit; font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); cursor: pointer;
+  border: 1.5px solid var(--zs-outline); background: var(--lhx-card); border-radius: 12px; min-height: 44px; padding: 0;
+  font: inherit; font-size: 13.5px; font-weight: 800; color: var(--lhx-muted); cursor: pointer;
 }
-.lhx .zs-tt-days-pick button[aria-pressed='true'] { border-color: var(--zs-orange); background: var(--zs-orange); color: #fff; }
+.lhx .zs-tt-days-pick button[aria-pressed='true'] { border-color: var(--lhx-action-fill); background: var(--lhx-action-fill); color: #fff; }
 .lhx .zs-tt-clash { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--zs-orange-wash); color: var(--zs-orange-ink); font-size: 12.5px; font-weight: 800; }
 .lhx .zs-tt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.lhx .zs-tt-primary, .lhx .zs-tt-plain, .lhx .zs-tt-danger {
-  border-radius: 99px; padding: 11px 18px; font: inherit; font-size: 14px; font-weight: 900; cursor: pointer;
-}
-.lhx .zs-tt-primary { border: 0; background: var(--zs-orange); color: #fff; }
-.lhx .zs-tt-primary:disabled { opacity: 0.5; cursor: default; }
-.lhx .zs-tt-plain { border: 1.5px solid var(--zs-outline); background: var(--lhx-card); color: var(--lhx-ink); }
-.lhx .zs-tt-danger { border: 1.5px solid var(--lhx-red-line, #f3b4b4); background: transparent; color: var(--lhx-red-ink, #b91c1c); margin-left: auto; }
+.lhx .zs-tt-actions .lhx-btn { flex: 1 1 auto; }
 
 .lhx .zs-tt-ask { margin-top: 14px; padding: 12px; border-radius: 14px; background: var(--zs-orange-wash); }
 .lhx .zs-tt-ask-q { margin: 0; font-size: 14px; font-weight: 800; color: var(--lhx-ink); }
 .lhx .zs-tt-ask .zs-tt-actions { margin-top: 10px; }
-.lhx .zs-tt-ask .zs-tt-danger { margin-left: 0; background: var(--lhx-card); }
 
 /* ── Reminders ──────────────────────────────────────────────────── */
 .lhx .zs-tt-rem-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .lhx .zs-tt-rem-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: var(--zs-grey-wash); }
 .lhx .zs-tt-rem-label { font-size: 13px; font-weight: 800; color: var(--lhx-ink); }
-.lhx .zs-tt-rem-btn {
-  flex-shrink: 0; min-height: 44px; padding: 0 16px; margin-top: 8px; border: 0; border-radius: 99px;
-  background: var(--zs-orange); color: #fff; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
-}
-.lhx .zs-tt-rem-row .zs-tt-rem-btn { margin-top: 0; }
+.lhx .zs-tt-rem-row .lhx-btn { flex-shrink: 0; }
+.lhx .zs-tt-rem-open { margin-top: 10px; }
 .lhx .zs-tt-switch {
   display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; min-height: 44px;
   border: 0; background: transparent; padding: 0; font: inherit; cursor: pointer;
@@ -174,16 +172,15 @@
 .lhx .zs-tt-busy-list li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 14px; background: var(--zs-grey-wash); }
 .lhx .zs-tt-busy-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .lhx .zs-tt-busy-name { font-size: 13.5px; font-weight: 800; color: var(--lhx-ink); }
-.lhx .zs-tt-busy-days { font-size: 11.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-tt-busy-days { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
 
-.lhx .zs-tt :is(button, a, select):focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
+.lhx .zs-tt :is(button, a, select):focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
 
 @media (min-width: 1000px) {
   .lhx .zs-tt-status, .lhx .zs-tt-status.is-phone { bottom: 24px; }
 }
 
 @media (min-width: 1100px) {
-  .lhx .zs-tt-h1 { font-size: 28px; }
   .lhx .zs-tt-card { padding: 20px 22px; border-radius: 24px; }
 }
 

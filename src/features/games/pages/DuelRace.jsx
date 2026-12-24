@@ -29,7 +29,11 @@ import { listGames, reportGameStart } from '../services/gamesService'
 import { getFallbackGames } from '../../../data/gamesSeed'
 import { loadDeletedGameIds } from '../../../utils/gameTombstones'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
-import { BadgePop, buildSaveNote } from './../components/protoGameChrome'
+import { BadgePop, LeaveRoundButton, buildSaveNote } from '../components/protoGameChrome'
+import BackToGames from '../components/BackToGames'
+import DuelScores from '../components/DuelScores'
+import Confetti from '../../../shared/components/Confetti'
+import FinishCard from '../../../shared/components/FinishCard'
 import { useLeaveSheet } from '../components/LeaveSheet'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import {
@@ -46,14 +50,8 @@ import {
   zedTimeline,
 } from '../lib/duelCore'
 
-// Zed's poses (step 8, from the uploaded pack): raring to go on the VS
-// screen; the result screen reacts to the verdict.
+// Zed, raring to go on the VS screen.
 const ZED_ART = '/images/characters/poses/zed-lets-go.webp'
-const ZED_RESULT_ART = {
-  win: '/images/characters/poses/zed-celebrate.webp',
-  lose: '/images/characters/poses/zed-oops.webp',
-  tie: '/images/characters/poses/zed-thinking.webp',
-}
 
 /* ── VS screen with countdown ──────────────────────────────────── */
 
@@ -76,7 +74,7 @@ function VsScreen({ grade, firstName, count }) {
           <div><span className="lhx-vs-bot-tag">🤖 ROBOT COACH</span></div>
         </div>
       </div>
-      <div className="lhx-vs-sub">Same questions · fastest correct answers win</div>
+      <div className="lhx-vs-sub">Same questions · the higher score wins</div>
       <div className="lhx-vs-count" aria-live="polite">{count > 0 ? count : 'GO!'}</div>
       <div className="lhx-vs-honest">
         Zed is our friendly robot — practise racing, no other players involved.
@@ -159,7 +157,7 @@ function RaceScreen({ source, plan, firstName, onExit, onEnd }) {
     <>
       {sheet}
       <div className="lhx-quiz-top">
-        <button type="button" className="lhx-quiz-x" aria-label="Leave the race" onClick={requestLeave}>✕</button>
+        <LeaveRoundButton label="Leave the race" onClick={requestLeave} />
         <div className="lhx-quiz-bar" aria-hidden="true">
           <i style={{ width: `${((index + (picked !== null ? 1 : 0)) / source.questions.length) * 100}%` }} />
         </div>
@@ -216,50 +214,27 @@ function RaceScreen({ source, plan, firstName, onExit, onEnd }) {
 /* ── Result screen ─────────────────────────────────────────────── */
 
 const VERDICT_COPY = {
-  win: { title: 'You beat Zed! 🏆', sub: 'Fastest fingers in the race — Zed wants a rematch.' },
-  lose: { title: 'Zed takes this one! 🤖', sub: 'He got lucky — race him again and take it back.' },
-  tie: { title: 'Dead heat! ⚡', sub: 'Nothing between you — one more race settles it.' },
+  win: { title: 'You beat Zed!', sub: 'Zed wants to race you again.' },
+  lose: { title: 'Zed takes this one!', sub: 'Race him again and take it back.' },
+  tie: { title: 'It’s a draw!', sub: 'One more race settles it.' },
 }
 
 function ResultScreen({ outcome, note, onRematch, onBack }) {
   const verdict = duelVerdict(outcome.score, outcome.zedScore)
   const copy = VERDICT_COPY[verdict]
   return (
-    <div className="lhx-win" style={{ minHeight: 'calc(100dvh - 40px)' }}>
-      <div className="lhx-win-middle">
-        <img
-          src={ZED_RESULT_ART[verdict]}
-          alt=""
-          aria-hidden="true"
-          style={{ width: 110, height: 138, objectFit: 'contain', marginBottom: 6 }}
-        />
-        <div className="lhx-win-stars" aria-hidden="true">{verdict === 'win' ? '⭐⭐⭐' : verdict === 'tie' ? '⭐⭐☆' : '⭐☆☆'}</div>
-        <h2 className="lhx-win-title">{copy.title}</h2>
-        <p className="lhx-win-sub">{copy.sub}</p>
-        <div className="lhx-win-cards">
-          <div className="lhx-win-stat ws-xp">
-            <div className="lhx-win-stat-label">YOU</div>
-            <div className="lhx-win-stat-body">{outcome.score}</div>
-          </div>
-          <div className="lhx-win-stat ws-score">
-            <div className="lhx-win-stat-label">ZED 🤖</div>
-            <div className="lhx-win-stat-body">{outcome.zedScore}</div>
-          </div>
-        </div>
-        <p className="lhx-win-note">This was a practice race with Zed.{note ? ` ${note.replace(/\.?$/, '.')}` : ''}</p>
-      </div>
-      <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={onRematch}>
-        ⚔️ REMATCH
-      </button>
-      <div style={{ height: 10 }} />
-      <button
-        type="button"
-        className="lhx-btn lhx-btn-block"
-        style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }}
-        onClick={onBack}
+    <div className="lhx-win">
+      {verdict === 'win' && <Confetti fire={1} pieces={14} />}
+      <FinishCard
+        title={copy.title}
+        line={copy.sub}
+        result={<DuelScores mine={outcome.score} theirName="Zed the robot" theirs={outcome.zedScore} />}
+        next={{ label: 'Race again', onClick: onRematch }}
+        more={[{ label: 'Back to Games', onClick: onBack }]}
+        home={null}
       >
-        Back to games
-      </button>
+        <p className="lhx-win-note">This was a practice race with Zed.{note ? ` ${note.replace(/\.?$/, '.')}` : ''}</p>
+      </FinishCard>
     </div>
   )
 }
@@ -362,8 +337,7 @@ export default function DuelRace() {
               Challenges are switched off for this account. A parent or guardian
               can turn them back on in the Guardian Zone.
             </div>
-            <div style={{ height: 18 }} />
-            <button type="button" className="lhx-btn lhx-btn-primary" onClick={goUp}>Back to games</button>
+            <BackToGames className="lhx-btn lhx-btn-primary lhx-btn-block" />
           </div>
         </div>
       </div>
@@ -374,13 +348,16 @@ export default function DuelRace() {
     <div className="lhx lhx-bare">
       <SeoHelmet title="Race Zed!" description="Race Zed the robot through five quick questions on ZedExams." path="/games/duel" noIndex />
       <div className="lhx-page">
+        {/* The way out is there from the first moment, not only once racing. */}
+        {(screen === 'loading' || screen === 'vs') && (
+          <div className="lhx-quiz-top"><LeaveRoundButton label="Leave the race" onClick={goUp} /></div>
+        )}
         {screen === 'loading' && <div className="lhx-vs-wrap"><h1 className="lhx-vs-title">Race Zed!</h1><div className="lhx-vs-sub">Getting the race ready…</div></div>}
         {screen === 'empty' && (
           <div className="lhx-vs-wrap">
             <h1 className="lhx-vs-title">Race Zed!</h1>
             <div className="lhx-vs-sub">No race can start right now — check back soon!</div>
-            <div style={{ height: 18 }} />
-            <button type="button" className="lhx-btn lhx-btn-primary" onClick={goUp}>Back to games</button>
+            <BackToGames className="lhx-btn lhx-btn-primary lhx-btn-block" />
           </div>
         )}
         {screen === 'vs' && <VsScreen grade={source?.game?.grade || grade} firstName={firstName} count={count} />}

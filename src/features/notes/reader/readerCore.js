@@ -416,6 +416,29 @@ export function scoreLabelPlacement(items, placed) {
   }
 }
 
+const boxes = (n) => (n === 1 ? 'box' : 'boxes')
+
+/**
+ * The line under "Check answers", from a scoreLabelPlacement result. It names
+ * only what is on the screen: red boxes when there are red ones, empty boxes
+ * when there are empty ones.
+ */
+export function labelScoreLine(score) {
+  const { placed = 0, correct = 0, total = 0, perfect = false } = score || {}
+  if (total === 0) return ''
+  if (perfect) return total === 1 ? '🎉 Perfect! You labelled it correctly.' : `🎉 Perfect! All ${total} labelled correctly.`
+  if (placed === 0) return 'Put a word in a box first.'
+  const red = placed - correct
+  const empty = total - placed
+  if (red === 0) {
+    return `${correct} right so far. ${empty} ${boxes(empty)} ${empty === 1 ? 'is' : 'are'} still empty.`
+  }
+  const fix = `Fix the ${red === 1 ? '' : `${red} `}red ${boxes(red)}`
+  const fill = empty > 0 ? ` and fill the ${empty === 1 ? '' : `${empty} `}empty ${empty === 1 ? 'one' : 'ones'}` : ''
+  const lead = correct > 0 ? `You got ${correct} of ${total}. ` : ''
+  return `${lead}${fix}${fill}.`
+}
+
 /** Stable slot key for a label item (authored key, else the label). */
 export function labelSlotKey(item) {
   return (item && item.key) || (item && item.label) || ''

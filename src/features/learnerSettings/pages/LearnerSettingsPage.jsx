@@ -40,16 +40,26 @@ import { requestPushPermission } from '../../../services/notifications/fcm'
 import useAllSounds from '../lib/useAllSounds'
 import { guardianRow, planRowValue } from '../lib/settingsRows'
 import SettingsGroup from '../components/SettingsGroup'
-import { CAN_CHOOSE_LANGUAGE } from '../../../i18n'
+import { LEARNING_LABEL } from '../sections'
+import { pushProblem } from '../lib/pushHelp'
+import { isNativePlatform } from '../../../utils/runtime'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import useLearnerBackground from '../../../shared/hooks/useLearnerBackground.js'
 import { backgroundName } from '../../../shared/utils/learnerBackground.js'
 import useLearnerMenuColour from '../../../shared/hooks/useLearnerMenuColour.js'
 import { menuColourName } from '../../../shared/utils/learnerMenuColour.js'
 
-const CHILDLINE = 'Childline Zambia · 116'
+const CHILDLINE = 'Childline Zambia · 116 · free call'
+
+const NOT_SAVED = 'That did not save. Check your internet and try again.'
+
+/** A phone can dial from the row itself; a computer shows the help page. */
+function canCall() {
+  return isNativePlatform()
+    || Boolean(globalThis.matchMedia?.('(hover: none) and (pointer: coarse)')?.matches)
+}
 
 // The learner design system already has one switch — a role="switch"
 // button (learnerTheme.css `.lhx-switch`), used by the timetable's
@@ -70,22 +80,27 @@ function Switch({ checked, onChange, label, disabled = false }) {
   )
 }
 
-function ToggleRow({ icon, title, desc, checked, onChange, disabled }) {
+function ToggleRow({ icon, title, desc, checked, onChange, disabled, note }) {
   return (
     <div className="lhx-set-row">
       <span className="lhx-set-ic" aria-hidden="true">{icon}</span>
       <span className="lhx-set-txt">
         <span className="lhx-set-title" style={{ display: 'block' }}>{title}</span>
         {desc && <span className="lhx-set-desc" style={{ display: 'block' }}>{desc}</span>}
+        <span className="lhx-set-note" role="status">{note}</span>
       </span>
       <Switch checked={checked} onChange={onChange} label={title} disabled={disabled} />
     </div>
   )
 }
 
-function LinkRow({ icon, title, desc, value, onClick, danger = false }) {
+function LinkRow({ icon, title, desc, value, onClick, href, danger = false }) {
+  const Tag = href ? 'a' : 'button'
   return (
-    <button type="button" className={`lhx-set-row ${danger ? 'lhx-set-danger' : ''}`} onClick={onClick}>
+    <Tag
+      {...(href ? { href } : { type: 'button', onClick })}
+      className={`lhx-set-row ${danger ? 'lhx-set-danger' : ''}`}
+    >
       <span className="lhx-set-ic" aria-hidden="true">{icon}</span>
       <span className="lhx-set-txt">
         <span className="lhx-set-title" style={{ display: 'block' }}>{title}</span>
@@ -93,7 +108,7 @@ function LinkRow({ icon, title, desc, value, onClick, danger = false }) {
       </span>
       {value && <span className="lhx-set-val">{value}</span>}
       <span className="lhx-set-chev" aria-hidden="true">›</span>
-    </button>
+    </Tag>
   )
 }
 
@@ -130,7 +145,7 @@ export default function LearnerSettingsPage() {
   const navigate = useNavigate()
   const [background] = useLearnerBackground()
   const [menuColour] = useLearnerMenuColour()
-  const goUp = useGoUp('/profile')
+  const back = useBackTo('/profile')
   const { userProfile, currentUser, updateProfileFields } = useAuth()
   const { theme, setThemeMode } = useTheme()
 
@@ -150,7 +165,12 @@ export default function LearnerSettingsPage() {
   const night = theme === 'midnight'
   const version = import.meta.env?.VITE_APP_VERSION || null
 
-  const save = (patch) => {
+  // What went wrong with a switch, said under that switch: { row, text }.
+  const [problem, setProblem] = useState(null)
+  const noteFor = (row) => (problem?.row === row ? problem.text : '')
+
+  const save = (patch, row) => {
+    setProblem(null)
     setPending((p) => ({ ...p, ...patch }))
     Promise.resolve(updateProfileFields?.(patch)).catch(() => {
       // Roll the mirror back so the switch reflects what is stored.
@@ -159,6 +179,7 @@ export default function LearnerSettingsPage() {
         for (const k of Object.keys(patch)) delete next[k]
         return next
       })
+      setProblem({ row, text: NOT_SAVED })
     })
   }
 
@@ -167,21 +188,22 @@ export default function LearnerSettingsPage() {
   // colour scheme in every context, not only the one holding this key.
   const setNight = (on) => setThemeMode(on ? 'dark' : 'light')
 
-  const setNotif = (patch) => save({ notificationPrefs: { ...notif, ...patch } })
-  const setCategory = (key, on) => setNotif({ categories: { ...notif.categories, [key]: on } })
+  const setNotif = (patch, row) => save({ notificationPrefs: { ...notif, ...patch } }, row)
+  const setCategory = (key, on) => setNotif({ categories: { ...notif.categories, [key]: on } }, key)
 
   // A push channel that is "on" with no FCM token on this device has nowhere
   // to deliver, so turning it on asks the OS for permission and registers the
   // token; anything short of 'granted' puts the switch back off.
   const setPush = async (on) => {
-    setNotif({ channels: { ...notif.channels, push: on } })
+    setNotif({ channels: { ...notif.channels, push: on } }, 'push')
     if (!on) return
     let result = null
     try { result = await requestPushPermission(currentUser?.uid) } catch { result = null }
     if (result !== 'granted') {
       // The learner may have changed another switch while the prompt was open.
       const now = notifRef.current
-      save({ notificationPrefs: { ...now, channels: { ...now.channels, push: false } } })
+      save({ notificationPrefs: { ...now, channels: { ...now.channels, push: false } } }, 'push')
+      setProblem({ row: 'push', text: pushProblem(result, { native: isNativePlatform() }) })
     }
   }
 
@@ -190,10 +212,7 @@ export default function LearnerSettingsPage() {
   return (
     <>
       <SeoHelmet title="Settings" path="/settings" noIndex />
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to My Profile" onClick={goUp} />
-        <h1 className="lhx-back-title">Settings</h1>
-      </div>
+      <LearnerPageTop back={back} title="Settings" />
 
       <SettingsGroup id="set-appearance" title="Appearance">
         <ToggleRow
@@ -218,34 +237,34 @@ export default function LearnerSettingsPage() {
         <ToggleRow
           icon="📲" title="Push notifications" desc="Alerts on your phone"
           checked={notif.channels.push}
-          onChange={setPush}
+          onChange={setPush} note={noteFor('push')}
         />
         <ToggleRow
           icon="⏰" title="Study reminders" desc="Daily practice and your streak"
           checked={notif.categories.learning}
-          onChange={(on) => setCategory('learning', on)}
+          onChange={(on) => setCategory('learning', on)} note={noteFor('learning')}
         />
         <ToggleRow
           icon="📅" title="Exam reminders" desc="Alerts as your exams get near"
           checked={notif.categories.assessments}
-          onChange={(on) => setCategory('assessments', on)}
+          onChange={(on) => setCategory('assessments', on)} note={noteFor('assessments')}
         />
         <ToggleRow
           icon="📣" title="App news" desc="New features and updates"
           checked={notif.categories.announcements}
-          onChange={(on) => setCategory('announcements', on)}
+          onChange={(on) => setCategory('announcements', on)} note={noteFor('announcements')}
         />
         <ToggleRow
           icon="🌙" title="Quiet hours"
           desc={`No alerts ${notif.quietHours.start} – ${notif.quietHours.end}`}
           checked={notif.quietHours.enabled}
-          onChange={(on) => setNotif({ quietHours: { ...notif.quietHours, enabled: on } })}
+          onChange={(on) => setNotif({ quietHours: { ...notif.quietHours, enabled: on } }, 'quiet')} note={noteFor('quiet')}
         />
       </SettingsGroup>
 
       <SettingsGroup id="set-learning" title="Learning">
         <LinkRow
-          icon="📚" title={CAN_CHOOSE_LANGUAGE ? 'Grade, subjects & language' : 'Grade & subjects'}
+          icon="📚" title={LEARNING_LABEL}
           onClick={() => navigate('/settings/learning')}
         />
       </SettingsGroup>
@@ -283,8 +302,11 @@ export default function LearnerSettingsPage() {
       </SettingsGroup>
 
       <SettingsGroup id="set-security" title="Privacy & safety">
-        <LinkRow icon="🚩" title="Report a problem" onClick={() => navigate('/settings/help')} />
-        <LinkRow icon="☎️" title="Get help" desc={CHILDLINE} onClick={() => navigate('/settings/help')} />
+        <LinkRow icon="🚩" title="Report a problem" onClick={() => navigate('/settings/help?report=1')} />
+        <LinkRow
+          icon="☎️" title="Get help" desc={CHILDLINE}
+          {...(canCall() ? { href: 'tel:116' } : { onClick: () => navigate('/settings/help') })}
+        />
         <LinkRow
           icon="🗑️" title="Delete account" desc="Read what happens first" danger
           onClick={() => navigate('/settings/delete')}

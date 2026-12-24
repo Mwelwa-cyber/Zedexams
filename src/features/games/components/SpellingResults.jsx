@@ -22,20 +22,25 @@
  *   the promise the whole spacing model makes, said out loud, so a learner
  *   knows the word is not gone and is not being punished for missing it.
  *
- * "Try again for 3 stars" is offered whenever there are stars left to win, and
+ * Playing the stage again is offered whenever there are stars left to win, and
  * the copy states the thing that makes replaying safe: nothing is lost by it.
+ *
+ * The card, its ring and its buttons are the shared FinishCard: the score, one
+ * orange next step, then what is under it.
  */
 import { Link } from 'react-router-dom'
 import { TRICKY_STAGE } from '../lib/spellingMapCore'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import FinishCard from '../../../shared/components/FinishCard'
+import { showTop } from '../lib/showTop'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 
 function BigStars({ count }) {
   return (
-    <p className="lhx-sp-bigstars" aria-label={`${count} of 3 stars`}>
+    <span className="lhx-sp-bigstars" role="img" aria-label={`${count} of 3 stars`}>
       {[0, 1, 2].map((i) => (
         <span key={i} className={i < count ? '' : 'is-off'} aria-hidden="true">★</span>
       ))}
-    </p>
+    </span>
   )
 }
 
@@ -54,31 +59,41 @@ export default function SpellingResults({
   const { stars, firstTryCorrect, words, mastered, addedTricky, returning } = summary
   const improved = stars > previousStars
   const isTricky = stage === TRICKY_STAGE
+  const canGoOn = hasNextStage && !isTricky
+  const canRetry = stars < 3 && !isTricky
+  const retry = { label: `Play stage ${stage} again`, onClick: onReplay }
+  const map = { label: 'Back to the map', onClick: onMap }
 
   return (
-    <div className="lhx-sp-results">
-      <header className="lhx-sp-map-head">
-        <LearnerBackButton label="Back to Stages" onClick={onMap} />
-        <h1 className="lhx-sp-map-title">{isTricky ? 'Tricky words' : `Stage ${stage}`}</h1>
-      </header>
+    <div className="lhx-sp-results" ref={showTop}>
+      <LearnerPageTop back={{ label: 'Back to Stages', go: onMap }} title={isTricky ? 'Tricky words' : `Stage ${stage}`} />
 
-      <section className="lhx-sp-win">
-        {!isTricky && <BigStars count={stars} />}
-        <p className="lhx-sp-win-title">{firstTryCorrect === 0 ? 'Good try. Let’s go again' : isTricky ? 'Practice done' : 'Stage cleared'}</p>
-        <p className="lhx-sp-win-sub">
-          {firstTryCorrect} of {words} right first time
-          {bestStreak > 1 && ` · best streak ${bestStreak}`}
-        </p>
-        {improved && previousStars > 0 && (
-          <p className="lhx-sp-win-improved">Better than last time — {previousStars}★ → {stars}★</p>
-        )}
-        {!improved && previousStars > stars && (
-          // Said explicitly, because a learner who scores worse on a replay
-          // needs to know their rating did not drop. It is the thing that
-          // makes practising safe.
-          <p className="lhx-sp-win-kept">You keep your {previousStars}★ from before — nothing is lost by replaying.</p>
-        )}
-      </section>
+      <div className="lhx-sp-win">
+        <FinishCard
+          percent={words ? (firstTryCorrect / words) * 100 : null}
+          title={firstTryCorrect === 0 ? 'Good try. Let’s go again' : isTricky ? 'Practice done' : 'Stage cleared'}
+          result={!isTricky && <BigStars count={stars} />}
+          line={`${firstTryCorrect} of ${words} right first time${bestStreak > 1 ? ` · best streak ${bestStreak}` : ''}`}
+          next={canGoOn ? { label: 'Next stage', onClick: onNext } : canRetry ? retry : map}
+          more={[canGoOn && canRetry && retry, (canGoOn || canRetry) && map]}
+          home={null}
+        >
+          {improved && previousStars > 0 && (
+            <p className="lhx-sp-win-improved">Better than last time — {previousStars}★ → {stars}★</p>
+          )}
+          {!improved && previousStars > stars && (
+            // Said explicitly, because a learner who scores worse on a replay
+            // needs to know their rating did not drop. It is the thing that
+            // makes practising safe.
+            <p className="lhx-sp-win-kept">You keep your {previousStars}★ from before — nothing is lost by replaying.</p>
+          )}
+          {study && <Link className="lhx-btn lhx-btn-second lhx-btn-block lhx-win-rest" to={study.to}>{study.label}</Link>}
+          {canRetry && (
+            <p className="lhx-sp-win-kept">Three stars needs all {words} right first time. Playing again never loses a star.</p>
+          )}
+          {saveNote && <p className="lhx-sp-win-kept">{saveNote}</p>}
+        </FinishCard>
+      </div>
 
       {mastered.length > 0 && (
         <section className="lhx-sp-list">
@@ -114,28 +129,6 @@ export default function SpellingResults({
           {returning.length > 6 && <p className="lhx-sp-list-more">…and {returning.length - 6} more</p>}
         </section>
       )}
-
-      {saveNote && <p className="lhx-sp-savenote">{saveNote}</p>}
-
-      {stars < 3 && !isTricky && (
-        <p className="lhx-sp-next-note">
-          <b>Three stars needs {words} of {words} first time</b>
-          Stage {stage} stays open — try it again whenever you like. Nothing is lost by replaying.
-        </p>
-      )}
-
-      {hasNextStage && !isTricky && (
-        <button type="button" className="lhx-sp-cta" onClick={onNext}>Next stage →</button>
-      )}
-      {stars < 3 && !isTricky && (
-        <button type="button" className="lhx-sp-ghost lhx-sp-wide" onClick={onReplay}>
-          Try stage {stage} again for 3 stars
-        </button>
-      )}
-      {study && <Link className="lhx-sp-ghost lhx-sp-wide" to={study.to}>{study.label}</Link>}
-      <button type="button" className="lhx-sp-ghost lhx-sp-wide" onClick={onMap}>
-        Back to the map
-      </button>
     </div>
   )
 }

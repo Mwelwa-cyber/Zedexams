@@ -38,6 +38,8 @@
 // Search still runs across every subject and term at once — it is the
 // quick way to a topic whose term the learner does not know. The words
 // typed are kept in the address (?q=), so back from a note finds them.
+// When nothing matches it offers the nearest title word (lib/searchSuggest.js),
+// a button that empties the box, and the subjects underneath.
 //
 // The term's list is design A (chosen by the owner, 2026-12-14): topics
 // in textbook order (1.1 first — Firestore hands them over newest
@@ -79,6 +81,7 @@ import { SubjectCardArt, TopicDrawing } from '../components/TopicDrawings'
 import { hubNote } from '../lib/hubNote'
 import { saveNoteOffline } from '../lib/saveNoteOffline'
 import { FREE_NOTE_SECTIONS } from '../lib/notePreview'
+import { suggestSearch } from '../lib/searchSuggest'
 import { matchesNoteSearch } from '../reader/readerCore'
 import { HUB_TERMS, assignNoteTerms } from '../lib/hubTerms'
 import { pickedSubjectsFirst } from '../../../shared/utils/learnerSubjects'
@@ -88,9 +91,10 @@ import { isNativePlatform } from '../../../utils/runtime'
 import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import useDayKey, { dayKeyDate } from '../../../hooks/useDayKey'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import Skeleton from '../../../shared/components/Skeleton'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 
 // Per-subject row icon (the prototype gives each topic a small emoji
 // tile; per-note art is a content field the pipeline can add later).
@@ -201,6 +205,7 @@ export function LearnerNotesList() {
   const [saving, setSaving] = useState(null) // null | {done, total}
   const [saveFailed, setSaveFailed] = useState(0) // notes the last Download all could not save
   const stopSaving = useRef(false)
+  const searchRef = useRef(null)
   const [downloadingId, setDownloadingId] = useState(null)
   const [failedId, setFailedId] = useState(null) // the last row whose Save failed
 
@@ -447,6 +452,7 @@ export function LearnerNotesList() {
         // listing it under "Other notes" for a moment and then moving it
         // reads as the list jumping about.
         loading={loading || !orderSettled}
+        onRetry={loading ? reload : undefined}
       />
     )
   }
@@ -454,6 +460,12 @@ export function LearnerNotesList() {
   // Search reaches into the note (title, headings, key points) and runs
   // across every subject and term at once.
   const searchSections = q ? searchTopicSections(sections, q, matchesNoteSearch) : []
+  const nothingFound = Boolean(q) && searchSections.length === 0
+  const didYouMean = nothingFound ? suggestSearch(readerNotes, q, matchesNoteSearch) : null
+  const searchFor = (words) => {
+    setSearch(words)
+    searchRef.current?.focus()
+  }
 
   // PUSH, so the back arrow and the Android back button return here.
   const openSubject = (key) => navigate(`/notes?subject=${encodeURIComponent(key)}`)
@@ -461,6 +473,7 @@ export function LearnerNotesList() {
   return (
     <SubjectListShell grade={grade}>
       <input
+        ref={searchRef}
         type="search"
         className="lhx-note-search"
         placeholder="🔍 Search topics… try 'conjunctions'"
@@ -470,22 +483,17 @@ export function LearnerNotesList() {
       />
 
       {loading ? (
-        <div style={{ display: 'grid', gap: 12 }}>
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} height={68} className="lhx-skel" style={{ borderRadius: 20 }} />
-          ))}
-        </div>
+        <LearnerLoading shape="list" label="Loading your notes…" onRetry={reload} />
       ) : (
         <>
           {error && allNotes.length === 0 && (
             <div className="lhx-card" style={{ padding: 16 }}>
-              <p className="lhx-topic-sub">We hit a snag loading your notes.</p>
-              <div style={{ height: 10 }} />
-              <button type="button" className="lhx-btn lhx-btn-primary" onClick={reload}>Try again</button>
+              <p className="lhx-page-sub" style={{ marginTop: 0 }}>Your notes did not load. Check your internet, then try again.</p>
+              <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" style={{ marginTop: 14 }} onClick={reload}>Try again</button>
             </div>
           )}
 
-          {q ? (
+          {q && (
             <>
               {searchSections.map((section) => (
                 <section key={section.key} className="lhx-section" aria-label={section.label}>
@@ -497,13 +505,25 @@ export function LearnerNotesList() {
                   </div>
                 </section>
               ))}
-              {searchSections.length === 0 && !(error && allNotes.length === 0) && (
-                <p className="lhx-topic-sub" style={{ textAlign: 'center', marginTop: 8 }}>
-                  {loading ? 'Looking through your notes…' : `Nothing matches “${q}” yet.`}
-                </p>
+              {nothingFound && !(error && allNotes.length === 0) && (
+                <div className="lhx-note-none">
+                  <p role="status">
+                    {readerNotes.length > 0 ? `No note matches “${q}”.` : 'There are no notes to search yet.'}
+                    {didYouMean ? ` Did you mean ${didYouMean}?` : ''}
+                  </p>
+                  <div className="lhx-btn-row">
+                    {didYouMean && (
+                      <button type="button" className="lhx-btn lhx-btn-second" onClick={() => searchFor(didYouMean)}>
+                        Search for {didYouMean}
+                      </button>
+                    )}
+                    <button type="button" className="lhx-btn lhx-btn-quiet" onClick={() => searchFor('')}>Clear search</button>
+                  </div>
+                </div>
               )}
             </>
-          ) : (
+          )}
+          {(!q || nothingFound) && (
             <section className="lhx-section" aria-label="Subjects">
               <div className="lhx-section-head">
                 <h2 className="lhx-section-title">Pick a subject</h2>
@@ -616,7 +636,7 @@ export function LearnerNotesList() {
           {saving && (
             <button
               type="button"
-              className="lhx-btn lhx-btn-soft lhx-pick-stop"
+              className="lhx-btn lhx-btn-second lhx-pick-stop"
               onClick={() => { stopSaving.current = true }}
             >
               Stop
@@ -629,26 +649,18 @@ export function LearnerNotesList() {
 }
 
 /**
- * The first step's header. Its own component so its "Back to Home" arrow
- * declares Home as the page's "up" only while this step shows — the
- * subject step declares Notes instead (navHistoryCore.declarePageParent).
+ * The first step's header. Notes is a tab, so there is no back button here: the
+ * tab bar is on the page.
  *
  * Fragment root, like every learner page: `.lhx-page` is a flex column
  * with the design system's 20px gap, and only DIRECT children receive it.
  * A wrapper div here collapsed the whole hub into one unspaced stack.
  */
 function SubjectListShell({ grade, children }) {
-  const goUp = useGoUp('/dashboard')
   return (
     <>
       <SeoHelmet title="Study notes" path="/notes" noIndex />
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Home" onClick={goUp} />
-        <div>
-          <h1 className="lhx-back-title">Study notes</h1>
-          <div className="lhx-back-sub">Quick revision{grade ? ` · Grade ${grade}` : ''}</div>
-        </div>
-      </div>
+      <LearnerPageTop title="Study notes" sub={grade ? `Grade ${grade}` : undefined} />
       {children}
     </>
   )
@@ -657,8 +669,8 @@ function SubjectListShell({ grade, children }) {
 const notesLabel = (n) => `${n} ${n === 1 ? 'note' : 'notes'}`
 
 /** Step two: one subject, the Term 1/2/3 tabs, and the chosen term's notes. */
-function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, loading }) {
-  const goUp = useGoUp('/notes')
+function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, loading, onRetry }) {
+  const back = useBackTo('/notes')
   // Textbook order: 1.1 first. The rows arrive newest-published first.
   const termRows = sortTopicRows(section.rows.filter((r) => r.term === term))
   const otherRows = sortTopicRows(section.rows.filter((r) => r.term == null))
@@ -672,8 +684,7 @@ function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, l
     <>
       <SeoHelmet title={`${section.label} notes`} path="/notes" noIndex />
       <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Study notes" onClick={goUp} />
-        <div className="lhx-back-sub">Study notes</div>
+        <LearnerBackButton label={back.label} onClick={back.go} />
       </div>
 
       {/* The subject's card: where this term stands at a glance. */}
@@ -728,11 +739,7 @@ function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, l
       </div>
 
       {loading ? (
-        <div style={{ display: 'grid', gap: 12 }}>
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} height={68} className="lhx-skel" style={{ borderRadius: 20 }} />
-          ))}
-        </div>
+        <LearnerLoading shape="list" label="Loading the notes…" onRetry={onRetry} />
       ) : (
       <section className="lhx-section" aria-label={`${section.label} notes for Term ${term}`}>
         {termRows.length > 0 ? (
@@ -746,7 +753,7 @@ function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, l
               <button
                 key={t}
                 type="button"
-                className="lhx-btn lhx-btn-white lhx-btn-block"
+                className="lhx-btn lhx-btn-second lhx-btn-block"
                 style={{ marginTop: 10 }}
                 onClick={() => onTerm(t)}
               >

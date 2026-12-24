@@ -31,24 +31,24 @@ export default function BadgeToast({ badges }) {
           <button
             type="button"
             onClick={() => setDismissed((current) => new Set(current).add(badge.id))}
-            className="absolute right-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-full border-2 border-slate-900 bg-white text-slate-700 transition hover:bg-slate-100 hover:text-slate-900"
-            aria-label="Dismiss badge toast"
+            className="absolute right-2 top-2 z-10 grid h-11 w-11 place-items-center rounded-full border-2 border-slate-900 bg-white text-slate-700 transition hover:bg-slate-100 hover:text-slate-900"
+            aria-label="Close"
           >
             <XMarkIcon className="h-4 w-4" />
           </button>
           <div className="zx-card rounded-[18px] bg-white p-4">
             <p className="zx-eyebrow mb-3">
               <SparklesIcon className="h-4 w-4 text-amber-500" />
-              New badge unlocked
+              New sticker
             </p>
             <GameBadgeCard badge={badge} earned subtitle={badge.description} />
           </div>
         </div>
       ))}
 
-      <div className="pt-1 text-right">
-        <Link to="/profile" className="text-sm font-black text-slate-700 underline transition hover:text-slate-900">
-          Open badge gallery
+      <div className="pt-1">
+        <Link to="/games/stickers" className="lhx-btn lhx-btn-second lhx-btn-block">
+          See your stickers
         </Link>
       </div>
 

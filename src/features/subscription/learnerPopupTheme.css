@@ -43,3 +43,27 @@
 }
 /* No serif headings: the learner look sets them in the body font. */
 .lhx-popup-proto :is(h1, h2, h3, .font-display) { font-family: inherit; }
+
+/* The learner buttons (.lhx-btn, learnerTheme.css). These pop-ups are mounted on
+   every page, so they must not pull that large sheet onto the front page; on a
+   page without it the few rules below give the same button. */
+.lhx-popup-proto .lhx-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  box-sizing: border-box; min-height: 48px; padding: 8px 18px; border-radius: 16px;
+  font-size: 16px; font-weight: 900; line-height: 1.2; text-align: center;
+}
+.lhx-popup-proto .lhx-btn-sm { min-height: 44px; font-size: 15px; }
+.lhx-popup-proto .lhx-btn-block { width: 100%; }
+.lhx-popup-proto .lhx-btn-primary {
+  background: var(--lhx-action, #c2410c); color: var(--lhx-action-ink, #fff);
+  box-shadow: 0 3px 0 var(--lhx-action-edge, #872b06);
+}
+.lhx-popup-proto .lhx-btn-second {
+  background: var(--lhx-second-bg, var(--card)); color: var(--lhx-second-ink, var(--text));
+  border: 2px solid var(--lhx-second-line, var(--border)); box-shadow: none;
+}
+.lhx-popup-proto .lhx-btn-quiet {
+  background: transparent; color: var(--lhx-second-ink, var(--text)); box-shadow: none;
+}
+.lhx-popup-proto .lhx-btn-primary:active { background: var(--lhx-action-press, #a83608); }
+.lhx-popup-proto :is(.lhx-btn-second, .lhx-btn-quiet):active { background: var(--lhx-second-press, var(--bg-subtle)); }

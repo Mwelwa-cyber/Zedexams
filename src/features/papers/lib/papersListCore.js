@@ -246,3 +246,38 @@ export function paperStatus(paper, mine = {}) {
   if (Number.isFinite(at) && !pastTheEnd) return { kind: 'progress', text: `Question ${at}` }
   return { kind: 'new', text: 'New' }
 }
+
+/**
+ * The list's choices as they stand in the address, so opening a paper and
+ * coming back shows the same list. Anything the archive does not have (an old
+ * link, a typed address) is read as "all", never as an empty list.
+ *
+ * `sources` / `subjects` are the ids on offer, or null while the archive is
+ * still loading: then the choice is kept as written.
+ */
+export function readListChoices(params, { sources = null, subjects = null } = {}) {
+  const get = (key) => String(params?.get?.(key) || '').trim()
+  const known = (value, ids) => (value && (!ids || ids.includes(value)) ? value : ALL)
+  const year = get('year')
+  return {
+    year: /^\d{4}$/.test(year) ? Number(year) : ALL,
+    source: known(get('from'), sources),
+    subject: known(get('subject'), subjects),
+    saved: get('saved') === '1',
+    query: get('q').slice(0, 80),
+  }
+}
+
+/** The address with some choices changed; "all", off and empty leave no trace. */
+export function writeListChoices(params, patch = {}) {
+  const next = new URLSearchParams(params)
+  const names = { grade: 'grade', year: 'year', source: 'from', subject: 'subject', saved: 'saved', query: 'q' }
+  for (const [key, value] of Object.entries(patch)) {
+    const name = names[key]
+    if (!name) continue
+    const text = value === true ? '1' : String(value ?? '').trim()
+    if (!text || value === ALL || value === false) next.delete(name)
+    else next.set(name, text)
+  }
+  return next
+}

@@ -625,3 +625,32 @@ describe('Login — the page a sign-in link came from', () => {
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/dashboard', { replace: true }))
   })
 })
+
+describe('Login — ways back', () => {
+  const at = (url) => {
+    setAuth()
+    return render(<MemoryRouter initialEntries={[url]}><Login /></MemoryRouter>)
+  }
+
+  it('has a Back button to the front page, and the logo opens it too', () => {
+    at('/login')
+    expect(screen.getByRole('link', { name: 'ZedExams home' })).toHaveAttribute('href', '/')
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true })
+  })
+
+  it('opens Reset password as its own address, keeping where the person was going', () => {
+    at('/login?next=/papers/p1')
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'mum@example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: /forgot password/i }))
+    expect(mockNavigate).toHaveBeenCalledWith('/login?next=%2Fpapers%2Fp1&reset=1', expect.anything())
+  })
+
+  it('/login?reset=1 shows the reset form, with a way back to signing in', () => {
+    at('/login?reset=1')
+    expect(screen.getByRole('heading', { level: 1, name: /reset password/i })).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^password$/i)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }))
+    expect(mockNavigate).toHaveBeenCalledWith('/login', { replace: true })
+  })
+})

@@ -67,7 +67,7 @@ export default function StudioInfoBottomSheet({
 
   return (
     <div className="tsl-sheet-root" role="presentation">
-      <div className="tsl-sheet-backdrop" onPointerDown={onClose} />
+      <div className="tsl-sheet-backdrop" onClick={onClose} />
       <div
         className="tsl-sheet"
         role="dialog"

@@ -38,7 +38,7 @@
   background: var(--lhx-indigo-soft);
 }
 .lhx-wk-bar.is-today .lhx-wk-fill { background: linear-gradient(180deg, var(--lhx-indigo1), var(--lhx-indigo2)); }
-.lhx-wk-day { font-size: 11px; font-weight: 800; color: var(--lhx-muted); }
+.lhx-wk-day { font-size: 12px; font-weight: 800; color: var(--lhx-muted); }
 .lhx-wk-cap { text-align: center; font-size: 12px; color: var(--lhx-muted); font-weight: 700; margin: 0; }
 
 /* ── Subject mastery rows ─────────────────────────────────────────── */
@@ -70,42 +70,38 @@
 .lhx-sp { display: flex; flex-direction: column; gap: 20px; }
 .lhx-sp > * { margin-bottom: 0; }
 .lhx-sp-hero {
-  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2));
-  border-radius: var(--lhx-radius-lg); padding: 18px; color: #fff;
-  margin-bottom: 18px; text-align: center;
+  background: var(--lhx-card); border: 1px solid var(--lhx-line);
+  border-radius: var(--lhx-corner-card); padding: 16px; color: var(--lhx-ink);
+  text-align: center;
 }
-.lhx-sp-hero-label { font-size: 11px; font-weight: 900; letter-spacing: 1px; opacity: 0.9; }
+.lhx-sp-hero-label { font-size: 12px; font-weight: 900; letter-spacing: 1px; color: var(--lhx-muted); }
 .lhx-sp-hero-days { font-size: 26px; font-weight: 900; margin: 2px 0; }
-.lhx-sp-hero-sub { font-size: 12.5px; font-weight: 700; opacity: 0.92; line-height: 1.5; }
+.lhx-sp-hero-sub { font-size: 13px; font-weight: 700; line-height: 1.5; color: var(--lhx-muted); }
 
 .lhx-sp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.lhx-sp-topic { display: flex; align-items: center; gap: 11px; padding: 12px 14px; }
+.lhx-sp-topic { display: flex; align-items: center; gap: 11px; padding: 12px 14px; text-decoration: none; color: inherit; }
+.lhx-sp-topic .lhx-btn { flex-shrink: 0; }
 .lhx-sp-ic {
-  width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0; font-size: 18px;
-  background: var(--lhx-coral-soft);
+  width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; font-size: 18px; font-weight: 900; object-fit: cover;
+  background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text);
   display: flex; align-items: center; justify-content: center;
 }
 .lhx-sp-txt { flex: 1; min-width: 0; }
-.lhx-sp-txt b { display: block; font-size: 14px; font-weight: 900; color: var(--lhx-ink); }
-.lhx-sp-txt small { display: block; font-size: 11.5px; font-weight: 700; color: var(--lhx-muted); margin-top: 1px; }
-.lhx-sp-txt small.lhx-sp-quiz { color: var(--lhx-indigo-text); }
-.lhx-sp-practise {
-  position: relative;
-  flex-shrink: 0; border: none; border-radius: 99px; padding: 8px 15px;
-  background: linear-gradient(135deg, var(--lhx-indigo1), var(--lhx-indigo2));
-  color: #fff; font-family: inherit; font-size: 12.5px; font-weight: 900; cursor: pointer;
-  white-space: nowrap;
+.lhx-sp-txt b { display: block; font-size: 15px; font-weight: 900; line-height: 1.3; color: var(--lhx-ink); overflow-wrap: anywhere; }
+.lhx-sp-tag {
+  display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 99px; vertical-align: 1px;
+  background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text); font-size: 12px; font-weight: 900;
 }
-/* 44px to tap; the button looks the same. */
-.lhx-sp-practise::before { content: ''; position: absolute; inset: -7px 0; }
-
+.lhx-sp-txt small { display: block; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); margin-top: 1px; }
+.lhx-sp-txt small.lhx-sp-quiz { color: var(--lhx-indigo-text); }
 .lhx-sp-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .lhx-sp-check {
   width: 100%; display: flex; align-items: center; gap: 11px;
   background: var(--lhx-card); border: none; border-radius: var(--lhx-radius-md);
-  padding: 13px 15px; box-shadow: var(--lhx-shadow-sm);
+  padding: 13px 15px; min-height: 48px; box-shadow: var(--lhx-shadow-sm);
   font-family: inherit; text-align: left; cursor: pointer;
 }
+.lhx-sp-check:active { background: var(--lhx-second-press); }
 .lhx-sp-box {
   width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0;
   border: 2px solid var(--lhx-line); color: #fff;
@@ -133,4 +129,8 @@
   .lhx-page-wide .lhx-prog .lhx-gz-bar { width: 140px; }
   .lhx-page-wide .lhx-sp > .lhx-sp-focus { grid-column: 1; }
   .lhx-page-wide .lhx-sp > .lhx-sp-today { grid-column: 2; }
+}
+/* On the smallest phones the words get the room. */
+@media (max-width: 359px) {
+  .lhx .lhx-sp .lhx-sp-ic { display: none; }
 }

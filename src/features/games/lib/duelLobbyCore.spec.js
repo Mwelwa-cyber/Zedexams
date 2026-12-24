@@ -125,7 +125,7 @@ describe('the nudge', () => {
     expect(shouldNudge({ ...ok, view: { waitingNow: 0, othersOnline: 9 } })).toBe(false)
   })
 
-  it('stays away from the race screens, but shows on the games hub', () => {
+  it('stays away from races, quizzes, notes, papers and the timer, but shows on lists', () => {
     expect(nudgeQuietPath('/games/duel/live')).toBe(true)
     expect(nudgeQuietPath('/games/duel')).toBe(true)
     expect(nudgeQuietPath('/games/duel/')).toBe(true)
@@ -133,6 +133,15 @@ describe('the nudge', () => {
     expect(nudgeQuietPath('/games/')).toBe(false)
     expect(nudgeQuietPath('/games/duelling-words')).toBe(false)
     expect(nudgeQuietPath('/games/leaderboard')).toBe(false)
+    for (const busy of [
+      '/take-quiz', '/quizzes', '/quiz/q1', '/results/r1', '/daily', '/focus', '/notes/n1',
+      '/papers/p1', '/papers/p1/some-name', '/papers/p1/quiz', '/topics/7/science/plants',
+      '/games/play/number-path', '/games/bee', '/games/bee/b1/play', '/lessons/l1', '/setup',
+    ]) expect(nudgeQuietPath(busy), busy).toBe(true)
+    for (const browsing of [
+      '/dashboard', '/papers', '/papers/leaderboard', '/notes', '/topics', '/progress',
+      '/daily/leaderboard', '/games/stickers',
+    ]) expect(nudgeQuietPath(browsing), browsing).toBe(false)
     expect(shouldNudge({ ...ok, pathname: '/games' })).toBe(true)
     expect(shouldNudge({ ...ok, pathname: '/games/duel/live' })).toBe(false)
   })

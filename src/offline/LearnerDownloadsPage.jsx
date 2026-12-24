@@ -13,14 +13,15 @@
  * saved item shows its own title, read from the saved copy, where the old
  * page printed the raw document id.
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import '../shared/styles/learnerTheme.css'
 import './learnerDownloads.css'
 import SeoHelmet from '../shared/components/SeoHelmet'
-import LearnerBackButton from '../shared/components/LearnerBackButton'
+import LearnerPageTop from '../shared/components/LearnerPageTop'
+import LearnerLoading from '../shared/components/LearnerLoading'
 import Icon from '../shared/components/Icon'
 import { Download, Trash2 } from '../shared/components/icons'
-import { useGoUp } from '../shared/hooks/useGoBack.js'
+import { useBackTo } from '../shared/hooks/useGoBack.js'
 import { useOffline } from './OfflineContext.jsx'
 import { listEntries, getContent, getMeta, clearUnpinned, clearPinned } from './offlineStore.js'
 import { unpin, runMaintenance } from './contentCache.js'
@@ -52,16 +53,19 @@ export function storageBarParts(summary) {
 }
 
 export default function LearnerDownloadsPage() {
-  const goUp = useGoUp('/settings')
+  const back = useBackTo('/settings')
   const { refresh, pending, online } = useOffline()
   const [summary, setSummary] = useState(() => summarizeStorage([]))
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  // What the last button did, in words: { ok, text } or null.
+  const [said, setSaid] = useState(null)
 
   const load = useCallback(async () => {
     const [entries, lastSyncAt] = await Promise.all([listEntries(), getMeta('lastSyncAt')])
-    setSummary(summarizeStorage(entries, { lastSyncAt }))
+    const now = summarizeStorage(entries, { lastSyncAt })
+    setSummary(now)
     const pinned = entries.filter((e) => e.pinned)
     const named = await Promise.all(pinned.map(async (e) => {
       let payload = null
@@ -70,19 +74,47 @@ export default function LearnerDownloadsPage() {
     }))
     setItems(named)
     setLoading(false)
+    return { ...now, lastSyncAt, items: named }
   }, [])
 
   useEffect(() => { load() }, [load])
 
-  const withBusy = useCallback(async (fn) => {
+  const pendingRef = useRef(pending)
+  useEffect(() => { pendingRef.current = pending }, [pending])
+
+  // The store's own functions never throw, so the words come from what is on
+  // the device afterwards: `words(after)` returns them, or null if it failed.
+  const withBusy = useCallback(async (fn, words, failed = 'That did not work. Try again.') => {
     setBusy(true)
-    try { await fn() } finally { setBusy(false); await load() }
+    setSaid(null)
+    try {
+      await fn().catch(() => {})
+      const text = words(await load())
+      setSaid(text ? { ok: true, text } : { ok: false, text: failed })
+    } catch {
+      setSaid({ ok: false, text: failed })
+    } finally {
+      setBusy(false)
+    }
   }, [load])
 
-  const remove = (e) => withBusy(() => unpin(e.type, e.id))
-  const clearCache = () => withBusy(clearUnpinned)
-  const removeAll = () => withBusy(clearPinned)
-  const syncNow = () => withBusy(async () => { await runMaintenance(); await refresh() })
+  const remove = (e) => withBusy(
+    () => unpin(e.type, e.id),
+    (after) => (after.items.some((x) => x.key === e.key) ? null : `Removed ${e.title}.`),
+  )
+  const clearCache = () => withBusy(clearUnpinned, (after) => {
+    const freed = (summary.cacheBytes || 0) - (after.cacheBytes || 0)
+    return freed > 0 ? `Cleared ${formatBytes(freed)}.` : null
+  })
+  const removeAll = () => withBusy(clearPinned, (after) => (after.items.length ? null : 'All downloads removed.'))
+  const syncNow = () => {
+    const startedAt = Date.now()
+    return withBusy(
+      async () => { await runMaintenance(); await refresh() },
+      (after) => (after.lastSyncAt >= startedAt && !pendingRef.current ? 'Everything is synced.' : null),
+      'Not everything is synced yet. Check your internet and try again.',
+    )
+  }
 
   const bar = storageBarParts(summary)
   const syncLine = online ? (pending ? `${pending} waiting to sync` : 'Up to date') : 'Offline'
@@ -91,13 +123,12 @@ export default function LearnerDownloadsPage() {
     <>
       <SeoHelmet title="Downloads and storage" path="/offline" noIndex />
 
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Settings" onClick={goUp} />
-      </div>
-
       <div className="zs-dl">
-        <h1 className="zs-dl-h1">Downloads and storage</h1>
-        <p className="zs-dl-lead">What you download works without internet and is never removed by itself.</p>
+        <LearnerPageTop
+          back={back}
+          title="Downloads and storage"
+          sub="What you download works without internet and is never removed by itself."
+        />
 
         <section className="lhx-card zs-dl-use" aria-label="Space used on this device">
           <div className="zs-dl-use-top">
@@ -119,7 +150,7 @@ export default function LearnerDownloadsPage() {
         <section className="lhx-card" aria-labelledby="zs-dl-list-h">
           <h2 id="zs-dl-list-h" className="zs-dl-list-h">Downloaded</h2>
           {loading ? (
-            <p className="zs-dl-empty">Loading…</p>
+            <LearnerLoading shape="list" label="Looking on this device…" />
           ) : items.length === 0 ? (
             <p className="zs-dl-empty">Nothing downloaded yet. Tap Save for offline on a note to keep it here.</p>
           ) : (
@@ -147,16 +178,17 @@ export default function LearnerDownloadsPage() {
         </section>
 
         <div className="zs-dl-actions">
-          <button type="button" className="lhx-btn lhx-btn-white lhx-btn-block" onClick={syncNow} disabled={busy || !online}>
+          <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={syncNow} disabled={busy || !online}>
             Sync now
           </button>
-          <button type="button" className="lhx-btn lhx-btn-white lhx-btn-block" onClick={clearCache} disabled={busy}>
+          <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={clearCache} disabled={busy || !summary.cacheBytes}>
             Clear files saved while reading
           </button>
-          <button type="button" className="lhx-btn lhx-btn-white lhx-btn-block" onClick={removeAll} disabled={busy || items.length === 0}>
+          <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={removeAll} disabled={busy || items.length === 0}>
             Remove all downloads
           </button>
         </div>
+        <p className={`zs-dl-said${said && !said.ok ? ' is-bad' : ''}`} role="status">{said?.text}</p>
 
         <p className="zs-dl-note">
           Files saved while reading are cleared by themselves when space runs low. Your account and plan details are never saved on the device.

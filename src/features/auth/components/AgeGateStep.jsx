@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import useBackHandler from '../../../shared/hooks/useBackHandler'
+import { AUTH_TEXT_LINK } from './AuthShell'
 import { ageInYears } from '../../../utils/guardianConsent'
 import { recordAgeGateAttempt } from '../../../utils/ageGateService'
 import {
@@ -76,8 +78,8 @@ import {
  */
 
 const FIELD_BOX =
-  'w-full rounded-[12px] border-2 border-[#E3D9CC] bg-white px-2 py-3 text-center ' +
-  'text-[22px] font-black tracking-[2px] text-[#1A1F2E] tabular-nums ' +
+  'w-full rounded-[12px] border-2 border-[#E3D9CC] bg-white px-1 py-3 text-center ' +
+  'text-[22px] font-black tracking-[2px] max-[359px]:text-[19px] max-[359px]:tracking-normal text-[#1A1F2E] tabular-nums ' +
   'placeholder:text-[#C9C0B4] placeholder:font-bold ' +
   'focus:outline-none focus:border-[#C5613F] focus:ring-4 focus:ring-[#C5613F]/15 ' +
   'disabled:bg-[#F6F1EA] disabled:text-[#6B6560] disabled:cursor-not-allowed'
@@ -96,7 +98,7 @@ const PRIMARY =
 
 const GHOST =
   'w-full rounded-[12px] bg-white border-[1.5px] border-[#E3D9CC] text-[#8A4A2E] ' +
-  'font-black py-3 text-[14px]'
+  'font-black min-h-[48px] py-3 text-[14px]'
 
 /** The sub-screens this step can be on. */
 const VIEW = Object.freeze({
@@ -133,6 +135,13 @@ export default function AgeGateStep({ onAnswer, lockedDob = null, lockedDobSourc
   const yearRef = useRef(null)
 
   const locked = Boolean(lockedDob)
+
+  // The phone's own Back does what the Back on each of these screens does,
+  // instead of leaving the question.
+  useBackHandler(view !== VIEW.TYPE, () => {
+    setError('')
+    setView(view === VIEW.NOT_SURE ? VIEW.TYPE : VIEW.NOT_SURE)
+  }, { web: true })
 
   // A lock that arrives after mount (storage read resolving, or a second
   // visit within the window) still has to reach the fields.
@@ -502,7 +511,7 @@ export default function AgeGateStep({ onAnswer, lockedDob = null, lockedDobSourc
           <button
             type="button"
             onClick={() => { setError(''); setView(VIEW.NOT_SURE) }}
-            className="text-[12.5px] font-black text-[#8A4A2E] underline underline-offset-2"
+            className={`${AUTH_TEXT_LINK} text-[14px] text-[#8A4A2E] underline-offset-2`}
           >
             I&apos;m not sure of my birthday
           </button>

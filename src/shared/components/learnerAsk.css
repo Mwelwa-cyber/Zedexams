@@ -1,0 +1,13 @@
+/* A "Leave?" question a learner sees (ConfirmDialog emphasis="cancel"): the
+   learner card, font and buttons. On a page without the learner sheet each
+   colour falls back to that page's own. */
+.learner-ask { font-family: 'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+.learner-ask [role='alertdialog'] {
+  background: var(--lhx-card, var(--card)); border-color: transparent; color: var(--lhx-ink, var(--text)); border-radius: 24px;
+}
+.learner-ask #confirm-dialog-title { font-family: inherit; font-size: 20px; font-weight: 900; line-height: 1.25; color: inherit; }
+.learner-ask #confirm-dialog-message { font-size: 15px; font-weight: 700; line-height: 1.45; color: var(--lhx-muted, var(--text-muted)); }
+.learner-ask [role='alertdialog'] button { font-family: inherit; font-weight: 900; -webkit-user-select: none; user-select: none; }
+.learner-ask .learner-ask-stay { box-shadow: 0 3px 0 var(--lhx-action-edge, transparent); }
+.learner-ask .learner-ask-stay:active { box-shadow: 0 1px 0 var(--lhx-action-edge, transparent); }
+.learner-ask .learner-ask-leave { border: 2px solid var(--lhx-second-line, var(--border)); background: var(--lhx-second-bg, transparent); }

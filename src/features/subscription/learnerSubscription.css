@@ -9,8 +9,6 @@
  */
 
 .lhx .zs-sub { display: flex; flex-direction: column; gap: 14px; }
-.lhx .zs-sub-h1 { margin: 0; font-size: 24px; font-weight: 900; color: var(--lhx-ink); }
-.lhx .zs-sub-lead { margin: -6px 0 0; font-size: 14px; font-weight: 700; color: var(--lhx-muted); }
 
 .lhx .zs-sub-plan {
   border-radius: var(--lhx-radius-lg); padding: 18px;
@@ -41,7 +39,6 @@
 .lhx .zs-sub-li.is-locked .zs-sub-tick { background: var(--lhx-track); color: var(--lhx-muted); }
 
 .lhx .zs-sub-actions { display: flex; flex-direction: column; gap: 10px; }
-.lhx .zs-sub-actions .lhx-btn-white { color: var(--lhx-indigo-text); }
 
 /* The grade has not opened: one line, and the papers they can use now. */
 .lhx .zs-sub-closed { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.5; color: var(--lhx-ink); }

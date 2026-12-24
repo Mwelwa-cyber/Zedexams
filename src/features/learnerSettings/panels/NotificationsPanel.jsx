@@ -15,6 +15,8 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useSettingsSave } from '../components/SaveContext'
 import { Panel, Section, Toggle, Note } from '../components/ui'
 import { normalizeNotificationPrefs } from '../../../engines/notification-engine/notificationPrefs'
+import { isNativePlatform } from '../../../utils/runtime'
+import { pushProblem } from '../lib/pushHelp'
 import { isPushSupported, pushPermission, requestPushPermission } from '../../../services/notifications/fcm'
 
 // The learner-facing categories, in the words the Settings index uses.
@@ -74,14 +76,10 @@ export default function NotificationsPanel({ section, pushToast }) {
       // token) — flip the stored pref back off so it doesn't claim to be on when
       // the server has nowhere to deliver.
       setChannel('push', false)
-      if (result === 'denied') {
-        pushToast?.('error', 'Push permission was blocked. Enable it in your browser settings.')
-      } else {
-        pushToast?.('error', "Couldn't enable push on this device right now. Please try again later.")
-      }
+      pushToast?.('error', pushProblem(result, { native: isNativePlatform() }))
     } catch {
       setChannel('push', false)
-      pushToast?.('error', "Couldn't enable push notifications right now.")
+      pushToast?.('error', pushProblem(null))
     } finally {
       setDevice(await checkDevice())
     }
@@ -96,7 +94,7 @@ export default function NotificationsPanel({ section, pushToast }) {
           title="Push notifications"
           hint={
             pushUnsupported ? 'Not available on this device.'
-              : device.permission === 'denied' ? 'Blocked — allow notifications in your browser settings.'
+              : device.permission === 'denied' ? `Blocked. Allow notifications in your ${isNativePlatform() ? 'phone' : 'browser'} settings.`
                 : 'Alerts on this device, even when the app is closed.'
           }
           checked={prefs.channels.push}

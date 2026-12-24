@@ -76,7 +76,7 @@ export default function FractionWorking({ question, steps, revealed, onReveal, o
 
       <button
         type="button"
-        className="lhx-fl-check"
+        className="lhx-btn lhx-btn-primary lhx-btn-block lhx-fl-check"
         onClick={done ? onRetry : onReveal}
       >
         {done ? 'Now you try it again ▸' : `Show step ${revealed + 1}`}

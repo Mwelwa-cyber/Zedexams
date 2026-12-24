@@ -11,6 +11,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useSubscription } from '../../../hooks/useSubscription'
 import { useTheme } from '../../../contexts/ThemeContext'
 import { useSettingsSave } from './SaveContext'
+import { LEARNING_LABEL } from '../sections'
 import Icon from '../../../shared/components/Icon'
 import CharacterAvatar from '../../../shared/components/CharacterAvatar'
 import { UpgradeModal } from '../../subscription'
@@ -109,7 +110,7 @@ export function LearningCard({ onOpen }) {
   return (
     <SectionCard
       id="sec-learning" tone="purple" icon={BookOpen}
-      title="Learning Preferences" subtitle="Study goals and learning options"
+      title={LEARNING_LABEL} subtitle="Study goals and learning options"
       more="Manage all learning options" onMore={() => onOpen('learning')}
     >
       <div style={{ display: 'grid', gap: 16 }}>

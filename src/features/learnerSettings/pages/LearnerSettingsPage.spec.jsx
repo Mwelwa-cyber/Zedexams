@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('../../../hooks/useNetworkStatus', () => ({ useNetworkStatus: () => true }))
@@ -31,6 +31,8 @@ vi.mock('../../../services/notifications/fcm', () => ({
 
 import LearnerSettingsPage from './LearnerSettingsPage'
 
+const Help = () => <div>{`HELP ROUTE ${useLocation().search}`.trim()}</div>
+
 function renderSettings() {
   return render(
     <MemoryRouter initialEntries={['/settings']}>
@@ -40,6 +42,7 @@ function renderSettings() {
         <Route path="/offline" element={<div>OFFLINE ROUTE</div>} />
         <Route path="/my-subscription" element={<div>PLAN ROUTE</div>} />
         <Route path="/settings/learning" element={<div>LEARNING ROUTE</div>} />
+        <Route path="/settings/help" element={<Help />} />
         <Route path="/settings/background" element={<div>BACKGROUND ROUTE</div>} />
         <Route path="/settings/menu-colour" element={<div>MENU COLOUR ROUTE</div>} />
       </Routes>
@@ -129,6 +132,16 @@ describe('LearnerSettingsPage (prototype-v6)', () => {
     await vi.waitFor(() => expect(updateProfileFields).toHaveBeenCalledTimes(2))
     expect(updateProfileFields.mock.calls[0][0].notificationPrefs.channels.push).toBe(true)
     expect(updateProfileFields.mock.calls[1][0].notificationPrefs.channels.push).toBe(false)
+    // The switch went back by itself, so the row says why.
+    expect(screen.getByText(/browser is blocking alerts/)).toBeInTheDocument()
+  })
+
+  it('says under the switch that a change did not save', async () => {
+    updateProfileFields.mockRejectedValueOnce(new Error('offline'))
+    renderSettings()
+    fireEvent.click(screen.getByLabelText('App news'))
+    expect(await screen.findByText(/That did not save\. Check your internet/)).toBeInTheDocument()
+    expect(screen.getByLabelText('App news')).toHaveAttribute('aria-checked', 'true')
   })
 
   it('a granted push permission leaves the switch on', async () => {
@@ -177,7 +190,7 @@ describe('LearnerSettingsPage (prototype-v6)', () => {
 
   it('shows guardian state honestly and links the account rows to the real flows', () => {
     renderSettings()
-    expect(screen.getByText('Verified · manages approvals')).toBeInTheDocument()
+    expect(screen.getByText('Your account is approved')).toBeInTheDocument()
 
     mockProfile = { ...mockProfile, guardian: null }
     renderSettings()
@@ -213,6 +226,26 @@ describe('LearnerSettingsPage (prototype-v6)', () => {
     renderSettings()
     expect(screen.queryByText(/copy of everything/i)).toBeNull()
     expect(screen.getByText('Download your account details')).toBeInTheDocument()
+  })
+
+  it('Report a problem goes straight to the form, and Get help opens the help page on a computer', () => {
+    renderSettings()
+    fireEvent.click(screen.getByText('Report a problem').closest('button'))
+    expect(screen.getByText('HELP ROUTE ?report=1')).toBeInTheDocument()
+    renderSettings()
+    fireEvent.click(screen.getByText('Get help').closest('button'))
+    expect(screen.getAllByText('HELP ROUTE').length).toBeGreaterThan(0)
+  })
+
+  it('on a phone Get help calls Childline from the row itself', () => {
+    const before = window.matchMedia
+    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} })
+    try {
+      renderSettings()
+      expect(screen.getByRole('link', { name: /Get help/ })).toHaveAttribute('href', 'tel:116')
+    } finally {
+      window.matchMedia = before
+    }
   })
 
   it('Downloads & storage opens the offline library; back goes to Profile', () => {

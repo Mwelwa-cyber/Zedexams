@@ -31,7 +31,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { QUIZ_MODE, isExam } from '../lib/quizModes'
 import { clockOffset, timeUsedSeconds } from '../lib/examClock'
 import { fromServerRows, markPaper } from '../lib/attemptMarking'
-import { mergeSessions, normalizeSession, resumeIndex, selectQuestions } from '../lib/practiceSession'
+import { mergeSessions, normalizeSession, resumeIndex, savedPlace, selectQuestions } from '../lib/practiceSession'
 import { carryStimuli } from '../lib/stimulus'
 import { mergeResumedAnswers } from '../lib/attemptResume'
 import {
@@ -365,6 +365,53 @@ export function usePaperQuizAttempt({ paperId, uid }) {
     }
   }, [paperId, uid, queuePatch, flushProgress])
 
+  /**
+   * Where "Carry on" would open this learner's practice run, or null. The
+   * device copy is read here; the page adds the account's cursor when it has
+   * one. Nothing is started or sent.
+   */
+  const practicePlace = useCallback(({ questions: catalogue, freeSet, unlocked, cursor = null }) => {
+    const own = readLocal(paperId, uid, QUIZ_MODE.PRACTICE)
+    const shared = own ? null : readLocal(paperId, uid, QUIZ_MODE.EXAM)
+    return savedPlace({
+      questions: boundToFreeSet(catalogue, freeSet, unlocked),
+      device: own || (shared?.mode === QUIZ_MODE.PRACTICE ? shared : null),
+      cursor,
+    })
+  }, [paperId, uid])
+
+  /**
+   * Practice again from question 1: the account's place is emptied and its
+   * open run closed BEFORE the device copy is dropped, so when the server
+   * cannot be reached nothing has been lost and the learner can still carry on.
+   */
+  const startAgain = useCallback(async (options) => {
+    setStartError('')
+    setStarting(true)
+    try {
+      if (uid) {
+        if (progressTimer.current) { clearTimeout(progressTimer.current); progressTimer.current = null }
+        pendingProgress.current = null
+        discardPendingPatch()
+        const emptied = await callSaveProgress({ paperId, lastQuestionN: 0, answered: {}, replace: true, finished: false })
+        const open = emptied.ok ? await callStart({ paperId, mode: QUIZ_MODE.PRACTICE }) : emptied
+        const run = open.data?.attempt
+        const closed = open.ok && Object.keys(run?.answers || {}).length > 0
+          ? await callAbandon({ attemptId: run.attemptId })
+          : open
+        if (!closed.ok) {
+          setStartError('We could not start again just now. Check your connection. You can still carry on.')
+          return { ok: false, reason: closed.reason }
+        }
+      }
+      splitOldLocal(paperId, uid)
+      clearLocal(paperId, uid, QUIZ_MODE.PRACTICE)
+    } finally {
+      setStarting(false)
+    }
+    return start({ ...options, mode: QUIZ_MODE.PRACTICE, strictForward: false })
+  }, [paperId, uid, start, discardPendingPatch])
+
   /** Record one answer. Returns nothing — the caller already knows the verdict. */
   const choose = useCallback(({ question, index, reveal }) => {
     if (!question) return
@@ -476,7 +523,22 @@ export function usePaperQuizAttempt({ paperId, uid }) {
     }
   }, [record, mode, answers, paperId, uid, flushPendingPatch, discardPendingPatch, queueProgress])
 
-  /** The exit sheet's "Leave — don't count this". The only thing that voids. */
+  /**
+   * "Leave for now": the exam is NOT ended. The last answers are sent, the
+   * clock goes on, and Carry on the exam opens it where it was. Returns what
+   * the cover shows about it.
+   */
+  const leaveForNow = useCallback(() => {
+    flushPendingPatch()
+    if (!record?.expiresAtMs) return null
+    return {
+      id: record.attemptId || null,
+      expiresAtMs: record.expiresAtMs - clockOffsetMs,
+      answered: Object.keys(answers).length,
+    }
+  }, [record, clockOffsetMs, answers, flushPendingPatch])
+
+  /** The exit sheet's "End the exam with no score". The only thing that voids. */
   const abandon = useCallback(async () => {
     discardPendingPatch()
     setSubmitError('')
@@ -595,6 +657,9 @@ export function usePaperQuizAttempt({ paperId, uid }) {
     finishReason,
     ready: questions.length > 0,
     start,
+    startAgain,
+    practicePlace,
+    leaveForNow,
     choose,
     toggleFlag,
     goTo,
@@ -608,7 +673,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
   }), [
     record, questions, answers, flags, revealed, currentIndex, clockOffsetMs, resumed,
     starting, submitting, startError, submitError, boardNote, boardPoints, isFixup, marked,
-    timeUsedSec, finishReason, start, choose, toggleFlag, goTo, submit, abandon, startFixup, review, abandonWaiting, reset, secondsIn,
+    timeUsedSec, finishReason, start, startAgain, practicePlace, leaveForNow, choose, toggleFlag, goTo, submit, abandon, startFixup, review, abandonWaiting, reset, secondsIn,
   ])
 }
 

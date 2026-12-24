@@ -31,6 +31,7 @@ import {
   tokenizeText,
 } from './readAlongCore'
 import { readingLength } from './noteReadings'
+import { scrollBehavior } from './noteScroll'
 import { claimAudio, releaseAudio } from './noteAudio'
 import { cachedReading, downloadReading, forgetReading } from './noteAudioStore'
 
@@ -334,8 +335,8 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
     if (Date.now() - lastScrollRef.current < 4000) return
     const rect = range.getBoundingClientRect?.()
     const h = window.innerHeight || 0
-    if (rect && h && (rect.top < 70 || rect.bottom > h - 150)) {
-      window.scrollBy?.({ top: rect.top - h * 0.35, behavior: 'smooth' })
+    if (rect && h && (rect.top < 96 || rect.bottom > h - 150)) {
+      window.scrollBy?.({ top: rect.top - h * 0.35, behavior: scrollBehavior() })
     }
   }, [alignPage, onMissing, onLeaveCard])
 
@@ -615,7 +616,7 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
           </span>
         </button>
         {!open && !locked && !needsDownload && resumeLabel && (
-          <button type="button" className="lhx-btn lhx-btn-soft lhx-listen-top" onClick={playFromTop} data-testid="listen-top">
+          <button type="button" className="lhx-btn lhx-btn-second lhx-btn-sm lhx-listen-top" onClick={playFromTop} data-testid="listen-top">
             ↺ Start from the beginning
           </button>
         )}

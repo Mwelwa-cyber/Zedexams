@@ -57,7 +57,7 @@ export default function AnalyticsConsentToggle() {
           type="button"
           onClick={handleAccept}
           disabled={accepted}
-          className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
+          className={`rounded-full min-h-[44px] px-5 py-1.5 text-sm font-bold transition-colors ${
             accepted
               ? 'theme-bg-subtle theme-text-muted cursor-default'
               : 'theme-accent-fill theme-on-accent hover:opacity-90'
@@ -69,7 +69,7 @@ export default function AnalyticsConsentToggle() {
           type="button"
           onClick={handleDecline}
           disabled={declined}
-          className={`rounded-full border-2 px-3 py-1.5 text-xs font-bold transition-colors ${
+          className={`rounded-full border-2 min-h-[44px] px-5 py-1.5 text-sm font-bold transition-colors ${
             declined
               ? 'theme-border theme-text-muted cursor-default'
               : 'theme-border theme-text-muted hover:theme-text hover:theme-bg-subtle'

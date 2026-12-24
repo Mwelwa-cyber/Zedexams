@@ -1,0 +1,22 @@
+/* QuizTopBar. Fallbacks, because a quiz page may be drawn outside `.lhx`. */
+.lhx-qbar { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.lhx-qbar-row { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.lhx-qbar-leave {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 48px; height: 48px; box-sizing: border-box; padding: 0; border-radius: 50%; cursor: pointer;
+  background: var(--lhx-second-bg, #fff); color: var(--lhx-second-ink, #4f56bd);
+  border: 2px solid var(--lhx-second-line, #b9bff0);
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.lhx-qbar-leave:active { background: var(--lhx-second-press, #e6e9ff); }
+.lhx-qbar-leave:focus-visible { outline: 3px solid var(--lhx-ring, #4f56bd); outline-offset: 2px; }
+.lhx-qbar-count {
+  flex: 1; min-width: 0; margin: 0;
+  font-size: var(--lhx-fs-section, 17px); font-weight: 900; line-height: 1.2;
+  color: var(--lhx-ink, var(--text, #2b2d51)); font-variant-numeric: tabular-nums;
+}
+.lhx-qbar-count:focus { outline: none; }
+.lhx-qbar-tools { display: flex; align-items: center; gap: 8px; flex: none; }
+.lhx-qbar-track { height: 10px; border-radius: 99px; overflow: hidden; background: var(--lhx-line, var(--border, #e4e7fb)); }
+.lhx-qbar-track > i { display: block; height: 100%; border-radius: inherit; background: var(--lhx-coral1, #f06122); transition: width 0.25s; }
+@media (prefers-reduced-motion: reduce) { .lhx-qbar-track > i { transition: none; } }

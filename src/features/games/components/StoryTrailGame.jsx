@@ -44,11 +44,11 @@ import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
 import { readJson, writeJson } from '../../../shared/utils/safeStorage'
 import { BadgePop, GameTopBar, WinScreen, buildSaveNote, ZSays, QLine } from './protoGameChrome'
+import { showTop } from '../lib/showTop'
 import GameTools from './GameTools'
-import useBackHandler from '../../../shared/hooks/useBackHandler'
 import SpellingStageMap from './SpellingStageMap'
 import GameMapFrame from './GameMapFrame'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import { STORY_TRAIL_CHAPTERS, STORY_TRAIL_STAGES } from '../../../data/storyTrailPack'
 import {
   applySecondLook,
@@ -98,7 +98,12 @@ function loadProgress(gameId, uid, stageCount, store = STORE) {
 const LEADERBOARD_NOTE = 'Your first play of each stage counts for the leaderboard. Play a stage again, or take a Second look, to win more stars.'
 const PRACTICE_NOTE = 'Practice round: this one is for stars. Leaderboard points come from your first play of a stage.'
 // Asked when ✕ is tapped on a first play after an answer has been shown.
-const LEAVE_NOTE = 'You keep the points you have so far, and this stage\'s points end here. Playing it again later is for stars only.'
+const LEAVE_WORDS = {
+  title: 'Leave this stage?',
+  text: 'You keep the points you have so far, and this stage\'s points end here. Playing it again later is for stars only.',
+  stayLabel: 'Keep answering',
+  leaveLabel: 'Leave the stage',
+}
 
 /**
  * A line of pack text, with the paper's underlines and bold kept. `proofs`
@@ -159,14 +164,12 @@ function ReadScreen({ stage, replay, onBack, onStart }) {
   // No top bar on this screen, so it carries the learner's text size itself.
   useGameTextSizeOnPage()
   return (
-    <div className="lhx-st-read">
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to the trail" onClick={onBack} />
-        <div>
-          <h1 className="lhx-back-title">📚 Stage {stage.number}{stage.title ? `: ${stage.title}` : ''}</h1>
-          <div className="lhx-back-sub">Read it first, then answer 5 questions</div>
-        </div>
-      </div>
+    <div className="lhx-st-read" ref={showTop}>
+      <LearnerPageTop
+        back={{ label: 'Back to the trail', go: onBack }}
+        title={`Stage ${stage.number}${stage.title ? `: ${stage.title}` : ''}`}
+        sub="Read it first, then answer 5 questions"
+      />
       <ZSays tone="say">
         <aside className="lhx-st-tip" aria-label="Study tip">
           <span className="lhx-st-tip-lab">Z&apos;s tip before you read</span>
@@ -198,7 +201,6 @@ function PlayScreen({ gameId, items, title, firstPlay = false, onExit, onEnd }) 
   const [picked, setPicked] = useState(null) // { option, right }
   const [score, setScore] = useState(0)
   const [showText, setShowText] = useState(false)
-  const [leaving, setLeaving] = useState(false)
   const round = useRef({ combo: 1, peakCombo: 1, right: 0, misses: 0, answers: [] })
   const startedAtRef = useRef(Date.now())
 
@@ -259,18 +261,11 @@ function PlayScreen({ gameId, items, title, firstPlay = false, onExit, onEnd }) 
   const mustAsk = () => leavingEndsFirstPlay({
     mode: firstPlay ? 'stage' : 'practice', answered: round.current.answers.length,
   })
-  const askToLeave = () => {
-    if (endedRef.current) return
-    if (mustAsk()) setLeaving(true)
-    else onExit()
-  }
-  // The phone's back button asks the same question, and answers it with "stay".
-  useBackHandler(!leaving && mustAsk(), () => setLeaving(true))
-  useBackHandler(leaving, () => setLeaving(false), { overlay: true })
-
+  // The top bar asks first while `mustAsk()`; this is the answer "leave".
   const leaveNow = () => {
     if (endedRef.current) return
-    end(round.current.answers.length < items.length)
+    if (mustAsk()) end(round.current.answers.length < items.length)
+    else onExit()
   }
 
   if (!question) return null
@@ -285,7 +280,9 @@ function PlayScreen({ gameId, items, title, firstPlay = false, onExit, onEnd }) 
     <div className="lhx-st-play">
       <div className="lhx-nt-head">
         <GameTopBar
-          onExit={askToLeave}
+          onExit={leaveNow}
+          askLeave={mustAsk()}
+          leaveWords={LEAVE_WORDS}
           done={at + (picked ? 1 : 0)}
           total={items.length}
           score={score}
@@ -295,15 +292,6 @@ function PlayScreen({ gameId, items, title, firstPlay = false, onExit, onEnd }) 
           <div className="lhx-nt-goal-lab">{title}</div>
         </div>
       </div>
-
-      {leaving && (
-        <div className="lhx-wp-feedback is-no lhx-st-leave" role="alertdialog" aria-labelledby="lhx-st-leave-q">
-          <p className="lhx-wp-verdict" id="lhx-st-leave-q">Leave this stage?</p>
-          <p className="lhx-wp-meaning">{LEAVE_NOTE}</p>
-          <button type="button" className="lhx-wp-next" onClick={() => setLeaving(false)}>Keep answering</button>
-          <button type="button" className="lhx-btn lhx-btn-ghost lhx-btn-block lhx-st-leave-go" onClick={leaveNow}>Leave the stage</button>
-        </div>
-      )}
 
       <div className="lhx-st-cols">
         <div className={`lhx-st-aside ${showText ? 'is-open' : ''}`}>
@@ -368,7 +356,7 @@ function PlayScreen({ gameId, items, title, firstPlay = false, onExit, onEnd }) 
                 {!picked.right && !item.key && (
                   <p className="lhx-st-saved">This question is saved for your Second look.</p>
                 )}
-                <button type="button" className="lhx-wp-next" onClick={moveOn}>
+                <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block lhx-wp-next" onClick={moveOn}>
                   {isLast ? 'See my stars' : 'Next question'}
                 </button>
               </div>
@@ -539,22 +527,14 @@ export default function StoryTrailGame({ game }) {
                 )}
               </>
             )}
-            continueLabel={canGoOn ? 'Next stage ▸' : 'Back to the map'}
+            percent={(outcome.rightFirstTime / (outcome.total || outcome.answers.length || 1)) * 100}
+            continueLabel={canGoOn ? 'Next stage' : 'Back to the map'}
             onContinue={canGoOn ? () => openStage(stage.number + 1) : () => setScreen('map')}
+            onPlayAgain={mode === 'review' ? null : () => openStage(stage.number)}
+            more={canGoOn ? [{ label: 'Back to the map', onClick: () => setScreen('map') }] : []}
             nothingRight={outcome.rightFirstTime === 0}
             study={gameStudyLink(game)}
-          >
-            {mode !== 'review' && (
-              <button type="button" className="lhx-btn lhx-btn-ghost lhx-btn-block lhx-st-win-b" onClick={() => openStage(stage.number)}>
-                Play again
-              </button>
-            )}
-            {canGoOn && (
-              <button type="button" className="lhx-btn lhx-btn-ghost lhx-btn-block lhx-st-win-b" onClick={() => setScreen('map')}>
-                Back to the map
-              </button>
-            )}
-          </WinScreen>
+          />
         )}
       </div>
       <BadgePop badges={newBadges} />

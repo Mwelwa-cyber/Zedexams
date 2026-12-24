@@ -6,7 +6,7 @@
  * second guardian's approval still standing.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 vi.mock('../../../shared/styles/learnerTheme.css', () => ({}))
@@ -91,6 +91,8 @@ describe('GuardianHomePage', () => {
     renderPage()
     expect(await screen.findByText(/116/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /sign out/i }))
+    expect(logout).not.toHaveBeenCalled()
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sign out' }))
     expect(logout).toHaveBeenCalled()
   })
 })

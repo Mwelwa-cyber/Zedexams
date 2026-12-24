@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import { ChevronDown, ChevronLeft, ChevronUp, RotateCcw, ListChecks, Sparkles, Check, Volume2, VolumeX, BookOpen, Target } from '../../../shared/components/icons'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ChevronDown, ChevronUp, ListChecks, Sparkles, Check } from '../../../shared/components/icons'
 import { useFirestore } from '../../../hooks/useFirestore'
 import { optionLabel } from '../../../utils/mcqChoices'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -17,7 +17,9 @@ import { isQuestionCorrect } from '../../../utils/quizScoring'
 import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg'
 import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
-import Skeleton from '../../../shared/components/Skeleton'
+import FinishCard from '../../../shared/components/FinishCard'
+import LearnerBackButton, { HomeButton } from '../../../shared/components/LearnerBackButton'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import ShareWithParent from '../../../shared/components/ShareWithParent'
 import { buildResultMessage } from '../../../shared/utils/parentShare'
@@ -29,87 +31,40 @@ import { fetchLearnerNotesForSubject } from '../../notes'
 import { buildUpNext, pickWeakTopic } from '../lib/upNextCore.js'
 import { peekResultHandoff } from '../lib/resultHandoff.js'
 import { resultSyncState, whenResultSynced } from '../../../hooks/firestore/resultOutbox.js'
+import '../../../shared/styles/learnerTheme.css'
 import '../quizTheme.css'
-import { useGoBack } from '../../../shared/hooks/useGoBack'
+import { useBackTo } from '../../../shared/hooks/useGoBack'
+import useTapGuard from '../../../shared/hooks/useTapGuard'
 import ErrorState from '../../../shared/components/ErrorState'
 
-// A learner "passes" at 50% — the same threshold that plays the success
-// chime — so the visual celebration and the audio stay in sync.
-const PASS_THRESHOLD = 50
+// How long the next step may stay "Finding…" before the page offers what it
+// already has. The two reads behind it can take far longer on a weak network.
+const NEXT_STEP_WAIT_MS = 4000
 
-// Pass-state celebration: a one-shot confetti burst of festive emoji around
-// the score card. Pure decoration, so it's aria-hidden + pointer-events-none,
-// and skipped entirely for learners who prefer reduced motion. Each piece
-// reuses the existing `animate-star-burst` keyframe with a staggered delay so
-// they pop in around the ring rather than all at once.
-const CELEBRATION_PIECES = [
-  { emoji: '🎉', top: '5%',  left: '8%',  delay: 0,   size: 'text-2xl' },
-  { emoji: '⭐', top: '1%',  left: '31%', delay: 90,  size: 'text-lg' },
-  { emoji: '✨', top: '8%',  left: '53%', delay: 150, size: 'text-xl' },
-  { emoji: '🎊', top: '3%',  left: '88%', delay: 60,  size: 'text-2xl' },
-  { emoji: '⭐', top: '33%', left: '4%',  delay: 200, size: 'text-xl' },
-  { emoji: '✨', top: '30%', left: '93%', delay: 260, size: 'text-lg' },
-  { emoji: '⭐', top: '57%', left: '12%', delay: 320, size: 'text-lg' },
-  { emoji: '🎉', top: '55%', left: '86%', delay: 360, size: 'text-2xl' },
-]
+const HOME = '/dashboard'
 
-function Celebration() {
-  const reducedMotion =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  if (reducedMotion) return null
+/** The page around every state: the learner colours and the way back. Home is
+    the round button, except where a card below already ends with it. */
+function Frame({ resultId, title, back, home = false, busy = false, children }) {
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl" aria-hidden="true">
-      {CELEBRATION_PIECES.map((piece, index) => (
-        <span
-          key={index}
-          className={`absolute ${piece.size} animate-star-burst`}
-          style={{ top: piece.top, left: piece.left, animationDelay: `${piece.delay}ms` }}
-        >
-          {piece.emoji}
-        </span>
-      ))}
+    // `quiz-proto` paints the review in the learner palette (quizTheme.css);
+    // `lhx` gives the page its buttons, its card and its side space.
+    <div className="quiz-proto lhx lhx-bare theme-text" aria-busy={busy || undefined}>
+      <SeoHelmet title={title} path={`/results/${resultId}`} noIndex />
+      <main className="lhx-page quiz-results">
+        <div className="quiz-results-top">
+          <LearnerBackButton label={back.label} onClick={back.go} />
+          {home && <HomeButton />}
+        </div>
+        {children}
+      </main>
     </div>
   )
 }
 
-function ScoreCircle({ percentage }) {
-  const radius = 54
-  const circumference = 2 * Math.PI * radius
-  const offset = circumference - (percentage / 100) * circumference
-  // The palette's own semantic INKS, not the bright solids beside them.
-  // The ring is a graphical object drawn inside `var(--border)`, so WCAG
-  // 1.4.11's 3:1 applies against that track — and the three hexes this
-  // replaces measured 2.69, 1.56 and 3.94 against it, the amber band
-  // being all but invisible. The inks clear it in both looks (4.4–5.0
-  // light, 6.0–6.9 Night) and follow the theme rather than ignoring it.
-  const color = percentage >= 70 ? 'var(--success-fg)'
-    : percentage >= 50 ? 'var(--warning-fg)'
-      : 'var(--danger-fg)'
-
-  return (
-    <div className="animate-score-draw relative mx-auto h-36 w-36">
-      <svg className="h-full w-full -rotate-90" viewBox="0 0 120 120">
-        <circle cx="60" cy="60" r={radius} fill="none" stroke="var(--border)" strokeWidth="10" />
-        <circle
-          cx="60"
-          cy="60"
-          r={radius}
-          fill="none"
-          stroke={color}
-          strokeWidth="10"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          strokeLinecap="round"
-          style={{ transition: 'stroke-dashoffset 1s ease-out' }}
-        />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-4xl font-black" style={{ color }}>{percentage}%</span>
-        <span className="theme-text-muted text-xs font-bold">SCORE</span>
-      </div>
-    </div>
-  )
+function firstName(profile) {
+  const name = typeof profile?.displayName === 'string' ? profile.displayName.trim() : ''
+  return name ? name.split(/\s+/)[0] : ''
 }
 
 export default function QuizResultsV2() {
@@ -118,7 +73,9 @@ export default function QuizResultsV2() {
   const { userProfile } = useAuth()
   const { getResultById, getQuestions, getQuizById } = useFirestore()
   const homePath = getRoleLandingPath(userProfile)
-  const goBack = useGoBack('/quizzes')
+  // Staff open results too. Home on this page is the learner's, so they get none.
+  const isLearner = homePath === HOME
+  const back = useBackTo('/quizzes/all')
 
   // A quiz finished a moment ago in this tab left its result, quiz and
   // questions here, so the score shows at once with no network reads. A
@@ -140,10 +97,14 @@ export default function QuizResultsV2() {
   const [showReview, setShowReview] = useState(false)
   const [aiExplanations, setAiExplanations] = useState({})
   const [aiLoading, setAiLoading] = useState({})
-  const { isMuted, toggleMute, playClick, playFinish, primeSounds } = useSoundEffects()
+  const { playClick, playFinish } = useSoundEffects()
   // Up next: the note and the topic quiz for this result's weakest topic.
   // Null until something specific is found, and it stays null when nothing is.
   const [upNext, setUpNext] = useState(null)
+  // True while it is being looked for, so the main button does not change its
+  // mind under a finger.
+  const [looking, setLooking] = useState(false)
+  const ready = useTapGuard(`${Boolean(result)}:${looking}:${Boolean(upNext)}`)
   const unlocked = hasPremiumAccess(userProfile)
 
   useEffect(() => {
@@ -171,14 +132,21 @@ export default function QuizResultsV2() {
         return
       }
       setResult(resultDoc)
-      const [quizDoc, questionDocs] = await Promise.all([
-        getQuizById(resultDoc.quizId, { preferCache: true }),
-        getQuestions(resultDoc.quizId, { preferCache: true }),
-      ])
-      const built = buildQuizDisplaySections(questionDocs, quizDoc?.passages || [])
-      setSections(built.sections)
-      setQuestions(built.questions)
+      // The score is all the page needs. The questions, for the review, follow;
+      // a topic quiz has no quiz of its own, so there are none to read.
       setLoading(false)
+      if (!resultDoc.quizId) return
+      try {
+        const [quizDoc, questionDocs] = await Promise.all([
+          getQuizById(resultDoc.quizId, { preferCache: true }),
+          getQuestions(resultDoc.quizId, { preferCache: true }),
+        ])
+        const built = buildQuizDisplaySections(questionDocs || [], quizDoc?.passages || [])
+        setSections(built.sections)
+        setQuestions(built.questions)
+      } catch (err) {
+        console.warn('quiz result: questions unreadable', err?.code || err)
+      }
     }
     load()
   }, [resultId, getResultById, getQuizById, getQuestions])
@@ -208,12 +176,19 @@ export default function QuizResultsV2() {
   // Two reads, made only when this result has a weak topic and is final: one
   // subject's published notes and the public topic-quiz catalog. Either may
   // fail on its own; a failure just means that half is not offered.
+  // A mouse's double click on "Finish quiz" lands here and would mark the whole
+  // page blue.
+  useEffect(() => { if (result) window.getSelection?.()?.removeAllRanges?.() }, [result])
+
   useEffect(() => {
     setUpNext(null)
+    setLooking(false)
     if (!result) return undefined
     const provisional = result.gradingStatus === 'pending' || result.scoreStatus === 'provisional'
     if (provisional || !pickWeakTopic(result.topicScores)) return undefined
     let stale = false
+    setLooking(true)
+    const giveUp = setTimeout(() => setLooking(false), NEXT_STEP_WAIT_MS)
     const subjectLabel = normalizeSubject(result.subject)
     Promise.allSettled([
       fetchLearnerNotesForSubject({ grade: result.grade, subject: result.subject }),
@@ -231,11 +206,19 @@ export default function QuizResultsV2() {
         subjects: [result.subject, subjectLabel],
         unlocked,
       }))
-    }).catch(() => {})
-    return () => { stale = true }
+      setLooking(false)
+    }).catch(() => { if (!stale) setLooking(false) })
+    return () => { stale = true; clearTimeout(giveUp) }
   }, [result, unlocked])
 
+  function go(path) {
+    if (!ready()) return
+    playClick()
+    navigate(path)
+  }
+
   function openUpNext(destination, path) {
+    if (!ready()) return
     playClick()
     capture('quiz_result_up_next', { destination, topic: upNext?.topic, subject: result?.subject })
     navigate(path)
@@ -269,54 +252,39 @@ export default function QuizResultsV2() {
 
   if (loading) {
     return (
-      <div className="quiz-proto theme-bg min-h-screen px-4 py-10 pb-28 md:pb-10">
-        <SeoHelmet title="Quiz results" path={`/results/${resultId}`} noIndex />
-        <div className="mx-auto max-w-xl space-y-4">
-          <div className="theme-card theme-border rounded-3xl border p-6 text-center shadow-elev-md">
-            <Skeleton shape="circle" size={144} className="mx-auto" />
-            <div className="mx-auto mt-4 max-w-[50%]"><Skeleton height={22} /></div>
-            <div className="mx-auto mt-2 max-w-[72%]"><Skeleton height={14} /></div>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="theme-card theme-border rounded-2xl border p-3">
-                <Skeleton height={16} />
-                <div className="mt-2"><Skeleton height={10} width="60%" /></div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <Frame resultId={resultId} title="Quiz results" back={back} home={isLearner} busy>
+        <LearnerLoading label="Loading your result…" onRetry={() => window.location.reload()} />
+      </Frame>
     )
   }
 
   if (!result && loadError) {
     return (
-      <div className="quiz-proto theme-bg flex min-h-screen items-center justify-center p-4">
-        <SeoHelmet title="Quiz results" path={`/results/${resultId}`} noIndex />
+      <Frame resultId={resultId} title="Quiz results" back={back} home={isLearner}>
         <ErrorState
           error={loadError}
           online={typeof navigator !== 'undefined' ? navigator.onLine : undefined}
           inline
           onRetry={() => window.location.reload()}
-          onGoBack={() => navigate(homePath)}
+          onGoBack={back.go}
         />
-      </div>
+      </Frame>
     )
   }
 
   if (!result) {
     return (
-      <div className="quiz-proto theme-bg flex min-h-screen items-center justify-center p-4">
-        <SeoHelmet title="Result not found" path={`/results/${resultId}`} noIndex />
-        <div className="theme-text text-center">
-          <div className="mb-3 text-5xl" aria-hidden="true">😕</div>
-          <p className="text-display-md text-danger">Result not found</p>
-          <div className="mt-4 inline-flex">
-            <Button variant="primary" size="md" onClick={() => navigate(homePath)}>Home</Button>
+      <Frame resultId={resultId} title="Result not found" back={back}>
+        <section className="quiz-cover-card quiz-notfound">
+          <img src="/images/characters/poses/zed-thinking.webp" alt="" width="96" height="126" />
+          <h1>We could not find this result</h1>
+          <p>{isLearner ? 'Your other results are in My progress.' : 'It may belong to another account.'}</p>
+          <div className="lhx-btn-stack">
+            {isLearner && <Link to="/progress" className="lhx-btn lhx-btn-primary lhx-btn-block">My progress</Link>}
+            <Link to={homePath} className={`lhx-btn ${isLearner ? 'lhx-btn-second' : 'lhx-btn-primary'} lhx-btn-block`}>Home</Link>
           </div>
-        </div>
-      </div>
+        </section>
+      </Frame>
     )
   }
 
@@ -325,14 +293,6 @@ export default function QuizResultsV2() {
   // at submit) shows its partial percentage with an honest "not final" caveat.
   const isProvisional = result.gradingStatus === 'pending' || result.scoreStatus === 'provisional'
   const pendingCount = Array.isArray(result.pendingQuestionIds) ? result.pendingQuestionIds.length : 0
-  const message = percentage >= 80
-    ? { emoji: '🏆', text: 'Excellent!', sub: 'You really know your stuff!' }
-    : percentage >= 60
-      ? { emoji: '👏', text: 'Good Job!', sub: 'Keep practicing to improve!' }
-      : percentage >= 40
-        ? { emoji: '💪', text: 'Getting There!', sub: 'Review the topics below to do better next time.' }
-        : { emoji: '📖', text: 'Keep Practicing!', sub: 'Every attempt makes you stronger.' }
-
   const topics = result.topicScores
     ? Object.entries(result.topicScores).map(([topic, data]) => ({
         topic,
@@ -362,9 +322,26 @@ export default function QuizResultsV2() {
   // change what is displayed for records already in Firestore, which is a
   // separate decision from what the engine writes next.
   const timeSpent = result.timeSpent ?? null
-  const timeLabel = timeSpent === null
-    ? '—'
-    : `${Math.floor(timeSpent / 60)}m ${timeSpent % 60}s`
+  const timeLabel = timeSpent === null ? null : `${Math.floor(timeSpent / 60)}m ${timeSpent % 60}s`
+
+  const marks = `${result.score} of ${result.totalMarks} marks`
+  // One clear next step: the note or the questions for the weakest topic, else
+  // this quiz again after a low score, else another quiz.
+  const again = result.quizId ? { label: 'Try this quiz again', onClick: () => go(`/quiz/${result.quizId}`) } : null
+  const another = { label: 'Take another quiz', onClick: () => go('/take-quiz') }
+  const steps = [
+    upNext?.note && { label: 'Read the note', onClick: () => openUpNext('note', `/notes/${upNext.note.id}`) },
+    upNext?.quiz && { label: `Practise ${upNext.topic}`, onClick: () => openUpNext('topic_quiz', upNext.quiz.path) },
+    ...(percentage < 70 || isProvisional ? [again, another] : [another, again]),
+  ].filter(Boolean)
+  if (looking) steps[0] = { label: 'Finding your next step…', disabled: true, 'aria-busy': true }
+  const line = isProvisional
+    ? `${pendingCount > 0
+      ? `${pendingCount} answer${pendingCount === 1 ? '' : 's'} couldn’t be marked just yet.`
+      : 'Some answers couldn’t be marked just yet.'} Your score will update once they’re marked. It won’t go down because of this.`
+    : upNext
+      ? `Work on ${upNext.topic} next. You got ${upNext.correct} of ${upNext.total} on it.`
+      : undefined
 
   function renderQuestion(question) {
     const userAnswer = result.answers?.[question.id]
@@ -406,8 +383,8 @@ export default function QuizResultsV2() {
               const media = Array.isArray(question.optionMedia) ? question.optionMedia[optionIndex] : null
               return (
                 <div key={`${question.id}-${optionIndex}`} className={`rounded-lg px-2 py-1 text-sm ${
-                  optionIndex === question.correctAnswer ? 'bg-green-50 font-bold text-green-700'
-                    : optionIndex === userAnswer && !correct ? 'bg-red-50 text-red-600 line-through'
+                  optionIndex === question.correctAnswer ? 'quiz-ans is-right'
+                    : optionIndex === userAnswer && !correct ? 'quiz-ans is-wrong'
                     : 'theme-text-muted'
                 }`}>
                   <div className="flex items-baseline gap-1">
@@ -439,7 +416,7 @@ export default function QuizResultsV2() {
           ) : (
             <div className="space-y-1 text-sm">
               <p className="theme-text-muted">Your answer: <span className="font-bold">{answerToText(question, userAnswer)}</span></p>
-              <p className="text-green-700">Expected answer: <span className="font-bold">{answerToText(question, question.correctAnswer)}</span></p>
+              <p className="quiz-ans-text">Expected answer: <span className="font-bold">{answerToText(question, question.correctAnswer)}</span></p>
             </div>
           )}
 
@@ -466,108 +443,71 @@ export default function QuizResultsV2() {
   }
 
   return (
-    // `quiz-proto` paints the page in the learner palette (quizTheme.css).
-    // The page used to sit under the legacy Navbar and outside that scope,
-    // so the score card took the old cream reading theme; since 2026-12-20
-    // it is a full page of its own with a back row, like the runner.
-    <div className="quiz-proto theme-bg min-h-screen">
-    <div className="theme-text mx-auto max-w-4xl px-4 py-6 pb-28 lg:pb-8 animate-slide-up">
-      <SeoHelmet
-        title={`${result.percentage ?? 0}% on ${result.subject || 'a quiz'}`}
-        path={`/results/${resultId}`}
-        noIndex
-      />
-      <div className="quiz-results-back-row mb-3">
-        <button type="button" onClick={goBack} className="quiz-results-back">
-          <Icon as={ChevronLeft} size="sm" /> Quizzes
-        </button>
-      </div>
-      <div className="theme-card theme-border relative mb-4 rounded-3xl border p-6 text-center shadow-elev-lg">
-        {percentage >= PASS_THRESHOLD && <Celebration />}
-        <button
-          type="button"
-          onClick={() => { primeSounds(); toggleMute() }}
-          aria-label={isMuted ? 'Unmute sound effects' : 'Mute sound effects'}
-          aria-pressed={isMuted}
-          title={isMuted ? 'Unmute sound effects' : 'Mute sound effects'}
-          className="theme-text-muted hover:theme-text absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full border theme-border transition-colors duration-fast"
-        >
-          <Icon as={isMuted ? VolumeX : Volume2} size="sm" />
-        </button>
-        <ScoreCircle percentage={percentage} />
-        <div className="mb-1 mt-3 text-4xl animate-pop" aria-hidden="true">{message.emoji}</div>
-        <h1 className="text-display-xl theme-text">{message.text}</h1>
-        <p className="theme-text-muted text-body mt-1">{message.sub}</p>
-      </div>
+    <Frame
+      resultId={resultId}
+      title={`${isProvisional ? 'Your result' : `${percentage}%`} on ${result.subject || 'a quiz'}`}
+      back={back}
+    >
+      <FinishCard
+        focusTitle
+        headingLevel={1}
+        className="quiz-finish"
+        name={firstName(userProfile)}
+        percent={isProvisional ? undefined : percentage}
+        title={isProvisional ? 'Your score isn’t final yet' : undefined}
+        result={isProvisional ? `${marks} so far` : marks}
+        line={line}
+        facts={[result.subject, result.mode === 'exam' ? 'Exam' : 'Practice', timeLabel]}
+        next={steps[0]}
+        more={steps.slice(1, 3)}
+        home={isLearner ? undefined : { label: 'Home', to: homePath }}
+      >
+        {/* One button: WhatsApp opens with the result already written and the
+            learner picks their parent. Nothing is stored or sent by us. */}
+        {!isProvisional && (
+          <ShareWithParent
+            label="Send to my parent"
+            message={parentMessage}
+            onShare={() => playClick()}
+            className="lhx-btn lhx-btn-second lhx-btn-block quiz-share"
+          />
+        )}
+        {syncState !== 'pending' && syncState !== 'failed' && (
+          <p className="quiz-saved"><Icon as={Check} size="xs" /> Result saved to your history</p>
+        )}
+      </FinishCard>
 
       {/* The score above was worked out on this phone. While the server has
           not confirmed it yet (a weak network), say so plainly; the result
           is kept on the phone and sent when the network allows. */}
       {syncState === 'pending' && (
-        <div role="status" className="theme-card theme-border mb-4 rounded-2xl border p-3 text-center text-sm theme-text-muted">
+        <div role="status" className="quiz-note">
           📶 Your score is saved on this phone. It will be sent when your network is better.
         </div>
       )}
       {syncState === 'failed' && (
-        <div role="status" className="mb-4 rounded-2xl border-2 border-amber-300 bg-amber-50 p-3 text-center text-sm text-amber-900">
+        <div role="status" className="quiz-note is-warn">
           We couldn’t send this result yet. It is kept on this phone, and ZedExams will try again next time you open it.
         </div>
       )}
 
-      {/* Gate 1: a provisional attempt still has answers awaiting AI marking.
-          Be honest that this percentage is not final rather than presenting an
-          inflated partial mark as the settled score. */}
-      {isProvisional && (
-        <div className="mb-4 rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-center text-amber-900">
-          <p className="text-body font-bold">⏳ This score isn’t final yet</p>
-          <p className="text-sm mt-1">
-            {pendingCount > 0
-              ? `${pendingCount} answer${pendingCount === 1 ? '' : 's'} couldn’t be marked just yet.`
-              : 'Some answers couldn’t be marked just yet.'}{' '}
-            Your percentage will update once they’re marked — it won’t go down because of this.
-          </p>
-        </div>
-      )}
-
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4 stagger">
-        {[
-          { label: 'Score', value: `${result.score}/${result.totalMarks}` },
-          { label: 'Mode', value: result.mode === 'exam' ? '🏆 Exam' : '🌱 Practice' },
-          { label: 'Time', value: timeLabel },
-          { label: 'Grade', value: `Grade ${result.grade}` },
-        ].map(stat => (
-          <div key={stat.label} className="theme-card theme-border rounded-2xl border p-3 text-center shadow-elev-sm animate-slide-in-soft">
-            <div className="text-display-md theme-text leading-tight" style={{ fontSize: 16 }}>{stat.value}</div>
-            <div className="text-eyebrow mt-1">{stat.label}</div>
-          </div>
-        ))}
-      </div>
-
       {topics.length > 0 && (
-        <div className="theme-card theme-border mb-4 rounded-2xl border p-4 shadow-elev-md">
-          <h2 className="text-display-md theme-text mb-3 flex items-center gap-2">
-            <span aria-hidden="true">📊</span> Topic breakdown
-          </h2>
-          <div className="space-y-2.5">
+        <section className="quiz-cover-card quiz-topics">
+          <h2>Your topics</h2>
+          <ul>
             {topics.map(topic => (
-              <div key={topic.topic}>
-                <div className="mb-0.5 flex justify-between text-sm">
-                  <span className="font-bold">{topic.topic}</span>
-                  <span className={`font-black ${topic.pct >= 70 ? 'text-green-600' : topic.pct >= 50 ? 'text-yellow-600' : 'text-red-600'}`}>
-                    {topic.correct}/{topic.total} ({topic.pct}%)
-                  </span>
-                </div>
-                <div className="h-2.5 w-full rounded-full bg-[var(--border)]">
-                  <div className={`h-2.5 rounded-full ${topic.pct >= 70 ? 'bg-green-500' : topic.pct >= 50 ? 'bg-yellow-400' : 'bg-red-500'}`} style={{ width: `${topic.pct}%` }} />
-                </div>
-              </div>
+              <li key={topic.topic}>
+                <span>{topic.topic}</span>
+                <b>{topic.correct} of {topic.total}</b>
+                <i aria-hidden="true"><i className={topic.pct >= 70 ? 'is-good' : ''} style={{ width: `${topic.pct}%` }} /></i>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
       )}
 
       {questions.length > 0 && (
-        <div className="mb-4">
+        <div>
           <button
             type="button"
             onClick={() => setShowReview(current => !current)}
@@ -610,81 +550,6 @@ export default function QuizResultsV2() {
           )}
         </div>
       )}
-
-      {upNext && (
-        <section
-          className="theme-card theme-border mb-4 rounded-2xl border p-4 shadow-elev-md"
-          aria-labelledby="quiz-up-next-title"
-          data-testid="quiz-up-next"
-        >
-          <p className="text-eyebrow">Up next</p>
-          <h2 id="quiz-up-next-title" className="text-display-md theme-text mt-1">
-            Work on {upNext.topic}
-          </h2>
-          <p className="theme-text-muted mt-1 text-sm font-bold">
-            You got {upNext.correct} of {upNext.total} on this topic.
-          </p>
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-            {upNext.note && (
-              <Button
-                variant="primary"
-                size="md"
-                fullWidth
-                onClick={() => openUpNext('note', `/notes/${upNext.note.id}`)}
-                leadingIcon={<Icon as={BookOpen} size="sm" />}
-              >
-                Read the note
-              </Button>
-            )}
-            {upNext.quiz && (
-              <Button
-                variant={upNext.note ? 'secondary' : 'primary'}
-                size="md"
-                fullWidth
-                onClick={() => openUpNext('topic_quiz', upNext.quiz.path)}
-                leadingIcon={<Icon as={Target} size="sm" />}
-              >
-                Practise past-paper questions
-              </Button>
-            )}
-          </div>
-        </section>
-      )}
-
-      <div className="flex gap-3">
-        <Button
-          variant="secondary"
-          size="lg"
-          fullWidth
-          onClick={() => { playClick(); navigate(`/quiz/${result.quizId}`) }}
-          leadingIcon={<Icon as={RotateCcw} size="sm" />}
-        >
-          Try again
-        </Button>
-        <Button
-          variant={upNext ? 'secondary' : 'primary'}
-          size="lg"
-          fullWidth
-          onClick={() => { playClick(); navigate('/quizzes/all') }}
-          leadingIcon={<Icon as={ListChecks} size="sm" />}
-        >
-          More quizzes
-        </Button>
-      </div>
-      <div className="mt-3 flex flex-col items-center gap-2">
-        <span className="bg-success-subtle text-success inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold">
-          <Icon as={Check} size="xs" /> Result saved to your history
-        </span>
-        {/* One button: WhatsApp opens with the result already written and the
-            learner picks their parent. Nothing is stored or sent by us. */}
-        {!isProvisional && (
-          <ShareWithParent
-            message={parentMessage}
-            onShare={() => playClick()}
-          />
-        )}
-      </div>
-    </div>
-    </div>
+    </Frame>
   )
 }

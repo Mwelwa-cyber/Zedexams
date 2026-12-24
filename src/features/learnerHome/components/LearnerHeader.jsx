@@ -19,7 +19,7 @@
  * the curriculum label stays off the meta on purpose — the old header
  * hardcoded "CBC", which is wrong for Grade 7 (frameworks: ['2013']).
  */
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useNotifications } from '../../../contexts/NotificationContext'
 import { useTheme } from '../../../contexts/ThemeContext'
@@ -29,6 +29,8 @@ import PlanChip from '../../../shared/components/PlanChip'
 import ProfileAvatar from '../../../shared/components/ProfileAvatar'
 import LearnerIcon from './LearnerIcon'
 import { greetingNameOf } from '../lib/learnerHomeCore'
+import scrollPageToTop from '../lib/scrollPageToTop'
+import { useHomeLink } from '../../../shared/hooks/useGoBack'
 import { formatUnreadBadge } from '../../../shared/utils/unreadBadgeCore'
 
 /**
@@ -84,6 +86,9 @@ export default function LearnerHeader({ streak = null, children = null }) {
   const { unreadCount } = useNotifications()
   const unreadBadge = formatUnreadBadge(unreadCount)
   const topbarHidden = useHideOnScroll()
+  // On Home the logo is the way back to the top, not a link that does nothing.
+  const onHome = useLocation().pathname === '/dashboard'
+  const homeLink = useHomeLink('/dashboard')
 
   const firstName = greetingNameOf(userProfile)
   const showStreak = Number.isFinite(Number(streak)) && Number(streak) > 0
@@ -106,7 +111,12 @@ export default function LearnerHeader({ streak = null, children = null }) {
     */
     <header className="lhx-header">
       <div className={`lhx-topbar ${topbarHidden ? 'lhx-topbar-hidden' : ''}`}>
-        <Link to="/dashboard" className="lhx-logo" aria-label="ZedExams home">
+        <Link
+          to="/dashboard"
+          className="lhx-logo"
+          aria-label="ZedExams home"
+          onClick={onHome ? (event) => { event.preventDefault(); scrollPageToTop() } : homeLink.onClick}
+        >
           <img src="/zedexams-logo.webp" alt="ZedExams" height="30" />
         </Link>
         <div className="lhx-top-right">

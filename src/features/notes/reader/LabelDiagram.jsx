@@ -2,14 +2,14 @@
  * LabelDiagram — the prototype's "Label the diagram ✏️" exercise. Drag
  * each word chip onto its box, or tap a word then tap a box — both
  * pointer paths, exactly like the exam. Check marks each placed box
- * green/red and reports the score; Reset restarts.
+ * green/red and says what is left to do; Start again empties the boxes.
  *
  * Anchors come from the block as 0–1 fractions of the rendered image.
  * The word bank is alphabetical (labelBankOrder) — slot order would
  * leak the answers. Scoring is pure (readerCore.scoreLabelPlacement).
  */
 import { useMemo, useRef, useState } from 'react'
-import { labelBankOrder, labelSlotKey, nearestEmptySlot, scoreLabelPlacement } from './readerCore'
+import { labelBankOrder, labelScoreLine, labelSlotKey, nearestEmptySlot, scoreLabelPlacement } from './readerCore'
 import NoteImage from '../components/NoteImage'
 
 export default function LabelDiagram({ block }) {
@@ -137,7 +137,9 @@ export default function LabelDiagram({ block }) {
               data-slot={key}
               className={cls}
               style={{ left: `${it.x * 100}%`, top: `${it.y * 100}%` }}
-              aria-label={label ? `${label} placed — tap to remove` : 'Empty label box'}
+              aria-label={label
+                ? `${label} placed${verdict === true ? ', right' : verdict === false ? ', not right' : ''} — tap to remove`
+                : 'Empty label box'}
               onClick={() => tapSlot(key)}
             >
               {label || '?'}
@@ -161,21 +163,21 @@ export default function LabelDiagram({ block }) {
           </button>
         ))}
       </div>
-      <div className="lhx-lbl-actions">
-        <button type="button" className="lhx-lbl-reset" onClick={reset}>↺ Reset</button>
-        <button type="button" className="lhx-lbl-check" onClick={check}>Check answers</button>
+      {/* Above the button that was pressed, so it is on the screen. */}
+      <div role="status">
+        {result && (
+          <p
+            className="lhx-lbl-score"
+            style={{ color: result.perfect ? 'var(--lhx-green-dark)' : 'var(--lhx-ink)' }}
+          >
+            {labelScoreLine(result)}
+          </p>
+        )}
       </div>
-      {result && (
-        <p
-          className="lhx-lbl-score"
-          role="status"
-          style={{ color: result.perfect ? 'var(--lhx-green-dark)' : 'var(--lhx-ink)' }}
-        >
-          {result.perfect
-            ? `🎉 Perfect! All ${result.total} labelled correctly.`
-            : `You got ${result.correct} of ${result.total}. Fix the red boxes and check again!`}
-        </p>
-      )}
+      <div className="lhx-btn-row lhx-lbl-actions">
+        <button type="button" className="lhx-btn lhx-btn-second" onClick={check}>Check answers</button>
+        <button type="button" className="lhx-btn lhx-btn-quiet" onClick={reset}>Start again</button>
+      </div>
     </div>
   )
 }

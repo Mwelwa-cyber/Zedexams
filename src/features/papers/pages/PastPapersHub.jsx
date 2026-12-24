@@ -31,8 +31,9 @@
  *     says "Read only, quiz coming soon" and offers the paper to read.
  *   - Above the list: Carry on (the newest such run), the leaderboard card,
  *     a source switch (All, ECZ, then each mock publisher in the archive),
- *     one search box, the year (a picker on a phone, chips on a computer)
- *     and one row of subject chips. Papers saved with the bookmark in the
+ *     one search box, a row of year chips and a row of subject chips. Every
+ *     choice is kept in the address, so a paper opened from a filtered list
+ *     goes back to that list. Papers saved with the bookmark in the
  *     viewer stay one tap away: a "Saved" chip leads the subject chips.
  *   - My attempts, the ECZ exam timetable and Quiz by topic are quiet links
  *     at the bottom. The timetable link shows only to an account that can
@@ -55,7 +56,7 @@
  * `../lib/papersLooksCore.js` (`test:papers-looks`).
  */
 
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { whenAppCheckReady } from '../../../firebase/config'
@@ -70,7 +71,7 @@ import {
 import { listMyPaperRecord } from '../quiz/services/paperQuizHistory'
 import { deriveYears, filterPapers, resolveArchiveGrade } from '../lib/paperNav'
 import {
-  ALL, countLine, groupPapers, narrowPapers, sourceOptions, subjectChips, summarizeMyPapers,
+  ALL, countLine, groupPapers, narrowPapers, readListChoices, sourceOptions, subjectChips, summarizeMyPapers, writeListChoices,
 } from '../lib/papersListCore'
 import { paperRowName } from '../lib/papersRowCore'
 import { carryOnLine, carryOnRun, carryOnRuns } from '../lib/carryOnCore'
@@ -82,7 +83,7 @@ import '../zStudyPapers.css'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Logo from '../../../shared/components/Logo'
 import SavedCopyNote from '../../../shared/components/SavedCopyNote'
-import Skeleton from '../../../shared/components/Skeleton'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
 import { readArray, writeJson } from '../../../shared/utils/safeStorage'
 import { PAPER_BOOKMARKS_KEY, RECENT_PAPERS_KEY } from '../lib/paperStorageKeys'
 import { ChevronRight, Search, TrophyIcon as Trophy } from '../../../shared/components/icons'
@@ -157,7 +158,7 @@ function CardAction({ card, onOpen }) {
     <Link
       to={href}
       onClick={() => onOpen(card.id)}
-      className={`zs-pp-act${primary ? ' is-primary' : ''}`}
+      className={`lhx-btn lhx-btn-sm ${primary ? 'lhx-btn-primary' : 'lhx-btn-second'} zs-pp-act`}
       aria-label={`${label}: ${card.name}`}
     >
       {label}
@@ -271,40 +272,44 @@ export default function PastPapersHub() {
   // 'updating' or 'kept' while the list on screen is the saved one (SavedCopyNote).
   const [saved, setSaved] = useState(() => (cachedOnMount ? 'updating' : null))
 
-  const { grade: resolvedGrade, showGradeToggle } = resolveArchiveGrade({
+  // The grade, like every other choice on this page, is read from the address.
+  const { grade, showGradeToggle } = resolveArchiveGrade({
     urlGrade: searchParams.get('grade'),
     profileGrade: userProfile?.grade,
     isLearner,
     grades: PAPER_GRADES,
   })
-  const [grade, setGrade] = useState(resolvedGrade)
-  useEffect(() => { setGrade(resolvedGrade) }, [resolvedGrade])
 
-  const initialYear = searchParams.get('year')
-  const [year, setYear] = useState(initialYear && /^\d{4}$/.test(initialYear) ? Number(initialYear) : ALL)
-  const [source, setSource] = useState(ALL)
-  const [subject, setSubject] = useState(ALL)
-  const [query, setQuery] = useState('')
-  const [savedOnly, setSavedOnly] = useState(false)
+  const gradePapers = useMemo(() => loaded.filter((p) => String(p.grade) === grade), [loaded, grade])
+  const years = useMemo(() => deriveYears(gradePapers), [gradePapers])
+  const sources = useMemo(() => sourceOptions(gradePapers), [gradePapers])
+  const chips = useMemo(() => subjectChips(gradePapers, { subjectOrder: SUBJECT_ORDER, labelOf: subjectLabel }), [gradePapers])
+
+  const { year, source, subject, saved: savedOnly, query: urlQuery } = readListChoices(searchParams, loaded.length
+    ? { sources: sources.map((o) => o.id), subjects: chips.map((c) => c.id) }
+    : undefined)
+  // Replaced, never pushed: choosing filters must not fill the Back button.
+  const choose = (patch) => setSearchParams(writeListChoices(searchParams, patch), { replace: true })
+  const chooseGrade = (g) => choose({ grade: g, year: ALL, subject: ALL })
+
+  // What is typed shows at once; the address follows a moment after the last key.
+  const [query, setQuery] = useState(urlQuery)
+  const debouncedQuery = useDebouncedValue(query, 200)
+  const wroteQuery = useRef(urlQuery)
+  useEffect(() => {
+    const next = debouncedQuery.trim()
+    if (next === wroteQuery.current) return
+    wroteQuery.current = next
+    choose({ query: next })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new word is written; `choose` is made afresh every render
+  }, [debouncedQuery])
+  // Changed from outside: the Papers tab tapped again clears the address.
+  useEffect(() => {
+    if (urlQuery === wroteQuery.current) return
+    wroteQuery.current = urlQuery
+    setQuery(urlQuery)
+  }, [urlQuery])
   const savedIds = useMemo(() => new Set(readArray(PAPER_BOOKMARKS_KEY)), [])
-
-  const syncParams = (nextGrade, nextYear) => {
-    const params = {}
-    if (nextGrade) params.grade = nextGrade
-    if (nextYear !== ALL && nextYear) params.year = String(nextYear)
-    setSearchParams(params, { replace: true })
-  }
-  const chooseGrade = (g) => {
-    setGrade(g)
-    setYear(ALL)
-    setSubject(ALL)
-    syncParams(g, ALL)
-  }
-  const chooseYear = (value) => {
-    const y = value === ALL ? ALL : Number(value)
-    setYear(y)
-    syncParams(showGradeToggle ? grade : null, y)
-  }
 
   useEffect(() => {
     let cancelled = false
@@ -332,6 +337,17 @@ export default function PastPapersHub() {
       })
     return () => { cancelled = true }
   }, [loadAttempt])
+
+  // Back from a paper keeps the subject, so its chip has to be in view: the row
+  // is wider than a phone. Only the row moves, never the page.
+  const subjectsRef = useRef(null)
+  useLayoutEffect(() => {
+    const row = subjectsRef.current
+    const chip = row?.querySelector('[aria-pressed="true"]')
+    if (!chip) return
+    const left = chip.offsetLeft - row.offsetLeft
+    if (left < row.scrollLeft || left + chip.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = left - 16
+  }, [subject, loading])
 
   // Try again without a tap when the device reports its connection is back.
   // A layout effect, so the page is listening before the notice is on screen.
@@ -389,12 +405,6 @@ export default function PastPapersHub() {
     writeJson(RECENT_KEY, next)
   }
 
-  const gradePapers = useMemo(() => loaded.filter((p) => String(p.grade) === grade), [loaded, grade])
-  const years = useMemo(() => deriveYears(gradePapers), [gradePapers])
-  const sources = useMemo(() => sourceOptions(gradePapers), [gradePapers])
-  const chips = useMemo(() => subjectChips(gradePapers, { subjectOrder: SUBJECT_ORDER, labelOf: subjectLabel }), [gradePapers])
-
-  const debouncedQuery = useDebouncedValue(query, 200)
   const searching = debouncedQuery.trim().length > 0
   const shown = useMemo(() => {
     const narrowed = narrowPapers(gradePapers, { source, year, subject })
@@ -419,11 +429,9 @@ export default function PastPapersHub() {
   const timetableOpenable = !userProfile || canOpenLearnerRoutes(userProfile)
   const filtered = source !== ALL || year !== ALL || subject !== ALL || savedOnly || searching
   const showAll = () => {
-    setSource(ALL)
-    setSavedOnly(false)
-    setSubject(ALL)
+    wroteQuery.current = ''
     setQuery('')
-    chooseYear(ALL)
+    choose({ source: ALL, saved: false, subject: ALL, year: ALL, query: '' })
   }
 
   const searchBox = (
@@ -498,7 +506,7 @@ export default function PastPapersHub() {
                   </span>
                   <span className="zs-pp-carry-sub">{carryOnSubline(carryOnLine(carryOn), carryOn.at)}</span>
                 </span>
-                <span className="zs-pp-carry-go">Carry on</span>
+                <span className="lhx-btn lhx-btn-sm lhx-btn-primary">Carry on</span>
               </Link>
             )}
 
@@ -516,27 +524,15 @@ export default function PastPapersHub() {
         )}
 
         <div className="zs-pp-filters">
-          {computer ? (
-            years.length > 0 && (
-              <div className="zs-pp-chips zs-pp-years" role="group" aria-label="Year">
-                <button type="button" aria-pressed={year === ALL} onClick={() => chooseYear(ALL)}>All years</button>
-                {years.map((y) => (
-                  <button key={y} type="button" aria-pressed={year === y} onClick={() => chooseYear(String(y))}>
-                    {y}
-                  </button>
-                ))}
-              </div>
-            )
-          ) : (
-            <div className="zs-pp-searchrow">
-              {searchBox}
-              <label className="zs-pp-year">
-                <span className="sr-only">Year</span>
-                <select value={year === ALL ? ALL : String(year)} onChange={(e) => chooseYear(e.target.value)} aria-label="Year">
-                  <option value={ALL}>All years</option>
-                  {years.map((y) => <option key={y} value={String(y)}>{y}</option>)}
-                </select>
-              </label>
+          {!computer && searchBox}
+          {years.length > 0 && (
+            <div className="zs-pp-chips zs-pp-years" role="group" aria-label="Year">
+              <button type="button" aria-pressed={year === ALL} onClick={() => choose({ year: ALL })}>All years</button>
+              {years.map((y) => (
+                <button key={y} type="button" aria-pressed={year === y} onClick={() => choose({ year: y })}>
+                  {y}
+                </button>
+              ))}
             </div>
           )}
           {sources.length > 2 && (
@@ -544,7 +540,7 @@ export default function PastPapersHub() {
               <span className="zs-pp-from-k">Papers from</span>
               <div className="zs-pp-seg" role="group" aria-label="Papers from">
                 {sources.map((o) => (
-                  <button key={o.id} type="button" aria-pressed={source === o.id} onClick={() => setSource(o.id)}>
+                  <button key={o.id} type="button" aria-pressed={source === o.id} onClick={() => choose({ source: o.id })}>
                     {o.label}
                   </button>
                 ))}
@@ -552,15 +548,15 @@ export default function PastPapersHub() {
             </div>
           )}
           {(chips.length > 1 || savedCount > 0) && (
-            <div className="zs-pp-chips" role="group" aria-label="Subject">
+            <div className="zs-pp-chips" role="group" aria-label="Subject" ref={subjectsRef}>
               {savedCount > 0 && (
-                <button type="button" aria-pressed={savedOnly} onClick={() => setSavedOnly((v) => !v)}>
+                <button type="button" aria-pressed={savedOnly} onClick={() => choose({ saved: !savedOnly })}>
                   Saved ({savedCount})
                 </button>
               )}
-              <button type="button" aria-pressed={subject === ALL} onClick={() => setSubject(ALL)}>All subjects</button>
+              <button type="button" aria-pressed={subject === ALL} onClick={() => choose({ subject: ALL })}>All subjects</button>
               {chips.map((c) => (
-                <button key={c.id} type="button" aria-pressed={subject === c.id} onClick={() => setSubject(c.id)}>
+                <button key={c.id} type="button" aria-pressed={subject === c.id} onClick={() => choose({ subject: c.id })}>
                   {c.label}
                 </button>
               ))}
@@ -569,13 +565,11 @@ export default function PastPapersHub() {
         </div>
 
         {loading ? (
-          <div className="zs-pp-loading">
-            {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16 rounded-radius-lg" />)}
-          </div>
+          <LearnerLoading shape="list" label="Loading the papers…" onRetry={() => setLoadAttempt((n) => n + 1)} />
         ) : loadFailed ? (
           <div className="zs-pp-empty" role="alert">
             <p>We couldn&apos;t load the papers. Check your internet connection and try again.</p>
-            <button type="button" onClick={() => setLoadAttempt((n) => n + 1)}>Try again</button>
+            <button type="button" className="lhx-btn lhx-btn-second" onClick={() => setLoadAttempt((n) => n + 1)}>Try again</button>
           </div>
         ) : (
           <>
@@ -588,7 +582,7 @@ export default function PastPapersHub() {
                     ? `Nothing found for “${debouncedQuery.trim()}”. Try Mathematics, English or a year.`
                     : 'No papers for this choice yet.'}
                 </p>
-                {filtered && <button type="button" onClick={showAll}>Show all papers</button>}
+                {filtered && <button type="button" className="lhx-btn lhx-btn-second" onClick={showAll}>Show all papers</button>}
               </div>
             ) : (
               groups.map((g) => {

@@ -99,7 +99,7 @@ export default function GuardianUnlock() {
           <div className="lhx-card" style={{ padding: 18 }}>
             <p className="lhx-set-title">Something went wrong</p>
             <p className="lhx-set-desc" style={{ margin: '6px 0 14px' }} role="alert">{error}</p>
-            <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" onClick={load}>
+            <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={load}>
               Try again
             </button>
           </div>

@@ -75,4 +75,59 @@ describe('BottomSheet', () => {
     await user.keyboard('{Escape}')
     expect(document.body.style.overflow).toBe('')
   })
+
+  it('Tab goes round inside the sheet, both ways', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Open sheet' }))
+    const close = screen.getByRole('button', { name: 'Close' })
+    const bump = screen.getByRole('button', { name: /Bump/ })
+    expect(close).toHaveFocus()
+    await user.tab()
+    expect(bump).toHaveFocus()
+    await user.tab()
+    expect(close).toHaveFocus()
+    await user.tab({ shift: true })
+    expect(bump).toHaveFocus()
+  })
+
+  it('the learner look is drawn on the body, with its own classes and the same ways to close', () => {
+    const onClose = vi.fn()
+    const { container } = render(
+      <BottomSheet look="learner" open onClose={onClose} title="Unlock this paper"><p>body</p></BottomSheet>,
+    )
+    expect(container).toBeEmptyDOMElement()
+    const dialog = screen.getByRole('dialog', { name: 'Unlock this paper' })
+    expect(dialog).toHaveClass('lhx-popup')
+    expect(dialog.closest('.lhx')).toBeInTheDocument()
+    expect(document.querySelector('[class*="tdv2m-"]')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(document.querySelector('.lhx-popup-backdrop'))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalledTimes(3)
+  })
+
+  // The sheet has to be there until the click lands on it. Gone at the press,
+  // the browser gives the click to whatever is behind: an exam answer.
+  it('a tap outside is the sheet\'s own: it stays through the press and closes on the click', () => {
+    const onClose = vi.fn()
+    render(<BottomSheet look="learner" open onClose={onClose} title="Leave the exam"><p>body</p></BottomSheet>)
+    const outside = document.querySelector('.lhx-popup-backdrop')
+    fireEvent.pointerDown(outside)
+    fireEvent.pointerUp(outside)
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.click(outside)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('while busy nothing closes it', () => {
+    const onClose = vi.fn()
+    render(<BottomSheet look="learner" busy open onClose={onClose} title="Paying"><p>body</p></BottomSheet>)
+    const close = screen.getByRole('button', { name: 'Close' })
+    expect(close).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(close)
+    fireEvent.click(document.querySelector('.lhx-popup-backdrop'))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onClose).not.toHaveBeenCalled()
+  })
 })

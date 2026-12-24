@@ -39,6 +39,6 @@ export function zedNudgeText(answered, total) {
   const done = Math.max(0, Number(answered) || 0)
   const all = Math.max(0, Number(total) || 0)
   if (done === 0) return 'Take your time. Read every choice before you pick.'
-  if (all > 0 && done >= all) return 'Every question has an answer. Press Submit when you are ready.'
+  if (all > 0 && done >= all) return 'Every question has an answer. Check them, or finish the quiz.'
   return `Keep going! You have answered ${done} of ${all}.`
 }

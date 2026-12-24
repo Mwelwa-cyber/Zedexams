@@ -43,7 +43,7 @@
  *
  * A topic with no note published yet says so rather than leading nowhere.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { collection, getDocs, limit as fsLimit, query, where } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
@@ -54,19 +54,22 @@ import { resolveLearnerCalendar, whenPhrase } from '../../../utils/learnerCalend
 import useDayKey, { dayKeyDate } from '../../../hooks/useDayKey'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerIcon, { subjectIconName } from '../components/LearnerIcon'
-import { EmptyState, ErrorState, ProgressBar, SectionSkeleton } from '../components/LearnerPrimitives'
+import { EmptyState, ErrorState, ProgressBar } from '../components/LearnerPrimitives'
 import {
   resolveActiveTerm, calendarTermInputs, normalizeTerm, deriveTopicTerms,
   subjectsTermFor, termNoteFor, topicOpenTarget, LEARNER_RECORDS_LIMIT,
 } from '../lib/learnerHomeCore'
 import {
-  arrangeTopicRows, bestOpenTerm, computeSubjectProgress, notesWithoutRow, subjectRowMeta, TOPIC_PASS_MARK,
+  arrangeTopicRows, bestOpenTerm, computeSubjectProgress, notesWithoutRow, strandGroups, subjectRowMeta, TOPIC_PASS_MARK,
 } from '../lib/subjectProgressCore'
 import { loadGradeMaterials } from '../lib/gradeMaterials'
 import { readJson, writeJson, preferredTermKey } from '../lib/learnerLocal'
 import { capture } from '../../../utils/analytics'
-import { useGoBack } from '../../../shared/hooks/useGoBack.js'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { subjectPictureUrl } from '../lib/subjectPictures'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
+import '../learnerSubject.css'
 
 const TERMS = [1, 2, 3]
 
@@ -80,7 +83,7 @@ function subjectMatches(value, subjectId, subjectLabel) {
 export default function LearnerSubjectPage() {
   const { subjectId } = useParams()
   const navigate = useNavigate()
-  const goBack = useGoBack('/dashboard')
+  const back = useBackTo('/dashboard')
   const [params, setParams] = useSearchParams()
   const { currentUser, userProfile } = useAuth()
   const { getQuizzes, getUserResults } = useLearnerFirestore()
@@ -223,7 +226,7 @@ export default function LearnerSubjectPage() {
     return (
       <div className="lhx-card">
           <EmptyState icon="learn">This subject isn’t available for your grade.</EmptyState>
-          <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" onClick={() => navigate('/dashboard')}>Back to Home</button>
+          <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => navigate('/dashboard')}>Back to Home</button>
       </div>
     )
   }
@@ -237,6 +240,10 @@ export default function LearnerSubjectPage() {
     capture('note_opened', { from, noteId: target.id })
     navigate(target.path)
   }
+
+  // What to open now: the first topic of this term that is not done.
+  const nextUp = model.rows.find((row) => row.status !== 'completed' && topicOpenTarget(row)) || null
+  const picture = subjectPictureUrl(subjectId)
 
   // The page chose this term itself, away from the one being studied.
   const moved = !state.loading && !urlTerm && term !== startTerm
@@ -254,23 +261,24 @@ export default function LearnerSubjectPage() {
   return (
     <>
       <SeoHelmet title={subjectLabel} path={`/subjects/${subjectId}`} noIndex />
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back" onClick={goBack} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <h1 className="lhx-back-title">{subjectLabel}</h1>
-          <div className="lhx-back-sub">
-            {[
-              grade ? `Grade ${grade}` : null,
-              // The tab the learner is ON, always — this line names the
-              // content below it. The calendar's own reading (holiday and
-              // all) is on the chip that opens the School Calendar, and
-              // repeating it here would label the wrong thing.
-              `Term ${term}`,
-              state.loading ? null : subjectRowMeta({ summary: model.summary }),
-            ].filter(Boolean).join(' · ')}
-          </div>
-        </div>
-      </div>
+      <LearnerPageTop
+        back={back}
+        title={(
+          <span className="lhx-subj-title">
+            {picture && <img src={picture} alt="" width="52" height="52" decoding="async" />}
+            <span>{subjectLabel}</span>
+          </span>
+        )}
+        sub={[
+          grade ? `Grade ${grade}` : null,
+          // The tab the learner is ON, always — this line names the
+          // content below it. The calendar's own reading (holiday and
+          // all) is on the chip that opens the School Calendar, and
+          // repeating it here would label the wrong thing.
+          `Term ${term}`,
+          state.loading ? null : subjectRowMeta({ summary: model.summary }),
+        ].filter(Boolean).join(' · ')}
+      />
 
       <div className="lhx-terms" role="tablist" aria-label="School terms">
         {TERMS.map((t) => (
@@ -288,7 +296,7 @@ export default function LearnerSubjectPage() {
       </div>
 
       {state.loading ? (
-        <div className="lhx-card"><SectionSkeleton lines={5} /></div>
+        <LearnerLoading shape="list" label="Loading the topics…" onRetry={retry} />
       ) : state.error ? (
         <div className="lhx-card">
           <ErrorState onRetry={retry}>We could not load these notes. Check your internet and try again.</ErrorState>
@@ -315,33 +323,14 @@ export default function LearnerSubjectPage() {
             </div>
           )}
 
+          {nextUp && <NextUp topic={nextUp} onOpen={(topic) => openTopic(topic, 'subject_next_up')} />}
+
           {/* Three identical tabs with no explanation reads as a broken
               switcher. Say which case this is instead. */}
           {!model.hasTermData && model.topics.length > 0 && (
             <p className="lhx-back-sub" style={{ textAlign: 'center' }}>
               Showing the full {subjectLabel} syllabus — the term plan for this subject
               isn’t published yet.
-            </p>
-          )}
-          {/* A divided catalogue is pacing, not the syllabus's own word.
-              Saying so is the difference between a plan and a claim. */}
-          {model.planSource === 'derived' && model.topics.length > 0 && (
-            <p className="lhx-back-sub" style={{ textAlign: 'center' }}>
-              Suggested split — the {subjectLabel} syllabus shared across the three
-              terms, in order. Your school may reach these at a different time.
-            </p>
-          )}
-          {model.hasPlan && model.unplacedCount > 0 && (
-            <p className="lhx-back-sub" style={{ textAlign: 'center' }}>
-              Plus {model.unplacedCount} {model.unplacedCount === 1 ? 'topic' : 'topics'} not
-              yet placed in a term — {model.unplacedCount === 1 ? 'it shows' : 'they show'} on
-              every tab.
-            </p>
-          )}
-
-          {model.readyCount > 0 && model.soon.length > 0 && (
-            <p className="lhx-back-sub" style={{ textAlign: 'center' }}>
-              {model.readyCount} {model.readyCount === 1 ? 'topic has notes' : 'topics have notes'} now.
             </p>
           )}
 
@@ -360,7 +349,7 @@ export default function LearnerSubjectPage() {
                       {otherTerm ? `No notes for Term ${term} yet.` : `${subjectLabel} notes are coming soon.`}
                     </p>
                     {otherTerm && (
-                      <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" onClick={() => selectTerm(otherTerm)}>
+                      <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={() => selectTerm(otherTerm)}>
                         Open Term {otherTerm} ({noteCount(otherNotes)})
                       </button>
                     )}
@@ -368,8 +357,15 @@ export default function LearnerSubjectPage() {
                 )}
                 {model.rows.length > 0 && (
                   <div style={{ display: 'grid', gap: 10 }}>
-                    {model.rows.map((topic) => (
-                      <TopicRow key={topic.key} topic={topic} subjectId={subjectId} onOpen={openTopic} />
+                    {/* A heading only where a strand's topics sit together in
+                        the plan. The plan's own order is never changed. */}
+                    {strandGroups(model.rows).map((group) => (
+                      <Fragment key={group.rows[0].key}>
+                        {group.heading && <h2 className="lhx-subj-strand">{group.heading}</h2>}
+                        {group.rows.map((topic) => (
+                          <TopicRow key={topic.key} topic={topic} subjectId={subjectId} onOpen={openTopic} hideStrand={Boolean(group.heading)} />
+                        ))}
+                      </Fragment>
                     ))}
                   </div>
                 )}
@@ -392,9 +388,49 @@ export default function LearnerSubjectPage() {
               </>
             )}
           </section>
+
+          {/* About the list, so under it: none of it is needed to start. */}
+          <div className="lhx-subj-foot">
+            {model.readyCount > 0 && model.soon.length > 0 && (
+              <p>{model.readyCount} {model.readyCount === 1 ? 'topic has notes' : 'topics have notes'} now.</p>
+            )}
+            {/* A divided catalogue is pacing, not the syllabus's own word.
+                Saying so is the difference between a plan and a claim. */}
+            {model.planSource === 'derived' && model.topics.length > 0 && (
+              <p>Suggested split. Your school may teach these in a different order.</p>
+            )}
+            {model.hasPlan && model.unplacedCount > 0 && (
+              <p>
+                Plus {model.unplacedCount} {model.unplacedCount === 1 ? 'topic' : 'topics'} not
+                yet placed in a term — {model.unplacedCount === 1 ? 'it shows' : 'they show'} on
+                every tab.
+              </p>
+            )}
+          </div>
         </>
       )}
     </>
+  )
+}
+
+/** The one thing to open now. The whole card answers a tap; it has one button. */
+function NextUp({ topic, onOpen }) {
+  const action = topic.status === 'in-progress' ? 'Continue' : 'Start'
+  return (
+    <section className="lhx-card lhx-subj-next" aria-labelledby="lhx-subj-next-k">
+      <div className="lhx-subj-next-main">
+        <p id="lhx-subj-next-k" className="lhx-kicker">Next up</p>
+        <p className="lhx-subj-next-name">{topic.name}</p>
+      </div>
+      <button
+        type="button"
+        className="lhx-btn lhx-btn-primary lhx-subj-next-btn"
+        aria-label={`${action}: ${[topic.name, topic.strand].filter(Boolean).join(' — ')}`}
+        onClick={() => onOpen(topic)}
+      >
+        {action}
+      </button>
+    </section>
   )
 }
 
@@ -414,7 +450,7 @@ function SoonTopics({ topics, subjectId }) {
   )
 }
 
-function TopicRow({ topic, subjectId, onOpen }) {
+function TopicRow({ topic, subjectId, onOpen, hideStrand = false }) {
   const openable = Boolean(topicOpenTarget(topic))
   // Started and current are both ▶, and they are different facts: one is
   // evidence, one is the mockup's "you are here". The accessible name says
@@ -453,7 +489,7 @@ function TopicRow({ topic, subjectId, onOpen }) {
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
         <span className="lhx-topic-name" style={{ display: 'block' }}>{topic.name}</span>
-        {topic.strand && (
+        {topic.strand && !hideStrand && (
           <span className={`lhx-strand-tag lhx-sd-${topic.tone}`}>{topic.strand}</span>
         )}
         {topic.subtopics.length > 0 && (

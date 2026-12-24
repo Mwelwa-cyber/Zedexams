@@ -1,0 +1,22 @@
+/* A subject's own page (/subjects/:id). Drawn from the shared learner tokens. */
+.lhx-subj-title { display: flex; align-items: center; gap: 12px; }
+.lhx-subj-title img { width: 52px; height: 52px; border-radius: 15px; flex-shrink: 0; display: block; object-fit: cover; }
+.lhx-subj-title span { min-width: 0; overflow-wrap: anywhere; }
+
+/* The whole card is the tap area, from its one button (see zStudyHome.css for
+   why that button may never be `position: relative` or moved while pressed). */
+.lhx-subj-next { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; padding: 16px; cursor: pointer; transition: transform 0.08s ease-out; }
+.lhx-subj-next:active { transform: scale(0.985); }
+.lhx-subj-next-main { flex: 1 1 170px; min-width: 0; }
+.lhx-subj-next-name { margin: 2px 0 0; font-size: 18px; font-weight: 900; line-height: 1.25; color: var(--lhx-ink); overflow-wrap: anywhere; }
+.lhx-btn.lhx-subj-next-btn, .lhx-btn.lhx-subj-next-btn:focus-visible { position: static; flex: 1 0 auto; max-width: 100%; min-width: 120px; }
+.lhx-btn.lhx-subj-next-btn:active { transform: none; }
+.lhx-subj-next-btn::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+@media (min-width: 640px) { .lhx-btn.lhx-subj-next-btn { flex: 0 0 auto; } }
+@media (prefers-reduced-motion: reduce) { .lhx-subj-next:active { transform: none; } }
+
+.lhx-subj-strand { margin: 6px 0 -2px; font-size: var(--lhx-fs-body); font-weight: 900; color: var(--lhx-ink); }
+.lhx-subj-strand:first-child { margin-top: 0; }
+.lhx-subj-foot { display: grid; gap: 4px; text-align: center; font-size: var(--lhx-fs-small); font-weight: 700; line-height: 1.45; color: var(--lhx-muted); }
+.lhx-subj-foot:empty { display: none; }
+.lhx-subj-foot p { margin: 0; }

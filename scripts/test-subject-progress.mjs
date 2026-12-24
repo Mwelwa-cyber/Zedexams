@@ -19,6 +19,7 @@ import {
   orderSubjectsForHome,
   arrangeTopicRows,
   bestOpenTerm,
+  strandGroups,
   notesWithoutRow,
 } from '../src/features/learnerHome/lib/subjectProgressCore.js'
 import { TOPICS, SUBTOPICS, SUBTOPIC_NOTES } from '../src/config/curriculum.js'
@@ -584,6 +585,25 @@ test('bestOpenTerm keeps the studied term, else takes the nearest one that opens
   assert.equal(bestOpenTerm(), '1')
   // The caller's own rows and its own idea of "opens" (the Notes hub).
   assert.equal(bestOpenTerm({ rowsByTerm: { 1: [], 3: ['a note'] }, preferredTerm: '1', canOpen: () => true }), '3')
+})
+
+test('strandGroups: a heading only where every strand sits together', () => {
+  const r = (key, strand) => ({ key, strand })
+  const joined = strandGroups([r('a', 'Fractions'), r('b', 'Fractions'), r('c', 'Decimals')])
+  assert.deepEqual(joined.map((g) => [g.heading, g.rows.map((x) => x.key)]), [['Fractions', ['a', 'b']], ['Decimals', ['c']]])
+  // Split up in the plan, one strand only, no strands, or one row each: no headings, same order.
+  for (const rows of [
+    [r('a', 'Fractions'), r('b', 'Decimals'), r('c', 'Fractions')],
+    [r('a', 'Fractions'), r('b', 'Fractions')],
+    [r('a', ''), r('b', 'Fractions'), r('c', 'Fractions')],
+    [r('a', 'X'), r('b', 'Y')],
+  ]) {
+    const groups = strandGroups(rows)
+    assert.equal(groups.length, 1)
+    assert.equal(groups[0].heading, null)
+    assert.deepEqual(groups[0].rows, rows)
+  }
+  assert.deepEqual(strandGroups([]), [])
 })
 
 let failed = 0

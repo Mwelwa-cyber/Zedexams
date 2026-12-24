@@ -73,7 +73,7 @@ export function SaveOfflineButton({ note }) {
         type="button"
         onClick={remove}
         disabled={busy}
-        className="notes-offline-chip"
+        className="lhx-btn lhx-btn-quiet lhx-btn-sm notes-offline-chip"
         title="Saved on this device for offline reading — tap to remove"
       >
         {busy ? <span className="zx-spin" aria-hidden="true" /> : <Check size={14} className="is-saved" />}
@@ -88,7 +88,7 @@ export function SaveOfflineButton({ note }) {
       type="button"
       onClick={save}
       disabled={busy}
-      className="notes-offline-chip"
+      className="lhx-btn lhx-btn-quiet lhx-btn-sm notes-offline-chip"
       title={failed
         ? 'This note could not be saved. Check your internet and try again.'
         : 'Keep this note on your device to read without internet'}

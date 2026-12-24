@@ -43,7 +43,7 @@
  *
  *   4. **Starting an EXAM takes two clicks, not one.** The pre-quiz card is a
  *      mode picker (`QuizRunnerV2.jsx:212-234`) — the CTA reads "Start
- *      Practice" until the Exam tile is selected, so a harness that looked for
+ *      practice" until the Exam tile is selected, so a harness that looked for
  *      "Start Exam" on arrival silently started every exam test in practice
  *      mode. The smallest of the four and the most dangerous kind: it does not
  *      fail, it passes while describing something other than what it names.
@@ -107,7 +107,6 @@ vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../../../curriculum/diagrams/DiagramSvg', () => ({ default: () => null }))
 vi.mock('../../../shared/components/ZoomableImage', () => ({ default: () => null }))
 vi.mock('../../../shared/components/ExtraQuestionImages', () => ({ default: () => null }))
-vi.mock('../../../components/subscription/UpgradeModal', () => ({ default: () => <div>Upgrade</div> }))
 
 const mockNavigate = vi.fn()
 const mockParams = { quizId: 'quiz-1' }
@@ -122,7 +121,13 @@ vi.mock('react-router-dom', async (importOriginal) => {
   }
 })
 
+// The start card's subject picture comes through Home's front door, which
+// reaches Firebase. Only the picture helpers are needed here.
+vi.mock('../../learnerHome', () => ({ subjectIdOf: () => null, subjectPictureUrl: () => null }))
+vi.mock('../../../services/entitlements', () => ({ useUnlockFlow: () => ({ requestUnlock: () => {} }) }))
+
 const { default: QuizRunnerV2 } = await import('./QuizRunnerV2')
+const { tapClock } = await import('../../../shared/hooks/useTapGuard')
 
 /** One MCQ per section, so section count and question count move together. */
 const question = (i) => ({
@@ -132,6 +137,10 @@ const question = (i) => ({
 
 function makeHarness() {
   vi.clearAllMocks()
+  // The runner ignores a tap in the moment after a new question. The suite's
+  // clock is frozen, so that moment would never end: give the guard its own.
+  let taps = 0
+  vi.spyOn(tapClock, 'now').mockImplementation(() => { taps += 1000; return taps })
   // clearAllMocks resets CALLS, not queued once-implementations, so a rejection
   // armed by `failSubmitOnce` would otherwise outlive its test.
   mockSaveResult.mockReset()
@@ -154,8 +163,7 @@ function makeHarness() {
   const settle = async () => {
     for (let i = 0; i < 10; i += 1) {
       await flush()
-      const text = container.textContent || ''
-      if (text && !text.includes('Loading quiz')) return
+      if (container.textContent && !container.querySelector('[aria-busy="true"]')) return
     }
     throw new Error('the runner never left its loading state after 10 microtask flushes')
   }
@@ -212,9 +220,9 @@ function makeHarness() {
     },
 
     async next() { await click(byText(/Next/)) },
-    async prev() { await click(byText(/Prev/)) },
-    async openSubmit() { await click(byText(/Submit/)) },
-    async confirmSubmit() { await click(byText(/Finish quiz/i)) },
+    async prev() { await click(byText(/Previous/)) },
+    async openSubmit() { await click(byText(/See all questions/)) },
+    async confirmSubmit() { await click(byText(/Finish quiz ✓/)) },
 
     /** Advance the session clock inside act so React applies what fires. */
     async tick(ms) {
@@ -223,11 +231,12 @@ function makeHarness() {
     },
 
     canGoPrev: () => {
-      const btn = byText(/Prev/)
+      const btn = byText(/Previous/)
       return Boolean(btn) && !btn.disabled
     },
     hasNext: () => Boolean(byText(/Next/)),
-    hasSubmit: () => Boolean(byText(/Submit/)),
+    // The list of all questions holds Finish, and is on every page.
+    hasSubmit: () => Boolean(byText(/See all questions/)),
 
     lastSavedSession: () => {
       const calls = mockSaveQuizSession.mock.calls

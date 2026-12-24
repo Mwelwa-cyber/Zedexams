@@ -87,6 +87,17 @@ export function viewPath(paper) {
   return paper.slug ? `/papers/${paper.id}/${paper.slug}` : `/papers/${paper.id}`
 }
 
+/**
+ * For a paper with no quiz: the newest paper in the same grade and subject that
+ * has one, the real exam before a mock of the same year. Null when there is none.
+ */
+export function practiseInstead(papers, paper) {
+  if (!paper?.grade || !paper?.subject) return null
+  return filterByGrade(papers, paper.grade)
+    .filter((p) => p.id !== paper.id && p.subject === paper.subject && paperQuizIsAttached(p))
+    .sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0) || comparePapersBySource(a, b))[0] || null
+}
+
 /** True when a paper is an ECZ specimen (flag or title match). */
 export function isSpecimen(paper) {
   return Boolean(paper?.specimen) || /specimen/i.test(paper?.title || '')

@@ -30,6 +30,12 @@ import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import { useLeaveSheet } from '../components/LeaveSheet'
+import { LeaveRoundButton } from '../components/protoGameChrome'
+import DuelScores from '../components/DuelScores'
+import BackToGames from '../components/BackToGames'
+import Confetti from '../../../shared/components/Confetti'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
+import FinishCard from '../../../shared/components/FinishCard'
 import { beeOpenForGrade } from '../lib/spellingBeeCore'
 import { duelAllowed, liveRaceAgreed, LIVE_RACE_AGREEMENT_VERSION } from '../lib/duelAccess'
 import { correctIndexFor } from '../lib/timedQuizCore'
@@ -222,7 +228,7 @@ export default function DuelLive() {
   const playInstead = (to) => { cancelRef.current(); matchUnsubRef.current(); navigate(to, { replace: true }) }
   // A live race always asks: another learner is on the other side of it.
   const { requestLeave, sheet: leaveSheet } = useLeaveSheet({
-    ask: screen === 'race',
+    ask: screen === 'race' || (screen === 'vs' && Boolean(match)),
     onLeave: exit,
     title: 'Leave this race?',
     text: 'You can’t come back to it.',
@@ -239,7 +245,7 @@ export default function DuelLive() {
             ? 'Challenges are switched off for this account. A parent or guardian controls this in the Guardian Zone.'
             : 'Sign in to race another learner.'}
         </div>
-        <button type="button" className="lhx-btn lhx-btn-primary" onClick={goUp}>Back to games</button>
+        <BackToGames className="lhx-btn lhx-btn-primary lhx-btn-block" />
       </div></div></div>
     )
   }
@@ -250,7 +256,8 @@ export default function DuelLive() {
     return (
       <div className="lhx lhx-bare"><div className="lhx-page"><div className="lhx-vs-wrap">
         <SeoHelmet title="Live Challenge" path="/games/duel/live" noIndex />
-        <div className="lhx-skel" style={{ height: 10, borderRadius: 99, margin: '18px 0' }} />
+        <LearnerLoading shape="list" label="Getting the race ready" />
+        <BackToGames className="lhx-btn lhx-btn-second lhx-btn-block" />
       </div></div></div>
     )
   }
@@ -261,7 +268,7 @@ export default function DuelLive() {
         <SeoHelmet title="Live Challenge" path="/games/duel/live" noIndex />
         <div className="lhx-vs-kicker">LIVE CHALLENGE{grade ? ` · GRADE ${grade}` : ''}</div>
         <h1 className="lhx-vs-name" style={{ fontSize: 19 }}>Before your first live race</h1>
-        <ul className="lhx-vs-sub" style={{ textAlign: 'left', margin: '12px auto', maxWidth: 340, paddingLeft: 20, lineHeight: 1.5 }}>
+        <ul className="lhx-vs-sub lhx-vs-rules">
           <li>You race another learner in your grade on the same 5 questions.</li>
           <li>They see a race nickname for you, like “Swift Kudu”. Never your name, photo or school.</li>
           <li>There is no chat and no voice. You can’t message each other.</li>
@@ -271,8 +278,7 @@ export default function DuelLive() {
         <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={agree} disabled={agreeing}>
           {agreeing ? 'Saving…' : 'I agree, let’s race'}
         </button>
-        <div style={{ height: 10 }} />
-        <button type="button" className="lhx-btn lhx-btn-block" style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }} onClick={goUp}>
+        <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={goUp}>
           Not now
         </button>
       </div></div></div>
@@ -293,7 +299,7 @@ export default function DuelLive() {
           <div className="lhx-vs-wrap">
             <div className="lhx-vs-kicker">LIVE CHALLENGE{grade ? ` · GRADE ${grade}` : ''}</div>
             <div className="lhx-vs-name" style={{ fontSize: 17 }}>Finding an opponent…</div>
-            <div className="lhx-vs-sub">Matching you with another Grade {grade} learner. Same questions, fastest correct answers win.</div>
+            <div className="lhx-vs-sub">Matching you with another Grade {grade} learner. Same questions, and the higher score wins.</div>
             {searchScreenLine(lobby, grade) && (
               <div className="lhx-vs-sub lhx-vs-online" role="status">
                 {searchScreenLine(lobby, grade)}
@@ -303,24 +309,26 @@ export default function DuelLive() {
             {longWait && (
               <div role="status">
                 <div className="lhx-vs-sub">No one is free to race yet. We are still looking. You can wait, or play something else.</div>
-                <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" style={{ marginTop: 14 }} onClick={() => playInstead('/games/duel')}>
+                <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => playInstead('/games/duel')}>
                   Race Zed instead
                 </button>
                 {beeOpenForGrade(grade) && (
-                  <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" style={{ marginTop: 10 }} onClick={() => playInstead('/games/bee')}>
+                  <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={() => playInstead('/games/bee')}>
                     Challenge a friend to Spelling Bee
                   </button>
                 )}
-                <div style={{ height: 10 }} />
               </div>
             )}
-            <button type="button" className="lhx-btn lhx-btn-block" style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }} onClick={exit}>
+            <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={exit}>
               Cancel
             </button>
           </div>
         )}
 
         {screen === 'vs' && match && (
+          <>
+          <div className="lhx-quiz-top"><LeaveRoundButton label="Leave the race" onClick={requestLeave} /></div>
+          {leaveSheet}
           <div className="lhx-vs-wrap">
             <div className="lhx-vs-kicker">LIVE CHALLENGE{grade ? ` · GRADE ${grade}` : ''}</div>
             <div className="lhx-vs-avatars">
@@ -342,13 +350,14 @@ export default function DuelLive() {
             <div className="lhx-vs-sub">Same questions · the server keeps score</div>
             <div className="lhx-vs-count" aria-live="polite">{count > 0 ? count : 'GO!'}</div>
           </div>
+          </>
         )}
 
         {screen === 'race' && question && (
           <>
             {leaveSheet}
             <div className="lhx-quiz-top">
-              <button type="button" className="lhx-quiz-x" aria-label="Leave the race" onClick={requestLeave}>✕</button>
+              <LeaveRoundButton label="Leave the race" onClick={requestLeave} />
               <div className="lhx-quiz-bar" aria-hidden="true">
                 <i style={{ width: `${((index + (picked !== null ? 1 : 0)) / questions.length) * 100}%` }} />
               </div>
@@ -381,7 +390,6 @@ export default function DuelLive() {
               <>
                 <div className="lhx-vs-sub" role="status">{opponentName} didn’t finish in time, so this race has no winner.</div>
                 <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={rematch}>Race someone else</button>
-                <div style={{ height: 10 }} />
               </>
             ) : (
               <>
@@ -389,39 +397,31 @@ export default function DuelLive() {
                 <div className="lhx-skel" style={{ height: 10, borderRadius: 99, margin: '18px 0' }} />
               </>
             )}
-            <button type="button" className="lhx-btn lhx-btn-block" style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }} onClick={exit}>
-              Back to games
+            <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={exit}>
+              Back to Games
             </button>
           </div>
         )}
 
         {screen === 'result' && verdict && (
-          <div className="lhx-win" style={{ minHeight: 'calc(100dvh - 40px)' }}>
-            <div className="lhx-win-middle">
-              <div className="lhx-win-stars" aria-hidden="true">{verdict === 'win' ? '⭐⭐⭐' : verdict === 'tie' ? '⭐⭐☆' : '⭐☆☆'}</div>
-              <h2 className="lhx-win-title">
-                {verdict === 'win' ? 'You won! 🏆' : verdict === 'tie' ? 'Dead heat! ⚡' : `${opponentName} takes it!`}
-              </h2>
-              <p className="lhx-win-sub">
-                {verdict === 'win' ? 'Fastest correct answers in the grade.' : verdict === 'tie' ? 'Nothing between you — one more settles it.' : 'A rematch settles it.'}
-              </p>
-              <div className="lhx-win-cards">
-                <div className="lhx-win-stat ws-xp">
-                  <div className="lhx-win-stat-label">YOU</div>
-                  <div className="lhx-win-stat-body">{Number.isFinite(myScore) ? myScore : '—'}</div>
-                </div>
-                <div className="lhx-win-stat ws-score">
-                  <div className="lhx-win-stat-label">{opponentName.toUpperCase()}</div>
-                  <div className="lhx-win-stat-body">{Number.isFinite(theirScore) ? theirScore : '—'}</div>
-                </div>
-              </div>
-              <p className="lhx-win-note">Scores graded by the server — same questions for both of you.</p>
-            </div>
-            <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={rematch}>⚔️ REMATCH</button>
-            <div style={{ height: 10 }} />
-            <button type="button" className="lhx-btn lhx-btn-block" style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }} onClick={exit}>
-              Back to games
-            </button>
+          <div className="lhx-win">
+            {verdict === 'win' && <Confetti fire={1} pieces={14} />}
+            <FinishCard
+              title={verdict === 'win' ? 'You won!' : verdict === 'tie' ? 'It’s a draw!' : `${opponentName} takes it!`}
+              line={verdict === 'win' ? 'You had more right answers.' : verdict === 'tie' ? 'You both had the same score.' : 'Well raced. Try another one.'}
+              result={(
+                <DuelScores
+                  mine={Number.isFinite(myScore) ? myScore : '—'}
+                  theirName={opponentName}
+                  theirs={Number.isFinite(theirScore) ? theirScore : '—'}
+                />
+              )}
+              next={{ label: 'Race someone else', onClick: rematch }}
+              more={[{ label: 'Back to Games', onClick: exit }]}
+              home={null}
+            >
+              <p className="lhx-win-note">You both answered the same questions.</p>
+            </FinishCard>
           </div>
         )}
 
@@ -431,12 +431,11 @@ export default function DuelLive() {
             {handInFailed && (
               <div className="lhx-vs-sub" role="alert">We couldn’t hand in your answers. They are still here — check your connection and try again.</div>
             )}
-            <button type="button" className="lhx-btn lhx-btn-primary" onClick={handIn} disabled={handingIn}>
+            <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={handIn} disabled={handingIn}>
               {handingIn ? 'Sending…' : 'Try again'}
             </button>
-            <div style={{ height: 10 }} />
-            <button type="button" className="lhx-btn lhx-btn-block" style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }} onClick={exit}>
-              Back to games
+            <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={exit}>
+              Back to Games
             </button>
           </div>
         )}
@@ -445,10 +444,9 @@ export default function DuelLive() {
           <div className="lhx-vs-wrap">
             <div className="lhx-vs-name" style={{ fontSize: 17 }}>Oops</div>
             <div className="lhx-vs-sub">{error || 'Something went wrong.'}</div>
-            <button type="button" className="lhx-btn lhx-btn-primary" onClick={rematch}>Try again</button>
-            <div style={{ height: 10 }} />
-            <button type="button" className="lhx-btn lhx-btn-block" style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }} onClick={exit}>
-              Back to games
+            <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={rematch}>Try again</button>
+            <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={exit}>
+              Back to Games
             </button>
           </div>
         )}

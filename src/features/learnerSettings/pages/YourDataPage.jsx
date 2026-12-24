@@ -20,13 +20,13 @@ import '../../../shared/styles/learnerTheme.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { downloadMyData } from '../panels/AccountPanel'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import SettingsGroup from '../components/SettingsGroup'
 
 export default function YourDataPage() {
   const navigate = useNavigate()
-  const goUp = useGoUp('/settings')
+  const back = useBackTo('/settings')
   const { currentUser, userProfile } = useAuth()
   const [toast, setToast] = useState('')
   const [error, setError] = useState('')
@@ -44,10 +44,7 @@ export default function YourDataPage() {
     <>
       <SeoHelmet title="Your data" path="/settings/data" noIndex />
 
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Settings" onClick={goUp} />
-        <h1 className="lhx-back-title">Your data</h1>
-      </div>
+      <LearnerPageTop back={back} title="Your data" />
 
       <div className="lhx-av-card">
         <div className="lhx-av-bigname">Download a copy</div>

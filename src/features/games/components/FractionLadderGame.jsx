@@ -297,7 +297,7 @@ function LevelScreen({ game, levelId, progress, onPlay, onBack }) {
           keeps the best and is idempotent, and `stageRound` is what keeps a
           replay's score off the leaderboard. Both guards live in the core,
           not here. */}
-      <button type="button" className="lhx-fl-check" onClick={() => onPlay(next)}>
+      <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block lhx-fl-check" onClick={() => onPlay(next)}>
         {doneCount >= stages.length ? 'Play stage 1 again ▸' : `Play stage ${next} ▸`}
       </button>
     </>
@@ -666,7 +666,7 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
           )}
           <p className="lhx-fl-intro-count">{questions.length} questions · no timer</p>
         </div>
-        <button type="button" className="lhx-fl-check" onClick={() => setState(machine.begin(state))}>Start ▸</button>
+        <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block lhx-fl-check" onClick={() => setState(machine.begin(state))}>Start ▸</button>
       </>
     )
   }
@@ -832,7 +832,7 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
           {!settled && (
             <button
               type="button"
-              className="lhx-fl-check"
+              className="lhx-btn lhx-btn-primary lhx-btn-block lhx-fl-check"
               disabled={(chosen || []).length < question.options.length}
               onClick={() => check()}
             >
@@ -844,7 +844,7 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
       {(question.type === 'shade' || question.type === 'select') && !settled && (
         <button
           type="button"
-          className="lhx-fl-check"
+          className="lhx-btn lhx-btn-primary lhx-btn-block lhx-fl-check"
           disabled={!(chosen || []).length}
           onClick={() => check()}
         >
@@ -893,7 +893,7 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
           {state.phase === 'wrong' && hasWorking(question) && (
             <button
               type="button"
-              className="lhx-fl-check"
+              className="lhx-btn lhx-btn-primary lhx-btn-block lhx-fl-check"
               onClick={() => setState(machine.openWorking(state, question))}
             >
               📝 Show me the working
@@ -902,14 +902,14 @@ function StageScreen({ game, levelId, stageNumber, progress, session, onExit, on
           {state.phase === 'wrong' && (
             <button
               type="button"
-              className="lhx-fl-ghost"
+              className="lhx-btn lhx-btn-second lhx-btn-block lhx-fl-ghost"
               onClick={() => { const next = machine.skip(state); setState(next); }}
             >
               {hasWorking(question) ? 'Skip — I see it' : 'I see it'}
             </button>
           )}
           {state.phase !== 'wrong' && (
-            <button type="button" className="lhx-fl-check" onClick={advance}>
+            <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block lhx-fl-check" onClick={advance}>
               {state.index + 1 >= questions.length ? 'Finish the stage ▸' : 'Next question ▸'}
             </button>
           )}
@@ -936,14 +936,14 @@ function StageDoneScreen({ outcome, saved, saveNote, study, onContinue, onReplay
       // A replay is not saved, so its points line must not promise points.
       xp={outcome.xp}
       saveNote={saveNote}
-      continueLabel="BACK TO THE STAGES ▸"
+      percent={(summary.firstTry / summary.total) * 100}
+      continueLabel="Back to the stages"
       onContinue={onContinue}
       nothingRight={nothingRight}
-      onPlayAgain={nothingRight ? onReplay : null}
+      playAgainLabel="Practise this stage again"
+      onPlayAgain={onReplay}
       study={study}
-    >
-      {!nothingRight && <button type="button" className="lhx-fl-ghost" onClick={onReplay}>Practise this stage again</button>}
-    </WinScreen>
+    />
   )
 }
 

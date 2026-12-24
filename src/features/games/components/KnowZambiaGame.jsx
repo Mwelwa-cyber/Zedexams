@@ -315,7 +315,8 @@ export default function KnowZambiaGame({ game }) {
             sub={copy.sub}
             score={outcome.score}
             saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
-            onContinue={goUp}
+            onExit={goUp}
+            exitLabel="Back to Know Zambia"
             onPlayAgain={playAgain}
             nothingRight={outcome.solved === 0}
             missed={outcome.missed}

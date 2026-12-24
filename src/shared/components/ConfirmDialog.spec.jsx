@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import ConfirmDialog from './ConfirmDialog.jsx'
 
 const baseProps = {
@@ -62,5 +62,38 @@ describe('ConfirmDialog', () => {
     expect(onCancel).not.toHaveBeenCalled()
     // Cancel button is disabled while the action is in flight.
     expect(screen.getByRole('button', { name: 'Keep' })).toBeDisabled()
+  })
+
+  // Children press the bright button. In a "Leave?" question that must be the
+  // one that keeps them in.
+  it('emphasis="cancel": staying is the main button, first, and has the focus', async () => {
+    const onConfirm = vi.fn()
+    const onCancel = vi.fn()
+    render(
+      <ConfirmDialog
+        {...baseProps} emphasis="cancel" title="Leave this quiz?"
+        confirmLabel="Leave" cancelLabel="Keep going" onConfirm={onConfirm} onCancel={onCancel}
+      />,
+    )
+    const [first, second] = screen.getAllByRole('button')
+    expect(first).toHaveTextContent('Keep going')
+    await waitFor(() => expect(first).toHaveFocus())
+    expect(first.className).toContain('theme-accent-fill')
+    expect(first.style.background).toContain('--lhx-action')
+    expect(second).toHaveTextContent('Leave')
+    expect(second.className).toContain('bg-transparent')
+    expect(second.className).not.toMatch(/theme-accent-fill|--danger/)
+    // Phone: staying on top, not the reversed column.
+    expect(first.parentElement.className).not.toContain('flex-col-reverse')
+    fireEvent.click(second)
+    expect(onConfirm).toHaveBeenCalledTimes(1)
+    fireEvent.click(first)
+    expect(onCancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('without it, the confirm button keeps its own style (teacher and admin screens)', () => {
+    render(<ConfirmDialog {...baseProps} onConfirm={() => {}} onCancel={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Delete' }).className).toContain('--danger')
+    expect(screen.getByRole('button', { name: 'Keep' }).getAttribute('style')).toBeNull()
   })
 })

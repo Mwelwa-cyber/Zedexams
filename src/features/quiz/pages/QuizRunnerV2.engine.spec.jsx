@@ -69,7 +69,11 @@ vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../../../curriculum/diagrams/DiagramSvg', () => ({ default: () => null }))
 vi.mock('../../../shared/components/ZoomableImage', () => ({ default: () => null }))
 vi.mock('../../../shared/components/ExtraQuestionImages', () => ({ default: () => null }))
-vi.mock('../../../components/subscription/UpgradeModal', () => ({ default: () => <div>Upgrade</div> }))
+vi.mock('../../learnerHome', () => ({ subjectIdOf: () => null, subjectPictureUrl: () => null }))
+vi.mock('../../../services/entitlements', () => ({ useUnlockFlow: () => ({ requestUnlock: () => {} }) }))
+// The runner ignores a tap in the moment after a new question; these tests are
+// not about that, so here every tap counts.
+vi.mock('../../../shared/hooks/useTapGuard', () => ({ default: () => () => true }))
 
 const mockCapture = vi.fn()
 vi.mock('../../../utils/analytics', () => ({ capture: (...a) => mockCapture(...a) }))
@@ -155,10 +159,10 @@ const runnerTree = () => (
   <MemoryRouter><ThemeProvider><QuizRunnerV2 /></ThemeProvider></MemoryRouter>
 )
 
-/** Submit opens the review screen; the attempt is filed from its Finish button. */
+/** The list of all questions is the review screen; the attempt is filed from its Finish button. */
 async function finishQuiz() {
-  fireEvent.click(await screen.findByRole('button', { name: /Submit/i }))
-  fireEvent.click(await screen.findByRole('button', { name: /Finish quiz/i }))
+  fireEvent.click(await screen.findByRole('button', { name: /^See all questions/ }))
+  fireEvent.click(await screen.findByRole('button', { name: /Finish quiz ✓/ }))
 }
 
 beforeEach(() => {

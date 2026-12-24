@@ -1,13 +1,35 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { FOCUSABLE_SELECTOR } from '../../hooks/useFocusTrap'
+import { useBackClosesPopup } from '../hooks/useBackHandler'
+import '../styles/learnerSheet.css'
 
 /**
- * Mobile bottom sheet for the Dashboard V2 mobile IA — slides up from the
- * bottom edge with a drag handle, closing on backdrop tap, Escape, or a
- * downward swipe. Content area scrolls; the page behind is scroll-locked.
- * Safe-area aware; motion collapses under prefers-reduced-motion via the
- * global .tdv2 reduced-motion rules.
+ * The one pop-up frame: a panel that slides up from the bottom edge with its
+ * title, and a Close button in the top right corner. It closes on that button,
+ * a tap outside, Escape, a downward swipe and the phone's or browser's Back.
+ * Tab stays inside, focus returns to what opened it, the content scrolls and
+ * the page behind does not.
+ *
+ * `look="learner"` is for learner pages: their own colours and Night, any
+ * width (a card in the middle on a computer), 44px and more to tap, and drawn
+ * on <body> so nothing on the page can cut it off. Without it the panel is the
+ * teacher dashboard's, which exists below 768px only.
+ *
+ *   <BottomSheet look="learner" open={open} onClose={close} title="Unlock this paper">
+ *     …
+ *     <div className="lhx-popup-actions"><button className="lhx-btn lhx-btn-primary">…</button></div>
+ *   </BottomSheet>
+ *
+ * `busy`: something is on its way that must not be cut off (a payment, a send).
+ * Every way out waits until it is false again.
  */
-export default function BottomSheet({ open, onClose, title, children }) {
+const LOOKS = {
+  teacher: { root: 'tdv2m-sheet-root', part: 'tdv2m-sheet' },
+  learner: { root: 'lhx lhx-bare lhx-popup-root', part: 'lhx-popup' },
+}
+
+export default function BottomSheet({ open, onClose, title, children, look = 'teacher', busy = false }) {
   const panelRef = useRef(null)
   const closeRef = useRef(null)
   const returnFocus = useRef(null)
@@ -16,8 +38,10 @@ export default function BottomSheet({ open, onClose, title, children }) {
 
   // Keep the latest onClose in a ref so the Escape handler stays current
   // WITHOUT making onClose a dependency of the open/close effect below.
-  const onCloseRef = useRef(onClose)
-  useEffect(() => { onCloseRef.current = onClose }, [onClose])
+  const close = () => { if (!busy) onClose() }
+  const onCloseRef = useRef(close)
+  useEffect(() => { onCloseRef.current = close })
+  useBackClosesPopup(open)
 
   // Scroll-lock + Escape + initial focus, and focus restore on close. Keyed on
   // `open` ONLY: every caller passes an inline onClose, so including it here
@@ -31,7 +55,16 @@ export default function BottomSheet({ open, onClose, title, children }) {
     returnFocus.current = document.activeElement
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const onKey = (e) => { if (e.key === 'Escape') onCloseRef.current() }
+    const onKey = (e) => {
+      if (e.key === 'Escape') { onCloseRef.current(); return }
+      if (e.key !== 'Tab' || !panelRef.current) return
+      const stops = [...panelRef.current.querySelectorAll(FOCUSABLE_SELECTOR)]
+      const at = stops.indexOf(document.activeElement)
+      if (e.shiftKey ? at <= 0 : at === stops.length - 1 || at === -1) {
+        e.preventDefault()
+        stops[e.shiftKey ? stops.length - 1 : 0]?.focus()
+      }
+    }
     document.addEventListener('keydown', onKey)
     closeRef.current?.focus()
     return () => {
@@ -65,14 +98,17 @@ export default function BottomSheet({ open, onClose, title, children }) {
     const dy = e.clientY - drag.current.startY
     drag.current = null
     setDragY(0)
-    if (dy > 80) onClose()
+    if (dy > 80) close()
   }
 
-  return (
-    <div className="tdv2m-sheet-root" role="presentation">
-      <div className="tdv2m-sheet-backdrop" onPointerDown={onClose} />
+  const { root, part } = LOOKS[look]
+  const sheet = (
+    <div className={root} role="presentation">
+      {/* On click, never on pointerdown: a sheet gone before the click arrives
+          lets that tap fall through to an answer on the page behind. */}
+      <div className={`${part}-backdrop`} onClick={close} />
       <div
-        className="tdv2m-sheet"
+        className={part}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -80,21 +116,22 @@ export default function BottomSheet({ open, onClose, title, children }) {
         style={dragY ? { transform: `translateY(${dragY}px)`, transition: 'none' } : undefined}
       >
         <div
-          className="tdv2m-sheet-grip"
+          className={`${part}-grip`}
           onPointerDown={onDragStart}
           onPointerMove={onDragMove}
           onPointerUp={onDragEnd}
           onPointerCancel={onDragEnd}
         >
-          <span className="tdv2m-sheet-handle" aria-hidden="true" />
-          <div className="tdv2m-sheet-head">
-            <h2 className="tdv2m-sheet-title">{title}</h2>
+          <span className={`${part}-handle`} aria-hidden="true" />
+          <div className={`${part}-head`}>
+            <h2 className={`${part}-title`}>{title}</h2>
             <button
               type="button"
               ref={closeRef}
-              className="tdv2m-sheet-close"
+              className={`${part}-close`}
               aria-label="Close"
-              onClick={onClose}
+              aria-disabled={busy || undefined}
+              onClick={close}
             >
               <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true">
                 <path d="M2 2l11 11M13 2L2 13" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
@@ -102,8 +139,9 @@ export default function BottomSheet({ open, onClose, title, children }) {
             </button>
           </div>
         </div>
-        <div className="tdv2m-sheet-body">{children}</div>
+        <div className={`${part}-body`}>{children}</div>
       </div>
     </div>
   )
+  return look === 'learner' ? createPortal(sheet, document.body) : sheet
 }

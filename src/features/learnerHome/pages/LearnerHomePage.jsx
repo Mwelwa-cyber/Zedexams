@@ -2,16 +2,18 @@
  * LearnerHomePage — the Z-Study Home (2026-12, from the owner's Z-Study
  * mockup). Z-Study is the learner's study corner, and Home is where it lives:
  *
- *   1. the greeting card — greeting, Grade · Term chip, exam countdown chip,
+ *   1. the greeting strip — greeting, Grade · Term chip, exam countdown chip,
  *      and three numbers: today's plan, the study streak, days this week
- *   2. Continue learning — one slim orange row
+ *   2. Continue learning — the big orange card: what to do now
  *   3. Today's plan (three rows picked for this learner, each saying why,
  *      that tick from recorded study) beside the Study tools
  *   4. Today's Quiz
  *   5. My subjects — tiles on a computer, a swipe row on a phone
+ *   6. Zedphonics, last: it is for younger children
  *
- * Between terms a Holiday revision list sits above My subjects, and a new
- * account gets WelcomeFirstWin once.
+ * Between terms a Holiday revision list sits above My subjects, a new account
+ * gets WelcomeFirstWin once, and a learner who has never had the free trial is
+ * offered it under Continue, never above it.
  *
  * Today's Quiz is not in the mockup. It stays, below the plan, because it is
  * the daily habit the leaderboard is built on and the mockup gives it no
@@ -20,7 +22,7 @@
  * One view-model hook still feeds every card; sections own their
  * empty/loading states.
  */
-import { useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerHeader from '../components/LearnerHeader'
 import { ErrorState } from '../components/LearnerPrimitives'
@@ -29,6 +31,7 @@ import useLearnerDashboard from '../hooks/useLearnerDashboard'
 import ContinueLearningCard from '../sections/ContinueLearningCard'
 import TodaysQuizCard from '../sections/TodaysQuizCard'
 import HolidayRevisionCard from '../sections/HolidayRevisionCard'
+import { LearnerTrialOffer } from '../components/LearnerTrialCard'
 import WelcomeFirstWin from '../components/WelcomeFirstWin'
 import StreakSaveNote from '../components/StreakSaveNote'
 import GuardianPendingLine from '../components/GuardianPendingLine'
@@ -75,6 +78,20 @@ export default function LearnerHomePage() {
     done: data?.studyToday ?? {},
     now: clockNow,
   }), [data?.learningResume, data?.startHere, data?.planWeakTopic, data?.planStrongTopic, planSlots, data?.studyToday, clockNow])
+  // The note the Continue card shows, so the plan does not name it a second time.
+  const continueTo = (!data?.learningResume && !data?.startHere) || !plan
+    ? null
+    : plan.find((r) => r.key === 'note')?.to ?? null
+  const [planOpen, setPlanOpen] = useState(false)
+  const openPlan = useCallback(() => {
+    setPlanOpen(true)
+    const title = document.getElementById('zs-plan-title')
+    if (!title) return
+    title.focus({ preventScroll: true })
+    let still = false
+    try { still = window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { /* no preference known */ }
+    title.closest('section')?.scrollIntoView?.({ block: 'start', behavior: still ? 'auto' : 'smooth' })
+  }, [])
   const note = useMemo(() => planNote(plan, clockNow), [plan, clockNow])
   const overall = useMemo(() => overallPercent(data?.subjects), [data?.subjects])
   const grade = userProfile?.grade ? Number(userProfile.grade) : null
@@ -109,6 +126,7 @@ export default function LearnerHomePage() {
           streak={data?.streak ?? null}
           weekDays={data?.studyDaysThisWeek ?? null}
           loading={loading}
+          onOpenPlan={openPlan}
         />
       </LearnerHeader>
       {/* Only while a guardian's approval is still being waited for. */}
@@ -131,18 +149,22 @@ export default function LearnerHomePage() {
             activeTerm={activeTerm}
             loading={loading}
           />
+          <LearnerTrialOffer />
           <div className="zs-row">
-            <TodayPlanCard rows={plan} note={note} slots={timetableSlots} subjectLabel={subjectLabel} grade={grade} loading={loading} />
+            <TodayPlanCard
+              rows={plan} note={note} slots={timetableSlots} subjectLabel={subjectLabel} grade={grade} loading={loading}
+              continueTo={continueTo} showAll={planOpen} onShowAll={setPlanOpen}
+            />
             <StudyTools />
           </div>
           {/* Fetches its own state from the one daily-quiz read path — it is
               not part of the dashboard view-model, and it renders at every
               stage rather than waiting for the dashboard to finish. */}
           <TodaysQuizCard />
-          <ZedphonicsCard />
           {/* Between terms only: what to go back over from the term just closed. */}
           <HolidayRevisionCard plan={data?.holidayRevision ?? null} />
           <MySubjectsSection subjects={data?.subjects} activeTerm={subjectsTerm} openTerm={subjectsTerm !== activeTerm ? subjectsTerm : null} loading={loading} overall={overall} />
+          <ZedphonicsCard />
           {/* Once, for a new account: one button to Today's Quiz. */}
           <WelcomeFirstWin />
         </>

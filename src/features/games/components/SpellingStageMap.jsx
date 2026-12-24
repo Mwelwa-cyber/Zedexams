@@ -30,7 +30,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { TRICKY_STAGE } from '../lib/spellingMapCore'
 import { resumeLeft } from '../lib/spellingProgressCore'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import BottomSheet from '../../../shared/components/BottomSheet'
+import { showTop } from '../lib/showTop'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 
 function Stars({ count, label }) {
   return (
@@ -111,7 +113,11 @@ export default function SpellingStageMap({
 
   // Land the learner on the stage they are about to play, not at stage 1 —
   // in a long chapter that is a long scroll to reach the only tappable node.
+  // The first few stages are near the top already: moving the page for them
+  // only hid the name of the game and the way back from a new learner.
   useEffect(() => {
+    const at = (currentChapter?.nodes || []).findIndex((n) => n.state === 'current')
+    if (at < 3) return
     // Feature-detected: `scrollIntoView` is absent in jsdom and in a handful
     // of older WebViews, and an unguarded call there throws during mount and
     // takes the whole map down rather than merely not scrolling.
@@ -119,6 +125,8 @@ export default function SpellingStageMap({
     if (typeof node?.scrollIntoView === 'function') {
       node.scrollIntoView({ block: 'center', behavior: 'auto' })
     }
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const chapter = useMemo(
@@ -146,12 +154,12 @@ export default function SpellingStageMap({
   const nextChips = next ? (typeof nextMeta === 'function' ? nextMeta(next.node, next.chapter) : nextMeta) || [] : []
 
   return (
-    <div className="lhx-sp-map">
-      <header className="lhx-sp-map-head">
-        <LearnerBackButton label="Back to Games" onClick={onExit} />
-        <h1 className="lhx-sp-map-title">{title}</h1>
-        <span className="lhx-sp-starchip" aria-label={`${totalStars} stars earned`}>⭐ {totalStars}</span>
-      </header>
+    <div className="lhx-sp-map" ref={showTop}>
+      <LearnerPageTop
+        back={{ label: 'Back to Games', go: onExit }}
+        title={title}
+        action={<span className="lhx-sp-starchip" aria-label={`${totalStars} stars earned`}>⭐ {totalStars}</span>}
+      />
 
       <div className="lhx-sp-map-about">
         <span className="lhx-sp-map-chip">Grade {grade}</span>
@@ -320,7 +328,7 @@ export default function SpellingStageMap({
               )}
               <button
                 type="button"
-                className="lhx-sp-cta lhx-sp-nextup-go"
+                className="lhx-btn lhx-btn-primary lhx-btn-block lhx-sp-cta lhx-sp-nextup-go"
                 onClick={() => onPickStage(next.node.stage, next.chapter)}
               >
                 Play stage {next.node.stage}
@@ -387,22 +395,12 @@ export function StageIntroSheet({
   const returning = fromPool.length
   const fresh = Math.max(0, words.length - returning)
 
-  // Escape closes the sheet — and so does the Android back button, which
-  // reaches an open dialog as an Escape (shared/utils/backHandlerCore.js).
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose?.() }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
-
   return (
-    <div className="lhx-sp-sheet-wrap" role="dialog" aria-modal="true" aria-label={`Stage ${stage}`}>
-      <button type="button" className="lhx-sp-scrim" onClick={onClose} aria-label="Close" />
-      <div className="lhx-sp-sheet">
-        <span className="lhx-sp-grab" aria-hidden="true" />
-        <h2 className="lhx-sp-sheet-title">
-          {stage === TRICKY_STAGE ? 'Your tricky words' : `Stage ${stage}`}
-        </h2>
+    <BottomSheet
+      look="learner" open onClose={onClose}
+      title={stage === TRICKY_STAGE ? 'Your tricky words' : `Stage ${stage}`}
+    >
+      <div className="lhx-sp-start">
         <p className="lhx-sp-sheet-sub">
           {chapter ? `${chapter.title} · Chapter ${chapter.index}` : 'The words you keep missing'}
         </p>
@@ -488,26 +486,30 @@ export function StageIntroSheet({
           </p>
         )}
 
+        <div className="lhx-sp-go">
+          <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={resume ? onResume : onStart}>
+            {resume
+              ? `Carry on — ${resumeLeft(resume)} words left`
+              : stage === TRICKY_STAGE ? 'Take them on' : `Start stage ${stage}`}
+          </button>
+        </div>
+
         {resume && (
-          <button type="button" className="lhx-sp-cta" onClick={onResume}>
-            Carry on — {resumeLeft(resume)} words left
+          <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block lhx-sp-wide" onClick={onStart}>
+            Start again from the beginning
           </button>
         )}
 
-        <button type="button" className={resume ? 'lhx-sp-ghost lhx-sp-wide' : 'lhx-sp-cta'} onClick={onStart}>
-          {resume ? 'Start again from the beginning' : stage === TRICKY_STAGE ? 'Take them on' : `Start stage ${stage}`}
-        </button>
-
         {onReplayPrevious && (
-          <button type="button" className="lhx-sp-ghost lhx-sp-wide" onClick={onReplayPrevious}>
+          <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block lhx-sp-wide" onClick={onReplayPrevious}>
             Practise stage {Number(stage) - 1} again
           </button>
         )}
 
-        <button type="button" className="lhx-sp-ghost lhx-sp-wide" onClick={onClose}>
+        <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block lhx-sp-wide" onClick={onClose}>
           Back to the map
         </button>
       </div>
-    </div>
+    </BottomSheet>
   )
 }

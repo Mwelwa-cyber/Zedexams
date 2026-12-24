@@ -5,8 +5,8 @@
  * goal stores only the topic, the target and the date, then says it is saved.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
@@ -53,6 +53,11 @@ import StudyTopicPage from './StudyTopicPage'
 vi.useFakeTimers({ toFake: ['Date'] })
 vi.setSystemTime(new Date('2026-12-19T09:00:00'))
 
+function Where() {
+  const loc = useLocation()
+  return <div data-testid="where">{loc.pathname}{loc.search}</div>
+}
+
 function mount(path) {
   return render(<MemoryRouter initialEntries={[path]}><StudyTopicPage /></MemoryRouter>)
 }
@@ -77,6 +82,41 @@ describe('StudyTopicPage', () => {
     expect(screen.getByRole('link', { name: /Fractions: dividing/ }))
       .toHaveAttribute('href', '/study-topic?subject=mathematics&topic=fractions')
     expect(screen.getByRole('link', { name: /Decimals/ })).toHaveTextContent('Not tried yet')
+  })
+
+  it('puts topics under 60% first, and search only on a long list', async () => {
+    mount('/study-topic')
+    const firstList = await screen.findByRole('list', { name: 'Work on these first' })
+    expect(within(firstList).getByRole('link')).toHaveTextContent('Fractions: dividing')
+    expect(within(screen.getByRole('list', { name: 'All the other topics' })).getByRole('link')).toHaveTextContent('Decimals')
+    expect(screen.queryByRole('searchbox')).toBeNull()
+  })
+
+  it('finds a topic by name when the list is long, and says when there is none', async () => {
+    mockNotes = Array.from({ length: 12 }, (_, i) => ({
+      id: `n${i}`, noteFormat: 'study', isPublished: true, grade: '7', subject: 'Integrated Science', title: `2.${i + 1} Topic ${'ABCDEFGHIJKL'[i]}`,
+    }))
+    mount('/study-topic?subject=integrated-science')
+    const box = await screen.findByRole('searchbox', { name: 'Find a topic' })
+    expect(screen.getAllByRole('link', { name: /^Topic/ })).toHaveLength(12)
+    fireEvent.change(box, { target: { value: 'topic c' } })
+    expect(screen.getByText('1 topic found')).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: /^Topic/ })).toHaveLength(1)
+    fireEvent.change(box, { target: { value: 'zzz' } })
+    expect(screen.getByText(/No topic with that name/)).toBeInTheDocument()
+  })
+
+  it('keeps the picked subject in the address, so Back from a topic returns to its list', async () => {
+    mockNotes = [{ id: 'n1', noteFormat: 'study', isPublished: true, grade: '7', subject: 'Integrated Science', title: '2.1 Health' }]
+    render(
+      <MemoryRouter initialEntries={['/study-topic']}>
+        <StudyTopicPage />
+        <Routes><Route path="*" element={<Where />} /></Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Integrated Science' }))
+    expect(screen.getByTestId('where').textContent).toBe('/study-topic?subject=integrated-science')
+    expect(screen.getByRole('link', { name: /Health/ })).toBeInTheDocument()
   })
 
   it('says "Not tried yet" only when the scores are really in', async () => {
@@ -122,7 +162,7 @@ describe('StudyTopicPage', () => {
     expect(await screen.findByRole('heading', { name: 'Ratio and Proportion' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Take a quiz' }))
       .toHaveAttribute('href', '/take-quiz?subject=mathematics&topic=ratio-and-proportion')
-    fireEvent.click(screen.getByRole('button', { name: 'Read notes' }))
+    fireEvent.click(screen.getByRole('link', { name: 'Read notes' }))
     expect(await screen.findByText('Note page')).toBeInTheDocument()
   })
 

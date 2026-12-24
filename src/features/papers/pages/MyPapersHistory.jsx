@@ -32,9 +32,9 @@ import {
 } from '../lib/myAttemptsCore'
 import { answersPath } from '../quiz/lib/pastAnswers'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import Skeleton from '../../../shared/components/Skeleton'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import LearnerLoading from '../../../shared/components/LearnerLoading'
+import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 
 function paperFacts(paper, fallback = {}) {
   const subject = paper?.subject ?? fallback.subject ?? null
@@ -74,9 +74,9 @@ function QuizCard({ group, paper }) {
         </div>
       </div>
       <div className="zs-ma-actions">
-        <Link to={answersPath(group.paperId, 'exam')} className="lhx-btn lhx-btn-sm lhx-btn-white is-wide">See my answers</Link>
-        <Link to={f.viewTo} className="lhx-btn lhx-btn-sm lhx-btn-white">Open paper</Link>
-        <Link to={quizPath(group.paperId)} className="lhx-btn lhx-btn-sm lhx-btn-primary">Try again</Link>
+        <Link to={answersPath(group.paperId, 'exam')} className="lhx-btn lhx-btn-sm lhx-btn-second is-wide">See my answers</Link>
+        <Link to={f.viewTo} className="lhx-btn lhx-btn-sm lhx-btn-quiet">Open paper</Link>
+        <Link to={quizPath(group.paperId)} className="lhx-btn lhx-btn-sm lhx-btn-second">Try again</Link>
       </div>
     </article>
   )
@@ -98,8 +98,8 @@ function PractisedCard({ run, paper }) {
         </div>
       </div>
       <div className="zs-ma-actions">
-        <Link to={answersPath(run.paperId, 'practice')} className="lhx-btn lhx-btn-sm lhx-btn-white">See my answers</Link>
-        <Link to={`${quizPath(run.paperId)}?mode=practice`} className="lhx-btn lhx-btn-sm lhx-btn-primary">Practise again</Link>
+        <Link to={answersPath(run.paperId, 'practice')} className="lhx-btn lhx-btn-sm lhx-btn-second">See my answers</Link>
+        <Link to={`${quizPath(run.paperId)}?mode=practice`} className="lhx-btn lhx-btn-sm lhx-btn-second">Practise again</Link>
       </div>
     </article>
   )
@@ -120,8 +120,8 @@ function PracticeCard({ group, paper }) {
         </div>
       </div>
       <div className="zs-ma-actions">
-        <Link to={f.viewTo} className="lhx-btn lhx-btn-sm lhx-btn-white">Open paper</Link>
-        <Link to={`/papers/${group.paperId}/practice`} className="lhx-btn lhx-btn-sm lhx-btn-primary">Practise again</Link>
+        <Link to={f.viewTo} className="lhx-btn lhx-btn-sm lhx-btn-quiet">Open paper</Link>
+        <Link to={`/papers/${group.paperId}/practice`} className="lhx-btn lhx-btn-sm lhx-btn-second">Practise again</Link>
       </div>
     </article>
   )
@@ -129,7 +129,7 @@ function PracticeCard({ group, paper }) {
 
 export default function MyPapersHistory() {
   const { currentUser } = useAuth()
-  const goUp = useGoUp('/papers')
+  const back = useBackTo('/papers')
   const [quizRows, setQuizRows] = useState([])
   const [practiceRows, setPracticeRows] = useState([])
   const [runs, setRuns] = useState([])
@@ -137,6 +137,8 @@ export default function MyPapersHistory() {
   const [loading, setLoading] = useState(true)
   // A read failed, so an empty page may not be the truth.
   const [errored, setErrored] = useState(false)
+  const [tries, setTries] = useState(0)
+  const retry = () => setTries((n) => n + 1)
 
   useEffect(() => {
     if (!currentUser) return
@@ -164,7 +166,7 @@ export default function MyPapersHistory() {
       .then((list) => { if (!cancelled && Array.isArray(list)) setPapers(list) })
       .catch(() => { /* names fall back to what the runs saved */ })
     return () => { cancelled = true }
-  }, [currentUser])
+  }, [currentUser, tries])
 
   const byId = useMemo(() => new Map(papers.map((p) => [p.id, p])), [papers])
   const quizGroups = useMemo(() => groupQuizAttempts(quizRows), [quizRows])
@@ -176,21 +178,15 @@ export default function MyPapersHistory() {
     <>
       <SeoHelmet title="My attempts" description="Your past-paper quiz results and timed practice." path="/my-papers" noIndex />
 
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Papers" onClick={goUp} />
-      </div>
-
       <div className="zs-ma">
-        <h1 className="zs-ma-h1">My attempts</h1>
-        <p className="zs-ma-lead">Every past paper you have tried, newest first.</p>
+        <LearnerPageTop back={back} title="My attempts" sub="Every past paper you have tried, newest first." />
 
         {loading ? (
-          <div className="zs-ma-list">
-            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-3xl" />)}
-          </div>
+          <LearnerLoading label="Loading your attempts…" onRetry={retry} />
         ) : errored && empty ? (
           <div role="alert" className="lhx-card zs-ma-empty">
-            <p>We could not load your attempts. Check your connection and open this page again.</p>
+            <p>We could not load your attempts. Check your connection.</p>
+            <button type="button" className="lhx-btn lhx-btn-second" onClick={retry}>Try again</button>
           </div>
         ) : empty ? (
           <div className="lhx-card zs-ma-empty">

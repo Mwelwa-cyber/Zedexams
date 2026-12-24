@@ -20,9 +20,11 @@
  *      cannot leave is the failure mode `LearnerOnlyRoute` was careful about
  *      for teachers, and it applies here too.
  */
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import Button from '../../../shared/components/Button'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import Icon from '../../../shared/components/Icon'
 import { BookOpen, ChevronRight, Clock, FileText, LogOut } from '../../../shared/components/icons'
 import { LEARNER_GRADES } from '../../../config/curriculum'
@@ -45,6 +47,7 @@ export default function GradeWaitlistScreen() {
   const { userProfile, logout } = useAuth()
   const navigate = useNavigate()
   const grade = userProfile?.grade
+  const [askSignOut, setAskSignOut] = useState(false)
 
   return (
     <div className="learner-palette theme-bg flex justify-center px-0 py-3 sm:p-6">
@@ -95,14 +98,24 @@ export default function GradeWaitlistScreen() {
 
         <Button
           variant="ghost"
-          size="md"
+          size="lg"
           fullWidth
           className="mt-3"
           leadingIcon={<Icon as={LogOut} size="sm" />}
-          onClick={() => logout()}
+          onClick={() => setAskSignOut(true)}
         >
           Sign out
         </Button>
+        <ConfirmDialog
+          open={askSignOut}
+          emphasis="cancel"
+          title="Sign out of ZedExams?"
+          message="You will need to sign in again to come back."
+          cancelLabel="Stay signed in"
+          confirmLabel="Sign out"
+          onCancel={() => setAskSignOut(false)}
+          onConfirm={() => { setAskSignOut(false); logout() }}
+        />
       </div>
     </div>
   )

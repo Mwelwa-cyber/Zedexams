@@ -208,7 +208,7 @@ export function cardState(paper, { best = null, run = null, practised = null, un
   // Not started: Open, which opens the paper itself. The quiz is started from
   // the paper's own quiz card (owner, 2026-12-20: Start on the list went
   // straight into the quiz; "it's supposed to open the past paper").
-  return { kind: CARD_KIND.NEW, text: 'Not started', percent: 0, action: { label: 'Open', href: viewPath(paper), primary: true } }
+  return { kind: CARD_KIND.NEW, text: 'Not started', percent: 0, action: { label: 'Open', href: viewPath(paper), primary: false } }
 }
 
 /**

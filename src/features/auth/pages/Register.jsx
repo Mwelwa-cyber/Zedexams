@@ -11,8 +11,9 @@ import { NAME_MAX_LENGTH } from '../../../config/nameLimits'
 import { MIN_PASSWORD_LENGTH } from '../../../utils/passwordPolicy'
 import { requiresGuardianConsent } from '../../../utils/guardianConsent'
 import { DOB_SOURCE, isKnownDobSource } from '../../../utils/ageAnswerCore'
-import AuthShell, { AUTH_INPUT_CLASS, AUTH_LABEL_CLASS } from '../components/AuthShell'
+import AuthShell, { AUTH_INPUT_CLASS, AUTH_LABEL_CLASS, AUTH_TEXT_LINK } from '../components/AuthShell'
 import Button from '../../../shared/components/Button'
+import { useBackTo } from '../../../shared/hooks/useGoBack'
 import GoogleSignInButton from '../components/GoogleSignInButton'
 import FullScreenLoader from '../../../shared/components/FullScreenLoader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -239,6 +240,15 @@ export default function Register() {
     next.set('step', step)
     setSearchParams(next, { replace: true })
   }, [step, requestedStep, searchParams, setSearchParams])
+
+  // Every step is the same page, so the browser keeps the old scroll: on a
+  // small phone the next question opened half way down, its Back out of sight.
+  const lastStep = useRef(step)
+  useEffect(() => {
+    if (lastStep.current === step) return
+    lastStep.current = step
+    window.scrollTo(0, 0)
+  }, [step])
 
   const advance = useCallback((patch, nextStep) => {
     setFlow(writeSignupFlow(patch))
@@ -493,12 +503,27 @@ export default function Register() {
     else goToEmailCheck(navigate, flow.verificationSendFailed === true)
   }, [flow.provider, flow.verificationSendFailed, navigate])
 
+  // One step back, until the account is made. The account step goes back to
+  // "who is joining?" and never to the age question: the first answer to that
+  // is the answer, and a Back straight after it would invite another.
+  const leave = useBackTo('/')
+  const goToRole = useCallback(() => {
+    const next = new URLSearchParams(searchParams)
+    next.set('step', STEP.ROLE)
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams])
+  let back = null
+  if (step === STEP.ROLE) back = leave
+  if (step === STEP.AUTH && !flow.accountCreated) back = { label: 'Back', go: goToRole }
+
   if (leaving) return <FullScreenLoader label="Opening your home page…" />
 
   return (
     <AuthShell
       title="Create your account"
       subtitle={step === STEP.ROLE ? 'First, who is joining?' : null}
+      back={back}
+      logoLink={!flow.accountCreated}
     >
       <SeoHelmet
         title="Create account"
@@ -823,7 +848,7 @@ export default function Register() {
         {(step === STEP.ROLE || step === STEP.AUTH) && (
           <p className="text-center text-[13px] text-[color:var(--text-muted)] mt-4">
             Already registered?{' '}
-            <Link to="/login" className="text-[var(--accent)] font-semibold hover:underline">
+            <Link to="/login" className={`${AUTH_TEXT_LINK} text-[var(--accent)]`}>
               Sign In
             </Link>
           </p>
@@ -905,7 +930,7 @@ function EyeBtn({ shown, onClick }) {
       type="button"
       onClick={onClick}
       onMouseDown={e => e.preventDefault()}
-      className="absolute right-2.5 top-1/2 -translate-y-1/2 z-[2] flex items-center justify-center w-9 h-9 rounded-lg text-[15px] leading-none select-none text-[color:var(--text-muted)] hover:text-[color:var(--text)] transition-transform active:scale-90 bg-transparent shadow-none p-0 min-h-0"
+      className="absolute right-1.5 top-1/2 -translate-y-1/2 z-[2] flex items-center justify-center w-11 h-11 rounded-lg text-[15px] leading-none select-none text-[color:var(--text-muted)] hover:text-[color:var(--text)] transition-transform active:scale-90 bg-transparent shadow-none p-0 min-h-0"
       aria-label={shown ? 'Hide password' : 'Show password'}
       aria-pressed={shown}
       tabIndex={-1}

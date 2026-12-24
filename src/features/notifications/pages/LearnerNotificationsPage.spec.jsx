@@ -151,11 +151,26 @@ describe('LearnerNotificationsPage (prototype-v6)', () => {
     expect(screen.getByText('TIMETABLE ROUTE')).toBeInTheDocument()
   })
 
-  it('a read card without an action neither re-marks nor navigates', () => {
+  it('a message that opens nothing is a plain card, not a button; one that opens a page shows an arrow', () => {
     renderPage()
-    fireEvent.click(screen.getByText("Today's quiz is ready").closest('button'))
-    expect(markRead).not.toHaveBeenCalled()
+    expect(screen.getByText("Today's quiz is ready").closest('button')).toBeNull()
+    fireEvent.click(screen.getByText("Today's quiz is ready"))
+    expect(markRead).not.toHaveBeenCalled() // read already
     expect(screen.queryByText('TIMETABLE ROUTE')).not.toBeInTheDocument()
+    expect(screen.getByText('Exams in 12 days').closest('button').querySelector('.lhx-notif-go')).not.toBeNull()
+  })
+
+  it('an unread plain card marks itself read once it has been seen, and a link waits for its tap', () => {
+    vi.useFakeTimers()
+    try {
+      mockValue = { ...mockValue, notifications: seed.map((n) => ({ ...n, read: false })) }
+      renderPage()
+      expect(markRead).not.toHaveBeenCalled()
+      act(() => { vi.advanceTimersByTime(3100) })
+      expect(markRead.mock.calls).toEqual([['n2']])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('a feed that failed to load says so instead of "all caught up"', () => {

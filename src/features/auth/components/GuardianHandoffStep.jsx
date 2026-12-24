@@ -64,7 +64,7 @@ export default function GuardianHandoffStep({
         type="button"
         onClick={onSendInstead}
         disabled={busy}
-        className="w-full rounded-[10px] border border-[#E3D9CC] bg-white text-[#C5613F] font-bold py-2.5 text-[13.5px] disabled:opacity-60"
+        className="w-full rounded-[10px] border border-[#E3D9CC] bg-white text-[#C5613F] font-bold min-h-[48px] py-2.5 text-[14px] disabled:opacity-60"
       >
         They&apos;re not here — send a message instead
       </button>

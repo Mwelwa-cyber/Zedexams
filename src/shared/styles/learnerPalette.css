@@ -15,7 +15,7 @@
   --text: #2b2d51;
   --text-muted: #5f6592;
   --border: #e4e7fb;
-  --accent: #c94418;
+  --accent: #c2410c; /* the same orange as --lhx-action in learnerTheme.css */
   --accent-bg: #fff0e8;
   --accent-fg: #b8441f;
   --accent-text: #ffffff;

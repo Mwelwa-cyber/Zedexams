@@ -11,7 +11,6 @@ import {
   pickTopicQuestions,
   toRunnerQuestion,
   topicQuizPath,
-  scoreLine,
 } from './topicQuizCore.js'
 
 let failures = 0
@@ -86,9 +85,8 @@ test('the question travels unchanged; only bookkeeping is added', () => {
   assert.equal(q.section, 'From the 2019 past paper, question 2')
 })
 
-test('links and score lines', () => {
+test('links', () => {
   assert.equal(topicQuizPath({ grade: '7', slug: 'integrated-science', key: 'plants' }), '/topics/7/integrated-science/plants')
-  assert.equal(scoreLine({ right: 7, total: 10 }), '7 of 10')
 })
 
 if (failures) {

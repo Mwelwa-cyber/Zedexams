@@ -15,15 +15,18 @@
  * (shared/utils/backHandlerCore.js). With history behind the page it
  * declines and the shell steps back as before.
  *
- * Headless. A no-op on the web, where nothing calls the back registry.
+ * It also keeps the log of which page is behind which, on the web too: every
+ * back button reads it, and ScrollToTop writes it without the query.
+ *
+ * Headless. On the web the press above never reaches it.
  */
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { App as CapacitorApp } from '@capacitor/app'
 import useBackHandler from '../shared/hooks/useBackHandler'
 import { useToast } from '../shared/components/Toast'
 import {
-  EXIT_CONFIRM_WINDOW_MS, declaredPageParent, noHistoryBackAction, readHistoryIdx,
+  EXIT_CONFIRM_WINDOW_MS, declaredPageParent, noHistoryBackAction, readHistoryIdx, recordHistoryEntry,
 } from '../shared/utils/navHistoryCore.js'
 
 export default function NativeBackFallback() {
@@ -31,12 +34,15 @@ export default function NativeBackFallback() {
   const location = useLocation()
   const toast = useToast()
   const lastExitPressAt = useRef(null)
+  const path = `${location.pathname}${location.search}`
+
+  useEffect(() => { recordHistoryEntry(readHistoryIdx(), path) }, [location.key, path])
 
   useBackHandler(true, () => {
     const now = Date.now()
     const action = noHistoryBackAction({
       idx: readHistoryIdx(),
-      pathname: location.pathname,
+      pathname: path,
       parent: declaredPageParent(),
       now,
       lastExitPressAt: lastExitPressAt.current,

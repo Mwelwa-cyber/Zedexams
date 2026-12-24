@@ -107,7 +107,7 @@ await esbuild.build({
   format: 'esm',
   platform: 'node',
   jsx: 'automatic',
-  loader: { '.js': 'jsx', '.jsx': 'jsx', '.css': 'empty' },
+  loader: { '.js': 'jsx', '.jsx': 'jsx', '.css': 'empty', '.svg': 'text' },
   external: ['react', 'react-dom', 'react/jsx-runtime'],
   // Audio is STUBBED, not bundled. `spellingSpeech` reaches /api/tts through
   // utils/tts → firebase/config, which drags the whole Firebase client (and
@@ -121,6 +121,18 @@ await esbuild.build({
     name: 'stub-speech',
     setup(build) {
       build.onResolve({filter: /spellingSpeech(\.js)?$/}, () => ({path: speechStub}))
+    },
+  }, {
+    // The pop-up frame draws on <body> through a portal, which static
+    // rendering has none of: draw it where it is instead.
+    name: 'portal-in-place',
+    setup(build) {
+      build.onLoad({filter: /BottomSheet\.jsx$/}, ({path}) => ({
+        loader: 'jsx',
+        contents: readFileSync(path, 'utf8')
+          .replace("import { createPortal } from 'react-dom'", 'const createPortal = (node) => node')
+          .replace('document.body)', 'null)'),
+      }))
     },
   }],
   logLevel: 'warning',
@@ -204,10 +216,10 @@ function roundMarkup(word) {
     <div class="lhx-sp-slots">${[...word].map((l) => `<span class="lhx-sp-slot is-filled">${l}</span>`).join('')}</div>
     <div class="lhx-sp-tiles">${letters.map((l) => `<button type="button" class="lhx-sp-tile">${l}</button>`).join('')}</div>
     <div class="lhx-sp-controls">
-      <button type="button" class="lhx-sp-ghost">⌫ Undo</button>
-      <button type="button" class="lhx-sp-ghost">↺ Clear</button>
+      <button type="button" class="lhx-btn lhx-btn-second lhx-sp-ghost">⌫ Undo</button>
+      <button type="button" class="lhx-btn lhx-btn-second lhx-sp-ghost">↺ Clear</button>
     </div>
-    <button type="button" class="lhx-sp-check">Check</button>
+    <button type="button" class="lhx-btn lhx-btn-primary lhx-btn-block lhx-sp-check">Check</button>
     <div class="lhx-sp-feedback">
       <div class="lhx-sp-fb is-no">
         <p class="lhx-sp-fb-title">Not quite — look again</p>
@@ -215,8 +227,8 @@ function roundMarkup(word) {
         <p class="lhx-sp-fb-word">${[...word].map((l, i) => (i === 6 ? `<span class="lhx-sp-fb-mark">${l}</span>` : l)).join('')}</p>
         <p class="lhx-sp-fb-where">It goes wrong at letter 7 — you put <b>A</b>, it is <b>I</b>.</p>
         <div class="lhx-sp-fb-actions">
-          <button type="button" class="lhx-sp-fix">✂️ Let's fix this</button>
-          <button type="button" class="lhx-sp-ghost">Skip — I've got it</button>
+          <button type="button" class="lhx-btn lhx-btn-primary">✂️ Let's fix this</button>
+          <button type="button" class="lhx-btn lhx-btn-second lhx-sp-ghost">Skip — I've got it</button>
         </div>
         <p class="lhx-sp-fb-note">This one comes back later with no help.</p>
       </div>
@@ -261,6 +273,8 @@ const SCREENS = [
 
 const css = [
   join(ROOT, 'src/shared/styles/learnerTheme.css'),
+  join(ROOT, 'src/shared/styles/learnerSheet.css'),
+  join(ROOT, 'src/shared/components/finishCard.css'),
   join(ROOT, 'src/features/games/gamesProto.css'),
   join(ROOT, 'src/features/games/components/spelling.css'),
 ].map((file) => readFileSync(file, 'utf8')).join('\n')
