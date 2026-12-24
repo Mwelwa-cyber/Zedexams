@@ -36,7 +36,11 @@ export const CLASS_BLANKS = Object.freeze({
 })
 const CLASS_DETAILS = ['school', 'stream', 'classTeacherName', 'classTeacherUid', 'curriculum']
 /** Fields of a learner's row worth asking the teacher for again. */
-const LEARNER_DETAILS = ['admissionNumber', 'gender', 'dateOfBirth', 'parentPhone', 'admissionDate', 'previousSchool']
+const LEARNER_WORDS = {
+  admissionNumber: 'admission number', gender: 'gender', dateOfBirth: 'date of birth',
+  parentPhone: "parent's phone", admissionDate: 'admission date', previousSchool: 'previous school',
+}
+const LEARNER_DETAILS = Object.keys(LEARNER_WORDS)
 
 const isEmptyList = (v) => Array.isArray(v) && v.length === 0
 const distinct = (rows, key) => new Set(rows.map((r) => r?.[key]).filter(Boolean)).size
@@ -198,7 +202,7 @@ function describeClass(v) {
   if (v.detailsGone) out.push('school, stream, class teacher and curriculum empty')
   if (v.countReset) out.push(`count says 0, has ${plural(v.learnerCount, 'active learner')}`)
   if (v.resetLearners) {
-    const missing = Object.entries(v.missing).map(([f, n]) => `${f} ${n}`).join(', ')
+    const missing = Object.entries(v.missing).map(([f, n]) => `${LEARNER_WORDS[f]} ${n}`).join(', ')
     out.push(`${v.resetLearners} of ${plural(v.learners, 'learner')} reset${missing ? ` (now empty: ${missing})` : ''}`)
   }
   return out.join('; ')

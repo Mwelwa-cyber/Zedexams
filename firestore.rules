@@ -1007,13 +1007,21 @@ service cloud.firestore {
     // curriculumUpdateSourceState is internal scraper state (source URLs,
     // checksums, body hints) that has no client reader at all.
     //
-    // Writes stay admin-only across the whole collection, unchanged.
+    // Writes stay admin-only across the whole collection. The Developer
+    // switches (settings/global.featureFlags) change the site for everybody,
+    // so only a super admin may touch them. The settings page writes only the
+    // fields that changed, so an ordinary admin's save of anything else passes.
     function isPublicSettingsDoc(settingId) {
       return settingId in ['global', 'quizLibrary'];
     }
     match /settings/{settingId} {
       allow read: if isPublicSettingsDoc(settingId) || isAdmin();
-      allow write: if isAdmin();
+      allow create: if isAdmin() && (settingId != 'global'
+        || !('featureFlags' in request.resource.data) || isSuperAdmin());
+      allow update: if isAdmin() && (settingId != 'global'
+        || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['featureFlags'])
+        || isSuperAdmin());
+      allow delete: if isAdmin() && (settingId != 'global' || isSuperAdmin());
     }
 
     // ── examTimetables (official ECZ exam schedules, per grade+year) ──

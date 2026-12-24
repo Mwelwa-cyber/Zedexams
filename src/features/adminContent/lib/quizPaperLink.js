@@ -114,9 +114,40 @@ export function unassignWarning(link) {
     title: 'This quiz is attached to a past paper',
     message: [
       certainty,
-      'Unassigning it un-publishes the quiz, which is what breaks the link: the paper stays visible in the archive with its Start Quiz button, and every learner who presses it — signed in or out, free or paid — gets "Quiz not available".',
-      'Publish the quiz again to restore it, or remove the quiz from the paper in the Past Paper Studio if you meant to take it down for good.',
+      'If you take the quiz down, the paper stays visible in the archive with its Start Quiz button, and every learner who presses it, signed in or out, free or paid, is told "Quiz not available".',
+      'Publish the quiz again to bring it back, or remove the quiz from the paper in the Past Paper Studio if you meant to take it down for good.',
     ].join(' '),
-    confirmLabel: 'Unassign anyway',
+    confirmLabel: 'Take it down anyway',
   }
+}
+
+/** The past paper on the learners' list that opens this quiz, or null. */
+export function livePaperFor(quiz, papers = []) {
+  const { paperId } = describeQuizPaperLink(quiz, papers)
+  const paper = paperId && papers.find((p) => trimmedString(p?.id) === paperId)
+  return paper && paper.status === 'published' ? paper : null
+}
+
+/** What the delete box adds when a quiz belongs to a past paper, or ''. */
+export function deletePaperWarning(quiz, papers = []) {
+  const live = livePaperFor(quiz, papers)
+  if (live) {
+    return `Learners open this quiz from the past paper “${live.title || 'Untitled'}”, which is live now. The paper will stay on their list, but its quiz will be gone.`
+  }
+  const link = describeQuizPaperLink(quiz, papers)
+  if (!link.linked) return ''
+  return link.paperTitle
+    ? `This is the quiz of the past paper “${link.paperTitle}”.`
+    : 'This quiz was made for a past paper.'
+}
+
+/** The same for several quizzes at once, naming the live papers. */
+export function bulkDeletePaperWarning(quizzes = [], papers = []) {
+  const live = quizzes.map((quiz) => livePaperFor(quiz, papers)).filter(Boolean)
+  if (!live.length) return ''
+  const names = live.slice(0, 3).map((p) => `“${p.title || 'Untitled'}”`).join(', ')
+  const more = live.length > 3 ? ` and ${live.length - 3} more` : ''
+  return live.length === 1
+    ? `1 of them is the quiz of a past paper learners can open now: ${names}. That paper will have no quiz.`
+    : `${live.length} of them are the quizzes of past papers learners can open now: ${names}${more}. Those papers will have no quiz.`
 }

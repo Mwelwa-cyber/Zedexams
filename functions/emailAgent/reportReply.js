@@ -17,6 +17,10 @@
  *     reporter may be a learner, and the person reported may read that inbox);
  *   • the report is claimed in a transaction (`reply.state: "sending"`), so a
  *     double press, or two admins pressing together, sends one email.
+ *   • a suggestion from /admin/feedback (kind "feedback", the `feedback`
+ *     collection) is answered the same way, but the address typed into it was
+ *     written by the person's own browser, so it must also be the address of
+ *     the account that sent it.
  * What was sent is recorded on the report: `reply` holds the latest one and
  * `replyHistory` every one, with who sent it and when.
  *
@@ -27,8 +31,9 @@
 const {FieldValue, Timestamp} = require("firebase-admin/firestore");
 const core = require("./emailAgentCore");
 
-const COLLECTION = "contactMessages";
+const COLLECTIONS = {report: "contactMessages", feedback: "feedback"};
 const SUBJECT = "Re: your message to ZedExams";
+const FEEDBACK_SUBJECT = "Re: your suggestion to ZedExams";
 // A claim older than this is a crashed send, not one in progress.
 const STALE_SENDING_MS = 5 * 60 * 1000;
 
@@ -77,15 +82,33 @@ function validateReportReply(report, {text, to} = {}, nowMs = Date.now()) {
  *
  * @param {object} args
  * @param {FirebaseFirestore.Firestore} args.db
- * @param {string} args.id contactMessages doc id
+ * @param {string} args.id the document's id
  * @param {string} args.text the reply as the admin edited it
  * @param {string} args.to the address the admin saw on the card
  * @param {{send: Function}} args.mailer
  * @param {string} args.sentBy admin uid
+ * @param {"report"|"feedback"} [args.kind] which inbox the message is in
+ * @param {(uid: string) => Promise<string|null>} [args.accountEmail] needed for "feedback"
  * @param {number} [args.nowMs]
  */
-async function sendReportReply({db, id, text, to, mailer, sentBy, nowMs = Date.now()}) {
-  const ref = db.collection(COLLECTION).doc(id);
+async function sendReportReply({db, id, text, to, mailer, sentBy, kind = "report", accountEmail, nowMs = Date.now()}) {
+  const collection = Object.hasOwn(COLLECTIONS, kind) ? COLLECTIONS[kind] : null;
+  if (!collection) return {status: "refused", reason: "report-not-found"};
+  const ref = db.collection(collection).doc(id);
+
+  if (kind === "feedback") {
+    try {
+      const snap = await ref.get();
+      if (!snap.exists) return {status: "refused", reason: "report-not-found"};
+      const email = core.cleanEmail(await accountEmail(snap.data().uid));
+      const seen = core.cleanEmail(typeof to === "string" ? to : "");
+      if (!email || !seen || email.toLowerCase() !== seen.toLowerCase()) {
+        return {status: "refused", reason: "not-account-email"};
+      }
+    } catch (err) {
+      return {status: "refused", reason: clamp(err)};
+    }
+  }
 
   let decision;
   try {
@@ -107,6 +130,8 @@ async function sendReportReply({db, id, text, to, mailer, sentBy, nowMs = Date.n
   } catch (err) {
     return {status: "refused", reason: err.reason || clamp(err)};
   }
+
+  if (kind === "feedback") decision.subject = FEEDBACK_SUBJECT;
 
   try {
     await mailer.send({to: decision.to, subject: decision.subject, text: decision.text});
@@ -135,6 +160,7 @@ async function sendReportReply({db, id, text, to, mailer, sentBy, nowMs = Date.n
 
 module.exports = {
   SUBJECT,
+  FEEDBACK_SUBJECT,
   STALE_SENDING_MS,
   validateReportReply,
   sendReportReply,

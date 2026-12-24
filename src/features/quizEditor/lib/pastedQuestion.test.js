@@ -172,7 +172,8 @@ test('the answer is touched only by an answer line, or when it would point past 
   assert.strictEqual(withLine.patch.correctAnswer, 2)
   assert.strictEqual(withLine.undo.correctAnswer, 0)
   const pastEnd = pastedQuestionPatch(blank({ correctAnswer: 3 }), PASTE)
-  assert.strictEqual(pastEnd.patch.correctAnswer, 0)
+  // Nothing ticked: an answer nobody chose is never set to A.
+  assert.strictEqual(pastEnd.patch.correctAnswer, '')
   assert.strictEqual(pastEnd.undo.correctAnswer, 3)
 })
 

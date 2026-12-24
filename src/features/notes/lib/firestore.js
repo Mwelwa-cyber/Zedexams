@@ -19,6 +19,7 @@ import { buildNoteSearchText } from '../reader/readerCore'
 import { deleteLessonDoc } from '../../../utils/deleteLessonDoc'
 import { loadGradeMaterials, usableNotesList } from '../../../utils/notesList'
 import { hasHubFields } from './hubNote'
+import { isBlindEmpty } from '../../../shared/utils/liveRead'
 
 const NOTES = 'lessons'
 
@@ -34,25 +35,27 @@ export async function getNote(id) {
   return snap.exists() ? { id: snap.id, ...snap.data() } : null
 }
 
+/** Follow a note's status, so an editor left open notices that the note went
+ *  live (or came back) from another tab or by another admin. */
+export function watchNoteStatus(id, onStatus) {
+  if (!id) return () => {}
+  return onSnapshot(
+    doc(db, NOTES, id),
+    (snap) => { if (snap.exists()) onStatus(snap.data().status || NOTE_STATUS.DRAFT) },
+    (err) => console.warn('[notes] watchNoteStatus error:', err),
+  )
+}
+
 /**
- * Subscribe to a teacher's own notes (drafts + published) with optional filters.
- * `uid` is required — the Firestore security rule on the `lessons` collection
- * only allows non-admin teachers to list documents they own (createdBy) or that
- * are published. Omitting this filter would cause every query for a regular
- * teacher to fail with "Missing or insufficient permissions."
- * Returns an unsubscribe function. Pass an `onChange` callback that gets the array.
+ * Follow every note, newest edit first, with optional filters. Admin pages
+ * only: the `lessons` rule lets an admin list all notes, and refuses this
+ * query to anyone else. `createdBy` narrows it to one author.
+ * `onChange(notes, { blind })`: blind means an empty answer that came from this
+ * device, not from the server, so it does not say there are no notes.
  */
-export function subscribeAdminNotes({ uid, subject, grade, status } = {}, onChange, onError) {
-  if (!uid) {
-    console.error('[notes] subscribeAdminNotes: uid is required')
-    onError?.(new Error('subscribeAdminNotes: uid is required'))
-    return () => {}
-  }
-  const constraints = [
-    // Always scope to the caller's own notes so the query satisfies the
-    // Firestore security rule (`createdBy == request.auth.uid`).
-    where('createdBy', '==', uid),
-  ]
+export function subscribeAdminNotes({ createdBy, subject, grade, status } = {}, onChange, onError) {
+  const constraints = []
+  if (createdBy) constraints.push(where('createdBy', '==', createdBy))
   if (subject) constraints.push(where('subject', '==', subject))
   if (grade)   constraints.push(where('grade', '==', String(grade)))
   if (status)  constraints.push(where('status', '==', status))
@@ -61,15 +64,27 @@ export function subscribeAdminNotes({ uid, subject, grade, status } = {}, onChan
   const q = query(collection(db, NOTES), ...constraints)
   return onSnapshot(
     q,
-    (snap) => {
-      const notes = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-      onChange(notes)
-    },
+    { includeMetadataChanges: true },
+    (snap) => onChange(snap.docs.map(d => ({ id: d.id, ...d.data() })), { blind: isBlindEmpty(snap) }),
     (err) => {
       console.error('[notes] subscribeAdminNotes error:', err)
       onError?.(err)
     },
   )
+}
+
+const makerNames = new Map()
+
+/** The names of the people who made the listed notes: `{ uid: name }`. A name
+ *  that cannot be read is left out. Each person is looked up once. */
+export async function fetchMakerNames(uids) {
+  await Promise.all([...new Set(uids)].filter((u) => u && !makerNames.has(u)).map(async (uid) => {
+    try {
+      const snap = await getDoc(doc(db, 'users', uid))
+      if (snap.exists()) makerNames.set(uid, snap.data().displayName || snap.data().email || '')
+    } catch { /* looked up again next time */ }
+  }))
+  return Object.fromEntries(makerNames)
 }
 
 /** Subscribe to published notes for a specific grade (used by the learner side).

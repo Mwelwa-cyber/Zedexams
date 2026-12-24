@@ -689,7 +689,9 @@ async function getMonthToDateRevenueUsd() {
         .get();
     let zmw = 0;
     snap.forEach((doc) => {
-      zmw += Number((doc.data() || {}).amountZMW || 0);
+      const p = doc.data() || {};
+      // What really arrived, when that is known (a payment confirmed for less).
+      zmw += Number(p.amountReceivedZMW ?? p.amountZMW ?? 0) || 0;
     });
     const revenueUsd = zmw / (await getResolvedZmwPerUsd());
     revenueCache = {expiresAt: nowMs + REVENUE_CACHE_TTL_MS, monthKey, revenueUsd};

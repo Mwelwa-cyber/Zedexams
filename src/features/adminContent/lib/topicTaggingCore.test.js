@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {
   TAG_BATCH, subjectsFor, gradesFor, papersFor, paperLabel, questionRows, taggedCount, buildBatches,
   batchPayload, suggestionsByKey, groupResults, toggleGroup, groupTickState, savePlan, progressLine,
-  CALL_GAP_MS, waitBeforeNext,
+  CALL_GAP_MS, waitBeforeNext, tagDraftKey, packTagDraft, unpackTagDraft,
 } from './topicTaggingCore.js'
 import { toPlainText } from '../../../editor/richPlainText.js'
 
@@ -23,6 +23,8 @@ test('subjects, grades and papers count only papers with a quiz', () => {
   assert.deepEqual(papersFor(INDEX, '7', 'science').map((p) => p.id), ['p2', 'p1'])
   assert.equal(paperLabel({ year: 2019, paperNumber: 2 }), '2019 · Paper 2')
   assert.equal(paperLabel({}), 'Undated')
+  assert.equal(paperLabel({ year: 2024, source: 'ecz' }), '2024 · ECZ')
+  assert.equal(paperLabel({ year: 2024, source: 'prisca' }), '2024 · PRISCA mock')
 })
 
 // The page's own projection, so the test reads questions the way the page does.
@@ -115,6 +117,18 @@ test('calls are spaced to stay under the 6-a-minute limit', () => {
   assert.equal(waitBeforeNext(0, 4000, 10000), 6000)
   assert.equal(waitBeforeNext(0, 12000, 10000), 0)
   assert.ok(CALL_GAP_MS >= 10000, 'six calls a minute means at least 10 s apart')
+})
+
+test('unfinished suggestions and ticks survive leaving, and go once saved', () => {
+  const rows = [{ key: 'q/a', currentTopic: '' }, { key: 'q/b', currentTopic: '' }]
+  const state = { rows, asked: rows, suggestions: { 'q/a': 'Ratio' }, noteTopics: [], ticked: new Set(['q/a']), replaceExisting: true }
+  const draft = JSON.parse(JSON.stringify(packTagDraft(state, 5)))
+  const back = unpackTagDraft(draft, rows)
+  assert.deepEqual([back.at, back.asked, [...back.ticked], back.replaceExisting], [5, rows, ['q/a'], true])
+  assert.equal(packTagDraft({ ...state, rows: [{ key: 'q/a', currentTopic: 'Ratio' }, rows[1]] }), null, 'saved: nothing left to keep')
+  assert.equal(unpackTagDraft(draft, [{ key: 'other/x' }]), null, 'the questions are gone')
+  assert.equal(unpackTagDraft(null, rows), null)
+  assert.notEqual(tagDraftKey('7', 'english'), tagDraftKey('6', 'english'))
 })
 
 console.log(`topic-tagging: ${passed} tests passed`)

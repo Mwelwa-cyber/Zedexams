@@ -54,10 +54,9 @@ export function contentUnpublishPatch(quiz) {
 
 /** The toast shown after Publish, worded for what the patch actually did. */
 export function publishToast(patch) {
-  if (patch?.quizType === PAST_PAPER_QUIZ_TYPE) return "📄 Published as the past paper's quiz."
-  if (patch?.quizType === 'daily_exam') return '🏆 Published — it stays pinned as a Daily Exam.'
-  if (patch?.examOnly) return '🏆 Published as Exam-only — pin it as Daily Exam when you want to use it.'
-  return '📝 Published — students can practice it now.'
+  if (patch?.quizType === PAST_PAPER_QUIZ_TYPE) return "Published as the past paper's quiz."
+  if (patch?.examOnly) return 'Published as exam-only. It is not in the practice list.'
+  return 'Published. Learners can practise it now.'
 }
 
 /**
@@ -72,13 +71,14 @@ export function isListedExamOnly(quiz) {
 }
 
 /**
- * A published quiz the "needs classification" banner should offer to fix.
- * A past paper's quiz is already classified (as the paper's quiz), even with
- * no `examOnly` flag, which the Studio never writes.
+ * A published quiz with no type at all, which no learner list shows. A long
+ * quiz already marked exam-only has no type on purpose and is left alone, and
+ * so is a quiz that has its type but not the newer `examOnly` flag: learners
+ * find it, so there is nothing for an admin to do.
  */
 export function needsClassification(quiz) {
   if (!quiz?.isPublished || isPastPaperQuiz(quiz)) return false
-  return !quiz.quizType || typeof quiz.examOnly !== 'boolean'
+  return !quiz.quizType && quiz.examOnly !== true
 }
 
 /** The patch "Classify all" writes to one quiz from `needsClassification`. */
@@ -119,9 +119,16 @@ export function classifyToast({ classified, skipped, type }) {
   const kept = skipped === 1
     ? "1 past paper's quiz kept its type"
     : `${skipped} past papers' quizzes kept their type`
-  if (!classified) return `⚠ Nothing classified — ${kept}.`
-  const done = `✅ Classified ${classified} as ${label}`
-  return skipped ? `${done} · ${kept}` : done
+  if (!classified) return `Nothing changed: ${kept}.`
+  const done = `${classified} marked as ${label}`
+  return skipped ? `${done}. ${kept}.` : `${done}.`
+}
+
+/** The state shown on a quiz row: published, waiting for approval, sent back, or draft. */
+export function quizListStatus(quiz) {
+  if (quiz?.isPublished) return 'published'
+  const status = quiz?.status
+  return status === 'pending' || status === 'rejected' || status === 'archived' ? status : 'draft'
 }
 
 /** Whether a quiz matches the Content Library's type filter. */
@@ -129,6 +136,7 @@ export function matchesQuizTypeFilter(quiz, filter) {
   if (!filter) return true
   const qt = quiz?.quizType ?? ''
   if (filter === 'unpublished') return !quiz?.isPublished
+  if (filter === 'draft' || filter === 'pending') return quizListStatus(quiz) === filter
   if (filter === 'unclassified') return needsClassification(quiz)
   if (filter === 'exam_only') return isListedExamOnly(quiz)
   if (filter === 'practice') return qt === 'practice' && !isExamOnly(quiz)

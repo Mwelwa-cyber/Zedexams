@@ -11,6 +11,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { collection, getCountFromServer, getDocs, limit as fsLimit, orderBy, query, where } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
+import { countLearners } from '../../../hooks/firestore/adminData'
+import { auditLine, auditPerson } from '../../../shared/utils/auditWords'
+import { loadUserDirectory } from '../../../utils/adminUserDirectory'
 import { getDayUsage, isAnomalous, listDailyUsage } from '../../../utils/aiCosts'
 
 const EMPTY = {
@@ -35,6 +38,18 @@ async function countOf(...constraints) {
   } catch {
     return null
   }
+}
+
+// Drafts a person must decide on, counted as the menu badge counts them
+// (adminShell/lib/adminBadges.js): the content team's reports only need reading.
+async function countDrafts() {
+  const drafts = [where('department', '==', 'content'), where('status', '==', 'awaiting_approval')]
+  const jobs = collection(db, 'agentJobs')
+  const [all, reports] = await Promise.all([
+    countOf(jobs, ...drafts),
+    countOf(jobs, ...drafts, where('input.runType', 'in', ['content-auto-publish', 'weekly-product-signal'])),
+  ])
+  return all == null || reports == null ? null : Math.max(0, all - reports)
 }
 
 async function loadAiSpend() {
@@ -73,7 +88,11 @@ async function loadHealth() {
 async function loadAudit() {
   try {
     const snap = await getDocs(query(collection(db, 'adminAuditLogs'), orderBy('createdAt', 'desc'), fsLimit(8)))
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    const people = [...new Set(rows.flatMap((r) => [r.actorUid, auditPerson(r)]))].filter((uid) => uid && uid !== 'system')
+    const dir = await loadUserDirectory(people).catch(() => ({}))
+    const names = Object.fromEntries(Object.entries(dir).map(([uid, u]) => [uid, u?.name || u?.email]).filter(([, n]) => n))
+    return rows.map((r) => ({ ...r, line: auditLine(r, names) }))
   } catch {
     return []
   }
@@ -92,11 +111,11 @@ export default function useControlCenterData() {
       ai, health, audit,
     ] = await Promise.all([
       countOf(users),
-      countOf(users, where('role', '==', 'learner')),
+      countLearners().catch(() => null),
       countOf(users, where('role', '==', 'teacher')),
       countOf(users, where('role', 'in', ['admin', 'superAdmin'])),
       countOf(collection(db, 'payments'), where('status', '==', 'pending')),
-      countOf(collection(db, 'agentJobs'), where('status', '==', 'awaiting_approval')),
+      countDrafts(),
       countOf(collection(db, 'quizzes'), where('status', '==', 'pending')),
       countOf(collection(db, 'lessons'), where('status', '==', 'pending')),
       loadAiSpend(),

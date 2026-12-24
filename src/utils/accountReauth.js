@@ -66,6 +66,9 @@ const REAUTH_MESSAGES = Object.freeze({
   // Picked a different Google account from the one signed in.
   'auth/user-mismatch':
     'That is a different Google account. Please choose the one you signed in with.',
+  // An account with a second step: the re-check here cannot ask for the code.
+  'auth/multi-factor-auth-required':
+    'To delete your account, please sign out and sign in again with your code, then try once more.',
   // Network.
   'auth/network-request-failed':
     "We couldn't reach the server. Check your connection and try again.",
@@ -81,6 +84,7 @@ const REAUTH_MESSAGES = Object.freeze({
 
 // Backend HttpsError reasons (details.reason we set on deleteMyAccount).
 const REAUTH_BACKEND_REASONS = Object.freeze({
+  'admin-account': 'Admin accounts are removed by a super admin.',
   'requires-recent-login':
     'For your security, please confirm your identity again, then delete your account.',
 })

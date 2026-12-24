@@ -296,6 +296,7 @@ const BlogPost = lazy(() => import('../features/blog/pages/BlogPost'))
 // Admin section
 const AdminLayout = lazy(() => import('../features/adminShell/pages/AdminLayout'))
 const AdminDashboard = lazy(() => import('../features/adminHome/pages/AdminDashboard'))
+const AdminNotFound = lazy(() => import('../features/adminShell/pages/AdminNotFound'))
 // Mandatory MFA enrolment page — admin-only, rendered full-screen (no admin
 // chrome) so a not-yet-enrolled admin gets one focused task.
 const MfaSetupPage = lazy(() => import('../features/adminMfa/pages/MfaSetupPage'))
@@ -612,6 +613,11 @@ function SubscriptionRoute() {
   }
   return <MySubscriptionRoute />
 }
+
+// Any other /admin address: "page not found" inside the shell. A constant, not
+// a literal in the <Route>: the link guards read this file as text, and a
+// wildcard there would make every broken /admin link look like a real page.
+const ADMIN_SPLAT = '/admin/*'
 
 // Every /admin/* route is admin-only AND now MFA-mandatory: ProtectedRoute
 // enforces the admin role + verification, AdminMfaGate then forces enrolment
@@ -1276,6 +1282,8 @@ export default function App() {
             <Route key={path} path={path} element={element} />
           ))}
           <Route path={TEACHER_NOT_FOUND_ROUTE.path} element={TEACHER_NOT_FOUND_ROUTE.element} />
+
+          <Route path={ADMIN_SPLAT} element={<AdminRoute><AdminNotFound /></AdminRoute>} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>

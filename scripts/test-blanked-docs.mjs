@@ -7,7 +7,7 @@ import { quizWriteSchema } from '../src/shared/schemas/quiz.js'
 import { classRegisterWriteSchema } from '../src/shared/schemas/classRegister.js'
 import { rosterEntryWriteSchema } from '../src/shared/schemas/rosterEntry.js'
 import {
-  QUIZ_BLANKS, CLASS_BLANKS, quizNeedsQuestions, judgeQuiz, judgeClass, isResetLearner, isActiveRow, scanKind, totalsPatch, toCsv,
+  QUIZ_BLANKS, CLASS_BLANKS, quizNeedsQuestions, judgeQuiz, judgeClass, isResetLearner, isActiveRow, scanKind, totalsPatch, toCsv, KINDS,
 } from '../functions/shared/blankedDocs/blankedDocs.js'
 import { hydrateQuizSections, serializeQuizSections } from '../src/utils/quizSections.js'
 import { LEARNER_STATUS_VALUES, LEGACY_LEARNER_STATUSES, normalizeLearnerStatus } from '../src/utils/learnerStatus.js'
@@ -97,6 +97,7 @@ ok('a learner reset by a one-field save is counted, with what is now empty', () 
   assert.equal(v.resetLearners, 1)
   assert.equal(v.missing.gender, 1)
   assert.equal(v.missing.dateOfBirth, 1)
+  assert.match(KINDS.classes.describe(v), /date of birth 1/)
 })
 ok('a healthy class, a new empty class and an old learner row are left alone', () => {
   assert.equal(judgeClass(reg, roster), null)

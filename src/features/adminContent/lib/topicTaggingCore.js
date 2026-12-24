@@ -16,6 +16,8 @@
  * Pure: no React, no Firebase. Node-tested in topicTaggingCore.test.js.
  */
 
+import { paperSourceLabel } from '../../../config/paperSources.js'
+
 /** Questions per callable call: the server's cap (MAX_SUGGEST_QUESTIONS). */
 export const TAG_BATCH = 30
 
@@ -56,10 +58,13 @@ export function papersFor(indexPapers, grade, subject) {
       (Number(a.paperNumber) || 0) - (Number(b.paperNumber) || 0))
 }
 
-/** "2019 · Paper 1" (or "2019" for a paper with one paper). */
+/** "2019 · Paper 1 · ECZ": a mock and the ECZ paper of one year must not read the same. */
 export function paperLabel(p) {
-  const year = p?.year ? String(p.year) : 'Undated'
-  return p?.paperNumber ? `${year} · Paper ${p.paperNumber}` : year
+  return [
+    p?.year ? String(p.year) : 'Undated',
+    p?.paperNumber && `Paper ${p.paperNumber}`,
+    paperSourceLabel(p?.source),
+  ].filter(Boolean).join(' · ')
 }
 
 /** One row per question of a paper, in the paper's order. */
@@ -206,4 +211,44 @@ export const CALL_GAP_MS = 10_500
 export function waitBeforeNext(lastStartMs, nowMs, gapMs = CALL_GAP_MS) {
   if (!Number.isFinite(lastStartMs)) return 0
   return Math.max(0, lastStartMs + gapMs - nowMs)
+}
+
+/**
+ * Unfinished tagging work, kept on this device per grade and subject: the AI
+ * answers took minutes and cost money, and leaving the page used to lose them.
+ */
+export function tagDraftKey(grade, subject) {
+  return `zedexams:topic-tagging:${grade}:${subject}`
+}
+
+/** What to keep, or null when there is nothing left to decide. */
+export function packTagDraft({ rows, asked, suggestions, noteTopics, ticked, replaceExisting }, now = Date.now()) {
+  const topicNow = new Map((rows || []).map((r) => [r.key, r.currentTopic]))
+  const waiting = (asked || []).filter((r) => suggestions?.[r.key] && topicNow.get(r.key) !== suggestions[r.key])
+  if (!waiting.length) return null
+  return {
+    at: now,
+    asked: asked.map((r) => r.key),
+    suggestions,
+    noteTopics: noteTopics || [],
+    ticked: [...(ticked || [])],
+    replaceExisting: Boolean(replaceExisting),
+  }
+}
+
+/** A kept draft back into page state, for the questions that still exist; else null. */
+export function unpackTagDraft(draft, rows) {
+  if (!draft || !Array.isArray(draft.asked) || !draft.suggestions) return null
+  const wanted = new Set(draft.asked)
+  const asked = (rows || []).filter((r) => wanted.has(r.key))
+  if (!asked.length) return null
+  const known = new Set(asked.map((r) => r.key))
+  return {
+    at: Number(draft.at) || 0,
+    asked,
+    suggestions: draft.suggestions,
+    noteTopics: Array.isArray(draft.noteTopics) ? draft.noteTopics : [],
+    ticked: new Set((draft.ticked || []).filter((key) => known.has(key))),
+    replaceExisting: Boolean(draft.replaceExisting),
+  }
 }

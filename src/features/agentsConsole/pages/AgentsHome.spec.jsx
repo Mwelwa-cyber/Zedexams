@@ -10,11 +10,13 @@ vi.mock('firebase/firestore', () => ({
   doc: (_db, path) => path,
   serverTimestamp: () => 'now',
   setDoc: (path, data) => { writes.push({ path, data }); return Promise.resolve() },
-  onSnapshot: (_ref, next) => { next({ exists: () => control !== null, data: () => control }); return () => {} },
+  onSnapshot: (_ref, _opts, next) => { next({ exists: () => control !== null, data: () => control }); return () => {} },
 }))
 vi.mock('firebase/functions', () => ({ getFunctions: () => ({}), httpsCallable: () => () => Promise.resolve({ data: {} }) }))
 vi.mock('../../../firebase/config', () => ({ default: {}, db: {} }))
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'admin1' } }) }))
+
+vi.mock('../../../shared/components/Toast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
 
 const { AgentControlToggle } = await import('./AgentsHome.jsx')
 

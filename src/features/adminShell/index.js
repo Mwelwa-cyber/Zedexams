@@ -7,7 +7,10 @@
  * docs/MIGRATION_TEMPLATE.md. A move: same chrome, same nav, same MFA gating
  * from App.jsx.
  *
- * **This front door is deliberately empty.** `AdminLayout` is reached by the
+ * **What it exports is the waiting counts**, for the dashboard's "Needs you
+ * today": the numbers the shell already loads and the list that names them,
+ * and the theme picker, which My account shows as well.
+ * `AdminLayout` is not exported; it is reached by the
  * `lazy(() => import(…))` mount in App.jsx under the route-mount exception,
  * and `CommandPalette` is rendered by the layout and nothing else.
  *
@@ -47,4 +50,6 @@
  * `security/MfaSetupPage` → `adminMfa` (slice 3).
  */
 
-export {}
+export { useAdminBadges } from './lib/adminBadges.js'
+export { waitingRows, waitingUnknown } from './lib/waitingItems.js'
+export { default as AdminThemePicker } from './components/AdminThemePicker'

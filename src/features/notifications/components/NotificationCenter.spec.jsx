@@ -72,6 +72,20 @@ describe('NotificationCenter', () => {
     expect(container.contains(dialog)).toBe(false)
   })
 
+  it('keeps the technical half of a site alert behind Details', () => {
+    const alert = makeNotif({
+      type: 'admin_incident', action: null, read: true,
+      body: 'Urgent: part of ZedExams may not be working. Details: 3 failures in 10 minutes',
+    })
+    setCtx({ notifications: [alert] })
+    renderCenter()
+    expect(screen.getByText('Urgent: part of ZedExams may not be working.')).toBeInTheDocument()
+    expect(screen.queryByText(/3 failures/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+    expect(screen.getByText('3 failures in 10 minutes')).toBeInTheDocument()
+    expect(markRead).not.toHaveBeenCalled()
+  })
+
   it('renders the empty state when there are no notifications', () => {
     setCtx({ notifications: [] })
     renderCenter()
@@ -123,6 +137,19 @@ describe('NotificationCenter', () => {
     renderCenter()
     fireEvent.click(screen.getByRole('button', { name: 'Delete notification' }))
     expect(remove).toHaveBeenCalledWith('n1')
+  })
+
+  it('shows the red delete strip only while a row is being swiped', () => {
+    setCtx({ notifications: [makeNotif()] })
+    renderCenter()
+    expect(screen.queryByTestId('swipe-delete')).toBeNull()
+    const del = screen.getByRole('button', { name: 'Delete notification' })
+    fireEvent.touchStart(del, { touches: [{ clientX: 300 }] })
+    fireEvent.touchMove(del, { touches: [{ clientX: 250 }] })
+    expect(screen.getByTestId('swipe-delete')).toBeInTheDocument()
+    fireEvent.touchEnd(del)
+    expect(screen.queryByTestId('swipe-delete')).toBeNull()
+    expect(remove).not.toHaveBeenCalled()
   })
 
   it('filters by the unread-only toggle', () => {

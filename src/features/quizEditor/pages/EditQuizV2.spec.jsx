@@ -16,6 +16,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { ToastProvider } from '../../../shared/components/Toast'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {}, storage: {} }))
 vi.mock('firebase/storage', () => ({
@@ -84,7 +85,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
 import EditQuizV2 from './EditQuizV2'
 
 function renderEditor() {
-  return render(<MemoryRouter><EditQuizV2 /></MemoryRouter>)
+  return render(<MemoryRouter><ToastProvider><EditQuizV2 /></ToastProvider></MemoryRouter>)
 }
 
 beforeEach(() => {
@@ -227,19 +228,19 @@ describe('EditQuizV2 — editing', () => {
     await screen.findByText('Edit quiz')
 
     // The create step shows the import panel; the preview heading isn't mounted.
-    expect(screen.queryByText('Step 2 of 4')).not.toBeInTheDocument()
+    expect(screen.queryByText('Step 2 of 3')).not.toBeInTheDocument()
 
     // "Continue →" is owned by EditQuizV2's footer nav (QuizWizardSteps is
     // stubbed), and drives setWizardStep('preview').
     fireEvent.click(screen.getByRole('button', { name: /Continue/ }))
-    expect(await screen.findByText('Step 2 of 4')).toBeInTheDocument()
+    expect(await screen.findByText('Step 2 of 3')).toBeInTheDocument()
     expect(screen.getByText(/Preview quiz/)).toBeInTheDocument()
 
     // "← Back" walks the same order array back to the create step. (Exact
     // label so it doesn't also match the header's aria-label="Back" arrow.)
     fireEvent.click(screen.getByRole('button', { name: '← Back' }))
     await waitFor(() =>
-      expect(screen.queryByText('Step 2 of 4')).not.toBeInTheDocument())
+      expect(screen.queryByText('Step 2 of 3')).not.toBeInTheDocument())
   })
 
   it('blocks the save and toasts when a question is incomplete', async () => {
@@ -262,7 +263,7 @@ describe('EditQuizV2 — editing', () => {
     renderEditor()
     await screen.findByText('Edit quiz')
     // The loaded question is reflected in the header count.
-    expect(screen.getByText(/· 1 questions/)).toBeInTheDocument()
+    expect(screen.getByText(/· 1 question$/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Save draft/ }))
 

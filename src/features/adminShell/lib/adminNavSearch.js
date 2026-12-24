@@ -120,6 +120,22 @@ export function searchAdminCommands(commands, query, options = {}) {
 }
 
 /**
+ * The "find this person" row: opens the Users page with the words already in
+ * its search. Null until there is enough to look for.
+ */
+export function findPersonCommand(query) {
+  const text = String(query ?? '').trim()
+  if (text.length < 2) return null
+  return {
+    id: 'find-person',
+    section: 'People',
+    label: `Find “${text}” in Users`,
+    to: `/admin/users?q=${encodeURIComponent(text)}`,
+    keywords: '',
+  }
+}
+
+/**
  * Move the palette's highlight, wrapping at both ends.
  *
  * Wrapping is the point: with 30-odd destinations the useful gesture is

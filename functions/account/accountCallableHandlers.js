@@ -114,6 +114,19 @@ function buildAccountCallableHandlers({cleanString, buildBootstrappedUserProfile
       );
     }
 
+    // An admin account is not removed from its own settings page: one tap there
+    // could leave ZedExams with nobody who can run it. Another admin removes it
+    // from the user's page. The stored role and the token are both asked, so a
+    // token minted before a role change cannot answer for the account.
+    const storedRole = (await getFirestore().doc(`users/${uid}`).get()).data()?.role;
+    if ([storedRole, request.auth.token?.role].some((role) => role === "admin" || role === "superAdmin")) {
+      throw new HttpsError(
+        "failed-precondition",
+        "Admin accounts are removed by a super admin.",
+        {reason: "admin-account"},
+      );
+    }
+
     // Session first, then data, then proof — see accountDeletionFlow.js for
     // why that order is load-bearing and what the tombstone it writes is for.
     // Throws (never returns a half-success) when the purge cannot be verified.

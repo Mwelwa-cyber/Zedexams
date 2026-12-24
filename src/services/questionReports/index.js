@@ -19,6 +19,7 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 import { db } from '../../firebase/config'
+import { seenOrThrow } from '../../shared/utils/liveRead'
 import { buildReport, nextQuota, reportIdFor } from '../../shared/utils/questionReportCore'
 
 export const QUESTION_REPORTS_FETCH_LIMIT = 500
@@ -70,11 +71,11 @@ export async function submitQuestionReport({ uid, ...fields }) {
 
 /** The newest reports, for the admin page. Throws, so the page can say it failed. */
 export async function listQuestionReports() {
-  const snap = await getDocs(query(
+  const snap = seenOrThrow(await getDocs(query(
     collection(db, 'questionReports'),
     orderBy('createdAt', 'desc'),
     limit(QUESTION_REPORTS_FETCH_LIMIT),
-  ))
+  )))
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
 }
 

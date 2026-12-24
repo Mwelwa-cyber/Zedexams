@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import PageHeader from '../../../shared/components/PageHeader'
 import Card from '../../../shared/components/Card'
 import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
-import { Search, Download, ChevronRight } from '../../../shared/components/icons'
+import { Search, Download, ChevronRight, MoreHorizontal } from '../../../shared/components/icons'
 import UserStatusBadge from '../components/UserStatusBadge'
-import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import AccountStatusDialog from '../components/AccountStatusDialog'
+import ActionMenu from '../../../shared/components/ActionMenu'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import ShowMore from '../../../shared/components/ShowMore'
 import { adminSetUserStatus } from '../../../utils/adminUsersService'
 import { ADMIN_QUERY_LIMIT } from '../../../hooks/useFirestore'
-import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import { useToast } from '../../../shared/components/Toast'
 import { useAdminUsersPaged } from '../../../hooks/useAdminUsersPaged.js'
+import { findUserByEmail } from '../../../hooks/firestore/adminData.js'
 import LoadedCountBar from '../../../shared/components/LoadedCountBar'
 import { downloadCSV } from '../../../utils/csvExport'
 import { useOnlineNow } from '../../../hooks/useOnlineNow'
@@ -21,8 +24,17 @@ import {
   ROLE_LABELS, csvFilename, filterUsers, formatSignInTime, sharedNameIds, sortUsersByJoined,
   sortUsersByLastSignIn, userCsvRows,
 } from '../lib/userListCore'
+import { actionError, lockedReason, personName, statusDone, withStatus } from '../lib/accountActionsCore'
 import { useUserSignIns } from '../hooks/useUserSignIns'
+import { useListAddress } from '../hooks/useListAddress'
+import { useReadRest } from '../hooks/useReadRest'
 import './adminUsersList.css'
+
+const STEP = 50
+// 'current' = active + suspended. Deleted accounts used to sit among live
+// ones; they are one choice away under Deleted / All statuses.
+const DEFAULTS = { q: '', role: 'all', status: 'current', verified: 'all', sort: 'joined', show: String(STEP) }
+const FULL_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function fmtDate(ts) {
   if (!ts) return '—'
@@ -77,43 +89,32 @@ function SignInCell({ entry, loading, failed }) {
  * the status filter (used by the "Suspended" sidebar quick link).
  */
 export default function AdminUsersList({ defaultRole = 'all' }) {
-  const { currentUser } = useAuth()
+  const { currentUser, userProfile } = useAuth()
   const toast = useToast()
-  const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 200)
-  const [roleFilter, setRoleFilter] = useState(defaultRole)
-  // The three routes mount this one component with no key, so moving from
-  // Teachers to All users kept "Teachers" selected and hid everyone else.
-  useEffect(() => { setRoleFilter(defaultRole) }, [defaultRole])
-  const [params] = useSearchParams()
-  // 'current' = active + suspended. Deleted accounts used to sit among live
-  // ones; they are one choice away under Deleted / All statuses.
-  const [statusFilter, setStatusFilter] = useState(params.get('status') || 'current')
+  const { values, set, text, setText, term, reloadToken } = useListAddress(DEFAULTS)
+  const roleFilter = defaultRole === 'all' ? values.role : defaultRole
+  const statusFilter = values.status
   // Verification filter reads the users.emailVerified MIRROR field —
   // display-only (the Auth token claim is what rules/functions enforce),
   // backfilled by scripts/migrate-backfill-email-verified.mjs. Docs that
   // predate the backfill have no field and show as "Unknown".
-  const [verifiedFilter, setVerifiedFilter] = useState(params.get('verified') || 'all')
-  const [busy, setBusy] = useState({})
-  // Suspend/soft-delete confirm through ConfirmDialog instead of
-  // window.confirm/prompt — { kind: 'suspend' | 'delete', uid, name }.
-  const [pendingAction, setPendingAction] = useState(null)
-  const [suspendReason, setSuspendReason] = useState('')
-  const location = useLocation()
+  const verifiedFilter = values.verified
+  const sortBy = values.sort
+  const show = Math.max(STEP, Number(values.show) || STEP)
+  const changeFilter = (patch) => set({ ...patch, show: '' })
+  const [busy, setBusy] = useState(false)
+  const [ask, setAsk] = useState(null) // { target, person }
 
   // One page at a time, with the true total beside it — see
-  // useAdminUsersPaged. `location.key` reloads when the same route is
-  // re-entered.
-  const {
-    users, setUsers, total, loading, loadingMore, error, done, loadMore, loadAll,
-  } = useAdminUsersPaged(defaultRole, location.key)
+  // useAdminUsersPaged. Opening the page again from the menu reloads it.
+  const paged = useAdminUsersPaged(defaultRole, reloadToken)
+  const { users, setUsers, total, loading, loadingMore, error, done, loadMore, loadAll, reload } = paged
 
   // Last sign-in times come from Firebase Auth through an admin-only
   // callable, fetched for each page as it loads.
   const userIds = useMemo(() => users.map((u) => u.id), [users])
   const signInState = useUserSignIns(userIds)
   const { signIns } = signInState
-  const [sortBy, setSortBy] = useState('joined')
 
   const group = defaultRole === 'all' ? 'all' : defaultRole
   const online = useOnlineNow({ group })
@@ -121,69 +122,56 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
 
   // Newest sign-ups first, so the teacher who joined this morning is the
   // first row rather than wherever Firestore's id order put them.
-  // "Last signed in" sorts what is loaded; Load all sorts everyone.
   const sorted = useMemo(
     () => (sortBy === 'signin' ? sortUsersByLastSignIn(users, signIns) : sortUsersByJoined(users)),
     [users, sortBy, signIns],
   )
   const sameName = useMemo(() => sharedNameIds(users), [users])
 
-  const filtered = useMemo(() => filterUsers(sorted, {
-    roleFilter,
-    lockedRole: defaultRole,
-    statusFilter,
-    verifiedFilter,
-    term: debouncedSearch,
-    onlineIds: online.onlineIds,
-    onlineOnly,
-  }), [sorted, roleFilter, statusFilter, verifiedFilter, debouncedSearch, defaultRole, online.onlineIds, onlineOnly])
+  const filters = useMemo(() => ({
+    roleFilter, lockedRole: defaultRole, statusFilter, verifiedFilter, term, onlineIds: online.onlineIds, onlineOnly,
+  }), [roleFilter, defaultRole, statusFilter, verifiedFilter, term, online.onlineIds, onlineOnly])
+  const filtered = useMemo(() => filterUsers(sorted, filters), [sorted, filters])
+  const shown = filtered.slice(0, show)
 
-  function handleSuspend(u, current) {
-    if (busy[u.id]) return
-    if (u.id === currentUser?.uid) {
-      toast.error("You can't suspend your own account from here.")
-      return
-    }
-    if (current === 'suspended') {
-      performStatusChange(u.id, 'active', '')
-      return
-    }
-    setSuspendReason('')
-    setPendingAction({ kind: 'suspend', uid: u.id, name: u.displayName || u.email || 'this user' })
-  }
+  const looking = Boolean(term.trim()) || onlineOnly || sortBy !== DEFAULTS.sort
+    || (defaultRole === 'all' && roleFilter !== 'all') || statusFilter !== DEFAULTS.status || verifiedFilter !== 'all'
+  const searching = useReadRest(paged, { looking, wanted: show > STEP ? show : 0 })
 
-  async function performStatusChange(uid, goal, reason) {
-    setBusy(b => ({ ...b, [uid]: true }))
+  // The status filter hides deleted accounts: say so when one is the match.
+  const deletedMatches = useMemo(
+    () => (term.trim() && statusFilter === 'current'
+      ? filterUsers(sorted, { ...filters, statusFilter: 'deleted' }).length : 0),
+    [sorted, filters, term, statusFilter],
+  )
+
+  // A whole email address is looked up directly, whatever role or status the
+  // person has and however long the list is.
+  const email = term.trim().toLowerCase()
+  const nobodyYet = !loading && filtered.length === 0 && deletedMatches === 0
+  const [byEmail, setByEmail] = useState(null) // { email, person }
+  useEffect(() => {
+    if (!nobodyYet || !FULL_EMAIL.test(email)) return undefined
+    let stale = false
+    findUserByEmail(email)
+      .then((person) => { if (!stale) setByEmail({ email, person }) })
+      .catch(() => {}) // the list below still says what it could and could not read
+    return () => { stale = true }
+  }, [email, nobodyYet])
+  const foundByEmail = nobodyYet && byEmail?.email === email ? byEmail.person : null
+
+  async function applyStatus(reason) {
+    const { target, person } = ask
+    setBusy(true)
     try {
-      await adminSetUserStatus({ uid, status: goal, reason })
-      setUsers(prev => prev.map(u => u.id === uid ? { ...u, status: goal, suspendReason: reason } : u))
-      setPendingAction(null)
+      await adminSetUserStatus({ uid: person.id, status: target, reason: target === 'deleted' ? 'soft delete by admin' : reason })
+      setUsers((prev) => prev.map((u) => (u.id === person.id ? withStatus(u, target, reason) : u)))
+      setAsk(null)
+      toast.success(statusDone(target, person))
     } catch (e) {
-      toast.error(`Could not update status: ${e.message || e}`)
+      toast.error(`Nothing was changed for ${personName(person)}. ${actionError(e)}`)
     } finally {
-      setBusy(b => ({ ...b, [uid]: false }))
-    }
-  }
-
-  function handleSoftDelete(u) {
-    if (busy[u.id]) return
-    if (u.id === currentUser?.uid) {
-      toast.error("You can't soft-delete your own account from here.")
-      return
-    }
-    setPendingAction({ kind: 'delete', uid: u.id, name: u.displayName || u.email || 'this user' })
-  }
-
-  async function performSoftDelete(uid) {
-    setBusy(b => ({ ...b, [uid]: true }))
-    try {
-      await adminSetUserStatus({ uid, status: 'deleted', reason: 'soft delete by admin' })
-      setUsers(prev => prev.map(u => u.id === uid ? { ...u, status: 'deleted' } : u))
-      setPendingAction(null)
-    } catch (e) {
-      toast.error(`Could not delete: ${e.message || e}`)
-    } finally {
-      setBusy(b => ({ ...b, [uid]: false }))
+      setBusy(false)
     }
   }
 
@@ -206,23 +194,26 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
 
       <Card variant="flat" size="md">
         {/* Wraps instead of overflowing: with the admin sidebar open, five
-            controls on one row pushed Export CSV out past the card's edge. */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex-1 min-w-[12rem] relative">
+            controls on one row pushed Export CSV out past the card's edge.
+            On a phone they sit two to a row under a full-width search. */}
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+          <div className="relative col-span-2 sm:flex-1 sm:min-w-[12rem]">
             <Icon as={Search} size="sm" className="absolute left-3 top-1/2 -translate-y-1/2 theme-text-muted" />
             <input
               type="text"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
+              value={text}
+              onChange={e => setText(e.target.value)}
               placeholder="Search by name, email, or school"
-              className="theme-input w-full rounded-xl border theme-border pl-9 pr-3 py-2 text-sm"
+              aria-label="Search people"
+              className="theme-input min-h-[44px] w-full rounded-xl border theme-border pl-9 pr-3 text-base"
             />
           </div>
           {defaultRole === 'all' && (
             <select
               value={roleFilter}
-              onChange={e => setRoleFilter(e.target.value)}
-              className="theme-input rounded-xl border theme-border px-3 py-2 text-sm font-bold"
+              onChange={e => changeFilter({ role: e.target.value })}
+              aria-label="Role"
+              className="theme-input min-h-[44px] min-w-0 rounded-xl border theme-border px-3 text-sm font-bold"
             >
               <option value="all">All roles</option>
               <option value="learner">Learners</option>
@@ -232,8 +223,9 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
           )}
           <select
             value={statusFilter}
-            onChange={e => setStatusFilter(e.target.value)}
-            className="theme-input rounded-xl border theme-border px-3 py-2 text-sm font-bold"
+            onChange={e => changeFilter({ status: e.target.value })}
+            aria-label="Account status"
+            className="theme-input min-h-[44px] min-w-0 rounded-xl border theme-border px-3 text-sm font-bold"
           >
             <option value="current">Active and suspended</option>
             <option value="all">All statuses</option>
@@ -243,8 +235,9 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
           </select>
           <select
             value={verifiedFilter}
-            onChange={e => setVerifiedFilter(e.target.value)}
-            className="theme-input rounded-xl border theme-border px-3 py-2 text-sm font-bold"
+            onChange={e => changeFilter({ verified: e.target.value })}
+            aria-label="Email status"
+            className="theme-input min-h-[44px] min-w-0 rounded-xl border theme-border px-3 text-sm font-bold"
           >
             <option value="all">Any email status</option>
             <option value="verified">Email verified</option>
@@ -252,9 +245,9 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
           </select>
           <select
             value={sortBy}
-            onChange={e => setSortBy(e.target.value)}
+            onChange={e => changeFilter({ sort: e.target.value })}
             aria-label="Sort users"
-            className="theme-input rounded-xl border theme-border px-3 py-2 text-sm font-bold"
+            className="theme-input min-h-[44px] min-w-0 rounded-xl border theme-border px-3 text-sm font-bold"
           >
             <option value="joined">Newest sign-ups first</option>
             <option value="signin">Last signed in first</option>
@@ -262,7 +255,7 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
           <Button
             variant="secondary"
             size="md"
-            className="shrink-0 whitespace-nowrap"
+            className="col-span-2 min-h-[44px] shrink-0 whitespace-nowrap"
             onClick={() => downloadCSV(csvFilename(defaultRole), userCsvRows(filtered, signIns))}
             disabled={!filtered.length}
             leadingIcon={<Icon as={Download} size="sm" />}
@@ -298,17 +291,19 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
         </p>
       )}
 
-      {error && (
-        <Card variant="flat" size="md" className="border-red-200 bg-red-50">
-          <p className="text-sm font-bold text-red-700">{error}</p>
-        </Card>
+      {error && users.length > 0 && (
+        <p role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border px-4 py-2 text-sm font-bold bg-danger-subtle text-danger" style={{ borderColor: 'currentColor' }}>
+          <span className="flex-1 min-w-[12rem]">{error}</span>
+          <button type="button" onClick={loadAll} className="min-h-[44px] px-3 underline underline-offset-2">Try again</button>
+        </p>
       )}
 
       {/* Columns come from adminUsersList.css: they follow the list's own
           width, so the sidebar can never squeeze the User column to nothing.
           Every column but User has a fixed width, so a row with fewer
-          buttons cannot pull the cells out from under their headings. */}
-      <Card variant="flat" size="md" className="!p-0 overflow-hidden admin-users-table">
+          buttons cannot pull the cells out from under their headings. The
+          card must not clip: each row's menu opens past its edge. */}
+      <Card variant="flat" size="md" className="!p-0 admin-users-table">
         <div data-testid="user-list-head" className="admin-users-head px-5 py-3 border-b theme-border text-[11px] font-black uppercase tracking-wider theme-text-muted">
           <span data-col="user">User</span>
           <span data-col="role">Role</span>
@@ -320,12 +315,35 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
         </div>
         {loading ? (
           <p className="px-5 py-8 text-center text-sm theme-text-muted">Loading users…</p>
+        ) : error && users.length === 0 ? (
+          <ContentLoadError title="Could not load the list" message="Check your connection and try again." onRetry={reload} className="m-4" />
         ) : filtered.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm theme-text-muted">
-            {onlineOnly ? 'Nobody in this list is online right now.' : 'No users match these filters.'}
-          </p>
+          <div className="px-5 py-8 text-center text-sm theme-text-muted space-y-3" role="status">
+            {foundByEmail ? (
+              <p>
+                <Link to={`/admin/users/${foundByEmail.id}`} className="font-bold theme-text underline underline-offset-2">{personName(foundByEmail)}</Link>
+                {' '}has this email. {ROLE_LABELS[foundByEmail.role] || 'Learner'} account{foundByEmail.status === 'deleted' ? ', deleted' : foundByEmail.status === 'suspended' ? ', suspended' : ''}.
+              </p>
+            ) : searching ? (
+              <p>Looking through all {total != null ? `${total} ` : ''}accounts…</p>
+            ) : (
+              <p>{onlineOnly ? 'Nobody in this list is online right now.' : term.trim() ? `Nobody matches “${term.trim()}”.` : 'Nobody matches these filters.'}</p>
+            )}
+            {!foundByEmail && !searching && deletedMatches === 0 && (looking && !onlineOnly) && (
+              <button type="button" onClick={() => { setText(''); set({ q: '', role: '', status: '', verified: '', sort: '', show: '' }) }} className="min-h-[44px] px-3 font-bold theme-text underline underline-offset-2">
+                Show everyone
+              </button>
+            )}
+            {deletedMatches > 0 && (
+              <p>
+                {deletedMatches === 1 ? 'One deleted account matches.' : `${deletedMatches} deleted accounts match.`}{' '}
+                <button type="button" onClick={() => changeFilter({ status: 'all' })} className="min-h-[44px] px-2 font-bold theme-text underline underline-offset-2">Show {deletedMatches === 1 ? 'it' : 'them'}</button>
+              </p>
+            )}
+          </div>
         ) : (
-          filtered.map(u => {
+          shown.map(u => {
+            const locked = lockedReason({ person: u, viewerUid: currentUser?.uid, viewerRole: userProfile?.role })
             const status = u.status || 'active'
             const isSelf = u.id === currentUser?.uid
             const isDeleted = status === 'deleted'
@@ -339,7 +357,7 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
                 <div data-col="user" className="min-w-0">
                   <p className={`font-black theme-text truncate flex items-center gap-1.5 ${isDeleted ? 'line-through' : ''}`}>
                     {isOnline && <span title="Online now" aria-label="Online now" className="h-2 w-2 shrink-0 rounded-full bg-green-500" />}
-                    <span className="truncate">{u.displayName || '—'}</span>
+                    <Link to={`/admin/users/${u.id}`} className="truncate hover:underline">{u.displayName || u.email || 'No name'}</Link>
                     {isSelf && <span className="text-[10px] font-bold theme-text-muted no-underline">(you)</span>}
                   </p>
                   <p className="text-xs theme-text-muted truncate" title={u.email || ''}>{u.email}</p>
@@ -366,28 +384,32 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
                 <div data-col="actions" className="flex flex-wrap items-center gap-2">
                   <Link
                     to={`/admin/users/${u.id}`}
-                    className="theme-bg-subtle theme-border hover:theme-accent-bg hover:theme-accent-text inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors"
+                    className="theme-bg-subtle theme-border hover:theme-accent-bg hover:theme-accent-text inline-flex min-h-[44px] items-center gap-1 rounded-xl border px-4 text-sm font-bold transition-colors"
                   >
                     Open
                     <Icon as={ChevronRight} size="xs" />
                   </Link>
-                  {!isSelf && !isDeleted && (
+                  {!locked && isDeleted && (
                     <button
-                      onClick={() => handleSuspend(u, status)}
-                      disabled={!!busy[u.id]}
-                      className="bg-amber-100 text-amber-800 hover:bg-amber-200 rounded-lg px-2.5 py-1 text-xs font-bold disabled:opacity-50"
+                      type="button"
+                      onClick={() => setAsk({ target: 'active', person: u })}
+                      className="theme-bg-subtle theme-border theme-text min-h-[44px] rounded-xl border px-4 text-sm font-bold"
                     >
-                      {status === 'suspended' ? 'Unsuspend' : 'Suspend'}
+                      Restore
                     </button>
                   )}
-                  {!isSelf && !isDeleted && (
-                    <button
-                      onClick={() => handleSoftDelete(u)}
-                      disabled={!!busy[u.id]}
-                      className="bg-red-100 text-red-700 hover:bg-red-200 rounded-lg px-2.5 py-1 text-xs font-bold disabled:opacity-50"
-                    >
-                      Delete
-                    </button>
+                  {!locked && !isDeleted && (
+                    <ActionMenu
+                      icon={MoreHorizontal}
+                      ariaLabel={`More for ${personName(u)}`}
+                      buttonClassName="theme-bg-subtle theme-border theme-text inline-flex h-11 w-11 items-center justify-center rounded-xl border"
+                      items={[
+                        status === 'suspended'
+                          ? { label: 'Restore', onSelect: () => setAsk({ target: 'active', person: u }) }
+                          : { label: 'Suspend', onSelect: () => setAsk({ target: 'suspended', person: u }) },
+                        { label: 'Delete', danger: true, onSelect: () => setAsk({ target: 'deleted', person: u }) },
+                      ]}
+                    />
                   )}
                 </div>
               </div>
@@ -396,7 +418,9 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
         )}
       </Card>
 
-      {!loading && (
+      <ShowMore left={filtered.length - shown.length} step={STEP} onMore={() => set({ show: show + STEP })} />
+
+      {!loading && users.length > 0 && !searching && (
         <LoadedCountBar
           loaded={users.length}
           total={total}
@@ -409,42 +433,7 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
         />
       )}
 
-      <ConfirmDialog
-        open={Boolean(pendingAction)}
-        title={pendingAction?.kind === 'suspend' ? 'Suspend this account?' : 'Soft-delete this user?'}
-        message={pendingAction?.kind === 'suspend' ? (
-          <div className="space-y-3">
-            <p>
-              <strong className="theme-text">{pendingAction?.name}</strong> loses access immediately.
-              You can unsuspend the account later.
-            </p>
-            <label className="block">
-              <span className="block text-xs font-black theme-text-muted mb-1">Reason (optional, logged in the audit trail)</span>
-              <input
-                type="text"
-                value={suspendReason}
-                onChange={e => setSuspendReason(e.target.value)}
-                placeholder="e.g. payment dispute, abuse report"
-                className="theme-input w-full rounded-xl border theme-border px-3 py-2 text-sm"
-              />
-            </label>
-          </div>
-        ) : (
-          <>
-            <strong className="theme-text">{pendingAction?.name}</strong> loses access immediately.
-            The record stays for audit; reverse by setting the account active again.
-          </>
-        )}
-        confirmLabel={pendingAction?.kind === 'suspend' ? 'Suspend' : 'Soft delete'}
-        variant="danger"
-        loading={Boolean(pendingAction && busy[pendingAction.uid])}
-        onConfirm={() => {
-          if (!pendingAction) return
-          if (pendingAction.kind === 'suspend') performStatusChange(pendingAction.uid, 'suspended', suspendReason.trim())
-          else performSoftDelete(pendingAction.uid)
-        }}
-        onCancel={() => setPendingAction(null)}
-      />
+      <AccountStatusDialog ask={ask} busy={busy} onConfirm={applyStatus} onCancel={() => setAsk(null)} />
     </div>
   )
 }

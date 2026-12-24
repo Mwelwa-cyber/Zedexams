@@ -1,20 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 
 const fs = vi.hoisted(() => ({}))
-const grantPremium = vi.hoisted(() => vi.fn(async () => ({ data: {} })))
+const extra = vi.hoisted(() => ({
+  findUserById: vi.fn(async () => null), getConfirmedPaymentsBetween: vi.fn(async () => []),
+  getOlderPayments: vi.fn(async () => []), getPaymentsByEmail: vi.fn(async () => []),
+}))
+const service = vi.hoisted(() => ({
+  adminConfirmPayment: vi.fn(async () => ({ data: {} })), adminRejectPayment: vi.fn(async () => ({ data: {} })),
+  adminGrantPremium: vi.fn(async () => ({ data: {} })), adminRevokePremium: vi.fn(async () => ({ data: {} })),
+}))
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }))
+const checkPayment = vi.hoisted(() => vi.fn())
+const sendExpiryReminders = vi.hoisted(() => vi.fn())
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'admin' } }) }))
 vi.mock('../../../hooks/useFirestore', () => ({ useFirestore: () => fs }))
+vi.mock('../../../hooks/firestore/adminData', () => extra)
 vi.mock('../../../utils/invoices', () => ({ resendInvoiceEmail: vi.fn() }))
-vi.mock('../../../utils/adminUsersService', () => ({ adminSetUserRole: vi.fn() }))
-vi.mock('../lib/whatsapp', () => ({
-  sendActivationConfirmation: vi.fn(async () => ({ status: 'skipped' })),
-  sendExpiryReminders: vi.fn(),
-}))
-vi.mock('../lib/adminPaymentsService', () => ({
-  adminConfirmPayment: vi.fn(), adminRejectPayment: vi.fn(),
-  adminGrantPremium: grantPremium, adminRevokePremium: vi.fn(),
-}))
+vi.mock('../../../utils/lenco', () => ({ getLencoPaymentStatus: checkPayment }))
+vi.mock('../../../shared/components/Toast', () => ({ useToast: () => toast }))
+vi.mock('../lib/whatsapp', () => ({ sendActivationConfirmation: vi.fn(async () => ({ status: 'skipped' })), sendExpiryReminders }))
+vi.mock('../lib/adminPaymentsService', () => service)
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 
 import PaymentsPanel from './PaymentsPanel'
@@ -30,99 +37,245 @@ beforeEach(() => {
   Object.assign(fs, {
     getPendingPayments: vi.fn(async () => []),
     getAllPayments: vi.fn(async () => []),
-    getAllUsers: vi.fn(async () => []),
     getTodayPaymentStats: vi.fn(async () => ({ revenue: 0, activations: 0 })),
     getActivePremiumCount: vi.fn(async () => 0),
     getRecentConfirmedPayments: vi.fn(async () => []),
-    getTodayConfirmedPayments: vi.fn(async () => []),
     getRevenueByDay: vi.fn(async () => []),
     findUserByEmail: vi.fn(async () => null),
     getMyPayments: vi.fn(async () => []),
-    confirmPayment: vi.fn(), rejectPayment: vi.fn(), grantPremium: vi.fn(),
-    revokePremium: vi.fn(), grantAccessByEmail: vi.fn(),
+    confirmPayment: vi.fn(), rejectPayment: vi.fn(), revokePremium: vi.fn(), grantAccessByEmail: vi.fn(),
   })
 })
 
+let address = ''
+function Address() { const l = useLocation(); address = l.pathname + l.search; return null }
+const open = (at = '/admin/payments') => render(<MemoryRouter initialEntries={[at]}><PaymentsPanel /><Address /></MemoryRouter>)
 const openTab = (name) => fireEvent.click(screen.getByRole('button', { name }))
+const dialog = () => within(screen.getByRole('alertdialog'))
+const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+const waitingRow = { id: 'p', displayName: 'Chanda Mwale', userId: 'u1', status: 'pending', planId: 'monthly', amountZMW: 50, provider: 'lenco' }
+const learner = { id: 'l1', displayName: 'Peggy Sinkala', email: 'peggy@x.zm', role: 'learner' }
 
 describe('PaymentsPanel', () => {
-  it('says the read failed instead of "No payments"', async () => {
-    fs.getPendingPayments.mockRejectedValueOnce(new Error('offline'))
-    render(<PaymentsPanel />)
-    openTab(/Pending/)
-    expect(await screen.findByText(/Could not load payments/)).toBeInTheDocument()
-    expect(screen.queryByText('No payments')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByText('No payments')).toBeInTheDocument()
+  it('opens on the waiting payments, with their number on the button', async () => {
+    fs.getPendingPayments.mockResolvedValue([waitingRow])
+    open()
+    expect(await screen.findByText('Chanda Mwale')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Waiting (1)' })).toHaveAttribute('aria-pressed', 'true')
+    // The first argument is how many rows, never the options: that breaks the read.
+    expect(fs.getPendingPayments).toHaveBeenCalledWith(undefined, { throwOnError: true })
   })
 
-  it('ignores a slow answer for a tab the admin has left', async () => {
+  it('opens on the form when nothing waits, and keeps the view in the address', async () => {
+    open()
+    expect(await screen.findByLabelText('Their email')).toBeInTheDocument()
+    openTab('All payments')
+    expect(await screen.findByText(/No payment matches/)).toBeInTheDocument()
+    expect(address).toBe('/admin/payments?tab=all')
+  })
+
+  it('says the read failed instead of "nothing waits"', async () => {
+    fs.getPendingPayments.mockRejectedValueOnce(new Error('offline'))
+    open()
+    expect(await screen.findByText('Could not load the waiting payments')).toBeInTheDocument()
+    expect(screen.queryByText(/No payments are waiting/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Try again/ }))
+    expect(await screen.findByText(/No payments are waiting/)).toBeInTheDocument()
+  })
+
+  it('has no roles tab: that is the Users page', async () => {
+    open()
+    expect(await screen.findByRole('link', { name: 'All users' })).toHaveAttribute('href', '/admin/users')
+    expect(screen.queryByRole('button', { name: /Roles/ })).toBeNull()
+  })
+
+  it('ignores a slow answer for a view the admin has left', async () => {
     let finishAll
     fs.getAllPayments.mockImplementation(() => new Promise((r) => { finishAll = r }))
-    fs.getPendingPayments.mockResolvedValue([{ id: 'p', displayName: 'Waiting', status: 'pending', planId: 'monthly' }])
-    render(<PaymentsPanel />)
-    openTab(/All Payments/)
-    openTab(/Pending/)
-    await screen.findByText('Waiting')
+    fs.getPendingPayments.mockResolvedValue([waitingRow])
+    open('/admin/payments?tab=all')
+    openTab(/Waiting/)
+    await screen.findByText('Chanda Mwale')
     await act(async () => finishAll([{ id: 's', displayName: 'Settled', status: 'successful', planId: 'monthly' }]))
     expect(screen.queryByText('Settled')).toBeNull()
-    expect(screen.getByText('Waiting')).toBeInTheDocument()
   })
 
-  it('lets an admin confirm or reject a payment held for a wrong amount', async () => {
-    fs.getPendingPayments.mockResolvedValue([
-      { id: 'm', displayName: 'Short', status: 'amount_mismatch', planId: 'monthly', amountZMW: 50, collectedAmount: 40 },
-    ])
-    render(<PaymentsPanel />)
-    openTab(/Pending/)
-    expect(await screen.findByText(/collected 40, price K50/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Confirm/ })).toBeEnabled()
-    expect(screen.getByRole('button', { name: /Reject/ })).toBeEnabled()
+  it('asks before confirming, naming the person, the plan and the price', async () => {
+    fs.getPendingPayments.mockResolvedValue([waitingRow])
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm' }))
+    expect(service.adminConfirmPayment).not.toHaveBeenCalled()
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(/Chanda Mwale gets the full Monthly plan \(K50\)/)
+    fireEvent.click(dialog().getByRole('button', { name: 'Yes, give the plan' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Done. Chanda Mwale has the Monthly plan.'))
+    expect(service.adminConfirmPayment.mock.calls[0][0]).toEqual({ paymentId: 'p', amountReceivedZMW: null })
+    expect(screen.getByText('Paid, confirmed by an admin')).toBeInTheDocument()
+  })
+
+  it('asks how much arrived when it was the wrong amount', async () => {
+    fs.getPendingPayments.mockResolvedValue([{ ...waitingRow, status: 'amount_mismatch', collectedAmount: 15 }])
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Only K15 arrived for a K50 plan')
+    const yes = dialog().getByRole('button', { name: 'Yes, give the plan' })
+    type(/How much arrived/, '')
+    expect(yes).toBeDisabled()
+    type(/How much arrived/, '15')
+    fireEvent.click(yes)
+    await waitFor(() => expect(service.adminConfirmPayment.mock.calls[0][0]).toEqual({ paymentId: 'p', amountReceivedZMW: 15 }))
+  })
+
+  it('asks the payment company, and only looks', async () => {
+    fs.getPendingPayments.mockResolvedValue([waitingRow])
+    checkPayment.mockResolvedValueOnce({ status: 'pending' }).mockResolvedValueOnce({ status: 'successful' })
+    open()
+    const check = await screen.findByRole('button', { name: 'Check with the payment company' })
+    fireEvent.click(check)
+    expect(await screen.findByText(/Still waiting/)).toBeInTheDocument()
+    await waitFor(() => expect(check).toBeEnabled())
+    fireEvent.click(check)
+    expect(await screen.findByText("Paid. Chanda Mwale's plan is on.")).toBeInTheDocument()
+    expect(service.adminConfirmPayment).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull()
+  })
+
+  it('sends the reason with a rejection', async () => {
+    fs.getPendingPayments.mockResolvedValue([waitingRow])
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: 'Reject' }))
+    type(/Why\?/, 'Paid twice')
+    fireEvent.click(dialog().getByRole('button', { name: 'Reject payment' }))
+    await waitFor(() => expect(service.adminRejectPayment.mock.calls[0][0]).toEqual({ paymentId: 'p', reason: 'Paid twice' }))
+  })
+})
+
+describe('all payments', () => {
+  const row = (i, more) => ({ id: `r${i}`, displayName: `Person ${i}`, email: `p${i}@x.zm`, status: 'successful', planId: 'monthly', amountZMW: 50, ...more })
+
+  it('searches and filters, and the address remembers both', async () => {
+    fs.getAllPayments.mockResolvedValue([row(1), row(2, { status: 'failed', failureReason: 'Insufficient funds' })])
+    open('/admin/payments?tab=all&status=failed')
+    expect(await screen.findByText('Person 2')).toBeInTheDocument()
+    expect(screen.getByText('Not enough money in their account')).toBeInTheDocument()
+    expect(screen.queryByText('Person 1')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'All' }))
+    type('Find a payment', 'person 1')
+    await waitFor(() => expect(address).toContain('q=person+1'))
+    expect(screen.queryByText('Person 2')).toBeNull()
+  })
+
+  it('looks for a person’s older payments when a whole email is typed, and loads older pages', async () => {
+    fs.getAllPayments.mockResolvedValue(Array.from({ length: 200 }, (_, i) => row(i)))
+    extra.getPaymentsByEmail.mockResolvedValue([row('old', { email: 'old@x.zm', displayName: 'Old Payer' })])
+    open('/admin/payments?q=old@x.zm')
+    expect(await screen.findByText('Old Payer')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Load older payments' }))
+    await waitFor(() => expect(extra.getOlderPayments.mock.calls[0][0].id).toBe('r199'))
+  })
+})
+
+describe('giving access by hand', () => {
+  async function choose(user, at) {
+    fs.findUserByEmail.mockResolvedValue(user)
+    open(at)
+    type('Their email', user.email)
+    await screen.findByTestId('grant-person')
+  }
+
+  it('a gift is filed at nothing, asked about first, and its message has no price', async () => {
+    await choose(learner, '/admin/payments?tab=grant')
+    expect(screen.getByRole('button', { name: 'Give this plan' })).toBeDisabled()
+    fireEvent.click(screen.getByLabelText(/Free access/))
+    fireEvent.click(screen.getByRole('button', { name: 'Give this plan' }))
+    expect(service.adminGrantPremium).not.toHaveBeenCalled()
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Give Peggy Sinkala the Monthly plan?')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('not counted as income')
+    fireEvent.click(dialog().getByRole('button', { name: 'Yes, give access' }))
+    const message = await screen.findByText(/free of charge/)
+    expect(message).not.toHaveTextContent(/K\d/)
+    expect(service.adminGrantPremium.mock.calls[0][0]).toMatchObject({
+      uid: 'l1', planId: 'monthly', durationDays: 30, payment: { kind: 'free', amountZMW: 0 },
+    })
+  })
+
+  it('a payment outside the site carries the amount, which starts at the price', async () => {
+    await choose(learner, '/admin/payments?tab=grant')
+    fireEvent.click(screen.getByLabelText(/They paid me outside the site/))
+    expect(screen.getByLabelText(/How much they paid/)).toHaveValue(50)
+    type(/How much they paid/, '45')
+    type(/For how many days/, '10')
+    fireEvent.click(screen.getByRole('button', { name: 'Give this plan' }))
+    fireEvent.click(dialog().getByRole('button', { name: 'Yes, give access' }))
+    await waitFor(() => expect(service.adminGrantPremium).toHaveBeenCalled())
+    expect(service.adminGrantPremium.mock.calls[0][0]).toMatchObject({ durationDays: 10, payment: { kind: 'paid_outside', amountZMW: 45 } })
+  })
+
+  it('offers the plans on sale for the person’s role', async () => {
+    await choose({ ...learner, role: 'teacher' }, '/admin/payments?tab=grant')
+    const ids = [...screen.getByLabelText('Plan').options].map((o) => o.value)
+    expect(ids).toEqual(['pro_monthly', 'pro_yearly', 'max_monthly', 'max_yearly'])
+    expect(screen.getByLabelText('Plan')).toHaveValue('pro_monthly')
+  })
+
+  it('opens with the person filled in from ?for=, and can end their plan', async () => {
+    extra.findUserById.mockResolvedValue({ ...learner, premium: true, subscriptionPlan: 'monthly', subscriptionExpiry: new Date(Date.now() + 5 * 86400000) })
+    open('/admin/payments?for=l1')
+    expect(await screen.findByTestId('grant-person')).toHaveTextContent('Monthly plan, 5 days left')
+    expect(screen.getByLabelText('Their email')).toHaveValue('peggy@x.zm')
+    fireEvent.click(screen.getByRole('button', { name: 'End their plan' }))
+    expect(service.adminRevokePremium).not.toHaveBeenCalled()
+    fireEvent.click(dialog().getByRole('button', { name: 'End their plan' }))
+    await waitFor(() => expect(service.adminRevokePremium.mock.calls[0][0]).toEqual({ uid: 'l1' }))
+  })
+
+  it('says "could not check" when the lookup fails, never "no account"', async () => {
+    fs.findUserByEmail.mockRejectedValue(new Error('offline'))
+    open('/admin/payments?tab=grant')
+    type('Their email', 'a@x.zm')
+    expect(await screen.findByText('Could not check. Try again.')).toBeInTheDocument()
+    expect(screen.queryByText(/No account with that email/)).toBeNull()
   })
 
   it('takes a filled-in number back out when the email changes, but not a typed one', async () => {
     fs.findUserByEmail.mockImplementation(async (email) => (
       email === 'a@x.zm' ? { id: 'a', email, subscriptionPhoneNumber: '0977000001' } : null))
-    render(<PaymentsPanel />)
-    const email = screen.getByPlaceholderText('parent.mwape@gmail.com')
-    const phone = screen.getByPlaceholderText('0977 740 465')
-    fireEvent.change(email, { target: { value: 'a@x.zm' } })
+    open('/admin/payments?tab=grant')
+    const phone = screen.getByLabelText(/WhatsApp number/)
+    type('Their email', 'a@x.zm')
     await waitFor(() => expect(phone.value).toBe('0977000001'))
-    fireEvent.change(email, { target: { value: 'b@x.zm' } })
+    type('Their email', 'b@x.zm')
     expect(phone.value).toBe('')
     fireEvent.change(phone, { target: { value: '0966111111' } })
-    fireEvent.change(email, { target: { value: 'c@x.zm' } })
+    type('Their email', 'c@x.zm')
     expect(phone.value).toBe('0966111111')
   })
+})
 
-  it('refuses a learner plan on a teacher row and grants a teacher plan', async () => {
-    fs.getAllUsers.mockResolvedValue([{ id: 't1', displayName: 'Mrs Banda', role: 'teacher' }])
-    render(<PaymentsPanel />)
-    openTab(/Users & Roles/)
-    fireEvent.click(await screen.findByRole('button', { name: '⭐ Grant' }))
-    expect(screen.getByText(/This is a teacher account/)).toBeInTheDocument()
-    expect(grantPremium).not.toHaveBeenCalled()
-    fireEvent.change(screen.getByLabelText('Plan to grant'), { target: { value: 'max_monthly' } })
-    fireEvent.click(screen.getByRole('button', { name: '⭐ Grant' }))
-    await waitFor(() => expect(grantPremium).toHaveBeenCalled())
-    expect(grantPremium.mock.calls[0][0]).toMatchObject({ uid: 't1', planId: 'max_monthly' })
-  })
-
-  it('exports every payment of the day, not the recent table', async () => {
-    const rows = Array.from({ length: 25 }, (_, i) => ({ id: `p${i}`, confirmedAt: new Date(), amountZMW: 50 }))
-    fs.getTodayConfirmedPayments.mockResolvedValue(rows)
+describe('sales', () => {
+  it('exports every sale of the chosen month', async () => {
+    extra.getConfirmedPaymentsBetween.mockResolvedValue(Array.from({ length: 25 }, (_, i) => ({ id: `p${i}`, confirmedAt: new Date(), amountZMW: 50 })))
     let blob
     URL.createObjectURL = vi.fn((b) => { blob = b; return 'blob:x' })
     URL.revokeObjectURL = vi.fn()
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-    render(<PaymentsPanel />)
-    fireEvent.click(screen.getByRole('button', { name: /Export today's sales/ }))
+    open('/admin/payments?tab=grant')
+    fireEvent.click(await screen.findByRole('button', { name: 'Download' }))
     await waitFor(() => expect(click).toHaveBeenCalled())
     const text = await new Promise((resolve) => {
       const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.readAsText(blob)
     })
     expect(text.trim().split('\n')).toHaveLength(26)
+    expect(toast.success.mock.calls[0][0]).toMatch(/25 sales, K1,250/)
     click.mockRestore()
+  })
+
+  it('names who a reminder run did not reach, and why', async () => {
+    sendExpiryReminders.mockResolvedValue({ status: 'ok', sent: 1, results: [{ uid: 'a', name: 'A', status: 'sent' }, { uid: 'b', name: 'Grace Banda', status: 'skipped', reason: 'no-phone' }] })
+    open('/admin/payments?tab=grant')
+    fireEvent.click(await screen.findByRole('button', { name: 'Send reminders' }))
+    fireEvent.click(dialog().getByRole('button', { name: 'Send reminders' }))
+    expect(await screen.findByText('Grace Banda')).toBeInTheDocument()
+    expect(screen.getByText('No phone number we can use')).toBeInTheDocument()
   })
 
   it('compares yesterday with the same weekday a week earlier', async () => {
@@ -130,10 +283,10 @@ describe('PaymentsPanel', () => {
     fs.getRevenueByDay.mockResolvedValue([
       day(-8, 100), day(-7, 0), day(-6, 999), day(-5, 0), day(-4, 0), day(-3, 0), day(-2, 0), day(-1, 150), day(0, 0),
     ])
-    render(<PaymentsPanel />)
-    expect(await screen.findByText(/50% vs. last week/)).toBeInTheDocument()
+    open('/admin/payments?tab=grant')
+    expect(await screen.findByText(/50% more than the same day the week before/)).toBeInTheDocument()
     expect(fs.getRevenueByDay.mock.calls[0][0]).toBe(9)
-    expect(screen.getByRole('list', { name: /Daily revenue/ }).children).toHaveLength(7)
+    expect(screen.getByRole('list', { name: /Daily/ }).children).toHaveLength(7)
   })
 })
 

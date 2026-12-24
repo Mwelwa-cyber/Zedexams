@@ -19,10 +19,19 @@ const PRIORITY_DOT = {
   low: 'theme-text-muted',
 }
 
+/** A site alert's body is "<plain sentence> Details: <technical text>" (functions/opsAlert.js). */
+function splitDetails(n) {
+  const body = String(n.body || '')
+  const at = n.type === 'admin_incident' ? body.indexOf('Details: ') : -1
+  return at < 0 ? { lead: body, details: '' } : { lead: body.slice(0, at).trim(), details: body.slice(at + 9).trim() }
+}
+
 /** One notification row, with swipe-to-delete on touch devices. */
 function NotificationRow({ n, onOpen, onDelete }) {
   const [dx, setDx] = useState(0)
+  const [showDetails, setShowDetails] = useState(false)
   const startX = useRef(null)
+  const { lead, details } = splitDetails(n)
   const NotifIcon = resolveNotificationIcon(n.icon)
 
   const onTouchStart = (e) => {
@@ -41,10 +50,13 @@ function NotificationRow({ n, onOpen, onDelete }) {
 
   return (
     <div className="relative overflow-hidden">
-      {/* Reveal-on-swipe delete affordance */}
-      <div className="absolute inset-y-0 right-0 flex items-center bg-danger px-5 text-white">
-        <Icon as={Trash2} size="sm" />
-      </div>
+      {/* Reveal-on-swipe delete affordance. Only while swiping: an unread row's
+          tint is see-through in the dark theme, so the red showed on every one. */}
+      {dx < 0 && (
+        <div className="absolute inset-y-0 right-0 flex items-center bg-danger px-5 text-white" data-testid="swipe-delete">
+          <Icon as={Trash2} size="sm" />
+        </div>
+      )}
       <div
         role="button"
         tabIndex={0}
@@ -80,7 +92,20 @@ function NotificationRow({ n, onOpen, onDelete }) {
               aria-label={`${n.priority || 'low'} priority`}
             />
           </div>
-          {n.body && <p className="mt-0.5 line-clamp-2 text-xs theme-text-muted">{n.body}</p>}
+          {lead && <p className="mt-0.5 line-clamp-2 text-xs theme-text-muted">{lead}</p>}
+          {details && (
+            <>
+              <button
+                type="button"
+                aria-expanded={showDetails}
+                onClick={(e) => { e.stopPropagation(); setShowDetails((v) => !v) }}
+                className="min-h-[44px] pr-4 text-xs font-bold theme-accent-text underline"
+              >
+                {showDetails ? 'Hide details' : 'Details'}
+              </button>
+              {showDetails && <p className="whitespace-pre-wrap break-words text-xs theme-text-muted">{details}</p>}
+            </>
+          )}
           <div className="mt-1 flex items-center gap-2">
             <span className="text-[11px] theme-text-muted">{relativeTime(n.createdAt)}</span>
             <span className="text-[11px] theme-text-muted">· {categoryLabel(n.category)}</span>

@@ -6,7 +6,9 @@ const {requireAdminMfa} = require("./security/requireAdminMfa");
 const {syncUserRoleClaims} = require("./security/adminClaims");
 const {isSelfTargeted, SELF_TARGET_MESSAGES} = require("./security/selfTargetGuardCore");
 const {isGuardianDenied, liftedSuspension} = require("./guardianConsent/consentRecord");
-const {refusesSuperAdminChange, SUPER_ADMIN_MESSAGE} = require("./security/superAdminGuardCore");
+const {
+  refusesSuperAdminChange, SUPER_ADMIN_MESSAGE, refusesMinorAdmin, MINOR_ADMIN_MESSAGE,
+} = require("./security/superAdminGuardCore");
 const {
   writeSecurityAudit,
   SECURITY_EVENTS,
@@ -177,6 +179,9 @@ exports.adminSetUserRole = onCall(
     }
     const before = beforeSnap.data();
     await assertMayTouchSuperAdmin(actor, uid, before.role, role, request);
+    if (refusesMinorAdmin({isMinor: before.isMinor, newRole: role})) {
+      throw new HttpsError("failed-precondition", MINOR_ADMIN_MESSAGE);
+    }
     await userRef.update({role});
 
     // Keep the Auth custom claims in step with the role (fixes the long-standing

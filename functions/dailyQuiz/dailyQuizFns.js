@@ -560,9 +560,11 @@ async function assertStaff(request) {
 }
 
 /**
- * Everything the five tabs need, in one call.
+ * Everything the console's tabs need, in one call. Staff only, so it carries
+ * the answer key and how many learners have played: a wrong key cannot be
+ * spotted by somebody who is not shown it.
  *
- * One round trip rather than five: the console is opened rarely and read
+ * One round trip rather than several: the console is opened rarely and read
  * whole, and five callables would each re-derive the same date and grade
  * list.
  */
@@ -601,7 +603,10 @@ async function loadRunRows(db, date) {
       continue;
     }
     const data = snap.data();
-    const questions = await svc.loadLearnerQuestions(db, data.questionIds || []);
+    const [questions, played] = await Promise.all([
+      withAnswers(db, await svc.loadLearnerQuestions(db, data.questionIds || [])),
+      countPlayed(db, grade, date),
+    ]);
     rows.push({
       grade,
       date,
@@ -613,10 +618,40 @@ async function loadRunRows(db, date) {
       rulesRelaxed: data.rulesRelaxed || [],
       poolSize: data.poolSize ?? null,
       voidedQuestionIds: data.voidedQuestionIds || [],
+      played,
       questions,
     });
   }
   return rows;
+}
+
+/**
+ * The learner's questions with the right answer marked, for the console.
+ * STAFF ONLY: both callers run after `assertStaff`, and no learner handler may
+ * use it (`test:daily-quiz-scoring`). `correctIndex` is null when the stored
+ * answer names none of the options, which is itself worth an admin's eye.
+ */
+async function withAnswers(db, questions) {
+  const key = await svc.loadAnswerKey(db, questions.map((q) => q.id));
+  return questions.map((q) => {
+    const entry = key.get(q.id);
+    // The learner sends the option's position, so this is the option the marker
+    // would call right. Comparing the option's WORDS too would mark "1" for key 1.
+    const at = (entry?.options || []).findIndex((_, i) => choiceEquals(i, entry.correctAnswer));
+    return {...q, correctIndex: at >= 0 ? at : null};
+  });
+}
+
+/** How many learners have started this grade-day. `null` when it cannot be read. */
+async function countPlayed(db, grade, date) {
+  try {
+    const snap = await db.collection(svc.ATTEMPTS)
+        .where("grade", "==", grade).where("date", "==", date).count().get();
+    return snap.data().count;
+  } catch (err) {
+    console.warn("[dailyQuiz] play count failed:", err?.message || err);
+    return null;
+  }
 }
 
 async function loadEvents(db, limit) {
@@ -761,8 +796,8 @@ function swapRefusal(reason) {
  * §6.3 — void a question in a LIVE quiz.
  *
  * The answer to an error found after midnight. Never edit a live quiz:
- * every player is credited its ten points, the card says the question was
- * removed, and the bank item goes back to review. Fair beats perfect.
+ * every player is credited its ten points and the card says the question was
+ * removed. The bank row itself is not touched. Fair beats perfect.
  *
  * Existing attempts are re-credited in the same pass, because a learner who
  * already played is precisely who was harmed by the bad question.

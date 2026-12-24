@@ -5,6 +5,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { ToastProvider } from '../../../shared/components/Toast'
 
 const { createQuiz, updateQuiz, updateQuizWithQuestions, uploadBytes, photo } = vi.hoisted(() => ({
   createQuiz: vi.fn(),
@@ -76,7 +77,7 @@ const seedDraft = (form = {}) => localStorage.setItem(KEY, JSON.stringify({
   creationMode: 'manual',
   savedAt: Date.now() - 1000,
 }))
-const open = (url = '/admin/create-quiz') => render(<MemoryRouter initialEntries={[url]}><CreateQuizV2 /></MemoryRouter>)
+const open = (url = '/admin/create-quiz') => render(<MemoryRouter initialEntries={[url]}><ToastProvider><CreateQuizV2 /></ToastProvider></MemoryRouter>)
 const click = name => fireEvent.click(screen.getByRole('button', { name }))
 const titleInput = () => screen.getByPlaceholderText(/Quiz title/i)
 
@@ -124,6 +125,19 @@ describe('CreateQuizV2 — publishing', () => {
     click('🚀 Publish quiz')
     await waitFor(() => expect(updateQuiz).toHaveBeenCalledTimes(2))
     expect(updateQuizWithQuestions.mock.calls[1][2].map(q => q._id)).toEqual(['doc-l1', 'doc-l2'])
+  })
+})
+
+describe('CreateQuizV2 — answers nobody chose', () => {
+  it('is not published while a question has no answer', async () => {
+    const stored = JSON.parse((seedDraft(), localStorage.getItem(KEY)))
+    stored.sections[1].question.correctAnswer = ''
+    localStorage.setItem(KEY, JSON.stringify(stored))
+    open()
+    click('🚀 Publish quiz')
+    await act(async () => { await new Promise(done => { setTimeout(done, 50) }) })
+    expect(createQuiz).not.toHaveBeenCalled()
+    expect(updateQuiz).not.toHaveBeenCalled()
   })
 })
 

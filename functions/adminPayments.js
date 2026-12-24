@@ -79,6 +79,16 @@ function confirmedPaymentFields(adminUid) {
   };
 }
 
+/** A Kwacha amount an admin typed: a number from 0 up, or null when none was given. */
+function amountOrNull(value, label) {
+  if (value === undefined || value === null || value === "") return null;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0 || n > 100000) {
+    throw new HttpsError("invalid-argument", `${label} must be an amount in Kwacha, 0 or more.`);
+  }
+  return Math.round(n * 100) / 100;
+}
+
 /**
  * adminConfirmPayment — confirm a pending payment: activate the buyer's
  * subscription and stamp the payment doc as a manual override. Mirrors
@@ -92,6 +102,13 @@ exports.adminConfirmPayment = onCall(
       if (!paymentId || typeof paymentId !== "string") {
         throw new HttpsError("invalid-argument", "paymentId is required.");
       }
+      // What really arrived, when it is not the price (a wrong-amount payment).
+      // amountZMW stays the price; revenue sums use this one when it is there.
+      const received = amountOrNull(request.data.amountReceivedZMW, "The amount received");
+      const paymentFields = {
+        ...confirmedPaymentFields(actor.uid),
+        ...(received === null ? {} : {amountReceivedZMW: received}),
+      };
 
       const db = getFirestore();
       const payRef = db.collection("payments").doc(paymentId);
@@ -129,7 +146,7 @@ exports.adminConfirmPayment = onCall(
             generationCreditsUpdatedAt: FieldValue.serverTimestamp(),
             lastTopUpAt: FieldValue.serverTimestamp(),
           });
-          tx.update(payRef, confirmedPaymentFields(actor.uid));
+          tx.update(payRef, paymentFields);
           return {alreadyDone: false, pay, userId, planId};
         }
 
@@ -153,7 +170,7 @@ exports.adminConfirmPayment = onCall(
         );
 
         tx.update(userRef, userUpdate);
-        tx.update(payRef, confirmedPaymentFields(actor.uid));
+        tx.update(payRef, paymentFields);
         return {alreadyDone: false, pay, userId, planId};
       });
 
@@ -172,6 +189,7 @@ exports.adminConfirmPayment = onCall(
         after: {status: "confirmed"},
         metadata: {
           userId, payerUid: pay.userId || null, planId: planId || null, amountZMW: pay.amountZMW || null,
+          ...(received === null ? {} : {amountReceivedZMW: received}),
         },
       });
 
@@ -229,9 +247,59 @@ exports.adminRejectPayment = onCall(
 );
 
 /**
+ * What the "Give access" form says about the money: null when the caller says
+ * nothing (then no payment record is written, as before).
+ *   kind "free"         → a gift: the record holds amountZMW 0, never the price
+ *   kind "paid_outside" → they paid by hand: the record holds what arrived
+ */
+function readGrantPayment(raw) {
+  if (raw === undefined || raw === null) return null;
+  if (raw.kind !== "free" && raw.kind !== "paid_outside") {
+    throw new HttpsError("invalid-argument", "Say if this is free access or a payment made outside the site.");
+  }
+  const free = raw.kind === "free";
+  const amountZMW = free ? 0 : amountOrNull(raw.amountZMW, "The amount paid");
+  if (!free && !(amountZMW > 0)) {
+    throw new HttpsError("invalid-argument", "Type the amount they paid.");
+  }
+  return {
+    free,
+    amountZMW,
+    paymentReference: String(raw.paymentReference || "").trim().slice(0, 120),
+    phoneNumber: String(raw.phoneNumber || "").trim().slice(0, 40),
+  };
+}
+
+/** The payments/{id} record of a grant. Same shape as grantAccessByEmail (adminData.js). */
+function grantPaymentRecord({uid, user, plan, planId, days, payment, adminUid}) {
+  const now = FieldValue.serverTimestamp();
+  return {
+    userId: uid,
+    displayName: user.displayName || "",
+    email: String(user.email || "").trim().toLowerCase(),
+    userRole: user.role || "learner",
+    planId,
+    planName: plan.name,
+    amountZMW: payment.amountZMW,
+    planPriceZMW: Number(plan.priceZMW || 0),
+    durationDays: days,
+    currency: "ZMW",
+    provider: "manual_grant",
+    source: payment.free ? "admin_grant" : "paid_outside",
+    method: payment.free ? "free" : "outside_the_site",
+    paymentReference: payment.paymentReference,
+    status: "confirmed",
+    confirmedBy: adminUid,
+    confirmedAt: now,
+    createdAt: now,
+  };
+}
+
+/**
  * adminGrantPremium — manually grant premium to a user by uid. Mirrors
  * grantPremium() in useFirestore.js, including the durationDays === 0
- * lifetime/comp path.
+ * lifetime/comp path. With `payment`, the matching payments record is written
+ * in the same transaction (see readGrantPayment).
  */
 exports.adminGrantPremium = onCall(
     {maxInstances: 2, region: "us-central1", timeoutSeconds: 30},
@@ -246,14 +314,17 @@ exports.adminGrantPremium = onCall(
         throw new HttpsError("invalid-argument", `Unknown plan: ${planId}`);
       }
 
+      const payment = readGrantPayment(request.data.payment);
+
       const db = getFirestore();
       const userRef = db.collection("users").doc(uid);
+      const payRef = payment ? db.collection("payments").doc() : null;
       const days = resolveDurationDays(plan, durationDays, {allowLifetime: true});
 
       // Read and write in one transaction: the new end date is worked out from
       // the account's live subscription, so a payment landing in between must
       // not be overwritten. Granted days go on top of the days already held.
-      await db.runTransaction(async (tx) => {
+      const expiryMs = await db.runTransaction(async (tx) => {
         const userSnap = await tx.get(userRef);
         if (!userSnap.exists) {
           throw new HttpsError("not-found", "User not found.");
@@ -263,15 +334,24 @@ exports.adminGrantPremium = onCall(
         if (planProblem) throw new HttpsError("failed-precondition", planProblem);
 
         const expiry = days === 0 ? null : resolveTermEnd({user, planId, days, now: new Date()});
-        tx.update(userRef, finalizeActivationFields(
+        const fields = finalizeActivationFields(
             preserveLifetime(user, buildActivationFields({
               planId,
               expiry,
               adminId: actor.uid,
               provider: "manual_grant",
+              paymentId: payRef ? payRef.id : null,
               lifetime: days === 0,
             })),
-        ));
+        );
+        if (payment) {
+          // Their next "your plan is ending" WhatsApp may go out again.
+          fields.expiryReminderSentAt = null;
+          if (payment.phoneNumber) fields.subscriptionPhoneNumber = payment.phoneNumber;
+          tx.set(payRef, grantPaymentRecord({uid, user, plan, planId, days, payment, adminUid: actor.uid}));
+        }
+        tx.update(userRef, fields);
+        return fields.subscriptionExpiry ? expiry.getTime() : null;
       });
 
       await writeAuditLog({
@@ -281,10 +361,19 @@ exports.adminGrantPremium = onCall(
         targetType: "user",
         targetId: uid,
         after: {subscriptionPlan: planId, lifetime: days === 0},
-        metadata: {planId, durationDays: days},
+        metadata: {
+          planId, durationDays: days,
+          ...(payment ? {
+            paymentId: payRef.id, free: payment.free, amountZMW: payment.amountZMW,
+            paymentReference: payment.paymentReference || null,
+          } : {}),
+        },
       });
 
-      return {ok: true, planId, durationDays: days};
+      return {
+        ok: true, planId, durationDays: days, expiresAtMs: expiryMs,
+        ...(payment ? {paymentId: payRef.id} : {}),
+      };
     },
 );
 

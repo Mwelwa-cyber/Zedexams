@@ -283,10 +283,13 @@ export function countByStatus(reports) {
   return out
 }
 
-/** Where an admin goes to fix the question, or '' when there is no editor for it. */
+/**
+ * Where an admin goes to fix the question, or '' when there is no editor for
+ * it. `question` tells the editor which one to open at.
+ */
 export function editHrefFor(questionPath) {
   const parsed = parseQuestionPath(questionPath)
   if (!parsed) return ''
-  if (parsed.kind === 'quiz') return `/admin/quizzes/${encodeURIComponent(parsed.quizId)}/edit`
+  if (parsed.kind === 'quiz') return `/admin/quizzes/${encodeURIComponent(parsed.quizId)}/edit?question=${encodeURIComponent(parsed.questionId)}`
   return ''
 }

@@ -1082,6 +1082,18 @@ test('normaliseImportedQuestion moves a prose picture-description out of the ste
   assert.equal(n.hasFigure, true, 'a stripped description is itself a figure signal');
 });
 
+test('a question whose answer the paper did not print is stored as unanswered, never as A', () => {
+  const { toQuestionDoc } = require('./pastPaperImport');
+  const mcq = { type: 'mcq', prompt: 'Which is a noun?', options: ['run', 'table'], sourceNumber: 1 };
+  const guess = toQuestionDoc({ ...mcq, answerKnown: false }, 0);
+  assert.equal(guess.answerKnown, false);
+  assert.equal(guess.correctAnswer, 0, 'the document still needs a number');
+  const known = toQuestionDoc({ ...mcq, correctAnswer: 1, answerKnown: true }, 0);
+  assert.equal(known.correctAnswer, 1);
+  assert.ok(!('answerKnown' in known));
+  assert.equal(toQuestionDoc({ type: 'numeric', prompt: '2 + 2', answerKnown: false }, 0).answerKnown, false);
+});
+
 test('importPastPaperQuestions is admin-only (teacher is self-assignable)', () => {
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, 'pastPaperImport.js'), 'utf8');
   const handler = src.slice(src.indexOf('function createImportPastPaperQuestions'));

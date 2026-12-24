@@ -8,20 +8,24 @@
 //   • The first save creates the doc; subsequent saves update it.
 //   • File uploads (in file mode) require the doc to exist first — the user
 //     is prompted to save the draft before the uploader is enabled.
-//   • Auto-save fires 1.5 s after the last edit, and at once when the page is
-//     left or hidden with edits still waiting.
+//   • A note learners cannot see yet autosaves 1.5 s after the last edit, and
+//     at once when the page is left or hidden with edits still waiting.
+//   • A PUBLISHED note is never saved by typing, leaving or switching a type.
+//     The edit is kept on this device (lib/noteDraftCore.js) and only "Update
+//     the live note" writes it.
 //   • One save runs at a time; edits made while it runs are saved after it.
 //   • Nothing can be saved over an existing note until that note has loaded.
-//   • Publish flips status; unpublish moves back to draft.
+//   • Publish and Update both run lib/publishCheck.js first; unpublish asks.
+//   • Changing the type keeps the old words until the new type has some.
 //   • Existing slide-built lessons (noteFormat='slides' or with a slides[]
-//     array) are read-only here — the new editor doesn't render slide
-//     builders. They stay viewable for learners via LessonPlayer.
+//     array) can be published, hidden or deleted here but not edited. They stay
+//     viewable for learners via LessonPlayer.
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import {
-  ArrowLeft, Save, FileText, Upload, Trash2, Check, Clock, Loader2, Layout,
+  ArrowLeft, Save, FileText, Upload, Trash2, Loader2, Layout,
   Sparkles,
 } from '../../../shared/components/icons'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -39,10 +43,14 @@ const generateNotePicturesCallable = httpsCallable(
 
 import { useNote } from '../hooks/useNote'
 import { generateNoteSmart, smartErrorMessage } from '../lib/smart'
-import { createNote, updateNote, deleteNote, getNote } from '../lib/firestore'
+import { createNote, updateNote, deleteNote, getNote, watchNoteStatus } from '../lib/firestore'
 import { buildExcerpt } from '../lib/format'
 import { blankStudyBlocks, buildStudyExcerpt, isStudyBlocksOverSize, withStoredPictures } from '../lib/studyBlocks'
 import { coerceStudyBlocks } from '../lib/studySchema'
+import { hasNoteContent, publishProblems } from '../lib/publishCheck'
+import {
+  buildNoteDraft, noteDraftKey, noteSignature, olderDraftKey, readNoteDraft, removeNoteDraft, writeNoteDraft,
+} from '../lib/noteDraftCore'
 
 import { NoteMetaPanel } from '../components/NoteMetaPanel'
 import { NoteEditor }    from '../components/NoteEditor'
@@ -50,15 +58,30 @@ import { StudyNoteEditor } from '../components/StudyNoteEditor'
 import { NoteUploader }  from '../components/NoteUploader'
 import { PublishToggle } from '../components/PublishToggle'
 import { SlideNotesReader } from '../components/SlideNotesReader'
+import { PublishProblems, SaveIndicator, StatusPill, WaitingChangesBanner } from '../components/NoteEditorNotices'
 import SeoHelmet         from '../../../shared/components/SeoHelmet'
 import ConfirmDialog     from '../../../shared/components/ConfirmDialog'
+import LeaveGuard        from '../../../shared/components/LeaveGuard'
+import { useGoUp }       from '../../../shared/hooks/useGoBack'
 import { useToast }      from '../../../shared/components/Toast'
+import { useDebouncedDraftWrite } from '../../../hooks/useDebouncedDraftWrite'
 import '../styles/notes.css'
 import { ensureNotesFonts } from '../lib/notesFonts'
 
 ensureNotesFonts()
 
 const AUTOSAVE_DELAY_MS = 1500
+// What one made picture costs us, near enough to say before spending it.
+const PICTURE_COST_USD = 0.05
+
+const FORMAT_NAMES = {
+  [NOTE_FORMAT.STUDY]: 'Study note',
+  [NOTE_FORMAT.RICH_TEXT]: 'Rich text',
+  [NOTE_FORMAT.FILE]: 'PDF / Word file',
+}
+const formatOf = (note) => note.noteFormat || (Array.isArray(note.slides) && note.slides.length > 0
+  ? NOTE_FORMAT.SLIDES
+  : NOTE_FORMAT.RICH_TEXT)
 
 let noCryptoBatchSeq = 0
 
@@ -81,6 +104,10 @@ const makeAssetBatchId = () => {
 
 export function AdminNoteEditor() {
   const navigate = useNavigate()
+  const location = useLocation()
+  // Back to the list as it was left: its search and filters are in its address.
+  const listPath = location.state?.from || '/admin/lessons'
+  const goToList = useGoUp(listPath)
   const { id } = useParams()
   const isNew = !id
 
@@ -119,9 +146,19 @@ export function AdminNoteEditor() {
   const [smartState, setSmartState] = useState('idle')
   const [smartMsg,   setSmartMsg]   = useState('')
 
-  // Which action awaits ConfirmDialog approval — 'delete' | 'pictures' | null.
+  // Which question is open: 'delete' | 'pictures' | 'throwaway' | 'overwrite'
+  // | { format } (change the type) | null.
   const [pendingConfirm, setPendingConfirm] = useState(null)
   const [deleting, setDeleting] = useState(false)
+
+  // Changes kept on this device from last time: null | 'restored' | 'fresh'
+  // (a new note) | 'conflict' (the note was changed since; not opened).
+  const [waiting,  setWaiting]  = useState(null)
+  const [keptHere, setKeptHere] = useState(true)
+  const [checking, setChecking] = useState(false) // show what stops it going live
+  const [publishing, setPublishing] = useState(false)
+  // Remounts the block and text editors when the form is filled from outside.
+  const [formKey, setFormKey] = useState(0)
 
   // Every edit counts up; a save remembers the count it stored. Different
   // counts mean there are edits not stored yet, even ones made mid-save.
@@ -130,6 +167,9 @@ export function AdminNoteEditor() {
   const savedSeqRef    = useRef(0)
   const isDirty = () => editSeqRef.current !== savedSeqRef.current
   const locked  = picState === 'generating'
+  const live    = status === NOTE_STATUS.PUBLISHED
+  const liveRef = useRef(live)
+  liveRef.current = live
 
   const isLegacySlides = noteFormat === NOTE_FORMAT.SLIDES
     || (note && !note.noteFormat && Array.isArray(note.slides) && note.slides.length > 0)
@@ -142,38 +182,91 @@ export function AdminNoteEditor() {
   const createdIdRef = useRef(null)
   const docIdRef     = useRef(id || null)
 
-  // Hydrate the form when the note loads.
+  // What is stored: its type, and a mark of its words (noteDraftCore).
+  const storedFormatRef = useRef(null)
+  const storedSigRef    = useRef('')
+  const draftKey = noteDraftKey(currentUser?.uid, docId)
+
+  const fillForm = useCallback((form) => {
+    setTitle(form.title || '')
+    setSubject(form.subject || '')
+    setGrade(form.grade ? Number(form.grade) : 4)
+    setTerm(form.term == null ? null : Number(form.term))
+    setWeek(form.week == null ? null : Number(form.week))
+    setNoteFormat(form.noteFormat)
+    setContent(form.content || '')
+    setBlocks(form.blocks || [])
+    setFileMeta(form.fileMeta || null)
+    if (form.assetBatchId) setAssetBatchId(form.assetBatchId)
+    setFormKey((n) => n + 1)
+  }, [])
+
+  const fillFromNote = useCallback((stored) => {
+    docIdRef.current = stored.id
+    savedSeqRef.current = editSeqRef.current
+    storedFormatRef.current = formatOf(stored)
+    storedSigRef.current = noteSignature(stored)
+    setLoadedId(stored.id)
+    setDocId(stored.id)
+    setStatus(stored.status || NOTE_STATUS.DRAFT)
+    setSaveState('idle')
+    setChecking(false)
+    fillForm({
+      ...stored,
+      noteFormat: formatOf(stored),
+      blocks: coerceStudyBlocks(stored.blocks),
+      fileMeta: stored.fileUrl ? {
+        url: stored.fileUrl,
+        fileName: stored.fileName,
+        size: stored.fileSize,
+        storagePath: stored.storagePath,
+        updatedAt: stored.updatedAt,
+      } : null,
+      // Reuse the doc's existing batch id; only generate one if this is an
+      // older lesson that never had inline assets (rare).
+      assetBatchId: stored.assetBatchId || makeAssetBatchId(),
+    })
+  }, [fillForm])
+
+  // Hydrate the form when the note loads, then put back what was waiting on
+  // this device. A note changed since those edits were made is shown as it is,
+  // and the edits are offered instead of being laid over it.
   useEffect(() => {
     if (!note || note.id === createdIdRef.current) return
-    docIdRef.current = note.id
-    savedSeqRef.current = editSeqRef.current
-    setLoadedId(note.id)
-    setDocId(note.id)
-    setTitle(note.title || '')
-    setSubject(note.subject || '')
-    setGrade(note.grade ? Number(note.grade) : 4)
-    setTerm(note.term == null ? null : Number(note.term))
-    setWeek(note.week == null ? null : Number(note.week))
-    setNoteFormat(note.noteFormat || (Array.isArray(note.slides) && note.slides.length > 0
-      ? NOTE_FORMAT.SLIDES
-      : NOTE_FORMAT.RICH_TEXT))
-    setContent(note.content || '')
-    setBlocks(coerceStudyBlocks(note.blocks))
-    setFileMeta(note.fileUrl ? {
-      url: note.fileUrl,
-      fileName: note.fileName,
-      size: note.fileSize,
-      storagePath: note.storagePath,
-      updatedAt: note.updatedAt,
-    } : null)
-    setStatus(note.status || NOTE_STATUS.DRAFT)
-    // Reuse the doc's existing batch id; only generate one if this is an
-    // older lesson that never had inline assets (rare).
-    setAssetBatchId(note.assetBatchId || makeAssetBatchId())
-  }, [note])
+    fillFromNote(note)
+    const key = noteDraftKey(currentUser?.uid, note.id)
+    const draft = readNoteDraft(key)
+    if (draft && draft.base !== storedSigRef.current) {
+      if (writeNoteDraft(olderDraftKey(key), draft)) removeNoteDraft(key)
+    }
+    if (!draft || draft.base !== storedSigRef.current) {
+      setWaiting(readNoteDraft(olderDraftKey(key)) ? 'conflict' : null)
+      return
+    }
+    fillForm(draft.form)
+    editSeqRef.current += 1
+    setWaiting('restored')
+  }, [note, fillFromNote, fillForm, currentUser?.uid])
+
+  // A new note that was started and never saved.
+  const freshCheckedRef = useRef(false)
+  useEffect(() => {
+    if (!isNew || freshCheckedRef.current || !currentUser?.uid) return
+    freshCheckedRef.current = true
+    const draft = readNoteDraft(noteDraftKey(currentUser.uid, null))
+    if (!draft || editSeqRef.current > 0) return
+    fillForm(draft.form)
+    editSeqRef.current += 1
+    setWaiting('fresh')
+  }, [isNew, currentUser?.uid, fillForm])
+
+  // Another tab or another admin may publish this note while it is open here.
+  // From then on typing must not reach learners, so follow the status.
+  useEffect(() => (docId ? watchNoteStatus(docId, setStatus) : undefined), [docId])
 
   // ── save logic ──────────────────────────────────────────────────────
   const ready   = isNew || loadedId === id
+  const missing = [!title.trim() && 'a title', !subject && 'a subject'].filter(Boolean).join(' and ')
   const canSave = ready && title.trim() && subject && grade && currentUser?.uid && !isLegacySlides
 
   // Refs that mirror canSave / saveOnce so the autosave timer reads the
@@ -189,7 +282,42 @@ export function AdminNoteEditor() {
   // Pictures are being made on the server, or may still be: see makePictures.
   const makingPicturesRef   = useRef(false)
   const picturesPendingRef  = useRef(false)
+  const publishingRef       = useRef(false)
   canSaveRef.current = canSave
+
+  // ── changes waiting on this device ──────────────────────────────────
+  // A published note, and one that cannot be saved yet, keep what was typed
+  // here. Everything else is on its way to the server.
+  const dirty = isDirty()
+  const draftPayload = useMemo(() => (
+    dirty && ready && currentUser?.uid && !isLegacySlides && (live || !canSave)
+      ? { key: draftKey, form: { title, subject, grade, term, week, noteFormat, content, blocks, fileMeta, assetBatchId } }
+      : null
+  ), [dirty, ready, currentUser?.uid, isLegacySlides, live, canSave, draftKey,
+    title, subject, grade, term, week, noteFormat, content, blocks, fileMeta, assetBatchId])
+  const draftWrite = useDebouncedDraftWrite({
+    payload: draftPayload,
+    write: ({ key, form }) => setKeptHere(writeNoteDraft(key, buildNoteDraft({ base: storedSigRef.current, form }))),
+  })
+  const dropDraft = (...keys) => {
+    draftWrite.cancel()
+    keys.forEach(removeNoteDraft)
+    setKeptHere(true)
+    setWaiting(null)
+  }
+
+  const problems = checking ? publishProblems({
+    title, subject, noteFormat, content, blocks, fileUrl: fileMeta?.url, slides: note?.slides, deck: note?.deck,
+  }) : null
+  // Checks the form as it stands now; true when learners may have it.
+  const readyForLearners = () => {
+    const found = publishProblems({
+      title, subject, noteFormat, content, blocks, fileUrl: fileMeta?.url, slides: note?.slides, deck: note?.deck,
+    })
+    setChecking(found.length > 0)
+    if (found.length) window.scrollTo?.({ top: 0, behavior: 'smooth' })
+    return found.length === 0
+  }
 
   // Resolves true once the form as it stood is stored.
   const saveOnce = async () => {
@@ -205,12 +333,18 @@ export function AdminNoteEditor() {
       const batchId = assetBatchId || makeAssetBatchId()
       if (!assetBatchId) setAssetBatchId(batchId)
 
-      let studyBlocks = noteFormat === NOTE_FORMAT.STUDY ? coerceStudyBlocks(blocks) : null
+      // A type with nothing in it yet does not replace the words already
+      // stored: until something is written there, the note stays what it was.
+      const stored = storedFormatRef.current
+      const saveAs = stored && stored !== noteFormat
+        && !hasNoteContent(noteFormat, { content, blocks, fileUrl: fileMeta?.url }) ? stored : noteFormat
+
+      let studyBlocks = saveAs === NOTE_FORMAT.STUDY ? coerceStudyBlocks(blocks) : null
       if (studyBlocks && picturesPendingRef.current && docIdRef.current) {
         // A picture run ended badly here but may have finished on the server.
-        const stored = await getNote(docIdRef.current)
-        studyBlocks = withStoredPictures(studyBlocks, stored?.blocks)
-        setBlocks((cur) => withStoredPictures(cur, stored?.blocks))
+        const fresh = await getNote(docIdRef.current)
+        studyBlocks = withStoredPictures(studyBlocks, fresh?.blocks)
+        setBlocks((cur) => withStoredPictures(cur, fresh?.blocks))
       }
 
       const payload = {
@@ -219,15 +353,15 @@ export function AdminNoteEditor() {
         grade,
         term,
         week,
-        noteFormat,
-        content:     noteFormat === NOTE_FORMAT.RICH_TEXT ? content : '',
+        noteFormat:  saveAs,
+        content:     saveAs === NOTE_FORMAT.RICH_TEXT ? content : '',
         blocks:      studyBlocks,
-        excerpt:     noteFormat === NOTE_FORMAT.RICH_TEXT ? buildExcerpt(content)
-                     : noteFormat === NOTE_FORMAT.STUDY ? buildStudyExcerpt(blocks) : '',
-        fileUrl:     noteFormat === NOTE_FORMAT.FILE ? (fileMeta?.url || null) : null,
-        fileName:    noteFormat === NOTE_FORMAT.FILE ? (fileMeta?.fileName || null) : null,
-        storagePath: noteFormat === NOTE_FORMAT.FILE ? (fileMeta?.storagePath || null) : null,
-        fileSize:    noteFormat === NOTE_FORMAT.FILE ? (fileMeta?.size || null) : null,
+        excerpt:     saveAs === NOTE_FORMAT.RICH_TEXT ? buildExcerpt(content)
+                     : saveAs === NOTE_FORMAT.STUDY ? buildStudyExcerpt(blocks) : '',
+        fileUrl:     saveAs === NOTE_FORMAT.FILE ? (fileMeta?.url || null) : null,
+        fileName:    saveAs === NOTE_FORMAT.FILE ? (fileMeta?.fileName || null) : null,
+        storagePath: saveAs === NOTE_FORMAT.FILE ? (fileMeta?.storagePath || null) : null,
+        fileSize:    saveAs === NOTE_FORMAT.FILE ? (fileMeta?.size || null) : null,
         assetBatchId: batchId,
         // A shipped note edited here is the admin's from now on: the notes
         // import leaves its content alone (lib/seedImport.js).
@@ -236,8 +370,8 @@ export function AdminNoteEditor() {
 
       // Block a write that would exceed Firestore's per-document limit. The
       // helper measures the same coerced blocks we're about to save.
-      if (noteFormat === NOTE_FORMAT.STUDY && isStudyBlocksOverSize(payload.blocks)) {
-        setSaveError(new Error('This note is too large to save (over ~700 KB). Split it into more than one note or shorten the content.'))
+      if (saveAs === NOTE_FORMAT.STUDY && isStudyBlocksOverSize(payload.blocks)) {
+        setSaveError({ tooLarge: true, message: 'This note is too long to save. Split it into two notes.' })
         setSaveState('error')
         return false
       }
@@ -248,15 +382,21 @@ export function AdminNoteEditor() {
           createdBy: currentUser.uid,
         })
         docIdRef.current = newId
+        dropDraft(draftKey) // the new note is stored; do not offer it again
         createdIdRef.current = newId
         setDocId(newId)
         setLoadedId(newId)
         // Not if the author has already left the editor.
-        if (mountedRef.current) navigate(`/admin/lessons/${newId}/edit`, { replace: true })
+        if (mountedRef.current) navigate(`/admin/lessons/${newId}/edit`, { replace: true, state: location.state })
       } else {
         await updateNote(docIdRef.current, payload)
       }
       savedSeqRef.current = seq
+      storedFormatRef.current = saveAs
+      storedSigRef.current = noteSignature(payload)
+      // The stored note no longer holds the file, and the server removes it.
+      if (stored === NOTE_FORMAT.FILE && saveAs !== NOTE_FORMAT.FILE) setFileMeta(null)
+      if (!isDirty()) dropDraft(draftKey, noteDraftKey(currentUser.uid, docIdRef.current))
       setSaveState(isDirty() ? 'idle' : 'saved')
       return true
     } catch (err) {
@@ -292,6 +432,7 @@ export function AdminNoteEditor() {
     const flush = () => {
       if (editSeqRef.current === savedSeqRef.current || !canSaveRef.current) return
       if (deletedRef.current || makingPicturesRef.current) return
+      if (liveRef.current || publishingRef.current) return // kept on this device
       performSave()
     }
     const onHide = () => { if (document.visibilityState === 'hidden') flush() }
@@ -312,14 +453,97 @@ export function AdminNoteEditor() {
     if (editSeqRef.current === savedSeqRef.current) return
     clearTimeout(saveTimeoutRef.current)
     saveTimeoutRef.current = setTimeout(() => {
+      if (liveRef.current || publishingRef.current) return
       if (canSaveRef.current && !makingPicturesRef.current) performSave()
     }, AUTOSAVE_DELAY_MS)
     return () => clearTimeout(saveTimeoutRef.current)
-  }, [title, subject, grade, term, week, content, blocks, noteFormat, fileMeta, performSave])
+    // `status` and `publishing`: edits held back while the note was live, or was
+    // being published, are saved once it is a draft again.
+  }, [title, subject, grade, term, week, content, blocks, noteFormat, fileMeta, status, publishing, performSave])
 
   const markDirty = () => { editSeqRef.current += 1; setSaveState('idle') }
 
-  const handleCreateQuizFromNote = () => {
+  // ── learners ────────────────────────────────────────────────────────
+  const writeLiveNote = async () => {
+    setPendingConfirm(null)
+    if (await performSave()) toast.success('The live note is updated. Learners see it now.')
+    else toast.error('Could not update the live note. Your changes are kept on this device.')
+  }
+
+  const updateLiveNote = async () => {
+    if (!readyForLearners()) return
+    const fresh = await getNote(docIdRef.current).catch(() => null)
+    if (fresh && noteSignature(fresh) !== storedSigRef.current) { setPendingConfirm('overwrite'); return }
+    await writeLiveNote()
+  }
+
+  // Before "Publish": the note must be ready and stored, because from the
+  // moment it is live nothing saves by itself.
+  const beforePublish = async () => {
+    if (!isLegacySlides) {
+      if (!readyForLearners()) return false
+      if (isDirty() || inFlightRef.current) {
+        if (!(await performSave()) || isDirty()) {
+          toast.error('Could not save your latest changes, so the note was not published. Try again.')
+          return false
+        }
+      }
+    }
+    publishingRef.current = true
+    setPublishing(true)
+    return true
+  }
+  const publishSettled = () => { publishingRef.current = false; setPublishing(false) }
+
+  const throwAwayChanges = async () => {
+    setPendingConfirm(null)
+    if (!docIdRef.current) {
+      dropDraft(draftKey)
+      savedSeqRef.current = editSeqRef.current
+      setSaveState('idle')
+      setChecking(false)
+      fillForm({ noteFormat: NOTE_FORMAT.STUDY, blocks: blankStudyBlocks(), assetBatchId: makeAssetBatchId() })
+      return
+    }
+    try {
+      const fresh = await getNote(docIdRef.current)
+      if (!fresh) throw new Error('missing')
+      dropDraft(draftKey, ...(waiting === 'conflict' ? [olderDraftKey(draftKey)] : []))
+      fillFromNote(fresh)
+      toast.success('Your changes were thrown away.')
+    } catch {
+      toast.error('Could not load the note, so your changes are still here. Try again.')
+    }
+  }
+
+  const openWaitingChanges = () => {
+    setPendingConfirm(null)
+    const draft = readNoteDraft(olderDraftKey(draftKey))
+    if (!draft) { setWaiting(null); return }
+    removeNoteDraft(olderDraftKey(draftKey))
+    fillForm(draft.form)
+    markDirty()
+    setWaiting('restored')
+  }
+
+  // ── the type of note ────────────────────────────────────────────────
+  const formContent = { content, blocks, fileUrl: fileMeta?.url }
+  const changeFormat = (next) => {
+    setPendingConfirm(null)
+    setNoteFormat(next)
+    // Looking at another type changes nothing. It counts as an edit once that
+    // type has words of its own that are not what is stored.
+    if (docIdRef.current && next !== storedFormatRef.current && hasNoteContent(next, formContent)) markDirty()
+  }
+  const askFormat = (next) => {
+    if (next === noteFormat) return
+    if (hasNoteContent(noteFormat, formContent) && !hasNoteContent(next, formContent)) setPendingConfirm({ format: next })
+    else changeFormat(next)
+  }
+  const keptFormat = docId && storedFormatRef.current && storedFormatRef.current !== noteFormat
+    && !hasNoteContent(noteFormat, formContent) ? storedFormatRef.current : null
+
+  const quizPath = () => {
     const params = new URLSearchParams()
     if (title.trim())  params.set('title',   `${title.trim()} — Quiz`)
     if (subject)       params.set('subject', subject)
@@ -327,12 +551,11 @@ export function AdminNoteEditor() {
     // The note's title doubles as the quiz's topic seed when the AI/import
     // flows look for one — tweakable in the editor afterwards.
     if (title.trim())  params.set('topic',   title.trim())
-    navigate(`/admin/quizzes/new?${params.toString()}`)
+    return `/admin/quizzes/new?${params.toString()}`
   }
 
   const handleDelete = () => {
-    if (!docId) { navigate('/admin/lessons'); return }
-    setPendingConfirm('delete')
+    if (docId) setPendingConfirm('delete')
   }
 
   const performDelete = async () => {
@@ -341,7 +564,10 @@ export function AdminNoteEditor() {
     try {
       await inFlightRef.current
       await deleteNote(docIdRef.current)
-      navigate('/admin/lessons')
+      dropDraft(draftKey, olderDraftKey(draftKey))
+      savedSeqRef.current = editSeqRef.current
+      toast.success(`“${title.trim() || 'The note'}” is deleted.`)
+      navigate(listPath, { replace: true })
     } catch (err) {
       deletedRef.current = false
       console.error('delete failed', err)
@@ -352,11 +578,14 @@ export function AdminNoteEditor() {
     }
   }
 
-  const hasPictureBlocks = noteFormat === NOTE_FORMAT.STUDY &&
-    blocks.some(b => b && b.type === 'picture')
+  const missingPictures = noteFormat === NOTE_FORMAT.STUDY
+    ? blocks.filter(b => b && b.type === 'picture' && !b.url).length : 0
 
   const handleGeneratePictures = () => {
-    if (!docId || !hasPictureBlocks) return
+    if (!docId || !missingPictures) return
+    // The pictures go onto the stored note. Storing these edits first would
+    // put half-finished words in front of learners.
+    if (live && isDirty()) { toast.error('Update the live note first, then make the pictures.'); return }
     setPendingConfirm('pictures')
   }
 
@@ -392,7 +621,7 @@ export function AdminNoteEditor() {
         setBlocks((cur) => withStoredPictures(cur, fresh?.blocks))
       } catch { /* the next save looks again */ }
       setPicState('error')
-      setPicResult({ error: err?.message || 'Unknown error' })
+      setPicResult({ error: 'The pictures could not all be made. Any that were finished are in the note.' })
     }
   }
 
@@ -407,6 +636,37 @@ export function AdminNoteEditor() {
     } catch (e) { setSmartMsg(smartErrorMessage(e)); setSmartState('error') }
   }
 
+  const named = title.trim() ? `“${title.trim()}”` : 'this note'
+  const question = !pendingConfirm ? null : pendingConfirm === 'delete' ? {
+    title: `Delete ${named}?`,
+    message: live
+      ? 'Learners are reading this note now. It disappears for them, with its pictures, and cannot be brought back.'
+      : 'The note and its pictures are deleted. This cannot be undone.',
+    yes: 'Delete', danger: true, go: performDelete,
+  } : pendingConfirm === 'pictures' ? {
+    title: `Make ${missingPictures} picture${missingPictures === 1 ? '' : 's'}?`,
+    message: `This costs about $${(missingPictures * PICTURE_COST_USD).toFixed(2)} and can take a minute or two for each picture. Pictures already in the note stay as they are.${live ? ' Learners see the new pictures as soon as they are made, so check them right after.' : ''}`,
+    yes: 'Make the pictures', go: performGeneratePictures,
+  } : pendingConfirm === 'throwaway' ? {
+    title: docId ? 'Throw away your changes?' : 'Start again?',
+    message: docId
+      ? 'The note goes back to the saved version. What you changed is lost.'
+      : 'What you wrote in this new note is lost.',
+    yes: docId ? 'Throw away' : 'Start again', danger: true, go: throwAwayChanges,
+  } : pendingConfirm === 'openold' ? {
+    title: 'Open your older changes?',
+    message: 'They replace what you have just typed here.',
+    yes: 'Open them', danger: true, go: openWaitingChanges,
+  } : pendingConfirm === 'overwrite' ? {
+    title: 'This note was changed since you opened it',
+    message: 'If you go on, your version replaces the newer one for learners.',
+    yes: 'Use my version', danger: true, go: writeLiveNote,
+  } : {
+    title: `Change to ${FORMAT_NAMES[pendingConfirm.format]}?`,
+    message: `The ${FORMAT_NAMES[noteFormat] || 'note'} you have now stays${live ? ' for learners' : ''} until ${pendingConfirm.format === NOTE_FORMAT.FILE ? 'you add a file' : 'you write something'} in the new type${live ? ' and update the live note' : ''}. After that it is replaced.`,
+    yes: 'Change', go: () => changeFormat(pendingConfirm.format),
+  }
+
   if (!ready && !loading && !(note && note.id !== loadedId)) {
     return (
       <div className="notes-studio notes-studio--soft min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center" role="alert">
@@ -414,7 +674,7 @@ export function AdminNoteEditor() {
         <p className="text-sm text-neutral-600">Check your connection. It may also have been deleted.</p>
         <div className="flex gap-2">
           <button type="button" onClick={refresh} className="text-sm px-3 py-1.5 rounded-lg bg-[var(--accent)] text-white">Try again</button>
-          <button type="button" onClick={() => navigate('/admin/lessons')} className="text-sm px-3 py-1.5 rounded-lg border border-neutral-200 text-neutral-800">All notes</button>
+          <button type="button" onClick={goToList} className="text-sm px-3 py-1.5 rounded-lg border border-neutral-200 text-neutral-800">All notes</button>
         </div>
       </div>
     )
@@ -432,68 +692,89 @@ export function AdminNoteEditor() {
       <SeoHelmet title={title || (isNew ? 'New note' : 'Edit note')} noIndex />
       <main className="max-w-5xl mx-auto px-5 py-6">
         <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-          <button
-            onClick={() => navigate('/admin/lessons')}
-            className="inline-flex items-center gap-1.5 text-sm text-neutral-600 hover:text-neutral-900 transition"
+          <Link
+            to={listPath}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+              e.preventDefault()
+              goToList()
+            }}
+            className="min-h-[40px] inline-flex items-center gap-1.5 text-sm text-neutral-600 hover:text-neutral-900 transition"
           >
             <ArrowLeft size={15} /> All notes
-          </button>
+          </Link>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <SaveIndicator state={saveState} error={saveError} />
+            <SaveIndicator
+              state={saveState} error={saveError} dirty={dirty} live={live} kept={keptHere}
+              missing={missing && !isLegacySlides ? `Add ${missing}.` : ''}
+            />
 
             <StatusPill status={status} />
 
-            <button
-              onClick={performSave}
-              disabled={!canSave || saveState === 'saving' || locked}
-              className="text-sm px-3 py-1.5 rounded-lg border border-neutral-200 hover:bg-neutral-50 transition inline-flex items-center gap-1.5 text-neutral-900 disabled:opacity-50"
-            >
-              <Save size={14} /> Save draft
-            </button>
+            {!isLegacySlides && (live ? (
+              <button
+                type="button"
+                onClick={updateLiveNote}
+                disabled={!dirty || saveState === 'saving' || locked}
+                className="min-h-[40px] text-sm px-3 rounded-lg text-white font-medium inline-flex items-center gap-1.5 disabled:opacity-50"
+                style={{ backgroundColor: '#047857' }}
+              >
+                <Save size={14} /> Update the live note
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={performSave}
+                disabled={!canSave || saveState === 'saving' || locked}
+                className={`${headerBtn} border-neutral-200 text-neutral-900 hover:bg-neutral-50`}
+              >
+                <Save size={14} /> Save draft
+              </button>
+            ))}
 
-            {!isNew && !isLegacySlides && (
+            {!isNew && (
               <PublishToggle
                 noteId={docId}
+                title={title.trim()}
                 status={status}
-                disabled={!canSave}
+                disabled={locked || deleting}
+                beforePublish={beforePublish}
+                onSettled={publishSettled}
                 onChange={setStatus}
               />
             )}
 
-            {!isNew && !isLegacySlides && (
-              <button
-                onClick={handleCreateQuizFromNote}
-                disabled={!canSave}
-                className="text-sm px-3 py-1.5 rounded-lg bg-[var(--accent)] text-white hover:opacity-90 transition inline-flex items-center gap-1.5 disabled:opacity-50"
-                title="Open the quiz creator pre-filled with this note's grade and subject"
+            {!isNew && !isLegacySlides && (canSave ? (
+              <Link
+                to={quizPath()}
+                className="min-h-[40px] text-sm px-3 rounded-lg bg-[var(--accent)] text-white hover:opacity-90 transition inline-flex items-center gap-1.5"
+                title="Open the quiz creator with this note's grade and subject filled in"
               >
                 <Sparkles size={14} /> Create quiz from these notes
-              </button>
-            )}
+              </Link>
+            ) : null)}
 
-            {!isNew && hasPictureBlocks && (
+            {!isNew && (missingPictures > 0 || picState === 'generating') && (
               <button
+                type="button"
                 onClick={handleGeneratePictures}
                 disabled={picState === 'generating'}
-                className="text-sm px-3 py-1.5 rounded-lg border border-violet-200 text-violet-700 hover:bg-violet-50 transition inline-flex items-center gap-1.5 disabled:opacity-50"
-                title="Generate an AI illustration for each picture block in this note"
+                className={`${headerBtn} border-violet-200 text-violet-700 hover:bg-violet-50`}
               >
                 {picState === 'generating'
-                  ? <><Loader2 size={14} className="animate-spin" /> Generating…</>
-                  : <>🍌 Generate pictures (nano banana)</>}
+                  ? <><Loader2 size={14} className="animate-spin" /> Making the pictures…</>
+                  : <><Sparkles size={14} /> Make the missing pictures ({missingPictures})</>}
               </button>
             )}
             {picState === 'done' && picResult && (
               <span className="text-xs text-emerald-700">
-                {picResult.succeeded ?? 0} generated
+                {picResult.succeeded ?? 0} made
                 {picResult.failed ? `, ${picResult.failed} failed` : ''}
               </span>
             )}
             {picState === 'error' && picResult && (
-              <span className="text-xs text-red-600" title={picResult.error}>
-                Picture generation failed
-              </span>
+              <span className="text-xs text-red-600" role="alert">{picResult.error}</span>
             )}
 
             {!isNew && noteFormat === NOTE_FORMAT.STUDY && (
@@ -517,18 +798,35 @@ export function AdminNoteEditor() {
 
             {!isNew && (
               <button
+                type="button"
                 onClick={handleDelete}
                 disabled={locked}
-                className="text-sm px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition inline-flex items-center gap-1.5"
-                title="Delete note"
+                className={`${headerBtn} border-red-200 text-red-600 hover:bg-red-50`}
               >
-                <Trash2 size={14} />
+                <Trash2 size={14} /> Delete
               </button>
             )}
           </div>
         </div>
 
         {isLegacySlides && <LegacySlidesBanner />}
+
+        <PublishProblems problems={problems} onClose={() => setChecking(false)} />
+        {!isLegacySlides && (
+          <WaitingChangesBanner
+            kind={waiting}
+            live={live}
+            busy={!dirty || saveState === 'saving'}
+            onUpdate={updateLiveNote}
+            onOpen={() => (dirty ? setPendingConfirm('openold') : openWaitingChanges())}
+            onDiscard={() => setPendingConfirm('throwaway')}
+          />
+        )}
+        {live && !waiting && !isLegacySlides && !isVisual && (
+          <p className="text-sm text-neutral-700 bg-neutral-50 border border-neutral-200 rounded-xl p-3 mb-4">
+            Learners are reading this note. What you change here reaches them only when you press “Update the live note”.
+          </p>
+        )}
 
         {note?.seedKey && !isLegacySlides && (
           <p className="text-sm text-neutral-700 bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4">
@@ -566,28 +864,20 @@ export function AdminNoteEditor() {
         {!isLegacySlides && !isVisual && (
           <>
             <div className="flex gap-1 p-1 bg-neutral-100 rounded-xl mb-4 max-w-xl">
-              <ToggleButton
-                active={noteFormat === NOTE_FORMAT.STUDY}
-                onClick={() => { setNoteFormat(NOTE_FORMAT.STUDY); markDirty() }}
-                icon={<Layout size={14} />}
-                label="Study note"
-              />
-              <ToggleButton
-                active={noteFormat === NOTE_FORMAT.RICH_TEXT}
-                onClick={() => { setNoteFormat(NOTE_FORMAT.RICH_TEXT); markDirty() }}
-                icon={<FileText size={14} />}
-                label="Rich text"
-              />
-              <ToggleButton
-                active={noteFormat === NOTE_FORMAT.FILE}
-                onClick={() => { setNoteFormat(NOTE_FORMAT.FILE); markDirty() }}
-                icon={<Upload size={14} />}
-                label="Upload PDF / Word"
-              />
+              {FORMAT_TABS.map(({ format, icon, label }) => (
+                <ToggleButton key={format} active={noteFormat === format} onClick={() => askFormat(format)} icon={icon} label={label} />
+              ))}
             </div>
+            {keptFormat && (
+              <p className="text-sm text-neutral-700 -mt-1 mb-4" role="status">
+                Nothing is written here yet, so the saved note is still the {FORMAT_NAMES[keptFormat] || 'old one'}.{' '}
+                <button type="button" onClick={() => changeFormat(keptFormat)} className="font-medium underline min-h-[40px]">Change back</button>
+              </p>
+            )}
 
             {noteFormat === NOTE_FORMAT.STUDY ? (
               <StudyNoteEditor
+                key={formKey}
                 value={blocks}
                 onChange={(next) => { setBlocks(next); markDirty() }}
                 ownerUid={currentUser?.uid}
@@ -597,6 +887,7 @@ export function AdminNoteEditor() {
               />
             ) : noteFormat === NOTE_FORMAT.RICH_TEXT ? (
               <NoteEditor
+                key={formKey}
                 value={content}
                 onChange={(v) => { setContent(v); markDirty() }}
                 ownerUid={currentUser?.uid}
@@ -625,24 +916,37 @@ export function AdminNoteEditor() {
         </fieldset>
       </main>
 
+      <LeaveGuard
+        when={dirty && !isLegacySlides && (live || !canSave)}
+        up={listPath}
+        title={live ? 'Leave without updating the live note?' : 'Leave before this note is saved?'}
+        message={keptHere
+          ? `Your changes are kept on this device, so you can finish them later.${live ? ' Learners still see the old words.' : ''}`
+          : 'This device is full and could not keep your changes. If you leave now they are lost.'}
+      />
+
       <ConfirmDialog
-        open={Boolean(pendingConfirm)}
-        title={pendingConfirm === 'delete' ? 'Delete this note?' : 'Generate illustrations?'}
-        message={pendingConfirm === 'delete'
-          ? 'This cannot be undone.'
-          : 'Illustrations are generated for every picture block in this note. This may take a minute or two per block; blocks that already have an image are skipped.'}
-        confirmLabel={pendingConfirm === 'delete' ? 'Delete' : 'Generate'}
-        variant={pendingConfirm === 'delete' ? 'danger' : 'primary'}
+        open={Boolean(question)}
+        title={question?.title}
+        message={question?.message}
+        confirmLabel={question?.yes}
+        cancelLabel={question?.no}
+        variant={question?.danger ? 'danger' : 'primary'}
         loading={deleting}
-        onConfirm={() => {
-          if (pendingConfirm === 'delete') performDelete()
-          else performGeneratePictures()
-        }}
+        onConfirm={question?.go}
         onCancel={() => setPendingConfirm(null)}
       />
     </div>
   )
 }
+
+const headerBtn = 'min-h-[40px] text-sm px-3 rounded-lg border transition inline-flex items-center gap-1.5 disabled:opacity-50'
+
+const FORMAT_TABS = [
+  { format: NOTE_FORMAT.STUDY,     icon: <Layout size={14} />,   label: 'Study note' },
+  { format: NOTE_FORMAT.RICH_TEXT, icon: <FileText size={14} />, label: 'Rich text' },
+  { format: NOTE_FORMAT.FILE,      icon: <Upload size={14} />,   label: 'Upload PDF / Word' },
+]
 
 function LegacySlidesBanner() {
   return (
@@ -660,55 +964,14 @@ function LegacySlidesBanner() {
 function ToggleButton({ active, onClick, icon, label }) {
   return (
     <button
+      type="button"
+      aria-pressed={active}
       onClick={onClick}
-      className={`flex-1 text-sm px-3 py-2 rounded-lg transition flex items-center justify-center gap-2 ${
+      className={`flex-1 min-h-[40px] text-sm px-2 sm:px-3 py-2 rounded-lg transition flex items-center justify-center gap-2 ${
         active ? 'bg-white shadow-sm font-medium text-neutral-900' : 'text-neutral-600 hover:text-neutral-800'
       }`}
     >
       {icon} {label}
     </button>
   )
-}
-
-function StatusPill({ status }) {
-  if (status === NOTE_STATUS.PUBLISHED) {
-    return (
-      <span
-        className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full"
-        style={{ backgroundColor: '#D1FAE5', color: '#047857' }}
-      >
-        <Check size={11} strokeWidth={2.5} /> Published
-      </span>
-    )
-  }
-  return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">
-      <Clock size={11} strokeWidth={2.5} /> Draft
-    </span>
-  )
-}
-
-function SaveIndicator({ state, error }) {
-  if (state === 'saving') {
-    return (
-      <span className="text-xs text-neutral-500 inline-flex items-center gap-1.5">
-        <Loader2 size={12} className="animate-spin" /> Saving…
-      </span>
-    )
-  }
-  if (state === 'saved') {
-    return (
-      <span className="text-xs text-emerald-600 inline-flex items-center gap-1.5">
-        <Check size={12} /> Saved
-      </span>
-    )
-  }
-  if (state === 'error') {
-    return (
-      <span className="text-xs text-red-600" title={error?.message}>
-        Save failed — try again
-      </span>
-    )
-  }
-  return null
 }

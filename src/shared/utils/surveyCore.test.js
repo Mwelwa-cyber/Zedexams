@@ -18,6 +18,7 @@ import {
   parseSeen,
   pickSurvey,
   starterQuestions,
+  groupTextAnswers,
   summariseResponses,
   surveyResponseId,
   surveyRoleFor,
@@ -175,6 +176,17 @@ test('results summary', () => {
   assert.deepEqual(s.questions[1].counts, { Quizzes: 1, Notes: 1 })
   assert.equal(s.questions[2].answers[0].text, 'Faster loading', 'newest first')
   assert.equal(summariseResponses(survey, []).questions[0].average, null)
+})
+
+test('the same words from several people are one answer with a count', () => {
+  assert.deepEqual(groupTextAnswers([
+    { text: 'More games', role: 'learner', at: 1 }, { text: 'Notes in Bemba please', role: 'teacher', at: 2 },
+    { text: 'notes in  bemba please.', role: 'learner', at: 5 }, { text: 'Faster', role: null, at: null },
+  ]), [
+    { text: 'notes in  bemba please.', count: 2, learners: 1, teachers: 1, at: 5 },
+    { text: 'More games', count: 1, learners: 1, teachers: 0, at: 1 },
+    { text: 'Faster', count: 1, learners: 0, teachers: 0, at: null },
+  ])
 })
 
 test('response id is one per person per survey', () => {

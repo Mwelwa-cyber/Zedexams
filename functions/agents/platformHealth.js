@@ -116,6 +116,24 @@ async function pingAnthropic(anthropicApiKeySecret) {
   }
 }
 
+// The ping is a paid message. Opening the page reads the last answer; it is
+// asked again when that is over an hour old, when it was a failure (so a
+// recovered service is not shown as down for an hour), or on Refresh.
+const PING_KEEP_MS = 60 * 60 * 1000;
+const PING_DOC = "opsMonitorState/anthropicPing";
+
+async function anthropicStatus({fresh, ping, db, now = Date.now()}) {
+  const ref = db.doc(PING_DOC);
+  if (!fresh) {
+    const snap = await ref.get().catch(() => null);
+    const last = snap && snap.exists ? snap.data() : null;
+    if (last && last.ok && now - Number(last.checkedAt || 0) < PING_KEEP_MS) return last;
+  }
+  const result = {model: null, error: null, ...(await ping()), checkedAt: now};
+  await ref.set(result).catch((err) => console.warn("[platformHealth] ping not kept", err && err.message));
+  return result;
+}
+
 async function readAgentControl() {
   const db = getFirestore();
   const out = {};
@@ -125,7 +143,8 @@ async function readAgentControl() {
       const data = snap.data() || {};
       out[id] = {exists: true, paused: Boolean(data.paused)};
     } else {
-      out[id] = {exists: false, paused: false};
+      // A read that failed is not "missing".
+      out[id] = {exists: snap ? false : null, paused: false};
     }
   }));
   return out;
@@ -200,13 +219,17 @@ function createGetPlatformHealth(anthropicApiKeySecret) {
     await requireAdmin(request);
     await assertCallableRateLimit(request, {action: "getPlatformHealth", userPerMin: 30});
     const [anthropic, agentControl, kb, recentJobs] = await Promise.all([
-      pingAnthropic(anthropicApiKeySecret),
+      anthropicStatus({
+        fresh: Boolean(request.data && request.data.fresh === true),
+        ping: () => pingAnthropic(anthropicApiKeySecret),
+        db: getFirestore(),
+      }),
       readAgentControl(),
       summariseKb(),
       summariseRecentJobs(),
     ]);
     const missingAgentControlDocs = AGENT_IDS.filter(
-      (id) => !agentControl[id]?.exists,
+      (id) => agentControl[id]?.exists === false,
     );
     return {
       checkedAt: Date.now(),
@@ -282,6 +305,7 @@ function createRunSampleAgentJob() {
 }
 
 module.exports = {
+  anthropicStatus,
   createGetPlatformHealth,
   createInitializeAgentPipeline,
   createRunSampleAgentJob,

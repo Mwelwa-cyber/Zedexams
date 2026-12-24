@@ -22,4 +22,26 @@ assert.match(query, /\.where\("subscriptionExpiry",\s*">=",\s*Timestamp\.fromDat
   "the lower bound of the reminder window must be in the query, not filtered after the page");
 assert.match(query, /\.where\("subscriptionExpiry",\s*"<=",\s*Timestamp\.fromDate\(futureCutoff\)\)/);
 assert.match(query, /\.limit\(\d+\)/);
-console.log("expiry-reminder-window: 3 assertions passed");
+// The same second-factor bar as the other admin callables (both WhatsApp ones).
+assert.equal(src.match(/await assertAdminSecondFactor\(request, \{actorRole: role\}\)/g).length, 2);
+
+// The words: the plan's real name, the plan page, and no request for a
+// screenshot (payments switch the plan on by themselves).
+const {renewalMessage} = require("./messagingHandlers");
+const own = renewalMessage({
+  recipientName: "Chanda Mwale", planId: "monthly", expiryStr: "28 December 2026", isLapsed: false,
+});
+assert.match(own, /^Hi Chanda! Your ZedExams Monthly plan ends on 28 December 2026\./);
+assert.match(own, /https:\/\/zedexams\.com\/my-subscription/);
+assert.doesNotMatch(own, /screenshot|_/);
+const teacher = renewalMessage({planId: "pro_monthly", isTeacher: true, expiryStr: "1 January 2027", isLapsed: true});
+assert.match(teacher, /^Hi there! Your ZedExams Pro · Monthly plan ended on/);
+assert.match(teacher, /zedexams\.com\/teacher\/subscription/);
+const child = renewalMessage({
+  recipientName: "Mary Banda", childName: "Milton Banda", aboutChild: true, planId: "day_pass",
+  expiryStr: "1 January 2027", isLapsed: false,
+});
+assert.match(child, /^Hi Mary! Milton's ZedExams Day pass ends on/);
+assert.match(child, /sign in to their account at/);
+assert.match(renewalMessage({planId: "gone", expiryStr: "x", isLapsed: false}), /Your ZedExams plan ends/);
+console.log("expiry-reminder-window: all assertions passed");

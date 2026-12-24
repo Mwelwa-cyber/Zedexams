@@ -23,7 +23,6 @@ import { richifyGeneratedQuestions } from '../lib/generatedQuizRichText'
 import AiGenerationProgress from '../../../shared/components/AiGenerationProgress'
 import {
   createPartGroup,
-  createPassageSection,
   appendStandaloneSections,
   createStandaloneSection,
   emptyPassageQuestion,
@@ -36,18 +35,20 @@ import { regroupComprehensionSections, moveQuestionToPassage } from '../../../ut
 import { richTextHasContent } from '../../../utils/quizRichText.js'
 import { clampInt } from '../../../utils/inputs.js'
 import { getErrorMessage } from '../../../utils/errors.js'
-import { validateStandaloneQuestion as sharedValidateStandaloneQuestion, collectQuizIssues } from '../../../utils/quizValidation.js'
+import { validateStandaloneQuestion as sharedValidateStandaloneQuestion, collectQuizIssues, isAnswerMissing } from '../../../utils/quizValidation.js'
 import { isSaveableGrade, GRADE_REQUIRED_MESSAGE } from '../../../shared/schemas/quiz.js'
 import { createQuizAssignment } from '../../../utils/quizClassification.js'
 import { assertNoBlobImageUrls } from '../../../utils/importedQuizAssets.js'
+import { flagUnansweredQuestions, newPassageSection, withNewCardsUnanswered } from '../lib/unansweredQuestions.js'
 import QuizSectionsEditor from '../components/QuizSectionsEditor'
 import { moveSectionInGroup } from '../lib/sectionMove.js'
 import { imagePositionForUpload } from '../lib/paperCropDefaults.js'
 import QuizEditorPreviewPanel from '../components/QuizEditorPreviewPanel'
 import QuizValidationChecklist from '../components/QuizValidationChecklist'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import { useToast } from '../../../shared/components/Toast'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import { PAPER_SUBJECTS } from '../../../config/curriculum'
+import { LEARNER_GRADES, PAPER_SUBJECTS } from '../../../config/curriculum'
 import { gradesForFeature, gradeNumberOf } from '../../../config/canonicalEducation'
 import {
   QUIZ_DOCUMENT_ACCEPT,
@@ -85,7 +86,7 @@ const CREATION_MODES = [
 ]
 
 const FIELD = 'theme-input w-full rounded-xl border-2 px-3 py-2.5 text-sm placeholder:text-gray-400 outline-none transition-colors focus:border-[var(--accent)]'
-const SELECT = 'theme-input rounded-xl border-2 px-3 py-2.5 text-sm outline-none transition-colors focus:border-[var(--accent)]'
+const SELECT = 'theme-input min-w-0 rounded-xl border-2 px-3 py-2.5 text-sm outline-none transition-colors focus:border-[var(--accent)]'
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 function withCurrentOption(options, currentValue) {
@@ -122,7 +123,7 @@ function buildStandaloneSection(question = {}) {
         : ['', '', '', ''],
     correctAnswer: isTextAnswer
       ? String(question.correctAnswer ?? '')
-      : question.correctAnswer ?? 0,
+      : question.correctAnswer ?? '',
     explanation: question.explanation ?? '',
     topic: question.topic ?? '',
     marks: question.marks ?? 1,
@@ -312,7 +313,7 @@ export default function CreateQuizV2() {
   // back to the historical defaults when a param is missing.
   const prefillTitle   = searchParams.get('title')   || ''
   const prefillSubject = searchParams.get('subject') || 'Mathematics'
-  const prefillGrade   = searchParams.get('grade')   || '5'
+  const prefillGrade   = searchParams.get('grade')   || String(LEARNER_GRADES[0])
   const prefillTopic   = searchParams.get('topic')   || ''
   // Read once: the link asked for THIS quiz, so an old draft is offered, never
   // put over it.
@@ -343,7 +344,7 @@ export default function CreateQuizV2() {
     sourceContentType: '',
     importWarnings: [],
   })
-  const [sections, setSections] = useState([createStandaloneSection()])
+  const [sections, setSections] = useState([createStandaloneSection({ correctAnswer: '' })])
   const [parts, setParts] = useState([])
   const sectionsRef = useRef(sections)
   sectionsRef.current = sections
@@ -356,7 +357,7 @@ export default function CreateQuizV2() {
     release: releaseUndo,
   } = useRemoveUndo()
   const [saving, setSaving] = useState(false)
-  const [toast, setToast] = useState(null)
+  const toast = useToast()
   const [aiForm, setAiForm] = useState({ topic: '', count: 5, type: 'mcq' })
   // Ref-based lock so a double-click can't fire a second concurrent
   // generation before React re-renders the disabled button.
@@ -496,8 +497,8 @@ export default function CreateQuizV2() {
   }
 
   function show(message, isErr = false) {
-    setToast({ message, isErr })
-    setTimeout(() => setToast(null), 3500)
+    if (isErr) toast.error(message)
+    else toast.success(message)
   }
 
   function scrollToBottom() {
@@ -542,7 +543,7 @@ export default function CreateQuizV2() {
       sourceContentType: '',
       importWarnings: [],
     })
-    setSections([createStandaloneSection()])
+    setSections([createStandaloneSection({ correctAnswer: '' })])
     setParts([])
     setImportedAssets({})
     setImportSummary(null)
@@ -724,7 +725,7 @@ export default function CreateQuizV2() {
         ...section.passage,
         questions: [
           ...section.passage.questions,
-          emptyPassageQuestion({ passageId: section.passage.id }),
+          emptyPassageQuestion({ passageId: section.passage.id, correctAnswer: '' }),
         ],
       },
     }))
@@ -770,18 +771,18 @@ export default function CreateQuizV2() {
   }
 
   function addStandaloneSectionHandler() {
-    setSections(currentSections => [...currentSections, createStandaloneSection()])
+    setSections(currentSections => [...currentSections, createStandaloneSection({ correctAnswer: '' })])
     scrollToBottom()
   }
 
   // "Add N multiple-choice questions": one setSections call for the whole run.
   function addManyStandaloneHandler({ count, partId = null } = {}) {
-    setSections(currentSections => appendStandaloneSections(currentSections, { count, partId }).sections)
+    setSections(currentSections => withNewCardsUnanswered(appendStandaloneSections(currentSections, { count, partId })))
     scrollToBottom()
   }
 
   function addPassageSectionHandler() {
-    const nextSection = createPassageSection()
+    const nextSection = newPassageSection()
     setSections(currentSections => hasOnlyEmptyStarterSection(currentSections)
       ? [nextSection]
       : [...currentSections, nextSection])
@@ -789,7 +790,7 @@ export default function CreateQuizV2() {
   }
 
   function addMapSectionHandler() {
-    const nextSection = createPassageSection({ passageKind: 'map' })
+    const nextSection = newPassageSection({ passageKind: 'map' })
     setSections(currentSections => hasOnlyEmptyStarterSection(currentSections)
       ? [nextSection]
       : [...currentSections, nextSection])
@@ -862,11 +863,7 @@ export default function CreateQuizV2() {
 
         // Surface KB warning as a separate, non-blocking notice so teachers
         // see both "questions added" and "topic wasn't in the verified list".
-        if (kbWarning) {
-          // Small delay so the success toast lands first and the warning
-          // doesn't immediately replace it.
-          setTimeout(() => show(kbWarning, false), 600)
-        }
+        if (kbWarning) toast.info(kbWarning)
       } catch (error) {
         show(getErrorMessage(error, 'AI generation failed. Please try again.'), true)
       }
@@ -1385,7 +1382,8 @@ export default function CreateQuizV2() {
   }
 
   function validateStandaloneQuestion(question, label) {
-    return sharedValidateStandaloneQuestion(question, label, {
+    // A draft may be saved before every answer is chosen (see handleSave).
+    return sharedValidateStandaloneQuestion(isAnswerMissing(question) ? { ...question, correctAnswer: 0 } : question, label, {
       onError: message => show(message, true),
     })
   }
@@ -1464,12 +1462,16 @@ export default function CreateQuizV2() {
 
   async function handleSave({ publish = false, submit = false } = {}) {
     if (!validate()) return
+    if ((publish || submit) && errorCount > 0) {
+      setChecklistOpen(true)
+      return
+    }
     clearUndo()
     setSaving(true)
 
     try {
       const serializedSections = serializeQuizSections(sections, parts)
-      const questionsForSave = await uploadImportedQuestionImages(serializedSections.questions)
+      const questionsForSave = flagUnansweredQuestions(await uploadImportedQuestionImages(serializedSections.questions))
       const passagesForSave = await uploadImportedPassageImages(serializedSections.passages)
       // Defensive: any blob: URL slipping through here would persist into
       // Firestore and break for every learner on reload. Catch it before
@@ -1558,13 +1560,6 @@ export default function CreateQuizV2() {
         onHold={holdUndo}
         onRelease={releaseUndo}
       />
-      {toast && (
-        <div className={`fixed right-4 top-4 z-50 max-w-xs rounded-2xl px-5 py-3 text-sm font-bold text-white shadow-lg ${
-          toast.isErr ? 'bg-red-600' : 'theme-accent-fill theme-on-accent'
-        }`}>
-          {toast.message}
-        </div>
-      )}
 
       {/* Page header — brand on the left, back link on the right */}
       <div className="flex items-center justify-between gap-3 mb-5">
@@ -1701,8 +1696,8 @@ export default function CreateQuizV2() {
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <label className="flex cursor-pointer select-none items-center gap-2" title="Demo quizzes are visible to learners on free/Demo Access. Leave off for premium-only quizzes.">
             <span className="theme-text-muted text-xs font-black">Mark as Demo</span>
-            <button type="button" onClick={() => setF('isDemo', !form.isDemo)} className={`relative h-5 w-10 min-h-0 rounded-full p-0 shadow-none transition-colors ${form.isDemo ? 'theme-accent-fill' : 'theme-border theme-bg-subtle border'}`}>
-              <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${form.isDemo ? 'left-5' : 'left-0.5'}`} />
+            <button type="button" role="switch" aria-checked={Boolean(form.isDemo)} onClick={() => setF('isDemo', !form.isDemo)} className={`relative h-5 w-10 min-h-0 rounded-full p-0 shadow-none transition-colors ${form.isDemo ? 'theme-accent-fill' : 'theme-border theme-bg-subtle border'}`}>
+              <span className={`absolute top-0.5 h-4 w-4 rounded-full shadow transition-all ${form.isDemo ? 'left-5' : 'left-0.5'}`} style={{ background: '#fff' }} />
             </button>
             {form.isDemo && <span className="theme-accent-bg theme-accent-text rounded-full px-2 py-0.5 text-xs font-black">Demo · free-tier visible</span>}
           </label>
@@ -1731,7 +1726,7 @@ export default function CreateQuizV2() {
             </div>
             <span className="theme-card theme-border theme-accent-text hidden rounded-full border px-3 py-1 text-xs font-black sm:inline-flex">Teacher tool</span>
           </div>
-          <div className="grid gap-3 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <select value={form.grade} onChange={event => setF('grade', event.target.value)} className={SELECT} aria-label="Grade for the generated questions">
               {!form.grade && <option value="">Choose grade</option>}
               {gradeOptions.map(grade => <option key={grade} value={grade}>Grade {grade}</option>)}
@@ -1743,7 +1738,7 @@ export default function CreateQuizV2() {
               value={aiForm.topic}
               onChange={event => setAi('topic', event.target.value)}
               placeholder="Topic, e.g. Fractions"
-              className="theme-input col-span-2 rounded-xl border-2 px-3 py-2.5 text-sm placeholder:text-gray-400 outline-none focus:border-[var(--accent)] lg:col-span-1"
+              className="theme-input min-w-0 rounded-xl border-2 px-3 py-2.5 text-sm placeholder:text-gray-400 outline-none focus:border-[var(--accent)]"
             />
             <input
               type="number"
@@ -1751,7 +1746,7 @@ export default function CreateQuizV2() {
               max={10}
               value={aiForm.count}
               onChange={event => setAi('count', clampInt(event.target.value, 1, 10, 1))}
-              className="theme-input rounded-xl border-2 px-3 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
+              className="theme-input min-w-0 rounded-xl border-2 px-3 py-2.5 text-sm outline-none focus:border-[var(--accent)]"
               aria-label="Number of questions"
             />
             <select value={aiForm.type} onChange={event => setAi('type', event.target.value)} className={SELECT}>
@@ -1814,7 +1809,7 @@ export default function CreateQuizV2() {
 
       <div className="theme-accent-bg theme-border theme-accent-text flex items-start gap-2 rounded-2xl border px-4 py-3 text-xs">
         <span className="flex-shrink-0 text-base">ℹ️</span>
-        <span>Question and passage images upload to Firebase Storage as soon as you select them. Comprehension passages are stored separately on the quiz and linked to their questions when you save.</span>
+        <span>Pictures are uploaded as soon as you choose them. Everything else is saved when you press Save draft or Publish.</span>
       </div>
 
       {/* Pre-publish checklist pill. Mirrors the edit-flow pill from

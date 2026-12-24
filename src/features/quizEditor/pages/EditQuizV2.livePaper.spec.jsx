@@ -23,6 +23,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { ToastProvider } from '../../../shared/components/Toast'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {}, storage: {} }))
 vi.mock('firebase/storage', () => ({
@@ -109,7 +110,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
 import EditQuizV2 from './EditQuizV2'
 
 function renderEditor() {
-  return render(<MemoryRouter><EditQuizV2 /></MemoryRouter>)
+  return render(<MemoryRouter><ToastProvider><EditQuizV2 /></ToastProvider></MemoryRouter>)
 }
 
 beforeEach(() => {

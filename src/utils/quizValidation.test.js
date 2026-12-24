@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { collectQuizIssues, validateStandaloneQuestion } from './quizValidation.js'
+import { collectQuizIssues, countUnansweredQuestions, isAnswerMissing, validateStandaloneQuestion } from './quizValidation.js'
 
 // The inline issue badge in QuizSectionsEditor groups validation issues
 // by question localId. If collectQuizIssues stops attaching `localId` to
@@ -245,3 +245,20 @@ function runExpandedTypeSupportTest() {
 }
 
 runExpandedTypeSupportTest()
+
+// ── Answers nobody chose ───────────────────────────────────────────────────
+function runUnansweredTest() {
+  const mcq = { type: 'mcq', options: ['a', 'b'], correctAnswer: 0 }
+  assert.equal(isAnswerMissing(mcq), false, 'a chosen A is an answer')
+  assert.equal(isAnswerMissing({ ...mcq, answerKnown: false }), true, 'an imported placeholder A is not')
+  assert.equal(isAnswerMissing({ ...mcq, correctAnswer: '' }), true, 'nothing ticked in the editor')
+  assert.equal(isAnswerMissing({ type: 'numeric', correctAnswer: 0 }), false, 'the number 0 is an answer')
+  assert.equal(isAnswerMissing({ type: 'essay', answerKnown: false }), false, 'an essay has no answer to choose')
+  assert.equal(isAnswerMissing({ type: 'short_answer', answerKnown: false }), false, 'a marker decides a written answer')
+  assert.equal(countUnansweredQuestions([mcq, { ...mcq, answerKnown: false }, { ...mcq, requiresReview: true }]), 1,
+    'an older import, which only says "needs a check", is not counted')
+  assert.equal(countUnansweredQuestions(null), 0)
+  console.log('runUnansweredTest passed')
+}
+
+runUnansweredTest()

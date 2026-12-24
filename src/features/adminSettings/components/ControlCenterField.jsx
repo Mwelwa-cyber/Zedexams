@@ -15,14 +15,15 @@ export function ToggleSwitch({ id, checked, onChange, danger = false, label }) {
       onClick={() => onChange(!checked)}
       className="relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-fast focus-visible:outline-none"
       style={{
-        background: checked ? (danger ? 'var(--danger, #dc2626)' : 'var(--accent, #2563eb)') : 'rgba(15,27,45,0.18)',
-        border: '2px solid rgba(15,27,45,0.35)',
+        background: checked ? (danger ? 'var(--danger, #dc2626)' : 'var(--accent, #2563eb)') : 'rgba(110,120,135,0.4)',
+        border: '2px solid rgba(110,120,135,0.75)',
       }}
     >
       <span
         aria-hidden="true"
-        className="inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-fast"
-        style={{ transform: checked ? 'translateX(22px)' : 'translateX(2px)' }}
+        className="inline-block h-5 w-5 transform rounded-full shadow transition-transform duration-fast"
+        // Its own white: Night repaints `bg-white`, which hid the knob.
+        style={{ background: '#fff', transform: checked ? 'translateX(22px)' : 'translateX(2px)' }}
       />
     </button>
   )

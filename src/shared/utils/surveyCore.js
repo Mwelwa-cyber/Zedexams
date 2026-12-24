@@ -309,6 +309,25 @@ export function hasAnyAnswer(survey, answers) {
 }
 
 /**
+ * The same written answer given by several people, once, with how many said it.
+ * Capitals, spaces and the full stop at the end do not make it a different
+ * answer. Most said first, then the newest.
+ */
+export function groupTextAnswers(answers = []) {
+  const groups = new Map()
+  for (const a of answers) {
+    const key = a.text.toLowerCase().replace(/\s+/g, ' ').replace(/[.!?\s]+$/, '')
+    const g = groups.get(key) || { text: a.text, count: 0, learners: 0, teachers: 0, at: null }
+    g.count += 1
+    if (a.role === 'learner') g.learners += 1
+    if (a.role === 'teacher') g.teachers += 1
+    if ((a.at ?? 0) >= (g.at ?? 0)) { g.at = a.at; g.text = a.text }
+    groups.set(key, g)
+  }
+  return [...groups.values()].sort((a, b) => b.count - a.count || (b.at ?? 0) - (a.at ?? 0))
+}
+
+/**
  * Admin results: per question, how many answered and what they said.
  *   rating → { average, counts[1..5] }   choice → { counts: {option: n} }
  *   text   → { answers: [{ text, role, at }] } newest first

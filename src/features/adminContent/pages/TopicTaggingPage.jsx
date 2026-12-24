@@ -14,20 +14,27 @@
  * listed under "No matching note yet". The topic quizzes pick the new tags
  * up when the admin presses Rebuild, or at the nightly rebuild.
  *
+ * Suggestions and ticks are kept on this device until they are saved or thrown
+ * away, so leaving the page (or a run that stops half way) loses nothing.
+ *
  * Rules: lib/topicTaggingCore.js. Firebase: services/topicTaggingService.js.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import { readJson, removeKey, writeJson } from '../../../shared/utils/safeStorage'
 import { toPlainText } from '../../../editor/richPlainText.js'
 import { SUBJECTS } from '../../../config/curriculum'
 import {
   subjectsFor, gradesFor, papersFor, paperLabel, questionRows, taggedCount, buildBatches,
   batchPayload, suggestionsByKey, groupResults, toggleGroup, groupTickState, savePlan, progressLine,
-  CALL_GAP_MS, waitBeforeNext,
+  CALL_GAP_MS, waitBeforeNext, tagDraftKey, packTagDraft, unpackTagDraft,
 } from '../lib/topicTaggingCore'
 import {
   loadPaperIndex, loadPaperQuestions, suggestTopics, saveTopics, rebuildTopicQuizzes,
 } from '../services/topicTaggingService'
 import '../topicTagging.css'
+import { serverMessage } from '../../../shared/utils/serverMessage.js'
 
 function subjectName(slug) {
   const hit = SUBJECTS.find((s) => s.id === slug || s.canonicalId === slug)
@@ -57,8 +64,13 @@ export default function TopicTaggingPage({ services, callGapMs = CALL_GAP_MS } =
 
   const [index, setIndex] = useState(null)
   const [indexError, setIndexError] = useState('')
-  const [grade, setGrade] = useState('7')
-  const [subject, setSubject] = useState('')
+  // In the address, so coming back opens the same subject.
+  const [params, setParams] = useSearchParams()
+  const grade = params.get('grade') || '7'
+  const subject = params.get('subject') || ''
+  const choose = (nextGrade, nextSubject) => setParams(
+    { grade: nextGrade, ...(nextSubject ? { subject: nextSubject } : {}) }, { replace: true },
+  )
   const [rowsByPaper, setRowsByPaper] = useState({})
   const [loadingPapers, setLoadingPapers] = useState(false)
   const [replaceExisting, setReplaceExisting] = useState(false)
@@ -73,7 +85,11 @@ export default function TopicTaggingPage({ services, callGapMs = CALL_GAP_MS } =
   const [saved, setSaved] = useState(null)
   const [saving, setSaving] = useState(false)
   const [rebuild, setRebuild] = useState({ state: 'idle', text: '' })
+  const [keptFrom, setKeptFrom] = useState(0)
+  const [askThrow, setAskThrow] = useState(false)
   const stopRef = useRef(false)
+  // Leaving the page ends the run: no more paid questions for a closed page.
+  useEffect(() => () => { stopRef.current = true }, [])
 
   useEffect(() => {
     let live = true
@@ -90,7 +106,7 @@ export default function TopicTaggingPage({ services, callGapMs = CALL_GAP_MS } =
   // Choosing a subject (or grade) starts over: questions, suggestions, ticks.
   const reset = useCallback(() => {
     setAsked([]); setSuggestions({}); setNoteTopics([]); setTicked(new Set())
-    setProgress({ done: 0, total: 0, stopped: false }); setError(''); setSaved(null)
+    setProgress({ done: 0, total: 0, stopped: false }); setError(''); setSaved(null); setKeptFrom(0)
     setRebuild({ state: 'idle', text: '' })
   }, [])
 
@@ -101,20 +117,44 @@ export default function TopicTaggingPage({ services, callGapMs = CALL_GAP_MS } =
     let live = true
     setLoadingPapers(true)
     Promise.all(papers.map(async (p) => [p.id, questionRows(p, await api.loadPaperQuestions(p.quizId), toPlainText)]))
-      .then((pairs) => { if (live) setRowsByPaper(Object.fromEntries(pairs)) })
-      .catch(() => { if (live) setError('The papers’ questions could not be read. Try choosing the subject again.') })
+      .then((pairs) => {
+        if (!live) return
+        setRowsByPaper(Object.fromEntries(pairs))
+        const kept = unpackTagDraft(readJson(tagDraftKey(grade, subject)), pairs.flatMap(([, rows]) => rows))
+        if (!kept) return
+        setAsked(kept.asked); setSuggestions(kept.suggestions); setNoteTopics(kept.noteTopics)
+        setTicked(kept.ticked); setReplaceExisting(kept.replaceExisting); setKeptFrom(kept.at)
+      })
+      .catch(() => { if (live) setError('The papers’ questions could not be read. Check your connection and reload the page.') })
       .finally(() => { if (live) setLoadingPapers(false) })
     return () => { live = false }
-  }, [papers, api, reset])
+  }, [papers, grade, subject, api, reset])
 
   const allRows = useMemo(() => papers.flatMap((p) => rowsByPaper[p.id] || []), [papers, rowsByPaper])
-  const batches = useMemo(() => buildBatches(allRows, { replaceExisting }), [allRows, replaceExisting])
+  // Only the questions not asked yet: a stopped run carries on where it was.
+  const batches = useMemo(() => {
+    const done = new Set(asked.map((r) => r.key))
+    return buildBatches(allRows.filter((r) => !done.has(r.key)), { replaceExisting })
+  }, [allRows, asked, replaceExisting])
   const toSend = batches.reduce((n, b) => n + b.length, 0)
   const { groups, unmatched } = useMemo(() => groupResults(asked, suggestions, noteTopics), [asked, suggestions, noteTopics])
   const plan = useMemo(() => savePlan(allRows, ticked, suggestions, { replaceExisting }), [allRows, ticked, suggestions, replaceExisting])
 
-  const run = async () => {
+  useEffect(() => {
+    if (!asked.length || !allRows.length) return
+    const draft = packTagDraft({ rows: allRows, asked, suggestions, noteTopics, ticked, replaceExisting })
+    if (draft) writeJson(tagDraftKey(grade, subject), draft)
+    else removeKey(tagDraftKey(grade, subject))
+  }, [allRows, asked, suggestions, noteTopics, ticked, replaceExisting, grade, subject])
+
+  const throwAway = () => {
+    removeKey(tagDraftKey(grade, subject))
     reset()
+    setAskThrow(false)
+  }
+
+  const run = async () => {
+    setError(''); setSaved(null); setKeptFrom(0)
     stopRef.current = false
     setRunning(true)
     const total = toSend
@@ -140,7 +180,7 @@ export default function TopicTaggingPage({ services, callGapMs = CALL_GAP_MS } =
         setProgress({ done, total, stopped: false })
       }
     } catch (err) {
-      setError(err?.message || 'The topic suggestions stopped. Press Suggest topics to try again.')
+      setError(serverMessage(err) || 'The topic suggestions stopped. Press Suggest topics to try again.')
       setProgress((p) => ({ ...p, stopped: true }))
     } finally {
       setRunning(false)
@@ -161,7 +201,7 @@ export default function TopicTaggingPage({ services, callGapMs = CALL_GAP_MS } =
       ])))
       setTicked(new Set())
     } catch (err) {
-      setError(err?.message || 'The topics could not be saved. Nothing after the failure was written.')
+      setError(serverMessage(err) || 'The topics could not be saved. Nothing after the failure was written.')
     } finally {
       setSaving(false)
     }
@@ -174,7 +214,7 @@ export default function TopicTaggingPage({ services, callGapMs = CALL_GAP_MS } =
       const topics = Number(out?.topics) || 0
       setRebuild({ state: 'done', text: `Rebuilt. ${topics} topic${topics === 1 ? '' : 's'} now have a topic quiz.` })
     } catch (err) {
-      setRebuild({ state: 'error', text: err?.message || 'The rebuild did not finish. Try again in a minute.' })
+      setRebuild({ state: 'error', text: serverMessage(err) || 'The rebuild did not finish. Try again in a minute.' })
     }
   }
 
@@ -195,13 +235,13 @@ export default function TopicTaggingPage({ services, callGapMs = CALL_GAP_MS } =
         <div className="ttg-card ttg-pick">
           <label className="ttg-field">
             <span>Grade</span>
-            <select value={grade} onChange={(e) => { setGrade(e.target.value); setSubject('') }} disabled={running}>
+            <select value={grade} onChange={(e) => choose(e.target.value, '')} disabled={running}>
               {(grades.length ? grades : ['7']).map((g) => <option key={g} value={g}>Grade {g}</option>)}
             </select>
           </label>
           <label className="ttg-field">
             <span>Subject</span>
-            <select value={subject} onChange={(e) => setSubject(e.target.value)} disabled={running}>
+            <select value={subject} onChange={(e) => choose(grade, e.target.value)} disabled={running}>
               <option value="">Choose a subject</option>
               {subjects.map((s) => (
                 <option key={s.slug} value={s.slug}>{subjectName(s.slug)} ({s.papers} paper{s.papers === 1 ? '' : 's'})</option>
@@ -239,7 +279,7 @@ export default function TopicTaggingPage({ services, callGapMs = CALL_GAP_MS } =
                   <button type="button" className="ttg-btn" onClick={() => { stopRef.current = true }}>Stop</button>
                 ) : (
                   <button type="button" className="ttg-btn ttg-btn-primary" onClick={run} disabled={!toSend}>
-                    Suggest topics for {toSend} question{toSend === 1 ? '' : 's'}
+                    Suggest topics for {toSend}{asked.length > 0 ? ' more' : ''} question{toSend === 1 ? '' : 's'}
                   </button>
                 )}
               </div>
@@ -255,6 +295,11 @@ export default function TopicTaggingPage({ services, callGapMs = CALL_GAP_MS } =
         <section aria-labelledby="ttg-results">
           <h2 id="ttg-results" className="ttg-h2">Suggested topics</h2>
           <p className="ttg-muted">Tick the questions whose topic is right. Nothing is ticked until you tick it.</p>
+          <p className="ttg-muted" role="status">
+            {keptFrom > 0
+              ? 'These are the suggestions from your last visit, with your ticks.'
+              : 'Your suggestions and ticks are kept on this device until you save them or throw them away.'}
+          </p>
 
           {groups.map((g) => {
             const state = groupTickState(ticked, g)
@@ -314,6 +359,9 @@ export default function TopicTaggingPage({ services, callGapMs = CALL_GAP_MS } =
             <button type="button" className="ttg-btn ttg-btn-primary" onClick={save} disabled={!plan.length || saving || running}>
               {saving ? 'Saving…' : `Save ${plan.length} ticked topic${plan.length === 1 ? '' : 's'}`}
             </button>
+            <button type="button" className="ttg-btn" aria-label="Throw suggestions away" onClick={() => setAskThrow(true)} disabled={saving || running}>
+              Throw away
+            </button>
             {saved != null && (
               <p className="ttg-done" role="status">
                 Saved {saved} topic{saved === 1 ? '' : 's'}. Learners see them after the topic quizzes are rebuilt.
@@ -330,6 +378,14 @@ export default function TopicTaggingPage({ services, callGapMs = CALL_GAP_MS } =
           </div>
         </section>
       )}
+      <ConfirmDialog
+        open={askThrow}
+        title="Throw these suggestions away?"
+        message="The suggested topics and your ticks for this subject go. Topics you have already saved stay. Asking again uses more of today’s AI allowance."
+        confirmLabel="Throw away"
+        onConfirm={throwAway}
+        onCancel={() => setAskThrow(false)}
+      />
     </div>
   )
 }

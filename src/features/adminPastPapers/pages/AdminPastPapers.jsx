@@ -1,14 +1,14 @@
 /**
  * /admin/papers — admin list of every past paper across statuses
- * (draft / published / archived). Audit A2 foundation.
+ * (draft / published / archived). Admin-only per Firestore rules.
  *
- * Counterpart to /admin/quizzes; admin-only per Firestore rules.
- * Provides a "New paper" CTA, a status filter, and a table-style
- * row per paper with quick edit links.
+ * One search box and three filters, all kept in the address (`?q=&status=…`,
+ * replaced, never pushed), so opening a paper and coming back finds the same
+ * list. What they mean is in `lib/papersListCore.js`.
  */
 
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   PAPER_STATUSES,
   listAllPapersForAdmin,
@@ -17,25 +17,26 @@ import {
 import {
   QUIZ_PENDING_COPY,
   QUIZ_STATUSES,
-  countPendingQuizPapers,
-  derivePaperQuizStatus,
 } from '../../../utils/pastPaperQuizStatus'
 import { resolveExamSpec } from '../../../utils/paperExamSpec'
-import { SUBJECTS } from '../../../config/curriculum'
 import {
   SOURCE_CONFIDENCE,
   isOfficialSource,
   listPaperSources,
-  normalizeSourceConfidence,
   paperNumberLabel,
   paperSourceLabel,
 } from '../../../config/paperSources'
 import { PaperSourceBadge } from '../../../features/papers'
-import { convertPaperToQuizDraft } from '../../../utils/paperToQuizConverter'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useFirestore } from '../../../hooks/useFirestore'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import LeaveGuard from '../../../shared/components/LeaveGuard'
+import ShowMore from '../../../shared/components/ShowMore'
+import { useToast } from '../../../shared/components/Toast'
+import { filterPapers, hasFile, hasNoSource, needsQuiz, needsSource, subjectName } from '../lib/papersListCore'
+import { offlineMessage } from '../lib/plainError'
 import { paperIdsWithQuiz } from '../services/paperQuizLinks'
 import PaperOpenCheck from '../components/PaperOpenCheck'
 import PaperCoverMaker from '../components/PaperCoverMaker'
@@ -53,26 +54,67 @@ function formatDate(ts) {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
-// Quiz filter — the second axis of the list. Kept separate from the
-// publish-status chips rather than folded in as one more option: a paper has
-// BOTH a publish status and a quiz status, and merging them would make
-// "Published" and "Quiz pending" mutually exclusive when the whole point of
-// the optional-quiz flow is a paper that is both.
+// The most papers one read brings, newest change first.
+const LIST_LIMIT = 500
+const PAGE_SIZE = 50
+const MAX_BULK = 10
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+// Three filters and not one: a paper has a publish status AND a quiz status
+// AND a source, and "published with no quiz" is the list people work through.
+// `hint` is a count of everything loaded, not of what the other filters keep:
+// it is the size of a job, and must not change because a chip was pressed.
+const STATUS_FILTERS = [
+  { id: 'all', label: 'All' },
+  ...Object.entries(STATUS_LABEL).map(([id, meta]) => ({ id, label: meta.label })),
+]
 const QUIZ_FILTERS = [
   { id: 'all', label: 'All' },
   { id: QUIZ_STATUSES.PENDING, label: QUIZ_PENDING_COPY.adminBadge },
-  { id: QUIZ_STATUSES.ATTACHED, label: 'Quiz attached' },
+  { id: QUIZ_STATUSES.ATTACHED, label: 'Has a quiz' },
 ]
-
-// Source filter — the third axis, and the one with a deadline attached: a
-// paper in the "Needs labelling" state is invisible to learners until somebody
-// picks a source for it, so this list is a worklist rather than a view.
 const SOURCE_FILTERS = [
   { id: 'all', label: 'All' },
-  { id: 'unknown', label: 'Needs labelling' },
-  { id: 'official', label: 'Official (ECZ)' },
+  { id: 'unknown', label: 'No source' },
+  { id: 'official', label: 'ECZ' },
   { id: 'mock', label: 'Mocks' },
 ]
+
+/** One filter: a name and its chips. */
+function FilterRow({ name, options, value, counts = {}, onPick }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={name}>
+      <span className="text-[11px] font-black theme-text-muted uppercase tracking-widest mr-1 min-w-[3.5rem]">{name}</span>
+      {options.map((opt) => (
+        <button
+          key={opt.id}
+          type="button"
+          aria-pressed={value === opt.id}
+          onClick={() => onPick(opt.id)}
+          className={`rounded-full border-2 px-3 min-h-[36px] text-xs font-bold transition-colors ${
+            value === opt.id
+              ? 'theme-accent-fill theme-on-accent border-transparent'
+              : 'theme-border theme-text-muted hover:theme-text'
+          }`}
+        >
+          {opt.label}
+          {counts[opt.id] > 0 && ` (${counts[opt.id]})`}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Why a paper could not be turned into a quiz, without the technical half. */
+function convertProblem(err) {
+  const message = String(err?.message || '')
+  if (/no questions/.test(message)) {
+    return 'No questions were found in the PDF. If it is a scan, press Add quiz and use “Import with AI” instead.'
+  }
+  if (/HTTP|parse|fetch|network/i.test(message) || err?.code || !message) return 'The PDF could not be read.'
+  return message
+}
 
 /**
  * May this paper be bulk-converted? Only one with a PDF and no quiz, linked or
@@ -82,72 +124,94 @@ function canBulkConvert(paper, withQuiz) {
   return Boolean(paper?.pdfPath) && !paper.quizId && !paper.pendingQuizId && !withQuiz.has(paper.id)
 }
 
-/** True when this paper is one a human still has to label. */
-function needsLabelling(paper) {
-  return normalizeSourceConfidence(paper?.sourceConfidence) === SOURCE_CONFIDENCE.UNKNOWN
-    || !paperSourceLabel(paper?.source)
-}
-
 export default function AdminPastPapers() {
   const [papers, setPapers] = useState([])
   const [loading, setLoading] = useState(true)
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [quizFilter, setQuizFilter] = useState('all')
-  const [sourceFilter, setSourceFilter] = useState('all')
+  // A list that could not be read is not a list with nothing in it.
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [loadTry, setLoadTry] = useState(0)
+  const [params, setParams] = useSearchParams()
+  // The box holds its own words: an input drawn straight from the address drops
+  // letters on a slow phone. The address follows, for coming back.
+  const [search, setSearch] = useState(() => params.get('q') || '')
+  const filters = {
+    q: search,
+    status: params.get('status') || 'all',
+    quiz: params.get('quiz') || 'all',
+    source: params.get('source') || 'all',
+  }
+  const filtering = Boolean(filters.q) || [filters.status, filters.quiz, filters.source].some((f) => f !== 'all')
+  const showing = Math.max(PAGE_SIZE, Number(params.get('show')) || 0)
+  function setParam(key, value) {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (!value || value === 'all') next.delete(key)
+      else next.set(key, String(value))
+      // A new search starts from the top of its own list.
+      if (key !== 'show') next.delete('show')
+      return next
+    }, { replace: true })
+  }
+  /** Drops the search and every filter, except the one asked for. */
+  function clearFilters(keep = {}) {
+    setSearch('')
+    setParams(keep, { replace: true })
+  }
+  const toast = useToast()
   // Per-row inline source selector — the labelling queue's whole workflow:
   // choose a source on the row, save, move to the next. `labelling` holds the
   // id of the row currently writing so only one spinner shows at a time.
   const [labelling, setLabelling] = useState(null)
-  const [labelErr, setLabelErr] = useState(null)
   // Per-row "Convert to quiz draft" state. converting holds the
-  // current paper id so only one row spins at a time; convertMsg /
-  // convertErr show a banner above the list with the result.
+  // current paper id so only one row spins at a time; `progress` is the step
+  // that row, or the bulk button, is on.
   const [converting, setConverting] = useState(null)
   const [bulkBusy, setBulkBusy] = useState(false)
   // Papers a quiz was already made from. The paper itself does not say so
   // (see paperQuizLinks), so it is read from the quizzes and added to here.
   const [withQuiz, setWithQuiz] = useState(() => new Set())
   const markConverted = (ids) => setWithQuiz((prev) => new Set([...prev, ...ids]))
-  const [convertMsg, setConvertMsg] = useState(null)
-  const [convertErr, setConvertErr] = useState(null)
+  const [progress, setProgress] = useState('')
+  // Papers the last bulk run could not convert. Stays until the next one.
+  const [bulkFailures, setBulkFailures] = useState([])
   const { currentUser } = useAuth()
   const { createQuiz, saveQuestions } = useFirestore()
   const navigate = useNavigate()
 
+  /** The converter brings the whole PDF reader, so it loads only when it is used. */
+  async function convertPaper(paper, onProgress) {
+    const { convertPaperToQuizDraft } = await import('../../../utils/paperToQuizConverter')
+    return convertPaperToQuizDraft({ paper, uid: currentUser?.uid, createQuiz, saveQuestions, onProgress })
+  }
+
   async function handleConvert(paper) {
-    if (converting) return
+    if (converting || bulkBusy) return
+    if (offlineMessage()) { toast.error(offlineMessage()); return }
     setConverting(paper.id)
-    setConvertMsg(null)
-    setConvertErr(null)
+    setProgress('Starting…')
     try {
-      const result = await convertPaperToQuizDraft({
-        paper,
-        uid: currentUser?.uid,
-        createQuiz,
-        saveQuestions,
-        onProgress: ({ step }) => setConvertMsg(step),
-      })
+      const result = await convertPaper(paper, ({ step }) => setProgress(step))
       markConverted([paper.id])
-      setConvertMsg(`✓ Converted to a draft quiz with ${result.questionCount} question${result.questionCount === 1 ? '' : 's'}. Opening editor…`)
-      setTimeout(() => navigate(`/admin/quizzes/${result.quizId}/edit`), 800)
+      toast.success(`Draft quiz made with ${plural(result.questionCount, 'question')}. Check the answers before you publish it.`, { duration: 7000 })
+      navigate(`/admin/quizzes/${result.quizId}/edit`)
     } catch (err) {
-      setConvertErr(err?.message || 'Conversion failed.')
-      setConvertMsg(null)
+      console.error('[AdminPastPapers] convert failed', err)
+      toast.error(`No quiz was made from ${paper.title || 'this paper'}. ${convertProblem(err)}`, { duration: 10000 })
     } finally {
       setConverting(null)
+      setProgress('')
     }
   }
 
   // Bulk variant — converts up to MAX_BULK papers from the current filter
-  // that have a PDF and no quiz yet (canBulkConvert). Caps at
-  // 10 per click so a runaway press can't chew through the whole archive
-  // unintentionally (admin can re-click for the next batch).
-  const MAX_BULK = 10
+  // that have a PDF and no quiz yet (canBulkConvert), so a runaway press can't
+  // chew through the whole archive (press again for the next batch).
   async function handleBulkConvert() {
     if (converting || bulkBusy) return
+    if (offlineMessage()) { toast.error(offlineMessage()); return }
     setBulkBusy(true)
-    setConvertErr(null)
-    setConvertMsg(null)
+    setBulkFailures([])
+    setProgress('Checking…')
     // Asked again at the press: a quiz may have been made in another tab, and
     // converting without knowing is how the same papers were converted twice.
     let known
@@ -155,50 +219,36 @@ export default function AdminPastPapers() {
       const candidates = filtered.filter((p) => canBulkConvert(p, withQuiz))
       known = new Set([...withQuiz, ...await paperIdsWithQuiz(candidates.map((p) => p.id))])
     } catch (err) {
+      console.error('[AdminPastPapers] quiz check failed', err)
       setBulkBusy(false)
-      setConvertErr(err?.message || 'Could not check which papers already have a quiz. Please try again.')
+      toast.error('We could not check which papers already have a quiz, so nothing was made. Check your connection and try again.')
       return
     }
     setWithQuiz(known)
     const eligible = filtered.filter((p) => canBulkConvert(p, known)).slice(0, MAX_BULK)
     if (eligible.length === 0) {
       setBulkBusy(false)
-      setConvertErr('Every paper with a PDF in this list already has a quiz.')
+      toast.info('Every paper with a PDF in this list already has a quiz.')
       return
     }
     const failed = []
     let saved = 0
     for (let i = 0; i < eligible.length; i++) {
       const p = eligible[i]
-      setConvertMsg(`Converting ${i + 1} / ${eligible.length} — ${p.title || 'untitled'}…`)
+      setProgress(`Making quiz ${i + 1} of ${eligible.length}…`)
       try {
-        await convertPaperToQuizDraft({
-          paper: p,
-          uid: currentUser?.uid,
-          createQuiz,
-          saveQuestions,
-          onProgress: () => { /* swallow per-paper progress in bulk mode */ },
-        })
+        await convertPaper(p, () => { /* the count is the progress in bulk mode */ })
         markConverted([p.id])
         saved += 1
       } catch (err) {
-        failed.push({ title: p.title || p.id, error: err?.message || 'failed' })
+        console.error('[AdminPastPapers] convert failed', p.id, err)
+        failed.push({ id: p.id, title: p.title || 'A paper with no name', problem: convertProblem(err) })
       }
     }
     setBulkBusy(false)
-    if (failed.length === 0) {
-      setConvertMsg(`✓ Converted ${saved} paper${saved === 1 ? '' : 's'} into draft quizzes. Opening filtered list…`)
-      setTimeout(() => navigate('/admin/content'), 1000)
-    } else {
-      setConvertMsg(`Done — ${saved} converted, ${failed.length} failed:`)
-      setConvertErr(
-        failed
-          .slice(0, 5)
-          .map((f) => `• ${f.title}: ${f.error}`)
-          .join('\n') +
-          (failed.length > 5 ? `\n…and ${failed.length - 5} more` : ''),
-      )
-    }
+    setBulkFailures(failed)
+    if (saved) toast.success(`${saved === 1 ? '1 draft quiz' : `${saved} draft quizzes`} made. Check the answers before you publish them.`, { duration: 7000 })
+    if (!failed.length) navigate('/admin/content')
   }
 
   /**
@@ -206,14 +256,13 @@ export default function AdminPastPapers() {
    *
    * Writes `sourceConfidence: 'explicit'` alongside the source, because a
    * human chose it — that is the difference between this and what the
-   * migration could write, and it is what makes the paper readable by a
-   * learner. `updatePaper` re-derives `isOfficial`, `paperKey` and `title`, so
+   * migration could write. `updatePaper` re-derives `isOfficial`, `paperKey` and `title`, so
    * this row hands over one field and the pipeline does the rest.
    */
   async function handleLabel(paper, source) {
     if (!source || labelling) return
+    if (offlineMessage()) { toast.error(offlineMessage()); return }
     setLabelling(paper.id)
-    setLabelErr(null)
     try {
       await updatePaper(paper.id, {
         grade: paper.grade,
@@ -229,9 +278,10 @@ export default function AdminPastPapers() {
       setPapers((rows) => rows.map((r) => (r.id === paper.id
         ? { ...r, source, isOfficial: isOfficialSource(source), sourceConfidence: SOURCE_CONFIDENCE.EXPLICIT }
         : r)))
+      toast.success(`Saved. ${paper.title || 'This paper'} now says ${paperSourceLabel(source)}.`)
     } catch (err) {
       console.error('[AdminPastPapers] labelling failed', err)
-      setLabelErr(err?.message || 'Could not save the source.')
+      toast.error(`The source for ${paper.title || 'this paper'} was not saved. Check your connection and choose it again.`)
     } finally {
       setLabelling(null)
     }
@@ -240,13 +290,18 @@ export default function AdminPastPapers() {
   useEffect(() => {
     let cancelled = false
     setLoading(true)
+    setLoadFailed(false)
     async function loadList() {
       let rows = []
       try {
-        rows = await listAllPapersForAdmin({ limit: 500 })
+        rows = await listAllPapersForAdmin({ limit: LIST_LIMIT })
+        // With no connection the answer comes from this device, which may hold
+        // nothing. That is "could not look", not "no papers".
+        if (!rows.length && offlineMessage()) throw new Error('offline')
         if (!cancelled) setPapers(rows)
       } catch (err) {
         console.warn('[AdminPastPapers] list failed', err)
+        if (!cancelled) setLoadFailed(true)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -262,29 +317,14 @@ export default function AdminPastPapers() {
     }
     loadList()
     return () => { cancelled = true }
-  }, [])
+  }, [loadTry])
 
-  const filtered = papers.filter((p) => {
-    if (statusFilter !== 'all' && (p.status || PAPER_STATUSES.DRAFT) !== statusFilter) return false
-    if (quizFilter !== 'all' && derivePaperQuizStatus(p) !== quizFilter) return false
-    if (sourceFilter === 'unknown' && !needsLabelling(p)) return false
-    if (sourceFilter === 'official' && !isOfficialSource(p.source)) return false
-    if (sourceFilter === 'mock' && (needsLabelling(p) || isOfficialSource(p.source))) return false
-    return true
-  })
+  const filtered = filterPapers(papers, filters)
+  const shown = filtered.slice(0, showing)
 
   const convertibleCount = filtered.filter((p) => canBulkConvert(p, withQuiz)).length
-
-  // Counted across every paper, like the pending-quiz count above and for the
-  // same reason: it is the size of a backlog, and a number that changed when
-  // you clicked a chip would be a different fact wearing the same label.
-  const unlabelledCount = papers.filter(needsLabelling).length
-
-  // Header count, so a batch quiz-adding session has a target to work down.
-  // Counted across every paper, not the current filter — it is the size of the
-  // backlog, and a number that changed when you clicked a chip would be a
-  // different fact wearing the same label.
-  const pendingQuizCount = countPendingQuizPapers(papers)
+  const noSourceCount = papers.filter(needsSource).length
+  const pendingQuizCount = papers.filter(needsQuiz).length
 
   return (
     <div className="space-y-5">
@@ -297,12 +337,12 @@ export default function AdminPastPapers() {
             Past papers
             {pendingQuizCount > 0 && (
               <span className="ml-2 align-middle text-sm font-bold text-amber-700">
-                ({pendingQuizCount} pending quiz{pendingQuizCount === 1 ? '' : 'zes'})
+                ({pendingQuizCount} without a quiz)
               </span>
             )}
           </h1>
           <p className="theme-text-muted text-sm mt-1">
-            ECZ archive uploads — Grade 7 and Grade 12 across every CBC subject.
+            Every paper uploaded here: live, draft and archived.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -315,19 +355,19 @@ export default function AdminPastPapers() {
               onClick={handleBulkConvert}
               disabled={bulkBusy || converting !== null}
               className="rounded-full bg-violet-600 px-3 py-2 text-xs font-black text-white hover:bg-violet-700 disabled:opacity-50"
-              title="Convert every visible paper that has a PDF and no quiz yet into a draft quiz (capped at 10 per click)"
+              title="Makes a draft quiz from each paper in this list that has a PDF and no quiz yet, up to 10 at a time"
             >
               {bulkBusy
-                ? '… converting'
-                : `✨ Bulk convert (${Math.min(convertibleCount, MAX_BULK)})`}
+                ? (progress || 'Working…')
+                : `✨ Make draft quizzes (${Math.min(convertibleCount, MAX_BULK)})`}
             </button>
           )}
           <Link
             to="/admin/quizzes/new?mode=import"
-            className="rounded-full border-2 theme-border theme-text px-3 py-2 text-xs font-black hover:bg-amber-50"
-            title="Convert a past paper PDF into editable quiz questions"
+            className="rounded-full border-2 theme-border theme-text px-3 py-2 text-xs font-black hover:opacity-80"
+            title="Make a quiz from a PDF or Word file"
           >
-            🔄 Convert to quiz
+            Quiz from a file
           </Link>
           <Link
             to="/admin/papers/new"
@@ -338,121 +378,60 @@ export default function AdminPastPapers() {
         </div>
       </div>
 
-      {/* On-demand, read-only check: which published papers or quizzes would
-          fail to open for a learner, and why. Runs only when pressed. */}
-      <PaperOpenCheck papers={papers} disabled={loading} />
+      {bulkFailures.length > 0 && (
+        <div role="alert" className="rounded-2xl border-2 border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+          <p className="font-black">{plural(bulkFailures.length, 'paper')} could not be made into a quiz</p>
+          <ul className="mt-1 space-y-0.5">
+            {bulkFailures.map((f) => <li key={f.id}>{f.title}: {f.problem}</li>)}
+          </ul>
+        </div>
+      )}
 
-      {/* On-demand: cut the top of each published paper's front page into the
-          picture the Papers list shows on a computer. */}
-      <PaperCoverMaker
-        papers={papers}
-        disabled={loading}
-        onMade={(id, coverTop) => setPapers((rows) => rows.map((r) => (r.id === id ? { ...r, coverTop } : r)))}
-      />
-
-      {/* Status filter */}
-      <div className="flex flex-wrap items-center gap-2">
-        {[
-          { id: 'all', label: 'All' },
-          ...Object.entries(STATUS_LABEL).map(([id, meta]) => ({ id, label: meta.label })),
-        ].map((opt) => (
-          <button
-            key={opt.id}
-            type="button"
-            onClick={() => setStatusFilter(opt.id)}
-            className={`rounded-full border-2 px-3 py-1 text-xs font-bold transition-colors ${
-              statusFilter === opt.id
-                ? 'theme-accent-fill theme-on-accent border-transparent'
-                : 'theme-border theme-text-muted hover:theme-text'
-            }`}
-          >
-            {opt.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Needs-labelling banner. Placed above the filters, not inside them:
-          these papers are DOWN — the rules refuse a learner read of a paper
-          with no established source — so the count is an outage, not a tidy-up
-          task, and it should not need a chip click to be seen. */}
-      {unlabelledCount > 0 && (
+      {noSourceCount > 0 && (
         <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <p className="font-black">
-            {unlabelledCount} paper{unlabelledCount === 1 ? '' : 's'} need{unlabelledCount === 1 ? 's' : ''} labelling
+            {plural(noSourceCount, 'live paper')} {noSourceCount === 1 ? 'does' : 'do'} not say where {noSourceCount === 1 ? 'it comes' : 'they come'} from
           </p>
           <p className="mt-1 text-xs">
-            A paper with no source is hidden from learners — nobody can say whether
-            it is an official ECZ exam or a practice mock. Choose a source on each
-            row below to bring it back.
+            Learners cannot tell if these are ECZ papers or mocks. Choose a source for each.
           </p>
-          <button
-            type="button"
-            onClick={() => setSourceFilter('unknown')}
-            className="mt-2 rounded-full border-2 border-amber-400 px-3 py-1 text-xs font-black text-amber-900 hover:bg-amber-100"
-          >
-            Show only these
-          </button>
+          {filters.source !== 'unknown' && (
+            <button
+              type="button"
+              onClick={() => clearFilters({ source: 'unknown' })}
+              className="mt-2 rounded-full border-2 border-amber-400 px-3 min-h-[36px] text-xs font-black text-amber-900 hover:bg-amber-100"
+            >
+              Show only these
+            </button>
+          )}
         </div>
       )}
 
-      {/* Source filter */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-black theme-text-muted uppercase tracking-widest mr-1">Source</span>
-        {SOURCE_FILTERS.map((opt) => (
-          <button
-            key={opt.id}
-            type="button"
-            onClick={() => setSourceFilter(opt.id)}
-            className={`rounded-full border-2 px-3 py-1 text-xs font-bold transition-colors ${
-              sourceFilter === opt.id
-                ? 'theme-accent-fill theme-on-accent border-transparent'
-                : 'theme-border theme-text-muted hover:theme-text'
-            }`}
-          >
-            {opt.label}
-            {opt.id === 'unknown' && unlabelledCount > 0 && ` (${unlabelledCount})`}
-          </button>
-        ))}
-      </div>
-
-      {labelErr && (
-        <div className="rounded-2xl border-2 border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
-          <p className="font-black">Could not save the source</p>
-          <p className="mt-1">{labelErr}</p>
-        </div>
-      )}
-
-      {/* Quiz filter — "Quiz pending" is the batch-adding worklist: filter,
-          open the first paper, add its quiz, come back to the same list. */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-black theme-text-muted uppercase tracking-widest mr-1">Quiz</span>
-        {QUIZ_FILTERS.map((opt) => (
-          <button
-            key={opt.id}
-            type="button"
-            onClick={() => setQuizFilter(opt.id)}
-            className={`rounded-full border-2 px-3 py-1 text-xs font-bold transition-colors ${
-              quizFilter === opt.id
-                ? 'theme-accent-fill theme-on-accent border-transparent'
-                : 'theme-border theme-text-muted hover:theme-text'
-            }`}
-          >
-            {opt.label}
-            {opt.id === QUIZ_STATUSES.PENDING && pendingQuizCount > 0 && ` (${pendingQuizCount})`}
-          </button>
-        ))}
-      </div>
-
-      {/* Convert-to-quiz feedback banner (shared across rows). */}
-      {convertMsg && (
-        <div className="rounded-2xl border-2 border-violet-200 bg-violet-50 px-4 py-3 text-xs font-bold text-violet-900">
-          {convertMsg}
-        </div>
-      )}
-      {convertErr && (
-        <div className="rounded-2xl border-2 border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
-          <p className="font-black">Conversion failed</p>
-          <p className="mt-1">{convertErr}</p>
+      {!loadFailed && (
+        <div className="space-y-2.5">
+          <input
+            type="search"
+            value={filters.q}
+            onChange={(e) => { setSearch(e.target.value); setParam('q', e.target.value) }}
+            placeholder="Search by subject, year or source"
+            aria-label="Search papers"
+            className="w-full sm:max-w-md rounded-xl border-2 theme-border theme-input px-3 min-h-[44px] text-base sm:text-sm focus:outline-none"
+          />
+          <FilterRow name="Status" options={STATUS_FILTERS} value={filters.status} onPick={(v) => setParam('status', v)} />
+          <FilterRow
+            name="Source"
+            options={SOURCE_FILTERS}
+            value={filters.source}
+            counts={{ unknown: noSourceCount }}
+            onPick={(v) => setParam('source', v)}
+          />
+          <FilterRow
+            name="Quiz"
+            options={QUIZ_FILTERS}
+            value={filters.quiz}
+            counts={{ [QUIZ_STATUSES.PENDING]: pendingQuizCount }}
+            onPick={(v) => setParam('quiz', v)}
+          />
         </div>
       )}
 
@@ -461,47 +440,93 @@ export default function AdminPastPapers() {
         <div className="space-y-2">
           {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 rounded-radius-md" />)}
         </div>
+      ) : loadFailed ? (
+        <ContentLoadError
+          title="The papers could not be loaded"
+          message="Your papers are safe. Check your connection and try again."
+          onRetry={() => setLoadTry((n) => n + 1)}
+        />
+      ) : papers.length === 0 ? (
+        <div className="theme-card border theme-border rounded-radius-md p-8 text-center text-sm theme-text-muted">
+          No papers yet. Press <span className="theme-text font-bold">New paper</span> to upload the first one.
+        </div>
       ) : filtered.length === 0 ? (
         <div className="theme-card border theme-border rounded-radius-md p-8 text-center text-sm theme-text-muted">
-          No papers yet. Click <span className="theme-text font-bold">New paper</span> to upload the first one.
+          <p className="theme-text font-black">No papers match.</p>
+          <button
+            type="button"
+            onClick={() => clearFilters()}
+            className="mt-3 rounded-full border-2 theme-border theme-text px-4 min-h-[40px] text-xs font-black hover:opacity-80"
+          >
+            Clear search and filters
+          </button>
         </div>
       ) : (
-        <ul className="theme-card border theme-border rounded-radius-md divide-y divide-current/10 overflow-hidden">
-          {filtered.map((p) => {
-            const subjectMeta = SUBJECTS.find((s) => s.id === p.subject)
+        <>
+        <p className="theme-text-muted text-xs" role="status">
+          {filtering ? `${filtered.length} of ${plural(papers.length, 'paper')}` : plural(papers.length, 'paper')}
+          {papers.length >= LIST_LIMIT && `. Only the ${LIST_LIMIT} changed most recently are listed.`}
+        </p>
+        <ul className="theme-card border theme-border rounded-radius-md divide-y divide-[var(--border)] overflow-hidden">
+          {shown.map((p) => {
             const status = STATUS_LABEL[p.status] || STATUS_LABEL.draft
             // Derived, so papers uploaded before quizStatus existed read
             // correctly instead of every one of them claiming to be pending.
-            const quizPending = derivePaperQuizStatus(p) === QUIZ_STATUSES.PENDING
-            const unlabelled = needsLabelling(p)
+            const quizPending = needsQuiz(p)
+            const noFile = !hasFile(p)
+            const unlabelled = hasNoSource(p)
             // A paper whose exam length nobody knows: learners can sit it, but
             // the clock is an approximation (the official subject length, or an
             // estimate from the questions) and the quiz says "about". The chip
             // makes that a worklist the way "Quiz pending" does — a paper with
             // no quiz has no clock to be wrong about, so it is not flagged.
-            const timeUnknown = !quizPending && !resolveExamSpec({ paper: p }).exact
+            const timeUnknown = !noFile && !quizPending && !resolveExamSpec({ paper: p }).exact
             return (
               <li key={p.id} className="p-4 flex flex-wrap sm:flex-nowrap items-start gap-3">
-                <div className="flex-1 min-w-0">
-                  <p className="theme-text font-black text-sm truncate">{p.title}</p>
+                <div className="min-w-0 basis-full sm:basis-0 sm:grow">
+                  <p className="theme-text font-black text-sm break-words">{p.title}</p>
                   <p className="theme-text-muted text-xs mt-1">
-                    Grade {p.grade} · {subjectMeta?.label || p.subject} · {p.year}
+                    Grade {p.grade} · {subjectName(p)} · {p.year}
                     {paperNumberLabel(p.paperNumber) ? ` · ${paperNumberLabel(p.paperNumber)}` : ''}
                   </p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${status.cls}`}>
+                      {status.label}
+                    </span>
+                    {noFile && (
+                      <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                        No file yet
+                      </span>
+                    )}
+                    {quizPending && (
+                      <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                        {QUIZ_PENDING_COPY.adminBadge}
+                      </span>
+                    )}
+                    {timeUnknown && (
+                      <Link
+                        to={`/admin/papers/${p.id}/edit?step=details`}
+                        className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 hover:bg-sky-200"
+                        title="This paper has no time allowed. Open its details to add it."
+                      >
+                        No exam time
+                      </Link>
+                    )}
+                  </div>
                   <div className="mt-1.5">
                     {unlabelled ? (
-                      /* The queue's whole workflow, on the row: pick a source,
-                         it saves, the row goes live. No wizard round-trip —
+                      /* The queue's whole workflow, on the row: pick a source
+                         and it saves. No wizard round-trip —
                          the migration can leave hundreds of these and a
                          four-step wizard per paper is why a backlog never
                          gets worked. */
                       <label className="inline-flex items-center gap-2 text-xs">
-                        <span className="font-black text-amber-800">Needs labelling</span>
+                        <span className="font-black text-amber-800">No source</span>
                         <select
                           defaultValue=""
                           disabled={labelling === p.id}
                           onChange={(e) => handleLabel(p, e.target.value)}
-                          className="rounded-full border-2 border-amber-300 bg-white px-2 py-1 text-xs font-bold text-amber-900 disabled:opacity-50"
+                          className="rounded-full border-2 border-amber-300 bg-white px-2 min-h-[36px] text-xs font-bold text-amber-900 disabled:opacity-50"
                           aria-label={`Set the source for ${p.title || 'this paper'}`}
                         >
                           <option value="">{labelling === p.id ? 'Saving…' : 'Choose a source…'}</option>
@@ -522,29 +547,12 @@ export default function AdminPastPapers() {
                     Updated {formatDate(p.updatedAt)}
                   </p>
                 </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${status.cls}`}>
-                    {status.label}
-                  </span>
-                  {quizPending && (
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                      {QUIZ_PENDING_COPY.adminBadge}
-                    </span>
-                  )}
-                  {timeUnknown && (
-                    <Link
-                      to={`/admin/papers/${p.id}/edit?step=details`}
-                      className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 hover:bg-sky-200"
-                      title="This paper's exam time is not known — open Details to read its cover or type the duration"
-                    >
-                      No exam time
-                    </Link>
-                  )}
+                <div className="flex flex-wrap items-center gap-2 sm:flex-shrink-0">
                   {quizPending && (
                     <Link
                       to={`/admin/papers/${p.id}/edit?step=quiz`}
-                      className="text-xs font-bold rounded-full px-2.5 py-1 border-2 border-amber-300 text-amber-800 hover:bg-amber-50"
-                      title="Open this paper's wizard on the Quiz step — Upload and Details are already filled in"
+                      className="inline-flex items-center text-xs font-bold rounded-full px-3 min-h-[36px] border-2 border-amber-300 text-amber-800 hover:bg-amber-50"
+                      title="Opens this paper at its quiz step"
                     >
                       {QUIZ_PENDING_COPY.adminAction}
                     </Link>
@@ -553,16 +561,17 @@ export default function AdminPastPapers() {
                     <button
                       type="button"
                       onClick={() => handleConvert(p)}
-                      disabled={converting !== null}
-                      className="text-xs font-bold rounded-full px-2.5 py-1 border-2 border-violet-300 text-violet-700 hover:bg-violet-50 disabled:opacity-50"
-                      title="Auto-convert this paper into a draft quiz (admin reviews before publishing)"
+                      disabled={converting !== null || bulkBusy}
+                      className="text-xs font-bold rounded-full px-3 min-h-[36px] border-2 border-violet-300 text-violet-700 hover:bg-violet-50 disabled:opacity-50"
+                      title="Makes a draft quiz from this PDF. You check it before learners see it."
                     >
-                      {converting === p.id ? '… working' : '✨ Convert to quiz'}
+                      {converting === p.id ? (progress || 'Working…') : '✨ Make a draft quiz'}
                     </button>
                   )}
                   <Link
                     to={`/admin/papers/${p.id}/edit`}
-                    className="text-xs font-bold theme-accent-text hover:underline"
+                    aria-label={`Edit ${p.title || 'this paper'}`}
+                    className="inline-flex items-center text-xs font-black rounded-full px-4 min-h-[36px] border-2 theme-border theme-text hover:opacity-80"
                   >
                     Edit
                   </Link>
@@ -571,7 +580,36 @@ export default function AdminPastPapers() {
             )
           })}
         </ul>
+        <ShowMore left={Math.max(0, filtered.length - showing)} step={PAGE_SIZE} onMore={() => setParam('show', showing + PAGE_SIZE)} />
+        </>
       )}
+
+      {/* Two jobs run now and then, so they sit under the list, not above it. */}
+      {!loadFailed && papers.length > 0 && (
+        <div className="space-y-4 pt-4 border-t theme-border">
+          {/* On-demand, read-only check: which published papers or quizzes would
+              fail to open for a learner, and why. Runs only when pressed. */}
+          <PaperOpenCheck papers={papers} disabled={loading} />
+
+          {/* On-demand: cut the top of each published paper's front page into the
+              picture the Papers list shows on a computer. */}
+          <PaperCoverMaker
+            papers={papers}
+            disabled={loading}
+            onMade={(id, coverTop) => setPapers((rows) => rows.map((r) => (r.id === id ? { ...r, coverTop } : r)))}
+          />
+        </div>
+      )}
+
+      {/* `space-y` gives its children a top margin, which pushes a full-screen
+          box down and leaves a strip of the page uncovered. `contents` has no box. */}
+      <div className="contents">
+        <LeaveGuard
+          when={bulkBusy || converting !== null}
+          title="Stop making quizzes?"
+          message="A quiz is still being made from a paper. If you leave now it may not be finished."
+        />
+      </div>
     </div>
   )
 }

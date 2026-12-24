@@ -24,38 +24,40 @@ const usdFmt = new Intl.NumberFormat('en-US', {
 const numFmt = new Intl.NumberFormat('en-ZM')
 
 const PROVIDER_LABELS = {
-  anthropic: 'Anthropic (generators)',
-  openai: 'OpenAI (Zed chat, marking, images)',
+  anthropic: 'Anthropic (writing tools)',
+  openai: 'OpenAI (marking, pictures)',
   gemini: 'Gemini (no longer used)',
-  embeddings: 'Embeddings (Qix dedup)',
-  unattributed: 'Unattributed',
+  embeddings: 'OpenAI (finding repeated questions)',
+  unattributed: 'Not known',
 }
+
+const PROVIDER_NAMES = { anthropic: 'Anthropic', openai: 'OpenAI', gemini: 'Gemini', embeddings: 'OpenAI (repeated questions)' }
 
 function StatusBadge({ budget }) {
   if (!budget?.enabled) {
     return (
       <span className="inline-block rounded-full border theme-border px-2.5 py-0.5 text-[11px] font-bold theme-text-muted">
-        No ceiling armed
+        No monthly limit
       </span>
     )
   }
   if (budget.overBudget) {
     return (
       <span className="inline-block rounded-full bg-rose-100 text-rose-700 px-2.5 py-0.5 text-[11px] font-bold">
-        Over budget — AI paused
+        Over the limit: AI is paused
       </span>
     )
   }
   if (budget.warning) {
     return (
       <span className="inline-block rounded-full bg-amber-100 text-amber-700 px-2.5 py-0.5 text-[11px] font-bold">
-        Above 80% of ceiling
+        Over 80% of the limit
       </span>
     )
   }
   return (
     <span className="inline-block rounded-full bg-emerald-100 text-emerald-700 px-2.5 py-0.5 text-[11px] font-bold">
-      Enforcing — within budget
+      Within the limit
     </span>
   )
 }
@@ -84,10 +86,10 @@ export default function BudgetEnforcementPanel() {
     return (
       <section className="theme-card border theme-border rounded-radius-md p-4">
         <p className="theme-text-muted text-[11px] uppercase tracking-wider font-bold mb-2">
-          Budget enforcement
+          Monthly limit
         </p>
         <p className="theme-text-muted text-sm">
-          We couldn&apos;t load the budget-enforcement summary. Please refresh.
+          Could not load the monthly limit. Refresh to try again.
         </p>
       </section>
     )
@@ -103,7 +105,7 @@ export default function BudgetEnforcementPanel() {
     <section className="theme-card border theme-border rounded-radius-md p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="theme-text-muted text-[11px] uppercase tracking-wider font-bold">
-          Budget enforcement · {data.month}
+          Monthly limit · {data.month}
         </p>
         <StatusBadge budget={budget} />
       </div>
@@ -116,10 +118,10 @@ export default function BudgetEnforcementPanel() {
                 {usdFmt.format(budget.budgetUsd || 0)}
               </p>
               <p className="theme-text-muted text-[11px] uppercase tracking-wider font-bold mt-1.5">
-                Monthly ceiling
+                Limit this month
               </p>
               <p className="theme-text-muted text-[10px] mt-0.5">
-                {budget.mode === 'revenue_linked' ? 'revenue-linked' : 'static'}
+                {budget.mode === 'revenue_linked' ? 'follows what you earn' : 'fixed'}
               </p>
             </div>
             <div className="theme-bg-subtle rounded-radius-md p-3 text-center min-w-0">
@@ -127,25 +129,25 @@ export default function BudgetEnforcementPanel() {
                 {usdFmt.format(budget.monthCostUsd || 0)}
               </p>
               <p className="theme-text-muted text-[11px] uppercase tracking-wider font-bold mt-1.5">
-                Month to date
+                Spent this month
               </p>
-              <p className="theme-text-muted text-[10px] mt-0.5">{ratioPct}% of ceiling</p>
+              <p className="theme-text-muted text-[10px] mt-0.5">{ratioPct}% of the limit</p>
             </div>
             <div className="theme-bg-subtle rounded-radius-md p-3 text-center min-w-0">
               <p className="theme-text font-display font-black text-xl tabular-nums leading-none">
                 {usdFmt.format(data.reservedNowUsd || 0)}
               </p>
               <p className="theme-text-muted text-[11px] uppercase tracking-wider font-bold mt-1.5">
-                Held in buckets
+                Set aside
               </p>
-              <p className="theme-text-muted text-[10px] mt-0.5">enforced spend + open holds</p>
+              <p className="theme-text-muted text-[10px] mt-0.5">spent, and work being done now</p>
             </div>
           </div>
 
           <div
             className="h-2 rounded-full theme-bg-subtle overflow-hidden"
             role="progressbar"
-            aria-label="Month-to-date spend against the ceiling"
+            aria-label="Spent this month against the limit"
             aria-valuenow={ratioPct}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -158,35 +160,33 @@ export default function BudgetEnforcementPanel() {
         </>
       ) : (
         <p className="theme-text-muted text-sm">
-          No monthly ceiling is armed (<span className="font-mono">AI_MONTHLY_BUDGET_USD</span> /
-          revenue-linked mode unset) — spend is tracked but not limited, and no
-          reservations are taken.
+          There is no monthly limit, so AI spend is counted but not stopped.
         </p>
       )}
 
       <div>
         <p className="theme-text-muted text-[11px] uppercase tracking-wider font-bold mb-2">
-          Reservations by provider
+          By company
           {data.partial && (
             <span className="ml-2 normal-case font-normal text-amber-600">
-              (partial — some reads degraded)
+              (some numbers could not be loaded)
             </span>
           )}
         </p>
         {providers.length === 0 ? (
-          <p className="theme-text-muted text-sm">No reservations this month.</p>
+          <p className="theme-text-muted text-sm">Nothing spent this month.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="theme-text-muted text-[11px] uppercase tracking-wider">
-                  <th className="text-left font-bold py-1.5">Provider</th>
-                  <th className="text-right font-bold py-1.5">Enforced spend</th>
+                  <th className="text-left font-bold py-1.5">Company</th>
+                  <th className="text-right font-bold py-1.5">Spent</th>
                   <th className="text-right font-bold py-1.5">Calls</th>
-                  <th className="text-right font-bold py-1.5">Open holds</th>
+                  <th className="text-right font-bold py-1.5">Being done now</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-current/10">
+              <tbody className="divide-y theme-border">
                 {providers.map((p) => (
                   <tr key={p.provider}>
                     <td className="py-2 theme-text font-bold">
@@ -209,9 +209,8 @@ export default function BudgetEnforcementPanel() {
           </div>
         )}
         <p className="theme-text-muted text-[11px] mt-2">
-          Hard ceiling enforced for {(data.enforcedProviders || []).join(', ') || '—'}.
-          {' '}Released: {numFmt.format(data.releasedCount || 0)} ·
-          Expired/reclaimed: {numFmt.format(data.expiredCount || 0)} this month.
+          {budget.enabled && data.enforcedProviders?.length > 0 && `The limit covers ${data.enforcedProviders.map((p) => PROVIDER_NAMES[p] || p).join(', ')}. `}
+          {numFmt.format(data.releasedCount || 0)} not used, {numFmt.format(data.expiredCount || 0)} never finished this month.
         </p>
       </div>
     </section>

@@ -373,7 +373,7 @@ function ModeToggle({ value, onChange, pickLabel = 'From syllabus', writeLabel =
   }
   const onStyle = { background: 'var(--zt-card)', color: 'var(--zt-text)', boxShadow: 'inset 0 0 0 1.5px #d88962' }
   return (
-    <div style={{ display: 'inline-flex', gap: 2, padding: 2, borderRadius: 999, background: '#f1f5f9' }}>
+    <div style={{ display: 'inline-flex', gap: 2, padding: 2, borderRadius: 999, background: 'var(--bg-subtle, #f1f5f9)' }}>
       <button type="button"
         onClick={() => !pickDisabled && onChange('pick')}
         disabled={pickDisabled}

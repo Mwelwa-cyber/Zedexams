@@ -1,18 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render as rtlRender, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 
-const h = vi.hoisted(() => ({ check: vi.fn(), fix: vi.fn(), download: vi.fn() }))
-vi.mock('../services/wipedDataService', () => ({ checkWipedData: h.check, fixWipedTotals: h.fix }))
+const h = vi.hoisted(() => ({ check: vi.fn(), fix: vi.fn(), download: vi.fn(), owners: vi.fn() }))
+vi.mock('../services/wipedDataService', () => ({ checkWipedData: h.check, fixWipedTotals: h.fix, wipedDataOwners: h.owners }))
 vi.mock('../../../utils/csvExport', () => ({ downloadCSV: h.download }))
 const { default: WipedDataPage } = await import('./WipedDataPage')
+
+const render = (ui) => rtlRender(ui, { wrapper: MemoryRouter })
 
 const levels = { content: 'Passages or Parts lost (needs a backup)', counts: 'Only the totals are wrong' }
 const row = { id: 'q1', type: 'quiz', result: 'content', name: 'Mock', grade: '7', lastWritten: '2026-12-01', whatWasLost: '1 passage missing' }
 const clean = (kind) => ({ kind, checked: 4, rows: [], unread: 0, levels })
 
 describe('WipedDataPage', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => { vi.clearAllMocks(); h.owners.mockResolvedValue({}) })
 
   it('checks nothing until asked, then lists what was lost and offers the list', async () => {
     h.check.mockImplementation(async (kind) => (kind === 'quizzes' ? { ...clean(kind), rows: [row] } : clean(kind)))
@@ -59,5 +62,18 @@ describe('WipedDataPage', () => {
     expect(screen.queryByText(/None look wiped/)).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Download the incomplete list' }))
     expect(h.download).toHaveBeenCalledWith('wiped-data-INCOMPLETE.csv', [row])
+  })
+
+  it('names the teacher with a link to their page, in plain words and without ids', async () => {
+    h.owners.mockImplementation(async (rows) => (rows.length ? { t1: 'Mary Phiri (mary@example.com)' } : {}))
+    h.check.mockImplementation(async (kind) => (kind === 'classes'
+      ? { ...clean(kind), rows: [{ ...row, id: 'class-abc', owner: 't1', name: '4 West', whatWasLost: '3 of 4 learners reset (now empty: date of birth 3)' }] }
+      : clean(kind)))
+    render(<WipedDataPage />)
+    await userEvent.click(screen.getByRole('button', { name: 'Check now' }))
+    expect(await screen.findByRole('link', { name: 'Teacher: Mary Phiri (mary@example.com)' })).toHaveAttribute('href', '/admin/users/t1')
+    expect(screen.getByText(/date of birth 3/)).toBeInTheDocument()
+    expect(screen.getByText('Last changed 1 Dec 2026')).toBeInTheDocument()
+    expect(screen.queryByText(/class-abc/)).toBeNull()
   })
 })

@@ -12,8 +12,9 @@
  *   4. Publish — flip the linked quiz to publicAccess + isPublished,
  *                flip the paper to status='published'.
  *
- * Pattern: a draft `pastPapers/{id}` doc is created on Studio mount
- * (new mode) so uploaded Storage assets have a stable place to land.
+ * Pattern: opening "New paper" writes nothing. The draft `pastPapers/{id}`
+ * doc is created by the first real input (a file, or filled-in details), and
+ * the address then becomes /admin/papers/{id}/edit without the page reloading.
  * Assets are uploaded immediately, not held in browser memory — a
  * scanned paper can be 30+ images at 5-10MB each.
  *
@@ -33,10 +34,16 @@
  * Replaces the older single-page AdminPastPaperEditor.
  */
 
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { cloneElement, lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import LeaveGuard from '../../../shared/components/LeaveGuard'
+import { useToast } from '../../../shared/components/Toast'
+import { useGoUp } from '../../../shared/hooks/useGoBack'
+import { countUnansweredQuestions } from '../../../utils/quizValidation'
+import { offlineMessage, plainError } from '../lib/plainError'
 import {
   ALLOWED_PAPER_MIME,
   ASSET_ROLES,
@@ -123,17 +130,47 @@ const QUIZ_GRADES = ['4', '5', '6', '7']
 
 const QUIZ_CHECK_FAILED = 'We could not check this paper\'s quiz, so nothing was changed. Check your connection, then try again.'
 
+// How long after the last change a draft's details save by themselves.
+const AUTOSAVE_MS = 800
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+const subjectLabel = (id) => PAPER_SUBJECTS.find((s) => s.id === id)?.label || id
+
+/** "Grade 7 Mathematics 2019": how a message names the paper. */
+const paperName = (d) => `Grade ${d.grade} ${subjectLabel(d.subject)} ${d.year}`
+
+/** "20 questions have no answer yet." */
+const unansweredText = (n) => `${plural(n, 'question')} ${n === 1 ? 'has' : 'have'} no answer yet.`
+
+const NEW_DETAILS = {
+  // No `title` — it is derived from the fields below and regenerated on save.
+  // `source` starts EMPTY rather than defaulting to 'ecz': a default is a
+  // guess, and the one claim this feature exists to stop being guessed is
+  // "this is an official ECZ exam".
+  source: '',
+  session: '',
+  grade: '7',
+  subject: PAPER_SUBJECTS[0].id,
+  year: CURRENT_YEAR - 1,
+  paperNumber: '',
+  examBoard: 'ECZ',
+  description: '',
+  durationMinutes: '',
+  totalMarks: '',
+}
+
 /**
- * Read a linked quiz: does it exist, and how many questions does it hold.
+ * Read a linked quiz: does it exist, how many questions does it hold, and how
+ * many of those still have no answer chosen.
  * Throws when the answer is not known. An empty list served from the offline
  * cache is "not known", never "no questions".
  */
 async function readLinkedQuiz(quizId) {
   const snap = await getDoc(doc(db, 'quizzes', quizId))
-  if (!snap.exists()) return { exists: false, count: 0 }
+  if (!snap.exists()) return { exists: false, count: 0, unanswered: 0 }
   const qs = await getDocs(query(collection(db, 'quizzes', quizId, 'questions')))
   if (qs.size === 0 && qs.metadata?.fromCache) throw new Error('The quiz questions could not be read while offline.')
-  return { exists: true, count: qs.size }
+  return { exists: true, count: qs.size, unanswered: countUnansweredQuestions(qs.docs.map((d) => d.data())) }
 }
 const YEARS = Array.from({ length: 25 }, (_, i) => CURRENT_YEAR - i)
 
@@ -187,21 +224,27 @@ function describeUploadError(err) {
     // straight into Firestore rather than through adminSetUserRole — is on
     // that fallback, and the fallback is what was failing. Refreshing the
     // token is what moves the account onto the claim.
-    return 'Storage refused this upload. First try signing out and back in once: '
-      + 'your role travels in the sign-in token, so a session that predates a role '
-      + 'change is refused even though the account is correct. If that does not '
-      + 'help, check that the account has the admin (or teacher) role and a '
-      + 'verified email address, and that the file is a PDF, Word doc, JPG, PNG or '
-      + 'WEBP under 50MB.'
+    return 'This file was refused. First try signing out and back in once, then add '
+      + 'it again. If that does not help, check that your account has the admin (or '
+      + 'teacher) role and a verified email address, and that the file is a PDF, '
+      + 'Word document, JPG, PNG or WEBP picture under 50 MB.'
   }
   if (code === 'storage/retry-limit-exceeded' || code === 'storage/canceled') {
-    return 'The upload timed out before it finished. Check the connection and try '
-      + 'again — anything that already uploaded has been kept.'
+    return 'The upload took too long. Check your connection and try again. Files '
+      + 'that already uploaded are kept.'
   }
   if (code === 'storage/quota-exceeded') {
-    return 'The storage bucket is out of space. Nothing was uploaded.'
+    return 'There is no storage space left, so the file was not uploaded.'
   }
-  return err?.message || 'Upload failed.'
+  // Anything else with a code is the SDK's own shorthand, not a sentence.
+  return (!code && err?.message) || 'The file could not be uploaded. Check your connection and try again.'
+}
+
+/** "PDF", "Picture" or "Word": what the file is, in the words an admin uses. */
+function fileKind(contentType) {
+  if (contentType === 'application/pdf') return { name: 'PDF', icon: '📄' }
+  if (contentType?.startsWith('image/')) return { name: 'Picture', icon: '🖼️' }
+  return { name: 'Word', icon: '📝' }
 }
 
 function formatBytes(n) {
@@ -231,6 +274,8 @@ function Stepper({ step, onJump, completed, quizSkipped }) {
             <button
               type="button"
               onClick={() => onJump(s.id)}
+              aria-current={isCurrent ? 'step' : undefined}
+              aria-label={isCurrent ? undefined : s.label}
               className={[
                 'flex items-center gap-2 px-3 py-2 rounded-full border-2 transition-colors',
                 isCurrent
@@ -245,7 +290,7 @@ function Stepper({ step, onJump, completed, quizSkipped }) {
               <span className="w-5 h-5 rounded-full bg-black/15 flex items-center justify-center text-[10px] font-black">
                 {isDone ? '✓' : s.id}
               </span>
-              <span className="hidden sm:inline">{s.label}</span>
+              <span className={isCurrent ? undefined : 'hidden sm:inline'}>{s.label}</span>
               {isSkipped && (
                 <span className="rounded-full bg-amber-100 text-amber-800 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide">
                   later
@@ -285,7 +330,7 @@ function DropZone({ disabled, onFiles }) {
       <div className="text-4xl mb-2" aria-hidden="true">📤</div>
       <p className="theme-text font-black text-sm">Drag &amp; drop files here</p>
       <p className="theme-text-muted text-xs mt-1">
-        PDF, Word (.doc/.docx), JPG, PNG or WEBP · up to 50 MB each · scanned papers can be multiple images
+        PDF, Word or pictures (JPG, PNG, WEBP), up to 50 MB each. A scanned paper can be many pictures.
       </p>
       <input
         ref={inputRef}
@@ -330,36 +375,45 @@ export default function PastPaperStudio() {
   const isNew = !routePaperId
 
   const [paperId, setPaperId] = useState(routePaperId || null)
+  // The paper this page has already loaded or created. Creating one changes the
+  // address to its edit page, and that must not load the page over itself.
+  const loadedIdRef = useRef(null)
+  const creatingRef = useRef(null)
+  const mountedRef = useRef(false)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
+  const toast = useToast()
+  const goToList = useGoUp('/admin/papers')
   // Captured once, at mount: the deep link decides where the wizard OPENS,
   // and must not yank the admin back to step 3 later if the query string
-  // changes under them. A ref also keeps it out of the bootstrap effect's
-  // deps — that effect creates a draft paper in new mode, so re-running it
-  // on a query change would litter Firestore with empty papers.
+  // changes under them.
   const deepLinkStep = useRef(stepFromQuery(searchParams.get('step')))
   const [step, setStep] = useState(1)
   const [completed, setCompleted] = useState(() => new Set())
-  const [bootstrapping, setBootstrapping] = useState(true)
+  const [bootstrapping, setBootstrapping] = useState(!isNew)
+  // '' | 'missing' (there is no such paper) | 'failed' (we could not look)
+  const [loadProblem, setLoadProblem] = useState('')
+  const [loadTry, setLoadTry] = useState(0)
   const [saving, setSaving] = useState(false)
   const [publishing, setPublishing] = useState(false)
-  const [error, setError] = useState('')
-  const [info, setInfo] = useState('')
+  // `n` counts messages, so the same message twice still scrolls into view.
+  const [errorState, setErrorState] = useState({ text: '', n: 0 })
+  const error = errorState.text
+  const setError = useCallback((text) => {
+    setErrorState((prev) => ({ text, n: text ? prev.n + 1 : prev.n }))
+  }, [])
+  const errorRef = useRef(null)
+  // Set when Source is what stopped the admin, so the field itself is marked.
+  const [sourceMissing, setSourceMissing] = useState(false)
 
-  const [details, setDetails] = useState({
-    // No `title` — it is derived from the fields below and regenerated on save.
-    // `source` starts EMPTY rather than defaulting to 'ecz': a default is a
-    // guess, and the one claim this feature exists to stop being guessed is
-    // "this is an official ECZ exam".
-    source: '',
-    session: '',
-    grade: '7',
-    subject: PAPER_SUBJECTS[0].id,
-    year: CURRENT_YEAR - 1,
-    paperNumber: '',
-    examBoard: 'ECZ',
-    description: '',
-    durationMinutes: '',
-    totalMarks: '',
-  })
+  const [details, setDetails] = useState(NEW_DETAILS)
+  // What the server holds, so "is there something to save" is a comparison.
+  const [savedDetails, setSavedDetails] = useState(NEW_DETAILS)
+  const [detailsSave, setDetailsSave] = useState('') // '' | 'saving' | 'saved' | 'failed'
+  const detailsKey = JSON.stringify(details)
+  const detailsDirty = detailsKey !== JSON.stringify(savedDetails)
   // What the paper prints about ITSELF — time allowed, question count, marks —
   // read off its cover by the importer and stamped on the document. The
   // Details step offers it rather than applying it: a machine read the page,
@@ -390,6 +444,11 @@ export default function PastPaperStudio() {
   // surface "N questions in the quiz" and a one-click handoff.
   const [existingQuizId, setExistingQuizId] = useState(null)
   const [quizCount, setQuizCount] = useState(0)
+  // Questions an import brought in without an answer. The stored A on those is
+  // a placeholder, so a quiz holding any must not reach learners.
+  const [unanswered, setUnanswered] = useState(0)
+  // Learners already have this quiz: publishing "without it" would take it away.
+  const [quizWasAttached, setQuizWasAttached] = useState(false)
   // The linked quiz could not be READ (offline, a refused request). That is not
   // "there is no quiz": acting on it as if it were would publish the paper
   // without its quiz, or replace a finished quiz with an empty one.
@@ -436,40 +495,72 @@ export default function PastPaperStudio() {
   const [importReport, setImportReport] = useState(null)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [discarding, setDiscarding] = useState(false)
+  // The file waiting on "Remove this file?".
+  const [removeTarget, setRemoveTarget] = useState(null)
+  const [removing, setRemoving] = useState(false)
 
-  // ── Bootstrap: create a draft doc (new) or load existing ─────────
+  // A message nobody can see is a button that did nothing: the box sits at the
+  // top and the buttons at the bottom of a long page.
+  useEffect(() => {
+    if (!errorState.text) return
+    const field = sourceMissing && step === 2 ? document.getElementById('paper-source-field') : null
+    ;(field || errorRef.current)?.scrollIntoView?.({ block: 'center' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per message
+  }, [errorState.n])
+
+  /** Stops an action that cannot work without a connection, and says so. */
+  function offline() {
+    const message = offlineMessage()
+    if (message) setError(message)
+    return Boolean(message)
+  }
+
+  /**
+   * The paper's id, creating the draft the first time something needs one. Two
+   * callers at once (a file and the details) share the one creation.
+   */
+  function ensurePaper() {
+    if (loadedIdRef.current) return Promise.resolve(loadedIdRef.current)
+    creatingRef.current ??= createPaper({
+      uid: currentUser.uid,
+      fields: {
+        title: 'Untitled past paper',
+        grade: details.grade,
+        subject: details.subject,
+        year: Number(details.year),
+        status: PAPER_STATUSES.DRAFT,
+        examBoard: 'ECZ',
+        assets: [],
+        assetType: 'pdf',
+      },
+    }).then((id) => {
+      loadedIdRef.current = id
+      if (mountedRef.current) {
+        setPaperId(id)
+        navigate(`/admin/papers/${id}/edit`, { replace: true })
+      }
+      return id
+    }).finally(() => { creatingRef.current = null })
+    return creatingRef.current
+  }
+
+  // ── Bootstrap: load an existing paper ─────────────────────────────
   useEffect(() => {
     let cancelled = false
     async function bootstrap() {
-      if (!currentUser?.uid) return
+      if (!currentUser?.uid || isNew || loadedIdRef.current === routePaperId) return
       setBootstrapping(true)
-      setError('')
+      setLoadProblem('')
       try {
-        if (isNew) {
-          const id = await createPaper({
-            uid: currentUser.uid,
-            fields: {
-              title: 'Untitled past paper',
-              grade: '7',
-              subject: PAPER_SUBJECTS[0].id,
-              year: CURRENT_YEAR - 1,
-              status: PAPER_STATUSES.DRAFT,
-              examBoard: 'ECZ',
-              assets: [],
-              assetType: 'pdf',
-            },
-          })
-          if (cancelled) return
-          setPaperId(id)
-        } else {
+        {
           const row = await getPaper(routePaperId)
           if (!row) {
-            if (!cancelled) setError('Paper not found.')
+            if (!cancelled) setLoadProblem('missing')
             return
           }
           if (cancelled) return
           setPaperId(routePaperId)
-          setDetails({
+          const loaded = {
             source: row.source || '',
             session: row.session || '',
             grade: row.grade || '7',
@@ -482,7 +573,9 @@ export default function PastPaperStudio() {
             description: row.description || '',
             durationMinutes: row.durationMinutes ? String(row.durationMinutes) : '',
             totalMarks: row.totalMarks ? String(row.totalMarks) : '',
-          })
+          }
+          setDetails(loaded)
+          setSavedDetails(loaded)
           setPrintedSpec(row.printedSpec || null)
           assetsRef.current = Array.isArray(row.assets) ? row.assets : []
           setAssets(assetsRef.current)
@@ -496,7 +589,10 @@ export default function PastPaperStudio() {
           // A paper published with the Quiz step skipped reopens in the
           // skipped state, so the step rail and the Publish notice tell the
           // admin what they left rather than pretending it was never chosen.
-          if (!cancelled) setQuizSkipped(!paperQuizIsAttached(row))
+          if (!cancelled) {
+            setQuizSkipped(!paperQuizIsAttached(row))
+            setQuizWasAttached(paperQuizIsAttached(row))
+          }
           // Upload + Details are already filled in on a saved paper, so mark
           // them done — otherwise the "Add quiz" deep link lands on step 3
           // with a rail that refuses to jump back to what it just skipped.
@@ -518,6 +614,7 @@ export default function PastPaperStudio() {
               if (!cancelled) {
                 setExistingQuizId(linked.exists ? studioQuizId : null)
                 setQuizCount(linked.count)
+                setUnanswered(linked.unanswered)
                 setQuizCheckFailed(false)
               }
             } catch (err) {
@@ -531,21 +628,27 @@ export default function PastPaperStudio() {
           } else {
             setExistingQuizId(null)
           }
+          // eslint-disable-next-line require-atomic-updates -- a run that was replaced is `cancelled`
+          if (!cancelled) loadedIdRef.current = routePaperId
         }
       } catch (err) {
         console.error('[PastPaperStudio] bootstrap failed', err)
-        if (!cancelled) setError(err?.message || 'Could not start the studio.')
+        if (!cancelled) setLoadProblem('failed')
       } finally {
         if (!cancelled) setBootstrapping(false)
       }
     }
     bootstrap()
     return () => { cancelled = true }
-  }, [currentUser?.uid, isNew, routePaperId])
+  }, [currentUser?.uid, isNew, routePaperId, loadTry])
 
   function jump(target) {
     if (target <= step) { setStep(target); return }
-    if (completed.has(target - 1) || target === step + 1) setStep(target)
+    if (completed.has(target - 1) || target === step + 1) { setStep(target); return }
+    // Something before it is not finished: open that, so the tap is never dead.
+    let next = step + 1
+    while (next < target && completed.has(next)) next += 1
+    setStep(next)
   }
 
   function markCompleted(stepId) {
@@ -558,29 +661,33 @@ export default function PastPaperStudio() {
 
   // ── Step 1: assets ────────────────────────────────────────────────
   async function handleAddFiles(files) {
-    if (!paperId || !currentUser?.uid) return
+    if (!currentUser?.uid) return
     setError('')
+    if (offline()) return
     setUploading(true)
     let uploaded = 0
+    const skipped = []
+    let id = loadedIdRef.current
     // Built from the newest list at the moment of saving, never from the list
     // as it was before the uploads began.
-    const saveAssets = () => updatePaper(paperId, {
+    const saveAssets = () => updatePaper(id, {
       assets: assetsRef.current, assetType: inferAssetType(assetsRef.current),
     })
     try {
       for (let i = 0; i < files.length; i += 1) {
         const file = files[i]
         if (!ALLOWED_PAPER_MIME.includes(file.type)) {
-          setError(`Skipped "${file.name}" — unsupported type (${file.type || 'unknown'}).`)
+          skipped.push(`“${file.name}” was not added. Use a PDF, a Word document or a JPG, PNG or WEBP picture.`)
           continue
         }
         if (file.size > MAX_PAPER_FILE_BYTES) {
-          setError(`Skipped "${file.name}" — over 50MB.`)
+          skipped.push(`“${file.name}” was not added. It is bigger than 50 MB.`)
           continue
         }
+        id = await ensurePaper()
         const result = await uploadPaperAsset({
           uid: currentUser.uid,
-          paperId,
+          paperId: id,
           file,
           index: assetsRef.current.length,
         })
@@ -591,6 +698,7 @@ export default function PastPaperStudio() {
         setLocalFiles((prev) => ({ ...prev, [result.path]: file }))
       }
       if (uploaded) await saveAssets()
+      if (skipped.length) setError(skipped.join(' '))
     } catch (err) {
       console.error('[PastPaperStudio] upload failed', err)
       setError(describeUploadError(err))
@@ -606,10 +714,9 @@ export default function PastPaperStudio() {
     }
   }
 
-  async function handleRemoveAsset(idx) {
-    if (!paperId) return
-    const removed = assets[idx]
-    if (!removed) return
+  /** Ask first: removing deletes the file itself, and there is no undo. */
+  function askRemoveAsset(idx) {
+    if (!paperId || !assets[idx]) return
     setError('')
     // publish() refuses to go live with no files; nothing guarded the other
     // direction until now, so removing the last one left the paper listed in
@@ -618,30 +725,41 @@ export default function PastPaperStudio() {
     // is what clears this and is the route the message points at.
     const verdict = canRemovePaperAsset({ status: paperStatus, assets, pdfPath }, idx)
     if (!verdict.allowed) { setError(verdict.message); return }
+    if (offline()) return
+    setRemoveTarget(assets[idx])
+  }
+
+  async function removeAsset(removed) {
+    setRemoving(true)
+    // Taken off the newest list BEFORE the save, so an upload finishing in
+    // the meantime cannot write the removed file back. Put back if it fails.
+    const idx = assetsRef.current.findIndex((a) => a.path === removed.path)
+    const next = assetsRef.current.filter((a) => a.path !== removed.path)
+    applyAssets(next)
     try {
-      await deletePaperPdf(removed.path).catch(() => {})
-      // Taken off the newest list BEFORE the save, so an upload finishing in
-      // the meantime cannot write the removed file back. Put back if it fails.
-      const next = assetsRef.current.filter((a) => a.path !== removed.path)
-      applyAssets(next)
-      try {
-        await updatePaper(paperId, { assets: next, assetType: inferAssetType(next) })
-      } catch (err) {
-        const back = [...assetsRef.current]
-        back.splice(idx, 0, removed)
-        applyAssets(back)
-        throw err
-      }
-      setLocalFiles((prev) => {
-        if (!(removed.path in prev)) return prev
-        const copy = { ...prev }
-        delete copy[removed.path]
-        return copy
-      })
+      // The paper lets go of the file first. Deleting the file first meant a
+      // failed save left the paper, live or not, pointing at nothing.
+      await updatePaper(paperId, { assets: next, assetType: inferAssetType(next) })
     } catch (err) {
       console.error('[PastPaperStudio] remove failed', err)
-      setError('Could not remove that file.')
+      const back = [...assetsRef.current]
+      back.splice(Math.max(idx, 0), 0, removed)
+      applyAssets(back)
+      setError(`“${removed.filename}” could not be removed. Check your connection and try again.`)
+      return
+    } finally {
+      setRemoving(false)
+      setRemoveTarget(null)
     }
+    // A file left behind here is only wasted space: no paper points at it.
+    deletePaperPdf(removed.path).catch((err) => console.warn('[PastPaperStudio] stored file not deleted', err))
+    setLocalFiles((prev) => {
+      if (!(removed.path in prev)) return prev
+      const copy = { ...prev }
+      delete copy[removed.path]
+      return copy
+    })
+    toast.success(`${removed.filename} removed`)
   }
 
   function moveAsset(idx, dir) {
@@ -651,7 +769,10 @@ export default function PastPaperStudio() {
     const [item] = next.splice(idx, 1)
     next.splice(target, 0, item)
     applyAssets(next)
-    updatePaper(paperId, { assets: next }).catch((err) => console.warn('[PastPaperStudio] reorder save failed', err))
+    updatePaper(paperId, { assets: next }).catch((err) => {
+      console.warn('[PastPaperStudio] reorder save failed', err)
+      setError('The new order was not saved. Check your connection and move the file again.')
+    })
   }
 
   function setAssetRole(idx, role) {
@@ -659,7 +780,10 @@ export default function PastPaperStudio() {
     const next = assetsRef.current.map((a, i) => (i === idx ? { ...a, role } : a))
     applyAssets(next)
     updatePaper(paperId, { assets: next }).catch(
-      (err) => console.warn('[PastPaperStudio] role save failed', err),
+      (err) => {
+        console.warn('[PastPaperStudio] role save failed', err)
+        setError('That change was not saved. Check your connection and choose Paper or Mark scheme again.')
+      },
     )
   }
 
@@ -671,7 +795,16 @@ export default function PastPaperStudio() {
   }
 
   // ── Step 2: details ───────────────────────────────────────────────
-  function setDetail(key, value) { setDetails((d) => ({ ...d, [key]: value })) }
+  function setDetail(key, value) {
+    setDetails((d) => ({ ...d, [key]: value }))
+    if (key === 'source' && value) { setSourceMissing(false); if (sourceMissing) setError('') }
+  }
+
+  function refuseWithoutSource() {
+    setSourceMissing(true)
+    setStep(2)
+    setError('Choose a source: where did this paper come from?')
+  }
 
   /**
    * The identity fields, normalised into the shape `updatePaper` expects.
@@ -711,14 +844,19 @@ export default function PastPaperStudio() {
     return () => { cancelled = true }
   }, [identityFields, paperId])
 
-  async function saveDetails() {
-    if (!paperId) return
-    if (!details.source) { setError('Source is required — choose where this paper came from.'); return false }
-    if (!details.year) { setError('Year is required.'); return false }
-    setError('')
-    setSaving(true)
+  /** `quiet` is the draft saving by itself: it never interrupts with a message box. */
+  async function saveDetails({ quiet = false } = {}) {
+    if (!details.source) { if (!quiet) refuseWithoutSource(); return false }
+    if (!details.year) { if (!quiet) setError('Choose the year.'); return false }
+    if (!quiet) {
+      setError('')
+      if (offline()) return false
+      setSaving(true)
+    }
+    setDetailsSave('saving')
     try {
-      await updatePaper(paperId, {
+      const id = await ensurePaper()
+      await updatePaper(id, {
         ...identityFields,
         // A human chose this source in this wizard. Nothing else in the app
         // may write 'explicit' — the migration writes 'inferred' at best.
@@ -729,15 +867,31 @@ export default function PastPaperStudio() {
         durationMinutes: details.durationMinutes ? Number(details.durationMinutes) : null,
         totalMarks: details.totalMarks ? Number(details.totalMarks) : null,
       })
+      setSavedDetails(details)
+      setDetailsSave('saved')
       return true
     } catch (err) {
       console.error('[PastPaperStudio] saveDetails failed', err)
-      setError(err?.message || 'Could not save details.')
+      setDetailsSave('failed')
+      if (!quiet) setError('The details could not be saved. Check your connection and try again.')
       return false
     } finally {
-      setSaving(false)
+      if (!quiet) setSaving(false)
     }
   }
+
+  // A draft saves its details by itself once it can be told apart from other
+  // papers. A LIVE paper does not: half-made changes would go to learners, so
+  // it waits for Continue or Save changes and LeaveGuard asks before leaving.
+  const autosave = !bootstrapping && !loadProblem && detailsDirty && Boolean(details.source)
+    && paperStatus !== PAPER_STATUSES.PUBLISHED && !saving && !publishing && !discarding
+  const saveDetailsRef = useRef(saveDetails)
+  saveDetailsRef.current = saveDetails
+  useEffect(() => {
+    if (!autosave) return undefined
+    const timer = setTimeout(() => { saveDetailsRef.current({ quiet: true }) }, AUTOSAVE_MS)
+    return () => clearTimeout(timer)
+  }, [autosave, detailsKey])
 
   // ── Step 3-4: questions ───────────────────────────────────────────
   // ── Step 3: linked quiz handoff ───────────────────────────────────
@@ -783,6 +937,7 @@ export default function PastPaperStudio() {
       }
       setExistingQuizId(null)
       setQuizCount(0)
+      setUnanswered(0)
     }
     setLinkingQuiz(true)
     try {
@@ -841,24 +996,28 @@ export default function PastPaperStudio() {
       return quizId
     } catch (err) {
       console.error('[PastPaperStudio] linked-quiz create failed', err)
-      setError(err?.message || 'Could not create the linked quiz.')
+      setError('The quiz could not be made. Check your connection and try again.')
       return null
     } finally {
       setLinkingQuiz(false)
     }
   }
 
-  /** Read the linked quiz again. Returns { quizId, count }, or null (with a message) when it still can't be read. */
+  function applyLinkedQuiz(linked) {
+    const quizId = linked.exists ? existingQuizId : null
+    setExistingQuizId(quizId)
+    setQuizCount(linked.count)
+    setUnanswered(linked.unanswered)
+    setQuizCheckFailed(false)
+    return { quizId, count: linked.count, unanswered: linked.unanswered }
+  }
+
+  /** Read the linked quiz again. Returns it, or null (with a message) when it still can't be read. */
   async function recheckQuiz() {
-    if (!existingQuizId) return { quizId: null, count: 0 }
+    if (!existingQuizId) return { quizId: null, count: 0, unanswered: 0 }
     setCheckingQuiz(true)
     try {
-      const linked = await readLinkedQuiz(existingQuizId)
-      const quizId = linked.exists ? existingQuizId : null
-      setExistingQuizId(quizId)
-      setQuizCount(linked.count)
-      setQuizCheckFailed(false)
-      return { quizId, count: linked.count }
+      return applyLinkedQuiz(await readLinkedQuiz(existingQuizId))
     } catch (err) {
       console.warn('[PastPaperStudio] reading the linked quiz failed', err)
       setError(QUIZ_CHECK_FAILED)
@@ -870,13 +1029,31 @@ export default function PastPaperStudio() {
 
   /** The linked quiz as it is known now, read again first if the last read failed. */
   async function currentQuiz() {
-    return quizCheckFailed ? recheckQuiz() : { quizId: existingQuizId, count: quizCount }
+    return quizCheckFailed ? recheckQuiz() : { quizId: existingQuizId, count: quizCount, unanswered }
   }
 
   async function refreshQuizCount() {
     setError('')
     await recheckQuiz()
   }
+
+  // The quiz editor is often open in another tab. Coming back to this one reads
+  // the quiz again, so the numbers are never the ones from before the edits.
+  const quietRecheckRef = useRef(null)
+  quietRecheckRef.current = async () => {
+    if (!existingQuizId || importing) return
+    try { applyLinkedQuiz(await readLinkedQuiz(existingQuizId)) } catch { /* keep what is shown */ }
+  }
+  useEffect(() => {
+    if (step < QUIZ_STEP_ID) return undefined
+    const onBack = () => { if (document.visibilityState !== 'hidden') quietRecheckRef.current?.() }
+    window.addEventListener('focus', onBack)
+    document.addEventListener('visibilitychange', onBack)
+    return () => {
+      window.removeEventListener('focus', onBack)
+      document.removeEventListener('visibilitychange', onBack)
+    }
+  }, [step])
 
   /** Tick-on-the-paper: make sure there is a quiz to add to, then open the placement dialog. */
   async function openTickPageDialog() {
@@ -888,7 +1065,10 @@ export default function PastPaperStudio() {
   async function openQuizEditor() {
     setError('')
     const quizId = await ensureLinkedQuiz()
-    if (quizId) navigate(`/admin/quizzes/${quizId}/edit`)
+    if (!quizId) return
+    // Back from the editor should land on this step, not at the beginning.
+    navigate(`/admin/papers/${paperId}/edit?step=quiz`, { replace: true })
+    navigate(`/admin/quizzes/${quizId}/edit`)
   }
 
   /**
@@ -919,30 +1099,29 @@ export default function PastPaperStudio() {
   async function readPaperCover() {
     if (!paperId || readingCover) return
     if (!hasPaperFile) {
-      setError('Upload the paper first — there is no cover page to read yet.')
+      setError('Upload the paper first. There is no cover page to read yet.')
       return
     }
     setError('')
-    setInfo('')
+    if (offline()) return
     setReadingCover(true)
     try {
       const res = await importPastPaperQuestionsCallable({ paperId, coverOnly: true })
       const spec = res?.data?.printedSpec || null
       applyPrintedSpec(spec)
       if (!res?.data?.found) {
-        setInfo('This paper\'s cover does not print a time, a question count or a mark total. Type what it should be below.')
+        toast.info('The cover does not say how long the paper is or how many marks it has. Type them below.', { duration: 10000 })
         return
       }
       const said = []
       if (spec?.durationMinutes) said.push(`${spec.durationMinutes} minutes`)
       if (spec?.questionCount) said.push(`${spec.questionCount} questions`)
       if (spec?.totalMarks != null) said.push(`${spec.totalMarks} marks`)
-      setInfo(said.length
-        ? `The paper says: ${said.join(' · ')}. Check the Details fields below, then save.`
-        : `The paper's cover reads "${spec?.statedTime || ''}" — we could not read a number from it, so type the duration below.`)
+      if (said.length) toast.success(`The paper says ${said.join(', ')}. Check the details below.`, { duration: 10000 })
+      else toast.info(`The cover says “${spec?.statedTime || ''}”, with no number we could read. Type the time allowed below.`, { duration: 10000 })
     } catch (err) {
       console.error('[PastPaperStudio] cover read failed', err)
-      setError(err?.message || 'Could not read the paper\'s cover.')
+      setError(plainError(err, 'The cover could not be read. Please try again.'))
     } finally {
       setReadingCover(false)
     }
@@ -951,9 +1130,11 @@ export default function PastPaperStudio() {
   async function importQuestionsWithAi() {
     if (!paperId || importing || importLockRef.current) return
     if (!hasPaperFile) {
-      setError('Upload at least one file before running the AI importer.')
+      setError('Upload the paper first, then import its questions.')
       return
     }
+    setError('')
+    if (offline()) return
     importLockRef.current = true
     let quizId
     let known
@@ -979,7 +1160,6 @@ export default function PastPaperStudio() {
     if (importLockRef.current) return
     importLockRef.current = true
     setError('')
-    setInfo('')
     setImportReport(null)
     setImporting(true)
     try {
@@ -990,7 +1170,7 @@ export default function PastPaperStudio() {
       // questions). Nothing was saved and the existing quiz is untouched — do
       // NOT advance as if the import succeeded; surface the blockers instead.
       if (res?.data?.gated) {
-        setError(res?.data?.warning || 'Import paused — fix the problems in the report and re-run.')
+        setError(res?.data?.warning || 'Nothing was imported. The report below says what to fix, then try again.')
         return
       }
       if (!written) {
@@ -999,8 +1179,10 @@ export default function PastPaperStudio() {
       }
       setQuizCount(written)
       applyPrintedSpec(res?.data?.printedSpec)
-      const parts = [`Imported ${written} question${written === 1 ? '' : 's'} into the quiz.`]
+      const parts = [`${plural(written, 'question')} added to the quiz.`]
       if (res?.data?.warning) parts.push(res.data.warning)
+      // How many came in with no answer is on the questions, not in the reply.
+      try { setUnanswered((await readLinkedQuiz(quizId)).unanswered) } catch { setQuizCheckFailed(true) }
 
       // Figure-attach pass: the importer LOCATES printed maps/figures
       // ({passageId, sourcePage, box}); the browser crops each one out of the
@@ -1015,9 +1197,9 @@ export default function PastPaperStudio() {
           const fig = await attachPaperFigures({
             uid: currentUser.uid, paperId, quizId, figures, assets: pageAssets, localFiles,
           })
-          if (fig.attached) parts.push(`Attached ${fig.attached} figure/map image${fig.attached === 1 ? '' : 's'} under the right questions.`)
+          if (fig.attached) parts.push(`${plural(fig.attached, 'picture')} placed with ${fig.attached === 1 ? 'its question' : 'their questions'}.`)
           if (fig.failed || fig.skipped) {
-            parts.push(`${fig.failed + fig.skipped} figure${fig.failed + fig.skipped === 1 ? '' : 's'} could not be attached automatically — add them in the Quiz Editor.`)
+            parts.push(`${plural(fig.failed + fig.skipped, 'picture')} could not be placed. Add ${fig.failed + fig.skipped === 1 ? 'it' : 'them'} in the quiz editor.`)
           }
           // The server only LOCATES figures (no rasteriser); fold the real
           // attach outcome into the displayed verification report so
@@ -1030,15 +1212,16 @@ export default function PastPaperStudio() {
           } : prev))
         } catch (err) {
           console.warn('[PastPaperStudio] figure attach failed', err)
-          parts.push('The paper\'s figures could not be attached automatically — add them in the Quiz Editor.')
+          parts.push('The paper\'s pictures could not be placed. Add them in the quiz editor.')
         }
       }
 
-      parts.push('Open the Quiz Editor to review answers and add images before publishing.')
-      setInfo(parts.join(' '))
+      parts.push('Open the quiz editor and check the answers before you publish.')
+      // Long enough to read: an import runs for minutes and nobody watches it.
+      toast.success(parts.join(' '), { duration: 15000 })
     } catch (err) {
       console.error('[PastPaperStudio] import failed', err)
-      setError(err?.message || 'AI import failed.')
+      setError(plainError(err, 'The questions could not be imported. Please try again.'))
     } finally {
       releaseImportLock()
       setImporting(false)
@@ -1061,14 +1244,13 @@ export default function PastPaperStudio() {
   // A quiz is attached only when it actually has questions. Everything else
   // publishes as `pending`: live to learners now, with a "Quiz coming soon"
   // note where the quiz launcher sits.
-  async function publish() {
+  async function publish({ withoutQuiz = false } = {}) {
     if (!paperId || !currentUser?.uid) return
     setError('')
     if (!hasPaperFile) { setError('Upload the question paper before publishing.'); return }
-    // A source is what makes a published paper readable at all: the Firestore
-    // rules refuse a learner read of a paper that does not state one, so
-    // publishing without it would produce a "live" paper nobody can open.
-    if (!details.source) { setError('Choose a source in step 2 before publishing.'); return }
+    // Learners CAN open a paper with no source, but nothing on it says whether
+    // it is a real ECZ paper or a mock, so a new one is never published without.
+    if (!details.source) { refuseWithoutSource(); return }
     // The duplicate warning is advisory in the Details step and BLOCKING here.
     // Publishing is the moment a second copy of a paper becomes a second row
     // in a learner's subject card.
@@ -1077,9 +1259,17 @@ export default function PastPaperStudio() {
       return
     }
 
-    const linked = await currentQuiz()
+    if (offline()) return
+
+    // Read now, not from memory: answers are chosen in the quiz editor, often
+    // in another tab, and this is the last look before learners get the quiz.
+    const linked = await recheckQuiz()
     if (!linked) return
-    const attachingQuiz = Boolean(linked.quizId) && linked.count > 0
+    const attachingQuiz = !withoutQuiz && Boolean(linked.quizId) && linked.count > 0
+    if (attachingQuiz && linked.unanswered > 0) {
+      setError(`${unansweredText(linked.unanswered)} Open the quiz editor and choose the answers before this quiz goes to learners.`)
+      return
+    }
     const paperTitle = derivedPaperTitle(identityFields)
 
     setPublishing(true)
@@ -1125,13 +1315,14 @@ export default function PastPaperStudio() {
           : pendingQuizFields(linked.quizId)),
         status: PAPER_STATUSES.PUBLISHED,
       })
-      setInfo(attachingQuiz
-        ? 'Published.'
-        : 'Published. Learners see the paper now — add the quiz any time from All papers.')
-      navigate('/admin/papers')
+      const name = paperName(details)
+      if (paperStatus === PAPER_STATUSES.PUBLISHED) toast.success(`${name}: your changes are live`)
+      else if (attachingQuiz) toast.success(`${name} is live`)
+      else toast.success(`${name} is live. Learners see “Quiz coming soon” until you add the quiz.`, { duration: 7000 })
+      goToList()
     } catch (err) {
       console.error('[PastPaperStudio] publish failed', err)
-      setError(err?.message || 'Could not publish.')
+      setError('The paper could not be published. Check your connection and try again.')
     } finally {
       setPublishing(false)
     }
@@ -1151,7 +1342,7 @@ export default function PastPaperStudio() {
   async function unpublish() {
     if (!paperId) return
     setError('')
-    setInfo('')
+    if (offline()) { setConfirmUnpublish(false); return }
     setUnpublishing(true)
     try {
       const linked = await currentQuiz()
@@ -1174,12 +1365,13 @@ export default function PastPaperStudio() {
       setConfirmUnpublish(false)
       // Stay in the Studio — fixing the thing that prompted this is the
       // entire reason the button exists.
-      setInfo(liveQuizId
-        ? 'Unpublished. Learners can no longer see this paper or take its quiz. Make your changes, then publish again.'
-        : 'Unpublished. Learners can no longer see this paper. Make your changes, then publish again.')
+      toast.success(liveQuizId
+        ? 'Learners can no longer see this paper or take its quiz. Publish it again when you are ready.'
+        : 'Learners can no longer see this paper. Publish it again when you are ready.', { duration: 7000 })
     } catch (err) {
       console.error('[PastPaperStudio] unpublish failed', err)
-      setError(err?.message || 'Could not unpublish this paper.')
+      setConfirmUnpublish(false)
+      setError('The paper could not be taken down, so learners may still see it. Check your connection and try again.')
     } finally {
       setUnpublishing(false)
     }
@@ -1193,13 +1385,16 @@ export default function PastPaperStudio() {
   }
 
   async function performDiscard() {
+    if (offline()) { setConfirmDiscard(false); return }
     setDiscarding(true)
     try {
       await deletePaper(paperId, [...assetsRef.current.map((a) => a.path), pdfPath])
-      navigate('/admin/papers')
+      setSavedDetails(details)
+      toast.success('Draft deleted')
+      goToList()
     } catch (err) {
       console.error('[PastPaperStudio] discard failed', err)
-      setError('Could not discard. Try again.')
+      setError('The draft could not be deleted. Check your connection and try again.')
     } finally {
       setDiscarding(false)
       setConfirmDiscard(false)
@@ -1210,7 +1405,7 @@ export default function PastPaperStudio() {
   async function goNext() {
     setError('')
     if (step === 1) {
-      if (!hasPaperFile) { setError('Upload at least one file of the question paper first.'); return }
+      if (!hasPaperFile) { setError('Upload the question paper first.'); return }
       markCompleted(1)
       setStep(2)
     } else if (step === 2) {
@@ -1229,7 +1424,7 @@ export default function PastPaperStudio() {
       const linked = await currentQuiz()
       if (!linked) return
       if (linked.count === 0) {
-        setError(`Add at least one question to the linked quiz, or choose "${QUIZ_PENDING_COPY.skipAction}".`)
+        setError(`Add at least one question to the quiz, or choose “${QUIZ_PENDING_COPY.skipAction}”.`)
         return
       }
       setQuizSkipped(false)
@@ -1238,20 +1433,43 @@ export default function PastPaperStudio() {
     }
   }
 
-  if (bootstrapping) return <p className="theme-text-muted text-sm">Starting studio…</p>
-  if (!paperId) return <p className="theme-text-muted text-sm">{error || 'Loading…'}</p>
+  if (bootstrapping) return <p className="theme-text-muted text-sm">Loading this paper…</p>
+  if (loadProblem === 'failed') {
+    return (
+      <ContentLoadError
+        title="This paper could not be loaded"
+        message="Nothing was changed. Check your connection and try again."
+        onRetry={() => setLoadTry((n) => n + 1)}
+      />
+    )
+  }
+  if (loadProblem === 'missing') {
+    return (
+      <div className="space-y-3">
+        <p className="theme-text font-black">This paper is not here any more. It may have been deleted.</p>
+        <Link to="/admin/papers" className="theme-accent-text font-black text-sm underline">Go to all papers</Link>
+      </div>
+    )
+  }
 
   // Live NOW, not "was live when this page loaded" — the Unpublish button and
   // the primary button's label both have to follow an unpublish that just
   // happened, without a reload.
   const isLive = paperStatus === PAPER_STATUSES.PUBLISHED
 
+  // The list keeps its search and place when it is the page behind this one.
+  function backToList(event) {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    goToList()
+  }
+
   return (
     <div className="space-y-5 w-full">
       <SeoHelmet title={isNew ? 'New past paper' : 'Edit past paper'} path="/admin/papers" noIndex />
 
       <div>
-        <Link to="/admin/papers" className="text-xs font-bold theme-text-muted hover:theme-text">
+        <Link to="/admin/papers" onClick={backToList} className="inline-block py-1.5 text-xs font-bold theme-text-muted hover:theme-text">
           ← All papers
         </Link>
         <div className="flex flex-wrap items-center gap-2 mt-1">
@@ -1270,26 +1488,23 @@ export default function PastPaperStudio() {
           )}
         </div>
         <p className="theme-text-muted text-sm mt-1">
-          A draft is saved automatically so you can leave and come back. Publish makes the paper
-          available to learners; if a quiz is attached, they can take it inline.
+          {isLive
+            ? 'Learners can see this paper now. Changes to the files show straight away. Changes to the details show when you press Continue or Save changes.'
+            : paperId
+              ? `This is a draft. ${details.source ? 'It saves by itself' : 'Its files are saved, and its details save by themselves once you choose a source'}, so you can leave and come back. Learners see it only after you publish it.`
+              : 'Add the paper’s file to start. Nothing is saved until you do.'}
         </p>
       </div>
 
       <div className="theme-card border theme-border rounded-radius-md p-4">
-        <Stepper step={step} onJump={jump} completed={completed} quizSkipped={quizSkipped} />
+        <Stepper step={step} onJump={jump} completed={completed} quizSkipped={quizSkipped && quizCount === 0} />
       </div>
 
       {error && (
-        <div role="alert" className="border-l-4 border-rose-500 bg-rose-50 text-rose-900 text-sm rounded-r-lg p-3 font-bold">
+        <div ref={errorRef} role="alert" className="border-l-4 border-rose-500 bg-rose-50 text-rose-900 text-sm rounded-r-lg p-3 font-bold">
           {error}
         </div>
       )}
-      {info && !error && (
-        <div className="border-l-4 border-emerald-500 bg-emerald-50 text-emerald-900 text-sm rounded-r-lg p-3 font-bold">
-          {info}
-        </div>
-      )}
-
       {quizCheckFailed && (
         <div className="border-l-4 border-amber-500 bg-amber-50 text-amber-900 text-sm rounded-r-lg p-3 flex flex-wrap items-center gap-3">
           <p className="font-bold flex-1 min-w-[220px]">
@@ -1313,7 +1528,7 @@ export default function PastPaperStudio() {
           localFiles={localFiles}
           uploading={uploading}
           onAddFiles={handleAddFiles}
-          onRemove={handleRemoveAsset}
+          onRemove={askRemoveAsset}
           onMove={moveAsset}
           onSetRole={setAssetRole}
         />
@@ -1322,6 +1537,8 @@ export default function PastPaperStudio() {
         <DetailsStep
           details={details}
           setDetail={setDetail}
+          sourceMissing={sourceMissing}
+          saveState={isLive && detailsDirty ? 'waiting' : detailsSave}
           duplicate={duplicate}
           checkingDuplicate={checkingDuplicate}
           printedSpec={printedSpec}
@@ -1334,33 +1551,34 @@ export default function PastPaperStudio() {
         <>
           <QuizStep
             paperId={paperId}
-            quizId={existingQuizId}
             quizCount={quizCount}
+            unanswered={unanswered}
             hasAssets={hasPaperFile}
             linkingQuiz={linkingQuiz}
             importing={importing}
             onOpenEditor={openQuizEditor}
             onImportWithAi={importQuestionsWithAi}
             onTickPage={openTickPageDialog}
-            onRefreshCount={refreshQuizCount}
             onSkip={skipQuizStep}
           />
           {tickDialogQuizId && (
-            <Suspense fallback={null}>
-              <TickPageDialog
-                paperId={paperId}
-                quizId={tickDialogQuizId}
-                uid={currentUser?.uid}
-                assets={pageAssets}
-                localFiles={localFiles}
-                onClose={() => setTickDialogQuizId(null)}
-                onSaved={(res) => {
-                  setQuizCount(res.total)
-                  setQuizCheckFailed(false)
-                  setInfo(`Added ${res.written} tick-on-the-paper question${res.written === 1 ? '' : 's'}. Preview as learner to try them.`)
-                }}
-              />
-            </Suspense>
+            <div className="contents">
+              <Suspense fallback={null}>
+                <TickPageDialog
+                  paperId={paperId}
+                  quizId={tickDialogQuizId}
+                  uid={currentUser?.uid}
+                  assets={pageAssets}
+                  localFiles={localFiles}
+                  onClose={() => setTickDialogQuizId(null)}
+                  onSaved={(res) => {
+                    setQuizCount(res.total)
+                    setQuizCheckFailed(false)
+                    toast.success(`${plural(res.written, 'question')} added. Open “Preview as learner” to try ${res.written === 1 ? 'it' : 'them'}.`, { duration: 7000 })
+                  }}
+                />
+              </Suspense>
+            </div>
           )}
           {importReport && <ImportReportCard report={importReport} />}
         </>
@@ -1372,9 +1590,14 @@ export default function PastPaperStudio() {
           assets={assets}
           quizId={existingQuizId}
           quizCount={quizCount}
+          unanswered={unanswered}
           quizUnknown={quizCheckFailed}
           hasLegacyPdf={Boolean(pdfPath)}
           onGoToQuizStep={() => setStep(3)}
+          onGoToDetails={() => setStep(2)}
+          onOpenEditor={openQuizEditor}
+          onPublishWithoutQuiz={quizWasAttached ? null : () => publish({ withoutQuiz: true })}
+          publishing={publishing}
         />
       )}
 
@@ -1401,7 +1624,7 @@ export default function PastPaperStudio() {
         {step === 4 && (
           <button
             type="button"
-            onClick={publish}
+            onClick={() => publish()}
             disabled={publishing || unpublishing || checkingQuiz}
             className="rounded-full px-5 py-2 text-sm font-black bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
           >
@@ -1424,60 +1647,85 @@ export default function PastPaperStudio() {
             {unpublishing ? 'Unpublishing…' : 'Unpublish'}
           </button>
         )}
-        <Link to="/admin/papers" className="text-sm font-bold theme-text-muted hover:theme-text">
-          Cancel
+        <Link to="/admin/papers" onClick={backToList} className="py-2 text-sm font-bold theme-text-muted hover:theme-text">
+          Close
         </Link>
-        {originalStatus !== PAPER_STATUSES.PUBLISHED && !isLive && (
+        {paperId && originalStatus !== PAPER_STATUSES.PUBLISHED && !isLive && (
           <button
             type="button"
             onClick={discardDraft}
-            className="ml-auto text-xs font-bold text-rose-700 hover:underline"
+            className="ml-auto py-2 text-xs font-bold text-rose-700 hover:underline"
           >
-            Discard draft
+            Delete draft
           </button>
         )}
       </div>
 
-      <ConfirmDialog
-        open={Boolean(pendingImport)}
-        title="Replace existing questions?"
-        message={`This will replace all ${quizCount} existing question${quizCount === 1 ? '' : 's'} with the AI-extracted ones.`}
-        confirmLabel="Replace questions"
-        variant="danger"
-        loading={importing}
-        onConfirm={() => pendingImport && runImport(pendingImport.quizId)}
-        onCancel={() => setPendingImport(null)}
-      />
+      {/* `space-y` gives its children a top margin, which pushes a full-screen
+          box down and leaves a strip of the page uncovered. `contents` has no box. */}
+      <div className="contents">
+        <ConfirmDialog
+          open={Boolean(pendingImport)}
+          title="Replace the questions in this quiz?"
+          message={`The quiz has ${plural(quizCount, 'question')}. They will be deleted and the ones read from the paper put in their place, with any answers, pictures and explanations you added. This cannot be undone.`}
+          confirmLabel="Replace questions"
+          variant="danger"
+          loading={importing}
+          onConfirm={() => pendingImport && runImport(pendingImport.quizId)}
+          onCancel={() => setPendingImport(null)}
+        />
 
-      <ConfirmDialog
-        open={confirmUnpublish}
-        title="Unpublish this paper?"
-        message={
-          (existingQuizId && quizCount > 0
-            ? 'Learners will stop seeing this paper in the archive, and its quiz will stop being available. '
-            : 'Learners will stop seeing this paper in the archive. ')
-          + 'Nothing is deleted — your files, questions and details stay exactly as they are, '
-          + 'and you can publish it again once you have made your changes.'
-        }
-        confirmLabel="Unpublish"
-        // Not `danger` — the dialog's red treatment is for writes that lose
-        // something. This one hides a paper and is undone by publishing again.
-        variant="primary"
-        loading={unpublishing}
-        onConfirm={unpublish}
-        onCancel={() => setConfirmUnpublish(false)}
-      />
+        <ConfirmDialog
+          open={confirmUnpublish}
+          title="Unpublish this paper?"
+          message={
+            (existingQuizId && quizCount > 0
+              ? 'Learners will stop seeing this paper in the archive, and its quiz will stop being available. '
+              : 'Learners will stop seeing this paper in the archive. ')
+            + 'Nothing is deleted. The files, questions and details stay as they are, '
+            + 'and you can publish it again at any time.'
+          }
+          confirmLabel="Unpublish"
+          // Not `danger` — the dialog's red treatment is for writes that lose
+          // something. This one hides a paper and is undone by publishing again.
+          variant="primary"
+          loading={unpublishing}
+          onConfirm={unpublish}
+          onCancel={() => setConfirmUnpublish(false)}
+        />
 
-      <ConfirmDialog
-        open={confirmDiscard}
-        title="Discard this draft?"
-        message="Uploaded files will be deleted."
-        confirmLabel="Discard draft"
-        variant="danger"
-        loading={discarding}
-        onConfirm={performDiscard}
-        onCancel={() => setConfirmDiscard(false)}
-      />
+        <ConfirmDialog
+          open={confirmDiscard}
+          title="Delete this draft?"
+          message={`${paperName(details)}${assets.length ? ` and its ${plural(assets.length, 'file')}` : ''} will be deleted. This cannot be undone.`}
+          confirmLabel="Delete draft"
+          variant="danger"
+          loading={discarding}
+          onConfirm={performDiscard}
+          onCancel={() => setConfirmDiscard(false)}
+        />
+
+        <ConfirmDialog
+          open={Boolean(removeTarget)}
+          title="Remove this file?"
+          message={`“${removeTarget?.filename || 'This file'}” will be deleted. This cannot be undone.${
+            isLive ? ' Learners can see this paper now, so they lose this file straight away.' : ''}`}
+          confirmLabel="Remove file"
+          variant="danger"
+          loading={removing}
+          onConfirm={() => removeTarget && removeAsset(removeTarget)}
+          onCancel={() => setRemoveTarget(null)}
+        />
+
+        <LeaveGuard
+          when={uploading || detailsDirty}
+          up="/admin/papers"
+          title={uploading ? 'Leave while files are uploading?' : undefined}
+          message={uploading
+            ? 'Files that have not finished uploading are lost if you leave now.'
+            : 'The details you changed are not saved yet. If you leave now they are lost.'}
+        />
+      </div>
     </div>
   )
 }
@@ -1490,7 +1738,7 @@ function RolePill({ active, onClick, children }) {
       type="button"
       onClick={onClick}
       className={[
-        'rounded-full border-2 px-2.5 py-0.5 text-[11px] font-black transition-colors',
+        'rounded-full border-2 px-3 min-h-[36px] text-[11px] font-black transition-colors',
         active
           ? 'theme-accent-fill theme-on-accent border-transparent'
           : 'theme-card theme-text-muted theme-border hover:theme-text',
@@ -1506,7 +1754,7 @@ function UploadStep({ assets, pdfPath, localFiles, uploading, onAddFiles, onRemo
     <section className="space-y-4">
       <DropZone disabled={uploading} onFiles={onAddFiles} />
       <div className="text-xs theme-text-muted">
-        {uploading ? 'Uploading… please wait.' : `Uploaded ${assets.length} file${assets.length === 1 ? '' : 's'}. Mark each as Paper or Mark scheme below.`}
+        {uploading ? 'Uploading… please wait.' : assets.length > 0 ? `${plural(assets.length, 'file')} uploaded. Mark each one as Paper or Mark scheme.` : ''}
       </div>
       {pdfPath && (
         <p className="theme-card border theme-border rounded-radius-md p-3 text-sm theme-text">
@@ -1516,18 +1764,16 @@ function UploadStep({ assets, pdfPath, localFiles, uploading, onAddFiles, onRemo
       <ul className="space-y-2">
         {assets.map((a, i) => {
           const role = getAssetRole(a)
+          const kind = fileKind(a.contentType)
           return (
             <li key={a.path} className="theme-card border theme-border rounded-radius-md p-3 flex flex-wrap items-center gap-3">
-              <span className="text-xl" aria-hidden="true">
-                {a.contentType === 'application/pdf'
-                  ? '📄'
-                  : a.contentType?.startsWith('image/')
-                    ? '🖼️'
-                    : '📝'}
-              </span>
-              <div className="flex-1 min-w-0">
-                <p className="font-black text-sm theme-text truncate">{a.filename}</p>
-                <p className="text-xs theme-text-muted">{formatBytes(a.size)} · {a.contentType}</p>
+              {/* The name has its own line on a phone, or it is cut to a few letters. */}
+              <div className="flex items-start gap-3 min-w-0 basis-full sm:basis-0 sm:grow">
+                <span className="text-xl" aria-hidden="true">{kind.icon}</span>
+                <div className="min-w-0">
+                  <p className="font-black text-sm theme-text break-words">{a.filename || `File ${i + 1}`}</p>
+                  <p className="text-xs theme-text-muted">{kind.name} · {formatBytes(a.size)}</p>
+                </div>
               </div>
               <div className="flex items-center gap-1.5">
                 <RolePill active={role === ASSET_ROLES.PAPER} onClick={() => onSetRole(i, ASSET_ROLES.PAPER)}>
@@ -1537,25 +1783,26 @@ function UploadStep({ assets, pdfPath, localFiles, uploading, onAddFiles, onRemo
                   Mark scheme
                 </RolePill>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 ml-auto">
                 <button
                   type="button"
                   onClick={() => onMove(i, -1)}
                   disabled={i === 0}
-                  className="px-2 py-1 text-xs font-black theme-text-muted hover:theme-text disabled:opacity-30"
+                  className="min-w-[40px] min-h-[40px] text-sm font-black theme-text-muted hover:theme-text disabled:opacity-30"
                   aria-label="Move up"
                 >↑</button>
                 <button
                   type="button"
                   onClick={() => onMove(i, 1)}
                   disabled={i === assets.length - 1}
-                  className="px-2 py-1 text-xs font-black theme-text-muted hover:theme-text disabled:opacity-30"
+                  className="min-w-[40px] min-h-[40px] text-sm font-black theme-text-muted hover:theme-text disabled:opacity-30"
                   aria-label="Move down"
                 >↓</button>
                 <button
                   type="button"
                   onClick={() => onRemove(i)}
-                  className="px-2 py-1 text-xs font-bold text-rose-700 hover:underline"
+                  aria-label={`Remove ${a.filename || `file ${i + 1}`}`}
+                  className="min-h-[40px] px-2 text-xs font-bold text-rose-700 hover:underline"
                 >Remove</button>
               </div>
             </li>
@@ -1564,7 +1811,7 @@ function UploadStep({ assets, pdfPath, localFiles, uploading, onAddFiles, onRemo
       </ul>
       {assets.length === 0 && (
         <p className="theme-text-muted text-sm italic">
-          No files uploaded yet. Drag a PDF, Word doc, or one or more scanned-page images above to start.
+          No files uploaded yet.
         </p>
       )}
       {assets.length > 0 && <AssetPreviews assets={assets} localFiles={localFiles} />}
@@ -1640,7 +1887,7 @@ function AssetPreviews({ assets, localFiles = {} }) {
         className="theme-card border theme-border rounded-radius-md overflow-hidden"
       >
         <figcaption className="theme-bg-subtle text-xs font-black theme-text-muted uppercase tracking-widest px-3 py-2 border-b theme-border">
-          {idx + 1}. {a.filename}
+          {idx + 1}. {a.filename || 'File'}
         </figcaption>
         {hasLocalPdf ? (
           <Suspense fallback={
@@ -1677,7 +1924,7 @@ function AssetPreviews({ assets, localFiles = {} }) {
         ) : (
           <div className="p-6 text-center text-sm theme-text-muted space-y-1">
             <p className="theme-text font-black">Word document</p>
-            <p>Preview not available — Word files render in the AI importer (step 3) instead.</p>
+            <p>There is no preview for Word files.</p>
           </div>
         )}
       </figure>
@@ -1689,7 +1936,7 @@ function AssetPreviews({ assets, localFiles = {} }) {
       <div>
         <p className="theme-text font-black text-sm">Preview</p>
         <p className="theme-text-muted text-xs">
-          This is exactly how the paper will look to learners on /papers/:id.
+          This is what learners will see.
         </p>
       </div>
       {paperAssets.length > 0 && (
@@ -1712,16 +1959,26 @@ function AssetPreviews({ assets, localFiles = {} }) {
   )
 }
 
-function FieldRow({ label, hint, children }) {
+function FieldRow({ label, hint, problem = null, children }) {
+  const autoId = useId()
+  const id = children.props.id || autoId
   return (
     <div className="space-y-1.5">
-      <label className="block text-xs font-black theme-text-muted uppercase tracking-widest">
+      <label htmlFor={id} className="block text-xs font-black theme-text-muted uppercase tracking-widest">
         {label}
-        {hint && <span className="ml-2 normal-case text-[11px] font-normal opacity-70">{hint}</span>}
+        {hint && <span className="ml-2 normal-case tracking-normal text-[11px] font-normal">{hint}</span>}
       </label>
-      {children}
+      {cloneElement(children, { id })}
+      {problem}
     </div>
   )
+}
+
+const SAVE_STATE_TEXT = {
+  saving: 'Saving…',
+  saved: 'Details saved.',
+  failed: 'Not saved yet. Check your connection. Your changes are still here, and Continue tries again.',
+  waiting: 'Not saved yet. Learners see these changes after you press Continue or Save changes.',
 }
 
 /**
@@ -1737,7 +1994,7 @@ function FieldRow({ label, hint, children }) {
  * that disagrees with the fields under it.
  */
 function DetailsStep({
-  details, setDetail, duplicate, checkingDuplicate,
+  details, setDetail, sourceMissing, saveState, duplicate, checkingDuplicate,
   printedSpec, hasAssets, readingCover, onReadCover,
 }) {
   const previewTitle = derivedPaperTitle({
@@ -1754,13 +2011,13 @@ function DetailsStep({
       {/* The derived title, shown rather than typed. */}
       <div className="theme-card border theme-border rounded-radius-md p-4">
         <p className="text-[11px] font-black theme-text-muted uppercase tracking-widest">
-          Title (derived)
+          Name of this paper
         </p>
         <p className="theme-text font-black text-base mt-1.5 break-words">{previewTitle}</p>
         <p className="theme-text-muted text-xs mt-1.5">
-          Composed from the fields below and regenerated on every save. Learners
-          see the source badge and the paper number, not this string.
+          Made from the details below. To change the name, change the details.
         </p>
+        <p className="theme-text text-xs font-bold mt-1.5" role="status">{SAVE_STATE_TEXT[saveState] || ''}</p>
       </div>
 
       {/* What the paper says about ITSELF.
@@ -1816,8 +2073,8 @@ function DetailsStep({
                 <p className="text-xs mt-2 flex flex-wrap items-center gap-2">
                   <span className="theme-text-muted">
                     {details.durationMinutes
-                      ? `Duration below says ${details.durationMinutes} min — yours wins over the paper's.`
-                      : 'Duration below is empty, so learners get an estimate.'}
+                      ? `You typed ${details.durationMinutes} min below, so learners get that.`
+                      : 'The time below is empty, so learners get about this long.'}
                   </span>
                   <button
                     type="button"
@@ -1831,11 +2088,9 @@ function DetailsStep({
           </>
         ) : (
           <p className="theme-text-muted text-xs mt-2">
-            Nothing read from this paper yet. Reading the cover fills in the time
-            allowed, the question count and the marks — it reads one page and
-            never touches the questions. Until then, a learner's exam clock is
-            the official length for the subject, or an estimate from the
-            questions, and the quiz says “about”.
+            The cover has not been read yet. Reading it fills in the time allowed
+            and the marks, and does not change any question. Without a time,
+            learners get the usual length for the subject and the quiz says “about”.
           </p>
         )}
       </div>
@@ -1859,11 +2114,22 @@ function DetailsStep({
       </div>
 
       <div className="grid sm:grid-cols-3 gap-4">
-        <FieldRow label="Source" hint="required">
+        <FieldRow
+          label="Source"
+          hint="needed"
+          problem={sourceMissing && (
+            <p id="paper-source-problem" className="text-xs font-black text-rose-700">
+              Choose where this paper comes from to go on.
+            </p>
+          )}
+        >
           <select
+            id="paper-source-field"
+            aria-invalid={sourceMissing || undefined}
+            aria-describedby={sourceMissing ? 'paper-source-problem' : undefined}
             value={details.source}
             onChange={(e) => setDetail('source', e.target.value)}
-            className={inputCls()}
+            className={`${inputCls()}${sourceMissing ? ' !border-rose-500' : ''}`}
             required
           >
             {/* No blank option once a source is set, but a new paper starts
@@ -1875,19 +2141,19 @@ function DetailsStep({
             ))}
           </select>
         </FieldRow>
-        <FieldRow label="Paper number" hint="not applicable is fine">
+        <FieldRow label="Paper number" hint="if it has one">
           <select
             value={details.paperNumber === null || details.paperNumber === undefined ? '' : String(details.paperNumber)}
             onChange={(e) => setDetail('paperNumber', e.target.value)}
             className={inputCls()}
           >
-            <option value="">Not applicable</option>
+            <option value="">None</option>
             {listPaperNumbers().map((n) => (
               <option key={n.value} value={String(n.value)}>{n.label}</option>
             ))}
           </select>
         </FieldRow>
-        <FieldRow label="Session" hint="optional — e.g. October, trial">
+        <FieldRow label="Session" hint="for example October">
           <input
             type="text"
             value={details.session}
@@ -1918,8 +2184,8 @@ function DetailsStep({
             A paper with these details already exists
           </p>
           <p className="text-amber-900 text-xs mt-1">
-            {duplicate.title || 'Untitled past paper'} — publishing this one would
-            put two copies of the same paper in the archive.
+            {duplicate.title || 'A paper with no name'}. Publishing this one too would
+            show learners the same paper twice.
           </p>
           <a
             href={`/admin/papers/${duplicate.id}/edit`}
@@ -1931,13 +2197,13 @@ function DetailsStep({
       )}
 
       <div className="grid sm:grid-cols-3 gap-4">
-        <FieldRow label="Duration (min)" hint="the learner's exam clock">
+        <FieldRow label="Time allowed" hint="in minutes">
           <input type="number" min="5" max="480" value={details.durationMinutes} onChange={(e) => setDetail('durationMinutes', e.target.value)} className={inputCls()} placeholder="60" />
         </FieldRow>
         <FieldRow label="Total marks" hint="optional">
           <input type="number" min="0" max="1000" value={details.totalMarks} onChange={(e) => setDetail('totalMarks', e.target.value)} className={inputCls()} placeholder="100" />
         </FieldRow>
-        <FieldRow label="Exam board" hint="default ECZ">
+        <FieldRow label="Exam board" hint="usually ECZ">
           <input type="text" value={details.examBoard} onChange={(e) => setDetail('examBoard', e.target.value)} className={inputCls()} placeholder="ECZ" />
         </FieldRow>
       </div>
@@ -1949,24 +2215,28 @@ function DetailsStep({
 }
 
 function QuizStep({
-  paperId, quizId, quizCount, hasAssets, linkingQuiz, importing,
-  onOpenEditor, onImportWithAi, onTickPage, onRefreshCount, onSkip,
+  paperId, quizCount, unanswered, hasAssets, linkingQuiz, importing,
+  onOpenEditor, onImportWithAi, onTickPage, onSkip,
 }) {
   return (
     <section className="space-y-4">
       <div className="theme-card border theme-border rounded-radius-md p-5 space-y-3">
-        <p className="theme-accent-text font-black text-xs uppercase tracking-widest">Quiz authoring</p>
+        <p className="theme-accent-text font-black text-xs uppercase tracking-widest">Quiz for this paper</p>
         <p className="theme-text font-black text-base">
           {quizCount > 0
-            ? `${quizCount} question${quizCount === 1 ? '' : 's'} in the linked quiz`
+            ? `${plural(quizCount, 'question')} in the quiz`
             : 'No questions yet'}
         </p>
         <p className="theme-text-muted text-sm">
-          Build the quiz in the full Quiz Editor — it supports images per option,
-          rich text, multiple question types, and reordering. Use AI import to
-          read every question from the uploaded paper (any length, all question
-          types), then open the editor to attach pictures and review answers.
+          “Import with AI” reads the questions from the paper you uploaded. Then
+          open the quiz editor to check the answers and add pictures. You can also
+          type the questions there yourself.
         </p>
+        {unanswered > 0 && (
+          <p className="text-sm font-black text-amber-700">
+            {unansweredText(unanswered)} Open the quiz editor and choose the answers before you publish.
+          </p>
+        )}
         <div className="flex flex-wrap gap-2 pt-1">
           <button
             type="button"
@@ -1974,7 +2244,7 @@ function QuizStep({
             disabled={linkingQuiz}
             className="theme-accent-fill theme-on-accent rounded-full px-4 py-2 text-sm font-black hover:opacity-90 disabled:opacity-50"
           >
-            {linkingQuiz ? 'Linking quiz…' : (quizId ? 'Open Quiz Editor →' : 'Create quiz + open editor →')}
+            {linkingQuiz ? 'Getting the quiz ready…' : 'Open the quiz editor →'}
           </button>
           <button
             type="button"
@@ -1982,7 +2252,7 @@ function QuizStep({
             disabled={importing || !hasAssets}
             className="theme-card border-2 theme-border rounded-full px-4 py-2 text-sm font-black theme-text hover:theme-bg-subtle disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {importing ? 'Importing… reading every page' : '✨ Import with AI'}
+            {importing ? 'Reading every page…' : '✨ Import with AI'}
           </button>
           {/* For picture papers (Special Papers): the learner ticks circles on
               the page as printed, so no option picture is ever re-drawn. */}
@@ -2017,19 +2287,15 @@ function QuizStep({
               👀 Preview as learner ↗
             </a>
           )}
-          {quizId && (
-            <button
-              type="button"
-              onClick={onRefreshCount}
-              className="text-xs font-bold theme-text-muted hover:theme-text ml-auto"
-            >
-              Refresh count
-            </button>
-          )}
         </div>
         {!hasAssets && (
           <p className="text-xs font-bold text-amber-700">
-            Upload at least one file in step 1 before running the AI importer.
+            Upload the paper in step 1 first, then its questions can be imported.
+          </p>
+        )}
+        {importing && (
+          <p className="theme-text-muted text-xs" role="status">
+            This can take a few minutes for a long paper. Keep this page open.
           </p>
         )}
       </div>
@@ -2045,9 +2311,8 @@ function QuizStep({
         <div className="flex-1 min-w-[240px]">
           <p className="theme-text font-black text-sm">Not ready to build the quiz?</p>
           <p className="theme-text-muted text-xs mt-0.5">
-            Publish the paper now and attach the quiz later — learners get the paper
-            immediately with a &ldquo;Quiz coming soon&rdquo; note. Anything you have
-            already added here is kept.
+            Publish the paper now and add the quiz later. Learners get the paper
+            straight away, with a &ldquo;Quiz coming soon&rdquo; note.
           </p>
         </div>
         <button
@@ -2059,18 +2324,14 @@ function QuizStep({
         </button>
       </div>
       )}
-
-      <div className="theme-card border theme-border rounded-radius-md p-4 text-sm theme-text-muted">
-        <p className="font-black theme-text mb-1">Tip</p>
-        Open the Quiz Editor in a new browser tab if you want to keep the Studio
-        open at the same time. When you come back, click <em>Refresh count</em>
-        to see how many questions the editor now holds.
-      </div>
     </section>
   )
 }
 
-function PublishStep({ paperId, details, assets, quizId, quizCount, quizUnknown, hasLegacyPdf, onGoToQuizStep }) {
+function PublishStep({
+  paperId, details, assets, quizId, quizCount, unanswered, quizUnknown, hasLegacyPdf,
+  onGoToQuizStep, onGoToDetails, onOpenEditor, onPublishWithoutQuiz, publishing,
+}) {
   const subjectMeta = useMemo(() => PAPER_SUBJECTS.find((s) => s.id === details.subject), [details.subject])
   // A quiz with no questions is not a quiz — the paper publishes as pending
   // either way, so the summary says so rather than reporting an id.
@@ -2097,12 +2358,16 @@ function PublishStep({ paperId, details, assets, quizId, quizCount, quizUnknown,
                 isOfficial={isOfficialSource(details.source)}
               />
             )
-            : <span className="text-xs font-black text-amber-700">No source chosen — go back to Details</span>}
+            : (
+              <button type="button" onClick={onGoToDetails} className="py-1.5 text-left text-xs font-black text-amber-700 underline">
+                No source chosen. Go to Details and pick one.
+              </button>
+            )}
         </div>
         <div className="mt-4 grid sm:grid-cols-3 gap-3 text-xs theme-text-muted">
           <div><span className="font-black theme-text">Exam board:</span> {details.examBoard || 'ECZ'}</div>
           {details.session && <div><span className="font-black theme-text">Session:</span> {details.session}</div>}
-          {details.durationMinutes && <div><span className="font-black theme-text">Duration:</span> {details.durationMinutes} min</div>}
+          {details.durationMinutes && <div><span className="font-black theme-text">Time allowed:</span> {details.durationMinutes} min</div>}
           {details.totalMarks && <div><span className="font-black theme-text">Total marks:</span> {details.totalMarks}</div>}
         </div>
         {details.description && <p className="theme-text-muted text-sm mt-3">{details.description}</p>}
@@ -2121,23 +2386,20 @@ function PublishStep({ paperId, details, assets, quizId, quizCount, quizUnknown,
         </ul>
       </div>
       <div className="theme-card border theme-border rounded-radius-md p-5">
-        <p className="theme-accent-text font-black text-xs uppercase tracking-widest mb-2">Linked quiz</p>
+        <p className="theme-accent-text font-black text-xs uppercase tracking-widest mb-2">Quiz</p>
         {quizAttaching ? (
-          <>
-            <p className="theme-text font-black text-sm">
-              {quizCount} question{quizCount === 1 ? '' : 's'} ready
-            </p>
-            <p className="theme-text-muted text-xs mt-1 font-mono break-all">
-              quiz id: {quizId}
-            </p>
-          </>
+          <p className="theme-text font-black text-sm">
+            {unanswered > 0
+              ? `${plural(quizCount, 'question')}, ${unanswered} with no answer yet`
+              : `${plural(quizCount, 'question')} ready`}
+          </p>
         ) : quizUnknown ? (
           <p className="theme-text font-black text-sm">
             This paper&rsquo;s quiz could not be loaded. It is checked again when you save.
           </p>
         ) : (
           <p className="theme-text font-black text-sm">
-            No quiz attached — publishing as <span className="text-amber-700">Quiz pending</span>.
+            No questions yet
           </p>
         )}
       </div>
@@ -2148,8 +2410,8 @@ function PublishStep({ paperId, details, assets, quizId, quizCount, quizUnknown,
         <div className="border-l-4 border-amber-500 bg-amber-50 text-amber-900 text-sm rounded-r-lg p-3">
           <p className="font-black">No quiz attached yet.</p>
           <p className="mt-1">
-            This paper will be published and visible to learners now, with a
-            &ldquo;Quiz coming soon&rdquo; note. You can add the quiz any time from All papers.
+            Learners will see this paper with a &ldquo;Quiz coming soon&rdquo; note.
+            You can add the quiz at any time from All papers.
           </p>
           <button
             type="button"
@@ -2158,6 +2420,30 @@ function PublishStep({ paperId, details, assets, quizId, quizCount, quizUnknown,
           >
             ← Back to the Quiz step
           </button>
+        </div>
+      )}
+
+      {quizAttaching && unanswered > 0 && (
+        <div className="border-l-4 border-amber-500 bg-amber-50 text-amber-900 text-sm rounded-r-lg p-3">
+          <p className="font-black">{unansweredText(unanswered)}</p>
+          <p className="mt-1">
+            Learners would be marked against answers nobody has chosen, so this quiz cannot go live yet.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            <button type="button" onClick={onOpenEditor} className="py-1.5 text-xs font-black underline hover:no-underline">
+              Open the quiz editor
+            </button>
+            {onPublishWithoutQuiz && (
+              <button
+                type="button"
+                onClick={onPublishWithoutQuiz}
+                disabled={publishing}
+                className="py-1.5 text-xs font-black underline hover:no-underline disabled:opacity-50"
+              >
+                Publish the paper now, quiz later
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -2171,21 +2457,11 @@ function PublishStep({ paperId, details, assets, quizId, quizCount, quizUnknown,
           👀 Preview as learner ↗
         </a>
       )}
-      <p className="theme-text-muted text-xs">
-        {quizAttaching ? (
-          <>
-            Publishing flips the paper to <strong>Published</strong> and turns on
-            <strong> publicAccess</strong> on the linked quiz, so anonymous marketing
-            visitors can preview up to 30 questions before the paywall.
-          </>
-        ) : (
-          <>
-            Publishing flips the paper to <strong>Published</strong>. It shows up in
-            the archive with a <strong>Quiz pending</strong> badge until a quiz is
-            attached.
-          </>
-        )}
-      </p>
+      {quizAttaching && (
+        <p className="theme-text-muted text-xs">
+          Anyone can open the paper and try the quiz&rsquo;s free questions. The rest need Premium.
+        </p>
+      )}
     </section>
   )
 }

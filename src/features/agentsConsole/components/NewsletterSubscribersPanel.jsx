@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo } from 'react'
 import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import { downloadCSV } from '../../../utils/csvExport'
+import { seenOrThrow } from '../../../shared/utils/liveRead'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
 
 // "Newsletter subscribers" on /admin/email-drafts — the people who typed
 // their address into the newsletter box on the landing page
@@ -51,17 +53,18 @@ export function subscriberRows(subs) {
 
 export default function NewsletterSubscribersPanel({ onClose }) {
   const [subs, setSubs] = useState(null)
-  const [error, setError] = useState(null)
+  const [error, setError] = useState(false)
+  const [reload, setReload] = useState(0)
   const [showAll, setShowAll] = useState(false)
 
   useEffect(() => {
     let live = true
     const q = query(collection(db, 'newsletterSubscribers'), orderBy('createdAt', 'desc'), limit(MAX_ROWS))
     getDocs(q)
-      .then((snap) => { if (live) setSubs(snap.docs.map((d) => ({ id: d.id, ...d.data() }))) })
-      .catch((e) => { if (live) setError((e && e.message) || 'Could not load the list.') })
+      .then((snap) => { if (live) setSubs(seenOrThrow(snap).docs.map((d) => ({ id: d.id, ...d.data() }))) })
+      .catch((e) => { console.error('Newsletter list load failed', e); if (live) setError(true) })
     return () => { live = false }
-  }, [])
+  }, [reload])
 
   const subscribed = useMemo(() => (subs || []).filter((s) => !s.unsubscribedAt), [subs])
   const shown = showAll ? subs || [] : subscribed
@@ -91,7 +94,7 @@ export default function NewsletterSubscribersPanel({ onClose }) {
       </div>
 
       {error ? (
-        <p role="alert" className="text-sm font-bold text-red-700">{error}</p>
+        <ContentLoadError title="Could not load the list" onRetry={() => { setError(false); setReload((n) => n + 1) }} />
       ) : !subs ? (
         <p className="text-sm theme-text-muted">Loading…</p>
       ) : (

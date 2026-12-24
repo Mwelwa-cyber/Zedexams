@@ -112,6 +112,8 @@ export default function PaperQuizPage() {
   // Bumped by Try again: the paper and its quiz are read afresh.
   const [loadTry, setLoadTry] = useState(0)
   const [paper, setPaper] = useState(null)
+  // An admin is looking at a quiz learners cannot open yet.
+  const [notLive, setNotLive] = useState(false)
   const [catalogueQuestions, setCatalogueQuestions] = useState([])
   // This learner's handed-in exams on the paper, newest first; null until read.
   const [attempts, setAttempts] = useState(null)
@@ -169,6 +171,9 @@ export default function PaperQuizPage() {
         const p = await getPaperById(paperId)
         if (cancelled) return
         if (!p) { setError(NOT_FOUND); return }
+        // The rules already refuse a draft to a learner. This is for the copy
+        // their device kept from when the paper was still live.
+        if (!isAdmin && p.status && p.status !== 'published') { setError(NOT_FOUND); return }
         setPaper(p)
         // Derived, not `!p.quizId`: a paper published with the Studio's Quiz
         // step skipped can carry the id of a quiz with no questions in it.
@@ -194,7 +199,12 @@ export default function PaperQuizPage() {
         // FAIL CLOSED on a subject/grade mismatch between the paper and its
         // linked quiz — we must never render a Maths question under a Social
         // Studies heading.
-        const integrity = validateQuizSubjectIntegrity({ paper: p, quiz: payload.quiz, questions: payload.questions })
+        // A quiz that is not live is refused too, except to an admin, who opens
+        // it from "Preview as learner" to check it before it goes out.
+        const integrity = validateQuizSubjectIntegrity(
+          { paper: p, quiz: payload.quiz, questions: payload.questions },
+          { requirePublished: !isAdmin },
+        )
         if (!integrity.ok) {
           console.error('[PaperQuizPage] subject-integrity check failed — refusing to render', {
             paperId, quizId, violations: integrity.violations.map((v) => v.code),
@@ -206,6 +216,8 @@ export default function PaperQuizPage() {
         // so it carries each question's passage/map exactly as the server's
         // payload does — otherwise a comprehension section offline is a list
         // of "According to the passage…" with no passage.
+        setNotLive(isAdmin && (!attached || p.status !== 'published'
+          || !payload.quiz?.isPublished || !payload.quiz?.publicAccess))
         setCatalogueQuestions(attachStimuli(payload.questions, payload.quiz?.passages))
         capture(QUIZ_EVENT.MODE_SELECTED, buildEventProps(QUIZ_EVENT.MODE_SELECTED, { mode: 'cover_opened', paperId }))
       } catch (err) {
@@ -659,6 +671,11 @@ export default function PaperQuizPage() {
         description={`Practise ${paper.title} (${paper.year || ''}) with instant feedback, or sit it as a timed exam.`}
         path={`/papers/${paperId}/quiz`}
       />
+      {notLive && (
+        <p role="note" className="mx-auto max-w-xl px-4 py-2 text-center text-sm font-bold rounded-xl border-2 border-amber-300 bg-amber-50 text-amber-900">
+          Preview. This quiz is not live yet, so learners cannot open it.
+        </p>
+      )}
       <PaperQuizCover
         paper={paper}
         totalQuestions={total}

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ref as storageRef, getDownloadURL } from 'firebase/storage'
 import { uploadBytes } from '../../../firebase/attestedStorage'
 import { useFirestore } from '../../../hooks/useFirestore'
 import { useAuth } from '../../../contexts/AuthContext'
+import { useNetworkStatus } from '../../../hooks/useNetworkStatus'
 import { storage, getAppCheckClientState } from '../../../firebase/config'
 
 /**
@@ -20,7 +21,6 @@ import {
   appendStandaloneSections,
   collectSectionFirestoreIds,
   createPartGroup,
-  createPassageSection,
   createStandaloneSection,
   emptyPassageQuestion,
   getPassageQuestionFirestoreId,
@@ -49,6 +49,8 @@ import { captureQuestionsToBank } from '../../../utils/questionBankService'
 import {
   validateStandaloneQuestion as sharedValidateStandaloneQuestion,
   collectQuizIssues,
+  countUnansweredQuestions,
+  isAnswerMissing,
 } from '../../../utils/quizValidation.js'
 import { assertNoBlobImageUrls, applyUploadedImageUrls } from '../../../utils/importedQuizAssets.js'
 import {
@@ -66,6 +68,8 @@ import QuizSectionsEditor from '../components/QuizSectionsEditor'
 import QuizEditorPreviewPanel from '../components/QuizEditorPreviewPanel'
 import QuizVerifyModal from '../components/QuizVerifyModal'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import LeaveGuard from '../../../shared/components/LeaveGuard'
+import { useToast } from '../../../shared/components/Toast'
 import Skeleton from '../../../shared/components/Skeleton'
 import BulkAnswerKey from '../components/BulkAnswerKey'
 import {
@@ -83,6 +87,12 @@ import { paperDurationHint, OLD_DEFAULT_DURATION } from '../lib/paperDurationHin
 import { loadLinkedPaperTiming } from '../lib/linkedPaper.js'
 import { uploadStartPatch, uploadStepPatch, uploadSuccessPatch, uploadFailurePatch } from '../lib/imageUploadPatches.js'
 import { collectAnswerableQuestions, applyAnswerKeyToSections, collectAiAnswerTargets } from '../lib/answerKeyUtils'
+import {
+  flagUnansweredQuestions,
+  newPassageSection,
+  openUnansweredQuestions,
+  withNewCardsUnanswered,
+} from '../lib/unansweredQuestions.js'
 import ReviewPanel from '../components/ReviewPanel'
 import { collectReviewItems } from '../lib/reviewUtils'
 import StructuralValidationPanel from '../components/StructuralValidationPanel'
@@ -364,7 +374,8 @@ export default function EditQuizV2() {
   const [parts, setParts] = useState([])
   const [deletedIds, setDeletedIds] = useState([])
   const [saving, setSaving] = useState(false)
-  const [toast, setToast] = useState(null)
+  const toast = useToast()
+  const online = useNetworkStatus()
   const [dirty, setDirty] = useState(false)
   const [verifyOpen, setVerifyOpen] = useState(false)
   // Clear-whole-quiz waits on ConfirmDialog approval (distinct from
@@ -432,6 +443,8 @@ export default function EditQuizV2() {
   // this ref every render keeps the timer reading the latest snapshot
   // without recreating the interval on every keystroke.
   const performAutoSaveRef = useRef(null)
+  // What "Clear quiz" took away, kept until a save or "Put everything back".
+  const [clearedQuiz, setClearedQuiz] = useState(null)
   // Three-step wizard: create → preview → publish. The current step
   // lives in component state so navigating back via the stepper
   // doesn't lose the editor's in-memory state.
@@ -544,9 +557,9 @@ export default function EditQuizV2() {
     : [...DURATIONS, Number(form.duration)].sort((a, b) => a - b)
 
   const show = useCallback(function show(message, isErr = false) {
-    setToast({ message, isErr })
-    setTimeout(() => setToast(null), 4000)
-  }, [])
+    if (isErr) toast.error(message)
+    else toast.success(message)
+  }, [toast])
 
   // Bump the "last edited" timestamp whenever any editable state changes.
   // The auto-save effect debounces against this — we save 25 s after the
@@ -564,6 +577,12 @@ export default function EditQuizV2() {
   const validationIssues = validationResult.issues
   const validationSummary = validationResult.summary
   const errorCount = validationIssues.filter((i) => i.severity !== 'warn').length
+  const unansweredCount = countUnansweredQuestions(serializedPreview.questions)
+  // Papers imported before the "no answer" mark existed were given A for every
+  // answer the paper did not print, and nothing on the question says so.
+  const importedToCheck = unansweredCount === 0
+    && Boolean(form.linkedPaperId || form.sourcePastPaperId || form.mode === 'imported_document')
+    && serializedPreview.questions.some(question => question.requiresReview)
 
   // Live structural validation from the shared Document Understanding Engine
   // (the same checks the importers gate on): missing/duplicate/out-of-order
@@ -669,7 +688,7 @@ export default function EditQuizV2() {
       setQuizStatus(editorStatusOf(quiz))
       setQuizOwner(quiz.createdBy)
       setOrigClassification({ quizType: quiz.quizType, examOnly: quiz.examOnly })
-      const hydrated = hydrateQuizSections(questions, quiz.passages || [], quiz.parts || [])
+      const hydrated = hydrateQuizSections(openUnansweredQuestions(questions), quiz.passages || [], quiz.parts || [])
       setSections(hydrated.sections)
       setParts(hydrated.parts)
       setDeletedIds([])
@@ -821,6 +840,24 @@ export default function EditQuizV2() {
     }
     scrollToQuestion(localId)
   }
+
+  // Opened for one question (`?question=<id>`, from a learner's report): go to
+  // it once the quiz is on the page.
+  const [searchParams] = useSearchParams()
+  const wantedQuestion = searchParams.get('question') || ''
+  const jumpToQuestionRef = useRef(null)
+  jumpToQuestionRef.current = jumpToQuestion
+  const wantedQuestionDoneRef = useRef('')
+  useEffect(() => {
+    if (loading || !wantedQuestion || !jumpItems.length) return
+    if (wantedQuestionDoneRef.current === wantedQuestion) return
+    wantedQuestionDoneRef.current = wantedQuestion
+    if (!jumpItems.some(item => item.localId === wantedQuestion)) {
+      show('That question is no longer in this quiz.', true)
+      return
+    }
+    setTimeout(() => jumpToQuestionRef.current?.(wantedQuestion), 300)
+  }, [loading, wantedQuestion, jumpItems, show])
 
   // In-editor image crop. Opening sets the target; the modal returns a cropped
   // Blob that we run through the SAME upload path as a normal image, so the
@@ -1093,13 +1130,11 @@ export default function EditQuizV2() {
     setDirty(true)
   }, [])
 
-  // Reset the whole editor back to an empty quiz: clears the title,
-  // details, and every question. Saved questions are queued for
-  // deletion (mirroring the "replace" import path) so the next save
-  // removes them from Firestore. Past-paper provenance + studio
-  // linkage are preserved so a cleared quiz keeps its tie to its
-  // source (and the back button still routes correctly). Guarded
-  // behind a confirm because it can't be undone.
+  // Take every question off the page. Nothing leaves the database until the
+  // person presses Save: autosave waits while `clearedQuiz` is set, and the
+  // yellow card above the questions puts everything back. The grade, subject
+  // and minutes stay (they belong to the paper), and so do the links to the
+  // past paper the quiz came from.
   function handleClearForm() {
     setPendingClearQuiz(true)
   }
@@ -1107,27 +1142,34 @@ export default function EditQuizV2() {
   function performClearForm() {
     setPendingClearQuiz(false)
     clearUndo()
+    // A second clear keeps the first copy: that is what was there to begin with.
+    setClearedQuiz(current => current || { form, sections, parts, deletedIds })
     setDeletedIds(current => [...current, ...sections.flatMap(collectQuestionIds)])
     setForm(current => ({
-      title: '',
-      subject: 'Mathematics',
-      grade: '5',
-      duration: 30,
-      type: 'quiz',
+      ...current,
+      title: current.linkedPaperId ? current.title : '',
       topic: '',
       isDemo: false,
-      // Preserve provenance + linkage so a cleared quiz stays tied to
-      // its source past paper / studio after the reset.
-      sourcePastPaperId: current.sourcePastPaperId ?? null,
-      sourcePastPaperPdfPath: current.sourcePastPaperPdfPath ?? null,
-      sourceMarkSchemePath: current.sourceMarkSchemePath ?? null,
-      linkedPaperId: current.linkedPaperId ?? null,
+      importStatus: '',
+      importWarnings: [],
     }))
-    setSections([createStandaloneSection()])
+    setSections([createStandaloneSection({ correctAnswer: '' })])
     setParts([])
     setWizardStep('create')
     setDirty(true)
-    show('Quiz cleared. Save to apply, or leave without saving to discard.')
+  }
+
+  // Anything typed since the clear stays, after the questions put back.
+  function undoClearQuiz() {
+    if (!clearedQuiz) return
+    const addedSince = hasOnlyEmptyStarterSection(sections) ? [] : sections
+    setForm(clearedQuiz.form)
+    setSections([...clearedQuiz.sections, ...addedSince])
+    setParts([...clearedQuiz.parts, ...(addedSince.length ? parts : [])])
+    setDeletedIds(clearedQuiz.deletedIds)
+    setClearedQuiz(null)
+    setDirty(true)
+    show('The questions are back.')
   }
 
   // ── Parts (PRISCA mock-paper section groups) ─────────────────────
@@ -1336,14 +1378,14 @@ export default function EditQuizV2() {
         ...section.passage,
         questions: [
           ...section.passage.questions,
-          emptyPassageQuestion({ passageId: section.passage.id }),
+          emptyPassageQuestion({ passageId: section.passage.id, correctAnswer: '' }),
         ],
       },
     }))
   }, [updateSection])
 
   const addStandaloneSectionHandler = useCallback(function addStandaloneSectionHandler() {
-    setSections(currentSections => [...currentSections, createStandaloneSection()])
+    setSections(currentSections => [...currentSections, createStandaloneSection({ correctAnswer: '' })])
     setDirty(true)
     setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50)
   }, [])
@@ -1353,7 +1395,7 @@ export default function EditQuizV2() {
   const addManyStandaloneHandler = useCallback(function addManyStandaloneHandler({ count, partId = null } = {}) {
     const result = appendStandaloneSections(sectionsRef.current, { count, partId })
     if (!result.addedCount) return
-    setSections(result.sections)
+    setSections(withNewCardsUnanswered(result))
     setDirty(true)
     // A new card is never collapsed, so the DOM-only scroll is enough.
     setTimeout(() => scrollToCard(result.firstAddedQuestionId), 60)
@@ -1367,7 +1409,7 @@ export default function EditQuizV2() {
   // the next printed number automatically. After insert we scroll to + briefly
   // highlight the fresh card so the teacher sees where it landed.
   const insertStandaloneAt = useCallback(function insertStandaloneAt({ anchorId = null, mode = 'after', partId = null } = {}) {
-    const result = insertStandaloneSection(sectionsRef.current, { anchorId, mode, partId })
+    const result = insertStandaloneSection(sectionsRef.current, { anchorId, mode, partId, overrides: { correctAnswer: '' } })
     setSections(result.sections)
     setDirty(true)
     // sectionsRef is a ref (always current) and scrollToCard only touches
@@ -1376,13 +1418,13 @@ export default function EditQuizV2() {
   }, [])
 
   const addPassageSectionHandler = useCallback(function addPassageSectionHandler() {
-    setSections(currentSections => [...currentSections, createPassageSection()])
+    setSections(currentSections => [...currentSections, newPassageSection()])
     setDirty(true)
     setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50)
   }, [])
 
   const addMapSectionHandler = useCallback(function addMapSectionHandler() {
-    setSections(currentSections => [...currentSections, createPassageSection({ passageKind: 'map' })])
+    setSections(currentSections => [...currentSections, newPassageSection({ passageKind: 'map' })])
     setDirty(true)
     setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50)
   }, [])
@@ -1707,7 +1749,9 @@ export default function EditQuizV2() {
   }, [updateSection])
 
   function validateStandaloneQuestion(question, label) {
-    return sharedValidateStandaloneQuestion(question, label, {
+    // A draft may be saved before every answer is chosen; publishing may not
+    // (errorCount). Any number stands in for the one still to come.
+    return sharedValidateStandaloneQuestion(isAnswerMissing(question) ? { ...question, correctAnswer: 0 } : question, label, {
       onError: message => show(message, true),
     })
   }
@@ -1995,7 +2039,7 @@ export default function EditQuizV2() {
       // Defensive: any leftover blob: URL would persist to Firestore and
       // break for every learner on reload. Catch it here instead.
       assertNoBlobImageUrls(questions, passages)
-      return { ...serialized, questions, passages, uploadedById }
+      return { ...serialized, questions: flagUnansweredQuestions(questions), passages, uploadedById }
     } finally {
       // Always clear so a save-failure doesn't leave the progress chip
       // stuck on the action bar. The catch in the calling save handler
@@ -2059,6 +2103,8 @@ export default function EditQuizV2() {
     // document and pictures; wait the few seconds until the bar closes (the
     // idle timer comes round again, `dirty` is still set).
     if (pendingUndoRef.current) return
+    // Clearing a quiz deletes every question. Only the person's own Save does that.
+    if (clearedQuiz) return
     if (anyUploading) return
     // No signed-in session → the write would throw on updatedBy/uid mid-flight.
     // Silently skip; the manual save surfaces a friendly prompt instead.
@@ -2128,7 +2174,16 @@ export default function EditQuizV2() {
         serializedSections.questions,
         snapshot.deletedIds,
       )
-      if (!mountedRef.current) return
+      if (!mountedRef.current) {
+        // The page is gone, so only remember what was written: the save on
+        // leaving (below) must not create or delete the same questions again.
+        idMap.forEach(({ localId, id }) => { if (localId) assignedIdsRef.current.set(localId, id) })
+        const latest = latestRef.current
+        savedOnLeaveRef.current = ['form', 'sections', 'parts', 'deletedIds']
+          .every(key => latest[key] === snapshot.written[key])
+        latestRef.current = { ...latest, deletedIds: withoutIds(latest.deletedIds, snapshot.deletedIds) }
+        return
+      }
       // Still dirty when something changed meanwhile, so the timer saves again.
       // Rendered at once: a manual save may be waiting to take its own snapshot,
       // and must not mistake these new ids for an edit made while it was saving.
@@ -2185,6 +2240,37 @@ export default function EditQuizV2() {
   useEffect(() => {
     performAutoSaveRef.current = performAutoSave
   })
+
+  // Leaving a draft saves it: the 5-second timer below is stopped by then. A
+  // save already on its way finishes first. Drafts that cannot be saved like
+  // this are the ones LeaveGuard asks about.
+  const savedOnLeaveRef = useRef(false)
+  const leaveSaveRef = useRef(null)
+  leaveSaveRef.current = async () => {
+    if (!dirtyRef.current || !canEdit || savingRef.current) return
+    pendingUndoRef.current = null
+    if (autoSavePromiseRef.current) await autoSavePromiseRef.current
+    if (!savedOnLeaveRef.current) performAutoSaveRef.current?.()
+  }
+  useEffect(() => () => { leaveSaveRef.current?.() }, [])
+
+  const autosaveCannotKeepIt = quizStatus === 'published'
+    || Boolean(clearedQuiz)
+    || anyUploading
+    || suspectEmptyLoad
+    || autoSaveState === AUTO_SAVE.FAILED
+    || !isSaveableGrade(form.grade)
+    || hasPendingImportedAssets(sections)
+    || !online
+  const askBeforeLeaving = dirty && canEdit && !saving && autosaveCannotKeepIt
+
+  // Closing or reloading the tab stops a save half way, so any unsaved work asks.
+  useEffect(() => {
+    if (!dirty && !saving) return undefined
+    const onUnload = (event) => { event.preventDefault(); event.returnValue = '' }
+    window.addEventListener('beforeunload', onUnload)
+    return () => window.removeEventListener('beforeunload', onUnload)
+  }, [dirty, saving])
 
   // Debounced auto-save. Fires when the form has been dirty + idle for
   // 5 s. We also tick a 25 s heartbeat so continuous typing still
@@ -2271,6 +2357,9 @@ export default function EditQuizV2() {
       }
     } else if (!validate()) {
       return
+    } else if (mode === 'pending' && unansweredCount > 0) {
+      setChecklistOpen(true)
+      return
     }
     if (anyUploading) {
       show('Wait for image uploads to finish before saving.', true)
@@ -2324,6 +2413,7 @@ export default function EditQuizV2() {
         snapshot.deletedIds,
       )
       const allSaved = settleSave(snapshot, saveIdMap)
+      setClearedQuiz(null)
 
       // Central Question Bank — capture finalized questions in the background
       // (no Share button). Only on publish/submit, not on every draft autosave,
@@ -2358,7 +2448,10 @@ export default function EditQuizV2() {
         return
       }
       show(mode === 'published' ? 'Quiz published!' : mode === 'pending' ? 'Submitted for approval!' : 'Changes saved as draft.')
-      setTimeout(() => navigate(backPath), 1400)
+      // Not if the person has already left, or has typed something since.
+      setTimeout(() => {
+        if (mountedRef.current && !dirtyRef.current) navigate(backPath)
+      }, 1400)
     } catch (error) {
       console.error('EditQuiz save error:', error)
       show(`Save failed: ${getErrorMessage(error, 'unexpected error')}`, true)
@@ -2369,6 +2462,16 @@ export default function EditQuizV2() {
       // clean.
       endManualSave()
     }
+  }
+
+  // Every Publish button on the page. The first time a quiz goes live it goes
+  // through the checklist and the Quiz Quality Check; Update on a quiz that is
+  // already live saves straight away.
+  function requestPublish() {
+    if (quizStatus === 'published') { handleSave('published'); return }
+    if (errorCount > 0) { setChecklistOpen(true); return }
+    if (!validate()) return
+    setVerifyOpen(true)
   }
 
   // `opts` is the click event when this is wired straight to a button, so
@@ -2390,6 +2493,10 @@ export default function EditQuizV2() {
     // a bad grade on a legacy doc.
     if (nextStatus === 'published' && !isSaveableGrade(form.grade)) {
       show(GRADE_REQUIRED_MESSAGE, true)
+      return
+    }
+    if (nextStatus === 'published' && errorCount > 0) {
+      setChecklistOpen(true)
       return
     }
     // Unpublishing a past paper's quiz leaves the paper up with a dead Start
@@ -2431,6 +2538,7 @@ export default function EditQuizV2() {
         snapshot.deletedIds,
       )
       settleSave(snapshot, toggleIdMap)
+      setClearedQuiz(null)
       setQuizStatus(nextStatus)
       show(nextStatus === 'published' ? 'Quiz published!' : 'Quiz unpublished.')
     } catch (error) {
@@ -2494,6 +2602,15 @@ export default function EditQuizV2() {
     // panel's own `xl:w-[…]` in PaperSidePanel.jsx.
     <div className={`theme-text space-y-5 pb-32 sm:pb-28${paperPanelOpen ? ' xl:[--quiz-paper-panel-w:min(42vw,640px)] xl:pr-[var(--quiz-paper-panel-w)]' : ''}`}>
       <SeoHelmet title={form.title ? `Edit: ${form.title}` : 'Edit quiz'} noIndex />
+      <LeaveGuard
+        when={askBeforeLeaving}
+        up={backPath}
+        message={quizStatus === 'published'
+          ? 'This quiz is live. Your changes are not saved yet, and learners still see the old version. If you leave now your changes are lost.'
+          : clearedQuiz
+            ? 'You cleared this quiz but did not save. If you leave now the old questions stay as they were.'
+            : 'You have changes that are not saved. If you leave now they are lost.'}
+      />
       <UndoRemoveBar
         pending={pendingUndo}
         onUndo={undoRemove}
@@ -2501,19 +2618,13 @@ export default function EditQuizV2() {
         onHold={holdUndo}
         onRelease={releaseUndo}
       />
-      {toast && (
-        <div className={`fixed right-4 top-4 z-50 max-w-xs rounded-2xl px-5 py-3 text-sm font-bold text-white shadow-lg ${
-          toast.isErr ? 'bg-red-600' : 'theme-accent-fill theme-on-accent'
-        }`}>
-          {toast.message}
-        </div>
-      )}
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <button type="button" onClick={() => navigate(backPath)} aria-label="Back" className="theme-text-muted mt-1 min-h-0 bg-transparent p-1 shadow-none hover:theme-text transition-colors">
+          {/* A link, so the leave question (LeaveGuard) sees it. */}
+          <Link to={backPath} aria-label="Back" className="theme-text-muted -ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center hover:theme-text transition-colors">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
-          </button>
+          </Link>
           <div>
             <p className="text-eyebrow">Editing</p>
             <div className="flex flex-wrap items-center gap-2 mt-1">
@@ -2531,7 +2642,7 @@ export default function EditQuizV2() {
               )}
               {dirty && <span className="rounded-full bg-orange-100 px-2.5 py-1 text-xs font-bold text-orange-600">● Unsaved changes</span>}
             </div>
-            <p className="theme-text-muted mt-1 text-body-sm">{form.title || 'Untitled quiz'} · {questionCount} questions</p>
+            <p className="theme-text-muted mt-1 text-body-sm">{form.title || 'Untitled quiz'} · {questionCount} question{questionCount === 1 ? '' : 's'}</p>
           </div>
         </div>
       </div>
@@ -2546,6 +2657,15 @@ export default function EditQuizV2() {
         onStepChange={setWizardStep}
       />
 
+      {clearedQuiz && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900">
+          <p className="min-w-0 flex-1">This quiz was cleared. Nothing is deleted until you press Save.</p>
+          <button type="button" onClick={undoClearQuiz} className="min-h-[44px] rounded-xl border border-amber-400 px-4 text-sm font-black text-amber-900 hover:bg-amber-100">
+            Put everything back
+          </button>
+        </div>
+      )}
+
       <div className="surface space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-display-md theme-text flex items-center gap-2" style={{ fontSize: 17 }}>
@@ -2557,7 +2677,7 @@ export default function EditQuizV2() {
               onClick={handleClearForm}
               disabled={saving}
               className="rounded-full border border-red-200 px-3 py-1.5 text-xs font-black text-red-600 hover:bg-red-50 disabled:opacity-40 disabled:pointer-events-none min-h-0"
-              title="Reset the title, details, and remove every question"
+              title="Take every question off this quiz"
             >
               <span aria-hidden="true">🗑️</span> Clear quiz
             </button>
@@ -2566,7 +2686,7 @@ export default function EditQuizV2() {
         <div className="space-y-3">
           <input value={form.title} onChange={event => setF('title', event.target.value)} placeholder="Quiz title (e.g. Grade 6 Science - Human Body)" className={FIELD} />
           <input value={form.topic || ''} onChange={event => setF('topic', event.target.value)} placeholder="Topic (optional, e.g. Photosynthesis)" className={FIELD} />
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <select value={form.grade} onChange={event => setF('grade', event.target.value)} className={SELECT} aria-label="Grade">{!form.grade && <option value="">Choose grade</option>}{gradeOptions.map(grade => <option key={grade} value={grade}>Grade {grade}</option>)}</select>
             <select value={form.subject} onChange={event => setF('subject', event.target.value)} className={SELECT}>{subjectOptions.map(subject => <option key={subject} value={subject}>{subject}</option>)}</select>
             <select value={Number(form.duration) || 30} onChange={event => setF('duration', clampInt(event.target.value, 5, 180, 30))} className={SELECT} aria-label="Quiz duration in minutes">{durationOptions.map(mins => <option key={mins} value={mins}>⏱️ {mins} minutes</option>)}</select>
@@ -2608,15 +2728,15 @@ export default function EditQuizV2() {
           </div>
           <label className="flex cursor-pointer select-none items-center gap-2" title="Demo quizzes are visible to free users">
             <span className="theme-text-muted text-xs font-black">Mark as Demo</span>
-            <button type="button" onClick={() => setF('isDemo', !form.isDemo)} className={`relative h-5 w-10 min-h-0 rounded-full p-0 shadow-none transition-colors ${form.isDemo ? 'theme-accent-fill' : 'theme-border theme-bg-subtle border'}`}>
-              <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${form.isDemo ? 'left-5' : 'left-0.5'}`} />
+            <button type="button" role="switch" aria-checked={Boolean(form.isDemo)} onClick={() => setF('isDemo', !form.isDemo)} className={`relative h-5 w-10 min-h-0 rounded-full p-0 shadow-none transition-colors ${form.isDemo ? 'theme-accent-fill' : 'theme-border theme-bg-subtle border'}`}>
+              <span className={`absolute top-0.5 h-4 w-4 rounded-full shadow transition-all ${form.isDemo ? 'left-5' : 'left-0.5'}`} style={{ background: '#fff' }} />
             </button>
             {form.isDemo && <span className="theme-accent-bg theme-accent-text rounded-full px-2 py-0.5 text-xs font-black">Demo</span>}
           </label>
           <label className="flex cursor-pointer select-none items-center gap-2" title="Randomise question order for each learner at attempt time (Parts and passages stay grouped)">
             <span className="theme-text-muted text-xs font-black">Shuffle questions</span>
-            <button type="button" onClick={() => setF('shuffleQuestions', !form.shuffleQuestions)} className={`relative h-5 w-10 min-h-0 rounded-full p-0 shadow-none transition-colors ${form.shuffleQuestions ? 'theme-accent-fill' : 'theme-border theme-bg-subtle border'}`}>
-              <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${form.shuffleQuestions ? 'left-5' : 'left-0.5'}`} />
+            <button type="button" role="switch" aria-checked={Boolean(form.shuffleQuestions)} onClick={() => setF('shuffleQuestions', !form.shuffleQuestions)} className={`relative h-5 w-10 min-h-0 rounded-full p-0 shadow-none transition-colors ${form.shuffleQuestions ? 'theme-accent-fill' : 'theme-border theme-bg-subtle border'}`}>
+              <span className={`absolute top-0.5 h-4 w-4 rounded-full shadow transition-all ${form.shuffleQuestions ? 'left-5' : 'left-0.5'}`} style={{ background: '#fff' }} />
             </button>
             {form.shuffleQuestions && <span className="theme-accent-bg theme-accent-text rounded-full px-2 py-0.5 text-xs font-black">On</span>}
           </label>
@@ -2647,10 +2767,20 @@ export default function EditQuizV2() {
           >
             Reload the page
           </button>{' '}
-          to try again. If it keeps happening, run{' '}
-          <code className="rounded bg-red-100 px-1">scripts/repair-quiz-passages-and-counts.mjs</code>{' '}
-          to repair the paper’s counts and restore its passages.
+          to try again. If it keeps happening, do not change this quiz. Ask the
+          person who looks after the website to repair it.
         </div>
+      )}
+
+      {unansweredCount > 0 && (
+        <p role="status" className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900">
+          {unansweredCount === 1 ? '1 question has no answer yet.' : `${unansweredCount} questions have no answer yet.`} Choose the right answer for each one before you publish. The Answer key below is the quickest way.
+        </p>
+      )}
+      {importedToCheck && (
+        <p role="status" className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900">
+          These questions were imported. If the paper had no printed answers, some may be marked A when A is not right. Check every answer before you publish.
+        </p>
       )}
 
       {wizardStep === 'create' && (
@@ -2698,7 +2828,7 @@ export default function EditQuizV2() {
           <details className="theme-card theme-border overflow-hidden rounded-2xl border">
             <summary className="flex cursor-pointer items-center justify-between gap-3 p-4">
               <span className="theme-text font-black">🔑 Answer key</span>
-              <span className="theme-text-muted text-xs font-bold">Set every answer fast</span>
+              <span className="theme-text-muted text-xs font-bold">{unansweredCount > 0 ? `${unansweredCount} with no answer` : 'Set every answer fast'}</span>
             </summary>
             <div className="border-t theme-border p-4">
               <BulkAnswerKey
@@ -2826,7 +2956,7 @@ export default function EditQuizV2() {
           {deletedIds.length > 0 && (
             <div className="flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               <span className="flex-shrink-0 text-base">🗑️</span>
-              <span><strong>{deletedIds.length} question{deletedIds.length > 1 ? 's' : ''}</strong> will be permanently deleted from Firestore when you save.</span>
+              <span><strong>{deletedIds.length} question{deletedIds.length > 1 ? 's' : ''}</strong> will be deleted for good when you save.</span>
             </div>
           )}
         </>
@@ -2835,7 +2965,7 @@ export default function EditQuizV2() {
       {wizardStep === 'preview' && (
         <>
           <div className="surface space-y-2 p-4 sm:p-5">
-            <p className="text-eyebrow">Step 2 of 4</p>
+            <p className="text-eyebrow">Step 2 of 3</p>
             <h2 className="theme-text text-display-md flex items-center gap-2">
               <span aria-hidden="true">👁️</span> Preview quiz
             </h2>
@@ -2859,10 +2989,7 @@ export default function EditQuizV2() {
           isAdmin={isAdmin}
           onSaveDraft={() => handleSave('draft')}
           onSubmitForReview={() => handleSave('pending')}
-          onPublish={() => {
-            if (!validate()) return
-            setVerifyOpen(true)
-          }}
+          onPublish={requestPublish}
           onUnpublish={handleTogglePublish}
         />
       )}
@@ -2971,7 +3098,7 @@ export default function EditQuizV2() {
           to publish" pattern. Stays visible while editing. */}
       <QuizEditorActionBar
         onSaveDraft={() => handleSave('draft')}
-        onPublish={() => handleSave('published')}
+        onPublish={requestPublish}
         // Jump straight to the wizard's Preview step — already the
         // canonical place that renders the live preview, so we don't
         // need a second preview surface on the action bar. Hidden when
@@ -2993,7 +3120,7 @@ export default function EditQuizV2() {
           the page is taller than the viewport. */}
       <QuizEditorFloatingNav
         onSaveDraft={() => handleSave('draft')}
-        onPublish={isAdmin ? () => handleSave('published') : null}
+        onPublish={isAdmin ? requestPublish : null}
         busy={saving || anyUploading}
         showPublish={isAdmin}
         onShowPaper={sourcePaperId && !paperPanelOpen ? openPaperPanel : null}
@@ -3055,10 +3182,9 @@ export default function EditQuizV2() {
         title="Clear the whole quiz?"
         message={
           <ul className="list-disc pl-4 space-y-1">
-            <li>The title, topic, and details reset to defaults.</li>
-            <li>Every question is removed.</li>
-            <li>Saved questions are deleted on the next save and this can't be undone.</li>
-            <li>Navigate away without saving to discard the clear instead.</li>
+            <li>All {questionCount} question{questionCount === 1 ? '' : 's'} will be taken off this page. The grade, subject and minutes stay.</li>
+            <li>Nothing is deleted yet. You can put everything back until you press Save.</li>
+            <li>Once you save, the old questions are gone for good.</li>
           </ul>
         }
         confirmLabel="Clear quiz"

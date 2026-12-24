@@ -28,6 +28,7 @@ import {
 import { getDownloadURL, ref as storageRef } from 'firebase/storage'
 import { deleteObject, uploadBytes } from '../firebase/attestedStorage'
 import { db, storage } from '../firebase/config'
+import { seenOrThrow } from '../shared/utils/liveRead.js'
 import { capture } from './analytics'
 import { compressImage } from './imageCompression'
 import { isOfficialSource } from '../config/paperSources.js'
@@ -289,7 +290,8 @@ export async function listAllPapersForAdmin({ limit = 200 } = {}) {
     orderBy('updatedAt', 'desc'),
     fsLimit(limit),
   )
-  const snap = await getDocs(q)
+  // Nothing on this device is not "no papers": throw, so the page says it could not load.
+  const snap = seenOrThrow(await getDocs(q))
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
 }
 

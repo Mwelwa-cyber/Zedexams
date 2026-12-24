@@ -58,6 +58,31 @@ const DIAGRAM_LABEL = 'diagram_label'
 const MATCHING = 'matching'
 const SEQUENCE = 'sequence'
 
+// The types whose marking key is `correctAnswer` itself. A written answer may
+// be left empty on purpose (the marker judges it), and the other types keep
+// their answers in their own fields.
+const KEYED_TYPES = new Set([MCQ, TF, NUMERIC])
+
+/**
+ * True when nobody has given this question its answer yet. The past paper
+ * importer stores `answerKnown: false` beside the placeholder answer it has to
+ * write when the paper prints no key; an open editor holds the same thing as an
+ * empty `correctAnswer`. A paper imported before the flag existed cannot be
+ * told apart and is not counted.
+ */
+export function isAnswerMissing(question) {
+  if (!question || typeof question !== 'object') return false
+  if (!KEYED_TYPES.has(canonicalizeQuestionType(question.type) || MCQ)) return false
+  if (question.answerKnown === false) return true
+  const answer = question.correctAnswer
+  return answer === null || answer === undefined || String(answer).trim() === ''
+}
+
+/** How many of these questions still have no answer. A quiz with any must not be published. */
+export function countUnansweredQuestions(questions) {
+  return (Array.isArray(questions) ? questions : []).filter(isAnswerMissing).length
+}
+
 // Text-answer types: the expected answer is optional (the runner can ask the
 // AI to judge from the stem) so they never block on a missing answer.
 const TEXT_ANSWER_TYPES = new Set([SHORT_ANSWER, SHORT, DIAGRAM, ESSAY, FILL])

@@ -40,6 +40,9 @@ test("sorting keeps only recent Lenco failures with a person, and counts payment
   assert.deepEqual(s.userFailures.map((f) => f.paymentId), ["b"]);
   assert.equal(s.userFailures[0].cause, "unclear");
   assert.equal(s.paid, 1);
+  const gift = pay("h", "u7", 5, "confirmed", "", {provider: "manual_grant", amountZMW: 0});
+  assert.equal(core.sortPayments([...rows, gift], {nowMs: NOW}).paid, 1,
+      "access an admin gave by hand does not show that payments are working");
   const later = core.sortPayments(rows, {nowMs: NOW, ignoreBeforeMs: NOW - 15 * MIN});
   assert.deepEqual(later.systemFailures.map((f) => f.paymentId), ["a"]);
   const none = core.sortPayments(rows, {nowMs: NOW, ignoreBeforeMs: NOW - 5 * MIN});

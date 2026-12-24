@@ -2,17 +2,12 @@ import { useEffect, useState } from 'react'
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import { useAuth } from '../../../contexts/AuthContext'
-
-// Fixed colours in every theme: a word colour that changes at night goes pale
-// on these pale bars.
-const SEVERITY_STYLE = {
-  info:    { background: '#dbeafe', color: '#1e3a8a' },
-  warn:    { background: '#fde68a', color: '#78350f' },
-  success: { background: '#d1fae5', color: '#065f46' },
-}
+import { hasEnded } from '../lib/announcementCore'
+import AnnouncementBar from './AnnouncementBar'
 
 const AUDIENCE_BY_ROLE = {
   admin: ['all', 'admins'],
+  superAdmin: ['all', 'admins'],
   teacher: ['all', 'teachers'],
   learner: ['all', 'learners'],
   student: ['all', 'learners'],
@@ -46,31 +41,15 @@ export default function AnnouncementBanner() {
   const audience = userProfile?.role ? AUDIENCE_BY_ROLE[userProfile.role] || ['all'] : ['all']
   const visible = items
     .filter(it => audience.includes(it.audience || 'all'))
-    .filter(it => !dismissed[it.id])
+    .filter(it => !dismissed[it.id] && !hasEnded(it))
 
   if (visible.length === 0) return null
 
   return (
     <div className="w-full">
-      {visible.slice(0, 2).map(it => {
-        const style = SEVERITY_STYLE[it.severity] || SEVERITY_STYLE.info
-        return (
-          <div key={it.id} className="w-full px-4 py-2 text-sm font-bold flex items-center justify-between gap-3" style={style}>
-            <div className="flex-1 min-w-0">
-              <span className="font-black">{it.title}</span>
-              {it.body && <span className="ml-2 opacity-90">{it.body}</span>}
-            </div>
-            <button
-              type="button"
-              onClick={() => dismiss(it.id)}
-              className="-my-2 -mr-2 min-h-[44px] shrink-0 px-2 text-sm underline"
-              aria-label="Dismiss announcement"
-            >
-              Dismiss
-            </button>
-          </div>
-        )
-      })}
+      {visible.slice(0, 2).map(it => (
+        <AnnouncementBar key={it.id} item={it} onDismiss={() => dismiss(it.id)} />
+      ))}
     </div>
   )
 }

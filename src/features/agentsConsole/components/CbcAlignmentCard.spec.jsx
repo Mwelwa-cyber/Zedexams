@@ -64,23 +64,23 @@ describe('isAuditSummary', () => {
 describe('CalaOutput routing', () => {
   it('renders the audit card (not the content card) for an audit rollup', () => {
     render(<CalaOutput alignment={AUDIT_SUMMARY} />)
-    expect(screen.getByText(/Weekly CBC alignment audit/i)).toBeInTheDocument()
+    expect(screen.getByText(/Weekly syllabus check/i)).toBeInTheDocument()
     // The old bug: an audit rollup showed the content-line "aligned" header.
-    expect(screen.queryByText(/^CBC alignment —/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Syllabus check:/i)).not.toBeInTheDocument()
   })
 
   it('renders the content card for a per-draft result', () => {
     render(<CalaOutput alignment={CONTENT_RESULT} />)
-    expect(screen.getByText(/CBC alignment — review needed/i)).toBeInTheDocument()
-    expect(screen.queryByText(/Weekly CBC alignment audit/i)).not.toBeInTheDocument()
+    expect(screen.getByText(/^Syllabus check: look at this/i)).toBeInTheDocument()
+    expect(screen.queryByText(/Weekly syllabus check/i)).not.toBeInTheDocument()
   })
 })
 
 describe('CbcAuditSummaryCard', () => {
   it('summarises the run as review-needed with the flagged count', () => {
     render(<CbcAuditSummaryCard summary={AUDIT_SUMMARY} />)
-    expect(screen.getByText(/review needed/i)).toBeInTheDocument()
-    expect(screen.getByText(/5 of 6 audited generations flagged for review/i)).toBeInTheDocument()
+    expect(screen.getByText(/look at this/i)).toBeInTheDocument()
+    expect(screen.getByText(/5 of 6 documents checked need a look/i)).toBeInTheDocument()
   })
 
   it('surfaces each finding: tool, uncovered outcome, and unmatched topic', () => {
@@ -91,7 +91,7 @@ describe('CbcAuditSummaryCard', () => {
       screen.getByText(/4\.2\.1\.1 Classify foods based on their nutritional content/i),
     ).toBeInTheDocument()
     expect(screen.getByText('5.1.1 The Heart')).toBeInTheDocument()
-    expect(screen.getByText(/Topic not found in verified CBC KB/i)).toBeInTheDocument()
+    expect(screen.getByText(/not in the checked syllabus list/i)).toBeInTheDocument()
   })
 
   it('reads as clean when nothing drifted or errored', () => {
@@ -100,8 +100,8 @@ describe('CbcAuditSummaryCard', () => {
         summary={{ sampleSize: 10, audited: 8, aligned: 8, drifted: 0, errored: 0, skipped: 2, findings: [] }}
       />,
     )
-    expect(screen.getByText(/audit — clean/i)).toBeInTheDocument()
-    expect(screen.getByText(/All 8 audited generations aligned/i)).toBeInTheDocument()
+    expect(screen.getByText(/check: no problems/i)).toBeInTheDocument()
+    expect(screen.getByText(/All 8 documents checked match the syllabus/i)).toBeInTheDocument()
   })
 
   it('falls back to aligned+drifted when an older rollup lacks `audited`', () => {
@@ -109,12 +109,12 @@ describe('CbcAuditSummaryCard', () => {
       <CbcAuditSummaryCard summary={{ sampleSize: 20, aligned: 1, drifted: 5, errored: 0, findings: [] }} />,
     )
     // 1 + 5 = 6 audited inferred.
-    expect(screen.getByText(/5 of 6 audited generations flagged for review/i)).toBeInTheDocument()
+    expect(screen.getByText(/5 of 6 documents checked need a look/i)).toBeInTheDocument()
   })
 
   it('handles the empty-sample rollup without crashing', () => {
     render(<CbcAuditSummaryCard summary={{ sampleSize: 0, note: 'No aiGenerations found to audit.' }} />)
-    expect(screen.getByText(/No aiGenerations found to audit/i)).toBeInTheDocument()
+    expect(screen.getByText(/no documents to check/i)).toBeInTheDocument()
   })
 })
 
@@ -122,7 +122,7 @@ describe('CbcAlignmentCard (unchanged content-line renderer)', () => {
   it('shows citations and gaps for a per-draft result', () => {
     render(<CbcAlignmentCard alignment={CONTENT_RESULT} />)
     expect(screen.getByText('g1-math:o1')).toBeInTheDocument()
-    expect(screen.getByText(/1 citation ·/i)).toBeInTheDocument()
-    expect(screen.getByText(/Outcome not covered in draft/i)).toBeInTheDocument()
+    expect(screen.getByText(/1 matched ·/i)).toBeInTheDocument()
+    expect(screen.getByText(/does not cover this outcome/i)).toBeInTheDocument()
   })
 })

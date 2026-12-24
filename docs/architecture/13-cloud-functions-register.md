@@ -153,7 +153,7 @@ require('./functions/index.js'); console.log(mb(),'MiB');
 
 ## Account / auth / security
 
-`setUserRole` (v1 onCreate — initial role claim), `bootstrapUserProfile`, `deleteMyAccount`, `sendPasswordResetEmail` (public, rate-limited), `adminSetUserStatus`, `adminSetUserRole`, `adminGetUserSignIns` (read-only: Auth last sign-in times for the admin Users page), `onUserDeleted` (v1 onDelete — Storage wipe). Security: `appCheckPing`, `assessRecaptcha` (public, fail-open).
+`auditSettingsOnWrite` (onDocumentWritten `settings/global`, africa-south1 → a `settings.update` row in `adminAuditLogs`; auditLog.js), `setUserRole` (v1 onCreate — initial role claim), `bootstrapUserProfile`, `deleteMyAccount`, `sendPasswordResetEmail` (public, rate-limited), `adminSetUserStatus`, `adminSetUserRole`, `adminGetUserSignIns` (read-only: Auth last sign-in times for the admin Users page), `onUserDeleted` (v1 onDelete — Storage wipe). Security: `appCheckPing`, `assessRecaptcha` (public, fail-open).
 
 ## Storage-cleanup + mirror triggers (all africa-south1)
 

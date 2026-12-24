@@ -104,6 +104,9 @@ function normalizeExtraImages(images) {
 // and an update leaves a key it is not given unchanged on the stored question.
 const CLEARED_WHEN_EMPTY = ['oral', 'teacherScript', 'difficulty', 'bloom', 'locked', 'teacherEdited']
 
+// Cleared by an explicit null only: `false` is this field's one real value.
+const CLEARED_WHEN_NULL = ['answerKnown']
+
 /**
  * The optional fields the editor holds as EMPTY (`false`, `''`, `null`). Saving
  * over an existing question must remove these from the stored document. A key
@@ -111,9 +114,12 @@ const CLEARED_WHEN_EMPTY = ['oral', 'teacherScript', 'difficulty', 'bloom', 'loc
  * older version never read the field, which is not the same as clearing it.
  */
 export function clearedQuestionFields(q = {}) {
-  return CLEARED_WHEN_EMPTY.filter(key => (
-    Object.hasOwn(q, key) && q[key] !== undefined && !String(q[key] || '').trim()
-  ))
+  return [
+    ...CLEARED_WHEN_EMPTY.filter(key => (
+      Object.hasOwn(q, key) && q[key] !== undefined && !String(q[key] || '').trim()
+    )),
+    ...CLEARED_WHEN_NULL.filter(key => q[key] === null),
+  ]
 }
 
 // The schema's limit for a written `correctAnswer`.
@@ -407,6 +413,8 @@ export async function normalizeQuestionPayload(q, order) {
       ? { drawingHeight: Math.max(80, Math.min(500, Math.round(Number(q.drawingHeight)))) }
       : {}),
     requiresReview: Boolean(q.requiresReview),
+    // No answer chosen yet: `correctAnswer` above is only a placeholder.
+    ...(q.answerKnown === false ? { answerKnown: false } : {}),
     reviewNotes:   Array.isArray(q.reviewNotes) ? q.reviewNotes.map(note => String(note ?? '').trim()).filter(Boolean) : [],
     importWarnings: Array.isArray(q.importWarnings) ? q.importWarnings.map(note => String(note ?? '').trim()).filter(Boolean) : [],
     sourcePage:    q.sourcePage || null,

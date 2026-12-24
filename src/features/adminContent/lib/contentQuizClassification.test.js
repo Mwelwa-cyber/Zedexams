@@ -19,6 +19,7 @@ import {
   matchesQuizTypeFilter,
   needsClassification,
   publishToast,
+  quizListStatus,
   splitForClassify,
 } from './contentQuizClassification.js'
 import { EXAM_ONLY_QUESTION_THRESHOLD } from '../../../utils/quizClassification.js'
@@ -69,8 +70,8 @@ test("an admin's explicit examOnly flag still outranks the question count", () =
 
 test('the publish toast names what happened', () => {
   assert.match(publishToast(contentPublishPatch(PAPER_QUIZ)), /past paper/)
-  assert.match(publishToast(contentPublishPatch({ questionCount: LONG })), /Exam-only/)
-  assert.match(publishToast(contentPublishPatch({ questionCount: SHORT })), /practice/)
+  assert.match(publishToast(contentPublishPatch({ questionCount: LONG })), /exam-only/)
+  assert.match(publishToast(contentPublishPatch({ questionCount: SHORT })), /practise/)
 })
 
 // ── Unassign ───────────────────────────────────────────────────────────────
@@ -110,9 +111,13 @@ test("a published past paper's quiz is not 'needs classification'", () => {
   assert.equal(matchesQuizTypeFilter({ ...PAPER_QUIZ, isPublished: true }, 'unclassified'), false)
 })
 
-test('a published quiz with no type, or no examOnly flag, still needs classification', () => {
+test('only a published quiz with no type needs classification', () => {
   assert.equal(needsClassification({ isPublished: true, questionCount: 5 }), true)
-  assert.equal(needsClassification({ isPublished: true, quizType: 'practice' }), true)
+  assert.equal(needsClassification({ isPublished: true, examOnly: false }), true)
+  // It has its type, so learners find it: a missing examOnly flag is not work for anyone.
+  assert.equal(needsClassification({ isPublished: true, quizType: 'practice' }), false)
+  // Marked exam-only on purpose: asking again after "Classify all" would never end.
+  assert.equal(needsClassification({ isPublished: true, examOnly: true, quizType: null }), false)
   assert.equal(needsClassification({ isPublished: true, quizType: 'practice', examOnly: false }), false)
   assert.equal(needsClassification({ isPublished: false }), false)
 })
@@ -139,9 +144,9 @@ test('the classify patches are unchanged', () => {
 })
 
 test('the classify toast says when past papers were kept', () => {
-  assert.equal(classifyToast({ classified: 2, skipped: 0, type: 'practice' }), '✅ Classified 2 as Practice')
-  assert.match(classifyToast({ classified: 2, skipped: 1, type: 'exam' }), /Exam-only · 1 past paper's quiz kept its type/)
-  assert.match(classifyToast({ classified: 0, skipped: 3, type: 'practice' }), /Nothing classified — 3 past papers' quizzes kept their type/)
+  assert.equal(classifyToast({ classified: 2, skipped: 0, type: 'practice' }), '2 marked as Practice.')
+  assert.match(classifyToast({ classified: 2, skipped: 1, type: 'exam' }), /Exam-only\. 1 past paper's quiz kept its type/)
+  assert.match(classifyToast({ classified: 0, skipped: 3, type: 'practice' }), /Nothing changed: 3 past papers' quizzes kept their type/)
 })
 
 // ── Pills, tiles, filter ───────────────────────────────────────────────────
@@ -165,7 +170,17 @@ test('the other filters behave as before', () => {
   assert.equal(matchesQuizTypeFilter({ isPublished: false }, 'unpublished'), true)
   assert.equal(matchesQuizTypeFilter({ quizType: 'practice', questionCount: 5 }, 'practice'), true)
   assert.equal(matchesQuizTypeFilter({ quizType: 'practice', questionCount: LONG }, 'practice'), false)
-  assert.equal(matchesQuizTypeFilter({ quizType: 'daily_exam' }, 'daily_exam'), true)
+})
+
+test('a row says whether learners can see it, and the filter finds drafts and waiting quizzes', () => {
+  assert.equal(quizListStatus({ isPublished: true, status: 'draft' }), 'published')
+  assert.equal(quizListStatus({ isPublished: false, status: 'published' }), 'draft')
+  assert.equal(quizListStatus({ status: 'pending' }), 'pending')
+  assert.equal(quizListStatus({ status: 'rejected' }), 'rejected')
+  assert.equal(quizListStatus({}), 'draft')
+  assert.equal(matchesQuizTypeFilter({ status: 'pending' }, 'pending'), true)
+  assert.equal(matchesQuizTypeFilter({ status: 'pending' }, 'draft'), false)
+  assert.equal(matchesQuizTypeFilter({ isPublished: true, status: 'draft' }, 'draft'), false)
 })
 
 test('isPastPaperQuiz reads the type alone', () => {

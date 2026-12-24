@@ -2657,6 +2657,22 @@ async function main() {
     await assertSucceeds(getDoc(doc(admin, 'settings', 'fxRate')))
   })
 
+  await test('only a super admin may change the Developer switches in settings/global', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'settings', 'global'), {
+        supportEmail: 'help@example.com', featureFlags: { universalDrafts: true },
+      })
+    })
+    const settings = (who) => doc(who, 'settings', 'global')
+    // An ordinary admin keeps every other setting.
+    await assertSucceeds(setDoc(settings(admin), { supportEmail: 'new@example.com' }, { merge: true }))
+    await assertFails(setDoc(settings(admin), { featureFlags: { universalDrafts: false } }, { merge: true }))
+    await assertFails(setDoc(settings(admin), { supportEmail: 'new@example.com' }))
+    await assertFails(deleteDoc(settings(admin)))
+    await assertSucceeds(setDoc(settings(superAdmin), { featureFlags: { universalDrafts: false } }, { merge: true }))
+    await assertFails(setDoc(settings(learnerA), { supportEmail: 'x@example.com' }, { merge: true }))
+  })
+
   // ── default-deny fallback ────────────────────────────────────
   section('default-deny — unlisted collections are denied for every identity')
 

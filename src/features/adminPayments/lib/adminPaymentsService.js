@@ -43,16 +43,23 @@ async function withFallback(callableCall, fallback, action) {
   }
 }
 
-export function adminConfirmPayment({ paymentId }, fallback) {
-  return withFallback(() => confirmPaymentCallable({ paymentId }), fallback, 'adminConfirmPayment')
+/** `amountReceivedZMW`: what really arrived, for a payment of the wrong amount. */
+export function adminConfirmPayment({ paymentId, amountReceivedZMW }, fallback) {
+  const extra = amountReceivedZMW == null ? {} : { amountReceivedZMW }
+  return withFallback(() => confirmPaymentCallable({ paymentId, ...extra }), fallback, 'adminConfirmPayment')
 }
 
 export function adminRejectPayment({ paymentId, reason = '' }, fallback) {
   return withFallback(() => rejectPaymentCallable({ paymentId, reason }), fallback, 'adminRejectPayment')
 }
 
-export function adminGrantPremium({ uid, planId, durationDays }, fallback) {
-  return withFallback(() => grantPremiumCallable({ uid, planId, durationDays }), fallback, 'adminGrantPremium')
+/**
+ * `payment` ({ kind: 'free' | 'paid_outside', amountZMW, paymentReference,
+ * phoneNumber }) also files the matching payment record, in the same write.
+ */
+export function adminGrantPremium({ uid, planId, durationDays, payment }, fallback) {
+  const extra = payment ? { payment } : {}
+  return withFallback(() => grantPremiumCallable({ uid, planId, durationDays, ...extra }), fallback, 'adminGrantPremium')
 }
 
 export function adminRevokePremium({ uid }, fallback) {

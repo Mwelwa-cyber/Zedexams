@@ -185,6 +185,14 @@ function opsAlertInAppKey(title, now = new Date()) {
   return `ops-${slug}-${now.toISOString().slice(0, 13)}`;
 }
 
+// The bell is read by the owner, not a programmer: what it means comes first,
+// and tracing ids stay in the email and the chat copy.
+const IN_APP_LEAD = {
+  critical: "Urgent: part of ZedExams may not be working.",
+  warning: "A system check found something to look at.",
+};
+const TRACE_LINE = /^\s*(correlationId|traceId|runId|stack|at )\b/i;
+
 /**
  * Best-effort in-app copy of an ops alert into every admin's bell. Never
  * throws. Skips (reason "no-admin-app") outside a Functions runtime so the
@@ -204,9 +212,9 @@ async function postOpsAlertInApp({title, lines = [], severity, notifyInApp}) {
       notify = require("./notifications/notifyAudience").notifyAdmins;
     }
     const sev = String(severity || "warning").toLowerCase();
-    const body = [sev === "critical" ? "Critical." : null, ...lines.map((l) => String(l))]
-        .filter(Boolean)
-        .join(" ");
+    const details = lines.map((l) => String(l || "").trim())
+        .filter((l) => l && !TRACE_LINE.test(l)).join(" ");
+    const body = [IN_APP_LEAD[sev], details && `Details: ${details}`].filter(Boolean).join(" ");
     const res = await notify("incident", {
       title: String(title || "System alert"),
       body,

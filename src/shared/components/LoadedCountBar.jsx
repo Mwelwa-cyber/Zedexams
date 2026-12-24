@@ -12,21 +12,21 @@ export default function LoadedCountBar({ loaded, total, done, loadingMore, onLoa
     <div
       role="status"
       className="rounded-2xl border px-4 py-3 text-xs font-bold flex flex-wrap items-center gap-3"
-      style={{ background: 'var(--adm-soft-bg, #FFF7E6)', borderColor: 'var(--zt-border, #F2D9A0)', color: 'var(--zt-text, #5B4A1E)' }}
+      style={{ background: 'var(--adm-soft-bg, #FFF7E6)', borderColor: 'var(--zt-line, #F2D9A0)', color: 'var(--zt-text, #5B4A1E)' }}
     >
       <span>
         {total !== null
           ? `Loaded ${fmt(loaded)} of ${fmt(total)} ${noun}.`
           : `Loaded ${fmt(loaded)} ${noun}. There are more.`}
-        {' '}Search, filters and the CSV export only cover what is loaded.
+        {' '}Search, filters and the spreadsheet only cover what is loaded.
       </span>
       {!done && (
-        <span className="flex items-center gap-2">
+        <span className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={onLoadMore}
             disabled={loadingMore}
-            className="rounded-lg border px-2.5 py-1 font-black disabled:opacity-50"
+            className="min-h-[44px] rounded-lg border px-3 font-black disabled:opacity-50"
             style={{ borderColor: 'currentColor' }}
           >
             {loadingMore ? 'Loading…' : `Load ${fmt(pageSize)} more`}
@@ -35,7 +35,7 @@ export default function LoadedCountBar({ loaded, total, done, loadingMore, onLoa
             type="button"
             onClick={onLoadAll}
             disabled={loadingMore}
-            className="rounded-lg border px-2.5 py-1 font-black disabled:opacity-50"
+            className="min-h-[44px] rounded-lg border px-3 font-black disabled:opacity-50"
             style={{ borderColor: 'currentColor' }}
           >
             Load all

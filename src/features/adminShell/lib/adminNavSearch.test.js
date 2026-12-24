@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict'
 import {
   RANK,
-  moveHighlight,
+  findPersonCommand, moveHighlight,
   rankCommand,
   searchAdminCommands,
   tokenize,
@@ -100,5 +100,11 @@ assert.equal(moveHighlight(4, 1, 5), 0, 'wraps forward off the end')
 assert.equal(moveHighlight(0, -1, 5), 4, 'ArrowUp from the top reaches the last item')
 assert.equal(moveHighlight(0, 1, 0), 0, 'empty result list never yields a stray index')
 assert.equal(moveHighlight(undefined, 1, 3), 1)
+
+// ── find a person ───────────────────────────────────────────────────
+assert.equal(findPersonCommand('  Chanda Mwale ').to, '/admin/users?q=Chanda%20Mwale')
+assert.equal(findPersonCommand('a@b.com').to, '/admin/users?q=a%40b.com')
+assert.equal(findPersonCommand('c'), null, 'one letter is not a search')
+assert.equal(findPersonCommand(undefined), null)
 
 console.log('admin-nav-search: all assertions passed')

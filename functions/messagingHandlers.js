@@ -23,6 +23,7 @@ exports.buildMessagingHandlers = (deps) => {
     Timestamp,
     getAuth,
     getFirestore,
+    assertAdminSecondFactor,
     assertVerifiedAuth,
     buildPasswordResetEmailHtml,
     buildPasswordResetEmailText,
@@ -191,6 +192,8 @@ exports.buildMessagingHandlers = (deps) => {
     if (role !== "admin" && role !== "superAdmin") {
       throw new HttpsError("permission-denied", "Admin only.");
     }
+    // Same bar as every other admin money or messaging action.
+    await assertAdminSecondFactor(request, {actorRole: role});
 
     const rawPhone = String(request.data?.phone || "").trim();
     const body = String(request.data?.body || "").trim();
@@ -225,6 +228,8 @@ exports.buildMessagingHandlers = (deps) => {
     if (role !== "admin" && role !== "superAdmin") {
       throw new HttpsError("permission-denied", "Admin only.");
     }
+    // Same bar as every other admin money or messaging action.
+    await assertAdminSecondFactor(request, {actorRole: role});
 
     const {
       normalizeToWhatsApp,
@@ -267,24 +272,26 @@ exports.buildMessagingHandlers = (deps) => {
 
     for (const userDoc of snap.docs) {
       const user = userDoc.data() || {};
+      // Who this row is about, so the page can name the people not messaged.
+      const who = {uid: userDoc.id, name: String(user.displayName || user.email || "").slice(0, 80)};
       const expiry = user.subscriptionExpiry?.toDate?.();
       if (!expiry || expiry < lapsedCutoff) {
-        results.push({uid: userDoc.id, status: "skipped", reason: "out-of-window"});
+        results.push({...who, status: "skipped", reason: "out-of-window"});
         skipped += 1;
         continue;
       }
 
-      // Google Play renews by itself, or the person chose to stop: "Top up
-      // via Mobile Money" would be wrong for both.
+      // Google Play renews by itself, or the person chose to stop: "renew it"
+      // would be wrong for both.
       if (renewalReminderUnwanted(user)) {
-        results.push({uid: userDoc.id, status: "skipped", reason: "no-renewal-needed"});
+        results.push({...who, status: "skipped", reason: "no-renewal-needed"});
         skipped += 1;
         continue;
       }
 
       const lastSent = user.expiryReminderSentAt?.toDate?.();
       if (lastSent && lastSent > cooldownCutoff) {
-        results.push({uid: userDoc.id, status: "skipped", reason: "cooldown"});
+        results.push({...who, status: "skipped", reason: "cooldown"});
         skipped += 1;
         continue;
       }
@@ -315,7 +322,7 @@ exports.buildMessagingHandlers = (deps) => {
         const guardian = guardianSnap.exists ? (guardianSnap.data() || {}) : null;
         const guardianPhone = guardian?.phoneNumber || guardian?.subscriptionPhoneNumber || "";
         if (!guardianPhone) {
-          results.push({uid: userDoc.id, status: "skipped", reason: "guardian-no-phone", guardianUid});
+          results.push({...who, status: "skipped", reason: "guardian-no-phone", guardianUid});
           skipped += 1;
           continue;
         }
@@ -325,42 +332,29 @@ exports.buildMessagingHandlers = (deps) => {
 
       const to = rawPhone ? normalizeToWhatsApp(rawPhone) : null;
       if (!to) {
-        results.push({uid: userDoc.id, status: "skipped", reason: "no-phone"});
+        results.push({...who, status: "skipped", reason: "no-phone"});
         skipped += 1;
         continue;
       }
 
-      const planId = user.subscriptionPlan || "";
-      // No leading article — `subjectName` below already supplies whichever
-      // possessive fits ("Your" / "Milton's"), and stacking a second one
-      // here (the old fallback was "your ZedExams pack") read as "Milton's
-      // your ZedExams pack".
-      const planName = planId ? planId.replace(/_/g, " ") : "ZedExams pack";
-      const expiryStr = expiry.toLocaleDateString("en-ZM", {
-        day: "2-digit", month: "short", year: "numeric",
+      const body = renewalMessage({
+        recipientName,
+        childName: user.displayName,
+        aboutChild,
+        planId: user.subscriptionPlan || "",
+        isTeacher: user.role === "teacher",
+        expiryStr: expiry.toLocaleDateString("en-GB", {
+          day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lusaka",
+        }),
+        isLapsed: expiry < now,
       });
-      const isLapsed = expiry < now;
-      const firstName = String(recipientName || "").trim().split(" ")[0] || "there";
-      // "your" → "their" once the message is about a linked child rather
-      // than the reader's own plan.
-      const possessive = aboutChild ? "their" : "your";
-      const subjectName = aboutChild ?
-        `${String(user.displayName || "").trim().split(" ")[0] || "your child"}'s` :
-        "Your";
-      const body = isLapsed
-        ? `Hi ${firstName}! ${subjectName} ${planName} on ZedExams expired ${expiryStr}. ` +
-          `Top up via Mobile Money to keep ${possessive} access. Reply with a screenshot ` +
-          `when you've paid and we'll reactivate within 30 minutes. — ZedExams`
-        : `Hi ${firstName}! ${subjectName} ${planName} on ZedExams expires ${expiryStr}. ` +
-          `Top up via Mobile Money to renew before then so ${aboutChild ? "they don't" : "you don't"} lose access. ` +
-          `Reply with a screenshot when paid. — ZedExams`;
 
       try {
         const sendResult = await sendWhatsAppDigest({to, body});
         if (sendResult.status === "sent") {
           sent += 1;
           results.push({
-            uid: userDoc.id, status: "sent",
+            ...who, status: "sent",
             messageId: sendResult.messageId, expiry: expiry.toISOString(),
             guardianUid: guardianUid || null,
           });
@@ -372,13 +366,13 @@ exports.buildMessagingHandlers = (deps) => {
         } else {
           failed += 1;
           results.push({
-            uid: userDoc.id, status: "failed",
+            ...who, status: "failed",
             reason: sendResult.reason || sendResult.error || "unknown",
           });
         }
       } catch (err) {
         failed += 1;
-        results.push({uid: userDoc.id, status: "failed", reason: String(err?.message || err)});
+        results.push({...who, status: "failed", reason: String(err?.message || err)});
       }
     }
 
@@ -391,3 +385,26 @@ exports.buildMessagingHandlers = (deps) => {
   },
   };
 };
+
+/** The plan as the site names it, for a message: "Monthly plan", "Day pass". */
+function planWords(planId) {
+  const {getPlan} = require("./plans");
+  const name = String((getPlan(planId) || {}).name || "").trim();
+  if (!name) return "plan";
+  return /pass|plan|pack$/i.test(name) ? name : `${name} plan`;
+}
+
+/**
+ * The renewal message. It sends people to the plan page, where they pay by
+ * themselves and get access at once. (It used to ask for a screenshot of the
+ * payment, which nobody has read since payments became automatic.)
+ */
+function renewalMessage({recipientName, childName, aboutChild, planId, isTeacher, expiryStr, isLapsed}) {
+  const firstName = String(recipientName || "").trim().split(" ")[0] || "there";
+  const whose = aboutChild ? `${String(childName || "").trim().split(" ")[0] || "Your child"}'s` : "Your";
+  const link = `https://zedexams.com/${isTeacher ? "teacher/subscription" : "my-subscription"}`;
+  return `Hi ${firstName}! ${whose} ZedExams ${planWords(planId)} ${isLapsed ? "ended" : "ends"} on ${expiryStr}. ` +
+    `To ${isLapsed ? "carry on" : "keep it"}, sign in${aboutChild ? " to their account" : ""} at ${link} and renew it there. ` +
+    "It opens as soon as the payment goes through. ZedExams";
+}
+exports.renewalMessage = renewalMessage;

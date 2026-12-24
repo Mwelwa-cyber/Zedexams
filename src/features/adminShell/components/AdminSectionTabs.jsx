@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import NavBadge from './NavBadge'
+import { navCount, navUrgent } from '../lib/navBadge'
 import '../adminShell.css'
 
 /**
@@ -62,6 +63,23 @@ export default function AdminSectionTabs({ entry, activeTab, badges = {} }) {
     }
   }, [activeTab])
 
+  // Which edge the row is cut off at, for the fade in adminShell.css.
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return undefined
+    const mark = () => {
+      list.toggleAttribute('data-more-left', list.scrollLeft > 4)
+      list.toggleAttribute('data-more-right', list.scrollLeft + list.clientWidth < list.scrollWidth - 4)
+    }
+    mark()
+    list.addEventListener('scroll', mark, { passive: true })
+    window.addEventListener('resize', mark)
+    return () => {
+      list.removeEventListener('scroll', mark)
+      window.removeEventListener('resize', mark)
+    }
+  }, [entry, badges, activeTab])
+
   if (!showsSectionTabs(entry)) return null
 
   return (
@@ -78,7 +96,7 @@ export default function AdminSectionTabs({ entry, activeTab, badges = {} }) {
                 className={`adm-tab ${isActive ? 'is-active' : ''}`}
               >
                 {tab.label}
-                <NavBadge count={tab.badgeKey ? badges[tab.badgeKey] : 0} />
+                <NavBadge count={navCount(tab, badges)} urgent={navUrgent(tab, badges)} />
               </Link>
             </li>
           )

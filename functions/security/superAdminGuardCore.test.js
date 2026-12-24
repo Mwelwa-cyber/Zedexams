@@ -5,7 +5,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const {refusesSuperAdminChange} = require("./superAdminGuardCore");
+const {refusesSuperAdminChange, refusesMinorAdmin} = require("./superAdminGuardCore");
 
 let passed = 0;
 function check(name, fn) {
@@ -39,6 +39,14 @@ check("fails closed: an unknown actor tier is treated as a plain admin", () => {
   assert.equal(refusesSuperAdminChange({actorIsSuperAdmin: "true", newRole: "superAdmin"}), true);
 });
 
+check("an account marked under 18 may not become an admin, whoever asks", () => {
+  assert.equal(refusesMinorAdmin({isMinor: true, newRole: "admin"}), true);
+  assert.equal(refusesMinorAdmin({isMinor: true, newRole: "superAdmin"}), true);
+  assert.equal(refusesMinorAdmin({isMinor: true, newRole: "teacher"}), false);
+  assert.equal(refusesMinorAdmin({isMinor: false, newRole: "admin"}), false);
+  assert.equal(refusesMinorAdmin({newRole: "admin"}), false);
+});
+
 const src = fs.readFileSync(path.join(__dirname, "..", "adminUsers.js"), "utf8");
 function handlerBody(name) {
   const start = src.indexOf(`exports.${name} = onCall(`);
@@ -57,5 +65,11 @@ for (const [name, write] of [["adminSetUserRole", "userRef.update({role})"], ["a
     assert.ok(guardAt < writeAt, "guard must precede the write");
   });
 }
+
+check("adminSetUserRole asks about under 18 before it writes", () => {
+  const body = handlerBody("adminSetUserRole");
+  const guardAt = body.indexOf("refusesMinorAdmin({isMinor: before.isMinor, newRole: role})");
+  assert.ok(guardAt !== -1 && guardAt < body.indexOf("userRef.update({role})"));
+});
 
 console.log(`\n${passed} checks passed.`);

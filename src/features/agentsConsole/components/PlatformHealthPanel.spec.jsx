@@ -5,10 +5,12 @@ import PlatformHealthPanel from './PlatformHealthPanel.jsx'
 // What getPlatformHealth does for the current test. The panel builds its
 // callables at module load, so the mock routes through this indirection.
 let healthImpl
+const asked = []
 
 vi.mock('firebase/functions', () => ({
   getFunctions: () => ({}),
   httpsCallable: (_fns, name) => (payload) => {
+    if (name === 'getPlatformHealth') asked.push(payload)
     if (name === 'getPlatformHealth') return healthImpl(payload)
     return Promise.resolve({ data: {} })
   },
@@ -33,15 +35,17 @@ const HEALTHY_SNAPSHOT = {
 }
 
 beforeEach(() => {
+  asked.length = 0
   healthImpl = () => Promise.resolve({ data: HEALTHY_SNAPSHOT })
 })
 
 describe('PlatformHealthPanel', () => {
   it('renders the healthy snapshot as Ready', async () => {
     render(<PlatformHealthPanel />)
-    await waitFor(() => expect(screen.getByText('Alive')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Answers')).toBeInTheDocument())
     expect(screen.getByText('Ready')).toBeInTheDocument()
-    expect(screen.getByText('6/6 present')).toBeInTheDocument()
+    // Opening the page does not pay for a new test of the AI.
+    expect(asked).toEqual([{}])
     expect(screen.getByText('90 topics')).toBeInTheDocument()
     expect(screen.getByText('50 jobs')).toBeInTheDocument()
   })
@@ -49,16 +53,15 @@ describe('PlatformHealthPanel', () => {
   it('shows unknown state — not false failures — when the snapshot call rejects', async () => {
     // Regression: getPlatformHealth used to reject superAdmins with
     // "Admins only.", and the panel rendered the null snapshot as
-    // "Down" / "0/6 present" / "No jobs yet" over a healthy pipeline.
+    // "Down" and "No jobs yet" over a healthy pipeline.
     healthImpl = () => Promise.reject(new Error('Admins only.'))
     render(<PlatformHealthPanel />)
-    await waitFor(() => expect(screen.getByText('Admins only.')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/Could not check\. Look at your connection/)).toBeInTheDocument())
 
-    expect(screen.getByText('Unavailable')).toBeInTheDocument()
-    expect(screen.getAllByText('Snapshot unavailable')).toHaveLength(4)
-    expect(screen.queryByText('Down')).not.toBeInTheDocument()
-    expect(screen.queryByText('0/6 present')).not.toBeInTheDocument()
-    expect(screen.queryByText('No jobs yet — try a sample run')).not.toBeInTheDocument()
+    expect(screen.getByText('Not known')).toBeInTheDocument()
+    expect(screen.getAllByText('Could not check')).toHaveLength(3)
+    expect(screen.queryByText('No answer')).not.toBeInTheDocument()
+    expect(screen.queryByText('No jobs yet')).not.toBeInTheDocument()
     expect(screen.queryByText('Needs attention')).not.toBeInTheDocument()
   })
 
@@ -68,11 +71,11 @@ describe('PlatformHealthPanel', () => {
 
     healthImpl = () => Promise.reject(new Error('deadline-exceeded'))
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
-    await waitFor(() => expect(screen.getByText('deadline-exceeded')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/Could not check\. Look/)).toBeInTheDocument())
 
-    expect(screen.getByText('Unavailable')).toBeInTheDocument()
+    expect(screen.getByText('Not known')).toBeInTheDocument()
     expect(screen.queryByText('Ready')).not.toBeInTheDocument()
-    expect(screen.queryByText('Alive')).not.toBeInTheDocument()
+    expect(screen.queryByText('Answers')).not.toBeInTheDocument()
   })
 
   it('still surfaces real failures when the snapshot itself reports them', async () => {
@@ -83,8 +86,20 @@ describe('PlatformHealthPanel', () => {
       },
     })
     render(<PlatformHealthPanel />)
-    await waitFor(() => expect(screen.getByText('Down')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('No answer')).toBeInTheDocument())
     expect(screen.getByText('Needs attention')).toBeInTheDocument()
-    expect(screen.getByText('Anthropic ping returned an error')).toBeInTheDocument()
+    expect(screen.getByText('The AI did not answer')).toBeInTheDocument()
+    expect(screen.queryByText(/500: boom/)).not.toBeInTheDocument()
+  })
+
+  it('treats an agent that is not set up as on, and Refresh pays for a new test', async () => {
+    healthImpl = () => Promise.resolve({
+      data: { ...HEALTHY_SNAPSHOT, agentControl: { cala: { exists: false, paused: false } }, missingAgentControlDocs: ['cala'] },
+    })
+    render(<PlatformHealthPanel />)
+    expect(await screen.findByText('Ready')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Set up 1 agent' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    await waitFor(() => expect(asked).toEqual([{}, { fresh: true }]))
   })
 })

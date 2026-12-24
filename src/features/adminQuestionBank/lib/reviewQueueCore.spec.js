@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { extractRichTextPlain as plain } from '../../../utils/quizRichText.js'
 import {
   canEditAsPlainText, plainTextInShapeOf, aiSaysApprove, gradeLabel, hasTopic, matchesQueueFilter, readableLabel, recommendationLabel, summarizeQueue,
+  sourceLabel,
 } from './reviewQueueCore.js'
 
 const noTopicApprove = { reviewStatus: 'needs_admin', aiReview: { recommendation: 'approve' } }
@@ -33,8 +34,8 @@ describe('reviewQueueCore', () => {
     expect(gradeLabel('Grade 7')).toBe('Grade 7')
     expect(gradeLabel('F2')).toBe('Form 2')
     expect(recommendationLabel(dup)).toBe('Possible duplicate')
-    expect(recommendationLabel(noTopicApprove)).toBe('Qix suggests approving')
-    expect(recommendationLabel(withTopic)).toBe('Qix wants a person to check')
+    expect(recommendationLabel(noTopicApprove)).toBe('The checker suggests approving')
+    expect(recommendationLabel(withTopic)).toBe('The checker wants a person to look')
   })
 })
 
@@ -55,6 +56,12 @@ describe('editing a stored field as plain text', () => {
       doc(p({ type: 'mathFraction', attrs: { num: '1', den: '2' } })),
       doc({ type: 'bulletList', content: [] }),
     ]) expect(canEditAsPlainText(v, plain)).toBe(false)
+  })
+
+  it('names where a question came from in plain words', () => {
+    expect(sourceLabel('quiz_studio')).not.toMatch(/_|quiz_studio/)
+    expect(sourceLabel('some_new_source')).not.toMatch(/_/)
+    expect(sourceLabel(undefined)).toBe('')
   })
 
   it('writes an edit back in the stored shape', () => {

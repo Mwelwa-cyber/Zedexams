@@ -4,9 +4,9 @@
  * caller's daily AI quota. Each brief lands in agentJobs as a queued
  * Aria → Cala → Reva chain that the admin reviews in /admin/agents.
  *
- * Surfaces in the CBC KB header next to "Add topic". Hidden when the
- * filtered list is empty, so a careless admin can't fire briefs against
- * zero topics.
+ * Surfaces in a subject's header. Hidden when the list is empty, so a
+ * careless admin can't fire briefs against zero topics. The button names
+ * what it makes (lesson plans), never "bulk generate".
  */
 
 import { useState } from 'react'
@@ -15,6 +15,7 @@ import { addDoc, collection, serverTimestamp } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import { useAuth } from '../../../contexts/AuthContext'
 import useStudioAvailability from '../../../hooks/useStudioAvailability'
+import ModalFrame from './ModalFrame'
 
 const MAX_BATCH = 20
 
@@ -45,22 +46,29 @@ export default function BulkGenerateButton({ topics }) {
   const [open, setOpen] = useState(false)
   const [tool, setTool] = useState('lesson_plan')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(null)
+  const [failed, setFailed] = useState(false)
   const [progress, setProgress] = useState({ done: 0, total: 0 })
 
   const eligible = Array.isArray(topics) ?
     topics.filter((t) => t && t.grade && t.subject && t.topic) : []
   const count = Math.min(eligible.length, MAX_BATCH)
+  const toolLabel = (tools.find((t) => t.key === tool) || TOOLS[0]).label
+
+  function openDialog() {
+    setFailed(false)
+    setProgress({ done: 0, total: count })
+    setOpen(true)
+  }
 
   async function handleRun() {
     if (!currentUser?.uid || count === 0) return
     setBusy(true)
-    setError(null)
-    setProgress({ done: 0, total: count })
-    const slice = eligible.slice(0, count)
+    setFailed(false)
     let firstJobId = null
-    for (let i = 0; i < slice.length; i++) {
-      const t = slice[i]
+    // After a stop, go on from the one that failed: the earlier ones are
+    // already asked for, and asking twice makes two of each.
+    for (let i = progress.done; i < count; i++) {
+      const t = eligible[i]
       try {
         const subtopic = firstSubtopicName(t.subtopics)
         const ref = await addDoc(collection(db, 'agentJobs'), {
@@ -85,7 +93,8 @@ export default function BulkGenerateButton({ topics }) {
         if (!firstJobId) firstJobId = ref.id
         setProgress({ done: i + 1, total: count })
       } catch (e) {
-        setError(`Stopped at ${i + 1}/${count}: ${e?.message || 'unknown error'}`)
+        console.error('bulk draft stopped', e)
+        setFailed(true)
         setBusy(false)
         return
       }
@@ -95,86 +104,55 @@ export default function BulkGenerateButton({ topics }) {
     navigate(firstJobId ? `/admin/agents/jobs/${firstJobId}` : '/admin/agents/jobs')
   }
 
-  if (eligible.length === 0) return null
+  if (eligible.length === 0 || tools.length === 0) return null
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="px-4 py-2 rounded-xl text-sm font-black text-white bg-gradient-to-r from-violet-600 to-fuchsia-600 disabled:opacity-50"
-        title="Queue agent briefs against every topic currently visible"
-      >
-        ✨ Bulk generate ({count})
+      <button type="button" onClick={openDialog} className="ss-tab-btn">
+        Draft {count} lesson plan{count === 1 ? '' : 's'}
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
-            <h3 className="font-black text-lg text-slate-900">Bulk generate</h3>
-            <p className="text-xs text-slate-600 mt-1">
-              Queues one agent brief per filtered topic — capped at {MAX_BATCH} to keep within your daily AI quota.
-            </p>
-
-            <label className="mt-4 block text-xs font-black uppercase tracking-wider text-slate-500">
-              What to draft
-            </label>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              {tools.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setTool(t.key)}
-                  disabled={busy}
-                  className={`rounded-xl border-2 px-3 py-2 text-xs font-black transition-colors ${
-                    tool === t.key
-                      ? 'border-violet-500 bg-violet-50 text-violet-900'
-                      : 'border-slate-200 bg-white text-slate-700 hover:border-violet-300'
-                  } disabled:opacity-50`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-4 rounded-xl bg-violet-50 px-3 py-2 text-xs text-violet-900">
-              <p className="font-black">{count} brief{count === 1 ? '' : 's'} will be queued</p>
-              <p className="mt-0.5 text-violet-700">
-                Each fires Aria → Cala → Reva and stops at <code>awaiting_approval</code>. Nothing publishes until you approve in /admin/agents.
-              </p>
-            </div>
-
-            {busy && (
-              <div className="mt-3 rounded-xl bg-slate-100 px-3 py-2 text-xs text-slate-700">
-                Queuing {progress.done} / {progress.total}…
+        <ModalFrame
+          label="Draft lesson plans"
+          small
+          busy={busy}
+          onClose={() => setOpen(false)}
+          leaveTitle="Leave now?"
+          leaveMessage="Not every topic has been asked for yet. The rest are not made if you leave."
+        >
+          {(close) => (
+            <>
+              <div className="ss-modal-head"><h2>Draft {count} {toolLabel.toLowerCase()}</h2></div>
+              <div className="ss-modal-body">
+                <p>
+                  The AI writes one for each of {count === eligible.length ? 'the' : 'the first'} {count} topic{count === 1 ? '' : 's'} on
+                  this page. Teachers see nothing until you approve each one.
+                </p>
+                {tools.length > 1 && (
+                  <div className="ss-field">
+                    <label htmlFor="bulk-tool">What to write</label>
+                    <select id="bulk-tool" value={tool} onChange={(e) => setTool(e.target.value)} disabled={busy || progress.done > 0}>
+                      {tools.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+                    </select>
+                  </div>
+                )}
+                {busy && <p role="status">Asked for {progress.done} of {count}…</p>}
+                {failed && (
+                  <p role="alert" className="ss-modal-bad">
+                    It stopped after {progress.done} of {count}. Check your internet, then go on with the rest.
+                  </p>
+                )}
               </div>
-            )}
-            {error && (
-              <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
-                {error}
-              </p>
-            )}
-
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => { if (!busy) setOpen(false) }}
-                disabled={busy}
-                className="px-3 py-2 rounded-xl text-xs font-black text-slate-600 hover:text-slate-800 disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleRun}
-                disabled={busy || count === 0}
-                className="px-4 py-2 rounded-xl text-xs font-black text-white bg-violet-600 hover:bg-violet-700 disabled:opacity-50"
-              >
-                {busy ? 'Queuing…' : `Queue ${count} brief${count === 1 ? '' : 's'}`}
-              </button>
-            </div>
-          </div>
-        </div>
+              <div className="ss-modal-foot">
+                <button type="button" onClick={close} disabled={busy} className="ss-btn-ghost">Cancel</button>
+                <button type="button" onClick={handleRun} disabled={busy} className="ss-btn-primary">
+                  {busy ? 'Asking…' : failed ? 'Go on with the rest' : `Draft ${count}`}
+                </button>
+              </div>
+            </>
+          )}
+        </ModalFrame>
       )}
     </>
   )

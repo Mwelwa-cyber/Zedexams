@@ -15,11 +15,14 @@ import CharacterAvatar, {
   INTEREST_GROUPS,
   getCharacter,
 } from '../../../shared/components/CharacterAvatar';
+import { useToast } from '../../../shared/components/Toast';
 import SeoHelmet from '../../../shared/components/SeoHelmet';
 import LanguageToggle from '../../../shared/components/LanguageToggle';
 import { CAN_CHOOSE_LANGUAGE } from '../../../i18n';
 import PasswordResetConfirm from '../../../shared/components/PasswordResetConfirm';
 import { GuardianLinkPanel } from '../../parentPortal';
+import { AdminThemePicker } from '../../adminShell';
+import { getEnrolledFactors } from '../../../services/adminMfa';
 import { isPushSupported, pushPermission, requestPushPermission } from '../../../services/notifications/fcm';
 import {
   LEGACY_TAB_PARAM,
@@ -49,24 +52,22 @@ import { NAME_MAX_LENGTH } from '../../../config/nameLimits';
  * ========================================================================== */
 
 /* ── Theme tokens ─────────────────────────────────────────────────────────── */
+// The workspace theme's own tokens, so this page changes with the four themes
+// and is dark in Night. No fixed colour except white on the red button.
 const T = {
-  primary:       '#0e7490',
-  primaryHover:  '#0c5e75',
-  primarySoft:   '#e0f7fa',
-  dark:          '#0f172a',
-  surface:       '#f1f5f9',
-  panel:         '#ffffff',
-  border:        '#e2e8f0',
-  borderStrong:  '#cbd5e1',
-  muted:         '#64748b',
-  text:          '#0f172a',
-  textSoft:      '#334155',
-  danger:        '#dc2626',
-  dangerSoft:    '#fee2e2',
-  success:       '#16a34a',
-  successSoft:   '#dcfce7',
-  warning:       '#d97706',
-  font:          "'Sora', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  primary:       'var(--zt-accent)',
+  onPrimary:     'var(--zt-on-accent)',
+  primaryText:   'var(--zt-accent-text)',
+  primarySoft:   'var(--zt-banner-bg)',
+  surface:       'var(--zt-surface)',
+  panel:         'var(--zt-card)',
+  border:        'var(--zt-line)',
+  borderStrong:  'var(--zt-text-muted)',
+  muted:         'var(--zt-text-muted)',
+  text:          'var(--zt-text)',
+  danger:        'var(--danger-fg)',
+  dangerFill:    '#dc2626',
+  font:          'inherit',
 };
 
 /* ── Tabs per role ────────────────────────────────────────────────────────── */
@@ -74,11 +75,11 @@ const TABS = {
   // Admin gets the personal-account preferences that map to their own
   // profile. Site-wide admin controls and user management live on /admin/*.
   admin: [
-    { id: 'security',      label: 'Password & Security' },
+    { id: 'account',       label: 'Your details' },
+    { id: 'security',      label: 'Password' },
     { id: 'notifications', label: 'Notifications' },
-    { id: 'accessibility', label: 'Accessibility' },
-    { id: 'appearance',    label: 'Appearance' },
-    { id: 'account',       label: 'Account' },
+    { id: 'accessibility', label: 'Reading' },
+    { id: 'appearance',    label: 'Colours' },
   ],
   teacher: [
     { id: 'school',        label: 'School Details' },
@@ -106,7 +107,6 @@ const TABS = {
 
 /* ── Validation helpers ───────────────────────────────────────────────────── */
 const isNonEmpty = (v) => String(v ?? '').trim().length > 0;
-const uid        = () => Math.random().toString(36).slice(2, 9);
 
 /* ── Hooks ────────────────────────────────────────────────────────────────── */
 function useIsMobile(bp = 768) {
@@ -122,20 +122,11 @@ function useIsMobile(bp = 768) {
   return isMobile;
 }
 
-/* Inject Sora font + minimal hover/focus styles once. */
+/* Inject the hover/focus styles once. */
 const STYLE_TAG_ID = 'zx-settings-runtime-style';
-const FONT_TAG_ID  = 'zx-settings-sora-font';
 
 function ensureRuntimeAssets() {
   if (typeof document === 'undefined') return;
-
-  if (!document.getElementById(FONT_TAG_ID)) {
-    const link = document.createElement('link');
-    link.id   = FONT_TAG_ID;
-    link.rel  = 'stylesheet';
-    link.href = 'https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap';
-    document.head.appendChild(link);
-  }
 
   if (!document.getElementById(STYLE_TAG_ID)) {
     const tag = document.createElement('style');
@@ -178,7 +169,7 @@ function FieldLabel({ children, required, hint, htmlFor }) {
   return (
     <label htmlFor={htmlFor} style={{
       display: 'block', fontSize: 13, fontWeight: 600,
-      color: T.textSoft, marginBottom: 6,
+      color: T.text, marginBottom: 6,
     }}>
       {children}
       {required && <span style={{ color: T.danger, marginLeft: 4 }}>*</span>}
@@ -224,7 +215,7 @@ function TextField({
         style={{
           width: '100%', boxSizing: 'border-box',
           padding: '10px 12px',
-          fontFamily: T.font, fontSize: 14, color: T.text,
+          fontFamily: T.font, fontSize: 16, color: T.text,
           background: disabled ? T.surface : T.panel,
           border: `1px solid ${error ? T.danger : T.border}`,
           borderRadius: 8,
@@ -317,10 +308,10 @@ function Button({
   disabled, loading, full, icon, danger, style,
 }) {
   const palette = {
-    primary: { bg: T.primary,    fg: T.panel,  border: T.primary },
+    primary: { bg: T.primary,    fg: T.onPrimary, border: T.primary },
     ghost:   { bg: 'transparent', fg: T.text,  border: T.border },
     soft:    { bg: T.surface,    fg: T.text,   border: T.border },
-    danger:  { bg: T.danger,     fg: T.panel,  border: T.danger },
+    danger:  { bg: T.dangerFill, fg: '#fff',   border: T.dangerFill },
   };
   const p = danger ? palette.danger : (palette[variant] || palette.primary);
   return (
@@ -332,7 +323,7 @@ function Button({
       style={{
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
         gap: 8,
-        padding: '10px 16px',
+        padding: '10px 16px', minHeight: 44,
         fontFamily: T.font, fontSize: 14, fontWeight: 600,
         color: p.fg, background: p.bg,
         border: `1px solid ${p.border}`,
@@ -363,48 +354,6 @@ function Spinner({ color = T.panel, size = 14 }) {
     >
       <style>{`@keyframes zxSpin { to { transform: rotate(360deg); } }`}</style>
     </span>
-  );
-}
-
-function Toast({ kind = 'success', message, onClose }) {
-  useEffect(() => {
-    if (!message) return undefined;
-    const t = setTimeout(onClose, 3500);
-    return () => clearTimeout(t);
-  }, [message, onClose]);
-  if (!message) return null;
-  const palette = kind === 'error'
-    ? { bg: T.dangerSoft,  fg: T.danger,  border: T.danger }
-    : { bg: T.successSoft, fg: T.success, border: T.success };
-  return (
-    <div
-      role="status"
-      className="zx-fade-in"
-      style={{
-        position: 'fixed', top: 16, right: 16, zIndex: 1000,
-        maxWidth: 360,
-        padding: '12px 14px',
-        background: palette.bg, color: palette.fg,
-        border: `1px solid ${palette.border}`,
-        borderRadius: 10,
-        fontFamily: T.font, fontSize: 14, fontWeight: 600,
-        boxShadow: '0 8px 24px rgba(15,23,42,.08)',
-        display: 'flex', alignItems: 'flex-start', gap: 10,
-      }}
-    >
-      <span style={{ flex: 1 }}>{message}</span>
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="Dismiss"
-        style={{
-          border: 'none', background: 'transparent', color: palette.fg,
-          fontSize: 18, lineHeight: 1, cursor: 'pointer', padding: 0,
-        }}
-      >
-        ×
-      </button>
-    </div>
   );
 }
 
@@ -533,7 +482,7 @@ function CharacterAvatarPicker({ pushToast }) {
               style={{
                 padding: '6px 12px',
                 fontFamily: T.font, fontSize: 13, fontWeight: 600,
-                color: active ? T.panel : T.textSoft,
+                color: active ? T.onPrimary : T.text,
                 background: active ? T.primary : T.panel,
                 border: `1px solid ${active ? T.primary : T.border}`,
                 borderRadius: 999, cursor: 'pointer',
@@ -589,7 +538,7 @@ function CharacterAvatarPicker({ pushToast }) {
                   style={{
                     position: 'absolute', top: 6, right: 6,
                     width: 22, height: 22, borderRadius: '50%',
-                    background: T.primary, color: T.panel,
+                    background: T.primary, color: T.onPrimary,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     fontSize: 13, fontWeight: 800,
                     boxShadow: '0 2px 6px rgba(0,0,0,.25)',
@@ -632,7 +581,7 @@ function AppearancePanel() {
                 padding: '8px 14px',
                 fontFamily: T.font, fontSize: 13, fontWeight: 600,
                 background: on ? T.primarySoft : T.panel,
-                color: on ? T.primary : T.textSoft,
+                color: on ? T.primaryText : T.text,
                 border: `1px solid ${on ? T.primary : T.border}`,
                 borderRadius: 8, cursor: 'pointer',
               }}
@@ -654,6 +603,74 @@ function AppearancePanel() {
   );
 }
 
+/* ── Admin panels ─────────────────────────────────────────────────────────── */
+
+// The admin area wears the workspace themes, not the reading themes above.
+function AdminAppearancePanel() {
+  return (
+    <SectionCard title="Colours" description="Changes the admin pages on this device straight away.">
+      <AdminThemePicker named />
+    </SectionCard>
+  );
+}
+
+function AdminDetailsPanel({ pushToast }) {
+  const { currentUser, userProfile, updateProfileFields } = useAuth();
+  const [name, setName] = useState(userProfile?.displayName ?? '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const stored = userProfile?.displayName ?? '';
+  useEffect(() => { setName(stored); }, [stored]);
+
+  const factor = getEnrolledFactors(currentUser)[0] || null;
+  const enrolled = new Date(factor?.enrollmentTime || NaN);
+  const since = Number.isFinite(enrolled.getTime())
+    ? enrolled.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+    : '';
+
+  const save = async () => {
+    const next = name.trim();
+    if (!next) { setError('Write your name.'); return; }
+    setError('');
+    setSaving(true);
+    try {
+      await updateProfileFields({ displayName: next });
+      pushToast('success', 'Your name is saved.');
+    } catch (err) {
+      console.error('AdminDetailsPanel save failed', err);
+      pushToast('error', 'Your name was not saved. Check your connection and try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const line = { margin: '0 0 8px', fontSize: 14, lineHeight: 1.55, color: T.text };
+  return (
+    <>
+      <SectionCard
+        title="Your details"
+        footer={<Button onClick={save} loading={saving} disabled={name.trim() === stored.trim()}>Save</Button>}
+      >
+        <TextField label="Your name" value={name} onChange={setName} error={error} autoComplete="name" maxLength={NAME_MAX_LENGTH} />
+        <p style={{ ...line, margin: 0, overflowWrap: 'anywhere' }}>You sign in with <strong>{currentUser?.email || 'no email'}</strong>.</p>
+      </SectionCard>
+      <SectionCard title="Two-step sign-in">
+        <p style={line}>
+          {factor
+            ? `On${since ? ` since ${since}` : ''}. You need a code from your authenticator app to sign in.`
+            : 'Off. You are asked to set it up before you can open the admin pages.'}
+        </p>
+        <p style={{ ...line, margin: 0, color: T.muted }}>
+          Lost your phone? Another super admin can reset it on your page under Users.
+        </p>
+      </SectionCard>
+      <SectionCard title="Remove this account">
+        <p style={{ ...line, margin: 0 }}>Admin accounts are removed by a super admin.</p>
+      </SectionCard>
+    </>
+  );
+}
+
 /* ── Tabs sidebar ─────────────────────────────────────────────────────────── */
 
 function TabSidebar({ tabs, active, onChange, isMobile }) {
@@ -662,10 +679,11 @@ function TabSidebar({ tabs, active, onChange, isMobile }) {
       <div
         role="tablist"
         style={{
-          display: 'flex', gap: 6,
-          overflowX: 'auto', WebkitOverflowScrolling: 'touch',
+          // Wraps: a row that scrolls hid the section you are on.
+          display: 'flex', flexWrap: 'wrap', gap: 4,
           padding: '8px 4px',
-          borderBottom: `1px solid ${T.border}`,
+          border: `1px solid ${T.border}`,
+          borderRadius: 12,
           background: T.panel,
         }}
       >
@@ -681,11 +699,11 @@ function TabSidebar({ tabs, active, onChange, isMobile }) {
               onClick={() => onChange(t.id)}
               style={{
                 flex: '0 0 auto',
-                padding: '8px 14px',
-                fontFamily: T.font, fontSize: 13, fontWeight: 600,
+                padding: '8px 14px', minHeight: 44,
+                fontFamily: T.font, fontSize: 14, fontWeight: 600,
                 whiteSpace: 'nowrap',
                 background: on ? T.primarySoft : 'transparent',
-                color: on ? T.primary : T.textSoft,
+                color: on ? T.primaryText : T.text,
                 border: `1px solid ${on ? T.primary : 'transparent'}`,
                 borderRadius: 999,
                 cursor: 'pointer',
@@ -726,7 +744,7 @@ function TabSidebar({ tabs, active, onChange, isMobile }) {
               padding: '10px 12px',
               fontFamily: T.font, fontSize: 14, fontWeight: 600,
               background: on ? T.primarySoft : 'transparent',
-              color: on ? T.primary : T.textSoft,
+              color: on ? T.primaryText : T.text,
               border: 'none',
               borderRadius: 8,
               cursor: 'pointer',
@@ -838,7 +856,7 @@ function LearnerProfilePanel({ pushToast }) {
           Signed in as <strong style={{ color: T.text }}>{currentUser?.email || '—'}</strong>.
           {' '}
           Email and grade live on your{' '}
-          <Link to="/profile" className="zx-link" style={{ color: T.primary, fontWeight: 600 }}>
+          <Link to="/profile" className="zx-link" style={{ color: T.primaryText, fontWeight: 600 }}>
             Profile page
           </Link>
           .
@@ -848,7 +866,7 @@ function LearnerProfilePanel({ pushToast }) {
   );
 }
 
-function LearnerSecurityPanel({ pushToast }) {
+function LearnerSecurityPanel({ pushToast, role }) {
   const { currentUser, resetPassword } = useAuth();
   const [sending, setSending] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
@@ -874,7 +892,9 @@ function LearnerSecurityPanel({ pushToast }) {
   return (
     <SectionCard
       title="Password & security"
-      description="Keep your account safe. ZedExams sends password resets through email so a parent or guardian can help if needed."
+      description={role === 'learner'
+        ? 'Keep your account safe. ZedExams sends password resets through email so a parent or guardian can help if needed.'
+        : 'Change your password with a link we send to your email.'}
       footer={<Button onClick={() => setConfirmingReset(true)} loading={sending}>Send password reset email</Button>}
     >
       <div style={{
@@ -883,7 +903,7 @@ function LearnerSecurityPanel({ pushToast }) {
         border: `1px solid ${T.border}`,
         borderRadius: 10,
         fontSize: 14,
-        color: T.textSoft,
+        color: T.text,
         lineHeight: 1.5,
       }}>
         <div style={{ fontWeight: 600, color: T.text, marginBottom: 4 }}>
@@ -945,7 +965,7 @@ function DeleteAccountPanel({ pushToast }) {
         border: `1px solid ${T.danger}`,
         borderRadius: 10,
         fontSize: 14,
-        color: T.textSoft,
+        color: T.text,
         lineHeight: 1.55,
       }}>
         <div style={{ fontWeight: 700, color: T.danger, marginBottom: 6 }}>
@@ -990,7 +1010,7 @@ function DeleteAccountPanel({ pushToast }) {
               disabled={deleting}
             />
           ) : (
-            <div style={{ marginBottom: 16, fontSize: 13, color: T.textSoft, lineHeight: 1.5 }}>
+            <div style={{ marginBottom: 16, fontSize: 13, color: T.text, lineHeight: 1.5 }}>
               You'll be asked to confirm with Google before your account is deleted.
             </div>
           )}
@@ -1023,7 +1043,10 @@ const MUTE_PRESETS = [
   { label: 'Mute 24 hours', ms: 24 * 60 * 60 * 1000 },
 ];
 
-function NotificationsPanel({ pushToast }) {
+// Quizzes, lesson plans and assigned work never reach an admin's bell.
+const ADMIN_CATEGORIES = ['payments', 'account', 'system', 'announcements'];
+
+function NotificationsPanel({ pushToast, role }) {
   const { currentUser, userProfile, updateProfileFields } = useAuth();
   const [prefs, setPrefs] = useState(() => normalizeNotificationPrefs(userProfile?.notificationPrefs));
   const [saving, setSaving] = useState(false);
@@ -1122,7 +1145,7 @@ function NotificationsPanel({ pushToast }) {
         {/* Audience-scoped categories (the guardian's Sunday family
             report) are managed in the family app, not here — this page
             serves admin, teacher and learner accounts. */}
-        {categoriesForAudience(null).map((c) => (
+        {categoriesForAudience(null).filter((c) => role !== 'admin' || ADMIN_CATEGORIES.includes(c.key)).map((c) => (
           <Toggle
             key={c.key}
             label={c.critical ? `${c.label} (push only)` : c.label}
@@ -1283,7 +1306,7 @@ function LearnerLearningPanel({ pushToast }) {
   );
 }
 
-function LearnerAccessibilityPanel({ pushToast }) {
+function LearnerAccessibilityPanel({ pushToast, role }) {
   const [prefs, setPrefs] = useState(() => loadAccessibilityPrefs());
 
   const set = (k, v) => {
@@ -1315,7 +1338,7 @@ function LearnerAccessibilityPanel({ pushToast }) {
       />
       <SelectField
         label="Text size"
-        hint="Applies to most of the app. Restart any quiz already in progress."
+        hint={role === 'admin' ? 'Applies to most pages.' : 'Applies to most of the app. Restart any quiz already in progress.'}
         value={prefs.fontScale}
         onChange={(v) => set('fontScale', v)}
         options={[
@@ -1427,7 +1450,7 @@ function TeacherSchoolProfilePanel({ pushToast }) {
         <div style={{
           padding: '10px 12px', marginBottom: 16,
           background: T.primarySoft, border: `1px solid ${T.primary}`,
-          borderRadius: 8, fontSize: 13, color: T.textSoft,
+          borderRadius: 8, fontSize: 13, color: T.text,
         }}>
           We filled these in from your most recent paper. Check them and click
           {' '}<strong style={{ color: T.text }}>Save</strong> to keep them as your defaults.
@@ -1517,10 +1540,13 @@ export default function ZedExamsSettings({ role = 'admin' }) {
     if (typeof window !== 'undefined') window.scrollTo({top: 0, behavior: 'smooth'});
   }, [setSearchParams]);
 
-  const [toast, setToast] = useState(null);
+  // The admin shell already has the page's one <main>.
+  const Body = role === 'admin' ? 'div' : 'main';
+  const toast = useToast();
   const pushToast = useCallback((kind, message) => {
-    setToast({ kind, message, key: uid() });
-  }, []);
+    if (kind === 'error') toast.error(message);
+    else toast.success(message);
+  }, [toast]);
 
   // Every panel renders against the signed-in user's own account or
   // localStorage, so a single dispatch covers all three roles. The role
@@ -1530,13 +1556,13 @@ export default function ZedExamsSettings({ role = 'admin' }) {
     switch (active) {
       case 'school':        return <TeacherSchoolProfilePanel pushToast={pushToast} />;
       case 'profile':       return <LearnerProfilePanel pushToast={pushToast} />;
-      case 'security':      return <LearnerSecurityPanel pushToast={pushToast} />;
-      case 'notifications': return <NotificationsPanel pushToast={pushToast} />;
+      case 'security':      return <LearnerSecurityPanel pushToast={pushToast} role={safeRole} />;
+      case 'notifications': return <NotificationsPanel pushToast={pushToast} role={safeRole} />;
       case 'learning':      return <LearnerLearningPanel pushToast={pushToast} />;
-      case 'accessibility': return <LearnerAccessibilityPanel pushToast={pushToast} />;
+      case 'accessibility': return <LearnerAccessibilityPanel pushToast={pushToast} role={safeRole} />;
       case 'parent':        return <LearnerParentPanel />;
-      case 'appearance':    return <AppearancePanel />;
-      case 'account':       return <DeleteAccountPanel pushToast={pushToast} />;
+      case 'appearance':    return safeRole === 'admin' ? <AdminAppearancePanel /> : <AppearancePanel />;
+      case 'account':       return safeRole === 'admin' ? <AdminDetailsPanel pushToast={pushToast} /> : <DeleteAccountPanel pushToast={pushToast} />;
       default:              return null;
     }
   };
@@ -1552,7 +1578,7 @@ export default function ZedExamsSettings({ role = 'admin' }) {
         boxSizing: 'border-box',
       }}
     >
-      <SeoHelmet title="Settings" path="/settings" noIndex />
+      <SeoHelmet title={safeRole === 'admin' ? 'My account' : 'Settings'} path={safeRole === 'admin' ? '/admin/account' : '/settings'} noIndex />
       {/* Header */}
       <header style={{
         display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between',
@@ -1562,26 +1588,18 @@ export default function ZedExamsSettings({ role = 'admin' }) {
         <div>
           <h1 style={{
             margin: 0, fontFamily: T.font,
-            fontSize: isMobile ? 22 : 28, fontWeight: 700, color: T.dark,
+            fontSize: isMobile ? 22 : 28, fontWeight: 700, color: T.text,
           }}>
-            Settings
+            {safeRole === 'admin' ? 'My account' : 'Settings'}
           </h1>
           <p style={{
             margin: '4px 0 0 0', color: T.muted, fontSize: 14,
           }}>
-            Signed in as <strong style={{ color: T.text, textTransform: 'capitalize' }}>
-              {safeRole}
-            </strong>. Manage your preferences below.
+            {safeRole === 'admin' ? 'Your own name, sign-in, alerts and colours.' : (
+              <>Signed in as <strong style={{ color: T.text, textTransform: 'capitalize' }}>{safeRole}</strong>. Manage your preferences below.</>
+            )}
           </p>
         </div>
-        <span style={{
-          padding: '4px 10px',
-          background: T.primarySoft, color: T.primary,
-          fontWeight: 600, fontSize: 12,
-          borderRadius: 999, border: `1px solid ${T.primary}`,
-        }}>
-          {tabs.length} sections
-        </span>
       </header>
 
       {/* Layout grid */}
@@ -1599,16 +1617,11 @@ export default function ZedExamsSettings({ role = 'admin' }) {
           onChange={setActive}
           isMobile={isMobile}
         />
-        <main style={{ minWidth: 0 }}>
+        <Body style={{ minWidth: 0 }}>
           {renderActive()}
-        </main>
+        </Body>
       </div>
 
-      <Toast
-        kind={toast?.kind}
-        message={toast?.message}
-        onClose={() => setToast(null)}
-      />
     </div>
   );
 }

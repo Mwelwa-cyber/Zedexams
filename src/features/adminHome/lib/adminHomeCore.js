@@ -8,19 +8,11 @@
  * move becoming a regression. Every rule below was inline in the component and
  * had no test of any kind.
  *
- * ## The one rule worth stating
- *
- * **An absent count is not a zero count, but it is treated as one here.** The
- * loader already collapses a failed `getGenerationsSummary` or
- * `getPendingPayments` into zeros so the dashboard stays mounted with its
- * shell and quick-actions usable. That is a deliberate availability choice
- * made at the call site, and this module inherits it rather than second-
- * guessing it: a missing count produces no attention item, so the queue can
- * under-report after a partial load. It never over-reports, which is the
- * direction that matters for a queue an admin works from.
+ * The list of what waits is the shell's (`features/adminShell`); this module
+ * adds only the AI documents to it.
  */
 
-/** Recent scores at or below this percentage are worth an admin's attention. */
+/** Recent scores below this percentage are counted under "Recent results". */
 export const LOW_SCORE_THRESHOLD = 40
 
 /**
@@ -46,80 +38,23 @@ export function countLowScores(results) {
   return results.filter(r => typeof r?.percentage === 'number' && r.percentage < LOW_SCORE_THRESHOLD).length
 }
 
-/** English plural for a count, for the queue's own titles. */
+/** English plural for a count. */
 const plural = (n, one, many) => (n === 1 ? one : many)
 
 /**
- * The review queue, high priority first.
- *
- * Order is load-bearing rather than incidental: the two generation failures
- * are `high` because they mean content may already be wrong in front of
- * learners, and the three below them are `medium` because they mean work is
- * waiting. The list is built in that order and not sorted afterwards — a sort
- * over equal levels would leave the medium three in whatever order the
- * comparator happened to be stable in.
+ * AI documents that need a look, as rows for the "Needs you today" list. They
+ * come after the shell's own waiting rows (adminShell's waitingRows). A count
+ * that is not known gives no row; the page says separately that it is missing.
  */
-export function buildAttentionItems(stats = {}) {
-  const items = []
-  const {
-    gensFlagged = 0,
-    gensFailed = 0,
-    pending = 0,
-    pendingPayments = 0,
-    lowScores = 0,
-  } = stats
-
-  if (gensFlagged > 0) {
-    items.push({
-      to: '/admin/generations',
-      icon: '!',
-      title: `${gensFlagged} AI generation${plural(gensFlagged, '', 's')} flagged`,
-      detail: 'Open the generation logs and inspect the flagged output.',
-      level: 'high',
-      action: 'Audit',
-    })
+export function aiDocumentRows({ flagged = 0, failed = 0 } = {}) {
+  const rows = []
+  if (flagged > 0) {
+    rows.push({ key: 'aiFlagged', to: '/admin/generations', count: flagged, label: plural(flagged, 'AI document marked for a check', 'AI documents marked for a check') })
   }
-  if (gensFailed > 0) {
-    items.push({
-      to: '/admin/generations',
-      icon: '✕',
-      title: `${gensFailed} AI generation${plural(gensFailed, '', 's')} failed`,
-      detail: 'A generator run errored out — check the logs for the cause.',
-      level: 'high',
-      action: 'Open logs',
-    })
+  if (failed > 0) {
+    rows.push({ key: 'aiFailed', to: '/admin/generations', count: failed, label: plural(failed, 'AI document that failed', 'AI documents that failed') })
   }
-  if (pending > 0) {
-    items.push({
-      to: '/admin/approvals',
-      icon: '!',
-      title: `${pending} content item${plural(pending, '', 's')} awaiting approval`,
-      detail: 'Review learner-facing lessons and quizzes before they go live.',
-      level: 'medium',
-      action: 'Review',
-    })
-  }
-  if (pendingPayments > 0) {
-    items.push({
-      to: '/admin/payments',
-      icon: '$',
-      title: `${pendingPayments} payment${plural(pendingPayments, '', 's')} pending`,
-      detail: 'Confirm or reject MoMo requests to unblock premium access.',
-      level: 'medium',
-      action: 'Settle',
-    })
-  }
-  if (lowScores > 0) {
-    items.push({
-      to: '/admin/results',
-      icon: '↓',
-      title: `${lowScores} recent score${plural(lowScores, '', 's')} below ${LOW_SCORE_THRESHOLD}%`,
-      detail: 'Several learners are struggling on recent quizzes — review results.',
-      level: 'medium',
-      action: 'Review',
-    })
-  }
-  return items
+  return rows
 }
 
 /**

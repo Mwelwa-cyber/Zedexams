@@ -31,15 +31,14 @@ const GRADE_OPTGROUPS = (() => {
 })()
 
 function subjectLabel(subject) {
-  if (subject === '_generic') return 'All subjects (generic)'
+  if (subject === '_generic') return 'All subjects'
   const hit = TEACHER_SUBJECTS.find((s) => s.value === subject)
   return hit ? hit.label : String(subject || '').replace(/_/g, ' ')
 }
 
 const ORIGIN_SHORT = {
-  builtin_seed: 'seed', manual: 'manual',
-  pdf_extract: 'sample paper', docx_extract: 'sample paper',
-  library_synthesis: 'library',
+  builtin_seed: 'the built-in one', manual: 'one made by hand',
+  pdf_extract: 'one made from a single paper', docx_extract: 'one made from a single paper',
 }
 
 // Whether a bucket of real papers has actually reached the assessment
@@ -53,18 +52,18 @@ function bucketStatus(bucket, profileById, draftTuples) {
   // A library-synthesised profile that's already live is the strongest signal:
   // these papers are in the generator regardless of any newer pending draft.
   if (profile && profile.origin === 'library_synthesis') {
-    return { tone: 'live', text: '✓ In the live generator (from this library)' }
+    return { tone: 'live', text: '✓ The AI uses a layout made from these' }
   }
   // A pending draft means these papers HAVE been synthesised but aren't live
   // yet — surface that ahead of any unrelated manual/seed profile in the slot,
   // which would otherwise hide the just-processed draft.
   if (draftTuples.has(id)) {
-    return { tone: 'draft', text: '⏳ Draft awaiting approval' }
+    return { tone: 'draft', text: 'Layout waiting for you to check' }
   }
   if (profile) {
     return {
       tone: 'other',
-      text: `Live override: ${ORIGIN_SHORT[profile.origin] || profile.origin}`,
+      text: `The AI uses ${ORIGIN_SHORT[profile.origin] || 'another layout'}`,
     }
   }
   // No Firestore row for this slot. listAssessmentFormats() returns only the
@@ -72,7 +71,7 @@ function bucketStatus(bucket, profileById, draftTuples) {
   // resolves against (exact seed → band-generic seed → default), so the
   // generator IS serving this slot from a built-in profile. Say that rather
   // than implying the slot is unserved.
-  return { tone: 'none', text: 'Built-in seed (not synthesised)' }
+  return { tone: 'none', text: 'Not used yet: the AI uses the built-in one' }
 }
 
 const STATUS_STYLES = {
@@ -134,7 +133,7 @@ export default function ExamPaperLibraryPanel({
 }) {
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState({
-    grade: 'G5', subject: '_generic', assessmentType: 'end_of_term',
+    grade: '', subject: '', assessmentType: 'end_of_term',
     year: '', region: '',
   })
   const [files, setFiles] = useState([])
@@ -164,7 +163,7 @@ export default function ExamPaperLibraryPanel({
   }, [drafts])
 
   async function runBatch() {
-    if (!files.length || busy) return
+    if (!files.length || !form.grade || !form.subject || busy) return
     setBusy(true)
     try {
       const ok = await onAnalyzeBatch({ files, ...form })
@@ -188,26 +187,21 @@ export default function ExamPaperLibraryPanel({
   }
 
   return (
-    <section className="ss-custom-panel" aria-label="Exam Paper Library">
+    <section className="ss-custom-panel" aria-label="Real test papers">
       <div className="ss-custom-head">
         <div>
-          <div className="ss-sh-dash">EXAM PAPER LIBRARY</div>
           <h2 className="ss-sh-title">
-            Real Zambian papers
+            Real test papers
             {total > 0 && <span className="ss-custom-count">{total}</span>}
           </h2>
           <p className="ss-custom-blurb">
-            Upload real assessment papers (Nursery → Grade 7 and beyond).
-            Claude analyses each one — format, wording, question arrangement,
-            picture use, answer spaces and grade-level difficulty — and stores
-            it here. Synthesise a bucket into a format profile and the
-            assessment generator writes papers in that Zambian style. Exemplars
-            are always fresh paraphrases; real questions are never copied.
+            Send real Zambian papers. The AI notes how each one is laid out and worded. Then make
+            one layout from them, and new tests follow it. The questions are never copied.
           </p>
         </div>
         <div className="ss-custom-actions">
           <button type="button" className="ss-tab-btn" onClick={() => setOpen((v) => !v)}>
-            {open ? 'Hide uploader' : 'Upload papers'}
+            {open ? 'Close' : 'Send papers'}
           </button>
         </div>
       </div>
@@ -218,6 +212,7 @@ export default function ExamPaperLibraryPanel({
             <div className="ss-field">
               <label>Grade</label>
               <select value={form.grade} onChange={(e) => update('grade', e.target.value)}>
+                <option value="">Choose…</option>
                 {GRADE_OPTGROUPS.map((g) => (
                   g.label ? (
                     <optgroup key={g.label} label={g.label}>
@@ -234,14 +229,15 @@ export default function ExamPaperLibraryPanel({
             <div className="ss-field">
               <label>Subject</label>
               <select value={form.subject} onChange={(e) => update('subject', e.target.value)}>
-                <option value="_generic">All subjects (generic)</option>
+                <option value="">Choose…</option>
+                <option value="_generic">All subjects</option>
                 {TEACHER_SUBJECTS.filter((s) => s.value).map((s) => (
                   <option key={s.value} value={s.value}>{s.label}</option>
                 ))}
               </select>
             </div>
             <div className="ss-field">
-              <label>Assessment type</label>
+              <label>Type of test</label>
               <select value={form.assessmentType} onChange={(e) => update('assessmentType', e.target.value)}>
                 {ASSESSMENT_FORMAT_TYPES.map((t) => (
                   <option key={t.value} value={t.value}>{t.label}</option>
@@ -260,7 +256,7 @@ export default function ExamPaperLibraryPanel({
               />
             </div>
             <div className="ss-field">
-              <label>Region / source (optional)</label>
+              <label>Where it is from (optional)</label>
               <input
                 type="text"
                 placeholder="e.g. Lusaka, ECZ"
@@ -269,7 +265,7 @@ export default function ExamPaperLibraryPanel({
               />
             </div>
             <div className="ss-field">
-              <label>Papers (.pdf / .docx / photo — select many)</label>
+              <label>Papers (PDF, Word or photo, many at once)</label>
               <input
                 type="file"
                 accept=".pdf,.docx,.jpg,.jpeg,.png,.webp"
@@ -279,27 +275,25 @@ export default function ExamPaperLibraryPanel({
             </div>
           </div>
           <p className="ss-custom-blurb" style={{ marginTop: 0 }}>
-            All selected files share the classification above. Upload one grade
-            and subject at a time for the cleanest corpus. Photos suit
-            single-page papers; use a PDF for multi-page papers.
+            Every file you choose gets this grade and subject. Send a photo only for a paper of one
+            page.
           </p>
           <button
             type="button"
             className="ss-btn-primary"
             onClick={runBatch}
-            disabled={busy || files.length === 0}
+            disabled={busy || files.length === 0 || !form.grade || !form.subject}
           >
             {busy ?
-              `Analysing ${files.length} paper${files.length === 1 ? '' : 's'}…` :
-              `Analyse ${files.length || ''} paper${files.length === 1 ? '' : 's'}`}
+              `Reading ${files.length} paper${files.length === 1 ? '' : 's'}…` :
+              `Read ${files.length || 'the'} paper${files.length === 1 ? '' : 's'}`}
           </button>
         </div>
       )}
 
       {total === 0 && (
         <p className="ss-custom-empty">
-          No papers analysed yet. Click <strong>Upload papers</strong> to add
-          real assessment papers and build the reference corpus.
+          No papers yet.
         </p>
       )}
 
@@ -330,10 +324,9 @@ export default function ExamPaperLibraryPanel({
                     className="ss-add-row-btn"
                     onClick={() => runSynthesis(bucket)}
                     disabled={synthBusyKey === bucket.key}
-                    title="Merge these papers into one format-profile draft for review"
                   >
                     {synthBusyKey === bucket.key ?
-                      'Synthesising…' : '✦ Synthesise format profile'}
+                      'Making it…' : 'Make one layout from these'}
                   </button>
                 </div>
               </div>
@@ -344,12 +337,12 @@ export default function ExamPaperLibraryPanel({
                   return (
                     <div key={s.id} className="ss-custom-card" style={{ marginBottom: 6 }}>
                       <div className="ss-custom-card-meta">
-                        {s.grade}
+                        {TEACHER_GRADES.find((g) => g.value === s.grade)?.label || s.grade}
                         {s.year ? ` · ${s.year}` : ''}
                         {s.region ? ` · ${s.region}` : ''}
                       </div>
                       <div className="ss-custom-card-title">
-                        {s.title || s.sourceNote || 'Untitled paper'}
+                        {s.title || s.sourceNote || 'No name'}
                       </div>
                       {a.summary && (
                         <div className="ss-custom-card-subs">
@@ -416,7 +409,7 @@ function SampleAnalysisDetail({ analysis }) {
       ))}
       {Array.isArray(a.exemplarQuestions) && a.exemplarQuestions.length > 0 && (
         <div style={{ marginBottom: 4 }}>
-          <div style={{ fontWeight: 600 }}>Exemplars (paraphrased)</div>
+          <div style={{ fontWeight: 600 }}>Example questions</div>
           <ul style={{ margin: '2px 0 0', paddingLeft: 18 }}>
             {a.exemplarQuestions.map((q, i) => (
               <li key={i}>

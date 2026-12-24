@@ -40,9 +40,9 @@ const SECTIONS = [
       {
         to: '/admin/cbc-kb', label: 'Curriculum',
         tabs: [
-          { to: '/admin/cbc-kb', label: 'CBC KB' },
-          { to: '/admin/curriculum-upload', label: 'Curriculum uploads' },
-          { to: '/admin/curriculum/replace', label: 'Replace syllabus' },
+          { to: '/admin/cbc-kb', label: 'Syllabus topics' },
+          { to: '/admin/curriculum-upload', label: 'Teaching books' },
+          { to: '/admin/curriculum/replace', label: 'New national syllabus' },
         ],
       },
       { to: '/admin/papers', label: 'Past papers' },
@@ -144,8 +144,8 @@ test('detail pages under a tab resolve to that tab', () => {
 })
 
 test('look-alike routes stay in their own groups', () => {
-  assert.deepEqual(where('/admin/curriculum/replace'), ['Curriculum', 'Replace syllabus'])
-  assert.deepEqual(where('/admin/curriculum-upload'), ['Curriculum', 'Curriculum uploads'])
+  assert.deepEqual(where('/admin/curriculum/replace'), ['Curriculum', 'New national syllabus'])
+  assert.deepEqual(where('/admin/curriculum-upload'), ['Curriculum', 'Teaching books'])
   assert.deepEqual(where('/admin/import/csv'), ['Library', 'CSV import'])
   assert.deepEqual(where('/admin/import-questions'), ['Review queue', 'Import questions'])
 })

@@ -383,8 +383,8 @@ export function parseCsvImport(text) {
   if (rows.length < 2) {
     return {
       headerError: rows.length === 0
-        ? 'The CSV is empty.'
-        : 'The CSV only has a header row — add at least one question.',
+        ? 'The file is empty.'
+        : 'The file has headings but no questions. Add at least one row under the headings.',
       rows: [],
       summary: { total: 0, ok: 0, warning: 0, error: 0 },
     }
@@ -399,7 +399,7 @@ export function parseCsvImport(text) {
     || expected.some((h, i) => header[i] !== h)
   if (headerMismatch) {
     return {
-      headerError: `Header row doesn't match the template. Expected: ${CSV_HEADERS.join(', ')}`,
+      headerError: 'This is not the question template, or its columns were moved or renamed. Press “Download template”, put your questions in that file, and upload it without changing the first row.',
       rows: [],
       summary: { total: 0, ok: 0, warning: 0, error: 0 },
     }

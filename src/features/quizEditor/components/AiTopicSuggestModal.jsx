@@ -26,6 +26,7 @@ import {
   buildSuggestBatches,
   knownTopicsFrom,
 } from '../lib/topicSuggest.js'
+import { serverMessage } from '../../../shared/utils/serverMessage.js'
 
 export default function AiTopicSuggestModal({
   items,
@@ -66,7 +67,7 @@ export default function AiTopicSuggestModal({
         setPhase('review')
       } catch (err) {
         if (cancelled) return
-        setError(err?.message || 'Topic suggestions are unavailable right now.')
+        setError(serverMessage(err) || 'Topic suggestions are unavailable right now.')
         setPhase('error')
       }
     }

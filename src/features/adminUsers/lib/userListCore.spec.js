@@ -52,6 +52,7 @@ describe('filterUsers', () => {
     expect(ids({ term: 'BRIGHT' })).toEqual(['e'])
     expect(ids({ term: 'two@' })).toEqual(['d'])
     expect(ids({ term: 'sanga' })).toEqual(['d'])
+    expect(ids({ term: ' phiri  martha ' })).toEqual(['a'])
   })
   it('applies the role picker only on All users, and counts super admins as admins', () => {
     expect(ids({ roleFilter: 'learner' })).toEqual(['f'])

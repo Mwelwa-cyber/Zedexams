@@ -50,7 +50,8 @@
  */
 
 /**
- * The three runners with a flag, and the whole set of them.
+ * The runners with a flag, and the whole set of them. (`pastPaperQuiz` left the
+ * set with the old paper runner: nothing asks for it.)
  *
  * No `dailyQuiz`: `/exam/:examId` is out of Phase 3 (§6), and a flag nothing
  * reads is a promise the code does not keep. A name that is not in this list
@@ -59,7 +60,7 @@
  * place already being watched (§7.2's `assessment_engine_path` carries
  * `flagSource`).
  */
-export const ENGINE_RUNNERS = Object.freeze(['pastPaperQuiz', 'quiz', 'game'])
+export const ENGINE_RUNNERS = Object.freeze(['quiz', 'game'])
 
 /** The key under `settings/global.featureFlags`. Exported so no consumer, test
  *  or fixture has to spell it — the wire format has exactly one spelling. */

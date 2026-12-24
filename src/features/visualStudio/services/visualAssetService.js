@@ -19,6 +19,7 @@ import {
 import { ref as storageRef, getDownloadURL } from 'firebase/storage'
 import { uploadBytes } from '../../../firebase/attestedStorage'
 import { db, storage } from '../../../firebase/config'
+import { seenOrThrow } from '../../../shared/utils/liveRead'
 import {
   visualAssetWriteSchema, visualAssetUpdateSchema, coerceVisualAsset,
 } from '../../../shared/schemas/visualAsset'
@@ -133,22 +134,31 @@ export async function deleteVisualAsset(asset) {
   }
 }
 
+/** Names for a list of accounts, `{ uid: name }`. One that cannot be read is left out. */
+export async function fetchMakerNames(uids) {
+  const names = {}
+  await Promise.all([...new Set(uids)].filter(Boolean).map(async (uid) => {
+    try {
+      const snap = await getDoc(doc(db, 'users', uid))
+      const name = snap.exists() ? snap.data().displayName || snap.data().email : ''
+      if (name) names[uid] = name
+    } catch { /* the page says "Someone" */ }
+  }))
+  return names
+}
+
 /**
  * Admin: list recent visuals across all teachers (newest first) for the
  * moderation view. firestore.rules grants admins read/list of every doc.
+ * Throws when it could not look, so the page never says "nothing" by mistake.
  */
 export async function listAllVisualAssets({ max = 200 } = {}) {
-  try {
-    const snap = await getDocs(query(
-      collection(db, COLLECTION),
-      orderBy('createdAt', 'desc'),
-      limit(max),
-    ))
-    return snap.docs.map((d) => coerceVisualAsset({ id: d.id, ...d.data() })).filter(Boolean)
-  } catch (err) {
-    console.error('listAllVisualAssets failed', err)
-    return []
-  }
+  const snap = seenOrThrow(await getDocs(query(
+    collection(db, COLLECTION),
+    orderBy('createdAt', 'desc'),
+    limit(max),
+  )))
+  return snap.docs.map((d) => coerceVisualAsset({ id: d.id, ...d.data() })).filter(Boolean)
 }
 
 /**

@@ -159,6 +159,16 @@ check("acknowledges subject is part of the grade",
 check("does not fire the 'not in grade' warning here",
   !/NOT one of the official/.test(fc3));
 
+console.log("\nresolveCbcContext — what the teacher is told when nothing matched");
+const warn = async (subject) => (await kb.resolveCbcContext({
+  grade: "G4", subject, topic: "Zzqx nothing like this", framework: "2023",
+})).kbWarning;
+const held = await warn("home_economics");
+check("a subject we hold topics for: the TOPIC is not in the syllabus",
+  /"Zzqx nothing like this" isn't in the Grade 4 Home Economics syllabus/.test(held));
+check("and it names topics that are", /Topics that are in it: \S/.test(held));
+check("it never claims that syllabus was not uploaded", !/uploaded/.test(held));
+
 if (failed) {
   console.error(`\n${failed} check(s) failed`);
   process.exit(1);

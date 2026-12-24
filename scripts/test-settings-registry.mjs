@@ -78,7 +78,6 @@ const FIELD_TYPES = new Set(['text', 'email', 'url', 'number', 'textarea', 'togg
     androidApkUrl: 'src/features/platformNotices/components/AndroidUpdateBanner.jsx',
     androidUpdateMessage: 'src/features/platformNotices/components/AndroidUpdateBanner.jsx',
     'featureFlags.universalDrafts': 'src/hooks/draft/useStudioInputDraft.js',
-    'featureFlags.assessmentEngine.pastPaperQuiz': engine,
     'featureFlags.assessmentEngine.quiz': engine,
     'featureFlags.assessmentEngine.game': engine,
     'featureFlags.assessmentEngine.rolloutPercent': engine,

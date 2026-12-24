@@ -43,8 +43,11 @@ vi.mock('../firebase/config', () => ({
 }))
 vi.mock('./generateDiagram', () => ({ generateDiagram: vi.fn() }))
 
+const { getDocs, setDoc } = await import('firebase/firestore')
+const { generateDiagram } = await import('./generateDiagram')
 const {
   uploadBankPicture, uploadStagedBankPicture, warmPictureUrls, nameStagedPictures, deleteBankPicture,
+  listBankPictures, generateBankPicture,
 } = await import('./pictureBankService')
 
 // Real PNG magic bytes; a "<script>" payload for the renamed-file threat.
@@ -86,6 +89,23 @@ describe('deleteBankPicture', () => {
   it('leaves the file, because papers that use the picture show the same one', async () => {
     expect(await deleteBankPicture({ id: 'p1', storagePath: 'picture-bank/p1.png' })).toBe(true)
     expect(deleteObject).not.toHaveBeenCalled()
+  })
+})
+
+describe('what the admin page is told', () => {
+  it('says it could not look, instead of an empty bank', async () => {
+    getDocs.mockRejectedValueOnce(new Error('no'))
+    await expect(listBankPictures()).rejects.toThrow('no')
+    getDocs.mockResolvedValueOnce({ empty: true, docs: [], metadata: { fromCache: true } })
+    await expect(listBankPictures()).rejects.toThrow()
+    getDocs.mockResolvedValueOnce({ empty: true, docs: [], metadata: { fromCache: false } })
+    expect(await listBankPictures()).toEqual([])
+  })
+
+  it('keeps a picture made with AI away from teachers until an admin adds it', async () => {
+    generateDiagram.mockResolvedValue({ url: 'https://example.test/ear.png' })
+    await generateBankPicture({ prompt: 'an ear', name: 'Ear', keywords: 'ear', uid: 'a' })
+    expect(setDoc).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ status: 'staged', name: 'Ear', keywords: ['ear'] }))
   })
 })
 

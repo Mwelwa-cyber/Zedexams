@@ -38,29 +38,29 @@ export function VerificationSummary({ report, gatePassed }) {
   const lines = []
   if (expected != null) {
     lines.push({
-      text: `${report.validCount ?? 0} / ${expected} questions located`,
+      text: `${report.validCount ?? 0} / ${expected} questions found`,
       tone: (report.validCount ?? 0) === expected ? 'good' : 'bad',
     })
   } else {
-    lines.push({ text: `${report.validCount ?? report.questionsFound ?? 0} questions located (paper declares no total to check against)`, tone: 'neutral' })
+    lines.push({ text: `${report.validCount ?? report.questionsFound ?? 0} questions found (the paper does not say how many it has)`, tone: 'neutral' })
   }
-  lines.push({ text: `${report.validCount ?? 0} valid question${(report.validCount ?? 0) === 1 ? '' : 's'}`, tone: 'neutral' })
+  lines.push({ text: `${report.validCount ?? 0} complete question${(report.validCount ?? 0) === 1 ? '' : 's'}`, tone: 'neutral' })
   lines.push({ text: `${missing.length} missing${missing.length ? ': ' + missing.slice(0, 12).join(', ') + (missing.length > 12 ? ', …' : '') : ''}`, tone: missing.length ? 'bad' : 'good' })
   if (outOfRange.length) {
-    lines.push({ text: `${outOfRange.length} extra question${outOfRange.length === 1 ? '' : 's'} rejected (not on the paper): ${outOfRange.slice(0, 12).map((r) => r.sourceQuestionNumber).join(', ')}${outOfRange.length > 12 ? ', …' : ''}`, tone: 'good' })
+    lines.push({ text: `${outOfRange.length} extra question${outOfRange.length === 1 ? '' : 's'} left out (not on the paper): ${outOfRange.slice(0, 12).map((r) => r.sourceQuestionNumber).join(', ')}${outOfRange.length > 12 ? ', …' : ''}`, tone: 'good' })
   }
   if (dupCandidates.length || duplicates.length) {
     const n = Math.max(dupCandidates.length, duplicates.length)
-    lines.push({ text: `${n} duplicate candidate${n === 1 ? '' : 's'} collapsed to the most complete read`, tone: 'good' })
+    lines.push({ text: `${n} question${n === 1 ? ' was' : 's were'} read twice; the fuller one was kept`, tone: 'good' })
   }
   if (examplesRejected > 0) {
-    lines.push({ text: `${examplesRejected} worked example / instruction block${examplesRejected === 1 ? '' : 's'} rejected`, tone: 'good' })
+    lines.push({ text: `${examplesRejected} worked example / instruction${examplesRejected === 1 ? '' : 's'} left out`, tone: 'good' })
   }
   if (diagramsDetected > 0) {
-    lines.push({ text: `${diagramsDetected} diagram${diagramsDetected === 1 ? '' : 's'} detected`, tone: 'neutral' })
-    lines.push({ text: `${diagramsAttached} diagram${diagramsAttached === 1 ? '' : 's'} attached`, tone: diagramsAttached === diagramsDetected ? 'good' : 'neutral' })
+    lines.push({ text: `${diagramsDetected} picture${diagramsDetected === 1 ? '' : 's'} found`, tone: 'neutral' })
+    lines.push({ text: `${diagramsAttached} picture${diagramsAttached === 1 ? '' : 's'} placed`, tone: diagramsAttached === diagramsDetected ? 'good' : 'neutral' })
     if (diagramsNeedingReview > 0) {
-      lines.push({ text: `${diagramsNeedingReview} diagram${diagramsNeedingReview === 1 ? '' : 's'} need${diagramsNeedingReview === 1 ? 's' : ''} review`, tone: 'bad' })
+      lines.push({ text: `${diagramsNeedingReview} picture${diagramsNeedingReview === 1 ? '' : 's'} to check`, tone: 'bad' })
     }
   }
 
@@ -70,9 +70,9 @@ export function VerificationSummary({ report, gatePassed }) {
   return (
     <div className="theme-bg-subtle rounded-xl p-4 space-y-1">
       <div className="flex items-center justify-between">
-        <p className="font-black text-sm theme-text">Verification</p>
+        <p className="font-black text-sm theme-text">Checks</p>
         <span className={`text-xs font-black ${gatePassed ? 'text-emerald-700' : 'text-rose-700'}`}>
-          {gatePassed ? '✅ Gate passed' : '⛔ Gate blocked'}
+          {gatePassed ? '✅ All checks passed' : '⛔ Some checks failed'}
         </span>
       </div>
       <ul className="space-y-0.5">
@@ -103,16 +103,16 @@ export function ImportReportCard({ report }) {
   return (
     <section className="theme-card border theme-border rounded-radius-md p-5 space-y-4">
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
-        <p className="theme-accent-text font-black text-xs uppercase tracking-widest">Import report</p>
-        <p className={`text-sm font-black ${confTone}`}>Confidence {pct}%</p>
+        <p className="theme-accent-text font-black text-xs uppercase tracking-widest">What was read from the paper</p>
+        <p className={`text-sm font-black ${confTone}`}>{pct}% sure</p>
       </div>
 
       {report.gated && (
         <div className="border-l-4 border-rose-600 bg-rose-50 text-rose-900 text-sm rounded-r-lg p-3">
           <p className="font-black mb-1">⛔ Import paused — nothing was saved</p>
           <p className="text-xs mb-2">
-            The paper has structural problems that must be fixed before it can
-            reach the Quiz Editor. Your existing quiz was left untouched.
+            Something was wrong with what was read from the paper. Your quiz was
+            not changed.
           </p>
           <ul className="list-disc ml-4 space-y-0.5 font-bold">
             {blockers.map((b, i) => <li key={i}>{b}</li>)}
@@ -125,36 +125,36 @@ export function ImportReportCard({ report }) {
       <VerificationSummary report={report} gatePassed={report.gatePassed !== false && !report.gated} />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        {stat('Pages processed', report.pagesProcessed ?? '—')}
+        {stat('Pages read', report.pagesProcessed ?? '—')}
         {stat('Questions found', report.questionsFound ?? '—')}
-        {stat('Questions imported', report.questionsImported ?? '—')}
-        {stat('Duplicates removed', report.duplicatesRemoved ?? 0)}
+        {stat('Questions added', report.questionsImported ?? '—')}
+        {stat('Repeats removed', report.duplicatesRemoved ?? 0)}
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        {stat('With answer key', report.withAnswerKey ?? 0)}
+        {stat('With an answer', report.withAnswerKey ?? 0)}
         {stat('Need an answer', report.withoutAnswerKey ?? 0)}
         {stat('Reading passages', report.passagesCaptured ?? 0)}
-        {stat('Tables rebuilt', report.tablesCaptured ?? 0)}
+        {stat('Tables', report.tablesCaptured ?? 0)}
       </div>
 
       {Array.isArray(report.figures) && report.figures.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {stat('Figures / maps located', report.figures.length)}
+          {stat('Pictures and maps', report.figures.length)}
         </div>
       )}
 
       {report.confidenceBands && report.confidenceBands.scored > 0 && (
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wide theme-text-muted mb-1.5">
-            AI read confidence — check the lower bands first in the Quiz Editor
+            How sure the AI was. Look at “Check” first in the quiz editor
           </p>
           <div className="flex flex-wrap gap-2">
             <span className="rounded-full px-3 py-1 text-xs font-black bg-emerald-100 text-emerald-800">
-              High: {report.confidenceBands.auto ?? 0}
+              Sure: {report.confidenceBands.auto ?? 0}
             </span>
             <span className="rounded-full px-3 py-1 text-xs font-black bg-amber-100 text-amber-800">
-              Review: {report.confidenceBands.review ?? 0}
+              Less sure: {report.confidenceBands.review ?? 0}
             </span>
             <span className="rounded-full px-3 py-1 text-xs font-black bg-rose-100 text-rose-800">
               Check: {report.confidenceBands.approve ?? 0}
@@ -175,7 +175,7 @@ export function ImportReportCard({ report }) {
 
       {Array.isArray(report.corrections) && report.corrections.length > 0 && (
         <div className="border-l-4 border-emerald-500 bg-emerald-50 text-emerald-900 text-xs rounded-r-lg p-3">
-          <p className="font-black mb-1">Automatically corrected</p>
+          <p className="font-black mb-1">Put right by itself</p>
           <ul className="list-disc ml-4 space-y-0.5">
             {report.corrections.map((c, i) => <li key={i}>{c}</li>)}
           </ul>
@@ -206,8 +206,8 @@ export function ImportReportCard({ report }) {
           made past importer fixes look broken while every test passed. */}
       <p className="font-mono text-[11px] font-bold theme-text-muted">
         {report.engineVersion
-          ? `engine ${report.engineVersion}`
-          : '⚠ engine version not reported — the import function is running OLD code (stale deploy)'}
+          ? `Reader version ${report.engineVersion}`
+          : '⚠ The site is using an old version of the paper reader. Ask your developer to update it.'}
       </p>
     </section>
   )

@@ -242,7 +242,9 @@ async function lastPaidAt(db, uids) {
           .get();
       for (const d of snap.docs) {
         const p = d.data() || {};
-        if (p.status === "successful" || p.status === "confirmed") {
+        // Free access an admin gave (a record of K0) is not a payment.
+        const gift = p.provider === "manual_grant" && !Number(p.amountZMW);
+        if (!gift && (p.status === "successful" || p.status === "confirmed")) {
           const ms = core.toMillis(p.createdAt);
           if (ms !== null) out.set(uid, Math.max(out.get(uid) || 0, ms));
         }

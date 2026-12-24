@@ -126,7 +126,9 @@ function sortPayments(payments, {nowMs, ignoreBeforeMs = 0} = {}) {
     if (createdAtMs === null || createdAtMs < since || createdAtMs > nowMs + 5 * MS_PER_MIN) continue;
     const status = String(p.status || "");
     if (PAID_STATUSES.includes(status)) {
-      paid += 1;
+      // Access an admin gave by hand did not go through the payment company,
+      // so it says nothing about whether payments are working.
+      if (p.provider !== "manual_grant") paid += 1;
       continue;
     }
     if (!FAILED_STATUSES.includes(status)) continue;

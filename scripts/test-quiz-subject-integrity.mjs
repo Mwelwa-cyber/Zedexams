@@ -15,6 +15,8 @@ import {
   paperQuizSubjectMatches,
   INTEGRITY_CODES,
 } from '../src/utils/quizSubjectIntegrity.js'
+import { PAPER_SUBJECTS } from '../src/config/curriculum.js'
+import { normalizeSubjectId } from '../src/config/curriculumCatalog.js'
 import {
   buildIntegrityReport,
   planQuarantine,
@@ -54,6 +56,16 @@ const publishedQuiz = { isPublished: true, publicAccess: true }
   })
   ok('label "Social Studies" == slug "social-studies"', res.ok === true)
 }
+
+// Every past-paper subject: the paper stores the id, a quiz saved in the editor
+// stores the label. "technology" and "Technology Studies" once came out as two
+// subjects, and a good quiz was refused as belonging to another subject.
+for (const { id, label } of PAPER_SUBJECTS) {
+  ok(`"${id}" and "${label}" are one subject`, normalizeSubjectId(id) === normalizeSubjectId(label))
+  ok(`a "${label}" quiz fits a "${id}" paper`, paperQuizSubjectMatches({ subject: id }, { subject: label }) === true)
+}
+ok('and no two past-paper subjects became one',
+  new Set(PAPER_SUBJECTS.map((s) => normalizeSubjectId(s.id))).size === PAPER_SUBJECTS.length)
 
 // ── THE BUG: Social Studies paper, Maths quiz ───────────────────────────────
 {

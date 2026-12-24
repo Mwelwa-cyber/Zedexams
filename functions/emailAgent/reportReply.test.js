@@ -15,7 +15,7 @@
 
 const assert = require("node:assert/strict");
 const {Timestamp} = require("firebase-admin/firestore");
-const {validateReportReply, sendReportReply, SUBJECT, STALE_SENDING_MS} = require("./reportReply");
+const {validateReportReply, sendReportReply, SUBJECT, FEEDBACK_SUBJECT, STALE_SENDING_MS} = require("./reportReply");
 
 let passed = 0;
 async function test(name, fn) {
@@ -40,7 +40,7 @@ function applyPatch(doc, patch) {
   }
 }
 
-function fakeDb(docs) {
+function fakeDb(docs, inbox = "contactMessages") {
   const store = Object.fromEntries(Object.entries(docs).map(([id, d]) => [id, {...d}]));
   const ref = (id) => ({
     id,
@@ -54,7 +54,7 @@ function fakeDb(docs) {
   return {
     store,
     collection: (name) => {
-      assert.equal(name, "contactMessages");
+      assert.equal(name, inbox);
       return {doc: ref};
     },
     async runTransaction(fn) {
@@ -166,6 +166,32 @@ const REPORT = {name: "Test Person", email: "reporter@example.com", message: "pa
     assert.equal(r.status, "refused");
     assert.equal(mailer.sent.length, 0);
     assert.ok(!db.store.r5.reply);
+  });
+
+  console.log("suggestion reply");
+
+  const IDEA = {uid: "u1", name: "Test Person", email: "reporter@example.com", message: "more games please", status: "new"};
+  const send = (db, mailer, extra) => sendReportReply({db, id: "f1", text: "Thank you.", to: IDEA.email, mailer,
+    sentBy: "a", nowMs: NOW, kind: "feedback", accountEmail: async () => "Reporter@example.com", ...extra});
+
+  await test("a suggestion is answered at the account's own address", async () => {
+    const db = fakeDb({f1: IDEA}, "feedback");
+    const mailer = fakeMailer();
+    assert.equal((await send(db, mailer)).status, "sent");
+    assert.deepEqual(mailer.sent[0], {to: "reporter@example.com", subject: FEEDBACK_SUBJECT, text: "Thank you."});
+    assert.equal(db.store.f1.reply.state, "sent");
+    assert.equal(db.store.f1.status, "new");
+  });
+  await test("an address that is not the account's, a deleted account, or a failed lookup sends nothing", async () => {
+    const mailer = fakeMailer();
+    for (const accountEmail of [async () => "other@example.com", async () => null, async () => {
+      throw new Error("auth is down");
+    }]) {
+      const db = fakeDb({f1: IDEA}, "feedback");
+      assert.equal((await send(db, mailer, {accountEmail})).status, "refused");
+      assert.ok(!db.store.f1.reply);
+    }
+    assert.equal(mailer.sent.length, 0);
   });
 
   console.log(`\n${passed} passed`);

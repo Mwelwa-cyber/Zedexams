@@ -8,17 +8,23 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import ZedExamsSettings from './zedexams-settings'
 
-const { resetPassword } = vi.hoisted(() => ({ resetPassword: vi.fn() }))
+const { resetPassword, updateProfileFields, toast } = vi.hoisted(() => ({
+  resetPassword: vi.fn(), updateProfileFields: vi.fn(), toast: { success: vi.fn(), error: vi.fn() },
+}))
 
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({
     currentUser: { uid: 'u1', email: 'learner@example.com', providerData: [], metadata: {} },
     userProfile: { id: 'u1', uid: 'u1' },
     resetPassword,
+    updateProfileFields,
     logout: vi.fn(),
   }),
 }))
 vi.mock('../../../contexts/ThemeContext', () => ({ useTheme: () => ({}), THEMES: [] }))
+vi.mock('../../../shared/components/Toast', () => ({ useToast: () => toast }))
+vi.mock('../../adminShell', () => ({ AdminThemePicker: () => <div data-testid="admin-theme-picker" /> }))
+vi.mock('../../../services/adminMfa', () => ({ getEnrolledFactors: () => [{ enrollmentTime: 'Thu, 03 Dec 2026 08:00:00 GMT' }] }))
 vi.mock('../../parentPortal', () => ({ GuardianLinkPanel: () => null }))
 vi.mock('../../../services/notifications/fcm', () => ({
   isPushSupported: () => false,
@@ -77,5 +83,38 @@ describe('names for screen readers', () => {
     const fields = await screen.findAllByRole('textbox')
     expect(fields.length).toBeGreaterThan(0)
     for (const field of fields) expect(field).toHaveAccessibleName()
+  })
+})
+
+describe('My account for an admin', () => {
+  const show = (section = '') => render(<MemoryRouter initialEntries={[`/admin/account${section}`]}><ZedExamsSettings role="admin" /></MemoryRouter>)
+
+  it('shows the name, the two-step sign-in, and no way to delete the account', async () => {
+    updateProfileFields.mockReset().mockResolvedValue()
+    show()
+    expect(screen.getByRole('heading', { level: 1, name: 'My account' })).toBeInTheDocument()
+    expect(screen.getByText(/On since 3 December 2026/)).toBeInTheDocument()
+    expect(screen.getByText('Admin accounts are removed by a super admin.')).toBeInTheDocument()
+    expect(screen.queryByText(/Delete my account/)).toBeNull()
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: ' Mutale Banda ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(updateProfileFields).toHaveBeenCalledWith({ displayName: 'Mutale Banda' }))
+    expect(toast.success).toHaveBeenCalledWith('Your name is saved.')
+  })
+
+  it('offers the admin themes, not the reading themes', () => {
+    show('?section=appearance')
+    expect(screen.getByTestId('admin-theme-picker')).toBeInTheDocument()
+  })
+
+  it('is not worded for a child', () => {
+    show('?section=security')
+    expect(screen.queryByText(/parent or guardian/)).toBeNull()
+  })
+
+  it('lists only the alerts an admin gets', () => {
+    show('?section=notifications')
+    expect(screen.queryByText('Lesson Plans')).toBeNull()
+    expect(screen.getByText('Announcements')).toBeInTheDocument()
   })
 })

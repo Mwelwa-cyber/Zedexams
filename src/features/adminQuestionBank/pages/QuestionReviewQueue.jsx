@@ -1,19 +1,26 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import { useAuth } from '../../../contexts/AuthContext'
+import ActionMenu from '../../../shared/components/ActionMenu'
 import Button from '../../../shared/components/Button'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import LoadedCountBar from '../../../shared/components/LoadedCountBar'
 import Skeleton from '../../../shared/components/Skeleton'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
+import { useToast } from '../../../shared/components/Toast'
+import { isAnswerMissing } from '../../../utils/quizValidation.js'
+import BankQuestionView from '../components/BankQuestionView'
 import { parseBankQuestion } from '../../../utils/questionBankService'
 import { extractRichTextPlain } from '../../../utils/quizRichText.js'
 import {
   loadReviewQueue, countReviewQueue, QUEUE_LIMIT, approveQuestion, editAndApproveQuestion, rejectQuestion,
-  archiveQuestion, keepPrivateQuestion, mergeWithExisting,
+  archiveQuestion, keepPrivateQuestion, loadBankQuestion, mergeWithExisting,
 } from '../lib/adminQuestionBankService'
 import {
-  QUEUE_FILTERS, canEditAsPlainText, gradeLabel, hasTopic, matchesQueueFilter, readableLabel, recommendationLabel, summarizeQueue,
+  QUEUE_FILTERS, canEditAsPlainText, gradeLabel, hasTopic, matchesQueueFilter, readableLabel, recommendationLabel, sourceLabel, summarizeQueue,
 } from '../lib/reviewQueueCore'
 
 /**
@@ -26,6 +33,8 @@ function AutoApproveToggle() {
   const { currentUser } = useAuth()
   const [on, setOn] = useState(null) // null = loading
   const [saving, setSaving] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const toast = useToast()
 
   useEffect(() => {
     const unsub = onSnapshot(
@@ -36,9 +45,8 @@ function AutoApproveToggle() {
     return unsub
   }, [])
 
-  async function toggle() {
+  async function turn(next) {
     if (on === null || saving) return
-    const next = !on
     setSaving(true)
     try {
       await setDoc(doc(db, 'agentControl/qix'), {
@@ -46,25 +54,39 @@ function AutoApproveToggle() {
         updatedBy: currentUser?.uid || null,
         updatedAt: serverTimestamp(),
       }, { merge: true })
+      toast.success(next ? 'New questions are now approved without you.' : 'New questions now wait for you when the checker is not sure.')
     } catch {
-      // onSnapshot keeps the displayed state truthful; nothing else to do.
+      toast.error('That was not saved. Check your connection and try again.')
     }
     setSaving(false)
+    setAsking(false)
   }
 
   return (
+    <>
     <button
       type="button"
-      onClick={toggle}
+      onClick={() => (on ? turn(false) : setAsking(true))}
       disabled={on === null || saving}
-      title="When on, Qix auto-approves new questions it doesn't reject straight into the Master Bank."
-      className={`flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-full border transition-colors ${
+      aria-pressed={Boolean(on)}
+      className={`flex min-h-[44px] items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-full border transition-colors ${
         on ? 'bg-green-100 text-green-700 border-green-200' : 'bg-gray-100 text-gray-500 border-gray-200'
       } ${on === null || saving ? 'opacity-60 cursor-wait' : ''}`}
     >
       <span className={`w-2 h-2 rounded-full ${on ? 'bg-green-500' : 'bg-gray-400'}`} />
       Auto-approve {on === null ? '…' : on ? 'ON' : 'OFF'}
     </button>
+    <ConfirmDialog
+      open={asking}
+      variant="primary"
+      title="Approve new questions without you?"
+      message="Every new question the checker does not reject goes straight to the shared Question Bank, where every teacher can use it. Questions it is not sure about will no longer wait here. You can turn this off again."
+      confirmLabel="Turn it on"
+      loading={saving}
+      onConfirm={() => turn(true)}
+      onCancel={() => setAsking(false)}
+    />
+    </>
   )
 }
 
@@ -75,17 +97,6 @@ function AutoApproveToggle() {
 // the review queue.
 function plain(value) {
   try { return extractRichTextPlain(value) } catch { return String(value || '') }
-}
-
-/** Resolve a readable answer string for any question type. */
-function answerText(q) {
-  if (!q) return '—'
-  const ca = q.correctAnswer
-  if (Array.isArray(q.options) && typeof ca === 'number' && q.options[ca] != null) {
-    return plain(q.options[ca])
-  }
-  if (ca != null && ca !== '') return plain(String(ca))
-  return q.answer ? plain(q.answer) : '—'
 }
 
 function scorePill(label, value) {
@@ -109,6 +120,20 @@ function FormattedNote() {
   )
 }
 
+// The question this one is said to repeat, read when its card is shown.
+function useOriginal(id) {
+  const [state, setState] = useState({ id: null, row: null, status: 'loading' })
+  useEffect(() => {
+    if (!id) return undefined
+    let live = true
+    loadBankQuestion(id)
+      .then(row => { if (live) setState({ id, row, status: row ? 'ready' : 'gone' }) })
+      .catch(() => { if (live) setState({ id, row: null, status: 'failed' }) })
+    return () => { live = false }
+  }, [id])
+  return state.id === id ? state : { row: null, status: 'loading' }
+}
+
 function ReviewCard({ row, busy, onAction }) {
   const [mode, setMode] = useState(null) // 'reject' | 'edit' | 'merge' | null
   const [reason, setReason] = useState('')
@@ -116,6 +141,9 @@ function ReviewCard({ row, busy, onAction }) {
   const q = parseBankQuestion(row)
   const ai = row.aiReview || {}
   const isDup = row.reviewStatus === 'duplicate'
+  const original = useOriginal(isDup ? row.duplicateOf : null)
+  const canMerge = isDup && original.status === 'ready'
+  const noAnswer = Boolean(q) && isAnswerMissing(q)
   const seeded = {
     text: q ? plain(q.text) : '',
     explanation: q ? plain(q.explanation) : '',
@@ -136,25 +164,21 @@ function ReviewCard({ row, busy, onAction }) {
     return out
   }
 
-  const act = (fn) => () => onAction(row, fn)
+  const act = (fn, said) => () => onAction(row, fn, said)
 
   return (
     <div className="bg-white rounded-2xl border theme-border p-4 space-y-3">
       <div className="flex items-start gap-3">
-        {q?.imageUrl
-          ? <img src={q.imageUrl} alt="" className="w-16 h-16 rounded-xl object-cover border flex-shrink-0" />
-          : <div className="w-16 h-16 bg-indigo-50 border border-indigo-100 rounded-xl flex items-center justify-center text-2xl flex-shrink-0">📝</div>}
         <div className="flex-1 min-w-0">
-          <p className="font-bold text-gray-800 text-sm leading-snug">{plain(row.preview) || plain(q?.text) || '(no text)'}</p>
-          <div className="flex gap-1.5 mt-1.5 flex-wrap items-center">
+          <div className="flex gap-1.5 flex-wrap items-center">
             {row.grade && <span className="bg-green-100 text-green-700 text-xs font-bold px-2 py-0.5 rounded-full">{gradeLabel(row.grade)}</span>}
             {row.subject && <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-full">{readableLabel(row.subject)}</span>}
             {hasTopic(row)
               ? <span className="bg-gray-100 text-gray-600 text-xs font-bold px-2 py-0.5 rounded-full">{row.topic}</span>
-              : <span className="bg-red-50 text-red-700 border border-red-200 text-xs font-bold px-2 py-0.5 rounded-full" title="Qix marks curriculum fit down when a question has no topic. Edit the quiz to add one.">No topic</span>}
+              : <span className="bg-red-50 text-red-700 border border-red-200 text-xs font-bold px-2 py-0.5 rounded-full" title="The checker marks a question down when it has no topic. Add one in the quiz it came from.">No topic</span>}
             {row.type && <span className="bg-purple-100 text-purple-700 text-xs font-bold px-2 py-0.5 rounded-full">{row.type === 'mcq' ? 'Multiple choice' : readableLabel(row.type)}</span>}
             <span className="bg-gray-100 text-gray-600 text-xs font-bold px-2 py-0.5 rounded-full">{row.marks || 1} mark{(row.marks || 1) === 1 ? '' : 's'}</span>
-            {row.source && <span className="bg-amber-50 text-amber-700 text-xs font-bold px-2 py-0.5 rounded-full">{row.source}</span>}
+            {row.source && <span className="bg-amber-50 text-amber-700 text-xs font-bold px-2 py-0.5 rounded-full">{sourceLabel(row.source)}</span>}
           </div>
         </div>
         <span className={`inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap flex-shrink-0 ${
@@ -164,10 +188,10 @@ function ReviewCard({ row, busy, onAction }) {
         </span>
       </div>
 
-      <div className="text-xs text-gray-600"><span className="font-bold">Answer:</span> {answerText(q)}</div>
-      {q?.explanation && <div className="text-xs text-gray-500"><span className="font-bold">Marking guide:</span> {plain(q.explanation).slice(0, 300)}</div>}
+      <BankQuestionView question={q} fallbackText={plain(row.preview)} />
 
-      {/* AI verdict */}
+      {/* What the checker said. A duplicate has only a code to show; the box below names the question. */}
+      {!isDup && (
       <div className="bg-gray-50 rounded-xl p-3 space-y-1.5">
         <div className="flex items-center justify-between">
           <span className="text-xs font-black text-gray-700">
@@ -193,11 +217,22 @@ function ReviewCard({ row, busy, onAction }) {
           </ul>
         )}
       </div>
+      )}
 
       {isDup && (
-        <div className="bg-orange-50 border border-orange-200 rounded-xl p-2.5 text-xs text-orange-700 font-bold">
-          ⚠ Possible duplicate of <code>{row.duplicateOf}</code>
-          {row.similarity != null && ` · ${Math.round(row.similarity * 100)}% similar`}
+        <div className="bg-orange-50 border border-orange-200 rounded-xl p-3 space-y-2 text-sm text-orange-900">
+          <p className="font-black">
+            It looks like this question, already in the bank
+            {row.similarity != null && ` (${Math.round(row.similarity * 100)}% alike)`}
+          </p>
+          {original.status === 'loading' && <p>Finding the other question…</p>}
+          {original.status === 'gone' && <p>The other question is no longer in the bank.</p>}
+          {original.status === 'failed' && <p>The other question could not be loaded. Check your connection.</p>}
+          {original.status === 'ready' && (
+            <div className="rounded-xl border border-orange-200 bg-white p-3">
+              <BankQuestionView question={parseBankQuestion(original.row)} fallbackText={plain(original.row.preview)} />
+            </div>
+          )}
         </div>
       )}
 
@@ -209,7 +244,7 @@ function ReviewCard({ row, busy, onAction }) {
             className="w-full border border-red-200 rounded-lg px-3 py-2 text-xs resize-none" />
           <div className="flex gap-2">
             <Button variant="danger" size="sm" disabled={busy} className="flex-1"
-              onClick={() => { onAction(row, (id, uid) => rejectQuestion(id, uid, reason)); setMode(null) }}>Confirm reject</Button>
+              onClick={() => onAction(row, (id, uid) => rejectQuestion(id, uid, reason), 'Rejected.')}>Reject it</Button>
             <Button variant="secondary" size="sm" className="flex-1" onClick={() => setMode(null)}>Cancel</Button>
           </div>
         </div>
@@ -230,7 +265,7 @@ function ReviewCard({ row, busy, onAction }) {
             className="w-24 border border-indigo-200 rounded-lg px-3 py-2 text-xs" />
           <div className="flex gap-2">
             <Button variant="primary" size="sm" disabled={busy} className="flex-1"
-              onClick={() => { onAction(row, (id, uid) => editAndApproveQuestion(id, changedEdits(), uid)); setMode(null) }}>Save & approve</Button>
+              onClick={() => onAction(row, (id, uid) => editAndApproveQuestion(id, changedEdits(), uid), 'Saved and approved.')}>Save & approve</Button>
             <Button variant="secondary" size="sm" className="flex-1" onClick={() => setMode(null)}>Cancel</Button>
           </div>
         </div>
@@ -238,26 +273,48 @@ function ReviewCard({ row, busy, onAction }) {
 
       {mode === 'merge' && (
         <div className="bg-orange-50 border border-orange-100 rounded-xl p-3 space-y-2">
-          <label className="block text-xs font-black text-orange-700">Original question id to merge into</label>
+          <label className="block text-xs font-black text-orange-700">The code of the question to keep</label>
           <input value={mergeId} onChange={e => setMergeId(e.target.value)}
-            placeholder="questionBank doc id"
+            aria-label="The code of the question to keep"
             className="w-full border border-orange-200 rounded-lg px-3 py-2 text-xs" />
           <div className="flex gap-2">
             <Button variant="primary" size="sm" disabled={busy || !mergeId} className="flex-1"
-              onClick={() => { onAction(row, (id, uid) => mergeWithExisting(id, mergeId.trim(), uid)); setMode(null) }}>Confirm merge</Button>
+              onClick={() => onAction(row, (id, uid) => mergeWithExisting(id, mergeId.trim(), uid), 'Merged. The other question is kept.')}>Merge</Button>
             <Button variant="secondary" size="sm" className="flex-1" onClick={() => setMode(null)}>Cancel</Button>
           </div>
         </div>
       )}
 
+      {noAnswer && (
+        <p className="text-xs font-bold text-amber-900">
+          It cannot be approved until someone chooses its answer in the quiz or paper it came from.
+        </p>
+      )}
+
       {!mode && (
-        <div className="flex gap-2 flex-wrap">
-          <Button variant="primary" size="sm" disabled={busy} onClick={act(approveQuestion)}>✅ Approve</Button>
-          <Button variant="secondary" size="sm" disabled={busy} onClick={() => setMode('edit')}>✏️ Edit &amp; approve</Button>
-          <Button variant="secondary" size="sm" disabled={busy} onClick={() => setMode('reject')}>❌ Reject</Button>
-          <Button variant="secondary" size="sm" disabled={busy} onClick={act(archiveQuestion)}>🗄 Archive</Button>
-          <Button variant="secondary" size="sm" disabled={busy} onClick={act(keepPrivateQuestion)}>🔒 Keep private</Button>
-          <Button variant="secondary" size="sm" disabled={busy} onClick={() => setMode('merge')}>🔗 Merge</Button>
+        <div className="flex gap-2 flex-wrap items-center">
+          {canMerge && (
+            <Button variant="primary" size="sm" disabled={busy}
+              onClick={act((id, uid) => mergeWithExisting(id, row.duplicateOf, uid), 'Merged. The other question is kept.')}>
+              Same question, merge
+            </Button>
+          )}
+          <Button variant={canMerge ? 'secondary' : 'primary'} size="sm" disabled={busy || noAnswer} onClick={act(approveQuestion, 'Approved.')}>
+            {isDup ? 'Different, approve it' : 'Approve'}
+          </Button>
+          <Button variant="secondary" size="sm" disabled={busy} onClick={() => setMode('reject')}>Reject</Button>
+          <ActionMenu
+            label="More"
+            caret
+            disabled={busy}
+            buttonClassName="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-gray-300 bg-white px-3 text-xs font-bold text-gray-700"
+            items={[
+              { label: 'Edit and approve', disabled: noAnswer, onSelect: () => setMode('edit') },
+              { label: 'Archive', hint: 'Put it away. Nobody uses it.', onSelect: act(archiveQuestion, 'Archived.') },
+              { label: 'Keep private', hint: 'Only its owner can use it.', onSelect: act(keepPrivateQuestion, 'Kept private.') },
+              !canMerge && { label: 'Merge with another question', onSelect: () => setMode('merge') },
+            ]}
+          />
         </div>
       )}
     </div>
@@ -269,18 +326,20 @@ export default function QuestionReviewQueue() {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
-  const [toast, setToast] = useState(null)
+  const toast = useToast()
+  const [askAll, setAskAll] = useState(false)
   // The whole queue's size (an aggregate count), so the badge stops showing
   // the page size. null until counted, or when it can't be.
   const [total, setTotal] = useState(null)
   const [cursor, setCursor] = useState(null)
   const [done, setDone] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
-  const [filter, setFilter] = useState('all')
+  // In the address, so the same list is there on coming back.
+  const [params, setParams] = useSearchParams()
+  const filter = QUEUE_FILTERS.some(f => f.value === params.get('show')) ? params.get('show') : 'all'
+  const setFilter = value => setParams(value === 'all' ? {} : { show: value }, { replace: true })
   // A page that could not be read. Never shown as an empty queue.
   const [loadError, setLoadError] = useState('')
-
-  function show(msg) { setToast(msg); setTimeout(() => setToast(null), 3000) }
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -325,32 +384,66 @@ export default function QuestionReviewQueue() {
   useEffect(() => { if (needsNextPage) loadMore() }, [needsNextPage, loadMore])
 
   const counts = useMemo(() => summarizeQueue(rows), [rows])
-  const shown = useMemo(() => rows.filter(r => matchesQueueFilter(r, filter)), [rows, filter])
+  const matching = useMemo(() => rows.filter(r => matchesQueueFilter(r, filter)), [rows, filter])
+  const { shown, more } = useShowMore(matching, 20, filter)
+  // What "Approve all" would approve: never a question nobody has answered.
+  const ready = useMemo(
+    () => (filter === 'ai_approve' ? matching.filter(r => !isAnswerMissing(parseBankQuestion(r))) : []),
+    [matching, filter],
+  )
   const waiting = total ?? rows.length
 
-  async function handleAction(row, fn) {
+  function drop(ids) {
+    setRows(prev => prev.filter(r => !ids.has(r.id)))
+    setTotal(t => (t == null ? t : Math.max(0, t - ids.size)))
+  }
+
+  async function handleAction(row, fn, said) {
     setBusy(true)
     try {
       await fn(row.id, currentUser?.uid)
-      show('Done.')
-      setRows(prev => prev.filter(r => r.id !== row.id))
-      setTotal(t => (t == null ? t : Math.max(0, t - 1)))
+      toast.success(said)
+      drop(new Set([row.id]))
     } catch (e) {
-      show('⚠ ' + (e?.message || 'Action failed'))
+      console.warn('question review action failed', e)
+      toast.error('That did not work, and the question is still here. Check your connection and try again.')
     }
     setBusy(false)
+  }
+
+  async function approveAll() {
+    setBusy(true)
+    const done = new Set()
+    for (let i = 0; i < ready.length; i += 10) {
+      const group = ready.slice(i, i + 10)
+      const results = await Promise.allSettled(group.map(r => approveQuestion(r.id, currentUser?.uid)))
+      group.forEach((r, n) => { if (results[n].status === 'fulfilled') done.add(r.id) })
+    }
+    drop(done)
+    setAskAll(false)
+    setBusy(false)
+    const left = ready.length - done.size
+    if (left) toast.error(`${done.size} approved. ${left} did not save and are still here.`)
+    else toast.success(`${done.size} question${done.size === 1 ? '' : 's'} approved.`)
   }
 
   return (
     <div className="space-y-5">
       <SeoHelmet title="Question review queue" noIndex />
-      {toast && (
-        <div className="fixed top-4 right-4 z-50 bg-gray-800 text-white font-bold px-5 py-3 rounded-2xl shadow-lg text-sm max-w-xs">{toast}</div>
-      )}
+      <ConfirmDialog
+        open={askAll}
+        variant="primary"
+        title={`Approve ${ready.length} question${ready.length === 1 ? '' : 's'}?`}
+        message="The checker suggests approving them. They go to the shared Question Bank, where every teacher can use them."
+        confirmLabel={`Approve ${ready.length}`}
+        loading={busy}
+        onConfirm={approveAll}
+        onCancel={() => setAskAll(false)}
+      />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-72">
-          <h1 className="text-2xl font-black text-gray-800">🧠 Question Review Queue</h1>
-          <p className="text-gray-500 text-sm mt-0.5">Questions Qix flagged for a human — approve into the Master Bank, fix, reject, or merge duplicates.</p>
+          <h1 className="text-2xl font-black text-gray-800">Question review</h1>
+          <p className="text-gray-500 text-sm mt-0.5">Questions the automatic checker wants you to look at. Approve one and every teacher can use it from the shared Question Bank.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <AutoApproveToggle />
@@ -399,7 +492,7 @@ export default function QuestionReviewQueue() {
           ))}
           {counts.no_topic > 0 && (
             <span className="text-xs text-gray-500">
-              {counts.no_topic.toLocaleString()} of the loaded questions have no topic, which lowers Qix's curriculum score.
+              {counts.no_topic.toLocaleString()} of the loaded questions have no topic, which lowers their score.
             </span>
           )}
         </div>
@@ -414,13 +507,17 @@ export default function QuestionReviewQueue() {
           <p className="theme-text-muted text-sm mt-1">No questions waiting for review.</p>
         </div>
       ) : (
-        shown.length === 0 ? (
+        matching.length === 0 ? (
           <div className="theme-card border theme-border rounded-2xl py-10 text-center text-sm theme-text-muted">
             None of the loaded questions match this filter.
           </div>
         ) : (
           <div className="space-y-3">
+            {ready.length > 1 && (
+              <Button variant="primary" size="md" disabled={busy} onClick={() => setAskAll(true)}>Approve all {ready.length}</Button>
+            )}
             {shown.map(row => <ReviewCard key={row.id} row={row} busy={busy} onAction={handleAction} />)}
+            <ShowMore {...more} />
           </div>
         )
       )}

@@ -74,4 +74,48 @@ async function writeAuditLog(fields, {db, alert = sendOpsAlert} = {}) {
   }
 }
 
-module.exports = {writeAuditLog, buildAuditEntry};
+// Written on every save, so they say nothing about what was changed.
+const SETTINGS_STAMPS = new Set(["updatedAt", "updatedBy", "updatedByEmail", "configVersion"]);
+
+/** {a: {b: 1}} -> {"a.b": 1}. Lists stay whole. */
+function flat(value, prefix = "", out = {}) {
+  for (const [key, v] of Object.entries(value || {})) {
+    if (!prefix && SETTINGS_STAMPS.has(key)) continue;
+    if (v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype) flat(v, `${prefix}${key}.`, out);
+    else out[prefix + key] = v;
+  }
+  return out;
+}
+
+/**
+ * The entry for a change to settings/global, or null when nothing changed.
+ * `before` and `after` hold only the settings that changed. The settings page
+ * writes straight from the browser, so who did it is what it stamped on the
+ * document (firestore.rules lets only an admin write there).
+ */
+function settingsAuditEntry(before, after) {
+  const old = flat(before);
+  const now = flat(after);
+  const changed = [...new Set([...Object.keys(old), ...Object.keys(now)])]
+      .filter((key) => JSON.stringify(old[key]) !== JSON.stringify(now[key]));
+  if (!changed.length) return null;
+  const pick = (from) => Object.fromEntries(changed.map((key) => [key, from[key] === undefined ? null : from[key]]));
+  return {
+    actorUid: (after && after.updatedBy) || "system",
+    actorEmail: (after && after.updatedByEmail) || null,
+    action: "settings.update",
+    targetType: "settings",
+    targetId: "global",
+    before: pick(old),
+    after: pick(now),
+  };
+}
+
+/** Handler for a write to settings/global. */
+async function onSettingsWritten(event, deps) {
+  const data = (snap) => (snap && snap.exists ? snap.data() : null);
+  const entry = settingsAuditEntry(data(event.data && event.data.before), data(event.data && event.data.after));
+  return entry ? writeAuditLog(entry, deps) : null;
+}
+
+module.exports = {writeAuditLog, buildAuditEntry, settingsAuditEntry, onSettingsWritten};

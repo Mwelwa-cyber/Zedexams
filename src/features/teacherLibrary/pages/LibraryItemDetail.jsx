@@ -41,6 +41,7 @@ import { aiPaperToStudioDoc } from '../../../utils/aiPaperToSections'
 import { buildAssessmentExportReadiness } from '../../../utils/assessmentExportReadiness'
 import { renderDiagramSvg } from '../../../curriculum/diagrams/diagramCatalog'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { loadUserDirectory } from '../../../utils/adminUserDirectory'
 import useFocusTrap from '../../../hooks/useFocusTrap'
 import { useGoUp } from '../../../shared/hooks/useGoBack'
 import useIsMobile from '../../../shared/hooks/useIsMobile'
@@ -143,7 +144,12 @@ export default function LibraryItemDetail() {
   const { isAvailable, retiredLabel } = useStudioAvailability()
   const toast = useToast()
   const isMobile = useIsMobile()
-  const [item, setItem] = useState(null)
+  const [stored, setItem] = useState(null)
+  // An admin reading somebody else's document. A teacher's own page is
+  // unchanged by everything below that asks this.
+  const othersDoc = isAdmin && Boolean(stored) && stored.ownerUid !== currentUser?.uid
+  const item = useMemo(() => (othersDoc ? withSubjectName(stored) : stored), [othersDoc, stored])
+  const [maker, setMaker] = useState('')
   const [status, setStatus] = useState('loading')
   // Bumped by the error-panel Retry button to re-run the load effect.
   const [reloadKey, setReloadKey] = useState(0)
@@ -309,6 +315,16 @@ export default function LibraryItemDetail() {
     return () => { cancelled = true }
   }, [status, id, currentUser?.uid])
 
+  useEffect(() => {
+    if (!othersDoc || !stored?.ownerUid) return undefined
+    let cancelled = false
+    loadUserDirectory([stored.ownerUid]).then((dir) => {
+      const who = dir[stored.ownerUid]
+      if (!cancelled) setMaker(who?.name || who?.email || '')
+    }).catch(() => {})
+    return () => { cancelled = true }
+  }, [othersDoc, stored?.ownerUid])
+
   async function onResolveFailure() {
     if (!item) return
     setResolvingFailure(true)
@@ -358,6 +374,7 @@ export default function LibraryItemDetail() {
     setConfirmingDelete(false)
     if (ok) {
       forgetCachedItem(currentUser?.uid, item.id)
+      if (othersDoc) toast.success('Deleted.')
       backToList()
     } else {
       toast.error('Could not delete this item. Please try again.')
@@ -757,7 +774,7 @@ export default function LibraryItemDetail() {
   // `html` and no `output` at all: saving a header onto it would create a
   // header-only `output` that then outranks the real plan for view, share and
   // export, so such a doc is not offered the edit.
-  const canEditDetails = item
+  const canEditDetails = item && !othersDoc
     && item.output && typeof item.output === 'object'
     && ['lesson_plan', 'scheme_of_work', 'worksheet', 'sba_task'].includes(item.tool)
     && isAvailable(item.tool)
@@ -770,7 +787,7 @@ export default function LibraryItemDetail() {
   // else edits in the document's own studio.
   const studioLink = isMine && isAvailable(item.tool) ? studioForDocument(item) : ''
   const editLink = studioLink && planOpensStudio(item.tool, userProfile, isAdmin) ? studioLink : ''
-  const canEditDoc = item && !editLink && ['scheme_of_work', 'weekly_forecast'].includes(item.tool)
+  const canEditDoc = item && !othersDoc && !editLink && ['scheme_of_work', 'weekly_forecast'].includes(item.tool)
 
   function startEditDoc() {
     if (!item?.output) return
@@ -888,6 +905,11 @@ export default function LibraryItemDetail() {
             <h1 className="studio-display" style={{ fontSize: 28, margin: 0 }}>
               {titleForGeneration(item)}
             </h1>
+            {othersDoc && (
+              <p className="mt-1 text-sm" style={{ color: 'var(--zt-text)' }}>
+                Made by <Link to={`/admin/users/${item.ownerUid}`} className="font-bold underline">{maker || 'a teacher'}</Link>. You can read it, download it or delete it.
+              </p>
+            )}
             <div className="mt-1 text-xs flex flex-wrap gap-3" style={{ color: 'var(--zt-text-muted)' }}>
               <span>{gradeLabel(item.inputs?.grade || item.meta?.klass)}</span>
               <span>·</span>
@@ -1030,7 +1052,7 @@ export default function LibraryItemDetail() {
               </button>
             )}
             {/* A class's marks do not go on a public link. */}
-            {!hidesPupilNames(item.tool) && (
+            {!othersDoc && !hidesPupilNames(item.tool) && (
               <button
                 onClick={onShare}
                 disabled={sharing}
@@ -1071,7 +1093,7 @@ export default function LibraryItemDetail() {
                 {duplicating ? '⧉ Duplicating…' : '⧉ Duplicate'}
               </button>
             )}
-            {meta.route && isAvailable(item.tool) && (
+            {!othersDoc && meta.route && isAvailable(item.tool) && (
               <button onClick={onRegenerate} className="studio-btn-ghost">
                 🔁 Generate similar
               </button>
@@ -1085,7 +1107,7 @@ export default function LibraryItemDetail() {
                 📘 Built from lesson plan
               </button>
             )}
-            {item.tool === 'lesson_plan' && (item.output || item.data) && (
+            {!othersDoc && item.tool === 'lesson_plan' && (item.output || item.data) && (
               <>
                 {isAvailable('worksheet') && (
                   <button
@@ -1317,7 +1339,9 @@ export default function LibraryItemDetail() {
       <ConfirmDialog
         open={confirmingDelete}
         title="Delete this document?"
-        message={`“${titleForGeneration(item)}” will be removed from your library for good. This cannot be undone.`}
+        message={othersDoc
+          ? `“${titleForGeneration(item)}” belongs to ${maker || 'a teacher'}. It will be gone from their library for good. This cannot be undone.`
+          : `“${titleForGeneration(item)}” will be removed from your library for good. This cannot be undone.`}
         confirmLabel="Delete"
         variant="danger"
         loading={deleting}
@@ -1576,6 +1600,18 @@ function lessonPlanFileName(item, ext) {
 function formatSubject(s) {
   // The studio may have saved the syllabus document's own title.
   return cleanSubjectName(s).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+}
+
+// The same document with the subject's name where the server kept its code
+// ("integrated_science"), so an admin does not read a code as the heading.
+function withSubjectName(row) {
+  const named = (v) => (/^[a-z]+(_[a-z]+)+$/.test(String(v || '')) ? formatSubject(v) : v)
+  const header = row.output?.header
+  return {
+    ...row,
+    ...(row.inputs ? { inputs: { ...row.inputs, subject: named(row.inputs.subject) } } : {}),
+    ...(header ? { output: { ...row.output, header: { ...header, subject: named(header.subject) } } } : {}),
+  }
 }
 
 /** Format an ISO edit timestamp (output.meta.lastEditedAt) for display. */

@@ -16,6 +16,8 @@ import {
   claimedPaperId,
   describeQuizPaperLink,
   unassignWarning,
+  bulkDeletePaperWarning,
+  deletePaperWarning,
 } from './quizPaperLink.js'
 
 let passed = 0
@@ -141,6 +143,28 @@ t('the warning survives a null link (dialog renders before it is set)', () => {
 
 t('it says how to undo the change', () => {
   assert.match(unassignWarning({ confirmedBy: 'paper' }).message, /publish the quiz again/i)
+})
+
+console.log('delete warnings')
+const LIVE = { id: 'p1', title: 'Grade 7 Maths 2024', status: 'published', quizId: 'qa' }
+const DRAFT = { id: 'p2', title: 'Grade 7 Science 2023', status: 'draft', quizId: 'qb' }
+
+t('deleting the quiz of a live paper names the paper and says it is live', () => {
+  const text = deletePaperWarning({ id: 'qa' }, [LIVE, DRAFT])
+  assert.match(text, /Grade 7 Maths 2024/)
+  assert.match(text, /live now/)
+})
+t('a draft paper is named but not called live', () => {
+  const text = deletePaperWarning({ id: 'qb' }, [LIVE, DRAFT])
+  assert.match(text, /Grade 7 Science 2023/)
+  assert.ok(!/live/.test(text))
+})
+t('an ordinary quiz adds nothing', () => {
+  assert.equal(deletePaperWarning({ id: 'z' }, [LIVE]), '')
+  assert.equal(bulkDeletePaperWarning([{ id: 'z' }, { id: 'qb' }], [LIVE, DRAFT]), '')
+})
+t('the bulk box counts only live papers', () => {
+  assert.match(bulkDeletePaperWarning([{ id: 'qa' }, { id: 'qb' }, { id: 'z' }], [LIVE, DRAFT]), /^1 of them is .*Grade 7 Maths 2024/)
 })
 
 console.log(`\n${passed} assertions passed.`)

@@ -90,8 +90,8 @@ export default function QuizEditorActionBar({
       // remap skips opacity variants, so the bar stayed a white strip under a
       // dark page while its status chips were repainted for a dark one.
       className="quiz-action-bar theme-card theme-border fixed inset-x-0 bottom-0 z-30 border-t shadow-[0_-6px_22px_-12px_rgba(0,0,0,0.18)]"
-      // Stops short of the docked paper panel; 0 where there is none.
-      style={{ right: 'var(--quiz-paper-panel-w, 0px)' }}
+      // Stops short of the admin menu and the docked paper panel; 0 where there is none.
+      style={{ left: 'var(--admin-sidebar-w, 0px)', right: 'var(--quiz-paper-panel-w, 0px)' }}
       role="region"
       aria-label="Quiz editor actions"
     >

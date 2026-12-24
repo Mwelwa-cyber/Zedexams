@@ -60,11 +60,18 @@ vi.mock('firebase/functions', () => ({
 // The linked quiz exists and holds `quizQuestionCount` questions.
 let quizQuestionCount = 0
 let quizExists = true
+// How many of them came in from an import with no answer.
+let quizUnanswered = 0
 vi.mock('firebase/firestore', () => ({
   collection: (...path) => ({ path }),
   doc: (...path) => ({ path, id: 'generated-quiz-id' }),
   getDoc: vi.fn(async () => ({ exists: () => quizExists })),
-  getDocs: vi.fn(async () => ({ size: quizQuestionCount, docs: [] })),
+  getDocs: vi.fn(async () => ({
+    size: quizQuestionCount,
+    docs: Array.from({ length: quizQuestionCount }, (_, i) => ({
+      data: () => ({ type: 'mcq', correctAnswer: 0, answerKnown: i >= quizUnanswered }),
+    })),
+  })),
   query: (ref) => ref,
   deleteField: () => 'DELETE_FIELD',
   serverTimestamp: () => 'ts',
@@ -74,13 +81,15 @@ vi.mock('firebase/firestore', () => ({
 const mockUpdatePaper = vi.fn(async () => {})
 const mockGetPaper = vi.fn()
 const mockUploadAsset = vi.fn()
+const mockCreatePaper = vi.fn(async () => 'new-paper')
+const mockDeletePdf = vi.fn(async () => {})
 // The duplicate probe: null means "no other paper holds this key".
 const mockFindPaperByKey = vi.fn(async () => null)
 vi.mock('../../../utils/pastPapers', async (importOriginal) => {
   const actual = await importOriginal()
   return {
     ...actual,
-    createPaper: vi.fn(async () => 'new-paper'),
+    createPaper: (...a) => mockCreatePaper(...a),
     getPaper: (...a) => mockGetPaper(...a),
     updatePaper: (...a) => mockUpdatePaper(...a),
     deletePaper: vi.fn(),
@@ -89,7 +98,7 @@ vi.mock('../../../utils/pastPapers', async (importOriginal) => {
     // reports failure without ever reaching updatePaper. No test exercised the
     // remove path until the published-paper guard below, which is why this
     // went unnoticed.
-    deletePaperPdf: vi.fn(async () => {}),
+    deletePaperPdf: (...a) => mockDeletePdf(...a),
     resolvePaperUrl: vi.fn(async () => ''),
     uploadPaperAsset: (...a) => mockUploadAsset(...a),
     findPaperByKey: (...a) => mockFindPaperByKey(...a),
@@ -101,17 +110,19 @@ vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 
 const mockNavigate = vi.fn()
 let searchQuery = 'step=publish'
+let routeParams = { paperId: 'paper-1' }
 vi.mock('react-router-dom', async (importOriginal) => {
   const actual = await importOriginal()
   return {
     ...actual,
     useNavigate: () => mockNavigate,
-    useParams: () => ({ paperId: 'paper-1' }),
+    useParams: () => routeParams,
     useSearchParams: () => [new URLSearchParams(searchQuery), vi.fn()],
   }
 })
 
 import { getDoc, setDoc } from 'firebase/firestore'
+import { ToastProvider } from '../../../shared/components/Toast'
 import PastPaperStudio from './PastPaperStudio'
 
 function savedPaper(overrides = {}) {
@@ -123,8 +134,8 @@ function savedPaper(overrides = {}) {
     year: 2024,
     examBoard: 'ECZ',
     status: 'draft',
-    // A paper cannot publish without a source (the rules refuse a learner read
-    // of one that has none), so every fixture that reaches Publish carries it.
+    // A paper is never published without a source, so every fixture that
+    // reaches Publish carries one.
     source: 'ecz',
     isOfficial: true,
     sourceConfidence: 'explicit',
@@ -139,7 +150,7 @@ function savedPaper(overrides = {}) {
 }
 
 function renderStudio() {
-  return render(<MemoryRouter><PastPaperStudio /></MemoryRouter>)
+  return render(<MemoryRouter><ToastProvider><PastPaperStudio /></ToastProvider></MemoryRouter>)
 }
 
 /** The one updatePaper call that carries `status` — the publish/unpublish write. */
@@ -156,6 +167,8 @@ beforeEach(() => {
   mockUploadAsset.mockReset()
   quizQuestionCount = 0
   quizExists = true
+  quizUnanswered = 0
+  routeParams = { paperId: 'paper-1' }
   searchQuery = 'step=publish'
   mockFindPaperByKey.mockReset()
   mockFindPaperByKey.mockResolvedValue(null)
@@ -211,7 +224,7 @@ describe('PastPaperStudio — publishing without a quiz', () => {
     renderStudio()
 
     expect(await screen.findByText('No quiz attached yet.')).toBeInTheDocument()
-    expect(screen.getByText(/visible to learners now/)).toBeInTheDocument()
+    expect(screen.getByText(/Learners will see this paper/)).toBeInTheDocument()
     // Informational, not an error: the button stays live.
     expect(screen.getByRole('button', { name: /Publish paper/ })).toBeEnabled()
   })
@@ -365,7 +378,7 @@ describe('PastPaperStudio — unpublishing a live paper', () => {
     expect(screen.getByText(/Learners can no longer see this paper/)).toBeInTheDocument()
   })
 
-  it('never offers "Discard draft" on a paper that has been live', async () => {
+  it('never offers "Delete draft" on a paper that has been live', async () => {
     // Discard DELETES the paper and its uploaded files. Unpublishing must not
     // move a destructive button into reach of an admin who only meant to hide
     // a paper for ten minutes.
@@ -374,11 +387,11 @@ describe('PastPaperStudio — unpublishing a live paper', () => {
     mockGetPaper.mockResolvedValue(livePaper())
     renderStudio()
     await screen.findByRole('button', { name: 'Unpublish' })
-    expect(screen.queryByRole('button', { name: 'Discard draft' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete draft' })).not.toBeInTheDocument()
 
     await confirmUnpublish(user)
 
-    expect(screen.queryByRole('button', { name: 'Discard draft' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete draft' })).not.toBeInTheDocument()
   })
 
   it('offers no Unpublish on a paper that was never published', async () => {
@@ -387,7 +400,7 @@ describe('PastPaperStudio — unpublishing a live paper', () => {
     await screen.findByRole('button', { name: /Publish paper/ })
     expect(screen.queryByRole('button', { name: 'Unpublish' })).not.toBeInTheDocument()
     // …and a draft still gets its Discard action.
-    expect(screen.getByRole('button', { name: 'Discard draft' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete draft' })).toBeInTheDocument()
   })
 
   it('writes nothing until the confirm dialog is confirmed', async () => {
@@ -501,7 +514,7 @@ describe('PastPaperStudio — the Add quiz deep link', () => {
     mockGetPaper.mockResolvedValue(savedPaper({ status: 'published', quizStatus: 'pending' }))
     renderStudio()
 
-    expect(await screen.findByText('Quiz authoring')).toBeInTheDocument()
+    expect(await screen.findByText('Quiz for this paper')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Skip for now/ })).toBeInTheDocument()
   })
 
@@ -511,6 +524,17 @@ describe('PastPaperStudio — the Add quiz deep link', () => {
     renderStudio()
 
     expect(await screen.findByText(/Drag & drop files here/)).toBeInTheDocument()
+  })
+})
+
+describe('PastPaperStudio — the step buttons', () => {
+  it('a tap on Publish while the quiz is not done opens the Quiz step, not nothing', async () => {
+    searchQuery = ''
+    mockGetPaper.mockResolvedValue(savedPaper())
+    renderStudio()
+    await screen.findByText(/Drag & drop files here/)
+    await userEvent.click(screen.getByRole('button', { name: 'Publish' }))
+    expect(await screen.findByText('Quiz for this paper')).toBeInTheDocument()
   })
 })
 
@@ -524,6 +548,8 @@ describe('PastPaperStudio — a published paper cannot lose its last file', () =
     const user = userEvent.setup()
     const remove = await screen.findAllByRole('button', { name: /remove/i })
     await user.click(remove[0])
+    const question = screen.queryByRole('alertdialog')
+    if (question) await user.click(within(question).getByRole('button', { name: 'Remove file' }))
   }
 
   it('refuses the removal and writes nothing', async () => {
@@ -560,16 +586,17 @@ describe('PastPaperStudio — a published paper cannot lose its last file', () =
 
 describe('PastPaperStudio — a paper cannot publish without a source', () => {
   it('refuses to publish a paper with no source, and writes nothing', async () => {
-    // Acceptance criterion 1. This is not a nicety: firestore.rules refuses a
-    // learner read of a published paper with no established source, so
-    // publishing one would produce a paper that is "live" and unopenable.
+    // Learners could open it, and nothing on it would say whether it is a real
+    // ECZ paper or a mock.
     const user = userEvent.setup()
     mockGetPaper.mockResolvedValue(savedPaper({ source: null, sourceConfidence: 'unknown' }))
     renderStudio()
 
     await user.click(await screen.findByRole('button', { name: /Publish paper/ }))
 
-    expect(await screen.findByText(/Choose a source/i)).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Choose a source/i)
+    // The admin is taken to the field that is missing, and it is marked.
+    expect(screen.getByLabelText(/^Source/)).toHaveAttribute('aria-invalid', 'true')
     expect(mockUpdatePaper.mock.calls.filter(([, f]) => 'status' in f)).toHaveLength(0)
   })
 
@@ -694,6 +721,7 @@ describe('PastPaperStudio — changes made while a file uploads', () => {
     await userEvent.upload(document.querySelector('input[type="file"]'), new File([new Uint8Array([1])], 'new.jpg', { type: 'image/jpeg' }))
     await waitFor(() => expect(finish).toBeTypeOf('function'))
     await userEvent.click(screen.getAllByRole('button', { name: /remove/i })[0])
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove file' }))
     await waitFor(() => expect(screen.queryByText('p.pdf')).not.toBeInTheDocument())
     finish({ path: 'papers/a/p/assets/1-x-new.jpg', filename: 'new.jpg', size: 1, contentType: 'image/jpeg' })
 
@@ -702,5 +730,165 @@ describe('PastPaperStudio — changes made while a file uploads', () => {
       const saves = mockUpdatePaper.mock.calls.filter(([, f]) => 'assets' in f)
       expect(saves.at(-1)[1].assets.map((a) => a.filename)).toEqual(['new.jpg'])
     })
+  })
+})
+
+describe('PastPaperStudio — opening New paper', () => {
+  beforeEach(() => { routeParams = {}; searchQuery = '' })
+  const upload = (name = 'maths.pdf', type = 'application/pdf') => userEvent.upload(
+    document.querySelector('input[type="file"]'), new File([new Uint8Array([1])], name, { type }), { applyAccept: false },
+  )
+
+  it('creates nothing until there is something to keep', async () => {
+    const { unmount } = renderStudio()
+    expect(await screen.findByText(/Drag & drop files here/)).toBeInTheDocument()
+    expect(screen.getByText(/Nothing is saved until you do/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete draft' })).not.toBeInTheDocument()
+    unmount()
+    expect(mockCreatePaper).not.toHaveBeenCalled()
+  })
+
+  it('creates one paper for the first file, moves to its own address and keeps the file on screen', async () => {
+    mockUploadAsset.mockResolvedValue({ path: 'a/1.pdf', filename: 'maths.pdf', size: 1, contentType: 'application/pdf' })
+    renderStudio()
+    await screen.findByText(/Drag & drop files here/)
+    await upload()
+
+    expect(await screen.findByText('maths.pdf')).toBeInTheDocument()
+    expect(mockCreatePaper).toHaveBeenCalledTimes(1)
+    expect(mockUploadAsset.mock.calls[0][0].paperId).toBe('new-paper')
+    expect(mockNavigate).toHaveBeenCalledWith('/admin/papers/new-paper/edit', { replace: true })
+    expect(mockGetPaper).not.toHaveBeenCalled()
+  })
+
+  it('does not load the page again when the address becomes the new paper', async () => {
+    mockUploadAsset.mockResolvedValue({ path: 'a/1.pdf', filename: 'maths.pdf', size: 1, contentType: 'application/pdf' })
+    mockNavigate.mockImplementation((to) => { if (to === '/admin/papers/new-paper/edit') routeParams = { paperId: 'new-paper' } })
+    renderStudio()
+    await screen.findByText(/Drag & drop files here/)
+    await upload()
+    expect(await screen.findByText('Edit past paper')).toBeInTheDocument()
+    expect(screen.getByText('maths.pdf')).toBeInTheDocument()
+    expect(mockGetPaper).not.toHaveBeenCalled()
+    mockNavigate.mockReset()
+  })
+
+  it('creates nothing for a file it cannot take, and says which one', async () => {
+    renderStudio()
+    await screen.findByText(/Drag & drop files here/)
+    await upload('photo.heic', 'image/heic')
+    expect(await screen.findByRole('alert')).toHaveTextContent('“photo.heic” was not added.')
+    expect(mockCreatePaper).not.toHaveBeenCalled()
+  })
+})
+
+describe('PastPaperStudio — typed details are not lost', () => {
+  it('saves a draft by itself once it has a source', async () => {
+    searchQuery = 'step=details'
+    mockGetPaper.mockResolvedValue(savedPaper())
+    renderStudio()
+    fireEvent.change(await screen.findByLabelText(/^Total marks/), { target: { value: '50' } })
+    await waitFor(() => expect(mockUpdatePaper.mock.calls.at(-1)?.[1]).toMatchObject({ totalMarks: 50 }), { timeout: 3000 })
+    expect(await screen.findByText('Details saved.')).toBeInTheDocument()
+  })
+
+  it('does not send half-made changes to learners from a live paper, and asks before they are lost', async () => {
+    searchQuery = 'step=details'
+    mockGetPaper.mockResolvedValue(savedPaper({ status: 'published' }))
+    renderStudio()
+    fireEvent.change(await screen.findByLabelText(/^Total marks/), { target: { value: '50' } })
+    await new Promise((resolve) => { setTimeout(resolve, 1100) })
+    expect(mockUpdatePaper).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Close' }))
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Leave without saving?')
+  })
+
+  it('marks Source, and shows the message, when Continue is pressed without one', async () => {
+    searchQuery = 'step=details'
+    const seen = vi.fn()
+    window.HTMLElement.prototype.scrollIntoView = seen
+    mockGetPaper.mockResolvedValue(savedPaper({ source: null }))
+    renderStudio()
+    fireEvent.click(await screen.findByRole('button', { name: /Continue/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Choose a source/)
+    expect(screen.getByLabelText(/^Source/)).toHaveAttribute('aria-invalid', 'true')
+    expect(seen).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: /Continue/ }))
+    await waitFor(() => expect(seen).toHaveBeenCalledTimes(2))
+    delete window.HTMLElement.prototype.scrollIntoView
+  })
+})
+
+describe('PastPaperStudio — removing a file', () => {
+  beforeEach(() => { searchQuery = 'step=upload' })
+  const second = { path: 'papers/a/p/2.jpg', filename: 'page2.jpg', size: 1, contentType: 'image/jpeg' }
+
+  it('asks first, naming the file, and says learners lose it on a live paper', async () => {
+    mockGetPaper.mockResolvedValue(savedPaper({ status: 'published', assets: [...savedPaper().assets, second] }))
+    renderStudio()
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove page2.jpg' }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('page2.jpg')
+    expect(dialog).toHaveTextContent(/Learners can see this paper now/)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(mockUpdatePaper).not.toHaveBeenCalled()
+    expect(mockDeletePdf).not.toHaveBeenCalled()
+  })
+
+  it('keeps the stored file when the paper could not be saved', async () => {
+    mockGetPaper.mockResolvedValue(savedPaper({ assets: [...savedPaper().assets, second] }))
+    mockUpdatePaper.mockRejectedValueOnce(new Error('offline'))
+    renderStudio()
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove page2.jpg' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove file' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be removed/)
+    expect(mockDeletePdf).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Remove page2.jpg' })).toBeInTheDocument()
+  })
+
+  it('deletes the stored file after the paper was saved without it', async () => {
+    mockGetPaper.mockResolvedValue(savedPaper({ assets: [...savedPaper().assets, second] }))
+    renderStudio()
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove page2.jpg' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove file' }))
+    await waitFor(() => expect(mockDeletePdf).toHaveBeenCalledWith(second.path))
+    expect(mockUpdatePaper.mock.invocationCallOrder[0]).toBeLessThan(mockDeletePdf.mock.invocationCallOrder[0])
+  })
+})
+
+describe('PastPaperStudio — a quiz with unanswered questions', () => {
+  it('does not go live, and says how many and where to answer them', async () => {
+    quizQuestionCount = 50
+    quizUnanswered = 20
+    mockGetPaper.mockResolvedValue(savedPaper({ pendingQuizId: 'draft-q' }))
+    renderStudio()
+    expect(await screen.findByText('20 questions have no answer yet.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Publish paper/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/20 questions have no answer yet/)
+    expect(setDoc).not.toHaveBeenCalled()
+    expect(mockUpdatePaper).not.toHaveBeenCalled()
+  })
+
+  it('can still put the paper up with the quiz to follow', async () => {
+    quizQuestionCount = 50
+    quizUnanswered = 1
+    mockGetPaper.mockResolvedValue(savedPaper({ pendingQuizId: 'draft-q' }))
+    renderStudio()
+    fireEvent.click(await screen.findByRole('button', { name: /quiz later/ }))
+    await waitFor(() => expect(publishWrite()).toMatchObject({ status: 'published', quizId: null, pendingQuizId: 'draft-q' }))
+    expect(setDoc).not.toHaveBeenCalled()
+  })
+
+  it('reads the quiz again before publishing, so answers chosen in another tab count', async () => {
+    quizQuestionCount = 50
+    quizUnanswered = 20
+    mockGetPaper.mockResolvedValue(savedPaper({ pendingQuizId: 'draft-q' }))
+    renderStudio()
+    await screen.findByText('20 questions have no answer yet.')
+    quizUnanswered = 0
+    fireEvent.click(screen.getByRole('button', { name: /Publish paper/ }))
+    await waitFor(() => expect(publishWrite()).toMatchObject({ quizId: 'draft-q' }))
+    expect(await screen.findByText('Grade 7 Mathematics 2024 is live')).toBeInTheDocument()
   })
 })

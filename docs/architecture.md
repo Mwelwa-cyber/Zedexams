@@ -1312,6 +1312,11 @@ Two guards were extended by what this phase ran into. The boundary scan now **re
 
 **Phase 3 — Assessment Engine. ALL THREE CUTOVERS BUILT; ALL THREE FLAGS STILL OFF.** Extract the engine (schema + normaliser + runner) seeded from `functions/shared/assessment/` and the best of `QuizRunnerV2`. Old runners keep working until their consumer is switched; results/leaderboard writes must stay byte-compatible. The plan is [`phase3-plan.md`](phase3-plan.md).
 
+> **2026-12-24: the past-paper switch is gone.** `/papers/:paperId/quiz` has one
+> runner of its own and reads no flag, so `assessmentEngine.pastPaperQuiz` was
+> removed. The engine switches are `quiz` and `game`. What follows about the
+> past-paper switch is history.
+
 As of 2026-08-14 the games cutover (`timed_quiz`) has landed, which was the last item in that plan's §10.1 work order. **This is not the same thing as the phase being finished**, and the distinction is the one the freeze clause below turns on: the code for all three runners now exists behind `featureFlags.assessmentEngine.{pastPaperQuiz,quiz,game}`, and every one of those switches — plus `rolloutPercent` — is still at its fail-closed default. No learner has met the engine. What remains is the ramp, which is an operator sequence rather than a pull request: rehearse the rollback on the live toggle (§5.1 criterion 7, the one criterion no diff can discharge), then flip and raise past-paper → quizzes → games, watching §7.2's `assessment_engine_path` event and §7.3's rollback triggers. Do not read "the cutovers are built" as the rollout condition being met.
 
 Scope and order were settled 2026-08-05, and differ from this entry's original text in three ways:

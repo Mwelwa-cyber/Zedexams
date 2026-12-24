@@ -248,28 +248,28 @@ export function deriveInsights(settings = {}, stats = {}) {
   if (alerts && monthly > 0 && Number.isFinite(stats.aiMonthUsd)) {
     const pct = Math.round((stats.aiMonthUsd / monthly) * 100)
     if (pct >= 80) {
-      push('ai-monthly', pct >= 100 ? 'alert' : 'warn', `30-day AI spend is at ${pct}% of the monthly budget ($${stats.aiMonthUsd.toFixed(2)} of $${monthly.toFixed(2)}).`, { label: 'AI costs', to: '/admin/ai-costs' })
+      push('ai-monthly', pct >= 100 ? 'alert' : 'warn', `AI spend in the last 30 days is ${pct}% of the monthly budget ($${stats.aiMonthUsd.toFixed(2)} of $${monthly.toFixed(2)}).`, { label: 'AI costs', to: '/admin/ai-costs' })
     }
   }
   if (alerts && stats.aiAnomalous) {
-    push('ai-anomaly', 'warn', "Today's AI spend is more than 2× the recent daily median.", { label: 'AI costs', to: '/admin/ai-costs' })
+    push('ai-anomaly', 'warn', 'AI spend today is more than twice a usual day.', { label: 'AI costs', to: '/admin/ai-costs' })
   }
 
   if (stats.health && stats.health.healthy === false) {
-    push('fleet', 'alert', `Marshal reports the agent fleet unhealthy${stats.health.summary ? `: ${stats.health.summary}` : '.'}`, { label: 'Company HQ', to: '/admin/company' })
+    push('fleet', 'alert', `The hourly check found a problem${stats.health.summary ? `: ${stats.health.summary}` : '.'}`, { label: 'Company HQ', to: '/admin/company' })
   }
   if (Number(stats.pendingPayments) > 0) {
-    push('payments', 'info', `${stats.pendingPayments} payment${stats.pendingPayments === 1 ? '' : 's'} pending confirmation.`, { label: 'Payments', to: '/admin/payments' })
+    push('payments', 'info', `${stats.pendingPayments} payment${stats.pendingPayments === 1 ? '' : 's'} waiting to be confirmed.`, { label: 'Payments', to: '/admin/payments' })
   }
   if (Number(stats.agentQueue) > 0) {
-    push('agents', 'info', `${stats.agentQueue} agent job${stats.agentQueue === 1 ? '' : 's'} awaiting approval.`, { label: 'AI agents', to: '/admin/agents' })
+    push('agents', 'info', `${stats.agentQueue} AI draft${stats.agentQueue === 1 ? '' : 's'} waiting for you.`, { label: 'AI agents', to: '/admin/agents' })
   }
   if (Number(stats.pendingContent) > 0) {
-    push('content', 'info', `${stats.pendingContent} content item${stats.pendingContent === 1 ? '' : 's'} in the approval queue.`, { label: 'Approvals', to: '/admin/approvals' })
+    push('content', 'info', `${stats.pendingContent} ${stats.pendingContent === 1 ? 'note or quiz' : 'notes and quizzes'} waiting to be approved.`, { label: 'Approvals', to: '/admin/approvals' })
   }
 
   if (!out.length) {
-    push('all-clear', 'good', 'No alerts — the platform looks healthy.', null)
+    push('all-clear', 'good', 'Nothing needs a look.', null)
   }
   return out
 }

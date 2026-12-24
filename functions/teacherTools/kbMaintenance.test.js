@@ -37,6 +37,7 @@ function docRef(path) {
       if (failReads) throw new Error("backend unavailable");
       return snapOf(path);
     },
+    delete: async () => store.delete(path),
     set: async (data, opts) => {
       store.set(path, opts && opts.merge ? {...(store.get(path) || {}), ...data} : data);
     },
@@ -67,6 +68,7 @@ const db = {
     const writes = [];
     return {
       set: (ref, data, opts) => writes.push(() => ref.set(data, opts)),
+      delete: (ref) => writes.push(async () => store.delete(ref.path)),
       commit: async () => {
         for (const w of writes) await w();
       },
@@ -157,6 +159,15 @@ const rejectsWith = (promise, code) => assert.rejects(promise, (e) => e.code ===
     await rejectsWith(del("kb-previous"), "failed-precondition");
     failReads = true;
     await rejectsWith(del("kb-previous"), "unavailable");
+  });
+
+  await test("deleting a version also clears an upload nobody finished", async () => {
+    store.set("cbcKnowledgeBase/_meta", {version: "kb-live"});
+    store.set("cbcKnowledgeBase/kb-new/draftTopics/a", {topic: "Matter"});
+    store.set("cbcKnowledgeBase/kb-new/uploadStatus/f", {status: "error"});
+    store.set("cbcKnowledgeBase/kb-live/topics/a", {topic: "Sets"});
+    await cleanupArchivedSyllabusData({data: {mode: "delete-version", version: "kb-new", confirmVersion: "kb-new"}});
+    assert.deepStrictEqual([...store.keys()].sort(), ["cbcKnowledgeBase/_meta", "cbcKnowledgeBase/kb-live/topics/a"]);
   });
 
   await test("coverage is keyed by the topic name the teacher picks", async () => {

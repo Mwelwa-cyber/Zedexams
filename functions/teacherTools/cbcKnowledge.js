@@ -19,6 +19,7 @@ const {
 } = require("./privateCurriculum");
 const {buildModuleId} = require("./curriculumModuleSchema");
 const {getLearningEnvironment} = require("./learningEnvironments");
+const {gradeLabelFor, subjectLabelFor} = require("./assessmentLabels");
 const {
   getCurriculumDataTopics,
   invalidateCache: invalidateSyllabiCache,
@@ -1219,13 +1220,17 @@ async function resolveCbcContext({
       `"${subject}" isn't part of the Grade ${gradeLabel} syllabus in the ` +
       `2023 CBC framework. Official subjects for Grade ${gradeLabel}: ` +
       `${official.join(", ")}. Used general CBC knowledge.`;
+  } else if (classification === "in_syllabus" && suggestions.length) {
+    // Topics came back for this grade + subject, so its syllabus IS here: it
+    // is this topic that is not on it.
+    kbWarning =
+      `"${topic}" isn't in the ${gradeLabelFor(grade)} ` +
+      `${subjectLabelFor(subject, grade)} syllabus, so general CBC ` +
+      `knowledge was used. Topics that are in it: ${suggestions.join(", ")}.`;
   } else if (classification === "in_syllabus") {
     kbWarning =
-      `"${subject}" is a valid Grade ${gradeLabel} subject, but the syllabus ` +
-      `for it hasn't been uploaded yet — used general CBC knowledge. ` +
-      (suggestions.length ?
-        `Nearby verified topics: ${suggestions.join(", ")}.` :
-        "");
+      `The ${gradeLabelFor(grade)} ${subjectLabelFor(subject, grade)} ` +
+      `syllabus hasn't been uploaded yet, so general CBC knowledge was used.`;
   } else if (suggestions.length) {
     kbWarning =
       `"${topic}" isn't in our verified syllabus list yet — used general ` +

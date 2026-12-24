@@ -34,7 +34,15 @@ vi.mock('../../../hooks/firestore/adminData.js', () => ({
   getLearnerGameScoresForAdmin: () => Promise.resolve([]),
   getLearnerNoteProgressForAdmin: () => Promise.resolve([]),
 }))
-vi.mock('../../adminUsers/index.js', () => ({ UserRecordCard: () => null }))
+vi.mock('../../adminUsers/index.js', async () => ({
+  UserRecordCard: () => null,
+  GuardianCard: () => null,
+  UserStatusBadge: ({ status }) => <span>{`status:${status}`}</span>,
+  planLine: (await vi.importActual('../../adminUsers/lib/userRecordCore')).planLine,
+  searchWords: (await vi.importActual('../../adminUsers/lib/userListCore')).searchWords,
+  useListAddress: (await vi.importActual('../../adminUsers/hooks/useListAddress')).useListAddress,
+  useReadRest: () => false,
+}))
 vi.mock('firebase/firestore', async (importOriginal) => ({
   ...(await importOriginal()),
   doc: () => ({}),
@@ -58,9 +66,16 @@ function renderProfile() {
 }
 
 describe('AdminLearners', () => {
+  it('opens without reading the test results, and the name leads to the learner', () => {
+    render(<MemoryRouter><AdminLearners /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: 'Chanda Mwale' })).toHaveAttribute('href', '/admin/learners/l1')
+    expect(getResultsInWindow).not.toHaveBeenCalled()
+  })
+
   it('reports results it could not load, and recovers on Try again', async () => {
     getResultsInWindow.mockRejectedValueOnce(new Error('offline')).mockResolvedValue([])
     render(<MemoryRouter><AdminLearners /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: 'Show tests and averages' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load test results')
     expect(screen.queryByText('No tests in 90 days')).not.toBeInTheDocument()
 
@@ -68,11 +83,15 @@ describe('AdminLearners', () => {
     expect(await screen.findByText('No tests in 90 days')).toBeInTheDocument()
   })
 
-  it('shows a lapsed plan as Free', async () => {
-    getResultsInWindow.mockResolvedValue([])
+  it('reads the results by itself when a filter needs them', async () => {
+    getResultsInWindow.mockResolvedValue([{ id: 'r', userId: 'l1', percentage: 60, subject: 'Science' }])
+    render(<MemoryRouter initialEntries={['/admin/learners?show_only=active']}><AdminLearners /></MemoryRouter>)
+    expect(await screen.findByText('1 test, average 60%')).toBeInTheDocument()
+  })
+
+  it('says when a plan ended instead of calling it paid', () => {
     render(<MemoryRouter><AdminLearners /></MemoryRouter>)
-    await screen.findByText('Chanda Mwale')
-    expect(screen.queryByText('⭐ Premium')).not.toBeInTheDocument()
+    expect(screen.getByText('Free (Premium ended 1 Jan 2020)')).toBeInTheDocument()
   })
 })
 
@@ -82,7 +101,10 @@ describe('AdminLearnerProfile', () => {
     renderProfile()
     expect(await screen.findByText(/Could not load this learner’s tests/)).toBeInTheDocument()
     expect(screen.queryByText('No tests yet')).not.toBeInTheDocument()
-    expect(screen.getByText('Free plan')).toBeInTheDocument()
+    expect(screen.getByText('Free (Premium ended 1 Jan 2020)')).toBeInTheDocument()
+    expect(screen.getByText('status:active')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Account and actions' })).toHaveAttribute('href', '/admin/users/l1')
+    expect(screen.queryByText(/l1/)).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('No tests yet')).toBeInTheDocument()

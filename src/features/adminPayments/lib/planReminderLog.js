@@ -46,7 +46,7 @@ export function personName(user) {
 
 export function resultLabel(row) {
   if (row.status === 'sent') return 'Sent'
-  if (row.status === 'failed') return row.code && row.code !== 'error' ? `Failed (${row.code})` : 'Failed'
+  if (row.status === 'failed') return 'Failed: the email did not go out'
   if (row.reason === 'emails_off') return 'Not sent: emails turned off'
   if (row.reason === 'no_email') return 'Not sent: no email address'
   return 'Not sent'

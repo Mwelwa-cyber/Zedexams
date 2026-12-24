@@ -1,8 +1,10 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { countBlanks, statementLabel, BLANK_TOKEN } from '../../../utils/fillBlanks.js'
 import { resolveNumericTolerance } from '../../../utils/numericTolerance.js'
 import { clampInt } from '../../../utils/inputs.js'
 import { questionValidationStatus } from '../../../utils/quizEngineAdapter.js'
+import { isAnswerMissing } from '../../../utils/quizValidation.js'
+import { measureTopChrome } from '../lib/topChrome.js'
 import { sanitizeBulkPatch } from '../lib/bulkQuestionOps.js'
 import { MAX_BULK_ADD_QUESTIONS } from '../../../utils/quizSections.js'
 import {
@@ -226,7 +228,8 @@ function applyQuestionTypeChange(question, nextType, setField) {
   setField('type', nextType)
   if (nextType === 'tf') {
     setField('options', ['True', 'False'])
-    setField('correctAnswer', 0)
+    // Nobody has said True or False yet.
+    setField('correctAnswer', '')
   } else if (nextType === 'short_answer' || nextType === 'diagram' || nextType === 'fill') {
     setField('options', [])
     setField('correctAnswer', typeof question.correctAnswer === 'string' ? question.correctAnswer : '')
@@ -250,7 +253,7 @@ function applyQuestionTypeChange(question, nextType, setField) {
     setField('options', [])
     setField('correctAnswer',
       typeof question.correctAnswer === 'number' && Number.isFinite(question.correctAnswer)
-        ? question.correctAnswer : 0)
+        ? question.correctAnswer : '')
     setField('tolerance', resolveNumericTolerance(question))
     if (question.subtype) setField('subtype', null)
   } else if (nextType === 'hotspot') {
@@ -265,8 +268,18 @@ function applyQuestionTypeChange(question, nextType, setField) {
     if (question.subtype) setField('subtype', null)
   } else if (!Array.isArray(question.options) || question.options.length < 4) {
     setField('options', ['', '', '', ''])
-    setField('correctAnswer', 0)
+    setField('correctAnswer', '')
   }
+}
+
+// Said on the card itself: nobody has chosen the right answer yet.
+function NoAnswerNote({ question }) {
+  if (!isAnswerMissing(question)) return null
+  return (
+    <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-black text-amber-900">
+      No answer chosen
+    </p>
+  )
 }
 
 function parseWordBank(text) {
@@ -1292,7 +1305,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
           )}
           {isNew && <span className="theme-text-muted text-xs font-bold">New question</span>}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <QuestionAiAssistant
             question={question}
             subject={quizContext.subject}
@@ -1308,7 +1321,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
             onChange={event => {
               applyQuestionTypeChange(question, event.target.value, (field, value) => onChange(sectionIndex, field, value))
             }}
-            className={joinClasses('theme-input rounded-lg border px-2 py-1 text-xs outline-none', theme.focus)}
+            className={joinClasses('theme-input max-w-full rounded-lg border px-2 py-1 text-xs outline-none', theme.focus)}
           >
             {QUESTION_TYPE_OPTIONS.map(option => (
               <option key={option.value} value={option.value}>{option.label}</option>
@@ -1318,7 +1331,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
             <select
               value={question.subtype ?? ''}
               onChange={event => set('subtype', event.target.value || null)}
-              className={joinClasses('theme-input rounded-lg border px-2 py-1 text-xs outline-none', theme.focus)}
+              className={joinClasses('theme-input max-w-full rounded-lg border px-2 py-1 text-xs outline-none', theme.focus)}
               title="MCQ subtype — controls option input style"
             >
               {SUBTYPE_OPTIONS.map(option => (
@@ -1330,7 +1343,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
             <select
               value={question.partId ?? ''}
               onChange={event => onAssignToPart(sectionId, event.target.value || null)}
-              className={joinClasses('theme-input rounded-lg border px-2 py-1 text-xs outline-none', theme.focus)}
+              className={joinClasses('theme-input max-w-full rounded-lg border px-2 py-1 text-xs outline-none', theme.focus)}
               title="Move this question into a Part"
             >
               <option value="">Ungrouped</option>
@@ -1474,7 +1487,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
           <select
             value={question.imagePosition ?? 'above'}
             onChange={event => set('imagePosition', event.target.value === 'above' ? null : event.target.value)}
-            className={joinClasses('theme-input rounded-lg border px-2 py-1 text-xs outline-none', theme.focus)}
+            className={joinClasses('theme-input max-w-full rounded-lg border px-2 py-1 text-xs outline-none', theme.focus)}
           >
             {IMAGE_POSITION_OPTIONS.map(option => (
               <option key={option.value} value={option.value}>{option.label}</option>
@@ -1643,19 +1656,19 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
           <p className="theme-text-muted text-xs font-bold">
             Numeric answer — accepted within ±tolerance of the correct value
           </p>
+          <NoAnswerNote question={question} />
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="theme-accent-bg flex items-center gap-2 rounded-xl border-2 border-[var(--accent)] p-3">
               <span className={joinClasses('text-lg', theme.accentText)}>=</span>
               <input
                 type="number"
                 step="any"
-                value={typeof question.correctAnswer === 'number' ? question.correctAnswer : Number(question.correctAnswer) || 0}
+                value={isAnswerMissing(question) ? '' : Number(question.correctAnswer) || 0}
                 onChange={event => {
-                  // Allow blank → 0 fallback (the schema will reject NaN
-                  // on save anyway; we want a finite number in the field).
+                  // An empty box is "no answer yet", never 0.
                   const raw = event.target.value
-                  const parsed = raw === '' ? 0 : Number(raw)
-                  set('correctAnswer', Number.isFinite(parsed) ? parsed : 0)
+                  const parsed = Number(raw)
+                  set('correctAnswer', raw === '' || !Number.isFinite(parsed) ? '' : parsed)
                 }}
                 placeholder="Correct answer (e.g. 3.14)"
                 className="theme-text flex-1 border-none bg-transparent text-sm font-semibold outline-none"
@@ -1696,6 +1709,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
               ? 'Sentence-ordering — paste each candidate paragraph variant as one option'
               : 'Answer choices - click the radio to mark the correct one'}
           </p>
+          <NoAnswerNote question={question} />
           {question.options.map((option, optionIndex) => {
             const optionMedia = Array.isArray(question.optionMedia) ? question.optionMedia[optionIndex] : null
             const showOptionImage = !isTrueFalse && !optionsAsTextarea
@@ -2012,7 +2026,7 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
             </span>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <QuestionAiAssistant
             question={question}
             subject={quizContext.subject}
@@ -2031,7 +2045,7 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
               // The option boxes below read their text once, when they mount.
               setAiResetKey(k => k + 1)
             }}
-            className="theme-input rounded-lg border px-2 py-1 text-xs outline-none focus:border-[var(--accent)]"
+            className="theme-input max-w-full rounded-lg border px-2 py-1 text-xs outline-none focus:border-[var(--accent)]"
           >
             {passageTypeOptions(question.type).map(option => (
               <option key={option.value} value={option.value}>{option.label}</option>
@@ -2041,7 +2055,7 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
             <select
               value={question.subtype ?? ''}
               onChange={event => set('subtype', event.target.value || null)}
-              className="theme-input rounded-lg border px-2 py-1 text-xs outline-none focus:border-[var(--accent)]"
+              className="theme-input max-w-full rounded-lg border px-2 py-1 text-xs outline-none focus:border-[var(--accent)]"
               title="MCQ subtype"
             >
               {SUBTYPE_OPTIONS.map(option => (
@@ -2058,7 +2072,7 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
                   onMoveToPassage(currentSectionId, question.localId || question._id, target)
                 }
               }}
-              className="theme-input rounded-lg border px-2 py-1 text-xs outline-none focus:border-[var(--accent)]"
+              className="theme-input max-w-full rounded-lg border px-2 py-1 text-xs outline-none focus:border-[var(--accent)]"
               title="Link this question to another passage"
             >
               {passageOptions.map(option => (
@@ -2123,6 +2137,7 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
             ? 'Sentence-ordering — paste each candidate paragraph variant as one option'
             : 'Answer choices'}
         </p>
+        <NoAnswerNote question={question} />
         {question.options.map((_, optionIndex) => {
           // Render one row per real option — NOT a fixed A–F list. A passage
           // MCQ with 4 options must show 4 slots; iterating QUESTION_LETTERS
@@ -2293,7 +2308,7 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
             className="theme-text w-10 bg-transparent text-center text-xs font-black outline-none"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <ValidationStatusChip question={question} />
           <ImportProvenanceBadge question={question} />
           <ShowOnPaperLink question={question} onShowOnPaper={onShowOnPaper} />
@@ -2419,12 +2434,12 @@ const PassageSectionCard = memo(function PassageSectionCard({
             </p>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           {Array.isArray(parts) && parts.length > 0 && onAssignToPart && (
             <select
               value={section.partId ?? ''}
               onChange={event => onAssignToPart(section.id, event.target.value || null)}
-              className="theme-input rounded-lg border px-2 py-1 text-xs outline-none focus:border-[var(--accent)]"
+              className="theme-input max-w-full rounded-lg border px-2 py-1 text-xs outline-none focus:border-[var(--accent)]"
               title="Move this passage into a Part"
             >
               <option value="">Ungrouped</option>
@@ -2607,6 +2622,20 @@ function BulkActionBar({ count, theme, onClear, onDelete, onSetMarks, onApplyPat
   // "Tag all" form state — applied together via one sanitized patch so a
   // half-filled form only touches the fields the teacher actually set.
   const [showTags, setShowTags] = useState(false)
+  // Pinned below the page header and the row of question numbers, both of
+  // which used to cover it on a phone.
+  const barRef = useRef(null)
+  const [topOffset, setTopOffset] = useState(8)
+  useLayoutEffect(() => {
+    if (count <= 0) return undefined
+    const update = () => {
+      const strip = document.querySelector('.quiz-jump-strip')
+      setTopOffset(measureTopChrome(barRef.current) + 6 + (strip ? strip.offsetHeight + 6 : 0))
+    }
+    update()
+    window.addEventListener('resize', update, { passive: true })
+    return () => window.removeEventListener('resize', update)
+  }, [count])
   const [tagForm, setTagForm] = useState({
     topic: '', subtopic: '', competency: '', specificOutcome: '', curriculum: '', difficulty: '', bloom: '',
   })
@@ -2629,13 +2658,15 @@ function BulkActionBar({ count, theme, onClear, onDelete, onSetMarks, onApplyPat
     <div
       role="region"
       aria-label={`${count} questions selected`}
-      className="sticky top-2 z-30 theme-card theme-border space-y-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-2.5 shadow-md"
+      ref={barRef}
+      style={{ top: topOffset }}
+      className="sticky z-[19] theme-card theme-border space-y-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-2.5 shadow-md"
     >
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm font-black text-amber-900">
           {count} selected
         </span>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <label className="text-xs font-black text-amber-900">Marks:</label>
           <input
             type="number"
@@ -3554,7 +3585,7 @@ export default function QuizSectionsEditor({
               ? 'Collapse a question to one row once it is done.'
               : `${collapseTotals.collapsed} of ${collapseTotals.total} question cards collapsed.`}
           </p>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={collapseFinished}

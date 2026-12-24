@@ -1,13 +1,20 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   collection, query, orderBy, limit, onSnapshot,
   doc, updateDoc, serverTimestamp,
 } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import { useAuth } from '../../../contexts/AuthContext'
+import Button from '../../../shared/components/Button'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
+import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
 import Skeleton from '../../../shared/components/Skeleton'
+import { useToast } from '../../../shared/components/Toast'
+import { settleBlind } from '../../../shared/utils/liveList'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { FEEDBACK_TYPES, FEEDBACK_STATUSES, STUDIO_FEEDBACK_TYPE } from '../../feedback'
+import ReplyPanel from '../components/ReplyPanel'
 import { STUDIO_FEEDBACK_RATING_LABELS, studioToolLabel } from '../../studioFeedback'
 
 // Private inbox for the learner/teacher suggestion box. Admins read every
@@ -58,41 +65,37 @@ function FeedbackCard({ item, onSetStatus, busy }) {
           {meta.emoji}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="font-black text-gray-800 text-sm whitespace-pre-wrap break-words">{item.message}</p>
+          <p className="font-black theme-text text-sm whitespace-pre-wrap break-words">{item.message}</p>
           {item.type === 'studio' && (
             <p className="text-xs font-bold text-amber-700 mt-1" data-testid="studio-rating-line">{studioRatingLine(item)}</p>
           )}
           <div className="flex gap-1.5 mt-2 flex-wrap items-center">
-            <span className="text-xs text-gray-500 font-bold">{meta.label}</span>
+            <span className="text-xs theme-text-muted font-bold">{meta.label}</span>
             {item.role && <span className="bg-violet-100 text-violet-700 text-xs font-bold px-2 py-0.5 rounded-full capitalize">{item.role}</span>}
             <span className={`text-xs font-black px-2 py-0.5 rounded-full ${STATUS_STYLES[item.status] || STATUS_STYLES.new}`}>
-              {STATUS_LABELS[item.status] || item.status}
+              {STATUS_LABELS[item.status] || STATUS_LABELS.new}
             </span>
-            <span className="text-xs text-gray-400">{fmt(item.createdAt)}</span>
+            <span className="text-xs theme-text-muted">{fmt(item.createdAt)}</span>
           </div>
           {(item.name || item.email) && (
-            <p className="text-xs text-gray-500 mt-1.5">
+            <p className="text-xs theme-text-muted mt-1.5">
               From <span className="font-bold">{item.name || 'Unknown'}</span>
               {item.email && (
                 <> · <a className="underline theme-accent-text" href={`mailto:${item.email}`}>{item.email}</a></>
               )}
-              {item.context && <> · <span className="text-gray-400">{item.context}</span></>}
+              {item.context && <> · <span className="theme-text-muted">{item.context}</span></>}
             </p>
           )}
         </div>
       </div>
 
+      <ReplyPanel item={item} kind="feedback" />
+
       <div className="flex flex-wrap gap-2">
-        {FEEDBACK_STATUSES.filter((s) => s !== item.status).map((s) => (
-          <button
-            key={s}
-            type="button"
-            disabled={busy}
-            onClick={() => onSetStatus(item, s)}
-            className="text-xs font-black px-3 py-1.5 rounded-full border theme-border hover:theme-bg-subtle disabled:opacity-50 transition-colors"
-          >
-            Mark {STATUS_LABELS[s]}
-          </button>
+        {FEEDBACK_STATUSES.filter((s) => s !== (item.status || 'new')).map((s) => (
+          <Button key={s} size="sm" className="!min-h-[44px]" variant="secondary" disabled={busy} onClick={() => onSetStatus(item, s)}>
+            Mark {STATUS_LABELS[s].toLowerCase()}
+          </Button>
         ))}
       </div>
     </div>
@@ -106,40 +109,37 @@ export default function FeedbackInbox() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [busy, setBusy] = useState(false)
-  const [toast, setToast] = useState(null)
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [typeFilter, setTypeFilter] = useState('all')
-
-  function show(msg) { setToast(msg); setTimeout(() => setToast(null), 3000) }
+  const toast = useToast()
+  const [params, setParams] = useSearchParams()
+  // The filters live in the address. New first: that is what still needs a look.
+  const statusFilter = params.get('status') || 'new'
+  const typeFilter = params.get('type') || 'all'
+  const put = (key, value, usual) => setParams((prev) => {
+    const next = new URLSearchParams(prev)
+    if (value === usual) next.delete(key)
+    else next.set(key, value)
+    return next
+  }, { replace: true })
 
   useEffect(() => {
-    const q = query(collection(db, 'feedback'), orderBy('createdAt', 'desc'), limit(300))
-    const unsub = onSnapshot(
-      q,
-      // Offline, the listener does not fail: it answers from the device's own
-      // copy, which may hold nothing. That is not an empty inbox. Metadata
-      // changes are asked for so the server's own "empty" still arrives.
-      { includeMetadataChanges: true },
-      (snap) => {
-        setItems(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
-        setLoadFailed(Boolean(snap.docs.length === 0 && snap.metadata?.fromCache))
-        setLoading(false)
-      },
-      (err) => {
-        console.error('Feedback inbox load failed', err)
-        setLoadFailed(true)
-        setLoading(false)
-      },
-    )
-    return unsub
-  }, [reloadKey])
-
-  // A listener that has failed is dead, so trying again means a new one.
-  function retryLoad() {
-    setLoadFailed(false)
     setLoading(true)
-    setReloadKey((k) => k + 1)
-  }
+    setLoadFailed(false)
+    const q = query(collection(db, 'feedback'), orderBy('createdAt', 'desc'), limit(300))
+    // Offline, the listener does not fail: it answers from the device's own
+    // copy, which may hold nothing. That is not an empty inbox.
+    const list = settleBlind((snap) => {
+      setItems(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+      setLoadFailed(false)
+      setLoading(false)
+    }, () => { setLoadFailed(true); setLoading(false) })
+    const stop = onSnapshot(q, { includeMetadataChanges: true }, list.next, (err) => {
+      console.error('Feedback inbox load failed', err)
+      list.stop()
+      setLoadFailed(true)
+      setLoading(false)
+    })
+    return () => { list.stop(); stop() }
+  }, [reloadKey])
 
   const setStatus = useCallback(async (item, status) => {
     setBusy(true)
@@ -149,53 +149,48 @@ export default function FeedbackInbox() {
         reviewedAt: serverTimestamp(),
         reviewedBy: currentUser?.uid || null,
       })
-      show(`Marked "${STATUS_LABELS[status]}"`)
-    } catch (e) {
-      show('Could not update: ' + e.message)
+      toast.success(`Marked ${STATUS_LABELS[status].toLowerCase()}`)
+    } catch {
+      toast.error('That did not save. Try again.')
     }
     setBusy(false)
-  }, [currentUser?.uid])
+  }, [currentUser?.uid, toast])
 
   const filtered = useMemo(() => items.filter((it) =>
     (statusFilter === 'all' || (it.status || 'new') === statusFilter) &&
     (typeFilter === 'all' || it.type === typeFilter),
   ), [items, statusFilter, typeFilter])
 
+  const { shown, more } = useShowMore(filtered, 30, `${statusFilter}|${typeFilter}`)
   const newCount = useMemo(() => items.filter((it) => (it.status || 'new') === 'new').length, [items])
 
   return (
     <div className="space-y-5">
       <SeoHelmet title="Suggestions & requests" noIndex />
-      {toast && (
-        <div className="fixed top-4 right-4 z-50 bg-gray-800 text-white font-bold px-5 py-3 rounded-2xl shadow-lg text-sm max-w-xs">
-          {toast}
-        </div>
-      )}
-
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-black text-gray-800">💡 Suggestions &amp; requests</h1>
-          <p className="text-gray-500 text-sm mt-0.5">What learners and teachers are asking us to build next</p>
+          <h1 className="text-2xl font-black theme-text">Suggestions &amp; requests</h1>
+          <p className="theme-text-muted text-sm mt-0.5">What learners and teachers ask for. Open the reply on one to answer it by email.</p>
         </div>
         {!loading && !loadFailed && (
-          <span className={`text-sm font-black px-3 py-1.5 rounded-full ${newCount > 0 ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-500'}`}>
+          <span className={`shrink-0 whitespace-nowrap text-sm font-black px-3 py-1.5 rounded-full ${newCount > 0 ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-500'}`}>
             {newCount} new
           </span>
         )}
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-2 text-xs">
+      <div className="space-y-2 text-sm">
         <FilterRow
           label="Status"
           value={statusFilter}
-          onChange={setStatusFilter}
+          onChange={(v) => put('status', v, 'new')}
           options={[['all', 'All'], ...FEEDBACK_STATUSES.map((s) => [s, STATUS_LABELS[s]])]}
         />
         <FilterRow
           label="Type"
           value={typeFilter}
-          onChange={setTypeFilter}
+          onChange={(v) => put('type', v, 'all')}
           options={[['all', 'All'], ...INBOX_TYPES.map((t) => [t.value, t.label])]}
         />
       </div>
@@ -204,27 +199,22 @@ export default function FeedbackInbox() {
         <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} height={120} className="!rounded-2xl" />)}
         </div>
-      ) : loadFailed ? (
-        <div role="alert" className="theme-card border theme-border rounded-2xl py-10 px-4 text-center shadow-elev-sm">
-          <p className="font-black theme-text">Could not load suggestions</p>
-          <p className="theme-text-muted text-sm mt-1">Check your connection and try again.</p>
-          <button type="button" onClick={retryLoad} className="mt-3 text-sm font-bold theme-accent-text underline">
-            Try again
-          </button>
-        </div>
+      ) : loadFailed && items.length === 0 ? (
+        <ContentLoadError title="Could not load suggestions" message="Check your connection and try again." onRetry={() => setReloadKey((k) => k + 1)} />
       ) : filtered.length === 0 ? (
         <div className="theme-card border theme-border rounded-2xl py-16 text-center shadow-elev-sm">
-          <div className="text-5xl mb-3" aria-hidden="true">📭</div>
-          <p className="font-black theme-text">Nothing here yet</p>
-          <p className="theme-text-muted text-sm mt-1">
-            {items.length === 0 ? 'No suggestions have come in yet.' : 'No requests match these filters.'}
+          <p className="font-bold theme-text">
+            {items.length === 0 ? 'No suggestions have come in yet.'
+              : statusFilter === 'new' && typeFilter === 'all' ? 'No new suggestions. You have looked at them all.'
+                : 'No suggestions match these filters.'}
           </p>
         </div>
       ) : (
         <div className="space-y-3">
-          {filtered.map((item) => (
+          {shown.map((item) => (
             <FeedbackCard key={item.id} item={item} onSetStatus={setStatus} busy={busy} />
           ))}
+          <ShowMore {...more} />
         </div>
       )}
     </div>
@@ -233,15 +223,16 @@ export default function FeedbackInbox() {
 
 function FilterRow({ label, value, onChange, options }) {
   return (
-    <div className="flex items-center gap-1.5 flex-wrap">
-      <span className="font-black text-gray-500 uppercase tracking-wide">{label}:</span>
+    <div className="flex items-center gap-2 flex-wrap" role="group" aria-label={label}>
+      <span className="w-full font-bold theme-text sm:w-auto">{label}</span>
       {options.map(([val, lbl]) => (
         <button
           key={val}
           type="button"
           onClick={() => onChange(val)}
-          className={`font-bold px-2.5 py-1 rounded-full border transition-colors ${
-            value === val ? 'bg-gray-800 text-white border-gray-800' : 'theme-border theme-text-muted hover:theme-bg-subtle'
+          aria-pressed={value === val}
+          className={`min-h-[44px] rounded-full border px-4 font-bold ${
+            value === val ? 'border-emerald-700 bg-emerald-700 text-white' : 'theme-border theme-text'
           }`}
         >
           {lbl}

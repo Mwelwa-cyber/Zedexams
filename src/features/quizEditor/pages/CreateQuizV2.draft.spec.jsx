@@ -8,6 +8,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { ToastProvider } from '../../../shared/components/Toast'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {}, storage: {} }))
 vi.mock('firebase/storage', () => ({ ref: vi.fn(), uploadBytes: vi.fn(), getDownloadURL: vi.fn() }))
@@ -58,7 +59,7 @@ const seed = (over = {}) => localStorage.setItem(KEY, JSON.stringify({
   savedAt: Date.now() - 1000,
   ...over,
 }))
-const renderEditor = () => render(<MemoryRouter initialEntries={['/admin/create-quiz']}><CreateQuizV2 /></MemoryRouter>)
+const renderEditor = () => render(<MemoryRouter initialEntries={['/admin/create-quiz']}><ToastProvider><CreateQuizV2 /></ToastProvider></MemoryRouter>)
 const titleInput = () => screen.getByPlaceholderText(/Quiz title/i)
 
 beforeEach(() => {

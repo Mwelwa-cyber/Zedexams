@@ -6,7 +6,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import AdminNotificationBell, { AdminWaitingList, waitingRows, waitingTotal } from './AdminNotificationBell'
+import AdminNotificationBell, { AdminWaitingList } from './AdminNotificationBell'
+import { waitingRows, waitingTotal, waitingUnknown } from '../lib/waitingItems'
 
 const notif = { unreadCount: 0, open: false, setOpen: vi.fn() }
 vi.mock('../../../contexts/NotificationContext', () => ({
@@ -26,16 +27,28 @@ const renderBell = (badges, variant) => render(
 )
 
 describe('waiting rows', () => {
-  it('keeps only what has something waiting, in menu order', () => {
+  it('keeps only what has something waiting, most urgent first', () => {
     const rows = waitingRows({ payments: 1, emailDrafts: 3, agents: 0, feedback: 2 })
-    expect(rows.map((r) => r.key)).toEqual(['emailDrafts', 'feedback', 'payments'])
+    expect(rows.map((r) => r.key)).toEqual(['payments', 'emailDrafts', 'feedback'])
     expect(waitingTotal({ payments: 1, emailDrafts: 3, feedback: 2 })).toBe(6)
     expect(waitingRows(undefined)).toEqual([])
     // Problem and child safety reports have their own row, above suggestions.
     expect(waitingRows({ feedback: 1, reports: 2 }).map((r) => [r.key, r.to])).toEqual([
-      ['reports', '/admin/reports'],
+      ['otherReports', '/admin/reports'],
       ['feedback', '/admin/feedback'],
     ])
+  })
+
+  it('gives a child safety report its own row on top, counted once', () => {
+    const rows = waitingRows({ reports: 3, childSafety: 1, incidents: 1 })
+    expect(rows.map((r) => [r.key, r.count])).toEqual([['childSafety', 1], ['incidents', 1], ['otherReports', 2]])
+    expect(waitingTotal({ reports: 3, childSafety: 1 })).toBe(3)
+  })
+
+  it('knows a number that failed to load from a zero', () => {
+    expect(waitingUnknown({ reports: 0 })).toBe(false)
+    expect(waitingUnknown({ reports: null })).toBe(true)
+    expect(waitingUnknown({})).toBe(false)
   })
 })
 
@@ -74,6 +87,12 @@ describe('AdminWaitingList', () => {
   it('says so when nothing is waiting', () => {
     render(<MemoryRouter><AdminWaitingList badges={{}} /></MemoryRouter>)
     expect(screen.getByText('Nothing is waiting for you right now.')).toBeInTheDocument()
+  })
+
+  it('does not say nothing is waiting when a number could not be loaded', () => {
+    render(<MemoryRouter><AdminWaitingList badges={{ payments: null }} /></MemoryRouter>)
+    expect(screen.queryByText('Nothing is waiting for you right now.')).toBeNull()
+    expect(screen.getByText(/could not be loaded/)).toBeInTheDocument()
   })
 
   it('uses the singular for one item', () => {

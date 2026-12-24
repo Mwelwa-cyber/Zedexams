@@ -109,7 +109,7 @@ export function NoteUploader({ ownerUid, assetBatchId, currentFile, onUploaded, 
         <button
           onClick={pickFile}
           disabled={busy || !ready}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-neutral-900 text-white text-sm font-medium hover:opacity-90 transition disabled:opacity-50"
+          className="admin-game-btn-primary min-h-[44px] text-sm"
         >
           {busy ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
           {busy ? 'Uploading…' : 'Choose file'}

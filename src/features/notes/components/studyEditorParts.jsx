@@ -129,11 +129,11 @@ export function ListRow({ index, total, title, onMove, onRemove, canDelete = tru
         <span className="text-[11px] font-semibold text-neutral-500 truncate">{title || `Item ${index + 1}`}</span>
         <span className="flex-1" />
         <button type="button" title="Move up" disabled={index === 0} onClick={() => onMove(index, -1)}
-          className="w-6 h-6 inline-flex items-center justify-center rounded border border-neutral-200 bg-white text-neutral-500 hover:bg-neutral-50 disabled:opacity-30"><ChevronUp size={12} /></button>
+          className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded border border-neutral-200 bg-white text-neutral-500 hover:bg-neutral-50 disabled:opacity-30"><ChevronUp size={12} /></button>
         <button type="button" title="Move down" disabled={index === total - 1} onClick={() => onMove(index, 1)}
-          className="w-6 h-6 inline-flex items-center justify-center rounded border border-neutral-200 bg-white text-neutral-500 hover:bg-neutral-50 disabled:opacity-30"><ChevronDown size={12} /></button>
+          className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded border border-neutral-200 bg-white text-neutral-500 hover:bg-neutral-50 disabled:opacity-30"><ChevronDown size={12} /></button>
         <button type="button" title={canDelete ? 'Delete' : 'Needs at least this many'} disabled={!canDelete} onClick={() => onRemove(index)}
-          className="w-6 h-6 inline-flex items-center justify-center rounded border border-neutral-200 bg-white text-neutral-500 hover:bg-red-50 hover:text-red-600 hover:border-red-200 disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-neutral-500"><Trash2 size={11} /></button>
+          className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded border border-neutral-200 bg-white text-neutral-500 hover:bg-red-50 hover:text-red-600 hover:border-red-200 disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-neutral-500"><Trash2 size={11} /></button>
       </div>
       <div className="p-2.5 space-y-2">{children}</div>
     </div>

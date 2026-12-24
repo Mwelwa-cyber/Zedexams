@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Icon from '../../../shared/components/Icon'
 import { Search, ChevronRight, X } from '../../../shared/components/icons'
 import { flattenAdminCommands } from '../lib/adminNav'
-import { moveHighlight, searchAdminCommands } from '../lib/adminNavSearch'
+import { findPersonCommand, moveHighlight, searchAdminCommands } from '../lib/adminNavSearch'
 
 /**
  * The admin ⌘K palette.
@@ -23,7 +23,7 @@ import { moveHighlight, searchAdminCommands } from '../lib/adminNavSearch'
  *   • Actions are dispatched, not navigated. "Sign out" has no route, so it
  *     carries a `command` the shell resolves.
  */
-export default function CommandPalette({ open, onClose, sections, badges = {}, onCommand }) {
+export default function CommandPalette({ open, onClose, sections, badges = {}, findPerson = false, onCommand }) {
   const [q, setQ] = useState('')
   const [highlight, setHighlight] = useState(0)
   const inputRef = useRef(null)
@@ -33,7 +33,15 @@ export default function CommandPalette({ open, onClose, sections, badges = {}, o
   const navigate = useNavigate()
 
   const commands = useMemo(() => flattenAdminCommands(sections), [sections])
-  const filtered = useMemo(() => searchAdminCommands(commands, q), [q, commands])
+  // The last row looks the words up among the people: the Users page does the
+  // searching, so nothing about anybody is loaded here.
+  const filtered = useMemo(() => {
+    const pages = searchAdminCommands(commands, q)
+    const person = findPerson ? findPersonCommand(q) : null
+    if (!person) return pages
+    // An email is never the name of a page, so the person comes first.
+    return q.includes('@') ? [person, ...pages] : [...pages, person]
+  }, [q, commands, findPerson])
 
   useEffect(() => { setHighlight(0) }, [q, open])
 
@@ -138,17 +146,17 @@ export default function CommandPalette({ open, onClose, sections, badges = {}, o
             type="text"
             value={q}
             onChange={e => setQ(e.target.value)}
-            placeholder="Search admin pages and actions…"
-            aria-label="Search admin pages and actions"
+            placeholder={findPerson ? 'Search pages, or a person’s name or email' : 'Search admin pages and actions…'}
+            aria-label={findPerson ? 'Search pages, or a person’s name or email' : 'Search admin pages and actions'}
             role="combobox"
             aria-expanded="true"
             aria-controls="admin-command-list"
             aria-activedescendant={activeId}
             autoComplete="off"
             spellCheck="false"
-            className="flex-1 bg-transparent outline-none text-sm font-bold theme-text"
+            className="min-w-0 flex-1 bg-transparent outline-none text-base md:text-sm font-bold theme-text"
           />
-          <button onClick={onClose} aria-label="Close palette" className="theme-text-muted hover:theme-text">
+          <button type="button" onClick={onClose} aria-label="Close palette" className="-m-2 flex h-11 w-11 shrink-0 items-center justify-center theme-text-muted hover:theme-text">
             <Icon as={X} size="sm" />
           </button>
         </div>
@@ -169,7 +177,7 @@ export default function CommandPalette({ open, onClose, sections, badges = {}, o
                   data-highlighted={isActive ? 'true' : 'false'}
                   onMouseEnter={() => setHighlight(i)}
                   onClick={() => runCommand(cmd)}
-                  className={`w-full text-left flex items-center gap-3 px-4 py-2.5 text-sm font-bold transition-colors ${
+                  className={`w-full min-h-11 text-left flex items-center gap-3 px-4 py-2.5 text-sm font-bold transition-colors ${
                     isActive ? 'theme-accent-bg theme-accent-text' : 'theme-text hover:theme-bg-subtle'
                   }`}
                 >
@@ -193,7 +201,7 @@ export default function CommandPalette({ open, onClose, sections, badges = {}, o
             })
           )}
         </div>
-        <div className="theme-border border-t px-4 py-2 text-[10px] theme-text-muted flex items-center justify-between">
+        <div className="theme-border border-t px-4 py-2 text-[10px] theme-text-muted hidden md:flex items-center justify-between">
           <span>↑/↓ navigate · Enter open · Esc close</span>
           <span>⌘K</span>
         </div>

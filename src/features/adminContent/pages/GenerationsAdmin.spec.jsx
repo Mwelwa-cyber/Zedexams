@@ -38,6 +38,8 @@ vi.mock('../../../utils/teacherLibraryService', () => ({
   TOOL_META: { scheme_of_work: { label: 'Scheme of Work', icon: 'y' } },
 }))
 vi.mock('../../../hooks/useStudioAvailability', () => ({ default: () => ({ isAvailable: () => false }) }))
+const mobile = vi.hoisted(() => ({ on: false }))
+vi.mock('../../../shared/hooks/useIsMobile', () => ({ default: () => mobile.on }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../../../shared/components/Toast', () => ({ useToast: () => ({ error: vi.fn(), success: vi.fn() }) }))
 
@@ -51,6 +53,7 @@ const scheme = { id: 'g2', tool: 'scheme_of_work', status: 'complete', ownerUid:
 const older = { id: 'g3', tool: 'worksheet', status: 'complete', ownerUid: 'u1', inputs: { grade: 'G6', topic: 'Angles' } }
 
 beforeEach(() => {
+  mobile.on = false
   mockPage.mockReset()
   mockCount.mockResolvedValue(3)
   mockOwners.mockResolvedValue({ u1: { name: 'Ruth Banda', email: 'ruth@example.com' }, u2: null })
@@ -59,8 +62,8 @@ beforeEach(() => {
     .mockResolvedValueOnce({ rows: [older], cursor: 'c2', done: true })
 })
 
-function renderPage() {
-  return render(<MemoryRouter><GenerationsAdmin /></MemoryRouter>)
+function renderPage(at = '/admin/generations') {
+  return render(<MemoryRouter initialEntries={[at]}><GenerationsAdmin /></MemoryRouter>)
 }
 
 describe('GenerationsAdmin', () => {
@@ -81,7 +84,7 @@ describe('GenerationsAdmin', () => {
 
   it('says how many there are and loads the rest', async () => {
     renderPage()
-    expect(await screen.findByText(/Loaded 2 of 3 generations/)).toBeInTheDocument()
+    expect(await screen.findByText(/Loaded 2 of 3 documents/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Load 2 more/ }))
     expect(await screen.findByText('Angles')).toBeInTheDocument()
     expect(mockPage).toHaveBeenLastCalledWith({ cursor: 'c1' })
@@ -94,5 +97,24 @@ describe('GenerationsAdmin', () => {
     await userEvent.selectOptions(screen.getByLabelText('Grade'), 'G8')
     expect(screen.getByText('Term 2')).toBeInTheDocument()
     expect(screen.queryByText('Reading')).not.toBeInTheDocument()
+  })
+
+  it('names the document and the teacher before deleting, on a phone card', async () => {
+    mobile.on = true
+    renderPage()
+    await screen.findByText('Ruth Banda')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /More for Lesson Plan Studio: Reading/ }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
+    const ask = await screen.findByRole('alertdialog')
+    expect(ask).toHaveTextContent('Lesson Plan Studio: Reading (Grade 4 English), made by Ruth Banda')
+    expect(ask).not.toHaveTextContent('g1')
+  })
+
+  it('keeps the search in the address', async () => {
+    renderPage('/admin/generations?search=ruth')
+    expect(await screen.findByText('Reading')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Term 2')).not.toBeInTheDocument())
+    expect(screen.getByLabelText('Search')).toHaveValue('ruth')
   })
 })

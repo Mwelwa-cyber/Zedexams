@@ -11,6 +11,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
+import { ToastProvider } from '../../../shared/components/Toast'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {}, storage: {} }))
 
@@ -18,6 +19,10 @@ const mockUpdateQuiz = vi.fn().mockResolvedValue(undefined)
 const mockGetAllQuizzes = vi.fn()
 const mockGetAllLessons = vi.fn()
 const mockListPapers = vi.fn()
+
+// Publishing reads the questions first; one finished question is enough to pass.
+const mockGetQuestions = vi.fn()
+const GOOD = [{ id: 'x1', order: 1, type: 'mcq', text: 'Which is a noun?', options: ['run', 'table', 'red', 'fast'], correctAnswer: 1 }]
 
 vi.mock('../../../hooks/useFirestore', () => ({
   useFirestore: () => ({
@@ -29,6 +34,7 @@ vi.mock('../../../hooks/useFirestore', () => ({
     deleteQuiz: vi.fn(),
     createQuiz: vi.fn(),
     saveQuestions: vi.fn(),
+    getQuestions: mockGetQuestions,
   }),
 }))
 
@@ -78,6 +84,7 @@ async function publishFromMenu(user, title) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mockGetQuestions.mockResolvedValue(GOOD)
   mockGetAllLessons.mockResolvedValue([])
   mockListPapers.mockResolvedValue([])
   try { localStorage.setItem('zed:cl:tab', 'quizzes') } catch { /* jsdom */ }
@@ -87,7 +94,7 @@ describe('ManageContent — publishing classifies by the shared rule', () => {
   it("keeps a past paper's quiz a past paper's quiz", async () => {
     mockGetAllQuizzes.mockResolvedValue([PAPER_QUIZ])
     const user = userEvent.setup()
-    render(<MemoryRouter><ManageContent /></MemoryRouter>)
+    render(<MemoryRouter><ToastProvider><ManageContent /></ToastProvider></MemoryRouter>)
 
     await publishFromMenu(user, PAPER_QUIZ.title)
 
@@ -100,7 +107,7 @@ describe('ManageContent — publishing classifies by the shared rule', () => {
   it('still makes a short ordinary quiz practice', async () => {
     mockGetAllQuizzes.mockResolvedValue([SHORT_QUIZ])
     const user = userEvent.setup()
-    render(<MemoryRouter><ManageContent /></MemoryRouter>)
+    render(<MemoryRouter><ToastProvider><ManageContent /></ToastProvider></MemoryRouter>)
 
     await publishFromMenu(user, SHORT_QUIZ.title)
 
@@ -112,7 +119,7 @@ describe('ManageContent — publishing classifies by the shared rule', () => {
 
   it("labels a published past paper's quiz 'Past paper', not 'Exam-only'", async () => {
     mockGetAllQuizzes.mockResolvedValue([{ ...PAPER_QUIZ, isPublished: true }])
-    render(<MemoryRouter><ManageContent /></MemoryRouter>)
+    render(<MemoryRouter><ToastProvider><ManageContent /></ToastProvider></MemoryRouter>)
 
     // The card, not the page: the stat tiles also carry an "Exam-only" label.
     const card = (await screen.findByText(PAPER_QUIZ.title)).closest('.group')

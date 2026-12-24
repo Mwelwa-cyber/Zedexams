@@ -25,6 +25,9 @@ function statusChip(status) {
   return { label: status || '—', cls: 'bg-gray-100 text-gray-600' }
 }
 
+/** Access an admin gave for nothing: no money moved, so it is not a payment of K0. */
+const isFreeGrant = (p) => p.provider === 'manual_grant' && p.source === 'admin_grant'
+
 /**
  * PaymentHistoryCard — customer-scoped view of past payments. Sits
  * under InvoicesCard on ProfilePage; self-hides when the customer has
@@ -61,7 +64,9 @@ export default function PaymentHistoryCard() {
       </div>
       <ul className="divide-y theme-border">
         {rows.map((p) => {
-          const chip = statusChip(p.status)
+          const free = isFreeGrant(p)
+          const chip = free ? { label: 'Free access', cls: 'bg-blue-100 text-blue-800' } : statusChip(p.status)
+          const amount = p.amountReceivedZMW ?? p.amountZMW
           const planName = p.planName || PLANS[p.planId]?.name || p.planId || 'Subscription'
           return (
             <li key={p.id} className="py-3 flex items-center justify-between gap-3 flex-wrap">
@@ -73,8 +78,8 @@ export default function PaymentHistoryCard() {
                 </p>
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
-                {p.amountZMW != null && (
-                  <span className="font-black theme-text text-sm">K{p.amountZMW}</span>
+                {!free && amount != null && (
+                  <span className="font-black theme-text text-sm">K{amount}</span>
                 )}
                 <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${chip.cls}`}>
                   {chip.label}

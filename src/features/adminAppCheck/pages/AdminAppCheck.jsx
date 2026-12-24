@@ -21,6 +21,7 @@ import {
   enforcementReadiness,
   classifyDeviceAttestation,
 } from '../lib/appCheckHealthCore'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
 
@@ -70,7 +71,7 @@ function EndpointTable({ rows }) {
             <th className="text-right font-bold py-2">Valid %</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-current/10">
+        <tbody className="divide-y theme-border">
           {rows.map((r) => {
             const clean = r.attempts > 0 && r.unattested === 0
             return (
@@ -194,9 +195,39 @@ function DeviceSelfTest() {
 }
 
 export default function AdminAppCheck() {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <div className="space-y-5">
+      <SeoHelmet title="App Check" path="/admin/app-check" noIndex />
+
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="theme-text font-display font-black text-2xl sm:text-3xl">App Check</h1>
+          <p className="theme-text text-base mt-1 max-w-prose">
+            Counts requests that do not come from the real ZedExams app or website. Nothing to do here unless you are asked.
+          </p>
+        </div>
+      </div>
+
+      <details
+        open={open}
+        onToggle={(e) => setOpen(e.currentTarget.open)}
+        className="theme-card border theme-border rounded-radius-md"
+      >
+        <summary className="min-h-[44px] cursor-pointer px-4 py-3 text-sm font-black theme-text">Technical details</summary>
+        {open && <div className="space-y-5 break-words p-4 [overflow-wrap:anywhere]"><TechnicalDetails /></div>}
+      </details>
+    </div>
+  )
+}
+
+/** For a developer. Read only when it is opened. */
+function TechnicalDetails() {
   const [rawDays, setRawDays] = useState([])
   const [loading, setLoading] = useState(true)
   const [errored, setErrored] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -210,7 +241,7 @@ export default function AdminAppCheck() {
       })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [])
+  }, [attempt])
 
   const today = todayKey()
   const todaySummary = useMemo(
@@ -227,28 +258,16 @@ export default function AdminAppCheck() {
   )
 
   return (
-    <div className="space-y-5">
-      <SeoHelmet title="App Check readiness" path="/admin/app-check" noIndex />
-
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-black theme-text-muted uppercase tracking-widest">Operations</p>
-          <h1 className="theme-text font-display font-black text-2xl sm:text-3xl">App Check readiness</h1>
-          <p className="theme-text-muted text-sm mt-1 max-w-prose">
-            App Check runs in soft-verify mode: tokens are checked and
-            counted but nothing is blocked. Enforcing hard-denies calls
-            with a missing/invalid token — only safe once an endpoint&rsquo;s
-            missing + invalid from real clients is ~0. Roll out
-            incrementally: enforce the already-clean endpoints first with{' '}
-            <code className="font-mono text-xs">APPCHECK_ENFORCE_LABELS=&quot;label1,label2&quot;</code>{' '}
-            (the per-endpoint labels in the table below), watch this page,
-            then widen — or flip everything at once with{' '}
-            <code className="font-mono text-xs">APPCHECK_ENFORCE=1</code>. Both live in{' '}
-            <code className="font-mono text-xs">functions/.env.examsprepzambia</code>.
-          </p>
-        </div>
-      </div>
-
+    <>
+      <p className="theme-text-muted text-sm max-w-prose">
+        Tokens are checked and counted. Blocking calls with a missing or invalid token is
+        only safe once an endpoint&rsquo;s missing + invalid count from real clients is about 0.
+        Start with the clean endpoints,{' '}
+        <code className="font-mono text-xs">APPCHECK_ENFORCE_LABELS=&quot;label1,label2&quot;</code>{' '}
+        (labels in the table below), then widen, or use{' '}
+        <code className="font-mono text-xs">APPCHECK_ENFORCE=1</code> for all. Both live in{' '}
+        <code className="font-mono text-xs">functions/.env.examsprepzambia</code>.
+      </p>
       {loading ? (
         <div className="space-y-3">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -257,9 +276,7 @@ export default function AdminAppCheck() {
           <Skeleton className="h-40 rounded-radius-md" />
         </div>
       ) : errored ? (
-        <div role="alert" className="theme-card border theme-border rounded-radius-md p-6 text-center text-sm theme-text-muted">
-          We couldn&apos;t load App Check telemetry. Please refresh.
-        </div>
+        <ContentLoadError title="Could not load the counts" onRetry={() => setAttempt((n) => n + 1)} />
       ) : (
         <>
           <section className="theme-card border theme-border rounded-radius-md p-4 space-y-4">
@@ -335,6 +352,6 @@ export default function AdminAppCheck() {
           </section>
         </>
       )}
-    </div>
+    </>
   )
 }

@@ -244,9 +244,9 @@ export function pastedQuestionPatch(question, raw) {
     patch.correctAnswer = parsed.correctAnswer
     undo.correctAnswer = question.correctAnswer ?? null
   } else if (Number.isInteger(question.correctAnswer) && question.correctAnswer >= parsed.options.length) {
-    // Fewer options than before: an answer pointing past the end goes back
-    // to the first option, which is what a save would store anyway.
-    patch.correctAnswer = 0
+    // Fewer options than before: an answer pointing past the end is no answer.
+    // Nobody chose the first option, so it must not become A.
+    patch.correctAnswer = ''
     undo.correctAnswer = question.correctAnswer
   }
   return { patch, undo, optionCount: parsed.options.length }

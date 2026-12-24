@@ -21,6 +21,8 @@ import {
   buildRows,
   deleteConfirmCopy,
   describeChanges,
+  describeOne,
+  describeReason,
   describeSummary,
   filterRows,
   isFirestoreRow,
@@ -35,6 +37,7 @@ import {
   selectMissingIds,
   stableText,
   summariseResults,
+  typeLabel,
   typedConfirmationAccepted,
   updateConfirmCopy,
 } from './gamesSeedAdminCore.js'
@@ -65,9 +68,9 @@ assert.equal(resolveStatus({ inSeed: true, doc: {}, existing: {} }), STATUS.LIVE
 assert.equal(resolveStatus({ inSeed: true, doc: null, existing: null }), STATUS.UNKNOWN)
 assert.equal(resolveStatus({ inSeed: true, doc: null, existing: undefined }), STATUS.UNKNOWN)
 
-assert.equal(STATUS_LABEL[STATUS.LIVE], 'Live')
-assert.equal(STATUS_LABEL[STATUS.INACTIVE], 'Inactive')
-assert.equal(STATUS_LABEL[STATUS.NOT_IMPORTED], 'Not imported')
+assert.equal(STATUS_LABEL[STATUS.LIVE], 'On')
+assert.equal(STATUS_LABEL[STATUS.INACTIVE], 'Off')
+assert.equal(STATUS_LABEL[STATUS.NOT_IMPORTED], 'Not added')
 
 /* ── buildRows ─────────────────────────────────────────────────────── */
 
@@ -289,17 +292,25 @@ assert.equal(STATUS_LABEL[STATUS.NOT_IMPORTED], 'Not imported')
 /* ── confirmation ──────────────────────────────────────────────────── */
 
 {
-  const one = deleteConfirmCopy([{ id: 'a', title: 'Fraction Match' }])
-  assert.equal(one.title, 'Delete 1 game permanently?')
-  assert.match(one.body, /cannot be undone/)
+  const one = deleteConfirmCopy([{ id: 'a', title: 'Fraction Match', inSeed: true }])
+  assert.equal(one.title, 'Delete this game?')
+  assert.match(one.body, /no longer be able to play/)
+  // A game that came with the app can be brought back, so the box must not say
+  // "cannot be undone"; one written by hand cannot, so it must.
+  assert.match(one.note, /bring back/)
+  assert.doesNotMatch(one.note, /cannot be undone/)
+  const handMade = deleteConfirmCopy([{ id: 'x', title: 'My own game', inSeed: false }])
+  assert.match(handMade.note, /cannot be undone/)
+  const both = deleteConfirmCopy([{ id: 'a', title: 'A', inSeed: true }, { id: 'x', title: 'X', inSeed: false }])
+  assert.match(both.note, /1 of them/)
 
   const three = deleteConfirmCopy([
     { id: 'a', title: 'A' }, { id: 'b', title: 'B' }, { id: 'c', title: 'C' },
   ])
   // The count in the heading is the count of rows handed in. A dialog that
   // says "3 games" while deleting 12 is worse than no dialog.
-  assert.equal(three.title, 'Delete 3 games permanently?')
-  assert.match(three.body, /These 3 games/)
+  assert.equal(three.title, 'Delete 3 games?')
+  assert.match(three.body, /these 3 games/)
   assert.deepEqual(three.names, ['A', 'B', 'C'])
   assert.equal(three.more, 0)
 
@@ -333,8 +344,8 @@ assert.equal(typedConfirmationAccepted(null), false)
   ])
   assert.deepEqual(s, { ok: 2, skipped: 1, failed: 1, total: 4 })
 
-  assert.deepEqual(describeSummary('import', s), ['2 imported', '1 already existed', '1 failed'])
-  assert.deepEqual(describeSummary('delete', s), ['2 deleted', '1 already missing', '1 failed'])
+  assert.deepEqual(describeSummary('import', s), ['2 added', '1 already there', '1 failed'])
+  assert.deepEqual(describeSummary('delete', s), ['2 deleted', '1 already gone', '1 failed'])
 
   // An unrecognised outcome counts as a failure. Silence is not success.
   assert.deepEqual(
@@ -342,6 +353,18 @@ assert.equal(typedConfirmationAccepted(null), false)
     { ok: 0, skipped: 0, failed: 3, total: 3 },
   )
   assert.deepEqual(summariseResults([]), { ok: 0, skipped: 0, failed: 0, total: 0 })
+}
+
+{
+  // No code words reach the screen, whatever the service or the game says.
+  assert.equal(typeLabel('memory_match'), 'Matching pairs')
+  assert.equal(typeLabel('some_new_kind'), 'Some new kind')
+  for (const reason of ['already_exists', 'permission-denied', 'unavailable', 'invalid_fraction_content (3)', 'no_id', undefined]) {
+    const words = describeReason({ reason })
+    assert.ok(words.length > 5 && !/[_()]|denied/.test(words), `plain words for ${reason}`)
+  }
+  assert.equal(describeOne('off', { outcome: 'ok', title: 'Percent Power' }), 'Percent Power is off. Learners cannot see it.')
+  assert.match(describeOne('off', { outcome: 'failed', title: 'Percent Power', reason: 'unavailable' }), /^Percent Power: Not done/)
 }
 
 /* ── the deletion plan ─────────────────────────────────────────────── */

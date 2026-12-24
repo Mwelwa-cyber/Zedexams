@@ -43,4 +43,4 @@
 .ttg-row-text { font-size: 0.9rem; line-height: 1.4; min-width: 0; overflow-wrap: anywhere; }
 .ttg-row-where { display: block; font-size: 0.75rem; font-weight: 700; color: var(--zt-text-muted); }
 .ttg-row-now { color: var(--zt-text-muted); font-style: italic; }
-.ttg-save { position: sticky; bottom: 8px; }
+.ttg-save { position: sticky; bottom: 8px; background: var(--zt-card); display: flex; flex-wrap: wrap; gap: 8px 10px; }

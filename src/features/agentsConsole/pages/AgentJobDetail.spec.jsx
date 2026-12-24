@@ -1,17 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import AgentJobDetail from './AgentJobDetail.jsx'
 
 // The job the mocked onSnapshot serves. Set per test before rendering.
 let currentJob
+const called = []
 const updateDocMock = vi.fn(() => Promise.resolve())
 
 // Mock the Firebase layer so this never touches a live app. onSnapshot
 // immediately resolves with the current job (mirrors a Firestore read).
 vi.mock('firebase/firestore', () => ({
   doc: (...args) => ({ __ref: args }),
-  onSnapshot: (ref, onNext) => {
-    onNext({ exists: () => true, id: 'job1', data: () => currentJob })
+  onSnapshot: (ref, _opts, onNext) => {
+    onNext({ exists: () => Boolean(currentJob), id: 'job1', data: () => currentJob, metadata: { fromCache: !currentJob } })
     return () => {}
   },
   serverTimestamp: () => '__ts__',
@@ -19,7 +20,7 @@ vi.mock('firebase/firestore', () => ({
 }))
 vi.mock('firebase/functions', () => ({
   getFunctions: () => ({}),
-  httpsCallable: () => vi.fn(),
+  httpsCallable: (_f, name) => (p) => { called.push([name, p]); return Promise.resolve({}) },
 }))
 vi.mock('../../../firebase/config', () => ({ default: {}, db: {} }))
 vi.mock('../../../contexts/AuthContext', () => ({
@@ -27,9 +28,10 @@ vi.mock('../../../contexts/AuthContext', () => ({
 }))
 vi.mock('react-router-dom', () => ({
   useParams: () => ({ jobId: 'job1' }),
-  Link: ({ children }) => children,
+  Link: ({ children, to }) => <a href={to}>{children}</a>,
 }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
+vi.mock('../../../shared/components/Toast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
 
 const createdAt = { toDate: () => new Date('2026-06-21T03:00:00Z') }
 
@@ -98,20 +100,20 @@ describe('AgentJobDetail — approval vs acknowledge routing', () => {
     currentJob = AUDIT_JOB
     render(<AgentJobDetail />)
 
-    expect(await screen.findByText('Acknowledge')).toBeInTheDocument()
-    expect(screen.getByText(/read-only report/i)).toBeInTheDocument()
+    expect(await screen.findByText('Mark as read')).toBeInTheDocument()
+    expect(screen.getByText(/only a report/i)).toBeInTheDocument()
     // The content-line publish flow must NOT appear for a read-only audit.
-    expect(screen.queryByText(/Awaiting your approval/i)).not.toBeInTheDocument()
-    expect(screen.queryByText(/Approve & publish/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Publish this\?/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Approve and publish/i)).not.toBeInTheDocument()
     // And the audit summary card renders below it.
-    expect(screen.getByText(/Weekly CBC alignment audit/i)).toBeInTheDocument()
+    expect(screen.getByText(/Weekly syllabus check: look/i)).toBeInTheDocument()
   })
 
   it('acknowledging writes status=approved with reviewer metadata', async () => {
     currentJob = AUDIT_JOB
     render(<AgentJobDetail />)
 
-    fireEvent.click(await screen.findByText('Acknowledge'))
+    fireEvent.click(await screen.findByText('Mark as read'))
 
     await waitFor(() => expect(updateDocMock).toHaveBeenCalledTimes(1))
     const fields = updateDocMock.mock.calls[0][1]
@@ -124,23 +126,64 @@ describe('AgentJobDetail — approval vs acknowledge routing', () => {
     currentJob = CONTENT_JOB
     render(<AgentJobDetail />)
 
-    expect(await screen.findByText(/Awaiting your approval/i)).toBeInTheDocument()
-    expect(screen.queryByText('Acknowledge')).not.toBeInTheDocument()
+    expect(await screen.findByText(/Publish this\?/i)).toBeInTheDocument()
+    expect(screen.queryByText('Mark as read')).not.toBeInTheDocument()
   })
 
   it('shows Acknowledge for an ops rollup carrying input.runType (Vigil)', async () => {
     currentJob = VIGIL_JOB
     render(<AgentJobDetail />)
 
-    expect(await screen.findByText('Acknowledge')).toBeInTheDocument()
-    expect(screen.queryByText(/Approve & publish/i)).not.toBeInTheDocument()
+    expect(await screen.findByText('Mark as read')).toBeInTheDocument()
+    expect(screen.queryByText(/Approve and publish/i)).not.toBeInTheDocument()
   })
 
   it('shows Acknowledge for a content-department rollup (Compass) — runType wins over department', async () => {
     currentJob = COMPASS_JOB
     render(<AgentJobDetail />)
 
-    expect(await screen.findByText('Acknowledge')).toBeInTheDocument()
-    expect(screen.queryByText(/Awaiting your approval/i)).not.toBeInTheDocument()
+    expect(await screen.findByText('Mark as read')).toBeInTheDocument()
+    expect(screen.queryByText(/Publish this\?/i)).not.toBeInTheDocument()
+  })
+  it('puts the warnings and the draft before the decision, and repeats the warning in it', async () => {
+    currentJob = { ...CONTENT_JOB, output: { ...CONTENT_JOB.output, aria: { generationId: 'gen1', draft: { title: 'x' } } } }
+    render(<AgentJobDetail />)
+    const decision = await screen.findByText('Publish this?')
+    const link = screen.getByRole('link', { name: 'Open the draft' })
+    expect(link).toHaveAttribute('href', '/admin/generations/gen1')
+    expect(link.compareDocumentPosition(decision) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getAllByText(/does not cover this outcome/)).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Publish anyway' })).toBeInTheDocument()
+  })
+
+  it('says why a job failed in plain words, with Try again only when the draft was kept', async () => {
+    currentJob = { ...CONTENT_JOB, status: 'failed', error: 'Aria could not write this worksheet. The AI took too long.', output: {} }
+    const { unmount } = render(<AgentJobDetail />)
+    expect(await screen.findByText('The AI was busy or took too long.')).toBeInTheDocument()
+    expect(screen.getByText(/Start the document again/)).toBeInTheDocument()
+    expect(screen.queryByText(/ANTHROPIC_API_KEY/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    unmount()
+    currentJob = { ...CONTENT_JOB, status: 'failed', error: 'Reva: the review could not be read.' }
+    render(<AgentJobDetail />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+    expect(called).toEqual([['retryAgentJob', { jobId: 'job1' }]])
+  })
+
+  it('says a job that never moved is stuck, and can close it', async () => {
+    currentJob = { ...CONTENT_JOB, status: 'queued', output: {} }
+    render(<AgentJobDetail />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Close this job' }))
+    await waitFor(() => expect(updateDocMock.mock.calls[0][1].status).toBe('rejected'))
+  })
+
+  it('does not call a job missing when it could not look', async () => {
+    vi.useFakeTimers()
+    currentJob = null
+    render(<AgentJobDetail />)
+    await act(() => vi.advanceTimersByTimeAsync(7_000))
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load this job')
+    expect(screen.queryByText('Job not found')).not.toBeInTheDocument()
+    vi.useRealTimers()
   })
 })

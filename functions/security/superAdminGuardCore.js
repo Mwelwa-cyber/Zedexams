@@ -25,4 +25,20 @@ function refusesSuperAdminChange({actorIsSuperAdmin, targetRole, newRole} = {}) 
   return targetRole === "superAdmin" || newRole === "superAdmin";
 }
 
-module.exports = {refusesSuperAdminChange, SUPER_ADMIN_MESSAGE};
+const MINOR_ADMIN_MESSAGE = "This account is marked under 18, so it cannot be an admin.";
+
+/**
+ * An admin sees every learner's details, so an account the age screen marked
+ * as a child's must never become one. Only an explicit `isMinor: true` refuses:
+ * a teacher's account carries no such field.
+ *
+ * @param {{isMinor?: *, newRole?: string}} args
+ * @returns {boolean} true when the role change must be refused.
+ */
+function refusesMinorAdmin({isMinor, newRole} = {}) {
+  return isMinor === true && (newRole === "admin" || newRole === "superAdmin");
+}
+
+module.exports = {
+  refusesSuperAdminChange, SUPER_ADMIN_MESSAGE, refusesMinorAdmin, MINOR_ADMIN_MESSAGE,
+};

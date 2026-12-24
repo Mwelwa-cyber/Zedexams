@@ -13,6 +13,9 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import LeaveGuard from '../../../shared/components/LeaveGuard'
+import useFocusTrap from '../../../hooks/useFocusTrap'
 import {
   TICK_DEFAULT_ZONES, TICK_DEFAULT_ZONE_SIZE, TICK_MAX_ZONES, TICK_MIN_ZONES,
   alignAxis, snapPoint, tickDraftProblems, tickLetter, tidyZones,
@@ -23,6 +26,12 @@ import { appendTickQuestions, existingTickPageUrls, tickPageKey, uploadTickPage 
 const btn = 'rounded-full px-4 py-2 text-sm font-black disabled:opacity-50 disabled:cursor-not-allowed'
 const btnPrimary = `${btn} theme-accent-fill theme-on-accent hover:opacity-90`
 const btnGhost = `${btn} theme-card border-2 theme-border theme-text hover:theme-bg-subtle`
+
+/** A finger has no Alt key and does not click, so the words follow the device. */
+const hasMouse = () => typeof window !== 'undefined'
+  && Boolean(window.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches)
+
+const questions = (n) => (n === 1 ? '1 question' : `${n} questions`)
 
 export default function TickPageDialog({ paperId, quizId, uid, assets, localFiles, onClose, onSaved }) {
   const [source, setSource] = useState(null)        // { numPages, render }
@@ -46,6 +55,27 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
   const [drafts, setDrafts] = useState([])          // [{ number, page, zones, zoneSize, correctIndex }]
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [zoomed, setZoomed] = useState(false)
+  // What the open question is about: 'close', or { page } to go to.
+  const [asking, setAsking] = useState(null)
+  const [mouse] = useState(hasMouse)
+  const tap = mouse ? 'Click' : 'Tap'
+  const panelRef = useRef(null)
+
+  // Marks on the page that were not added yet are a question somebody started.
+  const unsaved = drafts.length + (zones.length ? 1 : 0)
+  function askClose() {
+    if (saving) return
+    if (unsaved) setAsking('close')
+    else onClose()
+  }
+  function goToPage(next) {
+    setPage(next)
+    setZones([])
+    setCorrectIndex(null)
+  }
+  // Escape is also what the Android back button sends to an open dialog.
+  useFocusTrap(panelRef, { active: !asking, onEscape: askClose })
 
   // Open the paper's pages once.
   useEffect(() => {
@@ -56,7 +86,10 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
         if (!s.numPages) setLoadError('This paper has no question pages uploaded yet.')
         else setSource(s)
       })
-      .catch((err) => live && setLoadError(err?.message || 'Could not open the paper.'))
+      .catch((err) => {
+        console.error('[TickPageDialog] opening the paper failed', err)
+        if (live) setLoadError('The paper could not be opened. Close this, check your connection and try again.')
+      })
     return () => { live = false }
   }, [assets, localFiles, paperId])
 
@@ -82,7 +115,8 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
         objectUrl = URL.createObjectURL(blob)
         setPageUrl(objectUrl)
       } catch (err) {
-        if (live) setError(err?.message || `Could not draw page ${page}.`)
+        console.error('[TickPageDialog] drawing the page failed', page, err)
+        if (live) setError(`Page ${page} could not be shown. Choose another page, or close this and try again.`)
       } finally {
         if (live) setRendering(false)
       }
@@ -195,24 +229,25 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
       onClose()
     } catch (err) {
       console.error('[TickPageDialog] save failed', err)
-      setError(err?.message || 'Could not save these questions.')
+      setError('The questions were not saved. They are still here: check your connection and press Save again.')
     } finally {
       setSaving(false)
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-start justify-center overflow-y-auto p-3" role="dialog" aria-modal="true" aria-label="Tick on the paper questions">
-      <div className="theme-card border theme-border rounded-radius-md w-full max-w-4xl my-4 p-4 space-y-4">
+    // Above the site header (60) and the phone dock (70), below the questions it asks (100).
+    <div className="fixed inset-0 z-[95] bg-black/60 flex items-start justify-center overflow-y-auto p-3" role="dialog" aria-modal="true" aria-label="Tick on the paper questions">
+      <div ref={panelRef} tabIndex={-1} className="theme-card border theme-border rounded-radius-md w-full max-w-4xl my-4 p-4 space-y-4">
         <div className="flex items-start gap-3">
           <div className="flex-1">
             <p className="theme-accent-text font-black text-xs uppercase tracking-widest">Tick on the paper</p>
             <p className="theme-text-muted text-sm">
-              Learners tick circles right on the printed page. Click each printed
-              option letter in order — A first — then choose the correct one.
+              Learners tick their answer on the printed page. {tap} beside each
+              printed letter in order, A first, then choose the correct one.
             </p>
           </div>
-          <button type="button" onClick={onClose} className={btnGhost} disabled={saving}>Close</button>
+          <button type="button" onClick={askClose} className={btnGhost} disabled={saving}>Close</button>
         </div>
 
         {loadError && <p className="text-sm font-bold text-red-700">{loadError}</p>}
@@ -225,7 +260,11 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
                 Page
                 <select
                   value={page}
-                  onChange={(e) => { setPage(Number(e.target.value)); setZones([]); setCorrectIndex(null) }}
+                  onChange={(e) => {
+                    const next = Number(e.target.value)
+                    if (zones.length) setAsking({ page: next })
+                    else goToPage(next)
+                  }}
                   className="block mt-1 rounded-lg border theme-border theme-card px-2 py-2 text-sm"
                 >
                   {Array.from({ length: source.numPages }, (_, i) => i + 1).map((n) => (
@@ -290,8 +329,13 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
               </label>
             </div>
 
-            <div className="rounded-lg border theme-border bg-white overflow-hidden">
-              <div className="relative select-none" style={{ cursor: zones.length < count ? 'crosshair' : 'default' }}>
+            <div className="flex justify-end">
+              <button type="button" className={btnGhost} aria-pressed={zoomed} onClick={() => setZoomed((z) => !z)} disabled={!pageUrl}>
+                {zoomed ? 'Make the page smaller' : 'Make the page bigger'}
+              </button>
+            </div>
+            <div className={`rounded-lg border theme-border bg-white ${zoomed ? 'overflow-auto max-h-[65vh]' : 'overflow-hidden'}`}>
+              <div className="relative select-none" style={{ width: zoomed ? '200%' : '100%', cursor: zones.length < count ? 'crosshair' : 'default' }}>
                 {pageUrl && (
                   <img
                     ref={imgRef}
@@ -321,7 +365,7 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
                   />
                 ))}
               </div>
-              {rendering && <p className="p-2 text-xs theme-text-muted">Drawing the page…</p>}
+              {rendering && <p className="p-2 text-xs text-gray-600">Opening the page…</p>}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -339,7 +383,7 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
               ))}
               <span className="flex-1" />
               <button type="button" className={btnGhost} onClick={tidyUp} disabled={zones.length < 2} title="Make the marks perfectly straight and evenly spaced">Tidy up</button>
-              <button type="button" className={btnGhost} onClick={() => setZones((z) => z.slice(0, -1))} disabled={!zones.length}>Undo last circle</button>
+              <button type="button" className={btnGhost} onClick={() => setZones((z) => z.slice(0, -1))} disabled={!zones.length}>Undo last mark</button>
               <button type="button" className={btnGhost} onClick={() => { setZones([]); setCorrectIndex(null) }} disabled={!zones.length}>Clear</button>
               <button type="button" className={btnPrimary} onClick={addQuestion} disabled={problems.length > 0 || !pageReady}>Add question</button>
             </div>
@@ -347,10 +391,16 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
               <p className="text-xs font-bold text-amber-700">{problems[0]}</p>
             )}
             {zones.length > 0 && (
-              <p className="text-xs theme-text-muted">Drag a mark to move it. It snaps in line with the others (hold Alt to move freely).</p>
+              <p className="text-xs theme-text-muted">
+                Drag a mark to move it. It lines up with the others by itself{mouse ? ' (hold Alt to place it freely)' : ''}.
+              </p>
             )}
             {!zones.length && (
-              <p className="text-xs theme-text-muted">Click just beside the printed letter “{tickLetter(0)}” to put its mark there (the letter stays visible), then the next letter in order. Each new mark snaps in line with the one before it (hold Alt to place freely). Drag any mark to move it; “Tidy up” makes them all straight and evenly spaced.</p>
+              <p className="text-xs theme-text-muted">
+                {tap} just beside the printed letter “{tickLetter(0)}” to put its mark there, then the next
+                letter in order. The marks line up by themselves{mouse ? ' (hold Alt to place one freely)' : ''}.
+                “Tidy up” makes them all straight and evenly spaced.
+              </p>
             )}
 
             {drafts.length > 0 && (
@@ -372,8 +422,8 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
                   ))}
                 </ul>
                 <p className="text-xs theme-text-muted">
-                  They are added after any questions the quiz already has, in question-number order.
-                  The Quiz Editor can reorder them.
+                  They go after the questions the quiz already has, in number order.
+                  You can move them in the quiz editor.
                 </p>
               </div>
             )}
@@ -383,12 +433,39 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
         {error && <p className="text-sm font-bold text-red-700" role="alert">{error}</p>}
 
         <div className="flex justify-end gap-2">
-          <button type="button" className={btnGhost} onClick={onClose} disabled={saving}>Cancel</button>
+          <button type="button" className={btnGhost} onClick={askClose} disabled={saving}>Cancel</button>
           <button type="button" className={btnPrimary} onClick={saveAll} disabled={!drafts.length || saving}>
-            {saving ? 'Saving…' : `Save ${drafts.length || ''} question${drafts.length === 1 ? '' : 's'}`}
+            {saving ? 'Saving…' : drafts.length ? `Save ${questions(drafts.length)}` : 'Save questions'}
           </button>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={asking === 'close'}
+        title={`Leave without saving ${questions(unsaved)}?`}
+        message="The marks you placed are lost if you leave now."
+        confirmLabel="Leave"
+        cancelLabel="Stay here"
+        emphasis="cancel"
+        onConfirm={onClose}
+        onCancel={() => setAsking(null)}
+      />
+      <ConfirmDialog
+        open={Boolean(asking?.page)}
+        title={`Go to page ${asking?.page}?`}
+        message={`The marks on page ${page} are not a question yet, so they are cleared. To keep them, stay and press “Add question” first.`}
+        confirmLabel={`Go to page ${asking?.page}`}
+        cancelLabel="Stay on this page"
+        emphasis="cancel"
+        onConfirm={() => { goToPage(asking.page); setAsking(null) }}
+        onCancel={() => setAsking(null)}
+      />
+      <LeaveGuard
+        when={unsaved > 0 && !saving}
+        up="/admin/papers"
+        title={`Leave without saving ${questions(unsaved)}?`}
+        message="The marks you placed are lost if you leave now."
+      />
     </div>
   )
 }

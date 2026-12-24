@@ -3881,6 +3881,14 @@ body {
     --adm-tone-pink-bg:   #FCE7F3; --adm-tone-pink-fg:   #BE185D;
     --adm-tone-purple-bg: #EDE9FE; --adm-tone-purple-fg: #6D28D9;
   }
+  /* .surface reads the reading-theme body tokens (--surface and friends), so an
+     admin whose own reading theme is Midnight got black boxes on light admin
+     pages. Here it wears the workspace colours, like .theme-card. */
+  .admin-game-theme :is(.surface, .surface--tight) {
+    background: var(--zt-card);
+    border-color: var(--zt-line);
+    color: var(--zt-text);
+  }
   [data-theme='night'] .admin-game-theme {
     --adm-glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.08) 100%);
     --adm-glass-bg-hover: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.08) 100%);
