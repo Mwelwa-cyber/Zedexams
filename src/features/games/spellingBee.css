@@ -72,7 +72,7 @@
   text-align: left; display: flex; flex-direction: column; gap: 2px;
   padding: 12px 14px; border-radius: 14px; cursor: pointer;
   background: var(--lhx-card); color: var(--lhx-ink);
-  border: 2px solid var(--lhx-line); min-height: 44px; font: inherit;
+  border: 2px solid var(--lhx-second-line); min-height: 44px; font: inherit;
 }
 .bee-option b { font-size: 15px; }
 .bee-option span { font-size: 13px; color: var(--lhx-muted); }
@@ -81,7 +81,7 @@
 .bee-code { display: flex; flex-direction: column; gap: 8px; }
 .bee-code-input {
   font: inherit; font-size: 22px; font-weight: 800; letter-spacing: 0.3em; text-transform: uppercase;
-  padding: 10px 14px; border-radius: 14px; border: 2px solid var(--lhx-line);
+  padding: 10px 14px; border-radius: 14px; border: 2px solid var(--lhx-second-line);
   background: var(--lhx-card); color: var(--lhx-ink); min-height: 48px; width: 100%; box-sizing: border-box;
 }
 .bee-code-input::placeholder { font-size: 14px; font-weight: 500; letter-spacing: normal; text-transform: none; color: var(--lhx-muted); }

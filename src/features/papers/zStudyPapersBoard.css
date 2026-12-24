@@ -15,7 +15,7 @@
   --zs-pb-soft: var(--lhx-indigo-soft);
   --zs-pb-outline: var(--lhx-line);
   --zs-pb-shadow: none;
-  max-width: 1040px; width: 100%; margin: 0 auto; padding: 0 0 24px; box-sizing: border-box;
+  max-width: 1040px; width: 100%; margin: 0 auto; padding: 0 16px 24px; box-sizing: border-box;
   display: flex; flex-direction: column; gap: 12px; color: var(--lhx-ink);
 }
 .lhx .zs-pb-h2 { margin: 0 0 8px; font-size: 16px; font-weight: 900; }
@@ -77,8 +77,8 @@
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-pb {
   --zs-pb-orange: #f06122;
   --zs-pb-orange-ink: #ff9a6b;
-  --zs-pb-orange-wash: rgba(255, 122, 47, 0.2);
-  --zs-pb-tile-ink: #ff9a6b;
+  --zs-pb-orange-wash: #333336;
+  --zs-pb-tile-ink: var(--lhx-ink);
   --zs-pb-soft: #333336;
   --zs-pb-outline: rgba(255, 255, 255, 0.16);
   --zs-pb-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);

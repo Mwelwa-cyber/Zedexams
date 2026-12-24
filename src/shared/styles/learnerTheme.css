@@ -1752,7 +1752,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) :is(.lhx-logo, .lhx-nav-brand) img { content: url('/zedexams-logo-light.webp?v=1'); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) :is(.lhx-terms, .lhx-seg) { background: #3a3a3d; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-term-tab[aria-selected='true'],
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-seg-btn[aria-selected='true'] { background: #414141; color: #f2f2f4; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-seg-btn[aria-selected='true'] { background: #5c5c63; color: #ffffff; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-offline { background: #33301f; color: #e6c473; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-soon-badge { background: #3a3a3d; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-streak-save { background: #33301f; color: #ffce7a; }
@@ -1885,7 +1885,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-av-flabel { display: block; font-size: 13px; font-weight: 900; color: var(--lhx-ink); margin-bottom: 6px; }
 .lhx-av-input {
   width: 100%; min-height: 46px; padding: 11px 13px;
-  border-radius: 13px; border: 1.5px solid var(--lhx-line);
+  border-radius: 13px; border: 1.5px solid var(--lhx-second-line);
   background: var(--lhx-bg); color: var(--lhx-ink);
   font: inherit; font-size: 15px; font-weight: 700;
 }

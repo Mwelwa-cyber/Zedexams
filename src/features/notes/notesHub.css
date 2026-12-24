@@ -219,7 +219,7 @@
 .lhx-pick-ring svg { display: block; }
 .lhx-pick-ring circle { fill: none; stroke-width: 3; }
 .lhx-pick-ring-track { stroke: var(--lhx-track); }
-.lhx-pick-ring-fill { stroke: var(--lhx-indigo-text); stroke-linecap: round; transition: stroke-dasharray 0.3s ease; }
+.lhx-pick-ring-fill { stroke: var(--lhx-green); stroke-linecap: round; transition: stroke-dasharray 0.3s ease; }
 .lhx-pick-dl.is-complete .lhx-pick-ring { color: var(--lhx-green-dark); }
 .lhx-pick-dl.is-complete .lhx-pick-ring-fill { stroke: var(--lhx-green); }
 .lhx-pick-ring-ic { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }

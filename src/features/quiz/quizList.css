@@ -64,7 +64,7 @@
 .lhx .zs-ql-subjects { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .lhx .zs-ql-subject { background: var(--lhx-card); border-radius: 20px; box-shadow: var(--lhx-shadow); overflow: hidden; min-width: 0; }
 /* Open: a darker edge. Orange is kept for the picked chip and the button. */
-.lhx .zs-ql-subject.is-open { outline: 2px solid var(--lhx-second-line); outline-offset: -2px; }
+.lhx .zs-ql-subject.is-open { outline: 2px solid var(--lhx-second-line); outline-offset: -2px; box-shadow: none; }
 .lhx .zs-ql-subject-head {
   display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; cursor: pointer;
   border: 0; background: none; color: var(--lhx-ink); font: inherit; text-align: left;

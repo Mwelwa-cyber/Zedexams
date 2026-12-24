@@ -36,7 +36,7 @@
 .lhx .zs-prog-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .lhx .zs-prog-tile {
   background: var(--lhx-card); border: 1px solid var(--lhx-line); border-radius: var(--lhx-corner-control);
-  padding: 11px 12px; min-width: 0; border-top: 3px solid var(--lhx-line);
+  padding: 11px 12px; min-width: 0;
 }
 .lhx .zs-prog-tile-k { font-size: 12px; font-weight: 800; color: var(--lhx-muted); line-height: 1.25; }
 .lhx .zs-prog-tile-v { margin-top: 3px; font-size: 22px; font-weight: 900; color: var(--lhx-ink); line-height: 1.1; }

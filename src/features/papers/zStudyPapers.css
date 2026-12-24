@@ -253,3 +253,6 @@
   --zs-control: rgba(255, 255, 255, 0.16);
 }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-pp-seg button[aria-pressed='true'] { background: #55555a; }
+/* The app-wide Night remap of the Tailwind pastel classes (index.css) outranks
+   the grey tile above, so say it again here: one quiet tile in Night too. */
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-pp-ic.zs-pp-ic { background: var(--zs-soft); color: var(--lhx-ink); }

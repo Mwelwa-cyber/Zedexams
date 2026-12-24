@@ -79,7 +79,7 @@
 .lhx-popup-proto .lp-plan.is-on { background: var(--accent-bg); border-color: var(--accent); }
 /* The small tag on a plan ("Most popular"): dark on light, light on dark. */
 .lhx-popup-proto .lp-tag { background: var(--text); color: var(--card); box-shadow: none; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx-popup-proto .lp-plan { border-color: var(--lhx-second-line, #64646c); }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-popup-proto .lp-plan:not(.is-on) { border-color: var(--lhx-second-line, #64646c); }
 
 /* ── The checkout (UpgradeModal) when a learner sees it ────────────────
    The window is built from grey and orange utilities shared with the teacher

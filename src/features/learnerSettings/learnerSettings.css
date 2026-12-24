@@ -88,13 +88,17 @@
 :is(body.theme-midnight, html[data-theme='night'] body) .lset-switch[aria-checked='true'] { background: var(--lhx-green, #2ec06a); }
 /* The picked choice: one orange, the same as the pickers on the other pages. */
 /* Something to tap or type in has an edge that can be seen (3:1). */
-.lset--bare :is(.lset-input, .lset-select, .lset-textarea, .lset-search input, .lset-chip, .lset-option, .lset-seg__btn) { border-color: var(--lhx-second-line); }
+/* `.lset-search input` stays outside the :is(): inside, its element selector
+   raised the whole list's weight above the picked rule below, so a picked
+   choice kept the grey edge. */
+.lset--bare :is(.lset-input, .lset-select, .lset-textarea, .lset-chip, .lset-option, .lset-seg__btn),
+.lset--bare .lset-search input { border-color: var(--lhx-second-line); }
 .lset--bare :is(.lset-chip, .lset-option, .lset-seg__btn):hover { border-color: var(--lhx-second-line); transform: none; }
 /* A note is a soft grey box with a light edge, whatever its kind. */
 .lset--bare .lset-note--accent { background: var(--lhx-indigo-soft); border-color: var(--lhx-line); }
 .lset--bare :is(.lset-chip--on, .lset-option--on, .lset-seg__btn--on),
 .lset--bare :is(.lset-chip--on, .lset-option--on, .lset-seg__btn--on):hover {
-  background: var(--lhx-coral-soft); border-color: var(--lhx-action); color: var(--lhx-coral-soft-text); box-shadow: none;
+  background: var(--lhx-coral-soft); border-color: var(--lhx-sel-line, var(--lhx-action)); color: var(--lhx-coral-soft-text); box-shadow: none;
 }
 .lset--bare .lset-option--on .lset-option__title { color: var(--lhx-coral-soft-text); }
 .lset--bare .lset-avatar--on { outline-color: var(--lhx-action); }
@@ -1371,3 +1375,5 @@ body[data-a11y-motion='reduced'] .lset-confetti span { animation: none; }
   box-shadow: inset 0 0 0 1.5px var(--lhx-second-line, #828ca1);
 }
 .lset button.theme-accent-fill:hover { background: var(--lhx-second-press, #eef0f4); opacity: 1; }
+/* "Disable" beside it is a control too: its edge must be seen (3:1). */
+.lset button.border-2.theme-border { border-color: var(--lhx-second-line, #828ca1); }
