@@ -735,6 +735,7 @@
 .studio-theme .tset-unsaved { max-width: 420px; }
 .studio-theme .tset-unsaved .tset-section__title { margin: 4px 0 8px; font-size: 19px; }
 .studio-theme .tset-unsaved__text { margin: 0; color: var(--zt-text); font-size: 14.5px; line-height: 1.5; }
+.studio-theme .tset-unsaved__wait:not(:empty) { margin-top: 10px; font-weight: 700; }
 .studio-theme .tset-unsaved__actions { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
 .studio-theme .tset-unsaved__actions .tset-btn { width: 100%; justify-content: center; }
 

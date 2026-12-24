@@ -46,7 +46,8 @@ export default function AiPreferencesPanel() {
         ai: { ...latest.ai, ...form, include: { ...latest.ai.include, ...form.include } },
       }
       await updateProfileFields({ teacherPreferences: next })
-      setForm(editable(normalizeTeacherPreferences(next)))
+      // Unless it was changed again while the save was on its way.
+      setForm((now) => (now === form ? editable(normalizeTeacherPreferences(next)) : now))
     })
 
   return (

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen, fireEvent, within, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import TimetablePanel from './TimetablePanel'
 import { useDraftManager } from '../../../hooks/draft/useDraftManager'
@@ -196,6 +196,21 @@ describe('TimetablePanel (My Teaching Timetable)', () => {
     expect(saved.displayPreferences.timetableLayout).toBe('days-as-rows')
     expect(saved.scheduleBlocks).toHaveLength(2)
     expect(saved.scheduleBlocks.find((b) => b.blockId === 'b1').startTime).toBe('08:15')
+  })
+
+  it('keeps a change made while a slow save was on its way', async () => {
+    let answer
+    auth.updateProfileFields.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+    renderPanel()
+    const layout = screen.getByLabelText('Timetable layout')
+    const minutes = screen.getByLabelText('Default period length (minutes)')
+    fireEvent.change(layout, { target: { value: 'days-as-rows' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+    fireEvent.change(minutes, { target: { value: '35' } })
+    fireEvent.blur(minutes)
+    await act(async () => { answer() })
+    expect(minutes).toHaveValue(35)
+    expect(layout).toHaveValue('days-as-rows')
   })
 
   it('lets the default period length be cleared and typed digit by digit', async () => {

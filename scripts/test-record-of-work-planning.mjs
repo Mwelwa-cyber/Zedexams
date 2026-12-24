@@ -12,7 +12,7 @@ import {
   fillWeekEndingsFromCalendar,
   weekEndingPlaceholder,
 } from '../src/features/recordOfWork/lib/recordOfWorkPlanning.js'
-import { findSavedRecord, recordsToOffer, recordOfWorkPath } from '../src/shared/utils/recordLookup.js'
+import { findSavedRecord, isOtherRecordClass, recordsToOffer, recordOfWorkPath } from '../src/shared/utils/recordLookup.js'
 
 let pass = 0
 let fail = 0
@@ -328,6 +328,16 @@ test('offers the term\'s records, else the latest, and links to one week', () =>
   eq(recordsToOffer(null, { term: 1, year: 2027 }).records.length, 0)
   eq(recordOfWorkPath('a b', 3), '/teacher/generate/record-of-work?gen=a%20b&week=3')
   eq(recordOfWorkPath('x'), '/teacher/generate/record-of-work?gen=x')
+})
+
+test("tells another class's record from the same one, however it is written", () => {
+  const base = { grade: 'G5', subject: 'Mathematics', term: 1, year: '2027' }
+  eq(isOtherRecordClass(base, { grade: 'Grade 5', subject: 'mathematics', term: '1', year: 2027 }), false)
+  eq(isOtherRecordClass({ grade: 'G5' }, base), false)
+  eq(isOtherRecordClass(base, { ...base, grade: 'G6' }), true)
+  eq(isOtherRecordClass(base, { ...base, subject: 'English' }), true)
+  eq(isOtherRecordClass(base, { ...base, term: 2 }), true)
+  eq(isOtherRecordClass(base, { ...base, year: '2026' }), true)
 })
 
 console.log('')

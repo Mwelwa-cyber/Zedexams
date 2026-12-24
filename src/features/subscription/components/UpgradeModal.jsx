@@ -27,6 +27,7 @@ import {
 import { formatZambianPhoneInput, zambianPhoneDigits } from '../../../utils/phoneFormat'
 import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
+import { checkAgainPayload } from '../lib/checkAgain'
 import useCheckoutDialog from '../lib/useCheckoutDialog'
 import NetworkField from './NetworkField'
 import PaymentStatusTracker from './PaymentStatusTracker'
@@ -122,7 +123,7 @@ export default function UpgradeModal(props) {
   return <LencoUpgradeModal {...props} />
 }
 
-// payState machine: idle → starting → (otp | processing) → success | failed | unclear
+// payState machine: idle → starting → (otp | processing) → success | failed | unclear → checking
 function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
   const copy = PORTAL_COPY[portal] || PORTAL_COPY.generic
   const { userProfile, currentUser } = useAuth()
@@ -264,7 +265,8 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
   const guardianPays = isGuardianPayer(userProfile)
   const phoneValid = looksLikeZambianPhone(phone)
   const detectedOperator = resolveOperator({ phone })
-  const busy = payState === 'starting' || payState === 'processing' || payState === 'verifying'
+  const busy = payState === 'starting' || payState === 'processing' || payState === 'verifying' ||
+    payState === 'checking'
   const isYearly = plan?.billing === 'yearly'
 
   function handleContinue() {
@@ -391,7 +393,10 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
     }
   }
 
-  async function handlePay() {
+  // When Pay was first tapped, so "Check again" can ask about that payment.
+  const firstTapRef = useRef(0)
+
+  async function handlePay({ checkAgain = false } = {}) {
     if (!plan || busy) return
     // The button is disabled until these hold; belt-and-braces for keyboard
     // submission paths.
@@ -402,7 +407,8 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
     setPayOffline(false)
     setPayInstructions('')
 
-    setPayState('starting')
+    setPayState(checkAgain ? 'checking' : 'starting')
+    if (!checkAgain) firstTapRef.current = Date.now()
     capture('lenco_payment_initiated', { planId: selectedPlanId, method })
     try {
       const payload = {
@@ -414,6 +420,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
         // Echo the displayed amount; the server refuses to charge a different
         // one and returns the fresh quote instead (code 'quote-changed').
         expectedAmountZMW: effectivePrice,
+        ...(checkAgain ? checkAgainPayload(firstTapRef.current) : {}),
       }
 
       const res = await initiateLencoPayment(payload)
@@ -955,8 +962,8 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                 </div>
               )}
 
-              {payState === 'unclear' && (
-                <PaymentUnclear guardian={guardianPays} onCheckAgain={handlePay} onCancel={onClose} />
+              {(payState === 'unclear' || payState === 'checking') && (
+                <PaymentUnclear guardian={guardianPays} checking={payState === 'checking'} onCheckAgain={() => handlePay({ checkAgain: true })} onCancel={onClose} />
               )}
 
               {/* ── Failed / declined ───────────────────────────── */}

@@ -156,6 +156,8 @@ export function StudioCanvas({
   hasSavedCopy = false,
   onSaveCopy,
   onViewLibrary,
+  // A line shown beside the save state (the studio's sharing notice).
+  saveNote = null,
   // The plan's printed details, edited in the editor's own card.
   planDetails = null,
   onDetailsChange,
@@ -449,6 +451,7 @@ export function StudioCanvas({
                 onViewLibrary={onViewLibrary}
               />
             )}
+            {typeof onSaveToLibrary === 'function' && saveNote}
 
             {illustrationMode === 'manual' && (
               <button

@@ -64,7 +64,7 @@ const resources = [
 const docs = documentsFromResources(resources, { limit: 2, now: NOW })
 assert.equal(docs.length, 2)
 assert.equal(docs[0].title, 'End of Term 2 Test')
-assert.equal(docs[0].meta, 'Test Paper • Grade 4 • integrated science')
+assert.equal(docs[0].meta, 'Test Paper • Grade 4 • Integrated Science')
 assert.equal(docs[0].date, '5d ago')
 assert.equal(docs[0].status, 'Ready')
 assert.equal(docs[0].to, '/teacher/assessment-papers/a1/edit')
@@ -97,7 +97,7 @@ for (const [stored, label] of gradeShapes) {
   const row = { ...resources[0], grade: stored }
   assert.equal(
     documentsFromResources([row], { limit: 1, now: NOW })[0].meta,
-    `Test Paper • ${label} • integrated science`,
+    `Test Paper • ${label} • Integrated Science`,
     `Recent Documents must render grade ${JSON.stringify(stored)} as ${label}`,
   )
   assert.equal(
@@ -111,8 +111,26 @@ for (const [stored, label] of gradeShapes) {
 assert.equal(lastOpenedFromResources([{ ...resources[0], grade: '' }], NOW).grade, '')
 assert.equal(
   documentsFromResources([{ ...resources[0], grade: '' }], { limit: 1, now: NOW })[0].meta,
-  'Test Paper • integrated science',
+  'Test Paper • Integrated Science',
 )
+
+// ── subject names are resolved on read ───────────────────────────────
+// Regression: rows read "Grade 5 • Mathematics Syllabus (Grades 4-6)" and
+// "Grade 5 • science" where My Library says Mathematics and Science.
+for (const [stored, label] of [
+  ['Mathematics Syllabus (Grades 4-6)', 'Mathematics'],
+  ['Science Syllabus (Grades 4-6)', 'Integrated Science'],
+  ['science', 'Science'],
+  ['social_studies', 'Social Studies'],
+  ['pre_mathematics_and_science', 'Pre-Mathematics and Science'],
+  ['English Language', 'English Language'],
+]) {
+  assert.equal(
+    documentsFromResources([{ ...resources[0], subject: stored }], { limit: 1, now: NOW })[0].meta,
+    `Test Paper • Grade 4 • ${label}`,
+    `Recent Documents and the header search must name ${JSON.stringify(stored)} ${label}`,
+  )
+}
 
 // ── saved counts ─────────────────────────────────────────────────────
 assert.deepEqual(
@@ -153,6 +171,18 @@ assert.equal(checklist.length, 2)
 assert.deepEqual(checklist[0], { id: 'focus', label: 'Weekly Forecast: 2 of 5 days prepared', done: 2, total: 5, to: '/x' })
 assert.deepEqual(checklistFromWeekPrep({ empty: true, rows: [] }), [])
 assert.deepEqual(checklistFromWeekPrep(null), [])
+
+// Between terms the forecast row waits for the term; planning rows stay.
+assert.deepEqual(
+  checklistFromWeekPrep({
+    mode: 'next-term',
+    rows: [
+      { key: 'scheme', label: 'Scheme of Work missing', done: 0, target: 1, to: '/s' },
+      { key: 'focus', label: 'Weekly Forecast: 0 of 5 days prepared', done: 0, target: 5, to: '/x' },
+    ],
+  }).map((row) => row.id),
+  ['scheme'],
+)
 
 // done can never exceed total in the view model
 const overdone = checklistFromWeekPrep({ rows: [{ key: 'k', label: 'l', done: 9, target: 5 }] })

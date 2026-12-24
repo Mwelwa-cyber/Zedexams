@@ -54,7 +54,7 @@ import {
 import { runLengthGate } from '../lib/lessonPlanCondense'
 import { awaitStudioPlan } from '../lib/awaitStudioPlan'
 import { blockNotationDirective } from '../../../utils/lessonPlanBlocks'
-import { normalizeTeacherPreferences } from '../../../utils/teacherSettingsCore'
+import { normalizeTeacherPreferences, sharesLessonPlans } from '../../../utils/teacherSettingsCore'
 import { downloadLessonPlanDocx } from '../../../engines/export-engine/lessonPlanToDocx'
 import { saveLessonPlanGeneration, getGeneration, updateGenerationContent } from '../../../utils/teacherLibraryService'
 import { LIBRARY_TYPES } from '../../../config/library'
@@ -86,6 +86,7 @@ import {
 import { DuplicateLessonModal } from '../components/modals/DuplicateLessonModal'
 import { ChooseLessonModal } from '../components/modals/ChooseLessonModal'
 import { WhatNextRow } from '../components/WhatNextRow'
+import SharingNotice from '../components/SharingNotice'
 import { usePlanLibrarySave } from '../hooks/usePlanLibrarySave'
 import { useLessonLink } from '../hooks/useLessonLink'
 import { useSchemeOffer } from '../hooks/useSchemeOffer'
@@ -2503,6 +2504,9 @@ export default function LessonPlanStudio() {
             saveDirty={library.dirty}
             hasSavedCopy={Boolean(library.savedId)}
             onViewLibrary={handleViewLibrary}
+            // A plan made from a template is not shared again.
+            saveNote={uid && userProfile && sharesLessonPlans(userProfile) && !lastMeta?.fromTemplateId
+              ? <SharingNotice uid={uid} /> : null}
             planDetails={lastMeta}
             onDetailsChange={handleDetailsChange}
             documentName={planFileName(lastMeta ?? {})}

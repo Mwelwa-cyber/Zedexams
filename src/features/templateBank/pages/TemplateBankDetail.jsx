@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
+import useIsMobile from '../../../shared/hooks/useIsMobile'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import {
   getTemplate, rateTemplate, createLessonPlanFromTemplate,
@@ -80,6 +81,7 @@ export default function TemplateBankDetail() {
   // the teacher's own fields left as blanks to fill in.
   const previewMeta = useMemo(() => (template ? templatePreviewMeta(template) : null), [template])
   const curriculumMode = useMemo(() => templateCurriculumMode(template), [template])
+  const isMobile = useIsMobile()
   const [previewPages, setPreviewPages] = useState(null)
 
   // The teacher's own details, with anything they typed on top.
@@ -243,7 +245,7 @@ export default function TemplateBankDetail() {
         <div className="lg:col-span-2">
           <h2 className="mb-2 flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-gray-900">
             Preview
-            {previewPages ? (
+            {previewPages && !isMobile ? (
               <span className="text-xs font-normal text-gray-500">
                 {previewPages} {previewPages === 1 ? 'page' : 'pages'} · A4
               </span>
@@ -256,6 +258,7 @@ export default function TemplateBankDetail() {
                 meta={previewMeta}
                 curriculumMode={curriculumMode}
                 onPageCount={setPreviewPages}
+                flow={isMobile}
                 className="w-full"
               />
             </div>

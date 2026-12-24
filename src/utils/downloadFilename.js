@@ -14,6 +14,7 @@
  */
 
 import { TEACHER_GRADES, TEACHER_SUBJECTS } from '../config/teacherTaxonomy.js'
+import { cleanSubjectName } from '../shared/utils/subjectName.js'
 
 const GRADE_LABELS = Object.fromEntries(
   TEACHER_GRADES.filter((g) => g.value).map((g) => [g.value, g.label]),
@@ -55,11 +56,15 @@ export function gradeLabel(grade) {
   return label.split('/')[0].replace(/\s*\([^)]*\)/g, '').trim()
 }
 
-/** "mathematics" → "Mathematics"; "science" → "Integrated Science". */
+/**
+ * "mathematics" → "Mathematics"; "science" → "Integrated Science". A document
+ * may hold the syllabus book's own title ("Mathematics Syllabus (Grades 4-6)");
+ * only the subject's name is printed.
+ */
 export function subjectLabel(subject) {
   const raw = String(subject ?? '').trim()
   if (!raw) return ''
-  return SUBJECT_LABELS[raw] || SUBJECT_LABELS[raw.toLowerCase()] || titleCase(raw)
+  return SUBJECT_LABELS[raw] || SUBJECT_LABELS[raw.toLowerCase()] || titleCase(cleanSubjectName(raw))
 }
 
 /** Strip characters that are illegal in filenames, keeping spaces/()-. */

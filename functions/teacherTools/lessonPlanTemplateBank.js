@@ -14,49 +14,11 @@
  * in templateBankFunctions.js.
  */
 
-// ── Personal-information stripping ───────────────────────────────────────
-//
-// A template must not carry any school / teacher / class identity. Rather
-// than blacklist personal fields (and risk a new header field leaking through
-// untouched), we WHITELIST the header keys that are genuinely curriculum /
-// pedagogy metadata and drop everything else. New personal fields therefore
-// fail closed — they are dropped unless explicitly added to the safe list.
-const SAFE_HEADER_KEYS = new Set([
-  "subject",
-  "topic",
-  "subtopic",
-  "grade",
-  "curriculum",
-  "term",
-  "week",
-  "termAndWeek",
-  "durationMinutes",
-  "duration",
-  "mediumOfInstruction",
-]);
+const {isDeepStrictEqual} = require("node:util");
 
-// Header keys we explicitly remove even if a future change adds them to the
-// safe list by mistake — documents the intent of the spec (school, teacher,
-// date, time, class, lesson number, pupil counts are NEVER on a template).
-const PERSONAL_HEADER_KEYS = new Set([
-  "school",
-  "schoolName",
-  "teacherName",
-  "teacher",
-  "date",
-  "time",
-  "class",
-  "className",
-  "lessonNumber",
-  "lessonNo",
-  "periodNumber",
-  "boysPresent",
-  "girlsPresent",
-  "totalPupils",
-  "numberOfPupils",
-  "registerNumber",
-  "year",
-]);
+// What a template may carry, and what is left out of it, is decided in
+// templatePrivacyCore.js.
+const {anonymizeLessonPlan, cleanCoordSource, makeTextCleaner} = require("./templatePrivacyCore");
 
 function isObject(v) {
   return v && typeof v === "object" && !Array.isArray(v);
@@ -67,31 +29,16 @@ function cloneJson(v) {
 }
 
 /**
- * Produce a clean template body from a raw lesson plan: keep all teaching
- * content, strip every identifying header field. The returned object is a
- * deep clone — the source plan is never mutated.
+ * The copy of a saved plan that may be shared: its cleaned content, and the
+ * curriculum fields it is filed under, read from the cleaned parts only.
  */
-function anonymizeLessonPlan(plan) {
-  if (!isObject(plan)) return {};
-  const out = cloneJson(plan);
-
-  const rawHeader = isObject(plan.header) ? plan.header : {};
-  const cleanHeader = {};
-  for (const [key, value] of Object.entries(rawHeader)) {
-    if (PERSONAL_HEADER_KEYS.has(key)) continue;
-    if (SAFE_HEADER_KEYS.has(key)) cleanHeader[key] = value;
-    // Any other header key is dropped (fail-closed).
-  }
-  out.header = cleanHeader;
-
-  // Studio plans sometimes mirror identity onto top-level fields too.
-  for (const key of ["school", "schoolName", "teacherName", "date", "time", "class", "className", "lessonNumber"]) {
-    if (key in out) delete out[key];
-  }
-
-  // `diagrams` / attachments are kept — they are teaching resources, not
-  // identifying information.
-  return out;
+function buildSharedCopy({plan, inputs, meta, library, identity}) {
+  const content = anonymizeLessonPlan(plan, identity);
+  const coords = extractTemplateCoords(
+    content, cleanCoordSource(inputs, identity), cleanCoordSource(meta, identity),
+    cleanCoordSource(library, identity),
+  );
+  return {content, coords};
 }
 
 // ── Curriculum coordinate extraction ─────────────────────────────────────
@@ -328,7 +275,6 @@ function scoreTemplateDeterministic(plan) {
     learnerStages.length > 0,
     assessmentStages.length > 0,
     nonEmpty(plan && plan.materials),
-    nonEmpty(plan && (plan.remedialWork || plan.extensionActivity || plan.differentiation)),
     nonEmpty(plan && (plan.references || plan.keyVocabulary)),
   ];
   const completeness = Math.round(
@@ -351,11 +297,10 @@ function scoreTemplateDeterministic(plan) {
     0, 100,
   );
 
-  // 5. Learner engagement — learner-led activity + vocabulary + varied stages.
+  // 5. Learner engagement — learner-led activity across stages + vocabulary.
   const engagement = clamp(
-    learnerStages.length * 15 +
-      (nonEmpty(plan && plan.keyVocabulary) ? 20 : 0) +
-      (nonEmpty(plan && (plan.remedialWork || plan.extensionActivity)) ? 20 : 0),
+    learnerStages.length * 20 +
+      (nonEmpty(plan && plan.keyVocabulary) ? 20 : 0),
     0, 100,
   );
 
@@ -433,7 +378,7 @@ function isEditOfReviewedPlan(before, after) {
   if (!before || !isObject(before.plan)) return false;
   const seen = scoreTemplateDeterministic(anonymizeLessonPlan(before.plan));
   if (!meetsQualityFloor(seen)) return false;
-  const coordsOf = (s) => extractTemplateCoords(s.plan, s.inputs || {}, s.meta || {}, s.library || {});
+  const coordsOf = (s) => buildSharedCopy(s).coords;
   const was = coordsOf(before);
   if (!was.subject || !was.topic) return false;
   return templateDedupeKey(was) === templateDedupeKey(coordsOf(after));
@@ -471,8 +416,7 @@ function buildTitle(coords) {
 const MERGE_FILLABLE_KEYS = [
   "generalCompetences", "specificCompetence", "specificOutcome", "lessonGoal",
   "rationale", "priorKnowledge", "references", "materials", "expectedStandard",
-  "keyVocabulary", "remedialWork", "extensionActivity", "differentiation",
-  "homework", "exercise", "learningEnvironment",
+  "keyVocabulary", "homework", "exercise", "learningEnvironment",
 ];
 
 /**
@@ -553,9 +497,8 @@ function shouldMerge(existingScore, incomingScore, existingPlan, incomingPlan) {
  * version bookkeeping, which the trigger owns). Shared by create + merge so
  * the stored shape is identical on both paths.
  */
-function buildTemplateRecord({plan, inputs, meta, library, curriculumVersion}) {
-  const content = anonymizeLessonPlan(plan);
-  const coords = extractTemplateCoords(plan, inputs, meta, library);
+function buildTemplateRecord({plan, inputs, meta, library, identity, curriculumVersion}) {
+  const {content, coords} = buildSharedCopy({plan, inputs, meta, library, identity});
   const {score, breakdown} = scoreTemplateDeterministic(content);
   return {
     ...coords,
@@ -570,8 +513,46 @@ function buildTemplateRecord({plan, inputs, meta, library, curriculumVersion}) {
   };
 }
 
+/**
+ * What would change on a template already in the bank if it were cleaned with
+ * today's rules. For copies made before those rules (cleanup-shared-plans.mjs).
+ *
+ * @param {object} template the stored record
+ * @param {object[]} identities buildPlanIdentity for each teacher in it
+ * @return {object|null} the fields to write, or null when nothing changes.
+ *   `topic: ""` means the topic itself gave somebody away.
+ */
+function cleanTemplateRecord(template, identities) {
+  const t = template || {};
+  const cleaner = makeTextCleaner(identities);
+  const content = anonymizeLessonPlan(t.content, identities);
+  const next = {...cleanCoordSource(t, identities), content};
+  if (typeof t.subjectKey === "string") next.subjectKey = cleaner.label(t.subjectKey);
+  for (const key of ["competency", "specificOutcome"]) {
+    if (typeof t[key] === "string") next[key] = cleaner.text(t[key]);
+  }
+  if (Array.isArray(t.aiRecommendations)) {
+    next.aiRecommendations = t.aiRecommendations.filter((r) => typeof r === "string" && cleaner.text(r) === r);
+  }
+  const changed = (key) => !isDeepStrictEqual(next[key], t[key]);
+  const filedUnder = ["grade", "subject", "topic", "subtopic", "curriculum"];
+  if (filedUnder.some((key) => key in next && changed(key))) {
+    next.dedupeKey = templateDedupeKey({...t, ...next});
+  }
+  if (Object.keys(next).some(changed)) {
+    const coords = {...t, ...next};
+    next.title = buildTitle(coords);
+    next.preview = buildPreview(content);
+    next.keywords = extractKeywords(content, coords);
+  }
+  const patch = Object.fromEntries(Object.entries(next).filter(([key]) => changed(key)));
+  return Object.keys(patch).length ? patch : null;
+}
+
 module.exports = {
   anonymizeLessonPlan,
+  cleanTemplateRecord,
+  buildSharedCopy,
   extractTemplateCoords,
   templateDedupeKey,
   templateLookupKeys,

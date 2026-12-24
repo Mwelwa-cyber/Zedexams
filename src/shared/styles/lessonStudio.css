@@ -229,6 +229,35 @@
   cursor: not-allowed;
 }
 
+/* One line beside the plan's save state (SharingNotice). */
+.lps-share-note {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--zt-text, #0f1b2d);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.lps-share-note a {
+  padding: 10px 2px; /* a bigger tap area; inline, so the lines stay even */
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+.lps-share-note button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: inherit;
+}
+
 /* White sticker button (secondary / toolbar). */
 .lps-btn-ghost {
   display: inline-flex;

@@ -19,7 +19,8 @@ export default function ProfilePanel() {
   const onSave = () =>
     run(async () => {
       if (name !== userProfile?.displayName) await updateProfileFields({ displayName: name })
-      setDisplayName(name)
+      // Unless it was edited again while the save was on its way.
+      setDisplayName((now) => (now === displayName ? name : now))
     })
 
   return (

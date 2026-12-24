@@ -16,6 +16,7 @@ import { getGeneration } from '../utils/teacherLibraryService'
  *   rememberGeneration(id)  call after a generation succeeds
  *   forgetGeneration()      call when the studio starts over / regenerates
  *   onRestore(output, gen)  called once with a generation that passed validation
+ *   openFailed              the address named a generation that could not be opened
  *
  * A `gen` that is missing, belongs to a different tool, is unreadable, or has no
  * output is DROPPED from the URL — otherwise every refresh would retry the same
@@ -37,6 +38,7 @@ export function useGenerationInUrl({ tool, uid, onRestore }) {
   const [params, setParams] = useSearchParams()
   const genParam = params.get(GEN_PARAM)
   const [restoring, setRestoring] = useState(Boolean(genParam))
+  const [openFailed, setOpenFailed] = useState(false)
   const onRestoreRef = useRef(onRestore)
   onRestoreRef.current = onRestore
   // The id this page already holds in state — either restored or just generated.
@@ -59,6 +61,7 @@ export function useGenerationInUrl({ tool, uid, onRestore }) {
     if (!uid) return undefined // wait for auth; the effect re-runs when it lands
     let cancelled = false
     setRestoring(true)
+    setOpenFailed(false)
     ;(async () => {
       let output = null
       let gen = null
@@ -71,7 +74,7 @@ export function useGenerationInUrl({ tool, uid, onRestore }) {
       if (cancelled) return
       handledRef.current = genParam
       if (output) onRestoreRef.current?.(output, gen)
-      else setGenParam(null)
+      else { setOpenFailed(true); setGenParam(null) }
       setRestoring(false)
     })()
     return () => { cancelled = true }
@@ -80,6 +83,7 @@ export function useGenerationInUrl({ tool, uid, onRestore }) {
   const rememberGeneration = useCallback((id) => {
     if (!id) return
     handledRef.current = id
+    setOpenFailed(false)
     setGenParam(id)
   }, [setGenParam])
 
@@ -88,5 +92,5 @@ export function useGenerationInUrl({ tool, uid, onRestore }) {
     setGenParam(null)
   }, [setGenParam])
 
-  return { restoring, rememberGeneration, forgetGeneration }
+  return { restoring, openFailed, rememberGeneration, forgetGeneration }
 }

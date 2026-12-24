@@ -131,7 +131,7 @@ export default function TemplateBank() {
         <h1 className="text-2xl font-bold text-gray-900">Template Bank</h1>
         <p className="mt-1 text-sm text-gray-600">
           Find, copy, and customise professionally structured lesson plan templates.
-          Templates are anonymised, curriculum-aligned, and improve as more teachers plan.
+          They come from the plans teachers save, with names, schools and private notes left out.
         </p>
       </header>
 

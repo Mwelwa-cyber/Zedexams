@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import useBackHandler from '../../../shared/hooks/useBackHandler.js'
+import { readHistoryIdx, setPopGuard } from '../../../shared/utils/navHistoryCore.js'
 import { setActiveShellNavGuard } from '../../../shared/utils/shellNavGuardCore.js'
 
 /** How long after the last change the plan is saved by itself. */
@@ -26,7 +28,7 @@ const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine ===
  *
  * With `autosave` on, a change is saved PLAN_AUTOSAVE_MS after the last one, and
  * at once when the teacher leaves (another page, another tab, a locked phone).
- * With it off, the website's menus ask before leaving a changed plan. Either
+ * With it off, the menus and Back ask before leaving a changed plan. Either
  * way the browser asks before a reload or a closed tab loses a change.
  *
  * `status`: 'idle' (never saved) | 'saving' | 'waiting' (sent, but there is no
@@ -190,11 +192,34 @@ export function usePlanLibrarySave({ plan, autosave, createDoc, updateDoc }) {
   }, [dirty, flush])
 
   // With autosave on, leaving saves; otherwise, or when the last save failed,
-  // the website's menus ask first.
+  // the website's menus and the Back button ask first.
   const needsAnswer = dirty && (!autosave || status === 'error')
-  useEffect(() => (
-    needsAnswer ? setActiveShellNavGuard(() => window.confirm(LEAVE_QUESTION)) : undefined
-  ), [needsAnswer])
+  const clearPopGuardRef = useRef(null)
+  useEffect(() => {
+    if (!needsAnswer) return undefined
+    const clearShell = setActiveShellNavGuard(() => window.confirm(LEAVE_QUESTION))
+    const here = readHistoryIdx()
+    let timer = null
+    // The Back press is being undone when this is called. A question stops the
+    // browser, so it waits until the address is this page's again.
+    const ask = (retry) => {
+      if (readHistoryIdx() !== here) { timer = setTimeout(() => ask(retry), 20); return }
+      if (window.confirm(LEAVE_QUESTION)) retry()
+    }
+    const clearPop = setPopGuard((retry) => { clearTimeout(timer); ask(retry) }, here)
+    clearPopGuardRef.current = clearPop
+    return () => {
+      clearTimeout(timer)
+      clearShell()
+      clearPop()
+    }
+  }, [needsAnswer])
+  // The Android app's Back button. Once they say leave, it goes on as usual.
+  useBackHandler(needsAnswer, () => {
+    if (!window.confirm(LEAVE_QUESTION)) return true
+    clearPopGuardRef.current?.()
+    return false
+  })
 
   return { status, error, savedId, dirty, saveNow, saveCopy, adoptCreated, adoptSaved }
 }

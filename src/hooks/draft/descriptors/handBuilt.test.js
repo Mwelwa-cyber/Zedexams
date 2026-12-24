@@ -73,6 +73,13 @@ console.log('\nSBA descriptors')
   assert(sbaPlannerDescriptor.isNonEmpty({ statuses: {} }) === false, 'planner: no statuses empty')
 }
 
+console.log('\nrecord + forecast — the draft names the document it is saved under')
+{
+  for (const d of [recordOfWorkDescriptor, weeklyForecastDescriptor]) {
+    assert(d.serialize({ newDocId: 'n1' }).newDocId === 'n1', `${d.studioId}: newDocId kept`)
+  }
+}
+
 console.log('\nall descriptors — hydrate is identity, schemaVersion + ttl set')
 {
   for (const [name, d] of Object.entries({

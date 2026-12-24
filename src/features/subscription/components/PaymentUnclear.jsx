@@ -4,10 +4,10 @@ import Icon from '../../../shared/components/Icon'
 
 /**
  * Shown when we got no clear answer on whether a payment started. "Check
- * again" sends the same payment request: the server asks the payment company
- * about the first one before it may start another, so nobody pays twice.
+ * again" must send `checkAgainPayload()`: without it the server treats a payment
+ * that went through a few minutes ago as finished, and starts a second one.
  */
-export default function PaymentUnclear({ guardian = false, onCheckAgain, onCancel }) {
+export default function PaymentUnclear({ guardian = false, checking = false, onCheckAgain, onCancel }) {
   return (
     <div className="text-center py-4" role="status">
       <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-gray-100 text-gray-600">
@@ -18,11 +18,11 @@ export default function PaymentUnclear({ guardian = false, onCheckAgain, onCance
         {guardian
           ? 'If a message to approve the payment comes to your parent’s phone, ask them to approve it. '
           : 'If a message to approve the payment comes to your phone, approve it. '}
-        If nothing comes after one minute, tap Check again. We look for this payment first, so you will not pay twice.
+        After it is approved, or if nothing comes after one minute, tap Check again. We look for this payment first, so you will not pay twice.
       </p>
       <div className="mt-5 space-y-2">
-        <Button variant="primary" size="lg" fullWidth onClick={onCheckAgain}>
-          Check again
+        <Button variant="primary" size="lg" fullWidth disabled={checking} onClick={onCheckAgain}>
+          {checking ? 'Checking…' : 'Check again'}
         </Button>
         <button
           type="button"

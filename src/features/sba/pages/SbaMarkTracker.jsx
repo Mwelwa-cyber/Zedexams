@@ -11,7 +11,7 @@
  * Each class and year has its own sheet, saved as a draft and in the library.
  */
 
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { combineFinalSbaMark, SBA_MAX_FINAL_MARK } from '../../../config/sba'
@@ -31,6 +31,7 @@ import SbaCurriculumSwitch from '../components/SbaCurriculumSwitch'
 import SbaSheetBar from '../components/SbaSheetBar'
 import UndoBar from '../components/UndoBar'
 import { useSbaSheet } from '../lib/useSbaSheet'
+import { useLibraryCatchUp } from '../lib/useLibraryCatchUp'
 import { classNameFor } from '../lib/useSbaClass'
 import { addClassNames, goodMarks, hasMarks, isStandInName, readMark, rowName, storedMark } from '../lib/markEntry'
 import { useToast } from '../../../shared/components/Toast'
@@ -73,6 +74,7 @@ export default function SbaMarkTracker() {
   const [generationId, setGenerationId] = useState(null)
   const [saving, setSaving] = useState(false)
   const [dirtySinceSave, setDirtySinceSave] = useState(false)
+  const setLibraryBehind = useCallback(() => setDirtySinceSave(true), [])
 
   // Cumulative combiner (decoupled — the three grades are different years).
   const [combo, setCombo] = useState(NO_COMBO)
@@ -103,7 +105,7 @@ export default function SbaMarkTracker() {
     descriptor: sbaTrackerDescriptor,
     state: { header, pupils, generationId },
     enabled: Boolean(uid && featureFlags?.universalDrafts !== false),
-    onRestore: (p) => fillSheet(p),
+    onRestore: (p) => { fillSheet(p); noteRestored(p) },
   })
   const locked = draft.loading || sheet.opening
 
@@ -266,6 +268,8 @@ export default function SbaMarkTracker() {
     toast.info('Cleared this sheet.')
   }
 
+  const artifactRef = useRef(artifact)
+  artifactRef.current = artifact
   async function onSaveToLibrary({ silent = false, leaving = false } = {}) {
     // Leaving the sheet is its last chance to be saved, so it does not wait for
     // a save already on its way (which, offline, may not finish for a long time).
@@ -273,13 +277,14 @@ export default function SbaMarkTracker() {
     const startedFor = key
     setSaving(true)
     try {
-      const id = await saveSbaMarkSheetGeneration({ uid, existingId: generationId, artifact })
+      const id = await saveSbaMarkSheetGeneration({ uid, existingId: generationId, artifact: { ...artifact, savedAt: Date.now() } })
       // The sheet was saved, but if the teacher has since moved to another
       // sheet this id belongs to the OLD one — don't adopt it here, or the next
       // edit would overwrite the old library item with the new sheet.
       if (comboKeyRef.current !== startedFor) return
       setGenerationId(id)
-      setDirtySinceSave(false)
+      // Changed again while this save was on its way: that change is still to send.
+      if (artifactRef.current === artifact) setDirtySinceSave(false)
       if (!silent) toast.success(generationId ? 'Library copy updated.' : 'Saved to your library.')
     } catch (err) {
       console.error('[SbaMarkTracker] save failed', err)
@@ -359,6 +364,17 @@ export default function SbaMarkTracker() {
     dirty: dirtySinceSave,
     saving,
     onSave: () => onSaveToLibrary({ silent: true }),
+  })
+
+  const noteRestored = useLibraryCatchUp({
+    sheetKey: key,
+    settled,
+    savedDocument: sheet.document,
+    generationId,
+    artifact,
+    dirty: dirtySinceSave,
+    onBehind: setLibraryBehind,
+    save: () => onSaveToLibrary({ silent: true, leaving: true }),
   })
 
   async function onExportDocx() {

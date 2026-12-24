@@ -212,10 +212,13 @@
 
 /* The header is fixed, so the page starts below it. The room is made on #root,
    not on the shell: App.jsx shows announcements and other notices above the
-   page, and they have to clear the header too. */
+   page, and they have to clear the header too. The colour is the page's own
+   (.tshell-root): the body behind #root wears the reading theme, which can be
+   Midnight while the workspace is light. */
 @media (max-width: 767px) {
   html[data-teacher-mobile-header] #root {
     padding-top: var(--teacher-mobile-header-h, 64px);
+    background-color: var(--zt-surface);
   }
   .tshell-root {
     min-height: calc(100vh - var(--teacher-mobile-header-h, 64px));
@@ -287,8 +290,6 @@
   border-color: rgba(255, 255, 255, 0.09);
 }
 
-.tdv2.is-dark .tdv2-ws-expand,
-.tdv2.is-dark .tdv2-ws-expand:hover,
 .tdv2.is-dark .tdv2-check-bar {
   background: rgba(255, 255, 255, 0.12);
 }
@@ -3317,7 +3318,11 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .reg-savebar {
   flex-shrink: 0;
 }
 
-.tdv2m-check-done,
+.tdv2m-check-done {
+  color: var(--green);
+  flex-shrink: 0;
+}
+
 .tdv2m-check-label {
   flex: 1;
   min-width: 0;

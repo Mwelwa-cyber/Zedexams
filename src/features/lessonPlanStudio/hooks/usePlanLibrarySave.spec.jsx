@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { PLAN_AUTOSAVE_MS, PLAN_SAVE_WAIT_MS, usePlanLibrarySave } from './usePlanLibrarySave.js'
 import { confirmShellNavigation } from '../../../shared/utils/shellNavGuardCore.js'
+import { installPopGuard } from '../../../shared/utils/navHistoryCore.js'
+import { handleBackPress } from '../../../shared/utils/backHandlerCore.js'
 
 const planOf = (text) => ({ planJson: { goal: text }, meta: {}, diagrams: [], scope: {} })
 const later = () => {
@@ -128,5 +130,46 @@ describe('usePlanLibrarySave', () => {
     hook.rerender({ plan: planOf('b'), autosave: true })
     await tick(PLAN_AUTOSAVE_MS)
     expect(updateDoc).toHaveBeenCalledWith('new-id', planOf('b'))
+  })
+
+  it('with autosave off, Back asks first, once the address is this page again', async () => {
+    vi.useRealTimers()
+    const router = vi.fn()
+    const remove = installPopGuard(window)
+    window.addEventListener('popstate', router)
+    const wait = () => act(async () => { await new Promise((r) => setTimeout(r, 120)) })
+    window.history.replaceState({ idx: 0 }, '', '/library')
+    window.history.pushState({ idx: 1 }, '', '/edit')
+    const hook = mount(opened, false)
+    hook.rerender({ plan: planOf('b'), autosave: false })
+
+    const at = []
+    const ask = vi.spyOn(window, 'confirm').mockImplementation(() => { at.push(window.location.pathname); return false })
+    window.history.back()
+    await wait()
+    expect(at).toEqual(['/edit'])
+    expect(window.location.pathname).toBe('/edit')
+    expect(router).not.toHaveBeenCalled()
+
+    ask.mockImplementation(() => true)
+    window.history.back()
+    await wait()
+    expect(window.location.pathname).toBe('/library')
+    expect(ask).toHaveBeenCalledTimes(2)
+    hook.unmount()
+    window.removeEventListener('popstate', router)
+    remove()
+  })
+
+  it("asks on the Android app's Back button, and lets it go on after a yes", () => {
+    const hook = mount(opened, false)
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    expect(handleBackPress()).toBe(false)
+    expect(ask).not.toHaveBeenCalled()
+    hook.rerender({ plan: planOf('b'), autosave: false })
+    expect(handleBackPress()).toBe(true)
+    ask.mockReturnValue(true)
+    expect(handleBackPress()).toBe(false)
+    expect(ask).toHaveBeenCalledTimes(2)
   })
 })

@@ -32,8 +32,15 @@ export default function SettingsDetailShell({ rowId, title, children, saveBar })
   const canSaveRef = useRef(true)
   if (saveBar?.dirty && !saveBar.saving) canSaveRef.current = !saveBar.disabled
 
+  // Counts the answers given. A save can take minutes (no internet), and by the
+  // time it ends the teacher may have chosen something else.
+  const answersRef = useRef(0)
+  const answer = (act) => () => { answersRef.current += 1; act() }
+
   const saveThenLeave = async () => {
+    const answers = answersRef.current
     const ok = await saveBar.onSave()
+    if (answersRef.current !== answers) return
     // On a failure the page stays, with the typed text and the reason.
     if (ok === false) stay()
     else leave()
@@ -93,8 +100,8 @@ export default function SettingsDetailShell({ rowId, title, children, saveBar })
           saving={Boolean(saveBar?.saving)}
           canSave={canSaveRef.current}
           onSave={saveThenLeave}
-          onLeave={leave}
-          onStay={stay}
+          onLeave={answer(leave)}
+          onStay={answer(stay)}
         />
       )}
     </div>

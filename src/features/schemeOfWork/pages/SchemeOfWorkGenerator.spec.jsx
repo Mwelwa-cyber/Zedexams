@@ -116,4 +116,11 @@ describe('SchemeOfWorkGenerator, with a saved scheme open', () => {
     expect(screen.getByRole('link', { name: 'Open it' })).toHaveAttribute('href', '/teacher/library/g1')
     expect(document.body.textContent).not.toMatch(/generation/i)
   })
+
+  it('says so when the scheme could not be opened', async () => {
+    h.get.mockResolvedValue(null)
+    await open()
+    expect(screen.getByRole('alert')).toHaveTextContent('We could not open that scheme')
+    expect(screen.getByRole('link', { name: 'Open My Library' })).toHaveAttribute('href', '/teacher/library?type=schemes_of_work')
+  })
 })

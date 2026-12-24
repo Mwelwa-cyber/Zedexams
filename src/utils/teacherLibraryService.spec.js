@@ -14,6 +14,7 @@ vi.mock('firebase/firestore', () => ({
   doc: vi.fn(),
   getDoc: vi.fn(),
   getDocs: vi.fn(),
+  getDocsFromCache: vi.fn(),
   deleteDoc: vi.fn(),
   updateDoc: updateDocMock,
   query: vi.fn(),
@@ -21,6 +22,7 @@ vi.mock('firebase/firestore', () => ({
   orderBy: vi.fn(),
   limit: vi.fn(),
   startAt: vi.fn(),
+  startAfter: vi.fn((after) => ({ after })),
   serverTimestamp: vi.fn(() => 'SERVER_TS'),
 }))
 vi.mock('../firebase/config', () => ({ db: {} }))
@@ -29,7 +31,7 @@ vi.mock('./libraryClassification', () => ({
   classifyForLibrary: vi.fn(() => ({ libraryType: 'lesson_plans', gradeForm: 'Grade 4', subject: 'Mathematics' })),
 }))
 
-import { getDoc, getDocs, limit, startAt, where } from 'firebase/firestore'
+import { getDoc, getDocs, getDocsFromCache, limit, startAfter, startAt, where } from 'firebase/firestore'
 import { __resetRequestDeduplicationForTests } from './requestDeduplication.js'
 import {
   saveLessonPlanGeneration,
@@ -43,7 +45,9 @@ import {
   TOOL_FILTER_OPTIONS,
   getItemPermissions,
   listMyGenerations,
+  listMyGenerationsFromDevice,
   listOlderGenerations,
+  GENERATIONS_PAGE_SIZE,
   getGeneration,
   formatDate,
 } from './teacherLibraryService'
@@ -514,6 +518,49 @@ describe('documents older than the newest page', () => {
   it('an offline read is a failure, not the end of the library', async () => {
     getDocs.mockResolvedValue({ docs: [], metadata: { fromCache: true } })
     await expect(listOlderGenerations('teacher-1', [{ id: 'last', createdAt: 5 }])).rejects.toThrow(/older documents/)
+  })
+})
+
+// A plan made in the Lesson Plan Studio leaves two rows: the plan, and the
+// server's own record of the AI call. The record was listed too, as a second
+// copy called "Document" that opened an empty page.
+describe('the server’s records of AI calls are not documents', () => {
+  const plan = (n) => ({ id: `plan-${n}`, tool: 'lesson_plan', inputs: {} })
+  const record = (n) => ({ id: `rec-${n}`, tool: 'lesson_plan_studio', inputs: {} })
+  const pairs = (from, count) => Array.from({ length: count }, (_, i) => [plan(from + i), record(from + i)]).flat()
+
+  beforeEach(() => {
+    __resetRequestDeduplicationForTests()
+    getDocs.mockReset()
+    getDocsFromCache.mockReset()
+    startAfter.mockClear()
+  })
+
+  it('lists each plan once, live and from the device', async () => {
+    getDocs.mockResolvedValue(fakeSnap([plan(1), record(1), { id: 'r', tool: 'suggest_answer', inputs: {} }]))
+    getDocsFromCache.mockResolvedValue(fakeSnap([plan(1), record(1)]))
+    expect((await listMyGenerations({ uid: 'teacher-1' })).map((r) => r.id)).toEqual(['plan-1'])
+    expect((await listMyGenerationsFromDevice('teacher-1')).map((r) => r.id)).toEqual(['plan-1'])
+  })
+
+  it('reads on when records shorten a page, so older plans are still offered', async () => {
+    getDocs
+      .mockResolvedValueOnce(fakeSnap(pairs(0, 30)))
+      .mockResolvedValueOnce(fakeSnap(pairs(30, 30)))
+    const rows = await listMyGenerations({ uid: 'teacher-1' })
+    // My Library takes a list shorter than a page to mean nothing older is left.
+    expect(rows).toHaveLength(GENERATIONS_PAGE_SIZE)
+    expect(new Set(rows.map((r) => r.id)).size).toBe(GENERATIONS_PAGE_SIZE)
+    expect(startAfter.mock.calls[0][0].id).toBe('rec-29')
+  })
+
+  it('an older page of nothing but records is passed over, not read as the end', async () => {
+    getDocs
+      .mockResolvedValueOnce(fakeSnap(Array.from({ length: 120 }, (_, i) => record(i))))
+      .mockResolvedValueOnce(fakeSnap([plan(500)]))
+    const { rows, hasMore } = await listOlderGenerations('teacher-1', [{ id: 'last', createdAt: 5 }])
+    expect(rows.map((r) => r.id)).toEqual(['plan-500'])
+    expect(hasMore).toBe(false)
   })
 })
 

@@ -59,8 +59,11 @@ function CheckRowLink({ to, children }) {
   )
 }
 
-/** The weekly checklist: every row, the finished ones ticked. */
-function WeeklyChecklistCard({ items = [], title = 'This week’s checklist', loading = false, unavailable = false }) {
+/**
+ * The weekly checklist: every row, the finished ones ticked. Between terms the
+ * rows are next term's, so nothing is behind yet and no counts are shown.
+ */
+function WeeklyChecklistCard({ items = [], title = 'This week’s checklist', holiday = false, loading = false, unavailable = false }) {
   const complete = items.filter((i) => (i.done || 0) >= i.total).length
   return (
     <section className="tdv2-card tdv2m-check glass-surface" aria-labelledby="tdv2m-check-h">
@@ -69,7 +72,7 @@ function WeeklyChecklistCard({ items = [], title = 'This week’s checklist', lo
           <ListChecks size={16} strokeWidth={2} aria-hidden="true" />
           {title}
         </h2>
-        {items.length > 0 ? (
+        {items.length > 0 && !holiday ? (
           <span className="tdv2m-check-count">{complete} of {items.length} done</span>
         ) : null}
       </div>
@@ -94,7 +97,7 @@ function WeeklyChecklistCard({ items = [], title = 'This week’s checklist', lo
                 {item.label}
                 {done ? <span className="sr-only">, done</span> : null}
               </span>
-              <span className="tdv2m-check-meta">{item.done || 0}/{item.total}</span>
+              {holiday ? null : <span className="tdv2m-check-meta">{item.done || 0}/{item.total}</span>}
             </>
           )
           return item.to ? (
@@ -443,6 +446,7 @@ function ThisWeek({
           <WeeklyChecklistCard
             items={checklist}
             title={checklistTitle}
+            holiday={holiday}
             loading={loading}
             unavailable={checklistError}
           />

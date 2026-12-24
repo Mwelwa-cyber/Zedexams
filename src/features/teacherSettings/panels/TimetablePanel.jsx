@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import SettingsDetailShell from '../components/SettingsDetailShell'
@@ -114,10 +114,16 @@ export default function TimetablePanel() {
 
   const setBlocks = useCallback((blocks) => updateDoc({ scheduleBlocks: blocks }), [updateDoc])
 
+  const docRef = useRef(doc)
+  docRef.current = doc
+
   const onSave = () =>
     run(async () => {
       const next = normalizeTeacherTimetable(view)
       await updateProfileFields({ timetable: next })
+      // Changed again while the save was on its way: that newer work stays, on
+      // the page and in the draft.
+      if (docRef.current !== doc) return
       setDoc(null) // follow the new stored value
       draft.clear()
     })

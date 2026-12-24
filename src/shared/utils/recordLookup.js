@@ -34,6 +34,18 @@ export function findSavedRecord(rows, { grade, subject, term, year } = {}) {
 }
 
 /**
+ * True when two headers are for different classes, subjects, terms or years.
+ * One that does not say something is not different in that.
+ */
+export function isOtherRecordClass(a = {}, b = {}) {
+  const differ = (x, y) => Boolean(x) && Boolean(y) && x !== y
+  const gradeOf = (h) => (h.grade ? studioLabelToKbGrade(String(h.grade).trim()) : '')
+  const subjectOf = (h) => toKbSubjectKey(String(h.subject || '').trim())
+  return differ(gradeOf(a), gradeOf(b)) || differ(subjectOf(a), subjectOf(b))
+    || differ(Number(a.term), Number(b.term)) || differ(Number(a.year), Number(b.year))
+}
+
+/**
  * The records to offer when the studio opens: this term's, newest first, or the
  * latest three when the term has none yet (a holiday, the start of a term).
  */

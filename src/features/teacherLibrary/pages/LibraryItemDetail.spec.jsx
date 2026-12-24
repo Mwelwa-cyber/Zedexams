@@ -13,7 +13,7 @@
  * correct — it exercises the real handler with the real toggle state.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import LibraryItemDetail from './LibraryItemDetail'
@@ -60,7 +60,6 @@ vi.mock('../../../engines/export-engine/homeworkToDocx',      () => ({ downloadH
 vi.mock('../../../engines/export-engine/sbaTaskToDocx',       () => ({ downloadSbaTaskDocx:       vi.fn(async () => {}) }))
 vi.mock('../../../engines/export-engine/sbaTrackerToDocx',    () => ({ downloadSbaTrackerDocx:    vi.fn(async () => {}) }))
 vi.mock('../../../engines/export-engine/sbaPlannerToDocx',    () => ({ downloadSbaPlannerDocx:    vi.fn(async () => {}) }))
-vi.mock('../../../utils/downloadFilename', async (original) => ({ ...await original(), buildDownloadName:         vi.fn(() => 'test-file.docx') }))
 // Controllable per test: the assessment branch runs this, then gates on the
 // result. The default deliberately returns a READY paper — the previous stub
 // returned no questions at all, which the export gate now (correctly) refuses.
@@ -616,6 +615,54 @@ describe('LibraryItemDetail — a studio lesson plan downloads with its saved de
     expect(meta).toMatchObject({ teacherName: 'Mahenga', curriculumMode: 'cbc' })
     // The saved plan itself is left as it was.
     expect(STUDIO_PLAN.data.header).toEqual({ subject: 'Technology Studies', topic: '4.6 PRESENTATION' })
+  })
+
+  // The library named the same plan "Grade 4 Technology Studies Syllabus
+  // Grades 4 6 Lesson Plan - 4.6 PRESENTATION", with no date.
+  it('names the Word file and the PDF as the studio does', async () => {
+    mockItem.current = {
+      ...STUDIO_PLAN,
+      inputs: { grade: 'G4', subject: 'Technology Studies Syllabus (Grades 4-6)', topic: '4.6 PRESENTATION' },
+      meta: { ...STUDIO_PLAN.meta, subject: 'Technology Studies Syllabus (Grades 4-6)' },
+    }
+    const { downloadLessonPlanDocx } = await import('../../../engines/export-engine/lessonPlanToDocx')
+    const { downloadLessonPlanPdf } = await import('../../../engines/export-engine/lessonPlanToPdf')
+    downloadLessonPlanPdf.mockClear()
+    renderDetail()
+    fireEvent.click(await screen.findByRole('button', { name: /export .docx/i }))
+    await waitFor(() => expect(downloadLessonPlanDocx).toHaveBeenCalledTimes(1))
+    fireEvent.click(screen.getByRole('button', { name: /PDF/ }))
+    await waitFor(() => expect(downloadLessonPlanPdf).toHaveBeenCalledTimes(1))
+
+    const name = 'Grade 4 Technology Studies Lesson Plan - Basics Of Presentations 7 Sep 2026'
+    expect(downloadLessonPlanDocx.mock.calls[0][1]).toBe(`${name}.docx`)
+    expect(downloadLessonPlanPdf.mock.calls[0][2]).toBe(`${name}.pdf`)
+  })
+
+  describe('on a phone', () => {
+    const realMatchMedia = window.matchMedia
+    afterEach(() => { window.matchMedia = realMatchMedia })
+
+    it('draws the plan as one page of readable type, with its tables sliding sideways', async () => {
+      window.matchMedia = () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} })
+      mockItem.current = STUDIO_PLAN
+      const { container } = renderDetail()
+      const flow = await screen.findByTestId('plan-flow')
+      expect(flow).toHaveTextContent('Jemareen Academy')
+      expect(flow).toHaveTextContent('Show a slide')
+      expect(flow.querySelector('.lp-flow-table > table.lp-table')).not.toBeNull()
+      expect(flow).toHaveTextContent('Slide a table sideways')
+      // Not the A4 sheets, which shrink to a third of their size here.
+      expect(container.querySelector('.lp-sheets')).toBeNull()
+    })
+
+    it('a wider screen keeps the A4 sheets', async () => {
+      window.matchMedia = () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })
+      mockItem.current = STUDIO_PLAN
+      const { container } = renderDetail()
+      await waitFor(() => expect(container.querySelector('.lp-sheets')).not.toBeNull())
+      expect(screen.queryByTestId('plan-flow')).toBeNull()
+    })
   })
 
   it('a plan with its own editable header still downloads from the server with that header', async () => {

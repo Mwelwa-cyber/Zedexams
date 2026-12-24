@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { getTermWeeks } from '../../../utils/moeCalendar'
 
 const mocks = vi.hoisted(() => ({
@@ -8,6 +8,9 @@ const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   get: vi.fn(),
   steps: { actions: [] },
+  ids: 0,
+  clear: vi.fn(async () => {}),
+  clearMatching: vi.fn(async () => {}),
   draft: { opts: null },
   selector: { value: null, onChange: null },
 }))
@@ -30,6 +33,7 @@ vi.mock('../../../utils/teacherLibraryService', () => ({
   getGeneration: mocks.get,
   titleForGeneration: () => 'Saved scheme',
   saveWeeklyForecastGeneration: mocks.save,
+  newGenerationId: () => `new-${mocks.ids += 1}`,
   isFreePlanTeacher: () => false,
 }))
 vi.mock('../../../shared/components/StudioCurriculumSelector', () => ({
@@ -49,7 +53,7 @@ vi.mock('../../../shared/components/Toast', () => {
 vi.mock('../../../hooks/draft/useDraftManager', () => ({
   useDraftManager: (opts) => {
     mocks.draft.opts = opts
-    return { status: 'idle', flush: vi.fn(), clear: async () => {} }
+    return { status: 'idle', flush: vi.fn(), clear: mocks.clear, clearMatching: mocks.clearMatching }
   },
 }))
 
@@ -66,8 +70,9 @@ const DRAFT = {
 const settle = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 const Where = () => <output data-testid="where">{useLocation().search}</output>
 async function open(path = '/') {
-  render(<MemoryRouter initialEntries={[path]}><WeeklyForecastStudio /><Where /></MemoryRouter>)
+  const view = render(<MemoryRouter initialEntries={[path]}><WeeklyForecastStudio /><Where /></MemoryRouter>)
   await settle()
+  return view
 }
 const restore = async (draft = DRAFT) => {
   act(() => mocks.draft.opts.onRestore(draft))
@@ -271,5 +276,54 @@ describe('WeeklyForecastStudio', () => {
     const lesson = new URLSearchParams(to.lesson.split('?')[1])
     expect(Object.fromEntries(lesson)).toMatchObject({ topic: 'Angles', term: '2', week: '3' })
     expect(Object.values(to)).toContain('/teacher/generate/record-of-work?gen=r1&week=3')
+  })
+
+  const remark = (value) => fireEvent.change(screen.getAllByLabelText(/Remarks/)[0], { target: { value } })
+
+  it('keeps what is typed while the first save is on its way, when the teacher leaves', async () => {
+    let finish
+    mocks.save.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve }))
+    const view = await open()
+    await restore({ ...DRAFT, generationId: null })
+    await settle(3000)
+    const { newId } = mocks.save.mock.calls[0][0]
+    expect(newId).toBe(mocks.draft.opts.state.newDocId)
+    remark('Teach it again')
+    view.unmount()
+    expect(mocks.save.mock.calls[1][0]).toMatchObject({ existingId: newId, artifact: { days: [{ remarks: 'Teach it again' }] } })
+    mocks.clearMatching.mockClear()
+    await act(async () => { finish(newId) })
+    expect(mocks.clearMatching.mock.calls[0][0]({ newDocId: newId })).toBe(true)
+  })
+
+  it('saves a restored draft over the forecast its first save made', async () => {
+    mocks.save.mockImplementation(async ({ existingId }) => {
+      if (!existingId) throw Object.assign(new Error('refused'), { code: 'permission-denied' })
+      return existingId
+    })
+    await open()
+    await restore({ ...DRAFT, generationId: null, newDocId: 'made' })
+    await settle(3000)
+    expect(mocks.save.mock.calls.map(([c]) => [c.existingId, c.newId])).toEqual([[null, 'made'], ['made', undefined]])
+    expect(screen.getByTestId('where')).toHaveTextContent('?gen=made')
+  })
+
+  it('Back to a forecast that was open opens it again, and saves over it', async () => {
+    mocks.get.mockResolvedValue(FORECAST)
+    mocks.save.mockResolvedValue('f1')
+    let go
+    const Go = () => { go = useNavigate(); return null }
+    render(<MemoryRouter initialEntries={['/?gen=f1']}><WeeklyForecastStudio /><Where /><Go /></MemoryRouter>)
+    await settle()
+    act(() => go('/'))
+    await settle()
+    expect(screen.queryByDisplayValue('Angles')).toBeNull()
+    act(() => go(-1))
+    await settle()
+    expect(screen.getByTestId('where')).toHaveTextContent('?gen=f1')
+    expect(screen.getByDisplayValue('Angles')).toBeInTheDocument()
+    remark('Typed after Back')
+    await settle(3000)
+    expect(mocks.save.mock.calls[0][0].existingId).toBe('f1')
   })
 })

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import ProfilePanel from './ProfilePanel'
 
@@ -55,6 +55,18 @@ describe('ProfilePanel', () => {
     await waitFor(() => expect(updateProfileFields).toHaveBeenCalledTimes(1))
     // Only the name: the saved phone, biography and photo are left alone.
     expect(updateProfileFields.mock.calls[0][0]).toEqual({ displayName: 'M. Mwelwa' })
+  })
+
+  it('keeps what was typed while a slow save was on its way', async () => {
+    let answer
+    updateProfileFields.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+    renderPanel()
+    const name = screen.getByLabelText(/full name/i)
+    fireEvent.change(name, { target: { value: 'M. Mwelwa' } })
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }))
+    fireEvent.change(name, { target: { value: 'M. Mwelwa Banda' } })
+    await act(async () => { answer() })
+    expect(name).toHaveValue('M. Mwelwa Banda')
   })
 
   it('shows Save only once something changes', () => {

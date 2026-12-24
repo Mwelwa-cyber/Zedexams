@@ -25,7 +25,7 @@ export const SETTINGS_ENTRIES = [
   { id: 'set-notifications', label: 'Notification settings', to: '/settings/notifications', detail: 'Settings', keywords: ['alerts', 'email'] },
   { id: 'set-appearance', label: 'Appearance', to: '/settings/appearance', detail: 'Settings', keywords: ['theme', 'night', 'dark', 'colour', 'text size'] },
   { id: 'set-subscription', label: 'Subscription settings', to: '/settings/subscription', detail: 'Settings', keywords: ['plan', 'payment'] },
-  { id: 'set-advanced', label: 'Advanced', to: '/settings/advanced', detail: 'Settings', keywords: ['autosave', 'drafts'] },
+  { id: 'set-advanced', label: 'Advanced', to: '/settings/advanced', detail: 'Settings', keywords: ['autosave', 'drafts', 'share', 'sharing', 'templates'] },
 ]
 
 /** Search words for menu pages that are not studios. */

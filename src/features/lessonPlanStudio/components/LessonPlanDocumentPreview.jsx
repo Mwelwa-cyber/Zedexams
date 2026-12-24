@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import PaginatedPlanPreview from './PaginatedPlanPreview'
+import PlanFlowPreview from './PlanFlowPreview'
 import { renderPlanHtml } from '../../../shared/utils/renderPlanHtml'
 import { useStudioLessonCss } from '../hooks/useStudioLessonCss'
 import { resolveLessonFormat } from '../../../utils/lessonPlanFormat'
@@ -28,6 +29,7 @@ import { resolveLessonFormat } from '../../../utils/lessonPlanFormat'
  *   meta            renderPlanHtml meta (format, header fields, lessonFormat)
  *   curriculumMode  'cbc' | 'previous'
  *   onPageCount     (pages: number | null) => void
+ *   flow            draw it as one readable page instead of A4 sheets (a phone)
  *   className       wrapper classes (width/centring belong to the caller)
  */
 export default function LessonPlanDocumentPreview({
@@ -35,6 +37,7 @@ export default function LessonPlanDocumentPreview({
   meta,
   curriculumMode = 'cbc',
   onPageCount,
+  flow = false,
   className = 'mx-auto w-full max-w-[900px]',
 }) {
   useStudioLessonCss()
@@ -56,7 +59,9 @@ export default function LessonPlanDocumentPreview({
 
   return (
     <div className={className}>
-      <PaginatedPlanPreview html={html} format={fmt} onPageCount={onPageCount} />
+      {flow
+        ? <PlanFlowPreview html={html} format={fmt} />
+        : <PaginatedPlanPreview html={html} format={fmt} onPageCount={onPageCount} />}
     </div>
   )
 }

@@ -174,7 +174,7 @@ export default function SchemeOfWorkGenerator() {
 
   // Keep the finished result reachable across a refresh: the id rides in the URL
   // (?gen=…) and a page that loads with one shows that generation as done.
-  const { rememberGeneration, forgetGeneration } = useGenerationInUrl({
+  const { openFailed, rememberGeneration, forgetGeneration } = useGenerationInUrl({
     tool: 'scheme_of_work',
     uid: currentUser?.uid,
     onRestore: (output, gen) => {
@@ -703,6 +703,13 @@ export default function SchemeOfWorkGenerator() {
           hasUnsavedChanges={draft.status !== 'idle'}
           saveDraft={draft.flush}
           />
+          {openFailed && !schemeShown && (
+            <div className="studio-form rounded-xl border-2 px-4 py-3 space-y-2" role="alert" style={{ borderColor: 'var(--danger)', background: 'var(--danger-bg)', color: 'var(--danger-fg)' }}>
+              <p className="font-bold">We could not open that scheme</p>
+              <p className="text-sm">It may have been deleted, or there may be no connection. Look for it in My Library, or make a new one below.</p>
+              <Link to="/teacher/library?type=schemes_of_work" className="studio-btn-ghost">Open My Library</Link>
+            </div>
+          )}
           {!settingsFolded && (
             <div className="studio-form">
               <DraftRecoveryPrompt {...draft} label="scheme of work" />

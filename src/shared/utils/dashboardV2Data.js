@@ -28,7 +28,9 @@
  * when that file finds its own home (owner decision, 2026-08-13).
 */
 
+import { subjectLabel } from '../../utils/downloadFilename.js'
 import { paperGradeLabel } from './paperTaxonomy.js'
+import { cleanSubjectName } from './subjectName.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -114,9 +116,13 @@ export function toolLabel(tool) {
 // teacher (and it is one, upstream). paperGradeLabel resolves every stored
 // shape onto its official label — including 'ECE_N' → Nursery and 'G8' →
 // Form 1 — so labelling on read makes the list consistent today, independent
-// of the write-side normalisation work.
+// of the write-side normalisation work. The subject has the same problem
+// ('science', 'integrated_science', 'Mathematics Syllabus (Grades 4-6)') and
+// gets the name My Library gives it (teacherLibraryService's subjectName).
 function metaFor(resource) {
-  return [toolLabel(resource.tool), paperGradeLabel(resource.grade), resource.subject]
+  // Cleaned again after: subjectLabel capitalises "And" in the maths and science area.
+  const subject = cleanSubjectName(subjectLabel(cleanSubjectName(String(resource.subject || '').trim())))
+  return [toolLabel(resource.tool), paperGradeLabel(resource.grade), subject]
     .map((s) => String(s || '').trim())
     .filter(Boolean)
     .join(' • ')
@@ -193,11 +199,16 @@ export function launcherWarningsFromResources(resources = []) {
   return hasDraftPapers ? ['assessment-papers'] : []
 }
 
-/** Checklist rows from buildWeekPrep()'s output (rows with a real target). */
+/**
+ * Checklist rows from buildWeekPrep()'s output (rows with a real target).
+ * Between terms the weekly forecast row waits: there is no week to forecast
+ * until the term opens.
+ */
 export function checklistFromWeekPrep(weekPrep) {
   if (!weekPrep || weekPrep.empty || !Array.isArray(weekPrep.rows)) return []
   return weekPrep.rows
     .filter((row) => Number.isFinite(row?.target) && row.target > 0)
+    .filter((row) => !(weekPrep.mode === 'next-term' && row.key === 'focus'))
     .map((row) => ({
       id: row.key,
       label: row.label,

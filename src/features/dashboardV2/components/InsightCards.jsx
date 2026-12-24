@@ -48,8 +48,8 @@ function ProgressRing({ fraction }) {
   )
 }
 
-/** items: [{ id, label, done, total, to }] */
-export function ChecklistCard({ items = [], title = 'This week’s checklist', loading = false, unavailable = false }) {
+/** items: [{ id, label, done, total, to }]. Between terms (holiday) no counts. */
+export function ChecklistCard({ items = [], title = 'This week’s checklist', holiday = false, loading = false, unavailable = false }) {
   return (
     <section className="tdv2-card" aria-labelledby="tdv2-check-h">
       <div className="tdv2-card-head">
@@ -74,11 +74,13 @@ export function ChecklistCard({ items = [], title = 'This week’s checklist', l
               <ProgressRing fraction={fraction} />
               <span className="tdv2-check-label">
                 {label}
-                <span className="tdv2-check-bar" aria-hidden="true">
-                  <span style={{ width: `${fraction * 100}%` }} />
-                </span>
+                {holiday ? null : (
+                  <span className="tdv2-check-bar" aria-hidden="true">
+                    <span style={{ width: `${fraction * 100}%` }} />
+                  </span>
+                )}
               </span>
-              <span className="tdv2-check-count">{done}/{total}</span>
+              {holiday ? null : <span className="tdv2-check-count">{done}/{total}</span>}
             </>
           )
           return to ? (

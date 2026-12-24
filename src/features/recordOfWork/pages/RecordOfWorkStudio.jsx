@@ -31,10 +31,11 @@ import { readActiveAssignmentSeed, resolveStudioSeed } from '../../../utils/acti
 import { curriculumSeedFromProfile } from '../../../utils/teacherDefaults'
 import { subjectLabel as subjectLabelForSlug } from '../../../shared/utils/paperTaxonomy'
 import { studioLabelToKbGrade } from '../../../shared/utils/curriculumSelectorConstants'
-import { findSavedRecord, recordsToOffer } from '../../../shared/utils/recordLookup'
+import { findSavedRecord, isOtherRecordClass, recordsToOffer } from '../../../shared/utils/recordLookup'
 import { buildDownloadName } from '../../../utils/downloadFilename'
 import {
   listMyGenerations, titleForGeneration, saveRecordOfWorkGeneration, isFreePlanTeacher, getGeneration,
+  newGenerationId,
 } from '../../../utils/teacherLibraryService'
 import { useLibraryDocSave } from '../../../hooks/useLibraryDocSave'
 import RecordOfWorkView from '../components/RecordOfWorkView'
@@ -117,6 +118,12 @@ export default function RecordOfWorkStudio() {
   // untouched, building from another scheme loses nothing and needs no question.
   const builtWeeksRef = useRef(null)
   const [generationId, setGenerationId] = useState(null)
+  // The id a new record is first saved under. Each new record gets its own.
+  const [newDocId, setNewDocId] = useState(newGenerationId)
+  const showDocument = (id) => {
+    setGenerationId(id)
+    setNewDocId(newGenerationId())
+  }
 
   // ── open an existing record by id (?gen=…&week=N; older links say ?id=) ────
   // The stored record is authoritative — its header replaces the calendar/
@@ -143,8 +150,8 @@ export default function RecordOfWorkStudio() {
   // A saved record for the class and term on the form, while this one is new.
   const classKey = [header.grade, header.subject, header.term, header.year].join('|')
   const savedForClass = useMemo(
-    () => (generationId ? null : findSavedRecord(savedRecords, header)),
-    [savedRecords, header, generationId],
+    () => (generationId || savedRecords.some((r) => r.id === newDocId) ? null : findSavedRecord(savedRecords, header)),
+    [savedRecords, header, generationId, newDocId],
   )
   const askWhichRecord = Boolean(savedForClass) && secondRecordFor !== classKey
   const classChosen = Boolean(header.grade && header.subject)
@@ -155,16 +162,24 @@ export default function RecordOfWorkStudio() {
   const library = useLibraryDocSave({
     doc: artifact,
     docId: generationId,
+    newDocId,
     canCreate: classChosen && !askWhichRecord,
-    write: (existingId, doc) => saveRecordOfWorkGeneration({ uid, existingId, artifact: doc }),
+    write: (existingId, doc, newId) => saveRecordOfWorkGeneration({ uid, existingId, newId, artifact: doc }),
     onSaved: (id, { created }) => {
       if (!created) return
       noteStudioItemMade('record_of_work')
       loadedIdRef.current = id
       setGenerationId(id)
-      draft.clear().catch(() => {})
       setSearchParams({ gen: id }, { replace: true })
-      setSavedRecords((list) => [{ id, tool: 'record_of_work', createdAt: Date.now(), output: artifact }, ...list])
+      setSavedRecords((list) => [
+        { id, tool: 'record_of_work', createdAt: Date.now(), output: artifact },
+        ...list.filter((r) => r.id !== id),
+      ])
+    },
+    // My Library holds every word now, so the draft of this record can go.
+    onSettled: (id, { created, onScreen }) => {
+      const done = created && onScreen ? draft.clear() : draft.clearMatching((p) => p.newDocId === id)
+      done.catch(() => {})
     },
   })
 
@@ -177,7 +192,7 @@ export default function RecordOfWorkStudio() {
     loadedIdRef.current = ''
     setHeader(freshHeader())
     setWeeks([blankRecordWeek(1)])
-    setGenerationId(null)
+    showDocument(null)
     setHighlightWeek(null)
     library.adopt()
   }
@@ -209,7 +224,7 @@ export default function RecordOfWorkStudio() {
       loadedIdRef.current = openRecordId
       setHeader(restored.header)
       setWeeks(restored.weeks)
-      setGenerationId(openRecordId)
+      showDocument(openRecordId)
       library.adopt()
       setOpenState('idle')
       if (Number.isInteger(openWeekParam) && openWeekParam >= 1) setHighlightWeek(openWeekParam)
@@ -264,12 +279,13 @@ export default function RecordOfWorkStudio() {
     uid,
     draftId: 'record_of_work-current',
     descriptor: recordOfWorkDescriptor,
-    state: { header, weeks, generationId },
+    state: { header, weeks, generationId, newDocId },
     enabled: Boolean(uid && !openRecordId && !loadedIdRef.current && featureFlags?.universalDrafts !== false),
     onRestore: (p) => {
       if (p.header) setHeader((h) => ({ ...h, ...p.header }))
       if (Array.isArray(p.weeks) && p.weeks.length) setWeeks(p.weeks)
-      if (p.generationId !== undefined) setGenerationId(p.generationId)
+      showDocument(p.generationId || null)
+      if (p.newDocId) setNewDocId(p.newDocId)
       library.adopt({ saved: Boolean(p.generationId) })
     },
   })
@@ -318,8 +334,8 @@ export default function RecordOfWorkStudio() {
 
   // The class a build is for may already have a record; ask before making another.
   const recordNoticeRef = useRef(null)
-  function stopForSavedRecord(forHeader) {
-    const found = !generationId && findSavedRecord(savedRecords, forHeader)
+  function stopForSavedRecord(forHeader, { isNew = !generationId && !savedRecords.some((r) => r.id === newDocId) } = {}) {
+    const found = isNew && findSavedRecord(savedRecords, forHeader)
     const key = [forHeader.grade, forHeader.subject, forHeader.term, forHeader.year].join('|')
     if (!found || secondRecordFor === key) return false
     setHeader((h) => ({ ...h, ...forHeader }))
@@ -334,10 +350,6 @@ export default function RecordOfWorkStudio() {
 
   function buildFromScheme({ replace = false } = {}) {
     if (!selectedScheme) { toast.error('Pick a saved scheme first.'); return }
-    if (!replace && weeks !== builtWeeksRef.current && weeks.some(recordWeekHasContent)) {
-      setConfirmReplace(true)
-      return
-    }
     const built = buildRecordWeeks(selectedScheme.output)
     if (!built.length) { toast.error('That scheme has no weeks to log.'); return }
     const out = selectedScheme.output || {}
@@ -353,11 +365,37 @@ export default function RecordOfWorkStudio() {
       term,
       year,
     }
-    if (stopForSavedRecord(forClass)) return
+    // A saved record for one class and term is never turned into another's: that
+    // one stays in My Library and this becomes a new one. Nothing is replaced
+    // then, so there is nothing to ask.
+    const startsNew = library.hasCopy && isOtherRecordClass(header, forClass)
+    if (!startsNew && !replace && weeks !== builtWeeksRef.current && weeks.some(recordWeekHasContent)) {
+      setConfirmReplace(true)
+      return
+    }
+    if (startsNew) {
+      library.flush()
+      loadedIdRef.current = ''
+      showDocument(null)
+      setHighlightWeek(null)
+      if (openRecordId) setSearchParams({}, { replace: true })
+    }
+    if (stopForSavedRecord(forClass, startsNew ? { isNew: true } : undefined)) {
+      if (startsNew) {
+        setWeeks([blankRecordWeek(1)])
+        library.adopt()
+      }
+      return
+    }
     const nextWeeks = fillWeekEndingsFromCalendar(built, termWeeks)
     builtWeeksRef.current = nextWeeks
     setWeeks(nextWeeks)
     setHeader((h) => ({ ...h, ...forClass }))
+    if (startsNew) {
+      library.adopt({ saved: false })
+      toast.success(`${built.length} weeks loaded as a new record. The one you had open is in My Library.`)
+      return
+    }
     toast.success(`${built.length} weeks loaded${termWeeks.length ? ' with week-ending dates from the School Calendar' : ''} — log coverage and remarks as you teach.`)
   }
 
@@ -458,7 +496,7 @@ export default function RecordOfWorkStudio() {
     setWeeks([blankRecordWeek(1)])
     setSchemeId('')
     setShowAllSchemes(false)
-    setGenerationId(null)
+    showDocument(null)
     library.adopt()
     setConfirmClear(false)
     if (openRecordId) {

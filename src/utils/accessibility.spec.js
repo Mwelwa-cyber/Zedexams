@@ -60,6 +60,21 @@ describe('colour-blind filters', () => {
     expect(filter.getAttribute('color-interpolation-filters')).toBe('linearRGB')
     expect(filter.firstChild.getAttribute('values')).toBe(CB_MATRICES.deuteranopia)
   })
+
+  // A filter on any element but the root becomes the box its position:fixed
+  // children are placed in: with one on #root the bottom menu sat at the foot of
+  // the page and the teacher header scrolled away. jsdom has no layout, so this
+  // holds the selector; the menus were checked in a real browser.
+  it('filters the whole page from <html>, so fixed menus stay on the screen', () => {
+    applyAccessibilityPrefs({ colorBlind: 'tritanopia' })
+    expect(document.documentElement.dataset.a11yColorblind).toBe('tritanopia')
+    applyAccessibilityPrefs({})
+    expect(document.documentElement.dataset.a11yColorblind).toBe('none')
+
+    const css = readFileSync('src/index.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const selectors = [...css.matchAll(/([^{}]+)\{\s*filter: url\(#cb-(\w+)\)/g)].map((m) => [m[2], m[1].trim()])
+    expect(selectors).toEqual(Object.keys(CB_MATRICES).map((n) => [n, `html[data-a11y-colorblind="${n}"]`]))
+  })
 })
 
 // Settings used to be the only page that loaded this module, so every saved
@@ -69,7 +84,7 @@ describe('a cold start on any page', () => {
   const boot = readFileSync('public/boot.js', 'utf8')
   const ATTRS = ['data-a11y-motion', 'data-a11y-contrast', 'data-a11y-font', 'data-a11y-dyslexia']
   const read = () => Object.fromEntries(ATTRS.map((a) => [a, document.body.getAttribute(a)]))
-  const clear = () => [...ATTRS, 'data-a11y-colorblind'].forEach((a) => document.body.removeAttribute(a))
+  const clear = () => ATTRS.forEach((a) => document.body.removeAttribute(a))
   const runBoot = () => { new Function(boot)() }
 
   beforeEach(() => { window.localStorage.clear(); clear() })

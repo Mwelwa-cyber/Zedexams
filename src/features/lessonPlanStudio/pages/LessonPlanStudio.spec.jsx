@@ -174,8 +174,9 @@ vi.mock('../components/wizard/LessonPlanWizard', () => ({
 }))
 
 vi.mock('../components/StudioCanvas', () => ({
-  StudioCanvas: ({ generatedPlan, generationStatus, generationError, lessonContext, onSaveToLibrary, onSaveCopy, onStop, onViewLibrary, saveStatus, saveDirty, hasSavedCopy, planJson, onPlanChange, planDetails, onDetailsChange, documentName, footer }) => (
+  StudioCanvas: ({ generatedPlan, generationStatus, generationError, lessonContext, onSaveToLibrary, onSaveCopy, onStop, onViewLibrary, saveStatus, saveDirty, hasSavedCopy, planJson, onPlanChange, planDetails, onDetailsChange, documentName, footer, saveNote }) => (
     <div data-testid="studio-canvas">
+      {saveNote}
       <span data-testid="canvas-status">{generationStatus}</span>
       <span data-testid="canvas-plan">{generatedPlan ?? ''}</span>
       <span data-testid="canvas-error">{generationError ?? ''}</span>
@@ -1883,6 +1884,26 @@ describe('LessonPlanStudio — edit mode', () => {
     // The saved pre-rendered HTML is what the canvas shows — no regeneration.
     expect(screen.getByTestId('canvas-plan').textContent).toBe('<p>saved html</p>')
     expect(innerCallable).not.toHaveBeenCalled()
+  })
+
+  it('tells the teacher saved plans are shared, unless they turned it off or the plan came from a template', async () => {
+    const { useAuth } = await import('../../../contexts/AuthContext')
+    const open = async (profile, meta = {}) => {
+      useAuth.mockReturnValue({ currentUser: { uid: 'test-uid-123' }, userProfile: profile })
+      useParamsMock.mockReturnValue({ lessonPlanId: 'gen-share' })
+      mockGetGeneration.mockResolvedValue({
+        id: 'gen-share', tool: 'lesson_plan', data: { stages: [] }, html: '<p>x</p>', meta, library: {},
+      })
+      const { unmount } = renderStudioWithGeneration()
+      await waitFor(() => expect(screen.getByTestId('canvas-status').textContent).toBe('done'))
+      const shown = Boolean(screen.queryByTestId('sharing-notice'))
+      unmount()
+      return shown
+    }
+    expect(await open({ displayName: 'Ann' })).toBe(true)
+    expect(await open({ displayName: 'Ann', shareLessonPlans: false })).toBe(false)
+    expect(await open({ displayName: 'Ann' }, { fromTemplateId: 'tpl' })).toBe(false)
+    useAuth.mockReturnValue({ currentUser: { uid: 'test-uid-123' } })
   })
 
   it('someone else’s plan is never changed: saving files the teacher’s own', async () => {

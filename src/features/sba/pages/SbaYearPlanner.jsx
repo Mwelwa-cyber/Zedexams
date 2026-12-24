@@ -9,7 +9,7 @@
  * under- or over-assessed. Pure client-side; autosaves per teacher + sheet.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { SBA_CURRICULUM_CBC } from '../../../config/sbaCurriculum'
@@ -31,6 +31,7 @@ import SbaCurriculumSwitch from '../components/SbaCurriculumSwitch'
 import SbaSheetBar from '../components/SbaSheetBar'
 import UndoBar from '../components/UndoBar'
 import { useSbaSheet } from '../lib/useSbaSheet'
+import { useLibraryCatchUp } from '../lib/useLibraryCatchUp'
 import { classNameFor } from '../lib/useSbaClass'
 import { useToast } from '../../../shared/components/Toast'
 import { useDraftManager } from '../../../hooks/draft/useDraftManager'
@@ -67,6 +68,7 @@ export default function SbaYearPlanner() {
   const [generationId, setGenerationId] = useState(null)
   const [saving, setSaving] = useState(false)
   const [dirtySinceSave, setDirtySinceSave] = useState(false)
+  const setLibraryBehind = useCallback(() => setDirtySinceSave(true), [])
 
   const subjectMeta = config.getSubject(subject)
   const plan = useMemo(
@@ -84,7 +86,7 @@ export default function SbaYearPlanner() {
     descriptor: sbaPlannerDescriptor,
     state: { header, statuses, generationId },
     enabled: Boolean(uid && featureFlags?.universalDrafts !== false),
-    onRestore: (p) => fillPlan(p),
+    onRestore: (p) => { fillPlan(p); noteRestored(p) },
   })
   const locked = draft.loading || sheet.opening
 
@@ -231,6 +233,8 @@ export default function SbaYearPlanner() {
     sheet.newSheet({ header: { school: header.school, ...nextHeader } })
   }
 
+  const artifactRef = useRef(artifact)
+  artifactRef.current = artifact
   async function onSaveToLibrary({ silent = false, leaving = false } = {}) {
     // Leaving the sheet is its last chance to be saved, so it does not wait for
     // a save already on its way (which, offline, may not finish for a long time).
@@ -238,12 +242,13 @@ export default function SbaYearPlanner() {
     const startedFor = key
     setSaving(true)
     try {
-      const id = await saveSbaPlanGeneration({ uid, existingId: generationId, artifact })
+      const id = await saveSbaPlanGeneration({ uid, existingId: generationId, artifact: { ...artifact, savedAt: Date.now() } })
       // Saved, but if the teacher has moved to another plan meanwhile
       // this id belongs to the OLD plan — don't adopt it (see SbaMarkTracker).
       if (comboKeyRef.current !== startedFor) return
       setGenerationId(id)
-      setDirtySinceSave(false)
+      // Changed again while this save was on its way: that change is still to send.
+      if (artifactRef.current === artifact) setDirtySinceSave(false)
       if (!silent) toast.success(generationId ? 'Library copy updated.' : 'Saved to your library.')
     } catch (err) {
       console.error('[SbaYearPlanner] save failed', err)
@@ -259,6 +264,17 @@ export default function SbaYearPlanner() {
     dirty: dirtySinceSave,
     saving,
     onSave: () => onSaveToLibrary({ silent: true }),
+  })
+
+  const noteRestored = useLibraryCatchUp({
+    sheetKey: key,
+    settled,
+    savedDocument: sheet.document,
+    generationId,
+    artifact,
+    dirty: dirtySinceSave,
+    onBehind: setLibraryBehind,
+    save: () => onSaveToLibrary({ silent: true, leaving: true }),
   })
 
   async function onExport() {

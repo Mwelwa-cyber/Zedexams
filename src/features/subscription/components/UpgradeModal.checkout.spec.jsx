@@ -191,6 +191,10 @@ describe('Lenco checkout step', () => {
     initiateLencoPayment.mockResolvedValue({ paymentId: 'p1', status: 'pending' })
     fireEvent.click(screen.getByRole('button', { name: 'Check again' }))
     await waitFor(() => expect(initiateLencoPayment).toHaveBeenCalledTimes(2))
+    // Only the second one asks the server to look for the first payment, and
+    // says how long ago that was: a plain retry is a new payment after a while.
+    expect(initiateLencoPayment.mock.calls[0][0]).not.toHaveProperty('checkAgain')
+    expect(initiateLencoPayment.mock.calls[1][0]).toMatchObject({ checkAgain: true, startedAgoMs: expect.any(Number) })
   })
 
   it('ignores a double-click on Pay: exactly one initiation request', async () => {

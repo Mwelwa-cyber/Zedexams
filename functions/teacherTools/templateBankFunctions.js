@@ -3,17 +3,22 @@
  *
  *   lessonPlanTemplateOnWrite  (onDocumentWritten 'aiGenerations/{genId}')
  *     Fires when a teacher saves a lesson plan (once per plan and topic: later
- *     edits are not looked at again, isEditOfReviewedPlan). It anonymises the
- *     plan, scores it, runs an AI review, and either CREATES a new template in
- *     `lessonPlanTemplates` or MERGES it into the existing template for the
- *     same curriculum coordinates (grade + subject + topic + subtopic). Teachers
- *     never publish manually — the bank fills itself.
+ *     edits are not looked at again, isEditOfReviewedPlan). It takes the part
+ *     of the plan that may be shared (templatePrivacyCore.js), scores it, runs
+ *     an AI review, and either CREATES a new template in `lessonPlanTemplates`
+ *     or MERGES it into the existing template for the same curriculum
+ *     coordinates (grade + subject + topic + subtopic). Teachers never publish
+ *     manually — the bank fills itself.
+ *     A teacher who turned sharing off (templateSharing.js) gets no new copy,
+ *     and the first save after that takes their existing copies out.
  *     Pinned to africa-south1 to sit beside the (default) Firestore database
  *     (see CLAUDE.md — Firestore triggers must not make a cross-region hop).
  *
  *   recordTemplateInteraction  (onCall)
  *     Teacher-facing callable that increments a template's usage counter
- *     ("Use Template") or records a 1–5 rating. Writes go through the admin SDK
+ *     ("Use Template"), records a 1–5 rating, or ("withdraw") takes the caller's
+ *     own copies out as soon as they turn sharing off in Settings. Writes go
+ *     through the admin SDK
  *     because firestore.rules makes `lessonPlanTemplates` read-only for clients.
  *
  * Pure logic (anonymise / score / dedupe / merge) lives in
@@ -30,7 +35,7 @@ const {
 const {getActiveKbVersion} = require("./cbcKnowledge");
 const {
   anonymizeLessonPlan,
-  extractTemplateCoords,
+  buildSharedCopy,
   templateDedupeKey,
   templateLookupKeys,
   pickExistingTemplate,
@@ -43,8 +48,10 @@ const {
   mergeTemplateContent,
   shouldMerge,
 } = require("./lessonPlanTemplateBank");
-
-const TEMPLATES_COLLECTION = "lessonPlanTemplates";
+const {
+  TEMPLATES_COLLECTION, CLEARED_FIELD, sharingIsOn, contributorKey, planFromGeneration,
+  readOwner, readPlanIdentity, withdrawTeacherCopies,
+} = require("./templateSharing");
 
 // Eventarc trigger pinned to the Firestore region — see file header.
 const TRIGGER_OPTS = {
@@ -53,14 +60,6 @@ const TRIGGER_OPTS = {
   timeoutSeconds: 120,
   memory: "512MiB",
 };
-
-/** Pull the plan body out of a saved generation (studio `data` or pipeline `output`). */
-function planFromGeneration(gen) {
-  if (!gen || typeof gen !== "object") return null;
-  const plan = gen.data && typeof gen.data === "object" ? gen.data :
-    (gen.output && typeof gen.output === "object" ? gen.output : null);
-  return plan;
-}
 
 /** Stable content signature so unrelated metadata updates don't re-run the bank. */
 function contentSignature(plan) {
@@ -164,7 +163,26 @@ function assembleTemplateFields({content, coords, deterministic, review, curricu
   };
 }
 
-async function processGeneration(genId, gen, apiKey) {
+/**
+ * Write to the bank only if the teacher still shares, and the template is still
+ * the one that was read. The AI review takes seconds, and in that time the
+ * teacher can turn sharing off or somebody else's words can leave the template;
+ * writing the older text would bring them back.
+ */
+async function commitShared(db, {uid, ref, seenVersion}, write) {
+  return db.runTransaction(async (tx) => {
+    const owner = await tx.get(db.doc(`users/${uid}`));
+    if (!sharingIsOn(owner.exists ? owner.data() : null)) return "off";
+    if (ref) {
+      const now = await tx.get(ref);
+      if (!now.exists || now.data().version !== seenVersion) return "changed";
+    }
+    write(tx);
+    return "written";
+  });
+}
+
+async function processGeneration(genId, gen, apiKey, owner) {
   const plan = planFromGeneration(gen);
   if (!plan) return;
 
@@ -174,17 +192,28 @@ async function processGeneration(genId, gen, apiKey) {
 
   if (await isPaused()) return;
 
-  const content = anonymizeLessonPlan(plan);
-  const coords = extractTemplateCoords(plan, gen.inputs || {}, gen.meta || {}, gen.library || {});
+  const db = getFirestore();
+  const uid = gen.ownerUid;
+  // A failed read throws: without the names to look for, nothing is shared.
+  const identity = await readPlanIdentity(db, uid, owner, gen);
+  const {content, coords} = buildSharedCopy({
+    plan, inputs: gen.inputs, meta: gen.meta, library: gen.library, identity,
+  });
   const deterministic = scoreTemplateDeterministic(content);
 
   // Don't pollute the bank with half-finished drafts.
   if (!meetsQualityFloor(deterministic)) return;
   if (!coords.subject || !coords.topic) return;
 
-  const db = getFirestore();
   const curriculumVersion = await getActiveKbVersion().catch(() => "");
+  const share = {db, apiKey, genId, uid, content, coords, deterministic, curriculumVersion};
+  // Once more if the template changed while it was being reviewed.
+  if (await shareCopy(share) === "changed") await shareCopy(share);
+}
 
+/** One attempt at filing a cleaned copy. Returns commitShared's answer. */
+async function shareCopy({db, apiKey, genId, uid, content, coords, deterministic, curriculumVersion}) {
+  const key = contributorKey(uid);
   const existingSnap = await db.collection(TEMPLATES_COLLECTION)
     .where("dedupeKey", "in", templateLookupKeys(coords)).limit(10).get();
   const existing = pickExistingTemplate(
@@ -194,10 +223,11 @@ async function processGeneration(genId, gen, apiKey) {
   // ── New template ──────────────────────────────────────────────────────
   if (!existing) {
     const review = await runTemplateAiReview(apiKey, {content, coords, deterministic});
-    if (review && review.approved === false) return; // AI rejected it outright
+    if (review && review.approved === false) return "rejected"; // AI rejected it outright
 
     const fields = assembleTemplateFields({content, coords, deterministic, review, curriculumVersion});
-    await db.collection(TEMPLATES_COLLECTION).add({
+    const ref = db.collection(TEMPLATES_COLLECTION).doc();
+    return commitShared(db, {uid}, (tx) => tx.set(ref, {
       ...fields,
       version: 1,
       usageCount: 0,
@@ -206,42 +236,46 @@ async function processGeneration(genId, gen, apiKey) {
       ratingAvg: 0,
       contributorCount: 1,
       sourceGenerationIds: [genId],
+      contributorKeys: [key],
       revisionHistory: [{
         version: 1,
         reason: "Created from a teacher lesson plan",
         qualityScore: fields.qualityScore,
         sourceGenerationId: genId,
+        contributorKey: key,
         at: new Date().toISOString(),
       }],
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
-    });
-    return;
+    }));
   }
 
   // ── Existing template — merge the strongest ideas, or just count it ────
+  const target = {uid, ref: existing.ref, seenVersion: existing.version};
   const existingScore = typeof existing.qualityScore === "number" ? existing.qualityScore : 0;
   const existingContent = existing.content || {};
 
   const alreadyCounted = Array.isArray(existing.sourceGenerationIds) &&
     existing.sourceGenerationIds.includes(genId);
+  const counted = {
+    ...(alreadyCounted ? {} : {
+      contributorCount: FieldValue.increment(1),
+      sourceGenerationIds: FieldValue.arrayUnion(genId),
+    }),
+    contributorKeys: FieldValue.arrayUnion(key),
+    updatedAt: FieldValue.serverTimestamp(),
+  };
 
   if (!shouldMerge(existingScore, deterministic.score, existingContent, content)) {
     // No improvement — record the contribution (provenance + popularity) only.
-    if (!alreadyCounted) {
-      await existing.ref.update({
-        contributorCount: FieldValue.increment(1),
-        sourceGenerationIds: FieldValue.arrayUnion(genId),
-        updatedAt: FieldValue.serverTimestamp(),
-      });
-    }
-    return;
+    if (alreadyCounted) return "counted";
+    return commitShared(db, target, (tx) => tx.update(existing.ref, counted));
   }
 
   const mergedContent = mergeTemplateContent(existingContent, content, existingScore, deterministic.score);
   const mergedDeterministic = scoreTemplateDeterministic(mergedContent);
   const review = await runTemplateAiReview(apiKey, {content: mergedContent, coords, deterministic: mergedDeterministic});
-  if (review && review.approved === false) return;
+  if (review && review.approved === false) return "rejected";
 
   const fields = assembleTemplateFields({
     content: mergedContent, coords, deterministic: mergedDeterministic, review, curriculumVersion,
@@ -253,19 +287,16 @@ async function processGeneration(genId, gen, apiKey) {
     reason: "Merged stronger ideas from another teacher's plan",
     qualityScore: fields.qualityScore,
     sourceGenerationId: genId,
+    contributorKey: key,
     at: new Date().toISOString(),
   });
 
-  await existing.ref.update({
+  return commitShared(db, target, (tx) => tx.update(existing.ref, {
     ...fields,
     version: nextVersion,
     revisionHistory: history,
-    ...(alreadyCounted ? {} : {
-      contributorCount: FieldValue.increment(1),
-      sourceGenerationIds: FieldValue.arrayUnion(genId),
-    }),
-    updatedAt: FieldValue.serverTimestamp(),
-  });
+    ...counted,
+  }));
 }
 
 function createLessonPlanTemplateOnWrite(anthropicApiKeySecret) {
@@ -282,6 +313,20 @@ function createLessonPlanTemplateOnWrite(anthropicApiKeySecret) {
 
         const plan = planFromGeneration(gen);
         if (!plan) return;
+
+        // Whether this teacher shares, before anything else: no account to ask
+        // means no copy.
+        const db = getFirestore();
+        const uid = gen.ownerUid;
+        const owner = await readOwner(db, uid);
+        if (!owner) return;
+        if (!sharingIsOn(owner)) {
+          if (!owner[CLEARED_FIELD]) await withdrawTeacherCopies({db, FieldValue, uid});
+          return;
+        }
+        if (owner[CLEARED_FIELD]) {
+          await db.doc(`users/${uid}`).update({[CLEARED_FIELD]: FieldValue.delete()});
+        }
 
         // Re-run only when the teaching content actually changed, and not for
         // each edit of a plan the bank has already looked at.
@@ -302,7 +347,7 @@ function createLessonPlanTemplateOnWrite(anthropicApiKeySecret) {
           apiKey = null; // AI review optional — deterministic path still runs
         }
 
-        await processGeneration(event.params.genId, gen, apiKey);
+        await processGeneration(event.params.genId, gen, apiKey, owner);
       } catch (err) {
         // Never let the bank break a teacher's save flow.
         console.error("[templateBank] lessonPlanTemplateOnWrite failed",
@@ -312,7 +357,7 @@ function createLessonPlanTemplateOnWrite(anthropicApiKeySecret) {
   );
 }
 
-// ── recordTemplateInteraction (use / rate) ───────────────────────────────
+// ── recordTemplateInteraction (use / rate / withdraw) ───────────────────────────────
 
 function createRecordTemplateInteraction() {
   return onCall({timeoutSeconds: 30, memory: "256MiB"}, async (request) => {
@@ -324,6 +369,17 @@ function createRecordTemplateInteraction() {
     }
 
     const data = request.data || {};
+    if (data.action === "withdraw") {
+      const db = getFirestore();
+      if (sharingIsOn(await readOwner(db, uid))) {
+        throw new HttpsError("failed-precondition", "Turn off sharing in Settings first.");
+      }
+      // Very many copies may not fit in the time here: it can be called again,
+      // and the next saved plan finishes the job (the trigger has longer).
+      const counts = await withdrawTeacherCopies({db, FieldValue, uid});
+      return {ok: true, action: "withdraw", withdrawn: counts.deleted + counts.rewritten};
+    }
+
     const templateId = typeof data.templateId === "string" ? data.templateId.slice(0, 128) : "";
     const action = data.action === "rate" ? "rate" : "use";
     if (!templateId) throw new HttpsError("invalid-argument", "templateId is required.");

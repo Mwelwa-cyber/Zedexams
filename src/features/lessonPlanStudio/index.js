@@ -7,13 +7,15 @@
  * `lazy(() => import('…/pages/LessonPlanStudio'))` under the route-mount
  * exception, which is the whole reason it stays off this index.
  *
- * Two names, both imported by something outside the feature TODAY:
+ * Three names, all imported by something outside the feature TODAY:
  *
  *   • `LessonPlanView` — the saved-plan renderer. Drawn by `features/teacherLibrary`
  *     (`LibraryItemDetail` and the signed-out `/share/:token` page) and by the
  *     `/teachers` marketing page.
  *   • `LessonPlanDocumentPreview` — drawn by `features/templateBank`'s detail page
- *     to preview a plan built from a template.
+ *     to preview a plan built from a template, and by `LibraryItemDetail`.
+ *   • `planFileName` — what a lesson plan's file is called. The library downloads
+ *     the same plans the studio does, and one plan must not have two names.
  *
  * **The exporters are deliberately absent.** `lessonPlanToDocx` and
  * `lessonPlanToPdf` went to `src/engines/export-engine/` and `teacherLibrary`
@@ -37,3 +39,4 @@
 
 export { default as LessonPlanView } from './components/LessonPlanView'
 export { default as LessonPlanDocumentPreview } from './components/LessonPlanDocumentPreview'
+export { planFileName } from './lib/planFileName.js'

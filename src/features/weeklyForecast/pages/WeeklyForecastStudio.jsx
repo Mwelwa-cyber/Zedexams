@@ -63,6 +63,7 @@ import { downloadWeeklyForecastDocx } from '../../../engines/export-engine/weekl
 import { buildDownloadName } from '../../../utils/downloadFilename'
 import {
   listMyGenerations, titleForGeneration, saveWeeklyForecastGeneration, isFreePlanTeacher,
+  newGenerationId,
 } from '../../../utils/teacherLibraryService'
 import { useLibraryDocSave } from '../../../hooks/useLibraryDocSave'
 import { useGenerationInUrl } from '../../../hooks/useGenerationInUrl'
@@ -269,6 +270,12 @@ export default function WeeklyForecastStudio() {
 
   const [confirmClear, setConfirmClear] = useState(false)
   const [generationId, setGenerationId] = useState(null)
+  // The id a new forecast is first saved under. Each new forecast gets its own.
+  const [newDocId, setNewDocId] = useState(newGenerationId)
+  const showDocument = (id) => {
+    setGenerationId(id)
+    setNewDocId(newGenerationId())
+  }
   // Building the week: the whole week on every day instead of shared out, the
   // days a build made (by identity, so an edited one is told apart), and the
   // days that were there before the last build.
@@ -364,14 +371,15 @@ export default function WeeklyForecastStudio() {
     uid,
     draftId: 'weekly_forecast-current',
     descriptor: weeklyForecastDescriptor,
-    state: { header, days, timetableId, generationId, grade, subjectLabel, curriculum: forecastCurriculum },
+    state: { header, days, timetableId, generationId, newDocId, grade, subjectLabel, curriculum: forecastCurriculum },
     enabled: Boolean(uid && !openGenId && !openedRef.current && featureFlags?.universalDrafts !== false),
     onRestore: (p) => {
       if (p.header) setHeader((h) => ({ ...h, ...p.header }))
       // Upgrade any pre-weekday (numeric) day shape on restore.
       if (Array.isArray(p.days) && p.days.length) { setDays(migrateDayWeekdays(p.days)); daysTouchedRef.current = true }
       if (p.timetableId !== undefined) setTimetableId(p.timetableId)
-      if (p.generationId !== undefined) setGenerationId(p.generationId)
+      showDocument(p.generationId || null)
+      if (p.newDocId) setNewDocId(p.newDocId)
       // Drafts saved before the curriculum was stored read as CBC.
       const meta = {
         grade: String(p.grade || ''),
@@ -597,12 +605,14 @@ export default function WeeklyForecastStudio() {
 
   // `replace` is true once the teacher has agreed to lose the days they wrote.
   function buildFromScheme({ replace = false } = {}) {
+    // The forecast's id in My Library, known even while its first save is on its way.
+    const libraryId = generationId || (library.hasCopy ? newDocId : null)
     const picked = weekOptions.find((o) => o.value === weekPick)
     if (!picked) { toast.error(selectedScheme ? 'Pick a scheme and a week first.' : 'Load modules and pick a sub-topic first.'); return }
     const written = days.some((d) => dayHasAnything(d) && !builtDaysRef.current.has(d))
     if (written && !replace) { setConfirmReplace(true); return }
     setKeptBefore(days.some(dayHasAnything)
-      ? { days, header, generationId, cls: { grade, subjectLabel, curriculum: forecastCurriculum } }
+      ? { days, header, generationId: libraryId, cls: { grade, subjectLabel, curriculum: forecastCurriculum } }
       : null)
 
     const weekdays = days.map((d) => d.day)
@@ -630,12 +640,12 @@ export default function WeeklyForecastStudio() {
     const otherClass = isOtherClass(schemeClass)
     // A saved forecast for one week is never turned into another week's: that
     // one stays in My Library and this becomes a new one.
-    const startsNew = Boolean(generationId) && (moved || otherClass)
+    const startsNew = Boolean(libraryId) && (moved || otherClass)
     if (startsNew) {
       library.flush()
       openedRef.current = ''
       forgetGeneration()
-      setGenerationId(null)
+      showDocument(null)
     }
     setDays(nextDays)
     if (needsClassOf(schemeClass)) showClass(schemeClass)
@@ -666,7 +676,7 @@ export default function WeeklyForecastStudio() {
     setHeader(back.header)
     showClass(back.cls)
     if (back.generationId !== generationId) {
-      setGenerationId(back.generationId)
+      showDocument(back.generationId)
       if (back.generationId) {
         openedRef.current = back.generationId
         rememberGeneration(back.generationId)
@@ -785,15 +795,20 @@ export default function WeeklyForecastStudio() {
   const library = useLibraryDocSave({
     doc: artifact,
     docId: generationId,
+    newDocId,
     canCreate: classChosen,
-    write: (existingId, doc) => saveWeeklyForecastGeneration({ uid, existingId, artifact: doc }),
+    write: (existingId, doc, newId) => saveWeeklyForecastGeneration({ uid, existingId, newId, artifact: doc }),
     onSaved: (id, { created }) => {
       if (!created) return
       noteStudioItemMade('weekly_forecast')
       openedRef.current = id
       setGenerationId(id)
       rememberGeneration(id)
-      draft.clear().catch(() => {})
+    },
+    // My Library holds every word now, so the draft of this forecast can go.
+    onSettled: (id, { created, onScreen }) => {
+      const done = created && onScreen ? draft.clear() : draft.clearMatching((p) => p.newDocId === id)
+      done.catch(() => {})
     },
   })
 
@@ -815,7 +830,7 @@ export default function WeeklyForecastStudio() {
       setHeader((h) => ({ ...h, ...saved, year: String(saved.year || h.year) }))
       setDays(migrateDayWeekdays(output.days))
       showClass({ grade: g ? studioLabelToKbGrade(String(g)) : '', subjectLabel: subject, curriculum })
-      setGenerationId(gen.id)
+      showDocument(gen.id)
       setOpenFailed(false)
       library.adopt()
     },
@@ -841,6 +856,8 @@ export default function WeeklyForecastStudio() {
   function startFresh() {
     library.flush()
     openedRef.current = ''
+    // Going Back to the forecast that was open must read it again.
+    forgetGeneration()
     setHeader({
       school: profileSchool,
       teacherName: profileName,
@@ -859,15 +876,14 @@ export default function WeeklyForecastStudio() {
     setModuleWeeks([]); setModuleStatus('idle')
     setUsedModuleFallback(false)
     autoTimetableRef.current = ''
-    setGenerationId(null)
+    showDocument(null)
     library.adopt()
   }
 
   function clearAll() {
     const wasOpen = Boolean(openGenId)
     startFresh()
-    if (wasOpen) forgetGeneration()
-    else draft.clear().catch(() => {})
+    if (!wasOpen) draft.clear().catch(() => {})
     setConfirmClear(false)
     toast.info('Cleared. Starting a fresh forecast.')
   }

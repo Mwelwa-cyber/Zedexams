@@ -155,7 +155,7 @@ export default function DashboardView({
           </div>
 
           <div className="tdv2-row-3">
-            <ChecklistCard items={checklist} title={checklistTitle} loading={loading} unavailable={checklistError} />
+            <ChecklistCard items={checklist} title={checklistTitle} holiday={holiday} loading={loading} unavailable={checklistError} />
             <FeedStatusCard items={feed} loading={loading} onRetry={() => onRetryFeed?.({ showToast })} />
             <RecentActivityCard items={activity} loading={loading} />
           </div>

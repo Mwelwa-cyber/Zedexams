@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
@@ -358,11 +359,46 @@ describe('MobileDashboardView (via preview page)', () => {
     expect(bar).not.toHaveTextContent('0/1')
   })
 
+  it('opened in the holiday, the checklist still counts nothing', async () => {
+    const user = userEvent.setup()
+    content({ holiday: true, checklistTitle: 'Get ready for Term 1', checklist: CHECKLIST })
+    await user.click(screen.getByRole('button', { name: 'Get ready for Term 1' }))
+    const card = screen.getByRole('region', { name: 'Get ready for Term 1' })
+    expect(within(card).getByRole('link', { name: 'Lesson Plans' })).toBeInTheDocument()
+    expect(card).not.toHaveTextContent('0 of 1 done')
+    expect(card).not.toHaveTextContent('0/5')
+  })
+
   it('asks a teacher with no classes for them, and leaves the suggestions out', async () => {
     const user = userEvent.setup()
     content({ needsProfile: true })
     expect(screen.getByRole('link', { name: /Add my classes/ })).toHaveAttribute('href', '/settings/teaching-profile')
     await openWeek(user)
     expect(screen.queryByText('AI Recommendation')).toBeNull()
+  })
+})
+
+// jsdom applies no stylesheet, so these hold the rules as text; the look was
+// checked in a real browser at 390 px.
+describe('phone rules in dashboardV2.css', () => {
+  const css = readFileSync('src/shared/styles/dashboardV2.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const rulesFor = (selector) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, selectors]) => selectors.split(',').some((s) => s.trim() === selector))
+    .map(([, selectors, body]) => ({ selectors: selectors.trim(), body }))
+
+  it('a finished checklist row keeps its small green tick', () => {
+    const rules = rulesFor('.tdv2m-check-done')
+    expect(rules).toHaveLength(1)
+    expect(rules[0].selectors).toBe('.tdv2m-check-done') // a deleted rule once joined it to the label's
+    expect(rules[0].body).toMatch(/color: var\(--green\)/)
+    expect(rules[0].body).toMatch(/flex-shrink: 0/)
+  })
+
+  // The body behind #root wears the reading theme: on Midnight it showed as a
+  // black band above a light teacher page.
+  it('the room made for the header is the colour of the page', () => {
+    const [rule] = rulesFor('html[data-teacher-mobile-header] #root')
+    expect(rule.body).toMatch(/padding-top: var\(--teacher-mobile-header-h/)
+    expect(rule.body).toMatch(/background-color: var\(--zt-surface\)/)
   })
 })

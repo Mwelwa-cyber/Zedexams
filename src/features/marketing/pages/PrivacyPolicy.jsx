@@ -28,7 +28,7 @@ export default function PrivacyPolicy() {
         description="How ZedExams collects, uses and protects learner, teacher and school data, including children's-data handling under the Zambia Data Protection Act."
         path="/privacy"
       />
-      <LegalLayout title="Privacy Policy" lastUpdated="21 December 2026">
+      <LegalLayout title="Privacy Policy" lastUpdated="24 December 2026">
       <P>
         ZedExams ("we", "us", "our") provides an online learning platform for Zambian
         upper-primary learners (Grades 4–7, currently open to Grade 7 while the other
@@ -155,6 +155,17 @@ export default function PrivacyPolicy() {
       <P>
         We do <strong>not</strong> sell your personal information, and we do <strong>not</strong>{' '}
         use it to send unsolicited advertising.
+      </P>
+      <P>
+        <strong>Lesson plans teachers save</strong> are also copied into our Template Bank,
+        where other signed-in teachers can find and copy them. The copy leaves out the
+        teacher&apos;s name, the school, the class and register numbers, the evaluation, and
+        the remedial and extension work. It also leaves out any sentence where we find the
+        teacher&apos;s name, the school&apos;s name, an email address or a phone number. We
+        cannot always recognise a learner&apos;s name, so please do not type one in a lesson
+        plan. A teacher can turn sharing off in <strong>Settings → Advanced</strong>, and the
+        copies already shared are then taken down. If a plan or an account is deleted while
+        sharing is on, its copy stays, so turn sharing off first.
       </P>
 
       <H2>4. Children's privacy</H2>

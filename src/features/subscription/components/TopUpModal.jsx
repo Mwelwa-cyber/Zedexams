@@ -4,6 +4,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { capture } from '../../../utils/analytics'
 import { friendlyMessage } from '../../../utils/friendlyErrors'
 import { checkoutRefusalMessage, isUnclearPaymentStart } from '../lib/checkoutRefusal'
+import { checkAgainPayload } from '../lib/checkAgain'
 import useCheckoutDialog from '../lib/useCheckoutDialog'
 import {
   initiateLencoPayment,
@@ -55,7 +56,8 @@ export default function TopUpModal({ onClose, feature }) {
 
   const phoneValid = looksLikeZambianPhone(phone)
   const detectedOperator = resolveOperator({ phone })
-  const busy = payState === 'starting' || payState === 'processing' || payState === 'verifying'
+  const busy = payState === 'starting' || payState === 'processing' || payState === 'verifying' ||
+    payState === 'checking'
 
   const { dialogProps, leavePrompt } = useCheckoutDialog({
     label: 'One extra document',
@@ -95,14 +97,18 @@ export default function TopUpModal({ onClose, feature }) {
     if (!resolveTerminal(final)) setTimedOut(true)
   }
 
-  async function handlePay() {
+  // When Pay was first tapped, so "Check again" can ask about that payment.
+  const firstTapRef = useRef(0)
+
+  async function handlePay({ checkAgain = false } = {}) {
     if (busy) return
     setError('')
     const operatorToSend = detectedOperator
     if (!phoneValid) { setError('Enter a valid Zambian mobile number, e.g. 0977 740 465.'); return }
     if (!operatorToSend) { setError('We could not detect Airtel, MTN or Zamtel from this number. Check the number and try again.'); return }
 
-    setPayState('starting')
+    setPayState(checkAgain ? 'checking' : 'starting')
+    if (!checkAgain) firstTapRef.current = Date.now()
     capture('topup_payment_initiated', { feature: feature || null })
     try {
       const res = await initiateLencoPayment({
@@ -110,6 +116,7 @@ export default function TopUpModal({ onClose, feature }) {
         method: 'mobile_money',
         phone,
         operator: operatorToSend,
+        ...(checkAgain ? checkAgainPayload(firstTapRef.current) : {}),
       })
       setPaymentId(res.paymentId)
 
@@ -256,8 +263,8 @@ export default function TopUpModal({ onClose, feature }) {
             </div>
           )}
 
-          {payState === 'unclear' && (
-            <PaymentUnclear onCheckAgain={handlePay} onCancel={onClose} />
+          {(payState === 'unclear' || payState === 'checking') && (
+            <PaymentUnclear checking={payState === 'checking'} onCheckAgain={() => handlePay({ checkAgain: true })} onCancel={onClose} />
           )}
 
           {/* ── Failed ──────────────────────────────────────────── */}

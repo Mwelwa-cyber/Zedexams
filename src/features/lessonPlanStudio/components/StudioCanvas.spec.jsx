@@ -199,6 +199,14 @@ describe('StudioCanvas — save to library', () => {
     expect(screen.getByTestId('save-state')).toHaveTextContent('Waiting for internet to save')
   })
 
+  it('shows the sharing line beside the save state, and not where nothing is saved', () => {
+    const saveNote = <span>shared line</span>
+    const { rerender } = renderCanvas({ ...doneProps, onSaveToLibrary: vi.fn(), saveStatus: 'saved', saveNote })
+    expect(screen.getByTestId('save-state').parentElement).toContainElement(screen.getByText('shared line'))
+    rerender(<StudioCanvas {...doneProps} saveNote={saveNote} />)
+    expect(screen.queryByText('shared line')).not.toBeInTheDocument()
+  })
+
   it('shows a Saved chip with a View link once saved and unchanged', () => {
     const onViewLibrary = vi.fn()
     renderCanvas({ ...doneProps, onSaveToLibrary: vi.fn(), saveStatus: 'saved', hasSavedCopy: true, onViewLibrary })

@@ -4122,6 +4122,20 @@ async function main() {
     await assertFails(setDoc(doc(admin, 'lessonPlanTemplates', 'tpl_fractions', 'ratings', TEACHER_A), { rating: 5 }))
   })
 
+  await test('a teacher CAN turn sharing their lesson plans off and on, for themselves only', async () => {
+    // The Template Bank trigger reads this field; see templateSharing.js.
+    await assertSucceeds(updateDoc(doc(teacherA, 'users', TEACHER_A), { shareLessonPlans: false }))
+    await assertSucceeds(updateDoc(doc(teacherA, 'users', TEACHER_A), { shareLessonPlans: true }))
+    await assertFails(updateDoc(doc(learnerA, 'users', TEACHER_A), { shareLessonPlans: false }))
+  })
+
+  await test('nobody reads the old copies kept by cleanup:shared-plans, not even an admin', async () => {
+    // They hold the private text the clean-up took out.
+    for (const who of [teacherA, admin]) {
+      await assertFails(getDoc(doc(who, 'backups', 'shared_plans', 'docs', 'tpl_fractions_1')))
+    }
+  })
+
   // ── the four collections one finished game round writes ──────
   //
   // architecture.md §14.12 and docs/phase3-plan.md §5.1(4): a cutover covers

@@ -52,6 +52,18 @@ function GrowTextarea({ value, className = '', ...props }) {
   )
 }
 
+/** The same for one line of text: it wraps on a narrow screen, but holds no new lines. */
+function GrowLine({ onChange, ...props }) {
+  return (
+    <GrowTextarea
+      rows={1}
+      {...props}
+      onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
+      onChange={(e) => onChange(e.target.value.replace(/\s*\n\s*/g, ' '))}
+    />
+  )
+}
+
 function AiSparkIcon() {
   return (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -290,13 +302,12 @@ function StageEditor({ stage, index, total, stageName, curriculumMode, context, 
       {/* On a phone the name takes its own line and the controls sit under it. */}
       <div className="flex flex-wrap items-center gap-2 mb-3">
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#5c4a3a] text-[12px] font-bold text-white">{index + 1}</span>
-        <input
-          type="text"
+        <GrowLine
           value={stage.name || ''}
-          onChange={(e) => set('name', e.target.value)}
+          onChange={(v) => set('name', v)}
           placeholder="Stage name (e.g. INTRODUCTION)"
           aria-label={`Name of stage ${index + 1}`}
-          className="min-w-0 flex-1 basis-[calc(100%-2.5rem)] sm:basis-0 rounded-lg border border-[#d9cfc3] bg-white px-2.5 py-1.5 text-[14px] font-bold text-[#3d3530] uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-blue-400/60"
+          className="lpe-stage-name"
         />
         <div className="mr-auto flex items-center gap-1 rounded-lg border border-[#d9cfc3] bg-white px-2 py-1 sm:mr-0">
           <input
@@ -556,8 +567,8 @@ export default function LessonPlanEditor({
             {['natural', 'artificial', 'technological'].map((sub) => (
               <div key={sub}>
                 <span className="text-[12px] font-semibold capitalize text-[#7a6d5d]">{sub}</span>
-                <input type="text" value={env[sub] || ''} onChange={(e) => setEnv(sub, e.target.value)}
-                  className={`${inputCls} mt-0.5`} />
+                <GrowLine value={env[sub] || ''} onChange={(v) => setEnv(sub, v)}
+                  aria-label={`Learning environment, ${sub}`} className="mt-0.5" />
               </div>
             ))}
           </div>

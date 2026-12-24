@@ -56,7 +56,8 @@ export default function NotificationsPanel() {
     run(async () => {
       const next = normalizeNotificationPrefs(prefs)
       await updateProfileFields({ notificationPrefs: next })
-      setPrefs(next)
+      // Unless a switch was changed again while the save was on its way.
+      setPrefs((now) => (now === prefs ? next : now))
     })
 
   const setCategory = (key) => (on) =>

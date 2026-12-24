@@ -103,4 +103,77 @@ describe('useLibraryDocSave', () => {
     await act(async () => { finish('old') })
     expect(onSaved).not.toHaveBeenCalled()
   })
+
+  const slowFirst = () => {
+    let finish, fail
+    const write = vi.fn(async (id) => id)
+      .mockImplementationOnce(() => new Promise((a, b) => { finish = a; fail = b }))
+    return { write, finish: (v) => finish(v), fail: (e) => fail(e) }
+  }
+
+  it('leaving during the first save sends the later words to the same document', async () => {
+    const { write, finish } = slowFirst()
+    const onSaved = vi.fn(); const onSettled = vi.fn()
+    const props = { docId: null, newDocId: 'n1', write, onSaved, onSettled }
+    const hook = setup(props)
+    await tick(2600)
+    expect(write).toHaveBeenLastCalledWith(null, { t: 1 }, 'n1')
+    hook.rerender({ ...props, doc: { t: 2 } })
+    hook.unmount()
+    expect(write).toHaveBeenLastCalledWith('n1', { t: 2 })
+    await act(async () => { finish('n1') })
+    // The page has gone: its address must not be put back.
+    expect(onSaved).not.toHaveBeenCalled()
+    expect(onSettled).toHaveBeenCalledWith('n1', { created: false, onScreen: false })
+  })
+
+  it('another document opened during the first save does not stop the later words', async () => {
+    const { write, finish } = slowFirst()
+    const onSaved = vi.fn()
+    const props = { docId: null, newDocId: 'n1', write, onSaved }
+    const hook = setup(props)
+    await tick(2600)
+    hook.rerender({ ...props, doc: { t: 2 } })
+    expect(hook.result.current.hasCopy).toBe(true)
+    act(() => { hook.result.current.flush(); hook.result.current.adopt({ saved: false }) })
+    hook.rerender({ ...props, newDocId: 'n2', doc: { t: 9 } })
+    expect(hook.result.current.hasCopy).toBe(false)
+    await act(async () => { finish('n1') })
+    await tick(2600)
+    expect(write.mock.calls.slice(1)).toEqual([['n1', { t: 2 }], [null, { t: 9 }, 'n2']])
+  })
+
+  it('says it is settled only when nothing typed is left out', async () => {
+    const { write, finish } = slowFirst()
+    const onSettled = vi.fn()
+    const props = { docId: null, newDocId: 'n1', write, onSettled }
+    const hook = setup(props)
+    await tick(2600)
+    hook.rerender({ ...props, doc: { t: 2 } })
+    await act(async () => { finish('n1') })
+    expect(onSettled).not.toHaveBeenCalled()
+    hook.rerender({ ...props, docId: 'n1', doc: { t: 2 } })
+    await tick(2600)
+    expect(onSettled).toHaveBeenCalledWith('n1', { created: false, onScreen: true })
+  })
+
+  it('a first save refused because the document is there updates it with the newest words', async () => {
+    const { write, fail } = slowFirst()
+    const props = { docId: null, newDocId: 'n1', write }
+    const hook = setup(props)
+    await tick(2600)
+    hook.rerender({ ...props, doc: { t: 2 } })
+    act(() => hook.result.current.flush())
+    await act(async () => { fail(Object.assign(new Error('no'), { code: 'permission-denied' })) })
+    expect(write.mock.calls.slice(1)).toEqual([['n1', { t: 2 }], ['n1', { t: 2 }]])
+    expect(hook.result.current.state).toBe('clean')
+  })
+
+  it('a first save that failed is tried again as a first save, under the same id', async () => {
+    const write = vi.fn().mockRejectedValueOnce(new Error('no')).mockResolvedValue('n1')
+    setup({ docId: null, newDocId: 'n1', write })
+    await tick(2600)
+    await tick(31000)
+    expect(write.mock.calls).toEqual([[null, { t: 1 }, 'n1'], [null, { t: 1 }, 'n1']])
+  })
 })

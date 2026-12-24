@@ -161,7 +161,7 @@ export const SETTINGS_SECTIONS = [
         id: 'advanced',
         path: 'advanced',
         title: 'Advanced',
-        desc: 'Power-user options and what’s coming next',
+        desc: 'Drafts, and sharing your lesson plans',
         icon: Settings,
         tone: 'slate',
       },

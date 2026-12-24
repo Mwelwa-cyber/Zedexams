@@ -292,3 +292,89 @@ describe('SBA sheets and their saved drafts', () => {
     expect(Object.values(idbPutDraft.mock.calls[0][0].payload.statuses)).toContain('marked')
   })
 })
+
+// The library save waits for typing to stop. A teacher who left first kept the
+// last marks in the draft only, and the sheet then opened as "Saved" for good.
+describe('the library copy keeps up with the sheet', () => {
+  const PATH = '/?curriculum=cbc&subject=mathematics&grade=G4'
+  const NOW = Date.now()
+  const draftWith = (over) => async ({ draftId }) => (draftId.includes('mathematics-G4')
+    ? { draft: draftOf({ header: { className: '4 Blue', year: '2026' }, generationId: 'g7', savedAt: NOW, ...over }), source: 'remote', remoteVersions: [] }
+    : NOTHING)
+  const libraryCopy = (output) => ({
+    id: 'g7', tool: 'sba_mark_sheet', ownerUid: 't1',
+    output: { ...output, header: { curriculum: 'cbc', subject: 'mathematics', grade: 'G4', className: '4 Blue', year: '2026' } },
+  })
+  const hideTab = () => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    window.dispatchEvent(new Event('pagehide'))
+    delete document.visibilityState
+  }
+
+  it('sends the last change when the page is left at once, and only once', async () => {
+    store.load = draftWith({ pupils: [pupil('Mwansa')] })
+    const { unmount } = render(<MemoryRouter initialEntries={[PATH]}><SbaMarkTracker /></MemoryRouter>)
+    await waitFor(() => expect(firstName()).toHaveValue('Mwansa'))
+    fireEvent.change(firstName(), { target: { value: 'Mwansa Banda' } })
+    await act(async () => { hideTab() })
+    expect(saveSbaMarkSheetGeneration).toHaveBeenCalledTimes(1)
+    expect(saveSbaMarkSheetGeneration.mock.calls[0][0]).toMatchObject({ existingId: 'g7', artifact: { pupils: [{ name: 'Mwansa Banda' }] } })
+    unmount()
+    expect(saveSbaMarkSheetGeneration).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends it when another page opens, and sends nothing for a sheet only looked at', async () => {
+    store.load = draftWith({ statuses: { x: 'planned' } })
+    const first = render(<MemoryRouter initialEntries={[PATH]}><SbaYearPlanner /></MemoryRouter>)
+    await waitFor(() => expect(screen.getAllByLabelText(/ status$/)[0]).toBeEnabled())
+    first.unmount()
+    expect(saveSbaPlanGeneration).not.toHaveBeenCalled()
+
+    const second = render(<MemoryRouter initialEntries={[PATH]}><SbaYearPlanner /></MemoryRouter>)
+    const task = screen.getAllByLabelText(/ status$/)[0]
+    await waitFor(() => expect(task).toBeEnabled())
+    fireEvent.change(task, { target: { value: 'marked' } })
+    second.unmount()
+    expect(saveSbaPlanGeneration).toHaveBeenCalledTimes(1)
+    expect(Object.values(saveSbaPlanGeneration.mock.calls[0][0].artifact.statuses)).toContain('marked')
+  })
+
+  it('a draft newer than the library copy is not called saved, and is sent', async () => {
+    store.load = draftWith({ pupils: [pupil('Mwansa'), pupil('Tembo')] })
+    store.documents = [libraryCopy({ savedAt: NOW - 60000, pupils: [{ name: 'Mwansa', marks: {} }] })]
+    const { unmount } = render(<MemoryRouter initialEntries={[PATH]}><SbaMarkTracker /></MemoryRouter>)
+    expect(await screen.findByRole('button', { name: /update in library/i })).toBeInTheDocument()
+    unmount()
+    expect(saveSbaMarkSheetGeneration.mock.calls[0][0].artifact.pupils.map((p) => p.name)).toEqual(['Mwansa', 'Tembo'])
+  })
+
+  it('a draft that matches, or is older than the library copy, writes nothing over it', async () => {
+    store.load = draftWith({ pupils: [pupil('Mwansa')] })
+    for (const output of [
+      { pupils: [{ name: 'Mwansa', marks: {} }] },
+      { savedAt: NOW + 60000, pupils: [{ name: 'Mwansa', marks: {} }, { name: 'Phiri', marks: {} }] },
+    ]) {
+      store.documents = [libraryCopy(output)]
+      const { unmount } = render(<MemoryRouter initialEntries={[PATH]}><SbaMarkTracker /></MemoryRouter>)
+      await waitFor(() => expect(firstName()).toHaveValue('Mwansa'))
+      await act(async () => {})
+      expect(screen.queryByRole('button', { name: /update in library/i })).toBeNull()
+      unmount()
+    }
+    expect(saveSbaMarkSheetGeneration).not.toHaveBeenCalled()
+  })
+
+  it('a change made while a save is on its way is still waiting to be sent', async () => {
+    let finish
+    saveSbaMarkSheetGeneration.mockImplementationOnce(() => new Promise((done) => { finish = () => done('g7') }))
+    store.load = draftWith({ pupils: [pupil('Mwansa')] })
+    render(<MemoryRouter initialEntries={[PATH]}><SbaMarkTracker /></MemoryRouter>)
+    await waitFor(() => expect(firstName()).toHaveValue('Mwansa'))
+    fireEvent.change(firstName(), { target: { value: 'Mwansa B' } })
+    fireEvent.click(screen.getByRole('button', { name: /update in library/i }))
+    fireEvent.change(firstName(), { target: { value: 'Mwansa Banda' } })
+    await act(async () => { finish() })
+    expect(screen.getByRole('button', { name: /update in library/i })).toBeEnabled()
+  })
+})

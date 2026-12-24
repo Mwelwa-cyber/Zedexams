@@ -5,9 +5,10 @@
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll, afterEach } from 'vitest'
 import { useState } from 'react'
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
 import { BrowserRouter, Link, Routes, Route } from 'react-router-dom'
 import SettingsDetailShell from './SettingsDetailShell'
+import { SLOW_SAVE_MS } from './UnsavedChangesDialog'
 import ScrollToTop from '../../../shared/components/ScrollToTop'
 import { installPopGuard, resetNavHistory } from '../../../shared/utils/navHistoryCore.js'
 import { confirmShellNavigation } from '../../../shared/utils/shellNavGuardCore'
@@ -183,6 +184,52 @@ describe('leaving with unsaved changes', () => {
     await press(-1)
     expect(await screen.findByText('Settings home')).toBeInTheDocument()
     expect(question()).toBeNull()
+  })
+
+  // With no internet a save does not fail, it just never answers.
+  describe('while a save has no answer', () => {
+    let answer
+    const pressSave = async () => {
+      save.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+      await openPanel()
+      type()
+      fireEvent.click(backLink())
+      bar = { saving: true }
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      // The panel re-renders with saving: true, as useSettingsSave makes it do.
+      type('Kafue Primary ')
+      expect(within(question()).getByRole('button', { name: 'Saving…' })).toBeDisabled()
+    }
+    const late = () => act(async () => { answer(true); await new Promise((r) => setTimeout(r, 60)) })
+
+    it('Leave leaves, and the late answer moves nobody', async () => {
+      await pressSave()
+      const idx = window.history.state.idx
+      fireEvent.click(screen.getByRole('button', { name: 'Leave now' }))
+      expect(await screen.findByText('Settings home')).toBeInTheDocument()
+      await late()
+      expect(window.history.state.idx).toBe(idx - 1)
+    })
+
+    it.each([
+      ['Keep editing', () => fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }))],
+      ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
+      ['a tap outside', () => fireEvent.mouseDown(question().parentElement)],
+    ])('%s goes back to the page, and the late answer leaves it there', async (_name, choose) => {
+      await pressSave()
+      choose()
+      expect(question()).toBeNull()
+      await late()
+      expect(window.location.pathname).toBe('/settings/school')
+      expect(screen.getByLabelText('School name')).toBeInTheDocument()
+    })
+
+    it('says after six seconds that it is waiting for the internet', async () => {
+      await pressSave()
+      expect(screen.queryByText(/Waiting for the internet/)).toBeNull()
+      await act(() => new Promise((r) => setTimeout(r, SLOW_SAVE_MS + 100)))
+      expect(screen.getByText(/Waiting for the internet/)).toBeInTheDocument()
+    }, 10000)
   })
 
   it('offers no Save when the page cannot be saved, but still a way out', async () => {

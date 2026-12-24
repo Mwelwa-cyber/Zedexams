@@ -7,6 +7,8 @@ const updateProfileFields = vi.fn(async () => {})
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({ userProfile: mockProfile, updateProfileFields, isAdminOnly: false }),
 }))
+const takeDownSharedPlans = vi.fn(async () => {})
+vi.mock('../../../utils/lessonPlanSharing', () => ({ takeDownSharedPlans: () => takeDownSharedPlans() }))
 // The shell reads route/auth chrome that is not under test here.
 vi.mock('../components/SettingsDetailShell', () => ({
   default: ({ children, saveBar }) => (
@@ -67,5 +69,61 @@ describe('AdvancedPanel — Autosave drafts', () => {
   it('links to the saved-drafts page that actually exists', () => {
     renderPanel()
     expect(screen.getByRole('link', { name: /saved drafts/i }).getAttribute('href')).toBe('/teacher/drafts')
+  })
+})
+
+describe('AdvancedPanel — Share my lesson plans as templates', () => {
+  const shareSwitch = () => screen.getByRole('switch', { name: 'Share my lesson plans as templates' })
+  const turnOffAndSave = () => {
+    fireEvent.click(shareSwitch())
+    fireEvent.click(screen.getByText('save'))
+  }
+
+  it('is on by default and says what is left out', () => {
+    renderPanel()
+    expect(shareSwitch().getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByText(/Your name, school and private notes are left out/)).toBeTruthy()
+  })
+
+  it('reflects a stored "off", also when the account loads after the page', () => {
+    mockProfile = null
+    const { rerender } = renderPanel()
+    mockProfile = { teacherPreferences: {}, shareLessonPlans: false }
+    rerender(<MemoryRouter><AdvancedPanel /></MemoryRouter>)
+    expect(shareSwitch().getAttribute('aria-checked')).toBe('false')
+    expect(screen.getByText('save').disabled).toBe(true)
+  })
+
+  it('turning it off saves only that choice, then takes the shared copies down', async () => {
+    renderPanel()
+    turnOffAndSave()
+    expect(await screen.findByText('Your shared copies have been taken down.')).toBeTruthy()
+    expect(updateProfileFields).toHaveBeenCalledWith({ shareLessonPlans: false })
+    expect(takeDownSharedPlans).toHaveBeenCalledTimes(1)
+  })
+
+  it('says so when the copies could not be taken down yet, and can try again', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    takeDownSharedPlans.mockRejectedValueOnce(new Error('offline'))
+    renderPanel()
+    turnOffAndSave()
+    const again = await screen.findByRole('button', { name: 'try again now' })
+    expect(screen.getByText(/They come down the next time you save a lesson plan/)).toBeTruthy()
+    fireEvent.click(again)
+    expect(await screen.findByText('Your shared copies have been taken down.')).toBeTruthy()
+  })
+
+  it('takes nothing down when the choice was not saved, or when it is turned on', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    updateProfileFields.mockRejectedValueOnce(new Error('no'))
+    const { unmount } = renderPanel()
+    turnOffAndSave()
+    await waitFor(() => expect(updateProfileFields).toHaveBeenCalledTimes(1))
+    unmount()
+    mockProfile = { teacherPreferences: {}, shareLessonPlans: false }
+    renderPanel()
+    turnOffAndSave() // a tap: off to on
+    await waitFor(() => expect(updateProfileFields).toHaveBeenLastCalledWith({ shareLessonPlans: true }))
+    expect(takeDownSharedPlans).not.toHaveBeenCalled()
   })
 })

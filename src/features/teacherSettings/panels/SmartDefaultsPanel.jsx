@@ -42,8 +42,9 @@ export default function SmartDefaultsPanel() {
       const next = { ...latest, ai: { ...latest.ai, ...form } }
       await updateProfileFields({ teacherPreferences: next })
       // Reflect the normalized value back so the form isn't left "dirty"
-      // against the freshly saved profile.
-      setForm(editable(normalizeTeacherPreferences(next)))
+      // against the freshly saved profile — unless it was changed again while
+      // the save was on its way.
+      setForm((now) => (now === form ? editable(normalizeTeacherPreferences(next)) : now))
       if (school.dirty) await school.save()
     })
 

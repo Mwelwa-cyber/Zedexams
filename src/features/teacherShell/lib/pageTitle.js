@@ -10,6 +10,10 @@ const NAMES = [
   ...TEACHER_NAV_GROUPS.flatMap((g) => g.items).map((item) => [item.to, item.label]),
   ['/teacher/lesson-plans', 'Lesson Plans'],
   ['/teacher/lessons', 'Slide lessons'],
+  ['/teacher/sba', 'SBA'],
+  ['/teacher/generate/sba', 'SBA Studio'],
+  ['/teacher/generate/sba-planner', 'SBA Year Planner'],
+  ['/teacher/generate/sba-tracker', 'SBA Mark Tracker'],
   ['/teacher/generate/sba-secondary', 'Secondary SBA'],
   ['/teacher/drafts', 'Drafts'],
 ].filter(([to]) => to && to !== '/teacher').sort((a, b) => b[0].length - a[0].length)

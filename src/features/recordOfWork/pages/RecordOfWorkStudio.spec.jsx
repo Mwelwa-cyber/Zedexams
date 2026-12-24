@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 
-const h = vi.hoisted(() => ({ save: vi.fn(), getGeneration: vi.fn(), draftArgs: [], listMyGenerations: vi.fn() }))
+const h = vi.hoisted(() => ({ save: vi.fn(), getGeneration: vi.fn(), draftArgs: [], listMyGenerations: vi.fn(), ids: 0, clear: vi.fn(async () => {}), clearMatching: vi.fn(async () => {}) }))
 
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({ currentUser: { uid: 't1' }, userProfile: { displayName: 'T' }, isAdmin: false }),
@@ -19,11 +19,12 @@ vi.mock('../../../utils/teacherLibraryService', () => ({
   saveRecordOfWorkGeneration: h.save,
   isFreePlanTeacher: () => false,
   getGeneration: h.getGeneration,
+  newGenerationId: () => `new-${h.ids += 1}`,
 }))
 vi.mock('../../../hooks/draft/useDraftManager', () => ({
   useDraftManager: (args) => {
     h.draftArgs.push(args)
-    return { status: 'idle', recovery: { available: false }, clear: async () => {} }
+    return { status: 'idle', recovery: { available: false }, clear: h.clear, clearMatching: h.clearMatching }
   },
 }))
 vi.mock('../../studioFeedback', () => ({ noteStudioItemMade: () => {} }))
@@ -50,6 +51,8 @@ beforeEach(() => {
   h.getGeneration.mockReset().mockResolvedValue(RECORD)
   h.listMyGenerations.mockReset().mockImplementation(async ({ tool }) => (tool === 'scheme_of_work' ? [SCHEME] : []))
   h.draftArgs.length = 0
+  h.clear.mockClear()
+  h.clearMatching.mockClear()
 })
 
 describe('RecordOfWorkStudio', () => {
@@ -169,5 +172,81 @@ describe('RecordOfWorkStudio', () => {
     fireEvent.click(screen.getByRole('button', { name: /Save to My Library/ }))
     await waitFor(() => expect(h.save).toHaveBeenCalled())
     expect(h.save.mock.calls[0][0].existingId).toBeNull()
+  })
+
+  const typeTopic = (value) => fireEvent.change(screen.getByLabelText('Topic'), { target: { value } })
+
+  it('keeps what is typed while the first save is on its way, when the teacher leaves', async () => {
+    let finish
+    h.save.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve })).mockResolvedValue('ok')
+    const view = open('/x?grade=G4&subject=mathematics')
+    typeTopic('Sets')
+    fireEvent.click(screen.getByRole('button', { name: /Save to My Library/ }))
+    const { newId } = h.save.mock.calls[0][0]
+    expect(newId).toBe(h.draftArgs.at(-1).state.newDocId)
+    typeTopic('Sets and unions')
+    view.unmount()
+    expect(h.save).toHaveBeenCalledTimes(2)
+    expect(h.save.mock.calls[1][0]).toMatchObject({ existingId: newId, artifact: { weeks: [{ topic: 'Sets and unions' }] } })
+    expect(h.clearMatching).not.toHaveBeenCalled()
+    await act(async () => { finish(newId) })
+    // Everything is saved now, so the draft of this record is not offered again.
+    expect(h.clearMatching.mock.calls.at(-1)[0]({ newDocId: newId })).toBe(true)
+    expect(h.clearMatching.mock.calls.at(-1)[0]({ newDocId: 'other' })).toBe(false)
+  })
+
+  it('saves a restored draft over the record its first save made, never beside it', async () => {
+    const saved = { ...RECORD, id: 'made', output: { ...RECORD.output, header: { grade: 'G4', subject: 'Mathematics', term: 2, year: '2027' } } }
+    h.listMyGenerations.mockImplementation(async ({ tool }) => (tool === 'record_of_work' ? [saved] : []))
+    h.save.mockImplementation(async ({ existingId }) => {
+      if (!existingId) throw Object.assign(new Error('refused'), { code: 'permission-denied' })
+      return existingId
+    })
+    open('/x')
+    await act(async () => {})
+    act(() => h.draftArgs.at(-1).onRestore({
+      header: saved.output.header, weeks: [{ week: '1', topic: 'Later words', workDone: [], coverage: '', remarks: '' }], generationId: null, newDocId: 'made',
+    }))
+    expect(screen.queryByText('You already have a record of work for this class and term')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Save to My Library/ }))
+    await waitFor(() => expect(h.save).toHaveBeenCalledTimes(2))
+    expect(h.save.mock.calls[1][0]).toMatchObject({ existingId: 'made', artifact: { weeks: [{ topic: 'Later words' }] } })
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('?gen=made'))
+  })
+
+  const G5 = { ...RECORD, output: { ...RECORD.output, header: { grade: 'G5', subject: 'English', term: 3, year: '2026' } } }
+  const buildFromMyScheme = async () => {
+    const option = await screen.findByRole('option', { name: /My scheme/ })
+    fireEvent.change(option.closest('select'), { target: { value: 's1' } })
+    fireEvent.click(screen.getByRole('button', { name: /Build the term/ }))
+  }
+
+  it("never turns an opened record into another class's record", async () => {
+    h.getGeneration.mockResolvedValue(G5)
+    h.save.mockImplementation(async ({ existingId, newId }) => existingId || newId)
+    open('/x?gen=rec-1')
+    fireEvent.change(await screen.findByDisplayValue('good'), { target: { value: 'very good' } })
+    await buildFromMyScheme()
+    expect(screen.queryByText('Replace the weeks you have now?')).toBeNull()
+    expect(screen.getByDisplayValue('Whole numbers')).toBeInTheDocument()
+    expect(screen.getByTestId('where')).toHaveTextContent(/^$/)
+    // The last words of the Grade 5 record went to that record.
+    expect(h.save).toHaveBeenCalledTimes(1)
+    expect(h.save.mock.calls[0][0]).toMatchObject({ existingId: 'rec-1', artifact: { header: { grade: 'G5' }, weeks: [{ remarks: 'very good' }] } })
+    fireEvent.click(screen.getByRole('button', { name: /Save to My Library/ }))
+    await waitFor(() => expect(h.save).toHaveBeenCalledTimes(2))
+    expect(h.save.mock.calls[1][0]).toMatchObject({ existingId: null, artifact: { header: { grade: 'G4', subject: 'Mathematics', term: 1 } } })
+  })
+
+  it('offers the record that class already has, with none of the opened one on it', async () => {
+    const has = { ...RECORD, id: 'rec-7', output: { ...RECORD.output, header: { grade: 'G4', subject: 'Mathematics', term: 1, year: '2026' } } }
+    h.getGeneration.mockResolvedValue(G5)
+    h.listMyGenerations.mockImplementation(async ({ tool }) => ({ scheme_of_work: [SCHEME], record_of_work: [has, G5] }[tool] || []))
+    open('/x?gen=rec-1')
+    await screen.findByDisplayValue('Fractions')
+    await buildFromMyScheme()
+    expect(await screen.findByText('You already have a record of work for this class and term')).toBeInTheDocument()
+    expect(screen.queryByDisplayValue('Fractions')).toBeNull()
+    expect(h.save).not.toHaveBeenCalled()
   })
 })

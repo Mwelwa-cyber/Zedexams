@@ -9,8 +9,8 @@
  */
 
 import {
-  addDoc, collection, doc, getDoc, getDocs, getDocsFromCache, deleteDoc, updateDoc,
-  query, where, orderBy, limit, startAt, serverTimestamp,
+  addDoc, collection, doc, getDoc, getDocs, getDocsFromCache, deleteDoc, setDoc, updateDoc,
+  query, where, orderBy, limit, startAt, startAfter, serverTimestamp,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import { resolveTeacherPlan } from '../engines/payment-engine/teacherPlans'
@@ -30,6 +30,26 @@ const OLDER_PAGE_SIZE = 120
 // A call naming a tool reads that tool's own documents, so a scheme made in
 // week 1 is still found under a term of lesson plans.
 const TOOL_PAGE_SIZE = 150
+
+/**
+ * Tools whose document is only the server's record of one AI call, kept so a
+ * repeated request is answered instead of charged twice. It is never a document
+ * of the teacher's: a plan made in the Lesson Plan Studio is saved as its own
+ * `lesson_plan`, and listing the record too showed every plan twice, the second
+ * time as a "Document" that opened empty.
+ */
+const RECORD_ONLY_TOOLS = new Set([
+  'lesson_plan_studio',
+  'revise_lesson_section',
+  'revise_question',
+  'suggest_answer',
+  'regenerate_question',
+])
+
+/** The documents in one page of results, without the server's own records. */
+const documentsIn = (snap) => snap.docs
+  .map((d) => normaliseGeneration({id: d.id, ...d.data()}))
+  .filter((r) => !RECORD_ONLY_TOOLS.has(r.tool))
 
 /**
  * List the current user's generations, newest first. Optional filters.
@@ -57,7 +77,11 @@ export async function listMyGenerations(opts = {}) {
   return deduplicatedRequest(key, () => fetchMyGenerations(uid, {tool, grade, subject, max}))
 }
 
-function myGenerationsQuery(uid, {tool, max} = {}) {
+function pageSizeFor({tool, max} = {}) {
+  return max || (tool ? TOOL_PAGE_SIZE : GENERATIONS_PAGE_SIZE)
+}
+
+function myGenerationsQuery(uid, {tool, max} = {}, after = null) {
   const constraints = [where('ownerUid', '==', uid)]
   if (tool === 'lesson_plan') {
     // Older studio plans were saved as 'lesson-plan' (normaliseGeneration).
@@ -69,7 +93,8 @@ function myGenerationsQuery(uid, {tool, max} = {}) {
     collection(db, 'aiGenerations'),
     ...constraints,
     orderBy('createdAt', 'desc'),
-    limit(max || (tool ? TOOL_PAGE_SIZE : GENERATIONS_PAGE_SIZE)),
+    ...(after ? [startAfter(after)] : []),
+    limit(pageSizeFor({tool, max})),
   )
 }
 
@@ -86,28 +111,35 @@ function myGenerationsQuery(uid, {tool, max} = {}) {
 export async function listOlderGenerations(uid, loaded = []) {
   const from = loaded[loaded.length - 1]?.createdAt
   if (!uid || !from) return {rows: [], hasMore: false}
-  let snap
-  try {
-    snap = await getDocs(query(
-      collection(db, 'aiGenerations'),
-      where('ownerUid', '==', uid),
-      orderBy('createdAt', 'desc'),
-      startAt(from),
-      limit(OLDER_PAGE_SIZE),
-    ))
-  } catch (err) {
-    console.error('listOlderGenerations query failed', err)
-    throw new Error('Could not load your older documents. Please try again.')
-  }
-  // Offline, a page this device never saved comes back empty, not as an error.
-  if (snap.metadata?.fromCache && snap.docs.length < OLDER_PAGE_SIZE) {
-    throw new Error('Could not load your older documents. Please try again.')
-  }
   const held = new Set(loaded.map((r) => r.id))
-  const rows = snap.docs
-    .filter((d) => !held.has(d.id))
-    .map((d) => normaliseGeneration({id: d.id, ...d.data()}))
-  return {rows, hasMore: rows.length > 0 && snap.docs.length === OLDER_PAGE_SIZE}
+  const rows = []
+  let cursor = startAt(from)
+  let full
+  // A page can hold nothing but records; go on to the next until there is a
+  // document to show or nothing older is left.
+  do {
+    let snap
+    try {
+      snap = await getDocs(query(
+        collection(db, 'aiGenerations'),
+        where('ownerUid', '==', uid),
+        orderBy('createdAt', 'desc'),
+        cursor,
+        limit(OLDER_PAGE_SIZE),
+      ))
+    } catch (err) {
+      console.error('listOlderGenerations query failed', err)
+      throw new Error('Could not load your older documents. Please try again.')
+    }
+    full = snap.docs.length === OLDER_PAGE_SIZE
+    // Offline, a page this device never saved comes back empty, not as an error.
+    if (snap.metadata?.fromCache && !full) {
+      throw new Error('Could not load your older documents. Please try again.')
+    }
+    rows.push(...documentsIn(snap).filter((r) => !held.has(r.id)))
+    if (full) cursor = startAfter(snap.docs[snap.docs.length - 1])
+  } while (!rows.length && full)
+  return {rows, hasMore: full}
 }
 
 /**
@@ -125,8 +157,7 @@ export async function listOlderGenerations(uid, loaded = []) {
 export async function listMyGenerationsFromDevice(uid) {
   if (!uid) return []
   try {
-    const snap = await getDocsFromCache(myGenerationsQuery(uid))
-    return snap.docs.map((d) => normaliseGeneration({id: d.id, ...d.data()}))
+    return documentsIn(await getDocsFromCache(myGenerationsQuery(uid)))
   } catch {
     return []
   }
@@ -136,25 +167,33 @@ async function fetchMyGenerations(uid, {tool, grade, subject, max}) {
   // The tool is part of the query (index: ownerUid + tool + createdAt); the
   // grade and subject are filtered here, which avoids an index for every
   // combination.
-  const q = myGenerationsQuery(uid, {tool, max})
-
-  let snap
-  try {
-    snap = await getDocs(q)
-  } catch (err) {
-    // If the composite index (ownerUid + createdAt) is missing, Firestore
-    // throws a FAILED_PRECONDITION with a link to create it. Surface a
-    // friendly error the UI can display.
-    console.error('listMyGenerations query failed', err)
-    throw new Error(
-      err?.code === 'failed-precondition' ?
-        'The library index is still being built. Try again in a minute.' :
-        'Could not load your library right now. Please try again.',
-    )
-  }
-
-  const rows = snap.docs.map((d) => normaliseGeneration({id: d.id, ...d.data()}))
-  return rows.filter((r) => {
+  const size = pageSizeFor({tool, max})
+  const rows = []
+  let after = null
+  let full
+  // Records are left out after the read, so a page can come up short with more
+  // documents behind it. Read on until the list is full: a list shorter than
+  // its page is what tells My Library that nothing older is left.
+  do {
+    let snap
+    try {
+      snap = await getDocs(myGenerationsQuery(uid, {tool, max}, after))
+    } catch (err) {
+      // If the composite index (ownerUid + createdAt) is missing, Firestore
+      // throws a FAILED_PRECONDITION with a link to create it. Surface a
+      // friendly error the UI can display.
+      console.error('listMyGenerations query failed', err)
+      throw new Error(
+        err?.code === 'failed-precondition' ?
+          'The library index is still being built. Try again in a minute.' :
+          'Could not load your library right now. Please try again.',
+      )
+    }
+    rows.push(...documentsIn(snap))
+    full = snap.docs.length === size
+    after = snap.docs[snap.docs.length - 1]
+  } while (full && rows.length < size)
+  return rows.slice(0, size).filter((r) => {
     if (tool && r.tool !== tool) return false
     if (grade && r.inputs?.grade !== grade) return false
     if (subject && r.inputs?.subject !== subject) return false
@@ -461,6 +500,11 @@ export async function saveLessonPlanGeneration({
   return ref.id
 }
 
+/** An id for a library document that is not saved yet. Nothing is written. */
+export function newGenerationId() {
+  return doc(collection(db, 'aiGenerations')).id
+}
+
 /**
  * Save a client-side tool's document into the library. Mark schedules and
  * weekly forecasts are the only client-CREATED generations (pure
@@ -468,11 +512,12 @@ export async function saveLessonPlanGeneration({
  * create to those tools with exactly this field set, so don't add
  * top-level fields here without updating the rule. First save creates
  * the doc; later saves patch output+library (within the update rule's
- * changedKeys allowlist).
+ * changedKeys allowlist). `newId` names the document a first save creates; one
+ * that exists already is refused by the rules, never written over.
  *
  * Returns the generation id, or throws with a user-presentable message.
  */
-async function saveClientToolGeneration({ uid, existingId, tool, artifact, inputs, classification }) {
+async function saveClientToolGeneration({ uid, existingId, newId, tool, artifact, inputs, classification }) {
   if (!uid) throw new Error('Sign in again to save to your library.')
   const library = classifyForLibrary(classification)
   if (existingId) {
@@ -482,7 +527,8 @@ async function saveClientToolGeneration({ uid, existingId, tool, artifact, input
     })
     return existingId
   }
-  const ref = await addDoc(collection(db, 'aiGenerations'), {
+  const ref = newId ? doc(db, 'aiGenerations', newId) : doc(collection(db, 'aiGenerations'))
+  await setDoc(ref, {
     ownerUid: uid,
     tool,
     status: 'complete',
@@ -517,12 +563,13 @@ export async function saveMarkScheduleGeneration({ uid, existingId, artifact }) 
   })
 }
 
-export async function saveWeeklyForecastGeneration({ uid, existingId, artifact }) {
+export async function saveWeeklyForecastGeneration({ uid, existingId, newId, artifact }) {
   if (!artifact?.days?.length) throw new Error('Build the week before saving.')
   const header = artifact.header || {}
   return saveClientToolGeneration({
     uid,
     existingId,
+    newId,
     tool: 'weekly_forecast',
     artifact,
     inputs: {
@@ -540,12 +587,13 @@ export async function saveWeeklyForecastGeneration({ uid, existingId, artifact }
   })
 }
 
-export async function saveRecordOfWorkGeneration({ uid, existingId, artifact }) {
+export async function saveRecordOfWorkGeneration({ uid, existingId, newId, artifact }) {
   if (!artifact?.weeks?.length) throw new Error('Log at least one week before saving.')
   const header = artifact.header || {}
   return saveClientToolGeneration({
     uid,
     existingId,
+    newId,
     tool: 'record_of_work',
     artifact,
     inputs: {

@@ -24,7 +24,9 @@ export const recordOfWorkDescriptor = {
   studioId: 'record_of_work',
   schemaVersion: 1,
   ttl: 30 * DAY,
-  serialize: (s) => ({ header: s.header, weeks: s.weeks, generationId: s.generationId }),
+  // newDocId: the library id this work is, or will be, saved under, so a draft
+  // restored later goes to that document and never makes a second one.
+  serialize: (s) => ({ header: s.header, weeks: s.weeks, generationId: s.generationId, newDocId: s.newDocId }),
   hydrate: identity,
   // workDone is an array of "work done" lines (never a string), so length —
   // not .trim() — is the real "has work" signal. Calling .trim() on the array
@@ -77,6 +79,7 @@ export const weeklyForecastDescriptor = {
     days: s.days,
     timetableId: s.timetableId,
     generationId: s.generationId,
+    newDocId: s.newDocId,
     grade: s.grade,
     subjectLabel: s.subjectLabel,
     // 'cbc' | 'obc': decides the forecast's columns and re-seeds the selector.

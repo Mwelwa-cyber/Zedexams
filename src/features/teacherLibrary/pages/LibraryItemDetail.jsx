@@ -14,7 +14,7 @@ import {
   getItemPermissions,
   LIBRARY_ACCESS,
 } from '../../../utils/teacherLibraryService'
-import { LessonPlanDocumentPreview, LessonPlanView } from '../../lessonPlanStudio'
+import { LessonPlanDocumentPreview, LessonPlanView, planFileName } from '../../lessonPlanStudio'
 import { cleanSubjectName } from '../../../shared/utils/subjectName'
 import { WorksheetView } from '../../worksheet'
 import {
@@ -43,6 +43,7 @@ import { renderDiagramSvg } from '../../../curriculum/diagrams/diagramCatalog'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import useFocusTrap from '../../../hooks/useFocusTrap'
 import { useGoUp } from '../../../shared/hooks/useGoBack'
+import useIsMobile from '../../../shared/hooks/useIsMobile'
 import { downloadLessonPlanDocx } from '../../../engines/export-engine/lessonPlanToDocx'
 import { downloadLibraryItemViaServer } from '../../../utils/serverLibraryDownload'
 import { downloadWorksheetDocx } from '../../../engines/export-engine/worksheetToDocx'
@@ -141,6 +142,7 @@ export default function LibraryItemDetail() {
   // a teacher is not left wondering where the buttons went.
   const { isAvailable, retiredLabel } = useStudioAvailability()
   const toast = useToast()
+  const isMobile = useIsMobile()
   const [item, setItem] = useState(null)
   const [status, setStatus] = useState('loading')
   // Bumped by the error-panel Retry button to re-run the load effect.
@@ -387,7 +389,7 @@ export default function LibraryItemDetail() {
       )
       return
     }
-    const name = (ext = 'docx') => buildDownloadName({
+    const name = (ext = 'docx') => (item.tool === 'lesson_plan' ? lessonPlanFileName(item, ext) : buildDownloadName({
       docType: TOOL_DOC_TYPES[item.tool] || TOOL_META[item.tool]?.label || 'Document',
       grade: item.inputs?.grade || exportable?.header?.grade,
       subject: item.inputs?.subject || exportable?.header?.subject,
@@ -398,7 +400,7 @@ export default function LibraryItemDetail() {
       extra: exportable?.header?.className,
       variant: sbaCopyName(item.tool, answers),
       ext,
-    })
+    }))
 
     try {
     if (item.tool === 'lesson_plan') {
@@ -563,14 +565,7 @@ export default function LibraryItemDetail() {
       const plan = item.output || item.data
       if (!plan) return
       try {
-        const filename = buildDownloadName({
-          docType: 'Lesson Plan',
-          grade: item.inputs?.grade || item.meta?.klass,
-          subject: item.inputs?.subject || item.meta?.subject,
-          topic: item.inputs?.topic || item.meta?.topic,
-          ext: 'pdf',
-        })
-        await downloadLessonPlanPdf(plan, titleForGeneration(item), filename, lessonPlanExportMeta(item))
+        await downloadLessonPlanPdf(plan, titleForGeneration(item), lessonPlanFileName(item, 'pdf'), lessonPlanExportMeta(item))
         recordExport(item.id, 'pdf')
       } catch (err) {
         console.error('[LibraryItemDetail] lesson plan pdf failed', err)
@@ -1240,6 +1235,8 @@ export default function LibraryItemDetail() {
               planJson={studioPlan.planJson}
               meta={studioPlan.meta}
               curriculumMode={studioPlan.meta.curriculumMode}
+              flow={isMobile}
+              className={isMobile ? 'w-full' : undefined}
             />
           )}
           {item.tool === 'lesson_plan' && !item.output && !studioPlan && item.html && (
@@ -1556,6 +1553,24 @@ function lessonPlanExportMeta(item) {
     ...meta,
     curriculumMode: syllabus === 'OBC' ? 'previous' : (meta.curriculumMode || 'cbc'),
   }
+}
+
+/**
+ * What a lesson plan's file is called: the studio's own name for it, so one
+ * plan has one name wherever it is downloaded. A plan with its own editable
+ * header (never opened in the studio) is named from that header.
+ */
+function lessonPlanFileName(item, ext) {
+  const meta = lessonPlanExportMeta(item)
+  const header = item?.output?.header || {}
+  const inputs = item?.inputs || {}
+  return `${planFileName({
+    klass: meta.klass || meta.grade || inputs.grade || header.class,
+    subject: header.subject || meta.subject || inputs.subject,
+    topic: header.topic || meta.topic || inputs.topic,
+    subtopic: header.subtopic || meta.subtopic || inputs.subtopic,
+    date: header.date || meta.date,
+  })}.${ext}`
 }
 
 function formatSubject(s) {

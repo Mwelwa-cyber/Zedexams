@@ -23,6 +23,21 @@ import {
   toStoredPreferences,
 } from './lessonPlanFormat.js'
 
+/**
+ * "Share my lesson plans as templates" — one yes/no on users/{uid}, beside the
+ * maps above and not inside teacherPreferences: a version of the app that does
+ * not know the key writes that map back whole, which would turn sharing on
+ * again by itself. Nothing recorded means yes; anything but a plain yes is no.
+ * The server reads it the same way (sharingIsOn in
+ * functions/teacherTools/templateSharing.js); the test holds the two together.
+ */
+export const SHARE_LESSON_PLANS_FIELD = 'shareLessonPlans'
+
+export function sharesLessonPlans(userProfile) {
+  const v = userProfile?.[SHARE_LESSON_PLANS_FIELD]
+  return v === undefined || v === null || v === true
+}
+
 // Value spaces shared with the studios. planDetail is the pre-2026-07 Detail
 // Level vocabulary; the Lesson Plan Studio has since replaced it with Page
 // Budget (see lessonPlanFormat.js, which maps the old values onto a budget so a

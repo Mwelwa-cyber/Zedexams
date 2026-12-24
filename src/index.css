@@ -7652,10 +7652,12 @@ body[data-a11y-dyslexia="on"] p,
 body[data-a11y-dyslexia="on"] li { max-width: 66ch; }
 
 /* Colour-blind-friendly modes — correction filters injected by
-   src/utils/accessibility.js are referenced here on the app root. */
-body[data-a11y-colorblind="protanopia"]   #root { filter: url(#cb-protanopia); }
-body[data-a11y-colorblind="deuteranopia"] #root { filter: url(#cb-deuteranopia); }
-body[data-a11y-colorblind="tritanopia"]   #root { filter: url(#cb-tritanopia); }
+   src/utils/accessibility.js are referenced here. On <html> and nothing
+   inside it: a filter on any other element makes the position:fixed menus and
+   headers below it scroll away with the page. */
+html[data-a11y-colorblind="protanopia"]   { filter: url(#cb-protanopia); }
+html[data-a11y-colorblind="deuteranopia"] { filter: url(#cb-deuteranopia); }
+html[data-a11y-colorblind="tritanopia"]   { filter: url(#cb-tritanopia); }
 
 /* ── The neutral Tailwind vocabulary, on the dark themes ───────────────────
  *

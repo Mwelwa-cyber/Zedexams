@@ -13,6 +13,9 @@ import { getSbaCurriculum, parseSbaDraftId } from '../../config/sbaCurriculum.js
 import { cleanSubjectName } from '../../shared/utils/subjectName.js'
 import { gradeLabel, subjectLabel } from '../../utils/downloadFilename.js'
 
+// The SBA pages ask the same question of a sheet they open.
+export { savedCopyIsAsNew } from '../../shared/utils/savedCopy.js'
+
 // Human labels for every studioId the Universal Draft Manager persists under.
 // TOOL_META (teacherLibraryService.js) covers most of these but pulls in
 // Firebase and lacks the SBA ids, so we keep an independent map here.
@@ -119,33 +122,6 @@ export function summarizeDraft(studioId, payload, draftId = '') {
   if (Array.isArray(blocks) && blocks.length) return `${blocks.length} lesson${blocks.length === 1 ? '' : 's'} placed`
   if (p.slots && Object.keys(p.slots).length) return `${Object.keys(p.slots).length} lessons placed`
   return ''
-}
-
-const typed = (v) => String(v ?? '').trim()
-const filledPairs = (map) => Object.entries(map || {})
-  .map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v) : typed(v)])
-  .filter(([, v]) => v !== '')
-  .sort(([a], [b]) => (a < b ? -1 : 1))
-const pupilRows = (list) => (Array.isArray(list) ? list : [])
-  .filter((p) => typed(p?.name))
-  .map((p) => [typed(p.name), filledPairs(p.marks)])
-
-/**
- * Is the library document already as new as this draft? The studios save to the
- * library by themselves, and that draft is not unfinished work. Only the types
- * compared here can answer yes; anything else stays listed.
- */
-export function savedCopyIsAsNew(payload, output) {
-  if (!payload || !output || typeof output !== 'object') return false
-  const [draftHead, savedHead] = [payload.header || {}, output.header || {}]
-  if (['school', 'className', 'year', 'term'].some((k) => typed(draftHead[k]) !== typed(savedHead[k]))) return false
-  if (Array.isArray(payload.pupils) && Array.isArray(output.pupils)) {
-    return JSON.stringify(pupilRows(payload.pupils)) === JSON.stringify(pupilRows(output.pupils))
-  }
-  if (payload.statuses && output.statuses) {
-    return JSON.stringify(filledPairs(payload.statuses)) === JSON.stringify(filledPairs(output.statuses))
-  }
-  return false
 }
 
 function normalizeRow(row) {

@@ -21,6 +21,7 @@ const {
   classifyStatusCheck,
   findPossibleDuplicateCharges,
   decideLockedInitiation,
+  resolveCheckAgainMs,
   quoteMismatch,
   reuseInitiationMessage,
   statusLookupMessage,
@@ -125,6 +126,35 @@ ok("settled-failed attempt past the reuse window → new attempt, no lookup",
     decide(existing({lencoStatus: "failed", createdAt: agoMs(REUSE_WINDOW_MS + 1000)})).action === "create");
 ok("paid attempt past the reuse window → a new purchase (renewal)",
     decide(existing({status: "successful", createdAt: agoMs(REUSE_WINDOW_MS + 1000)})).action === "create");
+
+// ── "Check again" after a start that gave no clear answer ──────────────────
+// The buyer approved the prompt, waited, then tapped Check again. The first
+// payment is found however long that took; it used to be charged a second time
+// once it was three minutes old.
+const MIN = 60 * 1000;
+const paidAgo = (ms, over = {}) => existing({status: "successful", lencoStatus: "successful", createdAt: agoMs(ms), ...over});
+ok("check again finds a payment that went through 5 minutes ago",
+    decide(paidAgo(5 * MIN), {checkAgainMs: 5 * MIN}).action === "reuse-paid");
+ok("…and one that went through 45 minutes ago",
+    decide(paidAgo(45 * MIN), {checkAgainMs: 45 * MIN}).action === "reuse-paid");
+ok("…and one an admin confirmed by hand",
+    decide(paidAgo(5 * MIN, {status: "confirmed"}), {checkAgainMs: 5 * MIN}).action === "reuse-paid");
+ok("…and one the first tap resumed, started earlier but paid since",
+    decide(paidAgo(28 * MIN, {confirmedAt: agoMs(2 * MIN)}), {checkAgainMs: 6 * MIN}).action === "reuse-paid");
+ok("an ordinary tap of Pay 5 minutes after a paid one is still a new purchase",
+    decide(paidAgo(5 * MIN)).action === "create");
+ok("check again never claims a purchase finished before this one began",
+    decide(paidAgo(25 * MIN, {confirmedAt: agoMs(24 * MIN)}), {checkAgainMs: 2 * MIN}).action === "create");
+ok("check again asks Lenco about an unsettled attempt however old it is",
+    decide(existing({createdAt: agoMs(50 * MIN)}), {checkAgainMs: 50 * MIN}).action === "verify");
+ok("check again after a failed attempt starts a new one",
+    decide(existing({status: "failed", lencoStatus: "failed", createdAt: agoMs(5 * MIN)}), {checkAgainMs: 5 * MIN}).action === "create");
+ok("only checkAgain: true looks back", resolveCheckAgainMs({startedAgoMs: 5}) === null && resolveCheckAgainMs(undefined) === null);
+ok("the time sent by the app is used, and kept inside a day",
+    resolveCheckAgainMs({checkAgain: true, startedAgoMs: 5 * MIN}) === 5 * MIN &&
+    resolveCheckAgainMs({checkAgain: true, startedAgoMs: 1e12}) === 24 * 60 * MIN);
+ok("a missing or silly time falls back to the 30 minute window",
+    [undefined, null, "x", -1].every((v) => resolveCheckAgainMs({checkAgain: true, startedAgoMs: v}) === VERIFY_WINDOW_MS));
 ok("start call ended unclear (lencoStatus unknown) → ask Lenco, even inside the window",
     decide(existing({lencoStatus: "unknown", createdAt: agoMs(20 * 1000)})).action === "verify");
 ok("failed attempt → retry is a legitimate new attempt",

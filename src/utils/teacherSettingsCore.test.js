@@ -15,7 +15,10 @@ import {
   timetableWeeklyLoad,
   PLAN_DETAIL_VALUES,
   MAX_PERIODS_PER_DAY,
+  SHARE_LESSON_PLANS_FIELD,
+  sharesLessonPlans,
 } from './teacherSettingsCore.js'
+import templateSharing from '../../functions/teacherTools/templateSharing.js'
 
 let failures = 0
 function assert(cond, msg) {
@@ -169,6 +172,21 @@ console.log('\ntimetableWeeklyLoad')
   })
   assert(load === 3, 'counts entries across the week')
   assert(timetableWeeklyLoad(undefined) === 0, 'blank timetable → 0')
+}
+
+console.log('\nsharesLessonPlans')
+{
+  // The switch a teacher sees and the choice the server acts on must agree.
+  assert(SHARE_LESSON_PLANS_FIELD === templateSharing.SHARE_FIELD, 'the server reads the same field')
+  for (const value of [undefined, null, true, false, 'false', 0, {}]) {
+    const profile = { [SHARE_LESSON_PLANS_FIELD]: value }
+    assert(sharesLessonPlans(profile) === templateSharing.sharingIsOn(profile), `same answer for ${JSON.stringify(value)}`)
+  }
+  assert(sharesLessonPlans({}) === true, 'nothing recorded → on')
+  assert(sharesLessonPlans({ shareLessonPlans: false }) === false, 'off is off')
+  // Why it is not a key inside teacherPreferences.advanced.
+  assert(!('shareLessonPlans' in normalizeAdvancedPreferences({ shareLessonPlans: false })),
+    'the preferences map drops keys it does not know')
 }
 
 console.log('')

@@ -358,3 +358,19 @@ describe('LessonPlanEditor — a slow AI edit on a stage', () => {
     expect(spy).not.toHaveBeenCalled()
   })
 })
+
+describe('LessonPlanEditor — one line of text that wraps', () => {
+  it('shows the stage names and the learning environment in full, as one line', () => {
+    const onChange = vi.fn()
+    render(<LessonPlanEditor planJson={samplePlan()} curriculumMode="cbc" context={{}} onChange={onChange} />)
+    for (const value of ['INTRODUCTION', 'garden', 'classroom', 'tablet']) {
+      const box = screen.getByDisplayValue(value)
+      expect(box.tagName).toBe('TEXTAREA')
+      expect(box.parentElement).toHaveClass('lpe-grow')
+      expect(box.parentElement).toHaveAttribute('data-value', value)
+      expect(fireEvent.keyDown(box, { key: 'Enter' })).toBe(false)
+    }
+    fireEvent.change(screen.getByLabelText('Learning environment, natural'), { target: { value: 'garden\nand pond' } })
+    expect(onChange.mock.calls[0][0].learningEnvironment.natural).toBe('garden and pond')
+  })
+})
