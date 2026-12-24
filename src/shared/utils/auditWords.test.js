@@ -24,7 +24,7 @@ assert.equal(auditParts({ action: 'agent.reject', actorUid: 'system', targetType
 // Every choice in the filter is an action the server really writes.
 const root = new URL('../../../functions/', import.meta.url)
 const source = readdirSync(root, { recursive: true })
-  .filter((f) => /\.js$/.test(f) && !/node_modules|\.test\.js$/.test(f))
+  .filter((f) => f.endsWith('.js') && !f.endsWith('.test.js') && !f.includes('node_modules'))
   .map((f) => readFileSync(new URL(f, root), 'utf8')).join('\n')
 for (const [action] of AUDIT_FILTERS) assert.ok(source.includes(`"${action}"`), `${action} is offered but nothing writes it`)
 console.log('auditWords: ok')

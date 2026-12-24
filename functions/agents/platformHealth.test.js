@@ -1,7 +1,7 @@
 // The AI test on AI agents is a paid message: opening the page must reuse the
 // last answer, and only Refresh (or an old or failed answer) may pay again.
 const assert = require("node:assert/strict");
-const {anthropicStatus} = require("./platformHealth");
+const {anthropicStatus} = require("./anthropicStatusCore");
 
 const HOUR = 60 * 60 * 1000;
 const fakeDb = (stored) => {

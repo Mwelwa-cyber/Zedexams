@@ -61,6 +61,7 @@ const {
   buildImportReport,
   dedupeExtractedQuestions,
   classifyContentRole,
+  storedAnswer,
 } = require("./pastPaperImportHelpers");
 // Declared-range reconciliation — drops phantom over-counts, repairs mis-read
 // numbering, and turns stem-less spelling/punctuation items into real questions,
@@ -1050,25 +1051,18 @@ function toQuestionDoc(q, order) {
     base.diagramText = String(q.figureDescription).slice(0, 2000);
   }
 
-  // The paper printed no answer: `correctAnswer` below is a placeholder, and
-  // the editor and every Publish button must know nobody chose it.
-  const unknownAnswer = q.answerKnown === true ? {} : {answerKnown: false};
-
   if (q.type === "mcq" || q.type === "tf") {
     return {
       ...base,
       options: Array.isArray(q.options) ? q.options : [],
-      correctAnswer: Number.isInteger(q.correctAnswer) ? q.correctAnswer : 0,
-      ...unknownAnswer,
+      ...storedAnswer(q),
     };
   }
   if (q.type === "numeric") {
-    const n = Number(q.correctAnswer);
     return {
       ...base,
       options: [],
-      correctAnswer: Number.isFinite(n) ? n : 0,
-      ...unknownAnswer,
+      ...storedAnswer(q),
       tolerance: 0,
     };
   }
@@ -1076,7 +1070,7 @@ function toQuestionDoc(q, order) {
   return {
     ...base,
     options: [],
-    correctAnswer: typeof q.correctAnswer === "string" ? q.correctAnswer : "",
+    ...storedAnswer(q),
   };
 }
 
@@ -1758,7 +1752,7 @@ function createImportPastPaperQuestions(anthropicApiKeySecret) {
 
 module.exports = {
   createImportPastPaperQuestions, runPastPaperImport, runPaperCoverRead,
-  buildPrintedSpec, toQuestionDoc,
+  buildPrintedSpec,
   // Source loaders reused by extractAssessmentFormat (same download, size-cap
   // and DOCX→text handling for sample assessment papers).
   loadPaperOrThrow, pickSources, buildMessageBlocks,

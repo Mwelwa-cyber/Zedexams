@@ -46,7 +46,7 @@ const plainName = (block) => studyBlockLabel(block?.type).replace(/^[^\p{L}]+/u,
 const hasRichText = (html) => {
   const h = String(html || '')
   return /<(img|table|hr)\b|data-(math|latex|fraction)/i.test(h)
-    || h.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim() !== ''
+    || h.split(/<[^>]*>/).some((words) => words.replace(/&nbsp;/g, ' ').trim())
 }
 
 /** Is there anything of the author's in this type of note? */

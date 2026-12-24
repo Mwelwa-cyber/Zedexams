@@ -1098,7 +1098,25 @@ function buildImportReport({
   };
 }
 
+/**
+ * The answer fields of a stored question. When the paper printed no answer,
+ * `correctAnswer` is a placeholder, and `answerKnown: false` tells the editor
+ * and every Publish button that nobody chose it.
+ */
+function storedAnswer(q) {
+  const unknown = q.answerKnown === true ? {} : {answerKnown: false};
+  if (q.type === "mcq" || q.type === "tf") {
+    return {correctAnswer: Number.isInteger(q.correctAnswer) ? q.correctAnswer : 0, ...unknown};
+  }
+  if (q.type === "numeric") {
+    const n = Number(q.correctAnswer);
+    return {correctAnswer: Number.isFinite(n) ? n : 0, ...unknown};
+  }
+  return {correctAnswer: typeof q.correctAnswer === "string" ? q.correctAnswer : ""};
+}
+
 module.exports = {
+  storedAnswer,
   // Existing exports — keep stable for callers + the original tests.
   dedupeExtractedQuestions,
   canWriteQuiz,

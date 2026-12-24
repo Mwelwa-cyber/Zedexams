@@ -391,7 +391,7 @@ function planWords(planId) {
   const {getPlan} = require("./plans");
   const name = String((getPlan(planId) || {}).name || "").trim();
   if (!name) return "plan";
-  return /pass|plan|pack$/i.test(name) ? name : `${name} plan`;
+  return /\b(?:pass|plan|pack)\b/i.test(name) ? name : `${name} plan`;
 }
 
 /**
