@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import Curriculum2013Home from './Curriculum2013Home.jsx'
 import ECE2013Curriculum from './ECE2013Curriculum.jsx'
@@ -27,6 +27,21 @@ describe('2013 curriculum reference pages', () => {
     expect(hrefs).toContain('/teacher/curriculum/2013/secondary')
     // Switcher back to the current curriculum exists.
     expect(hrefs).toContain('/teacher/curriculum')
+    // The real syllabus, not only this summary of it.
+    expect(hrefs).toContain('/teacher/syllabi?era=2013')
+    // The Primary page this card opens lists eight.
+    expect(screen.getByText('8 core learning areas at Upper Primary')).toBeInTheDocument()
+    expect(screen.queryByText(/New Curriculum/)).toBeNull()
+  })
+
+  it('keeps only what matches while searching the Primary page', () => {
+    renderPage(<Primary2013Curriculum />, '/teacher/curriculum/2013/primary')
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'drama' } })
+    expect(screen.getByRole('heading', { name: 'Expressive Arts' })).toBeInTheDocument()
+    expect(screen.queryByText(/Timetable — Upper Primary/i)).toBeNull()
+    expect(screen.queryByText(/Language of Instruction & Assessment/)).toBeNull()
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'qqqq' } })
+    expect(screen.getByRole('status')).toHaveTextContent('Nothing found for “qqqq”')
   })
 
   it('renders the ECE page with the three stages', () => {

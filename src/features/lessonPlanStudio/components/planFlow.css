@@ -1,0 +1,49 @@
+/*
+ * A lesson plan drawn as one flowing page, for a phone (PlanFlowPreview.jsx).
+ *
+ * The A4 sheets shrink to the width of the screen, which on a phone leaves
+ * type nobody can read. Here the same document keeps a readable size: the
+ * words wrap to the screen, and a stage table keeps a width its columns can be
+ * read at and slides sideways in its own box.
+ *
+ * `.lp-flow .plan-compact …` outranks both document sheets
+ * (lessonPlanPrintCss and /studio/lesson.css). The page stays white in every
+ * theme, as the sheets do.
+ */
+.lp-flow {
+  background: #fff;
+  color: #000;
+  padding: 16px 12px;
+  border-radius: 10px;
+}
+.lp-flow .plan-compact { font-size: 15px; line-height: 1.45; }
+.lp-flow .plan-compact .field-line,
+.lp-flow .plan-compact table.meta td.item { line-height: 1.45; }
+.lp-flow .plan-compact .field-line { margin-bottom: 8px; overflow-wrap: anywhere; }
+
+/* Class, topic and the rest: one below the other, never cut off. */
+.lp-flow .plan-compact table.meta,
+.lp-flow .plan-compact table.meta tbody,
+.lp-flow .plan-compact table.meta tr,
+.lp-flow .plan-compact table.meta td.item { display: block; width: 100%; }
+.lp-flow .plan-compact table.meta td.item { white-space: normal; padding: 2px 0; }
+.lp-flow .plan-compact table.meta td.item:empty { display: none; }
+
+.lp-flow-table {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 0 0 12px;
+}
+.lp-flow .plan-compact .lp-flow-table > table {
+  width: 100%;
+  min-width: 660px;
+  margin: 0;
+  font-size: 14px;
+}
+.lp-flow .plan-compact .lp-flow-table .stage { font-size: 13px; }
+.lp-flow-hint {
+  margin: 0 0 8px;
+  font-size: 13px;
+  text-align: center;
+  color: #475569;
+}

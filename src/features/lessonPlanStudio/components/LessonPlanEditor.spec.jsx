@@ -99,6 +99,81 @@ describe('LessonPlanEditor — manual editing', () => {
     // String mirror kept in sync for the preview renderer.
     expect(stage.teacher).toBe('Ask learners to name plants')
   })
+
+  it('names the stage on each activity box, so two stages do not sound the same', () => {
+    render(<LessonPlanEditor planJson={samplePlan()} curriculumMode="cbc" context={{}} onChange={() => {}} />)
+    const stageName = samplePlan().stages[0].name
+    expect(screen.getByRole('textbox', { name: new RegExp(`${stageName}.*Teacher's Activities, item 1`, 'i') }))
+      .toHaveValue('Ask learners about plants')
+  })
+})
+
+describe('LessonPlanEditor — undo', () => {
+  function plan3() {
+    const stage = (name) => ({ name, durationMinutes: 5, teacherActivities: [`${name} teacher`], learnerActivities: [], assessmentCriteria: [] })
+    return { lessonGoal: 'Goal', materials: ['chart', 'leaves', 'soil'], stages: [stage('ONE'), stage('TWO'), stage('THREE')] }
+  }
+  let latest
+  function Host() {
+    const [plan, setPlan] = useState(plan3())
+    latest = plan
+    return <LessonPlanEditor planJson={plan} curriculumMode="cbc" context={{}} onChange={setPlan} />
+  }
+  const names = () => screen.getAllByPlaceholderText(/stage name/i).map((el) => el.value)
+
+  it('puts a removed stage back at its place, keeping what was typed since', () => {
+    render(<Host />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove stage' })[1])
+    expect(names()).toEqual(['ONE', 'THREE'])
+    fireEvent.change(screen.getByDisplayValue('THREE'), { target: { value: 'LAST' } })
+    expect(screen.getByRole('status')).toHaveTextContent('Stage removed.')
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(names()).toEqual(['ONE', 'TWO', 'LAST'])
+    expect(latest.stages[1].teacherActivities).toEqual(['TWO teacher'])
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
+  })
+
+  it('puts a removed list item back, in a field and in a stage', () => {
+    render(<Host />)
+    const soil = screen.getByDisplayValue('leaves').closest('.flex')
+    fireEvent.click(soil.querySelector('[aria-label="Remove item"]'))
+    expect(latest.materials).toEqual(['chart', 'soil'])
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(latest.materials).toEqual(['chart', 'leaves', 'soil'])
+
+    const row = screen.getByDisplayValue('TWO teacher').closest('.flex')
+    fireEvent.click(row.querySelector('[aria-label="Remove item"]'))
+    expect(latest.stages[1].teacherActivities).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(latest.stages[1].teacherActivities).toEqual(['TWO teacher'])
+  })
+})
+
+describe('LessonPlanEditor — lesson details', () => {
+  it('shows the printed details here and sends only what changed', () => {
+    const onDetailsChange = vi.fn()
+    render(
+      <LessonPlanEditor
+        planJson={samplePlan()}
+        onChange={() => {}}
+        details={{ teacherName: 'J. Mwansa', grade: 'Grade 5', date: '2027-01-11', duration: '40' }}
+        onDetailsChange={onDetailsChange}
+      />,
+    )
+    expect(screen.getByLabelText('Teacher')).toHaveValue('J. Mwansa')
+    expect(screen.getByLabelText('Date')).toHaveValue('2027-01-11')
+    fireEvent.change(screen.getByLabelText('Class'), { target: { value: 'Grade 5A' } })
+    expect(onDetailsChange).toHaveBeenLastCalledWith({ klass: 'Grade 5A' })
+    fireEvent.change(screen.getByLabelText('Boys'), { target: { value: '21 boys' } })
+    expect(onDetailsChange).toHaveBeenLastCalledWith({ boys: '21' })
+    // The old note sent teachers to a sidebar that is not there.
+    expect(screen.queryByText(/sidebar/i)).not.toBeInTheDocument()
+  })
+
+  it('shows no card where the details cannot be changed', () => {
+    render(<LessonPlanEditor planJson={samplePlan()} onChange={() => {}} />)
+    expect(screen.queryByText('Lesson details')).not.toBeInTheDocument()
+  })
 })
 
 describe('LessonPlanEditor — typing in a stage', () => {
@@ -281,5 +356,21 @@ describe('LessonPlanEditor — a slow AI edit on a stage', () => {
   it('never puts an old plan back over one that changed after the editor closed', async () => {
     const spy = await answerAfterClosing(() => ({ lessonGoal: 'A new lesson', stages: [] }))
     expect(spy).not.toHaveBeenCalled()
+  })
+})
+
+describe('LessonPlanEditor — one line of text that wraps', () => {
+  it('shows the stage names and the learning environment in full, as one line', () => {
+    const onChange = vi.fn()
+    render(<LessonPlanEditor planJson={samplePlan()} curriculumMode="cbc" context={{}} onChange={onChange} />)
+    for (const value of ['INTRODUCTION', 'garden', 'classroom', 'tablet']) {
+      const box = screen.getByDisplayValue(value)
+      expect(box.tagName).toBe('TEXTAREA')
+      expect(box.parentElement).toHaveClass('lpe-grow')
+      expect(box.parentElement).toHaveAttribute('data-value', value)
+      expect(fireEvent.keyDown(box, { key: 'Enter' })).toBe(false)
+    }
+    fireEvent.change(screen.getByLabelText('Learning environment, natural'), { target: { value: 'garden\nand pond' } })
+    expect(onChange.mock.calls[0][0].learningEnvironment.natural).toBe('garden and pond')
   })
 })

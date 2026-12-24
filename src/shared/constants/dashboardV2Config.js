@@ -15,6 +15,7 @@ import {
   ClipboardList,
   CreditCard,
   FileText,
+  FileClock,
   Files,
   FolderOpen,
   LayoutDashboard,
@@ -70,6 +71,7 @@ export const TEACHER_NAV_GROUPS = [
       { id: 'library', label: 'My Library', icon: FolderOpen, to: '/teacher/library' },
       { id: 'assessments', label: 'Assessments', icon: FileText, to: '/teacher/assessment-papers' },
       { id: 'notes-guides', label: 'Notes & Guides', icon: BookMarked, to: '/teacher/notes-guides' },
+      { id: 'past-papers', label: 'Past Papers', icon: FileClock, to: '/papers' },
       { id: 'zedphonics', label: 'Zedphonics', icon: Turtle, to: '/zedphonics' },
       { id: 'register', label: 'Class List', icon: ListChecks, to: '/teacher/register' },
       { id: 'attendance', label: 'Class Register', icon: ClipboardCheck, to: '/teacher/attendance' },
@@ -104,6 +106,9 @@ export const TEACHER_NAV_GROUPS = [
  * authoritative and is copied here verbatim (asserted, not trusted). The rest
  * are tools reachable only from Quick Create / the grid.
  *
+ * The studio registry (teacherStudios.js) uses these names as its titles too
+ * (asserted in dashboardV2Config.spec.js).
+ *
  * "Studio" naming is deliberately kept for the PAGE headers — the product
  * identity is "Lesson Plan Studio" — but every navigation surface says
  * "Lesson Plans".
@@ -133,7 +138,7 @@ export const CANONICAL_TOOL_LABELS = {
   '/teacher/generate/flashcards': 'Flashcards',
   '/teacher/generate/mark-schedule': 'Mark Schedule',
   '/teacher/generate/class-timetable': 'Class Timetable',
-  '/teacher/templates': 'Paper Templates',
+  '/teacher/templates': 'Template Bank',
   '/teacher/drafts': 'Drafts',
 }
 
@@ -274,6 +279,7 @@ export const ALL_TOOLS = [
   { id: 'homework', label: 'Homework', icon: BookOpenCheck, to: '/teacher/generate/homework' },
   { id: 'notes', label: 'Teacher Notes', icon: BookOpen, to: '/teacher/generate/notes' },
   { id: 'notes-guides', label: 'Notes & Guides', icon: BookMarked, to: '/teacher/notes-guides' },
+  { id: 'past-papers', label: 'Past Papers', icon: FileClock, to: '/papers' },
   { id: 'flashcards', label: 'Flashcards', icon: Files, to: '/teacher/generate/flashcards' },
   { id: 'assessment-papers', label: 'Assessments', icon: FileText, to: '/teacher/assessment-papers' },
   { id: 'mark-schedule', label: 'Mark Schedule', icon: ListChecks, to: '/teacher/generate/mark-schedule' },
@@ -286,7 +292,7 @@ export const ALL_TOOLS = [
   { id: 'calendar', label: 'School Calendar', icon: CalendarRange, to: '/teacher/calendar' },
   { id: 'syllabi', label: 'Syllabi Studio', icon: FolderOpen, to: '/teacher/syllabi' },
   { id: 'curriculum', label: 'Curriculum', icon: BookOpen, to: '/teacher/curriculum' },
-  { id: 'templates', label: 'Paper Templates', icon: Files, to: '/teacher/templates' },
+  { id: 'templates', label: 'Template Bank', icon: Files, to: '/teacher/templates' },
   { id: 'drafts', label: 'Drafts', icon: FileText, to: '/teacher/drafts' },
   { id: 'library', label: 'My Library', icon: FolderOpen, to: '/teacher/library' },
 ]

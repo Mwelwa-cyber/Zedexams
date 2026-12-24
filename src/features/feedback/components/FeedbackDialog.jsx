@@ -39,6 +39,15 @@ export default function FeedbackDialog({ open, onClose, source = 'dashboard' }) 
     }
   }, [open])
 
+  // The page behind must not scroll while the form is open.
+  useEffect(() => {
+    if (!open) return undefined
+    const root = document.documentElement
+    const before = root.style.overflow
+    root.style.overflow = 'hidden'
+    return () => { root.style.overflow = before }
+  }, [open])
+
   // Escape closes, even mid-send: the message is already on its way, and on a
   // dead connection waiting for the server would trap the reader here.
   useEffect(() => {
@@ -101,7 +110,7 @@ export default function FeedbackDialog({ open, onClose, source = 'dashboard' }) 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[97] flex items-end sm:items-center justify-center p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="feedback-dialog-title"
@@ -192,7 +201,9 @@ export default function FeedbackDialog({ open, onClose, source = 'dashboard' }) 
                 maxLength={2000}
                 required
                 className="w-full rounded-xl border theme-border theme-card px-4 py-2.5 text-sm theme-text outline-none focus:border-[color:var(--accent)] resize-y"
-                placeholder="e.g. Please add Grade 9 Chemistry past papers, or a dark theme for night study."
+                placeholder={userProfile?.role === 'teacher'
+                  ? 'e.g. Please add more Grade 5 Integrated Science topics to the syllabus list.'
+                  : 'e.g. Please add Grade 9 Chemistry past papers, or a dark theme for night study.'}
               />
               <div className="mt-1 text-xs theme-text-muted text-right">
                 {message.length} / 2000

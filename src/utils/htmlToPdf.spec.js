@@ -8,7 +8,11 @@ vi.mock('./runtime.js', () => ({
 }))
 vi.mock('./saveBlob.js', () => ({ saveBlob: vi.fn() }))
 // Rendering always fails here: these tests are about what happens next.
-vi.mock('html2canvas', () => ({ default: vi.fn(async () => { throw new Error('render failed') }) }))
+const probe = vi.hoisted(() => ({ rule: '' }))
+vi.mock('html2canvas', () => ({ default: vi.fn(async () => {
+  probe.rule = document.querySelector('style[data-pdf-baseline]')?.textContent || ''
+  throw new Error('render failed')
+}) }))
 vi.mock('jspdf', () => ({ jsPDF: vi.fn() }))
 
 import { downloadHtmlAsPdf, rewriteImagesToProxy, waitForAssets } from './htmlToPdf.js'
@@ -44,6 +48,17 @@ describe('images in a downloaded PDF', () => {
     const failed = await waitForAssets(doc, { originals, timeout: 20 })
     expect(img.getAttribute('src')).toBe(SRC)
     expect(failed).toBe(1)
+  })
+})
+
+describe('where the words sit', () => {
+  // Our base style makes every image display:block, which made html2canvas
+  // print all text one line too low.
+  it('keeps the measuring image inline while the picture is drawn, and only then', async () => {
+    await expect(downloadHtmlAsPdf('<p>x</p>', 'x.pdf')).rejects.toThrow()
+    expect(probe.rule).toContain('body > div > img')
+    expect(probe.rule).toContain('display:inline !important')
+    expect(document.querySelector('style[data-pdf-baseline]')).toBeNull()
   })
 })
 

@@ -39,6 +39,21 @@ describe('resolveUpgradeScenario — completeness', () => {
 })
 
 describe('resolveUpgradeScenario — contextual copy', () => {
+  it('a locked studio is named with its capitals, and says what Free can still do', () => {
+    const wf = resolveUpgradeScenario('feature-locked', { feature: 'Weekly forecasts', tool: 'weekly_forecast' })
+    expect(wf.heading).toBe('Unlock weekly forecasts')
+    expect(wf.description).toMatch(/On the Free plan you can make 2 lesson plans and 2 short schemes of work a month, and write your own tests/)
+    expect(resolveUpgradeScenario('feature-locked', { feature: 'SBA tasks', tool: 'sba_task' }).heading).toBe('Unlock SBA tasks')
+  })
+
+  it('says it is one payment on the web, and never "generation" in any pop-up', () => {
+    for (const reason of UPGRADE_REASONS) {
+      const s = resolveUpgradeScenario(reason, { feature: 'Schemes of work' })
+      expect(s.footerNote).toBe('One payment. It does not renew by itself.')
+      expect(JSON.stringify(s)).not.toMatch(/generation"|generations|generation /i)
+    }
+  })
+
   it('ai-locked names Capture class list for the class list', () => {
     const s = resolveUpgradeScenario('ai-locked', { tool: 'class_list' })
     expect(s.heading).toBe('Capture class list comes with Pro')
@@ -165,10 +180,10 @@ describe('resolveUpgradeScenario — limit facts from the gate', () => {
       feature: 'worksheets', tool: 'worksheet', plan: 'pro', planLabel: 'Pro',
       kind: 'daily', used: 10, limit: 10, upgradeTo: 'max', upgradeLimit: 30, resetsAt,
     })
-    expect(s.heading).toBe("You've used all 10 of today's generations")
-    expect(s.description).toMatch(/Your Pro plan allows 10 generations a day, across all studios/)
-    expect(s.description).toMatch(/The Max plan allows 30 a day/)
-    expect(s.note).toMatch(/^Your daily allowance starts again at \d\d:\d\d\.$/)
+    expect(s.heading).toBe("You've made 10 of 10 with AI today")
+    expect(s.description).toMatch(/Your Pro plan lets you make 10 things with AI a day, across all studios/)
+    expect(s.description).toMatch(/The Max plan lets you make 30 a day/)
+    expect(s.note).toMatch(/^The next day starts at \d\d:\d\d\.$/)
     expect(s.planTarget).toBe('max')
   })
 
@@ -178,7 +193,7 @@ describe('resolveUpgradeScenario — limit facts from the gate', () => {
       kind: 'daily', used: 2, limit: 2, upgradeTo: 'pro', upgradeLimit: 10, resetsAt: Date.now(),
     })
     expect(s.planTarget).toBe('pro')
-    expect(s.description).toMatch(/The Pro plan allows 10 a day/)
+    expect(s.description).toMatch(/The Pro plan lets you make 10 a day/)
   })
 
   it('a trial teacher at a limit hears what the trial included and what Pro gives, with the price', () => {

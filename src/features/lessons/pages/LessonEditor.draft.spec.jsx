@@ -23,11 +23,24 @@ vi.mock('../../../firebase/attestedStorage', () => ({ uploadBytes: vi.fn() }))
 vi.mock('../../../firebase/config', () => ({ storage: {} }))
 vi.mock('../lib/pptxImporter', () => ({ importPowerPointLesson: vi.fn() }))
 vi.mock('../lib/pptxPresentationRenderer', () => ({ renderPowerPointToImages: vi.fn() }))
-vi.mock('../components/SlideEditor', () => ({ default: () => null }))
+vi.mock('../../../utils/imageCompression', () => ({ compressImage: vi.fn(async () => new Blob(['x'])) }))
+let mockTeaching = { profile: {}, assignments: [], context: {} }
+vi.mock('../../teacherSettings', () => ({ useTeachingProfile: () => mockTeaching }))
+vi.mock('../components/SlideEditor', () => ({
+  default: ({ slide, index, onDelete, onPickImage }) => (
+    <div>
+      <button onClick={() => onDelete(index)}>Delete slide</button>
+      <button onClick={() => onPickImage(slide.id, new File(['x'], 'plant.png', { type: 'image/png' }))}>Pick</button>
+      <p>picture: {slide.imageUrl || 'none'}</p>
+    </div>
+  ),
+}))
 vi.mock('../components/SlideRenderer', () => ({ default: () => null }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 
 import LessonEditor from './LessonEditor'
+import { getDownloadURL, ref } from 'firebase/storage'
+import { uploadBytes } from '../../../firebase/attestedStorage'
 import { createEmptyLesson } from '../lib/lessonConstants'
 import { lessonDraftKey } from '../lib/lessonDraftCore'
 
@@ -45,6 +58,7 @@ const titleInput = () => screen.getByPlaceholderText('The Respiratory System')
 beforeEach(() => {
   localStorage.clear()
   mockProfile = {}
+  mockTeaching = { profile: {}, assignments: [], context: {} }
 })
 
 describe('LessonEditor — the draft actually comes back', () => {
@@ -124,8 +138,63 @@ describe('LessonEditor — the last edit survives a refresh', () => {
     await screen.findByText('Restored your unsaved lesson.')
     localStorage.removeItem(KEY)
     // Back to the mode picker: untouched → nothing to save.
-    fireEvent.click(screen.getByText('Change mode'))
+    fireEvent.click(screen.getByText('Start another way'))
     unmount()
     expect(localStorage.getItem(KEY)).toBeNull()
+  })
+})
+
+describe('LessonEditor — a new slide lesson', () => {
+  const startBlank = () => {
+    renderEditor()
+    fireEvent.click(screen.getByText('Make slides'))
+  }
+
+  it('starts on the teacher’s own class, subject and term, and keeps no draft until something is typed', () => {
+    mockTeaching = {
+      profile: {}, context: { termNumber: 3 },
+      assignments: [{ id: 'a1', grade: 'G5', subject: 'mathematics', isActive: true }],
+    }
+    startBlank()
+    expect(['Grade', 'Subject', 'Term'].map((l) => screen.getByLabelText(l).value)).toEqual(['5', 'Mathematics', '3'])
+    window.dispatchEvent(new Event('pagehide'))
+    expect(localStorage.getItem(KEY)).toBeNull()
+    fireEvent.change(titleInput(), { target: { value: 'Fractions' } })
+    window.dispatchEvent(new Event('pagehide'))
+    expect(JSON.parse(localStorage.getItem(KEY)).form.title).toBe('Fractions')
+  })
+
+  it('brings a deleted slide back with Undo', () => {
+    startBlank()
+    const titles = () => [...document.querySelectorAll('button[draggable="true"]')].map((b) => b.textContent)
+    const before = titles()
+    fireEvent.click(screen.getByText('Delete slide'))
+    expect(titles()).toHaveLength(before.length - 1)
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(titles()).toEqual(before)
+  })
+
+  it('saves a chosen picture in the teacher’s own lesson pictures', async () => {
+    ref.mockImplementation((_s, path) => path)
+    uploadBytes.mockImplementation(async (path) => ({ ref: path }))
+    getDownloadURL.mockResolvedValue('https://files.example/plant.jpg')
+    startBlank()
+    fireEvent.click(screen.getByText('Pick'))
+    expect(await screen.findByText('picture: https://files.example/plant.jpg')).toBeTruthy()
+    expect(uploadBytes.mock.calls[0][0]).toMatch(/^lesson-images\/u1\/[^/]+\/picture-[^/]+\.jpg$/)
+  })
+
+  it('says so when a picture could not be saved, and leaves the slide as it was', async () => {
+    uploadBytes.mockRejectedValue(new Error('offline'))
+    startBlank()
+    fireEvent.click(screen.getByText('Pick'))
+    expect(await screen.findByText(/The picture was not added/)).toBeTruthy()
+    expect(screen.getByText('picture: none')).toBeTruthy()
+  })
+
+  it('says who checks the lesson', () => {
+    startBlank()
+    expect(screen.getByRole('button', { name: 'Send for checking' })).toBeTruthy()
+    expect(screen.getByText(/An admin checks it, then learners can open it/)).toBeTruthy()
   })
 })

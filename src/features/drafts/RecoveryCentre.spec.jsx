@@ -27,7 +27,7 @@ vi.mock('../../hooks/draft/draftIdbStore', () => ({
   idbListDrafts: vi.fn(async () => []),
   idbDeleteDraft: vi.fn(async () => {}),
 }))
-vi.mock('../../utils/teacherLibraryService', () => ({ TOOL_META: {} }))
+vi.mock('../../utils/teacherLibraryService', () => ({ TOOL_META: {}, getGeneration: vi.fn(async () => null) }))
 vi.mock('../../utils/gamificationService', () => ({ timeAgo: () => 'just now' }))
 vi.mock('../../shared/components/StudioPageHeader', () => ({ default: () => null }))
 vi.mock('../../shared/components/SeoHelmet', () => ({ default: () => null }))
@@ -39,6 +39,7 @@ vi.mock('../../shared/components/ConfirmDialog', () => ({
 import RecoveryCentre from './RecoveryCentre.jsx'
 import { listDraftsRemote, deleteDraftRemote } from '../../hooks/draft/draftCloudSync'
 import { idbListDrafts, idbDeleteDraft } from '../../hooks/draft/draftIdbStore'
+import { getGeneration } from '../../utils/teacherLibraryService'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -152,5 +153,17 @@ describe('RecoveryCentre', () => {
     await waitFor(() => expect(deleteDraftRemote).toHaveBeenCalledWith({ uid: 'u1', draftId: 'notes-current' }))
     expect(idbDeleteDraft).toHaveBeenCalledWith({ studioId: 'notes', uid: 'u1', draftId: 'notes-current' })
     await waitFor(() => expect(screen.queryByText('Teacher Notes')).not.toBeInTheDocument())
+  })
+
+  it('leaves out a sheet whose library copy is already as new', async () => {
+    const pupils = [{ name: 'Mwansa', marks: { t1: 8 } }]
+    listDraftsRemote.mockResolvedValue([
+      { draftId: 'sba_tracker-cbc-science-G5', studioId: 'sba_tracker', savedAt: 2, payload: { generationId: 'g1', pupils } },
+      { draftId: 'sba_tracker-cbc-english-G5', studioId: 'sba_tracker', savedAt: 1, payload: { generationId: 'g2', pupils } },
+    ])
+    getGeneration.mockImplementation(async (id) => ({ id, output: { pupils: id === 'g1' ? pupils : [] } }))
+    render(<RecoveryCentre />)
+    expect(await screen.findByText(/Grade 5 · English/)).toBeInTheDocument()
+    expect(screen.queryByText(/Science/)).toBeNull()
   })
 })

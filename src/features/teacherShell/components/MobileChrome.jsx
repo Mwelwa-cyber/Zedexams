@@ -19,16 +19,22 @@
  * of each other.
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, CalendarDays, ChevronUp, CircleHelp, CreditCard, FolderOpen, Home, ListChecks, LogOut, Menu, MessageSquare, Moon, Settings, Sun, UserRound, UsersRound, X } from 'lucide-react'
+import { Bell, CalendarDays, ChevronUp, CircleHelp, CreditCard, FolderOpen, Home, ListChecks, LogOut, Menu, Moon, Search, Settings, Sun, UserRound, UsersRound, X } from 'lucide-react'
 import { useNotifications } from '../../../contexts/NotificationContext'
+import useFocusTrap from '../../../hooks/useFocusTrap'
 import useHideOnScroll from '../../../hooks/useHideOnScroll'
-import { NotificationCenter } from '../../notifications'
 import { TEACHER_NAV_GROUPS } from '../../../shared/constants/dashboardV2Config'
 import { buildActiveMatcher } from '../lib/teacherNavActive'
+import { teacherPageTitle } from '../lib/pageTitle'
 import { confirmShellNavigation } from '../../../shared/utils/shellNavGuardCore'
 import { formatUnreadBadge } from '../../../shared/utils/unreadBadgeCore'
+import { openTeacherSearch } from '../../../shared/utils/teacherSearchOpener'
+import { studioNameForPath } from '../../../shared/utils/studioReportCore'
+import {
+  tabNavAction, previousPathFor, readHistoryIdx, TAB_FROM_HOME, declarePageParent,
+} from '../../../shared/utils/navHistoryCore.js'
 import StudioReportButton from '../../../shared/components/StudioReportButton'
 
 const LOGO_WEBP = '/zedexams-logo.webp?v=2'
@@ -42,6 +48,7 @@ const BOTTOM_NAV = [
   { id: 'assessments', label: 'Assessments', icon: ListChecks, to: '/teacher/assessment-papers' },
   { id: 'calendar', label: 'Calendar', icon: CalendarDays, to: '/teacher/calendar' },
 ]
+const TAB_PATHS = BOTTOM_NAV.map((tab) => tab.to)
 const ACCOUNT_ITEMS = [
   { id: 'view-profile', label: 'View profile', icon: UserRound, to: '/settings/profile' },
   { id: 'account-settings', label: 'Account settings', icon: Settings, to: '/settings' },
@@ -64,6 +71,7 @@ export function NavDrawer({
 }) {
   const [accountOpen, setAccountOpen] = useState(false)
   const panelRef = useRef(null)
+  const closeRef = useRef(null)
   const accountRef = useRef(null)
   const profileRef = useRef(null)
   const { pathname } = useLocation()
@@ -78,18 +86,17 @@ export function NavDrawer({
   }, [open])
 
   useEffect(() => {
-    if (!open) {
-      setAccountOpen(false)
-      return undefined
-    }
-    const onKey = (e) => {
-      if (e.key !== 'Escape') return
-      if (accountOpen) setAccountOpen(false)
-      else onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [open, accountOpen, onClose])
+    if (!open) setAccountOpen(false)
+  }, [open])
+
+  // Focus goes to the close button, stays in the drawer while it is open, and
+  // returns to the menu button afterwards. A closed drawer is
+  // `visibility: hidden`, so nothing in it can be tabbed to.
+  const onEscape = useCallback(() => {
+    if (accountOpen) setAccountOpen(false)
+    else onClose()
+  }, [accountOpen, onClose])
+  useFocusTrap(panelRef, { active: open, onEscape, initialFocusRef: closeRef })
 
   // Account panel closes when tapping elsewhere in the drawer.
   useEffect(() => {
@@ -137,7 +144,7 @@ export function NavDrawer({
             <br />
             <span className="tdv2-logo-sub">Teacher Dashboard</span>
           </span>
-          <button type="button" className="tdv2m-drawer-close" aria-label="Close menu" onClick={onClose}>
+          <button type="button" ref={closeRef} className="tdv2m-drawer-close" aria-label="Close menu" onClick={onClose}>
             <X size={22} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
@@ -255,13 +262,14 @@ export function NavDrawer({
 }
 
 /**
- * Compact mobile header — shared by the dashboard, Help & Support and the
- * studio shell. Fully opaque and always visible (sticky): hamburger, logo +
- * wordmark, alerts bell with unread badge, messages shortcut. Content starts
- * below it — it never floats over the page.
+ * Compact mobile header — the menu button, the name of the page (ZedExams on
+ * the dashboard), search, the bell, and ONE help button: "Report a problem"
+ * inside a tool, Help & Support everywhere else.
  */
 export function MobileHeader({ drawerOpen, onOpenMenu }) {
-  const { unreadCount, open: notifOpen, setOpen: setNotifOpen } = useNotifications()
+  const { unreadCount, setOpen: setNotifOpen } = useNotifications()
+  const { pathname } = useLocation()
+  const pageTitle = teacherPageTitle(pathname)
   const unreadBadge = formatUnreadBadge(unreadCount)
   // Auto-hide on scroll, like the learner/runner chrome: slides up on
   // scroll-down, reveals on scroll-up. Stays pinned while the drawer is open.
@@ -273,8 +281,11 @@ export function MobileHeader({ drawerOpen, onOpenMenu }) {
   // pins its own bar to the top (the Assessment Studio's tabs) reads it in CSS
   // to sit BELOW this header while it shows and at the very top once it has
   // slid away. Without it the returning header covers the pinned bar. Removed
-  // on unmount, so a desktop never inherits a phone offset.
-  useEffect(() => {
+  // on unmount, so a desktop never inherits a phone offset. dashboardV2.css
+  // also pads #root by this height, which puts anything App.jsx shows above
+  // the page (an announcement) under the header instead of behind it; a layout
+  // effect, so the page is not painted once in the wrong place.
+  useLayoutEffect(() => {
     const root = document.documentElement
     root.dataset.teacherMobileHeader = offscreen ? 'hidden' : 'shown'
     const height = headerRef.current?.offsetHeight
@@ -285,50 +296,55 @@ export function MobileHeader({ drawerOpen, onOpenMenu }) {
     }
   }, [offscreen])
   return (
-    <>
-      <header ref={headerRef} className={`tdv2m-header tdv2m-autohide ${offscreen ? 'is-hidden-top' : ''}`}>
-        <button
-          type="button"
-          className="tdv2m-iconbtn"
-          aria-label="Open menu"
-          aria-haspopup="dialog"
-          aria-expanded={drawerOpen}
-          onClick={onOpenMenu}
-        >
-          <Menu size={22} strokeWidth={2} aria-hidden="true" />
-        </button>
+    <header ref={headerRef} className={`tdv2m-header tdv2m-autohide ${offscreen ? 'is-hidden-top' : ''}`}>
+      <button
+        type="button"
+        className="tdv2m-iconbtn"
+        aria-label="Open menu"
+        aria-haspopup="dialog"
+        aria-expanded={drawerOpen}
+        onClick={onOpenMenu}
+      >
+        <Menu size={22} strokeWidth={2} aria-hidden="true" />
+      </button>
+      {pageTitle ? null : (
         <span className="tdv2-logo-chip tdv2m-logo">
           <picture>
             <source type="image/webp" srcSet={LOGO_WEBP} />
-            <img src={LOGO_PNG} alt="ZedExams" width={312} height={384} />
+            <img src={LOGO_PNG} alt="" width={312} height={384} />
           </picture>
         </span>
-        <span className="tdv2m-title" style={{ minWidth: 0, flex: 1 }}>
-          <span className="tdv2m-title-name">ZedExams</span>
-          <span className="tdv2m-title-sub">Teacher Dashboard</span>
-        </span>
-        <button
-          type="button"
-          className="tdv2m-iconbtn"
-          aria-haspopup="dialog"
-          aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
-          onClick={() => setNotifOpen(true)}
-        >
-          <Bell size={21} strokeWidth={1.75} aria-hidden="true" />
-          {unreadBadge ? (
-            <span className="tdv2-badge-dot" aria-hidden="true">
-              {unreadBadge}
-            </span>
-          ) : null}
-        </button>
-        {/* Report a problem in this studio; renders nothing off the studio pages. */}
-        <StudioReportButton compact />
-        <Link to="/teacher/help" className="tdv2m-iconbtn tdv2m-help-btn" aria-label="Messages and support">
-          <MessageSquare size={21} strokeWidth={1.75} aria-hidden="true" />
+      )}
+      <span className="tdv2m-page-name">{pageTitle || 'ZedExams'}</span>
+      <button
+        type="button"
+        className="tdv2m-iconbtn"
+        aria-haspopup="dialog"
+        aria-label="Search"
+        onClick={openTeacherSearch}
+      >
+        <Search size={21} strokeWidth={1.9} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className="tdv2m-iconbtn"
+        aria-haspopup="dialog"
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+        onClick={() => setNotifOpen(true)}
+      >
+        <Bell size={21} strokeWidth={1.75} aria-hidden="true" />
+        {unreadBadge ? (
+          <span className="tdv2-badge-dot" aria-hidden="true">
+            {unreadBadge}
+          </span>
+        ) : null}
+      </button>
+      {studioNameForPath(pathname) ? <StudioReportButton compact /> : (
+        <Link to="/teacher/help" className="tdv2m-iconbtn tdv2m-help-btn" aria-label="Help and support">
+          <CircleHelp size={21} strokeWidth={1.75} aria-hidden="true" />
         </Link>
-      </header>
-      {notifOpen ? <NotificationCenter /> : null}
-    </>
+      )}
+    </header>
   )
 }
 
@@ -341,9 +357,35 @@ export function MobileHeader({ drawerOpen, onOpenMenu }) {
  * CSS rule removes it from layout entirely).
  */
 export function MobileBottomNav() {
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
+  const navigate = useNavigate()
+  // The learner bar's rule (navHistoryCore.tabNavAction): Home → tab adds one
+  // entry, tab → tab replaces it, tab → Home pops. So back from any tab goes
+  // Home and then out, however many tabs were opened.
+  const onOtherTabRoot = pathname !== '/teacher' && TAB_PATHS.includes(pathname)
+  useEffect(() => (onOtherTabRoot ? declarePageParent('/teacher') : undefined), [onOtherTabRoot])
+  const actionFor = (to) => {
+    const idx = readHistoryIdx()
+    return tabNavAction({
+      from: pathname,
+      to,
+      tabPaths: TAB_PATHS,
+      homePath: '/teacher',
+      fromHome: Boolean(location.state?.[TAB_FROM_HOME]),
+      idx,
+      previousPath: previousPathFor(idx),
+    })
+  }
   // Matches the header: slides down on scroll-down, reveals on scroll-up.
   const hidden = useHideOnScroll()
+  // The room the dock takes at the foot of the screen, for fixed things that
+  // are not part of this tree (the offline pill, src/offline/OfflineIndicator).
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    root.style.setProperty('--teacher-dock-h', hidden ? '0px' : '74px')
+    return () => { root.style.removeProperty('--teacher-dock-h') }
+  }, [hidden])
   return (
     <div
       className={`tdv2m-dockbar tdv2m-autohide ${hidden ? 'is-hidden-bottom' : ''}`}
@@ -355,10 +397,31 @@ export function MobileBottomNav() {
             to === '/teacher'
               ? pathname === '/teacher' || pathname === '/teacher/dashboard-preview'
               : pathname === to || pathname.startsWith(`${to}/`)
+          // Decided here for the link's own replace/state, and again at click,
+          // when the history index is current.
+          const planned = actionFor(to)
           return (
             <Link
               key={id}
               to={to}
+              replace={planned.type !== 'push'}
+              state={planned.state}
+              onClick={(event) => {
+                if (event.defaultPrevented || event.button !== 0
+                  || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                const action = actionFor(to)
+                if (action.type === 'pop') {
+                  event.preventDefault()
+                  navigate(-1)
+                  return
+                }
+                // The tab already showing goes to its top. With a query or a
+                // hash on the URL the link runs, to show the tab's plain page.
+                if (action.type === 'none' && !location.search && !location.hash) {
+                  event.preventDefault()
+                  window.scrollTo(0, 0)
+                }
+              }}
               className={`tdv2m-dock-item ${active ? 'is-active' : ''}`}
               aria-current={active ? 'page' : undefined}
             >

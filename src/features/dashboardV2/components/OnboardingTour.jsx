@@ -12,6 +12,7 @@ import {
 import {
   placeCard,
   shouldShowTour,
+  stepsOnPage,
   spotlightRect,
   TOUR_REPLAY_EVENT,
   TOUR_STORAGE_KEY,
@@ -61,24 +62,24 @@ const STEPS = [
     icon: Sparkles,
     target: null,
     title: 'Welcome to your new dashboard',
-    body: 'Here’s a quick tour of where everything lives — it takes under a minute. Skip any time; you can replay it later from Help & Support.',
+    body: 'See where everything is. It takes less than a minute, and you can see it again from Help & Support.',
   },
   {
     id: 'hero',
     icon: BookOpen,
     target: 'hero',
     title: 'Pick up where you left off',
-    body: 'Your last-opened document stays one tap away up here — press Continue and you’re straight back into it.',
+    body: 'Your last document is always here. Press Open to go straight back to it.',
     titleMobile: 'Your week at a glance',
     bodyMobile:
-      'Tap This week to see your term progress, this week’s checklist and what to prepare next — it stays folded away until you need it.',
+      'Tap this bar to see the term dates, your checklist and what to prepare next. Tap it again to close it.',
   },
   {
     id: 'quick-create',
     icon: LayoutGrid,
     target: 'quick-create',
     title: 'Create in one tap',
-    body: 'Lesson plans, assessment papers, homework, notes and more — every studio starts here, and every document exports to PDF or Word.',
+    body: 'Lesson plans, schemes of work, tests and records of work all start here.',
     bodyMobile:
       'Every teacher tool is right here on your home screen, grouped into Planning, Teaching Materials and Assessment. Tap one to start.',
   },
@@ -87,20 +88,22 @@ const STEPS = [
     icon: Lightbulb,
     target: 'ai-recs',
     title: 'Ideas tuned to your classes',
-    body: 'ZedExams reads your Teaching Profile and the school calendar to suggest what to prepare next. Each suggestion generates in one tap.',
+    body: 'ZedExams uses your classes and the school calendar to suggest what to prepare next.',
     bodyMobile:
-      'Inside This week, ZedExams suggests what to prepare next from your Teaching Profile and the school calendar. Each suggestion starts in one tap.',
+      'ZedExams uses your classes and the school calendar to suggest what to prepare next.',
   },
   {
     id: 'nav',
     icon: Compass,
     target: 'nav',
     title: 'Find everything else',
-    body: 'The sidebar holds the rest — your Class Register, library, calendar and settings. Help & Support is always one click away.',
+    body: 'The menu holds the rest: your Class Register, library, calendar and settings. Help & Support is there too.',
     bodyMobile:
-      'The bar at the bottom jumps between Home, your Class Register, Library, Assessments and the School Calendar. Settings, help and your profile live behind the menu, top-left.',
+      'The bar at the bottom goes to Home, your Class Register, Library, Assessments and the School Calendar. Everything else is in the menu at the top left.',
   },
 ]
+
+const targetFor = (target) => document.querySelector(`[data-tour="${target}"]`)
 
 function readStored(key) {
   try {
@@ -127,11 +130,19 @@ export default function OnboardingTour({ isMobile = false, loading = false, welc
   const newAccount = Boolean(welcome?.newAccount)
   // The cookie banner paints over this card; let it be answered first.
   const consentAnswered = useConsentAnswered()
+  const [steps, setSteps] = useState(STEPS)
   const [step, setStep] = useState(0)
   const [spot, setSpot] = useState(null)
   const [cardPos, setCardPos] = useState(null)
   const cardRef = useRef(null)
   const nextRef = useRef(null)
+
+  const startTour = useCallback((from) => {
+    const here = stepsOnPage(STEPS, (target) => Boolean(targetFor(target)))
+    setSteps(here)
+    setStep(Math.min(from, here.length - 1))
+    setActive(true)
+  }, [])
 
   // First-run decision — wait for the skeletons to settle so the anchors we
   // spotlight are the real cards, not loading placeholders.
@@ -154,19 +165,15 @@ export default function OnboardingTour({ isMobile = false, loading = false, welc
         return
       }
     }
-    setStep(0)
-    setActive(true)
-  }, [loading, search, newAccount, isMobile, consentAnswered])
+    startTour(0)
+  }, [loading, search, newAccount, isMobile, consentAnswered, startTour])
 
   // Imperative replay (preview control panel).
   useEffect(() => {
-    const replay = () => {
-      setStep(0)
-      setActive(true)
-    }
+    const replay = () => startTour(0)
     window.addEventListener(TOUR_REPLAY_EVENT, replay)
     return () => window.removeEventListener(TOUR_REPLAY_EVENT, replay)
-  }, [])
+  }, [startTour])
 
   const dismiss = useCallback(() => {
     setActive(false)
@@ -195,9 +202,8 @@ export default function OnboardingTour({ isMobile = false, loading = false, welc
     capture(WELCOME_EVENTS.tour, { role: 'teacher', mobile: isMobile })
     setWelcomeOpen(false)
     // The card already said hello — carry on from the first real stop.
-    setStep(1)
-    setActive(true)
-  }, [isMobile])
+    startTour(1)
+  }, [isMobile, startTour])
 
   const dismissWelcome = useCallback(() => {
     writeStored(WELCOME_STORAGE_KEYS.teacher, 'dismissed')
@@ -239,8 +245,8 @@ export default function OnboardingTour({ isMobile = false, loading = false, welc
   // Measure the current step's anchor and dock the card next to it. Runs
   // before paint so the spotlight never flashes at a stale position.
   const measure = useCallback(() => {
-    const def = STEPS[step]
-    const el = def?.target ? document.querySelector(`[data-tour="${def.target}"]`) : null
+    const def = steps[step]
+    const el = def?.target ? targetFor(def.target) : null
     if (!el) {
       setSpot(null)
       setCardPos(null)
@@ -253,19 +259,21 @@ export default function OnboardingTour({ isMobile = false, loading = false, welc
     setCardPos(
       card ? placeCard({ spot: s, cardWidth: card.width, cardHeight: card.height, viewport }) : null,
     )
-  }, [step])
+  }, [steps, step])
 
   useLayoutEffect(() => {
     if (!active) return
-    const def = STEPS[step]
-    if (def?.target) {
-      document.querySelector(`[data-tour="${def.target}"]`)?.scrollIntoView?.({ block: 'center' })
-    }
+    const def = steps[step]
+    // The phone's bottom bar slides away as the page scrolls down and comes
+    // back at the top, so its step goes there.
+    if (def?.target === 'nav') window.scrollTo?.(0, 0)
+    else if (def?.target) targetFor(def.target)?.scrollIntoView?.({ block: 'center' })
     measure()
     nextRef.current?.focus()
-  }, [active, step, measure])
+  }, [active, steps, step, measure])
 
-  // Track viewport changes while open (rotation, resize, residual scroll).
+  // Track viewport changes while open (rotation, resize, residual scroll, the
+  // bottom bar sliding back into place).
   useEffect(() => {
     if (!active) return undefined
     let raf = 0
@@ -275,10 +283,12 @@ export default function OnboardingTour({ isMobile = false, loading = false, welc
     }
     window.addEventListener('resize', onChange)
     window.addEventListener('scroll', onChange, true)
+    window.addEventListener('transitionend', onChange, true)
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('resize', onChange)
       window.removeEventListener('scroll', onChange, true)
+      window.removeEventListener('transitionend', onChange, true)
     }
   }, [active, measure])
 
@@ -363,9 +373,9 @@ export default function OnboardingTour({ isMobile = false, loading = false, welc
 
   if (!active) return null
 
-  const def = STEPS[step]
+  const def = steps[step]
   const StepIcon = def.icon
-  const last = step === STEPS.length - 1
+  const last = step === steps.length - 1
   const body = isMobile && def.bodyMobile ? def.bodyMobile : def.body
   const title = isMobile && def.titleMobile ? def.titleMobile : def.title
 
@@ -392,12 +402,12 @@ export default function OnboardingTour({ isMobile = false, loading = false, welc
           <span className="tdv2-tour-icon" aria-hidden="true">
             <StepIcon size={19} strokeWidth={1.75} />
           </span>
-          <span className="tdv2-tour-count">Step {step + 1} of {STEPS.length}</span>
+          <span className="tdv2-tour-count">Step {step + 1} of {steps.length}</span>
         </div>
         <h2 id="tdv2-tour-title">{title}</h2>
         <p id="tdv2-tour-body">{body}</p>
         <div className="tdv2-tour-dots" aria-hidden="true">
-          {STEPS.map((s, i) => (
+          {steps.map((s, i) => (
             <span key={s.id} className={`tdv2-tour-dot ${i === step ? 'is-on' : ''}`} />
           ))}
         </div>

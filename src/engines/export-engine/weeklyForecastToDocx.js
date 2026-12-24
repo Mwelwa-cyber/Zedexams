@@ -17,6 +17,7 @@ import {
   Paragraph,
   Table,
   TableCell,
+  TableLayoutType,
   TableRow,
   TextRun,
   VerticalMergeType,
@@ -25,6 +26,7 @@ import {
 import { attributionSection } from '../../utils/docxAttribution.js'
 import { forecastColumns, forecastCurriculum } from '../../shared/utils/schemeFormat.js'
 import { kbGradeToStudioLabel } from '../../shared/utils/curriculumSelectorConstants.js'
+import { columnTwips, CONTENT_WIDTH } from './schemeOfWorkToDocx.js'
 import { BULLET_REF, BULLET_NUMBERING } from '../../utils/docxBullets.js'
 
 const CELL_BORDER = {
@@ -50,19 +52,19 @@ function bulletParas(items = []) {
   }))
 }
 
-function headCell(label, widthPct) {
+function headCell(label, width) {
   return new TableCell({
     children: [para(text(label, { bold: true }), { alignment: AlignmentType.CENTER })],
-    width: { size: widthPct, type: WidthType.PERCENTAGE },
+    width: { size: width, type: WidthType.DXA },
     borders: CELL_BORDER,
   })
 }
 
-function cell(content, { bold = false, center = false, bullets = false } = {}) {
+function cell(content, width, { bold = false, center = false, bullets = false } = {}) {
   const children = bullets
     ? bulletParas(content)
     : [para(text(content, { bold }), center ? { alignment: AlignmentType.CENTER } : {})]
-  return new TableCell({ children, borders: CELL_BORDER })
+  return new TableCell({ children, width: { size: width, type: WidthType.DXA }, borders: CELL_BORDER })
 }
 
 export function buildWeeklyForecastDocument(forecast, opts = {}) {
@@ -74,19 +76,25 @@ export function buildWeeklyForecastDocument(forecast, opts = {}) {
   // WEEK column merges down separately, so the shared spec covers DAY onward.
   const columns = forecastColumns(forecastCurriculum(forecast))
 
+  // DAY holds "Wednesday" on one line.
+  const [weekWidth, ...widths] = columnTwips([
+    { width: 6 },
+    ...columns.map((col) => ({ width: col.key === 'day' ? Math.max(9, col.width) : col.width })),
+  ])
+
   const headerRow = new TableRow({
     tableHeader: true,
     children: [
-      headCell('WEEK', 5),
-      ...columns.map((col) => headCell(col.label, col.width)),
+      headCell('WEEK', weekWidth),
+      ...columns.map((col, i) => headCell(col.label, widths[i])),
     ],
   })
 
-  const dayCellFor = (d, col) => {
-    if (col.type === 'list') return cell(d[col.key], { bullets: true })
-    if (col.key === 'day') return cell(d.day, { center: true })
-    if (col.key === 'topic') return cell(d.topic, { bold: true })
-    return cell(d[col.key] || '')
+  const dayCellFor = (d, col, width) => {
+    if (col.type === 'list') return cell(d[col.key], width, { bullets: true })
+    if (col.key === 'day') return cell(d.day, width, { center: true })
+    if (col.key === 'topic') return cell(d.topic, width, { bold: true })
+    return cell(d[col.key] || '', width)
   }
 
   const dayRows = days.map((d, i) => new TableRow({
@@ -94,10 +102,11 @@ export function buildWeeklyForecastDocument(forecast, opts = {}) {
       // WEEK number merges down the week's days, like the printed form.
       new TableCell({
         children: i === 0 ? [para(text(h.weekNumber, { bold: true }), { alignment: AlignmentType.CENTER })] : [para(text(''))],
+        width: { size: weekWidth, type: WidthType.DXA },
         verticalMerge: i === 0 ? VerticalMergeType.RESTART : VerticalMergeType.CONTINUE,
         borders: CELL_BORDER,
       }),
-      ...columns.map((col) => dayCellFor(d, col)),
+      ...columns.map((col, c) => dayCellFor(d, col, widths[c])),
     ],
   }))
 
@@ -130,7 +139,12 @@ export function buildWeeklyForecastDocument(forecast, opts = {}) {
           text('    WEEK BEG: ', { bold: true }), text(h.weekBeginning || '__________'),
           text('    WEEK END: ', { bold: true }), text(h.weekEnding || '__________'),
         ], { spacing: { after: 160 } }),
-        new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [headerRow, ...dayRows] }),
+        new Table({
+          width: { size: CONTENT_WIDTH, type: WidthType.DXA },
+          columnWidths: [weekWidth, ...widths],
+          layout: TableLayoutType.FIXED,
+          rows: [headerRow, ...dayRows],
+        }),
       ],
     }],
   })

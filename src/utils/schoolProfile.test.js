@@ -11,6 +11,7 @@ import {
   applySchoolProfileDefaults,
   brandingForAiPaper,
   brandingFromPapers,
+  withSignupSchool,
 } from './schoolProfile.js'
 
 let failures = 0
@@ -180,6 +181,21 @@ console.log('\nbrandingFromPapers — newest-first migration source')
 
   assert(brandingFromPapers([]) === null, 'no papers → null')
   assert(brandingFromPapers([{ duration: 60 }]) === null, 'duration-only papers → null (no brand)')
+}
+
+console.log('\nwithSignupSchool — the school named at sign-up')
+{
+  const user = { school: '  Kafue Primary School ' }
+  assert(withSignupSchool(null, user).schoolName === 'Kafue Primary School', 'no profile yet → the sign-up name')
+  assert(withSignupSchool({ schoolName: '', motto: 'Light', defaultDuration: 90 }, user).motto === 'Light', 'other saved fields stay')
+  assert(withSignupSchool({ schoolName: '', motto: 'Light' }, user).schoolName === 'Kafue Primary School', 'blank saved name → the sign-up name')
+  const saved = { schoolName: 'Saved School' }
+  assert(withSignupSchool(saved, user) === saved, 'a saved name always wins')
+  assert(withSignupSchool(null, {}) === null, 'neither → null, so callers still see "no profile"')
+  assert(withSignupSchool(null, undefined) === null, 'account not loaded → null')
+  const paper = applySchoolProfileDefaults({ schoolName: '', duration: 60 }, withSignupSchool(null, user))
+  assert(paper.schoolName === 'Kafue Primary School' && paper.duration === 60, 'a first paper carries the name and keeps its length')
+  assert(brandingForAiPaper({}, withSignupSchool(null, user), null).schoolName === 'Kafue Primary School', 'and so does an AI paper')
 }
 
 console.log('')

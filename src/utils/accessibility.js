@@ -4,7 +4,8 @@
  *
  * Preferences live in localStorage under a single namespaced key. The
  * resulting CSS toggles ride on <body> data-attributes so existing
- * stylesheets can target them with `body[data-a11y-motion="reduced"] *`.
+ * stylesheets can target them with `body[data-a11y-motion="reduced"] *`
+ * (the colour-blind mode alone is on <html>).
  *
  * Defaults are conservative: nothing is forced on until the learner opts
  * in. `applyAccessibilityPrefs` is also called once at module load so the
@@ -108,7 +109,8 @@ export function applyAccessibilityPrefs(prefs = loadAccessibilityPrefs()) {
   body.dataset.a11yContrast = normalized.highContrast ? 'high' : 'normal'
   body.dataset.a11yFont = normalized.fontScale
   body.dataset.a11yDyslexia = normalized.dyslexiaFont ? 'on' : 'off'
-  body.dataset.a11yColorblind = normalized.colorBlind
+  // On <html>, because index.css puts a filter on whatever carries it (see there).
+  document.documentElement.dataset.a11yColorblind = normalized.colorBlind
   if (normalized.colorBlind !== 'none') ensureColorBlindFilters()
 }
 

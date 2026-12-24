@@ -12,7 +12,10 @@
 //
 // Run tests: npm run test:record-of-work-planning
 
-import { normSubject, normGrade, termNumberOf } from '../../../utils/prepareThisWeek.js'
+import { termNumberOf, genTerm, genYear } from '../../../utils/prepareThisWeek.js'
+import { toKbSubjectKey } from '../../../shared/utils/paperTaxonomy.js'
+import { studioLabelToKbGrade } from '../../../shared/utils/curriculumSelectorConstants.js'
+import { schemeGradeOf, schemeSubjectKeyOf, schemeSavedMs } from '../../../shared/utils/schemePicker.js'
 import { weekHasVariance } from './recordOfWorkVariance.js'
 
 function toMs(t) {
@@ -22,10 +25,22 @@ function toMs(t) {
   return Number.isFinite(n) ? n : 0
 }
 
+/** 'G5' from 'Grade 5', '5', 'G5' or '5A'; '' when it names no level. */
+function gradeKey(raw) {
+  const v = String(raw ?? '').trim()
+  if (!v) return ''
+  const m = v.match(/^(?:g(?:rade)?\s*)?(\d{1,2})\s*[a-z]?$/i)
+  return m ? `G${m[1]}` : studioLabelToKbGrade(v)
+}
+
+/** "Fractions: Equivalent fractions", or whichever half there is. */
+const lessonLine = (e) => [e.topic, e.subtopic].filter(Boolean).join(': ')
+
 /**
  * Index the teacher's lesson plans for one term by their planned school week.
- * Matching is scoped by grade + subject (via meta.planned first, then inputs)
- * + term + ACADEMIC YEAR — a 2025 plan never seeds a 2026 record. Only
+ * Matching is scoped by grade + subject (the class printed on the plan first,
+ * then meta.planned, which on older plans is the teacher's active class and can
+ * be another one) + term + ACADEMIC YEAR — a 2025 plan never seeds a 2026 record. Only
  * meta.planned.schoolWeek attributes a plan to a week (never createdAt/
  * updatedAt/array position); legacy plans without it are simply not indexed —
  * their weeks stay blank for manual entry.
@@ -36,22 +51,24 @@ function toMs(t) {
  * candidates carry genuinely different topics is flagged (`conflict: true`) so
  * the caller can tell the teacher to review it rather than trust a silent pick.
  *
- * @returns {Map<number, {week, topic, subtopic, plannedDate, sourceLessonPlanId, conflict}>}
+ * The week's other plans come back as `others`, in the order they are taught.
+ *
+ * @returns {Map<number, {week, topic, subtopic, plannedDate, sourceLessonPlanId, conflict, others: string[]}>}
  */
 export function plannedLessonsForTerm(
   generations,
   { grade = '', subject = '', termNumber = null, academicYear = '' } = {},
 ) {
-  const wantGrade = normGrade(grade)
-  const wantSubject = normSubject(subject)
+  const wantGrade = gradeKey(grade)
+  const wantSubject = toKbSubjectKey(String(subject || '').trim())
   const wantYear = String(academicYear || '').trim()
   const candidates = new Map() // week → [{ plan fields }]
 
   for (const g of Array.isArray(generations) ? generations : []) {
     if (!g || g.tool !== 'lesson_plan') continue
     const planned = g.meta && typeof g.meta.planned === 'object' ? g.meta.planned : {}
-    const gGrade = normGrade(planned.grade || g.inputs?.grade || '')
-    const gSubject = normSubject(planned.subject || g.inputs?.subject || '')
+    const gGrade = gradeKey(g.inputs?.grade) || gradeKey(planned.grade)
+    const gSubject = toKbSubjectKey(String(g.inputs?.subject || planned.subject || '').trim())
     if (wantGrade && gGrade !== wantGrade) continue
     if (wantSubject && gSubject !== wantSubject) continue
     const gTerm = termNumberOf(planned.termNumber ?? g.inputs?.term)
@@ -92,6 +109,45 @@ export function plannedLessonsForTerm(
       plannedDate: winner.plannedDate,
       sourceLessonPlanId: winner.sourceLessonPlanId,
       conflict: topics.size > 1,
+      others: [...new Set(sorted.slice(1).map(lessonLine))]
+        .filter((line) => line && line !== lessonLine(winner)),
+    })
+  }
+  return byWeek
+}
+
+/**
+ * What the teacher's Weekly Forecasts say about each week of the term, for the
+ * weeks that have no lesson plan. Same scope rules as the plans; the newest
+ * forecast wins when a week has two.
+ *
+ * @returns {Map<number, {week, topic, subtopic, others: string[]}>}
+ */
+export function forecastWeeksForTerm(
+  generations,
+  { grade = '', subject = '', termNumber = null, academicYear = '' } = {},
+) {
+  const wantGrade = gradeKey(grade)
+  const wantSubject = toKbSubjectKey(String(subject || '').trim())
+  const byWeek = new Map()
+  const rows = (Array.isArray(generations) ? generations : [])
+    .filter((g) => g?.tool === 'weekly_forecast' && Array.isArray(g.output?.days))
+    .sort((a, b) => schemeSavedMs(b) - schemeSavedMs(a))
+  for (const g of rows) {
+    if (wantGrade && schemeGradeOf(g) !== wantGrade) continue
+    if (wantSubject && schemeSubjectKeyOf(g) !== wantSubject) continue
+    if (termNumber != null && genTerm(g) !== termNumber) continue
+    if (academicYear && String(genYear(g) ?? '') !== String(academicYear).trim()) continue
+    const week = Number(g.output.header?.weekNumber)
+    if (!Number.isInteger(week) || week < 1 || byWeek.has(week)) continue
+    const distinct = (key) => [...new Set(g.output.days.flatMap((d) => d?.[key] || []).map((v) => String(v).trim()).filter(Boolean))]
+    const topic = distinct('topic').join('; ')
+    if (!topic) continue
+    byWeek.set(week, {
+      week,
+      topic,
+      subtopic: distinct('subtopic').join('; '),
+      others: distinct('learningActivities'),
     })
   }
   return byWeek
@@ -114,7 +170,8 @@ export function restoreRecordFromGeneration(gen) {
   const header = {
     school: String(h.school || ''),
     teacherName: String(h.teacherName || ''),
-    grade: String(h.grade || ''),
+    // The grade picker holds codes ('G5'); older records may say 'Grade 5' or '5'.
+    grade: gradeKey(h.grade) || gradeKey(gen.inputs?.grade),
     subject: String(h.subject || ''),
     term: Number(h.term) >= 1 && Number(h.term) <= 3 ? Number(h.term) : 1,
     year: String(h.year || ''),
@@ -149,8 +206,8 @@ export function recordWeekHasContent(w) {
 
 /**
  * Build Record of Work week rows from a calendar week skeleton, pre-filling the
- * planned topic/subtopic for weeks that have a lesson plan. Coverage/remarks are
- * left blank for the teacher to record. Row shape = blankRecordWeek's shape,
+ * planned topic/subtopic for weeks that have a lesson plan or a forecast; the
+ * week's other plans are listed under "work done". Coverage/remarks are left blank for the teacher to record. Row shape = blankRecordWeek's shape,
  * plus `sourceLessonPlanId` on seeded rows (a reference only — the row stays
  * fully editable, and a later-deleted plan never erases record content).
  *
@@ -196,7 +253,7 @@ export function buildRecordWeeksFromCalendar({ termWeeks = [], plannedByWeek = n
       weekEnding: w.endingLabel || w.ending || '',
       topic: planned ? planned.topic : '',
       subtopic: planned ? planned.subtopic : '',
-      workDone: [],
+      workDone: planned?.others ? [...planned.others] : [],
       coverage: '',
       remarks: '',
       ...(planned?.topic && planned.sourceLessonPlanId ? { sourceLessonPlanId: planned.sourceLessonPlanId } : {}),
@@ -212,11 +269,14 @@ export function buildRecordWeeksFromCalendar({ termWeeks = [], plannedByWeek = n
  * planned topic (the teacher should review those — never silently trusted).
  */
 export function buildRecordOfWorkFromPlan({
-  generations = [], termWeeks = [], existingWeeks = [],
+  generations = [], forecasts = [], termWeeks = [], existingWeeks = [],
   grade = '', subject = '', termNumber = null, academicYear = '',
 } = {}) {
-  const plannedByWeek = plannedLessonsForTerm(generations, { grade, subject, termNumber, academicYear })
-  const weeks = buildRecordWeeksFromCalendar({ termWeeks, plannedByWeek, existingWeeks })
+  const scope = { grade, subject, termNumber, academicYear }
+  const plannedByWeek = plannedLessonsForTerm(generations, scope)
+  // A lesson plan says more than a forecast, so the forecast only fills gaps.
+  const sources = new Map([...forecastWeeksForTerm(forecasts, scope), ...plannedByWeek])
+  const weeks = buildRecordWeeksFromCalendar({ termWeeks, plannedByWeek: sources, existingWeeks })
   // Every filled row survives the build, so this counts rows, not week numbers.
   const kept = (Array.isArray(existingWeeks) ? existingWeeks : []).filter((w) => recordWeekHasContent(w))
   const preservedWeeks = new Set(kept.map((w) => Number(w.week)))

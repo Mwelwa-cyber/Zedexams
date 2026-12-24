@@ -63,9 +63,15 @@ function gradeLabel(grade) {
   return hit ? hit.value : `G${n ?? ''}`
 }
 
+// 'Term 3' / '3' / 3 → 'Term 3'. Anything else the task says is kept.
+function termLabel(term) {
+  const raw = String(term ?? '').trim()
+  return /^[1-3]$/.test(raw) ? `Term ${raw}` : raw
+}
+
 function paperTitle(header, year) {
   const word = gradeWord(header.grade)
-  const term = String(header.term || '').trim()
+  const term = termLabel(header.term)
   const termBit = term ? ` ${term.toUpperCase()}` : ''
   const level = isForm(header.grade) ? 'FORM' : 'GRADE'
   return `${level} ${word}${termBit} SCHOOL BASED ASSESSMENT - ${year}`
@@ -75,7 +81,7 @@ function footerCode(header, year) {
   return [
     gradeLabel(header.grade),
     subjectLabel(header.subject),
-    String(header.term || '').trim(),
+    termLabel(header.term),
     String(year),
   ].filter(Boolean).join('/')
 }

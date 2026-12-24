@@ -232,3 +232,51 @@ export function scrollTargetFor({ navigationType, key } = {}) {
   if (navigationType !== 'POP') return 0
   return recallScroll(key)
 }
+
+// ── Asking before the browser's own back or forward ─────────────────────────
+//
+// A page with unsaved typing can ask before a link is followed, but the
+// browser's back button changes the URL first and tells the page afterwards,
+// and <BrowserRouter> has no useBlocker. So one listener, installed before the
+// router's (main.jsx), sees the event first. While a guard is set it keeps the
+// event from the router, returns the URL to the page still on screen, and asks
+// the guard. Nothing unmounts, so nothing typed is lost.
+
+let popGuard = null
+
+/**
+ * @param {(retry: () => void) => void} onBlocked called once per blocked press;
+ *   `retry` goes where the press was going, without asking again.
+ * @param {number|null} [idx] the history index of the page being guarded.
+ * @returns {() => void} disposer
+ */
+export function setPopGuard(onBlocked, idx = readHistoryIdx()) {
+  const entry = { onBlocked, idx, returning: false }
+  popGuard = typeof onBlocked === 'function' && Number.isInteger(idx) ? entry : null
+  return () => { if (popGuard === entry) popGuard = null }
+}
+
+/** Install the listener. Call once, before the router mounts. */
+export function installPopGuard(win = typeof window !== 'undefined' ? window : null) {
+  if (!win || typeof win.addEventListener !== 'function') return () => {}
+  const onPop = (event) => {
+    const guard = popGuard
+    if (!guard) return
+    const to = readHistoryIdx(event.state ?? win.history?.state ?? null)
+    // An entry the router did not write: let it through rather than guess.
+    if (to == null) return
+    event.stopImmediatePropagation()
+    if (to === guard.idx) { guard.returning = false; return }
+    const delta = to - guard.idx
+    const alreadyAsked = guard.returning
+    guard.returning = true
+    win.history.go(-delta)
+    if (alreadyAsked) return
+    guard.onBlocked(() => {
+      if (popGuard === guard) popGuard = null
+      win.history.go(delta)
+    })
+  }
+  win.addEventListener('popstate', onPop)
+  return () => win.removeEventListener('popstate', onPop)
+}

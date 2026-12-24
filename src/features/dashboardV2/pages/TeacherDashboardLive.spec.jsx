@@ -37,6 +37,7 @@ vi.mock('../../../contexts/AuthContext', () => ({
 }))
 // Reads Firestore; not under test here.
 vi.mock('../../teacherShell/components/TeacherTopBar', () => ({ default: () => <div data-testid="topbar" /> }))
+vi.mock('../../teacherShell/components/TeacherNotifications', () => ({ default: () => null }))
 vi.mock('../../teacherShell/hooks/useLoginSessionRecorder', () => ({ default: () => {} }))
 
 const hookData = {
@@ -104,7 +105,7 @@ describe('TeacherDashboardLive', () => {
     // The classic desktop workspace shows studio cards with saved pills
     expect(screen.getByRole('region', { name: 'Teacher Workspace' })).toBeInTheDocument()
     expect(screen.getByLabelText(/^Lesson Plans.*Open studio$/)).toBeInTheDocument()
-    expect(screen.getByText('4 SAVED')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /, 4 saved/ })).toBeInTheDocument()
     // Recent Documents card is back on desktop
     expect(screen.getByText('Living Things Lesson')).toBeInTheDocument()
     expect(screen.getByText('15 Jul — Term 2 • Week 10')).toBeInTheDocument()

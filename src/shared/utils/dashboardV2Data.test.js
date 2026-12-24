@@ -17,6 +17,8 @@ import {
   activityFromResources,
   teachingDaysLeft,
   termChipLabel,
+  checklistTitle,
+  schoolDayKey,
 } from './dashboardV2Data.js'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -62,22 +64,22 @@ const resources = [
 const docs = documentsFromResources(resources, { limit: 2, now: NOW })
 assert.equal(docs.length, 2)
 assert.equal(docs[0].title, 'End of Term 2 Test')
-assert.equal(docs[0].meta, 'Test Paper • Grade 4 • integrated science')
+assert.equal(docs[0].meta, 'Test Paper • Grade 4 • Integrated Science')
 assert.equal(docs[0].date, '5d ago')
 assert.equal(docs[0].status, 'Ready')
 assert.equal(docs[0].to, '/teacher/assessment-papers/a1/edit')
 
 const last = lastOpenedFromResources(resources, NOW)
-assert.equal(last.subject, 'integrated science')
+assert.equal(last.title, 'End of Term 2 Test')
+assert.equal(last.type, 'Test Paper')
 assert.equal(last.grade, 'Grade 4')
 assert.equal(last.ago, '5d ago')
-assert.equal(last.agoDays, 5)
 assert.equal(lastOpenedFromResources([], NOW), null)
-// Touched two hours ago → 0 whole days ("today" in the hero subline)
-assert.equal(
-  lastOpenedFromResources([{ ...resources[0], createdAt: NOW - 2 * 60 * 60 * 1000 }], NOW).agoDays,
-  0,
-)
+// An old paper edited today comes before a newer document nobody touched since.
+assert.equal(lastOpenedFromResources([
+  { id: 'a', title: 'New plan', tool: 'lesson_plan', createdAt: NOW - DAY },
+  { id: 'b', title: 'Old paper', tool: 'assessment', createdAt: NOW - 9 * DAY, modifiedAt: NOW - 1000 },
+], NOW).title, 'Old paper')
 
 // ── grade labels are resolved on read ────────────────────────────────
 // Regression: the dashboard printed whatever shape the writing studio stored,
@@ -95,7 +97,7 @@ for (const [stored, label] of gradeShapes) {
   const row = { ...resources[0], grade: stored }
   assert.equal(
     documentsFromResources([row], { limit: 1, now: NOW })[0].meta,
-    `Test Paper • ${label} • integrated science`,
+    `Test Paper • ${label} • Integrated Science`,
     `Recent Documents must render grade ${JSON.stringify(stored)} as ${label}`,
   )
   assert.equal(
@@ -109,8 +111,26 @@ for (const [stored, label] of gradeShapes) {
 assert.equal(lastOpenedFromResources([{ ...resources[0], grade: '' }], NOW).grade, '')
 assert.equal(
   documentsFromResources([{ ...resources[0], grade: '' }], { limit: 1, now: NOW })[0].meta,
-  'Test Paper • integrated science',
+  'Test Paper • Integrated Science',
 )
+
+// ── subject names are resolved on read ───────────────────────────────
+// Regression: rows read "Grade 5 • Mathematics Syllabus (Grades 4-6)" and
+// "Grade 5 • science" where My Library says Mathematics and Science.
+for (const [stored, label] of [
+  ['Mathematics Syllabus (Grades 4-6)', 'Mathematics'],
+  ['Science Syllabus (Grades 4-6)', 'Integrated Science'],
+  ['science', 'Science'],
+  ['social_studies', 'Social Studies'],
+  ['pre_mathematics_and_science', 'Pre-Mathematics and Science'],
+  ['English Language', 'English Language'],
+]) {
+  assert.equal(
+    documentsFromResources([{ ...resources[0], subject: stored }], { limit: 1, now: NOW })[0].meta,
+    `Test Paper • Grade 4 • ${label}`,
+    `Recent Documents and the header search must name ${JSON.stringify(stored)} ${label}`,
+  )
+}
 
 // ── saved counts ─────────────────────────────────────────────────────
 assert.deepEqual(
@@ -151,6 +171,18 @@ assert.equal(checklist.length, 2)
 assert.deepEqual(checklist[0], { id: 'focus', label: 'Weekly Forecast: 2 of 5 days prepared', done: 2, total: 5, to: '/x' })
 assert.deepEqual(checklistFromWeekPrep({ empty: true, rows: [] }), [])
 assert.deepEqual(checklistFromWeekPrep(null), [])
+
+// Between terms the forecast row waits for the term; planning rows stay.
+assert.deepEqual(
+  checklistFromWeekPrep({
+    mode: 'next-term',
+    rows: [
+      { key: 'scheme', label: 'Scheme of Work missing', done: 0, target: 1, to: '/s' },
+      { key: 'focus', label: 'Weekly Forecast: 0 of 5 days prepared', done: 0, target: 5, to: '/x' },
+    ],
+  }).map((row) => row.id),
+  ['scheme'],
+)
 
 // done can never exceed total in the view model
 const overdone = checklistFromWeekPrep({ rows: [{ key: 'k', label: 'l', done: 9, target: 5 }] })
@@ -221,6 +253,26 @@ assert.equal(termChipLabel({ termNumber: 2, weekNumber: 10 }, NOW), `${shortDate
 assert.equal(termChipLabel({ termNumber: 2 }, NOW), `${shortDate(NOW)} — Term 2`)
 assert.equal(termChipLabel(null, NOW), '')
 assert.equal(termChipLabel({}, NOW), '')
+// Between terms the calendar is week 1 of a term that has not opened yet, and
+// the chip must not say that week has started.
+const holiday = { termNumber: 1, weekNumber: 1, isActiveTermNow: false }
+assert.equal(termChipLabel({ ...holiday, daysToOpen: 18 }, NOW), 'Holiday, Term 1 opens in 18 days')
+assert.equal(termChipLabel({ ...holiday, daysToOpen: 1 }, NOW), 'Holiday, Term 1 opens tomorrow')
+assert.equal(termChipLabel(holiday, NOW), 'Holiday, Term 1 is next')
+assert.equal(checklistTitle(holiday), 'Get ready for Term 1')
+assert.equal(checklistTitle({ termNumber: 2, weekNumber: 3, isActiveTermNow: true }), 'This week’s checklist')
+assert.equal(checklistTitle(null), 'This week’s checklist')
+
+// ── school days (Today card) ─────────────────────────────────────────
+const schoolTerm = { open: '2027-01-11', close: '2027-04-09', holidays: [{ date: '2027-03-12' }] }
+const at = (y, m, d) => new Date(y, m - 1, d, 8).getTime()
+assert.equal(schoolDayKey(schoolTerm, at(2027, 1, 20)), 'wed')
+assert.equal(schoolDayKey(schoolTerm, at(2027, 1, 11)), 'mon')
+assert.equal(schoolDayKey(schoolTerm, at(2027, 4, 9)), 'fri')
+assert.equal(schoolDayKey(schoolTerm, at(2027, 1, 23)), null) // Saturday
+assert.equal(schoolDayKey(schoolTerm, at(2027, 3, 12)), null) // public holiday
+assert.equal(schoolDayKey(schoolTerm, at(2027, 1, 8)), null) // before it opens
+assert.equal(schoolDayKey(null, at(2027, 1, 20)), null)
 
 // ── AI recommendation chips ──────────────────────────────────────────
 // Regression: the chips were re-derived from the teacher's ACTIVE assignment

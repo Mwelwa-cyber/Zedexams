@@ -73,7 +73,12 @@ export default function ClassRegisterDetail() {
     setLoadError(false)
     getRegister(classId)
       .then((r) => { if (!cancelled) setReg(r) })
-      .catch((err) => { console.warn('[ClassRegisterDetail] load failed', err); if (!cancelled) setLoadError(true) })
+      .catch((err) => {
+        console.warn('[ClassRegisterDetail] load failed', err)
+        // The rules refuse a class that is gone just as they refuse somebody
+        // else's, so a refusal is "not found" and only the rest is a failure.
+        if (!cancelled) setLoadError(err?.code !== 'permission-denied')
+      })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [classId])
@@ -159,7 +164,15 @@ export default function ClassRegisterDetail() {
     return (
       <div role="alert" className="theme-card border border-red-300 rounded-radius-md p-8 text-center">
         <p className="theme-text font-black">Couldn&apos;t load this class</p>
-        <p className="theme-text-muted text-sm mt-2">Something went wrong. Refresh the page and try again.</p>
+        <p className="theme-text-muted text-sm mt-2">Your class is safe. Check your internet and try again.</p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="theme-accent-fill theme-on-accent rounded-xl px-5 py-2.5 text-sm font-black mt-4 mb-1"
+        >
+          Try again
+        </button>
+        <br />
         <Link to="/teacher/register" className="theme-accent-text text-sm font-black mt-2 inline-block">← Back to my classes</Link>
       </div>
     )
@@ -167,7 +180,8 @@ export default function ClassRegisterDetail() {
   if (!reg) {
     return (
       <div className="theme-card border theme-border rounded-radius-md p-8 text-center">
-        <p className="theme-text font-black">Class not found.</p>
+        <p className="theme-text font-black">Class not found</p>
+        <p className="theme-text-muted text-sm mt-2">This class was deleted, or it belongs to another account.</p>
         <Link to="/teacher/register" className="theme-accent-text text-sm font-black mt-2 inline-block">← Back to my classes</Link>
       </div>
     )

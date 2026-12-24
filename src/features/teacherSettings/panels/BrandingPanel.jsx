@@ -7,10 +7,10 @@ import FieldRow from '../components/fields/FieldRow'
 import UploadField from '../components/fields/UploadField'
 import { useSettingsSave } from '../lib/useSettingsSave'
 
-// Document branding: the images placed onto exports (logo / letterhead) and
-// the footer line. Uploads save immediately; the footer goes through the
-// Save bar. (A "default export format" picker used to live here but
-// controlled nothing — removed until exporters actually honour it.)
+// Document branding: the school logo and the footer line. The logo saves as
+// soon as it uploads; the footer goes through the Save bar. A letterhead upload
+// used to sit beside the logo, but no document prints one, so it is hidden;
+// schoolProfiles.letterheadUrl/letterheadPath keep what was uploaded.
 export default function BrandingPanel() {
   const { currentUser } = useAuth()
   const school = useSchoolProfileForm()
@@ -45,25 +45,17 @@ export default function BrandingPanel() {
       <SchoolProfileLoadError school={school} />
 
       <section className="tset-section">
-        <h2 className="tset-section__title">Images</h2>
+        <h2 className="tset-section__title">Logo</h2>
         <p className="tset-section__hint">
-          Uploaded images are placed onto your generated documents. PNG with a
-          transparent background works best for logos and letterheads.
+          A PNG with a see-through background looks best.
         </p>
         <div style={{ display: 'grid', gap: 18 }}>
           <UploadField
             title="School logo"
-            hint="Printed in the header of papers and plans."
+            hint="Printed at the top of test papers and attendance registers."
             url={school.form.schoolLogoUrl}
             disabled={blocked}
             {...makeUpload('schoolLogo', 'schoolLogoUrl', 'schoolLogoPath')}
-          />
-          <UploadField
-            title="Letterhead"
-            hint="A full-width banner used at the top of formal documents."
-            url={school.form.letterheadUrl}
-            disabled={blocked}
-            {...makeUpload('letterhead', 'letterheadUrl', 'letterheadPath')}
           />
         </div>
       </section>
@@ -75,7 +67,7 @@ export default function BrandingPanel() {
             label="Document footer"
             htmlFor="br-footer"
             full
-            help="A line printed at the bottom of generated papers (optional)."
+            help="A line printed at the bottom of your test papers. You can leave it empty."
           >
             <input
               id="br-footer"

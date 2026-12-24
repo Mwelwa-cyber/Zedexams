@@ -31,8 +31,15 @@ eq(subjectLabel('integrated_science'), 'Integrated Science', 'integrated_science
 eq(subjectLabel('Integrated Science'), 'Integrated Science', 'already-label passes through')
 eq(subjectLabel('social_studies'), 'Social Studies', 'social_studies → Social Studies')
 eq(subjectLabel('unknown_subject'), 'Unknown Subject', 'unknown slug title-cased')
+eq(subjectLabel('Mathematics Syllabus (Grades 4-6)'), 'Mathematics', "a syllabus book's title prints as its subject")
+eq(subjectLabel('Science Syllabus (Grades 4-6)'), 'Integrated Science', 'primary science by the name it is taught under')
 
 // --- buildDownloadName --------------------------------------------------
+eq(
+  buildDownloadName({ docType: 'Notes', grade: 'G4', subject: 'Science Syllabus (Grades 4-6)', topic: 'Plants' }),
+  'Grade 4 Integrated Science Notes - Plants.docx',
+  'no "Syllabus Grades 4 6" in a file name',
+)
 eq(
   buildDownloadName({ docType: 'Lesson Plan', grade: 'G4', subject: 'mathematics' }),
   'Grade 4 Mathematics Lesson Plan.docx',

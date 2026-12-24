@@ -335,25 +335,34 @@ exports.buildPaymentHandlers = (deps) => {
       // must refresh its quote and re-confirm with the buyer. Legacy clients
       // that send nothing skip the check (the server amount is charged either
       // way; this only protects the display promise).
+      //
+      // "Check again" is the exception to doing this first: a Pro to Max step
+      // that went through leaves the teacher on Max, where the same plan costs
+      // the full price, so the amounts differ BECAUSE they already paid. That
+      // tap looks for the earlier payment before the price is compared.
       const {
-        decideLockedInitiation, quoteMismatch, reuseInitiationMessage, statusLookupMessage,
+        decideLockedInitiation, resolveCheckAgainMs, quoteMismatch, reuseInitiationMessage, statusLookupMessage,
         classifyStatusCheck, isAmbiguousInitiationError, UNKNOWN_LENCO_STATUS,
       } = require("./paymentInitiationCore");
-      if (quoteMismatch(request.data?.expectedAmountZMW, amount)) {
-        const renewal = projectRenewalDate(user, planId);
-        throw new HttpsError(
-            "failed-precondition",
-            "The amount for this purchase has changed. Please review the updated amount.",
-            {
-              code: "quote-changed",
-              amountZMW: amount,
-              fullPriceZMW: Number(plan.priceZMW),
-              isUpgrade: quote.isUpgrade,
-              daysRemaining: quote.daysRemaining,
-              renewalDate: renewal ? renewal.toISOString() : null,
-            },
-        );
-      }
+      const checkAgainMs = resolveCheckAgainMs(request.data);
+      const refuseChangedQuote = () => {
+        if (quoteMismatch(request.data?.expectedAmountZMW, amount)) {
+          const renewal = projectRenewalDate(user, planId);
+          throw new HttpsError(
+              "failed-precondition",
+              "The amount for this purchase has changed. Please review the updated amount.",
+              {
+                code: "quote-changed",
+                amountZMW: amount,
+                fullPriceZMW: Number(plan.priceZMW),
+                isUpgrade: quote.isUpgrade,
+                daysRemaining: quote.daysRemaining,
+                renewalDate: renewal ? renewal.toISOString() : null,
+              },
+          );
+        }
+      };
+      if (checkAgainMs == null) refuseChangedQuote();
 
       const upgradeFields = quote.isUpgrade ? {
         isUpgrade: true,
@@ -382,7 +391,7 @@ exports.buildPaymentHandlers = (deps) => {
       // doc by a direct lookup (no query/index).
       const lockRef = db.collection("paymentLocks").doc(uid);
       const newPayRef = db.collection("payments").doc();
-      const runLockedInitiation = () => db.runTransaction(async (tx) => {
+      const readLocked = async (tx) => {
         const lockSnap = await tx.get(lockRef);
         const lock = lockSnap.exists ? (lockSnap.data() || {}) : null;
         let existing = null;
@@ -390,7 +399,10 @@ exports.buildPaymentHandlers = (deps) => {
           const paySnap = await tx.get(db.collection("payments").doc(String(lock.paymentId)));
           if (paySnap.exists) existing = {id: paySnap.id, data: paySnap.data() || {}};
         }
-        const decision = decideLockedInitiation({existing, planId, phone: rawPhone, beneficiaryUid});
+        return decideLockedInitiation({existing, planId, phone: rawPhone, beneficiaryUid, checkAgainMs});
+      };
+      const runLockedInitiation = () => db.runTransaction(async (tx) => {
+        const decision = await readLocked(tx);
         if (decision.action !== "create") return decision;
 
         tx.set(newPayRef, {
@@ -524,6 +536,52 @@ exports.buildPaymentHandlers = (deps) => {
         );
       };
 
+      // The reply for an attempt the lock already holds, or null when it holds
+      // none that can be reused.
+      const replyFromLock = (outcome) => {
+        if (outcome.action === "reuse-paid") {
+          const existing = outcome.payment.data;
+          return {
+            paymentId: outcome.payment.id,
+            reference: outcome.payment.id,
+            status: "successful",
+            requiresOtp: false,
+            amountZMW: Number(existing.amountZMW) || amount,
+            reused: true,
+            alreadyPaid: true,
+            message: "This payment was already completed — your access is active.",
+            authorization: null,
+          };
+        }
+        if (outcome.action === "reuse-pending") {
+          const existing = outcome.payment.data;
+          const existingStatus = String(existing.lencoStatus || "pending");
+          const reuseMessage = reuseInitiationMessage(existingStatus, existing.lencoMessage);
+          return {
+            paymentId: outcome.payment.id,
+            reference: outcome.payment.id,
+            status: existingStatus,
+            requiresOtp: existingStatus === "otp-required",
+            amountZMW: Number(existing.amountZMW) || amount,
+            reused: true,
+            message: reuseMessage,
+            authorization: null,
+          };
+        }
+        return null;
+      };
+
+      if (checkAgainMs != null) {
+        const found = await db.runTransaction(readLocked);
+        const reply = found.action === "verify" ?
+          await settleUnclearAttempt(found.payment) :
+          replyFromLock(found);
+        if (reply) return reply;
+        // Nothing was paid and nothing is waiting, so this starts a payment:
+        // now the price shown must be the price charged.
+        refuseChangedQuote();
+      }
+
       let outcome = await runLockedInitiation();
       if (outcome.action === "verify") {
         const reply = await settleUnclearAttempt(outcome.payment);
@@ -539,35 +597,8 @@ exports.buildPaymentHandlers = (deps) => {
         }
       }
 
-      if (outcome.action === "reuse-paid") {
-        const existing = outcome.payment.data;
-        return {
-          paymentId: outcome.payment.id,
-          reference: outcome.payment.id,
-          status: "successful",
-          requiresOtp: false,
-          amountZMW: Number(existing.amountZMW) || amount,
-          reused: true,
-          alreadyPaid: true,
-          message: "This payment was already completed — your access is active.",
-          authorization: null,
-        };
-      }
-      if (outcome.action === "reuse-pending") {
-        const existing = outcome.payment.data;
-        const existingStatus = String(existing.lencoStatus || "pending");
-        const reuseMessage = reuseInitiationMessage(existingStatus, existing.lencoMessage);
-        return {
-          paymentId: outcome.payment.id,
-          reference: outcome.payment.id,
-          status: existingStatus,
-          requiresOtp: existingStatus === "otp-required",
-          amountZMW: Number(existing.amountZMW) || amount,
-          reused: true,
-          message: reuseMessage,
-          authorization: null,
-        };
-      }
+      const reused = replyFromLock(outcome);
+      if (reused) return reused;
 
       const payRef = newPayRef;
       const reference = payRef.id;

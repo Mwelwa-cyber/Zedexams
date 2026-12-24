@@ -2553,7 +2553,9 @@ this section had already recorded:
   re-measured before the move: none. `ReminderPanel` likewise left the
   feature-slice row for `shared/components/`, because its live consumer is
   `teacherShell`'s top bar, mounted on every `/teacher/*` route, and its
-  closure is two modules with no teacher knowledge.
+  closure is two modules with no teacher knowledge. *(Since: `WelcomeToPro` was
+  removed and `ReminderPanel` deleted, both 2026-12; `/teacher/welcome-to-pro`
+  redirects to `/teacher/subscription`.)*
 
 **What `src/components/teacher/` still held after the migration, and why each
 file:** `TeacherGlassHeader.jsx` + `TeacherBottomNav.jsx` (dead, §R1 of the

@@ -386,7 +386,7 @@ export function trialDaysLeft(planState, now = new Date()) {
  * Chip text: `Free · 2 of 3 left` or `0 left` (teacher) / `Trial · 4 days left`
  * / `Grace · 2 days left` / `Premium`. `''` means "draw no chip".
  *
- * A teacher's chip counts AI generations and says "of N" so the cap is visible
+ * A teacher's chip counts documents made with AI and says "of N" so the cap is visible
  * without opening anything; "Grace" alone told nobody what it meant.
  *
  * A learner on the free plan has NO chip (2026-12, owner decision). It read
@@ -408,6 +408,8 @@ export function planChipLabel(planState, now = new Date()) {
   }
   if (planState.unlocked) return 'Premium'
   if (planState.role !== 'teacher') return ''
+  // Until the counts load the cap is 0, and "0 left" would be untrue.
+  if (!teacherCapLoaded(planState)) return 'Free'
   const left = quotaLeft(planState, 'aiGenerationsThisMonth')
   if (!Number.isFinite(left)) return 'Free'
   if (left <= 0) return '0 left'
@@ -430,7 +432,7 @@ export function planChipHint(planState, now = new Date()) {
     const cap = Number(planState.quotas?.aiGenerationsThisMonth)
     if (!Number.isFinite(cap) || cap <= 0) return ''
     const left = quotaLeft({ ...planState, unlocked: false }, 'aiGenerationsThisMonth')
-    return ` On the free plan you have ${left} of ${cap} AI generations left this month.`
+    return ` On the free plan you can make ${left} of ${cap} documents with AI this month.`
   }
   if (planState.plan === 'trial' && planState.role !== 'teacher') {
     return 'Free trial: every past paper, note and result for your grade is open. After that you go back to the free plan unless you choose one.'
@@ -446,7 +448,15 @@ export function planChipHint(planState, now = new Date()) {
     return `Your subscription has ended, but everything still works ${when} while you renew.${freeLine()}`
   }
   if (planState.unlocked) return 'Premium: everything is unlocked.'
-  return isTeacher ? 'Free plan: AI generations left this month.' : ''
+  if (!isTeacher) return ''
+  return teacherCapLoaded(planState)
+    ? 'Free plan: documents you can still make with AI this month.'
+    : 'You are on the Free plan.'
+}
+
+/** The Free plan always allows something, so a cap of 0 means "not loaded". */
+function teacherCapLoaded(planState) {
+  return Number(planState?.quotas?.aiGenerationsThisMonth) > 0
 }
 
 /** Chip tone, so the header does not re-derive "is this the amber one". */
@@ -457,6 +467,7 @@ export function planChipTone(planState) {
   if (planState.plan === 'trial') return 'free'
   if (planState.status === PLAN_STATUS.GRACE) return 'warn'
   if (planState.unlocked) return 'premium'
+  if (planState.role === 'teacher' && !teacherCapLoaded(planState)) return 'free'
   const key = planState.role === 'teacher' ? 'aiGenerationsThisMonth' : 'papersThisWeek'
   return quotaLeft(planState, key) > 0 ? 'free' : 'warn'
 }

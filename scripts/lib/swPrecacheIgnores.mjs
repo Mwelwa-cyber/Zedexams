@@ -46,6 +46,13 @@ export const PRECACHE_GLOB_IGNORES = [
   //   ClassTimetableStudio — teacher studio routes (src/app/routes/teacherRoutes.jsx)
   '**/seedImport-*.js',
   '**/TeacherNotesGuides-*.js',
+  // The Teacher's Guides themselves, one file per group of topics, named by
+  // subject in src/features/notes/guides/data, and what the page loads on a tap.
+  '**/{eng,math,sci,soc}_[0-9a-z]*-*.js',
+  '**/heldNotes-*.js',
+  '**/QuizPreview-*.js',
+  '**/noteQuizToPdf-*.js',
+  '**/SyllabiLibrary-*.js',
   '**/AssessmentStudio-*.js',
   '**/LessonPlanStudio-*.js',
   '**/ClassTimetableStudio-*.js',

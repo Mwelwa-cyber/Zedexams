@@ -41,6 +41,9 @@ const REUSE_WINDOW_MS = 3 * 60 * 1000;
 // settles the doc), so a new attempt needs no lookup.
 const VERIFY_WINDOW_MS = 30 * 60 * 1000;
 
+// The longest a "Check again" tap may look back for a payment already made.
+const CHECK_AGAIN_MAX_MS = 24 * 60 * 60 * 1000;
+
 // lencoStatus stamped when the call that starts a collection failed in a way
 // that does not tell us whether Lenco received it (network error, timeout,
 // 5xx, 429). The doc stays `pending`, so the webhook, the client's poll and
@@ -120,6 +123,13 @@ function classifyStatusCheck({response, error} = {}) {
  * @param {string|null} [args.beneficiaryUid]
  *   The account the purchase CREDITS, when that is not the payer — a
  *   guardian buying for a child. Absent/null on every ordinary payment.
+ * @param {number|null} [args.checkAgainMs]
+ *   Set when the buyer tapped "Check again" after a payment whose start gave
+ *   no clear answer: how long ago they first tapped Pay (see
+ *   resolveCheckAgainMs). They are asking about THAT payment, so a paid one is
+ *   found however long the prompt took, and an unsettled one is always looked
+ *   up. null on an ordinary tap of Pay, where an older paid attempt is a
+ *   finished purchase and a new one is a renewal.
  * @param {number} [args.nowMs]
  * @param {number} [args.reuseWindowMs]
  * @param {number} [args.verifyWindowMs]
@@ -132,7 +142,7 @@ function classifyStatusCheck({response, error} = {}) {
  *   a second prompt on the buyer's phone.
  */
 function decideLockedInitiation({
-  existing, planId, phone, beneficiaryUid = null,
+  existing, planId, phone, beneficiaryUid = null, checkAgainMs = null,
   nowMs = Date.now(), reuseWindowMs = REUSE_WINDOW_MS,
   verifyWindowMs = VERIFY_WINDOW_MS,
 } = {}) {
@@ -162,6 +172,22 @@ function decideLockedInitiation({
   if (created == null || nowMs < created - 60 * 1000) return CREATE;
   const ageMs = nowMs - created;
   const lencoStatus = String(d.lencoStatus || "pending");
+
+  if (checkAgainMs != null) {
+    // A payment that was made, or that settled, since the buyer first tapped
+    // Pay is the one they are asking about. The reuse window is added because
+    // that first tap may itself have resumed an attempt that much older.
+    const lastMoved = Math.max(created, toMillis(d.confirmedAt) || 0);
+    const isThisPurchase = nowMs - lastMoved <= checkAgainMs + reuseWindowMs;
+    if (isThisPurchase) {
+      if (d.status === "successful" || d.status === "confirmed") {
+        return {action: "reuse-paid", payment: existing};
+      }
+      if (d.status === "amount_mismatch" || (d.status === "pending" && lencoStatus !== "failed")) {
+        return {action: "verify", payment: existing};
+      }
+    }
+  }
 
   // Collected, but for the wrong amount, so the access was withheld. The money
   // IS gone: ask Lenco again (which re-checks it) rather than charge twice.
@@ -207,6 +233,22 @@ function decideLockedInitiation({
 
   // Failed / declined → a retry is a legitimate new attempt.
   return CREATE;
+}
+
+/**
+ * How far back a "Check again" tap looks, in milliseconds, or null when the
+ * request is an ordinary tap of Pay. The app sends how long ago the buyer first
+ * tapped Pay (a length of time, so a wrong phone clock does not matter). It can
+ * only ever find the caller's own earlier payment, never start one.
+ *
+ * @param {{checkAgain?: boolean, startedAgoMs?: number}|null|undefined} data
+ * @returns {number|null}
+ */
+function resolveCheckAgainMs(data) {
+  if (data?.checkAgain !== true) return null;
+  const ago = Number(data.startedAgoMs);
+  if (data.startedAgoMs == null || !Number.isFinite(ago) || ago < 0) return VERIFY_WINDOW_MS;
+  return Math.min(ago, CHECK_AGAIN_MAX_MS);
 }
 
 /**
@@ -319,6 +361,7 @@ module.exports = {
   classifyStatusCheck,
   findPossibleDuplicateCharges,
   decideLockedInitiation,
+  resolveCheckAgainMs,
   quoteMismatch,
   reuseInitiationMessage,
   statusLookupMessage,

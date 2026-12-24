@@ -7,9 +7,10 @@ import HelpSupportPage from './HelpSupportPage'
 
 // The real dialogs import firebase; stub them and assert on open/source.
 const contactCalls = []
+const contactProps = { current: null }
 vi.mock('../../marketing', () => ({
-  ContactDialog: ({ open, source }) => {
-    if (open) contactCalls.push(source)
+  ContactDialog: ({ open, source, sender, title, messagePlaceholder }) => {
+    if (open) { contactCalls.push(source); contactProps.current = { sender, title, messagePlaceholder } }
     return open ? <div role="dialog" aria-label={`contact:${source}`} /> : null
   },
 }))
@@ -79,6 +80,10 @@ describe('HelpSupportPage', () => {
     renderPage()
     await user.click(screen.getByRole('button', { name: /Report a problem/ }))
     expect(screen.getByRole('dialog', { name: 'contact:teacher-help-report' })).toBeInTheDocument()
+    // We know who is asking, and the window says what the card said.
+    expect(contactProps.current.sender).toEqual({ name: 'Bwalya Chanda', email: 'bwalya@example.com', role: 'teacher' })
+    expect(contactProps.current.title).toBe('Report a problem')
+    expect(contactProps.current.messagePlaceholder).toMatch(/what went wrong/i)
 
     await user.click(screen.getByRole('button', { name: /Suggest a feature/ }))
     expect(screen.getByRole('dialog', { name: 'feedback:teacher-help' })).toBeInTheDocument()

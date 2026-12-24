@@ -3,6 +3,8 @@ import { stagesForEditing, writeStageDraft, toLines } from '../lib/planShape'
 import { reviseLessonSection, messageFromReviseError } from '../../../utils/reviseLessonSection'
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
 import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
+import { PlanDetailsCard } from './PlanDetailsCard'
+import '../styles/studioParts.css'
 
 /**
  * LessonPlanEditor — manual + AI-assisted editor for a generated lesson plan.
@@ -18,6 +20,8 @@ import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
  *   curriculumMode — 'cbc' | 'previous'
  *   context        — { grade, subject, topic, subtopic } for AI grounding
  *   onChange       — (nextPlanJson) => void
+ *   details        — the plan's printed header (teacher, school, class, date…)
+ *   onDetailsChange — (patch) => void; without it the details card is not shown
  */
 
 const QUICK_ACTIONS = [
@@ -37,7 +41,28 @@ const labelCls =
 const inputCls =
   'w-full rounded-lg border border-[#d9cfc3] bg-[#fbf9f5] px-3 py-2 text-[14px] ' +
   'text-[#3d3530] leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-400/60 ' +
-  'focus:border-blue-400 resize-y'
+  'focus:border-blue-400'
+
+/** A text box as tall as its text, so nothing typed is hidden. */
+function GrowTextarea({ value, className = '', ...props }) {
+  return (
+    <div className={`lpe-grow ${className}`} data-value={value}>
+      <textarea value={value} className={inputCls} {...props} />
+    </div>
+  )
+}
+
+/** The same for one line of text: it wraps on a narrow screen, but holds no new lines. */
+function GrowLine({ onChange, ...props }) {
+  return (
+    <GrowTextarea
+      rows={1}
+      {...props}
+      onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
+      onChange={(e) => onChange(e.target.value.replace(/\s*\n\s*/g, ' '))}
+    />
+  )
+}
 
 function AiSparkIcon() {
   return (
@@ -168,11 +193,12 @@ function TextField({ label, sectionLabel, value, rows = 3, curriculumMode, conte
   return (
     <div className={cardCls}>
       <label className={labelCls}>{label}</label>
-      <textarea
+      <GrowTextarea
         rows={rows}
         value={value || ''}
+        aria-label={label}
         onChange={(e) => onChange(e.target.value)}
-        className={`${inputCls} mt-1.5`}
+        className="mt-1.5"
       />
       <AiEditControl
         kind="text"
@@ -186,7 +212,7 @@ function TextField({ label, sectionLabel, value, rows = 3, curriculumMode, conte
   )
 }
 
-function ListField({ label, sectionLabel, items, curriculumMode, context, onChange, placeholder }) {
+function ListField({ label, sectionLabel, items, curriculumMode, context, onChange, onRemoved, placeholder }) {
   const list = Array.isArray(items) ? items : toLines(items)
 
   function update(i, val) {
@@ -196,6 +222,8 @@ function ListField({ label, sectionLabel, items, curriculumMode, context, onChan
   }
   function remove(i) {
     onChange(list.filter((_, idx) => idx !== i))
+    // An empty row holds nothing worth bringing back.
+    if (String(list[i] ?? '').trim()) onRemoved?.(i, list[i])
   }
   function move(i, dir) {
     const j = i + dir
@@ -213,32 +241,32 @@ function ListField({ label, sectionLabel, items, curriculumMode, context, onChan
       <label className={labelCls}>{label}</label>
       <div className="mt-1.5 space-y-2">
         {list.length === 0 && (
-          <p className="text-[13px] italic text-[#9e8e7e]">No items yet — add one or ask the AI to draft them.</p>
+          <p className="text-[13px] italic text-[#9e8e7e]">Nothing here yet. Add an item, or ask the AI to write some.</p>
         )}
         {list.map((item, i) => (
           <div key={i} className="flex items-start gap-1.5">
             <span className="mt-2 select-none text-[12px] font-semibold text-[#bcae9c]">{i + 1}.</span>
-            <textarea
+            <GrowTextarea
               rows={1}
               value={item}
+              aria-label={`${sectionLabel || label}, item ${i + 1}`}
               onChange={(e) => update(i, e.target.value)}
               placeholder={placeholder}
-              className={`${inputCls} min-h-[38px]`}
             />
             <div className="flex flex-col">
               <button type="button" onClick={() => move(i, -1)} disabled={i === 0}
-                title="Move up"
-                className="rounded p-0.5 text-[#9e8e7e] hover:bg-[#f0ebe4] disabled:opacity-30">
+                title="Move up" aria-label="Move up"
+                className="grid h-7 w-8 place-items-center rounded sm:h-5 sm:w-5 text-[#9e8e7e] hover:bg-[#f0ebe4] disabled:opacity-30">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="18 15 12 9 6 15" /></svg>
               </button>
               <button type="button" onClick={() => move(i, 1)} disabled={i === list.length - 1}
-                title="Move down"
-                className="rounded p-0.5 text-[#9e8e7e] hover:bg-[#f0ebe4] disabled:opacity-30">
+                title="Move down" aria-label="Move down"
+                className="grid h-7 w-8 place-items-center rounded sm:h-5 sm:w-5 text-[#9e8e7e] hover:bg-[#f0ebe4] disabled:opacity-30">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
               </button>
             </div>
-            <button type="button" onClick={() => remove(i)} title="Remove"
-              className="mt-0.5 rounded p-1 text-[#c0796f] hover:bg-red-50">
+            <button type="button" onClick={() => remove(i)} title="Remove" aria-label="Remove item"
+              className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded sm:h-7 sm:w-7 text-[#c0796f] hover:bg-red-50">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
             </button>
           </div>
@@ -263,7 +291,7 @@ function ListField({ label, sectionLabel, items, curriculumMode, context, onChan
   )
 }
 
-function StageEditor({ stage, index, total, stageName, curriculumMode, context, onChange, onMove, onRemove }) {
+function StageEditor({ stage, index, total, stageName, curriculumMode, context, onChange, onMove, onRemove, onItemRemoved }) {
   const learnerLabel = curriculumMode === 'previous' ? "Pupils' Activities" : "Learners' Activities"
   // Only the field that changed goes up. An AI edit answers many seconds after
   // it was asked for, and sending this render's whole stage back would undo
@@ -271,35 +299,37 @@ function StageEditor({ stage, index, total, stageName, curriculumMode, context, 
   const set = onChange
   return (
     <div className="rounded-xl border border-[#e0d6c8] bg-[#fbf9f5] p-4 mb-3">
-      <div className="flex items-center gap-2 mb-3">
+      {/* On a phone the name takes its own line and the controls sit under it. */}
+      <div className="flex flex-wrap items-center gap-2 mb-3">
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#5c4a3a] text-[12px] font-bold text-white">{index + 1}</span>
-        <input
-          type="text"
+        <GrowLine
           value={stage.name || ''}
-          onChange={(e) => set('name', e.target.value)}
+          onChange={(v) => set('name', v)}
           placeholder="Stage name (e.g. INTRODUCTION)"
-          className="flex-1 rounded-lg border border-[#d9cfc3] bg-white px-2.5 py-1.5 text-[14px] font-bold text-[#3d3530] uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-blue-400/60"
+          aria-label={`Name of stage ${index + 1}`}
+          className="lpe-stage-name"
         />
-        <div className="flex items-center gap-1 rounded-lg border border-[#d9cfc3] bg-white px-2 py-1">
+        <div className="mr-auto flex items-center gap-1 rounded-lg border border-[#d9cfc3] bg-white px-2 py-1 sm:mr-0">
           <input
             type="number"
             min="0"
+            aria-label={`Minutes for stage ${index + 1}`}
             value={stage.durationMinutes || ''}
             onChange={(e) => set('durationMinutes', Math.max(0, Number(e.target.value) || 0))}
             className="w-12 bg-transparent text-right text-[13px] text-[#3d3530] focus:outline-none"
           />
           <span className="text-[12px] text-[#9e8e7e]">min</span>
         </div>
-        <button type="button" onClick={() => onMove(index, -1)} disabled={index === 0} title="Move stage up"
-          className="rounded p-1 text-[#9e8e7e] hover:bg-[#f0ebe4] disabled:opacity-30">
+        <button type="button" onClick={() => onMove(index, -1)} disabled={index === 0} title="Move stage up" aria-label="Move stage up"
+          className="grid h-10 w-10 place-items-center rounded sm:h-7 sm:w-7 text-[#9e8e7e] hover:bg-[#f0ebe4] disabled:opacity-30">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="18 15 12 9 6 15" /></svg>
         </button>
-        <button type="button" onClick={() => onMove(index, 1)} disabled={index === total - 1} title="Move stage down"
-          className="rounded p-1 text-[#9e8e7e] hover:bg-[#f0ebe4] disabled:opacity-30">
+        <button type="button" onClick={() => onMove(index, 1)} disabled={index === total - 1} title="Move stage down" aria-label="Move stage down"
+          className="grid h-10 w-10 place-items-center rounded sm:h-7 sm:w-7 text-[#9e8e7e] hover:bg-[#f0ebe4] disabled:opacity-30">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
         </button>
-        <button type="button" onClick={() => onRemove(index)} title="Remove stage"
-          className="rounded p-1 text-[#c0796f] hover:bg-red-50">
+        <button type="button" onClick={() => onRemove(index)} title="Remove stage" aria-label="Remove stage"
+          className="grid h-10 w-10 place-items-center rounded sm:h-7 sm:w-7 text-[#c0796f] hover:bg-red-50">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
         </button>
       </div>
@@ -312,6 +342,7 @@ function StageEditor({ stage, index, total, stageName, curriculumMode, context, 
         context={context}
         placeholder="Ask learners to…"
         onChange={(v) => set('teacherActivities', v)}
+        onRemoved={(i, item) => onItemRemoved('teacherActivities', i, item)}
       />
       <ListField
         label={learnerLabel}
@@ -321,6 +352,7 @@ function StageEditor({ stage, index, total, stageName, curriculumMode, context, 
         context={context}
         placeholder="Discuss…"
         onChange={(v) => set('learnerActivities', v)}
+        onRemoved={(i, item) => onItemRemoved('learnerActivities', i, item)}
       />
       <ListField
         label="Assessment Criteria"
@@ -330,6 +362,7 @@ function StageEditor({ stage, index, total, stageName, curriculumMode, context, 
         context={context}
         placeholder="Learner correctly…"
         onChange={(v) => set('assessmentCriteria', v)}
+        onRemoved={(i, item) => onItemRemoved('assessmentCriteria', i, item)}
       />
     </div>
   )
@@ -343,7 +376,12 @@ function newStageId() {
   return `stage-${stageIdCounter}`
 }
 
-export default function LessonPlanEditor({ planJson, curriculumMode = 'cbc', context = {}, onChange, latestPlan }) {
+/** How long "Undo" stays after something is removed. */
+const UNDO_MS = 8000
+
+export default function LessonPlanEditor({
+  planJson, curriculumMode = 'cbc', context = {}, onChange, latestPlan, details = null, onDetailsChange,
+}) {
   // Keep a ref to the latest plan so the per-field setters always merge into
   // current state even if several edits land in the same tick.
   const planRef = useRef(planJson)
@@ -388,7 +426,7 @@ export default function LessonPlanEditor({ planJson, curriculumMode = 'cbc', con
   const stages = useMemo(() => stagesForEditing(plan), [plan])
   const [stageIds, setStageIds] = useState(() => stages.map(() => newStageId()))
   if (stageIds.length !== stages.length) {
-    // The plan was replaced from outside (a new generation, say).
+    // The plan was replaced from outside.
     setStageIds(stages.map((_, i) => stageIds[i] || newStageId()))
   }
   const stageIdsRef = useRef(stageIds)
@@ -428,9 +466,42 @@ export default function LessonPlanEditor({ planJson, curriculumMode = 'cbc', con
     ;[next[index], next[j]] = [next[j], next[index]]
     commitStages(next)
   }
+  // The last thing removed, and how to put it back where it was. Everything
+  // else typed since stays as it is.
+  const [undo, setUndo] = useState(null)
+  useEffect(() => {
+    if (!undo) return undefined
+    const timer = setTimeout(() => setUndo(null), UNDO_MS)
+    return () => clearTimeout(timer)
+  }, [undo])
+  const insertAt = (list, index, item) => [...list.slice(0, index), item, ...list.slice(index)]
+
   function removeStage(index) {
-    commitStages(stageRows().filter((_, i) => i !== index))
+    const rows = stageRows()
+    const gone = rows[index]
+    commitStages(rows.filter((_, i) => i !== index))
+    setUndo({
+      text: 'Stage removed.',
+      run: () => commitStages(insertAt(stageRows(), index, gone)),
+    })
   }
+  function offerItemUndo(read, write) {
+    return (index, item) => setUndo({
+      text: 'Item removed.',
+      run: () => write(insertAt(read(), index, item)),
+    })
+  }
+  const undoField = (key) => offerItemUndo(
+    () => { const v = planRef.current?.[key]; return Array.isArray(v) ? v : toLines(v) },
+    (list) => setField(key, list),
+  )
+  const undoStageItem = (id) => (field, index, item) => offerItemUndo(
+    () => {
+      const [stage] = stagesForEditing({ stages: [currentStages()[stageIdsRef.current.indexOf(id)] || {}] })
+      return stage?.[field] || []
+    },
+    (list) => setStage(id, field, list),
+  )(index, item)
   function addStage() {
     commitStages([...stageRows(), { id: newStageId(), raw: {} }])
   }
@@ -439,15 +510,14 @@ export default function LessonPlanEditor({ planJson, curriculumMode = 'cbc', con
 
   return (
     <div className="w-full max-w-3xl">
-      <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-800">
-        Editing changes the plan everywhere — the preview, Print and Word export all use your edits. Lesson details
-        (teacher, school, date, format) stay in the sidebar on the left.
-      </div>
+      {details && typeof onDetailsChange === 'function' && (
+        <PlanDetailsCard details={details} onChange={onDetailsChange} />
+      )}
 
       {has('generalCompetences') && (
         <ListField label="General Competences" items={plan.generalCompetences}
           curriculumMode={curriculumMode} context={context}
-          onChange={(v) => setField('generalCompetences', v)} placeholder="e.g. Critical Thinking" />
+          onChange={(v) => setField('generalCompetences', v)} onRemoved={undoField('generalCompetences')} placeholder="e.g. Critical Thinking" />
       )}
       {has('specificCompetence') && (
         <TextField label="Specific Competence" value={plan.specificCompetence} rows={2}
@@ -462,7 +532,7 @@ export default function LessonPlanEditor({ planJson, curriculumMode = 'cbc', con
       {has('specificOutcomes') && (
         <ListField label="Specific Outcomes" items={plan.specificOutcomes}
           curriculumMode={curriculumMode} context={context}
-          onChange={(v) => setField('specificOutcomes', v)} placeholder="By the end, pupils can…" />
+          onChange={(v) => setField('specificOutcomes', v)} onRemoved={undoField('specificOutcomes')} placeholder="By the end, pupils can…" />
       )}
 
       <TextField label="Lesson Goal" value={plan.lessonGoal} rows={2}
@@ -487,7 +557,7 @@ export default function LessonPlanEditor({ planJson, curriculumMode = 'cbc', con
       {has('references') && (
         <ListField label="References" items={plan.references}
           curriculumMode={curriculumMode} context={context}
-          onChange={(v) => setField('references', v)} placeholder="Syllabus p. …" />
+          onChange={(v) => setField('references', v)} onRemoved={undoField('references')} placeholder="Syllabus p. …" />
       )}
 
       {has('learningEnvironment') && (
@@ -497,8 +567,8 @@ export default function LessonPlanEditor({ planJson, curriculumMode = 'cbc', con
             {['natural', 'artificial', 'technological'].map((sub) => (
               <div key={sub}>
                 <span className="text-[12px] font-semibold capitalize text-[#7a6d5d]">{sub}</span>
-                <input type="text" value={env[sub] || ''} onChange={(e) => setEnv(sub, e.target.value)}
-                  className={`${inputCls} mt-0.5`} />
+                <GrowLine value={env[sub] || ''} onChange={(v) => setEnv(sub, v)}
+                  aria-label={`Learning environment, ${sub}`} className="mt-0.5" />
               </div>
             ))}
           </div>
@@ -508,12 +578,12 @@ export default function LessonPlanEditor({ planJson, curriculumMode = 'cbc', con
       {has('materials') && (
         <ListField label="Teaching & Learning Materials" items={plan.materials}
           curriculumMode={curriculumMode} context={context}
-          onChange={(v) => setField('materials', v)} placeholder="e.g. counters, chart" />
+          onChange={(v) => setField('materials', v)} onRemoved={undoField('materials')} placeholder="e.g. counters, chart" />
       )}
       {has('tlAids') && !has('materials') && (
         <ListField label="Teaching & Learning Aids" items={plan.tlAids}
           curriculumMode={curriculumMode} context={context}
-          onChange={(v) => setField('tlAids', v)} placeholder="e.g. counters, chart" />
+          onChange={(v) => setField('tlAids', v)} onRemoved={undoField('tlAids')} placeholder="e.g. counters, chart" />
       )}
       {has('expectedStandard') && (
         <TextField label="Expected Standard" value={plan.expectedStandard} rows={2}
@@ -541,6 +611,7 @@ export default function LessonPlanEditor({ planJson, curriculumMode = 'cbc', con
           onChange={(field, value) => setStage(stageIds[i], field, value)}
           onMove={moveStage}
           onRemove={removeStage}
+          onItemRemoved={undoStageItem(stageIds[i])}
         />
       ))}
 
@@ -558,6 +629,13 @@ export default function LessonPlanEditor({ planJson, curriculumMode = 'cbc', con
         <TextField label="Extension Activity" value={plan.extensionActivity} rows={2}
           curriculumMode={curriculumMode} context={context}
           onChange={(v) => setField('extensionActivity', v)} />
+      )}
+
+      {undo && (
+        <div className="lpe-undo" role="status">
+          <span>{undo.text}</span>
+          <button type="button" onClick={() => { undo.run(); setUndo(null) }}>Undo</button>
+        </div>
       )}
     </div>
   )

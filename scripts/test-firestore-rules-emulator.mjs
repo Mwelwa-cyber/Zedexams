@@ -388,6 +388,26 @@ async function main() {
       tokens: 1234, // server-only field present on the seeded (Cloud-Function) doc
     })
 
+    // Lesson plans carry their content in data/html/meta, which their owner may
+    // save again. One saved by the studio, one still being written, and a
+    // server document that also has a `data` map but is not a lesson plan.
+    for (const [id, extra] of Object.entries({
+      gen_plan_a: { tool: 'lesson_plan', status: 'complete' },
+      gen_plan_a_old: { tool: 'lesson-plan', status: 'complete' },
+      gen_plan_a_running: { tool: 'lesson_plan', status: 'generating' },
+      gen_worksheet_a: { tool: 'worksheet', status: 'complete' },
+    })) {
+      await setDoc(doc(db, 'aiGenerations', id), {
+        ownerUid: TEACHER_A,
+        visibility: 'private',
+        inputs: { grade: 'Grade 5' },
+        data: { lessonGoal: 'Old goal' },
+        html: '<p>Old goal</p>',
+        meta: { klass: '5A' },
+        ...extra,
+      })
+    }
+
     // Assessment owned by TEACHER_A — owner/admin read only, teacher-or-above
     // create/update scoped to their own createdBy.
     await setDoc(doc(db, 'assessments', 'assess_teacher_a'), {
@@ -2018,6 +2038,46 @@ async function main() {
     await assertFails(updateDoc(doc(teacherA, 'aiGenerations', 'gen_teacher_a'), {
       tool: 'assessment',
     }))
+  })
+
+  const planEdit = (over = {}) => ({
+    data: { lessonGoal: 'New goal' }, html: '<p>New goal</p>', meta: { klass: '5B' }, teacherEdited: true, ...over,
+  })
+
+  await test('owner CAN save changes to their own lesson plan (content fields)', async () => {
+    await assertSucceeds(updateDoc(doc(teacherA, 'aiGenerations', 'gen_plan_a'), planEdit()))
+    await assertSucceeds(updateDoc(doc(teacherA, 'aiGenerations', 'gen_plan_a_old'), planEdit()))
+  })
+
+  await test('nobody else can change a lesson plan’s content', async () => {
+    await assertFails(updateDoc(doc(teacherB, 'aiGenerations', 'gen_plan_a'), planEdit()))
+    await assertFails(updateDoc(doc(learnerA, 'aiGenerations', 'gen_plan_a'), planEdit()))
+    await assertFails(updateDoc(doc(guest, 'aiGenerations', 'gen_plan_a'), planEdit()))
+  })
+
+  await test('a lesson plan content save cannot carry any other field with it', async () => {
+    const ref = doc(teacherA, 'aiGenerations', 'gen_plan_a')
+    for (const extra of [
+      { ownerUid: TEACHER_B }, { tool: 'worksheet' }, { status: 'generating' },
+      { inputs: { grade: 'Grade 6' } }, { tokensIn: 1 }, { costUsdCents: 0 },
+      { visibility: 'public' }, { createdAt: serverTimestamp() },
+    ]) {
+      // A new goal each time, so the content really changes beside the extra field.
+      await assertFails(updateDoc(ref, planEdit({ data: { lessonGoal: 'Third goal' }, ...extra })))
+    }
+  })
+
+  await test('a lesson plan content save must keep its shapes and size limit', async () => {
+    const ref = doc(teacherA, 'aiGenerations', 'gen_plan_a')
+    await assertFails(updateDoc(ref, planEdit({ data: 'text' })))
+    await assertFails(updateDoc(ref, planEdit({ meta: ['x'] })))
+    await assertFails(updateDoc(ref, planEdit({ html: { a: 1 } })))
+    await assertFails(updateDoc(ref, planEdit({ html: 'x'.repeat(900001) })))
+  })
+
+  await test('content fields stay closed on other tools and on unfinished plans', async () => {
+    await assertFails(updateDoc(doc(teacherA, 'aiGenerations', 'gen_worksheet_a'), planEdit()))
+    await assertFails(updateDoc(doc(teacherA, 'aiGenerations', 'gen_plan_a_running'), planEdit()))
   })
 
   // ── assessments/{assessmentId} — teacher tenant isolation ────
@@ -4060,6 +4120,20 @@ async function main() {
     // ratingCount describing a different set of ratings than exists.
     await assertFails(setDoc(doc(teacherA, 'lessonPlanTemplates', 'tpl_fractions', 'ratings', TEACHER_A), { rating: 5 }))
     await assertFails(setDoc(doc(admin, 'lessonPlanTemplates', 'tpl_fractions', 'ratings', TEACHER_A), { rating: 5 }))
+  })
+
+  await test('a teacher CAN turn sharing their lesson plans off and on, for themselves only', async () => {
+    // The Template Bank trigger reads this field; see templateSharing.js.
+    await assertSucceeds(updateDoc(doc(teacherA, 'users', TEACHER_A), { shareLessonPlans: false }))
+    await assertSucceeds(updateDoc(doc(teacherA, 'users', TEACHER_A), { shareLessonPlans: true }))
+    await assertFails(updateDoc(doc(learnerA, 'users', TEACHER_A), { shareLessonPlans: false }))
+  })
+
+  await test('nobody reads the old copies kept by cleanup:shared-plans, not even an admin', async () => {
+    // They hold the private text the clean-up took out.
+    for (const who of [teacherA, admin]) {
+      await assertFails(getDoc(doc(who, 'backups', 'shared_plans', 'docs', 'tpl_fractions_1')))
+    }
   })
 
   // ── the four collections one finished game round writes ──────

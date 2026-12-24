@@ -210,8 +210,8 @@ async function caught(promise) {
   ok("Free monthly throw points at Pro (raises the cap)", e2.details.upgradeTo === "pro");
   ok("monthly throw carries resetsAt", typeof e2.details.resetsAt === "string");
   ok("daily throw names today's use and the cap",
-    /used 2 of your 2 generations for today on the Free plan/.test(e6.message));
-  ok("daily throw says when it starts again", /02:00 in Zambia/.test(e6.message));
+    /made 2 of 2 with AI today on the Free plan/.test(e6.message));
+  ok("daily throw says when it starts again", /The next day starts at 02:00\./.test(e6.message));
   ok("Free daily throw points at Pro", e6.details.upgradeTo === "pro");
 
   const periodEnd = new Date(Date.UTC(2027, 0, 1));
@@ -225,9 +225,9 @@ async function caught(promise) {
   const maxScheme = quotaMessage({kind: "monthly", tool: "scheme_of_work", plan: "max", used: 200, limit: 200, periodEnd});
   ok("Max teacher is not told to upgrade (monthly)", maxScheme.upgradeTo === null && !/plan allows/.test(maxScheme.message));
   const maxDaily = quotaMessage({kind: "daily", tool: "worksheet", plan: "max", used: 30, limit: 30, periodEnd});
-  ok("Max teacher is not told to upgrade (daily)", maxDaily.upgradeTo === null && !/plan allows/.test(maxDaily.message));
+  ok("Max teacher is not told to upgrade (daily)", maxDaily.upgradeTo === null && !/plan (allows|lets you)/.test(maxDaily.message));
   const trialDaily = quotaMessage({kind: "daily", tool: "worksheet", plan: "trial", used: 6, limit: 6, periodEnd});
-  ok("a trial at the daily cap is pointed at Pro", trialDaily.upgradeTo === "pro" && /Pro plan allows 10 a day/.test(trialDaily.message));
+  ok("a trial at the daily cap is pointed at Pro", trialDaily.upgradeTo === "pro" && /Pro plan lets you make 10 a day/.test(trialDaily.message));
   const trialScheme = quotaMessage({kind: "monthly", tool: "scheme_of_work", plan: "trial", used: 1, limit: 1, periodEnd});
   ok("a trial at its 1 scheme is pointed at Pro", trialScheme.upgradeTo === "pro" && /Trial plan.*Pro plan allows 6 a month/.test(trialScheme.message));
   const freeNotes = quotaMessage({kind: "monthly", tool: "notes", plan: "free", used: 0, limit: 0, periodEnd});

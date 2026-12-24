@@ -15,7 +15,10 @@ import {
   DEFAULT_SBA_CURRICULUM,
   normalizeSbaCurriculum,
   getSbaCurriculum,
+  sbaClassFrom,
 } from '../config/sbaCurriculum'
+import { readActiveAssignmentSeed } from '../utils/activeAssignmentSeed'
+import { curriculumSeedFromProfile } from '../utils/teacherDefaults'
 
 const STORAGE_KEY = 'examprep:sba:curriculum'
 
@@ -27,13 +30,23 @@ function readStored(uid) {
   try { return normalizeSbaCurriculum(localStorage.getItem(keyFor(uid))) } catch { return null }
 }
 
-// The signed-in teacher's uid, or null outside an AuthProvider (tests, previews).
-function useTeacherUid() {
+/** Remember the teacher's pick on this device. */
+export function rememberSbaCurriculum(uid, value) {
+  try { localStorage.setItem(keyFor(uid), value) } catch { /* private mode */ }
+}
+
+// The signed-in teacher, or null outside an AuthProvider (tests, previews).
+function useOptionalAuth() {
   try {
-    return useAuth().currentUser?.uid || null
+    return useAuth()
   } catch {
     return null
   }
+}
+
+/** The teacher's class as SBA sees it, from what this device already knows. */
+export function savedSbaClass(uid, userProfile) {
+  return sbaClassFrom(readActiveAssignmentSeed(uid) || curriculumSeedFromProfile(userProfile))
 }
 
 // Mark-sheet / plan drafts live in the Universal Draft Manager, whose local
@@ -63,14 +76,17 @@ export function hasOldSbaDraft(uid = null) {
 
 export function useSbaCurriculum() {
   const [params, setParams] = useSearchParams()
-  const uid = useTeacherUid()
+  const auth = useOptionalAuth()
+  const uid = auth?.currentUser?.uid || null
+  const userProfile = auth?.userProfile
   const explicit = normalizeSbaCurriculum(params.get('curriculum')) || readStored(uid)
   const autoOld = !explicit && hasOldSbaDraft(uid)
-  const curriculum = explicit || (autoOld ? 'obc' : DEFAULT_SBA_CURRICULUM)
+  const curriculum = explicit || (autoOld ? 'obc'
+    : savedSbaClass(uid, userProfile)?.curriculum || DEFAULT_SBA_CURRICULUM)
 
   const setCurriculum = useCallback((next) => {
     const value = normalizeSbaCurriculum(next) || DEFAULT_SBA_CURRICULUM
-    try { localStorage.setItem(keyFor(uid), value) } catch { /* private mode */ }
+    rememberSbaCurriculum(uid, value)
     setParams((prev) => {
       const out = new URLSearchParams(prev)
       out.set('curriculum', value)
@@ -80,7 +96,8 @@ export function useSbaCurriculum() {
 
   // `autoOld`: showing the old curriculum only because of earlier drafts, not
   // because the teacher picked it — the pages say so and offer the switch.
-  return { curriculum, setCurriculum, autoOld, config: getSbaCurriculum(curriculum) }
+  // `chosen`: the teacher picked it, here or in the address.
+  return { curriculum, setCurriculum, autoOld, chosen: Boolean(explicit), config: getSbaCurriculum(curriculum) }
 }
 
 /** Append the curriculum to an SBA tool link so the choice carries over. */

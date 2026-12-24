@@ -775,6 +775,11 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   color: var(--sv-muted);
   font-family: 'Geist Mono', monospace;
 }
+/* On a phone the type, "Not finished" and "Locked" do not fit beside the menu,
+   and pushed the whole page wider than the screen. */
+@media (max-width: 480px) {
+  .studio-v2 .sv-block-head { flex-wrap: wrap; }
+}
 .studio-v2 .sv-block-head .sv-ic { font-size: 13px; opacity: 0.8; }
 .studio-v2 .sv-block-head .sv-tools {
   margin-left: auto;
@@ -3128,6 +3133,11 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   font-weight: 700;
   line-height: 1.45;
 }
+.studio-v2 .sv-cpm-notice {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0;
+}
+.studio-v2 .sv-cpm-notice > span { flex: 1 1 220px; min-width: 0; }
+.studio-v2 .sv-cpm-notice .sv-btn { padding: 10px 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .studio-v2 .sv-cpm-pill-basic {
   font-weight: 800;
   opacity: 0.7;

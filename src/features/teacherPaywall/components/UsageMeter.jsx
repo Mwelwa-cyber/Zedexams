@@ -233,8 +233,8 @@ export default function UsageMeter() {
 
         <div className="zum-daily">
           <span>
-            Today: <strong>{data.today}</strong> of <strong>{data.daily}</strong> generations
-            {' '}· starts again at {formatResetClock()}
+            Made with AI today: <strong>{data.today}</strong> of <strong>{data.daily}</strong>.
+            {' '}The next day starts at {formatResetClock()}.
           </span>
           <div className="zum-daily-bar">
             <div className="zum-daily-fill" style={{ width: `${data.daily > 0 ? Math.min(100, (data.today / data.daily) * 100) : 0}%` }} />
@@ -253,7 +253,7 @@ export default function UsageMeter() {
             <span className="zum-credit-emoji" aria-hidden="true">🎟️</span>
             <div className="zum-credit-body">
               <div className="zum-limit-msg">
-                <strong>You have {data.credits} extra generation{data.credits === 1 ? '' : 's'} ready.</strong><br />
+                <strong>You have {data.credits} extra document{data.credits === 1 ? '' : 's'} ready.</strong><br />
                 {cappedFeature
                   ? <>Open the {FEATURE_LABELS[cappedFeature.key]} studio and press <strong>Generate</strong> — your {native ? '' : 'K25 '}credit is applied automatically.</>
                   : <>Open any studio and press <strong>Generate</strong> — your {native ? '' : 'K25 '}credit is applied automatically, on any tool.</>}

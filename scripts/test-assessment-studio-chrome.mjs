@@ -16,6 +16,7 @@
  *      back to the sheet, which already has the document's margins.
  *   4. The floating dock and add button are gone, and the view tabs pin at the
  *      top — which is what lets the website's bottom bar stay on a phone.
+ *   5. A block's header wraps on a phone instead of widening the page.
  *
  * Run: node scripts/test-assessment-studio-chrome.mjs   (npm run test:assessment-studio-chrome)
  */
@@ -104,5 +105,11 @@ ok(!/\.sv-dock\b/.test(studioCss) && !/\.sv-fab\b/.test(studioCss),
   const header = read('src/features/teacherShell/components/MobileChrome.jsx')
   ok(header.includes('dataset.teacherMobileHeader'), 'the phone header publishes whether it is on screen')
 }
+
+// 5 ── a block's header fits a 320px phone ────────────────────────────────
+// Type + "Not finished" + "Locked" + the menu are wider than a small phone; in
+// one line they made the whole page 347px wide.
+ok(/@media \(max-width: 480px\)\s*\{\s*\.studio-v2 \.sv-block-head\s*\{\s*flex-wrap:\s*wrap/.test(studioCss),
+  'the block header wraps on a phone')
 
 console.log(`✓ assessment-studio-chrome: ${passed} assertions passed`)

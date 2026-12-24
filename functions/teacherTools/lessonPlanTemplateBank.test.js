@@ -13,8 +13,10 @@ const {
   extractKeywords,
   scoreTemplateDeterministic,
   meetsQualityFloor,
+  isEditOfReviewedPlan,
   mergeTemplateContent,
   shouldMerge,
+  buildSharedCopy,
   buildTemplateRecord,
   normalizeGrade,
 } = require("./lessonPlanTemplateBank");
@@ -179,6 +181,21 @@ test("meetsQualityFloor rejects a near-empty plan", () => {
   assert.ok(meetsQualityFloor(rich));
 });
 
+test("a plan is looked at once per topic, not on each edit", () => {
+  const saved = (plan, extra = {}) => ({plan, inputs: {}, meta: {}, library: {syllabus: "CBC"}, ...extra});
+  const edited = {...richPlan, lessonGoal: "Learners will find equivalent fractions with a paper strip."};
+  assert.strictEqual(isEditOfReviewedPlan(saved(richPlan), saved(edited)), true);
+  // New, or too thin to have been looked at before.
+  assert.strictEqual(isEditOfReviewedPlan(null, saved(richPlan)), false);
+  assert.strictEqual(isEditOfReviewedPlan(saved(null), saved(richPlan)), false);
+  assert.strictEqual(isEditOfReviewedPlan(saved({header: richPlan.header}), saved(richPlan)), false);
+  // Moved to another topic, or to the other curriculum.
+  const moved = {...richPlan, header: {...richPlan.header, topic: "4.6 Decimals", subtopic: "4.6.1 Tenths"}};
+  assert.strictEqual(isEditOfReviewedPlan(saved(richPlan), saved(moved)), false);
+  assert.strictEqual(
+    isEditOfReviewedPlan(saved(richPlan), saved(edited, {library: {syllabus: "OBC"}})), false);
+});
+
 test("mergeTemplateContent grafts a missing section from the weaker plan", () => {
   const withRef = anonymizeLessonPlan(richPlan);
   const withoutRef = anonymizeLessonPlan({...richPlan, references: [], remedialWork: ""});
@@ -190,10 +207,27 @@ test("mergeTemplateContent grafts a missing section from the weaker plan", () =>
 
 test("shouldMerge is true when incoming adds a section, false on like-for-like", () => {
   const full = anonymizeLessonPlan(richPlan);
-  const missingRemedial = anonymizeLessonPlan({...richPlan, remedialWork: "", extensionActivity: ""});
-  assert.strictEqual(shouldMerge(70, 70, missingRemedial, full), true);
+  const missingStandard = anonymizeLessonPlan({...richPlan, expectedStandard: ""});
+  assert.strictEqual(shouldMerge(70, 70, missingStandard, full), true);
   assert.strictEqual(shouldMerge(70, 70, full, full), false);
   assert.strictEqual(shouldMerge(70, 80, full, full), true);
+});
+
+test("the title, preview and keywords come from the cleaned parts only", () => {
+  const plan = {...richPlan, header: undefined,
+    lessonGoal: "Mr Banda's class at Twalumba Primary will find equivalent fractions. Learners name three of them.",
+    specificOutcome: "Set by Mr Banda", expectedStandard: "Fractions named correctly"};
+  const saved = {plan, inputs: {grade: "5B", subject: "Mathematics", topic: "Fractions at Twalumba Primary"},
+    meta: {topic: "Fractions", klass: "5B", teacherName: "Mr Banda", school: "Twalumba Primary"},
+    identity: {teacherNames: ["Mr Banda"], schoolNames: ["Twalumba Primary"]}};
+  const rec = buildTemplateRecord(saved);
+  assert.strictEqual(rec.title, "Fractions");
+  assert.strictEqual(rec.grade, "Grade 5");
+  assert.strictEqual(rec.preview, "Learners name three of them.");
+  assert.strictEqual(rec.specificOutcome, "Fractions named correctly");
+  assert.ok(!/banda|twalumba|5b/i.test(JSON.stringify(rec)), JSON.stringify(rec));
+  // A topic that names the school, with nothing else to file it under.
+  assert.strictEqual(buildSharedCopy({...saved, meta: {}}).coords.topic, "");
 });
 
 test("buildTemplateRecord produces a search-ready record", () => {

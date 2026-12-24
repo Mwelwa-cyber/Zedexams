@@ -1,5 +1,5 @@
 /**
- * SetupForYouCard — the ONE "Set up for you — this week's lesson" context
+ * SetupForYouCard — the ONE "Set up for you" context
  * card, shared by the Lesson Plan wizard and the generator studios.
  *
  * The single-source-of-truth rule (the bug this card exists to fix): the
@@ -28,7 +28,7 @@ import { CalendarDays, X } from 'lucide-react'
 import Chip from './Chip'
 
 export default function SetupForYouCard({
-  title = 'Set up for you — this week’s lesson',
+  title = 'Set up for you',
   chips = [],
   onChange = null,
   changeLabel = 'Change',

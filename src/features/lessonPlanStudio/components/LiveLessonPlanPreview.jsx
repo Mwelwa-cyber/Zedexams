@@ -1,6 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { renderPlanHtml } from '../../../shared/utils/renderPlanHtml'
 import { buildMetaRevealSteps, buildBodyRevealSteps } from '../lib/lessonRevealSteps'
+import '../styles/studioParts.css'
+
+/** How far the bar goes before the plan has arrived: never near the end. */
+const WAITING_PCT = 40
+
+/**
+ * The part of the document filled last: the progression row for a stage, the
+ * line above the progression table while the fields fill in, null while only
+ * the header is being typed (the top of the page is the right place then).
+ */
+function lastFilledPart(root, stepId) {
+  if (!stepId) return null
+  const stage = /^stage-(\d+)$/.exec(stepId)
+  if (stage) {
+    const rows = root.querySelectorAll('.lp-table tbody > tr, .stage-block')
+    return rows[Math.min(Number(stage[1]), rows.length - 1)] || null
+  }
+  return root.querySelector('.progression-title')
+}
 
 /**
  * LiveLessonPlanPreview — the "writing itself" preview for the Lesson Plan
@@ -27,7 +46,7 @@ import { buildMetaRevealSteps, buildBodyRevealSteps } from '../lib/lessonRevealS
  *   curriculumMode  — 'cbc' | 'previous'
  *   planJson        — null while generating; the parsed plan once it lands
  *   onComplete      — called once, after the final section is revealed
- *   onStop          — optional; shows a Stop control while generating
+ *   onStop          — optional; shows "Stop waiting" while generating
  */
 export default function LiveLessonPlanPreview({
   meta = {},
@@ -41,7 +60,7 @@ export default function LiveLessonPlanPreview({
 }) {
   const reduced = usePrefersReducedMotion()
   const scrollerRef = useRef(null)
-  const docEndRef = useRef(null)
+  const docRef = useRef(null)
 
   // Header fill-in snapshots (used while generating and as the stable header
   // once the body reveals).
@@ -118,40 +137,46 @@ export default function LiveLessonPlanPreview({
   }, [bodyIdx, bodySteps, reduced])
 
   // ── Compute the HTML for the current frame ─────────────────────────────────
-  const { html, statusLabel } = useMemo(() => {
+  const { html, statusLabel, stepId } = useMemo(() => {
     if (generating) {
       const stepMeta = metaSteps[Math.min(headerIdx, metaSteps.length - 1)] || meta
       return {
         html: renderPlanHtml({}, stepMeta, curriculumMode),
         statusLabel: 'Writing your lesson plan',
+        stepId: '',
       }
     }
     const step = bodySteps[Math.min(bodyIdx, bodySteps.length - 1)]
     return {
       html: renderPlanHtml(step.plan, fullMeta, curriculumMode),
       statusLabel: step.label,
+      stepId: step.id,
     }
   }, [generating, metaSteps, headerIdx, bodySteps, bodyIdx, fullMeta, meta, curriculumMode])
 
   const isFinalFrame = !generating && bodyIdx >= (bodySteps?.length || 1) - 1
-  const total = generating ? metaSteps.length : bodySteps.length
-  const current = generating ? headerIdx + 1 : bodyIdx + 1
-  const pct = Math.max(6, Math.round((current / Math.max(total, 1)) * 100))
+  const share = generating
+    ? ((headerIdx + 1) / Math.max(metaSteps.length, 1)) * WAITING_PCT
+    : WAITING_PCT + ((bodyIdx + 1) / Math.max(bodySteps.length, 1)) * (100 - WAITING_PCT)
+  const pct = Math.max(6, Math.round(share))
 
-  // Keep the newest content in view as the document grows (contained scroll on
-  // desktop; on mobile the page scroll owns it, so this is a gentle nudge).
+  // Keep the part being written in view. The table's empty rows are already
+  // below it, so the end of the document is NOT where the writing is.
   useEffect(() => {
-    const el = docEndRef.current
     const scroller = scrollerRef.current
-    if (!el || !scroller) return
-    // Only auto-follow while actively revealing, never on the final frame.
-    if (isFinalFrame) return
+    const part = docRef.current ? lastFilledPart(docRef.current, isFinalFrame ? '' : stepId) : null
+    if (!scroller || !part) return
+    const box = scroller.getBoundingClientRect()
+    const rect = part.getBoundingClientRect()
+    const above = rect.top - box.top + scroller.scrollTop
+    // Show all of it when it fits, otherwise its start.
+    const top = Math.max(0, Math.min(above - 12, above + rect.height + 16 - scroller.clientHeight))
     try {
-      scroller.scrollTo({ top: scroller.scrollHeight, behavior: reduced ? 'auto' : 'smooth' })
+      scroller.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' })
     } catch {
-      scroller.scrollTop = scroller.scrollHeight
+      scroller.scrollTop = top
     }
-  }, [html, isFinalFrame, reduced])
+  }, [html, stepId, isFinalFrame, reduced])
 
   return (
     <div className="lp-live w-full" data-testid="live-lesson-preview" data-phase={generating ? 'generating' : 'revealing'}>
@@ -166,7 +191,7 @@ export default function LiveLessonPlanPreview({
         </div>
         {typeof onStop === 'function' && generating && (
           <button type="button" onClick={onStop} className="lp-live-stop">
-            Stop
+            Stop waiting
           </button>
         )}
       </div>
@@ -179,17 +204,16 @@ export default function LiveLessonPlanPreview({
         <div className="doc-wrap lp-live-doc-wrap mx-auto w-full max-w-[794px]">
           {/* Safe: renderPlanHtml() output is HTML-escaped, never raw user input. */}
           <div className={`doc lp-live-doc${isFinalFrame ? '' : ' lp-live-writing'}`}>
-            <div dangerouslySetInnerHTML={{ __html: html }} />
+            <div ref={docRef} dangerouslySetInnerHTML={{ __html: html }} />
             {!isFinalFrame && <span className="lp-live-caret" aria-hidden="true" />}
-            <span ref={docEndRef} />
           </div>
         </div>
       </div>
 
       <p className="lp-live-foot" role="status" aria-live="polite">
         {generating
-          ? 'Building your lesson plan live — the full document is being written…'
-          : 'Revealing your lesson plan section by section…'}
+          ? 'This can take a minute or two.'
+          : 'Your plan is written. Here it comes, part by part.'}
       </p>
     </div>
   )

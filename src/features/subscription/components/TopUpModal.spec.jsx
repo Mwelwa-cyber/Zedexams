@@ -19,7 +19,7 @@ vi.mock('../../../utils/lenco', () => ({
 import TopUpModal from './TopUpModal'
 
 describe('TopUpModal', () => {
-  it('shows the server advice when a prompt may be live, not a connection error', async () => {
+  it('says it is not sure when a prompt may be live, and checks again instead of failing', async () => {
     initiate.mockRejectedValue(Object.assign(
       new Error('If a prompt appears on your phone, approve it. Otherwise wait a minute, then try again.'),
       { code: 'functions/unavailable', details: { code: 'payment-unclear' } },
@@ -27,7 +27,26 @@ describe('TopUpModal', () => {
     render(<TopUpModal onClose={vi.fn()} />)
     fireEvent.change(screen.getByLabelText('Mobile number'), { target: { value: '0977740465' } })
     fireEvent.click(screen.getByRole('button', { name: 'Pay K25' }))
-    expect(await screen.findByText(/If a prompt appears on your phone, approve it/)).toBeInTheDocument()
+    expect(await screen.findByText('We are not sure your payment started')).toBeInTheDocument()
+    expect(screen.getByText(/you will not pay twice/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Check again' }))
+    expect(initiate).toHaveBeenCalledTimes(2)
+    // An ordinary tap of Pay may buy a second credit; Check again may not.
+    expect(initiate.mock.calls[0][0]).not.toHaveProperty('checkAgain')
+    expect(initiate.mock.calls[1][0]).toMatchObject({ checkAgain: true, startedAgoMs: expect.any(Number) })
+    expect(await screen.findByRole('button', { name: 'Check again' })).toBeEnabled()
     expect(screen.queryByText(/connect to the internet/i)).toBeNull()
+  })
+
+  it('says the credit was added when Check again finds the payment', async () => {
+    initiate.mockReset()
+      .mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'functions/deadline-exceeded' }))
+      .mockResolvedValueOnce({ paymentId: 'pay_1', status: 'successful', alreadyPaid: true })
+    render(<TopUpModal onClose={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('Mobile number'), { target: { value: '0977740465' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Pay K25' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Check again' }))
+    expect(screen.queryByLabelText('Mobile number')).toBeNull()
+    expect(await screen.findByText(/Credit added/)).toBeInTheDocument()
   })
 })

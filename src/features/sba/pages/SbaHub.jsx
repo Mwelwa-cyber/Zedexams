@@ -19,6 +19,7 @@ import { SBA_WORKFLOW_STEPS } from '../components/SbaWorkflowNote'
 import SbaCurriculumSwitch from '../components/SbaCurriculumSwitch'
 import { useSbaCurriculum, withSbaCurriculum } from '../../../hooks/useSbaCurriculum'
 import { SBA_CURRICULUM_CBC } from '../../../config/sbaCurriculum'
+import { useSbaClass } from '../lib/useSbaClass'
 import {
   SEC_SUBJECTS,
   secondaryWeightingLabel,
@@ -31,7 +32,12 @@ const LEVELS = [
 ]
 
 export default function SbaHub() {
-  const [level, setLevel] = useState('primary')
+  const { teacherClass, classes } = useSbaClass()
+  const formsOnly = classes.length > 0
+    ? classes.every((c) => c.level === 'secondary')
+    : teacherClass?.level === 'secondary'
+  const [picked, setLevel] = useState('')
+  const level = picked || (formsOnly ? 'secondary' : 'primary')
   const { curriculum, setCurriculum, autoOld } = useSbaCurriculum()
   const isCbc = curriculum === SBA_CURRICULUM_CBC
   return (
@@ -81,6 +87,14 @@ export default function SbaHub() {
           syllabus, are <strong>never multiple-choice</strong>, and the marked evidence must be kept
           for ECZ verification.
         </p>
+        <p className="text-sm mt-2">
+          <Link to="/teacher/register" className="sba-accent-link font-bold underline" style={{ color: '#0e7490' }}>
+            Keep SBA marks in your Class List →
+          </Link>{' '}
+          <span style={{ color: 'var(--zt-text-muted)' }}>
+            Open a class, then its SBA tab. The Mark Tracker here can also load the names from a class.
+          </span>
+        </p>
       </section>
 
       <ol className="grid sm:grid-cols-3 gap-3">
@@ -88,7 +102,8 @@ export default function SbaHub() {
           <li key={step.id}>
             <Link
               to={withSbaCurriculum(step.to, curriculum)}
-              className="block h-full rounded-2xl border theme-border bg-white/60 p-4 transition-colors hover:bg-white no-underline"
+              className="block h-full rounded-2xl border theme-border p-4 no-underline"
+              style={{ background: 'var(--zt-card)' }}
             >
               <div className="flex items-center gap-2">
                 <span aria-hidden="true" style={{ fontSize: 20 }}>{step.emoji}</span>
@@ -107,7 +122,7 @@ export default function SbaHub() {
         <h2 className="text-sm font-black theme-text mb-3">How to use each tool</h2>
         <div className="grid sm:grid-cols-3 gap-3">
           {SBA_WORKFLOW_STEPS.map((step) => (
-            <div key={step.id} className="rounded-2xl border theme-border bg-white/60 p-4">
+            <div key={step.id} className="rounded-2xl border theme-border p-4" style={{ background: 'var(--zt-card)' }}>
               <div className="flex items-center gap-2 mb-2">
                 <span aria-hidden="true" style={{ fontSize: 18 }}>{step.emoji}</span>
                 <span className="text-sm font-black theme-text">
@@ -119,8 +134,8 @@ export default function SbaHub() {
                   <li key={j} className="flex gap-2 text-xs leading-snug" style={{ color: 'var(--zt-text-muted)' }}>
                     <span
                       aria-hidden="true"
-                      className="sba-accent-chip flex-none grid place-items-center rounded-full text-[10px] font-black"
-                      style={{ width: 18, height: 18, background: '#e0f2f7', color: '#0e7490' }}
+                      className="sba-accent-chip flex-none grid place-items-center rounded-full text-xs font-black"
+                      style={{ width: 20, height: 20, background: '#e0f2f7', color: '#0e7490' }}
                     >
                       {j + 1}
                     </span>
@@ -160,7 +175,7 @@ export default function SbaHub() {
         >
           🏫 Open the Secondary SBA Studio →
         </Link>
-        <div className="overflow-x-auto mt-4 rounded-2xl border theme-border bg-white/60">
+        <div className="overflow-x-auto mt-4 rounded-2xl border theme-border" style={{ background: 'var(--zt-card)' }}>
           <table className="w-full text-xs">
             <thead>
               <tr className="text-left" style={{ color: 'var(--zt-text-muted)' }}>

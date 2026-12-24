@@ -257,4 +257,12 @@ describe('PublicShareView — [18] answer gating and no raw JSON dump', () => {
     await waitForReady()
     expect(screen.queryByText(/Pupil names are hidden/i)).not.toBeInTheDocument()
   })
+
+  it('an SBA mark sheet link made before says its marks are not shown', async () => {
+    _shareDocData = { tool: 'sba_mark_sheet', title: 'Grade 5 Science SBA marks', plan: { pupils: [{ sn: 1, name: 'Mwila Banda', marks: {} }] } }
+    renderShare()
+    await waitForReady()
+    expect(screen.getByText('Class marks are not shown on a link')).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent(/Mwila|Banda/)
+  })
 })

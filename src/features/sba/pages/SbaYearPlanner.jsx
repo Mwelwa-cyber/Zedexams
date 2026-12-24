@@ -9,11 +9,11 @@
  * under- or over-assessed. Pure client-side; autosaves per teacher + sheet.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
-import { SBA_CURRICULUM_CBC, sbaComboDraftId } from '../../../config/sbaCurriculum'
-import { useSbaCurriculum, withSbaCurriculum } from '../../../hooks/useSbaCurriculum'
+import { SBA_CURRICULUM_CBC } from '../../../config/sbaCurriculum'
+import { withSbaCurriculum } from '../../../hooks/useSbaCurriculum'
 import {
   SBA_TASK_STATUSES,
   buildSbaPlan,
@@ -28,6 +28,11 @@ import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import SbaWorkflowNote from '../components/SbaWorkflowNote'
 import SbaCurriculumSwitch from '../components/SbaCurriculumSwitch'
+import SbaSheetBar from '../components/SbaSheetBar'
+import UndoBar from '../components/UndoBar'
+import { useSbaSheet } from '../lib/useSbaSheet'
+import { useLibraryCatchUp } from '../lib/useLibraryCatchUp'
+import { classNameFor } from '../lib/useSbaClass'
 import { useToast } from '../../../shared/components/Toast'
 import { useDraftManager } from '../../../hooks/draft/useDraftManager'
 import { sbaPlannerDescriptor } from '../../../hooks/draft/descriptors/handBuilt'
@@ -44,44 +49,26 @@ const TONE_CLASSES = {
 const STATUS_BY_VALUE = Object.fromEntries(SBA_TASK_STATUSES.map((s) => [s.value, s]))
 
 export default function SbaYearPlanner() {
-  const { currentUser, userProfile, isAdmin } = useAuth()
+  const { userProfile, isAdmin } = useAuth()
   const toast = useToast()
-  const uid = currentUser?.uid
 
-  const { curriculum, setCurriculum, autoOld, config } = useSbaCurriculum()
+  // Which plan is open (one per curriculum, subject, grade, class and year).
+  const sheet = useSbaSheet({ studioId: 'sba_planner', tool: 'sba_plan', descriptor: sbaPlannerDescriptor })
+  const { uid, curriculum, config, autoOld, subject, grade, key } = sheet
   const isCbc = curriculum === SBA_CURRICULUM_CBC
-  // Deep-link support: the Recovery Centre resumes a per-combo draft with
-  // ?subject=&grade= (and ?curriculum=). Seed from the URL when the values are
-  // valid for the active curriculum, else default.
-  const [searchParams] = useSearchParams()
-  const [subject, setSubject] = useState(() => {
-    const s = searchParams.get('subject')
-    return s && config.getSubject(s) ? s : 'mathematics'
-  })
-  const [grade, setGrade] = useState(() => {
-    const g = searchParams.get('grade')
-    return g && config.grades.some((x) => x.value === g) ? g : config.defaultGrade
-  })
   const [header, setHeader] = useState(() => ({
     school: userProfile?.school || userProfile?.schoolName || '',
     className: '',
     year: String(new Date().getFullYear()),
   }))
   const [statuses, setStatuses] = useState({})
+  const [undo, setUndo] = useState(null) // { statuses, message }
 
-  // Library persistence — one saved doc per subject + grade plan.
+  // Library persistence — one saved doc per plan.
   const [generationId, setGenerationId] = useState(null)
   const [saving, setSaving] = useState(false)
   const [dirtySinceSave, setDirtySinceSave] = useState(false)
-
-  // Switching curriculum swaps the grade list — reset to that curriculum's first.
-  const lastCurriculumRef = useRef(curriculum)
-  useEffect(() => {
-    if (lastCurriculumRef.current === curriculum) return
-    lastCurriculumRef.current = curriculum
-    setGrade(config.defaultGrade)
-    setSubject((cur) => (config.getSubject(cur) ? cur : 'mathematics'))
-  }, [curriculum, config])
+  const setLibraryBehind = useCallback(() => setDirtySinceSave(true), [])
 
   const subjectMeta = config.getSubject(subject)
   const plan = useMemo(
@@ -89,28 +76,31 @@ export default function SbaYearPlanner() {
     [subject, grade, statuses, curriculum],
   )
 
-  // Universal Draft Manager: one cross-device draft per (curriculum, subject,
-  // grade) combo. The composite draftId re-keys on switch; that combo's saved
-  // plan is auto-accepted below to keep today's silent per-combo load.
-  // Old-curriculum ids are unchanged so existing plans survive. The library
-  // copy (aiGenerations) is saved separately by useLibraryAutoSave.
+  // One cross-device draft per plan. The library copy (aiGenerations) is saved
+  // separately by useLibraryAutoSave.
   const { featureFlags } = usePlatformSettings().settings
   const draft = useDraftManager({
     studioId: 'sba_planner',
     uid,
-    draftId: sbaComboDraftId('sba_planner', curriculum, subject, grade),
+    draftId: sheet.draftId,
     descriptor: sbaPlannerDescriptor,
     state: { header, statuses, generationId },
     enabled: Boolean(uid && featureFlags?.universalDrafts !== false),
-    onRestore: (p) => {
-      // Direct setters (no markDirty), so a restored plan reads "✓ Saved".
-      setStatuses(p.statuses && typeof p.statuses === 'object' ? p.statuses : {})
-      if (p.header) setHeader((h) => ({ ...h, ...p.header }))
-      setGenerationId(p.generationId ?? null)
-    },
+    onRestore: (p) => { fillPlan(p); noteRestored(p) },
   })
+  const locked = draft.loading || sheet.opening
 
-  // Silent per-combo load (no prompt), matching today's behaviour — cross-device.
+  // Direct setters (no markDirty), so an opened plan reads "✓ Saved".
+  function fillPlan(p) {
+    if (p.header) {
+      const { school, className, year } = p.header
+      setHeader((h) => ({ school: school || h.school, className: className ?? h.className, year: year || h.year }))
+    }
+    setStatuses(p.statuses && typeof p.statuses === 'object' ? p.statuses : {})
+    setGenerationId(p.generationId ?? null)
+  }
+
+  // The recovered plan is taken without asking: opening a plan loads it.
   const acceptRecoveryRef = useRef(draft.acceptRecovery)
   acceptRecoveryRef.current = draft.acceptRecovery
   const recoveryAvailable = draft.recovery.available
@@ -118,24 +108,57 @@ export default function SbaYearPlanner() {
     if (recoveryAvailable) acceptRecoveryRef.current()
   }, [recoveryAvailable])
 
-  // Switching to a combo with NO saved draft clears the previous combo's
-  // statuses (the manager does nothing for an empty combo). Skips the first
-  // mount; header is kept (matches the old behaviour).
-  const comboKeyRef = useRef(`${curriculum}:${subject}:${grade}`)
+  // Moving to another plan starts it empty, or from what we were handed; a saved
+  // draft then replaces that. Skips the first mount.
+  const comboKeyRef = useRef(key)
+  const lastGradeRef = useRef(grade)
+  const { takeSeed, classes, touchedRef } = sheet
   useEffect(() => {
-    const key = `${curriculum}:${subject}:${grade}`
     if (comboKeyRef.current === key) return
     comboKeyRef.current = key
-    setStatuses({})
-    setGenerationId(null)
+    const sameGrade = lastGradeRef.current === grade
+    lastGradeRef.current = grade
+    const seed = takeSeed(key)
+    setStatuses(seed?.statuses || {})
+    setGenerationId(seed?.generationId ?? null)
+    setHeader((h) => ({
+      school: seed?.header?.school || h.school,
+      className: seed ? seed.header?.className || '' : (sameGrade && h.className) || classNameFor(classes, { grade, subject }),
+      year: seed?.header?.year || h.year,
+    }))
     setDirtySinceSave(false)
-  }, [curriculum, subject, grade])
+    setUndo(null)
+  }, [key, grade, subject, takeSeed, classes])
+
+  const hasWork = Object.keys(statuses).length > 0
+
+  // A plan kept only in the library (its draft has expired): show that copy.
+  const filledRef = useRef(null)
+  const settled = !locked && !recoveryAvailable
+  useEffect(() => {
+    if (!settled || !sheet.document || generationId || hasWork || filledRef.current === key) return
+    filledRef.current = key
+    fillPlan({ ...sheet.document.output, generationId: sheet.document.id })
+  }, [settled, sheet.document, generationId, hasWork, key])
+
+  // A draft stored before the library copy's id reached it: saving it must
+  // update that copy, not file a second one.
+  useEffect(() => {
+    if (settled && sheet.document && !generationId && hasWork) setGenerationId(sheet.document.id)
+  }, [settled, sheet.document, generationId, hasWork])
+
+  // An untouched first plan takes the class named in the Teaching Profile.
+  useEffect(() => {
+    if (!settled || touchedRef.current || hasWork || generationId) return
+    const className = classNameFor(classes, { grade, subject })
+    if (className) setHeader((h) => (h.className ? h : { ...h, className }))
+  }, [settled, touchedRef, classes, grade, subject, hasWork, generationId])
 
   // Mark the saved library copy stale on a genuine *user* edit. (Driven from
   // the mutators below rather than a [header, statuses] effect: that effect
   // also fired on mount and on every draft-restore / profile back-fill, so a
   // freshly-loaded plan always read "Update in library" instead of "Saved".)
-  const markDirty = () => setDirtySinceSave(true)
+  const markDirty = () => { sheet.touch(); setDirtySinceSave(true) }
 
   // Back-fill the school once the profile resolves (it's often null on first
   // render). Fills only an empty field and writes setHeader directly, so it
@@ -163,22 +186,30 @@ export default function SbaYearPlanner() {
     statuses,
   }), [header, curriculum, config, subject, grade, subjectMeta, statuses])
 
-  const setH = (field, value) => { markDirty(); setHeader((h) => ({ ...h, [field]: value })) }
+  const changeHeader = (patch) => { markDirty(); setHeader((h) => ({ ...h, ...patch })) }
 
   function advance(colKey) {
     markDirty()
+    setUndo(null)
     setStatuses((s) => ({ ...s, [colKey]: nextSbaStatus(s[colKey]) }))
   }
   function setStatus(colKey, value) {
     markDirty()
+    setUndo(null)
     setStatuses((s) => ({ ...s, [colKey]: value }))
   }
-  function markAll(value) {
+  function markAll(value, message) {
     if (!plan) return
     markDirty()
+    setUndo({ statuses, message })
     const next = {}
     for (const g of plan.groups) for (const c of g.columns) next[c.key] = value
     setStatuses(next)
+  }
+  function undoMarkAll() {
+    markDirty()
+    setStatuses(undo.statuses)
+    setUndo(null)
   }
 
   // Switching re-keys the draft manager, which would drop an edit still inside
@@ -186,35 +217,38 @@ export default function SbaYearPlanner() {
   // edit) before the plan is swapped out.
   function beforeSwitch() {
     Promise.resolve(draft.flush?.()).catch(() => {})
+    if (hasWork) sheet.keepInList({ className: header.className, year: header.year, generationId })
     if (dirtySinceSave && generationId) onSaveToLibrary({ silent: true, leaving: true })
   }
-  function switchCurriculum(next) {
-    if (next === curriculum) return
+  function changeTo(change) {
     beforeSwitch()
-    setCurriculum(next)
+    sheet.changeTo(change)
   }
-  function switchSubject(next) {
+  function openSheet(next) {
     beforeSwitch()
-    setSubject(next)
+    sheet.openSheet(next)
   }
-  function switchGrade(next) {
+  function newSheet(nextHeader) {
     beforeSwitch()
-    setGrade(next)
+    sheet.newSheet({ header: { school: header.school, ...nextHeader } })
   }
 
+  const artifactRef = useRef(artifact)
+  artifactRef.current = artifact
   async function onSaveToLibrary({ silent = false, leaving = false } = {}) {
     // Leaving the sheet is its last chance to be saved, so it does not wait for
     // a save already on its way (which, offline, may not finish for a long time).
     if (!plan || (saving && !leaving)) return
-    const startedFor = `${curriculum}:${subject}:${grade}`
+    const startedFor = key
     setSaving(true)
     try {
-      const id = await saveSbaPlanGeneration({ uid, existingId: generationId, artifact })
-      // Saved, but if the teacher has moved to the other curriculum meanwhile
+      const id = await saveSbaPlanGeneration({ uid, existingId: generationId, artifact: { ...artifact, savedAt: Date.now() } })
+      // Saved, but if the teacher has moved to another plan meanwhile
       // this id belongs to the OLD plan — don't adopt it (see SbaMarkTracker).
       if (comboKeyRef.current !== startedFor) return
       setGenerationId(id)
-      setDirtySinceSave(false)
+      // Changed again while this save was on its way: that change is still to send.
+      if (artifactRef.current === artifact) setDirtySinceSave(false)
       if (!silent) toast.success(generationId ? 'Library copy updated.' : 'Saved to your library.')
     } catch (err) {
       console.error('[SbaYearPlanner] save failed', err)
@@ -230,6 +264,17 @@ export default function SbaYearPlanner() {
     dirty: dirtySinceSave,
     saving,
     onSave: () => onSaveToLibrary({ silent: true }),
+  })
+
+  const noteRestored = useLibraryCatchUp({
+    sheetKey: key,
+    settled,
+    savedDocument: sheet.document,
+    generationId,
+    artifact,
+    dirty: dirtySinceSave,
+    onBehind: setLibraryBehind,
+    save: () => onSaveToLibrary({ silent: true, leaving: true }),
   })
 
   async function onExport() {
@@ -268,7 +313,7 @@ export default function SbaYearPlanner() {
           emoji="🗂️"
         />
 
-        <SbaCurriculumSwitch curriculum={curriculum} onChange={switchCurriculum} autoOld={autoOld} disabled={saving} />
+        <SbaCurriculumSwitch curriculum={curriculum} onChange={(next) => { if (next !== curriculum) changeTo({ curriculum: next }) }} autoOld={autoOld} disabled={saving} />
 
         <SbaWorkflowNote current="planner" curriculum={curriculum} />
 
@@ -278,45 +323,25 @@ export default function SbaYearPlanner() {
         </div>
 
         <div className="space-y-6">
+          {sheet.openFailed && (
+            <p role="alert" className="studio-card p-4 text-sm font-bold">
+              We could not open that saved plan. It may have been deleted, or your connection dropped.{' '}
+              <Link to="/teacher/library" className="underline">Go to My Library</Link>
+            </p>
+          )}
+
           {/* ── Selectors ── */}
-          <section className="studio-card p-5 space-y-4">
-            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-              <div>
-                <label className="studio-label">Subject</label>
-                <select value={subject} onChange={(e) => switchSubject(e.target.value)} aria-label="Subject" className="studio-input">
-                  {config.subjects.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="studio-label">Grade</label>
-                <select value={grade} onChange={(e) => switchGrade(e.target.value)} aria-label="Grade" className="studio-input">
-                  {config.grades.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="studio-label">School</label>
-                <input type="text" value={header.school} maxLength={120} disabled={draft.loading}
-                  onChange={(e) => setH('school', e.target.value)} placeholder="School name" className="studio-input" />
-              </div>
-              <div>
-                <label className="studio-label">Class</label>
-                <input type="text" value={header.className} maxLength={40} disabled={draft.loading}
-                  onChange={(e) => setH('className', e.target.value)} placeholder="e.g. 5 Blue" className="studio-input" />
-              </div>
-              <div>
-                <label className="studio-label">Year</label>
-                <input type="text" value={header.year} maxLength={4} disabled={draft.loading}
-                  onChange={(e) => setH('year', e.target.value.replace(/[^\d]/g, ''))} className="studio-input" />
-              </div>
-            </div>
-          </section>
+          <SbaSheetBar
+            sheet={sheet} header={header} onHeader={changeHeader} hasWork={hasWork} disabled={locked}
+            onChangeTo={changeTo} onOpenSheet={openSheet} onNewSheet={newSheet}
+          />
 
           {/* ── Overall progress ── */}
           {/* Locked, like the tasks below, until the saved plan has been looked
               for: it replaces these statuses, so none may be set before then. */}
           {plan && (
-            <fieldset disabled={draft.loading} aria-busy={draft.loading} className="studio-card p-5 min-w-0">
-              {draft.loading && (
+            <fieldset disabled={locked} aria-busy={locked} className="studio-card p-5 min-w-0">
+              {locked && (
                 <p role="status" className="text-xs mb-3 font-bold" style={{ color: 'var(--zt-text-muted)' }}>
                   Opening your saved plan…
                 </p>
@@ -332,8 +357,8 @@ export default function SbaYearPlanner() {
                 </div>
                 <div className="flex gap-2 flex-wrap items-center">
                   <DraftStatusIndicator status={draft.status} savedAt={draft.savedAt} online={draft.online} />
-                  <button type="button" onClick={() => markAll('not_started')} className="studio-btn-ghost text-xs">Reset all</button>
-                  <button type="button" onClick={() => markAll('marked')} className="studio-btn-ghost text-xs">Mark all done</button>
+                  <button type="button" onClick={() => markAll('not_started', 'Every task set back to the start.')} disabled={!hasWork} className="studio-btn-ghost text-xs disabled:opacity-50">Reset all</button>
+                  <button type="button" onClick={() => markAll('marked', 'Every task marked as done.')} className="studio-btn-ghost text-xs">Mark all done</button>
                   <button
                     type="button"
                     onClick={onSaveToLibrary}
@@ -342,7 +367,7 @@ export default function SbaYearPlanner() {
                   >
                     {saving ? 'Saving…' : generationId ? (dirtySinceSave ? '💾 Update in library' : '✓ Saved') : '💾 Save to library'}
                   </button>
-                  <button type="button" onClick={onExport} className="studio-btn-primary text-xs">📄 Download plan (.docx)</button>
+                  <button type="button" onClick={onExport} className="studio-btn-primary text-xs">📄 Download Word</button>
                 </div>
               </div>
               {generationId && (
@@ -363,18 +388,18 @@ export default function SbaYearPlanner() {
               {/* Legend */}
               <div className="flex flex-wrap gap-2 mt-3">
                 {SBA_TASK_STATUSES.map((s) => (
-                  <span key={s.value} className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${TONE_CLASSES[s.tone]}`}>
+                  <span key={s.value} className={`text-xs font-bold px-2 py-0.5 rounded-full border ${TONE_CLASSES[s.tone]}`}>
                     {s.label}
                   </span>
                 ))}
-                <span className="text-[11px] theme-text-secondary self-center">— tap a task to advance its status</span>
+                <span className="text-xs theme-text-secondary self-center">— tap a task to advance its status</span>
               </div>
             </fieldset>
           )}
 
           {/* ── Groups ── */}
           {plan && plan.groups.map((g) => (
-            <fieldset key={g.group} disabled={draft.loading} className="studio-card p-5 min-w-0">
+            <fieldset key={g.group} disabled={locked} className="studio-card p-5 min-w-0">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h3 className="text-base font-black theme-text">{g.group}</h3>
                 <span className="text-xs font-bold" style={{ color: 'var(--zt-text-muted)' }}>
@@ -389,13 +414,13 @@ export default function SbaYearPlanner() {
                     <div key={c.key} className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 ${TONE_CLASSES[meta.tone]}`}>
                       <button type="button" onClick={() => advance(c.key)} className="flex-1 text-left">
                         <span className="text-sm font-bold block leading-tight">{c.label}</span>
-                        <span className="text-[11px] opacity-80">/{c.max} · {meta.label}</span>
+                        <span className="text-xs opacity-80">/{c.max} · {meta.label}</span>
                       </button>
                       <select
                         value={st}
                         onChange={(e) => setStatus(c.key, e.target.value)}
                         aria-label={`${c.label} status`}
-                        className="text-[11px] font-bold rounded-lg border border-white/60 bg-white/70 px-1.5 py-1"
+                        className="text-xs font-bold rounded-lg border border-white/60 bg-white/70 px-1.5 py-1"
                       >
                         {SBA_TASK_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                       </select>
@@ -407,6 +432,7 @@ export default function SbaYearPlanner() {
           ))}
         </div>
       </div>
+      {undo && <UndoBar message={undo.message} onUndo={undoMarkAll} onClose={() => setUndo(null)} />}
     </div>
   )
 }

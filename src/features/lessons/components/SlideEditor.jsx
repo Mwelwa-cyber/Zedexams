@@ -46,7 +46,7 @@ function BulletsField({ value, onChange }) {
   )
 }
 
-export default function SlideEditor({ slide, index, total, onChange, onDuplicate, onDelete, onMove }) {
+export default function SlideEditor({ slide, index, total, onChange, onDuplicate, onDelete, onMove, onPickImage, pictureBusy = false }) {
   const typeMeta = SLIDE_TYPE_MAP[slide?.type] ?? SLIDE_TYPE_MAP.text
 
   function patch(field, value) {
@@ -82,9 +82,9 @@ export default function SlideEditor({ slide, index, total, onChange, onDuplicate
     <div className="space-y-4">
       {slide.requiresReview && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-          <p className="text-sm font-black text-amber-900">Review this imported slide</p>
+          <p className="text-sm font-black text-amber-900">Check this slide</p>
           <ul className="mt-2 space-y-1">
-            {(slide.reviewNotes?.length ? slide.reviewNotes : ['PowerPoint layout conversion may need a quick check.']).map((note, noteIndex) => (
+            {(slide.reviewNotes?.length ? slide.reviewNotes : ['Check that this slide reads the way you want.']).map((note, noteIndex) => (
               <li key={`${note}-${noteIndex}`} className="text-xs font-bold leading-relaxed text-amber-800">
                 {note}
               </li>
@@ -100,16 +100,16 @@ export default function SlideEditor({ slide, index, total, onChange, onDuplicate
           <p className="mt-1 text-sm font-bold text-gray-500">{typeMeta.description}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => onMove(index, index - 1)} disabled={index === 0} className="rounded-xl border border-gray-200 px-3 py-2 text-xs font-black text-gray-600 disabled:opacity-40">
+          <button onClick={() => onMove(index, index - 1)} disabled={index === 0} className="rounded-xl border border-gray-200 px-3 py-2 min-h-[44px] text-xs font-black text-gray-600 disabled:opacity-40">
             Up
           </button>
-          <button onClick={() => onMove(index, index + 1)} disabled={index === total - 1} className="rounded-xl border border-gray-200 px-3 py-2 text-xs font-black text-gray-600 disabled:opacity-40">
+          <button onClick={() => onMove(index, index + 1)} disabled={index === total - 1} className="rounded-xl border border-gray-200 px-3 py-2 min-h-[44px] text-xs font-black text-gray-600 disabled:opacity-40">
             Down
           </button>
-          <button onClick={() => onDuplicate(index)} className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-black text-sky-700">
+          <button onClick={() => onDuplicate(index)} className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 min-h-[44px] text-xs font-black text-sky-700">
             Duplicate
           </button>
-          <button onClick={() => onDelete(index)} className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-black text-red-600">
+          <button onClick={() => onDelete(index)} className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 min-h-[44px] text-xs font-black text-red-600">
             Delete
           </button>
         </div>
@@ -146,7 +146,7 @@ export default function SlideEditor({ slide, index, total, onChange, onDuplicate
 
       {['title', 'text', 'imageText', 'example', 'summary', 'end'].includes(slide.type) && (
         <Field label="Main text">
-          <TextArea value={slide.body} onChange={value => patch('body', value)} placeholder="Write learner-facing text" rows={slide.type === 'text' ? 6 : 4} />
+          <TextArea value={slide.body} onChange={value => patch('body', value)} placeholder="Write what learners will read" rows={slide.type === 'text' ? 6 : 4} />
         </Field>
       )}
 
@@ -155,23 +155,44 @@ export default function SlideEditor({ slide, index, total, onChange, onDuplicate
       )}
 
       {slide.type === 'imageText' && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Image URL">
-            <TextInput
-              value={slide.imageUrl}
-              onChange={value => onChange({
-                ...slide,
-                imageUrl: value,
-                imageStoragePath: '',
-                imageSourcePath: '',
-                importAssetId: '',
-              })}
-              placeholder="https://example.com/diagram.png"
-            />
-          </Field>
-          <Field label="Image alt text">
-            <TextInput value={slide.imageAlt} onChange={value => patch('imageAlt', value)} placeholder="Describe the image" />
-          </Field>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-3">
+            {slide.imageUrl && <img src={slide.imageUrl} alt="" className="h-16 w-24 rounded-xl border border-gray-200 object-cover" />}
+            {onPickImage && (
+              <label className={`inline-flex min-h-[44px] cursor-pointer items-center rounded-xl bg-emerald-600 px-4 py-2 text-sm font-black text-white focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-emerald-600 ${pictureBusy ? 'opacity-60' : ''}`}>
+                {pictureBusy ? 'Adding the picture…' : slide.imageUrl ? 'Change picture' : 'Choose picture'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  disabled={pictureBusy}
+                  onChange={event => {
+                    const file = event.target.files?.[0]
+                    event.target.value = ''
+                    if (file) onPickImage(slide.id, file)
+                  }}
+                />
+              </label>
+            )}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="What the picture shows">
+              <TextInput value={slide.imageAlt} onChange={value => patch('imageAlt', value)} placeholder="For example: the parts of a plant" />
+            </Field>
+            <Field label="Or the picture's web address">
+              <TextInput
+                value={slide.imageUrl}
+                onChange={value => onChange({
+                  ...slide,
+                  imageUrl: value,
+                  imageStoragePath: '',
+                  imageSourcePath: '',
+                  importAssetId: '',
+                })}
+                placeholder="https://"
+              />
+            </Field>
+          </div>
         </div>
       )}
 
@@ -203,7 +224,7 @@ export default function SlideEditor({ slide, index, total, onChange, onDuplicate
       )}
 
       <Field label="Teacher notes">
-        <TextArea value={slide.teacherNotes} onChange={value => patch('teacherNotes', value)} placeholder="Private notes for presentation mode" rows={3} />
+        <TextArea value={slide.teacherNotes} onChange={value => patch('teacherNotes', value)} placeholder="What to say or do on this slide" rows={3} />
       </Field>
     </div>
   )

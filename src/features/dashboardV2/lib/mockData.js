@@ -25,11 +25,11 @@ export const HERO = {
 }
 
 export const LAST_OPENED = {
-  title: 'Integrated Science',
-  subject: 'Integrated Science',
-  grade: 'Grade 4',
+  title: 'Reading Comprehension: Identifying Main Ideas',
+  type: 'Lesson Plan',
+  tool: 'lesson_plan',
+  grade: 'Grade 6',
   ago: '5d ago',
-  agoDays: 5,
   to: '/teacher/library',
 }
 

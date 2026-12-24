@@ -48,7 +48,7 @@ for (const key of ['grade:', 'subject:', 'topic:', 'subtopic:', 'term:']) {
 // The new studio is a pure-React component — no window bridge needed.
 const studio = read('src/features/lessonPlanStudio/pages/LessonPlanStudio.jsx')
 check(/import \{ buildGeneratorQueryString \} from/.test(studio), 'LessonPlanStudio imports buildGeneratorQueryString (the generators\' deserialiser)')
-check(/Teaching Kit/.test(studio), 'LessonPlanStudio renders the Teaching Kit panel')
+check(/<WhatNextRow/.test(studio), 'LessonPlanStudio renders the "What next?" tools')
 check(/buildGeneratorQueryString\(/.test(studio), 'LessonPlanStudio serialises the kit with buildGeneratorQueryString')
 
 // 3. The kit deep-links into each companion studio with the pre-fill query
@@ -68,10 +68,13 @@ for (const route of [
 check(/lessonPlanId/.test(studio), 'LessonPlanStudio grounds Notes on the saved plan via lessonPlanId')
 check(/buildAlignmentInstructions\(/.test(studio), 'LessonPlanStudio aligns kit tools with the plan\'s CBC anchors')
 
-// 4. The kit only shows once a plan exists (gated on kit state) AND while the
-//    generated document is on screen — never over the creation wizard, whose
-//    sticky step navigation owns the bottom edge (wizard redesign 2026-07).
-check(/\{kit && studioView === 'canvas' && \(/.test(studio), 'LessonPlanStudio only shows the kit bar after a plan is generated (canvas view)')
+// 4. The tools are a "What next?" row UNDER the finished plan, on a new plan and
+//    on one opened from the library alike (2026-12; it was a bar floating over
+//    the plan's last lines, and only after making a plan). The canvas draws its
+//    footer only when a plan is done, so the row can never sit over the wizard.
+check(/footer=\{\(\s*<WhatNextRow/.test(studio), 'LessonPlanStudio hands the "What next?" row to the canvas as its footer')
+const canvas = read('src/features/lessonPlanStudio/components/StudioCanvas.jsx')
+check(/generationStatus === 'done' &&[^\n]*footer|isDone[^\n]*footer/.test(canvas), 'StudioCanvas shows the footer only under a finished plan')
 
 // 5. AssessmentStudio consumes the deep-link params (the others read them via
 //    useFormDefaultsFromUrl; AssessmentStudio uses the dedicated converter).

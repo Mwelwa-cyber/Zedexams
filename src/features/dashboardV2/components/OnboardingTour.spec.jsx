@@ -11,9 +11,14 @@ vi.mock('../../../utils/analytics', () => ({ capture: (...args) => mockCapture(.
 
 import OnboardingTour, { FIRST_WIN_PATH } from './OnboardingTour'
 
-function renderTour({ entries = ['/teacher'], isMobile = false, loading = false, welcome = null } = {}) {
+const ALL_TARGETS = ['hero', 'quick-create', 'ai-recs', 'nav']
+
+function renderTour({
+  entries = ['/teacher'], isMobile = false, loading = false, welcome = null, targets = ALL_TARGETS,
+} = {}) {
   return render(
     <MemoryRouter initialEntries={entries}>
+      {targets.map((t) => <div key={t} data-tour={t} />)}
       <Routes>
         <Route path="/teacher" element={<OnboardingTour isMobile={isMobile} loading={loading} welcome={welcome} />} />
         <Route path={FIRST_WIN_PATH} element={<p>Lesson Plan Studio</p>} />
@@ -44,6 +49,28 @@ describe('OnboardingTour', () => {
 
     await user.click(screen.getByRole('button', { name: 'Back' }))
     expect(screen.getByText('Step 1 of 5')).toBeInTheDocument()
+  })
+
+  it('leaves out a step whose part of the page is not there', async () => {
+    const user = userEvent.setup()
+    // A phone, with "This week" folded: no suggestions on the page.
+    renderTour({ isMobile: true, targets: ['hero', 'quick-create', 'nav'] })
+    expect(screen.getByText('Step 1 of 4')).toBeInTheDocument()
+    const titles = []
+    for (let i = 0; i < 3; i += 1) {
+      await user.click(screen.getByRole('button', { name: /Next/ }))
+      titles.push(screen.getByRole('dialog').querySelector('h2').textContent)
+    }
+    expect(titles).toEqual(['Your week at a glance', 'Create in one tap', 'Find everything else'])
+  })
+
+  it('names no tool that is no longer offered', async () => {
+    const user = userEvent.setup()
+    renderTour()
+    for (let i = 0; i < 4; i += 1) {
+      expect(screen.getByRole('dialog')).not.toHaveTextContent(/homework|worksheet|flashcard|rubric/i)
+      await user.click(screen.getByRole('button', { name: /Next/ }))
+    }
   })
 
   it('does not show while loading, or once dismissed on this device', () => {

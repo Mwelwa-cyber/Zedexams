@@ -29,6 +29,8 @@
  */
 
 import { cellToHtml } from '../../utils/lessonPlanBlocks.js'
+import { cellLine, formatPlanDate, pupilCounts } from './lessonPlanText.js'
+import { cleanSubjectName } from './subjectName.js'
 import {
   headerLines,
   resolveEnvironmentLines,
@@ -76,21 +78,18 @@ function joinList(v, sep) {
 }
 
 /**
- * Remove a leading numbered prefix like "1." or "2)" from a string, and any
- * dash the model already added — the renderer supplies its own dash so every
- * line starts the same way whether or not the model bulleted it.
+ * Remove a leading numbered prefix like "1." or "2)" and any dash from a
+ * specific outcome — the outcomes block numbers its own lines (i), (ii), …
  * @param {unknown} s
  * @returns {string}
  */
 function stripPrefix(s) {
-  return String(s || '')
-    .replace(/^\s*\d+[.)]\s*/, '')
-    .replace(/^\s*[–—•*-]\s*/, '')
-    .trim()
+  return cellLine(s).text
 }
 
 /**
- * A table cell's prose: one dash line per fragment, hanging indent zero.
+ * A table cell's prose: one dash line per fragment, hanging indent zero. A
+ * numbered line (an exercise question) keeps its number instead of the dash.
  *
  * This replaces the in-cell <ul>/<ol> the plans used to carry. It is the single
  * largest width saving in the progression table and the reason a Development
@@ -99,9 +98,13 @@ function stripPrefix(s) {
  * @returns {string}
  */
 function dashLines(text) {
-  const lines = asList(text).map(stripPrefix).filter(Boolean)
-  if (lines.length === 0) return ''
-  return lines.map((l) => `<div class="li">&ndash; ${esc(l)}</div>`).join('')
+  const lines = asList(text).map(cellLine).filter((l) => l.text)
+  return lines
+    .map((l) => {
+      const mark = l.mark === '–' ? '&ndash; ' : l.mark ? `${esc(l.mark)} ` : ''
+      return `<div class="li">${mark}${esc(l.text)}</div>`
+    })
+    .join('')
 }
 
 /**
@@ -362,7 +365,9 @@ function stageCellHtml(stage) {
   const duration = String(stage.duration || '').trim()
   return (
     stageNameHtml(stage.name || '') +
-    (duration ? `<span class="t">(${esc(duration)})</span>` : '')
+    // The space matters wherever the stylesheet does not put the time on its
+    // own line (the saved copy in the library, copied text).
+    (duration ? ` <span class="t">(${esc(duration)})</span>` : '')
   )
 }
 
@@ -434,21 +439,21 @@ function renderMetaBlock(meta, data = {}, fmt, opts = {}) {
       ? esc(meta.teacher) + (meta.tsno ? ' (TS ' + esc(meta.tsno) + ')' : '')
       : ''
 
-  const pupils = [
-    meta.showEnrolment || meta.showAttendance
-      ? 'B: ______ &nbsp; G: ______ &nbsp; Total: ______'
-      : 'B: ______ &nbsp; G: ______',
-  ][0]
+  const counts = pupilCounts(meta)
+  const pupils =
+    `B: ${counts.boys} &nbsp; G: ${counts.girls}` +
+    (meta.showEnrolment || meta.showAttendance ? ` &nbsp; Total: ${counts.total}` : '')
 
   const left = [
     ['Name of Teacher', teacherDisplay],
     [gradeLabel, esc(meta.klass || meta.grade || '')],
-    ['Subject', esc(meta.subject || '')],
+    // Plans saved with the syllabus document's name print the subject's name.
+    ['Subject', esc(cleanSubjectName(meta.subject || ''))],
     ['Topic', esc(data.topic || meta.topic || '')],
     ...(opts.extraLeft || []),
   ]
   const right = [
-    ['Date', esc(meta.date || '')],
+    ['Date', esc(formatPlanDate(meta.date))],
     ['Time', esc(meta.time || '')],
     ['Duration', esc(String(meta.duration || '40')) + ' minutes'],
     ['No of pupils', pupils],
@@ -597,7 +602,7 @@ function renderModern(data, meta, fmt) {
     .map(
       (s) => `
     <div class="stage-block"><table class="stage-table m-stage-table">
-      <tr><td colspan="3" class="stage-head">${esc(s.name)}${s.duration ? `<span class="duration">${esc(s.duration)}</span>` : ''}</td></tr>
+      <tr><td colspan="3" class="stage-head">${esc(s.name)}${s.duration ? ` <span class="duration">${esc(s.duration)}</span>` : ''}</td></tr>
       <tr><th class="col-head">TEACHER'S ACTIVITIES</th><th class="col-head">LEARNERS' ACTIVITIES</th><th class="col-head">ASSESSMENT CRITERIA</th></tr>
       <tr><td>${cellHtml(stageCellValue(s, 'teacher'))}</td><td>${cellHtml(stageCellValue(s, 'pupils'))}${stageDiagramsHtml(s.name, data.diagrams)}</td><td>${cellHtml(stageCellValue(s, 'assessment'))}</td></tr>
     </table></div>`,
@@ -653,7 +658,7 @@ function renderClassic2(data, meta, fmt) {
     .map(
       (s) => `
     <div class="stage-block"><table class="stage-table c2-stage-table official-table" border="1" style="border-collapse:collapse;border:1px solid #000;width:100%">
-      <tr><td colspan="3" class="stage-head" style="${OFFICIAL_TH}">${esc(s.name)}${s.duration ? `<span class="duration">${esc(s.duration)}</span>` : ''}</td></tr>
+      <tr><td colspan="3" class="stage-head" style="${OFFICIAL_TH}">${esc(s.name)}${s.duration ? ` <span class="duration">${esc(s.duration)}</span>` : ''}</td></tr>
       <tr>
         <th class="col-head" style="width:33%;${OFFICIAL_TH}">TEACHER'S ROLE</th>
         <th class="col-head" style="width:33%;${OFFICIAL_TH}">LEARNERS' ROLE</th>

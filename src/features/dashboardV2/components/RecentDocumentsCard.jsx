@@ -8,6 +8,7 @@ import {
   MoreVertical,
 } from 'lucide-react'
 import { iconForTool } from '../../../shared/constants/dashboardV2Config'
+import CardPlaceholder from './CardPlaceholder'
 import useGlassTile from '../../../hooks/useGlassTile'
 import '../../../shared/components/glassSurface.css'
 
@@ -41,8 +42,8 @@ export function RowMenu({ doc, onClose }) {
       <button type="button" role="menuitem" className="tdv2-rowmenu-item" onClick={() => go(doc.to)}>
         Open
       </button>
-      <button type="button" role="menuitem" className="tdv2-rowmenu-item" onClick={() => go('/teacher/library')}>
-        View in My Library
+      <button type="button" role="menuitem" className="tdv2-rowmenu-item" onClick={() => go(doc.libraryTo || '/teacher/library')}>
+        Show in My Library
       </button>
     </div>
   )
@@ -51,10 +52,10 @@ export function RowMenu({ doc, onClose }) {
 /* Quiet glass list row: press feedback only (gentler scale via .glass-row),
    hover is a pure CSS tint — no lift, no specular, no sheen. Rows that jump
    feel unstable. */
-function DocRow({ children }) {
+function DocRow({ menuOpen = false, children }) {
   const rowRef = useGlassTile({ specular: false, sheen: false })
   return (
-    <div ref={rowRef} className="tdv2-doc-row glass-row">
+    <div ref={rowRef} className={`tdv2-doc-row glass-row ${menuOpen ? 'is-menu-open' : ''}`}>
       {children}
     </div>
   )
@@ -78,17 +79,17 @@ export default function RecentDocumentsCard({ documents = [], loading = false })
       </div>
       <div className="tdv2-doc-list">
         {loading ? (
-          <div className="tdv2-empty">Loading your documents…</div>
+          <CardPlaceholder label="Loading your documents…" lines={4} />
         ) : documents.length === 0 ? (
           <div className="tdv2-empty">
-            Nothing here yet — documents you create appear here.
+            Nothing here yet. Documents you make show here.
           </div>
         ) : (
           documents.map((doc) => {
             const DocIcon = iconForTool(doc.tool)
             const ready = doc.status !== 'Draft'
             return (
-              <DocRow key={doc.id}>
+              <DocRow key={doc.id} menuOpen={menuFor === doc.id}>
                 <Link
                   to={doc.to}
                   aria-label={`Open ${doc.title}`}

@@ -2,26 +2,25 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import useClickAway from '../../../hooks/useClickAway'
-import useTeacherReminders from '../../../hooks/useTeacherReminders'
+import { useNotifications } from '../../../contexts/NotificationContext'
 import { useTeachingProfile } from '../../teacherSettings'
 import { resolveActiveAssignment } from '../../../utils/plannedTeachingMeta.js'
 import { buildGeneratorQueryString } from '../../../utils/useFormDefaultsFromUrl'
-import ReminderPanel from '../../../shared/components/ReminderPanel'
 import { QUICK_CREATE } from '../lib/teacherNav'
 import useStudioAvailability from '../../../hooks/useStudioAvailability'
-import { Bell, Plus, X } from '../../../shared/components/icons'
+import { Bell, Plus, Search, X } from '../../../shared/components/icons'
 import PlanChip from '../../../shared/components/PlanChip'
 import StudioReportButton from '../../../shared/components/StudioReportButton'
 import Icon from '../../../shared/components/Icon'
 import { formatUnreadBadge } from '../../../shared/utils/unreadBadgeCore'
+import { openTeacherSearch } from '../../../shared/utils/teacherSearchOpener'
 
 export default function TeacherTopBar() {
-  const { currentUser, isAdmin } = useAuth()
+  const { currentUser } = useAuth()
   // The Create menu offers only studios a teacher may still open.
   const { filterEntries } = useStudioAvailability()
   const createItems = filterEntries(QUICK_CREATE)
 
-  const [bellOpen, setBellOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
 
   // Seed the Create menu with the ACTIVE Teaching Profile assignment (the same
@@ -40,20 +39,17 @@ export default function TeacherTopBar() {
     return buildGeneratorQueryString({ grade: assignment.grade, subject: assignment.subject, term })
   }, [currentUser?.uid, tp.assignments, tp.effectiveDefaultId, tp.context])
 
-  const bellRef = useRef(null)
   const createRef = useRef(null)
 
-  useClickAway(bellRef, () => setBellOpen(false))
   useClickAway(createRef, () => setCreateOpen(false))
 
-  const { reminders, unreadCount } = useTeacherReminders(currentUser, { open: bellOpen, isAdmin })
+  // The panel itself is the shell's (TeacherNotifications); the bell opens it.
+  const { unreadCount, setOpen: setNotificationsOpen } = useNotifications()
   const unreadBadge = formatUnreadBadge(unreadCount)
 
   useEffect(() => {
     function onKey(e) {
-      if (e.key === 'Escape') {
-        setBellOpen(false); setCreateOpen(false)
-      }
+      if (e.key === 'Escape') setCreateOpen(false)
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -63,10 +59,23 @@ export default function TeacherTopBar() {
   // style: it is a `color-mix()`, and an inline one has no fallback — a
   // WebView that cannot parse the value drops it and the bar goes
   // transparent. Declared in CSS, the cascade carries a fallback.
+  // The side margins cancel .studio-shell's own gutters (px-5, lg:px-8 at the
+  // widths this bar shows at). A wider margin makes the page scroll sideways.
   return (
     <div
-      className="tdv2-topbar md:sticky md:top-0 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2.5 mb-4 hidden md:flex items-center justify-end gap-2 backdrop-blur"
+      className="tdv2-topbar md:sticky md:top-0 z-30 -mx-5 lg:-mx-8 px-5 lg:px-8 py-2.5 mb-4 hidden md:flex items-center justify-end gap-2 backdrop-blur"
     >
+      <button
+        type="button"
+        onClick={openTeacherSearch}
+        aria-haspopup="dialog"
+        className="mr-auto flex min-w-0 flex-1 items-center gap-2 rounded-xl border px-3 text-left"
+        style={{ background: 'var(--zt-card)', borderColor: 'var(--zt-line)', color: 'var(--zt-text-muted)', height: 40, maxWidth: 320, fontSize: 14 }}
+      >
+        <Icon as={Search} size="sm" />
+        <span className="truncate">Search</span>
+        <span aria-hidden="true" className="ml-auto hidden text-xs lg:inline">Ctrl K</span>
+      </button>
       {/* Tier 0 — the ambient plan chip. Beside the bell, never blocking,
           never animating. It makes the limit legible before it is hit. */}
       {/* Report a problem in this studio (WhatsApp or email, pre-filled with
@@ -74,12 +83,12 @@ export default function TeacherTopBar() {
       <StudioReportButton className="hidden md:block" />
       <PlanChip surface="teacher" className="flex-shrink-0 hidden md:inline-flex" />
       {/* Notifications — desktop and tablet (below md, 768px — the shell's MobileChrome carries the mobile chrome) */}
-      <div ref={bellRef} className="relative flex-shrink-0 hidden md:block">
+      <div className="relative flex-shrink-0 hidden md:block">
         <button
           type="button"
-          onClick={() => { setBellOpen(o => !o); setCreateOpen(false) }}
-          aria-label={`Notifications${unreadCount ? `, ${unreadCount} new` : ''}`}
-          aria-expanded={bellOpen}
+          onClick={() => { setNotificationsOpen(true); setCreateOpen(false) }}
+          aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+          aria-haspopup="dialog"
           className="relative flex items-center justify-center rounded-xl border-2 transition-colors"
           style={{ background: 'var(--zt-card)', borderColor: 'var(--zt-card-border)', width: 40, height: 40 }}
         >
@@ -87,27 +96,20 @@ export default function TeacherTopBar() {
           {unreadBadge && (
             <span
               aria-hidden="true"
-              className="absolute -top-1.5 -right-1.5 flex items-center justify-center rounded-full text-[10px] font-black"
+              className="absolute -top-1.5 -right-1.5 flex items-center justify-center rounded-full text-[11px] font-black"
               style={{ background: 'var(--zt-accent)', color: 'var(--zt-on-accent)', minWidth: 18, height: 18, padding: '0 5px', border: '2px solid var(--zt-card)' }}
             >
               {unreadBadge}
             </span>
           )}
         </button>
-        {bellOpen && (
-          <ReminderPanel
-            reminders={reminders}
-            onNavigate={() => setBellOpen(false)}
-            className="absolute right-0 mt-2 w-80 z-50"
-          />
-        )}
       </div>
 
       {/* Quick Create */}
       <div ref={createRef} className="relative flex-shrink-0">
         <button
           type="button"
-          onClick={() => { setCreateOpen(o => !o); setBellOpen(false) }}
+          onClick={() => setCreateOpen(o => !o)}
           aria-label="Quick create"
           aria-expanded={createOpen}
           className="flex items-center gap-1.5 rounded-xl font-bold transition-colors"

@@ -63,5 +63,7 @@ describe('PlanChip', () => {
     })
     render(<PlanChip surface="teacher" />)
     expect(screen.getByRole('button')).toHaveTextContent('Free · 2 of 3 left')
+    // `dark:` follows the reading theme; the teacher shell follows its own.
+    expect(screen.getByRole('button').className).not.toMatch(/dark:/)
   })
 })

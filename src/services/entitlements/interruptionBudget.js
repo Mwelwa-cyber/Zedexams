@@ -116,12 +116,14 @@ function ts(value) {
  * The whole decision, as a pure function.
  *
  * @param {object} state    persisted + session state (see `snapshot()`)
- * @param {object} request  { tier, surface, context }
+ * @param {object} request  { tier, surface, context, knownAccount }. `knownAccount`
+ *   skips the new-account wait only: a paid or trial plan that has ended proves
+ *   the account is not new, however new this phone or browser is.
  * @param {number} nowMs
  * @returns {{ allowed: boolean, reason: string|null }}
  */
 export function decideCanShow(state = {}, request = {}, nowMs = Date.now()) {
-  const { tier = TIER.CONTEXTUAL, surface = 'unknown', context = null } = request
+  const { tier = TIER.CONTEXTUAL, surface = 'unknown', context = null, knownAccount = false } = request
 
   // Tier 0 (the ambient chip) and tier 1 (an inline lock badge) are not
   // interruptions — they are the page. They are never suppressed, and asking
@@ -146,7 +148,7 @@ export function decideCanShow(state = {}, request = {}, nowMs = Date.now()) {
   const sessions = Number(state.sessions || 0)
   const withinFirstSessions = sessions <= LIMITS.newAccountSessions
   const withinFirstHours = firstSeenAt != null && nowMs - firstSeenAt < LIMITS.newAccountMs
-  if (withinFirstSessions || withinFirstHours) {
+  if (!knownAccount && (withinFirstSessions || withinFirstHours)) {
     return { allowed: false, reason: SUPPRESSION.NEW_ACCOUNT_GRACE }
   }
 

@@ -30,7 +30,8 @@ for (const flags of [undefined, {}, OFF, ON, { rubricStudioEnabled: true }]) {
 }
 assert.equal(isRouteAvailable('/teacher/generate/rubric', ON), false)
 assert.equal(retiredLabelForTool('rubric', ON), 'Rubric (retired tool)')
-assert.equal(noticeForTool('rubric'), 'This tool is no longer available.')
+assert.equal(noticeForTool('rubric'),
+  'The rubric tool is no longer offered. Rubrics you already made are still in My Library.')
 
 // ── Removed from the teacher tools (2026-12) ────────────────────────────────
 // The old Worksheet switch is still ON in production settings, so the flag

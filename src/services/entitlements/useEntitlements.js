@@ -28,6 +28,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTeacherUsage, TOOL_TO_FEATURE } from '../../hooks/useTeacherUsage'
+import { openFeatureKeys } from './openTeacherTools'
 import { FEATURE_GATES, FREE_PAPERS_PER_WEEK } from './gates'
 import {
   isGateLocked,
@@ -39,8 +40,9 @@ import {
 import { hasOpenedThisWeek, papersOpenedThisWeek, recordPaperOpen } from './quotaLedger'
 import { resolveVisitorId } from '../../utils/visitorId'
 
-/** Tools whose generations count toward the displayed monthly roll-up. */
-const ROLLED_UP_FEATURES = Object.freeze(Object.values(TOOL_TO_FEATURE))
+/** Only open tools count toward the displayed monthly roll-up: a removed tool
+ *  still has a cap, but a teacher cannot spend it. */
+const ROLLED_UP_FEATURES = Object.freeze(openFeatureKeys(TOOL_TO_FEATURE))
 
 function rollUpTeacherUsage(usage) {
   if (!usage) return { used: 0, cap: 0 }

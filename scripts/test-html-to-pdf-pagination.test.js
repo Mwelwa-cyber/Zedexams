@@ -15,7 +15,7 @@
  * Plain `node` assertion script (see CLAUDE.md "Two test suites").
  */
 
-import { chooseSliceBottom } from '../src/utils/htmlToPdf.js'
+import { chooseSliceBottom, planPdfPages } from '../src/utils/htmlToPdf.js'
 
 let failures = 0
 function check(cond, msg) {
@@ -130,6 +130,43 @@ check(
   }) === 500,
   'the earliest in-page break is taken first',
 )
+
+// 9. A line of text is never cut through.
+check(
+  chooseSliceBottom({ sliceTop: 0, limit: PAGE, canvasHeight: 2000, lines: [{ top: 990, bottom: 1010 }, { top: 975, bottom: 995 }] }) === 975,
+  'the cut moves above a line of text, and above the line beside it',
+)
+
+// 10. Whole-document plans: margins, repeated table heading, no blank page.
+{
+  const base = { pageHeightPx: PAGE, margin: 50 }
+  const short = planPdfPages({ ...base, canvasHeight: 1400, contentBottom: 700 })
+  check(short.length === 1 && short[0].bottom === 700, 'a document shorter than its frame is one page, not two')
+
+  const pad = planPdfPages({ ...base, canvasHeight: 1030, contentBottom: 960 })
+  check(pad.length === 1, 'space after the last word does not start a new page')
+
+  const rows = Array.from({ length: 30 }, (_, i) => ({ top: 100 + i * 60, bottom: 160 + i * 60 }))
+  const table = planPdfPages({
+    ...base, canvasHeight: 1950, contentBottom: 1900, atomic: rows, lines: rows,
+    tables: [{ headTop: 60, headBottom: 100, bottom: 1900 }],
+  })
+  check(table.length === 3 || table.length === 2, 'a long table runs on')
+  check(table[0].head === null && table.slice(1).every((p) => p.head && p.head.top === 60), 'its heading row is drawn again on every later page')
+  check(table[0].offset === 0 && table.slice(1).every((p) => p.offset === 50), 'later pages start a margin below the paper edge')
+  check(table.every((p) => p.top === 0 || rows.some((r) => r.top === p.top)), 'every page starts at the top of a row')
+  check(table.every((p) => p.offset + (p.head ? 40 : 0) + (p.bottom - p.top) <= PAGE), 'nothing is placed past the foot of the page')
+  check(table[table.length - 1].bottom === 1900 && table.every((p, i) => i === 0 || p.top === table[i - 1].bottom), 'no row is dropped or repeated')
+
+  // The register: each month is a section with its own padding.
+  const months = planPdfPages({
+    ...base, canvasHeight: 1900, contentBottom: 1890, forced: [950],
+    lines: [{ top: 30, bottom: 60 }, { top: 930, bottom: 945 }, { top: 980, bottom: 1010 }, { top: 1870, bottom: 1890 }],
+  })
+  check(months.length === 2 && months[1].top === 950 && months[1].offset === 0, 'a section with its own space keeps its layout')
+  const tight = planPdfPages({ ...base, canvasHeight: 1200, contentBottom: 1190, forced: [600], lines: [{ top: 10, bottom: 30 }, { top: 605, bottom: 640 }] })
+  check(tight[1].offset === 45, 'a section with no space of its own is moved down to the margin')
+}
 
 if (failures) {
   console.error(`\n✗ html-to-pdf pagination guard FAILED (${failures} issue(s)).`)

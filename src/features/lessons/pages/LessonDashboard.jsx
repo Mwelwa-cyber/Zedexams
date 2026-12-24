@@ -19,6 +19,8 @@ function statusOf(lesson) {
   return lesson.status || (lesson.isPublished ? 'published' : 'draft')
 }
 
+const STATUS_WORDS = { published: 'Published', pending: 'Being checked', draft: 'Draft', rejected: 'Sent back' }
+
 function dateLabel(value) {
   if (!value) return 'Not saved'
   const date = value.toDate ? value.toDate() : new Date(value)
@@ -45,12 +47,12 @@ function LessonRow({ lesson, viewPath, editPath, locked, canPublish, busyId, onP
   const isPresentation = lesson.mode === 'pptx_viewer' || lesson.creationMode === 'pptx_viewer'
   const slideCount = isPresentation ? lesson.presentation?.slideCount || 0 : lesson.slides?.length || 0
   const modeLabel = isPresentation
-    ? 'Presentation'
+    ? 'PowerPoint'
     : lesson.mode === 'imported_pptx' || lesson.creationMode === 'imported_pptx'
-      ? 'Editable PPTX'
+      ? 'From a PowerPoint'
       : lesson.creationMode === 'quick-lesson'
-        ? 'Quick'
-        : 'Builder'
+        ? 'From notes'
+        : ''
 
   return (
     <div className="rounded-3xl border theme-border bg-white p-4 shadow-sm">
@@ -62,15 +64,15 @@ function LessonRow({ lesson, viewPath, editPath, locked, canPublish, busyId, onP
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-base font-black leading-tight text-gray-900">{lesson.title || 'Untitled lesson'}</h3>
-              <span className={`rounded-full px-2 py-0.5 text-xs font-black ${STATUS[status] || STATUS.draft}`}>{status}</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-black ${STATUS[status] || STATUS.draft}`}>{STATUS_WORDS[status] || status}</span>
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
               <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-black text-sky-700">Grade {lesson.grade}</span>
               <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-black text-emerald-700">{lesson.subject}</span>
               {lesson.topic && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-black text-amber-700">{lesson.topic}</span>}
-              <span className="rounded-full bg-gray-50 px-2 py-0.5 text-xs font-black text-gray-600">{slideCount} slides</span>
-              <span className="rounded-full bg-gray-50 px-2 py-0.5 text-xs font-black text-gray-600">{modeLabel}</span>
-              {lesson.importStatus === 'needs_review' && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-black text-amber-700">Needs review</span>}
+              <span className="rounded-full bg-gray-50 px-2 py-0.5 text-xs font-black text-gray-600">{slideCount} {slideCount === 1 ? 'slide' : 'slides'}</span>
+              {modeLabel && <span className="rounded-full bg-gray-50 px-2 py-0.5 text-xs font-black text-gray-600">{modeLabel}</span>}
+              {lesson.importStatus === 'needs_review' && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-black text-amber-700">Slides to check</span>}
             </div>
             <p className="mt-2 text-xs font-bold text-gray-400">Updated {dateLabel(lesson.updatedAt || lesson.createdAt)}</p>
             {locked && <p className="mt-2 text-xs font-bold text-gray-500">Published lessons cannot be changed or deleted here. Contact support if this one needs a correction.</p>}
@@ -95,12 +97,12 @@ function LessonRow({ lesson, viewPath, editPath, locked, canPublish, busyId, onP
             <>
               {(status === 'draft' || status === 'rejected') && (
                 <Button variant="primary" size="sm" disabled={busyId === lesson.id} onClick={() => onSubmit(lesson)}>
-                  Submit
+                  Send for checking
                 </Button>
               )}
               {status === 'pending' && (
                 <Button variant="secondary" size="sm" disabled={busyId === lesson.id} onClick={() => onWithdraw(lesson)}>
-                  Withdraw
+                  Take back
                 </Button>
               )}
             </>
@@ -216,10 +218,10 @@ export default function LessonDashboard() {
     setBusyId(lesson.id)
     try {
       await submitForApproval('lesson', lesson.id)
-      show('Lesson submitted for approval.')
+      show('Sent for checking.')
       await loadLessons()
     } catch (error) {
-      show(error.message || 'Could not submit lesson.', true)
+      show(error.message || 'Could not send the lesson.', true)
     } finally {
       setBusyId(null)
     }
@@ -229,10 +231,10 @@ export default function LessonDashboard() {
     setBusyId(lesson.id)
     try {
       await withdrawFromApproval('lesson', lesson.id)
-      show('Lesson returned to draft.')
+      show('Back in your drafts.')
       await loadLessons()
     } catch (error) {
-      show(error.message || 'Could not withdraw lesson.', true)
+      show(error.message || 'Could not take the lesson back.', true)
     } finally {
       setBusyId(null)
     }
@@ -268,21 +270,21 @@ export default function LessonDashboard() {
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-black uppercase tracking-wide text-emerald-700">{isTeacherArea ? 'Lessons' : 'Notes'}</p>
-          <h1 className="mt-1 text-3xl font-black text-gray-900">{isTeacherArea ? 'My Lesson Slides' : 'Notes Studio'}</h1>
+          {!isTeacherArea && <p className="text-sm font-black uppercase tracking-wide text-emerald-700">Notes</p>}
+          <h1 className="mt-1 text-3xl font-black text-gray-900">{isTeacherArea ? 'Slide lessons' : 'Notes Studio'}</h1>
           <p className="mt-1 text-sm font-bold text-gray-500">{isTeacherArea
-            ? 'Create, edit, publish, and organise native slides or preserved PowerPoint presentations.'
+            ? 'Make a lesson with slides, or use a PowerPoint. When it is ready, send it for checking: an admin checks it, then learners can open it.'
             : 'Author the notes learners read in the Lessons & Notes section of their dashboard.'}</p>
         </div>
         <Button as={Link} to={`${basePath}/new`} variant="primary" size="md">
-          {isTeacherArea ? 'Create New Lesson' : 'Create New Note'}
+          {isTeacherArea ? 'New slide lesson' : 'Create New Note'}
         </Button>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Total" value={stats.total} tone="gray" />
         <Stat label="Published" value={stats.published} tone="emerald" />
-        <Stat label="Pending" value={stats.pending} tone="amber" />
+        <Stat label="Being checked" value={stats.pending} tone="amber" />
         <Stat label="Drafts" value={stats.drafts} tone="sky" />
       </div>
 
@@ -304,9 +306,9 @@ export default function LessonDashboard() {
           <select value={filters.status} onChange={event => patchFilter('status', event.target.value)} className="rounded-xl border-2 border-gray-200 px-3 py-2 text-sm font-bold outline-none focus:border-emerald-500">
             <option value="">All Statuses</option>
             <option value="published">Published</option>
-            <option value="pending">Pending</option>
+            <option value="pending">Being checked</option>
             <option value="draft">Draft</option>
-            <option value="rejected">Rejected</option>
+            <option value="rejected">Sent back</option>
           </select>
         </div>
       </div>
@@ -323,10 +325,10 @@ export default function LessonDashboard() {
         ) : filtered.length === 0 ? (
           <div className="theme-card border theme-border rounded-3xl py-16 text-center shadow-elev-sm">
             <p className="text-4xl" aria-hidden="true">▦</p>
-            <h2 className="mt-3 text-display-md theme-text">No lessons found</h2>
-            <p className="mt-1 text-body-sm theme-text-muted">Create a slide lesson or adjust the filters.</p>
+            <h2 className="mt-3 text-display-md theme-text">{lessons.length ? 'No lessons match' : 'No lessons yet'}</h2>
+            <p className="mt-1 text-body-sm theme-text-muted">{lessons.length ? 'Change the search or the filters above.' : 'The lessons you make are kept here.'}</p>
             <Button as={Link} to={`${basePath}/new`} variant="primary" size="sm" className="mt-4">
-              Create Lesson
+              {isTeacherArea ? 'New slide lesson' : 'Create New Note'}
             </Button>
           </div>
         ) : (

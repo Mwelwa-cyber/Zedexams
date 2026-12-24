@@ -20,6 +20,7 @@ import {
   HeadingLevel,
   HeightRule,
   ImageRun,
+  LeaderType,
   Packer,
   PageBreak,
   PageOrientation,
@@ -1903,9 +1904,19 @@ function answerSpaceParas(b, defaultLines) {
     : defaultLines
   const out = []
   for (let i = 0; i < n; i += 1) {
-    out.push(para(runText(ANSWER_RULE, { size: 20 })))
+    out.push(b.rulesToMargin ? ruleToMarginPara() : para(runText(ANSWER_RULE, { size: 20 })))
   }
   return out
+}
+
+// An answer line that runs from margin to margin: a tab to the right-hand edge
+// with an underscore leader, so it fits the page whatever the font. A block asks
+// for it with `rulesToMargin` (the SBA task sheet does; other papers keep the
+// fixed rule above). Assumes A4 with Word's own 2.54 cm margins.
+function ruleToMarginPara() {
+  return para(new TextRun({ children: [new Tab()], size: 20 }), {
+    tabStops: [{ type: TabStopType.RIGHT, position: TabStopPosition.MAX, leader: LeaderType.UNDERSCORE }],
+  })
 }
 
 // A fixed-width dotted gap for an inline sub-part blank ("called …………… [1]").

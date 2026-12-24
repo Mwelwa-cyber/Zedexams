@@ -3,9 +3,11 @@ import TopHeader from './TopHeader'
 import GreetingHero from './GreetingHero'
 import QuickCreateCard from './QuickCreateCard'
 import AiRecommendationsCard from './AiRecommendationsCard'
+import ClassesPromptCard from './ClassesPromptCard'
 import RecentDocumentsCard from './RecentDocumentsCard'
 import TeacherWorkspaceSection from './TeacherWorkspaceSection'
 import { ChecklistCard, FeedStatusCard, RecentActivityCard } from './InsightCards'
+import TodayCard from './TodayCard'
 import OnboardingTour from './OnboardingTour'
 import { Toast } from './PreviewChrome'
 import useIsMobile from '../../../shared/hooks/useIsMobile'
@@ -35,6 +37,8 @@ export default function DashboardView({
   termChip,
   hero = null,
   greeting,
+  today = [],
+  needsProfile = null,
   lastOpened,
   ctaState = 'default',
   onContinue,
@@ -43,6 +47,8 @@ export default function DashboardView({
   savedCounts,
   launcherWarnings = [],
   checklist,
+  checklistTitle,
+  holiday = false,
   checklistError = false,
   libraryError = false,
   feed,
@@ -86,10 +92,15 @@ export default function DashboardView({
         <MobileDashboardContent
           greeting={greeting}
           hero={hero}
+          today={today}
+          lastOpened={lastOpened}
+          needsProfile={needsProfile}
           recommendations={recommendations}
           savedCounts={savedCounts}
           launcherWarnings={launcherWarnings}
           checklist={checklist}
+          checklistTitle={checklistTitle}
+          holiday={holiday}
           checklistError={checklistError}
           libraryError={libraryError}
           loadErrors={(feed || []).filter((item) => item.retry)}
@@ -113,13 +124,22 @@ export default function DashboardView({
           <GreetingHero
             greeting={greeting}
             lastOpened={lastOpened}
+            loading={loading}
             ctaState={ctaState}
             onContinue={onContinue}
           />
 
+          <TodayCard lessons={today} />
+
           <div className="tdv2-row-1">
             <QuickCreateCard onViewAllTools={viewAllTools} />
-            <AiRecommendationsCard recommendations={recommendations} unavailable={libraryError} />
+            {needsProfile ? <ClassesPromptCard /> : (
+              <AiRecommendationsCard
+                recommendations={recommendations}
+                loading={loading}
+                unavailable={libraryError}
+              />
+            )}
           </div>
 
           <RecentDocumentsCard documents={documents} loading={loading} />
@@ -135,9 +155,9 @@ export default function DashboardView({
           </div>
 
           <div className="tdv2-row-3">
-            <ChecklistCard items={checklist} loading={loading} unavailable={checklistError} />
-            <FeedStatusCard items={feed} onRetry={() => onRetryFeed?.({ showToast })} />
-            <RecentActivityCard items={activity} />
+            <ChecklistCard items={checklist} title={checklistTitle} holiday={holiday} loading={loading} unavailable={checklistError} />
+            <FeedStatusCard items={feed} loading={loading} onRetry={() => onRetryFeed?.({ showToast })} />
+            <RecentActivityCard items={activity} loading={loading} />
           </div>
         </main>
       </div>

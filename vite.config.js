@@ -6,6 +6,7 @@ import { resolve } from 'node:path'
 import { NAVIGATE_FALLBACK_DENYLIST } from './scripts/lib/swNavigateFallback.mjs'
 import { PRECACHE_GLOB_IGNORES } from './scripts/lib/swPrecacheIgnores.mjs'
 import { firebaseStorageCaching } from './scripts/lib/swStorageCache.mjs'
+import { syllabiCaching } from './scripts/lib/swSyllabiCache.mjs'
 import { CSS_BUILD_TARGET } from './scripts/lib/cssBuildTarget.mjs'
 import { JS_BUILD_TARGET } from './scripts/lib/jsBuildTarget.mjs'
 import { SHARED_APP_CHUNK, firstLoadIcons, heroiconKey, sharedAppModules } from './scripts/lib/sharedAppChunk.mjs'
@@ -395,6 +396,9 @@ export default defineConfig(async ({ mode }) => {
             // its images. Only readable (CORS) copies are stored; the rule and
             // the reason live in scripts/lib/swStorageCache.mjs.
             firebaseStorageCaching,
+            // The syllabus files: the saved copy first, then a fresh one behind
+            // it, so Syllabi Studio opens offline (scripts/lib/swSyllabiCache.mjs).
+            syllabiCaching,
             // Same-origin note diagrams (public/notes/*.png). Excluded from the
             // precache so they don't bloat install for everyone; cached on first
             // view so re-opening a study note works offline, and all at once when

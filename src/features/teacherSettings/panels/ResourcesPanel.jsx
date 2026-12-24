@@ -36,8 +36,8 @@ export default function ResourcesPanel() {
       <section className="tset-section">
         <h2 className="tset-section__title">School resource level</h2>
         <p className="tset-section__hint">
-          Every generated lesson, worksheet and homework respects this — no more
-          activities that assume a projector your school doesn't have.
+          Lesson plans and schemes of work start from this, so they do not ask
+          for things your school does not have. You can change it for each one.
         </p>
         <OptionCards
           label="School resource level"

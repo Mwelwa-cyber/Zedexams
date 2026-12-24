@@ -28,6 +28,7 @@ import { cleanSubjectName } from '../../../shared/utils/subjectName'
 import {
   templateCurriculumMode, templateMatchesCurriculum, templatePreviewMeta, templateSyllabusHint,
 } from '../lib/templatePlanPreview'
+import { sameSubject } from '../lib/templateFilters'
 
 const functions = getFunctions(app, 'us-central1')
 const interactionCallable = httpsCallable(functions, 'recordTemplateInteraction', { timeout: 30_000 })
@@ -111,7 +112,7 @@ export async function searchTemplates(filters = {}) {
   return rows.filter((t) => {
     if (!templateMatchesCurriculum(t, f.curriculum)) return false
     if (f.grade && !eq(t.grade, f.grade)) return false
-    if (f.subject && !eq(t.subject, f.subject)) return false
+    if (f.subject && !sameSubject(t.subject, f.subject)) return false
     if (f.topic && !has(t.topic, f.topic)) return false
     if (f.subtopic && !has(t.subtopic, f.subtopic)) return false
     if (f.competency && !has(t.competency, f.competency)) return false

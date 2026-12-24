@@ -71,6 +71,8 @@ export default function TeacherDashboardLive() {
         termChip={data.termChip}
         hero={{ ...data.hero, plan: { tier: teacherPlan, label: `${planLabel} Plan` } }}
         greeting={greeting}
+        today={data.today}
+        needsProfile={data.needsProfile}
         lastOpened={data.lastOpened}
         onContinue={handleContinue}
         recommendations={data.recommendations}
@@ -80,13 +82,16 @@ export default function TeacherDashboardLive() {
             <StudioUnavailableNotice />
             {/* The existing-teacher trial offer (or, once claimed, the
                 active-trial status) — dismissible here; still reachable from
-                My Subscription even after "Maybe Later". */}
-            <TeacherTrialOfferCard className="mb-4" compact={isMobile} />
+                My Subscription even after "Maybe Later". Held back until the
+                teacher has told us their classes: one ask at a time. */}
+            {data.needsProfile === false ? (
+              <TeacherTrialOfferCard className="mb-4" compact={isMobile} />
+            ) : null}
             <UsageReminderBanner />
             {/* Once per device: the only place a teacher is asked to allow
                 notifications without going into Settings. It used to sit on
                 the classic dashboard alone, which most teachers never open. */}
-            <div className="mb-4">
+            <div className="mb-4 empty:hidden">
               <PushPermissionPrompt variant="teacher" />
             </div>
           </>
@@ -95,6 +100,8 @@ export default function TeacherDashboardLive() {
         savedCounts={data.savedCounts}
         launcherWarnings={data.launcherWarnings}
         checklist={data.checklist}
+        checklistTitle={data.checklistTitle}
+        holiday={data.holiday}
         checklistError={data.checklistError}
         libraryError={data.libraryError}
         feed={data.feed}

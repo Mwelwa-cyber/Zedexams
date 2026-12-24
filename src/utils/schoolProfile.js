@@ -125,6 +125,17 @@ export function applySchoolProfileDefaults(form, profile) {
   }
 }
 
+// The school name a teacher typed at sign-up is on users/{uid}.school, and
+// schoolProfiles/{uid} may not exist yet. Hands back the profile with its name
+// filled from the account when it has none, so a new teacher's first paper
+// carries the school. Every other field is as saved; null when there is
+// neither a profile nor a name.
+export function withSignupSchool(profile, userProfile) {
+  const signup = trimStr(userProfile?.school, MAX_NAME)
+  if (!signup || hasText(profile?.schoolName)) return profile || null
+  return normalizeSchoolProfile({ ...(profile || {}), schoolName: signup })
+}
+
 // Fill only the BLANK school header fields of an AI-generated paper from the
 // saved profile, falling back to branding scanned from recent papers. Unlike
 // applySchoolProfileDefaults, anything the teacher already set on the paper

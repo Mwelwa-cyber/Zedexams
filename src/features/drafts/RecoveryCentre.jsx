@@ -1,5 +1,5 @@
 /**
- * Recovery Centre / Draft Dashboard — /teacher/drafts
+ * Drafts — /teacher/drafts
  *
  * One place for a teacher to see every in-progress draft the Universal Draft
  * Manager is holding across all studios (cloud + this device), and to resume or
@@ -14,7 +14,7 @@ import useStudioAvailability from '../../hooks/useStudioAvailability'
 import { useNetworkStatus } from '../../hooks/useNetworkStatus'
 import { listDraftsRemote, deleteDraftRemote } from '../../hooks/draft/draftCloudSync'
 import { idbListDrafts, idbDeleteDraft } from '../../hooks/draft/draftIdbStore'
-import { TOOL_META } from '../../utils/teacherLibraryService'
+import { TOOL_META, getGeneration } from '../../utils/teacherLibraryService'
 import { timeAgo } from '../../utils/gamificationService'
 import StudioPageHeader from '../../shared/components/StudioPageHeader'
 import SeoHelmet from '../../shared/components/SeoHelmet'
@@ -26,11 +26,25 @@ import {
   summarizeDraft,
   resumeRoute,
   syncStatus,
+  savedCopyIsAsNew,
 } from './draftDashboard.js'
 
 // Icons for the studioIds TOOL_META (teacherLibraryService) doesn't carry.
 const EXTRA_ICONS = { sba_task: '🧪', sba_tracker: '🧮', sba_planner: '🗂️', settings_timetable: '📅' }
 const iconFor = (studioId) => TOOL_META[studioId]?.icon || EXTRA_ICONS[studioId] || '📝'
+
+// A saved copy that has not come back by then is treated as unknown.
+const SAVED_COPY_WAIT_MS = 3000
+
+/** The drafts whose library document is not already as new as they are. */
+async function withoutSavedOnes(rows) {
+  const late = new Promise((resolve) => { setTimeout(() => resolve(null), SAVED_COPY_WAIT_MS) })
+  const saved = await Promise.all(rows.map((row) => {
+    const id = row.payload?.generationId
+    return id ? Promise.race([getGeneration(id).catch(() => null), late]) : null
+  }))
+  return rows.filter((row, i) => !savedCopyIsAsNew(row.payload, saved[i]?.output))
+}
 
 export default function RecoveryCentre() {
   const { currentUser } = useAuth()
@@ -64,7 +78,8 @@ export default function RecoveryCentre() {
       idbListDrafts({ uid }).catch(() => null),
     ])
     if (!mountedRef.current) return
-    const merged = mergeDraftLists(local || [], remote || [])
+    const merged = await withoutSavedOnes(mergeDraftLists(local || [], remote || []))
+    if (!mountedRef.current) return
     const failed = !remote ? 'cloud' : !local ? 'device' : null
     setRows(merged)
     setMissing(failed)
@@ -96,12 +111,12 @@ export default function RecoveryCentre() {
 
   return (
     <div className="studio-page">
-      <SeoHelmet title="Recovery Centre" noIndex />
+      <SeoHelmet title="Drafts" noIndex />
       <div className="w-full">
         <StudioPageHeader
-          eyebrow="Recovery Centre"
+          eyebrow="Drafts"
           title="Your unfinished drafts"
-          subtitle="Everything you've started but not yet saved to the library — auto-protected on this device and, when online, in the cloud. Pick up where you left off, or clear one out."
+          subtitle="Work you started in a studio and have not finished: lesson plans, schemes, forecasts, records of work, mark schedules, timetables and SBA sheets. Test papers are on the Assessments page. A slide lesson or a new class opens with its own draft."
           emoji="🗂️"
         />
 
@@ -123,8 +138,7 @@ export default function RecoveryCentre() {
             <div className="text-4xl mb-3" aria-hidden="true">✨</div>
             <h2 className="studio-display" style={{ fontSize: 20 }}>No drafts in progress</h2>
             <p className="text-sm max-w-md mx-auto mt-1 theme-text-secondary">
-              When you start work in any studio it's auto-saved here until you save it to your library.
-              Nothing to recover right now — you're all caught up.
+              Work you start in a studio is kept here until it is in your library.
             </p>
           </div>
         )}
@@ -144,7 +158,7 @@ export default function RecoveryCentre() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {rows.map((row) => {
               const sync = syncStatus(row.source)
-              const summary = summarizeDraft(row.studioId, row.payload)
+              const summary = summarizeDraft(row.studioId, row.payload, row.draftId)
               const resumable = isAvailable(row.studioId)
               const retired = retiredLabel(row.studioId)
               return (
@@ -155,13 +169,14 @@ export default function RecoveryCentre() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-bold text-sm">{studioLabel(row.studioId)}</span>
                         <span
-                          className="inline-flex items-center gap-1 rounded-full bg-white/70 px-2 py-0.5 text-[11px] font-medium ring-1 ring-black/5"
+                          className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium"
+                          style={{ borderColor: 'var(--zt-line)' }}
                           title={online ? sync.label : 'Offline — will sync when you reconnect'}
                         >
                           <span aria-hidden="true">{sync.icon}</span>{sync.label}
                         </span>
                       </div>
-                      {summary && <p className="text-sm theme-text-secondary truncate">{summary}</p>}
+                      {summary && <p className="text-sm theme-text-secondary">{summary}</p>}
                       <p className="text-xs theme-text-secondary mt-0.5">Last edited {timeAgo(row.savedAt)}</p>
                     </div>
                   </div>
@@ -172,7 +187,7 @@ export default function RecoveryCentre() {
                     <button
                       type="button"
                       onClick={() => setPendingDiscard(row)}
-                      className="studio-btn-ghost text-xs text-rose-700"
+                      className="studio-btn-ghost min-h-[44px] text-sm text-rose-700"
                     >
                       Discard
                     </button>
@@ -180,7 +195,7 @@ export default function RecoveryCentre() {
                       <button
                         type="button"
                         onClick={() => navigate(resumeRoute(row.studioId, row.draftId))}
-                        className="studio-btn-primary text-xs"
+                        className="studio-btn-primary min-h-[44px] text-sm"
                       >
                         Continue editing
                       </button>

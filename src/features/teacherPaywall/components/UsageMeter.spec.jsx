@@ -98,7 +98,7 @@ describe('UsageMeter — K25 top-up credit acknowledgement', () => {
     // looks like the payment did nothing.
     usageState.data = cappedData({ credits: 1 })
     render(<UsageMeter />)
-    expect(screen.getByText(/1 extra generation ready/i)).toBeInTheDocument()
+    expect(screen.getByText(/1 extra document ready/i)).toBeInTheDocument()
     // Deep-links straight to the capped studio so the teacher isn't stranded
     // on the dashboard after paying.
     expect(screen.getByRole('button', { name: /Open assessment papers/i })).toBeInTheDocument()
@@ -116,7 +116,7 @@ describe('UsageMeter — K25 top-up credit acknowledgement', () => {
   it('pluralises the credit count', () => {
     usageState.data = cappedData({ credits: 3 })
     render(<UsageMeter />)
-    expect(screen.getByText(/3 extra generations ready/i)).toBeInTheDocument()
+    expect(screen.getByText(/3 extra documents ready/i)).toBeInTheDocument()
   })
 
   it('offers on-demand recovery when capped, and reports a restored payment', async () => {

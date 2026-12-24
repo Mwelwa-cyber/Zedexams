@@ -9,6 +9,7 @@ import {
   lessonStudioSeed,
   aiPrefsPromptLines,
   preferredDifficulty,
+  paperDifficultyPreset,
   preferredTermYear,
   teachingCounts,
 } from './teacherDefaults.js'
@@ -150,6 +151,15 @@ console.log('\npreferredDifficulty')
     ) === 'mixed',
     'memory off → difficulty falls back to mixed',
   )
+}
+
+console.log('\npaperDifficultyPreset')
+{
+  const saved = (assessmentDifficulty) => ({ teacherPreferences: { ai: { assessmentDifficulty } } })
+  assert(paperDifficultyPreset(saved('easy')) === 'gentler', 'Gentle → gentler')
+  assert(paperDifficultyPreset(saved('hard')) === 'harder', 'Challenging → harder')
+  assert(paperDifficultyPreset(saved('mixed')) === 'band', 'Mixed → usual for this level')
+  assert(paperDifficultyPreset(null) === 'band', 'never chosen → usual for this level')
 }
 
 console.log('\npreferredTermYear')

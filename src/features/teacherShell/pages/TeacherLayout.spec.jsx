@@ -22,6 +22,10 @@ function LocationSink() {
 // Sign-in recording touches Firebase and is not under test here.
 vi.mock('../hooks/useLoginSessionRecorder', () => ({ default: () => {} }))
 vi.mock('../components/TeacherTopBar', () => ({ default: () => <div data-testid="topbar" /> }))
+vi.mock('../components/TeacherNotifications', () => ({ default: () => null }))
+vi.mock('../components/TeacherSearch', () => ({
+  default: ({ onClose }) => <button type="button" onClick={onClose}>The search</button>,
+}))
 // Exactly one navigation system is MOUNTED at a time (not CSS-hidden), so a
 // spec has to say which viewport it is testing. jsdom reports no viewport, so
 // drive the hook directly. The swap itself is covered end-to-end, across real
@@ -116,6 +120,55 @@ describe('TeacherLayout (V2 shell sidebar)', () => {
     renderLayout()
     const sidebar = screen.getByLabelText('Teacher navigation')
     expect(within(sidebar).getByText('Admin Panel')).toBeInTheDocument()
+  })
+
+  it('Ctrl+K opens the search on any teacher page, but not over another dialog', async () => {
+    const user = userEvent.setup()
+    renderLayout()
+    const dialog = document.createElement('div')
+    dialog.setAttribute('aria-modal', 'true')
+    document.body.append(dialog)
+    await user.keyboard('{Control>}k{/Control}')
+    expect(screen.queryByText('The search')).toBeNull()
+    dialog.remove()
+    await user.keyboard('{Control>}k{/Control}')
+    await user.click(await screen.findByText('The search'))
+    expect(screen.queryByText('The search')).toBeNull()
+  })
+
+  describe('on a phone', () => {
+    beforeEach(() => { mobile = true })
+
+    it('the header names the page and opens the search', async () => {
+      const user = userEvent.setup()
+      renderLayout('/teacher/library/abc')
+      const header = document.querySelector('.tdv2m-header')
+      expect(within(header).getByText('My Library')).toBeInTheDocument()
+      await user.click(within(header).getByRole('button', { name: 'Search' }))
+      expect(await screen.findByText('The search')).toBeInTheDocument()
+    })
+
+    it('has one help button: a report inside a tool, Help & Support elsewhere', () => {
+      const { unmount } = renderLayout('/teacher/library')
+      let header = document.querySelector('.tdv2m-header')
+      expect(within(header).getByRole('button', { name: /^Report a problem/ })).toBeInTheDocument()
+      expect(within(header).queryByRole('link', { name: 'Help and support' })).toBeNull()
+      unmount()
+      renderLayout('/teacher/subscription')
+      header = document.querySelector('.tdv2m-header')
+      expect(within(header).queryByRole('button', { name: /^Report a problem/ })).toBeNull()
+      expect(within(header).getByRole('link', { name: 'Help and support' })).toHaveAttribute('href', '/teacher/help')
+    })
+
+    it('tells fixed things how much room the bottom bar takes, and clears it after', () => {
+      const root = document.documentElement
+      const { unmount } = renderLayout()
+      expect(root.style.getPropertyValue('--teacher-dock-h')).toBe('74px')
+      expect(root.dataset.teacherMobileHeader).toBe('shown')
+      unmount()
+      expect(root.style.getPropertyValue('--teacher-dock-h')).toBe('')
+      expect(root.dataset.teacherMobileHeader).toBeUndefined()
+    })
   })
 
   describe('shell-nav unsaved guard', () => {

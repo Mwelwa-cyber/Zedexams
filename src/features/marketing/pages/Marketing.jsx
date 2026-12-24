@@ -172,8 +172,8 @@ const PRICING = [
     title: 'Teachers',
     price: `${TEACHER_TRIAL}, then K${PRO_MONTHLY}/mo`,
     priceNative: TEACHER_TRIAL,
-    note: `One trial per school. The Free plan stays at ${TEACHER_FREE_DAILY} generations a day. Pro is also K${PRO_YEARLY}/yr.`,
-    noteNative: `One trial per school. The Free plan stays at ${TEACHER_FREE_DAILY} generations a day.`,
+    note: `One trial per school. The Free plan lets you make ${TEACHER_FREE_DAILY} a day with AI. Pro is also K${PRO_YEARLY}/yr.`,
+    noteNative: `One trial per school. The Free plan lets you make ${TEACHER_FREE_DAILY} a day with AI.`,
     bullets: ['AI lesson plans & schemes of work', 'Assessments & exam papers', 'Class register & DOCX / PDF export'],
     cta: { label: 'See teacher plans', to: '/pricing' },
     primary: false,
@@ -191,7 +191,7 @@ const FAQ = [
   },
   {
     q: 'How much does it cost?',
-    a: `Learners can try ${LEARNER_TRIAL_WORDS} of full access, then K${LEARNER_WEEKLY}/week or K${LEARNER_MONTHLY}/month for every quiz, lesson and game. Teachers get a ${TEACHER_TRIAL}, then the AI toolset free at ${TEACHER_FREE_DAILY} generations a day, with Pro at K${PRO_MONTHLY}/month for 10 a day and Max at K${MAX_MONTHLY}/month for heavy users. Pay with Airtel Money, MTN MoMo or Zamtel on the ZedExams website and your account unlocks instantly. In the Android app, payment goes through Google Play.`,
+    a: `Learners can try ${LEARNER_TRIAL_WORDS} of full access, then K${LEARNER_WEEKLY}/week or K${LEARNER_MONTHLY}/month for every quiz, lesson and game. Teachers get a ${TEACHER_TRIAL}, then the Free plan with up to ${TEACHER_FREE_DAILY} a day made with AI, with Pro at K${PRO_MONTHLY}/month for 10 a day and Max at K${MAX_MONTHLY}/month for heavy users. Pay with Airtel Money, MTN MoMo or Zamtel on the ZedExams website and your account unlocks instantly. In the Android app, payment goes through Google Play.`,
   },
   {
     q: 'Is ZedExams safe for children?',
@@ -203,7 +203,7 @@ const FAQ = [
   },
   {
     q: 'Can I print lesson plans and assessments?',
-    a: 'Every teacher generation downloads as DOCX (editable in Word) or PDF (ready to print). No copying-and-pasting from a chat window.',
+    a: 'Every teacher document downloads as DOCX (editable in Word) or PDF (ready to print). No copying-and-pasting from a chat window.',
   },
   {
     q: 'What grades are supported?',

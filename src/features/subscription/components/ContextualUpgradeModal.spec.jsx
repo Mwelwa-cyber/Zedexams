@@ -47,6 +47,13 @@ describe('ContextualUpgradeModal', () => {
     }
   })
 
+  it('names all three networks, and stays a bottom sheet while it holds the focus', () => {
+    renderModal(resolveUpgradeScenario('feature-locked', { feature: 'SBA tasks' }))
+    for (const name of ['MoMo', 'Airtel', 'Zamtel']) expect(screen.getByText(name)).toBeInTheDocument()
+    // The app-wide focus ring would otherwise make the panel position: relative.
+    expect(screen.getByRole('dialog').style.position).toBe('absolute')
+  })
+
   it('never renders more than three benefits', () => {
     const scenario = {
       ...resolveUpgradeScenario('daily-cap', {}),

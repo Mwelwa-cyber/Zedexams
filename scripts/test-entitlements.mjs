@@ -33,6 +33,7 @@ import {
   resolvePlanState,
 } from '../src/services/entitlements/planState.js'
 import { resolveTeacherPlan } from '../src/engines/payment-engine/teacherPlans.js'
+import { openFeatureKeys } from '../src/services/entitlements/openTeacherTools.js'
 import {
   FEATURE_GATES,
   FREE_PAPERS_PER_WEEK,
@@ -346,6 +347,20 @@ test('a teacher chip shows used-of-cap generations', () => {
   assert.equal(planChipLabel(spent), '0 left')
 })
 
+test('a teacher chip never says "0 left" before the counts have loaded', () => {
+  const loading = resolvePlanState({ role: 'teacher' }, {
+    now: NOW, used: { aiGenerationsThisMonth: 0 }, quotas: { aiGenerationsThisMonth: 0 },
+  })
+  assert.equal(planChipLabel(loading), 'Free')
+  assert.equal(planChipTone(loading), 'free')
+  assert.equal(planChipHint(loading), 'You are on the Free plan.')
+})
+
+test('the teacher roll-up counts only tools that are still open', () => {
+  const map = { lesson_plan: 'plans', worksheet: 'worksheets', homework: 'homework', notes: 'notes', flashcards: 'flashcards', rubric: 'rubric', scheme_of_work: 'schemes', assessment: 'assessments', exam_paper: 'exams', sba_task: 'sba' }
+  assert.deepEqual(openFeatureKeys(map), ['plans', 'schemes', 'assessments', 'sba'])
+})
+
 test('formatResetDate names a weekday inside the week and a date beyond it', () => {
   const from = new Date('2026-08-19T10:00:00')
   assert.equal(formatResetDate(new Date('2026-08-24T00:00:00'), from), 'Monday')
@@ -452,6 +467,13 @@ test('ACCEPTANCE 5 — a second tier-3 modal in one session is suppressed', () =
     { tier: TIER.CONTEXTUAL, surface: 'unlock-sheet:PAPER_OPEN' },
   )
   assert.equal(sheet.allowed, true)
+})
+
+test('knownAccount skips the new-account wait and nothing else', () => {
+  const fresh = { ...SETTLED, sessions: 1, firstSeenAt: new Date().toISOString() }
+  const request = { tier: TIER.FULL_SCREEN, surface: 'plan-ending', knownAccount: true }
+  assert.equal(decideCanShow(fresh, request).allowed, true)
+  assert.equal(decideCanShow({ ...fresh, activeContexts: ['ai_generating'] }, request).reason, SUPPRESSION.BLOCKED_CONTEXT)
 })
 
 test('new-account grace needs BOTH conditions cleared — whichever is longer', () => {

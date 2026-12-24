@@ -22,6 +22,7 @@
 import { downloadHtmlAsPdf } from '../../utils/htmlToPdf.js'
 import { injectHtmlWatermark, WATERMARK_TEXT } from '../../utils/exportWatermark.js'
 import { renderPlanHtml } from '../../shared/utils/renderPlanHtml.js'
+import { formatPlanDate } from '../../shared/utils/lessonPlanText.js'
 import { lessonPlanPrintCss } from '../../utils/lessonPlanPrintCss.js'
 import { resolveLessonFormat } from '../../utils/lessonPlanFormat.js'
 
@@ -267,7 +268,7 @@ function buildPrintableHtmlLegacy(plan, title) {
   const headerRows = [
     ['School',            header.school],
     ['Teacher',           header.teacherName],
-    ['Date',              header.date],
+    ['Date',              formatPlanDate(header.date)],
     ['Time',              header.time],
     ['Duration',          header.durationMinutes ? `${header.durationMinutes} min` : ''],
     ['Class',             header.class],

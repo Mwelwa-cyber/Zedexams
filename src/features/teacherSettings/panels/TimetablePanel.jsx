@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import SettingsDetailShell from '../components/SettingsDetailShell'
@@ -26,6 +26,8 @@ import { TIMETABLE_DAYS } from '../../../utils/teacherSettingsCore'
 import { TimetableWeekGrid, TimetableListView } from '../components/timetable/TimetableViews'
 import PeriodEditorModal from '../components/timetable/PeriodEditorModal'
 import ImportClassTimetableModal from '../components/timetable/ImportClassTimetableModal'
+import useIsMobile from '../../../shared/hooks/useIsMobile'
+import { blockTitle, openingDay, readTimetableView, rememberTimetableView } from '../lib/timetableView'
 
 const COVERAGE_STATUS_LABELS = {
   complete: 'Complete',
@@ -63,7 +65,9 @@ export default function TimetablePanel() {
   const [syncMessages, setSyncMessages] = useState([])
   const [syncing, setSyncing] = useState(false)
   const [highlightAssignmentId, setHighlightAssignmentId] = useState('')
-  const [dayView, setDayView] = useState('mon')
+  const [dayView, setDayView] = useState(() => openingDay())
+  const [viewChoice, setViewChoice] = useState(readTimetableView)
+  const isMobile = useIsMobile()
   // What is typed in "Default period length" while it has focus. The document
   // only ever holds a valid length, so half-typed text ("", "3") lives here.
   const [minutesText, setMinutesText] = useState(null) // null → show the document's value
@@ -110,10 +114,16 @@ export default function TimetablePanel() {
 
   const setBlocks = useCallback((blocks) => updateDoc({ scheduleBlocks: blocks }), [updateDoc])
 
+  const docRef = useRef(doc)
+  docRef.current = doc
+
   const onSave = () =>
     run(async () => {
       const next = normalizeTeacherTimetable(view)
       await updateProfileFields({ timetable: next })
+      // Changed again while the save was on its way: that newer work stays, on
+      // the page and in the draft.
+      if (docRef.current !== doc) return
       setDoc(null) // follow the new stored value
       draft.clear()
     })
@@ -168,7 +178,12 @@ export default function TimetablePanel() {
 
   const hasAssignments = assignments.length > 0
   const hasBlocks = view.scheduleBlocks.length > 0
-  const viewMode = view.displayPreferences.viewMode
+  // A phone fits one day, not five, so it opens there until the teacher picks.
+  const viewMode = viewChoice ?? (isMobile ? 'day' : view.displayPreferences.viewMode)
+  const chooseView = (mode) => {
+    setViewChoice(mode)
+    rememberTimetableView(mode)
+  }
 
   return (
     <SettingsDetailShell
@@ -213,6 +228,141 @@ export default function TimetablePanel() {
         </div>
       )}
 
+      {/* Weekly teaching timetable */}
+      <section className="tset-section">
+        <div className="tset-ttb-viewhead">
+          <h2 className="tset-section__title">Weekly teaching timetable</h2>
+          <div className="tset-ttb-viewtabs" role="tablist" aria-label="Timetable view">
+            {[['grid', 'Week grid'], ['day', 'Daily view'], ['list', 'List view']].map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                role="tab"
+                aria-selected={viewMode === mode}
+                className={`tset-chip${viewMode === mode ? ' tset-chip--on' : ''}`}
+                onClick={() => chooseView(mode)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {!hasBlocks ? (
+          <div className="tset-ttb-empty">
+            <p><strong>No teaching periods scheduled</strong></p>
+            <p className="tset-section__hint">
+              {hasAssignments
+                ? 'Import your lessons from a saved Class Timetable, or schedule one of your Teaching Assignments manually.'
+                : 'Add Teaching Assignments first, then import your lessons from a saved Class Timetable or schedule a period manually.'}
+            </p>
+            <div className="tset-ttb-empty__actions">
+              {!hasAssignments && (
+                <Link to="/settings/teaching-profile" className="tset-btn tset-btn--sm">Add Teaching Assignment</Link>
+              )}
+              <button type="button" className="tset-btn tset-btn--ghost tset-btn--sm" onClick={() => setImportOpen(true)}>
+                Import from Class Timetable
+              </button>
+              {hasAssignments && (
+                <button type="button" className="tset-btn tset-btn--ghost tset-btn--sm" onClick={() => setEditorBlock('new')}>
+                  Add period manually
+                </button>
+              )}
+            </div>
+          </div>
+        ) : viewMode === 'grid' ? (
+          <TimetableWeekGrid
+            blocks={view.scheduleBlocks}
+            assignments={assignments}
+            layout={view.displayPreferences.timetableLayout}
+            conflictBlockIds={conflictBlockIds}
+            highlightAssignmentId={highlightAssignmentId}
+            onEdit={onEditBlock}
+          />
+        ) : viewMode === 'day' ? (
+          <>
+            <div className="tset-ttb-viewtabs" role="tablist" aria-label="Day">
+              {TIMETABLE_DAYS.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  role="tab"
+                  aria-selected={dayView === d}
+                  className={`tset-chip${dayView === d ? ' tset-chip--on' : ''}`}
+                  onClick={() => setDayView(d)}
+                >
+                  {TT_DAY_LABELS[d]}
+                </button>
+              ))}
+            </div>
+            <TimetableListView
+              blocks={view.scheduleBlocks}
+              assignments={assignments}
+              day={dayView}
+              conflictBlockIds={conflictBlockIds}
+              highlightAssignmentId={highlightAssignmentId}
+              onEdit={onEditBlock}
+            />
+          </>
+        ) : (
+          <TimetableListView
+            blocks={view.scheduleBlocks}
+            assignments={assignments}
+            conflictBlockIds={conflictBlockIds}
+            highlightAssignmentId={highlightAssignmentId}
+            onEdit={onEditBlock}
+          />
+        )}
+      </section>
+
+      {/* Conflicts and warnings */}
+      {workload.conflicts.length > 0 && (
+        <section className="tset-section">
+          <h2 className="tset-section__title">Conflicts and warnings</h2>
+          <ul className="tset-ttb-conflicts">
+            {workload.conflicts.map((c, i) => (
+              <li key={i} className={`tset-ttb-conflicts__item tset-ttb-conflicts__item--${c.severity}`}>
+                <span className={`tset-ttb-badge tset-ttb-badge--${c.severity === 'error' ? 'error' : 'warn'}`}>
+                  {c.severity === 'error' ? 'Conflict' : 'Warning'}
+                </span>{' '}
+                {c.message}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Unsynchronised / review periods */}
+      {(unsyncedBlocks.length > 0 || reviewBlocks.length > 0) && (
+        <section className="tset-section">
+          <h2 className="tset-section__title">Periods needing attention</h2>
+          <ul className="tset-ttb-conflicts">
+            {reviewBlocks.map((b) => (
+              <li key={b.blockId} className="tset-ttb-conflicts__item tset-ttb-conflicts__item--error">
+                <span className="tset-ttb-badge tset-ttb-badge--error">Needs review</span>{' '}
+                {TT_DAY_LABELS[b.day]} {b.startTime}–{b.endTime} — saved as{' '}
+                {b.snapshot.label || 'an unrecognised subject'}, which is not available in your current
+                Teaching Assignments. Original values preserved.{' '}
+                <button type="button" className="tset-ttb-link" onClick={() => setEditorBlock(b)}>Review</button>
+              </li>
+            ))}
+            {unsyncedBlocks.map((b) => (
+              <li key={b.blockId} className="tset-ttb-conflicts__item tset-ttb-conflicts__item--warning">
+                <span className="tset-ttb-badge tset-ttb-badge--warn">
+                  {b.syncState === 'source-missing' ? 'Source missing' : 'Source updated'}
+                </span>{' '}
+                {blockTitle(b, assignments)} ({TT_DAY_LABELS[b.day]} {b.startTime}–{b.endTime})
+                {b.syncState === 'source-missing'
+                  ? ' — the linked Class Timetable block no longer exists. You can remove it or keep it as a record.'
+                  : ' — updated from the source class timetable.'}
+                {' '}
+                <button type="button" className="tset-ttb-link" onClick={() => setLinkedDetail(b)}>Details</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* Weekly workload summary */}
       <section className="tset-section">
         <h2 className="tset-section__title">Weekly workload</h2>
@@ -221,8 +371,8 @@ export default function TimetablePanel() {
           <div><dt>Scheduled</dt><dd>{workload.scheduledPeriods} periods</dd></div>
           <div><dt>Unscheduled</dt><dd>{workload.unscheduledPeriods} periods</dd></div>
           <div><dt>Teaching time</dt><dd>{formatTeachingMinutes(workload.teachingMinutes)}</dd></div>
-          <div><dt>Linked periods</dt><dd>{workload.linkedPeriods}</dd></div>
-          <div><dt>Manual periods</dt><dd>{workload.manualPeriods + workload.legacyPeriods}</dd></div>
+          <div><dt>From class timetables</dt><dd>{workload.linkedPeriods}</dd></div>
+          <div><dt>Added by you</dt><dd>{workload.manualPeriods + workload.legacyPeriods}</dd></div>
           <div><dt>Double periods</dt><dd>{workload.doublePeriods}</dd></div>
           <div><dt>Conflicts</dt><dd>{workload.conflictCount}</dd></div>
           <div><dt>Needs review</dt><dd>{workload.needsReviewCount}</dd></div>
@@ -322,138 +472,6 @@ export default function TimetablePanel() {
         </div>
       </section>
 
-      {/* Weekly teaching timetable */}
-      <section className="tset-section">
-        <div className="tset-ttb-viewhead">
-          <h2 className="tset-section__title">Weekly teaching timetable</h2>
-          <div className="tset-ttb-viewtabs" role="tablist" aria-label="Timetable view">
-            {[['grid', 'Week grid'], ['day', 'Daily view'], ['list', 'List view']].map(([mode, label]) => (
-              <button
-                key={mode}
-                type="button"
-                role="tab"
-                aria-selected={viewMode === mode}
-                className={`tset-chip${viewMode === mode ? ' tset-chip--on' : ''}`}
-                onClick={() => updateDoc({ displayPreferences: { ...view.displayPreferences, viewMode: mode } })}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {!hasBlocks ? (
-          <div className="tset-ttb-empty">
-            <p><strong>No teaching periods scheduled</strong></p>
-            <p className="tset-section__hint">
-              {hasAssignments
-                ? 'Import your lessons from a saved Class Timetable, or schedule one of your Teaching Assignments manually.'
-                : 'Add Teaching Assignments first, then import your lessons from a saved Class Timetable or schedule a period manually.'}
-            </p>
-            <div className="tset-ttb-empty__actions">
-              {!hasAssignments && (
-                <Link to="/settings/teaching-profile" className="tset-btn tset-btn--sm">Add Teaching Assignment</Link>
-              )}
-              <button type="button" className="tset-btn tset-btn--ghost tset-btn--sm" onClick={() => setImportOpen(true)}>
-                Import from Class Timetable
-              </button>
-              {hasAssignments && (
-                <button type="button" className="tset-btn tset-btn--ghost tset-btn--sm" onClick={() => setEditorBlock('new')}>
-                  Add period manually
-                </button>
-              )}
-            </div>
-          </div>
-        ) : viewMode === 'grid' ? (
-          <TimetableWeekGrid
-            blocks={view.scheduleBlocks}
-            layout={view.displayPreferences.timetableLayout}
-            conflictBlockIds={conflictBlockIds}
-            highlightAssignmentId={highlightAssignmentId}
-            onEdit={onEditBlock}
-          />
-        ) : viewMode === 'day' ? (
-          <>
-            <div className="tset-ttb-viewtabs" role="tablist" aria-label="Day">
-              {TIMETABLE_DAYS.map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  role="tab"
-                  aria-selected={dayView === d}
-                  className={`tset-chip${dayView === d ? ' tset-chip--on' : ''}`}
-                  onClick={() => setDayView(d)}
-                >
-                  {TT_DAY_LABELS[d]}
-                </button>
-              ))}
-            </div>
-            <TimetableListView
-              blocks={view.scheduleBlocks}
-              day={dayView}
-              conflictBlockIds={conflictBlockIds}
-              highlightAssignmentId={highlightAssignmentId}
-              onEdit={onEditBlock}
-            />
-          </>
-        ) : (
-          <TimetableListView
-            blocks={view.scheduleBlocks}
-            conflictBlockIds={conflictBlockIds}
-            highlightAssignmentId={highlightAssignmentId}
-            onEdit={onEditBlock}
-          />
-        )}
-      </section>
-
-      {/* Conflicts and warnings */}
-      {workload.conflicts.length > 0 && (
-        <section className="tset-section">
-          <h2 className="tset-section__title">Conflicts and warnings</h2>
-          <ul className="tset-ttb-conflicts">
-            {workload.conflicts.map((c, i) => (
-              <li key={i} className={`tset-ttb-conflicts__item tset-ttb-conflicts__item--${c.severity}`}>
-                <span className={`tset-ttb-badge tset-ttb-badge--${c.severity === 'error' ? 'error' : 'warn'}`}>
-                  {c.severity === 'error' ? 'Conflict' : 'Warning'}
-                </span>{' '}
-                {c.message}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {/* Unsynchronised / review periods */}
-      {(unsyncedBlocks.length > 0 || reviewBlocks.length > 0) && (
-        <section className="tset-section">
-          <h2 className="tset-section__title">Periods needing attention</h2>
-          <ul className="tset-ttb-conflicts">
-            {reviewBlocks.map((b) => (
-              <li key={b.blockId} className="tset-ttb-conflicts__item tset-ttb-conflicts__item--error">
-                <span className="tset-ttb-badge tset-ttb-badge--error">Needs review</span>{' '}
-                {TT_DAY_LABELS[b.day]} {b.startTime}–{b.endTime} — saved as{' '}
-                {b.snapshot.label || 'an unrecognised subject'}, which is not available in your current
-                Teaching Assignments. Original values preserved.{' '}
-                <button type="button" className="tset-ttb-link" onClick={() => setEditorBlock(b)}>Review</button>
-              </li>
-            ))}
-            {unsyncedBlocks.map((b) => (
-              <li key={b.blockId} className="tset-ttb-conflicts__item tset-ttb-conflicts__item--warning">
-                <span className="tset-ttb-badge tset-ttb-badge--warn">
-                  {b.syncState === 'source-missing' ? 'Source missing' : 'Source updated'}
-                </span>{' '}
-                {b.snapshot.label || 'Linked period'} ({TT_DAY_LABELS[b.day]} {b.startTime}–{b.endTime})
-                {b.syncState === 'source-missing'
-                  ? ' — the linked Class Timetable block no longer exists. You can remove it or keep it as a record.'
-                  : ' — updated from the source class timetable.'}
-                {' '}
-                <button type="button" className="tset-ttb-link" onClick={() => setLinkedDetail(b)}>Details</button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       {/* Modals */}
       {editorBlock && (
         <PeriodEditorModal
@@ -486,7 +504,7 @@ export default function TimetablePanel() {
               <button type="button" className="tset-tp-iconbtn" onClick={() => setLinkedDetail(null)} aria-label="Close">✕</button>
             </header>
             <div className="tset-tp-modal__body">
-              <p><strong>{linkedDetail.snapshot.label || 'Teaching period'}</strong></p>
+              <p><strong>{blockTitle(linkedDetail, assignments)}</strong></p>
               <p>
                 {TT_DAY_LABELS[linkedDetail.day]} {linkedDetail.startTime}–{linkedDetail.endTime}
                 {linkedDetail.blockType === 'double' ? ' · Double period' : ' · Single period'}

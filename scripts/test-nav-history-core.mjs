@@ -10,6 +10,7 @@ import {
   upAction, backAction, tabNavAction, TAB_FROM_HOME,
   rememberScroll, recallScroll, resetScrollMemory, scrollTargetFor,
   declarePageParent, declaredPageParent, resetPageParents, noHistoryBackAction, EXIT_CONFIRM_WINDOW_MS,
+  installPopGuard, setPopGuard,
 } from '../src/shared/utils/navHistoryCore.js'
 
 let passed = 0
@@ -180,6 +181,78 @@ test('a slow second press, or a clock that went backwards, only warns again', ()
 test('a parent that IS this page is no parent — never a replace onto itself', () => {
   assert.deepEqual(noHistory({ pathname: '/dashboard', parent: '/dashboard' }), { type: 'confirm-exit' })
   assert.deepEqual(noHistory({ pathname: '/dashboard/', parent: '/dashboard' }), { type: 'confirm-exit' })
+})
+
+// ── Asking before the browser's back button leaves a page ───────────────────
+
+// A browser history that, like a real one, moves first and tells afterwards.
+function fakeWindow(at) {
+  const listeners = []
+  const win = {
+    at,
+    routerSaw: [],
+    addEventListener: (_type, fn) => listeners.push(fn),
+    removeEventListener: (_type, fn) => listeners.splice(listeners.indexOf(fn), 1),
+    history: { get state() { return { idx: win.at } }, go: (n) => win.move(n) },
+    move(n) {
+      win.at += n
+      let stopped = false
+      const event = { state: { idx: win.at }, stopImmediatePropagation: () => { stopped = true } }
+      for (const fn of [...listeners]) { if (!stopped) fn(event) }
+    },
+  }
+  const remove = installPopGuard(win)
+  // The router's listener, registered after ours as in main.jsx.
+  win.addEventListener('popstate', () => win.routerSaw.push(win.at))
+  return { win, remove }
+}
+
+test('back with a guard set: the router never hears it, the URL returns, one question is asked', () => {
+  const { win, remove } = fakeWindow(2)
+  const asked = []
+  const clear = setPopGuard((retry) => asked.push(retry), 2)
+  win.move(-1)
+  assert.equal(asked.length, 1)
+  assert.equal(win.at, 2)
+  assert.deepEqual(win.routerSaw, [])
+  // Staying and pressing back again asks again.
+  win.move(-1)
+  assert.equal(asked.length, 2)
+  // "Leave without saving" goes where the press was going, and is not asked.
+  asked[1]()
+  assert.equal(win.at, 1)
+  assert.deepEqual(win.routerSaw, [1])
+  assert.equal(asked.length, 2)
+  clear(); remove()
+})
+
+test('forward, and a jump of several pages, retry to the same place', () => {
+  const { win, remove } = fakeWindow(3)
+  let retry = null
+  setPopGuard((r) => { retry = r }, 3)
+  win.move(-3)
+  assert.equal(win.at, 3)
+  retry()
+  assert.equal(win.at, 0)
+  remove()
+})
+
+test('no guard, or one that was cleared: back works as it always did', () => {
+  const { win, remove } = fakeWindow(2)
+  win.move(-1)
+  const clear = setPopGuard(() => assert.fail('must not ask'), 1)
+  clear()
+  win.move(-1)
+  assert.deepEqual(win.routerSaw, [1, 0])
+  remove()
+})
+
+test('a page whose history index is unknown is never guarded, so nobody is trapped', () => {
+  const { win, remove } = fakeWindow(1)
+  setPopGuard(() => assert.fail('must not ask'), null)
+  win.move(-1)
+  assert.deepEqual(win.routerSaw, [0])
+  remove()
 })
 
 console.log(`\nnav-history-core: ${passed} tests passed`)

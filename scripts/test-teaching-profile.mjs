@@ -190,9 +190,10 @@ test('rejects unknown schoolLevel / calendarSource', () => {
 
 // ── completion (required drives %, timetable is recommended only) ────────────
 console.log('\ncompletion')
-test('empty profile is 0% with 5 required items and no timetable in them', () => {
+test('an empty profile has only the calendar done: 5 required items, no timetable in them', () => {
   const { percent, items, recommended } = computeProfileCompletion({})
-  eq(percent, 0)
+  eq(percent, 20)
+  eq(items.filter((i) => i.done).map((i) => i.key).join(), 'calendar')
   eq(items.length, 5)
   eq(items.some((i) => i.key === 'timetable'), false, 'timetable must NOT be a required item')
   eq(recommended.some((r) => r.key === 'timetable'), true, 'timetable is a recommended item')
@@ -212,6 +213,11 @@ test('a complete core profile reaches 100% WITHOUT a timetable', () => {
   eq(res.complete, true)
   // The timetable recommendation is still shown as not-done (optional).
   eq(res.recommended.find((r) => r.key === 'timetable').done, false)
+})
+test('a profile with no calendar id uses the national one, so it can reach 100%', () => {
+  const profile = { calendarId: '', academicYear: '2026', defaultAssignmentId: 'a1' }
+  const assignments = [{ id: 'a1', grade: 'G4', subject: 'mathematics', isActive: true }]
+  eq(computeProfileCompletion({ profile, assignments, teachingPeriodResolved: true }).percent, 100)
 })
 test('recommended: lesson duration + additional classes reflect the assignments', () => {
   const profile = { calendarId: 'moe-national', academicYear: '2026', defaultAssignmentId: 'a1' }

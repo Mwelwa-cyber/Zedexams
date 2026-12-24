@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useTeacherUsage, TOOL_TO_FEATURE, FEATURE_LABELS } from '../../../hooks/useTeacherUsage'
+import { openFeatureKeys } from '../../../services/entitlements/openTeacherTools'
 import { resolveUsageReminder } from '../lib/usageReminderLogic'
 import { capture } from '../../../utils/analytics'
 import { resolveTeacherPlan, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
@@ -9,9 +10,9 @@ import { resolveTeacherPlan, TEACHER_TRIAL_DAYS } from '../../../engines/payment
 // UsageReminderBanner — the SOFT reminder shown before a teacher hits a
 // limit (~80% of an allowance used), so the contextual paywall never arrives
 // as a surprise. Never a modal, never blocks the studio: a slim dismissible
-// strip with "View plans". Dismissal sticks for the session (per scope, via
-// sessionStorage), so the same reminder doesn't nag on every render — a NEW
-// binding constraint (different scope) may still appear.
+// strip with "View plans". Dismissal sticks for the rest of the day on this
+// device (per scope, in localStorage), because in sessionStorage it came back
+// in every new tab. A different limit (another scope) may still appear.
 //
 // Mounted on the teacher dashboard (no tool prop → scans every metered
 // feature) and above each gated studio via StudioGate (tool prop → that
@@ -19,9 +20,15 @@ import { resolveTeacherPlan, TEACHER_TRIAL_DAYS } from '../../../engines/payment
 
 const DISMISS_PREFIX = 'zedexams.usageReminder.dismissed.'
 
+// The device's own calendar day, e.g. "2026-12-24".
+function dayKey(d = new Date()) {
+  const two = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
+}
+
 function isDismissed(scope) {
   try {
-    return sessionStorage.getItem(DISMISS_PREFIX + scope) === '1'
+    return localStorage.getItem(DISMISS_PREFIX + scope) === dayKey()
   } catch {
     return false
   }
@@ -35,8 +42,16 @@ export default function UsageReminderBanner({ tool = null, className = '' }) {
   const [, setDismissTick] = useState(0)
   const shownScopeRef = useRef('')
 
-  const feature = tool ? TOOL_TO_FEATURE[tool] || tool : null
-  const reminder = resolveUsageReminder(data, { feature, labels: FEATURE_LABELS })
+  // A studio that makes nothing with AI (timetable, forecast, mark schedule)
+  // spends no allowance, so it has nothing to warn about.
+  const feature = tool ? TOOL_TO_FEATURE[tool] || null : null
+  const reminder = tool && !feature
+    ? null
+    : resolveUsageReminder(data, {
+      feature,
+      labels: FEATURE_LABELS,
+      features: openFeatureKeys(TOOL_TO_FEATURE),
+    })
 
   if (!reminder || isDismissed(reminder.scope)) return null
 
@@ -48,7 +63,7 @@ export default function UsageReminderBanner({ tool = null, className = '' }) {
 
   function dismiss() {
     try {
-      sessionStorage.setItem(DISMISS_PREFIX + reminder.scope, '1')
+      localStorage.setItem(DISMISS_PREFIX + reminder.scope, dayKey())
     } catch {
       /* private mode — dismissal just won't persist */
     }
@@ -78,7 +93,7 @@ export default function UsageReminderBanner({ tool = null, className = '' }) {
       className={`mx-auto flex w-full max-w-4xl flex-wrap items-center gap-3 rounded-2xl border border-orange-200 soft-tint-orange px-4 py-3 ${className}`}
     >
       <span className="text-xl" aria-hidden="true">⚡</span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-[70%] sm:basis-0">
         <p className="text-sm font-black text-slate-900">{reminder.title}</p>
         <p className="text-xs text-gray-600">{reminder.body}</p>
         {trialOffered && (
@@ -87,7 +102,7 @@ export default function UsageReminderBanner({ tool = null, className = '' }) {
           </p>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex w-full shrink-0 flex-wrap items-center gap-1.5 sm:w-auto">
         {trialOffered && (
           <button
             type="button"

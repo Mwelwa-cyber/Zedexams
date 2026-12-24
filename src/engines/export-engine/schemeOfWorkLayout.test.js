@@ -43,6 +43,28 @@ assert.ok(docXml.includes(`w:w="${CONTENT_WIDTH}"`), 'table is the full content 
 assert.match(docXml, /<w:cantSplit/, 'week rows do not split across pages')
 assert.ok(!docXml.includes('w:bullet'), 'no Symbol-font default bullets')
 
+// The forecast and the record print on the same grid: fixed columns with real
+// widths on every cell, wide enough for "Wednesday" (about 17 mm at 9 pt).
+const { buildWeeklyForecastDocument } = await import('./weeklyForecastToDocx.js')
+const { buildRecordOfWorkDocument } = await import('./recordOfWorkToDocx.js')
+const columnsOf = (xml) => [...xml.matchAll(/<w:gridCol w:w="(\d+)"/g)].map((m) => Number(m[1]))
+const day = { day: 'Wednesday', topic: 'T', subtopic: 'S', specificCompetence: 'c', learningActivities: ['a'], expectedStandard: 'e', resources: ['r'], remarks: '' }
+for (const curriculum of ['cbc', 'obc']) {
+  const { docXml: xml } = await unzipDoc(buildWeeklyForecastDocument({ header: { grade: 'G5', subject: 'Mathematics', curriculum }, days: [day, { ...day, day: 'Friday' }] }))
+  const cols = columnsOf(xml)
+  assert.match(xml, /<w:tblLayout w:type="fixed"/, `${curriculum} forecast: fixed columns`)
+  assert.equal(cols.reduce((n, x) => n + x, 0), CONTENT_WIDTH, `${curriculum} forecast: columns fill the page`)
+  assert.ok(cols[0] >= 800 && cols[1] >= 1200, `${curriculum} forecast: WEEK and DAY hold their words`)
+  assert.equal((xml.match(/<w:tcW w:type="dxa"/g) || []).length, cols.length * 3, `${curriculum} forecast: every cell has its width`)
+}
+{
+  const { docXml: xml } = await unzipDoc(buildRecordOfWorkDocument({ header: { grade: 'G5' }, weeks: [{ week: '1', weekEnding: '22 Jan 2027', topic: 'T', subtopic: 'S', workDone: ['w'] }] }))
+  const cols = columnsOf(xml)
+  assert.match(xml, /<w:tblLayout w:type="fixed"/, 'record: fixed columns')
+  assert.equal(cols.reduce((n, x) => n + x, 0), CONTENT_WIDTH, 'record: columns fill the page')
+  assert.ok(cols[0] >= 800, 'record: WEEK holds its word')
+}
+
 assert.match(
   readFileSync(new URL('./schemeOfWorkToPdf.js', import.meta.url), 'utf8'),
   /orientation:\s*'landscape'/,

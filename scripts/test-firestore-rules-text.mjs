@@ -591,6 +591,25 @@ test('aiGenerations lesson_plan client create cannot forge cost/token fields', (
   })
 })
 
+test('aiGenerations lesson plan content update stays narrow', () => {
+  // The studio builds the plan in the browser, so its owner may replace the
+  // plan itself. Nothing else on the document may move with it.
+  const block = rules.match(/match \/aiGenerations\/\{[^}]+\}\s*\{([\s\S]*?)\n {4}\}/)
+  assert(block, 'aiGenerations match block not found')
+  const updates = block[1].match(/allow update:[\s\S]*?;/g) || []
+  const content = updates.filter((u) => u.includes("'html'"))
+  assert(content.length === 1, `expected exactly one update rule that admits html, found ${content.length}`)
+  assert(/resource\.data\.ownerUid == request\.auth\.uid/.test(content[0]), 'content update lost its owner check')
+  assert(/resource\.data\.tool in \['lesson_plan', 'lesson-plan'\]/.test(content[0]), 'content update must stay limited to lesson plans')
+  const keys = content[0].match(/changedKeys\(\)\.hasOnly\(\[([\s\S]*?)\]\)/)
+  assert(keys, 'content update lost its changedKeys().hasOnly() list')
+  assert(
+    [...keys[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).join(',') === 'data,html,meta,teacherEdited',
+    'content update may change only data, html, meta and teacherEdited',
+  )
+  assert(/html\.size\(\) <= \d+/.test(content[0]), 'content update lost its size limit')
+})
+
 test('feedback box is owner-create / admin-read', () => {
   // The learner/teacher suggestion box. Submissions must be pinned to the
   // caller (uid == auth.uid) and only readable by admins (private inbox).

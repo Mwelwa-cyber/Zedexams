@@ -56,6 +56,15 @@ export function placeCard({ spot, cardWidth, cardHeight, viewport, gap = 14, mar
 }
 
 /**
+ * The steps to show: those that point at nothing, and those whose part of the
+ * page is there. On a phone the suggestions sit inside a folded bar, and a step
+ * about something the teacher cannot see only confuses.
+ */
+export function stepsOnPage(steps, hasTarget) {
+  return steps.filter((s) => !s.target || hasTarget(s.target))
+}
+
+/**
  * Show the tour when the device has never dismissed it, or when the URL
  * explicitly asks for a replay (?tour=1 — the Help & Support link).
  */

@@ -50,7 +50,8 @@ import { getErrorMessage } from '../../../utils/errors.js'
 import { friendlyMessage } from '../../../utils/friendlyErrors'
 import { compressImage } from '../../../utils/imageCompression'
 import { getSchoolProfile } from '../../../utils/schoolProfileService'
-import { applySchoolProfileDefaults, brandingForAiPaper } from '../../../utils/schoolProfile'
+import { applySchoolProfileDefaults, brandingForAiPaper, withSignupSchool } from '../../../utils/schoolProfile'
+import { paperDifficultyPreset } from '../../../utils/teacherDefaults'
 import { collectQuizIssues } from '../../../utils/quizValidation.js'
 import { assertNoBlobImageUrls, applyUploadedImageUrls } from '../../../utils/importedQuizAssets.js'
 import {
@@ -1075,7 +1076,7 @@ function AssessmentStudioPaper() {
             // The callable resolves rather than throws; a genuine failure must be
             // THROWN so the lock keeps the key reserved for a same-input retry
             // (never re-billed) instead of minting a fresh key.
-            const err = new Error(outcome.error || 'Generation failed')
+            const err = new Error(outcome.error || 'Could not rewrite that question. Please try again.')
             err.response = outcome
             throw err
           }
@@ -1398,15 +1399,20 @@ function AssessmentStudioPaper() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.uid])
 
-  // Load the teacher's saved School Profile once.
+  // Load the teacher's saved School Profile. A new teacher has none yet, so the
+  // school they gave at sign-up stands in for its name.
+  const signupSchool = userProfile?.school || ''
   useEffect(() => {
     if (!currentUser?.uid) return
     let cancelled = false
     getSchoolProfile(currentUser.uid)
-      .then(profile => { if (!cancelled && profile) setSchoolProfile(profile) })
+      .then(profile => {
+        const next = withSignupSchool(profile, { school: signupSchool })
+        if (!cancelled && next) setSchoolProfile(next)
+      })
       .catch(() => { /* branding is best-effort — a fresh paper still works */ })
     return () => { cancelled = true }
-  }, [currentUser?.uid])
+  }, [currentUser?.uid, signupSchool])
 
   // Pre-brand a FRESH paper from the saved profile (school name + default
   // duration / cover instructions) so new papers print with the school
@@ -1604,12 +1610,14 @@ function AssessmentStudioPaper() {
         dirtyTrackingReadyRef.current = false
         setEditLoading(false)
       })
-      .catch(() => {
-        // getAssessmentById now re-throws on a real error (network blip,
-        // permission failure) while returning null for "doc does not exist".
-        // Reaching this catch therefore means a read error, not absence —
-        // show a retryable 'loadfailed' state, not a false "not found".
-        if (!cancelled) { setEditError('loadfailed'); setEditLoading(false) }
+      .catch((err) => {
+        // The rules refuse a paper that was deleted exactly as they refuse
+        // somebody else's, so 'permission-denied' is "gone or not yours" and
+        // trying again cannot help. Any other failure is the connection: show
+        // the 'loadfailed' state with Try again, not a false "not found".
+        if (cancelled) return
+        setEditError(err?.code === 'permission-denied' ? 'notfound' : 'loadfailed')
+        setEditLoading(false)
       })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -3873,7 +3881,7 @@ function AssessmentStudioPaper() {
             {loadFailed
               ? `Your questions are safe — the connection dropped while loading them. Check your internet and try again.`
               : notFound
-                ? `This ${cfg.noun} does not exist or has been deleted.`
+                ? 'This was deleted, or it belongs to another account.'
                 : `You can only edit ${cfg.nounPlural} you created.`}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
@@ -4184,6 +4192,8 @@ function AssessmentStudioPaper() {
       {createPaperOpen && (
         <CreatePaperModal
           paperMeta={{ grade: form.grade, subject: form.subject, term: form.term, framework: form.framework, assessmentType: form.assessmentType, mcqAnswerChoiceCount: form.mcqAnswerChoiceCount, schoolName: form.schoolName, title: autoTitle, teacherName: userProfile?.displayName || currentUser?.displayName || '' }}
+          savedDuration={schoolProfile?.defaultDuration || null}
+          savedPreset={paperDifficultyPreset(userProfile)}
           onApply={handleApplyAiPaper}
           onClose={() => setCreatePaperOpen(false)}
         />

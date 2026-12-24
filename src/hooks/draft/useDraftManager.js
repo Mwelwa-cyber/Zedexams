@@ -402,6 +402,18 @@ export function useDraftManager({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cloud, uid, draftId, target, descriptor, releaseCritical])
 
+  // Drop only a stored draft that `match(payload)` recognises. For work saved
+  // elsewhere by now, whether or not it is still what this page shows.
+  const clearMatching = useCallback(async (match) => {
+    for (const where of [draftId, besideId]) {
+      const place = { studioId, uid, draftId: where }
+      const record = await idbGetDraft(place)
+      if (!record?.payload || !match(record.payload)) continue
+      await idbDeleteDraft(place)
+      if (cloud && where === draftId) await deleteDraftRemote({ uid, draftId })
+    }
+  }, [cloud, studioId, uid, draftId, besideId])
+
   return {
     status,
     savedAt,
@@ -416,6 +428,7 @@ export function useDraftManager({
     versions,
     tabStatus,
     clear,
+    clearMatching,
     flush,
   }
 }

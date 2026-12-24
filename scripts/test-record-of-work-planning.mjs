@@ -12,6 +12,7 @@ import {
   fillWeekEndingsFromCalendar,
   weekEndingPlaceholder,
 } from '../src/features/recordOfWork/lib/recordOfWorkPlanning.js'
+import { findSavedRecord, isOtherRecordClass, recordsToOffer, recordOfWorkPath } from '../src/shared/utils/recordLookup.js'
 
 let pass = 0
 let fail = 0
@@ -67,6 +68,10 @@ test('excludes other grades / subjects / terms', () => {
 test('a different academic year never seeds the record', () => {
   const gens = [plan({ grade: 'G4', subject: 'mathematics', topic: 'From2025', term: 2, week: 1, year: '2025' })]
   eq(plannedLessonsForTerm(gens, { grade: 'G4', subject: 'mathematics', termNumber: 2, academicYear: '2026' }).size, 0)
+})
+test('an opened record shows its grade however it was written', () => {
+  const grade = (header, inputs) => restoreRecordFromGeneration({ tool: 'record_of_work', inputs, output: { header, weeks: [{ week: '1' }] } }).header.grade
+  eq(grade({ grade: '5' }), 'G5'); eq(grade({ grade: 'Grade 5' }), 'G5'); eq(grade({}, { grade: 'G7' }), 'G7'); eq(grade({}), '')
 })
 test('earliest planned lesson in the week wins (deterministic, not Firestore order)', () => {
   const gens = [
@@ -260,6 +265,79 @@ test('placeholder uses the week\'s own calendar Friday, then the first, then a n
   eq(weekEndingPlaceholder(TERM_WEEKS, 2), 'e.g. 29 May 2026')
   eq(weekEndingPlaceholder(TERM_WEEKS, 20), 'e.g. 22 May 2026')
   eq(weekEndingPlaceholder([], 1), 'e.g. Friday’s date')
+})
+
+console.log('\nthe whole week, not only its first plan')
+const BUILD = { termWeeks: TERM_WEEKS, grade: 'G4', subject: 'Mathematics', termNumber: 2, academicYear: '2026' }
+test('the week\'s other plans become work done lines, in teaching order', () => {
+  const gens = [
+    plan({ grade: 'G4', subject: 'mathematics', topic: 'Decimals', term: 2, week: 1, plannedDate: '2026-05-22' }),
+    plan({ grade: 'G4', subject: 'mathematics', topic: 'Fractions', subtopic: 'Halves', term: 2, week: 1, plannedDate: '2026-05-18' }),
+    plan({ grade: 'G4', subject: 'mathematics', topic: 'Fractions', subtopic: 'Quarters', term: 2, week: 1, plannedDate: '2026-05-20' }),
+    plan({ grade: 'G4', subject: 'mathematics', topic: 'Fractions', subtopic: 'Halves', term: 2, week: 1, plannedDate: '2026-05-19' }),
+  ]
+  const { weeks } = buildRecordOfWorkFromPlan({ ...BUILD, generations: gens })
+  eq(weeks[0].topic, 'Fractions'); eq(weeks[0].subtopic, 'Halves')
+  eq(weeks[0].workDone.join('|'), 'Fractions: Quarters|Decimals')
+})
+test('a plan made for another class does not fill this record', () => {
+  // Older plans carry the active class in meta.planned; the class printed on
+  // the plan is the true one.
+  const gens = [plan({ grade: 'G4', subject: 'mathematics', topic: 'Grade 6 work', term: 2, week: 1, inputsGrade: 'Grade 6' })]
+  eq(buildRecordOfWorkFromPlan({ ...BUILD, generations: gens }).plannedCount, 0)
+  eq(buildRecordOfWorkFromPlan({ ...BUILD, grade: 'G6', generations: gens }).plannedCount, 1)
+})
+const FORECAST = (weekNumber, extra = {}) => ({
+  id: `f${weekNumber}`, tool: 'weekly_forecast', createdAt: 5,
+  output: { header: { grade: 'G4', subject: 'Mathematics', term: 2, year: '2026', weekNumber, ...extra }, days: [
+    { topic: 'Shapes', subtopic: 'Squares', learningActivities: ['Draw squares'] },
+    { topic: 'Shapes', subtopic: 'Circles', learningActivities: ['Draw circles', 'Draw squares'] },
+  ] },
+})
+test('a forecast fills a week with no plan, and never replaces a plan', () => {
+  const gens = [plan({ grade: 'G4', subject: 'mathematics', topic: 'Fractions', term: 2, week: 1 })]
+  const { weeks, plannedCount } = buildRecordOfWorkFromPlan({ ...BUILD, generations: gens, forecasts: [FORECAST(1), FORECAST(2)] })
+  eq(weeks[0].topic, 'Fractions'); eq(weeks[0].workDone.length, 0)
+  eq(weeks[1].topic, 'Shapes'); eq(weeks[1].subtopic, 'Squares; Circles')
+  eq(weeks[1].workDone.join('|'), 'Draw squares|Draw circles')
+  eq(plannedCount, 2)
+})
+test('a forecast for another class or year is left out', () => {
+  const forecasts = [FORECAST(1, { grade: 'G5' }), FORECAST(2, { year: '2025' }), FORECAST(3, { subject: 'English' })]
+  eq(buildRecordOfWorkFromPlan({ ...BUILD, forecasts }).plannedCount, 0)
+})
+
+console.log('\nfinding the saved record')
+const rec = (id, header, createdAt = 1) => ({ id, tool: 'record_of_work', createdAt, output: { header, weeks: [{ week: '1' }] } })
+const RECS = [
+  rec('old', { grade: 'G5', subject: 'Integrated Science', term: 1, year: '2027' }, 1000),
+  rec('new', { grade: 'G5', subject: 'Integrated Science', term: 1, year: '2027' }, 2000),
+  rec('maths', { grade: 'G5', subject: 'Mathematics', term: 1, year: '2027' }, 3000),
+  rec('last', { grade: 'G5', subject: 'Integrated Science', term: 3, year: '2026' }, 4000),
+]
+test('finds the newest record for the class, subject, term and year', () => {
+  eq(findSavedRecord(RECS, { grade: 'Grade 5', subject: 'integrated_science', term: 1, year: '2027' })?.id, 'new')
+  eq(findSavedRecord(RECS, { grade: 'G5', subject: 'Integrated Science', term: 2, year: '2027' }), null)
+  eq(findSavedRecord(RECS, { grade: 'G5', subject: '', term: 1, year: '2027' }), null)
+  eq(findSavedRecord(null, { grade: 'G5', subject: 'x', term: 1, year: '2027' }), null)
+})
+test('offers the term\'s records, else the latest, and links to one week', () => {
+  const offer = (scope) => { const o = recordsToOffer(RECS, scope); return `${o.thisTerm}:${o.records.map((r) => r.id).join()}` }
+  eq(offer({ term: 1, year: 2027 }), 'true:maths,new,old')
+  eq(offer({ term: 2, year: 2027 }), 'false:last,maths,new')
+  eq(recordsToOffer(null, { term: 1, year: 2027 }).records.length, 0)
+  eq(recordOfWorkPath('a b', 3), '/teacher/generate/record-of-work?gen=a%20b&week=3')
+  eq(recordOfWorkPath('x'), '/teacher/generate/record-of-work?gen=x')
+})
+
+test("tells another class's record from the same one, however it is written", () => {
+  const base = { grade: 'G5', subject: 'Mathematics', term: 1, year: '2027' }
+  eq(isOtherRecordClass(base, { grade: 'Grade 5', subject: 'mathematics', term: '1', year: 2027 }), false)
+  eq(isOtherRecordClass({ grade: 'G5' }, base), false)
+  eq(isOtherRecordClass(base, { ...base, grade: 'G6' }), true)
+  eq(isOtherRecordClass(base, { ...base, subject: 'English' }), true)
+  eq(isOtherRecordClass(base, { ...base, term: 2 }), true)
+  eq(isOtherRecordClass(base, { ...base, year: '2026' }), true)
 })
 
 console.log('')

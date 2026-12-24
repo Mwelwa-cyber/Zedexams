@@ -29,7 +29,7 @@ const UpgradeModal = lazy(() => import('../../subscription').then(m => ({ defaul
 const FAQ = [
   {
     q: 'What happens when I hit my monthly limit?',
-    a: "Your plan keeps everything you've already made — nothing gets locked. You can either wait for the reset on the 1st of next month, upgrade for instant unlock, or pay K25 for one extra generation if you only need one more.",
+    a: "Your plan keeps everything you've already made — nothing gets locked. You can either wait for the reset on the 1st of next month, upgrade for instant unlock, or pay K25 for one extra document if you only need one more.",
   },
   {
     q: 'Can I pay with Mobile Money?',
@@ -41,7 +41,7 @@ const FAQ = [
   },
   {
     q: 'Is there a free trial?',
-    a: `Yes, two. Teachers can start a free ${TEACHER_TRIAL_DAYS}-day trial (one per school) with ${PLAN_LIMITS.trial.lesson_plan} lesson plans, ${PLAN_LIMITS.trial.scheme_of_work} scheme of work and ${PLAN_LIMITS.trial.assessment} assessment papers, up to ${DAILY_LIMITS.trial} generations a day. Learners who have never had a paid plan can start a free ${LEARNER_TRIAL_DAYS}-day trial that unlocks everything. A trial starts only when you tap Start free trial, costs nothing, and ends by itself: you go back to Free and keep what you made.`,
+    a: `Yes, two. Teachers can start a free ${TEACHER_TRIAL_DAYS}-day trial (one per school) with ${PLAN_LIMITS.trial.lesson_plan} lesson plans, ${PLAN_LIMITS.trial.scheme_of_work} scheme of work and ${PLAN_LIMITS.trial.assessment} assessment papers, up to ${DAILY_LIMITS.trial} a day. Learners who have never had a paid plan can start a free ${LEARNER_TRIAL_DAYS}-day trial that unlocks everything. A trial starts only when you tap Start free trial, costs nothing, and ends by itself: you go back to Free and keep what you made.`,
   },
   {
     q: 'Is there a school plan?',
@@ -49,7 +49,7 @@ const FAQ = [
   },
   {
     q: 'Why daily limits — even on Max?',
-    a: "Honestly? Each generation costs us real money in AI compute. Daily caps stop runaway scripts and shared accounts from breaking the maths for everyone else. Max's 30/day is well above what any single teacher will ever hit.",
+    a: "Each document made with AI costs us money to make. Daily caps stop runaway scripts and shared accounts from breaking the maths for everyone else. Max's 30/day is well above what any single teacher will ever hit.",
   },
 ]
 
@@ -252,7 +252,7 @@ const PLANS = [
       <><strong>{PLAN_LIMITS.free.lesson_plan}</strong> lesson plans / month</>,
       <><strong>{PLAN_LIMITS.free.scheme_of_work}</strong> scheme previews (2 weeks)</>,
       'Build test papers by hand and preview them',
-      <>Daily cap of <strong>2</strong> generations</>,
+      <>Up to <strong>2</strong> made with AI a day</>,
       'Full syllabi access',
     ],
   },
@@ -263,8 +263,8 @@ const PLANS = [
       <><strong>40</strong> lesson plans / month</>,
       <><strong>6</strong> schemes of work / month</>,
       <><strong>3</strong> assessment papers / month</>,
-      <>Daily cap of <strong>10</strong> generations</>,
-      'DOCX + PDF export',
+      <>Up to <strong>10</strong> made with AI a day</>,
+      'Word and PDF downloads',
     ],
   },
   {
@@ -273,8 +273,8 @@ const PLANS = [
     feats: [
       <><strong>Unlimited</strong> assessment papers — tests &amp; examinations*</>,
       <><strong>Unlimited</strong> lesson plans &amp; schemes of work*</>,
-      <>Daily cap of <strong>30</strong> generations</>,
-      'DOCX + PDF export',
+      <>Up to <strong>30</strong> made with AI a day</>,
+      'Word and PDF downloads',
       'Email support, 24h reply',
       <><em>*Fair use ~200/month</em></>,
     ],
@@ -611,7 +611,7 @@ export default function Plans() {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Generations / month</td></tr>
+                  <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Made with AI each month</td></tr>
                   <Row label="Lesson plans" cells={[String(PLAN_LIMITS.free.lesson_plan), '40', 'Unlimited']} />
                   <Row label="Schemes of work" cells={[`${PLAN_LIMITS.free.scheme_of_work} previews`, '6', 'Unlimited']} />
 
@@ -619,10 +619,10 @@ export default function Plans() {
                   <Row label="Tests & examinations" cells={['By hand only', '3', 'Unlimited']} />
 
                   <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Limits</td></tr>
-                  <Row label="Daily generation cap" cells={['2', '10', '30']} />
+                  <Row label="Made with AI in a day" cells={['2', '10', '30']} />
 
                   <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Export</td></tr>
-                  <Row label="DOCX + PDF export" cells={[null, true, true]} />
+                  <Row label="Word and PDF downloads" cells={[null, true, true]} />
 
                   <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Support</td></tr>
                   <Row label="Help centre" cells={[true, true, true]} />

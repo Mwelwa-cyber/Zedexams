@@ -9,8 +9,8 @@
  */
 
 import {
-  addDoc, collection, doc, getDoc, getDocs, getDocsFromCache, deleteDoc, updateDoc,
-  query, where, orderBy, limit, startAt, serverTimestamp,
+  addDoc, collection, doc, getDoc, getDocs, getDocsFromCache, deleteDoc, setDoc, updateDoc,
+  query, where, orderBy, limit, startAt, startAfter, serverTimestamp,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import { resolveTeacherPlan } from '../engines/payment-engine/teacherPlans'
@@ -19,6 +19,8 @@ import { TOOL_TO_LIBRARY_TYPE, classifyForLibrary, resolveFiledLibrary } from '.
 import { buildRequestKey } from './requestControl.js'
 import { deduplicatedRequest } from './requestDeduplication.js'
 import { timetableLevelLabel } from '../shared/utils/timetablePrintTemplates.js'
+import { cleanSubjectName } from '../shared/utils/subjectName.js'
+import { gradeLabel, subjectLabel } from './downloadFilename.js'
 
 // The newest documents, as every surface showing "recent" work reads them. A
 // list this long may have older documents behind it (listOlderGenerations).
@@ -28,6 +30,26 @@ const OLDER_PAGE_SIZE = 120
 // A call naming a tool reads that tool's own documents, so a scheme made in
 // week 1 is still found under a term of lesson plans.
 const TOOL_PAGE_SIZE = 150
+
+/**
+ * Tools whose document is only the server's record of one AI call, kept so a
+ * repeated request is answered instead of charged twice. It is never a document
+ * of the teacher's: a plan made in the Lesson Plan Studio is saved as its own
+ * `lesson_plan`, and listing the record too showed every plan twice, the second
+ * time as a "Document" that opened empty.
+ */
+const RECORD_ONLY_TOOLS = new Set([
+  'lesson_plan_studio',
+  'revise_lesson_section',
+  'revise_question',
+  'suggest_answer',
+  'regenerate_question',
+])
+
+/** The documents in one page of results, without the server's own records. */
+const documentsIn = (snap) => snap.docs
+  .map((d) => normaliseGeneration({id: d.id, ...d.data()}))
+  .filter((r) => !RECORD_ONLY_TOOLS.has(r.tool))
 
 /**
  * List the current user's generations, newest first. Optional filters.
@@ -55,7 +77,11 @@ export async function listMyGenerations(opts = {}) {
   return deduplicatedRequest(key, () => fetchMyGenerations(uid, {tool, grade, subject, max}))
 }
 
-function myGenerationsQuery(uid, {tool, max} = {}) {
+function pageSizeFor({tool, max} = {}) {
+  return max || (tool ? TOOL_PAGE_SIZE : GENERATIONS_PAGE_SIZE)
+}
+
+function myGenerationsQuery(uid, {tool, max} = {}, after = null) {
   const constraints = [where('ownerUid', '==', uid)]
   if (tool === 'lesson_plan') {
     // Older studio plans were saved as 'lesson-plan' (normaliseGeneration).
@@ -67,7 +93,8 @@ function myGenerationsQuery(uid, {tool, max} = {}) {
     collection(db, 'aiGenerations'),
     ...constraints,
     orderBy('createdAt', 'desc'),
-    limit(max || (tool ? TOOL_PAGE_SIZE : GENERATIONS_PAGE_SIZE)),
+    ...(after ? [startAfter(after)] : []),
+    limit(pageSizeFor({tool, max})),
   )
 }
 
@@ -84,28 +111,35 @@ function myGenerationsQuery(uid, {tool, max} = {}) {
 export async function listOlderGenerations(uid, loaded = []) {
   const from = loaded[loaded.length - 1]?.createdAt
   if (!uid || !from) return {rows: [], hasMore: false}
-  let snap
-  try {
-    snap = await getDocs(query(
-      collection(db, 'aiGenerations'),
-      where('ownerUid', '==', uid),
-      orderBy('createdAt', 'desc'),
-      startAt(from),
-      limit(OLDER_PAGE_SIZE),
-    ))
-  } catch (err) {
-    console.error('listOlderGenerations query failed', err)
-    throw new Error('Could not load your older documents. Please try again.')
-  }
-  // Offline, a page this device never saved comes back empty, not as an error.
-  if (snap.metadata?.fromCache && snap.docs.length < OLDER_PAGE_SIZE) {
-    throw new Error('Could not load your older documents. Please try again.')
-  }
   const held = new Set(loaded.map((r) => r.id))
-  const rows = snap.docs
-    .filter((d) => !held.has(d.id))
-    .map((d) => normaliseGeneration({id: d.id, ...d.data()}))
-  return {rows, hasMore: rows.length > 0 && snap.docs.length === OLDER_PAGE_SIZE}
+  const rows = []
+  let cursor = startAt(from)
+  let full
+  // A page can hold nothing but records; go on to the next until there is a
+  // document to show or nothing older is left.
+  do {
+    let snap
+    try {
+      snap = await getDocs(query(
+        collection(db, 'aiGenerations'),
+        where('ownerUid', '==', uid),
+        orderBy('createdAt', 'desc'),
+        cursor,
+        limit(OLDER_PAGE_SIZE),
+      ))
+    } catch (err) {
+      console.error('listOlderGenerations query failed', err)
+      throw new Error('Could not load your older documents. Please try again.')
+    }
+    full = snap.docs.length === OLDER_PAGE_SIZE
+    // Offline, a page this device never saved comes back empty, not as an error.
+    if (snap.metadata?.fromCache && !full) {
+      throw new Error('Could not load your older documents. Please try again.')
+    }
+    rows.push(...documentsIn(snap).filter((r) => !held.has(r.id)))
+    if (full) cursor = startAfter(snap.docs[snap.docs.length - 1])
+  } while (!rows.length && full)
+  return {rows, hasMore: full}
 }
 
 /**
@@ -123,8 +157,7 @@ export async function listOlderGenerations(uid, loaded = []) {
 export async function listMyGenerationsFromDevice(uid) {
   if (!uid) return []
   try {
-    const snap = await getDocsFromCache(myGenerationsQuery(uid))
-    return snap.docs.map((d) => normaliseGeneration({id: d.id, ...d.data()}))
+    return documentsIn(await getDocsFromCache(myGenerationsQuery(uid)))
   } catch {
     return []
   }
@@ -134,25 +167,33 @@ async function fetchMyGenerations(uid, {tool, grade, subject, max}) {
   // The tool is part of the query (index: ownerUid + tool + createdAt); the
   // grade and subject are filtered here, which avoids an index for every
   // combination.
-  const q = myGenerationsQuery(uid, {tool, max})
-
-  let snap
-  try {
-    snap = await getDocs(q)
-  } catch (err) {
-    // If the composite index (ownerUid + createdAt) is missing, Firestore
-    // throws a FAILED_PRECONDITION with a link to create it. Surface a
-    // friendly error the UI can display.
-    console.error('listMyGenerations query failed', err)
-    throw new Error(
-      err?.code === 'failed-precondition' ?
-        'The library index is still being built. Try again in a minute.' :
-        'Could not load your library right now. Please try again.',
-    )
-  }
-
-  const rows = snap.docs.map((d) => normaliseGeneration({id: d.id, ...d.data()}))
-  return rows.filter((r) => {
+  const size = pageSizeFor({tool, max})
+  const rows = []
+  let after = null
+  let full
+  // Records are left out after the read, so a page can come up short with more
+  // documents behind it. Read on until the list is full: a list shorter than
+  // its page is what tells My Library that nothing older is left.
+  do {
+    let snap
+    try {
+      snap = await getDocs(myGenerationsQuery(uid, {tool, max}, after))
+    } catch (err) {
+      // If the composite index (ownerUid + createdAt) is missing, Firestore
+      // throws a FAILED_PRECONDITION with a link to create it. Surface a
+      // friendly error the UI can display.
+      console.error('listMyGenerations query failed', err)
+      throw new Error(
+        err?.code === 'failed-precondition' ?
+          'The library index is still being built. Try again in a minute.' :
+          'Could not load your library right now. Please try again.',
+      )
+    }
+    rows.push(...documentsIn(snap))
+    full = snap.docs.length === size
+    after = snap.docs[snap.docs.length - 1]
+  } while (full && rows.length < size)
+  return rows.slice(0, size).filter((r) => {
     if (tool && r.tool !== tool) return false
     if (grade && r.inputs?.grade !== grade) return false
     if (subject && r.inputs?.subject !== subject) return false
@@ -306,6 +347,45 @@ export async function updateGenerationOutput(id, output) {
 }
 
 /**
+ * Save changes to a document the teacher has opened again. It updates THAT
+ * document; it never makes a second copy.
+ *
+ * Pass what the document's own studio saves:
+ *   - `output` for every studio except Lesson Plan (scheme of work, weekly
+ *     forecast, record of work, worksheet, SBA task, …)
+ *   - `data`, `html` and `meta` together for a Lesson Plan Studio plan.
+ * The two are separate rules in firestore.rules, so one call takes one or the
+ * other.
+ *
+ * Throws with a message the teacher can read, so a caller can never show
+ * "Saved" for a write that was refused. With no connection the promise stays
+ * open until Firestore sends the queued write, so do not make a screen wait
+ * for it without saying so.
+ *
+ * @param {string} id
+ * @param {{ output?: object, data?: object, html?: string, meta?: object }} content
+ * @returns {Promise<string>} the same id
+ */
+export async function updateGenerationContent(id, { output, data, html, meta } = {}) {
+  if (!id) throw new Error('This document has not been saved yet.')
+  const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v)
+  let patch = null
+  if (isObject(data)) {
+    patch = { data, html: typeof html === 'string' ? html : '', meta: isObject(meta) ? meta : {} }
+  } else if (isObject(output)) {
+    patch = { output }
+  }
+  if (!patch) throw new Error('There is nothing to save yet.')
+  try {
+    await updateDoc(doc(db, 'aiGenerations', id), { ...patch, teacherEdited: true })
+    return id
+  } catch (err) {
+    console.error('updateGenerationContent failed', err)
+    throw new Error('Could not save your changes. Check your connection and try again.')
+  }
+}
+
+/**
  * Attach the library coordinates ({syllabus, gradeForm, term, subject,
  * assessmentType, path, libraryType}) to a saved generation. Called by
  * studios immediately after generation succeeds so the doc lands in the
@@ -390,10 +470,8 @@ export async function attachLibraryToGeneration(generationId, classification) {
  *     so the library view is byte-identical to the studio preview (including
  *     any manual / AI edits and illustrations the teacher applied).
  *
- * Each save creates a fresh library snapshot — there is no in-place update path
- * because the update rule forbids changing `data` / `html`, and a plan re-saved
- * as `output` would render through a different code path and lose fidelity.
- * The studio gates duplicate saves by content signature instead.
+ * This is the FIRST save of a plan (or "Save as a copy"). Later changes to the
+ * same plan go through updateGenerationContent, which updates that document.
  *
  * @param {object} args
  *   uid (required), planJson (required), html (required), meta, studioFormat,
@@ -422,6 +500,11 @@ export async function saveLessonPlanGeneration({
   return ref.id
 }
 
+/** An id for a library document that is not saved yet. Nothing is written. */
+export function newGenerationId() {
+  return doc(collection(db, 'aiGenerations')).id
+}
+
 /**
  * Save a client-side tool's document into the library. Mark schedules and
  * weekly forecasts are the only client-CREATED generations (pure
@@ -429,11 +512,12 @@ export async function saveLessonPlanGeneration({
  * create to those tools with exactly this field set, so don't add
  * top-level fields here without updating the rule. First save creates
  * the doc; later saves patch output+library (within the update rule's
- * changedKeys allowlist).
+ * changedKeys allowlist). `newId` names the document a first save creates; one
+ * that exists already is refused by the rules, never written over.
  *
  * Returns the generation id, or throws with a user-presentable message.
  */
-async function saveClientToolGeneration({ uid, existingId, tool, artifact, inputs, classification }) {
+async function saveClientToolGeneration({ uid, existingId, newId, tool, artifact, inputs, classification }) {
   if (!uid) throw new Error('Sign in again to save to your library.')
   const library = classifyForLibrary(classification)
   if (existingId) {
@@ -443,7 +527,8 @@ async function saveClientToolGeneration({ uid, existingId, tool, artifact, input
     })
     return existingId
   }
-  const ref = await addDoc(collection(db, 'aiGenerations'), {
+  const ref = newId ? doc(db, 'aiGenerations', newId) : doc(collection(db, 'aiGenerations'))
+  await setDoc(ref, {
     ownerUid: uid,
     tool,
     status: 'complete',
@@ -478,12 +563,13 @@ export async function saveMarkScheduleGeneration({ uid, existingId, artifact }) 
   })
 }
 
-export async function saveWeeklyForecastGeneration({ uid, existingId, artifact }) {
+export async function saveWeeklyForecastGeneration({ uid, existingId, newId, artifact }) {
   if (!artifact?.days?.length) throw new Error('Build the week before saving.')
   const header = artifact.header || {}
   return saveClientToolGeneration({
     uid,
     existingId,
+    newId,
     tool: 'weekly_forecast',
     artifact,
     inputs: {
@@ -501,12 +587,13 @@ export async function saveWeeklyForecastGeneration({ uid, existingId, artifact }
   })
 }
 
-export async function saveRecordOfWorkGeneration({ uid, existingId, artifact }) {
+export async function saveRecordOfWorkGeneration({ uid, existingId, newId, artifact }) {
   if (!artifact?.weeks?.length) throw new Error('Log at least one week before saving.')
   const header = artifact.header || {}
   return saveClientToolGeneration({
     uid,
     existingId,
+    newId,
     tool: 'record_of_work',
     artifact,
     inputs: {
@@ -790,6 +877,23 @@ export const TOOL_META = {
     icon: '📄',
     colour: 'rose',
   },
+  // No `route` on the three SBA types: "Generate similar" fills a studio in
+  // from the address, and the SBA pages do not read one.
+  sba_task: {
+    label: 'SBA Task',
+    icon: '🧾',
+    colour: 'teal',
+  },
+  sba_mark_sheet: {
+    label: 'SBA Mark Sheet',
+    icon: '🧮',
+    colour: 'lime',
+  },
+  sba_plan: {
+    label: 'SBA Plan',
+    icon: '🗂️',
+    colour: 'orange',
+  },
 }
 
 export const TOOL_FILTER_OPTIONS = [
@@ -807,7 +911,36 @@ export const TOOL_FILTER_OPTIONS = [
   {value: 'notes', label: 'Teacher notes'},
   {value: 'homework', label: 'Homework'},
   {value: 'lesson_activities', label: 'Exercises & homework'},
+  {value: 'sba_task', label: 'SBA tasks'},
+  {value: 'sba_mark_sheet', label: 'SBA mark sheets'},
+  {value: 'sba_plan', label: 'SBA plans'},
 ]
+
+/** The type name a teacher reads for a document ("SBA Task", never "sba_task"). */
+export function toolLabel(tool) {
+  return TOOL_META[tool]?.label || 'Document'
+}
+
+// "G5" → "Grade 5", "F1" → "Form 1", "ECE_N" → "Nursery". A class name the
+// teacher typed ("Grade 5 Blue", "5B") is kept as written.
+function levelName(value) {
+  const raw = String(value ?? '').trim()
+  return /^(g?\d{1,2}|f\d|ece[_ ]?\w*)$/i.test(raw) ? gradeLabel(raw) : raw
+}
+
+// "social_studies" and "Mathematics Syllabus (Grades 4-6)" → the subject's name.
+function subjectName(value) {
+  return subjectLabel(cleanSubjectName(String(value ?? '').trim()))
+}
+
+function words(...parts) {
+  return parts.map((p) => String(p ?? '').trim()).filter(Boolean).join(' ')
+}
+
+function termName(value) {
+  const digits = String(value ?? '').match(/\d/)
+  return digits ? `Term ${digits[0]}` : ''
+}
 
 /**
  * Derive a human-readable title for a generation.
@@ -821,9 +954,9 @@ export function titleForGeneration(gen) {
     if (headerTopic) {
       return headerSubtopic ? `${headerTopic} — ${headerSubtopic}` : headerTopic
     }
-    const g = gen.inputs?.grade || gen.meta?.klass || ''
-    const s = gen.inputs?.subject || gen.meta?.subject || ''
-    return `${g} ${s} lesson plan`.trim() || 'Lesson plan'
+    const g = levelName(gen.inputs?.grade || gen.meta?.klass)
+    const s = subjectName(gen.inputs?.subject || gen.meta?.subject)
+    return words(g, s, 'lesson plan').replace(/^lesson plan$/, 'Lesson plan')
   }
   if (gen.tool === 'worksheet') {
     return out?.header?.title || `${gen.inputs?.topic || 'Worksheet'}`
@@ -832,33 +965,31 @@ export function titleForGeneration(gen) {
     return out?.header?.title || `${gen.inputs?.topic || 'Flashcards'}`
   }
   if (gen.tool === 'scheme_of_work') {
-    const g = out?.header?.class || gen.inputs?.grade || ''
-    const s = out?.header?.subject || gen.inputs?.subject || ''
-    const t = out?.header?.term || gen.inputs?.term || ''
-    return `${g} ${s} — Term ${t} Scheme of Work`.trim()
+    const g = levelName(out?.header?.class || gen.inputs?.grade)
+    const s = subjectName(out?.header?.subject || gen.inputs?.subject)
+    const t = termName(out?.header?.term || gen.inputs?.term)
+    return [words(g, s), words(t, 'Scheme of Work')].filter(Boolean).join(' — ')
   }
   if (gen.tool === 'weekly_forecast') {
-    const g = String(out?.header?.grade || gen.inputs?.grade || '').replace(/^G/i, '')
-    const subj = out?.header?.subject || ''
-    const w = out?.header?.weekNumber || ''
-    const t = out?.header?.term || gen.inputs?.term || ''
-    return [`${g ? `Grade ${g}` : ''} ${subj}`.trim(), `Term ${t} Week ${w} Forecast`.trim()]
+    const g = levelName(out?.header?.grade || gen.inputs?.grade)
+    const subj = subjectName(out?.header?.subject)
+    const w = out?.header?.weekNumber
+    const t = termName(out?.header?.term || gen.inputs?.term)
+    return [words(g, subj), words(t, w ? `Week ${w}` : '', 'Forecast')]
       .filter(Boolean).join(' — ')
   }
   if (gen.tool === 'record_of_work') {
-    const g = String(out?.header?.grade || gen.inputs?.grade || '').replace(/^G/i, '')
-    const subj = out?.header?.subject || ''
-    const t = out?.header?.term || gen.inputs?.term || ''
-    const y = out?.header?.year || ''
-    return [`${g ? `Grade ${g}` : ''} ${subj}`.trim(), `Term ${t} Record of Work${y ? ` ${y}` : ''}`.trim()]
+    const g = levelName(out?.header?.grade || gen.inputs?.grade)
+    const subj = subjectName(out?.header?.subject)
+    const t = termName(out?.header?.term || gen.inputs?.term)
+    return [words(g, subj), words(t, 'Record of Work', out?.header?.year)]
       .filter(Boolean).join(' — ')
   }
   if (gen.tool === 'mark_schedule') {
-    const g = out?.header?.grade || gen.inputs?.grade || ''
-    const t = out?.header?.term || gen.inputs?.term || ''
-    const y = out?.header?.year || ''
+    const g = levelName(out?.header?.grade || gen.inputs?.grade)
+    const t = termName(out?.header?.term || gen.inputs?.term)
     const n = out?.pupils?.length
-    const head = `${g ? `Grade ${String(g).replace(/^G/i, '')}` : ''} — Term ${t} Mark Schedule${y ? ` ${y}` : ''}`.trim()
+    const head = [g, words(t, 'Mark Schedule', out?.header?.year)].filter(Boolean).join(' — ')
     return n ? `${head} (${n} pupils)` : head
   }
   if (gen.tool === 'class_timetable') {
@@ -870,13 +1001,16 @@ export function titleForGeneration(gen) {
       .filter(Boolean).join(' ').trim() || 'Class timetable'
   }
   if (gen.tool === 'rubric') {
-    return out?.header?.title ||
-      `${gen.inputs?.grade || ''} ${gen.inputs?.subject || ''} — ${gen.inputs?.taskType || 'rubric'}`.trim()
+    if (out?.header?.title) return out.header.title
+    const about = words(levelName(gen.inputs?.grade), subjectName(gen.inputs?.subject))
+    const task = String(gen.inputs?.taskType || 'rubric').replace(/_/g, ' ')
+    return [gen.inputs?.topic || about, task].filter(Boolean).join(' — ')
+      .replace(/^rubric$/, 'Rubric')
   }
   if (gen.tool === 'notes') {
     if (out?.header?.title) return out.header.title
     const topic = out?.header?.topic || gen.inputs?.topic || 'Notes'
-    const grade = out?.header?.grade || gen.inputs?.grade || ''
+    const grade = levelName(out?.header?.grade || gen.inputs?.grade)
     return [`Teacher notes — ${topic}`, grade].filter(Boolean).join(' · ')
   }
   if (gen.tool === 'full_lesson') {
@@ -889,8 +1023,9 @@ export function titleForGeneration(gen) {
   if (gen.tool === 'homework') {
     if (out?.header?.title) return out.header.title
     const topic = out?.header?.topic || gen.inputs?.topic || ''
-    const grade = out?.header?.grade || gen.inputs?.grade || ''
-    return [topic ? `Homework — ${topic}` : 'Homework', grade].filter(Boolean).join(' · ')
+    const grade = levelName(out?.header?.grade || gen.inputs?.grade)
+    const subj = topic ? '' : subjectName(out?.header?.subject || gen.inputs?.subject)
+    return [topic ? `Homework — ${topic}` : 'Homework', words(grade, subj)].filter(Boolean).join(' · ')
   }
   if (gen.tool === 'lesson_activities') {
     // Output is { exercise, homework }; no top-level header — derive from inputs
@@ -906,18 +1041,36 @@ export function titleForGeneration(gen) {
   }
   if (gen.tool === 'exam_paper') {
     if (out?.header?.title) return out.header.title
-    const g = gen.inputs?.grade || out?.header?.grade || ''
-    const s = gen.inputs?.subject || out?.header?.subject || ''
-    return `${g} ${s} exam questions`.trim() || 'Exam questions'
+    const g = levelName(gen.inputs?.grade || out?.header?.grade)
+    const s = subjectName(gen.inputs?.subject || out?.header?.subject)
+    return words(g, s, 'exam questions').replace(/^exam questions$/, 'Exam questions')
   }
   if (gen.tool === 'assessment') {
     if (out?.header?.title) return out.header.title
-    const g = gen.inputs?.grade || out?.header?.grade || ''
-    const s = gen.inputs?.subject || out?.header?.subject || ''
+    const g = levelName(gen.inputs?.grade || out?.header?.grade)
+    const s = subjectName(gen.inputs?.subject || out?.header?.subject)
     const topic = gen.inputs?.topic || out?.header?.topic || ''
-    return topic || `${g} ${s} test paper`.trim() || 'Test paper'
+    return topic || words(g, s, 'test paper').replace(/^test paper$/, 'Test paper')
   }
-  return gen.inputs?.topic || 'Generation'
+  if (gen.tool === 'sba_task') {
+    // "Reading Comprehension · Grade 4 English · Term 1"
+    const h = out?.header || {}
+    const kind = h.taskTypeLabel || out?.taskTypeLabel || String(gen.inputs?.taskType || '').replace(/_/g, ' ')
+    const what = kind ? kind.charAt(0).toUpperCase() + kind.slice(1) : (h.title || 'SBA task')
+    const g = levelName(gen.inputs?.grade || h.grade || h.gradeLabel)
+    const subj = subjectName(h.subjectLabel || h.subject || gen.inputs?.subject)
+    const topic = gen.inputs?.topic ? `${what}: ${gen.inputs.topic}` : what
+    return [topic, words(g, subj), termName(gen.inputs?.term || h.term)].filter(Boolean).join(' · ')
+  }
+  if (gen.tool === 'sba_mark_sheet' || gen.tool === 'sba_plan') {
+    const h = out?.header || {}
+    const g = h.gradeLabel || levelName(h.grade || gen.inputs?.grade)
+    const subj = h.subjectLabel || subjectName(h.subject || gen.inputs?.subject)
+    const head = words(g, subj, gen.tool === 'sba_plan' ? 'SBA plan' : 'SBA marks')
+    // One is kept per class and year, so the name says which.
+    return [head, h.className, h.year].map((v) => String(v || '').trim()).filter(Boolean).join(' · ')
+  }
+  return gen.inputs?.topic || toolLabel(gen.tool)
 }
 
 /* ── Library bucketing & access control ─────────────────────── */

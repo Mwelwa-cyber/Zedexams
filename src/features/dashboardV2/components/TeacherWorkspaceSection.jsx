@@ -10,8 +10,9 @@ import {
   LayoutGrid,
 } from 'lucide-react'
 import { STUDIO_CATEGORIES, TEACHER_STUDIOS } from '../../../shared/constants/teacherStudios'
-import { resolveBadge } from '../../../shared/utils/teacherLauncherCore'
+import { badgeIsPending, resolveBadge } from '../../../shared/utils/teacherLauncherCore'
 import useStudioAvailability from '../../../hooks/useStudioAvailability'
+import usePlanLocks from '../hooks/usePlanLocks'
 import StudioCard from './StudioCard'
 import '../../../shared/components/glassSurface.css'
 import './teacherWorkspaceSection.css'
@@ -88,7 +89,8 @@ export default function TeacherWorkspaceSection({
     [filterEntries],
   )
   const badgeFor = (studio) => resolveBadge(studio, savedCounts, { warnings: warningSet })
-  const pendingFor = (studio) => loading && Boolean(studio.countKey) && savedCounts == null
+  const pendingFor = (studio) => loading && badgeIsPending(studio, savedCounts)
+  const { studioLocked } = usePlanLocks()
 
   return (
     <section className="tws" aria-label="Teacher Workspace">
@@ -98,7 +100,7 @@ export default function TeacherWorkspaceSection({
         </span>
         <div>
           <h2 className="tws-title">Teacher Workspace</h2>
-          <p className="tws-sub">Your main tools — expand for everything else</p>
+          <p className="tws-sub">The tools you will use most</p>
         </div>
       </header>
 
@@ -126,6 +128,7 @@ export default function TeacherWorkspaceSection({
                     studio={studio}
                     badge={badgeFor(studio)}
                     pending={pendingFor(studio)}
+                    locked={studioLocked(studio)}
                   />
                 )
               })}
@@ -149,6 +152,7 @@ export default function TeacherWorkspaceSection({
                 studio={studio}
                 badge={badgeFor(studio)}
                 pending={pendingFor(studio)}
+                locked={studioLocked(studio)}
               />
             ))}
           </div>

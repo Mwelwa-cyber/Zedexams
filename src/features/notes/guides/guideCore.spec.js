@@ -14,9 +14,10 @@ import { isReaderNote } from '../reader/readerCore'
 import { TEACHER_GUIDES, HELD_GUIDES } from './teacherGuides'
 import heldNotes from './data/heldNotes.json'
 import {
-  guideForNote, topicNumber, compareTopics, groupNotesBySubject, guideTiming, validateGuide,
-  guideForTopic, gradeHasHeldGuides, heldNotesFromBundle, withHeldTopics,
+  topicNumber, compareTopics, groupNotesBySubject, guideTiming, validateGuide,
+  heldNotesFromBundle, withHeldTopics,
 } from './guideCore'
+import { GUIDE_FILES, HELD_KEYS, gradeHasHeldGuides, guideKeyForTopic, loadGuide } from './guideIndex'
 
 const noteByKey = new Map((seed.notes || []).map((n) => [n.seedKey, n]))
 
@@ -81,15 +82,30 @@ describe('guides held for notes not yet in the reader format', () => {
   })
 })
 
-describe('guideForNote', () => {
-  it('finds a guide by the note\'s seedKey', () => {
-    expect(guideForNote({ seedKey: 'g7sci_ss_1_1' })?.title).toBe('1.1 What is Democracy?')
+describe('the guide index', () => {
+  it('lists every guide, once', () => {
+    const keys = GUIDE_FILES.flatMap((f) => f.keys)
+    expect(new Set(keys).size).toBe(keys.length)
+    expect([...keys].sort()).toEqual([...Object.keys(TEACHER_GUIDES), ...Object.keys(HELD_GUIDES)].sort())
+    expect([...HELD_KEYS].sort()).toEqual(Object.keys(HELD_GUIDES).sort())
   })
 
-  it('returns null for a note with no guide, or no seedKey', () => {
-    expect(guideForNote({ seedKey: 'no_such_note' })).toBeNull()
-    expect(guideForNote({})).toBeNull()
-    expect(guideForNote(null)).toBeNull()
+  it('puts each key in the file that holds it', async () => {
+    for (const file of GUIDE_FILES) {
+      expect(Object.keys((await file.load()).default).sort()).toEqual([...file.keys].sort())
+    }
+  })
+
+  it('finds a guide by the note\'s seedKey, and loads it', async () => {
+    expect(guideKeyForTopic({ seedKey: 'g7sci_ss_1_1' })).toBe('g7sci_ss_1_1')
+    expect((await loadGuide('g7sci_ss_1_1')).title).toBe('1.1 What is Democracy?')
+  })
+
+  it('has nothing for a note with no guide, or no seedKey', async () => {
+    expect(guideKeyForTopic({ seedKey: 'no_such_note' })).toBe('')
+    expect(guideKeyForTopic({})).toBe('')
+    expect(guideKeyForTopic(null)).toBe('')
+    expect(await loadGuide('no_such_note')).toBeNull()
   })
 })
 
@@ -116,12 +132,14 @@ describe('held topics on the teacher page', () => {
   })
 
   it('finds a held guide only for a held topic', () => {
-    expect(guideForTopic({ seedKey: heldKeys[0], learnerReady: false })?.noteKey).toBe(heldKeys[0])
-    expect(guideForTopic({ seedKey: heldKeys[0] })).toBeNull()
-    expect(guideForTopic({ seedKey: 'g7sci_ss_1_1' })?.title).toBe('1.1 What is Democracy?')
+    expect(guideKeyForTopic({ seedKey: heldKeys[0], learnerReady: false })).toBe(heldKeys[0])
+    expect(guideKeyForTopic({ seedKey: heldKeys[0] })).toBe('')
+    expect(guideKeyForTopic({ seedKey: 'g7sci_ss_1_1', learnerReady: false })).toBe('')
   })
 
   it('knows which grades have held guides', () => {
+    const grades = new Set(Object.values(HELD_GUIDES).map((g) => String(g.grade)))
+    for (const g of ['4', '5', '6', '7']) expect(gradeHasHeldGuides(g)).toBe(grades.has(g))
     expect(gradeHasHeldGuides('7')).toBe(true)
     expect(gradeHasHeldGuides(7)).toBe(true)
     expect(gradeHasHeldGuides('4')).toBe(false)

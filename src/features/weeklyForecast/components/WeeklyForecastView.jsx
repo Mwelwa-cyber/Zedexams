@@ -16,7 +16,9 @@
 import { forecastColumns, forecastCurriculum, curriculumLabel } from '../../../shared/utils/schemeFormat'
 import { kbGradeToStudioLabel } from '../../../shared/utils/curriculumSelectorConstants'
 
-const DOC_FONT = { fontFamily: "Georgia, 'Times New Roman', serif" }
+// White paper with dark ink in every theme: set here, not with classes, because
+// Night repaints the classes and printed the page's words white on white.
+const PAPER = { fontFamily: "Georgia, 'Times New Roman', serif", background: '#fff', color: '#111', borderColor: '#d6d3cd' }
 const TD = 'border border-black p-1.5 align-top text-left'
 
 function CellList({ items }) {
@@ -54,8 +56,8 @@ export default function WeeklyForecastView({ forecast }) {
 
   return (
     <article
-      className="bg-white text-black rounded-xl border theme-border px-4 py-5 sm:px-6 text-[12px]"
-      style={DOC_FONT}
+      className="rounded-xl border px-4 py-5 sm:px-6 text-[12px]"
+      style={PAPER}
     >
       {/* Document head */}
       <div className="text-center">

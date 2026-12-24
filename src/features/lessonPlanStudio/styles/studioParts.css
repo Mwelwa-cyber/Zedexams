@@ -1,0 +1,98 @@
+/* Lesson Plan Studio: the parts below are this studio's own. The document
+   itself is styled by /studio/lesson.css, the skin by lessonStudio.css. */
+
+/* While the plan is being written it is one continuous column, not A4 sheets.
+   On a phone the four-column table would be a word wide, so it keeps a readable
+   width and slides sideways inside its own box. */
+@media (max-width: 767.98px) {
+  .lp-live .doc {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .lp-live .lp-table,
+  .lp-live .stage-table {
+    min-width: 620px;
+  }
+}
+
+/* A text box as tall as its text. The hidden copy in ::after sets the height,
+   so it works in browsers without field-sizing. */
+.lpe-grow {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.lpe-grow > textarea {
+  resize: none;
+  overflow: hidden;
+}
+.lpe-grow > textarea,
+.lpe-grow::after {
+  grid-area: 1 / 1 / 2 / 2;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lpe-grow::after {
+  content: attr(data-value) ' ';
+  visibility: hidden;
+  white-space: pre-wrap;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid transparent;
+  font-size: 14px;
+  line-height: 1.625;
+}
+
+/* A stage's name: bold capitals, on its own line on a phone. The hidden copy
+   must be set in the same type, or it measures the wrong height. */
+.lpe-stage-name {
+  flex: 1 1 calc(100% - 2.5rem);
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+.lpe-stage-name > textarea {
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.625;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+@media (min-width: 640px) {
+  .lpe-stage-name { flex-basis: 0; }
+}
+
+/* What was just taken away, with a way back. */
+.lpe-undo {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 88px);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 24px);
+  transform: translateX(-50%);
+  border-radius: 14px;
+  background: #0f1b2d;
+  color: #fff;
+  padding: 6px 8px 6px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.5);
+}
+.lpe-undo button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-weight: 800;
+  color: #ffb79c;
+}
+.lpe-undo button:hover { background: rgba(255, 255, 255, 0.12); }
+@media (min-width: 768px) {
+  .lpe-undo { bottom: 28px; }
+}
+[data-theme='night'] .lpe-undo {
+  background: #ede7dc;
+  color: #1d1d1d;
+}
+[data-theme='night'] .lpe-undo button { color: #8c3a17; }

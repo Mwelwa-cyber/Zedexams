@@ -17,6 +17,8 @@ vi.mock('../../../utils/teacherTools', () => ({ generateSecondarySbaTask: vi.fn(
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({ currentUser: { uid: 'test-uid' }, userProfile: { teacherPlan: 'pro' }, isAdmin: false }),
 }))
+const teaching = vi.hoisted(() => ({ value: { loading: false, profile: {}, assignments: [], context: {} } }))
+vi.mock('../../teacherSettings', () => ({ useTeachingProfile: () => teaching.value }))
 vi.mock('../../../hooks/useGenerationGate', () => ({
   useGenerationGate: () => ({ ensureCanGenerate: () => true }),
 }))
@@ -41,6 +43,17 @@ beforeEach(() => vi.clearAllMocks())
 afterEach(() => sessionStorage.clear())
 
 describe('SbaSecondaryStudio', () => {
+  it('starts on the Form and subject in the Teaching Profile', () => {
+    teaching.value = {
+      loading: false, profile: {}, context: { termNumber: 2 },
+      assignments: [{ id: 'a', isActive: true, grade: 'G10', subject: 'literature_in_english', curriculumType: 'cbc' }],
+    }
+    renderStudio()
+    expect(screen.getByLabelText('Form')).toHaveValue('F3')
+    expect(screen.getByLabelText('Subject')).toHaveValue('literature_english')
+    teaching.value = { loading: false, profile: {}, assignments: [], context: {} }
+  })
+
   it('shows the scheme\'s plan for English Form 2, read from the shared spec', () => {
     const f2 = getSecondarySubject('english').forms.F2
     renderStudio()

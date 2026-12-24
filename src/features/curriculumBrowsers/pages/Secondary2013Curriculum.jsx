@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft } from '../../../shared/components/icons'
 import Icon from '../../../shared/components/Icon'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import FullSyllabusLink from '../components/FullSyllabusLink'
 import { ZM_GREEN, ZM_GOLD, SOURCE_2013 } from '../lib/frameworkData2013'
 
 /** Junior Secondary — Academic pathway (Grades 8–9). */
@@ -164,6 +165,8 @@ export default function Secondary2013Curriculum() {
         </div>
       </section>
 
+      <FullSyllabusLink era="2013" />
+
       {/* Two levels */}
       <section className="mb-7">
         <header className="mb-3 text-center">
@@ -256,7 +259,7 @@ export default function Secondary2013Curriculum() {
                 <thead>
                   <tr>
                     {['Subject', 'Time / Week', 'Periods'].map(h => (
-                      <th key={h} className="border-b theme-border px-4 py-2 text-left text-[11px] font-black uppercase tracking-[0.06em]"
+                      <th key={h} className="border-b theme-border px-2 sm:px-4 py-2 text-left text-[11px] font-black uppercase tracking-[0.06em]"
                         style={{ background: 'rgba(212, 160, 23, 0.16)', color: 'var(--warning-fg)' }}>
                         {h}
                       </th>
@@ -266,15 +269,15 @@ export default function Secondary2013Curriculum() {
                 <tbody>
                   {JUNIOR_TIMETABLE.map(([subject, time, periods], i) => (
                     <tr key={subject} className={i % 2 === 1 ? 'theme-bg-subtle' : ''}>
-                      <td className="border-b theme-border px-4 py-2 theme-text font-bold">{subject}</td>
-                      <td className="border-b theme-border px-4 py-2 theme-text whitespace-nowrap">{time}</td>
-                      <td className="border-b theme-border px-4 py-2 theme-text">{periods}</td>
+                      <td className="border-b theme-border px-2 sm:px-4 py-2 theme-text font-bold">{subject}</td>
+                      <td className="border-b theme-border px-2 sm:px-4 py-2 theme-text sm:whitespace-nowrap">{time}</td>
+                      <td className="border-b theme-border px-2 sm:px-4 py-2 theme-text">{periods}</td>
                     </tr>
                   ))}
                   <tr style={{ background: 'rgba(212, 160, 23, 0.16)' }}>
-                    <td className="px-4 py-2 text-sm font-black" style={{ color: 'var(--warning-fg)' }}>TOTAL</td>
-                    <td className="px-4 py-2 text-sm font-black" style={{ color: 'var(--warning-fg)' }}>30 hours</td>
-                    <td className="px-4 py-2 text-sm font-black" style={{ color: 'var(--warning-fg)' }}>46</td>
+                    <td className="px-2 sm:px-4 py-2 text-sm font-black" style={{ color: 'var(--warning-fg)' }}>TOTAL</td>
+                    <td className="px-2 sm:px-4 py-2 text-sm font-black" style={{ color: 'var(--warning-fg)' }}>30 hours</td>
+                    <td className="px-2 sm:px-4 py-2 text-sm font-black" style={{ color: 'var(--warning-fg)' }}>46</td>
                   </tr>
                 </tbody>
               </table>

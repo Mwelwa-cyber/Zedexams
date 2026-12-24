@@ -114,17 +114,37 @@ test('isOfficialScheme reads schemaVersion fast-paths and falls back to sniffing
 })
 
 console.log('\nday splitting')
-test('buildForecastDays repeats the week per day with blank remarks', () => {
-  const days = buildForecastDays(NEW_WEEK, 3)
+test('buildForecastDays shares the week over the days in order', () => {
+  const days = buildForecastDays(OLD_WEEK, 3)
   assert(days.length === 3, 'three teaching days')
-  assert(days.every((d) => d.topic === NEW_WEEK.topic), 'topic repeated per day, like the printed forecast')
+  assert(days.every((d) => d.topic === OLD_WEEK.topic), 'the topic runs all week')
   assert(days.every((d) => d.remarks === ''), 'remarks start blank for the teacher')
   assert(days.map((d) => d.day).join(',') === '1,2,3', 'days numbered 1..n')
+  assert(days.map((d) => d.learningActivities.join('+')).join('|') === 'Flashcard drill|Sound walk|Blending race', 'one activity a day')
+  assert(days.map((d) => d.subtopic).join('|') === 'Letter sounds|Letter sounds|Two-letter blends', 'fewer sub-topics than days: one covers neighbouring days')
+  assert(days.every((d) => d.resources.length === 2 && d.expectedStandard), 'resources and standard on every day')
 })
-test('each day is independently editable (no shared array references)', () => {
-  const days = buildForecastDays(OLD_WEEK, 2)
+test('more items than days are grouped, and none is lost', () => {
+  const week = { ...NEW_WEEK, subtopic: 'A; B\nC', learningActivities: ['1', '2', '3', '4', '5'], specificCompetences: ['x', 'y', 'z'] }
+  const days = buildForecastDays(week, 2)
+  assert(days.map((d) => d.learningActivities.join('')).join('|') === '12|345', 'activities in order')
+  assert(days.map((d) => d.subtopic).join('|') === 'A|B; C', 'sub-topics in order')
+  assert(days.map((d) => d.specificCompetence).join('|') === 'x|y; z', 'competences in order')
+})
+test('sameEveryDay puts the whole week on every day', () => {
+  const days = buildForecastDays(OLD_WEEK, 2, { sameEveryDay: true })
+  assert(days.every((d) => d.learningActivities.length === 3 && d.subtopic === 'Letter sounds, Two-letter blends'), 'full content per day')
   days[0].learningActivities.push('Extra revision drill')
   assert(days[1].learningActivities.length === 3, 'editing day 1 does not leak into day 2')
+})
+test('sub-topics written one after another by syllabus code are told apart', () => {
+  const sub = (subtopic) => buildForecastDays({ ...NEW_WEEK, subtopic }, 2).map((d) => d.subtopic).join('|')
+  assert(sub('5.1.1 Leaves 5.1.2 Roots') === '5.1.1 Leaves|5.1.2 Roots', sub('5.1.1 Leaves 5.1.2 Roots'))
+  assert(sub('Pour 2.5 litres of water') === 'Pour 2.5 litres of water|Pour 2.5 litres of water', 'a plain number is not a code')
+})
+test('a week with nothing listed gives empty days, not undefined', () => {
+  const [d] = buildForecastDays({ topic: 'X' }, 1)
+  assert(d.subtopic === '' && d.specificCompetence === '' && d.learningActivities.length === 0, 'blank fields')
 })
 test('day count clamps to 1..5', () => {
   assert(buildForecastDays(NEW_WEEK, 0).length === 1, 'minimum one day')

@@ -68,6 +68,16 @@ describe('TeacherQuizTools', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).toBeNull()
+
+    // Escape (the Android back button sends it) closes it too, and the
+    // button that opened it has the focus again.
+    const opener = screen.getByRole('button', { name: 'Try it as a learner' })
+    fireEvent.click(opener)
+    const dialog = await screen.findByRole('dialog')
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(opener))
   })
 
   it('says so when the questions cannot be read', async () => {

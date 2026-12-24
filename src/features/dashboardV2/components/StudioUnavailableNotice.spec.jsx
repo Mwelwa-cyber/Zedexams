@@ -37,7 +37,8 @@ describe('StudioUnavailableNotice', () => {
 
   it('explains the retired Rubric Studio', () => {
     renderAt('/teacher?unavailable=rubric')
-    expect(screen.getByRole('status')).toHaveTextContent('This tool is no longer available.')
+    expect(screen.getByRole('status'))
+      .toHaveTextContent('The rubric tool is no longer offered. Rubrics you already made are still in My Library.')
   })
 
   it('tells a teacher on an old Flashcards link that their decks are safe', () => {

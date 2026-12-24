@@ -1,5 +1,5 @@
 /**
- * Pure helpers for the Recovery Centre / Draft Dashboard.
+ * Pure helpers for the Drafts page.
  *
  * No React, no Firebase, no browser APIs — so this unit-tests under plain node
  * (see draftDashboard.test.js). The page (RecoveryCentre.jsx) supplies the
@@ -8,6 +8,13 @@
  * A "draft row" here is { draftId, studioId, savedAt, payload, source } where
  * source is 'local' | 'remote' | 'both' (drives the sync-status pill).
  */
+
+import { getSbaCurriculum, parseSbaDraftId } from '../../config/sbaCurriculum.js'
+import { cleanSubjectName } from '../../shared/utils/subjectName.js'
+import { gradeLabel, subjectLabel } from '../../utils/downloadFilename.js'
+
+// The SBA pages ask the same question of a sheet they open.
+export { savedCopyIsAsNew } from '../../shared/utils/savedCopy.js'
 
 // Human labels for every studioId the Universal Draft Manager persists under.
 // TOOL_META (teacherLibraryService.js) covers most of these but pulls in
@@ -52,40 +59,23 @@ function baseRoute(studioId) {
 
 /**
  * The route that resumes a draft. Navigating to a studio auto-offers recovery
- * on mount (draftIds are stable). SBA tracker/planner key by (subject, grade),
- * so we deep-link those two coordinates from the composite draftId
- * (`<studioId>-[cbc-]<subject>-<grade>`, subject may contain hyphens → split on
- * the LAST hyphen) so the studio opens on the right combo and curriculum.
+ * on mount (draftIds are stable). An SBA sheet's draftId says which subject,
+ * grade and class sheet it is, so its link opens that sheet.
  */
 export function resumeRoute(studioId, rawDraftId) {
   const base = baseRoute(studioId)
-  // "~new" marks work kept beside an older draft (see useDraftManager): it opens
-  // in the same place as that draft.
-  const draftId = typeof rawDraftId === 'string' ? rawDraftId.replace(/~new$/, '') : rawDraftId
-  if (SBA_COMBO_STUDIOS.has(studioId) && typeof draftId === 'string') {
-    const prefix = `${studioId}-`
-    if (draftId.startsWith(prefix)) {
-      let rest = draftId.slice(prefix.length) // "[cbc-]<subject>-<grade>"
-      // New-curriculum (2023 CBC) sheets carry a `cbc-` segment; old ones none.
-      const curriculum = rest.startsWith('cbc-') ? 'cbc' : 'obc'
-      if (curriculum === 'cbc') rest = rest.slice('cbc-'.length)
-      const cut = rest.lastIndexOf('-')
-      if (cut > 0) {
-        const subject = rest.slice(0, cut)
-        const grade = rest.slice(cut + 1)
-        const qs = new URLSearchParams({ subject, grade, curriculum }).toString()
-        return `${base}?${qs}`
-      }
-    }
-  }
-  return base
+  const place = sbaPlace(studioId, rawDraftId)
+  if (!place) return base
+  const { subject, grade, curriculum, sheetId } = place
+  const qs = new URLSearchParams({ subject, grade, curriculum, ...(sheetId ? { sheet: sheetId } : {}) })
+  return `${base}?${qs}`
 }
 
-const GRADE_LABEL = (g) => {
-  const s = String(g || '')
-  if (/^G\d+$/.test(s)) return `Grade ${s.slice(1)}`
-  if (/^F\d+$/.test(s)) return `Form ${s.slice(1)}`
-  return s
+// "~new" marks work kept beside an older draft (see useDraftManager): it opens
+// in the same place as that draft.
+function sbaPlace(studioId, draftId) {
+  if (!SBA_COMBO_STUDIOS.has(studioId) || typeof draftId !== 'string') return null
+  return parseSbaDraftId(studioId, draftId.replace(/~new$/, ''))
 }
 
 const namedCount = (list, key = 'name') =>
@@ -96,7 +86,7 @@ const namedCount = (list, key = 'name') =>
  * studio persisted. Returns '' when nothing meaningful is present (the caller
  * falls back to the studio label).
  */
-export function summarizeDraft(studioId, payload) {
+export function summarizeDraft(studioId, payload, draftId = '') {
   const p = payload || {}
   const grade = p.curr?.grade || p.lessonDetails?.grade || p.header?.grade || p.form?.grade || p.grade
   const subject =
@@ -105,8 +95,21 @@ export function summarizeDraft(studioId, payload) {
   const topic = p.curr?.topic || p.topicData?.topic || p.form?.topic
 
   const bits = []
-  if (grade) bits.push(GRADE_LABEL(grade))
-  if (subject) bits.push(String(subject))
+  const sheet = sbaPlace(studioId, draftId)
+  if (sheet) {
+    const pupils = namedCount(p.pupils)
+    const planned = Object.keys(p.statuses || {}).length
+    return [
+      gradeLabel(sheet.grade),
+      getSbaCurriculum(sheet.curriculum).getSubject(sheet.subject)?.label || subjectLabel(sheet.subject),
+      p.header?.className,
+      p.header?.year,
+      pupils ? `${pupils} pupil${pupils === 1 ? '' : 's'}` : '',
+      planned ? `${planned} task${planned === 1 ? '' : 's'} planned` : '',
+    ].map((bit) => String(bit ?? '').trim()).filter(Boolean).join(' · ')
+  }
+  if (grade) bits.push(gradeLabel(grade))
+  if (subject) bits.push(subjectLabel(cleanSubjectName(String(subject))))
   if (topic) bits.push(String(topic))
   if (bits.length) return bits.join(' · ')
 

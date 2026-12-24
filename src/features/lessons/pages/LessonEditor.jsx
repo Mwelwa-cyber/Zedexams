@@ -40,6 +40,10 @@ import {
   shouldRestoreLessonDraft,
   legacyLessonDraftKeys,
 } from '../lib/lessonDraftCore'
+import { lessonStartDetails } from '../lib/lessonStart'
+import { useTeachingProfile } from '../../teacherSettings'
+import { resolveActiveAssignmentId } from '../../../utils/teachingProfileCore'
+import { compressImage } from '../../../utils/imageCompression'
 import { useAutosavePreference } from '../../../hooks/useAutosavePreference'
 import { useDebouncedDraftWrite } from '../../../hooks/useDebouncedDraftWrite'
 
@@ -104,11 +108,14 @@ function textToViewerAnswers(text) {
     }))
 }
 
-function Toast({ toast }) {
+function Toast({ toast, onClose }) {
   if (!toast) return null
   return (
-    <div className={`fixed right-4 top-4 z-50 max-w-sm rounded-2xl px-5 py-3 text-sm font-black text-white shadow-lg ${toast.error ? 'bg-red-600' : 'bg-emerald-700'}`}>
+    <div role={toast.error ? 'alert' : 'status'} className={`fixed right-4 top-4 z-50 max-w-sm rounded-2xl px-5 py-3 text-sm font-black text-white shadow-lg ${toast.error ? 'bg-red-600' : 'bg-emerald-700'}`}>
       {toast.message}
+      {toast.undo && (
+        <button type="button" onClick={() => { toast.undo(); onClose() }} className="-my-2 ml-2 min-h-[44px] px-2 underline">Undo</button>
+      )}
     </div>
   )
 }
@@ -117,10 +124,10 @@ function ModeChoice({ onChoose, onSample, onSampleContractions }) {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-eyebrow text-emerald-700">Create lesson</p>
-        <h1 className="text-display-xl text-gray-900 mt-2">Choose how you want to build</h1>
+        <p className="text-eyebrow text-emerald-700">Slide lessons</p>
+        <h1 className="text-display-xl text-gray-900 mt-2">How do you want to start?</h1>
         <p className="text-body text-gray-500 mt-2 max-w-2xl font-bold">
-          Every option creates the same final structure: a native slide lesson that learners can play inside the website.
+          Pick one. You get slides that learners can open on ZedExams.
         </p>
       </div>
 
@@ -144,7 +151,7 @@ function ModeChoice({ onChoose, onSample, onSampleContractions }) {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-display-md text-sky-900" style={{ fontSize: 15 }}>Need a starting point?</p>
-            <p className="text-body-sm text-sky-700 mt-1 font-bold">Load a ready-made sample lesson and edit it to fit your class.</p>
+            <p className="text-body-sm text-sky-700 mt-1 font-bold">Open a ready-made lesson and change it to fit your class.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button onClick={onSample} className="rounded-xl bg-sky-600 px-4 py-2 text-sm font-black text-white shadow-elev-sm shadow-elev-inner-hl transition-all duration-fast ease-out hover:-translate-y-px hover:shadow-elev-md">
@@ -166,9 +173,8 @@ function MetadataForm({ form, quizzes, onPatch }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-display-md text-gray-900" style={{ fontSize: 17 }}>Lesson details</h2>
-          <p className="text-body-sm font-bold text-gray-500 mt-0.5">These fields power filtering, quiz linking, and learner discovery.</p>
+          <p className="text-body-sm font-bold text-gray-500 mt-0.5">Learners find the lesson by its class, subject and topic.</p>
         </div>
-        <span className="text-eyebrow bg-emerald-50 px-3 py-1 rounded-full text-emerald-700">Schema v{LESSON_SCHEMA_VERSION}</span>
       </div>
 
       <div className="mt-4 grid gap-4">
@@ -204,15 +210,15 @@ function MetadataForm({ form, quizzes, onPatch }) {
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label>
-            <span className={LABEL}>Theme</span>
+            <span className={LABEL}>Colours</span>
             <select value={form.theme || 'fresh'} onChange={event => onPatch('theme', event.target.value)} className={INPUT}>
               {LESSON_THEMES.map(theme => <option key={theme.id} value={theme.id}>{theme.label}</option>)}
             </select>
           </label>
           <label>
-            <span className={LABEL}>Linked quiz</span>
+            <span className={LABEL}>Quiz to go with it</span>
             <select value={form.linkedQuizId || ''} onChange={event => onPatch('linkedQuizId', event.target.value)} className={INPUT}>
-              <option value="">No linked quiz yet</option>
+              <option value="">No quiz</option>
               {quizzes.map(quiz => (
                 <option key={quiz.id} value={quiz.id}>
                   {quiz.title} - Grade {quiz.grade} {quiz.subject}
@@ -233,22 +239,22 @@ function QuickLessonForm({ form, notes, onPatch, onNotes, onConvert, onLoadSampl
       <div className="rounded-3xl border theme-border bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-black text-gray-900">Quick lesson notes</h2>
-            <p className="text-xs font-bold text-gray-500">Use headings, paragraphs, bullet points, and activity questions. The converter will turn them into slides.</p>
+            <h2 className="text-lg font-black text-gray-900">Your notes</h2>
+            <p className="text-xs font-bold text-gray-500">Headings, paragraphs, points and questions each become slides.</p>
           </div>
           <button onClick={onLoadSample} className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-black text-sky-700">
-            Load Sample Notes
+            Show me an example
           </button>
         </div>
         <textarea
           value={notes}
           onChange={event => onNotes(event.target.value)}
           rows={14}
-          placeholder="Paste lesson notes here..."
+          placeholder="Paste or type your notes here"
           className={`${INPUT} mt-4 resize-y leading-relaxed`}
         />
         <button onClick={onConvert} className="mt-4 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-black text-white shadow-sm hover:bg-emerald-700">
-          Convert Notes to Slides
+          Make slides from my notes
         </button>
       </div>
     </div>
@@ -261,17 +267,16 @@ function ImportPowerPointForm({ form, onPatch, onImport, importing, onPreserveMo
       <MetadataForm form={form} quizzes={[]} onPatch={onPatch} />
       <div className="rounded-3xl border theme-border bg-white p-5 shadow-sm">
         <div>
-          <p className="text-sm font-black uppercase tracking-wide text-emerald-700">Import PowerPoint</p>
-          <h2 className="mt-1 text-xl font-black text-gray-900">Convert .pptx slides into editable lesson slides</h2>
+          <h2 className="text-xl font-black text-gray-900">Your PowerPoint, as slides you can change</h2>
           <p className="mt-2 max-w-2xl text-sm font-bold leading-relaxed text-gray-500">
-            The importer extracts titles, text, bullet points, and pictures where possible, then turns them into editable website slides. Imported media uploads when you save or publish.
+            We take the titles, words, points and pictures from your file. The pictures are saved when you save the lesson.
           </p>
         </div>
 
         <label className="mt-5 flex cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed border-emerald-200 bg-emerald-50 px-4 py-10 text-center hover:border-emerald-400">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-2xl font-black text-emerald-700">P</span>
-          <span className="mt-3 text-base font-black text-gray-900">{importing ? 'Importing PowerPoint...' : 'Choose a .pptx file'}</span>
-          <span className="mt-1 text-sm font-bold text-gray-500">The file is converted into native website slides.</span>
+          <span className="mt-3 text-base font-black text-gray-900">{importing ? 'Reading your PowerPoint…' : 'Choose a .pptx file'}</span>
+          <span className="mt-1 text-sm font-bold text-gray-500">A file ending in .pptx</span>
           <input
             type="file"
             accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"
@@ -286,20 +291,20 @@ function ImportPowerPointForm({ form, onPatch, onImport, importing, onPreserveMo
         </label>
 
         <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-          <p className="text-sm font-black text-amber-900">Review required before publishing</p>
+          <p className="text-sm font-black text-amber-900">Check the slides before you share them</p>
           <p className="mt-1 text-xs font-bold leading-relaxed text-amber-800">
-            Slides marked "Needs review" may have split images, ignored backgrounds, unusual layout, or uncertain reading order. Check those slides before publishing.
+            A slide marked "Check this slide" may have lost a picture or a background, or have its words in the wrong order.
           </p>
         </div>
 
         <div className="mt-4 rounded-2xl border border-sky-200 bg-sky-50 p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-black text-sky-900">Want the original PowerPoint design?</p>
-              <p className="mt-1 text-xs font-bold leading-relaxed text-sky-800">Preserve the presentation as fixed slides instead of converting it into editable website slides.</p>
+              <p className="text-sm font-black text-sky-900">Want it to look exactly as you made it?</p>
+              <p className="mt-1 text-xs font-bold leading-relaxed text-sky-800">Keep the PowerPoint as it is. You cannot change its slides here.</p>
             </div>
             <button onClick={onPreserveMode} className="rounded-xl bg-sky-600 px-4 py-2 text-sm font-black text-white">
-              Preserve as Presentation
+              Keep it as it is
             </button>
           </div>
         </div>
@@ -320,10 +325,10 @@ function PresentationPreview({ presentation }) {
           <div>
             <h2 className="text-lg font-black text-amber-950">PowerPoint file ready</h2>
             <p className="mt-1 text-sm font-bold leading-relaxed text-amber-800">
-              {presentation.sourceFileName} will be saved for presentation viewing. A visual slide preview could not be generated in this browser, so review the saved lesson before sharing it.
+              {presentation.sourceFileName} will be saved. We could not draw its slides on this device, so open the saved lesson and check it before you share it.
             </p>
           </div>
-          <span className="rounded-full bg-white px-3 py-1 text-xs font-black text-amber-800">Needs review</span>
+          <span className="rounded-full bg-white px-3 py-1 text-xs font-black text-amber-800">Check it</span>
         </div>
         {presentation.conversionWarnings?.length ? (
           <ul className="mt-4 space-y-1">
@@ -340,10 +345,9 @@ function PresentationPreview({ presentation }) {
     <div className="rounded-3xl border theme-border bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-black text-gray-900">Presentation preview</h2>
-          <p className="text-xs font-bold text-gray-500">{slides.length} web slide images generated from the PowerPoint.</p>
+          <h2 className="text-lg font-black text-gray-900">Your slides</h2>
+          <p className="text-xs font-bold text-gray-500">{slides.length} {slides.length === 1 ? 'slide' : 'slides'} from your PowerPoint.</p>
         </div>
-        <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-700">Ready for viewer mode</span>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {slides.slice(0, 8).map(slide => (
@@ -355,7 +359,7 @@ function PresentationPreview({ presentation }) {
       </div>
       {presentation.conversionWarnings?.length ? (
         <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-          <p className="text-sm font-black text-amber-900">Needs visual review</p>
+          <p className="text-sm font-black text-amber-900">Check how these look</p>
           <ul className="mt-2 space-y-1">
             {presentation.conversionWarnings.slice(0, 4).map((warning, index) => (
               <li key={`${warning}-${index}`} className="text-xs font-bold leading-relaxed text-amber-800">{warning}</li>
@@ -375,17 +379,16 @@ function PowerPointViewerForm({ form, quizzes, answersText, onPatch, onAnswers, 
 
       <div className="rounded-3xl border theme-border bg-white p-5 shadow-sm">
         <div>
-          <p className="text-sm font-black uppercase tracking-wide text-sky-700">PowerPoint Viewer Mode</p>
-          <h2 className="mt-1 text-xl font-black text-gray-900">Preserve the original slide design</h2>
+          <h2 className="text-xl font-black text-gray-900">Your PowerPoint, as you made it</h2>
           <p className="mt-2 max-w-2xl text-sm font-bold leading-relaxed text-gray-500">
-            Upload a .pptx file. The original file is stored, and the lesson viewer uses generated slide images for a centered presentation experience.
+            Learners see your slides one by one. You cannot change the words here.
           </p>
         </div>
 
         <label className="mt-5 flex cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed border-sky-200 bg-sky-50 px-4 py-10 text-center hover:border-sky-400">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-2xl font-black text-sky-700">P</span>
-          <span className="mt-3 text-base font-black text-gray-900">{converting ? 'Creating web slides...' : presentation.sourceFileName || 'Choose a .pptx file'}</span>
-          <span className="mt-1 text-sm font-bold text-gray-500">Learners will view the preserved presentation layout, not editable native slides.</span>
+          <span className="mt-3 text-base font-black text-gray-900">{converting ? 'Preparing your slides…' : presentation.sourceFileName || 'Choose a .pptx file'}</span>
+          <span className="mt-1 text-sm font-bold text-gray-500">A file ending in .pptx</span>
           <input
             type="file"
             accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"
@@ -399,25 +402,19 @@ function PowerPointViewerForm({ form, quizzes, answersText, onPatch, onAnswers, 
           />
         </label>
 
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-            <p className="text-sm font-black text-emerald-900">Preserved presentation</p>
-            <p className="mt-1 text-xs font-bold leading-relaxed text-emerald-800">
-              This mode keeps the PowerPoint as fixed slide images for faithful viewing. Use editable import only when teachers need to change each slide's content.
-            </p>
-          </div>
+        <div className="mt-4">
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-            <p className="text-sm font-black text-amber-900">Check before publishing</p>
+            <p className="text-sm font-black text-amber-900">Check the slides before you share them</p>
             <p className="mt-1 text-xs font-bold leading-relaxed text-amber-800">
-              Charts, tables, SmartArt, animations, and unusual fonts may need a quick visual check after conversion.
+              Charts, tables, moving parts and unusual letters may look different.
             </p>
           </div>
         </div>
       </div>
 
       <div className="rounded-3xl border theme-border bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-black text-gray-900">Linked answers</h2>
-        <p className="mt-1 text-xs font-bold text-gray-500">Add one answer per line for any activities inside the PowerPoint.</p>
+        <h2 className="text-lg font-black text-gray-900">Answers</h2>
+        <p className="mt-1 text-xs font-bold text-gray-500">Answers to the questions in your PowerPoint, one on each line.</p>
         <textarea
           value={answersText}
           onChange={event => onAnswers(event.target.value)}
@@ -472,7 +469,7 @@ function SlideStrip({ slides, activeIndex, onSelect, onAdd, onMove, draggedIndex
               <div className="min-w-0">
                 <p className="truncate text-sm font-black text-gray-900">{slide.title || 'Untitled slide'}</p>
                 <p className="mt-0.5 text-xs font-bold capitalize text-gray-500">{slide.type === 'imageText' ? 'Image + text' : slide.type}</p>
-                {slide.requiresReview && <p className="mt-1 text-xs font-black text-amber-700">Needs review</p>}
+                {slide.requiresReview && <p className="mt-1 text-xs font-black text-amber-700">Check this slide</p>}
               </div>
             </div>
           </button>
@@ -515,9 +512,9 @@ function PreviewModal({ lesson, slideIndex, onClose }) {
                 />
               ) : (
                 <div className="max-w-lg rounded-3xl bg-white p-6 text-center">
-                  <p className="text-xl font-black text-gray-900">Presentation file is attached</p>
+                  <p className="text-xl font-black text-gray-900">Your PowerPoint is attached</p>
                   <p className="mt-2 text-sm font-bold leading-relaxed text-gray-500">
-                    Upload conversion did not create web slide images yet. Save the lesson, then open the original PowerPoint viewer to check it.
+                    We could not draw its slides here. Save the lesson, then open it to check it.
                   </p>
                 </div>
               )}
@@ -577,6 +574,26 @@ export default function LessonEditor() {
   const [convertingPresentation, setConvertingPresentation] = useState(false)
   const [presentationAnswersText, setPresentationAnswersText] = useState('')
 
+  // A new lesson starts on the teacher's own class and the current term. The
+  // lesson as it started is not work, so it is not kept as a draft.
+  const { profile, assignments, context } = useTeachingProfile()
+  const [startForm, setStartForm] = useState(null)
+  const startDetails = useMemo(() => {
+    if (!isTeacherArea) return {}
+    const { id } = resolveActiveAssignmentId(profile || {}, assignments || [])
+    const active = (assignments || []).find((a) => a.id === id) || assignments?.[0]
+    return lessonStartDetails(active, context?.termNumber)
+  }, [isTeacherArea, profile, assignments, context?.termNumber])
+  // The profile can arrive after the first tap: fill in a form nobody touched.
+  useEffect(() => {
+    if (!startForm || form !== startForm) return
+    const next = { ...startForm, ...startDetails }
+    if (lessonSignature(next, '') === lessonSignature(startForm, '')) return
+    setStartForm(next)
+    setForm(next)
+  }, [startDetails, startForm, form])
+
+  const [pictureBusy, setPictureBusy] = useState(false)
   const activeSlide = form.slides?.[activeIndex] || form.slides?.[0]
   const autosaveOn = useAutosavePreference()
   const draftKey = lessonDraftKey(currentUser?.uid, lessonId)
@@ -588,9 +605,11 @@ export default function LessonEditor() {
   const autosaveOnRef = useRef(autosaveOn)
   autosaveOnRef.current = autosaveOn
 
-  function show(message, error = false) {
-    setToast({ message, error })
-    setTimeout(() => setToast(null), 3200)
+  const toastTimerRef = useRef(null)
+  function show(message, error = false, undo = null) {
+    clearTimeout(toastTimerRef.current)
+    setToast({ message, error, undo })
+    toastTimerRef.current = setTimeout(() => setToast(null), undo ? 10000 : 3200)
   }
 
   useEffect(() => {
@@ -693,7 +712,8 @@ export default function LessonEditor() {
     form,
     quickNotes,
     baselineSignature: loadedSignature,
-  }), [currentUser?.uid, lessonId, selectedMode, loading, form, quickNotes, loadedSignature])
+    startForm,
+  }), [currentUser?.uid, lessonId, selectedMode, loading, form, quickNotes, loadedSignature, startForm])
   const { cancel: cancelDraftWrite } = useDebouncedDraftWrite({
     enabled: autosaveOn,
     delay: 900,
@@ -758,7 +778,8 @@ export default function LessonEditor() {
   }
 
   function chooseMode(mode) {
-    const lesson = createEmptyLesson(mode)
+    const lesson = { ...createEmptyLesson(mode), ...startDetails }
+    setStartForm(lesson)
     setSelectedMode(mode)
     setForm(lesson)
     setPendingPresentation(null)
@@ -777,13 +798,13 @@ export default function LessonEditor() {
   }
 
   function convertNotes() {
-    if (!form.title.trim()) return show('Please add a lesson title before converting.', true)
-    if (!form.topic.trim()) return show('Please add a topic before converting.', true)
-    if (!quickNotes.trim()) return show('Paste lesson notes before converting.', true)
+    if (!form.title.trim()) return show('Please add a lesson title first.', true)
+    if (!form.topic.trim()) return show('Please add a topic first.', true)
+    if (!quickNotes.trim()) return show('Please add your notes first.', true)
     const slides = convertQuickLessonToSlides({ title: form.title, topic: form.topic, content: quickNotes })
     setForm(current => ({ ...current, creationMode: 'quick-lesson', slides }))
     setActiveIndex(0)
-    show('Notes converted into editable slides.')
+    show('Your slides are ready to check and change.')
   }
 
   async function importPptx(file) {
@@ -808,8 +829,8 @@ export default function LessonEditor() {
       setSelectedMode('imported_pptx')
       setActiveIndex(0)
       show(importedLesson.importStatus === 'needs_review'
-        ? 'PowerPoint imported. Some slides need review before publishing.'
-        : 'PowerPoint imported into editable slides.')
+        ? 'Your slides are ready. Some are marked for you to check.'
+        : 'Your slides are ready to check and change.')
     } catch (error) {
       console.error(error)
       show(error.message || 'Could not import this PowerPoint file.', true)
@@ -870,11 +891,11 @@ export default function LessonEditor() {
       }))
       setSelectedMode('pptx_viewer')
       show(presentation.conversionWarnings.length
-        ? 'Presentation preview created. Some slides may need a visual check.'
-        : 'Presentation preview created for viewer mode.')
+        ? 'Your slides are ready. Check how they look.'
+        : 'Your slides are ready.')
     } catch (error) {
       console.error(error)
-      show(error.message || 'Could not prepare this PowerPoint for viewer mode.', true)
+      show(error.message || 'Could not prepare this PowerPoint.', true)
     } finally {
       setConvertingPresentation(false)
     }
@@ -921,8 +942,44 @@ export default function LessonEditor() {
       show('A lesson needs at least one slide.', true)
       return
     }
+    const removed = form.slides[index]
     setForm(current => ({ ...current, slides: current.slides.filter((_, i) => i !== index) }))
     setActiveIndex(current => Math.max(0, Math.min(current, form.slides.length - 2)))
+    show(`Slide ${index + 1} deleted.`, false, () => {
+      setForm(current => {
+        const slides = [...current.slides]
+        slides.splice(Math.min(index, slides.length), 0, removed)
+        return { ...current, slides }
+      })
+      setActiveIndex(index)
+    })
+  }
+
+  async function addPicture(slideId, file) {
+    if (!currentUser?.uid || pictureBusy) return
+    const assetBatchId = form.assetBatchId || makeLessonId('lesson-assets')
+    setPictureBusy(true)
+    try {
+      const blob = await compressImage(file, 1600)
+      const path = `lesson-images/${currentUser.uid}/${assetBatchId}/${makeLessonId('picture')}.jpg`
+      const snapshot = await uploadBytes(storageRef(storage, path), blob, { contentType: 'image/jpeg' })
+      const url = await getDownloadURL(snapshot.ref)
+      setForm(current => ({
+        ...current,
+        assetBatchId: current.assetBatchId || assetBatchId,
+        slides: current.slides.map(slide => slide.id === slideId
+          ? { ...slide, imageUrl: url, imageStoragePath: path, imageSourcePath: '', importAssetId: '' }
+          : slide),
+      }))
+      show('Picture added.')
+    } catch (error) {
+      console.error('Lesson picture upload failed:', error)
+      show(error?.message === 'Could not load image'
+        ? 'This picture could not be opened. Choose a JPG or PNG picture.'
+        : 'The picture was not added. Check your internet, then choose it again.', true)
+    } finally {
+      setPictureBusy(false)
+    }
   }
 
   function moveSlide(from, to) {
@@ -944,7 +1001,7 @@ export default function LessonEditor() {
     const idsToUpload = assetIds.filter(assetId => pendingImageAssets[assetId])
 
     if (slidesWithBlobUrls.some(slide => !pendingImageAssets[slide.importAssetId || slide.imageAssetId])) {
-      throw new Error('Imported images are waiting in this browser only. Please re-import the PowerPoint or replace missing image URLs before saving.')
+      throw new Error('Some pictures from the PowerPoint are no longer on this device. Add the PowerPoint again, or choose those pictures again, then save.')
     }
 
     if (!idsToUpload.length) {
@@ -1078,7 +1135,7 @@ export default function LessonEditor() {
     const isPresentationMode = lessonMode === 'pptx_viewer'
     if (!isPresentationMode && !form.slides?.length) return show('Add or convert at least one slide.', true)
     if (isPresentationMode && !pendingPresentation?.sourceFile && !form.presentation?.sourceUrl) {
-      return show('Upload a PowerPoint file before saving this presentation lesson.', true)
+      return show('Choose a PowerPoint file first.', true)
     }
 
     setSaving(true)
@@ -1155,7 +1212,7 @@ export default function LessonEditor() {
       if (draftKey) localStorage.removeItem(draftKey)
       setPendingImageAssets({})
       setPendingPresentation(null)
-      show(publish ? 'Lesson published.' : submit ? 'Lesson submitted for approval.' : 'Lesson saved.')
+      show(publish ? 'Lesson published.' : submit ? 'Sent for checking.' : 'Lesson saved.')
       setTimeout(() => navigate(returnPath), 900)
     } catch (error) {
       console.error(error)
@@ -1189,7 +1246,7 @@ export default function LessonEditor() {
   if (!isEditing && !selectedMode) {
     return (
       <>
-        <Toast toast={toast} />
+        <Toast toast={toast} onClose={() => setToast(null)} />
         <ModeChoice
           onChoose={chooseMode}
           onSample={() => loadSampleLesson()}
@@ -1202,14 +1259,14 @@ export default function LessonEditor() {
   if (selectedMode === 'quick-lesson' && !form.slides?.length) {
     return (
       <div className="space-y-5">
-        <Toast toast={toast} />
+        <Toast toast={toast} onClose={() => setToast(null)} />
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-eyebrow text-sky-700">Quick lesson mode</p>
-            <h1 className="text-display-xl text-gray-900 mt-1">Convert notes into slides</h1>
+            <p className="text-eyebrow text-sky-700">Slide lessons</p>
+            <h1 className="text-display-xl text-gray-900 mt-1">Make slides from your notes</h1>
           </div>
           <button onClick={() => setSelectedMode(null)} className="btn-secondary font-black">
-            Change mode
+            Start another way
           </button>
         </div>
         <QuickLessonForm
@@ -1230,14 +1287,14 @@ export default function LessonEditor() {
   if (selectedMode === 'imported_pptx' && !form.slides?.length) {
     return (
       <div className="space-y-5">
-        <Toast toast={toast} />
+        <Toast toast={toast} onClose={() => setToast(null)} />
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-eyebrow text-emerald-700">Import PowerPoint</p>
-            <h1 className="text-display-xl text-gray-900 mt-1">Upload and convert a .pptx lesson</h1>
+            <p className="text-eyebrow text-emerald-700">Slide lessons</p>
+            <h1 className="text-display-xl text-gray-900 mt-1">Use a PowerPoint you have</h1>
           </div>
           <button onClick={() => setSelectedMode(null)} className="btn-secondary font-black">
-            Change mode
+            Start another way
           </button>
         </div>
         <ImportPowerPointForm
@@ -1254,21 +1311,24 @@ export default function LessonEditor() {
   if (selectedMode === 'pptx_viewer' || form.mode === 'pptx_viewer' || form.creationMode === 'pptx_viewer') {
     return (
       <div className="space-y-5">
-        <Toast toast={toast} />
+        <Toast toast={toast} onClose={() => setToast(null)} />
         {previewOpen && <PreviewModal lesson={lessonForPreview} slideIndex={0} onClose={() => setPreviewOpen(false)} />}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-eyebrow text-sky-700">PowerPoint viewer mode</p>
-            <h1 className="text-display-xl text-gray-900 mt-1">{form.title || 'Preserved presentation lesson'}</h1>
+            <p className="text-eyebrow text-sky-700">Slide lessons</p>
+            <h1 className="text-display-xl text-gray-900 mt-1">{form.title || 'Untitled lesson'}</h1>
             <p className="text-body-sm font-bold text-gray-500 mt-1">
-              {form.presentation?.slideCount || 0} presentation slides
-              {autoSavedAt ? ` · Auto-saved ${autoSavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}
+              {form.presentation?.slideCount || 0} {form.presentation?.slideCount === 1 ? 'slide' : 'slides'}
+              {autoSavedAt ? ` · Saved on this device ${autoSavedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : ''}
             </p>
+            {!isAdmin && (
+              <p className="mt-1 max-w-xl text-sm font-bold text-gray-500">When it is ready, send it for checking. An admin checks it, then learners can open it.</p>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             {!isEditing && (
               <button onClick={() => setSelectedMode(null)} className="btn-secondary font-black">
-                Change mode
+                Start another way
               </button>
             )}
             <button onClick={() => setPreviewOpen(true)} disabled={convertingPresentation || (!form.presentation?.slideImages?.length && !form.presentation?.sourceFileName)} className="btn-secondary font-black disabled:opacity-50 disabled:pointer-events-none">
@@ -1283,7 +1343,7 @@ export default function LessonEditor() {
               </button>
             ) : (
               <button onClick={() => saveLesson({ submit: true })} disabled={saving || convertingPresentation} className="btn-primary font-black disabled:opacity-50 disabled:pointer-events-none">
-                Submit
+                Send for checking
               </button>
             )}
           </div>
@@ -1305,19 +1365,22 @@ export default function LessonEditor() {
   return (
     <div className="space-y-5">
       <SeoHelmet title="Lesson editor" noIndex />
-      <Toast toast={toast} />
+      <Toast toast={toast} onClose={() => setToast(null)} />
       {previewOpen && <PreviewModal lesson={lessonForPreview} slideIndex={activeIndex} onClose={() => setPreviewOpen(false)} />}
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-eyebrow text-emerald-700">
-            {isEditing ? 'Edit lesson' : selectedMode === 'quick-lesson' ? 'Quick lesson generated' : selectedMode === 'imported_pptx' ? 'Imported PowerPoint' : 'Slide builder mode'}
+            {isEditing ? 'Edit lesson' : selectedMode === 'quick-lesson' ? 'Slides from your notes' : selectedMode === 'imported_pptx' ? 'Slides from your PowerPoint' : 'New slide lesson'}
           </p>
           <h1 className="text-display-xl text-gray-900 mt-1">{form.title || 'Untitled lesson'}</h1>
           <p className="text-body-sm font-bold text-gray-500 mt-1">
-            {form.slides?.length || 0} slides
-            {autoSavedAt ? ` · Auto-saved ${autoSavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}
+            {form.slides?.length || 0} {form.slides?.length === 1 ? 'slide' : 'slides'}
+            {autoSavedAt ? ` · Saved on this device ${autoSavedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : ''}
           </p>
+          {!isAdmin && (
+            <p className="mt-1 max-w-xl text-sm font-bold text-gray-500">When it is ready, send it for checking. An admin checks it, then learners can open it.</p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           <button onClick={() => setPreviewOpen(true)} className="btn-secondary font-black">
@@ -1333,7 +1396,7 @@ export default function LessonEditor() {
           )}
           {!isAdmin && (
             <button onClick={() => saveLesson({ submit: true })} disabled={saving} className="btn-primary font-black disabled:opacity-50 disabled:pointer-events-none">
-              Submit
+              Send for checking
             </button>
           )}
         </div>
@@ -1344,14 +1407,14 @@ export default function LessonEditor() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className={`text-sm font-black ${form.importStatus === 'needs_review' ? 'text-amber-900' : 'text-emerald-900'}`}>
-                Review imported PowerPoint slides before publishing
+                Check your slides before you share them
               </p>
               <p className={`mt-1 text-xs font-bold leading-relaxed ${form.importStatus === 'needs_review' ? 'text-amber-800' : 'text-emerald-800'}`}>
-                Source file: {form.sourceFileName || 'PowerPoint file'} · Status: {form.importStatus || 'needs_review'} · Pictures save to lesson media storage.
+                From {form.sourceFileName || 'your PowerPoint'}. The pictures are saved when you save the lesson.
               </p>
             </div>
             <span className={`rounded-full px-3 py-1 text-xs font-black ${form.importStatus === 'needs_review' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
-              {(form.slides || []).filter(slide => slide.requiresReview).length} slides need review
+              {(form.slides || []).filter(slide => slide.requiresReview).length} to check
             </span>
           </div>
         </div>
@@ -1381,14 +1444,16 @@ export default function LessonEditor() {
                 onDuplicate={duplicateSlide}
                 onDelete={deleteSlide}
                 onMove={moveSlide}
+                onPickImage={addPicture}
+                pictureBusy={pictureBusy}
               />
             )}
           </div>
 
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-black text-gray-900">Live preview</h2>
-              <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-black text-gray-500">Learner view</span>
+              <h2 className="text-sm font-black text-gray-900">Preview</h2>
+              <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-black text-gray-600">What learners see</span>
             </div>
             <SlideRenderer lesson={lessonForPreview} slide={activeSlide} index={activeIndex} total={form.slides.length} compact />
           </div>

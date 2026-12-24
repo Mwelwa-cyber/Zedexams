@@ -96,12 +96,12 @@ export default function PlanUsageCard({ usage, loading }) {
                 {unlimited ? 'Unlimited' : <>{remaining}<span className="teacher-usage-card__den"> of {usage.daily}</span></>}
               </span>
               <span className="teacher-usage-card__k">
-                AI generation{unlimited || remaining !== 1 ? 's' : ''} remaining today
+                left to make with AI today
               </span>
               <span className="teacher-usage-card__reset">
-                Resets in {resetIn} · at {resetClock} local time
+                The next day starts at {resetClock}, in {resetIn}
                 {usage.credits > 0 && (
-                  <> · {usage.credits} top-up credit{usage.credits === 1 ? '' : 's'}</>
+                  <> · {usage.credits} extra document{usage.credits === 1 ? '' : 's'} ready</>
                 )}
               </span>
             </div>

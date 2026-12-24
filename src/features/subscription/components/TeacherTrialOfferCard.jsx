@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { DAILY_LIMITS, PLAN_LIMITS, resolveTeacherPlan, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
+import { isOpenTeacherTool } from '../../../services/entitlements/openTeacherTools'
 import { activateExistingTeacherTrialOffer } from '../services/existingTeacherTrialOfferService'
 import { capture } from '../../../utils/analytics'
 import Icon from '../../../shared/components/Icon'
@@ -39,15 +40,26 @@ function formatStartEnd(ms) {
 
 // What the trial gives, read from the plan catalogue (never typed in), so the
 // confirm step can't drift from the limits the server enforces.
+// Only tools a teacher can open are listed (isOpenTeacherTool).
+const TRIAL_TOOLS = [
+  ['lesson_plan', 'Lesson plans'],
+  ['scheme_of_work', 'Schemes of work (full term)'],
+  ['assessment', 'Tests written by Zed'],
+  ['sba_task', 'SBA tasks'],
+  ['worksheet', 'Worksheets'],
+  ['homework', 'Homework'],
+  ['notes', 'Teacher notes'],
+]
+
 function trialRows() {
   const t = PLAN_LIMITS.trial || {}
   return [
-    ['Lesson plans', `${t.lesson_plan ?? 0}`],
-    ['Scheme of work (full term)', `${t.scheme_of_work ?? 0}`],
-    ['Worksheets / Homework', `${t.worksheet ?? 0} / ${t.homework ?? 0}`],
-    ['Tests and quizzes', `${t.assessment ?? 0} / ${t.quiz ?? 0}`],
-    ['Notes / Slides', `${t.notes ?? 0} / ${t.slide_notes ?? 0}`],
-    ['Generations a day', `${DAILY_LIMITS.trial ?? 0}`],
+    ...TRIAL_TOOLS
+      .filter(([tool]) => isOpenTeacherTool(tool) && Number(t[tool]) > 0)
+      .map(([tool, label]) => [label, `${t[tool]}`]),
+    ['Weekly Forecast, Record of Work, Mark Schedule', 'Open'],
+    ['Word and PDF downloads', 'Open'],
+    ['Made with AI a day', `Up to ${DAILY_LIMITS.trial ?? 0}`],
   ]
 }
 
@@ -320,7 +332,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
       </div>
 
       <p className="mt-3 text-sm font-bold text-slate-700">
-        Unlock lesson planning, assessments, worksheets and exports.
+        Try full schemes of work, tests written by Zed, SBA tasks, records and downloads.
       </p>
       <p className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-500">
         <Icon as={Clock} size="xs" />

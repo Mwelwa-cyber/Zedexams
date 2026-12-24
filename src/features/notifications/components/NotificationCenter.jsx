@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { useNotifications } from '../../../contexts/NotificationContext'
 import { confirmShellNavigation } from '../../../shared/utils/shellNavGuardCore'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import Icon from '../../../shared/components/Icon'
 import { Bell, Check, Search, Settings, Trash2, X } from '../../../shared/components/icons'
 import {
@@ -95,7 +96,7 @@ function NotificationRow({ n, onOpen, onDelete }) {
             onDelete(n.id)
           }}
           aria-label="Delete notification"
-          className="-m-1 hidden shrink-0 rounded-lg p-1 theme-text-muted transition-colors hover:text-danger sm:block"
+          className="-my-2 -mr-3 grid h-10 w-10 shrink-0 place-items-center rounded-lg theme-text-muted transition-colors hover:text-danger"
         >
           <Icon as={X} size="xs" />
         </button>
@@ -114,12 +115,16 @@ function NotificationRow({ n, onOpen, onDelete }) {
  * @param {boolean}  [props.showCategories] the Learning / Lesson Plans / …
  *   chips. Off in the admin shell, where every item is `system`.
  * @param {string}   [props.emptyHint]    the "all caught up" line, per audience.
+ * @param {string}   [props.className]    added to the root. The panel is drawn
+ *   into <body>, outside the shell that opened it, so a shell with its own
+ *   colours passes their class here (the teacher shell: `studio-theme`).
  */
 export default function NotificationCenter({
   pinned = null,
   showSettings = true,
   showCategories = true,
   emptyHint = "You're all caught up. New updates about your learning, lessons and account will show here.",
+  className = '',
 } = {}) {
   const navigate = useNavigate()
   const {
@@ -138,17 +143,21 @@ export default function NotificationCenter({
   const [category, setCategory] = useState('all')
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [search, setSearch] = useState('')
+  const [confirmClear, setConfirmClear] = useState(false)
   const panelRef = useRef(null)
 
-  // Close on Escape and move focus into the panel when it opens (a11y).
+  // Move focus into the panel when it opens (a11y).
+  useEffect(() => { panelRef.current?.focus() }, [])
+
+  // Escape closes the panel, or only the question when one is being asked.
   useEffect(() => {
+    if (confirmClear) return undefined
     const onKey = (e) => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key === 'Escape' && !e.defaultPrevented) setOpen(false)
     }
     window.addEventListener('keydown', onKey)
-    panelRef.current?.focus()
     return () => window.removeEventListener('keydown', onKey)
-  }, [setOpen])
+  }, [setOpen, confirmClear])
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -206,7 +215,7 @@ export default function NotificationCenter({
   // squashed into the 80px nav strip and look like the bell does nothing.
   return createPortal(
     <div
-      className="fixed inset-0 z-[120] flex justify-end sm:p-4"
+      className={`fixed inset-0 z-[120] flex justify-end sm:p-4 ${className}`}
       role="dialog"
       aria-modal="true"
       aria-label="Notifications"
@@ -235,7 +244,7 @@ export default function NotificationCenter({
                 type="button"
                 onClick={goToSettings}
                 aria-label="Notification settings"
-                className="rounded-lg p-1.5 theme-text-muted transition-colors hover:theme-text hover:theme-bg-subtle"
+                className="rounded-lg p-2.5 theme-text-muted transition-colors hover:theme-text hover:theme-bg-subtle"
               >
                 <Icon as={Settings} size="sm" />
               </button>
@@ -244,7 +253,7 @@ export default function NotificationCenter({
               type="button"
               onClick={close}
               aria-label="Close notifications"
-              className="rounded-lg p-1.5 theme-text-muted transition-colors hover:theme-text hover:theme-bg-subtle"
+              className="rounded-lg p-2.5 theme-text-muted transition-colors hover:theme-text hover:theme-bg-subtle"
             >
               <Icon as={X} size="sm" />
             </button>
@@ -297,14 +306,15 @@ export default function NotificationCenter({
             <button
               type="button"
               onClick={markAllRead}
-              className="inline-flex items-center gap-1 text-[11px] font-bold theme-accent-text hover:underline"
+              className="inline-flex items-center gap-1 py-2 text-xs font-bold theme-accent-text hover:underline"
             >
               <Icon as={Check} size="xs" /> Mark all read
             </button>
             <button
               type="button"
-              onClick={removeAll}
-              className="inline-flex items-center gap-1 text-[11px] font-bold theme-text-muted hover:text-danger"
+              onClick={() => setConfirmClear(true)}
+              disabled={notifications.length === 0}
+              className="inline-flex items-center gap-1 py-2 text-xs font-bold theme-text-muted hover:text-danger disabled:opacity-50"
             >
               <Icon as={Trash2} size="xs" /> Clear all
             </button>
@@ -347,6 +357,16 @@ export default function NotificationCenter({
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmClear}
+        title="Clear all notifications?"
+        message="Every notification is removed. You cannot bring them back."
+        confirmLabel="Clear all"
+        cancelLabel="Keep them"
+        onConfirm={() => { setConfirmClear(false); removeAll() }}
+        onCancel={() => setConfirmClear(false)}
+      />
     </div>,
     document.body,
   )

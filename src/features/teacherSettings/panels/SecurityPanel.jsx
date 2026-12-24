@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   EmailAuthProvider,
   reauthenticateWithCredential,
@@ -226,7 +227,7 @@ export default function SecurityPanel() {
       <ChangePasswordCard />
 
       <section className="tset-section">
-        <h2 className="tset-section__title">This session</h2>
+        <h2 className="tset-section__title">Signed in</h2>
         {lastSignIn && (
           <div className="tset-usage-row">
             <p className="tset-usage-row__label">Last sign-in</p>
@@ -281,8 +282,8 @@ export default function SecurityPanel() {
       <section className="tset-section" style={{ borderColor: '#f3cdcd' }}>
         <h2 className="tset-section__title" style={{ color: '#b91c1c' }}>Danger zone</h2>
         <p className="tset-section__hint">
-          Deleting your account removes your profile, documents and uploads permanently.
-          This cannot be undone.
+          Deleting your account removes everything in it for good: your documents and
+          pictures, and your class lists with their marks and attendance.
         </p>
         {deleteError && (
           <p className="tset-help" style={{ color: '#b91c1c', fontWeight: 700 }}>{deleteError}</p>
@@ -293,6 +294,19 @@ export default function SecurityPanel() {
           </button>
         ) : (
           <div>
+            <div className="tset-delete-note">
+              <p><strong>These will be deleted and nobody can bring them back:</strong></p>
+              <ul>
+                <li>your lesson plans, test papers and other documents</li>
+                <li>all your class lists, with every learner’s marks and attendance</li>
+                <li>your pictures, settings and profile</li>
+              </ul>
+              <p>Anything you want to keep? Open these first and save a copy.</p>
+              <div className="tset-upload__actions">
+                <Link to="/teacher/library" className="tset-btn tset-btn--ghost tset-btn--sm">My Library</Link>
+                <Link to="/teacher/register" className="tset-btn tset-btn--ghost tset-btn--sm">Class List</Link>
+              </div>
+            </div>
             {reauthMethod === 'password' ? (
               <label className="tset-help" style={{ display: 'block', marginBottom: 12 }}>
                 Enter your password to confirm

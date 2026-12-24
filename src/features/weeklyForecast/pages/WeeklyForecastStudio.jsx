@@ -49,6 +49,8 @@ import {
 import { schemeWeeks, weekNumberOf, normalizeSchemeWeek, buildForecastDays, weekdaysForPeriods } from '../../../shared/utils/weeklyForecast'
 import { buildSchemePickerOptions, schemePeriodsPerWeek } from '../../../shared/utils/schemePicker'
 import { buildGeneratorQueryString } from '../../../utils/useFormDefaultsFromUrl'
+import { lessonPlanLink } from '../../../shared/utils/lessonPlanLink'
+import { findSavedRecord, recordOfWorkPath } from '../../../shared/utils/recordLookup'
 import { StudioNextSteps } from '../../teacherPaywall'
 import { weekTeachingAvailability, excludeHolidayWeekdays, holidaySummary, openMoveTargets } from '../../../utils/weeklyFocusHolidays'
 import {
@@ -61,8 +63,10 @@ import { downloadWeeklyForecastDocx } from '../../../engines/export-engine/weekl
 import { buildDownloadName } from '../../../utils/downloadFilename'
 import {
   listMyGenerations, titleForGeneration, saveWeeklyForecastGeneration, isFreePlanTeacher,
+  newGenerationId,
 } from '../../../utils/teacherLibraryService'
-import { useLibraryAutoSave } from '../../../hooks/useLibraryAutoSave'
+import { useLibraryDocSave } from '../../../hooks/useLibraryDocSave'
+import { useGenerationInUrl } from '../../../hooks/useGenerationInUrl'
 import WeeklyForecastView from '../components/WeeklyForecastView'
 import { normalizeCurriculum, schemeCurriculum, curriculumLabel } from '../../../shared/utils/schemeFormat'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
@@ -76,6 +80,7 @@ import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import DraftRecoveryPrompt from '../../../shared/components/DraftRecoveryPrompt'
 import DraftStatusIndicator from '../../../shared/components/DraftStatusIndicator'
 import ListTextarea from '../../../shared/components/ListTextarea'
+import LibrarySaveStatus from '../../../shared/components/LibrarySaveStatus'
 import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 // The standardized curriculum selector's payload already carries the
@@ -137,6 +142,12 @@ const dayHasContent = (d) =>
     String(d?.subtopic || '').trim() ||
     String(d?.specificCompetence || '').trim() ||
     (Array.isArray(d?.learningActivities) && d.learningActivities.length > 0))
+
+// Anything at all in a day, so a build never throws away a remark or resource.
+const dayHasAnything = (d) =>
+  dayHasContent(d) ||
+  Boolean(String(d?.expectedStandard || '').trim() || String(d?.remarks || '').trim()) ||
+  (Array.isArray(d?.resources) && d.resources.length > 0)
 
 const blankDay = (weekday) => ({
   day: weekday,
@@ -227,11 +238,14 @@ export default function WeeklyForecastStudio() {
   // teacher's own picks always win afterwards.
   const [searchParams] = useSearchParams()
   const handoffSchemeId = searchParams.get('schemeId') || ''
+  const openGenId = searchParams.get('gen') || ''
   const handoffAppliedRef = useRef(false)
   useEffect(() => {
     if (handoffAppliedRef.current || !handoffSchemeId || schemesStatus !== 'ready') return
     handoffAppliedRef.current = true
-    if (schemes.some((s) => s.id === handoffSchemeId)) setSchemeId(handoffSchemeId)
+    // An opened forecast keeps its own class; the scheme link was its start.
+    if (!openGenId && schemes.some((s) => s.id === handoffSchemeId)) chooseScheme(handoffSchemeId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handoffSchemeId, schemes, schemesStatus])
   const [weekPick, setWeekPick] = useState('')
   // True once the teacher picks a scheme week by hand — the picker then stops
@@ -256,16 +270,21 @@ export default function WeeklyForecastStudio() {
 
   const [confirmClear, setConfirmClear] = useState(false)
   const [generationId, setGenerationId] = useState(null)
-  const [saving, setSaving] = useState(false)
-  const [dirtySinceSave, setDirtySinceSave] = useState(false)
-  // Skip the mount + draft-restore runs of the dirty-marking effect so a
-  // freshly-loaded saved forecast isn't flagged "Update in library".
-  const dirtySkipRef = useRef(1)
-  // What a save in flight is checked against when it lands: `revision` moves on
-  // every change (so later typing stays unsaved), `session` when the forecast
-  // is cleared or replaced (so the old copy's id is not given to the new one).
-  const revisionRef = useRef(0)
-  const sessionRef = useRef(0)
+  // The id a new forecast is first saved under. Each new forecast gets its own.
+  const [newDocId, setNewDocId] = useState(newGenerationId)
+  const showDocument = (id) => {
+    setGenerationId(id)
+    setNewDocId(newGenerationId())
+  }
+  // Building the week: the whole week on every day instead of shared out, the
+  // days a build made (by identity, so an edited one is told apart), and the
+  // days that were there before the last build.
+  const [sameEveryDay, setSameEveryDay] = useState(false)
+  const builtDaysRef = useRef(new Set())
+  const [confirmReplace, setConfirmReplace] = useState(false)
+  const [keptBefore, setKeptBefore] = useState(null)
+  // The teacher's saved Records of Work, for the "Update Record of Work" link.
+  const [savedRecords, setSavedRecords] = useState([])
   const autoTimetableRef = useRef('')
   // True once the teaching days were set by the teacher (toggles, timetable
   // apply, a restored draft) — a scheme's periods-per-week default then never
@@ -284,23 +303,21 @@ export default function WeeklyForecastStudio() {
   // the syllabus KB + uploaded modules, the teacher flavour for the static
   // curriculum catalogue (see KB_TO_TEACHER_SUBJECT above).
   const grade = curr.grade || restoredMeta.grade
-  const subjectLabel = curr.subjectLabel || restoredMeta.subjectLabel
+  // An opened forecast keeps the subject name it was printed with while the
+  // selector says the same subject in other words.
+  const sameSubject = Boolean(curr.subject && restoredMeta.subjectLabel) &&
+    toKbSubjectKey(curr.subject) === toKbSubjectKey(restoredMeta.subjectLabel)
+  const subjectLabel = (!sameSubject && curr.subjectLabel) || restoredMeta.subjectLabel
   // Primary source: the selector's canonical KB slug. The label bridges only
   // serve restores, whose stored header carries the label alone —
   // subjectSlugFor for teacher-taxonomy labels ('Mathematics and Science'),
   // toKbSubjectKey for syllabi-derived ones ('English Language', 'ICT', …).
   const subjectSlug = curr.subject || subjectSlugFor(subjectLabel) || toKbSubjectKey(subjectLabel)
   const kbSubjectSlug = toKbSubjectKey(subjectSlug)
-  // CBC (2023) vs OBC (2013/"previous") drives the forecast's column set. A
-  // picked scheme's curriculum wins (the forecast is that scheme's week split
-  // across the days); otherwise the curriculum selector, then a restored draft.
+  // CBC (2023) vs OBC (2013/"previous") drives the forecast's column set. Using
+  // a scheme puts its curriculum on the selector, with the rest of its class.
   const selectedScheme = useMemo(() => schemes.find((s) => s.id === schemeId) || null, [schemes, schemeId])
-  const forecastCurriculum = selectedScheme?.output
-    ? schemeCurriculum(selectedScheme.output)
-    : normalizeCurriculum(curr.curriculum || restoredMeta.curriculum)
-  // Printed on the document like the header, so changing it is an edit too.
-  const planIdentity = JSON.stringify([grade, subjectLabel, forecastCurriculum])
-  const planIdentityRef = useRef(planIdentity)
+  const forecastCurriculum = normalizeCurriculum(curr.curriculum || restoredMeta.curriculum)
   const teacherSubjectSlug = KB_TO_TEACHER_SUBJECT[kbSubjectSlug] || subjectSlug
 
   // Saved schemes + timetables for the pickers — quietly degrade to manual.
@@ -313,6 +330,9 @@ export default function WeeklyForecastStudio() {
     listMyGenerations({ uid, tool: 'class_timetable' })
       .then((rows) => { if (!cancelled) setTimetables(rows.filter((r) => r.output?.slots)) })
       .catch(() => { /* timetable picker just stays empty */ })
+    listMyGenerations({ uid, tool: 'record_of_work' })
+      .then((rows) => { if (!cancelled) setSavedRecords(rows || []) })
+      .catch(() => { /* the link opens the studio without a record */ })
     return () => { cancelled = true }
   }, [uid])
 
@@ -326,51 +346,52 @@ export default function WeeklyForecastStudio() {
     return () => { cancelled = true }
   }, [])
 
+  // Put a class on the curriculum selector, which reads its value only when it
+  // is mounted. `restoredMeta` holds the class until the selector reports it.
+  function showClass({ grade: g, subjectLabel: label, curriculum }) {
+    setRestoredMeta({ grade: g || '', subjectLabel: label || '', curriculum: normalizeCurriculum(curriculum) })
+    setCurr({})
+    setSelectorSeed({
+      curriculumMode: normalizeCurriculum(curriculum) === 'obc' ? 'previous' : 'cbc',
+      gradeLabel: kbGradeToStudioLabel(g),
+      subjectKey: label || '',
+    })
+    setSelectorKey((k) => k + 1)
+  }
+
   // Universal Draft Manager: cross-device auto-save + recovery (replaces the old
   // localStorage-only draft). Persists the effective grade + subjectLabel so a
   // recovered draft can re-seed the curriculum selector and the restoredMeta
-  // fallback. The library copy (aiGenerations) is saved separately below.
+  // fallback. The library copy (aiGenerations) is saved separately below. Off
+  // while a saved forecast is open: the one draft slot is for work never saved.
   const { featureFlags } = usePlatformSettings().settings
+  const openedRef = useRef('') // the saved forecast on screen, by its address
   const draft = useDraftManager({
     studioId: 'weekly_forecast',
     uid,
     draftId: 'weekly_forecast-current',
     descriptor: weeklyForecastDescriptor,
-    state: { header, days, timetableId, generationId, grade, subjectLabel, curriculum: forecastCurriculum },
-    enabled: Boolean(uid && featureFlags?.universalDrafts !== false),
+    state: { header, days, timetableId, generationId, newDocId, grade, subjectLabel, curriculum: forecastCurriculum },
+    enabled: Boolean(uid && !openGenId && !openedRef.current && featureFlags?.universalDrafts !== false),
     onRestore: (p) => {
       if (p.header) setHeader((h) => ({ ...h, ...p.header }))
       // Upgrade any pre-weekday (numeric) day shape on restore.
       if (Array.isArray(p.days) && p.days.length) { setDays(migrateDayWeekdays(p.days)); daysTouchedRef.current = true }
       if (p.timetableId !== undefined) setTimetableId(p.timetableId)
-      if (p.generationId !== undefined) setGenerationId(p.generationId)
+      showDocument(p.generationId || null)
+      if (p.newDocId) setNewDocId(p.newDocId)
       // Drafts saved before the curriculum was stored read as CBC.
       const meta = {
         grade: String(p.grade || ''),
         subjectLabel: String(p.subjectLabel || ''),
         curriculum: normalizeCurriculum(p.curriculum),
       }
-      setRestoredMeta(meta)
-      sessionRef.current += 1
-      if (meta.grade || meta.subjectLabel) {
-        planIdentityRef.current = JSON.stringify([meta.grade, meta.subjectLabel, meta.curriculum])
-        setCurr({}) // the draft's class shows until the re-seeded selector reports it
-        setSelectorSeed({
-          curriculumMode: meta.curriculum === 'obc' ? 'previous' : 'cbc',
-          gradeLabel: kbGradeToStudioLabel(meta.grade),
-          subjectKey: meta.subjectLabel,
-        })
-        setSelectorKey((k) => k + 1)
-      }
-      dirtySkipRef.current += 1
+      if (meta.grade || meta.subjectLabel) showClass(meta)
+      else setRestoredMeta(meta)
+      setKeptBefore(null)
+      library.adopt({ saved: Boolean(p.generationId) })
     },
   })
-
-  useEffect(() => {
-    if (dirtySkipRef.current > 0) { dirtySkipRef.current -= 1; return }
-    revisionRef.current += 1
-    setDirtySinceSave(true)
-  }, [header, days])
 
   const setH = (field, value) => setHeader((h) => ({ ...h, [field]: value }))
 
@@ -478,6 +499,41 @@ export default function WeeklyForecastStudio() {
   }
 
   // ── Scheme of Work + uploaded-module source ──
+  // The class a scheme is for. inputs.grade is the server-shape KB code ('G4');
+  // the output header's class/grade + subject are whatever the model emitted
+  // (labels, often UPPERCASED) — normalise both to the KB code + printed label.
+  function classOfScheme(scheme) {
+    const out = scheme?.output || {}
+    const rawSubject = String(out.header?.subject || scheme?.inputs?.subject || '').trim()
+    const slug = subjectSlugFor(rawSubject) || toKbSubjectKey(rawSubject)
+    return {
+      grade: studioLabelToKbGrade(String(scheme?.inputs?.grade || out.header?.class || out.header?.grade || '').trim()),
+      subjectLabel: subjectLabelForSlug(slug) || rawSubject,
+      subjectKey: toKbSubjectKey(slug || rawSubject),
+      curriculum: schemeCurriculum(out),
+    }
+  }
+  const schemeClass = selectedScheme ? classOfScheme(selectedScheme) : null
+  const isOtherClass = (cls) => Boolean(cls) && (
+    Boolean(cls.grade && grade && cls.grade !== grade) ||
+    Boolean(cls.subjectKey && kbSubjectSlug && cls.subjectKey !== kbSubjectSlug)
+  )
+
+  // The form does not say everything the scheme does, its curriculum included.
+  const needsClassOf = (cls) => Boolean(cls?.grade || cls?.subjectLabel) &&
+    (isOtherClass(cls) || !grade || !subjectLabel || cls.curriculum !== forecastCurriculum)
+
+  function chooseScheme(id) {
+    weekPickTouchedRef.current = false
+    setSchemeId(id)
+    setWeekPick('')
+    // The scheme's class goes on the form. Once lessons are written the class is
+    // theirs, so then a scheme for another class is only pointed out.
+    const scheme = schemes.find((s) => s.id === id)
+    if (!scheme || daysRef.current.some(dayHasAnything)) return
+    const cls = classOfScheme(scheme)
+    if (needsClassOf(cls)) showClass(cls)
+  }
   // Week options come from the selected scheme, or — when none is selected —
   // from the loaded curriculum modules (each module sub-topic is one option).
   const weekOptions = useMemo(() => {
@@ -547,53 +603,88 @@ export default function WeeklyForecastStudio() {
     }
   }
 
-  function buildFromScheme() {
+  // `replace` is true once the teacher has agreed to lose the days they wrote.
+  function buildFromScheme({ replace = false } = {}) {
+    // The forecast's id in My Library, known even while its first save is on its way.
+    const libraryId = generationId || (library.hasCopy ? newDocId : null)
     const picked = weekOptions.find((o) => o.value === weekPick)
     if (!picked) { toast.error(selectedScheme ? 'Pick a scheme and a week first.' : 'Load modules and pick a sub-topic first.'); return }
+    const written = days.some((d) => dayHasAnything(d) && !builtDaysRef.current.has(d))
+    if (written && !replace) { setConfirmReplace(true); return }
+    setKeptBefore(days.some(dayHasAnything)
+      ? { days, header, generationId: libraryId, cls: { grade, subjectLabel, curriculum: forecastCurriculum } }
+      : null)
+
     const weekdays = days.map((d) => d.day)
-    const content = buildForecastDays(picked.week, Math.max(1, weekdays.length))
-    setDays(weekdays.map((wd, i) => ({ ...(content[i] || blankDay(wd)), day: wd })))
-    if (selectedScheme) {
-      const out = selectedScheme.output || {}
-      // The mount-once curriculum selector can't be driven from here, so the
-      // scheme's grade + subject land in restoredMeta: they stamp the header,
-      // exports and catalogue lookups unless (until) the teacher picks
-      // something in the selector, which always wins. inputs.grade is the
-      // server-shape KB code ('G4'); the output header's class/grade + subject
-      // are whatever the model emitted (labels, often UPPERCASED) — normalise
-      // both to the KB code + canonical printed label.
-      const schemeGrade = studioLabelToKbGrade(String(
-        selectedScheme.inputs?.grade || out.header?.class || out.header?.grade || '',
-      ).trim())
-      const rawSubject = String(out.header?.subject || selectedScheme.inputs?.subject || '').trim()
-      const schemeSubjectSlug = subjectSlugFor(rawSubject) || toKbSubjectKey(rawSubject)
-      const schemeSubjectLabel = subjectLabelForSlug(schemeSubjectSlug) || rawSubject
-      if (schemeGrade || schemeSubjectLabel) {
-        setRestoredMeta((m) => ({
-          ...m,
-          grade: schemeGrade || m.grade,
-          subjectLabel: schemeSubjectLabel || m.subjectLabel,
-        }))
-      }
-      setHeader((h) => {
-        const term = Number(out.header?.term || selectedScheme.inputs?.term || h.term) || h.term
-        const weekNumber = Number(picked.value) || h.weekNumber
-        if (term === h.term && weekNumber === h.weekNumber) return h
-        // The dates printed on the forecast are this week's. A week the calendar
-        // does not have prints a blank line rather than another week's dates.
-        const wk = getTermWeeks(Number(h.year), term).find((w) => w.weekNumber === weekNumber)
-        return {
-          ...h, term, weekNumber,
-          weekBeginning: wk?.beginningLabel || '',
-          weekEnding: wk?.endingLabel || '',
-        }
-      })
-      toast.success(`Week ${picked.value} loaded across ${weekdays.length} day${weekdays.length === 1 ? '' : 's'} — adjust each as you need.`)
-    } else {
+    const content = buildForecastDays(picked.week, Math.max(1, weekdays.length), { sameEveryDay })
+    const nextDays = weekdays.map((wd, i) => ({ ...(content[i] || blankDay(wd)), day: wd }))
+    builtDaysRef.current = new Set(nextDays)
+    const across = `${weekdays.length} day${weekdays.length === 1 ? '' : 's'}`
+    if (!selectedScheme) {
       // Built from a module sub-topic — header grade/subject/term already
       // reflect what the teacher chose, so leave them and just load the days.
+      setDays(nextDays)
       setUsedModuleFallback(true)
-      toast.success(`Sub-topic loaded across ${weekdays.length} day${weekdays.length === 1 ? '' : 's'} — adjust each as you need.`)
+      toast.success(`Sub-topic loaded across ${across}. Change any day as you need.`)
+      return
+    }
+
+    const out = selectedScheme.output || {}
+    const term = Number(out.header?.term || selectedScheme.inputs?.term || header.term) || header.term
+    const weekNumber = Number(picked.value) || header.weekNumber
+    // A scheme made for next year moves the forecast to that year. An older
+    // scheme is being used again, so the year on the form stays.
+    const schemeYear = Number(selectedScheme.inputs?.year || out.header?.year)
+    const year = YEARS.includes(schemeYear) && schemeYear > Number(header.year) ? String(schemeYear) : header.year
+    const moved = term !== header.term || weekNumber !== Number(header.weekNumber) || year !== header.year
+    const otherClass = isOtherClass(schemeClass)
+    // A saved forecast for one week is never turned into another week's: that
+    // one stays in My Library and this becomes a new one.
+    const startsNew = Boolean(libraryId) && (moved || otherClass)
+    if (startsNew) {
+      library.flush()
+      openedRef.current = ''
+      forgetGeneration()
+      showDocument(null)
+    }
+    setDays(nextDays)
+    if (needsClassOf(schemeClass)) showClass(schemeClass)
+    if (moved) {
+      // The dates printed on the forecast are this week's. A week the calendar
+      // does not have prints a blank line rather than another week's dates.
+      const wk = getTermWeeks(Number(year), term).find((w) => w.weekNumber === weekNumber)
+      setHeader((h) => ({
+        ...h, term, year, weekNumber,
+        weekBeginning: wk?.beginningLabel || '',
+        weekEnding: wk?.endingLabel || '',
+      }))
+    }
+    if (startsNew) library.adopt({ saved: false })
+    toast.success(startsNew
+      ? `Week ${weekNumber} is a new forecast. The one you had open is in My Library.`
+      : `Week ${picked.value} loaded across ${across}. Change any day as you need.`)
+  }
+
+  // Swap back to what was there before the last build. The build is kept in its
+  // place, so pressing it twice loses nothing.
+  function bringBack() {
+    const back = keptBefore
+    if (!back) return
+    library.flush()
+    setKeptBefore({ days, header, generationId, cls: { grade, subjectLabel, curriculum: forecastCurriculum } })
+    setDays(back.days)
+    setHeader(back.header)
+    showClass(back.cls)
+    if (back.generationId !== generationId) {
+      showDocument(back.generationId)
+      if (back.generationId) {
+        openedRef.current = back.generationId
+        rememberGeneration(back.generationId)
+      } else {
+        openedRef.current = ''
+        forgetGeneration()
+      }
+      library.adopt({ saved: false })
     }
   }
 
@@ -697,72 +788,121 @@ export default function WeeklyForecastStudio() {
     }
   }, [days, header, grade, subjectLabel, forecastCurriculum])
 
-  // The class, subject or curriculum changed. With no lesson written yet there
-  // is nothing to save, and the selector reporting a restored draft's own class
-  // is not a change.
-  const hasContentRef = useRef(false)
-  hasContentRef.current = Boolean(artifact)
-  useEffect(() => {
-    if (planIdentityRef.current === planIdentity) return
-    planIdentityRef.current = planIdentity
-    revisionRef.current += 1
-    if (hasContentRef.current) setDirtySinceSave(true)
-  }, [planIdentity])
+  // ── Saving: one document, one address ──
+  // From its first save the forecast is open at ?gen=…, so a refresh or the
+  // library's Edit comes back to it, and saving always updates that document.
+  const classChosen = Boolean(grade && subjectLabel)
+  const library = useLibraryDocSave({
+    doc: artifact,
+    docId: generationId,
+    newDocId,
+    canCreate: classChosen,
+    write: (existingId, doc, newId) => saveWeeklyForecastGeneration({ uid, existingId, newId, artifact: doc }),
+    onSaved: (id, { created }) => {
+      if (!created) return
+      noteStudioItemMade('weekly_forecast')
+      openedRef.current = id
+      setGenerationId(id)
+      rememberGeneration(id)
+    },
+    // My Library holds every word now, so the draft of this forecast can go.
+    onSettled: (id, { created, onScreen }) => {
+      const done = created && onScreen ? draft.clear() : draft.clearMatching((p) => p.newDocId === id)
+      done.catch(() => {})
+    },
+  })
 
-  function clearAll() {
+  const { restoring, rememberGeneration, forgetGeneration } = useGenerationInUrl({
+    tool: 'weekly_forecast',
+    uid,
+    onRestore: (output, gen) => {
+      if ((gen.ownerUid && gen.ownerUid !== uid) || !Array.isArray(output.days) || !output.days.length) {
+        forgetGeneration()
+        return
+      }
+      library.flush()
+      const { grade: g, subject, curriculum, ...saved } = output.header || {}
+      openedRef.current = gen.id
+      daysTouchedRef.current = true
+      builtDaysRef.current = new Set()
+      setKeptBefore(null)
+      setSchemeId(''); setWeekPick(''); setTimetableId('')
+      setHeader((h) => ({ ...h, ...saved, year: String(saved.year || h.year) }))
+      setDays(migrateDayWeekdays(output.days))
+      showClass({ grade: g ? studioLabelToKbGrade(String(g)) : '', subjectLabel: subject, curriculum })
+      showDocument(gen.id)
+      setOpenFailed(false)
+      library.adopt()
+    },
+  })
+
+  // An address that names a forecast we could not open says so.
+  const [openFailed, setOpenFailed] = useState(false)
+  const askedForRef = useRef(openGenId)
+  useEffect(() => {
+    if (openGenId) { askedForRef.current = openGenId; return }
+    // Back on the plain page (the menu, or Back) after a saved forecast: start
+    // fresh, so the next week is never written over the opened one.
+    if (openedRef.current) startFresh()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openGenId])
+  useEffect(() => {
+    if (restoring || !askedForRef.current) return
+    if (openedRef.current !== askedForRef.current) setOpenFailed(true)
+    askedForRef.current = ''
+  }, [restoring])
+
+  // A new forecast: the calendar's week, and the class that is on the form.
+  function startFresh() {
+    library.flush()
+    openedRef.current = ''
+    // Going Back to the forecast that was open must read it again.
+    forgetGeneration()
     setHeader({
       school: profileSchool,
       teacherName: profileName,
       ...currentWeekDefaults(),
     })
-    {
-      const iso = getCurrentForecastWeek()?.beginning || ''
-      const wd = excludeHolidayWeekdays(DEFAULT_WEEKDAYS, weekTeachingAvailability(iso).holidays)
-      setDays((wd.length ? wd : DEFAULT_WEEKDAYS).map(blankDay))
-    }
+    const iso = getCurrentForecastWeek()?.beginning || ''
+    const wd = excludeHolidayWeekdays(DEFAULT_WEEKDAYS, weekTeachingAvailability(iso).holidays)
+    setDays((wd.length ? wd : DEFAULT_WEEKDAYS).map(blankDay))
     setSchemeId(''); setWeekPick(''); setTimetableId('')
     weekPickTouchedRef.current = false
     daysTouchedRef.current = false
+    builtDaysRef.current = new Set()
+    setKeptBefore(null)
     setDaysFromSchemePeriods(0)
     setShowAllSchemes(false)
     setModuleWeeks([]); setModuleStatus('idle')
     setUsedModuleFallback(false)
-    // Drop any restore/scheme fallback — a live selector pick (curr) survives.
-    setRestoredMeta({ grade: '', subjectLabel: '', curriculum: '' })
-    sessionRef.current += 1
     autoTimetableRef.current = ''
-    setGenerationId(null)
-    draft.clear().catch(() => {})
+    showDocument(null)
+    library.adopt()
+  }
+
+  function clearAll() {
+    const wasOpen = Boolean(openGenId)
+    startFresh()
+    if (!wasOpen) draft.clear().catch(() => {})
     setConfirmClear(false)
     toast.info('Cleared. Starting a fresh forecast.')
   }
 
-  async function onSaveToLibrary({ silent = false } = {}) {
-    if (!artifact || saving) return
-    setSaving(true)
-    const revision = revisionRef.current
-    const session = sessionRef.current
+  async function onSaveToLibrary() {
+    if (!artifact) return
+    if (!generationId && !classChosen) {
+      toast.error('Choose the grade and subject at the top first.')
+      return
+    }
     try {
-      const id = await saveWeeklyForecastGeneration({ uid, existingId: generationId, artifact })
-      if (!generationId) noteStudioItemMade('weekly_forecast')
-      if (sessionRef.current === session) setGenerationId(id)
-      if (sessionRef.current === session && revisionRef.current === revision) setDirtySinceSave(false)
-      if (!silent) toast.success(generationId ? 'Library copy updated.' : 'Saved to your library.')
+      const first = !generationId
+      await library.save()
+      toast.success(first ? 'Saved in My Library.' : 'Your changes are saved.')
     } catch (err) {
       console.error('[WeeklyForecastStudio] save failed', err)
-      if (!silent) toast.error(err?.message || 'Could not save to your library. Please try again.')
-    } finally {
-      setSaving(false)
+      toast.error(err?.message || 'Could not save to My Library. Please try again.')
     }
   }
-
-  // Auto-save to the library so a hand-built forecast is never lost.
-  useLibraryAutoSave({
-    enabled: !!artifact,
-    dirty: dirtySinceSave,
-    saving,
-    onSave: () => onSaveToLibrary({ silent: true }),
-  })
 
   async function onExportDocx() {
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'weekly_forecast' })) return
@@ -788,15 +928,27 @@ export default function WeeklyForecastStudio() {
           emoji="📅"
         />
 
-        <div className="space-y-6">
+        {restoring && (
+          <p className="studio-card p-5 text-sm" role="status" style={{ color: 'var(--zt-text-muted)' }}>
+            Opening your weekly forecast…
+          </p>
+        )}
+        <div className="space-y-6" hidden={restoring}>
+          {openFailed && (
+            <div className="rounded-xl border-2 px-4 py-3 space-y-2" role="alert" style={{ borderColor: 'var(--danger)', background: 'var(--danger-bg)', color: 'var(--danger-fg)' }}>
+              <p className="font-bold">We could not open that forecast</p>
+              <p className="text-sm">It may have been deleted, or there may be no connection. Look for it in My Library, or start a new one below.</p>
+              <Link to="/teacher/library?type=weekly_forecasts" className="studio-btn-ghost">Open My Library</Link>
+            </div>
+          )}
           <StudioAssignmentChangeNotice
             uid={uid}
             currentSeed={{ grade: curr.grade || selectorSeed?.grade || '', subject: curr.subject || selectorSeed?.subject || '', curriculum: curr.curriculum || selectorSeed?.curriculum || '' }}
             onApply={(seed) => { setSelectorSeed(seed); setSelectorKey((k) => k + 1); setCurr({}) }}
-          hasUnsavedChanges={draft.status !== 'idle'}
+          hasUnsavedChanges={draft.status !== 'idle' || library.dirty}
           saveDraft={draft.flush}
           />
-          <DraftRecoveryPrompt {...draft} label="weekly forecast" />
+          {!openGenId && <DraftRecoveryPrompt {...draft} label="weekly forecast" />}
           {/* ── Plan details (select first) ── */}
           <section className="studio-card p-5 space-y-4">
             <div>
@@ -808,29 +960,29 @@ export default function WeeklyForecastStudio() {
             <StudioCurriculumSelector key={selectorKey} value={selectorSeed} onChange={setCurr} showTopicSubtopic={false} />
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
-                <label className="studio-label">School</label>
-                <input type="text" value={header.school} maxLength={120} onChange={(e) => setH('school', e.target.value)} placeholder="School name" className="studio-input" />
+                <label className="studio-label" htmlFor="forecast-school">School</label>
+                <input id="forecast-school" type="text" value={header.school} maxLength={120} onChange={(e) => setH('school', e.target.value)} placeholder="School name" className="studio-input" />
               </div>
               <div>
-                <label className="studio-label">Teacher's name</label>
-                <input type="text" value={header.teacherName} maxLength={80} onChange={(e) => setH('teacherName', e.target.value)} placeholder="Mr / Mrs …" className="studio-input" />
+                <label className="studio-label" htmlFor="forecast-teachers-name">Teacher's name</label>
+                <input id="forecast-teachers-name" type="text" value={header.teacherName} maxLength={80} onChange={(e) => setH('teacherName', e.target.value)} placeholder="Mr / Mrs …" className="studio-input" />
               </div>
               <div>
-                <label className="studio-label">Year</label>
-                <select value={header.year} onChange={(e) => setTermOrYear('year', e.target.value)} className="studio-input">
+                <label className="studio-label" htmlFor="forecast-year">Year</label>
+                <select id="forecast-year" value={header.year} onChange={(e) => setTermOrYear('year', e.target.value)} className="studio-input">
                   {YEARS.map((y) => <option key={y} value={String(y)}>{y}</option>)}
                   {!YEARS.includes(Number(header.year)) && <option value={header.year}>{header.year}</option>}
                 </select>
               </div>
               <div>
-                <label className="studio-label">Term</label>
-                <select value={String(header.term)} onChange={(e) => setTermOrYear('term', Number(e.target.value))} className="studio-input">
+                <label className="studio-label" htmlFor="forecast-term">Term</label>
+                <select id="forecast-term" value={String(header.term)} onChange={(e) => setTermOrYear('term', Number(e.target.value))} className="studio-input">
                   {[1, 2, 3].map((t) => <option key={t} value={t}>Term {t}</option>)}
                 </select>
               </div>
               <div>
-                <label className="studio-label">Week number</label>
-                <select value={String(header.weekNumber)} onChange={(e) => pickCalendarWeek(e.target.value)} className="studio-input">
+                <label className="studio-label" htmlFor="forecast-week-number">Week number</label>
+                <select id="forecast-week-number" value={String(header.weekNumber)} onChange={(e) => pickCalendarWeek(e.target.value)} className="studio-input">
                   {weekNumberChoices.map((n) => <option key={n} value={n}>Week {n}</option>)}
                   {!weekNumberChoices.includes(Number(header.weekNumber)) && (
                     <option value={header.weekNumber}>Week {header.weekNumber}</option>
@@ -838,8 +990,8 @@ export default function WeeklyForecastStudio() {
                 </select>
               </div>
               <div>
-                <label className="studio-label">School calendar</label>
-                <select
+                <label className="studio-label" htmlFor="forecast-school-calendar">School calendar</label>
+                <select id="forecast-school-calendar"
                   value={termWeeks.some((w) => w.weekNumber === Number(header.weekNumber)) ? String(header.weekNumber) : ''}
                   onChange={(e) => { if (e.target.value) pickCalendarWeek(e.target.value) }}
                   className="studio-input"
@@ -855,12 +1007,12 @@ export default function WeeklyForecastStudio() {
                 </select>
               </div>
               <div>
-                <label className="studio-label">Week beginning</label>
-                <input type="text" value={header.weekBeginning} maxLength={20} onChange={(e) => setH('weekBeginning', e.target.value)} placeholder="e.g. 12 Jan 2026" className="studio-input" />
+                <label className="studio-label" htmlFor="forecast-week-beginning">Week beginning</label>
+                <input id="forecast-week-beginning" type="text" value={header.weekBeginning} maxLength={20} onChange={(e) => setH('weekBeginning', e.target.value)} placeholder="e.g. 12 Jan 2026" className="studio-input" />
               </div>
               <div>
-                <label className="studio-label">Week ending</label>
-                <input type="text" value={header.weekEnding} maxLength={20} onChange={(e) => setH('weekEnding', e.target.value)} placeholder="e.g. 16 Jan 2026" className="studio-input" />
+                <label className="studio-label" htmlFor="forecast-week-ending">Week ending</label>
+                <input id="forecast-week-ending" type="text" value={header.weekEnding} maxLength={20} onChange={(e) => setH('weekEnding', e.target.value)} placeholder="e.g. 16 Jan 2026" className="studio-input" />
               </div>
             </div>
           </section>
@@ -876,11 +1028,11 @@ export default function WeeklyForecastStudio() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {/* Scheme of work + uploaded modules */}
-              <div className="rounded-xl border theme-border bg-white p-3 space-y-2">
+              <div className="rounded-xl border theme-border theme-card p-3 space-y-2">
                 <p className="text-xs font-black uppercase tracking-wide" style={{ color: 'var(--zt-text)' }}>📋 Scheme of work or modules</p>
                 <div>
-                  <label className="studio-label">Saved scheme</label>
-                  <select value={schemeId} onChange={(e) => { weekPickTouchedRef.current = false; setSchemeId(e.target.value); setWeekPick('') }} className="studio-input" disabled={schemesStatus !== 'ready' || !schemes.length}>
+                  <label className="studio-label" htmlFor="forecast-saved-scheme">Saved scheme</label>
+                  <select id="forecast-saved-scheme" value={schemeId} onChange={(e) => chooseScheme(e.target.value)} className="studio-input" disabled={schemesStatus !== 'ready' || !schemes.length}>
                     <option value="">{schemesStatus === 'loading' ? 'Loading your schemes…' : schemesStatus === 'error' ? 'Could not load schemes' : schemes.length ? 'Choose a scheme…' : 'No saved schemes yet'}</option>
                     {schemePicker.options.map((o) => (
                       <option key={o.id} value={o.id}>{o.label}</option>
@@ -901,6 +1053,17 @@ export default function WeeklyForecastStudio() {
                     </p>
                   )}
                 </div>
+                {isOtherClass(schemeClass) && (
+                  <div className="rounded-lg px-3 py-2 text-xs space-y-1" role="status" style={{ background: 'var(--warning-bg)', color: 'var(--warning-fg)' }}>
+                    <p>
+                      This scheme is for <strong>{kbGradeToStudioLabel(schemeClass.grade)} {schemeClass.subjectLabel}</strong>.
+                      You have chosen <strong>{kbGradeToStudioLabel(grade)} {subjectLabel}</strong>.
+                    </p>
+                    <button type="button" className="font-bold underline" onClick={() => showClass(schemeClass)}>
+                      Use the scheme’s class
+                    </button>
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
@@ -917,26 +1080,39 @@ export default function WeeklyForecastStudio() {
                     {moduleStatus === 'idle' && 'No saved scheme? Use uploaded modules.'}
                   </span>
                 </div>
-                <div className="flex gap-2 items-end">
-                  <div className="flex-1">
-                    <label className="studio-label">Week</label>
-                    <select value={weekPick} onChange={(e) => { weekPickTouchedRef.current = true; setWeekPick(e.target.value) }} className="studio-input" disabled={!weekOptions.length}>
+                <div className="flex flex-wrap gap-2 items-end">
+                  <div className="min-w-0" style={{ flex: '1 1 180px' }}>
+                    <label className="studio-label" htmlFor="forecast-week">Week</label>
+                    <select id="forecast-week" value={weekPick} onChange={(e) => { weekPickTouchedRef.current = true; setWeekPick(e.target.value) }} className="studio-input" disabled={!weekOptions.length}>
                       <option value="">{weekOptions.length ? 'Choose a week…' : '—'}</option>
                       {weekOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                   </div>
-                  <button type="button" onClick={buildFromScheme} disabled={!weekPick} className="studio-btn-primary disabled:opacity-50 whitespace-nowrap">
+                  <button type="button" onClick={() => buildFromScheme()} disabled={!weekPick} className="studio-btn-primary disabled:opacity-50 whitespace-nowrap">
                     ▶ Build the week
                   </button>
                 </div>
+                <label className="flex items-start gap-2 text-xs" style={{ color: 'var(--zt-text-muted)' }}>
+                  <input type="checkbox" className="mt-0.5" checked={sameEveryDay} onChange={(e) => setSameEveryDay(e.target.checked)} />
+                  <span>
+                    <strong style={{ color: 'var(--zt-text)' }}>Same for every day.</strong>{' '}
+                    Leave it off to share the sub-topics and activities over the days in order.
+                  </span>
+                </label>
+                {keptBefore && (
+                  <p className="text-xs" role="status" style={{ color: 'var(--zt-text-muted)' }}>
+                    The days you had before are kept.{' '}
+                    <button type="button" className="font-bold underline" style={{ color: 'var(--zt-text)' }} onClick={bringBack}>Bring them back</button>
+                  </p>
+                )}
               </div>
 
               {/* Class timetable */}
-              <div className="rounded-xl border theme-border bg-white p-3 space-y-2">
+              <div className="rounded-xl border theme-border theme-card p-3 space-y-2">
                 <p className="text-xs font-black uppercase tracking-wide" style={{ color: 'var(--zt-text)' }}>🗓️ Class timetable</p>
                 <div>
-                  <label className="studio-label">Saved timetable</label>
-                  <select value={timetableId} onChange={(e) => setTimetableId(e.target.value)} className="studio-input" disabled={!timetables.length}>
+                  <label className="studio-label" htmlFor="forecast-saved-timetable">Saved timetable</label>
+                  <select id="forecast-saved-timetable" value={timetableId} onChange={(e) => setTimetableId(e.target.value)} className="studio-input" disabled={!timetables.length}>
                     <option value="">{timetables.length ? 'Choose a timetable…' : 'No saved timetables yet'}</option>
                     {timetables.map((t) => (
                       <option key={t.id} value={t.id}>{titleForGeneration(t)}</option>
@@ -964,8 +1140,8 @@ export default function WeeklyForecastStudio() {
 
             {/* Teaching-day toggles — the full school week, not a fixed three. */}
             <div>
-              <label className="studio-label">Teaching days this week</label>
-              <div className="flex flex-wrap gap-2">
+              <p id="forecast-teaching-days" className="studio-label">Teaching days this week</p>
+              <div className="flex flex-wrap gap-2" role="group" aria-labelledby="forecast-teaching-days">
                 {WEEKDAYS.map((day) => {
                   const on = days.some((d) => d.day === day)
                   const holiday = availability.holidays.find((h) => h.weekday === day)
@@ -984,7 +1160,7 @@ export default function WeeklyForecastStudio() {
                 })}
               </div>
               {availability.holidays.length > 0 && (
-                <p className="text-xs mt-1.5" style={{ color: '#b45309' }} role="status">
+                <p className="text-xs mt-1.5" style={{ color: 'var(--warning-fg)' }} role="status">
                   {holidaySummary(availability.holidays)} this week — {availability.count} teaching day{availability.count === 1 ? '' : 's'} available. Holiday days are left out of the plan unless you add them.
                 </p>
               )}
@@ -1027,7 +1203,7 @@ export default function WeeklyForecastStudio() {
                 const needsReview = !!holiday && dayHasContent(d) && !d.nonTeachingDayConfirmed
                 const moveTargets = needsReview ? openMoveTargets(days, availability.teachingDays) : []
                 return (
-                <div key={d.day} className="rounded-xl border theme-border bg-white p-3 space-y-2">
+                <div key={d.day} className="rounded-xl border theme-border theme-card p-3 space-y-2">
                   <p className="text-xs font-black uppercase tracking-wide" style={{ color: 'var(--zt-text)' }}>
                     {d.day}
                     {holiday && d.nonTeachingDayConfirmed && (
@@ -1073,23 +1249,25 @@ export default function WeeklyForecastStudio() {
                   )}
 
                   <div>
-                    <label className="studio-label">Topic</label>
+                    <label className="studio-label" htmlFor={`forecast-${i}-topic`}>Topic</label>
                     {topicNames.length > 0 && (
                       <PickSelect
+                        label={`${d.day}: pick a topic`}
                         options={topicNames}
                         value={topicNames.includes(d.topic) ? d.topic : ''}
                         placeholder={kbLoading ? 'Loading syllabus topics…' : '＋ Pick a curriculum topic…'}
                         onPick={(v) => applyTopicToDay(i, v)}
                       />
                     )}
-                    <input type="text" value={d.topic} maxLength={120} onChange={(e) => updateDay(i, 'topic', e.target.value)} placeholder={topicNames.length ? '…or type your own' : 'Type the topic'} className="studio-input !py-1.5 text-sm" />
+                    <input id={`forecast-${i}-topic`} type="text" value={d.topic} maxLength={120} onChange={(e) => updateDay(i, 'topic', e.target.value)} placeholder={topicNames.length ? '…or type your own' : 'Type the topic'} className="studio-input !py-1.5 text-sm" />
                   </div>
                   <div>
-                    <label className="studio-label">Sub-topic / to be done</label>
+                    <label className="studio-label" htmlFor={`forecast-${i}-sub-topic-to-be-done`}>Sub-topic / to be done</label>
                     {(() => {
                       const subOpts = subtopicOptionsFor(d.topic)
                       return subOpts.length > 0 && (
                         <PickSelect
+                          label={`${d.day}: pick a sub-topic`}
                           options={subOpts}
                           value={subOpts.includes(d.subtopic) ? d.subtopic : ''}
                           placeholder="＋ Pick a sub-topic…"
@@ -1097,28 +1275,29 @@ export default function WeeklyForecastStudio() {
                         />
                       )
                     })()}
-                    <input type="text" value={d.subtopic} maxLength={160} onChange={(e) => updateDay(i, 'subtopic', e.target.value)} placeholder="…or type your own" className="studio-input !py-1.5 text-sm" />
+                    <input id={`forecast-${i}-sub-topic-to-be-done`} type="text" value={d.subtopic} maxLength={160} onChange={(e) => updateDay(i, 'subtopic', e.target.value)} placeholder="…or type your own" className="studio-input !py-1.5 text-sm" />
                   </div>
                   <div>
-                    <label className="studio-label">Specific competence</label>
+                    <label className="studio-label" htmlFor={`forecast-${i}-specific-competence`}>Specific competence</label>
                     <PickSelect
+                      label={`${d.day}: pick a competence`}
                       options={competenceOptions}
                       placeholder="＋ Pick a competence…"
                       onPick={(v) => updateDay(i, 'specificCompetence', v)}
                     />
-                    <textarea rows={2} value={d.specificCompetence} maxLength={400} onChange={(e) => updateDay(i, 'specificCompetence', e.target.value)} placeholder="…or write your own" className="studio-input !py-1.5 text-sm resize-none" />
+                    <textarea id={`forecast-${i}-specific-competence`} rows={2} value={d.specificCompetence} maxLength={400} onChange={(e) => updateDay(i, 'specificCompetence', e.target.value)} placeholder="…or write your own" className="studio-input !py-1.5 text-sm resize-none" />
                   </div>
                   <div>
-                    <label className="studio-label">Learning activities (one per line)</label>
-                    <ListTextarea rows={4} value={d.learningActivities} onChange={(list) => updateDay(i, 'learningActivities', list)} className="studio-input !py-1.5 text-sm resize-none" />
+                    <label className="studio-label" htmlFor={`forecast-${i}-learning-activities`}>Learning activities (one per line)</label>
+                    <ListTextarea id={`forecast-${i}-learning-activities`} rows={4} value={d.learningActivities} onChange={(list) => updateDay(i, 'learningActivities', list)} className="studio-input !py-1.5 text-sm resize-none" />
                   </div>
                   <div>
-                    <label className="studio-label">Expected standard</label>
-                    <textarea rows={2} value={d.expectedStandard} maxLength={300} onChange={(e) => updateDay(i, 'expectedStandard', e.target.value)} className="studio-input !py-1.5 text-sm resize-none" />
+                    <label className="studio-label" htmlFor={`forecast-${i}-expected-standard`}>Expected standard</label>
+                    <textarea id={`forecast-${i}-expected-standard`} rows={2} value={d.expectedStandard} maxLength={300} onChange={(e) => updateDay(i, 'expectedStandard', e.target.value)} className="studio-input !py-1.5 text-sm resize-none" />
                   </div>
                   <div>
-                    <label className="studio-label">T/L resources (one per line)</label>
-                    <ListTextarea rows={3} value={d.resources} onChange={(list) => updateDay(i, 'resources', list)} className="studio-input !py-1.5 text-sm resize-none" />
+                    <label className="studio-label" htmlFor={`forecast-${i}-t-l-resources`}>T/L resources (one per line)</label>
+                    <ListTextarea id={`forecast-${i}-t-l-resources`} rows={3} value={d.resources} onChange={(list) => updateDay(i, 'resources', list)} className="studio-input !py-1.5 text-sm resize-none" />
                     <ResourceAssistant
                       grade={grade}
                       subject={subjectLabel}
@@ -1130,8 +1309,8 @@ export default function WeeklyForecastStudio() {
                     />
                   </div>
                   <div>
-                    <label className="studio-label">Remarks (optional)</label>
-                    <input type="text" value={d.remarks} maxLength={200} onChange={(e) => updateDay(i, 'remarks', e.target.value)} className="studio-input !py-1.5 text-sm" />
+                    <label className="studio-label" htmlFor={`forecast-${i}-remarks`}>Remarks (optional)</label>
+                    <input id={`forecast-${i}-remarks`} type="text" value={d.remarks} maxLength={200} onChange={(e) => updateDay(i, 'remarks', e.target.value)} className="studio-input !py-1.5 text-sm" />
                   </div>
                 </div>
                 )
@@ -1158,47 +1337,67 @@ export default function WeeklyForecastStudio() {
                 </p>
               </div>
               <div className="flex gap-2 flex-wrap items-center">
-                <DraftStatusIndicator status={draft.status} savedAt={draft.savedAt} online={draft.online} />
+                {generationId
+                  ? <LibrarySaveStatus state={library.state} />
+                  : <DraftStatusIndicator status={draft.status} savedAt={draft.savedAt} online={draft.online} />}
                 <button type="button" onClick={() => setConfirmClear(true)} className="studio-btn-ghost text-rose-700">Clear all</button>
                 <button
                   type="button"
                   onClick={onSaveToLibrary}
-                  disabled={!artifact || saving || (generationId && !dirtySinceSave)}
+                  disabled={!artifact || library.state === 'saving' || library.state === 'waiting' || (generationId && !library.dirty)}
                   className="studio-btn-ghost disabled:opacity-50"
                 >
-                  {saving ? 'Saving…' : generationId ? (dirtySinceSave ? '💾 Update in library' : '✓ Saved') : '💾 Save to library'}
+                  {library.state === 'saving' ? 'Saving…' : generationId ? (library.dirty ? '💾 Save changes' : '✓ Saved') : '💾 Save to My Library'}
                 </button>
                 <button type="button" onClick={onExportDocx} disabled={!artifact} className="studio-btn-primary disabled:opacity-50">
                   📄 Download .docx (landscape)
                 </button>
               </div>
             </div>
+            {artifact && !generationId && !classChosen && (
+              <p className="text-xs mb-3 -mt-2 font-bold" role="status" style={{ color: 'var(--warning-fg)' }}>
+                Choose the grade and subject at the top, and this forecast is saved in My Library.
+              </p>
+            )}
             {generationId && (
               <p className="text-xs mb-3 -mt-2" style={{ color: 'var(--zt-text-muted)' }}>
                 In your library — <Link to={`/teacher/library/${generationId}`} className="font-bold underline">open the saved copy</Link>.
               </p>
             )}
             {generationId && (() => {
-              // Connected workflow (§14): the saved week's grade/subject/term
-              // + topics flow into the follow-up studios via their existing
-              // URL seeding. Lesson Plan Studio takes only the assignment
-              // seed today (its topics must come from curriculum rows), so
-              // that action opens it plainly.
-              const weekTopics = days.map((d) => String(d.topic || '').trim()).filter(Boolean)
+              // Connected workflow (§14): the saved week's class, term and topics
+              // flow into the follow-up studios through their addresses.
+              const weekTopics = [...new Set(days.map((d) => String(d.topic || '').trim()).filter(Boolean))]
               const ctx = {
                 grade,
                 subject: subjectSlug,
                 term: header.term,
                 topic: weekTopics.join('; ').slice(0, 240),
               }
+              const lessonDay = days.find((d) => String(d.topic || '').trim())
+              const record = findSavedRecord(savedRecords, { grade, subject: subjectLabel, term: header.term, year: header.year })
               return (
                 <StudioNextSteps
                   context="weekly-focus"
                   actions={[
-                    { key: 'lesson', label: 'Create this week’s lessons', to: '/teacher/lesson-plans/new' },
+                    {
+                      key: 'lesson',
+                      label: lessonDay ? `Prepare ${lessonDay.day}’s lesson` : 'Prepare a lesson',
+                      to: lessonPlanLink({
+                        grade,
+                        subject: subjectLabel,
+                        topic: lessonDay?.topic,
+                        subtopic: lessonDay?.subtopic,
+                        term: header.term,
+                        week: header.weekNumber,
+                        curriculum: forecastCurriculum === 'obc' ? 'previous' : 'cbc',
+                      }),
+                    },
                     { key: 'worksheet', label: 'Create weekly worksheet', to: `/teacher/generate/worksheet${buildGeneratorQueryString(ctx)}` },
                     { key: 'short-test', label: 'Create a short test', to: `/teacher/assessment-papers/new${buildGeneratorQueryString(ctx)}` },
-                    { key: 'record', label: 'Update Record of Work', to: '/teacher/generate/record-of-work' },
+                    { key: 'record', label: 'Update Record of Work', to: record
+                      ? recordOfWorkPath(record.id, header.weekNumber)
+                      : `/teacher/generate/record-of-work?${new URLSearchParams({ grade, subject: subjectSlug, term: String(header.term), year: String(header.year) })}` },
                   ]}
                 />
               )
@@ -1222,6 +1421,16 @@ export default function WeeklyForecastStudio() {
         variant="danger"
         onConfirm={clearAll}
         onCancel={() => setConfirmClear(false)}
+      />
+      <ConfirmDialog
+        open={confirmReplace}
+        title="Replace the days you wrote?"
+        message="Building the week puts the scheme’s content in every teaching day. You can bring your own days back with one press."
+        confirmLabel="Replace"
+        cancelLabel="Keep mine"
+        variant="primary"
+        onConfirm={() => { setConfirmReplace(false); buildFromScheme({ replace: true }) }}
+        onCancel={() => setConfirmReplace(false)}
       />
     </div>
   )
@@ -1280,7 +1489,7 @@ function ResourceAssistant({ grade, subject, topic, subtopic, competence, existi
         {status === 'loading' ? '✨ Thinking…' : status === 'done' ? '✨ Suggest more' : '✨ Suggest resources'}
       </button>
       {status === 'error' && (
-        <p className="text-[11px] mt-1" style={{ color: '#b45309' }}>No suggestions right now — type your own resources above.</p>
+        <p className="text-[11px] mt-1" style={{ color: 'var(--warning-fg)' }}>No suggestions right now — type your own resources above.</p>
       )}
       {(teacher.length > 0 || learner.length > 0) && (
         <div className="mt-2 space-y-2">
@@ -1323,11 +1532,12 @@ function SuggestionGroup({ label, items, lower, onAccept, onDismiss }) {
  * competence); with a `value` it stays a controlled select reflecting the
  * current choice (topic / sub-topic). Renders nothing with no options.
  */
-function PickSelect({ options, onPick, placeholder, value }) {
+function PickSelect({ options, onPick, placeholder, value, label }) {
   if (!Array.isArray(options) || options.length === 0) return null
   const controlled = value !== undefined
   return (
     <select
+      aria-label={label}
       value={controlled ? value : ''}
       onChange={(e) => { if (e.target.value || controlled) onPick(e.target.value) }}
       className="studio-input !py-1.5 text-sm mb-1"

@@ -5,7 +5,7 @@
  * Assessment Studio uses (buildSbaPaperBlocks → renderPaperBlocksToDocx), so a
  * downloaded SBA paper looks like the in-studio preview and a real exam paper —
  * marble-style banner, NAME/DATE/CLASS, instructions, numbered tasks with ruled
- * answer space, "END OF PAPER" and a footer code.
+ * answer space, "END OF PAPER" and the paper's code at the foot of every page.
  *
  * The teacher copy (`includeAnswers`) appends the marking scheme on a new page:
  * model answers + per-step mark allocation, the rubric/criteria table, and the
@@ -17,6 +17,7 @@ import {
   AlignmentType,
   BorderStyle,
   Document,
+  Footer,
   Packer,
   PageBreak,
   Paragraph,
@@ -29,6 +30,7 @@ import {
 import { buildSbaPaperBlocks } from '../../shared/utils/sbaTaskToPaper.js'
 import { renderPaperBlocksToDocx, paperSectionShell, sanitizeXmlText } from '../../utils/assessmentToDocx.js'
 import { seedBandForLevel } from '../../utils/assessmentBandService.js'
+import { attributionFooterParagraph } from '../../utils/docxAttribution.js'
 import { BULLET_REF, BULLET_NUMBERING } from '../../utils/docxBullets.js'
 
 const STYLE_LABELS = {
@@ -230,7 +232,10 @@ function markingSchemeChildren(task) {
  * paper (always) plus the marking scheme (teacher copy only).
  */
 export async function buildSbaTaskChildren(task, { includeAnswers = true, schoolName, blocks } = {}) {
-  const paperBlocks = blocks || buildSbaPaperBlocks(task, { schoolName: schoolName || task?.header?.schoolName || '' })
+  const paperBlocks = (blocks || buildSbaPaperBlocks(task, { schoolName: schoolName || task?.header?.schoolName || '' }))
+    // The code is in the page footer (paperFooters), not under the last task.
+    .filter((block) => block.kind !== 'footerCode')
+    .map((block) => (block.kind === 'question' ? { ...block, rulesToMargin: true } : block))
   // An SBA task's figures answer to the same minimum size as an exam paper's
   // (§4.2). Passing the band explicitly is what makes that true: the shared
   // renderer reads a module-scoped band, so before this the SBA export sized
@@ -240,6 +245,24 @@ export async function buildSbaTaskChildren(task, { includeAnswers = true, school
   })
   if (includeAnswers) children.push(...markingSchemeChildren(task))
   return children
+}
+
+// The paper's code at the foot of every page. The first page has a header of its
+// own (the banner), so Word also wants its footer said separately.
+function paperFooters(blocks, { attribution = false } = {}) {
+  const code = String(blocks.find((block) => block.kind === 'footerCode')?.code || '').trim()
+  if (!code) return {}
+  const codeLine = () => para(text(code, { size: 18, color: '555555' }), {
+    alignment: AlignmentType.RIGHT, spacing: { after: 0 },
+  })
+  return {
+    footers: {
+      first: new Footer({ children: [codeLine()] }),
+      default: new Footer({
+        children: [codeLine(), ...(attribution ? [attributionFooterParagraph()] : [])],
+      }),
+    },
+  }
 }
 
 export async function buildSbaTaskDocument(task, opts = {}) {
@@ -259,6 +282,7 @@ export async function buildSbaTaskDocument(task, opts = {}) {
     styles: { default: { document: { run: { font: 'Times New Roman', size: 22 } } } },
     sections: [{
       ...paperSectionShell(blocks, opts),
+      ...paperFooters(blocks, opts),
       children,
     }],
   })

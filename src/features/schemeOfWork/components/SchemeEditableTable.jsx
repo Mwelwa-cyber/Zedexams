@@ -6,14 +6,18 @@
  * week. It renders one card per week (readable on a phone, where wide 9-column
  * grids are unusable) with a labelled field per column. Columns come from
  * `schemeColumns(curriculum)` so CBC shows 9 fields and OBC 7 — the exact same
- * source the read-only view + exporters use.
+ * source the read-only view + exporters use. One week is open at first
+ * (`openWeek`, the week school is in); the others show their number and topic,
+ * so a whole term is not one very long page.
  *
  * Pure presentation over the pure `schemeEditing` ops: it never mutates its
- * `scheme` prop, only calls `onChange(nextScheme)`. Reused by the studio
+ * `scheme` prop, only calls `onChange(nextScheme)`. `saveNote` says when changes
+ * are saved, which differs between the two places that use it. Reused by the studio
  * hand-off and the library "Edit Scheme" flow.
  */
 
-import { schemeColumns, schemeCurriculum, curriculumLabel } from '../../../shared/utils/schemeFormat'
+import { useId, useState } from 'react'
+import { schemeColumns, schemeCurriculum, curriculumLabel, cleanCellText } from '../../../shared/utils/schemeFormat'
 import {
   updateCell,
   addRow,
@@ -26,26 +30,41 @@ import ListTextarea from '../../../shared/components/ListTextarea'
 
 const LIST_KEYS = new Set(['specificCompetences', 'learningActivities', 'methods', 'tlAids'])
 
-function FieldLabel({ children }) {
+function FieldLabel({ children, htmlFor }) {
   return (
-    <label className="block text-[11px] font-black uppercase tracking-wide mb-1" style={{ color: 'var(--zt-text-muted)' }}>
+    <label htmlFor={htmlFor} className="block text-[11px] font-black uppercase tracking-wide mb-1" style={{ color: 'var(--zt-text-muted)' }}>
       {children}
     </label>
   )
 }
 
-function WeekCard({ week, index, columns, weekCount, onChange }) {
+function WeekCard({ week, index, columns, weekCount, open, onToggle, onChange }) {
   const editableCols = columns.filter((c) => c.type !== 'week')
+  const baseId = useId()
+  const bodyId = `${baseId}-fields`
 
   return (
     <div className="rounded-xl border theme-border p-4" style={{ background: 'var(--zt-card)' }}>
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg font-black text-white" style={{ background: '#0e2a32' }}>
-            {week.week}
-          </span>
-          <span className="text-sm font-black" style={{ color: 'var(--zt-text)' }}>Week {week.week}</span>
-        </div>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={bodyId}
+        className="flex w-full items-center gap-2 text-left"
+        style={{ minHeight: 44 }}
+      >
+        <span className="inline-flex flex-shrink-0 items-center justify-center w-8 h-8 rounded-lg font-black text-white" style={{ background: '#0e2a32' }} aria-hidden="true">
+          {week.week}
+        </span>
+        <span className="min-w-0 flex-1 text-sm" style={{ color: 'var(--zt-text)' }}>
+          <span className="font-black">Week {week.week}</span>
+          {!open && <span className="block truncate">{cleanCellText(week.topic) || 'No topic yet'}</span>}
+        </span>
+        <span aria-hidden="true" style={{ color: 'var(--zt-text-muted)' }}>{open ? '▲' : '▼'}</span>
+      </button>
+      {open && (
+      <div id={bodyId}>
+      <div className="flex flex-wrap items-center gap-2 mt-2 mb-3">
         <div className="flex flex-wrap items-center gap-1.5">
           <label className="text-[11px] flex items-center gap-1" style={{ color: 'var(--zt-text-muted)' }}>
             Move to week
@@ -60,17 +79,18 @@ function WeekCard({ week, index, columns, weekCount, onChange }) {
               ))}
             </select>
           </label>
-          <button type="button" onClick={() => onChange(splitRow)} className="studio-btn-ghost text-xs py-1 px-2" title="Split into two weeks">✂️ Split</button>
+          <button type="button" onClick={() => onChange(splitRow)} className="studio-btn-ghost text-xs py-2 px-2.5" title="Split into two weeks">✂️ Split</button>
           {index < weekCount - 1 && (
-            <button type="button" onClick={() => onChange(mergeRows)} className="studio-btn-ghost text-xs py-1 px-2" title="Merge with the next week">⬇️ Merge</button>
+            <button type="button" onClick={() => onChange(mergeRows)} className="studio-btn-ghost text-xs py-2 px-2.5" title="Merge with the next week">⬇️ Merge</button>
           )}
-          <button type="button" onClick={() => onChange(addRow)} className="studio-btn-ghost text-xs py-1 px-2" title="Add a week after this one">➕ Add</button>
+          <button type="button" onClick={() => onChange(addRow)} className="studio-btn-ghost text-xs py-2 px-2.5" title="Add a week after this one">➕ Add</button>
           <button
             type="button"
             onClick={() => onChange(deleteRow)}
-            className="text-xs py-1 px-2 rounded-lg font-bold"
-            style={{ color: '#b91c1c', border: '1.5px solid #fecaca', background: 'var(--zt-card)' }}
+            className="text-xs py-2 px-2.5 rounded-lg font-bold"
+            style={{ color: 'var(--danger-fg)', border: '1.5px solid var(--danger)', background: 'var(--zt-card)' }}
             title="Delete this week"
+            aria-label={`Delete week ${week.week}`}
           >🗑️</button>
         </div>
       </div>
@@ -81,9 +101,10 @@ function WeekCard({ week, index, columns, weekCount, onChange }) {
           const wide = col.key === 'topic' || col.key === 'specificCompetences' || col.key === 'learningActivities'
           return (
             <div key={col.key} className={wide ? 'sm:col-span-2' : ''}>
-              <FieldLabel>{col.label}{isList ? ' (one per line)' : ''}</FieldLabel>
+              <FieldLabel htmlFor={`${baseId}-${col.key}`}>{col.label}{isList ? ' (one per line)' : ''}</FieldLabel>
               {isList ? (
                 <ListTextarea
+                  id={`${baseId}-${col.key}`}
                   value={Array.isArray(week[col.key]) ? week[col.key] : []}
                   onChange={(list) => onChange((s, i) => updateCell(s, i, col.key, list))}
                   rows={3}
@@ -92,6 +113,7 @@ function WeekCard({ week, index, columns, weekCount, onChange }) {
                 />
               ) : (
                 <textarea
+                  id={`${baseId}-${col.key}`}
                   value={week[col.key] || ''}
                   onChange={(e) => onChange((s, i) => updateCell(s, i, col.key, e.target.value))}
                   rows={2}
@@ -103,30 +125,72 @@ function WeekCard({ week, index, columns, weekCount, onChange }) {
           )
         })}
       </div>
+      </div>
+      )}
     </div>
   )
 }
 
-export default function SchemeEditableTable({ scheme, onChange }) {
+export default function SchemeEditableTable({
+  scheme,
+  onChange,
+  openWeek = 1,
+  saveNote = 'Changes aren’t saved until you press Save.',
+}) {
+  const weeks = Array.isArray(scheme?.weeks) ? scheme.weeks : []
+  // Which cards are open, by position. A change to the rows themselves moves
+  // positions, so it leaves open only the card it was about.
+  const [open, setOpen] = useState(() => {
+    const at = weeks.findIndex((w) => Number(w?.week) === Number(openWeek))
+    return new Set([at < 0 ? 0 : at])
+  })
   if (!scheme) return null
   const curriculum = schemeCurriculum(scheme)
   const columns = schemeColumns(curriculum)
-  const weeks = Array.isArray(scheme.weeks) ? scheme.weeks : []
+  const allOpen = weeks.length > 0 && weeks.every((_, i) => open.has(i))
+
+  const toggle = (index) => setOpen((prev) => {
+    const next = new Set(prev)
+    if (!next.delete(index)) next.add(index)
+    return next
+  })
 
   // Each card action is an `(op, ...args)` applied at that card's index; we
   // curry the index here so the card doesn't need to know its own position.
-  const runAt = (index) => (op, ...args) => onChange(op(scheme, index, ...args))
+  const runAt = (index) => (op, ...args) => {
+    onChange(op(scheme, index, ...args))
+    if (op === addRow) setOpen(new Set([index + 1]))
+    else if (op === splitRow) setOpen(new Set([index, index + 1]))
+    else if (op === mergeRows) setOpen(new Set([index]))
+    else if (op === deleteRow) setOpen(new Set())
+    else if (op === moveTopicToWeek) setOpen(new Set([args[0] - 1]))
+  }
 
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <p className="text-xs" style={{ color: 'var(--zt-text-muted)' }}>
-          {curriculumLabel(curriculum)} format · {weeks.length} week{weeks.length === 1 ? '' : 's'} ·
-          edit any field, or add / delete / split / merge / move weeks. Changes aren't saved until you press Save.
+          {curriculumLabel(curriculum)} format · {weeks.length} week{weeks.length === 1 ? '' : 's'}.
+          {' '}Tap a week to change it. {saveNote}
         </p>
-        <button type="button" onClick={() => onChange(addRow(scheme, weeks.length - 1))} className="studio-btn-ghost text-xs">
-          ➕ Add week
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {weeks.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setOpen(allOpen ? new Set() : new Set(weeks.map((_, i) => i)))}
+              className="studio-btn-ghost text-xs"
+            >
+              {allOpen ? 'Close all weeks' : 'Open all weeks'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => { onChange(addRow(scheme, weeks.length - 1)); setOpen(new Set([weeks.length])) }}
+            className="studio-btn-ghost text-xs"
+          >
+            ➕ Add week
+          </button>
+        </div>
       </div>
 
       {weeks.map((w, i) => (
@@ -136,6 +200,8 @@ export default function SchemeEditableTable({ scheme, onChange }) {
           index={i}
           columns={columns}
           weekCount={weeks.length}
+          open={open.has(i)}
+          onToggle={() => toggle(i)}
           onChange={runAt(i)}
         />
       ))}
@@ -143,7 +209,7 @@ export default function SchemeEditableTable({ scheme, onChange }) {
       {weeks.length === 0 && (
         <div className="rounded-xl border theme-border p-6 text-center text-sm" style={{ color: 'var(--zt-text-muted)' }}>
           No weeks yet.
-          <button type="button" onClick={() => onChange(addRow(scheme, -1))} className="studio-btn-ghost ml-2 text-xs">➕ Add the first week</button>
+          <button type="button" onClick={() => { onChange(addRow(scheme, -1)); setOpen(new Set([0])) }} className="studio-btn-ghost ml-2 text-xs">➕ Add the first week</button>
         </div>
       )}
     </div>

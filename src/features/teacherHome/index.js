@@ -9,23 +9,17 @@
  * ── EMPTY ON PURPOSE ────────────────────────────────────────────────────
  *
  * Every page here is route-mounted lazily from `src/app/routes/
- * teacherRoutes.jsx` (`/teacher/classic`, `/teacher/welcome-pro`,
- * `/teacher/calendar`, `/teacher/syllabi`) and the components are drawn only
+ * teacherRoutes.jsx` (`/teacher/classic`, `/teacher/calendar`,
+ * `/teacher/syllabi`) and the components are drawn only
  * by `TeacherDashboard` itself. Nothing else in `src/` imports any of them,
  * so there is nothing to export — the `quiz` / `blog` / `uiAudit` precedent:
  * an empty front door is the honest answer when every consumer is the router.
  *
  * ── What deliberately did NOT come along ───────────────────────────────
  *
- * The §13 inventory's feature-slice row named `ReminderPanel`, `StudioGate`
- * and `LockedStudio` alongside these. Each went elsewhere, on this repo's own
- * measured rules rather than the row's coarse grouping:
+ * The §13 inventory's feature-slice row named `StudioGate` and `LockedStudio`
+ * alongside these. They went elsewhere, on this repo's own measured rules:
  *
- *   • `ReminderPanel` → `src/shared/components/` — its live consumer is
- *     `features/teacherShell`'s TeacherTopBar, which mounts on EVERY
- *     `/teacher/*` route. Exporting it here would open this front door on the
- *     shell's eager graph (the `dashboardV2` trap, recorded 2026-08-12), and
- *     its closure is two modules with no teacher knowledge.
  *   • `StudioGate` + `LockedStudio` → `src/app/guards/` — the 2026-08-13
  *     ruling stands: the gate is route infrastructure the route table imports
  *     EAGERLY (the `AdminMfaGate` precedent), and pulling it into a feature

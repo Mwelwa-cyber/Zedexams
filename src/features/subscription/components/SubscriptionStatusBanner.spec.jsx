@@ -22,6 +22,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
+const navigateSpy = vi.hoisted(() => vi.fn())
+vi.mock('react-router-dom', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useNavigate: () => navigateSpy,
+}))
+
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 
 // The strip is for teachers now; learners get the pop-up (see the last test).
@@ -64,10 +70,23 @@ beforeEach(() => {
 })
 
 describe('SubscriptionStatusBanner', () => {
-  it('shows the expired strip for an expired subscription', () => {
+  it('tells a teacher whose plan ended, and opens the teacher subscription page', () => {
     renderBanner()
-    expect(screen.getByText('Expired Subscription')).toBeInTheDocument()
-    expect(screen.getByText(/Renew to restore/i)).toBeInTheDocument()
+    expect(screen.getByText('Plan ended')).toBeInTheDocument()
+    fireEvent.click(screen.getByText(/Renew to make and download more/i))
+    expect(navigateSpy).toHaveBeenCalledWith('/teacher/subscription')
+  })
+
+  it('speaks to a Free teacher about teacher tools, not "your grade"', () => {
+    mockReminder = { status: 'free', shouldRemind: true, isExpired: false }
+    const { container } = renderBanner()
+    expect(screen.getByText('2 lesson plans a month. See Pro.')).toBeInTheDocument()
+    expect(container).not.toHaveTextContent(/grade/i)
+  })
+
+  it('stays off the verify-email page', () => {
+    const { container } = renderBanner('/verify-email')
+    expect(container).toBeEmptyDOMElement()
   })
 
   it('keeps the row shrinkable on narrow phones (min-w-0 + truncate)', () => {
@@ -76,10 +95,10 @@ describe('SubscriptionStatusBanner', () => {
     // width, and the message span must truncate — together these stop the
     // banner from widening the document on mobile (the horizontal-scroll /
     // off-screen Ask-Zed bug).
-    const row = screen.getByText(/Renew to restore/i).closest('button')
+    const row = screen.getByText(/Renew to make and download more/i).closest('button')
     expect(row.className).toMatch(/\bmin-w-0\b/)
     expect(row.className).toMatch(/\bflex-1\b/)
-    const message = screen.getByText(/Renew to restore/i)
+    const message = screen.getByText(/Renew to make and download more/i)
     expect(message.className).toMatch(/\btruncate\b/)
   })
 

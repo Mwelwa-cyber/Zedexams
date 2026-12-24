@@ -268,7 +268,7 @@ describe('Register — teachers (criterion 7)', () => {
     mount()
     pickRole('teacher')
     await waitFor(() => expect(screen.getByLabelText(/full name/i)).toBeInTheDocument())
-    fireEvent.click(screen.getByRole('button', { name: /request teacher account/i }))
+    fireEvent.click(screen.getByRole('button', { name: /create teacher account/i }))
     await waitFor(() =>
       expect(screen.getByText(/confirm that you are 18 years or older/i)).toBeInTheDocument(),
     )
@@ -299,7 +299,7 @@ describe('Register — teachers (criterion 7)', () => {
     fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'T Banda' } })
     fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 't@school.com' } })
     fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'pass123' } })
-    fireEvent.click(screen.getByRole('button', { name: /request teacher account/i }))
+    fireEvent.click(screen.getByRole('button', { name: /create teacher account/i }))
 
     await waitFor(() => expect(mockRegister).toHaveBeenCalledTimes(1))
     const extras = mockRegister.mock.calls[0][6]
@@ -602,5 +602,33 @@ describe('Register — a sign-up somebody else left part-way', () => {
     mount()
     await waitFor(() => expect(screen.queryByText(/first, who is joining/i)).toBeNull())
     expect(sessionStorage.getItem('zedexams:signup')).not.toBeNull()
+  })
+})
+
+describe('Register — somebody already signed in with a finished account', () => {
+  it('sends a teacher home instead of starting sign-up again', async () => {
+    setAuth({ authReady: true, currentUser: { uid: 't1' }, userProfile: { role: 'teacher' } })
+    mount()
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/teacher', { replace: true }))
+    expect(screen.queryByText(/first, who is joining/i)).toBeNull()
+  })
+
+  it('leaves a half-finished sign-up on its screen', async () => {
+    sessionStorage.setItem('zedexams:signup', JSON.stringify({
+      role: 'learner', dob: '2015-06-03', isMinor: true, accountCreated: true,
+    }))
+    setAuth({ authReady: true, currentUser: { uid: 'u1' }, userProfile: { role: 'learner' } })
+    mount()
+    await waitFor(() => expect(screen.queryByText(/first, who is joining/i)).toBeNull())
+    expect(mockNavigate).not.toHaveBeenCalled()
+  })
+
+  it('never moves an account this visit is creating', async () => {
+    setAuth({ authReady: true, currentUser: null, userProfile: null })
+    const view = mount()
+    setAuth({ authReady: true, currentUser: { uid: 'new' }, userProfile: { role: 'teacher' } })
+    view.rerender(<MemoryRouter initialEntries={['/register']}><Register /></MemoryRouter>)
+    expect(screen.getByText(/first, who is joining/i)).toBeInTheDocument()
+    expect(mockNavigate).not.toHaveBeenCalled()
   })
 })

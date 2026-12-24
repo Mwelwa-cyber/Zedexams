@@ -44,9 +44,9 @@ const TeacherDashboard = lazyWithPreload(() => import('../../features/teacherHom
 const TeacherDashboardLive = lazyWithPreload(() => import('../../features/dashboardV2/pages/TeacherDashboardLive'))
 const TeacherDashboardV2 = lazyWithPreload(() => import('../../features/dashboardV2/pages/TeacherDashboardV2'))
 const TeacherHelpSupport = lazyWithPreload(() => import('../../features/dashboardV2/pages/HelpSupportPage'))
-const WelcomeToPro = lazyWithPreload(() => import('../../features/teacherHome/pages/WelcomeToPro'))
 const MySubscriptionPage = lazyWithPreload(() => import('../../features/subscription/pages/MySubscriptionPage'))
 
+const TeacherNotFound = lazyWithPreload(() => import('./TeacherNotFound'))
 const ClassListRegisterPreview = lazyWithPreload(() => import('../../features/classList/pages/ClassListRegisterPreview'))
 const ImportReviewPreview = lazyWithPreload(() =>
   import('../../features/classList/pages/ClassListRegisterPreview')
@@ -150,6 +150,12 @@ function LegacyAssessmentPaperRedirect({ suffix = '' }) {
   return <Navigate to={target} replace />
 }
 
+// A lesson plan's address without /edit opens the saved plan in My Library.
+function LessonPlanItemRedirect() {
+  const { lessonPlanId } = useParams()
+  return <Navigate to={`/teacher/library/${lessonPlanId}`} replace />
+}
+
 // The Question Bank stopped being a page of its own: it is a view inside the
 // Assessment Paper Studio, because a bank you can search but not insert from
 // made the teacher copy questions out by hand. The route stays as a redirect so
@@ -234,13 +240,14 @@ export const TEACHER_ROUTES = [
   // Legacy dashboard kept reachable during the V2 transition
   page('/teacher/classic', <TeacherDashboard />),
 
-  bare(
-    '/teacher/welcome-to-pro',
-    <ProtectedRoute requiredRole="teacher"><WelcomeToPro /></ProtectedRoute>,
-    'Full-bleed post-upgrade celebration — a deliberate interstitial, not a '
-    + 'destination in the teacher map. Reminder banners are suppressed here too '
-    + '(reminderVisibility.js).',
-  ),
+  // The old post-upgrade page drew a receipt from fixed values, whatever the
+  // teacher had really paid. The subscription page shows the real plan.
+  redirect('/teacher/welcome-to-pro', <Navigate to="/teacher/subscription" replace />),
+
+  // Addresses teachers guess: these pages live outside /teacher, or on it.
+  redirect('/teacher/settings', <Navigate to="/settings" replace />),
+  redirect('/teacher/profile', <Navigate to="/settings/profile" replace />),
+  redirect('/teacher/notifications', <Navigate to="/teacher" replace />),
 
   // ── Preview routes ────────────────────────────────────────────────
   // Mock data only; nothing here reads or writes Firestore, which is why
@@ -274,6 +281,7 @@ export const TEACHER_ROUTES = [
   // the two studios were merged into one Assessment Paper Studio (paper id +
   // query string preserved); kept as redirects so old bookmarks, dashboard
   // deep-links and saved notification links keep resolving.
+  redirect('/teacher/assessment-papers/:paperId', <LegacyAssessmentPaperRedirect suffix="/edit" />),
   redirect('/teacher/test-papers', <LegacyAssessmentPaperRedirect />),
   redirect('/teacher/test-papers/new', <LegacyAssessmentPaperRedirect suffix="/new" />),
   redirect('/teacher/test-papers/:paperId/edit', <LegacyAssessmentPaperRedirect suffix="/edit" />),
@@ -303,6 +311,7 @@ export const TEACHER_ROUTES = [
   redirect('/teacher/lesson-plans', <Navigate to="/teacher/library?type=lesson_plans" replace />),
   page('/teacher/lesson-plans/new', <StudioGate tool="lesson_plan"><LessonPlanStudio /></StudioGate>),
   page('/teacher/lesson-plans/:lessonPlanId/edit', <StudioGate tool="lesson_plan"><LessonPlanStudio /></StudioGate>),
+  redirect('/teacher/lesson-plans/:lessonPlanId', <LessonPlanItemRedirect />),
   redirect('/teacher/generate/lesson-plan', <LegacyLessonPlanStudioRedirect />),
 
   // ── Generator studios (Pro/Max — Free sees a read-only sample) ─────
@@ -386,3 +395,12 @@ export const TEACHER_ROUTES = [
   page('/teacher/register/:classId/edit', <ClassRegisterEditor />),
   page('/teacher/register/:classId/:tab', <ClassRegisterDetail />),
 ]
+
+/**
+ * Any other /teacher address: "page not found" inside the shell, so the menu
+ * stays. Kept OUT of TEACHER_ROUTES and its path out of a `path: '…'` literal
+ * because the link guards read this file as text, and a wildcard there would
+ * make every broken /teacher link look like a real page.
+ */
+const TEACHER_SPLAT = '/teacher/*'
+export const TEACHER_NOT_FOUND_ROUTE = page(TEACHER_SPLAT, <TeacherNotFound />)

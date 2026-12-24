@@ -12,11 +12,16 @@
  *   • the note's practice quiz is offered to teachers as printable PDFs
  *     (TeacherQuizTools), never as the learner's timed "Take the quiz" link;
  *   • the Page picker (Plain / Lines / Squares) starts on Lines and sets the
- *     paper of both tabs, through the learner reader's own page setting.
+ *     paper of both tabs, through the learner reader's own page setting;
+ *   • the address holds what was picked: opening a topic adds one step to the
+ *     history, a filter replaces it, and "All topics" goes back;
+ *   • with nothing in the address the page opens on the last place used on
+ *     this device, else on the teacher's own class and subject;
+ *   • the guide loads when its topic opens, and says so when it cannot.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation, useNavigationType } from 'react-router-dom'
 import seed from '../seed/grade7Seed.json'
 
 let notes = []
@@ -28,9 +33,19 @@ vi.mock('../../../hooks/useFirestore', () => ({
   useFirestore: () => ({ getQuizById: vi.fn(async () => null), getQuestions: vi.fn(async () => []) }),
 }))
 vi.mock('../../../utils/teacherLibraryService', () => ({ isFreePlanTeacher: () => false }))
+let userProfile
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ userProfile: { role: 'teacher' }, isAdmin: false }),
+  useAuth: () => ({ currentUser: { uid: 'teacher1' }, userProfile, isAdmin: false }),
 }))
+let teachingProfile
+vi.mock('../../teacherSettings', () => ({ useTeachingProfile: () => teachingProfile }))
+let loadFails = false
+vi.mock('../guides/guideIndex', async (orig) => {
+  const real = await orig()
+  return { ...real, loadGuide: (key) => (loadFails ? Promise.reject(new Error('offline')) : real.loadGuide(key)) }
+})
+const paywallShow = vi.fn()
+vi.mock('../../../engines/payment-engine/paywall', () => ({ paywall: { show: (...a) => paywallShow(...a) } }))
 
 import TeacherNotesGuides from './TeacherNotesGuides'
 import { fetchLearnerNotes } from '../lib/firestore'
@@ -45,14 +60,32 @@ const withQuiz = (doc) => ({
   blocks: doc.blocks.map((b) => (b.type === 'quiz' ? { ...b, quizId: 'quiz-democracy', quizTitle: 'Democracy Quiz' } : b)),
 })
 
-function renderPage() {
-  return render(<MemoryRouter><TeacherNotesGuides /></MemoryRouter>)
+let where
+function Where() {
+  const { pathname, search } = useLocation()
+  where = { url: pathname + search, how: useNavigationType() }
+  return null
+}
+function renderPage(url = '/teacher/notes-guides') {
+  return render(<MemoryRouter initialEntries={[url]}><Where /><TeacherNotesGuides /></MemoryRouter>)
+}
+function phone(on) {
+  window.matchMedia = (query) => ({
+    matches: query.includes('min-width') ? !on : false,
+    media: query, addEventListener() {}, removeEventListener() {},
+  })
 }
 
 describe('TeacherNotesGuides', () => {
   beforeEach(() => {
     // The Page picker is a device setting; start every test on the default.
     window.localStorage.clear()
+    window.scrollTo = vi.fn()
+    phone(false)
+    loadFails = false
+    paywallShow.mockClear()
+    userProfile = { role: 'teacher', school: 'Kabulonga Primary' }
+    teachingProfile = { loading: false, assignments: [], schoolName: 'Kabulonga Primary' }
     notes = [
       asDoc('g7sci_ss_1_1', 'democracy'),
       { id: 'flat', title: '0.1 Old flat note', subject: 'Social Studies', grade: '7', blocks: [{ type: 'paragraph', text: 'old' }] },
@@ -63,7 +96,7 @@ describe('TeacherNotesGuides', () => {
     renderPage()
     expect(await screen.findByRole('heading', { name: '1.1 What is Democracy?' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Teacher\'s Guide' }).getAttribute('aria-selected')).toBe('true')
-    expect(screen.getByText('Lesson plan, period by period')).toBeTruthy()
+    expect(await screen.findByText('Lesson plan, period by period')).toBeTruthy()
     expect(screen.getByText('Rule by the people')).toBeTruthy()
     expect(screen.getByText('Background for you')).toBeTruthy()
   })
@@ -122,7 +155,7 @@ describe('TeacherNotesGuides', () => {
     expect(await screen.findByRole('heading', { name: '5.3 Lightning' })).toBeTruthy()
     expect(screen.getByRole('note').textContent).toMatch(/Learners can't open this note/)
     expect(screen.getByRole('tab', { name: 'Teacher\'s Guide' }).getAttribute('aria-selected')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Read the first version of the note' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Read the first version of the note' })).toBeTruthy()
     // The first version of the note, from the bundle, with no quiz button.
     fireEvent.click(screen.getByRole('tab', { name: 'Learner Notes' }))
     expect(screen.getAllByText(/lightning arrester/i).length).toBeGreaterThan(0)
@@ -171,7 +204,7 @@ describe('TeacherNotesGuides', () => {
     fireEvent.click(within(picker).getByRole('radio', { name: 'Plain' }))
     expect(screen.queryByTestId('note-paper')).toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: 'Teacher\'s Guide' }))
-    expect(screen.getByTestId('guide-paper').getAttribute('data-paper')).toBe('plain')
+    expect((await screen.findByTestId('guide-paper')).getAttribute('data-paper')).toBe('plain')
 
     // The learner reader's own setting, kept on this device.
     expect(JSON.parse(window.localStorage.getItem('zx:noteReading')).page).toBe('plain')
@@ -185,5 +218,107 @@ describe('TeacherNotesGuides', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('heading', { name: '1.1 What is Democracy?' })).toBeTruthy()
     expect(screen.queryByText(/Notes could not load/)).toBeNull()
+  })
+
+  const nav = () => screen.findByRole('navigation', { name: 'Topics' })
+  const topicButton = async (name) => within(await nav()).getByRole('button', { name })
+
+  it('puts an opened topic in the address as one step, and a filter in place of the last', async () => {
+    notes = [asDoc('g7sci_ss_1_1', 'democracy'), asDoc('g7sci_ss_1_2', 'elections'), asDoc('g7math_n_1_1', 'fractions')]
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Social Studies' }))
+    expect(where).toEqual({ url: '/teacher/notes-guides?grade=7&subject=Social+Studies', how: 'REPLACE' })
+
+    fireEvent.click(await topicButton(/^1\.2 /))
+    expect(where).toEqual({ url: '/teacher/notes-guides?grade=7&subject=Social+Studies&topic=elections', how: 'PUSH' })
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: /^1\.2 / }))
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Learner Notes' }))
+    expect(where).toEqual({ url: '/teacher/notes-guides?grade=7&subject=Social+Studies&topic=elections&tab=notes', how: 'REPLACE' })
+  })
+
+  it('opens the topic and tab a link names', async () => {
+    notes = [asDoc('g7sci_ss_1_1', 'democracy'), asDoc('g7math_n_1_1', 'fractions')]
+    renderPage('/teacher/notes-guides?grade=7&topic=fractions&tab=notes')
+    expect(await screen.findByRole('heading', { level: 2, name: 'Operations on Fractions' })).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'Learner Notes' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Mathematics' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('on a phone a topic takes the screen, and All topics goes back to the list', async () => {
+    phone(true)
+    renderPage()
+    const title = () => screen.getByRole('heading', { level: 1, name: 'Notes & Guides' }).parentElement
+    fireEvent.click(await topicButton(/^1\.1 What is Democracy/))
+    expect(title().className).toContain('hidden')
+    // The lesson comes before the side cards.
+    const plan = await screen.findByText('Lesson plan, period by period')
+    expect(plan.compareDocumentPosition(screen.getByText('At a glance')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '← All topics' }))
+    await waitFor(() => expect(where).toEqual({ url: '/teacher/notes-guides', how: 'POP' }))
+    expect(title().className).not.toContain('hidden')
+    // The topic just left is offered first.
+    expect(screen.getByRole('button', { name: 'Carry on: 1.1 What is Democracy?' })).toBeTruthy()
+  })
+
+  it('opens on the last topic used on this device', async () => {
+    notes = [asDoc('g7sci_ss_1_1', 'democracy'), asDoc('g7math_n_1_1', 'fractions')]
+    window.localStorage.setItem('zedexams:notes-guides:last:teacher1',
+      JSON.stringify({ grade: '7', subject: 'Mathematics', topic: 'fractions' }))
+    renderPage()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Operations on Fractions' })).toBeTruthy()
+    expect(where.url).toBe('/teacher/notes-guides')
+  })
+
+  it('with nothing used yet, opens on the teacher\'s own class and puts their subjects first', async () => {
+    notes = [asDoc('g7sci_ss_1_1', 'democracy'), asDoc('g7math_n_1_1', 'fractions')]
+    teachingProfile = { loading: false, schoolName: '', assignments: [{ grade: 'G4', subject: 'mathematics', isActive: true }] }
+    renderPage()
+    await waitFor(() => expect(fetchLearnerNotes).toHaveBeenLastCalledWith({ grade: '4', throwOnError: true }))
+    const chips = within(await screen.findByRole('group', { name: 'Grade and subject' }))
+    await waitFor(() => expect(chips.getByRole('button', { name: 'Mathematics' }).getAttribute('aria-pressed')).toBe('true'))
+    const names = chips.getAllByRole('button').map((b) => b.textContent)
+    expect(names.indexOf('Mathematics')).toBeLessThan(names.indexOf('Social Studies'))
+    // Learners cannot open this grade's notes, and the page says so.
+    expect(screen.getByText('For teachers only for now. Learners cannot open Grade 4 notes yet.')).toBeTruthy()
+    expect(screen.queryByText(/The notes your learners read/)).toBeNull()
+  })
+
+  it('says the guide could not open, and Try again opens it', async () => {
+    loadFails = true
+    renderPage()
+    expect(await screen.findByText(/The Teacher's Guide could not open/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Print the guide' }).disabled).toBe(true)
+    loadFails = false
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Rule by the people')).toBeTruthy()
+  })
+
+  it('prints the guide with the school name, on a plan that has downloads', async () => {
+    const written = []
+    const win = { document: { open() {}, write: (h) => written.push(h), close() {}, readyState: 'loading' }, addEventListener() {} }
+    window.open = vi.fn(() => win)
+    userProfile = { role: 'teacher', teacherPlan: 'pro' }
+    const first = renderPage()
+    await screen.findByText('Rule by the people')
+    fireEvent.click(screen.getByRole('button', { name: 'Print the guide' }))
+    expect(written.join('')).toContain('Kabulonga Primary')
+    expect(written.join('')).toContain('Rule by the people')
+    first.unmount()
+
+    window.open.mockClear()
+    userProfile = { role: 'teacher' }
+    renderPage()
+    await screen.findByText('Rule by the people')
+    fireEvent.click(screen.getByRole('button', { name: 'Print the guide' }))
+    expect(window.open).not.toHaveBeenCalled()
+    expect(paywallShow).toHaveBeenCalledWith('download-locked', expect.objectContaining({ tool: 'teacher_guide' }))
+  })
+
+  it('makes a lesson plan with the topic filled in', async () => {
+    renderPage()
+    await screen.findByText('Rule by the people')
+    expect(screen.getByRole('link', { name: 'Make a lesson plan' }).getAttribute('href'))
+      .toBe('/teacher/lesson-plans/new?grade=7&subject=Social+Studies&topic=What+is+Democracy%3F&curriculum=previous')
   })
 })

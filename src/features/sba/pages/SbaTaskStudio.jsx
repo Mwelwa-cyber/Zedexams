@@ -44,6 +44,7 @@ import { useToast } from '../../../shared/components/Toast'
 import SbaTaskView from '../components/SbaTaskView'
 import SbaWorkflowNote from '../components/SbaWorkflowNote'
 import SbaCurriculumSwitch from '../components/SbaCurriculumSwitch'
+import { useSbaClass } from '../lib/useSbaClass'
 import TopicSubtopicPicker from '../../../shared/components/TopicSubtopicPicker'
 import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
@@ -54,17 +55,21 @@ const TERMS = [
   { value: 'Term 3', label: 'Term 3' },
 ]
 
-// A fresh form for a curriculum: its first grade, English, and that subject's
-// first task type (the catalogues differ between the two instruments).
-function blankForm(config) {
+// A fresh form for a curriculum: the teacher's own grade, subject and the
+// calendar's term, else its first grade and English (the catalogues differ
+// between the two instruments).
+function blankForm(config, teacherClass, termNumber) {
+  const own = teacherClass?.curriculum === config.value ? teacherClass : null
+  const grade = own?.grade || config.defaultGrade
+  const subject = own?.subject || 'english'
   return {
-    grade: config.defaultGrade,
-    subject: 'english',
+    grade,
+    subject,
     // Old curriculum keeps its original starting task; new starts at the first.
-    taskType: config.getTaskType('english', 'reading_comprehension')?.value || config.getTaskTypes('english')[0]?.value || '',
+    taskType: config.getTaskType(subject, 'reading_comprehension')?.value || config.getTaskTypes(subject, grade)[0]?.value || '',
     marks: '',
     component: '',
-    term: '',
+    term: termNumber ? `Term ${termNumber}` : '',
     topic: '',
     outcome: '',
     bloomLevel: '',
@@ -79,9 +84,13 @@ const CBC_SYLLABUS_SUBJECT = { science: 'integrated_science' }
 export default function SbaTaskStudio() {
   const { currentUser, userProfile, isAdmin } = useAuth()
   const { ensureCanGenerate } = useGenerationGate(currentUser?.uid)
-  const { curriculum, setCurriculum, autoOld, config } = useSbaCurriculum()
+  const { curriculum, setCurriculum, autoOld, chosen, config } = useSbaCurriculum()
+  const { teacherClass, context } = useSbaClass()
+  const termNumber = context?.termNumber
   const isCbc = curriculum === SBA_CURRICULUM_CBC
-  const [form, setForm] = useState(() => blankForm(config))
+  const [form, setForm] = useState(() => blankForm(config, teacherClass, termNumber))
+  // Once the teacher has changed the form, nothing may fill it in for them.
+  const touchedRef = useRef(false)
   const [status, setStatus] = useState('idle')
   const [errorMessage, setErrorMessage] = useState('')
   const [errorDetail, setErrorDetail] = useState('')
@@ -156,6 +165,7 @@ export default function SbaTaskStudio() {
     enabled: Boolean(currentUser?.uid && featureFlags?.universalDrafts !== false),
     onRestore: (payload) => {
       if (!payload?.form) return
+      touchedRef.current = true
       const { curriculum: savedCurriculum, ...savedForm } = payload.form
       const draftCurriculum = savedCurriculum || SBA_CURRICULUM_OBC
       if (draftCurriculum !== curriculum) {
@@ -187,13 +197,27 @@ export default function SbaTaskStudio() {
     // A generation still in flight belongs to the OLD curriculum: bump the run
     // token so its completion (success or failure) is discarded on arrival.
     runRef.current += 1
-    setForm({ ...blankForm(config), ...restoredFormRef.current })
+    setForm({ ...blankForm(config, teacherClass, termNumber), ...restoredFormRef.current })
     restoredFormRef.current = null
     setTask(null)
     setGenerationId(null)
     setStatus('idle')
     setWarning('')
-  }, [curriculum, config])
+  }, [curriculum, config, teacherClass, termNumber])
+
+  // The Teaching Profile can arrive after the page: an untouched form then
+  // starts again on the teacher's own class.
+  useEffect(() => {
+    if (touchedRef.current || lastCurriculumRef.current !== curriculum) return
+    if (teacherClass?.curriculum && teacherClass.curriculum !== curriculum) {
+      if (!chosen && !autoOld && (teacherClass.grade || teacherClass.subject)) setCurriculum(teacherClass.curriculum)
+      return
+    }
+    setForm((f) => {
+      const fresh = blankForm(config, teacherClass, termNumber)
+      return f.grade === fresh.grade && f.subject === fresh.subject && f.term === fresh.term ? f : fresh
+    })
+  }, [teacherClass, termNumber, curriculum, config, chosen, autoOld, setCurriculum])
 
   // Which syllabus to draw topics/outcomes from. The old SBA sits on the 2013
   // OBC curriculum; the new one on the 2023 CBC. In the old SBA, CTS has no
@@ -338,7 +362,7 @@ export default function SbaTaskStudio() {
       return
     }
     const res = lockResult.ok ? lockResult.data : (lockResult.error?.response || {
-      ok: false, error: lockResult.error?.message || 'Generation failed. Please try again.',
+      ok: false, error: lockResult.error?.message || 'We could not make the SBA task. Please try again.',
     })
     if (res.ok && res.data?.status === 'processing') {
       // The lock hook waits for a request already in flight and normally
@@ -349,7 +373,7 @@ export default function SbaTaskStudio() {
     }
     if (!res.ok) {
       setStatus('error')
-      setErrorMessage(res.error || 'Generation failed.')
+      setErrorMessage(res.error || 'We could not make the SBA task. Please try again.')
       setErrorDetail(
         [res.code && `code: ${res.code}`, res.rawMessage && `detail: ${res.rawMessage}`]
           .filter(Boolean).join(' · '),
@@ -428,7 +452,7 @@ export default function SbaTaskStudio() {
       <SeoHelmet title="SBA Studio" noIndex />
       <div className="w-full">
         <StudioPageHeader
-          eyebrow="Primary SBA Studio · Grades 5–7"
+          eyebrow={`Primary SBA Studio · Grades ${isCbc ? '4–5' : '5–7'}`}
           title="School Based Assessment tasks, the ECZ way"
           subtitle={isCbc
             ? 'One compliant task at a time — the right task type and marking scheme for Grades 4–5 under the new curriculum. No multiple choice.'
@@ -460,22 +484,22 @@ export default function SbaTaskStudio() {
 
         <div className="grid lg:grid-cols-5 gap-6">
           {/* ── Form ── */}
-          <form onSubmit={onGenerate} className="lg:col-span-2 studio-card p-5 space-y-4 self-start">
+          <form onSubmit={onGenerate} onChange={() => { touchedRef.current = true }} className="lg:col-span-2 studio-card p-5 space-y-4 self-start">
             <div className="flex justify-end">
               <DraftStatusIndicator status={draft.status} savedAt={draft.savedAt} online={draft.online} />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="studio-label">Grade</label>
-                <select value={form.grade}
+                <label className="studio-label" htmlFor="sba-grade">Grade</label>
+                <select id="sba-grade" value={form.grade}
                   onChange={(e) => setForm((f) => ({ ...f, grade: e.target.value, topic: '', outcome: '' }))}
                   className="studio-input">
                   {config.grades.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
                 </select>
               </div>
               <div>
-                <label className="studio-label">Subject</label>
-                <select value={form.subject}
+                <label className="studio-label" htmlFor="sba-subject">Subject</label>
+                <select id="sba-subject" value={form.subject}
                   onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value, topic: '', outcome: '' }))}
                   className="studio-input">
                   {config.subjects.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
@@ -484,8 +508,8 @@ export default function SbaTaskStudio() {
             </div>
 
             <div>
-              <label className="studio-label">Task type</label>
-              <select value={form.taskType} onChange={(e) => set('taskType', e.target.value)} className="studio-input">
+              <label className="studio-label" htmlFor="sba-type">Task type</label>
+              <select id="sba-type" value={form.taskType} onChange={(e) => set('taskType', e.target.value)} className="studio-input">
                 {taskTypeOptions.map((t) => (
                   <option key={t.value} value={t.value}>
                     {t.group && subjectMeta?.kind === 'language' ? `${t.group} · ` : ''}{t.label}{t.defaultMarks ? ` (${t.defaultMarks})` : ''}
@@ -496,11 +520,11 @@ export default function SbaTaskStudio() {
 
             {isCbc && markOptions.length > 0 && (
               <div>
-                <label className="studio-label">Marks</label>
-                <select value={form.marks} onChange={(e) => set('marks', e.target.value)} className="studio-input">
+                <label className="studio-label" htmlFor="sba-marks">Marks</label>
+                <select id="sba-marks" value={form.marks} onChange={(e) => set('marks', e.target.value)} className="studio-input">
                   {markOptions.map((m) => <option key={m} value={m}>{m} marks</option>)}
                 </select>
-                <p className="text-[11px] mt-1" style={{ color: 'var(--zt-text-muted)' }}>
+                <p className="text-xs mt-1" style={{ color: 'var(--zt-text-muted)' }}>
                   As allocated in the ECZ 2026 assessment schedule for this task type.
                 </p>
               </div>
@@ -508,8 +532,8 @@ export default function SbaTaskStudio() {
 
             {needsComponent && (
               <div>
-                <label className="studio-label">CTS component</label>
-                <select value={form.component}
+                <label className="studio-label" htmlFor="sba-component">CTS component</label>
+                <select id="sba-component" value={form.component}
                   onChange={(e) => setForm((f) => ({ ...f, component: e.target.value, topic: '', outcome: '' }))}
                   className="studio-input">
                   {SBA_CTS_COMPONENTS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
@@ -517,16 +541,16 @@ export default function SbaTaskStudio() {
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="studio-label">Term</label>
-                <select value={form.term} onChange={(e) => set('term', e.target.value)} className="studio-input">
+                <label className="studio-label" htmlFor="sba-term">Term</label>
+                <select id="sba-term" value={form.term} onChange={(e) => set('term', e.target.value)} className="studio-input">
                   {TERMS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
               </div>
               <div>
-                <label className="studio-label">Bloom level</label>
-                <select value={form.bloomLevel} onChange={(e) => set('bloomLevel', e.target.value)} className="studio-input">
+                <label className="studio-label" htmlFor="sba-bloom">Bloom level</label>
+                <select id="sba-bloom" value={form.bloomLevel} onChange={(e) => set('bloomLevel', e.target.value)} className="studio-input">
                   <option value="">— Any (optional) —</option>
                   {SBA_BLOOM_LEVELS.map((b) => <option key={b} value={b}>{b}</option>)}
                 </select>
@@ -549,24 +573,24 @@ export default function SbaTaskStudio() {
               topicMaxLength={160}
               subtopicMaxLength={200}
             />
-            <p className="text-[11px] -mt-2" style={{ color: 'var(--zt-text-muted)' }}>
+            <p className="text-xs -mt-2" style={{ color: 'var(--zt-text-muted)' }}>
               {isCbc
                 ? <>Topics come from the <strong>2023 (CBC)</strong> syllabus — the curriculum this SBA is assessed against.</>
                 : <>Topics come from the <strong>2013 (OBC)</strong> syllabus — the curriculum this SBA is assessed against.</>}
             </p>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="studio-label">Language</label>
-                <select value={form.language} onChange={(e) => set('language', e.target.value)} className="studio-input">
+                <label className="studio-label" htmlFor="sba-language">Language</label>
+                <select id="sba-language" value={form.language} onChange={(e) => set('language', e.target.value)} className="studio-input">
                   {TEACHER_LANGUAGES.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
                 </select>
               </div>
             </div>
 
             <div>
-              <label className="studio-label">Extra instructions <span className="font-normal opacity-70">(optional)</span></label>
-              <textarea value={form.instructions} maxLength={500} rows={2}
+              <label className="studio-label" htmlFor="sba-extra">Extra instructions <span className="font-normal opacity-70">(optional)</span></label>
+              <textarea id="sba-extra" value={form.instructions} maxLength={500} rows={2}
                 onChange={(e) => set('instructions', e.target.value)}
                 placeholder="Anything specific you want this task to cover."
                 className="studio-input" />
@@ -590,8 +614,9 @@ export default function SbaTaskStudio() {
             {handedOff && status === 'success' && task ? (
               <div className="studio-card p-5 space-y-4">
                 <div>
-                  <label className="studio-label">School name</label>
+                  <label className="studio-label" htmlFor="sba-school">School name</label>
                   <input
+                    id="sba-school"
                     type="text"
                     value={schoolName}
                     maxLength={120}
@@ -599,7 +624,7 @@ export default function SbaTaskStudio() {
                     placeholder="Your school name"
                     className="studio-input"
                   />
-                  <p className="text-[11px] mt-1" style={{ color: 'var(--zt-text-muted)' }}>
+                  <p className="text-xs mt-1" style={{ color: 'var(--zt-text-muted)' }}>
                     Pulled from your profile — edit it here and it appears on the task sheet and the download.
                   </p>
                 </div>
@@ -610,19 +635,22 @@ export default function SbaTaskStudio() {
                   </label>
                   <div className="flex gap-2 flex-wrap">
                     <button type="button" onClick={() => onExport(false)} className="studio-btn-ghost">
-                      📄 Learner copy
+                      📄 Learner copy (Word)
                     </button>
                     <button type="button" onClick={() => onExportPdf(false)} className="studio-btn-ghost">
-                      📄 Learner copy (.pdf)
+                      📄 Learner copy (PDF)
                     </button>
                     <button type="button" onClick={() => onExport(true)} className="studio-btn-primary">
-                      📄 Teacher copy (.docx)
+                      📄 Teacher copy (Word)
                     </button>
                     <button type="button" onClick={() => onExportPdf(true)} className="studio-btn-ghost">
-                      🔑 Teacher copy (.pdf)
+                      🔑 Teacher copy (PDF)
                     </button>
                   </div>
                 </div>
+                <p className="text-xs" style={{ color: 'var(--zt-text-muted)' }}>
+                  To change the wording, download the Word copy and edit it there.
+                </p>
                 {warning && (
                   <p className="text-xs rounded-lg bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2">
                     {warning}
@@ -644,7 +672,7 @@ export default function SbaTaskStudio() {
                 title="Setting your SBA task…"
                 subtitle="Task, stimulus and marking scheme, the ECZ way."
                 emptyState={
-                  <div className="rounded-xl border border-dashed theme-border bg-white/60 py-16 text-center text-sm" style={{ color: 'var(--zt-text-muted)' }}>
+                  <div className="rounded-xl border border-dashed theme-border py-16 text-center text-sm" style={{ color: 'var(--zt-text-muted)' }}>
                     Choose a subject and task type, then generate. Your ECZ-compliant SBA task appears here.
                   </div>
                 }
@@ -656,7 +684,7 @@ export default function SbaTaskStudio() {
                 onSaveToLibrary={saveToLibrary}
                 onContinueEditing={() => setHandedOff(true)}
                 onRetry={() => setStatus('idle')}
-                continueLabel="Continue to editing & export"
+                continueLabel="Continue to download"
               />
             )}
           </div>

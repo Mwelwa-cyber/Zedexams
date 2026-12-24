@@ -223,8 +223,6 @@ for (const [selector, prop, what] of SURFACES) {
 // fallback at all. These two are reviewed and deliberate: each is decorative
 // and the element stays legible without it. A NEW one needs the same review.
 const ALLOWED_INLINE = new Map([
-  ['src/features/teacherHome/pages/SchoolCalendar.jsx',
-    'a selected-card drop shadow; the card also carries a 2px solid border'],
   ['src/features/schemeOfWork/components/SchemeTermPreview.jsx',
     'a 7% tint on a restore button that also carries a dashed border and label'],
 ])

@@ -96,4 +96,13 @@ describe('useGenerationInUrl', () => {
     await waitFor(() => expect(result.current.loc.search).not.toContain('gen='))
     expect(result.current.loc.search).toContain('grade=7')
   })
+
+  it('says when the address named something that could not be opened', async () => {
+    getGeneration.mockResolvedValueOnce(null)
+    const { result } = setup('/x?gen=gone')
+    expect(result.current.gen.openFailed).toBe(false)
+    await waitFor(() => expect(result.current.gen.openFailed).toBe(true))
+    act(() => result.current.gen.rememberGeneration('g9'))
+    expect(result.current.gen.openFailed).toBe(false)
+  })
 })

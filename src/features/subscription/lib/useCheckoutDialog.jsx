@@ -3,6 +3,20 @@ import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import useFocusTrap from '../../../hooks/useFocusTrap'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
 
+// How many payment windows are open. The page behind them must not scroll. The
+// lock is on <html>, not <body>, because the pop-ups that lead here save and
+// restore the body's own value and the two would undo each other.
+let openWindows = 0
+
+function lockPageScroll() {
+  openWindows += 1
+  document.documentElement.style.overflow = 'hidden'
+  return () => {
+    openWindows -= 1
+    if (openWindows === 0) document.documentElement.style.overflow = ''
+  }
+}
+
 /**
  * Keyboard and Android-back behaviour for the payment windows (UpgradeModal,
  * PlayUpgradePanel, TopUpModal).
@@ -27,6 +41,8 @@ export default function useCheckoutDialog({ label, onClose, inProgress, leaveMes
   const panelRef = useRef(null)
   const [asking, setAsking] = useState(false)
   const showPrompt = asking && inProgress
+
+  useEffect(() => lockPageScroll(), [])
 
   useFocusTrap(panelRef, {
     active: !showPrompt,

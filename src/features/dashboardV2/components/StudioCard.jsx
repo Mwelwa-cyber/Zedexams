@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
+import ProTag from './ProTag'
 import useGlassTile from '../../../hooks/useGlassTile'
 import '../../../shared/components/glassSurface.css'
 import './teacherWorkspaceSection.css'
@@ -17,14 +18,17 @@ import './teacherWorkspaceSection.css'
  * type, tighter padding. The surface, the hover, the press, the sheen and
  * the badge shimmer are the glass recipe's in both.
  *
+ * `locked` shows the "Pro" tag in the badge's place: this plan opens the tool
+ * as a sample. The tile stays, and its link still works.
+ *
  * The artwork has NO container: it sits directly on the card under a radial
  * glow in the section's accent. A rounded box behind a cut-out icon puts a
  * second, harder-edged tile inside the glass one — the tile the artwork was
  * re-cut to stop drawing.
  */
-export default function StudioCard({ studio, badge, pending = false, compact = false }) {
+export default function StudioCard({ studio, badge, pending = false, compact = false, locked = false }) {
   const Icon = studio.icon
-  const badgeLabel = badge ? `, ${badge.label}` : ''
+  const badgeLabel = locked ? ', needs the Pro plan' : badge ? `, ${badge.label}` : ''
   const tileRef = useGlassTile()
   return (
     <Link
@@ -53,10 +57,12 @@ export default function StudioCard({ studio, badge, pending = false, compact = f
             <Icon size={22} strokeWidth={1.9} />
           )}
         </span>
-        {pending ? (
+        {locked ? (
+          <ProTag />
+        ) : pending ? (
           <span className="tws-pill is-skeleton" aria-hidden="true" />
         ) : badge?.type === 'saved' ? (
-          <span className="tws-pill kind-saved" aria-hidden="true">{badge.count} SAVED</span>
+          <span className="tws-pill kind-saved" aria-hidden="true">{badge.count}<span className="tws-pill-word">&nbsp;SAVED</span></span>
         ) : badge?.type === 'new' ? (
           <span className="tws-pill kind-new glass-badge-shimmer" aria-hidden="true">NEW</span>
         ) : badge?.type === 'warning' ? (

@@ -29,10 +29,10 @@ describe('SubtopicLessonsPanel', () => {
       />,
     )
     // Header badge.
-    expect(screen.getByText('1/4')).toBeInTheDocument()
+    expect(screen.getByText('1 of 4 made')).toBeInTheDocument()
     // Created summary mentions the code + name.
     expect(screen.getByText(/O\.1\.2\.1 The External Human Body Parts/)).toBeInTheDocument()
-    expect(screen.getByText(/1 of 4/)).toBeInTheDocument()
+    expect(screen.getByText('1 of 4')).toBeInTheDocument()
   })
 
   it('renders a Create button for missing lessons and fires onCreateLesson', () => {
@@ -93,6 +93,6 @@ describe('SubtopicLessonsPanel', () => {
         expectedCount={2}
       />,
     )
-    expect(screen.getByText('1 of 2 lessons taught')).toBeInTheDocument()
+    expect(screen.getByText('1 of 2 taught')).toBeInTheDocument()
   })
 })

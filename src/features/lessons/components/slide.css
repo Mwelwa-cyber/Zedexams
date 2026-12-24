@@ -1,0 +1,28 @@
+/*
+ * The colours of a slide. A slide is a picture of a slide: it is light in every
+ * theme, on the teacher's pages and in the learner's player. Night repaints the
+ * Tailwind colour classes (`text-gray-700`, `bg-emerald-50`, pale gradients), so
+ * SlideRenderer takes every colour from these classes instead.
+ */
+.ls-slide {
+  --ls-from: #ecfdf5; --ls-to: #f0f9ff; --ls-line: #a7f3d0; --ls-accent: #047857; --ls-solid: #047857;
+  border: 1px solid var(--ls-line);
+  background: linear-gradient(to bottom right, var(--ls-from), #ffffff, var(--ls-to));
+  color: #111827;
+}
+.ls-slide[data-slide-theme='bright'] { --ls-from: #f0f9ff; --ls-to: #fffbeb; --ls-line: #bae6fd; --ls-accent: #0369a1; --ls-solid: #0369a1; }
+.ls-slide[data-slide-theme='sunrise'] { --ls-from: #fffbeb; --ls-to: #fff1f2; --ls-line: #fde68a; --ls-accent: #b45309; --ls-solid: #b45309; }
+.ls-slide[data-slide-theme='focus'] { --ls-from: #eef2ff; --ls-to: #f0fdfa; --ls-line: #c7d2fe; --ls-accent: #4338ca; --ls-solid: #4338ca; }
+
+.ls-slide .ls-ink { color: #111827; }
+.ls-slide .ls-body { color: #374151; }
+.ls-slide .ls-quiet { color: #4b5563; }
+.ls-slide .ls-accent { color: var(--ls-accent); }
+.ls-slide .ls-solid { background: var(--ls-solid); color: #ffffff; }
+.ls-slide .ls-panel { background: #ffffff; border: 1px solid #e5e7eb; }
+.ls-slide .ls-chip { background: #ffffff; color: #374151; border: 1px solid #e5e7eb; }
+.ls-slide .ls-example { background: #ffffff; border: 1px solid #fde68a; }
+.ls-slide .ls-example-label { color: #b45309; }
+.ls-slide .ls-good { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+.ls-slide .ls-note { background: #f0f9ff; border: 1px solid #bae6fd; color: #075985; }
+.ls-slide .ls-art { background: linear-gradient(to bottom right, #e0f2fe, #ffffff, #d1fae5); border: 1px solid #e5e7eb; }

@@ -16,6 +16,7 @@ vi.mock('../../../contexts/PlatformSettingsContext', () => ({
 // Sign-in recording touches Firebase and is not under test here.
 vi.mock('../hooks/useLoginSessionRecorder', () => ({ default: () => {} }))
 vi.mock('./TeacherTopBar', () => ({ default: () => <div data-testid="topbar" /> }))
+vi.mock('./TeacherNotifications', () => ({ default: () => null }))
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({
     isTeacher: true,

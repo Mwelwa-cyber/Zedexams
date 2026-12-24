@@ -69,7 +69,7 @@ export default function DiagramFixupPanel({ sections, subject, questionNumbers, 
       const { url } = await generateDiagram({ prompt: job.brief, provider })
       attach(job, url)
     } catch (err) {
-      setErrors((e) => ({ ...e, [key]: err?.message || 'Generation failed.' }))
+      setErrors((e) => ({ ...e, [key]: err?.message || 'Could not make the picture. Please try again.' }))
     } finally {
       setBusyKey(null)
     }

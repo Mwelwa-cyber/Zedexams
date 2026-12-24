@@ -97,7 +97,7 @@ export function aiPrefsPromptLines(userProfile) {
   return lines
 }
 
-// Saved current period (Teacher Settings → My Teaching → Calendar) in the
+// Current period saved on the old Settings > Calendar page (removed 2026-12), in the
 // shapes the consumers use: `term` is the generator studios' CURRICULUM_TERMS
 // value ('1'|'2'|'3', '' when unset), `termLabel` the classTerms display
 // ('Term 1'), `academicYear` the year string. Gated by AI Memory like every
@@ -121,6 +121,15 @@ export function preferredDifficulty(userProfile, kind) {
   if (!autoSeedEnabled(userProfile)) return 'mixed'
   const prefs = normalizeTeacherPreferences(userProfile?.teacherPreferences)
   return kind === 'homework' ? prefs.ai.homeworkDifficulty : prefs.ai.assessmentDifficulty
+}
+
+// The saved test paper difficulty as the "Create paper" window's own starting
+// choice (DIFFICULTY_PRESETS in assessmentStudio/lib/blueprintSummary.js).
+// 'mixed' is also what a teacher who never chose has, so it stays "Usual for
+// this level" and nobody's papers change by themselves.
+const PAPER_PRESET_FOR = { easy: 'gentler', mixed: 'band', hard: 'harder' }
+export function paperDifficultyPreset(userProfile) {
+  return PAPER_PRESET_FOR[preferredDifficulty(userProfile, 'assessment')] || 'band'
 }
 
 // Convenience for hero/summary surfaces: { classes, subjects }.

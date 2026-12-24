@@ -290,6 +290,18 @@ function reset() {
     ok("valid: not failed", calls.fail.length === 0);
   }
 
+  // 1b. The term printed is the teacher's, not the model's.
+  reset();
+  {
+    claudeImpl = async () => ({parsed: {__valid: true, header: {term: "2"}}, text: "raw", usage: {}, model: "m"});
+    const picked = await runSbaTask({uid: "u1", rawInputs: {...INPUTS, term: "Term 3"}, apiKey: "k", idempotencyKey: IDK});
+    ok("term: the chosen term is kept", picked.task.header.term === "Term 3");
+    reset();
+    claudeImpl = async () => ({parsed: {__valid: true, header: {term: "2"}}, text: "raw", usage: {}, model: "m"});
+    const none = await runSbaTask({uid: "u1", rawInputs: INPUTS, apiKey: "k", idempotencyKey: IDK});
+    ok("term: none chosen, none printed", none.task.header.term === "");
+  }
+
   // 2. Provider throws → failed + refund + fail-op, error rethrown.
   reset();
   {

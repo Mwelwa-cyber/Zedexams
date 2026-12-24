@@ -1,4 +1,4 @@
-import { ChartNoAxesColumnIncreasing, Moon, Sun, Sunset } from 'lucide-react'
+import { FileText, Moon, Sun, Sunset } from 'lucide-react'
 import CopperButton from './CopperButton'
 import useGlassTile from '../../../hooks/useGlassTile'
 import '../../../shared/components/glassSurface.css'
@@ -8,21 +8,12 @@ import heroDesk from '../../../assets/teacher/hero-desk.webp'
 
 const PART_ICON = { morning: Sun, afternoon: Sun, evening: Moon }
 
-/* Context-aware subline, matching the legacy hero: name the last-opened
-   subject and how stale it is, falling back to the generic line. */
-function sublineFor(lastOpened) {
-  if (!lastOpened?.subject) return 'Here’s what’s happening with your teaching.'
-  const days = lastOpened.agoDays
-  if (!Number.isFinite(days)) return 'Here’s what’s happening with your teaching.'
-  if (days <= 0) return `You worked on ${lastOpened.subject} today. Keep it up!`
-  return `${lastOpened.subject} hasn’t been updated for ${days} day${days === 1 ? '' : 's'}.`
-}
-
 /**
- * lastOpened: { subject, grade, ago, agoDays?, to } | null — null renders a
- * start-your-first-document inset instead of LAST OPENED.
+ * lastOpened: { title, type, grade, ago, to } | null — null renders a
+ * start-your-first-document inset. While `loading`, a grey block stands in for
+ * both: a teacher with fifty plans must not be asked to make a first one.
  */
-export default function GreetingHero({ greeting, lastOpened, ctaState = 'default', onContinue }) {
+export default function GreetingHero({ greeting, lastOpened, loading = false, ctaState = 'default', onContinue }) {
   const PartIcon = PART_ICON[greeting.part] || Sunset
   // Dark-glass press feedback for the inset; specular/sheen stay off — the
   // hero supports the workspace tiles, it doesn't compete with them.
@@ -32,7 +23,7 @@ export default function GreetingHero({ greeting, lastOpened, ctaState = 'default
   // its CTA. The CopperButton remains the accessible control; clicks that
   // originate on it are left alone so the action never fires twice.
   const onInsetClick = (e) => {
-    if (e.target.closest('button')) return
+    if (loading || e.target.closest('button')) return
     onContinue?.()
   }
 
@@ -50,34 +41,41 @@ export default function GreetingHero({ greeting, lastOpened, ctaState = 'default
           {greeting.name}
           <span className="tdv2-hero-wave" aria-hidden="true">👋</span>
         </h1>
-        <p className="tdv2-hero-sub">{sublineFor(lastOpened)}</p>
+        <p className="tdv2-hero-sub">Here’s what’s happening with your teaching.</p>
       </div>
 
       <div className="tdv2-hero-inset glass-dark-inset" ref={insetRef} onClick={onInsetClick}>
         <span className="tdv2-hero-inset-icon" aria-hidden="true">
-          <ChartNoAxesColumnIncreasing size={22} strokeWidth={2} />
+          <FileText size={22} strokeWidth={2} />
         </span>
-        {lastOpened ? (
+        {loading ? (
+          <span className="tdv2-hero-inset-loading" role="status">
+            <span className="sr-only">Loading your last document…</span>
+            <span aria-hidden="true" />
+            <span aria-hidden="true" />
+          </span>
+        ) : lastOpened ? (
           <>
             <span style={{ minWidth: 0, flex: 1 }}>
-              <span className="tdv2-hero-inset-label">Last opened</span>
-              <br />
-              <span className="tdv2-hero-inset-title">{lastOpened.subject}</span>
-              <br />
-              <span className="tdv2-hero-inset-meta">{lastOpened.grade}</span>
+              <span className="tdv2-hero-inset-label">Your last document</span>
+              <span className="tdv2-hero-inset-title">{lastOpened.title}</span>
+              <span className="tdv2-hero-inset-meta">
+                {[
+                  lastOpened.type,
+                  lastOpened.grade,
+                  lastOpened.ago ? `Saved ${lastOpened.ago}` : '',
+                ].filter(Boolean).join(' · ')}
+              </span>
             </span>
-            <span className="tdv2-hero-inset-ago">{lastOpened.ago}</span>
             <CopperButton state={ctaState} onClick={onContinue}>
-              Continue plan
+              Open
             </CopperButton>
           </>
         ) : (
           <>
             <span style={{ minWidth: 0, flex: 1 }}>
               <span className="tdv2-hero-inset-label">Get started</span>
-              <br />
-              <span className="tdv2-hero-inset-title">Create your first document</span>
-              <br />
+              <span className="tdv2-hero-inset-title">Make your first document</span>
               <span className="tdv2-hero-inset-meta">Plan a lesson in a few minutes</span>
             </span>
             <CopperButton state={ctaState} onClick={onContinue}>

@@ -212,6 +212,18 @@
   background: color-mix(in srgb, var(--green) 14%, var(--surface));
   color: #14683c;
 }
+/* A tool the Free plan opens as a sample. */
+.tws-pill.kind-pro {
+  gap: 4px;
+  font-size: 11.5px;
+  background: var(--copper-tint);
+  color: var(--copper-text);
+}
+/* On the narrowest phones the number alone; the link's label says "saved". */
+@media (max-width: 359px) {
+  .tws-card.is-compact .tws-pill-word { display: none; }
+  .tws-card.is-compact .kind-pro svg { display: none; }
+}
 .tws-pill.kind-new {
   background: linear-gradient(120deg, var(--copper-hover), var(--copper-bright, #f08c3f));
   color: var(--zt-on-accent);

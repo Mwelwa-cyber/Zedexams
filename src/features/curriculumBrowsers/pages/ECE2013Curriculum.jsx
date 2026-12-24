@@ -199,7 +199,7 @@ export default function ECE2013Curriculum() {
               <thead>
                 <tr>
                   {['Learning Area', 'Time / Week'].map(h => (
-                    <th key={h} className="border-b theme-border px-4 py-2 text-left text-[11px] font-black uppercase tracking-[0.06em]"
+                    <th key={h} className="border-b theme-border px-2 sm:px-4 py-2 text-left text-[11px] font-black uppercase tracking-[0.06em]"
                       style={{ background: 'rgba(212, 160, 23, 0.16)', color: 'var(--warning-fg)' }}>
                       {h}
                     </th>
@@ -209,13 +209,13 @@ export default function ECE2013Curriculum() {
               <tbody>
                 {TIME_ROWS.map(([area, time], i) => (
                   <tr key={area} className={i % 2 === 1 ? 'theme-bg-subtle' : ''}>
-                    <td className="border-b theme-border px-4 py-2 theme-text font-bold">{area}</td>
-                    <td className="border-b theme-border px-4 py-2 theme-text whitespace-nowrap">{time}</td>
+                    <td className="border-b theme-border px-2 sm:px-4 py-2 theme-text font-bold">{area}</td>
+                    <td className="border-b theme-border px-2 sm:px-4 py-2 theme-text sm:whitespace-nowrap">{time}</td>
                   </tr>
                 ))}
                 <tr style={{ background: 'rgba(212, 160, 23, 0.16)' }}>
-                  <td className="px-4 py-2 text-sm font-black" style={{ color: 'var(--warning-fg)' }}>Total</td>
-                  <td className="px-4 py-2 text-sm font-black" style={{ color: 'var(--warning-fg)' }}>15 hours</td>
+                  <td className="px-2 sm:px-4 py-2 text-sm font-black" style={{ color: 'var(--warning-fg)' }}>Total</td>
+                  <td className="px-2 sm:px-4 py-2 text-sm font-black" style={{ color: 'var(--warning-fg)' }}>15 hours</td>
                 </tr>
               </tbody>
             </table>

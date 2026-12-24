@@ -560,7 +560,7 @@ export default function TeachingProfilePanel() {
         <ul className="tset-tp-tools">
           <ToolRow icon={CalendarDays} label="School Calendar" status={calendarOk ? 'Connected' : 'Unavailable'} ok={calendarOk} to="/teacher/calendar" action="View calendar" />
           <ToolRow icon={Clock} label="Class Timetable" status={timetableConnected ? 'Connected' : 'Not connected'} ok={timetableConnected} to="/teacher/generate/class-timetable" action={timetableConnected ? 'Open timetable' : 'Connect timetable'} />
-          <ToolRow icon={ClipboardList} label="Curriculum" status="Connected" ok to="/settings/curriculum" action="View curriculum" />
+          <ToolRow icon={ClipboardList} label="Curriculum" status="Connected" ok to="/teacher/syllabi" action="Open syllabi" />
           <ToolRow icon={BookOpen} label="Schemes of Work" status={`${activeAssignments.length} subject${activeAssignments.length === 1 ? '' : 's'}`} ok={activeAssignments.length > 0} to="/teacher/generate/scheme-of-work" action="Open Schemes" />
         </ul>
       </section>

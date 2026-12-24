@@ -8,7 +8,7 @@
  *    reach the accessibility tree);
  *  - the expander section gets the neutral "more" modifier.
  */
-import { describe, it, expect } from 'vitest'
+import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import TeacherWorkspaceSection from './TeacherWorkspaceSection'
@@ -20,12 +20,34 @@ vi.mock('../../../contexts/PlatformSettingsContext', () => ({
   usePlatformSettings: () => ({ settings: { featureFlags: {} }, loaded: true, live: true }),
 }))
 
+let auth = {}
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => auth }))
+beforeEach(() => { auth = {} })
+
 const renderSection = (props = {}) =>
   render(
     <MemoryRouter>
       <TeacherWorkspaceSection {...props} />
     </MemoryRouter>,
   )
+
+describe('the Pro tag', () => {
+  it('marks what the Free plan opens as a sample, and keeps the tile', () => {
+    auth = { userProfile: { role: 'teacher', teacherPlan: 'free' } }
+    const { container, getByRole } = renderSection()
+    expect(getByRole('link', { name: /^Weekly Forecast, needs the Pro plan/ })).toBeInTheDocument()
+    expect(getByRole('link', { name: /^Lesson Plans\./ })).toBeInTheDocument()
+    expect(container.querySelector('.tws-pill.kind-pro')).toHaveTextContent('Pro')
+  })
+
+  it('is not there for a Pro teacher, or before the plan is known', () => {
+    const { container, unmount } = renderSection()
+    expect(container.querySelector('.kind-pro')).toBeNull()
+    unmount()
+    auth = { userProfile: { role: 'teacher', teacherPlan: 'pro' } }
+    expect(renderSection().container.querySelector('.kind-pro')).toBeNull()
+  })
+})
 
 describe('TeacherWorkspaceSection glass tiles', () => {
   it('gives each category section its glass-panel accent class', () => {

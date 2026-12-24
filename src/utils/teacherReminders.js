@@ -1,8 +1,6 @@
 import { titleForGeneration } from './teacherLibraryService'
 import { isToolAvailable } from '../config/studioAvailability'
 
-export const SEEN_REMINDERS_KEY = (uid) => `teacher:bellSeen:${uid}`
-
 export function toMs(t) {
   if (!t) return 0
   if (typeof t.toDate === 'function') return t.toDate().getTime()
@@ -12,33 +10,36 @@ export function toMs(t) {
 // A reminder must lead somewhere the reader can do what it asks: `isAvailable`
 // answers whether a studio is offered, and only an admin (`isAdmin`) can open
 // the Quiz Editor that finishes a draft quiz.
+//
+// Give it only lists that really loaded: an unread library looks like an empty
+// one, and would tell a teacher with fifty plans to make a first one.
 export function buildReminders({
-  generations = [], quizzes = [], isAvailable = isToolAvailable, isAdmin = false,
+  generations = [], papers = [], quizzes = [], isAvailable = isToolAvailable, isAdmin = false,
 }) {
   const now = Date.now()
   const DAY = 24 * 60 * 60 * 1000
   const out = []
 
-  const lastGen = generations[0]
-  const daysSinceLastGen = lastGen ? Math.floor((now - toMs(lastGen.createdAt)) / DAY) : null
+  const lastPlan = generations.find((g) => g.tool === 'lesson_plan')
+  const daysSincePlan = lastPlan ? Math.floor((now - toMs(lastPlan.createdAt)) / DAY) : null
 
-  if (lastGen && daysSinceLastGen >= 7) {
+  if (lastPlan && daysSincePlan >= 7) {
     out.push({
       id: 'inactive',
       tone: 'warn',
-      title: 'It has been a while',
-      body: `Your last plan was ${daysSinceLastGen} day${daysSinceLastGen === 1 ? '' : 's'} ago. Block 10 minutes today to draft the next one.`,
+      title: 'Plan your next lesson',
+      body: `You last made a lesson plan ${daysSincePlan} days ago.`,
       to: '/teacher/lesson-plans/new',
       cta: 'Plan a lesson',
     })
   }
 
-  if (!lastGen && (quizzes?.length ?? 0) === 0) {
+  if (generations.length === 0 && papers.length === 0 && quizzes.length === 0) {
     out.push({
       id: 'getting-started',
       tone: 'info',
       title: 'Get started',
-      body: 'Generate your first CBC-aligned lesson plan in under a minute.',
+      body: 'Make your first lesson plan. It takes a few minutes.',
       to: '/teacher/lesson-plans/new',
       cta: 'Start',
     })
@@ -58,7 +59,7 @@ export function buildReminders({
     out.push({
       id: `notes-${planWithoutNotes.id}`,
       tone: 'info',
-      title: 'Generate matching notes',
+      title: 'Make matching notes',
       body: `Turn “${titleForGeneration(planWithoutNotes)}” into delivery notes for class.`,
       to: `/teacher/library/${planWithoutNotes.id}`,
       cta: 'Open plan',
@@ -84,10 +85,10 @@ export function buildReminders({
     out.push({
       id: 'streak',
       tone: 'good',
-      title: `${recent.length} items in 3 days — nice streak!`,
-      body: 'Open the library to review and share with your class.',
+      title: `${recent.length} documents in 3 days`,
+      body: 'Good work. They are all in My Library.',
       to: '/teacher/library',
-      cta: 'View library',
+      cta: 'Open My Library',
     })
   }
 

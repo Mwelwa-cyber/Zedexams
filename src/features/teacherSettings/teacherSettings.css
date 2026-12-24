@@ -708,13 +708,36 @@
 [data-theme='night'] .studio-theme .tset-savebar__status--saved { color: #5FD09A; }
 [data-theme='night'] .studio-theme .tset-savebar__status--error { color: #F1A08C; }
 
-/* The mobile bottom dock is fixed to the bottom on small screens; lift
-   the sticky save bar above it so Save is never hidden under the nav. */
-@media (max-width: 1023.98px) {
+/* Holds the bar's place while it is not drawn, so the end of the form does not
+   jump when it appears. */
+.studio-theme .tset-savebar-space { height: 66px; margin-top: 4px; }
+
+/* Phones (the bottom menu shows below 768px): lift the bar above the menu, and
+   keep it to one thin line. */
+@media (max-width: 767.98px) {
   .studio-theme .tset-savebar {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 5.25rem);
+    gap: 8px;
+    padding: 4px 4px 4px 14px;
+    border-radius: 14px;
   }
+  .studio-theme .tset-savebar .tset-btn { flex: 0 0 auto; min-height: 44px; padding: 8px 18px; }
+  .studio-theme .tset-savebar-space { height: 55px; }
 }
+
+/* What goes with a deleted account (Security). */
+.studio-theme .tset-delete-note { margin-bottom: 14px; padding: 12px 14px; border: 1.5px solid #f3cdcd; border-radius: 14px; color: var(--zt-text); font-size: 13.5px; line-height: 1.5; }
+.studio-theme .tset-delete-note p { margin: 0; }
+.studio-theme .tset-delete-note ul { margin: 6px 0 10px; padding-left: 20px; list-style: disc; }
+.studio-theme .tset-delete-note .tset-btn { min-height: 44px; }
+
+/* "Save your changes?" */
+.studio-theme .tset-unsaved { max-width: 420px; }
+.studio-theme .tset-unsaved .tset-section__title { margin: 4px 0 8px; font-size: 19px; }
+.studio-theme .tset-unsaved__text { margin: 0; color: var(--zt-text); font-size: 14.5px; line-height: 1.5; }
+.studio-theme .tset-unsaved__wait:not(:empty) { margin-top: 10px; font-weight: 700; }
+.studio-theme .tset-unsaved__actions { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+.studio-theme .tset-unsaved__actions .tset-btn { width: 100%; justify-content: center; }
 
 /* Calm stat rows for AI Memory / Subscription (no gauges). */
 .studio-theme .tset-usage-row {
@@ -1541,8 +1564,10 @@
 .studio-theme .tset-ttb-import-row__assignment { margin-top: 8px; }
 
 @media (max-width: 640px) {
-  .studio-theme .tset-ttb-actions { flex-direction: column; align-items: stretch; }
-  .studio-theme .tset-ttb-actions__status { margin-left: 0; }
+  /* Two by two, so the week starts on the first screen. */
+  .studio-theme .tset-ttb-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .studio-theme .tset-ttb-actions .tset-btn { min-height: 44px; padding: 7px 8px; text-align: center; line-height: 1.2; }
+  .studio-theme .tset-ttb-actions__status { margin-left: 0; grid-column: 1 / -1; }
   .studio-theme .tset-ttb-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .studio-theme .tset-ttb-viewhead { flex-direction: column; align-items: flex-start; }
 }

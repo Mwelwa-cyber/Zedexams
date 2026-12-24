@@ -308,7 +308,7 @@ export const MORE_GROUPS = [
         img: iconLibrary,
         tone: 'slate',
         badge: null,
-        title: 'Recovery Centre',
+        title: 'Drafts',
         tagline: 'Every unfinished draft across your studios — resume or clear it out.',
         to: '/teacher/drafts',
       },

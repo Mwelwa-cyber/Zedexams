@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { STUDIO_CATEGORIES, TEACHER_STUDIOS } from '../../../shared/constants/teacherStudios'
-import { filterStudiosByPermission, resolveBadge } from '../../../shared/utils/teacherLauncherCore'
+import { badgeIsPending, filterStudiosByPermission, resolveBadge } from '../../../shared/utils/teacherLauncherCore'
 import useStudioAvailability from '../../../hooks/useStudioAvailability'
+import usePlanLocks from '../hooks/usePlanLocks'
 import StudioCard from './StudioCard'
 import '../../../shared/components/glassSurface.css'
 
@@ -48,7 +49,8 @@ export function groupStudiosByCategory(studios, categories = STUDIO_CATEGORIES) 
  * screen both render THIS, so a tool looks the same wherever a teacher
  * meets it. Empty groups are skipped.
  */
-export default function StudioGroupPanels({ groups, savedCounts = null, warnings = [] }) {
+export default function StudioGroupPanels({ groups, savedCounts = null, warnings = [], loading = false }) {
+  const { studioLocked } = usePlanLocks()
   const warningSet = useMemo(() => new Set(warnings), [warnings])
   return groups.filter((g) => g.studios.length > 0).map((group) => (
     <section
@@ -63,6 +65,8 @@ export default function StudioGroupPanels({ groups, savedCounts = null, warnings
             key={studio.id}
             studio={studio}
             badge={resolveBadge(studio, savedCounts, { warnings: warningSet })}
+            pending={loading && badgeIsPending(studio, savedCounts)}
+            locked={studioLocked(studio)}
             compact
           />
         ))}

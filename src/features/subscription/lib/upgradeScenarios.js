@@ -18,6 +18,8 @@
 // never render — pass { native: true } and the resolver strips them.
 
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
+import { DAILY_LIMITS, PLAN_LIMITS } from '../../../engines/payment-engine/teacherPlans'
+import { FREE_TEACHER_SENTENCE, capitalizeFirst, lowerFirst } from '../../../engines/payment-engine/featureWords'
 
 export const UPGRADE_REASONS = ['feature-locked', 'monthly-limit', 'daily-cap', 'max-feature', 'download-locked', 'ai-locked']
 
@@ -27,19 +29,16 @@ export const UPGRADE_REASONS = ['feature-locked', 'monthly-limit', 'daily-cap', 
 const TOPUP_SECONDARY = { action: 'topup', label: 'Pay K25 — one extra now' }
 
 const PRO_BENEFITS = [
-  'More AI generations every day',
+  `Up to ${DAILY_LIMITS.pro} made with AI a day`,
   'Unbranded Word & PDF downloads',
   'More schemes of work and tests, plus SBA tasks',
 ]
 
 const MAX_BENEFITS = [
-  'Unlimited test & exam papers with marking schemes',
-  'The highest daily generation allowance',
+  `Up to ${PLAN_LIMITS.max.assessment} assessment papers a month, with marking keys`,
+  `Up to ${DAILY_LIMITS.max} made with AI a day`,
   'Everything in Pro included',
 ]
-
-const capitalize = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
-const lower = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s)
 
 // "K59/mo" — derived from the canonical catalogue, never hard-coded here.
 function shortPrice(planId) {
@@ -79,7 +78,7 @@ const TOOL_DESCRIPTIONS = {
   worksheet:
     'Your saved work is safe. Upgrade to continue creating worksheets, lesson plans and other teaching materials.',
   scheme_of_work:
-    'Your saved work is safe. Upgrade to generate complete, CBC-aligned schemes of work for the whole term.',
+    'Your saved work is safe. Upgrade to make schemes of work for the whole term.',
   notes:
     'Your saved work is safe. Upgrade to continue preparing teacher notes and other teaching materials.',
 }
@@ -118,23 +117,23 @@ function nextMonthStart(now = new Date()) {
 function limitScenario(kind, feature, ctx, { native = false } = {}) {
   const used = Number(ctx.used || 0)
   const limit = Number(ctx.limit || 0)
-  const planLabel = ctx.planLabel || capitalize(ctx.plan)
+  const planLabel = ctx.planLabel || capitalizeFirst(ctx.plan)
   const target = ctx.upgradeTo === 'pro' || ctx.upgradeTo === 'max' ? ctx.upgradeTo : null
   const targetName = target === 'max' ? 'Max' : 'Pro'
   const upgradeLimit = Number(ctx.upgradeLimit) || 0
-  const noun = lower(feature) || 'documents'
+  const noun = lowerFirst(feature) || 'documents'
 
   let heading
   let description
   let note
   if (kind === 'daily') {
-    heading = `You've used all ${limit} of today's generations`
+    heading = `You've made ${used} of ${limit} with AI today`
     description =
-      `Your ${planLabel} plan allows ${limit} generations a day, across all studios. ` +
-      `You've used ${used} today. Your saved work is safe.`
+      `Your ${planLabel} plan lets you make ${limit} things with AI a day, across all studios. ` +
+      'Your saved work is safe.'
     const at = Number(ctx.resetsAt) > 0 ? clockOf(Number(ctx.resetsAt)) : null
-    note = at ? `Your daily allowance starts again at ${at}.` : 'Your daily allowance starts again tomorrow.'
-    if (target && upgradeLimit) description += ` The ${targetName} plan allows ${upgradeLimit} a day.`
+    note = at ? `The next day starts at ${at}.` : 'You can make more tomorrow.'
+    if (target && upgradeLimit) description += ` The ${targetName} plan lets you make ${upgradeLimit} a day.`
   } else if (ctx.plan === 'trial') {
     // The free trial is a small taste, not a month: say what it included and
     // what Pro gives, with the price (operator decision, 2026-12-14). Native
@@ -187,11 +186,11 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
   if (reason === 'feature-locked') {
     scenario = proScenario({
       icon: '🔒',
-      tag: '✦ Pro studio',
-      heading: `${capitalize(feature) || 'This studio'} is a Pro studio`,
+      tag: '✦ Pro and Max',
+      heading: `Unlock ${lowerFirst(feature) || 'this studio'}`,
       description:
         TOOL_DESCRIPTIONS[ctx.tool] ||
-        `Your saved work is safe. Upgrade to unlock ${lower(feature) || 'this studio'} and every other core teacher studio.`,
+        `This studio is part of the Pro and Max plans. ${FREE_TEACHER_SENTENCE}`,
       secondary: null,
     })
   } else if (reason === 'monthly-limit') {
@@ -200,7 +199,9 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
       : proScenario({
         icon: '📄',
         tag: '⏱ Monthly limit reached',
-        heading: `You've reached this month's ${lower(feature) || 'generation'} limit`,
+        heading: feature
+          ? `You've reached this month's ${lowerFirst(feature)} limit`
+          : "You've reached this month's limit",
         description:
           TOOL_DESCRIPTIONS[ctx.tool] ||
           'Your saved work is safe. Upgrade to continue preparing teaching materials without interruption.',
@@ -214,10 +215,10 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
       ? limitScenario('daily', feature, ctx, { native })
       : proScenario({
         icon: '⏳',
-        tag: '⏱ Daily cap reached',
-        heading: "You've used today's generations",
+        tag: '⏱ Daily limit reached',
+        heading: "You've reached today's limit for making work with AI",
         description:
-          'Your work is saved. Upgrade for a higher daily allowance, or come back tomorrow when it resets.',
+          'Your work is saved. Upgrade to make more each day, or come back tomorrow.',
         secondary: TOPUP_SECONDARY,
       })
   } else if (reason === 'download-locked') {
@@ -256,9 +257,9 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
     scenario = {
       ...PLAN_TARGETS.max,
       icon: '🦅',
-      tag: '🦅 Max studio',
-      heading: `${capitalize(feature) || 'Full papers'} are a Max studio`,
-      description: `You've used this month's free ${lower(feature) || 'paper'}. Your saved work is safe — Max unlocks unlimited full papers with complete marking schemes.`,
+      tag: '🦅 Max plan',
+      heading: `Unlock more ${lowerFirst(feature) || 'full papers'}`,
+      description: `You've used this month's ${lowerFirst(feature) || 'papers'}. Your saved work is safe. The Max plan lets you make up to ${PLAN_LIMITS.max.assessment} a month.`,
       benefits: MAX_BENEFITS,
       secondary: TOPUP_SECONDARY,
     }
@@ -296,6 +297,6 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
     dismissLabel: 'Not now',
     footerNote: native
       ? 'Cancel anytime in the Play Store'
-      : 'Cancel anytime · No card needed for Free',
+      : 'One payment. It does not renew by itself.',
   }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { setActiveShellNavGuard, __resetShellNavGuard } from '../../../shared/utils/shellNavGuardCore'
 
@@ -98,8 +98,24 @@ describe('NotificationCenter', () => {
     renderCenter()
     fireEvent.click(screen.getByText('Mark all read'))
     expect(markAllRead).toHaveBeenCalled()
+    // Nothing brings a cleared list back, so it is asked first.
     fireEvent.click(screen.getByText('Clear all'))
-    expect(removeAll).toHaveBeenCalled()
+    expect(removeAll).not.toHaveBeenCalled()
+    const question = screen.getByRole('alertdialog', { name: 'Clear all notifications?' })
+    fireEvent.click(within(question).getByRole('button', { name: 'Clear all' }))
+    expect(removeAll).toHaveBeenCalledTimes(1)
+  })
+
+  it('Escape answers the question first and leaves the panel open', () => {
+    setCtx({ notifications: [makeNotif()] })
+    renderCenter()
+    fireEvent.click(screen.getByText('Clear all'))
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(screen.queryByText('Clear all notifications?')).not.toBeInTheDocument()
+    expect(setOpen).not.toHaveBeenCalled()
+    expect(removeAll).not.toHaveBeenCalled()
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(setOpen).toHaveBeenCalledWith(false)
   })
 
   it('deletes a single notification via its delete button', () => {

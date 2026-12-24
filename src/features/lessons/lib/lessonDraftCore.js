@@ -42,18 +42,19 @@ export function lessonSignature(form, quickNotes) {
 
 /**
  * What to write, or `null` for "nothing worth saving". A new lesson is
- * untouched while it still matches the empty lesson for its mode; an edited one
+ * untouched while it still matches the lesson it started as (`startForm`, which
+ * may carry the teacher's own class), else the empty lesson for its mode; an edited one
  * while it still matches the signature captured when it finished loading.
  */
 export function buildLessonDraftPayload({
-  uid, lessonId, selectedMode, loading, form, quickNotes, baselineSignature, now = Date.now(),
+  uid, lessonId, selectedMode, loading, form, quickNotes, baselineSignature, startForm, now = Date.now(),
 }) {
   const key = lessonDraftKey(uid, lessonId)
   if (!key || !selectedMode || loading || !form) return null
   const current = lessonSignature(form, quickNotes)
   const baseline = lessonId
     ? baselineSignature
-    : lessonSignature(createEmptyLesson(selectedMode), '')
+    : lessonSignature(startForm || createEmptyLesson(selectedMode), '')
   if (!baseline || current === baseline) return null
   return {
     key,

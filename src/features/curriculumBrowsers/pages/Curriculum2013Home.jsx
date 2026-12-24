@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { BookOpen, GraduationCap, PuzzlePieceIcon, ArrowRight, ArrowLeft, Sparkles, Lightbulb, Globe, ShieldCheck, Layers } from '../../../shared/components/icons'
 import Icon from '../../../shared/components/Icon'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import FullSyllabusLink from '../components/FullSyllabusLink'
 import {
   ZM_GREEN,
   ZM_GOLD,
@@ -38,7 +39,7 @@ const LEVELS = [
     sub: 'Lower Primary (G1–4) + Upper Primary (G5–7)',
     bullets: [
       '5 core learning areas at Lower Primary',
-      '7 core learning areas at Upper Primary',
+      '8 core learning areas at Upper Primary',
       'Per-grade timetables & contact time',
     ],
     tint: ZM_GREEN,
@@ -116,6 +117,8 @@ export default function Curriculum2013Home() {
           </Link>
         </div>
       </section>
+
+      <FullSyllabusLink era="2013" />
 
       {/* Level cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -271,7 +274,7 @@ export default function Curriculum2013Home() {
         <div className="overflow-hidden rounded-3xl border theme-border theme-card shadow-elev-md">
           <header className="flex items-center gap-2 border-b theme-border px-4 py-3" style={{ background: ZM_GREEN, color: '#fff' }}>
             <Icon as={Lightbulb} size="sm" strokeWidth={2.1} />
-            <h3 className="text-sm font-black">Focus of the New Curriculum</h3>
+            <h3 className="text-sm font-black">Focus of the 2013 curriculum</h3>
             <span className="ml-auto text-[11px] font-bold" style={{ color: 'rgba(255,255,255,0.85)' }}>Chapter 2</span>
           </header>
           <div className="grid grid-cols-1 gap-px theme-bg-subtle sm:grid-cols-2">

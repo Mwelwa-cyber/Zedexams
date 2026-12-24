@@ -39,4 +39,16 @@ describe('LessonDashboard', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('Back again')).toBeInTheDocument()
   })
+
+  it('says a sent lesson is being checked, and what sending does', async () => {
+    getMyLessons.mockResolvedValue([
+      { id: 'd', title: 'Mine', status: 'draft' },
+      { id: 'p', title: 'Sent', status: 'pending' },
+    ])
+    open()
+    await screen.findByText('Sent')
+    expect(screen.getByRole('button', { name: 'Send for checking' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Take back' })).toBeInTheDocument()
+    expect(screen.getByText(/an admin checks it, then learners can open it/)).toBeInTheDocument()
+  })
 })

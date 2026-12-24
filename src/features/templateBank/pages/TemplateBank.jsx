@@ -3,24 +3,21 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { searchTemplates } from '../services/templateBankService'
-import {
-  SYLLABUS_OPTIONS,
-  getActiveGradeForms,
-  getSubjectsForGradeForm,
-} from '../../../config/library'
+import { SYLLABUS_OPTIONS } from '../../../config/library'
 import { formatDate } from '../../../utils/teacherLibraryService'
+import { EMPTY_FILTERS, filtersForClass, gradeOptions, subjectOptions } from '../lib/templateFilters'
+import { useTeacherClass } from '../lib/useTeacherClass'
 
-const EMPTY_FILTERS = {
-  curriculum: '', grade: '', subject: '', topic: '', subtopic: '',
-  competency: '', specificOutcome: '', keywords: '',
-}
+const FIELD = 'mt-1 min-h-[44px] w-full rounded-lg border px-3 py-2 text-base sm:text-sm disabled:opacity-60'
+const FIELD_STYLE = { background: 'var(--zt-card)', borderColor: 'var(--zt-line)', color: 'var(--zt-text)' }
+const LABEL = 'flex flex-col text-sm font-medium'
 
 function QualityBadge({ score }) {
   const tone = score >= 80 ? 'bg-emerald-100 text-emerald-700'
     : score >= 60 ? 'bg-amber-100 text-amber-700'
       : 'bg-rose-100 text-rose-700'
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>
       ★ {score}
     </span>
   )
@@ -49,7 +46,7 @@ function TemplateCard({ t }) {
       </div>
       <div className="mb-2 flex flex-wrap gap-1">
         {[t.grade, t.subject, t.topic].filter(Boolean).map((chip) => (
-          <span key={chip} className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-600">
+          <span key={chip} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
             {chip}
           </span>
         ))}
@@ -58,16 +55,15 @@ function TemplateCard({ t }) {
         <p className="mb-1 text-xs font-medium text-gray-500">{t.subtopic}</p>
       ) : null}
       <p className="mb-3 line-clamp-3 flex-1 text-xs text-gray-600">{t.preview}</p>
-      <div className="mt-auto flex items-center justify-between text-[11px] text-gray-500">
+      <div className="mt-auto flex items-center justify-between text-xs text-gray-500">
         <span className="flex items-center gap-2">
           {t.ratingCount > 0 ? (
             <span className="flex items-center gap-1"><Stars value={t.ratingAvg} />({t.ratingCount})</span>
-          ) : <span className="text-gray-400">No ratings yet</span>}
+          ) : <span>No ratings yet</span>}
         </span>
         <span>{t.usageCount} {t.usageCount === 1 ? 'use' : 'uses'}</span>
       </div>
-      <div className="mt-1 flex items-center justify-between text-[10px] text-gray-400">
-        <span>{t.curriculumVersion ? `Curriculum: ${t.curriculumVersion}` : ''}</span>
+      <div className="mt-1 text-xs text-gray-500">
         <span>{t.updatedAt ? `Updated ${formatDate(t.updatedAt)}` : ''}</span>
       </div>
     </Link>
@@ -80,20 +76,28 @@ export default function TemplateBank() {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const { loading: classLoading, teacherClass } = useTeacherClass()
 
-  const gradeForms = useMemo(
-    () => (filters.curriculum ? getActiveGradeForms(filters.curriculum) : []),
-    [filters.curriculum],
-  )
+  // Start on the teacher's own class, unless they have already chosen.
+  const [started, setStarted] = useState(false)
+  useEffect(() => {
+    if (started || classLoading) return
+    setFilters((f) => ({ ...f, ...filtersForClass(teacherClass) }))
+    setStarted(true)
+  }, [started, classLoading, teacherClass])
+
+  const grades = useMemo(() => gradeOptions(filters.curriculum), [filters.curriculum])
   const subjects = useMemo(
-    () => (filters.curriculum && filters.grade
-      ? getSubjectsForGradeForm(filters.curriculum, filters.grade) : []),
+    () => (filters.grade ? subjectOptions(filters.curriculum, filters.grade) : []),
     [filters.curriculum, filters.grade],
   )
+  const filtered = Object.values(filters).some(Boolean)
 
   // Re-run the (cached, instant) search whenever a filter changes — debounced
   // lightly so typing in the keyword box stays smooth.
   useEffect(() => {
+    if (!started) return undefined
     let alive = true
     setLoading(true)
     const handle = setTimeout(() => {
@@ -103,15 +107,19 @@ export default function TemplateBank() {
         .finally(() => { if (alive) setLoading(false) })
     }, 120)
     return () => { alive = false; clearTimeout(handle) }
-  }, [filters])
+  }, [filters, started])
 
-  const update = (patch) => setFilters((f) => {
-    const next = { ...f, ...patch }
-    // Reset dependent dropdowns when a parent changes.
-    if ('curriculum' in patch) { next.grade = ''; next.subject = '' }
-    if ('grade' in patch) next.subject = ''
-    return next
-  })
+  const update = (patch) => {
+    setStarted(true)
+    setFilters((f) => {
+      const next = { ...f, ...patch }
+      // Keep a grade or subject the new choice still has.
+      if (!gradeOptions(next.curriculum).includes(next.grade)) next.grade = ''
+      if (!next.grade || !subjectOptions(next.curriculum, next.grade).includes(next.subject)) next.subject = ''
+      return next
+    })
+  }
+  const showAll = () => { setStarted(true); setFilters(EMPTY_FILTERS) }
 
   if (!currentUser) return null
 
@@ -123,100 +131,68 @@ export default function TemplateBank() {
         <h1 className="text-2xl font-bold text-gray-900">Template Bank</h1>
         <p className="mt-1 text-sm text-gray-600">
           Find, copy, and customise professionally structured lesson plan templates.
-          Templates are anonymised, curriculum-aligned, and improve as more teachers plan.
+          They come from the plans teachers save, with names, schools and private notes left out.
         </p>
       </header>
 
       {/* Filters */}
-      <div className="mb-5 grid grid-cols-2 gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-4 sm:grid-cols-3 lg:grid-cols-4">
-        <label className="flex flex-col text-xs font-medium text-gray-600">
-          Curriculum
-          <select
-            className="mt-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
-            value={filters.curriculum}
-            onChange={(e) => update({ curriculum: e.target.value })}
-          >
-            <option value="">All</option>
-            {SYLLABUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.value}</option>)}
-          </select>
+      <div className="mb-5 grid grid-cols-2 gap-3 rounded-2xl border p-4 sm:grid-cols-4" style={{ background: 'var(--zt-surface)', borderColor: 'var(--zt-line)' }}>
+        <label className={`${LABEL} col-span-2`}>
+          Search
+          <input
+            type="search"
+            className={FIELD}
+            style={FIELD_STYLE}
+            value={filters.keywords}
+            placeholder="A topic, for example Fractions"
+            onChange={(e) => update({ keywords: e.target.value })}
+          />
         </label>
-
-        <label className="flex flex-col text-xs font-medium text-gray-600">
+        <label className={LABEL}>
           Grade
-          <select
-            className="mt-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm disabled:bg-gray-100"
-            value={filters.grade}
-            disabled={!filters.curriculum}
-            onChange={(e) => update({ grade: e.target.value })}
-          >
-            <option value="">All</option>
-            {gradeForms.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+          <select className={FIELD} style={FIELD_STYLE} value={filters.grade} onChange={(e) => update({ grade: e.target.value })}>
+            <option value="">All grades</option>
+            {grades.map((g) => <option key={g} value={g}>{g}</option>)}
           </select>
         </label>
-
-        <label className="flex flex-col text-xs font-medium text-gray-600">
+        <label className={LABEL}>
           Subject
-          <select
-            className="mt-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm disabled:bg-gray-100"
-            value={filters.subject}
-            disabled={!filters.grade}
-            onChange={(e) => update({ subject: e.target.value })}
-          >
-            <option value="">All</option>
+          <select className={FIELD} style={FIELD_STYLE} value={filters.subject} disabled={!filters.grade} onChange={(e) => update({ subject: e.target.value })}>
+            <option value="">{filters.grade ? 'All subjects' : 'Pick a grade first'}</option>
             {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
 
-        <label className="flex flex-col text-xs font-medium text-gray-600">
-          Topic
-          <input
-            className="mt-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
-            value={filters.topic}
-            placeholder="e.g. Fractions"
-            onChange={(e) => update({ topic: e.target.value })}
-          />
-        </label>
+        {moreOpen && (
+          <>
+            <label className={LABEL}>
+              Curriculum
+              <select className={FIELD} style={FIELD_STYLE} value={filters.curriculum} onChange={(e) => update({ curriculum: e.target.value })}>
+                <option value="">Both</option>
+                {SYLLABUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.value}</option>)}
+              </select>
+            </label>
+            {[['topic', 'Topic'], ['subtopic', 'Subtopic'], ['competency', 'Competency']].map(([key, label]) => (
+              <label key={key} className={LABEL}>
+                {label}
+                <input className={FIELD} style={FIELD_STYLE} value={filters[key]} onChange={(e) => update({ [key]: e.target.value })} />
+              </label>
+            ))}
+          </>
+        )}
 
-        <label className="flex flex-col text-xs font-medium text-gray-600">
-          Subtopic
-          <input
-            className="mt-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
-            value={filters.subtopic}
-            placeholder="e.g. Equivalent fractions"
-            onChange={(e) => update({ subtopic: e.target.value })}
-          />
-        </label>
-
-        <label className="flex flex-col text-xs font-medium text-gray-600">
-          Competency
-          <input
-            className="mt-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
-            value={filters.competency}
-            onChange={(e) => update({ competency: e.target.value })}
-          />
-        </label>
-
-        <label className="flex flex-col text-xs font-medium text-gray-600 sm:col-span-2">
-          Keywords
-          <input
-            className="mt-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
-            value={filters.keywords}
-            placeholder="Search titles, topics, vocabulary…"
-            onChange={(e) => update({ keywords: e.target.value })}
-          />
-        </label>
-
-        <div className="col-span-full flex items-center justify-between pt-1">
-          <span className="text-xs text-gray-500">
-            {loading ? 'Searching…' : `${rows.length} template${rows.length === 1 ? '' : 's'}`}
+        <div className="col-span-full flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm" role="status" style={{ color: 'var(--zt-text-muted)' }}>
+            {loading ? 'Searching…' : error ? '' : `${rows.length} template${rows.length === 1 ? '' : 's'}`}
           </span>
-          <button
-            type="button"
-            className="rounded-lg border border-gray-300 px-3 py-1 text-xs font-medium text-gray-600 hover:bg-white"
-            onClick={() => setFilters(EMPTY_FILTERS)}
-          >
-            Clear filters
-          </button>
+          <span className="flex flex-wrap gap-2">
+            <button type="button" className="studio-btn-ghost min-h-[44px] px-3 text-sm" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}>
+              {moreOpen ? 'Fewer filters' : 'More filters'}
+            </button>
+            {filtered && (
+              <button type="button" className="studio-btn-ghost min-h-[44px] px-3 text-sm" onClick={showAll}>Show all</button>
+            )}
+          </span>
         </div>
       </div>
 
@@ -226,7 +202,15 @@ export default function TemplateBank() {
 
       {!error && !loading && rows.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center text-sm text-gray-500">
-          No templates match yet. As teachers create lesson plans, the bank fills automatically.
+          {filtered ? (
+            <>
+              <p>
+                No templates yet{filters.grade && ` for ${filters.grade}`}{filters.subject && ` ${filters.subject}`}
+                {(filters.keywords || filters.topic || filters.subtopic || filters.competency) && ' with those words'}.
+              </p>
+              <button type="button" className="studio-btn-ghost mt-3 min-h-[44px] px-4" onClick={showAll}>Show all templates</button>
+            </>
+          ) : 'No templates yet. As teachers create lesson plans, the bank fills automatically.'}
         </div>
       ) : null}
 

@@ -7560,6 +7560,32 @@ body[data-a11y-font="small"]  { font-size: 14px; }
 body[data-a11y-font="medium"] { font-size: 16px; }
 body[data-a11y-font="large"]  { font-size: 18px; }
 
+/* The teacher pages are written in fixed px, so the body size above never
+   reached them: there, Text size zooms the page itself. Not the menus, not
+   print, and never the learner or admin side (no data-teacher-shell). */
+body[data-a11y-font="small"] { --teacher-text-zoom: .93; --teacher-text-unzoom: 1.0752688; }
+body[data-a11y-font="large"] { --teacher-text-zoom: 1.12; --teacher-text-unzoom: .8928571; }
+@media (max-width: 359px) {
+  /* A 320px phone has no room for the full step. */
+  body[data-a11y-font="large"] { --teacher-text-zoom: 1.06; --teacher-text-unzoom: .9433962; }
+}
+@media screen {
+  /* Back to 16px, or words that inherit the body size would grow twice. */
+  body[data-a11y-font] [data-teacher-shell] { font-size: 16px; }
+  [data-teacher-shell] main > .studio-shell,
+  [data-teacher-shell] main > .tdv2-page { zoom: var(--teacher-text-zoom, 1); }
+  /* Undone on screens that turn a finger or a scroll position into a place on
+     the page (test papers, notes, syllabi, pictures, the dashboard tour): older
+     browsers report those numbers unscaled inside a zoom. */
+  [data-teacher-shell] main .studio-v2,
+  [data-teacher-shell] main .tng,
+  [data-teacher-shell] main .ss-root,
+  [data-teacher-shell] main .vstudio,
+  [data-teacher-shell] main .tdv2-tour { zoom: var(--teacher-text-unzoom, 1); }
+  /* A paper sheet carries the studio class inside the studio. */
+  [data-teacher-shell] main .studio-v2 .studio-v2 { zoom: 1; }
+}
+
 /* High contrast strengthens toward the theme's OWN ink direction: darker
    values on the light themes, LIGHTER values on Midnight/Night. The original
    light-only rule pushed near-black borders and muted text onto the dark
@@ -7600,6 +7626,18 @@ html[data-theme='night'] body[data-a11y-contrast="high"] {
   --zt-line:       #868686;
   --zt-text-muted: #C3C3C3;
 }
+/* The three light workspace themes. The line is 3:1 or better on every light
+   card and page, and the muted ink still reads on the few chips that use the
+   line colour as their background. */
+html:not([data-theme='night']) body[data-a11y-contrast="high"] {
+  --zt-line:       #8F887B;
+  --zt-text-muted: #1F1C18;
+}
+/* Same place, form fields: the reading theme must not lighten them here (the
+   dark twin above also matches a teacher whose READING theme is Midnight). */
+html:not([data-theme='night']) body[data-a11y-contrast="high"] .studio-theme :is(.zx-card, .theme-card, .theme-input, input, select, textarea) {
+  border-color: #0F1B2D !important;
+}
 
 /* Dyslexia-friendly reading mode (accessibility panel). No bundled font file,
    so we lean on a legible sans stack plus the spacing/weight cues that most
@@ -7614,10 +7652,12 @@ body[data-a11y-dyslexia="on"] p,
 body[data-a11y-dyslexia="on"] li { max-width: 66ch; }
 
 /* Colour-blind-friendly modes — correction filters injected by
-   src/utils/accessibility.js are referenced here on the app root. */
-body[data-a11y-colorblind="protanopia"]   #root { filter: url(#cb-protanopia); }
-body[data-a11y-colorblind="deuteranopia"] #root { filter: url(#cb-deuteranopia); }
-body[data-a11y-colorblind="tritanopia"]   #root { filter: url(#cb-tritanopia); }
+   src/utils/accessibility.js are referenced here. On <html> and nothing
+   inside it: a filter on any other element makes the position:fixed menus and
+   headers below it scroll away with the page. */
+html[data-a11y-colorblind="protanopia"]   { filter: url(#cb-protanopia); }
+html[data-a11y-colorblind="deuteranopia"] { filter: url(#cb-deuteranopia); }
+html[data-a11y-colorblind="tritanopia"]   { filter: url(#cb-tritanopia); }
 
 /* ── The neutral Tailwind vocabulary, on the dark themes ───────────────────
  *

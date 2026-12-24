@@ -93,23 +93,13 @@ vi.mock('../../../shared/components/ConfirmDialog', () => ({
 // Heavy / irrelevant leaves.
 vi.mock('../../../utils/downloadFilename', () => ({ buildAssessmentName: () => 'file.docx' }))
 vi.mock('../../../utils/teacherLibraryService', () => ({ isFreePlanTeacher: () => false }))
-// openPrintWindow must return a window-like object: the row aborts with a
-// "pop-ups blocked" toast on a falsy return, which would stop a print test
-// before it ever reached the export gate.
-//
-// That mock outran the real function for a while. `openPrintWindow` passed
-// `noopener` in its features string, and `window.open` with `noopener` opens
-// the window but returns `null` — so in a real browser every print from this
-// list died on "your browser blocked the print window" (which allowing pop-ups
-// does not fix) and left the blank tab standing. jsdom ignores the features
-// string, so nothing here could see it; a real-Chromium run of this same row
-// found it. The features string is now enforced by
+// window.open must return a window-like object: the row aborts with a "pop-ups
+// blocked" toast on a falsy return, which would stop a print test before it
+// ever reached the export gate. jsdom ignores the features string, where
+// `noopener` would make a real browser return null; that is enforced by
 // scripts/test-pdf-export-window.test.js.
 const printWindow = vi.hoisted(() => ({ close: vi.fn() }))
-vi.mock('../../../utils/assessmentToPdf', () => ({
-  printAssessmentAsPdf: vi.fn(),
-  openPrintWindow: vi.fn(() => printWindow),
-}))
+vi.mock('../../../utils/assessmentToPdf', () => ({ printAssessmentAsPdf: vi.fn() }))
 vi.mock('../../../utils/importReviewSummary.js', () => ({ summarizeImportReview: () => ({ needsReview: false }) }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../../../shared/components/Skeleton', () => ({ default: () => null }))
@@ -140,6 +130,7 @@ function requestDeleteViaMenu(rowIndex = 0) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.spyOn(window, 'open').mockReturnValue(printWindow)
   _resetForTests()
   // Real assessments carry a subject and grade; without them the export gate
   // correctly blocks on paper details, which would mask the rule under test.
@@ -281,6 +272,17 @@ describe('AssessmentList — export readiness', () => {
     // Opened before the gate ran, so blocked must also mean closed — otherwise
     // the refusal leaves a blank tab the teacher has to clear by hand.
     expect(printWindow.close).toHaveBeenCalled()
+  })
+
+  it('opens the print window on the tap and hands it to the exporter', async () => {
+    const { printAssessmentAsPdf } = await import('../../../utils/assessmentToPdf')
+    mockGetQuestions.mockResolvedValueOnce([storedQuestion('q1')])
+    await clickExport('Paper (PDF)')
+    // Before anything loads: a later window.open is blocked as a pop-up.
+    expect(window.open).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(printAssessmentAsPdf).toHaveBeenCalledTimes(1))
+    expect(printAssessmentAsPdf.mock.calls[0][2]).toMatchObject({ mode: 'paper', win: printWindow })
+    expect(printWindow.close).not.toHaveBeenCalled()
   })
 
   it('a valid paper exports exactly once, by the branded route', async () => {

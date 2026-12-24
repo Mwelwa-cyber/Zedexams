@@ -49,15 +49,16 @@ afterEach(() => { vi.useRealTimers() })
 const lessonIcon = () => screen.getByLabelText(/^Lesson Plans.*Open studio$/)
 
 describe('registry integrity', () => {
-  it('has 20 unique studios across the four categories with real /teacher routes', () => {
+  it('has 21 unique studios across the four categories with real routes', () => {
     // 21 until Rubric Studio was retired and the Question Bank stopped being a
-    // destination of its own (both 2026-08); Notes & Guides joined in 2026-12.
+    // destination of its own (both 2026-08); Notes & Guides joined in 2026-12,
+    // and Past Papers, whose page is the public archive.
     // Worksheets, Notes, Homework and Flashcards are still here: they were
     // taken off the teacher tools, and the launcher filters them at render —
     // the registry keeps them so bringing one back is a one-line change.
-    expect(TEACHER_STUDIOS).toHaveLength(20)
+    expect(TEACHER_STUDIOS).toHaveLength(21)
     const ids = new Set(TEACHER_STUDIOS.map((s) => s.id))
-    expect(ids.size).toBe(20)
+    expect(ids.size).toBe(21)
     expect(ids.has('notes-guides')).toBe(true)
     expect(ids.has('rubrics')).toBe(false)
     // The bank is a VIEW of the Assessment Paper Studio, not a studio tile.
@@ -65,7 +66,7 @@ describe('registry integrity', () => {
     expect(ids.has('worksheets')).toBe(true)
     const cats = new Set(STUDIO_CATEGORIES.map((c) => c.id))
     for (const s of TEACHER_STUDIOS) {
-      expect(s.route.startsWith('/teacher')).toBe(true)
+      expect(s.id === 'past-papers' ? s.route === '/papers' : s.route.startsWith('/teacher')).toBe(true)
       expect(cats.has(s.category)).toBe(true)
       expect(s.description.length).toBeGreaterThan(10)
       expect(s.icon).toBeTruthy()
@@ -99,8 +100,8 @@ describe('TeacherAppLauncher', () => {
     // 4 saved on Lesson Plans (dynamic), New on Notes & Guides (static)
     expect(screen.getByText('4 saved')).toBeInTheDocument()
     expect(within(screen.getByLabelText(/^Notes & Guides/)).getByText('New')).toBeInTheDocument()
-    // a live count overrides the static New on Assessment Paper Studio
-    expect(screen.getByLabelText(/^Assessment Paper Studio, 2 saved/)).toBeInTheDocument()
+    // a live count overrides the static New on Assessments
+    expect(screen.getByLabelText(/^Assessments, 2 saved/)).toBeInTheDocument()
   })
 
   it('hides the removed tools, and shows Visual Studio to admins only', () => {
@@ -318,7 +319,7 @@ describe('TeacherAppLauncher', () => {
   it('warning dot renders from the warnings prop and outranks the saved count', () => {
     renderLauncher({ savedCounts: { assessment: 3 }, warnings: ['assessment-papers'] })
     // aria-label carries the state — never colour-only
-    const icons = screen.getAllByLabelText(/^Assessment Paper Studio, Needs attention/)
+    const icons = screen.getAllByLabelText(/^Assessments, Needs attention/)
     expect(icons.length).toBeGreaterThan(0)
     expect(icons[0].querySelector('.tsl-badge-dot')).toBeTruthy()
   })

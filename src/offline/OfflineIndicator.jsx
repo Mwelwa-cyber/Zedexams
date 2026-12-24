@@ -6,7 +6,8 @@
  * "online" state; surfaces a small, theme-aware badge for offline / syncing /
  * updating / waiting / saved-offline. Fixed to a corner so it never shifts
  * layout. On a phone it is bottom-LEFT, above the learner tab bar
- * (`--lhx-nav-h`, 0 where there is none), because bottom-right is where the
+ * (`--lhx-nav-h`) or the teacher's floating dock (`--teacher-dock-h`, 0 while the
+ * dock is slid away), because bottom-right is where the
  * Focus room timer pill sits above that bar. From `lg` (side menu on the left,
  * no tab bar) it moves to bottom-right, clear of the menu. It is
  * pointer-events-none, so it never blocks a tap on anything beneath it.
@@ -47,7 +48,7 @@ export default function OfflineIndicator() {
 
   return (
     <div
-      className="zx-hide-on-keyboard pointer-events-none fixed left-3 bottom-[calc(var(--lhx-nav-h,0px)+12px+env(safe-area-inset-bottom,0px))] z-[60] lg:left-auto lg:right-3 lg:bottom-3"
+      className="zx-hide-on-keyboard pointer-events-none fixed left-3 bottom-[calc(var(--teacher-dock-h,var(--lhx-nav-h,0px))+12px+env(safe-area-inset-bottom,0px))] z-[60] lg:left-auto lg:right-3 lg:bottom-3"
       role="status"
       aria-live="polite"
     >

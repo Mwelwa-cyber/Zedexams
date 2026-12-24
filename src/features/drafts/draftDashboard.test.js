@@ -11,6 +11,7 @@ import {
   summarizeDraft,
   mergeDraftLists,
   syncStatus,
+  savedCopyIsAsNew,
 } from './draftDashboard.js'
 
 let failures = 0
@@ -52,6 +53,13 @@ console.log('\nresumeRoute — path derivation + SBA deep-link')
   )
 }
 
+{
+  assert(
+    resumeRoute('sba_tracker', 'sba_tracker-cbc-science-G5@k3f') === '/teacher/generate/sba-tracker?subject=science&grade=G5&curriculum=cbc&sheet=k3f',
+    'a second class sheet opens that sheet',
+  )
+}
+
 console.log('\nsummarizeDraft — best-effort title per studio shape')
 {
   assert(summarizeDraft('worksheet', { curr: { grade: 'G5', subjectLabel: 'Mathematics', topic: 'Fractions' } })
@@ -63,7 +71,22 @@ console.log('\nsummarizeDraft — best-effort title per studio shape')
   assert(summarizeDraft('sba_planner', { statuses: { m1: 'done', m2: 'planned' } }) === '2 tasks planned', 'planner: status count')
   assert(summarizeDraft('class_timetable', { slots: { 'mon-1': 'Maths' } }) === '1 lessons placed', 'timetable: slot count')
   assert(summarizeDraft('settings_timetable', { doc: { scheduleBlocks: [{}, {}] } }) === '2 lessons placed', 'settings timetable: block count')
+  assert(summarizeDraft('homework', { curr: { grade: 'G5', subject: 'integrated_science' } }) === 'Grade 5 · Integrated Science', 'a subject key prints as its name')
+  assert(summarizeDraft('sba_tracker', { header: { className: '5 Blue', year: '2027' }, pupils: [{ name: 'A' }, { name: 'B' }] }, 'sba_tracker-social_studies-G6')
+    === 'Grade 6 · Social Studies · 5 Blue · 2027 · 2 pupils', 'an SBA sheet names its subject, class and year')
   assert(summarizeDraft('worksheet', {}) === '', 'empty payload → blank (caller uses the studio label)')
+}
+
+console.log('\nsavedCopyIsAsNew')
+{
+  const draft = { header: { className: '5A', year: '2026' }, pupils: [{ id: 'p1', name: 'Mwansa', marks: { t1: '8', t2: '' } }, { id: 'p2', name: '' }] }
+  const saved = { header: { className: '5A', year: '2026', subject: 'science' }, pupils: [{ name: 'Mwansa', marks: { t1: 8 } }] }
+  assert(savedCopyIsAsNew(draft, saved), 'the same names and marks → as new')
+  assert(!savedCopyIsAsNew({ ...draft, pupils: [{ name: 'Mwansa', marks: { t1: '9' } }] }, saved), 'a changed mark → still a draft')
+  assert(!savedCopyIsAsNew({ ...draft, pupils: [{ name: 'Mwansa', marks: {} }] }, saved), 'a removed mark → still a draft')
+  assert(!savedCopyIsAsNew({ ...draft, header: { className: '5B', year: '2026' } }, saved), 'another class name → still a draft')
+  assert(savedCopyIsAsNew({ statuses: { a: 'done' } }, { statuses: { a: 'done' } }), 'an SBA plan with the same ticks → as new')
+  assert(!savedCopyIsAsNew({ weeks: [{}] }, { weeks: [{}] }) && !savedCopyIsAsNew(draft, null), 'anything not compared, or no saved copy → still a draft')
 }
 
 console.log('\nmergeDraftLists — dedupe by draftId, freshest wins, source tag')

@@ -3,11 +3,14 @@ import { ArrowRight, ClipboardList } from 'lucide-react'
 import { QUICK_CREATE_TILES, QUICK_CREATE_TILE_COUNT } from '../../../shared/constants/dashboardV2Config'
 import useStudioAvailability from '../../../hooks/useStudioAvailability'
 import useGlassTile from '../../../hooks/useGlassTile'
+import usePlanLocks from '../hooks/usePlanLocks'
+import ProTag from './ProTag'
 import '../../../shared/components/glassSurface.css'
+import './teacherWorkspaceSection.css'
 
 /* Full glass tile, accented by the tile's existing tone family so nothing
    shifts hue (coral, teal, green, blue). */
-function QuickCreateTile({ tile }) {
+function QuickCreateTile({ tile, locked = false }) {
   const tileRef = useGlassTile()
   const TileIcon = tile.icon
   return (
@@ -20,7 +23,11 @@ function QuickCreateTile({ tile }) {
       <span className={`tdv2-tile-icon tone-${tile.tone}`} aria-hidden="true">
         <TileIcon size={22} strokeWidth={1.75} />
       </span>
-      <span className="tdv2-tile-title">{tile.title}</span>
+      {locked ? <ProTag /> : null}
+      <span className="tdv2-tile-title">
+        {tile.title}
+        {locked ? <span className="sr-only">, needs the Pro plan</span> : null}
+      </span>
       <span className="tdv2-tile-desc">{tile.description}</span>
       <span className="tdv2-tile-arrow" aria-hidden="true">
         <ArrowRight size={16} strokeWidth={2} />
@@ -31,6 +38,7 @@ function QuickCreateTile({ tile }) {
 
 export default function QuickCreateCard({ onViewAllTools }) {
   const { filterEntries } = useStudioAvailability()
+  const { routeLocked } = usePlanLocks()
   // Five declared, four shown — see QUICK_CREATE_TILES.
   const tiles = filterEntries(QUICK_CREATE_TILES).slice(0, QUICK_CREATE_TILE_COUNT)
   return (
@@ -58,7 +66,7 @@ export default function QuickCreateCard({ onViewAllTools }) {
       </div>
       <div className="tdv2-tile-grid">
         {tiles.map((tile) => (
-          <QuickCreateTile key={tile.id} tile={tile} />
+          <QuickCreateTile key={tile.id} tile={tile} locked={routeLocked(tile.to)} />
         ))}
       </div>
     </section>
