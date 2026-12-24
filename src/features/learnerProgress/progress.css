@@ -7,9 +7,9 @@
 /* ── Readiness hero ───────────────────────────────────────────────── */
 .lhx-prog-hero {
   display: flex; align-items: center; gap: 14px;
-  background: linear-gradient(135deg, var(--lhx-indigo1), var(--lhx-indigo2));
+  background: var(--lhx-card); box-shadow: var(--lhx-shadow);
   border-radius: var(--lhx-radius-lg); padding: 16px;
-  margin-bottom: 18px; color: #fff;
+  margin-bottom: 18px; color: var(--lhx-ink);
 }
 .lhx-prog-ring {
   width: 74px; height: 74px; border-radius: 50%; flex-shrink: 0;
@@ -37,7 +37,7 @@
   width: 100%; border-radius: 8px; min-height: 2px;
   background: var(--lhx-indigo-soft);
 }
-.lhx-wk-bar.is-today .lhx-wk-fill { background: linear-gradient(180deg, var(--lhx-indigo1), var(--lhx-indigo2)); }
+.lhx-wk-bar.is-today .lhx-wk-fill { background: var(--lhx-muted); }
 .lhx-wk-day { font-size: 12px; font-weight: 800; color: var(--lhx-muted); }
 .lhx-wk-cap { text-align: center; font-size: 12px; color: var(--lhx-muted); font-weight: 700; margin: 0; }
 
@@ -60,7 +60,7 @@
 /* ── Weak-topic chips ─────────────────────────────────────────────── */
 .lhx-weak-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .lhx-weak-chip {
-  background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text);
+  background: var(--lhx-amber-wash); color: var(--lhx-amber-ink);
   border-radius: 99px; padding: 6px 12px; font-size: 12.5px; font-weight: 800;
 }
 
@@ -83,7 +83,7 @@
 .lhx-sp-topic .lhx-btn { flex-shrink: 0; }
 .lhx-sp-ic {
   width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; font-size: 18px; font-weight: 900; object-fit: cover;
-  background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text);
+  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
   display: flex; align-items: center; justify-content: center;
 }
 .lhx-sp-txt { flex: 1; min-width: 0; }
@@ -104,7 +104,7 @@
 .lhx-sp-check:active { background: var(--lhx-second-press); }
 .lhx-sp-box {
   width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0;
-  border: 2px solid var(--lhx-line); color: #fff;
+  border: 2px solid var(--lhx-second-line); color: #fff;
   display: flex; align-items: center; justify-content: center;
   font-size: 13px; font-weight: 900;
 }

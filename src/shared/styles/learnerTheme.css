@@ -33,45 +33,56 @@
  * "Leave?" question are drawn outside `.lhx` and must look the same there.
  *
  * TO PUT THE OLD ORANGE BACK, change the four --lhx-action values here:
- * --lhx-action #f06122, -press #d94f14, -edge #b93f0c, -fill
- * linear-gradient(135deg, #ff9057, #ff5c39). Then `--accent` in
- * learnerPalette.css (it was #c94418). test:learner-contrast will fail, because
- * white words on that orange are only 3.2 to 1; that is why it was changed.
+ * --lhx-action #f06122, -press #d94f14, -edge #b93f0c, and -fill to the same
+ * orange. Then `--accent` in learnerPalette.css (it was #c94418).
+ * test:learner-contrast will fail, because white words on that orange are only
+ * 3.2 to 1; that is why it was changed.
  *
  * --lhx-action is the ONE colour behind the main button's words (white on it
- * is 5.2 to 1). --lhx-action-fill is the same orange as a gradient, for a card
- * or badge with white words. Bright orange (--lhx-coral1/2, --lhx-orange) is
- * for rings, bars and pictures, never behind words.
+ * is 5.2 to 1). --lhx-action-fill is the same flat orange under an older name
+ * (2026-12 calm look: it was a two-stop fade), for a card or badge with white
+ * words. Bright orange (--lhx-coral1/2, --lhx-orange) is for rings, bars and
+ * pictures, never behind words.
  */
 :root, .lhx-day {
   --lhx-action: #c2410c;
   --lhx-action-press: #a83608;
   --lhx-action-edge: #872b06;
-  --lhx-action-fill: linear-gradient(135deg, #d2470f, #c2410c);
+  --lhx-action-fill: #c2410c;
   --lhx-action-ink: #ffffff;
   --lhx-second-bg: #ffffff;
-  --lhx-second-press: #e6e9ff;
-  --lhx-second-line: #b9bff0;
-  --lhx-second-ink: #4f56bd;
+  --lhx-second-press: #eef0f4;
+  --lhx-second-line: #828ca1;
+  --lhx-second-ink: #1c2230;
   --lhx-danger-line: #e5a5a4;
   --lhx-danger-press: #fdecec;
   --lhx-danger-ink: #b8353b;
   /* Switched off: a solid grey with readable words, never faded. */
-  --lhx-off-bg: #e3e5f2;
-  --lhx-off-ink: #565b7d;
-  --lhx-ring: #4f56bd;
+  --lhx-off-bg: #e6e8ee;
+  --lhx-off-ink: #586172;
+  --lhx-ring: #1c2230;
+  /* THE PICKED LOOK: one for every chip, option, tile and card a learner
+     has chosen. The orange edge (--lhx-action), the soft orange fill
+     (--lhx-coral-soft) and orange words (--lhx-coral-text, 4.7:1 on the
+     fill). On :root because quizzes and papers draw outside `.lhx`. */
+  --lhx-sel-line: #c2410c;
+  --lhx-sel-fill: #fff0e8;
+  --lhx-sel-ink: #c0400f;
 }
 :is(body.theme-midnight, html[data-theme='night'] body) {
   --lhx-second-bg: #333336;
   --lhx-second-press: #45454a;
   --lhx-second-line: #64646c;
-  --lhx-second-ink: #b9c2ff;
+  --lhx-second-ink: #f2f2f4;
   --lhx-danger-line: #7d4147;
   --lhx-danger-press: #4a2a2e;
   --lhx-danger-ink: #ff9a9e;
   --lhx-off-bg: #3a3a3d;
   --lhx-off-ink: #b9bac6;
-  --lhx-ring: #b9c2ff;
+  --lhx-ring: #f2f2f4;
+  --lhx-sel-line: #ff9a6b;
+  --lhx-sel-fill: rgba(255, 154, 107, 0.16);
+  --lhx-sel-ink: #ff9a6b;
 }
 :root {
   /* Text sizes. `tiny` is for the words in the menu bar only. */
@@ -93,9 +104,9 @@
 
 .lhx {
   /* ── Prototype tokens ─────────────────────────────────────────── */
-  --lhx-bg: #edeffd;
+  --lhx-bg: #f6f7f9;
   --lhx-card: #ffffff;
-  --lhx-ink: #2b2d51;
+  --lhx-ink: #1c2230;
   /* ── The two grey tiers, and why they are not interchangeable ──
      `--lhx-muted` is TEXT — subtitles, "3 of 8 topics done", every
      topic sub-list, 137 uses. It has to clear 4.5:1 on BOTH surfaces a
@@ -108,14 +119,14 @@
      words (the calendar footnote, the notes placeholder, the
      leaderboard's own empty line) now reads --lhx-muted instead. Do
      not put words back on --lhx-faint; put them on --lhx-muted. */
-  --lhx-muted: #5f6592;
-  --lhx-faint: #7c81ad;
-  --lhx-line: #e4e7fb;
+  --lhx-muted: #586172;
+  --lhx-faint: #828ca1;
+  --lhx-line: #d5dae3;
   /* The unfilled part of a progress bar. Was a bare #eef0fc at the rule,
      which is the one hex the Night block could not reach — see the
      `.lhx .lhx-track` override that used to be needed at the foot of
      this file. */
-  --lhx-track: #eef0fc;
+  --lhx-track: #e3e6ec;
   /* The page column's side gutter. A token because one learner surface —
      the papers hub, which is also a public page and brings its own
      `px-4` — has to CANCEL it rather than sit inside two gutters at once
@@ -123,9 +134,11 @@
      number written at the rule would mean two places to change. */
   --lhx-page-pad: 18px;
 
-  --lhx-indigo1: #7180f2;
-  --lhx-indigo2: #5158d0;
-  --lhx-indigo-deep: #4a4fc9;
+  /* 2026-12 calm look: the indigo family is now a neutral slate. The names
+     stay because 300 rules read them; the hue went. */
+  --lhx-indigo1: #3d4658;
+  --lhx-indigo2: #2a3142;
+  --lhx-indigo-deep: #1c2230;
   --lhx-coral1: #ff9057;
   --lhx-coral2: #ff5c39;
   --lhx-coral-shadow: #e04f22;
@@ -146,20 +159,25 @@
      is that pattern applied to the family that was missing it).
        --lhx-green      the bright HUE: bar fills, rings, borders, ticks
                         drawn AS a glyph. Never put words on it — white
-                        text measures 2.37:1 against it.
+                        text measures 3.89:1 against it (3.89:1 on a
+                        white card, 3.63:1 on the page, 3.11:1 on its
+                        grey track: a bar reads).
        --lhx-green-dark the INK: "+3 correct", a percentage on a card.
        --lhx-green-btn  the GROUND under white text: the go button, the
                         back-online toast, the correct-answer letter,
                         the completed-step tick. 5.42:1 with white. */
-  --lhx-green: #2ec06a;
+  --lhx-green: #1b9450;
   --lhx-green-dark: #0e7a3e;
   --lhx-green-btn: #0e7a3e;
+  /* Green words on a green TINT (the Science pill on the Notes hub, a 22%
+     tint of --lhx-green): 5.06:1 there, where --lhx-green-dark is 4.14:1. */
+  --lhx-green-ink: #0b6b36;
   --lhx-red: #ef5a5f;
 
   /* Soft washes (chip/tile backgrounds) straight from the prototype. */
-  --lhx-indigo-soft: #eef1ff;
-  --lhx-indigo-text: #4f56bd;
-  --lhx-link: #5a61c9;
+  --lhx-indigo-soft: #eef0f4;
+  --lhx-indigo-text: #2a3142;
+  --lhx-link: #b23a0a;
   --lhx-green-soft: #e0f8ea;
   --lhx-green-wash: #f0faf4;
   /* Red washes — the destructive family's backgrounds. Added for the
@@ -199,8 +217,13 @@
   --lhx-purple: var(--lhx-indigo2);
   --lhx-purple-deep: var(--lhx-indigo-deep);
   --lhx-purple-soft: var(--lhx-indigo-soft);
-  --lhx-purple-wash: #f5f6ff;
+  --lhx-purple-wash: #f6f7f9;
   --lhx-green-deep: var(--lhx-green-dark);
+  /* The first subject colour (English on the Notes hub). It was the purple
+     family, which is slate now and read as a disabled card. --lhx-teal-deep
+     is 5.76:1 on the pill's 22% tint and 6.49:1 on the card's 11% tint. */
+  --lhx-teal: #12a39b;
+  --lhx-teal-deep: #0b615d;
   --lhx-blue: #2f7fe0;
   --lhx-blue-deep: #1f66c2;
   --lhx-blue-soft: #d9e9ff;
@@ -223,9 +246,11 @@
   --lhx-radius-lg: 24px;
   --lhx-radius-md: 18px;
   --lhx-radius-sm: 14px;
-  --lhx-shadow: 0 8px 24px rgba(90, 100, 200, 0.12);
-  --lhx-shadow-sm: 0 4px 12px rgba(90, 100, 200, 0.12);
-  --lhx-shadow-float: 0 12px 26px rgba(81, 88, 208, 0.35);
+  /* A card is set off by a thin grey edge, not a tinted shadow. Only a thing
+     that floats above the page (a sheet, a toast, a menu) casts a shadow. */
+  --lhx-shadow: 0 0 0 1px #d5dae3;
+  --lhx-shadow-sm: 0 0 0 1px #d5dae3;
+  --lhx-shadow-float: 0 8px 24px rgba(20, 24, 34, 0.18);
 
   /* ── Glass chrome ─────────────────────────────────────────────────
    * The topbar and the phone tab bar are frosted glass: a heavily
@@ -246,28 +271,29 @@
    * turns translucent inside `@supports`, so the unsupported path can
    * never be the leaky one. `prefers-reduced-transparency` opts back
    * out through the same door. */
-  --lhx-glass: rgba(247, 248, 255, 0.88);
-  --lhx-glass-solid: #f4f6fe;
-  --lhx-glass-nav: rgba(255, 255, 255, 0.9);
+  --lhx-glass: #ffffff;
+  --lhx-glass-solid: #ffffff;
+  --lhx-glass-nav: #ffffff;
   --lhx-glass-nav-solid: #ffffff;
   /* The lit top edge and the hairline that separate glass from page —
      what reads as "a pane sitting above the content" rather than "the
      page went pale here". */
-  --lhx-glass-edge: rgba(255, 255, 255, 0.9);
-  --lhx-glass-hairline: rgba(104, 114, 190, 0.22);
+  --lhx-glass-edge: transparent;
+  --lhx-glass-hairline: #d5dae3;
   /* 26px rather than the topbar's old 16px. A backdrop blur samples less
      of the page at the element's own EDGE, so the first line of a card
      arriving under the bar is the one that survives — a wider radius is
      what turns it from a word into a smudge. */
-  --lhx-glass-blur: blur(26px) saturate(180%);
+  /* 2026-12 calm look: the bars are solid, in both looks. */
+  --lhx-glass-blur: none;
   /* Tab-bar ink. It was `--lhx-faint` (#a9aed6), which is 2.16:1 on the
      bar — the labels the learner reported as too faint to read — and
      the active coral (#ff6b3d) was 2.83:1. Both are AA now against the
      composited glass: 5.35:1 and 4.56:1 (the active one measured over
      its own coral wash, which is the darker of its two grounds). */
-  --lhx-nav-ink: #5f6796;
-  --lhx-nav-ink-active: #c14210;
-  --lhx-nav-active-wash: rgba(255, 92, 57, 0.1);
+  --lhx-nav-ink: #586172;
+  --lhx-nav-ink-active: #b23a0a;
+  --lhx-nav-active-wash: rgba(194, 65, 12, 0.1);
   /* --lhx-nav-h is declared on :root (see the block above this rule) and
      inherited here. It is NOT redeclared: a custom property that reads
      itself is a cycle, which makes it invalid at computed-value time and
@@ -278,7 +304,7 @@
   /* The shared <Skeleton> and .lhx-skel both paint from these two. On <body>
      they are mixed from the reading theme, which put brown blocks on this
      lavender page. */
-  --skeleton-base: #dfe3f8;
+  --skeleton-base: #e3e6ec;
   --skeleton-hi: rgba(255, 255, 255, 0.85);
 
   background-color: var(--lhx-bg);
@@ -312,26 +338,36 @@
      looks genuinely want different colours rather than one compromise.
      Same reasoning as --lhx-red-ink / --lhx-red-btn further down. */
   --lhx-coral-text: #ff6b3d;
-  --lhx-link: #6cb2ff;
+  --lhx-link: #ff9a6b;
 
+  /* The slate fills need a Night value: the light ones (#3d4658 / #2a3142)
+     are the colour of a Night card, so a selected pill drawn in them
+     vanished. White words are 4.9:1 and 6.0:1 on these. Still a FILL, never
+     an ink: test:learner-contrast holds that. */
+  --lhx-indigo1: #6a7284;
+  --lhx-indigo2: #5c6474;
+  --lhx-indigo-deep: #3a4150;
   --lhx-indigo-soft: #333336;
-  --lhx-indigo-text: #b9c2ff;
+  --lhx-indigo-text: #e3e6ec;
   /* The two subject INKS whose day values are dark by design and so
      cannot carry over. Without these, a Grade 7 learner reading Home in
      Night saw the Purple and Orange subject percentages at 2.3:1 and
      3.7:1 — the exact failure mode a dark palette has and a light one
      does not. */
-  --lhx-purple-deep: #b9c2ff;
+  --lhx-purple-deep: #e3e6ec;
   --lhx-orange-deep: #ff9a6b;
   --lhx-purple-wash: #262628;
+  --lhx-green: #2ec06a;
   --lhx-green-soft: #173327;
   --lhx-green-wash: #1d3328;
   --lhx-green-dark: #7bd9a3;
+  --lhx-green-ink: #7bd9a3;
   --lhx-coral-soft: rgba(255, 154, 107, 0.16);
   --lhx-coral-soft-text: #ff9a6b;
   --lhx-blue-soft: rgba(59, 130, 246, 0.22);
   --lhx-blue-wash: rgba(59, 130, 246, 0.1);
   --lhx-blue-deep: #93c5fd;
+  --lhx-teal-deep: #8fe0da;
   --lhx-orange-soft: rgba(255, 144, 87, 0.22);
   --lhx-pink-soft: #3a2434;
   --lhx-pink-wash: rgba(212, 84, 138, 0.12);
@@ -353,9 +389,9 @@
 
   --lhx-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
   --lhx-shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
-  --lhx-glass: rgba(28, 28, 30, 0.88);
+  --lhx-glass: #1f1f21;
   --lhx-glass-solid: #1f1f21;
-  --lhx-glass-nav: rgba(38, 38, 40, 0.9);
+  --lhx-glass-nav: #262628;
   --lhx-glass-nav-solid: #262628;
   /* On a dark pane the lit edge is a faint white sheen, not a white
      line, and the hairline stops being a shadow and becomes a
@@ -505,7 +541,13 @@
 .lhx-press { transition: transform 0.1s var(--lhx-ease), box-shadow 0.2s var(--lhx-ease); }
 .lhx-press:active { transform: scale(0.98); }
 @media (hover: hover) {
-  .lhx-press:hover { box-shadow: var(--lhx-shadow-float); }
+  /* ONE edge, darker: a card edged by --lhx-shadow gets a darker ring, a card
+     with its own border gets a darker border. Never a ring around a border. */
+  .lhx-press:hover {
+    --lhx-shadow: 0 0 0 1px var(--lhx-second-line);
+    --lhx-shadow-sm: 0 0 0 1px var(--lhx-second-line);
+    border-color: var(--lhx-second-line);
+  }
 }
 
 /* ── Buttons: one family of four (2026-12) ─────────────────────────
@@ -643,19 +685,6 @@
   transition: transform 0.28s ease, opacity 0.28s ease;
   will-change: transform;
 }
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .lhx-topbar {
-    background: var(--lhx-glass);
-    -webkit-backdrop-filter: var(--lhx-glass-blur);
-    backdrop-filter: var(--lhx-glass-blur);
-    /* Inset sheen along the bottom lip, then a shadow soft enough to be
-       invisible over the flat page and to appear only once a card is
-       travelling under it. */
-    box-shadow:
-      inset 0 -1px 0 var(--lhx-glass-edge),
-      0 10px 30px -22px rgba(43, 45, 81, 0.65);
-  }
-}
 .lhx-topbar.lhx-topbar-hidden {
   transform: translateY(-115%);
   opacity: 0;
@@ -669,7 +698,7 @@
 }
 
 .lhx-header-row { display: contents; }
-.lhx-logo { display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; font-weight: 900; font-size: 17px; color: #4a51c4; }
+.lhx-logo { display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; font-weight: 900; font-size: 17px; color: var(--lhx-ink); }
 .lhx-logo img { height: 30px; width: auto; }
 .lhx-top-right { display: flex; align-items: center; gap: 8px; }
 
@@ -680,20 +709,18 @@
   min-width: 40px; height: 40px; padding: 0 10px; border-radius: 999px;
   background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
   font-size: 15px; font-weight: 900;
-  box-shadow: 0 4px 12px rgba(90, 100, 200, 0.18);
 }
 .lhx-pill:active { transform: scale(0.94); }
 .lhx-streak-pill {
   display: inline-flex; align-items: center; gap: 4px;
-  background: linear-gradient(135deg, #fff3d6, #ffe3b0);
-  color: #e07800; font-weight: 900; font-size: 13px;
+  background: var(--lhx-coral-soft);
+  color: var(--lhx-coral-text); font-weight: 900; font-size: 13px;
   border-radius: 999px; padding: 0 12px; height: 40px;
-  box-shadow: 0 4px 12px rgba(255, 170, 60, 0.25);
 }
 /* Home: the one-line note on the day a missed day can still be forgiven. */
 .lhx-streak-save {
   display: flex; align-items: flex-start; gap: 8px; margin: 0;
-  background: #fff3d6; color: #8a4b00;
+  background: var(--lhx-amber-wash); color: var(--lhx-amber-ink);
   border-radius: 14px; padding: 10px 14px;
   font-size: 14px; font-weight: 700; line-height: 1.4;
 }
@@ -702,65 +729,53 @@
   position: absolute; top: -3px; right: -3px;
   min-width: 20px; height: 20px; padding: 0 4px;
   display: inline-flex; align-items: center; justify-content: center;
-  border-radius: 999px; background: var(--lhx-red); color: #fff;
+  border-radius: 999px; background: var(--lhx-red-btn); color: #fff;
   font-size: 12px; font-weight: 800; line-height: 1;
   border: 2px solid var(--lhx-card);
 }
 .lhx-avatar-btn {
   width: 40px; height: 40px; border-radius: 999px; overflow: hidden; flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #ffb199, #ff6b3d);
+  background: var(--lhx-indigo2);
   color: #fff; font-weight: 900; font-size: 14px;
-  box-shadow: 0 4px 12px rgba(255, 107, 61, 0.35);
 }
 .lhx-avatar-btn:active { transform: scale(0.94); }
 
 /* ── Greeting (prototype .greet + grade chip) ──────────────────── */
 
 .lhx-greeting { font-size: 24px; font-weight: 900; letter-spacing: -0.01em; line-height: 1.2; }
-.lhx-greeting span { color: #6a6fd8; }
+.lhx-greeting span { color: var(--lhx-ink); }
 .lhx-header-meta { margin-top: 8px; }
 .lhx-dot { margin: 0 5px; color: var(--lhx-faint); }
 
-/* ── Hero (prototype .continue-card, indigo gradient) ──────────── */
+/* ── Hero: a plain card (2026-12 calm look; it was an indigo fade) ── */
 
 .lhx-hero {
   position: relative; overflow: hidden; isolation: isolate;
   border-radius: 28px;
   padding: 22px;
-  color: #fff;
-  background: linear-gradient(140deg, #7c8bf5 0%, #5b63dd 55%, #4a4fc9 100%);
-  box-shadow: 0 14px 30px rgba(81, 88, 208, 0.4);
+  color: var(--lhx-ink);
+  background: var(--lhx-card);
+  box-shadow: var(--lhx-shadow);
   display: flex; flex-direction: column; gap: 14px;
-}
-.lhx-hero::before {
-  content: ''; position: absolute; z-index: -1;
-  right: -55px; top: -55px; width: 190px; height: 190px;
-  background: radial-gradient(circle, #ffd25f 0%, #ffb43a 70%);
-  border-radius: 50%; opacity: 0.9;
-}
-.lhx-hero::after {
-  content: ''; position: absolute; z-index: -1;
-  left: -30px; bottom: -50px; width: 120px; height: 120px;
-  background: rgba(255, 255, 255, 0.1); border-radius: 50%;
 }
 .lhx-hero-top { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; }
 .lhx-hero-title { font-size: 22px; font-weight: 900; letter-spacing: -0.01em; }
-.lhx-hero-sub { font-size: 13.5px; color: rgba(255, 255, 255, 0.88); margin-top: 4px; max-width: 30ch; font-weight: 700; }
-.lhx-hero-art { width: 96px; height: 96px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.25)); }
+.lhx-hero-sub { font-size: 13.5px; color: var(--lhx-muted); margin-top: 4px; max-width: 30ch; font-weight: 700; }
+.lhx-hero-art { width: 96px; height: 96px; object-fit: contain; flex-shrink: 0; }
 @media (min-width: 640px) { .lhx-hero-art { width: 120px; height: 120px; } }
-.lhx-hero-points { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, 0.92); }
+.lhx-hero-points { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--lhx-ink); }
 .lhx-hero-points svg { flex-shrink: 0; }
 .lhx-hero-point { display: flex; align-items: center; gap: 8px; }
 .lhx-hero-actions { display: flex; flex-direction: column; gap: 8px; }
 @media (min-width: 380px) { .lhx-hero-actions { flex-direction: row; } .lhx-hero-actions .lhx-btn { flex: 1 1 auto; } }
 .lhx-hero-resume {
-  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  border-top: 1px solid var(--lhx-line);
   padding-top: 12px;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  font-size: 12.5px; color: rgba(255, 255, 255, 0.85); font-weight: 700;
+  font-size: 12.5px; color: var(--lhx-muted); font-weight: 700;
 }
-.lhx-hero-resume strong { display: block; color: #fff; font-size: 13.5px; margin-top: 2px; }
+.lhx-hero-resume strong { display: block; color: var(--lhx-ink); font-size: 13.5px; margin-top: 2px; }
 .lhx-hero-resume-track { width: 96px; }
 
 /* ── Progress primitives (prototype .bar / .cont-progress) ─────── */
@@ -769,13 +784,12 @@
   height: 8px; border-radius: 999px; overflow: hidden;
   background: var(--lhx-track);
 }
-.lhx-hero .lhx-track { background: rgba(255, 255, 255, 0.28); }
 .lhx-fill {
   height: 100%; border-radius: 999px;
-  background: linear-gradient(90deg, var(--lhx-coral1), var(--lhx-coral2));
+  /* Green is "progress made", on every bar. */
+  background: var(--lhx-green);
   transition: width 0.5s var(--lhx-ease);
 }
-.lhx-hero .lhx-fill { background: linear-gradient(90deg, #ffd25f, #ffb43a); }
 .lhx-fill-white { background: #fff; }
 .lhx-ring { position: relative; display: inline-flex; align-items: center; justify-content: center; }
 .lhx-ring svg { transform: rotate(-90deg); }
@@ -786,34 +800,21 @@
 .lhx-continue { display: flex; flex-direction: column; gap: 12px; }
 .lhx-kicker { font-size: var(--lhx-fs-label); font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: var(--lhx-muted); }
 
-/* The prototype .continue-card: a sun-flare gradient with the two
-   floating emoji. Both flares are drawn on ::before/::after behind the
-   content (isolation + z-index: -1), so no text sits on a raw gradient
-   stop. */
+/* The prototype .continue-card, now a plain card with the two floating
+   emoji (2026-12 calm look; it was an indigo fade with two flares). */
 .lhx-continue-hero {
   position: relative; overflow: hidden; isolation: isolate;
-  border-radius: 28px; padding: 22px; color: #fff;
-  background: linear-gradient(140deg, #7c8bf5 0%, #5b63dd 55%, var(--lhx-indigo-deep) 100%);
-  box-shadow: 0 14px 30px rgba(81, 88, 208, 0.4);
+  border-radius: 28px; padding: 22px; color: var(--lhx-ink);
+  background: var(--lhx-card);
+  box-shadow: var(--lhx-shadow);
 }
-.lhx-continue-hero::before {
-  content: ''; position: absolute; z-index: -1;
-  right: -55px; top: -55px; width: 190px; height: 190px;
-  background: radial-gradient(circle, #ffd25f 0%, #ffb43a 70%);
-  border-radius: 50%; opacity: 0.9;
-}
-.lhx-continue-hero::after {
-  content: ''; position: absolute; z-index: -1;
-  left: -30px; bottom: -50px; width: 120px; height: 120px;
-  background: rgba(255, 255, 255, 0.1); border-radius: 50%;
-}
-.lhx-cc-emoji { position: absolute; right: 14px; top: 14px; font-size: 44px; transform: rotate(8deg); filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.2)); }
+.lhx-cc-emoji { position: absolute; right: 14px; top: 14px; font-size: 44px; transform: rotate(8deg); }
 .lhx-cc-emoji2 { position: absolute; right: 64px; top: 44px; font-size: 22px; transform: rotate(-12deg); }
 .lhx-cc-label { font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.13em; opacity: 0.85; margin-bottom: 8px; }
 .lhx-cc-title { font-size: 19px; font-weight: 900; line-height: 1.25; margin-bottom: 4px; max-width: 75%; }
 .lhx-cc-sub { font-size: 13px; font-weight: 700; opacity: 0.85; margin-bottom: 14px; }
-.lhx-cc-progress { height: 8px; background: rgba(255, 255, 255, 0.28); border-radius: 99px; margin-bottom: 16px; overflow: hidden; }
-.lhx-cc-progress i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ffd25f, #ffb43a); transition: width 0.5s var(--lhx-ease); }
+.lhx-cc-progress { height: 8px; background: var(--lhx-track); border-radius: 99px; margin-bottom: 16px; overflow: hidden; }
+.lhx-cc-progress i { display: block; height: 100%; border-radius: 99px; background: var(--lhx-green); transition: width 0.5s var(--lhx-ease); }
 .lhx-continue-meta { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); margin-top: 2px; }
 
 /* ── Today's Quiz (prototype .daily-slim) ─────────────────────── */
@@ -822,8 +823,7 @@
 .lhx-ds-icon {
   width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(circle at 30% 30%, #eef1ff, #b9c4fb);
-  box-shadow: 0 6px 14px rgba(90, 100, 200, 0.3);
+  background: var(--lhx-indigo-soft);
 }
 .lhx-ds-icon img { width: 40px; height: 40px; object-fit: contain; }
 .lhx-ds-body { flex: 1; min-width: 0; }
@@ -864,26 +864,18 @@
 .lhx-tile {
   position: relative; overflow: hidden; isolation: isolate;
   display: flex; flex-direction: column; align-items: center; gap: 2px;
-  border-radius: 22px; padding: 16px 4px 14px; text-align: center; color: #fff;
+  border-radius: 22px; padding: 16px 4px 14px; text-align: center; color: var(--lhx-ink);
+  background: var(--lhx-card); box-shadow: var(--lhx-shadow);
   min-width: 0;
 }
 @media (min-width: 640px) { .lhx-tile { padding: 18px 8px 15px; } }
-.lhx-tile::after {
-  content: ''; position: absolute; z-index: -1;
-  right: -18px; top: -18px; width: 60px; height: 60px;
-  background: rgba(255, 255, 255, 0.18); border-radius: 50%;
-}
 .lhx-tile-icon {
   font-size: clamp(24px, 11cqi, 32px);
   margin-bottom: 6px;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.18));
 }
 .lhx-tile-name { font-weight: 900; font-size: clamp(11px, 3.9cqi, 13.5px); }
 .lhx-tile-sub { font-size: clamp(9.5px, 3.6cqi, 10.5px); font-weight: 800; opacity: 0.85; }
-.lhx-bt-papers { background: linear-gradient(150deg, #ff9c5b, var(--lhx-coral2)); box-shadow: 0 10px 22px rgba(255, 92, 57, 0.4); }
-.lhx-bt-notes { background: linear-gradient(150deg, #41d98a, #1fae62); box-shadow: 0 10px 22px rgba(31, 174, 98, 0.4); }
-.lhx-bt-games { background: linear-gradient(150deg, #8f7bff, #5f4fe0); box-shadow: 0 10px 22px rgba(95, 79, 224, 0.4); }
-.lhx-bt-time { background: linear-gradient(150deg, #ffb14e, #f0447a); box-shadow: 0 10px 22px rgba(240, 68, 122, 0.4); }
+/* The four tiles were four colour fades (.lhx-bt-*); they are one plain card now. */
 
 .lhx-quick-icon { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 
@@ -892,19 +884,14 @@
 .lhx-exam-card {
   position: relative; overflow: hidden; isolation: isolate;
   display: flex; align-items: center; gap: 13px; width: 100%; text-align: left;
-  padding: 14px 15px; border-radius: 22px; color: #fff;
-  background: linear-gradient(140deg, #ff8f6b, #ff5470 60%, #f0447a);
-  box-shadow: 0 12px 26px rgba(240, 68, 122, 0.38);
-}
-.lhx-exam-card::after {
-  content: ''; position: absolute; z-index: -1;
-  right: -24px; top: -24px; width: 96px; height: 96px;
-  background: rgba(255, 255, 255, 0.16); border-radius: 50%;
+  padding: 14px 15px; border-radius: 22px; color: var(--lhx-ink);
+  background: var(--lhx-card);
+  box-shadow: var(--lhx-shadow);
 }
 .lhx-exam-cal {
   width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center; font-size: 23px;
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--lhx-indigo-soft);
 }
 .lhx-exam-body { flex: 1; min-width: 0; }
 .lhx-exam-label { display: block; font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.1em; opacity: 0.92; }
@@ -912,17 +899,14 @@
 .lhx-exam-sub { display: block; font-size: var(--lhx-fs-label); font-weight: 800; opacity: 0.92; margin-top: 2px; }
 .lhx-exam-days {
   flex-shrink: 0; text-align: center; min-width: 52px;
-  background: rgba(255, 255, 255, 0.22); border-radius: 15px; padding: 7px 12px;
+  background: var(--lhx-indigo-soft); border-radius: 15px; padding: 7px 12px;
 }
 .lhx-exam-days b { display: block; font-size: 21px; font-weight: 900; line-height: 1; }
 .lhx-exam-days span { font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.05em; opacity: 0.92; }
 
-/* Tint chips — prototype subject-icon radial gradients. */
-.lhx-tint-purple { background: radial-gradient(circle at 30% 30%, #ded2ff, #a68bf5); color: #fff; box-shadow: 0 6px 14px rgba(166, 139, 245, 0.35); }
-.lhx-tint-green { background: radial-gradient(circle at 30% 30%, #c8f7d8, #7ee0a3); color: #1f9451; box-shadow: 0 6px 14px rgba(46, 192, 106, 0.3); }
-.lhx-tint-blue { background: radial-gradient(circle at 30% 30%, #cfe0ff, #82a9f7); color: #1f66c2; box-shadow: 0 6px 14px rgba(90, 130, 240, 0.3); }
-.lhx-tint-orange { background: radial-gradient(circle at 30% 30%, #ffd9c4, #ff9868); color: #b3400c; box-shadow: 0 6px 14px rgba(255, 152, 104, 0.35); }
-.lhx-tint-pink { background: radial-gradient(circle at 30% 30%, #ffd3e0, #ff8fb1); color: #b23b6f; box-shadow: 0 6px 14px rgba(255, 143, 177, 0.35); }
+/* Tint chips: one quiet tile. They were five colour fades, one per subject;
+   the picture or emoji inside is the colour now. */
+.lhx-tint-purple, .lhx-tint-green, .lhx-tint-blue, .lhx-tint-orange, .lhx-tint-pink { background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
 
 /* ── My Subjects rows (prototype .subject-card) ────────────────── */
 
@@ -945,55 +929,48 @@
 .lhx-subject-name { font-size: 15.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lhx-subject-meta { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); margin: 2px 0 8px; }
 .lhx-subject-pct { font-size: 13px; font-weight: 900; color: var(--lhx-coral-text); flex-shrink: 0; }
-.lhx-chevron { color: #c3c8ef; flex-shrink: 0; }
-/* ── My subjects cards: the owner's design (Dec 2026) ─────────────
-   Each card wears its subject's colour three ways — a border, a square
-   icon tile, and the soft pills — from the two custom properties the
-   row sets (--lhx-sub-tone for fills, --lhx-sub-ink for words). The
-   washes are a small share of the tone over the card, so the deep ink
-   on them keeps the contrast the test measures on the card itself, and
-   the same rules read in Night, where the inks are the light ones. */
+.lhx-chevron { color: var(--lhx-faint); flex-shrink: 0; }
+/* ── My subjects cards ────────────────────────────────────────────
+   2026-12 calm look: the subject's picture is the only colour on a card.
+   The border, the track and the two pills used to be mixed from the row's
+   --lhx-sub-tone / --lhx-sub-ink; they are neutral now, and the row still
+   sets those two properties for anything that wants them. The 2px border
+   stays, see-through, so nothing moves; the card's own edge draws it. */
 .lhx-subjects .lhx-subject-row {
-  border: 2px solid color-mix(in srgb, var(--lhx-sub-tone, var(--lhx-line)) 55%, transparent);
+  border: 2px solid transparent;
   border-radius: 22px; padding: 16px 14px 16px 16px; gap: 16px;
   align-items: center;
 }
 .lhx-subjects .lhx-subject-icon { width: 60px; height: 60px; border-radius: 18px; }
-.lhx-subjects .lhx-subject-icon.has-picture { background: none; overflow: hidden; box-shadow: 0 4px 10px rgba(30, 40, 90, 0.12); }
+.lhx-subjects .lhx-subject-icon.has-picture { background: none; overflow: hidden; }
 .lhx-subjects .lhx-subject-icon.has-picture img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .lhx-subjects .lhx-subject-name { font-size: 17px; color: var(--lhx-ink); }
 .lhx-subjects .lhx-subject-meta { font-size: 13.5px; margin: 3px 0 8px; }
 .lhx-subject-progress { display: flex; align-items: center; gap: 10px; }
 .lhx-subject-progress .lhx-track {
   flex: 1; min-width: 0;
-  background: color-mix(in srgb, var(--lhx-sub-tone, var(--lhx-track)) 16%, var(--lhx-card));
 }
 .lhx-subjects .lhx-subject-pct {
   flex-shrink: 0; padding: 3px 10px; border-radius: 999px;
   font-size: 13px; font-weight: 900; line-height: 1.4;
-  color: var(--lhx-sub-ink, var(--lhx-coral-text));
-  background: color-mix(in srgb, var(--lhx-sub-tone, var(--lhx-track)) 12%, var(--lhx-card));
+  color: var(--lhx-ink);
+  background: var(--lhx-indigo-soft);
 }
 /* The status under the count — "Not started", "Material coming soon" —
-   as a pill in the subject's colour on its own line, the same place on
-   every card. "Coming soon" carries a clock. */
+   as a quiet pill on its own line, the same place on every card.
+   "Coming soon" carries a clock. */
 .lhx-subject-status {
   display: inline-flex; align-items: center; gap: 6px;
   margin: -2px 0 2px; padding: 4px 12px; border-radius: 999px;
   font-size: 12.5px; font-weight: 800; line-height: 1.4;
-  color: var(--lhx-sub-ink, var(--lhx-indigo-text));
-  background: color-mix(in srgb, var(--lhx-sub-tone, var(--lhx-indigo2)) 12%, var(--lhx-card));
+  color: var(--lhx-muted);
+  background: var(--lhx-indigo-soft);
 }
 .lhx-subjects .lhx-chevron { color: var(--lhx-faint); }
 /* A subject with nothing to open yet: still a card, still tappable (its
-   page lists the topics to come), but quieter than the ones with notes —
-   a fainter border, no lift, a faded icon tile. The words stay at full
-   contrast; only the colour and the lift are toned down. */
-.lhx-subjects .lhx-subject-row.is-quiet {
-  box-shadow: none;
-  border-color: color-mix(in srgb, var(--lhx-sub-tone, var(--lhx-line)) 28%, transparent);
-}
-.lhx-subjects .lhx-subject-row.is-quiet .lhx-subject-icon { opacity: 0.55; filter: saturate(0.6); box-shadow: none; }
+   page lists the topics to come), but quieter than the ones with notes:
+   a faded icon tile. The words stay at full contrast. */
+.lhx-subjects .lhx-subject-row.is-quiet .lhx-subject-icon { opacity: 0.55; filter: saturate(0.6); }
 /* A picture stays readable when quiet: softened, not washed out. */
 .lhx-subjects .lhx-subject-row.is-quiet .lhx-subject-icon.has-picture { opacity: 0.8; filter: saturate(0.85); }
 .lhx-subjects .lhx-subject-row.is-quiet .lhx-subject-meta { margin-bottom: 6px; }
@@ -1021,31 +998,22 @@
 /* ── Countdown card ────────────────────────────────────────────── */
 
 .lhx-countdown {
-  background: linear-gradient(135deg, var(--lhx-indigo1) 0%, var(--lhx-indigo2) 100%);
-  color: #fff;
+  background: var(--lhx-card);
+  color: var(--lhx-ink);
   position: relative; overflow: hidden; isolation: isolate;
-  box-shadow: 0 14px 34px rgba(60, 68, 170, 0.32);
+  box-shadow: var(--lhx-shadow);
 }
-.lhx-countdown::after {
-  content: ''; position: absolute; z-index: -1;
-  right: -46px; top: -52px; width: 186px; height: 186px;
-  border-radius: 50%; background: rgba(255, 255, 255, 0.13);
-}
-.lhx-countdown .lhx-kicker { color: rgba(255, 255, 255, 0.85); }
 .lhx-countdown-next { font-size: 18px; font-weight: 900; margin-top: 4px; }
-.lhx-countdown-when { font-size: 13px; font-weight: 800; color: rgba(255, 255, 255, 0.9); margin-top: 2px; }
+.lhx-countdown-when { font-size: 13px; font-weight: 800; color: var(--lhx-muted); margin-top: 2px; }
 .lhx-count-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-top: 14px; }
 .lhx-count-cell {
   text-align: center;
-  background: rgba(255, 255, 255, 0.17);
+  background: var(--lhx-indigo-soft);
   border-radius: 16px; padding: 11px 4px;
 }
 .lhx-count-num { font-size: 22px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-.lhx-count-unit { font-size: var(--lhx-fs-label); font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em; color: rgba(255, 255, 255, 0.85); margin-top: 5px; }
+.lhx-count-unit { font-size: var(--lhx-fs-label); font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em; color: var(--lhx-muted); margin-top: 5px; }
 .lhx-countdown-status { font-size: 13.5px; font-weight: 800; margin-top: 10px; }
-.lhx-countdown .lhx-view-all { color: #fff; }
-.lhx-countdown .lhx-empty { color: rgba(255, 255, 255, 0.85); }
-.lhx-countdown .lhx-empty-icon { color: rgba(255, 255, 255, 0.7); }
 
 /* ── Activity rows (subject page, timetable) ───────────────────── */
 
@@ -1090,8 +1058,8 @@
 
 .lhx-offline {
   display: flex; align-items: center; gap: 8px; justify-content: center;
-  font-size: 12.5px; font-weight: 800; color: #b3600c;
-  background: #fdf7ec;
+  font-size: 12.5px; font-weight: 800; color: var(--lhx-amber-ink);
+  background: var(--lhx-amber-wash);
   border-radius: var(--lhx-radius-sm);
   padding: 8px 12px;
 }
@@ -1107,7 +1075,7 @@
   font-size: 12.5px; font-weight: 800;
   padding: 10px 16px;
   border-radius: 999px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--lhx-shadow-float);
   white-space: nowrap;
 }
 
@@ -1133,45 +1101,20 @@
 /* ── Bottom navigation (prototype .navbar) ─────────────────────── */
 
 /*
- * FROSTED, and the thickness is the whole argument.
- *
- * This bar was flat opaque, and the comment that made it so was right
- * about the failure it fixed: at 72% white with an 18px blur a learner
- * could read a section heading and a card THROUGH the navigation. What
- * changed is not the appetite for risk, it is the two things that make
- * the risk go away — the page reserves `--lhx-nav-h + 62px` of bottom
- * padding (`.lhx-page`), so nothing ever COMES TO REST behind the bar,
- * and the tint is now 90% rather than 72%, which is thick enough that a
- * card travelling under it registers as colour and motion and never as
- * words. Frosted glass earns its place exactly here: over content that
- * is passing, never over content that is parked.
- *
- * Opaque first, glass inside `@supports`, for the reason recorded on the
- * tokens — without a real backdrop blur the same translucency is a
- * window, and the old bug walks straight back in.
+ * SOLID (2026-12 calm look). This bar was frosted glass for a while: a
+ * heavy blur under a 90% tint. It is one flat fill with a hairline now, in
+ * both looks, so nothing behind it can ever be read through it and a cheap
+ * phone has no blur to pay for. The `--lhx-glass-*` names stay because the
+ * contrast test and zStudyChrome.css read them; they hold solid colours.
  */
 .lhx-nav {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
   background: var(--lhx-glass-nav-solid);
   border-top: 1px solid var(--lhx-glass-hairline);
   border-radius: 26px 26px 0 0;
-  box-shadow: 0 -8px 30px rgba(90, 100, 200, 0.15);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   transition: transform 0.28s ease, opacity 0.28s ease;
   will-change: transform;
-}
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .lhx-nav {
-    background: var(--lhx-glass-nav);
-    -webkit-backdrop-filter: var(--lhx-glass-blur);
-    backdrop-filter: var(--lhx-glass-blur);
-    /* The lit lip along the top of the pane, then the bar's own lift off
-       the page. Two shadows in one declaration because a second
-       `box-shadow` would replace this one, not add to it. */
-    box-shadow:
-      inset 0 1px 0 var(--lhx-glass-edge),
-      0 -10px 34px -6px rgba(90, 100, 200, 0.22);
-  }
 }
 .lhx-nav.lhx-nav-hidden {
   transform: translateY(130%);
@@ -1215,12 +1158,11 @@
    makes the state visible at a glance before the label is read, and it
    is the darker of the two grounds the ink has to survive, so it is the
    one `--lhx-nav-ink-active` is measured against (4.56:1). The 4px
-   indicator below keeps the bright gradient: an indicator is not text. */
+   indicator below is the action orange, flat. */
 .lhx-nav-item.is-active { color: var(--lhx-nav-ink-active); background-color: var(--lhx-nav-active-wash); }
 .lhx-nav-item.is-active::before {
   content: ''; position: absolute; top: -12px; width: 28px; height: 4px; border-radius: 999px;
-  background: linear-gradient(90deg, var(--lhx-coral1), var(--lhx-coral2));
-  box-shadow: 0 2px 10px rgba(255, 92, 57, 0.55);
+  background: var(--lhx-action);
 }
 .lhx-nav-item:active { transform: scale(0.94); }
 @media (hover: hover) {
@@ -1237,7 +1179,6 @@
        sidebar that edge is on the right. */
     border-top: 0; border-right: 1px solid var(--lhx-line);
     border-radius: 0 26px 26px 0;
-    box-shadow: 6px 0 34px rgba(90, 100, 200, 0.12);
     padding: 22px 14px;
     display: flex; flex-direction: column; gap: 6px;
   }
@@ -1245,7 +1186,7 @@
   .lhx-nav.lhx-nav-hidden { transform: none; opacity: 1; pointer-events: auto; }
   .lhx-nav-brand {
     display: flex; align-items: center; gap: 10px;
-    font-weight: 900; font-size: 19px; color: #4a51c4;
+    font-weight: 900; font-size: 19px; color: var(--lhx-ink);
     padding: 6px 14px 20px;
   }
   .lhx-nav-brand img { height: 30px; width: auto; }
@@ -1261,51 +1202,17 @@
   .lhx-nav-item.is-active { background-color: var(--lhx-indigo-soft); }
   .lhx-nav-item.is-active::before { display: none; }
 }
-/*
- * Reduced transparency — a real OS setting on iOS, Android and Windows,
- * and the one place a learner has already said they do not want this.
- * Both panes go back to their solid tint; nothing else about them moves.
- * It sits ABOVE the desktop rule below so the sidebar, which is opaque at
- * that width anyway, keeps its own card colour rather than the bar's.
- */
-@media (prefers-reduced-transparency: reduce) {
-  .lhx-nav {
-    background: var(--lhx-glass-nav-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    box-shadow: 0 -8px 30px rgba(90, 100, 200, 0.15);
-  }
-  .lhx-topbar {
-    background: var(--lhx-glass-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    box-shadow: none;
-  }
-}
-
-/*
- * Desktop pays for glass and gets nothing back: the page column is
- * pushed clear by `padding-left: var(--lhx-sidebar-w)`, so the sidebar
- * has the flat page behind it and never anything moving. Cancelling the
- * blur here keeps the one compositor-expensive layer on the surface that
- * actually reads as glass. Written after the `@supports` block so it
- * wins; the rule has to sit outside the width query's sibling above it
- * because `@supports` and `@media` do not nest by specificity.
- */
+/* The sidebar is the card colour, not the bar's. Kept as its own block so it
+   follows the phone rule above whatever is added between them. */
 @media (min-width: 1000px) {
-  .lhx-nav {
-    background: var(--lhx-card);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+  .lhx-nav { background: var(--lhx-card); }
 }
 
 /* ── Profile sheet ─────────────────────────────────────────────── */
 
 .lhx-sheet-backdrop {
   position: fixed; inset: 0; z-index: 60;
-  background: rgba(10, 12, 30, 0.5);
-  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  background: rgba(20, 24, 34, 0.5);
   animation: lhx-fade 0.2s var(--lhx-ease);
 }
 @keyframes lhx-fade { from { opacity: 0; } }
@@ -1313,7 +1220,7 @@
   position: fixed; z-index: 61; left: 0; right: 0; bottom: 0;
   max-height: 84vh; overflow-y: auto;
   background: var(--lhx-card);
-  box-shadow: 0 -12px 34px rgba(18, 49, 79, 0.28);
+  box-shadow: var(--lhx-shadow-float);
   border-radius: 28px 28px 0 0;
   padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
   animation: lhx-rise 0.25s var(--lhx-ease);
@@ -1370,7 +1277,7 @@
   .lhx-menu-item:hover { background: var(--lhx-indigo-soft); }
 }
 .lhx-menu-item[aria-checked='true'] {
-  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
+  background: var(--lhx-sel-fill); color: var(--lhx-sel-ink);
 }
 .lhx-menu-swatch {
   display: grid; place-items: center;
@@ -1398,23 +1305,20 @@
 /* Term tabs (prototype .seg) */
 .lhx-terms, .lhx-seg {
   display: flex; border-radius: 16px; padding: 4px; gap: 4px;
-  background: #e2e6f8;
+  background: var(--lhx-track);
 }
 .lhx-term-tab, .lhx-seg-btn {
   flex: 1; min-height: 44px; border-radius: 13px;
-  font-size: 13.5px; font-weight: 900; color: var(--lhx-indigo-text);
+  font-size: 13.5px; font-weight: 900; color: var(--lhx-muted);
   transition: background 0.15s var(--lhx-ease), color 0.15s var(--lhx-ease);
 }
 .lhx-term-tab[aria-selected='true'], .lhx-seg-btn[aria-selected='true'] {
   background: var(--lhx-card); color: var(--lhx-ink);
-  box-shadow: 0 3px 10px rgba(90, 100, 200, 0.18);
 }
 
 .lhx-term-overview {
   display: flex; gap: 14px; align-items: center;
-  background:
-    radial-gradient(circle at 0% 0%, rgba(46, 192, 106, 0.12), transparent 55%),
-    var(--lhx-card);
+  background: var(--lhx-card);
 }
 .lhx-term-overview-main { flex: 1; min-width: 0; }
 .lhx-term-overview-title { font-size: 16px; font-weight: 900; }
@@ -1425,7 +1329,7 @@
 .lhx-topic-head { display: flex; gap: 12px; align-items: flex-start; }
 .lhx-topic-num {
   width: 28px; height: 28px; border-radius: 999px; flex-shrink: 0;
-  background: var(--lhx-action-fill); color: #fff;
+  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
   display: flex; align-items: center; justify-content: center;
   font-size: 13.5px; font-weight: 900;
 }
@@ -1443,10 +1347,8 @@
 }
 .lhx-topic-action:active { transform: scale(0.97); }
 .lhx-topic-action[aria-disabled='true'], .lhx-topic-action[aria-disabled='true'][class*='tone-'] { background: var(--lhx-off-bg); color: var(--lhx-off-ink); cursor: not-allowed; }
-.lhx-topic-action.tone-purple { background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
-.lhx-topic-action.tone-green { background: var(--lhx-green-soft); color: var(--lhx-green-dark); }
-.lhx-topic-action.tone-blue { background: var(--lhx-blue-soft); color: var(--lhx-blue-deep); }
-.lhx-topic-action.tone-orange { background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text); }
+/* The four tones were four colours for four equal buttons; they are one. */
+.lhx-topic-action:is(.tone-purple, .tone-green, .tone-blue, .tone-orange) { background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
 .lhx-soon-badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; background: var(--lhx-track); color: var(--lhx-muted); font-size: var(--lhx-fs-label); font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; }
 
 .lhx-resources { display: flex; flex-direction: column; }
@@ -1479,8 +1381,8 @@
 /* ── "Stuck? Ask Zed about this" pill (prototype-v5 .ask-zed-inline) ── */
 .lhx-ask-zed-inline {
   display: inline-flex; align-items: center; gap: 8px;
-  background: var(--lhx-indigo-soft); color: #5158d0;
-  border: 1.5px solid #d7ddff; border-radius: 99px;
+  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
+  border: 1.5px solid var(--lhx-line); border-radius: 99px;
   padding: 8px 15px 8px 8px;
   font-family: inherit; font-weight: 900; font-size: 13px;
   cursor: pointer; transition: transform 0.1s;
@@ -1488,7 +1390,7 @@
 .lhx-ask-zed-inline:active { transform: scale(0.96); }
 .lhx-ask-zed-inline img {
   width: 26px; height: 26px; object-fit: contain;
-  background: #fff; border-radius: 50%; padding: 1px; flex-shrink: 0;
+  background: var(--lhx-card); border-radius: 50%; padding: 1px; flex-shrink: 0;
 }
 
 /* A page that returns one wrapper puts this on it: the page column's own
@@ -1540,20 +1442,15 @@ h1.lhx-back-title { font-size: var(--lhx-fs-title); line-height: 1.2; letter-spa
 .lhx-tt-hero {
   position: relative; overflow: hidden; isolation: isolate;
   border-radius: var(--lhx-radius-lg);
-  padding: 20px; color: #fff;
-  background: linear-gradient(135deg, var(--lhx-indigo1) 0%, var(--lhx-indigo2) 100%);
-  box-shadow: 0 14px 34px rgba(60, 68, 170, 0.32);
-}
-.lhx-tt-hero::after {
-  content: ''; position: absolute; z-index: -1;
-  right: -46px; top: -52px; width: 186px; height: 186px;
-  border-radius: 50%; background: rgba(255, 255, 255, 0.13);
+  padding: 20px; color: var(--lhx-ink);
+  background: var(--lhx-card);
+  box-shadow: var(--lhx-shadow);
 }
 .lhx-tt-lab { font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; }
 .lhx-tt-next { font-size: 22px; font-weight: 900; margin-top: 6px; line-height: 1.2; }
 .lhx-tt-when { font-size: 13px; font-weight: 800; opacity: 0.9; margin-top: 4px; }
 .lhx-tt-count { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-top: 17px; }
-.lhx-tt-cell { background: rgba(255, 255, 255, 0.17); border-radius: 16px; padding: 11px 4px; text-align: center; }
+.lhx-tt-cell { background: var(--lhx-indigo-soft); border-radius: 16px; padding: 11px 4px; text-align: center; }
 .lhx-tt-num { font-size: 22px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
 .lhx-tt-unit { font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; opacity: 0.85; margin-top: 5px; }
 .lhx-tt-remaining { font-size: 32px; font-weight: 900; margin-top: 8px; font-variant-numeric: tabular-nums; }
@@ -1593,16 +1490,16 @@ h1.lhx-back-title { font-size: var(--lhx-fs-title); line-height: 1.2; letter-spa
 .lhx-tt-paper { font-size: 14px; font-weight: 900; line-height: 1.35; color: var(--lhx-ink); }
 .lhx-tt-pmeta { font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted); margin-top: 3px; }
 .lhx-tt-alt {
-  margin-top: 8px; border-left: 3px solid var(--lhx-yellow); background: #fff8e6; border-radius: 0 12px 12px 0;
-  padding: 9px 11px; font-size: var(--lhx-fs-label); font-weight: 800; color: #8a6a1e; line-height: 1.5;
+  margin-top: 8px; border-left: 3px solid var(--lhx-amber-line); background: var(--lhx-amber-wash); border-radius: 0 12px 12px 0;
+  padding: 9px 11px; font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-amber-ink); line-height: 1.5;
 }
 .lhx-tt-altlist { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
 .lhx-tt-altpill {
-  font-size: var(--lhx-fs-label); font-weight: 900; background: #fff; border-radius: 999px; padding: 5px 10px; color: #8a6a1e;
+  font-size: var(--lhx-fs-label); font-weight: 900; background: var(--lhx-card); border-radius: 999px; padding: 5px 10px; color: var(--lhx-amber-ink);
 }
 /* The pills that can be tapped are full tap targets; the others are labels. */
 button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
-.lhx-tt-altpill[aria-pressed='true'] { background: linear-gradient(135deg, var(--lhx-indigo1), var(--lhx-indigo2)); color: #fff; }
+.lhx-tt-altpill[aria-pressed='true'] { background: var(--lhx-sel-fill); color: var(--lhx-sel-ink); box-shadow: inset 0 0 0 1.5px var(--lhx-sel-line); }
 .lhx-tt-brief { opacity: 0.72; }
 .lhx-tt-done { opacity: 0.62; }
 /* Sessions carry no actions — the per-session Practise / Past papers
@@ -1611,7 +1508,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 /* Reminder banners + toggle (functional carry-over, prototype idiom). */
 .lhx-tt-remind {
   display: flex; align-items: flex-start; gap: 10px;
-  background: #fdf7ec; border-radius: var(--lhx-radius-sm);
+  background: var(--lhx-amber-wash); border-radius: var(--lhx-radius-sm);
   padding: 11px 13px; font-size: 12.5px; font-weight: 700; color: var(--lhx-ink); line-height: 1.5;
 }
 /* ── Guardian Zone (prototype .gz-*) ───────────────────────────── */
@@ -1624,7 +1521,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-gz-input {
   display: block; margin: 0 auto;
   width: 130px; text-align: center; font-size: 22px; font-weight: 900; font-family: inherit;
-  padding: 12px; border-radius: 16px; border: 2px solid #d7ddff;
+  padding: 12px; border-radius: 16px; border: 2px solid var(--lhx-second-line);
   background: var(--lhx-purple-wash); color: var(--lhx-ink); outline: none;
 }
 .lhx-gz-wrong { color: var(--lhx-red) !important; font-size: 12.5px; font-weight: 800; margin-top: 10px; }
@@ -1637,26 +1534,21 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 }
 .lhx-gz-hero {
   position: relative; overflow: hidden; isolation: isolate;
-  background: linear-gradient(140deg, #2ec06a, #1fae62);
-  border-radius: 24px; padding: 20px; color: #fff; margin-bottom: 16px;
-  box-shadow: 0 12px 26px rgba(31, 174, 98, 0.32);
-}
-.lhx-gz-hero::after {
-  content: ''; position: absolute; z-index: -1;
-  right: -30px; top: -30px; width: 120px; height: 120px;
-  background: rgba(255, 255, 255, 0.14); border-radius: 50%;
+  background: var(--lhx-card);
+  border-radius: 24px; padding: 20px; color: var(--lhx-ink); margin-bottom: 16px;
+  box-shadow: var(--lhx-shadow);
 }
 .lhx-gz-child { display: flex; align-items: center; gap: 14px; }
 .lhx-gz-cava {
   width: 56px; height: 56px; border-radius: 50%; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  background: linear-gradient(135deg, #ffb199, #ff6b3d);
-  font-weight: 900; font-size: 22px; border: 3px solid rgba(255, 255, 255, 0.4);
+  background: var(--lhx-indigo-soft); color: var(--lhx-ink);
+  font-weight: 900; font-size: 22px; border: 3px solid transparent;
 }
 .lhx-gz-cname { font-size: 18px; font-weight: 900; }
 .lhx-gz-csub { font-size: var(--lhx-fs-label); opacity: 0.92; font-weight: 700; margin-top: 1px; }
 .lhx-gz-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
-.lhx-gz-mtile { background: rgba(255, 255, 255, 0.16); border-radius: 14px; padding: 9px 6px; text-align: center; }
+.lhx-gz-mtile { background: var(--lhx-indigo-soft); border-radius: 14px; padding: 9px 6px; text-align: center; }
 .lhx-gz-mtile b { display: block; font-size: 15.5px; font-weight: 900; }
 .lhx-gz-mtile span { display: block; font-size: var(--lhx-fs-label); font-weight: 800; line-height: 1.25; }
 
@@ -1723,7 +1615,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 
 .lhx-switch {
   position: relative; width: 46px; height: 28px; border-radius: 999px; flex-shrink: 0;
-  background: #d5daf5; transition: background 0.15s var(--lhx-ease);
+  background: var(--lhx-second-line); transition: background 0.15s var(--lhx-ease);
 }
 .lhx-switch::after {
   content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
@@ -1731,7 +1623,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 }
 /* Drawn 28px high, tapped 46px high. */
 .lhx-switch::before { content: ''; position: absolute; inset: -9px -4px; }
-.lhx-switch[aria-checked='true'] { background: linear-gradient(135deg, #7c8bf5, #5b63dd); }
+.lhx-switch[aria-checked='true'] { background: var(--lhx-green-btn); }
 .lhx-switch[aria-checked='true']::after { transform: translateX(18px); }
 /* A guardian-locked switch reads as fixed, not as broken. */
 .lhx-switch:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -1739,7 +1631,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   display: inline-flex; align-items: center; min-height: 44px; border-radius: 999px; padding: 8px 14px;
   font-size: 12.5px; font-weight: 900; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
 }
-.lhx-pick[aria-pressed='true'] { background: linear-gradient(135deg, var(--lhx-indigo1), var(--lhx-indigo2)); color: #fff; }
+.lhx-pick[aria-pressed='true'] { background: var(--lhx-sel-fill); color: var(--lhx-sel-ink); box-shadow: inset 0 0 0 1.5px var(--lhx-sel-line); }
 
 /* ── Topic row — shared by the Notes hub and the Subject screen
  *    (prototype .topic-row / .topic-ic / .topic-st) ───────────────── */
@@ -1779,33 +1671,29 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-notif-dot {
   position: absolute; top: 6px; right: 7px;
   width: 9px; height: 9px; border-radius: 50%;
-  background: #ff4d4f; border: 2px solid #fff;
+  background: var(--lhx-red); border: 2px solid var(--lhx-card);
 }
 
 /* ── Profile (prototype-v6 .prof-*) ────────────────────────────── */
 .lhx-prof-hero {
-  background: linear-gradient(140deg, #5f69da, var(--lhx-indigo-deep));
-  border-radius: 26px; padding: 24px 20px; color: #fff; text-align: center;
+  background: var(--lhx-card);
+  border-radius: 26px; padding: 24px 20px; color: var(--lhx-ink); text-align: center;
   position: relative; overflow: hidden;
-  box-shadow: 0 14px 30px rgba(81, 88, 208, 0.4);
-}
-.lhx-prof-hero::before {
-  content: ""; position: absolute; right: -40px; top: -40px;
-  width: 150px; height: 150px; background: rgba(255, 255, 255, 0.12); border-radius: 50%;
+  box-shadow: var(--lhx-shadow);
 }
 .lhx-prof-ava {
   width: 82px; height: 82px; border-radius: 50%; overflow: hidden;
-  background: linear-gradient(135deg, #ffb199, #ff6b3d);
-  color: #fff; font-weight: 900; font-size: 31px;
+  background: var(--lhx-indigo-soft);
+  color: var(--lhx-ink); font-weight: 900; font-size: 31px;
   display: flex; align-items: center; justify-content: center;
-  margin: 0 auto 10px; border: 4px solid rgba(255, 255, 255, 0.35);
+  margin: 0 auto 10px; border: 4px solid transparent;
   position: relative; z-index: 2;
 }
 .lhx-prof-name { font-size: 20px; font-weight: 900; position: relative; z-index: 2; }
 .lhx-prof-sub { font-size: 13px; font-weight: 700; margin-top: 2px; position: relative; z-index: 2; }
 .lhx-prof-verify {
   display: inline-flex; align-items: center; gap: 5px;
-  background: rgba(20, 24, 90, 0.35); border-radius: 99px;
+  background: var(--lhx-green-soft); color: var(--lhx-green-dark); border-radius: 99px;
   padding: 5px 12px; font-size: var(--lhx-fs-label); font-weight: 800; margin-top: 10px;
   position: relative; z-index: 2;
 }
@@ -1819,7 +1707,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-prof-xp { background: var(--lhx-card); border-radius: 18px; padding: 16px; box-shadow: var(--lhx-shadow); }
 .lhx-prof-xp-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; margin-bottom: 8px; }
 .lhx-prof-xp-bar { height: 10px; background: var(--lhx-track); border-radius: 99px; overflow: hidden; }
-.lhx-prof-xp-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #7c8bf5, #5b63dd); }
+.lhx-prof-xp-bar i { display: block; height: 100%; border-radius: 99px; background: var(--lhx-green); }
 .lhx-badge-shelf { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 10px; }
 .lhx-badge-chip { flex-shrink: 0; width: 72px; text-align: center; }
 .lhx-badge-name { font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted); line-height: 1.2; }
@@ -1833,18 +1721,14 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   transition: transform 0.1s;
 }
 .lhx-notif-item:active { transform: scale(0.985); }
-.lhx-notif-item.is-unread { border-left: 3px solid #5b63dd; }
+.lhx-notif-item.is-unread { border-left: 3px solid var(--lhx-indigo2); }
 .lhx-notif-ic {
   width: 44px; height: 44px; border-radius: 14px;
   display: flex; align-items: center; justify-content: center;
   font-size: 20px; flex-shrink: 0;
 }
-.lhx-ni-exam { background: radial-gradient(circle at 30% 30%, #ffd0c4, #ff7a90); }
-.lhx-ni-streak { background: radial-gradient(circle at 30% 30%, #ffe4b8, #ffb03a); }
-.lhx-ni-quiz { background: radial-gradient(circle at 30% 30%, #cfe0ff, #82a9f7); }
-.lhx-ni-badge { background: radial-gradient(circle at 30% 30%, #ffe9b8, #ffc242); }
-.lhx-ni-duel { background: radial-gradient(circle at 30% 30%, #ded2ff, #a68bf5); }
-.lhx-ni-ok { background: radial-gradient(circle at 30% 30%, #c8f7d8, #7ee0a3); }
+/* One quiet tile for every kind (they were six colour fades); the emoji says which. */
+.lhx-ni-exam, .lhx-ni-streak, .lhx-ni-quiz, .lhx-ni-badge, .lhx-ni-duel, .lhx-ni-ok { background: var(--lhx-indigo-soft); }
 .lhx-notif-body { flex: 1; min-width: 0; }
 .lhx-notif-title { font-weight: 900; font-size: 14px; color: var(--lhx-ink); }
 .lhx-notif-text { font-size: 12.5px; color: var(--lhx-muted); font-weight: 700; margin-top: 2px; line-height: 1.4; }
@@ -1854,21 +1738,18 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-notif-dot { border-color: #1C1C1E; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-set-ic { background: #3a3a3d; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-prof-xp-bar { background: #3a3a3d; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-ask-zed-inline { color: #b9c2ff; border-color: #48484b; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-ask-zed-inline { border-color: #48484b; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-ask-zed-inline img { background: #424242; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-tt-alt { background: #332c18; color: #e6c473; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-tt-altpill { background: #2A2A2C; color: #e6c473; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-tt-altpill[aria-pressed='true'] { background: linear-gradient(135deg, var(--lhx-indigo1), var(--lhx-indigo2)); color: #fff; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-tt-altpill[aria-pressed='true'] { background: var(--lhx-sel-fill); color: var(--lhx-sel-ink); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-tt-remind { background: #33301f; color: #f2f2f4; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-switch { background: #3a3a3d; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-switch { background: var(--lhx-faint); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-gz-input { border-color: #48484b; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-switch[aria-checked='true'] { background: linear-gradient(135deg, #7c8bf5, #5b63dd); }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-switch[aria-checked='true'] { background: var(--lhx-green); }
 
 /* The logo's dark blue letters vanish on a dark bar: use the light copy. */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) :is(.lhx-logo, .lhx-nav-brand) img { content: url('/zedexams-logo-light.webp?v=1'); }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-logo,
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-nav-brand { color: #b9c2ff; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-pill { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) :is(.lhx-terms, .lhx-seg) { background: #3a3a3d; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-term-tab[aria-selected='true'],
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-seg-btn[aria-selected='true'] { background: #414141; color: #f2f2f4; }
@@ -1876,9 +1757,8 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-soon-badge { background: #3a3a3d; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-streak-save { background: #33301f; color: #ffce7a; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-streak-pill,
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-streak-chip { background: #33301f; color: #ffce7a; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-streak-chip { background: #33301f; color: #ffce7a; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-exams-next { background: #1d3328; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-chevron { color: #8e8e94; }
 
 /* ── Strand tags on a subject's topic rows (prototype `.strand-tag`) ──
  * Which part of the syllabus a topic belongs to — Speaking/Reading/
@@ -1898,29 +1778,25 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   background: var(--lhx-indigo-soft);
   color: var(--lhx-indigo-text);
 }
-.lhx-sd-speak  { background: var(--lhx-pink-soft);   color: var(--lhx-pink-deep); }
-.lhx-sd-read   { background: var(--lhx-green-soft);  color: var(--lhx-green-dark); }
-.lhx-sd-write  { background: var(--lhx-coral-soft);  color: var(--lhx-coral-soft-text); }
+/* The three kinds are named by their word; the colour said nothing more. */
+.lhx-sd-speak, .lhx-sd-read, .lhx-sd-write { background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
 .lhx-sd-struct { background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
 
 /* ── /settings/profile — Name & avatar ───────────────────────────────
  *
  * Built to docs/learner/zedexams-avatars-mockup.html. Every colour is an
- * lhx token, so Night mode needs no second rule here: the two places it
- * would otherwise need one are the preview card (which is a fixed indigo
- * gradient in BOTH modes, because it is a picture of a leaderboard row and
- * the real board is that gradient at night too) and the tile grid, which
- * sits on --lhx-card and follows it.
+ * lhx token, so Night mode needs no second rule here: the preview card
+ * and the tile grid both sit on --lhx-card and follow it.
  * ─────────────────────────────────────────────────────────────────── */
 
 /* The preview — a real leaderboard row, live as the child types. */
 .lhx-av-preview {
-  background: linear-gradient(135deg, var(--lhx-indigo1), var(--lhx-indigo2));
+  background: var(--lhx-card);
   border-radius: var(--lhx-radius-lg);
   padding: 16px;
-  color: #fff;
+  color: var(--lhx-ink);
   margin-bottom: 16px;
-  box-shadow: 0 10px 24px rgba(81, 88, 208, 0.28);
+  box-shadow: var(--lhx-shadow);
 }
 .lhx-av-preview-label {
   font-size: var(--lhx-fs-label); font-weight: 900; letter-spacing: 0.09em;
@@ -1928,7 +1804,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 }
 .lhx-av-preview-row {
   display: flex; align-items: center; gap: 12px;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--lhx-indigo-soft);
   border-radius: 14px; padding: 11px 12px;
 }
 .lhx-av-rank { font-weight: 900; font-size: 15px; width: 20px; flex-shrink: 0; }
@@ -1973,7 +1849,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 }
 .lhx-av-segbtn.is-on {
   background: var(--lhx-card); color: var(--lhx-indigo-text);
-  box-shadow: 0 1px 4px rgba(40, 44, 90, 0.1);
+  box-shadow: var(--lhx-shadow-sm);
 }
 
 /* Three across on a phone. Each tile carries the avatar's NAME — children
@@ -1989,12 +1865,12 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted);
   line-height: 1.25; text-align: center;
 }
-.lhx-av-tile.is-on { border-color: var(--lhx-indigo2); background: var(--lhx-indigo-soft); }
-.lhx-av-tile.is-on span { color: var(--lhx-indigo-text); }
+.lhx-av-tile.is-on { border-color: var(--lhx-sel-line); background: var(--lhx-sel-fill); }
+.lhx-av-tile.is-on span { color: var(--lhx-sel-ink); }
 .lhx-av-tile.is-on::after {
   content: '\2713'; position: absolute; top: 5px; right: 5px;
   width: 19px; height: 19px; border-radius: 50%;
-  background: var(--lhx-indigo2); color: #fff;
+  background: var(--lhx-action); color: #fff;
   font-size: var(--lhx-fs-label); font-weight: 900; display: grid; place-items: center;
 }
 .lhx-av-hint {
@@ -2060,7 +1936,6 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   border: 1.5px solid var(--lhx-red-line);
   border-radius: var(--lhx-radius-md);
   padding: 15px; margin-top: 18px;
-  box-shadow: var(--lhx-shadow);
 }
 .lhx-del-danger-title { font-weight: 900; font-size: 15px; color: var(--lhx-red-ink); }
 .lhx-del-danger-body { font-size: 12.5px; color: var(--lhx-muted); font-weight: 700; margin: 5px 0 13px; }
@@ -2108,9 +1983,10 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 }
 
 /* The plan reminder: expired / grace / free. Drawn in the page column so the
-   sidebar and the glass top bar can never sit on top of it (see PlanReminder).
-   Expired reads coral — the app's "needs you" family, not an alarm red; grace
-   reads amber like the deletion banner; free reads indigo and is the quietest.
+   sidebar and the top bar can never sit on top of it (see PlanReminder).
+   Expired and grace both read amber, the "needs you" family, like the
+   deletion banner (expired was a coral wash: orange is kept for the button);
+   free reads grey and is the quietest. One edge: the border, no shadow.
    Every colour is a token, so Night needs nothing of its own. */
 .lhx-plan-reminder {
   display: flex; align-items: center; gap: 11px;
@@ -2118,12 +1994,11 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   border-radius: var(--lhx-radius-md);
   padding: 11px 8px 11px 13px;
   background: var(--lhx-card);
-  box-shadow: var(--lhx-shadow);
   /* The sticky top bar pulls up 12px (22px on desktop) over whatever precedes
      it, so without this the card's foot sat under the bar's edge. */
   margin-bottom: 14px;
 }
-.lhx-plan-reminder.is-expired { background: var(--lhx-coral-wash); border-color: var(--lhx-coral-line); }
+.lhx-plan-reminder.is-expired { background: var(--lhx-amber-wash); border-color: var(--lhx-amber-line); }
 .lhx-plan-reminder.is-grace { background: var(--lhx-amber-wash); border-color: var(--lhx-amber-line); }
 .lhx-plan-reminder.is-free { background: var(--lhx-indigo-soft); border-color: var(--lhx-line); }
 .lhx-plan-reminder-ic { font-size: 19px; flex-shrink: 0; }
@@ -2155,14 +2030,15 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-cal-now {
   border-radius: var(--lhx-radius-lg);
   padding: 18px;
-  color: var(--lhx-on-brand);
+  color: var(--lhx-ink);
+  background: var(--lhx-card);
   box-shadow: var(--lhx-shadow);
 }
-/* Open reads indigo (the app's "in progress" colour), closed reads coral
-   (the same family the countdown card uses). A holiday is not a warning,
-   so neither is red. */
-.lhx-cal-now.is-open { background: linear-gradient(135deg, var(--lhx-indigo1), var(--lhx-indigo2)); }
-.lhx-cal-now.is-closed { background: var(--lhx-action-fill); }
+/* One plain card for both (2026-12 calm look; open was an indigo fade and
+   closed an orange one). The one line that says which carries the colour:
+   green for open, amber for a holiday, which is a wait and not a warning. */
+.lhx-cal-now.is-open .lhx-cal-now-kicker { color: var(--lhx-green-dark); }
+.lhx-cal-now.is-closed .lhx-cal-now-kicker { color: var(--lhx-amber-ink); }
 .lhx-cal-now-kicker {
   display: block; font-size: var(--lhx-fs-label); font-weight: 900;
   text-transform: uppercase; letter-spacing: 0.12em;
@@ -2172,7 +2048,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 .lhx-cal-now-why {
   font-size: 12.5px; font-weight: 700; line-height: 1.5;
   margin-top: 12px; padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.28);
+  border-top: 1px solid var(--lhx-line);
 }
 
 .lhx-cal-years { display: flex; gap: 8px; }
@@ -2183,8 +2059,8 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   border: 1.5px solid var(--lhx-line);
 }
 .lhx-cal-year.is-on {
-  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
-  border-color: var(--lhx-indigo-text);
+  background: var(--lhx-sel-fill); color: var(--lhx-sel-ink);
+  border-color: var(--lhx-sel-line);
 }
 
 .lhx-cal-rows { display: flex; flex-direction: column; gap: 12px; }
@@ -2196,7 +2072,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   padding: 15px;
   border: 1.5px solid transparent;
 }
-.lhx-cal-term.is-active { border-color: var(--lhx-indigo-text); }
+/* The term school is in keeps the normal edge; its badge says it is current. */
 /* A finished term carries a "Done" badge and nothing else. It is NOT dimmed
    with opacity, and that is a contrast decision rather than a taste one:
    this system already sets 12–13px labels in --lhx-muted, which sits near
@@ -2231,7 +2107,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   font-size: var(--lhx-fs-label); font-weight: 800; color: var(--lhx-muted); margin-bottom: 6px;
 }
 .lhx-cal-week-track { height: 8px; border-radius: 99px; background: var(--lhx-line); overflow: hidden; }
-.lhx-cal-week-fill { height: 100%; border-radius: 99px; background: var(--lhx-indigo2); }
+.lhx-cal-week-fill { height: 100%; border-radius: 99px; background: var(--lhx-green); }
 
 .lhx-cal-hols {
   list-style: none; margin: 12px 0 0; padding: 12px 0 0;
@@ -2260,7 +2136,7 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
 /* No past/future step-down inside a break, deliberately: the amber family has
    one readable ink and no second one to step to, and the same rule as above
    applies — an opacity would take it under AA. The date is on the row. */
-.lhx-cal-break.is-now { box-shadow: var(--lhx-shadow-sm); }
+.lhx-cal-break.is-now { border-color: var(--lhx-amber-ink); }
 .lhx-cal-break-icon { font-size: 21px; flex-shrink: 0; }
 .lhx-cal-break-txt { flex: 1; min-width: 0; }
 .lhx-cal-break-title { display: block; font-weight: 900; font-size: 13.5px; color: var(--lhx-amber-ink); }
@@ -2282,7 +2158,6 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   border-radius: 999px;
   background: var(--lhx-card);
   border: 1.5px solid var(--lhx-line);
-  box-shadow: var(--lhx-shadow-sm);
   font-size: 12.5px; font-weight: 800; color: var(--lhx-ink);
   max-width: 100%;
 }
@@ -2399,3 +2274,9 @@ button.lhx-tt-altpill { cursor: pointer; min-height: 44px; padding: 5px 14px; }
   .lhx-page.lhx-page-wide { max-width: 1280px; }
   .lhx-page-wide .lhx-subjects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Toasts are drawn on <body>, outside `.lhx`, so their edge came from the
+   reading theme (a pale blue by day). On a learner page it is the normal edge.
+   A browser without :has() keeps the old edge. */
+body:has(:is(.lhx, .quiz-proto, .papers-proto, .learner-palette, .exam-results-proto)) .zx-toast { border-color: #d5dae3; }
+:is(body.theme-midnight, html[data-theme='night'] body):has(:is(.lhx:not(.lhx-day), .quiz-proto, .papers-proto, .learner-palette, .exam-results-proto)) .zx-toast { border-color: #3d3d40; }

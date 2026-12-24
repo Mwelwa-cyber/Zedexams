@@ -8,27 +8,21 @@
  *   Phone (< 1000px)  a floating rounded bar above the bottom edge. The tab
  *                     you are on is an orange pill with its icon and label
  *                     (pale orange on a page inside that tab);
- *                     the others are grey icons with a soft fill in their
- *                     own colour.
+ *                     the others are grey icons with a soft grey fill.
+ *
+ * 2026-12 calm look: orange is the only colour here, and it means "you are
+ * here". The moon, the bell and the avatar are plain grey; the bars are
+ * solid; only the floating phone bar casts a shadow.
  *   Computer          the sidebar: the brand, the five tabs, then the grade
  *                     and its Terms list (LearnerSidebarTerms).
  */
 
 .lhx {
-  --zs-outline: #e2ddf7;
-  --zs-lift: 0 4px 12px rgba(90, 100, 200, 0.1);
-  --zs-orange1: #ff8a3d;
-  --zs-orange2: #f06122;
-  --zs-navfill-home: #f06122;
-  --zs-navfill-papers: #3b82f6;
-  --zs-navfill-notes: #22c55e;
-  --zs-navfill-games: #8b5cf6;
-  --zs-navfill-progress: #f357a4;
-  --zs-night-wash: #eee4fd;
-  --zs-night-ink: #6d28d9;
-  --zs-bell-wash: #fdebd9;
-  --zs-bell-ink: #c2410c;
-  --zs-owner-ink: #a83608;
+  /* Other Z-Study sheets draw their card edges in --zs-outline; it is the
+     plain line colour. --zs-lift was a tinted drop shadow and is kept as a
+     name that paints nothing. */
+  --zs-outline: #d5dae3;
+  --zs-lift: none;
 }
 
 /* ── Top bar: Night · Alerts · avatar in one rounded group ──────── */
@@ -36,7 +30,7 @@
 .lhx .zs-topgroup {
   display: flex; align-items: center; gap: 4px; padding: 4px;
   border-radius: 999px; background: var(--lhx-card);
-  border: 1.5px solid var(--zs-outline); box-shadow: var(--zs-lift);
+  border: 1.5px solid var(--zs-outline);
 }
 .lhx .zs-topgroup .lhx-pill,
 .lhx .zs-topgroup .lhx-avatar-btn {
@@ -46,13 +40,12 @@
 /* Drawn 38px, tapped 44px high. */
 .lhx .zs-topgroup .lhx-pill::before,
 .lhx .zs-topgroup .lhx-avatar-btn::before { content: ''; position: absolute; inset: -3px -2px; border-radius: 0; }
-.lhx .zs-topgroup .zs-top-night { background: var(--zs-night-wash); color: var(--zs-night-ink); }
-.lhx .zs-topgroup .zs-top-bell { background: var(--zs-bell-wash); color: var(--zs-bell-ink); }
+/* The moon and the bell take `.lhx-pill`'s own grey: they were a purple and
+   a peach circle. */
 .lhx .zs-topgroup .zs-top-bell .lhx-pill-count { top: -2px; right: -2px; border-color: var(--lhx-card); }
 .lhx .zs-topgroup .zs-top-avatar {
   overflow: visible; margin: 0 2px;
-  background: linear-gradient(135deg, #1a7bd0, #0c62ab); font-size: 16px;
-  box-shadow: 0 0 0 2px var(--lhx-card), 0 0 0 4px var(--zs-orange2);
+  background: var(--lhx-indigo2); font-size: 16px;
 }
 .lhx .zs-topgroup .zs-top-avatar > * { border-radius: 50%; overflow: hidden; }
 @media (min-width: 1100px) {
@@ -67,14 +60,9 @@
     left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     padding-bottom: 0;
     border: 1.5px solid var(--zs-outline); border-radius: 26px;
-    background: var(--lhx-card);
-    box-shadow: 0 12px 30px rgba(30, 40, 90, 0.2);
-  }
-  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-    .lhx .lhx-nav {
-      background: var(--lhx-glass-nav);
-      box-shadow: inset 0 1px 0 var(--lhx-glass-edge), 0 12px 30px rgba(30, 40, 90, 0.2);
-    }
+    background: var(--lhx-glass-nav-solid);
+    /* It floats above the page, so it is one of the few things with a shadow. */
+    box-shadow: var(--lhx-shadow-float);
   }
   .lhx .lhx-nav.lhx-nav-hidden { transform: translateY(calc(100% + 24px)); }
   .lhx .lhx-nav-inner {
@@ -91,18 +79,13 @@
     font-size: 13.5px; font-weight: 900;
   }
   .lhx .lhx-nav-item.is-active {
-    color: #fff; background: var(--lhx-action-fill, #c2410c);
-    box-shadow: 0 6px 14px rgba(194, 65, 12, 0.32);
+    color: #fff; background: var(--lhx-action);
   }
   /* A page inside this tab: the same place and shape, in the pale colour. */
-  .lhx .lhx-nav-item.is-owner { color: var(--zs-owner-ink); background: var(--zs-bell-wash); }
+  .lhx .lhx-nav-item.is-owner { color: var(--lhx-coral-soft-text); background: var(--lhx-coral-soft); }
   .lhx .lhx-nav-item.is-active::before { display: none; }
-  .lhx .lhx-nav-item .zs-nav-fill { fill-opacity: 0.28; }
-  .lhx .lhx-nav-item .zs-nav-ic-home .zs-nav-fill { fill: var(--zs-navfill-home); }
-  .lhx .lhx-nav-item .zs-nav-ic-papers .zs-nav-fill { fill: var(--zs-navfill-papers); }
-  .lhx .lhx-nav-item .zs-nav-ic-notes .zs-nav-fill { fill: var(--zs-navfill-notes); }
-  .lhx .lhx-nav-item .zs-nav-ic-games .zs-nav-fill { fill: var(--zs-navfill-games); }
-  .lhx .lhx-nav-item .zs-nav-ic-progress .zs-nav-fill { fill: var(--zs-navfill-progress); }
+  /* One soft fill, in the icon's own grey (it was a different colour per tab). */
+  .lhx .lhx-nav-item .zs-nav-fill { fill: currentColor; fill-opacity: 0.16; }
   .lhx .lhx-nav-item.is-active .zs-nav-fill { fill: #fff; fill-opacity: 0.35; }
 }
 /* The smallest phones: the longest tab name (Progress) has to fit. */
@@ -112,7 +95,7 @@
 }
 @media (max-width: 999px) and (hover: hover) {
   .lhx .lhx-nav-item.is-active:hover { color: #fff; }
-  .lhx .lhx-nav-item.is-owner:hover { color: var(--zs-owner-ink); }
+  .lhx .lhx-nav-item.is-owner:hover { color: var(--lhx-coral-soft-text); }
 }
 
 /* ── Computer sidebar ───────────────────────────────────────────── */
@@ -132,7 +115,7 @@
   }
   .lhx .lhx-nav-item.is-owner::after {
     content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 4px;
-    border-radius: 4px; background: var(--zs-orange2);
+    border-radius: 4px; background: var(--lhx-action);
   }
 
   .lhx .zs-terms { display: flex; flex-direction: column; gap: 2px; }
@@ -159,7 +142,7 @@
   .lhx .zs-term-btn.is-open .zs-term-chev { transform: rotate(90deg); }
   .lhx .zs-term-name { flex: 1; }
   .lhx .zs-term-now {
-    padding: 1px 8px; border-radius: 99px; background: #c2410c; color: #fff;
+    padding: 1px 8px; border-radius: 99px; background: transparent; color: inherit;
     font-size: 12px; font-weight: 900;
   }
   .lhx .zs-term-subjects {
@@ -200,7 +183,6 @@
 @media (min-width: 1000px) {
   .lhx:is(.zs-menu-navy, .zs-menu-orange) .lhx-nav {
     background: var(--zs-menu-bg);
-    -webkit-backdrop-filter: none; backdrop-filter: none;
     border-right-color: var(--zs-menu-line);
     --lhx-nav-ink: var(--zs-menu-ink);
     --lhx-ink: var(--zs-menu-ink);
@@ -211,7 +193,7 @@
   }
   .lhx:is(.zs-menu-navy, .zs-menu-orange) .lhx-nav-item.is-active,
   .lhx:is(.zs-menu-navy, .zs-menu-orange) .lhx-nav-item.is-active:hover {
-    background-color: #c2410c; color: #fff;
+    background-color: var(--lhx-action); color: #fff;
   }
   .lhx:is(.zs-menu-navy, .zs-menu-orange) .lhx-nav-item.is-active .zs-nav-fill { fill: #fff; fill-opacity: 0.3; }
 }
@@ -223,24 +205,24 @@
   border: 2px solid var(--lhx-line); border-radius: 16px; padding: 8px 8px 10px; background: var(--lhx-card);
   font: inherit; cursor: pointer;
 }
-.lhx .zs-menup-opt.is-on { border-color: #f06122; box-shadow: 0 0 0 3px rgba(240, 97, 34, 0.22); }
-.lhx .zs-menup-opt:focus-visible { outline: 3px solid #f06122; outline-offset: 2px; }
+.lhx .zs-menup-opt.is-on { border-color: var(--lhx-sel-line); background: var(--lhx-sel-fill); }
+.lhx .zs-menup-opt:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
 .lhx .zs-menup-swatch {
   display: flex; flex-direction: column; gap: 6px; width: 100%; box-sizing: border-box; height: 84px;
   padding: 10px; margin-bottom: 6px; border-radius: 10px; border: 1px solid var(--lhx-line);
-  background: var(--zs-sw-bg); --zs-sw-ink: #5f6796;
+  background: var(--zs-sw-bg); --zs-sw-ink: #586172;
 }
 .lhx .zs-menup-swatch.is-navy { --zs-sw-bg: #e6ecf7; --zs-sw-ink: #13235b; }
 .lhx .zs-menup-swatch.is-orange { --zs-sw-bg: #fff0e4; --zs-sw-ink: #5a2a0c; }
-.lhx .zs-menup-swatch.is-white { --zs-sw-bg: #ffffff; --zs-sw-ink: #5f6796; }
+.lhx .zs-menup-swatch.is-white { --zs-sw-bg: #ffffff; --zs-sw-ink: #586172; }
 .lhx .zs-menup-bar { display: block; width: 70%; height: 8px; border-radius: 4px; background: var(--zs-sw-ink); opacity: 0.55; }
-.lhx .zs-menup-pill { display: block; width: 80%; height: 12px; border-radius: 6px; background: #c2410c; }
-.lhx .zs-menup-swatch.is-white .zs-menup-pill { background: rgba(255, 92, 57, 0.25); }
+.lhx .zs-menup-pill { display: block; width: 80%; height: 12px; border-radius: 6px; background: var(--lhx-action); }
+.lhx .zs-menup-swatch.is-white .zs-menup-pill { background: var(--lhx-coral-soft); }
 .lhx .zs-menup-name { font-size: 14px; font-weight: 900; color: var(--lhx-ink); }
 .lhx .zs-menup-desc { font-size: 12px; font-weight: 700; color: var(--lhx-muted); line-height: 1.35; }
 .lhx .zs-menup-tick {
   position: absolute; top: 12px; right: 12px; width: 24px; height: 24px; border-radius: 50%;
-  background: #f06122; color: #fff; font-size: 13px; font-weight: 900;
+  background: var(--lhx-action); color: #fff; font-size: 13px; font-weight: 900;
   display: flex; align-items: center; justify-content: center;
 }
 .lhx .zs-menup-note { margin: 12px 0 0; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); line-height: 1.5; }
@@ -248,12 +230,6 @@
 /* ── Night ──────────────────────────────────────────────────────── */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) {
   --zs-outline: rgba(255, 255, 255, 0.16);
-  --zs-lift: 0 4px 12px rgba(0, 0, 0, 0.28);
-  --zs-night-wash: #2c2150;
-  --zs-night-ink: #c4b5fd;
-  --zs-bell-wash: #3d2614;
-  --zs-bell-ink: #fdba74;
-  --zs-owner-ink: #fdba74;
 }
 @media (max-width: 999px) {
   :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-nav {

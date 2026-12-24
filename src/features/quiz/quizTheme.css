@@ -40,34 +40,41 @@
  */
 
 .quiz-proto {
-  --bg: #edeffd;
-  --bg-subtle: #eef1ff;
+  --bg: #f6f7f9;
+  --bg-subtle: #eef0f4;
   --card: #ffffff;
-  --card-hover: #f5f6ff;
-  --text: #2b2d51;
-  --text-muted: #5f6592;
-  --border: #e4e7fb;
+  --card-hover: #f6f7f9;
+  --text: #1c2230;
+  --text-muted: #586172;
+  --border: #d5dae3;
 
-  /* Deepened from the prototype coral for the same reason papersTheme.css
-     deepens it: the flat fill carries white text, and #ff5c39 reads
-     3.07:1 under it. The bright coral survives on the gradients. */
-  --accent: #c94418;
+  /* The one action orange (--lhx-action in learnerTheme.css): the flat fill
+     carries white text. */
+  --accent: #c2410c;
   --accent-bg: #fff0e8;
   --accent-fg: #b8441f;
   --accent-text: #ffffff;
+  /* The piece of the quiz the learner is on. Brighter in Night, where the
+     action orange is too dark to see on the bar. */
+  --quiz-now: #c2410c;
 
   --input-bg: #ffffff;
-  --input-border: #e4e7fb;
+  --input-border: #d5dae3;
 
-  --shadow-sm: 0 4px 12px rgba(90, 100, 200, 0.12);
-  --shadow-md: 0 8px 24px rgba(90, 100, 200, 0.12);
-  --shadow-lg: 0 12px 26px rgba(81, 88, 208, 0.25);
-  --shadow-xl: 0 20px 50px rgba(43, 45, 81, 0.3);
+  /* A card on the page is set off by its 1px edge alone, so the two small
+     shadows are off; only something that floats above the page drops one. */
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 8px 24px rgba(20, 24, 34, 0.18);
+  --shadow-xl: 0 8px 24px rgba(20, 24, 34, 0.18);
 
-  --success: #2ec06a; --success-bg: #e0f8ea; --success-fg: #0e7a3e;
-  --warning: #e8622f; --warning-bg: #fff8e6; --warning-fg: #8a5610;
+  --success: #1b9450; --success-bg: #e0f8ea; --success-fg: #0e7a3e;
+  --warning: #b45309; --warning-bg: #fff8e6; --warning-fg: #8a5610;
   --danger: #ef5a5f;  --danger-bg: #fdeaea;  --danger-fg: #b8353b;
-  --info: #5158d0;    --info-bg: #eef1ff;    --info-fg: #5158d0;
+  --info: #2a3142;    --info-bg: #eef0f4;    --info-fg: #2a3142;
+  /* The answer a learner has picked, before marking: the one "picked" look
+     (--lhx-sel-* in learnerTheme.css), an orange edge on the soft orange. */
+  --quiz-pick: #c2410c; --quiz-pick-bg: #fff0e8; --quiz-pick-key: #c2410c; --quiz-pick-key-ink: #ffffff;
 
   font-family: 'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
@@ -88,6 +95,7 @@
 
   --accent-bg: rgba(255, 154, 107, 0.16);
   --accent-fg: #ff9a6b;
+  --quiz-now: #f06122;
 
   --input-bg: #2A2A2C;
   --input-border: #3d3d40;
@@ -97,10 +105,11 @@
   --shadow-lg: 0 12px 26px rgba(0, 0, 0, 0.4);
   --shadow-xl: 0 20px 50px rgba(0, 0, 0, 0.5);
 
-  --success-bg: #173327; --success-fg: #7bd9a3;
+  --success: #2ec06a; --success-bg: #173327; --success-fg: #7bd9a3;
   --warning-bg: #332c18; --warning-fg: #e6c473;
   --danger-bg: rgba(239, 90, 95, 0.16); --danger-fg: #f4a5a8;
-  --info-bg: #3a3a3d; --info-fg: #b9c2ff;
+  --info: #c9ccd4; --info-bg: #3a3a3d; --info-fg: #e4e6ec;
+  --quiz-pick: #ff9a6b; --quiz-pick-bg: rgba(255, 154, 107, 0.16); --quiz-pick-key: #ff9a6b; --quiz-pick-key-ink: #1c1c1e;
 }
 
 /* ── The card ─────────────────────────────────────────────────────
@@ -142,11 +151,11 @@
 
 /* ── The card's header strip ──────────────────────────────────────
  * Was `border-b-2 border-slate-900 bg-orange-50` at every question type —
- * a near-black rule under a warm wash. It is the accent chip's tint now,
- * with the card's own hairline. */
+ * a near-black rule under a warm wash. It is a quiet neutral strip now,
+ * with the card's own hairline: orange is kept for the button to tap. */
 .quiz-proto .quiz-card-head {
-  background: var(--accent-bg);
-  color: var(--accent-fg);
+  background: var(--bg-subtle);
+  color: var(--text);
   border-bottom: 1px solid var(--border);
 }
 
@@ -178,8 +187,8 @@
 
 /* ── Quiz question look (2026-12-20) ──────────────────────────────
  * The learner pages mockup's quiz runner: a calm top bar with a way out,
- * "Question 3 of 10" over a thin orange line, lettered answer tiles that
- * turn indigo when picked, Zed under the question, and soft buttons in the
+ * "Question 3 of 10" over a thin line of pieces, lettered answer tiles that
+ * turn dark when picked, Zed under the question, and soft buttons in the
  * bottom bar. The runner still carried the retired neo-brutalist pieces
  * from index.css here (near-black 2px edges and hard offset shadows on the
  * top strip, the answer tiles, the pills and the Prev / Submit / Next
@@ -198,10 +207,10 @@
 .quiz-proto .quiz-strip-row { display: flex; align-items: center; gap: 10px; margin-top: -4px; }
 .quiz-proto .quiz-strip {
   display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 44px;
-  padding: 0; border: 0; background: none; color: var(--lhx-second-ink, #4f56bd);
+  padding: 0; border: 0; background: none; color: var(--lhx-second-ink, var(--text));
   font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; touch-action: manipulation;
 }
-.quiz-proto .quiz-strip:focus-visible { outline: 3px solid var(--lhx-ring, #4f56bd); outline-offset: 2px; border-radius: 10px; }
+.quiz-proto .quiz-strip:focus-visible { outline: 3px solid var(--lhx-ring, var(--text)); outline-offset: 2px; border-radius: 10px; }
 .quiz-proto .quiz-strip-track { display: flex; flex: 1; gap: 4px; min-width: 0; }
 .quiz-proto .quiz-strip-track > i {
   flex: 1; min-width: 0; height: 10px; border-radius: 99px; overflow: hidden;
@@ -209,8 +218,8 @@
 }
 .quiz-proto .quiz-strip-track > .is-done { background: var(--success); }
 .quiz-proto .quiz-strip-track > .is-flagged { background: #e2a400; }
-.quiz-proto .quiz-strip-track > .is-now { background: var(--lhx-coral1, #f06122); }
-.quiz-proto .quiz-strip-track b { display: block; height: 100%; border-radius: inherit; background: var(--lhx-coral1, #f06122); }
+.quiz-proto .quiz-strip-track > .is-now { background: var(--quiz-now); }
+.quiz-proto .quiz-strip-track b { display: block; height: 100%; border-radius: inherit; background: var(--success); }
 .quiz-proto .quiz-strip-words { flex: none; text-decoration: underline; text-underline-offset: 3px; }
 .quiz-proto .quiz-topbar .lhx-qbar-count { color: var(--text); }
 /* The small tools: one size, one look. */
@@ -219,7 +228,7 @@
   padding: 0; border-radius: 50%; border: 1.5px solid var(--border); box-shadow: none;
   background: var(--card); color: var(--text);
 }
-.quiz-proto .quiz-topbar .quiz-tool:focus-visible { outline: 3px solid var(--lhx-ring, #4f56bd); outline-offset: 2px; }
+.quiz-proto .quiz-topbar .quiz-tool:focus-visible { outline: 3px solid var(--lhx-ring, var(--text)); outline-offset: 2px; }
 .quiz-proto .quiz-topbar .rth-trigger { border: 1.5px solid var(--border); box-shadow: none; min-height: 48px; }
 /* What this quiz is. It scrolls away: the bar keeps to what is needed. */
 .quiz-proto .quiz-about {
@@ -230,7 +239,7 @@
   display: inline-flex; align-items: center; height: 26px; padding: 0 10px;
   border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap;
 }
-.quiz-proto .quiz-mode-chip { background: var(--success-bg); color: var(--success-fg); }
+.quiz-proto .quiz-mode-chip { background: var(--bg-subtle); color: var(--text); }
 
 /* The timer chip in the top bar, without the hard edge. */
 .quiz-proto .quiz-topbar .zx-timer {
@@ -243,7 +252,7 @@
 
 /* Pills on the question card (Q number, topic, marks). */
 .quiz-proto .quiz-qcard .zx-pill-dark {
-  background: var(--accent-bg); color: var(--accent-fg);
+  background: var(--bg-subtle); color: var(--text);
   border: 0; box-shadow: none;
 }
 .quiz-proto .quiz-qcard .zx-pill-dark.zx-pill-light {
@@ -272,10 +281,10 @@
   background: var(--bg-subtle); color: var(--text-muted); border: 0; font-size: 14px; font-weight: 900;
 }
 .quiz-proto:is([data-quiz-theme="light"], :not([data-quiz-theme])) .zx-opt[data-selected="true"] {
-  background: var(--info-bg); color: var(--text); border-color: var(--info);
+  background: var(--quiz-pick-bg); color: var(--text); border-color: var(--quiz-pick);
 }
 .quiz-proto:is([data-quiz-theme="light"], :not([data-quiz-theme])) .zx-opt[data-selected="true"] .zx-opt-letter {
-  background: #5158d0; color: #fff;
+  background: var(--quiz-pick-key); color: var(--quiz-pick-key-ink);
 }
 /* After a practice answer the tile's edge and letter carry the verdict,
  * next to the ✓ / ✗ mark, so it is never colour alone. */
@@ -331,7 +340,7 @@
 .quiz-proto .quiz-qbadge {
   flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
   min-width: 40px; height: 30px; padding: 0 9px; margin-top: 2px; border-radius: 10px;
-  background: var(--lhx-action-fill, #c2410c); color: #fff;
+  background: var(--accent); color: #fff;
   font-size: 14px; font-weight: 900; letter-spacing: 0.2px; line-height: 1;
 }
 .quiz-proto .quiz-qline { gap: 12px; }
@@ -414,10 +423,10 @@
 /* Picked or not: a ring round the card and a tick in the dot, never colour alone. */
 .quiz-cover-dot {
   position: absolute; right: 16px; top: 50%; display: grid; place-items: center; width: 24px; height: 24px; margin-top: -12px;
-  box-sizing: border-box; border: 2px solid var(--lhx-second-line, #b9bff0); border-radius: 50%; color: #fff; font-size: 14px; font-weight: 900; line-height: 1;
+  box-sizing: border-box; border: 2px solid var(--lhx-second-line, #828ca1); border-radius: 50%; color: #fff; font-size: 14px; font-weight: 900; line-height: 1;
 }
-.quiz-cover-mode.is-on { border-color: var(--lhx-ring); box-shadow: inset 0 0 0 1px var(--lhx-ring); }
-.quiz-cover-mode.is-on .quiz-cover-dot { border-color: transparent; background: var(--lhx-indigo2, #5158d0); }
+.quiz-cover-mode.is-on { border-color: var(--lhx-sel-line, #c2410c); background: var(--lhx-sel-fill, #fff0e8); box-shadow: inset 0 0 0 1px var(--lhx-sel-line, #c2410c); }
+.quiz-cover-mode.is-on .quiz-cover-dot { border-color: transparent; background: var(--lhx-action, #c2410c); }
 .quiz-cover-mode.is-on .quiz-cover-dot::after { content: '✓'; }
 .quiz-cover-empty h2 { margin: 0; font-size: var(--lhx-fs-section, 17px); font-weight: 900; }
 .quiz-cover-empty p { margin: 4px 0 16px; font-size: 15px; font-weight: 700; color: var(--lhx-muted); }
@@ -433,7 +442,8 @@
 .quiz-topics li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; font-size: 14px; font-weight: 700; }
 .quiz-topics li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .quiz-topics li > i { flex: 1 0 100%; height: 10px; border-radius: 99px; overflow: hidden; background: var(--lhx-line); }
-.quiz-topics li > i > i { display: block; height: 100%; border-radius: inherit; background: var(--lhx-coral1, #f06122); }
+/* Under 70%: amber, a topic to look at again. From 70%: green. */
+.quiz-topics li > i > i { display: block; height: 100%; border-radius: inherit; background: #e2a400; }
 .quiz-topics li > i > .is-good { background: var(--success); }
 .quiz-notfound { text-align: center; }
 .quiz-notfound img { margin: 0 auto 8px; width: 96px; height: auto; }
@@ -461,3 +471,7 @@
   .quiz-proto .lhx-qbar-tools { gap: 4px; }
   .quiz-proto .lhx-qbar-count { font-size: 14px; white-space: nowrap; letter-spacing: -0.02em; }
 }
+
+/* A bordered card is set off by its border alone: the small Tailwind drop
+   shadow under it drew a second, soft edge. */
+.quiz-proto :is(.shadow-sm, .shadow):where([class*='border']) { box-shadow: none; }

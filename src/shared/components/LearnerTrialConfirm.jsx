@@ -50,7 +50,7 @@ export default function LearnerTrialConfirm({ days = 1, gives = [], onStart, onS
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
-        <span className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-2xl bg-[#C65A24] text-white">
+        <span className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-2xl bg-slate-100 text-slate-700 dark:bg-slate-500/15 dark:text-slate-200">
           <Icon as={Sparkles} size="md" strokeWidth={2.1} />
         </span>
         <h2 className="text-lg font-black leading-tight theme-text">Start your {length} free trial?</h2>
@@ -58,7 +58,7 @@ export default function LearnerTrialConfirm({ days = 1, gives = [], onStart, onS
 
       {gives.length > 0 && (
         <div className="rounded-2xl border theme-border theme-card p-3.5">
-          <p className="text-[11px] font-black uppercase tracking-widest text-[#B14F1E] dark:text-[#F0915A]">
+          <p className="text-[11px] font-black uppercase tracking-widest theme-text-muted">
             For {days === 1 ? '1 day' : `${days} days`} you get
           </p>
           <ul className="mt-2 flex flex-col gap-1.5">
@@ -72,8 +72,8 @@ export default function LearnerTrialConfirm({ days = 1, gives = [], onStart, onS
         </div>
       )}
 
-      <div className="flex items-start gap-2.5 rounded-2xl border border-[#F0D8C4] bg-[#FFF4ED] p-3.5 dark:border-[#5A3A26] dark:bg-[#2A1E16]">
-        <Icon as={Clock} size="sm" className="mt-0.5 flex-shrink-0 text-[#B14F1E] dark:text-[#F0915A]" />
+      <div className="flex items-start gap-2.5 rounded-2xl border theme-border theme-bg-subtle p-3.5">
+        <Icon as={Clock} size="sm" className="mt-0.5 flex-shrink-0 theme-text-muted" />
         <div className="text-sm">
           <p className="font-black theme-text">Starts when you tap, ends {formatTrialTime(endsPreview)}</p>
           <p className="mt-1 font-semibold theme-text-muted">
@@ -93,7 +93,7 @@ export default function LearnerTrialConfirm({ days = 1, gives = [], onStart, onS
         onClick={start}
         disabled={busy}
         aria-busy={busy || undefined}
-        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#C65A24] px-5 py-3 text-sm font-black text-white transition-colors hover:bg-[#B14F1E] disabled:cursor-not-allowed disabled:opacity-70"
+        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#c2410c] px-5 py-3 text-sm font-black text-white transition-colors hover:bg-[#a83608] disabled:cursor-not-allowed disabled:opacity-70"
       >
         {busy ? (<><Icon as={RotateCw} size="sm" className="animate-spin" />Starting trial…</>) : 'Start my free trial'}
       </button>

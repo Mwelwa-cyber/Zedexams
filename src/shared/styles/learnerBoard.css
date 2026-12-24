@@ -55,7 +55,7 @@
 
 /* You: an orange edge, a warm wash and a star, on the podium and in the list. */
 .lhx-rank-row.is-me, .lhx-rank-step.is-me { background: var(--lhx-coral-soft); border-color: var(--lhx-action); border-width: 2px; }
-.is-me > .lhx-rank-face { background: var(--lhx-action-fill); color: var(--lhx-action-ink); }
+.is-me > .lhx-rank-face { background: var(--lhx-action); color: var(--lhx-action-ink); }
 .is-me > .lhx-rank-no { color: var(--lhx-ink); }
 
 @media (min-width: 640px) {

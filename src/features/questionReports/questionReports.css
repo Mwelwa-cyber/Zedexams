@@ -1,5 +1,7 @@
-/* "Report a mistake" button and sheet. Learner theme variables, so it follows
-   every theme and dark mode; brand orange for the one action. */
+/* "Report a mistake" button and sheet. The button sits inside the page, so it
+   reads that page's own variables. The sheet is drawn on <body>, outside every
+   page palette, so its neutral colours are the --qr-* ones below, with Night
+   values at the foot. Orange is the one action (Send) and the picked reason. */
 
 .qr-wrap {
   position: relative;
@@ -13,10 +15,12 @@
   gap: 5px;
   min-height: 32px;
   padding: 4px 10px;
-  border: 1.5px solid var(--border, #e5e0d8);
+  /* --pq-* before --border: the paper quiz declares neither --lhx-line nor a
+     page --border, and the app-wide --border is the reading theme's pale blue. */
+  border: 1.5px solid var(--lhx-line, var(--pq-line, var(--border, #d5dae3)));
   border-radius: 999px;
   background: transparent;
-  color: var(--text-muted, #6b6459);
+  color: var(--lhx-muted, var(--pq-ink-2, var(--text-muted, #586172)));
   font: inherit;
   font-size: 12.5px;
   font-weight: 700;
@@ -34,11 +38,11 @@
   inset: -6px -2px;
 }
 .qr-trigger:hover:not(:disabled) {
-  color: #c5613f;
-  border-color: #d97757;
+  color: var(--lhx-ink, var(--pq-ink, var(--text, #1c2230)));
+  border-color: var(--lhx-second-line, var(--pq-line-strong, var(--text-muted, #828ca1)));
 }
 .qr-trigger:focus-visible {
-  outline: 3px solid #d97757;
+  outline: 3px solid var(--lhx-ring, var(--text, #1c2230));
   outline-offset: 2px;
 }
 .qr-trigger:disabled {
@@ -91,8 +95,17 @@
   overflow-y: auto;
   padding: 10px 18px calc(18px + env(safe-area-inset-bottom, 0px));
   border-radius: 20px 20px 0 0;
-  background: var(--card, #fff);
-  color: var(--text, #1f1d1a);
+  --qr-card: #ffffff;
+  --qr-soft: #f6f7f9;
+  --qr-ink: #1c2230;
+  --qr-muted: #586172;
+  --qr-line: #d5dae3;
+  --qr-edge: #828ca1;
+  --qr-on-bg: #fff0e8;
+  --qr-on-ink: #c0400f;
+  --qr-on-line: #c2410c;
+  background: var(--qr-card);
+  color: var(--qr-ink);
   box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2);
   animation: qr-up 180ms ease-out;
 }
@@ -113,7 +126,7 @@
   height: 4px;
   margin: 0 auto 12px;
   border-radius: 99px;
-  background: var(--border, #e5e0d8);
+  background: var(--qr-line);
 }
 .qr-title {
   margin: 0;
@@ -123,7 +136,7 @@
 }
 .qr-sub {
   margin: 4px 0 14px;
-  color: var(--text-muted, #6b6459);
+  color: var(--qr-muted);
   font-size: 14px;
 }
 
@@ -136,24 +149,24 @@
 .qr-chip {
   min-height: 44px;
   padding: 8px 14px;
-  border: 1.5px solid var(--border, #e5e0d8);
+  border: 1.5px solid var(--qr-edge);
   border-radius: 999px;
-  background: var(--bg, #faf7f2);
-  color: var(--text, #1f1d1a);
+  background: var(--qr-card);
+  color: var(--qr-ink);
   font: inherit;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 .qr-chip.is-on {
-  border-color: #d97757;
-  background: #d97757;
-  color: #fff;
+  border-color: var(--qr-on-line);
+  background: var(--qr-on-bg);
+  color: var(--qr-on-ink);
 }
 .qr-chip:focus-visible,
 .qr-btn:focus-visible,
 .qr-note:focus-visible {
-  outline: 3px solid #d97757;
+  outline: 3px solid var(--qr-ink);
   outline-offset: 2px;
 }
 
@@ -168,10 +181,10 @@
   width: 100%;
   box-sizing: border-box;
   padding: 10px 12px;
-  border: 1.5px solid var(--border, #e5e0d8);
+  border: 1.5px solid var(--qr-edge);
   border-radius: 12px;
-  background: var(--bg, #faf7f2);
-  color: var(--text, #1f1d1a);
+  background: var(--qr-card);
+  color: var(--qr-ink);
   font: inherit;
   font-size: 15px;
   resize: vertical;
@@ -179,15 +192,15 @@
 .qr-count {
   margin-top: 4px;
   text-align: right;
-  color: var(--text-muted, #6b6459);
+  color: var(--qr-muted);
   font-size: 12px;
 }
 .qr-msg {
   margin: 10px 0 0;
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(217, 119, 87, 0.12);
-  color: var(--text, #1f1d1a);
+  background: var(--qr-soft);
+  color: var(--qr-ink);
   font-size: 14px;
 }
 
@@ -207,14 +220,27 @@
   cursor: pointer;
 }
 .qr-btn--ghost {
-  border: 1.5px solid var(--border, #e5e0d8);
+  border: 1.5px solid var(--qr-edge);
   background: transparent;
-  color: var(--text, #1f1d1a);
+  color: var(--qr-ink);
 }
 .qr-btn--send {
   border: 0;
-  background: #d97757;
+  background: #c2410c;
   color: #fff;
 }
-.qr-btn--send:hover:not(:disabled) { background: #c5613f; }
+.qr-btn--send:hover:not(:disabled) { background: #a83608; }
 .qr-btn--send:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Night */
+:is(body.theme-midnight, html[data-theme='night'] body) .qr-sheet {
+  --qr-card: #2a2a2c;
+  --qr-soft: #3a3a3d;
+  --qr-ink: #f2f2f4;
+  --qr-muted: #b0b0b6;
+  --qr-line: #3d3d40;
+  --qr-edge: #64646c;
+  --qr-on-bg: rgba(255, 154, 107, 0.16);
+  --qr-on-ink: #ff9a6b;
+  --qr-on-line: #ff9a6b;
+}

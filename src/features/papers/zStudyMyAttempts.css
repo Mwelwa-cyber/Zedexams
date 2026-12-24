@@ -1,8 +1,8 @@
 /*
  * My attempts (/my-papers) on the Z-Study look, inside the learner shell
  * (2026-12-20). Scoped under `.zs-ma`; colours are `--lhx-*` tokens so Night
- * follows the shell. The subject tile keeps the Papers list's own tile
- * classes (paperVisuals.js), so a subject has one colour across Papers.
+ * follows the shell. The subject tile is the same grey tile as on the Papers
+ * list (the classes from paperVisuals.js are painted over below).
  */
 
 .lhx .zs-ma { display: flex; flex-direction: column; gap: 14px; }
@@ -19,13 +19,15 @@
   width: 46px; height: 46px; flex-shrink: 0; border-radius: 14px;
   display: grid; place-items: center;
 }
+/* One quiet grey tile for every subject, as on the Papers list. */
+.lhx .zs-ma-tile.zs-ma-tile { background: var(--lhx-indigo-soft); color: var(--lhx-ink); }
 .lhx .zs-ma-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .lhx .zs-ma-title { margin: 0; font-size: 15px; font-weight: 900; color: var(--lhx-ink); }
 .lhx .zs-ma-sub { margin: 0; font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
 .lhx .zs-ma-meta { margin: 0; font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
 .lhx .zs-ma-meta strong { color: var(--lhx-ink); font-weight: 900; }
 .lhx .zs-ma-bar { height: 6px; border-radius: 999px; background: var(--lhx-track); overflow: hidden; margin-top: 2px; }
-.lhx .zs-ma-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--lhx-indigo2); }
+.lhx .zs-ma-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--lhx-green); }
 .lhx .zs-ma-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 
 .lhx .zs-ma-actions .is-wide { grid-column: 1 / -1; }

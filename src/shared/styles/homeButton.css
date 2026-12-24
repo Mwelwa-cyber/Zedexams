@@ -3,15 +3,15 @@
 .lhx-home-btn {
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
   width: 48px; height: 48px; box-sizing: border-box; border-radius: 50%;
-  background: var(--lhx-card, #fff); color: var(--lhx-second-ink, #4f56bd);
-  border: 1.5px solid var(--lhx-second-line, #b9bff0);
+  background: var(--lhx-card, #fff); color: var(--lhx-second-ink, #1c2230);
+  border: 1.5px solid var(--lhx-second-line, #828ca1);
   text-decoration: none; cursor: pointer; touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx-home-btn {
-  background: var(--lhx-second-bg, #333336); color: var(--lhx-second-ink, #b9c2ff);
+  background: var(--lhx-second-bg, #333336); color: var(--lhx-second-ink, #f2f2f4);
   border-color: var(--lhx-second-line, #64646c);
 }
-.lhx-home-btn:active { background: var(--lhx-second-press, #e6e9ff); }
+.lhx-home-btn:active { background: var(--lhx-second-press, #eef0f4); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx-home-btn:active { background: var(--lhx-second-press, #45454a); }
-.lhx-home-btn:focus-visible { outline: 3px solid var(--lhx-ring, #4f56bd); outline-offset: 2px; }
+.lhx-home-btn:focus-visible { outline: 3px solid var(--lhx-ring, #1c2230); outline-offset: 2px; }

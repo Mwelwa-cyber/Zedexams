@@ -11,11 +11,11 @@
 
 .lhx .lhx-st-tip {
   padding: 14px 15px; border-radius: 16px;
-  background: var(--lhx-coral-soft); border: 2px solid var(--lhx-line);
+  background: var(--lhx-indigo-soft); border: 2px solid var(--lhx-line);
 }
 .lhx .lhx-st-tip-lab {
   display: block; font-size: 12px; font-weight: 900; letter-spacing: 0.4px; text-transform: uppercase;
-  color: var(--lhx-coral-soft-text);
+  color: var(--lhx-indigo-text);
 }
 .lhx .lhx-st-tip-text { margin: 6px 0 0; color: var(--lhx-ink); font-weight: 800; font-size: 15px; line-height: 1.45; }
 
@@ -33,7 +33,7 @@
 }
 /* Z's tip on the read screen sits in his speech bubble. */
 .lhx .lhx-st-read > .lhx-zs { margin-top: 0; }
-.lhx .lhx-st-read > .lhx-zs .lhx-zs-bubble::before { background: var(--lhx-coral-soft); }
+.lhx .lhx-st-read > .lhx-zs .lhx-zs-bubble::before { background: var(--lhx-indigo-soft); }
 .lhx .lhx-st-read > .lhx-tools { margin-top: 0; }
 /* The end screen's own lines and buttons. */
 .lhx .lhx-st-win-saved {

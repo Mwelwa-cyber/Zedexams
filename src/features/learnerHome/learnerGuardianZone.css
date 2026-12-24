@@ -1,0 +1,9 @@
+/* Guardian Zone (/guardian). The child's summary is a plain white card (its
+   base rules are in learnerTheme.css). Here: the avatar and the subject icons
+   are neutral tiles, and a topic that needs help is a plain chip, because
+   orange means "tap here". Learner tokens, so Night needs nothing. */
+.lhx .lhx-gz-cava { background: var(--lhx-indigo-soft); color: var(--lhx-ink); }
+.lhx .lhx-gz-csub { color: var(--lhx-muted); opacity: 1; }
+.lhx .lhx-gz-mtile span { color: var(--lhx-muted); }
+.lhx .lhx-gz-sicon { background: var(--lhx-indigo-soft); color: var(--lhx-ink); }
+.lhx .lhx-gz-chip { background: var(--lhx-indigo-soft); color: var(--lhx-ink); }

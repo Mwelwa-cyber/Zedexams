@@ -318,6 +318,7 @@ export default function LearnerSubjectPage() {
             <div className="lhx-card" style={{ padding: '12px 14px' }}>
               <ProgressBar
                 percent={model.summary.percent}
+                tone="var(--lhx-green)"
                 label={`${subjectLabel} Term ${term}: ${model.summary.percent}% complete`}
               />
             </div>

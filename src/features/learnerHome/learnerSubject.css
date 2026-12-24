@@ -20,3 +20,6 @@
 .lhx-subj-foot { display: grid; gap: 4px; text-align: center; font-size: var(--lhx-fs-small); font-weight: 700; line-height: 1.45; color: var(--lhx-muted); }
 .lhx-subj-foot:empty { display: none; }
 .lhx-subj-foot p { margin: 0; }
+/* A strand tag names a part of the subject; it is not a status, so it has no
+   colour of its own (the base rules gave each strand a different wash). */
+.lhx .lhx-strand-tag { background: var(--lhx-indigo-soft); color: var(--lhx-muted); }

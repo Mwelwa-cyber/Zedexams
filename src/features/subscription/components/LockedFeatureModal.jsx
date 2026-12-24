@@ -125,7 +125,7 @@ export default function LockedFeatureModal() {
         </button>
 
         {/* Hero */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-purple-600 via-violet-600 to-indigo-600 px-5 pt-5 pb-4 text-center text-white">
+        <div className={`relative overflow-hidden px-5 pt-5 pb-4 text-center text-white ${isTeacher ? 'bg-gradient-to-br from-purple-600 via-violet-600 to-indigo-600' : 'bg-[#2a3142]'}`}>
           <span className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-white/10 blur-xl" aria-hidden="true" />
           <span className="pointer-events-none absolute left-4 top-3 text-sm text-white/40" aria-hidden="true">✦</span>
           <span className="pointer-events-none absolute right-5 bottom-4 text-xs text-white/30" aria-hidden="true">✦</span>
@@ -152,13 +152,14 @@ export default function LockedFeatureModal() {
             selectedPlanId={popularPlanId}
             onSelect={openUpgrade}
             hidePrices={native}
+            tone={isTeacher ? 'default' : 'learner'}
           />
 
           <div className="mt-4 flex flex-col gap-1.5">
             <button
               type="button"
               onClick={() => openUpgrade(null)}
-              className="animate-premium-glow flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 min-h-[48px] px-4 py-2.5 text-base font-black text-white transition-transform hover:scale-[1.02] active:scale-95"
+              className={`flex w-full items-center justify-center gap-1.5 rounded-xl min-h-[48px] px-4 py-2.5 text-base font-black text-white transition-transform hover:scale-[1.02] active:scale-95 ${isTeacher ? 'animate-premium-glow bg-gradient-to-r from-purple-600 to-indigo-600' : 'bg-[#c2410c] shadow-none'}`}
             >
               🚀 Upgrade to Premium
               <Icon as={ArrowRight} size="xs" />

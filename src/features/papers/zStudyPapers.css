@@ -12,25 +12,32 @@
  */
 
 .lhx .zs-pp {
-  --zs-orange: #f06122;
-  --zs-orange-ink: #c2410c;
-  --zs-orange-wash: #ffe4d1;
-  --zs-link: #0c62ab;
-  --zs-soft: #eef1ff;
-  --zs-soft-ink: #4f56bd;
-  --zs-outline: #e2ddf7;
-  --zs-row-shadow: 0 4px 12px rgba(90, 100, 200, 0.10);
-  --zs-ecz-bg: #e6f0fb;
-  --zs-ecz-ink: #0c62ab;
-  --zs-mock-bg: #f1ecff;
-  --zs-mock-ink: #6d28d9;
+  /* One orange, and only for "you are here" (the chosen chip). Everything
+     else on the list is neutral: a card has ONE 1.5px grey edge and no
+     shadow, tags and "not started" are grey, green is a score, amber is a
+     paper still waiting to be finished. */
+  --zs-orange: var(--lhx-action);
+  --zs-orange-ink: var(--lhx-coral-text);
+  --zs-orange-wash: var(--lhx-coral-soft);
+  --zs-link: var(--lhx-link);
+  --zs-soft: var(--lhx-indigo-soft);
+  --zs-soft-ink: var(--lhx-muted);
+  --zs-outline: var(--lhx-line);
+  /* The edge of a control (a chip, the search box): 3:1 on the page. */
+  --zs-control: var(--lhx-second-line);
+  --zs-row-shadow: none;
+  --zs-ecz-bg: var(--lhx-indigo-soft);
+  --zs-ecz-ink: var(--lhx-ink);
+  --zs-mock-bg: var(--lhx-indigo-soft);
+  --zs-mock-ink: var(--lhx-ink);
   --zs-best-bg: #dcfce7;
   --zs-best-ink: #15803d;
-  --zs-done-bg: #e6f0fb;
-  --zs-done-ink: #0a5290;
-  --zs-read-ink: #5f6592;
-  /* Darker than --zs-orange-ink: small words on the orange wash need it to reach 4.5:1. */
-  --zs-prog-ink: #9a3412;
+  --zs-done-bg: var(--lhx-indigo-soft);
+  --zs-done-ink: var(--lhx-ink);
+  --zs-read-ink: #586172;
+  --zs-prog-bg: var(--lhx-amber-wash);
+  --zs-prog-ink: var(--lhx-amber-ink);
+  --zs-bar: var(--lhx-green);
   background: transparent;
 }
 
@@ -59,13 +66,13 @@
 /* ── Carry on ───────────────────────────────────────────────────── */
 .lhx .zs-pp-carry {
   display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px;
-  background: var(--zs-orange-wash); border: 2px solid var(--zs-orange); color: var(--lhx-ink); text-decoration: none;
+  background: var(--lhx-card); border: 1.5px solid var(--zs-outline); color: var(--lhx-ink); text-decoration: none;
 }
 .lhx .zs-pp-carry-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.lhx .zs-pp-carry-k { text-wrap: balance; font-size: 13px; font-weight: 900; color: var(--zs-prog-ink); }
+.lhx .zs-pp-carry-k { text-wrap: balance; font-size: 13px; font-weight: 900; color: var(--lhx-muted); }
 .lhx .zs-pp-carry-v { font-size: 15.5px; font-weight: 900; line-height: 1.3; overflow-wrap: anywhere; }
 .lhx .zs-pp-carry-sub { font-size: 13.5px; font-weight: 800; color: var(--lhx-ink); }
-.lhx .zs-pp-carry:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
+.lhx .zs-pp-carry:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
 
 /* Carry on and the leaderboard: stacked on a phone, side by side on a
    computer (Look B). */
@@ -76,17 +83,17 @@
 .lhx .zs-pp-search { position: relative; min-width: 0; display: flex; align-items: center; }
 .lhx .zs-pp-search svg { position: absolute; left: 14px; color: var(--lhx-muted); pointer-events: none; }
 .lhx .zs-pp-search input {
-  width: 100%; box-sizing: border-box; min-height: 48px; border-radius: 16px; border: 1.5px solid var(--zs-outline);
+  width: 100%; box-sizing: border-box; min-height: 48px; border-radius: 16px; border: 1.5px solid var(--zs-control);
   background: var(--lhx-card); color: var(--lhx-ink); font: inherit; font-size: 15px; font-weight: 700;
 }
 .lhx .zs-pp-search input { padding: 0 14px 0 44px; }
-.lhx .zs-pp-search input:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 1px; }
+.lhx .zs-pp-search input:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 1px; }
 .lhx .zs-pp-chips {
   display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: none;
 }
 .lhx .zs-pp-chips::-webkit-scrollbar { display: none; }
 .lhx .zs-pp-chips button {
-  flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--zs-outline);
+  flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--zs-control);
   background: var(--lhx-card); color: var(--lhx-ink); font: inherit; font-size: 14px; font-weight: 900; white-space: nowrap; cursor: pointer;
 }
 .lhx .zs-pp-chips button[aria-pressed='true'] { border-color: var(--zs-orange); background: var(--zs-orange-wash); }
@@ -111,7 +118,7 @@
   font-size: 13px; font-weight: 900; white-space: nowrap;
 }
 .lhx .zs-pp-st.is-best { background: var(--zs-best-bg); color: var(--zs-best-ink); }
-.lhx .zs-pp-st.is-progress { background: var(--zs-orange-wash); color: var(--zs-prog-ink); }
+.lhx .zs-pp-st.is-progress { background: var(--zs-prog-bg); color: var(--zs-prog-ink); }
 .lhx .zs-pp-st.is-read { background: var(--zs-soft); color: var(--zs-read-ink); }
 .lhx .zs-pp-st.is-new { background: var(--zs-soft); color: var(--zs-soft-ink); }
 .lhx .zs-pp-empty {
@@ -127,21 +134,24 @@
   position: relative; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px;
   background: var(--lhx-card); border: 1.5px solid var(--zs-outline); box-shadow: var(--zs-row-shadow); color: var(--lhx-ink);
 }
-.lhx .zs-pp-row:hover { border-color: var(--zs-orange); }
+.lhx .zs-pp-row:hover { border-color: var(--zs-control); }
+/* The subject icon (a phone row, Carry on) is one quiet grey tile; the
+   subject's own colour is kept for the paper covers on a computer. */
+.lhx .zs-pp-ic.zs-pp-ic { background: var(--zs-soft); color: var(--lhx-ink); }
 .lhx .zs-pp-row-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .lhx .zs-pp-row-name { font-size: 15.5px; font-weight: 900; line-height: 1.25; color: var(--lhx-ink); text-decoration: none; }
 /* The name's hit area covers the whole row, so a tap anywhere but the button
    opens the paper; the button sits above it (z-index). */
 .lhx .zs-pp-row-name::after, .lhx .zs-pp-cover-name::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
 .lhx .zs-pp-row-name:focus-visible, .lhx .zs-pp-cover-name:focus-visible { outline: none; }
-.lhx .zs-pp-row-name:focus-visible::after, .lhx .zs-pp-cover-name:focus-visible::after { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
+.lhx .zs-pp-row-name:focus-visible::after, .lhx .zs-pp-cover-name:focus-visible::after { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
 .lhx .zs-pp-row-meta {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
   font-size: 13.5px; font-weight: 700; color: var(--lhx-muted);
 }
 .lhx .zs-pp-row .zs-pp-st { margin-top: 2px; }
 .lhx .zs-pp-st.is-practised { background: var(--zs-done-bg); color: var(--zs-done-ink); }
-.lhx .zs-pp-st.is-run { background: var(--zs-orange-wash); color: var(--zs-prog-ink); }
+.lhx .zs-pp-st.is-run { background: var(--zs-prog-bg); color: var(--zs-prog-ink); }
 
 /* The card's one button is a shared learner button; it sits above the row's own hit area. */
 .lhx .zs-pp-act { position: relative; z-index: 1; flex: 0 0 auto; white-space: nowrap; }
@@ -155,12 +165,13 @@
   position: relative; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden;
   background: var(--lhx-card); border: 1.5px solid var(--zs-outline); box-shadow: var(--zs-row-shadow); color: var(--lhx-ink);
 }
-.lhx .zs-pp-cover:hover { border-color: var(--zs-orange); }
+.lhx .zs-pp-cover:hover { border-color: var(--zs-control); }
 /* The top takes the subject's tint (paperVisuals' tile classes, which the app
    repaints for Night in index.css). */
 .lhx .zs-pp-cover-top { display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 10px; }
-/* The band is a light pastel in Night too, so its tag keeps the day colours. */
-.lhx .zs-pp-cover-top { --zs-ecz-bg: #e6f0fb; --zs-ecz-ink: #0c62ab; --zs-mock-bg: #f1ecff; --zs-mock-ink: #6d28d9; }
+/* The band is a light pastel in Night too, so its tag is white with dark
+   words in both looks. */
+.lhx .zs-pp-cover-top { --zs-ecz-bg: #ffffff; --zs-ecz-ink: #1c2230; --zs-mock-bg: #ffffff; --zs-mock-ink: #1c2230; }
 .lhx .zs-pp-cover-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .lhx .zs-pp-cover-year { min-height: 34px; font-size: 34px; font-weight: 900; line-height: 1; letter-spacing: -0.02em; }
 /* A cover picture in place of the band (computer only, signed in): the top of
@@ -168,7 +179,7 @@
    from the band's own text colour. No year on it; the heading above says it. */
 .lhx .zs-pp-cover-top.has-pic { position: relative; display: block; padding: 0; height: 118px; overflow: hidden; background: #fff; border-bottom: 5px solid currentColor; }
 .lhx .zs-pp-cover-pic { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
-.lhx .zs-pp-cover-badge { position: absolute; top: 8px; right: 8px; border-radius: 9px; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }
+.lhx .zs-pp-cover-badge { position: absolute; top: 8px; right: 8px; border-radius: 9px; background: #fff; box-shadow: 0 0 0 1px rgba(20, 24, 34, 0.16); }
 /* The subject is printed on the picture, so the name under it steps down
    (still at least 13px, like every other line on this page). */
 .lhx .zs-pp-cover.has-pic .zs-pp-cover-name { font-size: 13.5px; font-weight: 800; }
@@ -178,9 +189,8 @@
 .lhx .zs-pp-cover-meta { font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
 .lhx .zs-pp-bar { display: block; height: 6px; margin-top: 2px; border-radius: 999px; background: var(--zs-soft); overflow: hidden; }
 .lhx .zs-pp-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--zs-outline); }
-.lhx .zs-pp-bar.is-best > span { background: var(--zs-best-ink); }
-.lhx .zs-pp-bar.is-practised > span { background: var(--zs-done-ink); }
-.lhx .zs-pp-bar.is-run > span { background: var(--zs-orange); }
+/* A bar that has moved is green, whatever the paper's state. */
+.lhx .zs-pp-bar.is-best > span, .lhx .zs-pp-bar.is-practised > span, .lhx .zs-pp-bar.is-run > span { background: var(--zs-bar); }
 .lhx .zs-pp-cover-st { font-size: 13px; font-weight: 900; color: var(--zs-read-ink); }
 .lhx .zs-pp-cover-st.is-best { color: var(--zs-best-ink); }
 .lhx .zs-pp-cover-st.is-practised { color: var(--zs-done-ink); }
@@ -223,20 +233,23 @@
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-pp {
   --zs-orange-ink: #ff9a6b;
   --zs-orange-wash: rgba(255, 122, 47, 0.2);
-  --zs-link: #6cb2ff;
+  --zs-link: #ff9a6b;
   --zs-soft: #333336;
-  --zs-soft-ink: #b9c2ff;
+  --zs-soft-ink: #d0d0d6;
   --zs-outline: rgba(255, 255, 255, 0.16);
   --zs-row-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
-  --zs-ecz-bg: rgba(96, 165, 250, 0.18);
-  --zs-ecz-ink: #93c5fd;
-  --zs-mock-bg: rgba(167, 139, 250, 0.18);
-  --zs-mock-ink: #c4b5fd;
+  --zs-ecz-bg: #333336;
+  --zs-ecz-ink: #f2f2f4;
+  --zs-mock-bg: #333336;
+  --zs-mock-ink: #f2f2f4;
   --zs-best-bg: #173327;
   --zs-best-ink: #7bd9a3;
-  --zs-done-bg: #1d3247;
-  --zs-done-ink: #8cc4ff;
+  --zs-done-bg: var(--lhx-indigo-soft);
+  --zs-done-ink: var(--lhx-ink);
   --zs-read-ink: #b0b0b6;
   --zs-prog-ink: #ff9a6b;
+  --zs-prog-bg: rgba(255, 122, 47, 0.2);
+  --zs-orange: #f06122;
+  --zs-control: rgba(255, 255, 255, 0.16);
 }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-pp-seg button[aria-pressed='true'] { background: #55555a; }

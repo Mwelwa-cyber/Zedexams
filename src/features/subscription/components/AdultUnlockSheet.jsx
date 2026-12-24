@@ -143,7 +143,7 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose, onChecko
         <Icon as={X} size="sm" />
       </button>
 
-      <span className="mb-3 grid h-10 w-10 place-items-center rounded-2xl border border-indigo-200 bg-indigo-50 text-xl dark:border-indigo-400/30 dark:bg-indigo-500/15" aria-hidden="true">
+      <span className="lp-tile mb-3 grid h-10 w-10 place-items-center rounded-2xl text-xl" aria-hidden="true">
         {copy?.icon || '🔒'}
       </span>
 
@@ -153,7 +153,7 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose, onChecko
       )}
 
       {guardianPays && !native && (
-        <p className="mt-2 rounded-xl bg-indigo-50 px-3 py-2 text-[13px] font-semibold leading-snug text-indigo-900 dark:bg-indigo-500/15 dark:text-indigo-100">
+        <p className="lp-note mt-2 rounded-xl px-3 py-2 text-[13px] font-semibold leading-snug">
           A parent pays for this with their MTN, Airtel or Zamtel number. You will
           enter it on the next screen, so ask them first.
         </p>
@@ -171,13 +171,11 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose, onChecko
                 onClick={() => setSelectedId(plan.id)}
                 aria-pressed={active}
                 className={`relative rounded-xl border-2 border-solid px-2 py-3 text-center shadow-none ${
-                  active
-                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/15'
-                    : 'theme-border theme-card'
+                  active ? 'lp-plan is-on' : 'lp-plan'
                 }`}
               >
                 {plan.badge && (
-                  <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-indigo-600 px-2 py-0.5 text-[11px] font-black text-white">
+                  <span className="lp-tag absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-black">
                     {plan.badge}
                   </span>
                 )}

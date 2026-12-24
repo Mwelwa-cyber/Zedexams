@@ -8,23 +8,25 @@
  * shared layer so a feature and the legacy tree can both use it.
  */
 .learner-palette {
-  --bg: #edeffd;
-  --bg-subtle: #eef1ff;
+  --bg: #f6f7f9;
+  --bg-subtle: #eef0f4;
   --card: #ffffff;
-  --card-hover: #f5f6ff;
-  --text: #2b2d51;
-  --text-muted: #5f6592;
-  --border: #e4e7fb;
+  --card-hover: #f6f7f9;
+  --text: #1c2230;
+  --text-muted: #586172;
+  --border: #d5dae3;
   --accent: #c2410c; /* the same orange as --lhx-action in learnerTheme.css */
   --accent-bg: #fff0e8;
   --accent-fg: #b8441f;
   --accent-text: #ffffff;
-  --success: #2ec06a; --success-bg: #e0f8ea; --success-fg: #0e7a3e;
-  --warning: #e8622f; --warning-bg: #fff8e6; --warning-fg: #8a5610;
+  --success: #1b9450; --success-bg: #e0f8ea; --success-fg: #0e7a3e;
+  --warning: #b45309; --warning-bg: #fff8e6; --warning-fg: #8a5610;
   --danger: #ef5a5f;  --danger-bg: #fdeaea;  --danger-fg: #b8353b;
-  --shadow-sm: 0 4px 12px rgba(90, 100, 200, 0.12);
-  --shadow-md: 0 8px 24px rgba(90, 100, 200, 0.12);
-  --shadow-xl: 0 20px 50px rgba(43, 45, 81, 0.3);
+  /* As in quizTheme.css: cards are set off by their border, so the small
+     shadows are off; only a thing that floats above the page drops one. */
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-xl: 0 8px 24px rgba(20, 24, 34, 0.18);
   font-family: 'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
 }
@@ -38,10 +40,14 @@
   --border: #3d3d40;
   --accent-bg: rgba(255, 154, 107, 0.16);
   --accent-fg: #ff9a6b;
-  --success-bg: #173327; --success-fg: #7bd9a3;
+  --success: #2ec06a; --success-bg: #173327; --success-fg: #7bd9a3;
   --warning-bg: #332c18; --warning-fg: #e6c473;
   --danger-bg: rgba(239, 90, 95, 0.16); --danger-fg: #f4a5a8;
   --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 .learner-palette :is(h1, h2, h3, .font-display, .text-display-md) { font-family: inherit; }
+
+/* A bordered card is set off by its border alone: the small Tailwind drop
+   shadow under it drew a second, soft edge. */
+.learner-palette :is(.shadow-sm, .shadow):where([class*='border']) { box-shadow: none; }

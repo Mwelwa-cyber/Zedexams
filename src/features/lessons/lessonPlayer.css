@@ -22,7 +22,7 @@
 .lhx .zs-lp-deck:fullscreen { border-radius: 0; overflow: auto; background: var(--lhx-bg); }
 .lhx .zs-lp-progress { display: flex; align-items: center; gap: 12px; padding: 2px 4px 0; }
 .lhx .zs-lp-track { flex: 1; height: 8px; border-radius: 999px; background: var(--lhx-track); overflow: hidden; }
-.lhx .zs-lp-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--lhx-coral1), var(--lhx-coral2)); transition: width 0.3s; }
+.lhx .zs-lp-fill { height: 100%; border-radius: 999px; background: var(--lhx-green); transition: width 0.3s; }
 .lhx .zs-lp-count { font-size: 12.5px; font-weight: 900; color: var(--lhx-muted); white-space: nowrap; }
 
 .lhx .zs-lp-notes { margin-top: 10px; background: var(--lhx-indigo-soft); border-radius: 16px; padding: 12px 14px; }

@@ -46,7 +46,7 @@ export default function ContextualUnlockSheet({ gate, route, context = {}, onClo
       aria-label="Unlock this feature"
     >
       <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-black/50"
         onClick={onClose}
         aria-hidden="true"
       />

@@ -58,6 +58,21 @@ function monthlySaving(ids) {
   return saving > 0 ? saving : null
 }
 
+const DEFAULT_CARD_LOOK = {
+  active: 'border-purple-500 bg-purple-50 ring-2 ring-purple-200',
+  popular: 'border-purple-300 bg-white hover:border-purple-400 hover:-translate-y-0.5',
+  ribbon: 'bg-gradient-to-r from-purple-600 to-indigo-600 shadow-sm',
+  tick: 'bg-purple-600',
+}
+// The learner palette: the picked card is the orange edge on the soft orange
+// (--lhx-action / --lhx-coral-soft), the ribbon a flat slate (--lhx-indigo2).
+const LEARNER_CARD_LOOK = {
+  active: 'border-[#c2410c] bg-[#fff0e8]',
+  popular: 'border-[#828ca1] bg-white hover:border-[#586172] hover:-translate-y-0.5',
+  ribbon: 'bg-[#2a3142]',
+  tick: 'bg-[#c2410c]',
+}
+
 /**
  * Weekly / Monthly pricing cards with a "⭐ Most Popular" ribbon on the
  * recommended plan. Clicking a card selects it (so the checkout opens on that
@@ -70,7 +85,11 @@ export function PlanPricingCards({
   selectedPlanId,
   onSelect,
   hidePrices = false,
+  // 'learner' draws the cards in the learner palette (orange picked edge,
+  // slate ribbon); the default keeps the look every other caller has.
+  tone = 'default',
 }) {
+  const look = tone === 'learner' ? LEARNER_CARD_LOOK : DEFAULT_CARD_LOOK
   const ids = planIds.filter((id) => PLANS[id])
   const saving = hidePrices ? null : monthlySaving(ids)
   return (
@@ -88,19 +107,19 @@ export function PlanPricingCards({
             aria-pressed={active}
             className={`relative rounded-xl border-2 p-2.5 text-left transition-all duration-150 ${
               active
-                ? 'border-purple-500 bg-purple-50 ring-2 ring-purple-200'
+                ? look.active
                 : popular
-                  ? 'border-purple-300 bg-white hover:border-purple-400 hover:-translate-y-0.5'
+                  ? look.popular
                   : 'border-gray-200 bg-white hover:border-gray-300 hover:-translate-y-0.5'
             }`}
           >
             {popular && (
-              <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-purple-600 to-indigo-600 px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-white shadow-sm">
+              <span className={`absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-wide text-white ${look.ribbon}`}>
                 ⭐ Most Popular
               </span>
             )}
             {active && (
-              <span className="absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-full bg-purple-600 text-white">
+              <span className={`absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-full text-white ${look.tick}`}>
                 <Icon as={Check} size="xs" strokeWidth={3.2} />
               </span>
             )}

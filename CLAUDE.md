@@ -1642,6 +1642,18 @@ learner who has read a locked note's free part is not offered that note again.
 - "Make a week for me" on an empty timetable saves nothing until "Use this week".
 - Words use `--lhx-indigo-text`, never `--lhx-indigo2` (a fill with no Night
   value): `test:learner-contrast`.
+- **The learner look is white, grey and one orange (2026-12-24, owner picked
+  option A).** Page `#f6f7f9`, white cards with a 1px grey edge
+  (`--lhx-shadow` is that edge, not a drop shadow; never add a border beside
+  it), no gradients, solid top and tab bars. The `--lhx-indigo*` tokens are now
+  a neutral slate: the names stayed because hundreds of rules read them. Orange
+  means "tap here" (`--lhx-action`), "picked" (`--lhx-sel-line` /
+  `--lhx-sel-fill` / `--lhx-sel-ink`) or the streak. Green is done, correct,
+  progress and a switch that is on; red is wrong; amber is waiting. Only a
+  thing that floats (sheet, dialog, toast, menu) casts `--lhx-shadow-float`.
+  Kept on purpose: the orange Continue card, the orange tab pill, one soft
+  colour per subject on the Games and Notes hubs (English is teal), paper
+  covers, the Background and Menu colour options, the ruled note page.
 - On a signed-in device `main.jsx` starts downloading the learner menu and Home
   before the session is restored (`test:home-first-paint`).
 

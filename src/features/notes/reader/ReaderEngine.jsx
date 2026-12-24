@@ -481,7 +481,7 @@ export default function ReaderEngine({
             onStart={() => setAsking(false)}
           />
           {hasKeywords && mode === 'learn' && (
-            <p className="lhx-note-hint">💡 Tap any purple word to see how to use it, with extra examples.</p>
+            <p className="lhx-note-hint">💡 Tap any underlined word to see how to use it, with extra examples.</p>
           )}
           {/* Revising a topic never taught: offer the guided pass, resumed
               at the first section still un-revealed. */}

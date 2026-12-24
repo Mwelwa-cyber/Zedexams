@@ -201,7 +201,7 @@ function WeekCard({ week, studiedDays, parentMessage }) {
       {/* No message about a week we could not read. */}
       {parentMessage && (
         <div className="zs-prog-share">
-          <ShareWithParent message={parentMessage} label="Send this week to my parent" />
+          <ShareWithParent message={parentMessage} label="Send this week to my parent" className="lhx-btn lhx-btn-second" />
         </div>
       )}
     </section>

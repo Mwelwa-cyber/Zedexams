@@ -62,7 +62,7 @@ function VsScreen({ grade, firstName, count }) {
       <div className="lhx-vs-kicker">CHALLENGE MODE{grade ? ` · GRADE ${grade}` : ''}</div>
       <div className="lhx-vs-avatars">
         <div>
-          <div className="lhx-vs-big" style={{ background: 'linear-gradient(135deg,#ffb199,#ff6b3d)' }}>
+          <div className="lhx-vs-big">
             {(firstName || 'You').charAt(0).toUpperCase()}
           </div>
           <div className="lhx-vs-name">You</div>
@@ -166,15 +166,15 @@ function RaceScreen({ source, plan, firstName, onExit, onEnd }) {
 
       <div className="lhx-duel-strip" aria-label="Race scores">
         <div className="lhx-duel-row">
-          <span className="lhx-duel-av" style={{ background: 'linear-gradient(135deg,#ffb199,#ff6b3d)' }}>
+          <span className="lhx-duel-av is-me">
             {(firstName || 'You').charAt(0).toUpperCase()}
           </span>
           <div className="lhx-gc-bar"><i style={{ width: `${Math.min(100, (score / maxBar) * 100)}%` }} /></div>
           <span className="lhx-duel-score">{score}</span>
         </div>
         <div className="lhx-duel-row">
-          <span className="lhx-duel-av" style={{ background: 'linear-gradient(135deg,#7c8bf5,#5b63dd)' }} aria-label="Zed the robot">🤖</span>
-          <div className="lhx-gc-bar"><i style={{ width: `${Math.min(100, (zedScore / maxBar) * 100)}%`, background: 'linear-gradient(90deg,#7c8bf5,#5b63dd)' }} /></div>
+          <span className="lhx-duel-av" aria-label="Zed the robot">🤖</span>
+          <div className="lhx-gc-bar"><i className="is-other" style={{ width: `${Math.min(100, (zedScore / maxBar) * 100)}%` }} /></div>
           <span className="lhx-duel-score">{zedScore}</span>
         </div>
       </div>

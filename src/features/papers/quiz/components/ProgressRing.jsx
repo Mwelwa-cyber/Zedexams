@@ -18,9 +18,6 @@ export default function ProgressRing({
   size = 84,
   label = 'BEST SCORE',
   idKey = 'a',
-  // 'brand' is the quiz's purple-to-orange; 'orange' is the Z-Study orange
-  // the setup screen uses (2026-12-20). The results screen keeps 'brand'.
-  tone = 'brand',
 }) {
   const safeMax = Math.max(1, Number(max) || 0)
   const safeValue = Math.max(0, Math.min(safeMax, Number(value) || 0))
@@ -28,9 +25,9 @@ export default function ProgressRing({
   const circumference = 2 * Math.PI * r
   const pct = safeValue / safeMax
   const gradientId = `pq-ring-${idKey}-${size}`
-  const stops = tone === 'orange'
-    ? ['#c2410c', '#f06122', '#ff8a3d', '#ff8a3d']
-    : ['#5b4be8', '#8b5cf6', '#ff7a3c', '#ff7a3c']
+  // One flat green (2026-12 colour pass): a ring that has filled is progress,
+  // and progress is green. A caller's old `tone` prop is ignored.
+  const stops = ['#12a150', '#12a150', '#12a150', '#12a150']
 
   return (
     <div className="pq-ring" style={{ width: size, height: size }}>

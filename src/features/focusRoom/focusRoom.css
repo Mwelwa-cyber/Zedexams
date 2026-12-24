@@ -9,14 +9,20 @@
  */
 
 .lhx .zs-focus {
-  --zs-orange: #f06122;
-  --zs-orange-ink: #c2410c;
-  --zs-orange-wash: #fff1e8;
-  --zs-green: #16a34a;
-  --zs-green-ink: #15803d;
-  --zs-blue: #0c62ab;
-  --zs-outline: #e2ddf7;
-  --zs-track: #eef0f6;
+  /* One orange (the action token), kept for the selected choice only; the
+     Start button is the page's one filled orange thing. The study ring is
+     neutral and the break ring green. --zs-outline edges a row;
+     --zs-control edges something you choose. */
+  --zs-orange: var(--lhx-action);
+  --zs-orange-ink: var(--lhx-coral-text);
+  --zs-orange-wash: var(--lhx-coral-soft);
+  --zs-green: var(--lhx-green);
+  --zs-green-ink: var(--lhx-green-dark);
+  --zs-ring: var(--lhx-indigo2);
+  --zs-on: var(--lhx-green-btn);
+  --zs-outline: var(--lhx-line);
+  --zs-control: var(--lhx-second-line);
+  --zs-track: var(--lhx-track);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -32,10 +38,10 @@
 }
 .lhx .zs-focus-toast-in {
   display: block; padding: 10px 16px; border-radius: 99px; color: #fff;
-  font-size: 14px; font-weight: 800; background: var(--lhx-action-fill); box-shadow: var(--lhx-shadow-float);
+  font-size: 14px; font-weight: 800; background: var(--lhx-action); box-shadow: var(--lhx-shadow-float);
 }
-.lhx .zs-focus-toast-in.is-break { background: #15803d; }
-.lhx .zs-focus-toast-in.is-test { background: #0c62ab; }
+.lhx .zs-focus-toast-in.is-break { background: var(--lhx-green-btn); }
+.lhx .zs-focus-toast-in.is-test { background: var(--lhx-indigo2); }
 
 /* ── Cards ──────────────────────────────────────────────────────── */
 .lhx .zs-focus-cols, .lhx .zs-focus-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -48,13 +54,13 @@
 .lhx .zs-focus-timer { display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .lhx .zs-focus-now {
   width: 100%; display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap;
-  background: var(--zs-orange-wash); border-radius: 16px; padding: 10px 14px;
+  background: var(--lhx-indigo-soft); border-radius: 16px; padding: 10px 14px;
 }
-.lhx .zs-focus-now-k { font-size: 12px; font-weight: 800; color: var(--zs-orange-ink); }
+.lhx .zs-focus-now-k { font-size: 12px; font-weight: 800; color: var(--lhx-muted); }
 .lhx .zs-focus-now-v { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 900; color: var(--lhx-ink); overflow-wrap: anywhere; }
 .lhx .zs-focus-change {
   border: 0; background: transparent; cursor: pointer; padding: 4px 2px;
-  font: inherit; font-size: 13px; font-weight: 800; color: var(--zs-orange-ink); text-decoration: underline;
+  font: inherit; font-size: 13px; font-weight: 800; color: var(--lhx-link); text-decoration: underline;
 }
 .lhx .zs-focus-modes { display: inline-flex; background: var(--zs-track); border-radius: 99px; padding: 4px; gap: 2px; }
 .lhx .zs-focus-modes button {
@@ -74,12 +80,12 @@
 .lhx .zs-focus-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .lhx .zs-focus-ring circle { fill: none; stroke-width: 14; }
 .lhx .zs-focus-ring-track { stroke: var(--zs-track); }
-.lhx .zs-focus-ring-fill { stroke: var(--zs-orange); stroke-linecap: round; transition: stroke-dashoffset 0.3s linear; }
+.lhx .zs-focus-ring-fill { stroke: var(--zs-ring); stroke-linecap: round; transition: stroke-dashoffset 0.3s linear; }
 .lhx .zs-focus-ring.is-break .zs-focus-ring-fill { stroke: var(--zs-green); }
 .lhx .zs-focus-ring-txt { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .lhx .zs-focus-clock { font-size: 46px; font-weight: 900; color: var(--lhx-ink); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1; }
 .lhx .zs-focus-unit { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
-.lhx .zs-focus-mode { margin-top: 4px; font-size: 13px; font-weight: 900; color: var(--zs-orange-ink); }
+.lhx .zs-focus-mode { margin-top: 4px; font-size: 13px; font-weight: 900; color: var(--lhx-ink); }
 .lhx .zs-focus-ring.is-break .zs-focus-mode { color: var(--zs-green-ink); }
 
 .lhx .zs-focus-actions { display: flex; gap: 10px; width: 100%; max-width: 360px; }
@@ -90,10 +96,10 @@
 .lhx .zs-focus-choices { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
 .lhx .zs-focus-choice {
   width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; cursor: pointer;
-  background: var(--lhx-card); border: 1.5px solid var(--zs-outline); border-radius: 14px; padding: 10px 12px;
+  background: var(--lhx-card); border: 1.5px solid var(--zs-control); border-radius: 14px; padding: 10px 12px;
   font: inherit; color: inherit;
 }
-.lhx :is(.zs-focus-choice, .zs-focus-match, .zs-focus-length, .zs-focus-tone):active { background: var(--zs-orange-wash); }
+.lhx :is(.zs-focus-choice, .zs-focus-match, .zs-focus-length, .zs-focus-tone):active { background: var(--lhx-second-press); }
 .lhx .zs-focus-choice.is-on { border-color: var(--zs-orange); background: var(--zs-orange-wash); }
 .lhx .zs-focus-choice-t { font-size: 13.5px; font-weight: 800; color: var(--lhx-ink); overflow-wrap: anywhere; }
 .lhx .zs-focus-choice-s { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
@@ -104,7 +110,7 @@
 .lhx .zs-focus-length {
   min-height: 44px; padding: 0 14px; border-radius: 99px; cursor: pointer; font: inherit;
   font-size: 13px; font-weight: 800; color: var(--lhx-ink);
-  background: var(--lhx-card); border: 1.5px solid var(--zs-outline);
+  background: var(--lhx-card); border: 1.5px solid var(--zs-control);
 }
 .lhx .zs-focus-length.is-on { border-color: var(--zs-orange); background: var(--zs-orange-wash); color: var(--zs-orange-ink); }
 .lhx .zs-focus-length:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -118,13 +124,13 @@
 .lhx .zs-focus-search input {
   min-height: 44px; width: 100%; box-sizing: border-box; padding: 0 14px; border-radius: 14px; font: inherit;
   font-size: 16px; font-weight: 700; color: var(--lhx-ink);
-  background: var(--lhx-card); border: 1.5px solid var(--zs-outline);
+  background: var(--lhx-card); border: 1.5px solid var(--zs-control);
 }
 .lhx .zs-focus-search input:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 1px; }
 .lhx .zs-focus-matches { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .lhx .zs-focus-match {
   width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; cursor: pointer;
-  background: var(--zs-orange-wash); border: 1.5px solid transparent; border-radius: 14px; padding: 10px 12px;
+  background: var(--lhx-indigo-soft); border: 1.5px solid transparent; border-radius: 14px; padding: 10px 12px;
   font: inherit; color: inherit;
 }
 
@@ -137,7 +143,7 @@
 }
 .lhx .zs-focus-hist-when { grid-column: 1 / -1; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
 .lhx .zs-focus-hist-topic { font-size: 13px; font-weight: 800; color: var(--lhx-ink); overflow-wrap: anywhere; }
-.lhx .zs-focus-hist-min { font-size: 13px; font-weight: 800; color: var(--zs-orange-ink); white-space: nowrap; }
+.lhx .zs-focus-hist-min { font-size: 13px; font-weight: 800; color: var(--lhx-ink); white-space: nowrap; }
 .lhx .zs-focus-share { margin-top: 12px; }
 
 /* ── Sounds ─────────────────────────────────────────────────────── */
@@ -146,16 +152,18 @@
   display: inline-flex; align-items: center; gap: 8px; border: 0; background: transparent; cursor: pointer;
   font: inherit; font-size: 13px; font-weight: 800; color: var(--lhx-muted); padding: 4px;
 }
-.lhx .zs-focus-switch-track { position: relative; width: 44px; height: 26px; border-radius: 99px; background: var(--zs-track); transition: background 0.15s; }
-.lhx .zs-focus-switch-track > i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: left 0.15s; }
-.lhx .zs-focus-switch[aria-checked='true'] .zs-focus-switch-track { background: var(--zs-green); }
+.lhx .zs-focus-switch-track { position: relative; width: 44px; height: 26px; border-radius: 99px; background: var(--zs-control); transition: background 0.15s; }
+.lhx .zs-focus-switch-track > i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-focus-switch-track { background: var(--lhx-faint); }
+.lhx .zs-focus-switch[aria-checked='true'] .zs-focus-switch-track { background: var(--zs-on); }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-focus-switch[aria-checked='true'] .zs-focus-switch-track { background: var(--zs-on); }
 .lhx .zs-focus-switch[aria-checked='true'] .zs-focus-switch-track > i { left: 21px; }
 .lhx .zs-focus-tones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
 .lhx .zs-focus-tone {
-  border: 1.5px solid var(--zs-outline); background: transparent; border-radius: 12px; min-height: 44px; padding: 0 6px; cursor: pointer;
+  border: 1.5px solid var(--zs-control); background: transparent; border-radius: 12px; min-height: 44px; padding: 0 6px; cursor: pointer;
   font: inherit; font-size: 13px; font-weight: 800; color: var(--lhx-ink);
 }
-.lhx .zs-focus-tone.is-on { border-color: var(--zs-blue); background: var(--lhx-card); box-shadow: 0 0 0 3px color-mix(in srgb, var(--zs-blue) 18%, transparent); }
+.lhx .zs-focus-tone.is-on { border-color: var(--zs-orange); background: var(--zs-orange-wash); color: var(--zs-orange-ink); }
 
 .lhx .zs-focus :is(button):focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
 
@@ -188,7 +196,11 @@
   --zs-orange-ink: #ffb38a;
   --zs-orange-wash: #3a2214;
   --zs-green-ink: #86efac;
-  --zs-blue: #6cb2ff;
+  --zs-orange: #f06122;
+  --zs-green: #16a34a;
+  --zs-ring: #b9bac6;
+  --zs-on: var(--lhx-green);
   --zs-outline: rgba(255, 255, 255, 0.16);
+  --zs-control: rgba(255, 255, 255, 0.16);
   --zs-track: rgba(255, 255, 255, 0.09);
 }

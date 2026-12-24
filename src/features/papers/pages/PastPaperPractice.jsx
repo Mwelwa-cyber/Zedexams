@@ -424,7 +424,7 @@ export default function PastPaperPractice() {
           the learner scrolls through the paper. */}
       <header
         ref={headerRef}
-        className="fixed top-0 inset-x-0 z-30 theme-card border-b theme-border px-3 py-1.5 shadow-elev-sm"
+        className="fixed top-0 inset-x-0 z-30 theme-card border-b theme-border px-3 py-1.5"
       >
         {!startedAtMs ? topRow : (
           <>

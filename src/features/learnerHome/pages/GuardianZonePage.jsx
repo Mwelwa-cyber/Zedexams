@@ -31,6 +31,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
+import '../learnerGuardianZone.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import useLearnerDashboard from '../hooks/useLearnerDashboard'
 import useLearnerStats from '../../../hooks/useLearnerStats'
@@ -202,7 +203,7 @@ function GuardianDashboard({ onExit }) {
           <p className="lhx-gz-empty">Nothing to show yet — progress appears once {firstName} starts a subject.</p>
         ) : subjects.map((s, i) => (
           <div className="lhx-gz-subj" key={s.id}>
-            <span className="lhx-subject-icon lhx-tint-green lhx-gz-sicon" aria-hidden="true">
+            <span className="lhx-subject-icon lhx-gz-sicon" aria-hidden="true">
               <LearnerIcon name={subjectIconName(s.id)} size={15} />
             </span>
             <span className="lhx-gz-lab">{s.label}</span>

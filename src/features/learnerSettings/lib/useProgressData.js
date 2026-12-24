@@ -84,7 +84,7 @@ export function computeInsights(results, weakness) {
   if (out.length < 3 && subjectAverages.length) {
     const overall = Math.round(subjectAverages.reduce((a, b) => a + b.avg, 0) / subjectAverages.length)
     const target = Math.min(95, overall + 7)
-    if (target > overall) out.push({ emoji: '🚀', tone: '#7c3aed', text: `You can reach ${target}% this week — you're close.` })
+    if (target > overall) out.push({ emoji: '🚀', tone: '#2a3142', text: `You can reach ${target}% this week — you're close.` })
   }
 
   return out.slice(0, 3)

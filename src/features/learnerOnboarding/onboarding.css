@@ -44,7 +44,7 @@
 }
 
 .lhx-ob-step.is-on {
-  background: linear-gradient(90deg, var(--lhx-indigo1), var(--lhx-indigo2));
+  background: var(--lhx-green);
 }
 
 /* ── Type ──────────────────────────────────────────────────────── */
@@ -72,7 +72,6 @@
   width: 118px;
   height: 118px;
   object-fit: contain;
-  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.2));
 }
 
 .lhx-ob-emoji { font-size: 60px; line-height: 1; }
@@ -103,9 +102,12 @@
   box-shadow: var(--lhx-shadow-sm);
 }
 
+/* The picked choice is orange here and on every other picker. The 2px edge
+   replaces the 1px grey one, so the card never shows two. */
 .lhx-ob-grade[aria-pressed='true'] {
-  border-color: var(--lhx-indigo2);
-  background: var(--lhx-indigo-soft);
+  border-color: var(--lhx-action);
+  background: var(--lhx-coral-soft);
+  box-shadow: none;
 }
 
 /* "I'm in another grade": the way in for a grade that has not opened. */
@@ -142,13 +144,13 @@
   border-radius: var(--lhx-radius-md);
   border: 2px solid transparent;
   background: var(--lhx-card);
-  box-shadow: var(--lhx-shadow-sm);
+  box-shadow: 0 0 0 1px var(--lhx-second-line);
   color: var(--lhx-ink);
   font-family: inherit;
   font-size: 16px;
   font-weight: 700;
 }
-.lhx-ob-input:focus { outline: none; border-color: var(--lhx-indigo2); }
+.lhx-ob-input:focus { outline: none; border-color: var(--lhx-ring); box-shadow: none; }
 .lhx-ob-input::placeholder { color: var(--lhx-muted); font-weight: 600; }
 .lhx-ob-field-hint { display: block; font-size: 13px; font-weight: 700; color: var(--lhx-muted); margin-top: 6px; }
 
@@ -181,13 +183,14 @@
 }
 
 .lhx-ob-subject[aria-pressed='true'] {
-  border-color: var(--lhx-green);
-  background: var(--lhx-green-wash);
+  border-color: var(--lhx-action);
+  background: var(--lhx-coral-soft);
+  box-shadow: none;
 }
 
 /* The tick keeps its box at all times so selecting a subject cannot
    reflow the chip row under the learner's finger. */
-.lhx-ob-check { color: var(--lhx-green-btn); font-weight: 900; opacity: 0; }
+.lhx-ob-check { color: var(--lhx-coral-text); font-weight: 900; opacity: 0; }
 .lhx-ob-subject[aria-pressed='true'] .lhx-ob-check { opacity: 1; }
 
 /* The buttons are the learner button family (learnerTheme.css). They stay on

@@ -5,28 +5,29 @@
  * renders OUTSIDE the learner shell (it is an immersive reading surface), so
  * there is no `.lhx` ancestor to read `--lhx-*` from. It keeps the
  * `papers-proto` variables papersTheme.css already declares (canvas, card,
- * ink, Night) and changes only what made it look like a different product:
- * the brown accent becomes the Z-Study orange, and the cards and pills take
- * the list's rounded, outlined shape.
+ * ink, Night) and takes the list's look: the one action orange, cards with a
+ * single 1.5px grey edge and no shadow, and rounded outlined pills.
  *
  * Contrast (WCAG AA, measured):
  *   white on --accent #c2410c ............ 5.2:1  (Start quiz, Sign in)
  *   --accent-fg #b23a0b on white ......... 6.0:1, on the orange wash 4.9:1
  *   Night --accent-fg #ff9a6b on #2A2A2C . 6.9:1
- * The bright Z-Study orange (#f06122) only ever draws lines and fills behind
- * dark text, never under white words: white on it is 3.3:1.
+ * Orange marks a pressed pill and the main button; nothing else.
  *
  * Scoped by class and imported only by PastPaperViewer. No color-mix().
  */
 
 .papers-proto.zs-paper {
   --accent: #c2410c;
-  --accent-bg: #ffe4d1;
+  --accent-bg: #fff0e8;
   --accent-fg: #b23a0b;
   --accent-text: #ffffff;
-  --zs-orange: #f06122;
-  --zs-outline: #e2ddf7;
-  --zs-row-shadow: 0 4px 12px rgba(90, 100, 200, 0.10);
+  --zs-orange: #c2410c;
+  --zs-outline: #d5dae3;
+  /* The edge of a pill button: 3:1 on the page (`--lhx-second-line`). */
+  --zs-control: #828ca1;
+  --zs-ring: #1c2230;
+  --zs-row-shadow: none;
 
   /* The shared learner parts (back button, loading shapes) read these, and
      this page is drawn outside `.lhx`. */
@@ -52,7 +53,10 @@
   --accent: #c2410c;
   --accent-bg: rgba(255, 122, 47, 0.2);
   --accent-fg: #ff9a6b;
+  --zs-orange: #f06122;
   --zs-outline: rgba(255, 255, 255, 0.16);
+  --zs-control: rgba(255, 255, 255, 0.16);
+  --zs-ring: #f06122;
   --zs-row-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
   --zs-ok-bg: #173327;
   --zs-ok-ink: #7bd9a3;
@@ -68,13 +72,13 @@
 .zs-paper .zs-paper-chip {
   flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
   min-height: 44px; padding: 0 16px; border-radius: 999px;
-  border: 2px solid var(--zs-outline); background: var(--card); color: var(--text);
+  border: 2px solid var(--zs-control); background: var(--card); color: var(--text);
   font: inherit; font-size: 14px; font-weight: 900; white-space: nowrap; cursor: pointer;
 }
-.zs-paper .zs-paper-chip:hover { border-color: var(--zs-orange); }
+.zs-paper .zs-paper-chip:hover { border-color: var(--text); }
 .zs-paper .zs-paper-chip[aria-pressed='true'] { border-color: var(--zs-orange); background: var(--accent-bg); }
 .zs-paper .zs-paper-chip:disabled { opacity: 0.6; cursor: default; }
-.zs-paper .zs-paper-chip:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
+.zs-paper .zs-paper-chip:focus-visible { outline: 3px solid var(--zs-ring); outline-offset: 2px; }
 
 /* ── Cards (quiz, paper information, progress) ───────────────────── */
 .zs-paper .zs-paper-card {

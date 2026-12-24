@@ -2,13 +2,13 @@
    paper pages are drawn outside `.lhx` and declare --card / --text instead. */
 .lhx-finish {
   --fin-card: var(--lhx-card, var(--card, #ffffff));
-  --fin-ink: var(--lhx-ink, var(--text, #2b2d51));
-  --fin-muted: var(--lhx-muted, var(--text-muted, #5f6592));
-  --fin-line: var(--lhx-line, var(--border, #e4e7fb));
+  --fin-ink: var(--lhx-ink, var(--text, #1c2230));
+  --fin-muted: var(--lhx-muted, var(--text-muted, #586172));
+  --fin-line: var(--lhx-line, var(--border, #d5dae3));
   box-sizing: border-box; width: 100%; max-width: 560px; margin-inline: auto;
   padding: 20px 16px 14px; border-radius: var(--lhx-corner-card, 20px);
   background: var(--fin-card); color: var(--fin-ink);
-  box-shadow: 0 8px 24px rgba(60, 68, 150, 0.14);
+  box-shadow: 0 0 0 1px var(--fin-line);
   text-align: center;
 }
 .lhx-finish-top { display: flex; align-items: center; justify-content: center; gap: 18px; }
@@ -19,7 +19,7 @@ body.data-saver .lhx-finish-face:has(img) { display: none; }
 .lhx-finish-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .lhx-finish-ring circle { fill: none; stroke-width: 10; }
 .lhx-finish-track { stroke: var(--fin-line); }
-.lhx-finish-fill { stroke: #f06122; stroke-linecap: round; stroke-dasharray: 100; animation: lhx-finish-fill 0.8s ease-out both; }
+.lhx-finish-fill { stroke: var(--lhx-green, var(--success, #1b9450)); stroke-linecap: round; stroke-dasharray: 100; animation: lhx-finish-fill 0.8s ease-out both; }
 @keyframes lhx-finish-fill { from { stroke-dashoffset: 100; } }
 .lhx-finish-ring b { position: relative; font-size: var(--lhx-fs-big, 24px); font-weight: 900; font-variant-numeric: tabular-nums; }
 

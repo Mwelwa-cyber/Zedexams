@@ -163,7 +163,7 @@ function PathScreen({ game, progress, onBack, onStart }) {
           <path
             d={pathD}
             fill="none"
-            stroke="#c3c8ef"
+            stroke="#828ca1"
             strokeWidth="2.2"
             strokeDasharray="1.5 4"
             strokeLinecap="round"

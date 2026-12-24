@@ -32,7 +32,7 @@ import { useNavigate } from 'react-router-dom'
 import { planChipHint, useEntitlements, useUnlockFlow } from '../../services/entitlements'
 
 const TONE_CLASS = {
-  free: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  free: 'bg-slate-100 text-slate-700 border-slate-300',
   warn: 'bg-amber-50 text-amber-800 border-amber-200',
   premium: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   neutral: 'theme-bg-subtle theme-text-muted theme-border',
@@ -42,14 +42,14 @@ const TONE_CLASS = {
 // workspace theme, whose Night rules in index.css repaint the classes above, so
 // a teacher with a Midnight reading theme must not get a dark chip on a light page.
 const LEARNER_DARK_CLASS = {
-  free: 'dark:bg-indigo-500/15 dark:text-indigo-200 dark:border-indigo-400/30',
+  free: 'dark:bg-slate-500/15 dark:text-slate-200 dark:border-slate-400/30',
   warn: 'dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-400/30',
   premium: 'dark:bg-emerald-500/15 dark:text-emerald-200 dark:border-emerald-400/30',
   neutral: '',
 }
 
 const DOT_CLASS = {
-  free: 'bg-indigo-500',
+  free: 'bg-slate-500',
   warn: 'bg-amber-500',
   premium: 'bg-emerald-500',
   neutral: 'bg-gray-400',

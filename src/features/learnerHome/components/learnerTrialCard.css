@@ -1,0 +1,3 @@
+/* The free trial offer on Home: a plain card. Learner tokens, so Night needs nothing. */
+.lhx .lhx-trial-card { background: var(--lhx-card); border-color: var(--lhx-line); }
+.lhx .lhx-trial-ic { color: var(--lhx-muted); }

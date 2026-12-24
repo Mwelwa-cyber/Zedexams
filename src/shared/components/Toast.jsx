@@ -51,7 +51,7 @@ function ToastCard({ toast, onDismiss }) {
     <div
       role={v.role}
       aria-live={v.live}
-      className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border theme-card theme-border p-4 shadow-elev-xl animate-fade-in"
+      className="zx-toast pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border theme-card theme-border p-4 shadow-elev-xl animate-fade-in"
     >
       <Icon className={`h-5 w-5 shrink-0 ${v.accent}`} aria-hidden="true" />
       <p className="min-w-0 flex-1 break-words text-body-sm theme-text">{toast.message}</p>

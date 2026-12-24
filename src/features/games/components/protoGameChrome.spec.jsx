@@ -119,12 +119,12 @@ describe('gameTags', () => {
 })
 
 describe('the top bar styles', () => {
-  it('is a thin orange bar on the page background, not the indigo band', () => {
+  it('is a thin green bar on the page background, not the indigo band', () => {
     const head = rule('.lhx-nt-head')
     expect(head).not.toMatch(/gradient|#4a4fc9|#7c8bf5/)
     expect(head).toMatch(/color: var\(--lhx-ink\)/)
     expect(rule('.lhx-nt-progressbar')).toMatch(/height: 10px/)
-    expect(rule('.lhx-nt-progressbar i')).toMatch(/#ff8a3d, #f06122/)
+    expect(rule('.lhx-nt-progressbar i')).toMatch(/background: var\(--lhx-green\)/)
   })
 
   it('keeps the two round buttons big enough to tap', () => {
@@ -262,7 +262,7 @@ describe('QLine', () => {
   })
 
   it('the badge is the orange white words can be read on', () => {
-    expect(rule('.lhx-qbadge')).toMatch(/background: var\(--lhx-action-fill\)/)
+    expect(rule('.lhx-qbadge')).toMatch(/background: var\(--lhx-action\); color: var\(--lhx-action-ink\)/)
   })
 })
 

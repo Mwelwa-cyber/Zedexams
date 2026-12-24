@@ -39,7 +39,6 @@
   padding: 12px;
   background: var(--lhx-card); border: 1px solid var(--lhx-line);
   border-radius: 18px;
-  box-shadow: var(--lhx-shadow-sm);
   color: var(--lhx-ink); text-decoration: none;
   transition: transform 0.1s;
 }

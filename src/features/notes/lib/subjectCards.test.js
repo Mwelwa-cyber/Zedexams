@@ -14,7 +14,7 @@ function test(name, fn) {
 }
 
 test('the four subjects in the owner\'s picture take its colours', () => {
-  assert.equal(subjectCardTone('english').name, 'purple')
+  assert.equal(subjectCardTone('english').name, 'teal')
   assert.equal(subjectCardTone('mathematics').name, 'blue')
   assert.equal(subjectCardTone('social-studies').name, 'amber')
   assert.equal(subjectCardTone('science').name, 'green')
@@ -23,7 +23,7 @@ test('the four subjects in the owner\'s picture take its colours', () => {
 })
 
 test('a subject with no colour of its own takes one by its place, never undefined', () => {
-  assert.equal(subjectCardTone('cinyanja', 0).name, 'purple')
+  assert.equal(subjectCardTone('cinyanja', 0).name, 'teal')
   assert.equal(subjectCardTone('cinyanja', 1).name, 'blue')
   assert.equal(subjectCardTone('cinyanja', 7).name, 'blue')
   assert.ok(subjectCardTone(undefined, -3).tone)

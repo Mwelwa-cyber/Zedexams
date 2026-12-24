@@ -7,14 +7,16 @@
  */
 
 .lhx .zs-tt {
-  --zs-orange: #f06122;
-  --zs-orange-ink: #c2410c;
-  --zs-orange-wash: #fff1e8;
-  --zs-green-wash: #e6f7ec;
-  --zs-green-ink: #15803d;
-  --zs-grey-wash: #f1f2f7;
-  --zs-outline: #e2ddf7;
-  --zs-track: #eef0f6;
+  /* One orange (the action token), kept for today and the selected choice.
+     A study row is a neutral fill, a busy time an outline, a break plain.
+     --zs-outline edges a row; --zs-control edges something you choose. */
+  --zs-orange: var(--lhx-action);
+  --zs-orange-ink: var(--lhx-coral-text);
+  --zs-orange-wash: var(--lhx-coral-soft);
+  --zs-grey-wash: var(--lhx-indigo-soft);
+  --zs-outline: var(--lhx-line);
+  --zs-control: var(--lhx-second-line);
+  --zs-on: var(--lhx-green-btn);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -28,17 +30,17 @@
   bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box; width: max-content; max-width: min(92vw, 440px);
   display: flex; align-items: center; gap: 4px 12px; padding: 4px 16px; border-radius: 18px;
-  background: #1f2340; color: #ffffff; box-shadow: var(--lhx-shadow-float);
+  background: var(--lhx-indigo2); color: #ffffff; box-shadow: var(--lhx-shadow-float);
 }
 .lhx .zs-tt-status > span { padding: 8px 0; font-size: 13.5px; font-weight: 800; line-height: 1.35; }
 /* Clear of the app's own offline pill, which sits just above the menu. */
 .lhx .zs-tt-status.is-phone { bottom: calc(154px + env(safe-area-inset-bottom, 0px)); }
 .lhx .zs-tt-status.is-idle { opacity: 0; pointer-events: none; }
 .lhx .zs-tt-status button {
-  flex-shrink: 0; min-height: 44px; padding: 0 6px; border: 0; background: transparent; color: #ffc9ab;
+  flex-shrink: 0; min-height: 44px; padding: 0 6px; border: 0; background: transparent; color: #ffffff;
   font: inherit; font-size: 13.5px; font-weight: 900; text-decoration: underline; cursor: pointer;
 }
-.lhx .zs-tt-status.is-error { background: #991b1b; flex-wrap: wrap; }
+.lhx .zs-tt-status.is-error { background: var(--lhx-red-btn); flex-wrap: wrap; }
 .lhx .zs-tt-status.is-error button { color: #ffffff; }
 
 .lhx .zs-tt-card { background: var(--lhx-card); border-radius: 22px; box-shadow: var(--lhx-shadow); padding: 16px; min-width: 0; }
@@ -60,12 +62,12 @@
 .lhx .zs-tt-strip-day:active { transform: scale(0.96); }
 .lhx .zs-tt-strip-day.is-past { background: transparent; box-shadow: none; }
 .lhx .zs-tt-strip-day.is-past b { color: var(--lhx-muted); }
-.lhx .zs-tt-strip-day.is-today { background: var(--lhx-action-fill); }
+.lhx .zs-tt-strip-day.is-today { background: var(--lhx-action); box-shadow: none; }
 .lhx .zs-tt-strip-day.is-today span, .lhx .zs-tt-strip-day.is-today b { color: #fff; }
 
 /* ── A day ──────────────────────────────────────────────────────── */
 .lhx .zs-tt-day { scroll-margin-top: 80px; }
-.lhx .zs-tt-day.is-today { box-shadow: 0 0 0 2px var(--zs-orange), var(--lhx-shadow); }
+.lhx .zs-tt-day.is-today { box-shadow: 0 0 0 2px var(--zs-orange); }
 .lhx .zs-tt-day-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin: 0 0 6px; font-size: 15px; font-weight: 900; color: var(--lhx-ink); outline: none; }
 /* A day already gone this week: quieter, with the date it comes round again. */
 .lhx .zs-tt-day.is-past { box-shadow: none; border: 1px solid var(--lhx-line); }
@@ -73,55 +75,55 @@
 .lhx .zs-tt-day-next { font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); }
 .lhx .zs-tt-day.is-today .zs-tt-day-h { color: var(--zs-orange-ink); }
 .lhx .zs-tt-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.lhx .zs-tt-row { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 14px; background: var(--zs-orange-wash); }
-.lhx .zs-tt-row.is-break { background: var(--zs-green-wash); }
-.lhx .zs-tt-row.is-busy { background: var(--zs-grey-wash); }
+.lhx .zs-tt-row { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 14px; background: var(--zs-grey-wash); }
+.lhx .zs-tt-row.is-break { background: transparent; }
+.lhx .zs-tt-row.is-busy { background: transparent; box-shadow: inset 0 0 0 1px var(--zs-outline); }
 .lhx .zs-tt-time { display: flex; flex-direction: column; min-width: 56px; }
 .lhx .zs-tt-time b { font-size: 14px; font-weight: 900; color: var(--lhx-ink); font-variant-numeric: tabular-nums; }
 .lhx .zs-tt-time span { font-size: 12px; font-weight: 700; color: var(--lhx-muted); }
 .lhx .zs-tt-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .lhx .zs-tt-what-t { font-size: 13.5px; font-weight: 800; color: var(--lhx-ink); overflow-wrap: anywhere; }
 .lhx .zs-tt-what-s { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
-.lhx .zs-tt-row.is-break .zs-tt-what-t { color: var(--zs-green-ink); }
+.lhx .zs-tt-row.is-break .zs-tt-what-t { color: var(--lhx-muted); }
 /* 44px to tap; the row keeps its height. */
-.lhx .zs-tt-what-s a { display: inline-flex; align-items: center; min-height: 44px; margin: -13px -8px; padding: 0 8px; color: var(--zs-orange-ink); font-weight: 800; text-decoration: none; }
+.lhx .zs-tt-what-s a { display: inline-flex; align-items: center; min-height: 44px; margin: -13px -8px; padding: 0 8px; color: var(--lhx-link); font-weight: 800; text-decoration: none; }
 .lhx .zs-tt-what-s a:hover { text-decoration: underline; }
 .lhx :is(.zs-tt-row, .zs-tt-busy-list) .lhx-btn { flex-shrink: 0; }
 .lhx .zs-tt-add {
-  margin-top: 10px; width: 100%; border: 1.5px dashed var(--zs-outline); background: transparent; border-radius: 14px;
-  min-height: 44px; padding: 10px; font: inherit; font-size: 14px; font-weight: 800; color: var(--zs-orange-ink); cursor: pointer;
+  margin-top: 10px; width: 100%; border: 1.5px dashed var(--zs-control); background: transparent; border-radius: 14px;
+  min-height: 44px; padding: 10px; font: inherit; font-size: 14px; font-weight: 800; color: var(--lhx-ink); cursor: pointer;
 }
-.lhx .zs-tt-add:active { background: var(--zs-orange-wash); }
+.lhx .zs-tt-add:active { background: var(--lhx-second-press); }
 .lhx .zs-tt-add:disabled { opacity: 0.5; cursor: default; }
 
 /* ── Editor and forms ───────────────────────────────────────────── */
 .lhx .zs-tt-editor {
   /* Opens inside the card of the day that was tapped. */
   margin-top: 12px; padding: 14px; border-radius: 18px; background: var(--lhx-card);
-  box-shadow: 0 0 0 2px var(--zs-orange); scroll-margin: 90px 0 120px;
+  box-shadow: 0 0 0 2px var(--zs-control); scroll-margin: 90px 0 120px;
 }
 .lhx .zs-tt-field { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
 .lhx .zs-tt-label { font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); }
 .lhx .zs-tt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .lhx .zs-tt-chip {
-  border: 1.5px solid var(--zs-outline); background: var(--lhx-card); border-radius: 99px; min-height: 44px; padding: 0 14px;
+  border: 1.5px solid var(--zs-control); background: var(--lhx-card); border-radius: 99px; min-height: 44px; padding: 0 14px;
   font: inherit; font-size: 13.5px; font-weight: 800; color: var(--lhx-ink); cursor: pointer;
 }
 .lhx .zs-tt-chip[aria-checked='true'] { border-color: var(--zs-orange); background: var(--zs-orange-wash); color: var(--zs-orange-ink); }
 .lhx .zs-tt-select {
-  width: 100%; min-height: 48px; border: 1.5px solid var(--zs-outline); border-radius: 12px; padding: 10px 12px;
+  width: 100%; min-height: 48px; border: 1.5px solid var(--zs-control); border-radius: 12px; padding: 10px 12px;
   font: inherit; font-size: 16px; font-weight: 700; color: var(--lhx-ink); background: var(--lhx-card);
 }
 .lhx .zs-tt-step { display: inline-flex; align-items: center; gap: 10px; }
 .lhx .zs-tt-step button {
-  width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--zs-outline); background: var(--lhx-card);
+  width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--zs-control); background: var(--lhx-card);
   font: inherit; font-size: 20px; font-weight: 900; color: var(--lhx-ink); cursor: pointer;
 }
 .lhx .zs-tt-step button:disabled { opacity: 0.4; cursor: default; }
 .lhx .zs-tt-step { flex-wrap: wrap; }
 .lhx .zs-tt-step-pick { display: inline-flex; align-items: center; gap: 4px; }
 .lhx .zs-tt-step-sel {
-  min-width: 64px; min-height: 44px; border: 1.5px solid var(--zs-outline); border-radius: 12px; padding: 6px 8px;
+  min-width: 64px; min-height: 44px; border: 1.5px solid var(--zs-control); border-radius: 12px; padding: 6px 8px;
   font: inherit; font-size: 20px; font-weight: 900; color: var(--lhx-ink); background: var(--lhx-card);
   font-variant-numeric: tabular-nums; text-align: center; cursor: pointer;
 }
@@ -139,15 +141,15 @@
 /* Two rows on a phone, so each day is wide enough for a thumb. */
 @media (max-width: 479px) { .lhx .zs-tt-days-pick { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .lhx .zs-tt-days-pick button {
-  border: 1.5px solid var(--zs-outline); background: var(--lhx-card); border-radius: 12px; min-height: 44px; padding: 0;
+  border: 1.5px solid var(--zs-control); background: var(--lhx-card); border-radius: 12px; min-height: 44px; padding: 0;
   font: inherit; font-size: 13.5px; font-weight: 800; color: var(--lhx-muted); cursor: pointer;
 }
-.lhx .zs-tt-days-pick button[aria-pressed='true'] { border-color: var(--lhx-action-fill); background: var(--lhx-action-fill); color: #fff; }
-.lhx .zs-tt-clash { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--zs-orange-wash); color: var(--zs-orange-ink); font-size: 12.5px; font-weight: 800; }
+.lhx .zs-tt-days-pick button[aria-pressed='true'] { border-color: var(--lhx-sel-line); background: var(--lhx-sel-fill); color: var(--lhx-sel-ink); }
+.lhx .zs-tt-clash { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--lhx-amber-wash); color: var(--lhx-amber-ink); font-size: 12.5px; font-weight: 800; }
 .lhx .zs-tt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .lhx .zs-tt-actions .lhx-btn { flex: 1 1 auto; }
 
-.lhx .zs-tt-ask { margin-top: 14px; padding: 12px; border-radius: 14px; background: var(--zs-orange-wash); }
+.lhx .zs-tt-ask { margin-top: 14px; padding: 12px; border-radius: 14px; background: var(--zs-grey-wash); }
 .lhx .zs-tt-ask-q { margin: 0; font-size: 14px; font-weight: 800; color: var(--lhx-ink); }
 .lhx .zs-tt-ask .zs-tt-actions { margin-top: 10px; }
 
@@ -162,9 +164,11 @@
   border: 0; background: transparent; padding: 0; font: inherit; cursor: pointer;
 }
 .lhx .zs-tt-switch-word { font-size: 13px; font-weight: 800; color: var(--lhx-muted); }
-.lhx .zs-tt-switch-track { position: relative; width: 44px; height: 26px; border-radius: 99px; background: var(--zs-outline); transition: background 0.15s; }
+.lhx .zs-tt-switch-track { position: relative; width: 44px; height: 26px; border-radius: 99px; background: var(--zs-control); transition: background 0.15s; }
 .lhx .zs-tt-switch-track i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
-.lhx .zs-tt-switch[aria-checked='true'] .zs-tt-switch-track { background: #16a34a; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-tt-switch-track { background: var(--lhx-faint); }
+.lhx .zs-tt-switch[aria-checked='true'] .zs-tt-switch-track { background: var(--zs-on); }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-tt-switch[aria-checked='true'] .zs-tt-switch-track { background: var(--zs-on); }
 .lhx .zs-tt-switch[aria-checked='true'] .zs-tt-switch-track i { transform: translateX(18px); }
 
 /* ── Busy times ─────────────────────────────────────────────────── */
@@ -188,9 +192,9 @@
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-tt {
   --zs-orange-ink: #ffb38a;
   --zs-orange-wash: #3a2214;
-  --zs-green-wash: #12331f;
-  --zs-green-ink: #86efac;
+  --zs-orange: #f06122;
   --zs-grey-wash: rgba(255, 255, 255, 0.06);
   --zs-outline: rgba(255, 255, 255, 0.16);
-  --zs-track: rgba(255, 255, 255, 0.09);
+  --zs-control: rgba(255, 255, 255, 0.16);
+  --zs-on: var(--lhx-green);
 }

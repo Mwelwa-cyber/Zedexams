@@ -63,9 +63,9 @@ function canCall() {
 
 // The learner design system already has one switch — a role="switch"
 // button (learnerTheme.css `.lhx-switch`), used by the timetable's
-// reminder toggle. Reused rather than duplicated; it now wears the
-// mockup's indigo instead of green, since the mockup has no green
-// switch anywhere.
+// reminder toggle. Reused rather than duplicated. On a settings row a
+// switch that is on is green (settingsGroup.css), the same as the
+// switches on the detail pages.
 function Switch({ checked, onChange, label, disabled = false }) {
   return (
     <button

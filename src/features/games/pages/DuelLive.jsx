@@ -333,7 +333,7 @@ export default function DuelLive() {
             <div className="lhx-vs-kicker">LIVE CHALLENGE{grade ? ` · GRADE ${grade}` : ''}</div>
             <div className="lhx-vs-avatars">
               <div>
-                <div className="lhx-vs-big" style={{ background: 'linear-gradient(135deg,#ffb199,#ff6b3d)' }}>
+                <div className="lhx-vs-big">
                   {(myRaceName || 'You').trim().charAt(0).toUpperCase()}
                 </div>
                 <div className="lhx-vs-name">You</div>
@@ -341,7 +341,7 @@ export default function DuelLive() {
               </div>
               <div className="lhx-vs-label" aria-hidden="true">VS</div>
               <div>
-                <div className="lhx-vs-big" style={{ background: 'linear-gradient(135deg,#7c8bf5,#5b63dd)' }}>
+                <div className="lhx-vs-big is-them">
                   {opponentName.charAt(0).toUpperCase()}
                 </div>
                 <div className="lhx-vs-name">{opponentName}</div>

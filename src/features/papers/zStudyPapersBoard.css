@@ -6,12 +6,15 @@
  */
 
 .lhx .zs-pb {
-  --zs-pb-orange: #f06122;
-  --zs-pb-orange-ink: #9a3412;
-  --zs-pb-orange-wash: #ffe4d1;
-  --zs-pb-soft: #eef1ff;
-  --zs-pb-outline: #e2ddf7;
-  --zs-pb-shadow: 0 4px 12px rgba(90, 100, 200, 0.10);
+  /* Neutral: a card has one 1.5px grey edge and no shadow, the number tiles
+     are grey, and the "ends" line is amber (a deadline). */
+  --zs-pb-orange: var(--lhx-ring);
+  --zs-pb-orange-ink: var(--lhx-amber-ink);
+  --zs-pb-orange-wash: var(--lhx-indigo-soft);
+  --zs-pb-tile-ink: var(--lhx-ink);
+  --zs-pb-soft: var(--lhx-indigo-soft);
+  --zs-pb-outline: var(--lhx-line);
+  --zs-pb-shadow: none;
   max-width: 1040px; width: 100%; margin: 0 auto; padding: 0 0 24px; box-sizing: border-box;
   display: flex; flex-direction: column; gap: 12px; color: var(--lhx-ink);
 }
@@ -50,7 +53,7 @@
 .lhx .zs-pb-how li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; font-weight: 700; }
 .lhx .zs-pb-how-k {
   flex: 0 0 auto; min-width: 40px; height: 30px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
-  background: var(--zs-pb-orange-wash); color: var(--zs-pb-orange-ink); font-weight: 900; font-size: 13px;
+  background: var(--zs-pb-orange-wash); color: var(--zs-pb-tile-ink); font-weight: 900; font-size: 13px;
 }
 .lhx .zs-pb-how-note { margin: 12px 0 0; font-size: 14px; font-weight: 800; color: var(--lhx-ink); }
 .lhx .zs-pb-small { margin: 12px 0 0; font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
@@ -58,10 +61,10 @@
 /* The card on the Papers list that opens the board. */
 .lhx .zs-pp-board {
   display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 20px;
-  background: var(--lhx-card); border: 1.5px solid var(--zs-outline, #e2ddf7); color: var(--lhx-ink); text-decoration: none;
+  background: var(--lhx-card); border: 1.5px solid var(--zs-outline, var(--lhx-line)); color: var(--lhx-ink); text-decoration: none;
 }
-.lhx .zs-pp-board:hover { border-color: #f06122; }
-.lhx .zs-pp-board:focus-visible { outline: 3px solid #f06122; outline-offset: 2px; }
+.lhx .zs-pp-board:hover { border-color: var(--lhx-second-line); }
+.lhx .zs-pp-board:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
 .lhx .zs-pp-board-ic {
   width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
   background: #fdf0c8; color: #7a5200;
@@ -72,8 +75,10 @@
 
 /* ── Night ──────────────────────────────────────────────────────── */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-pb {
+  --zs-pb-orange: #f06122;
   --zs-pb-orange-ink: #ff9a6b;
   --zs-pb-orange-wash: rgba(255, 122, 47, 0.2);
+  --zs-pb-tile-ink: #ff9a6b;
   --zs-pb-soft: #333336;
   --zs-pb-outline: rgba(255, 255, 255, 0.16);
   --zs-pb-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);

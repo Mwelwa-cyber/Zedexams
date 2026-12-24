@@ -147,20 +147,20 @@ export default function ExamCelebrations({ result, myRank = null, leaderboardSiz
 }
 
 const TONES = {
-  gold:   'from-yellow-50 to-amber-50 border-amber-300 text-amber-900',
-  amber:  'from-amber-50 to-orange-50 border-amber-300 text-amber-900',
-  green:  'from-emerald-50 to-green-50 border-emerald-300 text-emerald-900',
-  blue:   'from-sky-50 to-blue-50 border-blue-300 text-blue-900',
-  purple: 'from-violet-50 to-fuchsia-50 border-violet-300 text-violet-900',
-  red:    'from-rose-50 to-red-50 border-rose-300 text-rose-900',
-  orange: 'from-orange-50 to-amber-50 border-orange-300 text-orange-900',
+  gold:   'bg-yellow-50 border-amber-300 text-amber-900',
+  amber:  'bg-amber-50 border-amber-300 text-amber-900',
+  green:  'bg-emerald-50 border-emerald-300 text-emerald-900',
+  blue:   'theme-bg-subtle theme-border theme-text',
+  purple: 'theme-bg-subtle theme-border theme-text',
+  red:    'bg-orange-50 border-orange-300 text-orange-900',
+  orange: 'theme-bg-subtle theme-border theme-text',
 }
 
 function Banner({ banner, index, onDismiss }) {
   const tone = TONES[banner.tone] || TONES.amber
   return (
     <div
-      className={`relative flex items-start gap-3 rounded-2xl border-2 bg-gradient-to-br p-3 shadow-sm ${tone}`}
+      className={`relative flex items-start gap-3 rounded-2xl border-2 p-3 ${tone}`}
       style={{ animation: `zx-celebrate-slide 0.45s ease-out ${index * 90}ms both` }}
     >
       <span className="text-2xl flex-shrink-0" aria-hidden="true">{banner.icon}</span>

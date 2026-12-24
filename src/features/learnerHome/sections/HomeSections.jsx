@@ -20,38 +20,11 @@ import { SUBJECT_PICTURES, SUBJECT_PICTURE_BASE } from '../lib/subjectPictures'
 
 // ── My Subjects ─────────────────────────────────────────────────────
 
-const SUBJECT_TINTS = ['lhx-tint-green', 'lhx-tint-blue', 'lhx-tint-pink', 'lhx-tint-orange', 'lhx-tint-purple']
-
 /**
- * Two arrays, because the subject hue does two jobs with two different
- * legibility floors, and one array was serving both.
- *
- * TONES fill the progress bar — a graphical object, judged against the
- * track it sits in. INKS are the percentage printed beside it at 13px —
- * text, judged against the white card, where the bright hues measure
- * 2.4:1 (green) and 2.8:1 (orange). The `*-deep` tokens already existed
- * for exactly this and had no consumer; this is it.
- *
- * They stay parallel: index `i` must name the same hue in both, or a
- * row's bar and its number stop being the same colour.
+ * One look for every subject: the picture is the tile's only colour. The bar
+ * is green on every tile, because green says how far, not which subject.
  */
-const SUBJECT_TONES = ['var(--lhx-green)', 'var(--lhx-blue)', 'var(--lhx-pink)', 'var(--lhx-orange)', 'var(--lhx-purple)']
-const SUBJECT_INKS = ['var(--lhx-green-deep)', 'var(--lhx-blue-deep)', 'var(--lhx-pink-deep)', 'var(--lhx-orange-deep)', 'var(--lhx-purple-deep)']
-
-/**
- * Each pictured subject's card colour, as an index into the TONES/INKS above,
- * so the border and pills match the colour baked into its picture whatever
- * order the subjects arrive in. Others fall back to their slot.
- */
-const SUBJECT_TONE_SLOT = {
-  english: 0,
-  mathematics: 1,
-  science: 2,
-  'social-studies': 3,
-  technology: 4,
-  'expressive-arts': 0,
-  'home-economics': 1,
-}
+const BAR_TONE = 'var(--lhx-green)'
 
 /**
  * Is there a percentage to show?
@@ -95,11 +68,8 @@ export function MySubjectsSection({ subjects, activeTerm, openTerm = null, loadi
       ) : (
         <div className="zs-subjects" role="list">
           {/* Subjects with something to open come first; the ones whose
-              material is still coming sit after, quieter. `slot` is the
-              subject's place in the grade's list, so its colour stays its
-              own however the order changes. */}
+              material is still coming sit after, quieter. */}
           {orderSubjectsForHome(subjects).map((s) => {
-            const i = SUBJECT_TONE_SLOT[s.id] ?? s.slot
             const picture = SUBJECT_PICTURES[s.id]
             const quiet = isQuietSubject(s)
             const { line, status } = subjectRowParts({ term: activeTerm, summary: s })
@@ -108,13 +78,6 @@ export function MySubjectsSection({ subjects, activeTerm, openTerm = null, loadi
                 <button
                   type="button"
                   className={`lhx-subject-row zs-subject lhx-press${quiet ? ' is-quiet' : ''}`}
-                  /* The subject's own colour, handed to the tile once: its
-                     border, its bar and its percentage all draw from these
-                     two, so they stay one hue. */
-                  style={{
-                    '--lhx-sub-tone': SUBJECT_TONES[i % SUBJECT_TONES.length],
-                    '--lhx-sub-ink': SUBJECT_INKS[i % SUBJECT_INKS.length],
-                  }}
                   onClick={() => {
                     capture('subject_opened', { subject: s.id, from: 'dashboard' })
                     // Its notes are in another term: let the page open that one.
@@ -126,7 +89,7 @@ export function MySubjectsSection({ subjects, activeTerm, openTerm = null, loadi
                       <img src={`${SUBJECT_PICTURE_BASE}/${picture}.webp`} alt="" width="56" height="56" decoding="async" />
                     </span>
                   ) : (
-                    <span className={`lhx-subject-icon zs-subject-pic ${SUBJECT_TINTS[i % SUBJECT_TINTS.length]}`} aria-hidden="true">
+                    <span className="lhx-subject-icon zs-subject-pic" aria-hidden="true">
                       <LearnerIcon name={subjectIconName(s.id)} size={24} />
                     </span>
                   )}
@@ -137,7 +100,7 @@ export function MySubjectsSection({ subjects, activeTerm, openTerm = null, loadi
                         bar over material that does not exist is a claim. */}
                     {showPercent(s) && (
                       <span className="lhx-subject-progress zs-subject-progress">
-                        <ProgressBar percent={s.percent} tone={SUBJECT_TONES[i % SUBJECT_TONES.length]} label={`${s.label}: ${s.percent}% complete`} />
+                        <ProgressBar percent={s.percent} tone={BAR_TONE} label={`${s.label}: ${s.percent}% complete`} />
                         <span className="lhx-subject-pct zs-subject-pct">{s.percent}%</span>
                       </span>
                     )}

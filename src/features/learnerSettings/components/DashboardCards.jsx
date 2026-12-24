@@ -162,7 +162,7 @@ export function ProgressCard({ onOpen }) {
     >
       <div className="lset-stattiles">
         <StatTile emoji="🎓" value={grade ? `G${grade}` : '—'} label="Current Grade" tone="#2563eb" animate={false} />
-        <StatTile icon={BarChart3} value={derived.average} label="Average Score" tone="#7c3aed" format={(n) => `${Math.round(n)}%`} />
+        <StatTile icon={BarChart3} value={derived.average} label="Average Score" tone="#2a3142" format={(n) => `${Math.round(n)}%`} />
         <StatTile icon={BookOpen} value={derived.questionsAnswered} label="Questions Answered" tone="#0ea5e9" />
         <StatTile icon={FireIcon} value={streak} label="Learning Streak" tone="#f59e0b" />
         <StatTile icon={CheckCircleIcon} value={derived.weakCount} label="Weak Topics" tone="#ef4444" />

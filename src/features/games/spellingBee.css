@@ -63,8 +63,9 @@
   display: inline-grid; place-items: center; font-weight: 800; font-size: 14px;
   color: var(--lhx-on-brand);
 }
-.bee-av-indigo { background: linear-gradient(135deg, var(--lhx-indigo1), var(--lhx-indigo2)); }
-.bee-av-coral { background: var(--lhx-action-fill); }
+/* You are the dark circle; the other learner is the soft grey one. */
+.bee-av-indigo { background: var(--lhx-indigo2); }
+.bee-av-coral { background: var(--lhx-card); color: var(--lhx-ink); box-shadow: inset 0 0 0 1px var(--lhx-second-line); }
 
 .bee-options { display: grid; gap: 8px; }
 .bee-option {
@@ -75,7 +76,7 @@
 }
 .bee-option b { font-size: 15px; }
 .bee-option span { font-size: 13px; color: var(--lhx-muted); }
-.bee-option.is-on { border-color: var(--lhx-indigo2); background: var(--lhx-indigo-soft); }
+.bee-option.is-on { border-color: var(--lhx-sel-line); background: var(--lhx-sel-fill); }
 
 .bee-code { display: flex; flex-direction: column; gap: 8px; }
 .bee-code-input {
@@ -129,7 +130,7 @@
 .bee-no { color: var(--lhx-red-ink); font-weight: 900; }
 
 .bee-wordchips { display: flex; flex-wrap: wrap; gap: 6px; }
-.bee-wordchips span { padding: 4px 10px; border-radius: 99px; background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text); font-weight: 700; font-size: 13.5px; }
+.bee-wordchips span { padding: 4px 10px; border-radius: 99px; background: var(--lhx-indigo-soft); color: var(--lhx-ink); font-weight: 700; font-size: 13.5px; }
 
 /* ── the round ─────────────────────────────────────────────────────── */
 .bee-count { font-size: 13px; font-weight: 800; color: var(--lhx-indigo-text); white-space: nowrap; }
@@ -149,7 +150,7 @@
   border: 2px solid var(--lhx-line); background: var(--lhx-track);
   font-size: 20px; font-weight: 800; color: var(--lhx-ink); text-transform: lowercase;
 }
-.bee-slots span.is-filled { border-color: var(--lhx-indigo1); background: var(--lhx-card); }
+.bee-slots span.is-filled { border-color: var(--lhx-ink); background: var(--lhx-card); }
 .bee-slots.is-right span { border-color: var(--lhx-green); }
 .bee-slots.is-miss span { border-color: var(--lhx-red); }
 /* The round's top bar is the shared one (GameTopBar). */
