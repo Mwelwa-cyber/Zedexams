@@ -9,6 +9,7 @@ import { paywall } from '../../../engines/payment-engine/paywall'
 import { spotAt, traceStrokes } from '../lib/traceCore'
 import { TRACE_LETTERS } from '../lib/traceLetters'
 import { GUIDE_PARTS } from '../lib/teacher/guideParts'
+import { NOTES } from '../lib/teacher/phonicsNotes'
 import { LESSONS } from '../lib/zedphonicsContent'
 import WordMap from '../components/WordMap'
 import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsGuidePage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsOpenPage, ZedphonicsPicturesPage, ZedphonicsSoundsPage, ZedphonicsStoriesPage, ZedphonicsTeacherPage, ZedphonicsWordsPage, ZedphonicsWorksheetsPage } from './Zedphonics'
@@ -1357,10 +1358,10 @@ describe('the page every teacher has', () => {
     for (const k of ['isTeacher', 'isAdmin', 'userProfile']) delete account[k]
   })
 
-  it('has the alphabet, the worksheets and the guide, also from the front page', () => {
+  it('has the alphabet, the worksheets, the notes and the guide, also from the front page', () => {
     open('/zedphonics')
     expect(screen.getByRole('heading', { name: 'Zedphonics for teachers' })).toBeTruthy()
-    expect(links()).toEqual(['/teacher', '/zedphonics/alphabet?for=class', '/zedphonics/worksheets', '/zedphonics/teacher/guide'])
+    expect(links()).toEqual(['/teacher', '/zedphonics/alphabet?for=class', '/zedphonics/worksheets', '/zedphonics/teacher/guide?note=all', '/zedphonics/teacher/guide'])
     tap(/The alphabet/)
     expect(screen.getByText('Letter 1 of 26')).toBeTruthy()
     press('Leave the alphabet')
@@ -1381,16 +1382,26 @@ describe('the page every teacher has', () => {
       cleanup()
       open(path)
       expect(links().filter((to) => !/^\/(zedphonics\/|teacher$)/.test(to)), path).toEqual([])
-      expect(document.body.textContent, path).not.toMatch(/Show it to the class|Short story|phonics notes|slides?,? (st shares|they share)/i)
+      expect(document.body.textContent, path).not.toMatch(/Show it to the class|Short story|our lessons|slides?,? (st shares|they share)/i)
     }
     check('/zedphonics/teacher')
     for (const { id } of GUIDE_PARTS) check(`/zedphonics/teacher/guide?part=${id}`)
-    for (let n = 1; n <= 9; n += 1) check(`/zedphonics/teacher/sounds?show=1&stage=${n}`)
+    for (let n = 1; n <= 10; n += 1) check(`/zedphonics/teacher/sounds?show=1&stage=${n}`)
     for (const id of ['s', 'bl', 'sh']) check(`/zedphonics/teacher/sounds?card=${id}`)
     check('/zedphonics/worksheets')
-    // The owner reads the notes first: their address opens the guide.
-    check('/zedphonics/teacher/guide?note=blending')
-    expect(screen.getByRole('heading', { name: 'How to teach reading' })).toBeTruthy()
+    for (const id of ['all', ...NOTES.map((n) => n.id)]) check(`/zedphonics/teacher/guide?note=${id}`)
+  })
+
+  it('reads the phonics notes from the teachers’ page, and comes back to the guide', () => {
+    open('/zedphonics/teacher')
+    tap(/Phonics notes/)
+    tap('Consonant blends')
+    press('Next: Twin letters')
+    expect(screen.getByRole('heading', { name: 'Twin letters' })).toBeTruthy()
+    press('All the notes')
+    tap('How to teach reading')
+    tap(`Read the ${NOTES.length} phonics notes`)
+    expect(screen.getByRole('heading', { name: 'Phonics notes' })).toBeTruthy()
   })
 
   it('shows every sheet free, and asks for a paid plan before a file or a print', async () => {

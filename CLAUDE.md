@@ -768,11 +768,11 @@ story, then find each missing last word.
   `ZedphonicsCard`, on the learner's Home. The whole of Zedphonics stays under
   `/admin/zedphonics` until the owner opens it.
 - **What every teacher has is `/zedphonics/teacher`** (the side menu; `/zedphonics`
-  sends a teacher there): the alphabet, the worksheets and the guide with its
-  sound cards, `requiredRole="teacher"`. The same page components serve both
-  addresses; `hooks/useDesk.js` gives the paths, and with `open` true leaves out
-  the lessons, the stories, My class and the phonics notes (the owner reads those
-  first). A new link on a teacher's page must be checked against `open`.
+  sends a teacher there): the alphabet, the worksheets, the phonics notes and the
+  guide with its sound cards, `requiredRole="teacher"`. The same page components
+  serve both addresses; `hooks/useDesk.js` gives the paths, and with `open` true
+  leaves out the lessons, the stories and My class. A new link on a teacher's page
+  must be checked against `open`.
 - **The front page is five doors** (the owner's ask: a front page with everything
   on it was too much for a child): Learn my sounds, Everyday words, Games (only
   the games), Write it and Stories (`components/doors/`, sizes in
@@ -884,7 +884,7 @@ story, then find each missing last word.
 
 - **For teachers.** `/teacher` leads to the guide (nine short parts,
   `lib/teacher/guideParts.js`), a card on how to teach each sound
-  (`soundCards.js`, 132 of them) and the worksheets, and all but the worksheet
+  (`soundCards.js`, 187 of them) and the worksheets, and all but the worksheet
   downloads are free. The guide also holds 38 phonics notes for a teacher who has
   never studied phonics (`phonicsNotes.js`, `PhonicsNotes.jsx`, at `?note=`).
   Nothing a teacher opens is locked. `?for=class` on a

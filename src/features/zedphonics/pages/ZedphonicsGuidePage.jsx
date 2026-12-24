@@ -41,17 +41,17 @@ function TryIt() {
 /**
  * How to teach reading, in nine short parts. One is open at a time: under its
  * own button on a phone, beside the list on a computer. The phonics notes are
- * further in, at ?note=, and only for admins until the owner has read them.
+ * further in, at ?note=.
  */
 export default function ZedphonicsGuidePage() {
   const [params, setParams] = useSearchParams()
-  const { open: forAll, worded, notesPath, soundsPath, teacherPath } = useDesk()
+  const { worded, notesPath, soundsPath, teacherPath } = useDesk()
   const open = GUIDE_PARTS.find((p) => p.id === params.get('part')) || GUIDE_PARTS[0]
   const here = useRef(null)
   const tapped = useRef(false)
   // On a phone the part above closes, so the one just opened would jump off the screen.
   useEffect(() => { if (tapped.current) here.current?.scrollIntoView?.({ block: 'nearest' }) }, [open])
-  if (params.has('note') && !forAll) {
+  if (params.has('note')) {
     const note = noteFor(params.get('note'))
     return note ? <Note note={note} /> : <NoteList />
   }
@@ -78,7 +78,7 @@ export default function ZedphonicsGuidePage() {
         })}
       </div>
       <Link className="zph-desk-go is-main" to={soundsPath()}>See how to teach one sound</Link>
-      {!forAll && <Link className="zph-desk-go" to={notesPath()}>Read the {NOTES.length} phonics notes</Link>}
+      <Link className="zph-desk-go" to={notesPath()}>Read the {NOTES.length} phonics notes</Link>
     </Desk>
   )
 }

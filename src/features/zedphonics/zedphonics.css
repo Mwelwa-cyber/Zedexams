@@ -970,6 +970,8 @@
 .zph-pick-tiles { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 10px; }
 .zph-pick-tiles a, .zph-pick-tiles button { min-height: 76px; padding: 4px 2px; border: 1px solid var(--zt-line); border-radius: 14px; background: #fff2d6; color: #2e2a24; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: Andika, Nunito, sans-serif; }
 .zph-pick-tiles b { font-size: 27px; line-height: 1.15; }
+/* A whole word, like hopping, has the room of two sounds. */
+.zph-pick-tiles .is-long { grid-column: span 2; }
 .zph-pick-tiles small { margin: 0; color: #6a6153; font-weight: 700; }
 
 .zph-card-head { display: flex; align-items: center; gap: 16px; }

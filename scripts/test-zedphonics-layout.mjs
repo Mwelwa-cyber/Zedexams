@@ -562,7 +562,7 @@ async function lookAtTeacher(page, size, base) {
   }
   await visit('teacher', 'teacher')
   // What every teacher has: the same pages with fewer ways on, so one of each.
-  for (const [path, what] of [['teacher', 'all'], ['teacher/guide', 'guide'], ['teacher/sounds', 'sounds'], ['teacher/sounds?card=bl', 'card'], ['worksheets', 'worksheets']]) await visit(path, `open-teacher-${what}`, '/zedphonics')
+  for (const [path, what] of [['teacher', 'all'], ['teacher/guide', 'guide'], ['teacher/guide?note=all', 'notes'], ['teacher/guide?note=order', 'note'], ['teacher/sounds', 'sounds'], ['teacher/sounds?card=bl', 'card'], ['worksheets', 'worksheets']]) await visit(path, `open-teacher-${what}`, '/zedphonics')
   // My class: nobody yet, a choice of classes, the children, and one child, whose lesson moves them on.
   await visit('teacher/class', 'class-none')
   await page.evaluate(() => [...document.querySelectorAll('.zph-desk button')].find((b) => b.textContent === 'Add from Class List').click())
@@ -584,7 +584,7 @@ async function lookAtTeacher(page, size, base) {
   await look('guide-apart')
   // The list, a plain note, the two with a table and the longest one.
   for (const id of ['all', 'blending', 'rules', 'order', 'home-language']) await visit(`teacher/guide?note=${id}`, `note-${id}`)
-  for (let n = 1; n <= 9; n += 1) await visit(`teacher/sounds?stage=${n}`, `sounds-${n}`)
+  for (let n = 1; n <= 10; n += 1) await visit(`teacher/sounds?stage=${n}`, `sounds-${n}`)
   await visit('teacher/sounds?show=1&stage=2', 'sounds-show')
   // The cards share one page: the longest of each part shows whether it holds.
   const long = (f) => SOUND_CARDS.reduce((a, c) => (f(c).length > f(a).length ? c : a)).id
