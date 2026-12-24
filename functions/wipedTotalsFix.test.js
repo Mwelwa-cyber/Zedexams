@@ -78,7 +78,7 @@ const call = (data) => run({auth: {uid: "a"}, data});
 
   for (const data of [
     {kind: "users", ids: ["ok"]}, {kind: "quizzes"}, {kind: "quizzes", ids: []},
-    {kind: "quizzes", ids: ["a/b/c"]}, {kind: "quizzes", ids: Array(51).fill("a")},
+    {kind: "quizzes", ids: ["a/b/c"]}, {kind: "quizzes", ids: Array(21).fill("a")},
   ]) await assert.rejects(call(data), {code: "invalid-argument"});
 
   admin = false;

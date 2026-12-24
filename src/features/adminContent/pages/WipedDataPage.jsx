@@ -19,7 +19,7 @@ const KINDS = [
 ]
 const SHOWN = 100
 /** The most the server fixes in one call. */
-const FIX_AT_ONCE = 50
+const FIX_AT_ONCE = 20
 
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`
 

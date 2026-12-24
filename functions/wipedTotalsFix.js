@@ -13,7 +13,8 @@ const {getFirestore} = require("firebase-admin/firestore");
 const {requireAdminMfa} = require("./security/requireAdminMfa");
 const {writeSecurityAudit, SECURITY_EVENTS, requestMetaFrom} = require("./security/securityAudit");
 
-const MAX_IDS = 50;
+// The audit log cuts a value at 500 characters; 20 ids of 20 fit.
+const MAX_IDS = 20;
 const LANES = 5;
 
 async function adminFixWipedTotalsHandler(request) {
