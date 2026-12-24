@@ -16,7 +16,7 @@ import { useSettingsSave } from '../components/SaveContext'
 import { Panel, Section, Toggle, Note } from '../components/ui'
 import { normalizeNotificationPrefs } from '../../../engines/notification-engine/notificationPrefs'
 import { isNativePlatform } from '../../../utils/runtime'
-import { pushAfterRefusal, pushProblem, pushShownOn } from '../lib/pushHelp'
+import { pushProblem, pushShownOn } from '../lib/pushHelp'
 import { isPushSupported, pushPermission, requestPushPermission } from '../../../services/notifications/fcm'
 
 // The learner-facing categories, in the words the Settings index uses.
@@ -70,24 +70,26 @@ export default function NotificationsPanel({ section, pushToast }) {
     setChannel('push', value)
     if (!value) return
     setAsking(true)
+    let failed
     try {
       const result = await requestPushPermission(currentUser?.uid)
       if (result === 'granted') {
         pushToast?.('success', 'Push notifications enabled on this device.')
         return
       }
-      // Enabling didn't actually take (blocked, unsupported, or granted-but-no-
-      // token) — flip the stored pref back off so it doesn't claim to be on when
-      // the server has nowhere to deliver.
-      setChannel('push', pushAfterRefusal(result, before))
-      pushToast?.('error', pushProblem(result, { native: isNativePlatform() }))
+      failed = result || 'error'
     } catch {
-      setChannel('push', false)
-      pushToast?.('error', pushProblem(null))
+      failed = 'error'
     } finally {
-      setDevice(await checkDevice())
+      const now = await checkDevice()
+      // Allowed but not connected ('error') is off on this device too.
+      setDevice(failed === 'error' ? { ...now, permission: 'error' } : now)
       setAsking(false)
     }
+    // This device said no; the choice stays as it was, or the alerts on the
+    // learner's other phone would stop too.
+    setChannel('push', before)
+    pushToast?.('error', pushProblem(failed, { native: isNativePlatform() }))
   }
 
   return (

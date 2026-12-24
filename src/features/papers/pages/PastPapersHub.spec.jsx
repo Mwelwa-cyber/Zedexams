@@ -518,6 +518,14 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     expect(mockRecord.calls).toEqual([])
   })
 
+  it('a Grade 12 learner sees the Grade 7 papers until there are Grade 12 ones, and can switch', async () => {
+    Object.assign(mockAuth, { currentUser: { uid: 'u12' }, userProfile: { grade: '12' }, isLearner: true })
+    mount()
+    await screen.findByRole('heading', { name: '2025' })
+    expect(screen.getByRole('button', { name: 'Grade 7' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Grade 12' })).toBeInTheDocument()
+  })
+
   it('"grade 12" typed while Grade 7 is showing opens the Grade 12 list', async () => {
     mount()
     await screen.findByRole('heading', { name: '2025' })

@@ -33,6 +33,7 @@ body.data-saver .lhx-finish-face:has(img) { display: none; }
 .lhx-finish-facts li { font-size: var(--lhx-fs-small, 13px); font-weight: 700; line-height: 1.4; color: var(--fin-muted); }
 .lhx-finish-facts li + li::before { content: '·'; margin: 0 8px; }
 .lhx-finish-go { margin-top: 18px; }
+.lhx-finish-go + .lhx-btn { margin-top: 12px; }
 
 /* Under the two buttons: "More" and the way home share one line. Opened,
    "More" takes the whole line, shows what was folded away, and Home drops

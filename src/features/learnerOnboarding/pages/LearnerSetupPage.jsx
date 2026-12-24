@@ -62,7 +62,9 @@ export default function LearnerSetupPage() {
   // one, so Back from Home never asks "What grade are you in?" again.
   useEffect(() => {
     if (!done) return
-    if (previousPathFor(readHistoryIdx())?.startsWith('/setup')) navigate(-1)
+    const behind = previousPathFor(readHistoryIdx())
+    // Home itself, or its "coming soon" screen, may be behind: do not add another.
+    if (behind && /^\/(setup|dashboard)([?#]|$)/.test(behind)) navigate(-1)
     else navigate('/dashboard', { replace: true })
   }, [done, location.key, navigate])
 

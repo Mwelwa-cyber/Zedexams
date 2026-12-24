@@ -148,6 +148,7 @@ assert.equal(untitled.action, 'Play')
 // action — the alternative is another grade's challenge, which is the bug.
 const empty = dailyHeroCopy({ hasChallenge: false, streakDays: 9 })
 assert.equal(empty.title, 'No challenge today')
+assert.equal(dailyHeroCopy({ hasChallenge: false, waitingGrade: 5 }).sub, 'Grade 5 challenges are coming soon')
 assert.equal(empty.action, null, 'an empty day must not offer a Play that leads nowhere')
 assert.ok(!/streak/i.test(empty.sub), 'do not dangle a streak at a learner who cannot play today')
 assert.deepEqual(dailyHeroCopy(), dailyHeroCopy({ hasChallenge: false }))

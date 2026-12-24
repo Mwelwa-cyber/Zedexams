@@ -7,7 +7,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { BrowserRouter, MemoryRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Link, MemoryRouter, Routes, Route } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
@@ -45,6 +45,8 @@ const start = () => screen.getByRole('button', { name: /^start learning$/i })
 beforeEach(() => {
   mockUpdate.mockReset().mockResolvedValue(undefined)
   mockProfile = { id: 'l1', role: 'learner', grade: '' }
+  resetNavHistory()
+  window.history.replaceState(null, '', '/')
 })
 
 describe('LearnerSetupPage', () => {
@@ -229,6 +231,27 @@ describe('LearnerSetupPage', () => {
     fireEvent.click(cont())
     fireEvent.click(await screen.findByRole('button', { name: /^start learning$/i }))
     await screen.findByText('HOME')
+    expect(window.history.state.idx).toBe(0)
+  })
+
+  it('changing grade from the coming soon screen leaves one Home in the history, not two', async () => {
+    resetNavHistory()
+    mockProfile = { id: 'l1', role: 'learner', grade: '5' }
+    window.history.replaceState(null, '', '/dashboard')
+    render(
+      <BrowserRouter>
+        <ScrollToTop />
+        <Routes>
+          <Route path="/setup" element={<LearnerSetupPage />} />
+          <Route path="/dashboard" element={<Link to="/setup?step=grade">Change my grade</Link>} />
+        </Routes>
+      </BrowserRouter>,
+    )
+    fireEvent.click(screen.getByRole('link', { name: 'Change my grade' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Grade 7' }))
+    fireEvent.click(cont())
+    fireEvent.click(await screen.findByRole('button', { name: /^start learning$/i }))
+    await screen.findByRole('link', { name: 'Change my grade' })
     expect(window.history.state.idx).toBe(0)
   })
 

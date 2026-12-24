@@ -82,6 +82,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import '../gamesProto.css'
+import { isPendingLearnerGrade } from '../../../config/curriculum'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useNotifications } from '../../../contexts/NotificationContext'
 import { useSubscription } from '../../../hooks/useSubscription'
@@ -325,6 +326,7 @@ export default function GamesHub() {
     streakDays,
     gameTitle: challengeGame?.title,
     doneToday: state.streak?.lastPlayedDate === todaysDateId(),
+    waitingGrade: isPendingLearnerGrade(grade) ? grade : null,
   })
   // From the bell's own list, so the hub makes no extra call for it.
   const invite = beeInvite(notifications)

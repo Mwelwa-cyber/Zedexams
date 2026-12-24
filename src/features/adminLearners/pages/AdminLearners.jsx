@@ -23,7 +23,7 @@ import { planLine, searchWords, useListAddress, useReadRest } from '../../adminU
 const GRADES = [...new Set([
   ...gradesForFeature('learner-catalogue').map((g) => gradeNumberOf(g.code)),
   // A learner can be saved in a grade that is still to come.
-  ...LEARNER_ACCOUNT_GRADES,
+  ...LEARNER_ACCOUNT_GRADES.map(String),
 ])]
 const STEP = 50
 // `tests` = the test results have been asked for. They are up to a thousand

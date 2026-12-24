@@ -5,9 +5,10 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
+let mockGrade = 7
 const updateProfileFields = vi.fn().mockResolvedValue(undefined)
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ userProfile: { id: 'u1', grade: 7, learnerSubjects: ['english'] }, updateProfileFields }),
+  useAuth: () => ({ userProfile: { id: 'u1', grade: mockGrade, learnerSubjects: ['english'] }, updateProfileFields }),
 }))
 vi.mock('../../../shared/components/LanguageToggle', () => ({ default: () => null }))
 
@@ -35,5 +36,13 @@ describe('LearningPanel', () => {
     fireEvent.click(screen.getByRole('switch', { name: /^Mathematics/ }))
     await waitFor(() => expect(updateProfileFields).toHaveBeenCalled(), { timeout: 2000 })
     expect(updateProfileFields.mock.calls[0][0]).toEqual({ learnerSubjects: ['english', 'mathematics'] })
+  })
+
+  it('shows a learner their own grade when it has not opened yet', () => {
+    mockGrade = '12'
+    render(<SettingsSaveProvider><LearningPanel section={section} /></SettingsSaveProvider>)
+    expect(screen.getByRole('option', { name: 'Grade 12 (coming soon)' }).selected).toBe(true)
+    expect(screen.getByRole('option', { name: 'Grade 7' })).toBeInTheDocument()
+    mockGrade = 7
   })
 })

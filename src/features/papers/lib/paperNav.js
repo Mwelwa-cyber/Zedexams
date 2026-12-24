@@ -224,7 +224,11 @@ export function filterPapers(papers, {
  *     this archive HAS. ECZ retired Grade 9, so the archive is 7 and 12;
  *     a Grade 5 learner has no papers here and gets the default rather
  *     than an empty screen insisting it is their grade.
- *   - `isLearner` alone decides the toggle. Not "is signed in" — a
+ *   - `comingSoon` is a learner whose grade has not opened yet (Grade 12). They
+ *     see their own grade's papers once there are some (`ownPapers`), and until
+ *     then Grade 7's, which every "coming soon" screen promises them. They get
+ *     the toggle, so neither list is ever out of reach.
+ *   - Otherwise `isLearner` alone decides the toggle. Not "is signed in" — a
  *     teacher and a parent legitimately browse both grades, and a
  *     signed-out visitor is most of this page's traffic and has no
  *     profile to read.
@@ -233,14 +237,14 @@ export function filterPapers(papers, {
  * callers never have to think about `7` vs `'7'`.
  */
 export function resolveArchiveGrade({
-  urlGrade, profileGrade, isLearner, grades, fallback = '7',
+  urlGrade, profileGrade, isLearner, grades, comingSoon = false, ownPapers = false, fallback = '7',
 } = {}) {
   const known = (Array.isArray(grades) ? grades : []).map(String)
   const has = (g) => g != null && known.includes(String(g))
 
   let grade = fallback
   if (has(urlGrade)) grade = String(urlGrade)
-  else if (isLearner && has(profileGrade)) grade = String(profileGrade)
+  else if (isLearner && has(profileGrade) && (!comingSoon || ownPapers)) grade = String(profileGrade)
 
-  return { grade, showGradeToggle: !isLearner }
+  return { grade, showGradeToggle: !isLearner || (comingSoon && has(profileGrade)) }
 }

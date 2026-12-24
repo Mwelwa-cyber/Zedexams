@@ -83,7 +83,7 @@ import {
 import { paperRowName } from '../lib/papersRowCore'
 import { carryOnLine, carryOnRun, carryOnRuns } from '../lib/carryOnCore'
 import { CARD_KIND, COMPUTER_QUERY, carryOnSubline, paperCard, yearHeading, yearPapers } from '../lib/papersLooksCore'
-import { PAPER_SUBJECTS } from '../../../config/curriculum'
+import { PAPER_SUBJECTS, isPendingLearnerGrade } from '../../../config/curriculum'
 import { subjectMeta } from '../lib/paperVisuals'
 import '../papersTheme.css'
 import '../zStudyPapers.css'
@@ -285,6 +285,8 @@ export default function PastPapersHub() {
     profileGrade: userProfile?.grade,
     isLearner,
     grades: PAPER_GRADES,
+    comingSoon: isPendingLearnerGrade(userProfile?.grade),
+    ownPapers: loaded.some((p) => String(p.grade) === String(userProfile?.grade)),
   })
 
   const gradePapers = useMemo(() => loaded.filter((p) => String(p.grade) === grade), [loaded, grade])

@@ -19,6 +19,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import '../gamesProto.css'
+import { isPendingLearnerGrade } from '../../../config/curriculum'
 import { useAuth } from '../../../contexts/AuthContext'
 import { getTodaysChallenge, getMyStreak, todaysDateId } from '../../../utils/dailyChallengeService'
 import { resolveLearnerGrade } from '../lib/gamesHubCore'
@@ -76,7 +77,11 @@ export default function DailyIntro() {
         <div className="lhx-card"><SectionSkeleton lines={5} height={52} /></div>
       ) : !game ? (
         <div className="lhx-card" style={{ textAlign: 'center', padding: 24 }}>
-          <p style={{ fontWeight: 800 }}>We couldn’t load today’s challenge.</p>
+          <p style={{ fontWeight: 800 }}>
+            {isPendingLearnerGrade(grade)
+              ? `Grade ${grade} challenges are coming soon. The other games are open.`
+              : 'We couldn’t load today’s challenge.'}
+          </p>
           <BackToGames className="lhx-btn lhx-btn-second lhx-btn-block" />
         </div>
       ) : (

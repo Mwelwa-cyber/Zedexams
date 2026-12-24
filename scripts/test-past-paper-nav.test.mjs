@@ -221,6 +221,14 @@ eq(resolveArchiveGrade({ profileGrade: '12', isLearner: true, grades: G }).grade
 // A grade this archive does not hold falls back rather than opening an
 // empty screen that insists it is the learner's grade. (ECZ retired
 // Grade 9; the archive is 7 and 12.)
+// A grade that has not opened: Grade 7's papers, as every "coming soon" screen
+// promises, until its own arrive; and the toggle, so neither is out of reach.
+const g12 = { profileGrade: '12', isLearner: true, grades: G, comingSoon: true }
+eq(resolveArchiveGrade(g12).grade, '7', 'Grade 12 with no papers yet opens on Grade 7')
+eq(resolveArchiveGrade(g12).showGradeToggle, true, 'and can switch')
+eq(resolveArchiveGrade({ ...g12, ownPapers: true }).grade, '12', 'their own papers come first once there are some')
+eq(resolveArchiveGrade({ ...g12, ownPapers: true, urlGrade: '7' }).grade, '7', 'the "Grade 7 past papers" links still open Grade 7')
+eq(resolveArchiveGrade({ ...g12, profileGrade: 5 }).showGradeToggle, false, 'Grade 5 has no papers here to switch to')
 eq(resolveArchiveGrade({ profileGrade: 5, isLearner: true, grades: G }).grade, '7', 'a grade with no papers here falls back to the default')
 eq(resolveArchiveGrade({ profileGrade: 9, isLearner: true, grades: G }).grade, '7', 'a retired grade falls back to the default')
 eq(resolveArchiveGrade({ profileGrade: null, isLearner: true, grades: G }).grade, '7', 'a learner with no grade yet falls back to the default')

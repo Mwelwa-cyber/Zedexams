@@ -81,8 +81,8 @@ export const EXAM_ACCESS_COPY = Object.freeze({
   [EXAM_ACCESS.SIGNED_OUT_NEEDS_PREMIUM]: {
     title: 'The timed exam needs an account and Premium',
     body: 'Practice works right now without one.',
-    action: null,
-    actionHref: null,
+    action: 'I have an account. Sign in',
+    actionHref: '/login',
   },
   [EXAM_ACCESS.NEEDS_FULL_PAPER]: {
     title: 'Exam mode needs the whole paper',

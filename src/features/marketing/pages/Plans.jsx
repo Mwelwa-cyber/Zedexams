@@ -560,7 +560,7 @@ export default function Plans() {
 
         {closedGrade && (
           <Section className="pb-16 sm:pb-20">
-            <Button as={Link} to="/papers" variant="primary" size="lg">Open the past papers</Button>
+            <Button as={Link} to="/papers?grade=7" variant="primary" size="lg">Open the past papers</Button>
           </Section>
         )}
 

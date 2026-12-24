@@ -90,7 +90,7 @@ export default function LearnerSubscriptionPage() {
         {notSold ? (
           <p className="lhx-card zs-sub-closed">
             Grade {Number(userProfile.grade)} is not open yet. You can use the{' '}
-            <Link to="/papers">Grade 7 past papers</Link> now.
+            <Link to="/papers?grade=7">Grade 7 past papers</Link> now.
           </p>
         ) : (
           <section className="lhx-card" aria-labelledby="zs-sub-list-h">

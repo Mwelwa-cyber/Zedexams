@@ -174,6 +174,22 @@ describe('LearnerSettingsPage (prototype-v6)', () => {
     await vi.waitFor(() => expect(push).toHaveAttribute('aria-checked', 'false'))
   })
 
+  it('a device that cannot show alerts does not turn them off on the learner’s other phone', async () => {
+    for (const [answer, words] of [['unsupported', /cannot show alerts/], ['error', /could not turn alerts on/]]) {
+      mockPermission = answer === 'error' ? 'default' : 'unsupported'
+      updateProfileFields.mockClear()
+      requestPushPermission.mockResolvedValueOnce(answer)
+      const { unmount } = renderSettings()
+      const push = screen.getByLabelText('Push notifications')
+      await vi.waitFor(() => expect(push).toHaveAttribute('aria-checked', 'false'))
+      fireEvent.click(push)
+      expect(await screen.findByText(words)).toBeInTheDocument()
+      expect(updateProfileFields.mock.calls.at(-1)[0].notificationPrefs.channels.push).toBe(true)
+      expect(push).toHaveAttribute('aria-checked', 'false')
+      unmount()
+    }
+  })
+
   it('a granted push permission leaves the switch on', async () => {
     mockProfile = { ...mockProfile, notificationPrefs: { channels: { push: false } } }
     requestPushPermission.mockResolvedValueOnce('granted')

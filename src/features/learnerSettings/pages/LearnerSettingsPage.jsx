@@ -41,7 +41,7 @@ import useAllSounds from '../lib/useAllSounds'
 import { guardianRow, planRowValue } from '../lib/settingsRows'
 import SettingsGroup from '../components/SettingsGroup'
 import { LEARNING_LABEL } from '../sections'
-import { pushAfterRefusal, pushProblem, pushShownOn } from '../lib/pushHelp'
+import { pushProblem, pushShownOn } from '../lib/pushHelp'
 import { isNativePlatform } from '../../../utils/runtime'
 import { isAdminRole } from '../../../utils/permissions'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -210,12 +210,14 @@ export default function LearnerSettingsPage() {
     setAsking(true) // the switch moves at the tap; the device's answer settles it
     let result = null
     try { result = await requestPushPermission(currentUser?.uid) } catch { result = null }
-    if (result) setPermission(result)
+    setPermission(result || 'error')
     setAsking(false)
     if (result !== 'granted') {
-      // The learner may have changed another switch while the prompt was open.
+      // This device said no; the choice stays as it was, or the alerts on the
+      // learner's other phone would stop too. They may also have changed another
+      // switch while the prompt was open.
       const now = notifRef.current
-      save({ notificationPrefs: { ...now, channels: { ...now.channels, push: pushAfterRefusal(result, before) } } }, 'push')
+      save({ notificationPrefs: { ...now, channels: { ...now.channels, push: before } } }, 'push')
       setProblem({ row: 'push', text: pushProblem(result, { native: isNativePlatform() }) })
     }
   }

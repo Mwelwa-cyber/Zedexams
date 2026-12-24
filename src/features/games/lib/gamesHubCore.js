@@ -595,9 +595,13 @@ export function unavailableRowCopy(grade) {
  * @param {number}  opts.streakDays    days in a row the challenge was played
  * @param {string}  opts.gameTitle     the challenge game's own name
  * @param {boolean} opts.doneToday     the learner has played it today
+ * @param {number}  opts.waitingGrade  the learner's grade, when it has not opened yet
  */
-export function dailyHeroCopy({ hasChallenge, streakDays = 0, gameTitle = '', doneToday = false } = {}) {
+export function dailyHeroCopy({ hasChallenge, waitingGrade = null, streakDays = 0, gameTitle = '', doneToday = false } = {}) {
   const eyebrow = 'Today’s challenge'
+  if (!hasChallenge && waitingGrade) {
+    return { eyebrow, title: 'No challenge yet', sub: `Grade ${waitingGrade} challenges are coming soon`, action: null }
+  }
   if (!hasChallenge) {
     return { eyebrow, title: 'No challenge today', sub: 'Come back tomorrow for a new one', action: null }
   }

@@ -67,7 +67,7 @@ describe('LearnerSubscriptionPage', () => {
       sub.current = { ...sub.current, status, benefits: ['Every note, right to the end'] }
       const { container, unmount } = mount({ planId: 'weekly' })
       expect(container.textContent).toContain('Grade 5 is not open yet. You can use the Grade 7 past papers now.')
-      expect(screen.getByRole('link', { name: 'Grade 7 past papers' })).toHaveAttribute('href', '/papers')
+      expect(screen.getByRole('link', { name: 'Grade 7 past papers' })).toHaveAttribute('href', '/papers?grade=7')
       expect(screen.queryByRole('button', { name: /Get Premium|Renew/ })).toBeNull()
       expect(screen.queryByText('checkout')).toBeNull()
       expect(container.textContent).not.toMatch(/Every note|Renew|for your grade/)

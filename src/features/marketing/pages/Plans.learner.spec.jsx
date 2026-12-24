@@ -175,7 +175,7 @@ describe('/pricing — learner plans', () => {
       mockNative = native
       const { unmount } = renderPage()
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Grade 5 is not open yet.')
-      expect(screen.getByRole('link', { name: 'Open the past papers' })).toHaveAttribute('href', '/papers')
+      expect(screen.getByRole('link', { name: 'Open the past papers' })).toHaveAttribute('href', '/papers?grade=7')
       expect(screen.queryByRole('button', { name: /^Get / })).toBeNull()
       expect(document.body.textContent).not.toMatch(/for your grade|free trial|Every note|quiz and game|We accept/i)
       unmount()
