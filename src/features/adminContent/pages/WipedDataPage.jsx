@@ -3,13 +3,14 @@
  *
  * Until 23 December 2026 (later in an Android app that has not been updated),
  * saving one field of a quiz or class emptied its
- * other fields. This lists the ones that were hit. It only reads, and it has
+ * other fields. This lists the ones that were hit. The check only reads; the
+ * one repair, Fix the totals, counts the real questions or learners. It has
  * no "open the quiz" link on purpose: saving a wiped quiz in the editor
  * replaces the proof of what was lost.
  */
 import { useState } from 'react'
 import { downloadCSV } from '../../../utils/csvExport'
-import { checkWipedData } from '../services/wipedDataService'
+import { checkWipedData, fixWipedTotals } from '../services/wipedDataService'
 import '../topicTagging.css'
 
 const KINDS = [
@@ -17,10 +18,12 @@ const KINDS = [
   { id: 'classes', title: 'Classes', one: 'class' },
 ]
 const SHOWN = 100
+/** The most the server fixes in one call. */
+const FIX_AT_ONCE = 20
 
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
-function KindResult({ kind, state }) {
+function KindResult({ kind, state, fixing, onFix }) {
   const { title, one } = kind
   if (!state) return null
   const heading = <h2 className="ttg-h2">{title}</h2>
@@ -36,21 +39,31 @@ function KindResult({ kind, state }) {
     )
   }
   const { checked, rows, unread, levels } = state.data
+  const look = rows.filter((r) => r.result !== 'hidden').length
   return (
     <section className="ttg-card">
       {heading}
       <p className="ttg-done" role="status">
-        {count(checked, `${one} was`, `${title.toLowerCase()} were`)} checked. {rows.length ? `${count(rows.length, 'needs', 'need')} a look.` : unread ? 'None of the others look wiped.' : 'None look wiped.'}
+        {count(checked, `${one} was`, `${title.toLowerCase()} were`)} checked. {look ? `${count(look, 'needs', 'need')} a look.` : unread ? 'None of the others look wiped.' : 'None look wiped.'}
       </p>
       {unread > 0 && (
         <p className="ttg-error" role="alert">{count(unread, `${one} could`, `${title.toLowerCase()} could`)} not be read, so this result is not complete. Run the check again.</p>
       )}
+      {state.note && <p className={state.note.bad ? 'ttg-error' : 'ttg-done'} role={state.note.bad ? 'alert' : 'status'}>{state.note.text}</p>}
       {Object.entries(levels).map(([level, label]) => {
         const hits = rows.filter((r) => r.result === level)
         if (!hits.length) return null
         return (
           <div key={level} className="ttg-group">
             <div className="ttg-group-head"><span className="ttg-topic">{label}</span><span className="ttg-pill">{hits.length}</span></div>
+            {level === 'counts' && (
+              <div className="ttg-actions">
+                <button type="button" className="ttg-btn ttg-btn-primary" onClick={() => onFix(kind, hits)} disabled={fixing}>
+                  {fixing ? 'Fixing…' : 'Fix the totals'}
+                </button>
+                <span className="ttg-muted">Counts the real {kind.id === 'quizzes' ? 'questions and marks' : 'learners'} again. Nothing else is changed.</span>
+              </div>
+            )}
             <ul className="ttg-rows">
               {hits.slice(0, SHOWN).map((r) => (
                 <li key={r.id} className="ttg-row ttg-row-plain">
@@ -72,6 +85,7 @@ function KindResult({ kind, state }) {
 
 export default function WipedDataPage() {
   const [results, setResults] = useState({})
+  const [fixing, setFixing] = useState(false)
   const running = Object.values(results).some((r) => r.running)
   const incomplete = KINDS.some((k) => results[k.id]?.error || results[k.id]?.data?.unread)
   const rows = KINDS.flatMap((k) => results[k.id]?.data?.rows || [])
@@ -89,12 +103,40 @@ export default function WipedDataPage() {
     }))
   }
 
+  const fixTotals = async (kind, hits) => {
+    setFixing(true)
+    const fixed = new Set()
+    let left = 0
+    let failed = 0
+    for (let i = 0; i < hits.length; i += FIX_AT_ONCE) {
+      const ids = hits.slice(i, i + FIX_AT_ONCE).map((r) => r.id)
+      try {
+        const res = await fixWipedTotals(kind.id, ids)
+        res.fixed.forEach((id) => fixed.add(id))
+        left += res.left.length
+        failed += res.failed.length
+      } catch {
+        failed += ids.length
+      }
+    }
+    const text = [
+      fixed.size ? `${count(fixed.size, `${kind.one} now has`, `${kind.title.toLowerCase()} now have`)} the right totals.` : '',
+      left ? `${left} left alone, because something changed since the check. Check again.` : '',
+      failed ? `${failed} could not be confirmed. Check again to see which still need it.` : '',
+    ].filter(Boolean).join(' ')
+    setResults((prev) => {
+      const { data } = prev[kind.id]
+      return { ...prev, [kind.id]: { data: { ...data, rows: data.rows.filter((r) => !fixed.has(r.id)) }, note: { text, bad: failed > 0 } } }
+    })
+    setFixing(false)
+  }
+
   return (
     <div className="ttg">
       <h1 className="ttg-h1">Wiped data check</h1>
       <p className="ttg-sub">
         An old bug could empty the other details of a quiz or class when one thing was changed. This lists the ones
-        that show signs of it. It changes nothing.
+        that show signs of it. Checking changes nothing.
       </p>
       <p className="ttg-sub">
         The website was fixed on 23 December 2026. An Android app that has not been updated since can still do it, so check
@@ -102,21 +144,22 @@ export default function WipedDataPage() {
       </p>
       <p className="ttg-card">
         <strong>Don’t edit and save a listed quiz or class.</strong> Saving can remove what is needed to put it back.
+        Pressing Fix the totals is safe.
       </p>
       <p className="ttg-muted">
         It can miss some: a quiz that was edited after it was wiped, or an empty class that lost only some of its details.
       </p>
       <div className="ttg-actions">
-        <button type="button" className="ttg-btn ttg-btn-primary" onClick={run} disabled={running}>
+        <button type="button" className="ttg-btn ttg-btn-primary" onClick={run} disabled={running || fixing}>
           {running ? 'Checking…' : Object.keys(results).length ? 'Check again' : 'Check now'}
         </button>
-        {rows.length > 0 && !running && (
+        {rows.length > 0 && !running && !fixing && (
           <button type="button" className="ttg-btn" onClick={() => downloadCSV(incomplete ? 'wiped-data-INCOMPLETE.csv' : 'wiped-data.csv', rows)}>
             {incomplete ? 'Download the incomplete list' : 'Download the list'}
           </button>
         )}
       </div>
-      {KINDS.map((k) => <KindResult key={k.id} kind={k} state={results[k.id]} />)}
+      {KINDS.map((k) => <KindResult key={k.id} kind={k} state={results[k.id]} fixing={fixing} onFix={fixTotals} />)}
     </div>
   )
 }

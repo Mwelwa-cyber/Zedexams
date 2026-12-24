@@ -7,6 +7,8 @@
  * list: read from the browser, each row would bring the learner's name, date
  * of birth and parent's phone to the admin's device. Here only the fields the
  * rules need are read, and only the findings are sent back.
+ *
+ * This file only reads. The one repair is in wipedTotalsFix.js.
  */
 
 const {HttpsError} = require("firebase-functions/v2/https");
