@@ -8,7 +8,11 @@
  */
 
 import assert from 'node:assert/strict'
-import { Document } from 'docx'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { Document, Packer } from 'docx'
 import { buildSbaTaskChildren, buildSbaTaskDocument } from '../src/engines/export-engine/sbaTaskToDocx.js'
 
 let passed = 0
@@ -81,6 +85,46 @@ await test('builds a valid docx Document (teacher + learner)', async () => {
 await test('does not throw on a minimal task', async () => {
   const doc = await buildSbaTaskDocument({ header: { title: 'X', grade: 'G5', subject: 'mathematics' }, questions: [{ number: 1, prompt: 'Add 2 + 2', marks: 1 }] })
   assert.ok(doc instanceof Document)
+})
+
+// The parts of the real file, as Word reads them.
+async function wordParts(doc) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'sba-docx-'))
+  try {
+    const file = path.join(dir, 'task.docx')
+    writeFileSync(file, await Packer.toBuffer(doc))
+    const read = (entry) => execFileSync('unzip', ['-p', file, entry], { encoding: 'utf8' })
+    const names = execFileSync('unzip', ['-Z1', file], { encoding: 'utf8' }).split('\n')
+    return {
+      body: read('word/document.xml'),
+      footers: names.filter((n) => /^word\/footer\d+\.xml$/.test(n)).map(read),
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+await test('the paper code is in the footer of every page, not under the last task', async () => {
+  const { body, footers } = await wordParts(await buildSbaTaskDocument(task, { includeAnswers: true }))
+  const code = `G5/English Language/Term 1/${new Date().getFullYear()}`
+  assert.equal(footers.length, 2, 'the first page and the others')
+  for (const footer of footers) assert.ok(footer.includes(code), `footer should carry ${code}`)
+  assert.ok(!body.includes(code), 'the code is not printed in the body as well')
+  assert.ok(footers.every((f) => !f.includes('Made with ZedExams')), 'a paid copy carries no credit line')
+})
+
+await test('a free copy keeps its credit line beside the code', async () => {
+  const { footers } = await wordParts(await buildSbaTaskDocument(task, { attribution: true }))
+  assert.equal(footers.filter((f) => f.includes('Made with ZedExams')).length, 1)
+  assert.ok(footers.every((f) => f.includes('G5/English Language/Term 1/')))
+})
+
+await test('answer lines run to the right-hand margin', async () => {
+  const { body } = await wordParts(await buildSbaTaskDocument(task, { includeAnswers: false }))
+  // Two lines for the 2-mark task and ten for the 10-mark one.
+  const rules = body.match(/<w:tab w:val="right" w:pos="9026" w:leader="underscore"\/>/g) || []
+  assert.equal(rules.length, 12)
+  assert.ok(!/<w:t[^>]*>_{54}<\/w:t>/.test(body), 'no fixed-length underscore lines')
 })
 
 console.log(`\n${passed} tests passed.`)

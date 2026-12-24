@@ -61,7 +61,7 @@ export default function AnnouncementBanner() {
             <button
               type="button"
               onClick={() => dismiss(it.id)}
-              className="text-xs underline opacity-70 hover:opacity-100"
+              className="-my-2 -mr-2 min-h-[44px] shrink-0 px-2 text-sm underline"
               aria-label="Dismiss announcement"
             >
               Dismiss

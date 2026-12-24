@@ -8,14 +8,14 @@
 // their own billing page is the last person who needs an upgrade nudge.
 
 const SUPPRESSED_EXACT = new Set([
-  '/', '/welcome', '/login', '/register', '/auth/action',
+  '/', '/welcome', '/login', '/register', '/auth/action', '/verify-email',
   '/pricing', '/plans', '/teachers', '/privacy', '/terms', '/status',
   '/blog', '/my-subscription', '/teacher/subscription',
 ])
 
 const SUPPRESSED_PREFIXES = [
   '/papers', '/share/', '/parent/', '/grade-', '/blog/',
-  '/games/play', '/quiz/', '/exam/', '/exam-results', '/teacher/welcome-to-pro',
+  '/games/play', '/quiz/', '/exam/', '/exam-results',
   // The race screens (Race Zed at /games/duel, Live Challenge at
   // /games/duel/live) are full-screen play surfaces like /games/play: the
   // plan strip sat on top of a countdown and a live round.

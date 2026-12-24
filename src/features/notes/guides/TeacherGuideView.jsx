@@ -5,21 +5,23 @@
  * Layout, top to bottom: what learners can do by the end and the big ideas;
  * a plan for each period (chosen with the Period chips, plus an All answers
  * view); Zambian examples and common mix-ups. The "At a glance" card sits
- * beside the plan on a wide screen and above it on a phone.
+ * beside the plan on a wide screen and after it on a phone, so a teacher in
+ * class meets the lesson first.
  *
  * `paper` is the page picked on Notes & Guides (plain, lines or squares,
  * the learner reader's ids). On lines and squares the guide's cards become
  * exercise-book sheets and each line of their text sits on a rule
  * (teacherGuides.css, `.tng-guide[data-paper]`); plain is the page as it was.
  *
- * `learnerReady` is false for a held guide (teacherGuides.js HELD_GUIDES):
+ * `learnerReady` is false for a held guide (guideIndex.js HELD_KEYS):
  * its note is not open to learners yet, so the note button names the first
  * version of the note and the quiz line does not offer a quiz learners have.
  *
- * Read-only: the guide comes from teacherGuides.js and nothing is written.
+ * Read-only: the guide is handed in by the page and nothing is written.
  */
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { lessonPlanLink } from '../../../shared/utils/lessonPlanLink'
 import { guideTiming } from './guideCore'
 import TeacherQuizTools from './TeacherQuizTools'
 
@@ -147,7 +149,7 @@ function Answers({ answers }) {
 
 const PAPERS = ['plain', 'lines', 'squares']
 
-export default function TeacherGuideView({ guide, endQuiz = null, onOpenNote, paper = 'plain', learnerReady = true }) {
+export default function TeacherGuideView({ guide, endQuiz = null, onOpenNote, paper = 'plain', learnerReady = true, curriculum = '' }) {
   const [view, setView] = useState(0) // a period index, or 'answers'
   const { periods, minutes } = guideTiming(guide)
   const plan = guide?.periods || []
@@ -156,7 +158,7 @@ export default function TeacherGuideView({ guide, endQuiz = null, onOpenNote, pa
 
   return (
     <div
-      className="tng-guide flex flex-col-reverse gap-5 xl:flex-row xl:items-start"
+      className="tng-guide flex flex-col gap-5 xl:flex-row xl:items-start"
       data-paper={PAPERS.includes(paper) ? paper : 'plain'}
       data-testid="guide-paper"
     >
@@ -237,7 +239,14 @@ export default function TeacherGuideView({ guide, endQuiz = null, onOpenNote, pa
           <button type="button" className="tng-btn" onClick={onOpenNote}>
             {learnerReady ? 'Read the learner note' : 'Read the first version of the note'}
           </button>
-          <Link to="/teacher/lesson-plans/new" className="tng-btn tng-btn-primary">Make a lesson plan</Link>
+          <Link
+            to={lessonPlanLink({
+              grade: guide.grade, subject: guide.subject, topic: guide.title.replace(/^\d+(\.\d+)*\s+/, ''), curriculum,
+            })}
+            className="tng-btn tng-btn-primary"
+          >
+            Make a lesson plan
+          </Link>
           <p className="tng-muted text-[13px]">
             {learnerReady
               ? `The practice quiz has ${quizCount} questions. Its answers are under All answers.`

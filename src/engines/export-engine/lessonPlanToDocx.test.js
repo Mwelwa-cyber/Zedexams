@@ -165,7 +165,14 @@ const savedXml = strFromU8(unzipSync(new Uint8Array(await Packer.toBuffer(
   buildLessonPlanDocument(withHeader, { curriculumMode: 'cbc', lessonFormat: ministryFormat }),
 )))['word/document.xml'])
 assert(savedXml.includes('Mahenga'), 'download: teacher name from the saved details')
-assert(savedXml.includes('2026-09-07'), 'download: date from the saved details')
+assert(savedXml.includes('7 September 2026') && !savedXml.includes('2026-09-07'), 'download: the date is written as on paper')
+const numberedXml = strFromU8(unzipSync(new Uint8Array(await Packer.toBuffer(buildLessonPlanDocument({
+  ...withHeader,
+  stages: [{ name: 'EXERCISE / ASSESSMENT', learnerActivities: ['1. Name a slide.', '2. Draw one.'], teacherActivities: ['Marks'] }],
+}, { curriculumMode: 'cbc', lessonFormat: ministryFormat, boys: 21, girls: 19 }))))['word/document.xml'])
+assert(numberedXml.includes('>1. Name a slide.<') && !numberedXml.includes('– 1.'), 'exercise questions are numbered, with no dash')
+assert(numberedXml.includes('– Marks'), 'other lines keep their dash')
+assert(numberedXml.includes('B: 21') && numberedXml.includes('G: 19'), 'known pupil numbers are filled in')
 assert(savedXml.includes('Grade 4'), 'download: class from the saved details')
 assert(savedXml.includes('40 min'), 'download: duration from the saved details')
 assert(savedXml.includes('4.6.1 Basics of Presentations'), 'download: the sub-topic line is printed')

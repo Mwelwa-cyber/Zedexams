@@ -12,6 +12,7 @@ import { normalizeChoiceCount } from '../../../utils/mcqChoices'
 import { paywall } from '../../../engines/payment-engine/paywall'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useGenerationGate, quotaPaywallFromDetails } from '../../../hooks/useGenerationGate'
+import { TOOL_TO_FEATURE } from '../../../hooks/useTeacherUsage'
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
 import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
 import { aiAssessmentToStudioBlocks } from '../../../utils/aiPaperToSections'
@@ -30,8 +31,8 @@ import { useAssessmentBand } from '../hooks/useAssessmentBand'
 import LiveGenerationCanvas from '../../../shared/components/LiveGenerationCanvas'
 import { FreePreviewUpsell } from '../../teacherPaywall'
 import { capture } from '../../../utils/analytics'
-import { resolveTeacherPlan, FREE_PREVIEW_LIMITS } from '../../../engines/payment-engine/teacherPlans'
-import { requirePaidTeacherAi } from '../../../engines/payment-engine/teacherDownloads'
+import { FREE_PREVIEW_LIMITS } from '../../../engines/payment-engine/teacherPlans'
+import { canDownloadTeacherFiles, requirePaidTeacherAi } from '../../../engines/payment-engine/teacherDownloads'
 import { QUESTION_ACTIVITIES, isLimitedSupport } from '../../../config/questionActivities'
 import PaperPlanPanel from './PaperPlanPanel'
 import { presetById } from '../lib/blueprintSummary'
@@ -158,12 +159,56 @@ function ModeToggle({ value, onChange, pickLabel = 'From syllabus', writeLabel =
   )
 }
 
-export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
+// What the form says at the top about writing the paper, before anything is
+// filled in. Null when nothing stands in the way. `onAction` opens the pop-up
+// that the write button would have opened at the end.
+function writeNotice({ isFree, credits, usage, seePlans, seeLimit }) {
+  if (isFree) {
+    return credits > 0
+      ? {
+        text: `Your extra paper is one short test of up to ${FREE_PREVIEW_LIMITS.maxShortTestQuestions} questions. Full-length papers come with Pro and Max.`,
+      }
+      : {
+        text: 'Tests written by Zed are part of Pro and Max. You can still plan a paper here, or build one yourself and preview it.',
+        action: 'See plans',
+        onAction: seePlans,
+      }
+  }
+  if (!usage) return null
+  // The meter counts under feature names, not tool names.
+  const feature = TOOL_TO_FEATURE.assessment
+  const cap = Number(usage.caps?.[feature] ?? 0)
+  const monthUsed = Number(usage.used?.[feature] ?? 0) >= cap
+  const dayUsed = Number(usage.today || 0) >= Number(usage.daily || 0)
+  if (!monthUsed && !dayUsed) return null
+  if (credits > 0) return { text: 'You have reached your limit. This paper will use your extra paper.' }
+  return {
+    text: monthUsed
+      ? `You have used all ${cap} of this month’s papers written by Zed. You can still plan a paper here, or build one yourself.`
+      : 'You have reached today’s limit. You can plan the paper now and let Zed write it tomorrow.',
+    action: 'See your choices',
+    onAction: seeLimit,
+  }
+}
+
+/**
+ * `savedDuration` (minutes, or null) and `savedPreset` (a DIFFICULTY_PRESETS id)
+ * are what the teacher chose in Settings. A length picked in this window wins,
+ * then the saved one, then the usual length for the level and test type.
+ */
+export default function CreatePaperModal({
+  paperMeta, savedDuration = null, savedPreset = 'band', onApply, onClose,
+}) {
   const { currentUser, userProfile, isAdmin } = useAuth()
-  // A Free teacher needs a top-up credit here, and it makes a short test
-  // (server-clamped); say so up front instead of surprising them after.
-  const isFreePreview = resolveTeacherPlan(userProfile) === 'free'
-  const { ensureCanGenerate } = useGenerationGate(currentUser?.uid)
+  const { ensureCanGenerate, usage } = useGenerationGate(currentUser?.uid)
+  const notice = writeNotice({
+    // Free, or a plan that has ended.
+    isFree: !canDownloadTeacherFiles({ userProfile, isAdmin }),
+    credits: Number(userProfile?.generationCredits || 0),
+    usage,
+    seePlans: () => requirePaidTeacherAi({ userProfile, isAdmin, tool: 'assessment', allowCredit: true }),
+    seeLimit: () => ensureCanGenerate('assessment'),
+  })
   // One modal instance creates at most one paper at a time — a double-click
   // or rapid tap on "Generate paper" must produce exactly one Anthropic call
   // and one saved aiGenerations doc, never two. See useAiOperationLock.js.
@@ -195,7 +240,7 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
       subtopicInput: '',
       subtopics: [],
       totalMarks: 40,
-      durationMinutes: 60,
+      durationMinutes: Number(savedDuration) || 60,
       // Seeded from the chip vocabulary itself so a renamed activity can never
       // leave the default selection pointing at a chip that no longer exists.
       // The band effect below narrows this to what the level actually permits.
@@ -215,7 +260,7 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
   // constrained by. Cleared whenever a setting changes, so a stale plan can
   // never be the one confirmed.
   const [plan, setPlan] = useState(null) // { blueprint, problems, topicsOnFile }
-  const [presetId, setPresetId] = useState('band')
+  const [presetId, setPresetId] = useState(savedPreset)
   const [replanning, setReplanning] = useState(false)
   // Per-run token: stops a resolved callable from hijacking the UI if Stop was
   // clicked before the response landed (or a second run started).
@@ -259,31 +304,41 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
     })
   }, [typeChips])
 
-  // Duration and total marks follow the band's defaults for the chosen
-  // assessment type — a Baby Class topic test is 15 minutes for 5-10 marks, a
-  // Form 4 final examination is 180 minutes for 75-100. Re-applied whenever the
-  // level or the type changes, which is exactly when the previous numbers stop
-  // making sense; the teacher can still override either afterwards.
+  // Total marks follow the band's defaults for the chosen assessment type — a
+  // Baby Class topic test is 5-10 marks, a Form 4 final examination is 75-100.
+  // Re-applied whenever the level or the type changes, which is exactly when the
+  // previous number stops making sense; the teacher can still override it.
   const bandId = band?.id
   useEffect(() => {
-    if (!band) return
-    const duration = band.defaultDurations?.[form.assessmentType]
-    const range = band.markRanges?.[form.assessmentType]
-    setForm((f) => {
-      const next = { ...f }
-      if (Number.isFinite(Number(duration))) next.durationMinutes = Number(duration)
-      if (Array.isArray(range) && Number.isFinite(Number(range[0]))) {
-        // Land on the closest offered value inside the band's range rather than
-        // the raw bound, so the <select> always has the value it is showing.
-        const [lo, hi] = range.map(Number)
-        const inRange = MARKS_OPTIONS.filter((m) => m >= lo && m <= hi)
-        next.totalMarks = inRange.length > 0 ? inRange[inRange.length - 1] : lo
-      }
-      return next
-    })
+    const range = band?.markRanges?.[form.assessmentType]
+    if (!Array.isArray(range) || !Number.isFinite(Number(range[0]))) return
+    // Land on the closest offered value inside the band's range rather than
+    // the raw bound, so the <select> always has the value it is showing.
+    const [lo, hi] = range.map(Number)
+    const inRange = MARKS_OPTIONS.filter((m) => m >= lo && m <= hi)
+    const totalMarks = inRange.length > 0 ? inRange[inRange.length - 1] : lo
+    setForm((f) => ({ ...f, totalMarks }))
     // `bandId` rather than `band`: the object identity changes when the
     // Firestore read swaps in, but the defaults only matter per band.
   }, [bandId, band, form.assessmentType])
+
+  // The length: what the teacher picked here, else their saved length, else the
+  // band's usual one. Its own effect, because the saved length can arrive after
+  // the window opens and must not put the marks back.
+  const durationTouchedRef = useRef(false)
+  useEffect(() => {
+    if (durationTouchedRef.current) return
+    const minutes = Number(savedDuration) || Number(band?.defaultDurations?.[form.assessmentType])
+    if (Number.isFinite(minutes) && minutes > 0) {
+      setForm((f) => (f.durationMinutes === minutes ? f : { ...f, durationMinutes: minutes }))
+    }
+  }, [bandId, band, form.assessmentType, savedDuration])
+  // A saved 45 is not one of the usual lengths, but the box must show it.
+  const durationOptions = useMemo(
+    () => [...new Set([...DURATION_OPTIONS, Number(form.durationMinutes)])]
+      .filter((m) => m > 0).sort((x, y) => x - y),
+    [form.durationMinutes],
+  )
 
   const maxTopics = maxTopicsFor(form.assessmentType)
   const cumulative = isCumulativeType(form.assessmentType)
@@ -640,7 +695,7 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
           // be thrown here, not returned, or a retry with unchanged inputs
           // would mint a fresh key and the server would treat it as a brand
           // new (separately billable) request instead of resuming/retrying.
-          const err = new Error(outcome.error || 'Generation failed')
+          const err = new Error(outcome.error || 'Zed could not write the paper.')
           err.response = outcome
           throw err
         }
@@ -665,7 +720,7 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
     // eslint-disable-next-line require-atomic-updates -- the run check above means no newer press has replaced it
     requestRef.current = null
     const res = lockResult.ok ? lockResult.data : (lockResult.error?.response || {
-      ok: false, error: lockResult.error?.message || 'Generation failed. Please try again.',
+      ok: false, error: lockResult.error?.message || 'Zed could not write the paper. Please try again.',
     })
     if (res.ok && res.data?.status === 'processing') {
       // The server still has this EXACT request in flight. The lock hook waits
@@ -695,7 +750,7 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
       // paper" retries with the SAME idempotency key, which is what resumes a
       // request the server may already have in flight.
       setStatus(plan ? 'plan' : 'error')
-      setError(res.error || 'Generation failed. Please try again.')
+      setError(res.error || 'Zed could not write the paper. Please try again.')
       return
     }
     const assessment = res.data?.assessment
@@ -785,6 +840,17 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
 
         {(status === 'idle' || status === 'error' || status === 'planning') && (
           <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {/* First, so nobody fills in the whole form before finding out. */}
+            {notice && (
+              <div className="sv-cpm-warn sv-cpm-notice" role="note">
+                <span>{notice.text}</span>
+                {notice.action && (
+                  <button type="button" className="sv-btn" onClick={notice.onAction}>
+                    {notice.action}
+                  </button>
+                )}
+              </div>
+            )}
             <div className="sv-cpm-grid2">
               <div>
                 <label className="sv-cpm-label" htmlFor="cpm-grade">Grade / level</label>
@@ -1000,14 +1066,6 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
               )}
             </div>
 
-            {isFreePreview && (
-              <p style={{ margin: '10px 0 0', fontSize: 12.5, fontWeight: 700, color: 'var(--sv-muted)' }}>
-                {Number(userProfile?.generationCredits || 0) > 0
-                  ? `Your extra generation makes one short test of up to ${FREE_PREVIEW_LIMITS.maxShortTestQuestions} questions. Full-length papers come with Pro.`
-                  : 'Free plan: Zed’s AI papers come with Pro. You can still build a paper yourself and preview it.'}
-              </p>
-            )}
-
             <div className="sv-cpm-grid2">
               <div>
                 <label className="sv-cpm-label">Total marks</label>
@@ -1017,10 +1075,13 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
                 </select>
               </div>
               <div>
-                <label className="sv-cpm-label">Duration</label>
-                <select className="sv-cpm-input" value={String(form.durationMinutes)}
-                  onChange={(e) => set('durationMinutes', Number(e.target.value))}>
-                  {DURATION_OPTIONS.map((m) => <option key={m} value={m}>{m} min</option>)}
+                <label className="sv-cpm-label" htmlFor="cpm-duration">Duration</label>
+                <select id="cpm-duration" className="sv-cpm-input" value={String(form.durationMinutes)}
+                  onChange={(e) => {
+                    durationTouchedRef.current = true
+                    set('durationMinutes', Number(e.target.value))
+                  }}>
+                  {durationOptions.map((m) => <option key={m} value={m}>{m} min</option>)}
                 </select>
               </div>
             </div>

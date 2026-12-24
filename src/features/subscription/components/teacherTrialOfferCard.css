@@ -2,21 +2,21 @@
  *
  * The app-wide Night remap turns the slate text light, but the card's own cream
  * fill is a literal it does not know, so the headings were near-white on cream.
- * Not `dark:` utilities: those follow the reading theme only, and this card is
- * also shown under the teacher workspace's Night. */
-:is(body.theme-midnight, html[data-theme='night'] body) .teacher-trial-card {
+ * Keyed on the workspace theme only: every page that shows this card is a
+ * teacher page, and a Midnight reading theme there leaves the text dark. */
+html[data-theme='night'] body .teacher-trial-card {
   background-color: #2A1E16;
   border-color: #5A3A26;
 }
-:is(body.theme-midnight, html[data-theme='night'] body) .teacher-trial-card :is(
+html[data-theme='night'] body .teacher-trial-card :is(
   .text-\[\#C65A24\], .text-\[\#8A5A2B\], .text-\[\#8A5A2B\]\/60) {
   color: #F3B48A;
 }
-:is(body.theme-midnight, html[data-theme='night'] body) .teacher-trial-card :is(
+html[data-theme='night'] body .teacher-trial-card :is(
   .border-\[\#F0D8C4\], .border-\[\#E7C3A6\]) {
   border-color: #5A3A26;
 }
-:is(body.theme-midnight, html[data-theme='night'] body) .teacher-trial-card :is(
+html[data-theme='night'] body .teacher-trial-card :is(
   .hover\:bg-\[\#F3D9C4\], .hover\:bg-\[\#FBE9DC\]):hover {
   background-color: #3D2A1E;
 }

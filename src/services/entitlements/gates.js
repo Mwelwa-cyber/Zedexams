@@ -191,7 +191,7 @@ export const FEATURE_GATES = {
     tier: TIER.CONTEXTUAL,
     icon: '✨',
     title: 'Keep generating',
-    body: "You've used your {quota} free generations this month.",
+    body: "You've made your {quota} free documents this month.",
   },
 
   TEACHER_DOCX: {

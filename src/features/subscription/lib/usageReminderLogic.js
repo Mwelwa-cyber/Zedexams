@@ -1,6 +1,6 @@
 // usageReminderLogic — decides whether (and which) soft usage reminder to
 // show BEFORE a teacher hits a limit, so the paywall never arrives as a
-// surprise. Pure on purpose (no imports): the banner component supplies the
+// surprise. Pure on purpose: the banner component supplies the
 // live usage snapshot from useTeacherUsage plus the feature-label map, so
 // this decision table tests without any Firebase or React.
 //
@@ -17,6 +17,8 @@
 //     the dashboard variant scans every metered feature and picks the most
 //     exhausted one.
 
+import { capitalizeFirst } from '../../../engines/payment-engine/featureWords'
+
 export const REMINDER_THRESHOLD = 0.8
 
 /**
@@ -25,15 +27,17 @@ export const REMINDER_THRESHOLD = 0.8
  * @param {object} opts
  * @param {string} [opts.feature]  restrict to one feature key (studio variant)
  * @param {object} [opts.labels]   feature key → human label map
+ * @param {string[]} [opts.features] the features to scan when `feature` is not
+ *   given (the tools that are still open); every metered one when left out
  * @returns {{scope, kind, remaining, title, body}|null}
  */
-export function resolveUsageReminder(data, { feature = null, labels = {} } = {}) {
+export function resolveUsageReminder(data, { feature = null, labels = {}, features = null } = {}) {
   if (!data) return null
   if (data.plan === 'max') return null
   if (Number(data.credits || 0) > 0) return null
 
   const resetDays = Number(data.resetDays) || 0
-  const resetNote = resetDays > 0 ? ` Your allowance resets in ${resetDays} day${resetDays === 1 ? '' : 's'}.` : ''
+  const resetNote = resetDays > 0 ? ` It starts again in ${resetDays} day${resetDays === 1 ? '' : 's'}.` : ''
 
   function monthlyCandidate(f) {
     const cap = Number(data.caps?.[f] ?? 0)
@@ -48,8 +52,8 @@ export function resolveUsageReminder(data, { feature = null, labels = {} } = {})
       kind: 'monthly',
       remaining,
       ratio,
-      title: remaining === 1 ? `Almost out of ${label} — 1 left this month` : `Almost out of ${label} — ${remaining} left this month`,
-      body: `Upgrade to continue preparing teaching materials without interruption.${resetNote}`,
+      title: `${capitalizeFirst(label)}: ${remaining} left this month`,
+      body: `A higher plan gives you more each month.${resetNote}`,
     }
   }
 
@@ -65,8 +69,8 @@ export function resolveUsageReminder(data, { feature = null, labels = {} } = {})
       kind: 'daily',
       remaining,
       ratio,
-      title: `${remaining} generation${remaining === 1 ? '' : 's'} remaining today`,
-      body: 'Upgrade for a higher daily allowance and keep preparing without interruption.',
+      title: `You can make ${remaining} more with AI today`,
+      body: 'A higher plan lets you make more each day.',
     }
   }
 
@@ -76,7 +80,7 @@ export function resolveUsageReminder(data, { feature = null, labels = {} } = {})
   }
 
   // Dashboard variant: the most exhausted monthly allowance, else daily.
-  const monthly = Object.keys(data.caps || {})
+  const monthly = (features || Object.keys(data.caps || {}))
       .map(monthlyCandidate)
       .filter(Boolean)
       .sort((a, b) => b.ratio - a.ratio)[0] || null

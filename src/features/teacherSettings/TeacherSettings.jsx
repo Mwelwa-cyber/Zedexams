@@ -26,8 +26,6 @@ const BrandingPanel = lazy(() => import('./panels/BrandingPanel'))
 const ResourcesPanel = lazy(() => import('./panels/ResourcesPanel'))
 const TeachingProfilePanel = lazy(() => import('./panels/TeachingProfilePanel'))
 const TimetablePanel = lazy(() => import('./panels/TimetablePanel'))
-const CurriculumPanel = lazy(() => import('./panels/CurriculumPanel'))
-const CalendarPanel = lazy(() => import('./panels/CalendarPanel'))
 const AiPreferencesPanel = lazy(() => import('./panels/AiPreferencesPanel'))
 const AiMemoryPanel = lazy(() => import('./panels/AiMemoryPanel'))
 const SmartDefaultsPanel = lazy(() => import('./panels/SmartDefaultsPanel'))
@@ -64,11 +62,14 @@ export default function TeacherSettings() {
         <Route path="resources" element={<Panel><ResourcesPanel /></Panel>} />
         {/* My Teaching */}
         <Route path="teaching-profile" element={<Panel><TeachingProfilePanel /></Panel>} />
-        {/* "Teaching" was merged into the Teaching Profile — redirect old links. */}
+        {/* Teaching, Curriculum and Calendar asked for what the Teaching Profile
+            already holds — old links go there. What was saved on those pages
+            stays, and the studios use it only for a teacher with no Teaching
+            Profile (utils/activeAssignmentSeed). */}
         <Route path="teaching" element={<Navigate to="/settings/teaching-profile" replace />} />
         <Route path="timetable" element={<Panel><TimetablePanel /></Panel>} />
-        <Route path="curriculum" element={<Panel><CurriculumPanel /></Panel>} />
-        <Route path="calendar" element={<Panel><CalendarPanel /></Panel>} />
+        <Route path="curriculum" element={<Navigate to="/settings/teaching-profile" replace />} />
+        <Route path="calendar" element={<Navigate to="/settings/teaching-profile" replace />} />
         {/* My AI */}
         <Route path="ai" element={<Panel><AiPreferencesPanel /></Panel>} />
         <Route path="memory" element={<Panel><AiMemoryPanel /></Panel>} />

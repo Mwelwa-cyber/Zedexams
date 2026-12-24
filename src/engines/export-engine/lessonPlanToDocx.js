@@ -37,6 +37,8 @@ import {
   resolveLessonFormat,
 } from '../../utils/lessonPlanFormat.js'
 import { BULLET_REF, BULLET_NUMBERING } from '../../utils/docxBullets.js'
+import { cellLine, formatPlanDate, pupilCounts } from '../../shared/utils/lessonPlanText.js'
+import { cleanSubjectName } from '../../shared/utils/subjectName.js'
 
 /* ────────────────────────────────────────────────────────────────────
  * Lesson illustration (black-and-white drawing) embedding.
@@ -215,7 +217,7 @@ function headerTable(header = {}) {
   const rows = [
     ['School', header.school],
     ['Teacher', header.teacherName],
-    ['Date', header.date],
+    ['Date', formatPlanDate(header.date)],
     ['Time', header.time],
     ['Duration', header.durationMinutes ? `${header.durationMinutes} minutes` : ''],
     ['Class', header.class],
@@ -621,15 +623,15 @@ function labelLine(label, extra = {}) {
 /**
  * Dash lines inside a table cell (§4.1). Plain paragraphs prefixed "– " with
  * hanging indent zero — the whole point is that no cell width is spent on a
- * list marker.
+ * list marker. A numbered line keeps its number and gets no dash (cellLine).
  */
 function dashList(items = []) {
   const lines = (Array.isArray(items) ? items : toLinesLocal(items))
-    .map((s) => String(s == null ? '' : s).replace(/^\s*[–—•*-]\s*/, '').trim())
-    .filter(Boolean)
+    .map(cellLine)
+    .filter((line) => line.text)
   if (lines.length === 0) return [new Paragraph({ children: [], spacing: { after: 0 } })]
   return lines.map((line) => new Paragraph({
-    children: [text(`– ${line}`, { size: ptToHalfPt(FMT.tablePt) })],
+    children: [text(line.mark ? `${line.mark} ${line.text}` : line.text, { size: ptToHalfPt(FMT.tablePt) })],
     spacing: { after: ptToTwips(FMT.cellSpaceAfterPt), ...lineSpacing(FMT.tablePt) },
   }))
 }
@@ -941,22 +943,22 @@ function lvRuns(label, value) {
  * The clean, rule-less two-column metadata block. Identity on the left,
  * session on the right; sub-topic (and any other long field) spans the width.
  */
-function metaTable(h, fmt, { gradeLabel = 'Class', extraLeft = [], extraWide = [] } = {}) {
-  const blank = '______'
+function metaTable(h, fmt, { gradeLabel = 'Class', extraLeft = [], extraWide = [], pupils = {} } = {}) {
+  const counts = pupilCounts(pupils)
   const left = [
     lvRuns('Name of Teacher', h.teacherName || ''),
     lvRuns(gradeLabel, h.class || ''),
-    lvRuns('Subject', h.subject || ''),
+    lvRuns('Subject', cleanSubjectName(h.subject || '')),
     lvRuns('Topic', h.topic || ''),
     ...extraLeft.map(([k, v]) => lvRuns(k, v)),
   ]
   const right = [
-    lvRuns('Date', h.date || ''),
+    lvRuns('Date', formatPlanDate(h.date)),
     lvRuns('Time', h.time || ''),
     lvRuns('Duration', h.durationMinutes ? `${h.durationMinutes} minutes` : ''),
     [
       text('No of pupils: ', { bold: true, underline: {}, size: ptToHalfPt(FMT.bodyPt) }),
-      text(`B: ${blank}   G: ${blank}`, { size: ptToHalfPt(FMT.bodyPt) }),
+      text(`B: ${counts.boys}   G: ${counts.girls}`, { size: ptToHalfPt(FMT.bodyPt) }),
     ],
   ]
   const wide = [
@@ -1012,6 +1014,7 @@ function buildV3PreviousBody(plan, opts = {}, fmt) {
   children.push(...mastheadParagraphs(h, fmt))
   children.push(metaTable(h, fmt, {
     gradeLabel: 'Grade',
+    pupils: opts,
     extraLeft: fmt.sections.references ? [['Reference', (plan.references || []).join('; ')]] : [],
     extraWide: aids ? [['Learning/T Aids', aids]] : [],
   }))
@@ -1095,7 +1098,7 @@ function buildV3CbcBody(plan, opts, fmt) {
   const children = []
 
   children.push(...mastheadParagraphs(h, fmt))
-  children.push(metaTable(h, fmt))
+  children.push(metaTable(h, fmt, { pupils: opts }))
   children.push(new Paragraph({ children: [], spacing: { after: ptToTwips(FMT.sectionGapPt) } }))
 
   // §4.4 — Competences, References and Materials print as ONE line each.

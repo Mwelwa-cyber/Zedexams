@@ -18,7 +18,8 @@ import { ClassTimetableView } from '../../classTimetable'
 import AssessmentPaperView from '../components/AssessmentPaperView'
 import Logo from '../../../shared/components/Logo'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import { hidesPupilNames, withoutPupilNames } from '../../../utils/sharePrivacy'
+import { paperWithHeader } from '../lib/savedPaper'
+import { withoutPupilNames } from '../../../utils/sharePrivacy'
 
 const TOOL_LABEL = {
   lesson_plan:       'Lesson plan',
@@ -34,6 +35,7 @@ const TOOL_LABEL = {
   sba_task:          'SBA Task',
   sba_plan:          'SBA Year Plan',
   mark_schedule:     'Mark Schedule',
+  sba_mark_sheet:    'SBA Mark Sheet',
   class_timetable:   'Class Timetable',
   assessment:        'Test Paper',
   exam_paper:        'Exam Paper',
@@ -130,18 +132,18 @@ export default function PublicShareView() {
         {status === 'ready' && share && (
           <article className="bg-white rounded-2xl border theme-border shadow-sm p-6 sm:p-8 print:rounded-none print:border-0 print:shadow-none print:p-0">
             <header className="mb-6 pb-4 border-b theme-border print:hidden">
-              <p className="text-xs font-black uppercase tracking-wider text-orange-600">{share.tool?.replace(/_/g, ' ') || 'Teacher resource'}</p>
+              <p className="text-xs font-black uppercase tracking-wider text-orange-600">{TOOL_LABEL[share.tool] || 'Teacher resource'}</p>
               <h1 className="text-2xl font-black text-slate-800 mt-1">{share.title}</h1>
-              {hidesPupilNames(share.tool) && (
+              {share.tool === 'mark_schedule' && (
                 <p className="text-xs text-slate-500 mt-2">Pupil names are hidden on shared links. Each pupil is shown by their row number.</p>
               )}
             </header>
             {/* Stripped again here so links made before names were taken out
                 of the stored copy stop showing them too (sharePrivacy.js). */}
-            <RenderPlanByTool tool={share.tool} plan={withoutPupilNames(share.tool, share.plan)} />
+            <RenderPlanByTool tool={share.tool} plan={withoutPupilNames(share.tool, share.plan)} savedAt={share.createdAt} />
             <footer className="mt-8 pt-4 border-t theme-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400 print:hidden">
               <span>
-                Generated with the <Link to="/" className="font-bold text-orange-600 hover:underline">ZedExams Teacher Suite</Link>.
+                Made with the <Link to="/" className="font-bold text-orange-600 hover:underline">ZedExams Teacher Suite</Link>.
               </span>
               {/* WhatsApp forward — lets a teacher who received this share
                   link push it onward to a colleague with one tap. The link
@@ -162,7 +164,7 @@ export default function PublicShareView() {
   )
 }
 
-function RenderPlanByTool({ tool, plan }) {
+function RenderPlanByTool({ tool, plan, savedAt }) {
   if (!plan) return <p className="text-sm text-slate-500 italic">Empty plan.</p>
   switch (tool) {
     case 'lesson_plan':       return <LessonPlanView plan={plan} />
@@ -180,9 +182,17 @@ function RenderPlanByTool({ tool, plan }) {
     case 'sba_task':          return <SbaTaskView task={plan} showAnswers={false} />
     case 'sba_plan':          return <SbaPlanView plan={plan} />
     case 'mark_schedule':     return <MarkScheduleView schedule={plan} />
+    // Links made before Share was taken off class marks.
+    case 'sba_mark_sheet':
+      return (
+        <div className="py-12 text-center text-slate-500">
+          <p className="text-sm font-medium text-slate-700 mb-1">Class marks are not shown on a link</p>
+          <p className="text-sm">Ask the teacher for a printed or downloaded copy.</p>
+        </div>
+      )
     case 'class_timetable':   return <ClassTimetableView timetable={plan} />
     case 'assessment':
-    case 'exam_paper':        return <AssessmentPaperView assessment={plan} tool={tool} showAnswers={false} />
+    case 'exam_paper':        return <AssessmentPaperView assessment={paperWithHeader(plan, { savedAt })} tool={tool} showAnswers={false} />
     default:
       return (
         <div className="py-12 text-center text-slate-500">

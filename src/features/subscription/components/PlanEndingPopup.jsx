@@ -41,7 +41,7 @@ import { paywall } from '../../../engines/payment-engine/paywall'
 import { isReminderSuppressedPath } from '../../../shared/utils/reminderVisibility'
 import { isNativePlatform } from '../../../utils/runtime'
 import { capture } from '../../../utils/analytics'
-import { localDayKey, markShown, opensOn, planEndingCopy, resolvePlanEnding, wasShown } from '../lib/planEndingReminder'
+import { STEP, localDayKey, markShown, opensOn, planEndingCopy, resolvePlanEnding, wasShown } from '../lib/planEndingReminder'
 import '../learnerPopupTheme.css'
 
 export const SURFACE = 'plan-ending'
@@ -80,7 +80,14 @@ export default function PlanEndingPopup() {
     let cancelled = false
     function tryOpen() {
       if (cancelled || paywall.isActive()) return
-      const request = { tier: TIER.FULL_SCREEN, surface: SURFACE, context: null }
+      const request = {
+        tier: TIER.FULL_SCREEN,
+        surface: SURFACE,
+        context: null,
+        // A teacher whose plan has ended is not a new account, even on a new
+        // phone. A learner's trial lasts a day, so that wait still applies.
+        knownAccount: reminder.audience === 'teacher' && reminder.step === STEP.ENDED,
+      }
       // evaluate() first so a polite "not yet" every 15 seconds does not
       // flood the suppression analytics; canShow() once it would say yes.
       if (!interruptionBudget.evaluate(request).allowed) return

@@ -60,8 +60,7 @@ vi.mock('../../../engines/export-engine/homeworkToDocx',      () => ({ downloadH
 vi.mock('../../../engines/export-engine/sbaTaskToDocx',       () => ({ downloadSbaTaskDocx:       vi.fn(async () => {}) }))
 vi.mock('../../../engines/export-engine/sbaTrackerToDocx',    () => ({ downloadSbaTrackerDocx:    vi.fn(async () => {}) }))
 vi.mock('../../../engines/export-engine/sbaPlannerToDocx',    () => ({ downloadSbaPlannerDocx:    vi.fn(async () => {}) }))
-vi.mock('../../../utils/sbaPlanner',          () => ({ buildSbaPlan:              vi.fn(() => null) }))
-vi.mock('../../../utils/downloadFilename',    () => ({ buildDownloadName:         vi.fn(() => 'test-file.docx') }))
+vi.mock('../../../utils/downloadFilename', async (original) => ({ ...await original(), buildDownloadName:         vi.fn(() => 'test-file.docx') }))
 // Controllable per test: the assessment branch runs this, then gates on the
 // result. The default deliberately returns a READY paper — the previous stub
 // returned no questions at all, which the export gate now (correctly) refuses.
@@ -89,10 +88,11 @@ vi.mock('../../../utils/shareService', () => ({
 }))
 
 // ── Auth / Toast ──────────────────────────────────────────────────────────────
+const mockProfile = vi.hoisted(() => ({ current: null }))
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({
     currentUser:  { uid: 'teacher-1' },
-    userProfile:  { id: 'teacher-1' },
+    userProfile:  mockProfile.current,
     isAdmin:      false,
   }),
 }))
@@ -173,7 +173,11 @@ vi.mock('../components/AssessmentPaperView',   () => ({ default: () => null }))
 vi.mock('../../../shared/components/FullLessonView',        () => ({ default: () => null }))
 vi.mock('../../schemeOfWork',      () => ({ SchemeOfWorkView: () => null, SchemeEditableTable: () => null }))
 vi.mock('../../weeklyForecast', () => ({ WeeklyForecastView: () => null, WeeklyForecastEditableTable: () => null }))
-vi.mock('../../../shared/components/ConfirmDialog', () => ({ default: () => null }))
+vi.mock('../../../shared/components/ConfirmDialog', () => ({
+  default: ({ open, title, message, onConfirm }) => (open
+    ? <div role="alertdialog"><p>{title}</p><div>{message}</div><button type="button" onClick={onConfirm}>Yes</button></div>
+    : null),
+}))
 vi.mock('../../../shared/components/SeoHelmet',    () => ({ default: () => null }))
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -189,6 +193,7 @@ function renderDetail() {
 }
 
 beforeEach(() => {
+  mockProfile.current = { id: 'teacher-1' }
   mockItem.current = TEST_ITEM
   mockPaperConversion.current = { doc: {}, questions: [] }
   mockToast.success.mockClear()
@@ -398,7 +403,7 @@ describe('LibraryItemDetail — load failure vs not found', () => {
     const { getGeneration } = await import('../../../utils/teacherLibraryService')
     getGeneration.mockRejectedValueOnce(new Error('network down'))
     renderDetail()
-    expect(await screen.findByText(/Couldn’t load this item/i)).toBeInTheDocument()
+    expect(await screen.findByText(/Couldn’t load this document/i)).toBeInTheDocument()
     // The teacher is reassured their work still exists, and offered a retry.
     expect(screen.getByText(/hasn’t been deleted/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
@@ -415,7 +420,7 @@ describe('LibraryItemDetail — load failure vs not found', () => {
     fireEvent.click(retry)
     // Same mounted view: the item loads on the retry and the error panel clears.
     expect(await screen.findByTestId('la-view')).toBeInTheDocument()
-    expect(screen.queryByText(/Couldn’t load this item/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Couldn’t load this document/i)).not.toBeInTheDocument()
   })
 })
 
@@ -577,6 +582,15 @@ describe('LibraryItemDetail — a studio lesson plan downloads with its saved de
     downloadLibraryItemViaServer.mockClear()
   })
 
+  it('draws the plan from its own data, not the page saved with it', async () => {
+    mockItem.current = { ...STUDIO_PLAN, meta: { ...STUDIO_PLAN.meta, subject: 'Technology Studies Syllabus (Grades 4-6)' } }
+    const { container } = renderDetail()
+    await waitFor(() => expect(container.textContent).toContain('Show a slide'))
+    expect(container.querySelector('iframe[title="Lesson plan"]')).toBeNull()
+    expect(container.textContent).toContain('Jemareen Academy')
+    expect(container.textContent).not.toMatch(/Syllabus \(Grades/)
+  })
+
   it('builds the file in the app from the saved details, not the server copy', async () => {
     mockItem.current = STUDIO_PLAN
     const { downloadLessonPlanDocx } = await import('../../../engines/export-engine/lessonPlanToDocx')
@@ -621,5 +635,102 @@ describe('LibraryItemDetail — a studio lesson plan downloads with its saved de
     await waitFor(() => expect(downloadLessonPlanDocx).toHaveBeenCalledTimes(1))
     expect(downloadLessonPlanDocx.mock.calls[0][0].header.teacherName).toBe('Edited Name')
     expect(downloadLessonPlanDocx.mock.calls[0][0].header.school).toBe('Edited School')
+  })
+})
+
+describe('LibraryItemDetail — editing, copies and sharing', () => {
+  const PRO = { id: 'teacher-1', teacherPlan: 'pro', teacherPlanExpiresAt: '2999-01-01T00:00:00Z', school: 'Matero Primary' }
+  const mine = (over) => ({ ...TEST_ITEM, ...over })
+
+  it('a saved lesson plan has Edit plan, going to its own edit page', async () => {
+    mockItem.current = mine({ tool: 'lesson_plan', output: null, data: { header: {} }, html: '<p>Plan</p>' })
+    renderDetail()
+    expect(await screen.findByRole('link', { name: /Edit plan/ })).toHaveAttribute('href', '/teacher/lesson-plans/gen-1/edit')
+  })
+
+  it('a scheme opens in its studio, and another teacher’s document has no Edit', async () => {
+    mockItem.current = mine({ tool: 'scheme_of_work', output: { header: {} } })
+    const { unmount } = renderDetail()
+    expect(await screen.findByRole('link', { name: /Edit scheme/ })).toHaveAttribute('href', '/teacher/generate/scheme-of-work?gen=gen-1')
+    unmount()
+    mockItem.current = mine({ tool: 'sba_mark_sheet', ownerUid: 'someone-else' })
+    renderDetail()
+    await screen.findByRole('button', { name: /export .docx/i })
+    expect(screen.queryByRole('link', { name: /Edit/ })).toBeNull()
+  })
+
+  it('a teacher whose plan does not open the forecast studio still edits it here', async () => {
+    mockItem.current = mine({ tool: 'weekly_forecast', output: { header: {} } })
+    const { unmount } = renderDetail()
+    expect(await screen.findByRole('button', { name: /Edit forecast/ })).toBeInTheDocument()
+    unmount()
+    mockProfile.current = PRO
+    renderDetail()
+    expect(await screen.findByRole('link', { name: /Edit forecast/ })).toHaveAttribute('href', '/teacher/generate/weekly-forecast?gen=gen-1')
+  })
+
+  it('an SBA task downloads as a learner copy or a teacher copy, and says which', async () => {
+    const { downloadSbaTaskDocx } = await import('../../../engines/export-engine/sbaTaskToDocx')
+    const { downloadSbaTaskPdf } = await import('../../../engines/export-engine/sbaTaskToPdf')
+    downloadSbaTaskDocx.mockClear()
+    downloadSbaTaskPdf.mockClear()
+    mockProfile.current = PRO
+    mockItem.current = mine({ tool: 'sba_task', output: { header: { grade: 'G4' } } })
+    renderDetail()
+    fireEvent.click(await screen.findByRole('button', { name: /Learner copy \(Word\)/ }))
+    await waitFor(() => expect(downloadSbaTaskDocx).toHaveBeenCalledTimes(1))
+    expect(downloadSbaTaskDocx.mock.calls[0][2]).toEqual({ includeAnswers: false, schoolName: 'Matero Primary' })
+    fireEvent.click(screen.getByRole('button', { name: /Learner copy \(PDF\)/ }))
+    await waitFor(() => expect(downloadSbaTaskPdf.mock.calls[0]?.[2]?.includeAnswers).toBe(false))
+    fireEvent.click(screen.getByRole('button', { name: /Teacher copy with answers \(Word\)/ }))
+    await waitFor(() => expect(downloadSbaTaskDocx.mock.calls[1]?.[2]?.includeAnswers).toBe(true))
+    expect(screen.queryByRole('button', { name: /Export/ })).toBeNull()
+  })
+
+  it('a CBC SBA plan downloads the CBC plan, not the old one', async () => {
+    const { downloadSbaPlannerDocx } = await import('../../../engines/export-engine/sbaPlannerToDocx')
+    const { buildSbaPlan } = await import('../../../utils/sbaPlanner')
+    downloadSbaPlannerDocx.mockClear()
+    mockItem.current = mine({ tool: 'sba_plan', output: { header: { curriculum: 'cbc', subject: 'english', grade: 'G5' }, statuses: {} } })
+    renderDetail()
+    fireEvent.click(await screen.findByRole('button', { name: /export .docx/i }))
+    await waitFor(() => expect(downloadSbaPlannerDocx).toHaveBeenCalledTimes(1))
+    const cbc = buildSbaPlan('english', 'G5', {}, 'cbc')
+    expect(cbc).not.toEqual(buildSbaPlan('english', 'G5', {}, 'obc'))
+    expect(downloadSbaPlannerDocx.mock.calls[0][0]).toEqual({ ...cbc, statuses: {} })
+  })
+
+  it('class marks have no Share link', async () => {
+    mockItem.current = mine({ tool: 'sba_mark_sheet' })
+    renderDetail()
+    await screen.findByRole('button', { name: /export .docx/i })
+    expect(screen.queryByRole('button', { name: /Share link/ })).toBeNull()
+  })
+
+  it('a test paper downloads with the school from the profile', async () => {
+    const { aiPaperToStudioDoc } = await import('../../../utils/aiPaperToSections')
+    mockProfile.current = PRO
+    mockItem.current = { ...ASSESSMENT_ITEM, createdAt: new Date(2025, 2, 1) }
+    mockPaperConversion.current = conversionOf([readyQuestion('a')])
+    aiPaperToStudioDoc.mockClear()
+    await exportAssessment()
+    await waitFor(() => expect(aiPaperToStudioDoc).toHaveBeenCalled())
+    expect(aiPaperToStudioDoc.mock.calls[0][0].header).toMatchObject({ schoolName: 'Matero Primary', year: 2025 })
+  })
+
+  it('names the document before deleting it, then goes back to the library', async () => {
+    render(
+      <MemoryRouter initialEntries={['/teacher/library/gen-1']}>
+        <Routes>
+          <Route path="/teacher/library" element={<p>The library</p>} />
+          <Route path="/teacher/library/:id" element={<LibraryItemDetail />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: /Delete/ }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Delete this document?')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Grade 6 Fractions Exercise')
+    fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
+    expect(await screen.findByText('The library')).toBeInTheDocument()
   })
 })

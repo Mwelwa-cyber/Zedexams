@@ -25,7 +25,6 @@ const SURFACES = [
   'src/features/subscription/components/UpgradeModal.jsx',
   'src/features/subscription/components/PlayUpgradePanel.jsx',
   'src/features/subscription/pages/MySubscriptionPage.jsx',
-  'src/features/teacherHome/pages/WelcomeToPro.jsx',
 ]
 const NOT_BUILT = [
   /bulk export/i, /html export/i, /priority queue/i, /premium model/i, /model quality/i,

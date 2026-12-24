@@ -3,7 +3,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 // Capture the document written by addDoc so we can assert its exact shape —
 // the aiGenerations create rule for `lesson_plan` is strict (keys().hasOnly),
 // so a stray top-level field would be rejected by Firestore at runtime.
-const { addDocMock } = vi.hoisted(() => ({ addDocMock: vi.fn(async () => ({ id: 'gen-123' })) }))
+const { addDocMock, updateDocMock } = vi.hoisted(() => ({
+  addDocMock: vi.fn(async () => ({ id: 'gen-123' })),
+  updateDocMock: vi.fn(async () => {}),
+}))
 
 vi.mock('firebase/firestore', () => ({
   addDoc: addDocMock,
@@ -12,7 +15,7 @@ vi.mock('firebase/firestore', () => ({
   getDoc: vi.fn(),
   getDocs: vi.fn(),
   deleteDoc: vi.fn(),
-  updateDoc: vi.fn(),
+  updateDoc: updateDocMock,
   query: vi.fn(),
   where: vi.fn(),
   orderBy: vi.fn(),
@@ -30,6 +33,8 @@ import { getDoc, getDocs, limit, startAt, where } from 'firebase/firestore'
 import { __resetRequestDeduplicationForTests } from './requestDeduplication.js'
 import {
   saveLessonPlanGeneration,
+  updateGenerationContent,
+  toolLabel,
   duplicateGeneration,
   CLIENT_CREATED_TOOLS,
   summarizeGenerations,
@@ -107,6 +112,63 @@ describe('saveLessonPlanGeneration', () => {
   it('rejects when there is no plan', async () => {
     await expect(saveLessonPlanGeneration({ uid: 'u1', planJson: null })).rejects.toThrow(/generate a plan/i)
     expect(addDocMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('updateGenerationContent', () => {
+  beforeEach(() => { updateDocMock.mockReset(); updateDocMock.mockResolvedValue(undefined); addDocMock.mockClear() })
+
+  it('updates the same lesson plan with exactly the fields the rule allows', async () => {
+    const id = await updateGenerationContent('plan-1', { data: { stages: [] }, html: '<p>x</p>', meta: { klass: '5A' } })
+    expect(id).toBe('plan-1')
+    expect(addDocMock).not.toHaveBeenCalled()
+    expect(updateDocMock.mock.calls[0][1]).toEqual({
+      data: { stages: [] }, html: '<p>x</p>', meta: { klass: '5A' }, teacherEdited: true,
+    })
+  })
+
+  it('updates any other document through `output` only', async () => {
+    await updateGenerationContent('gen-9', { output: { weeks: [1] } })
+    expect(updateDocMock.mock.calls[0][1]).toEqual({ output: { weeks: [1] }, teacherEdited: true })
+  })
+
+  it('throws words a teacher can read when the write is refused, or there is nothing to save', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    updateDocMock.mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'permission-denied' }))
+    await expect(updateGenerationContent('gen-9', { output: {} })).rejects.toThrow('Could not save your changes')
+    await expect(updateGenerationContent('gen-9', {})).rejects.toThrow('nothing to save')
+    await expect(updateGenerationContent('', { output: {} })).rejects.toThrow('has not been saved')
+    quiet.mockRestore()
+  })
+})
+
+describe('document names (T5-11)', () => {
+  it('names the SBA documents and never shows a code or "Generation"', () => {
+    expect(toolLabel('sba_task')).toBe('SBA Task')
+    expect(toolLabel('sba_mark_sheet')).toBe('SBA Mark Sheet')
+    expect(toolLabel('sba_plan')).toBe('SBA Plan')
+    expect(toolLabel('something_new')).toBe('Document')
+    expect(titleForGeneration({ tool: 'sba_task', inputs: { taskType: 'reading_comprehension', grade: 'G4', subject: 'english', term: '1' } }))
+      .toBe('Reading comprehension · Grade 4 English · Term 1')
+    expect(titleForGeneration({ tool: 'sba_task' })).toBe('SBA task')
+    expect(titleForGeneration({ tool: 'sba_plan', output: { header: { grade: 'G5', gradeLabel: 'Grade 5', subjectLabel: 'Mathematics' } } }))
+      .toBe('Grade 5 Mathematics SBA plan')
+    // One per class and year, so the name tells them apart.
+    expect(titleForGeneration({ tool: 'sba_mark_sheet', output: { header: { grade: 'G5', gradeLabel: 'Grade 5', subjectLabel: 'Science', className: '5A', year: '2026' } } }))
+      .toBe('Grade 5 Science SBA marks · 5A · 2026')
+    expect(titleForGeneration({ tool: 'something_new' })).toBe('Document')
+  })
+
+  it('spells out grade, form and subject codes in every fallback', () => {
+    expect(titleForGeneration({ tool: 'exam_paper', inputs: { grade: 'G4', subject: 'social_studies' } }))
+      .toBe('Grade 4 Social Studies exam questions')
+    expect(titleForGeneration({ tool: 'weekly_forecast', output: { header: { grade: 'F1', subject: 'Biology', term: 1, weekNumber: 3 } } }))
+      .toBe('Form 1 Biology — Term 1 Week 3 Forecast')
+    expect(titleForGeneration({ tool: 'scheme_of_work', inputs: { grade: 'G5', subject: 'mathematics' } }))
+      .toBe('Grade 5 Mathematics — Scheme of Work')
+    expect(titleForGeneration({ tool: 'mark_schedule', output: { header: { grade: 'G5', term: 1, year: 2026 }, pupils: [1, 2] } }))
+      .toBe('Grade 5 — Term 1 Mark Schedule 2026 (2 pupils)')
+    expect(titleForGeneration({ tool: 'rubric' })).toBe('Rubric')
   })
 })
 
@@ -347,7 +409,7 @@ describe('homework library metadata', () => {
     expect(titleForGeneration({ tool: 'homework', output: { header: { title: 'Fractions homework' } } }))
       .toBe('Fractions homework')
     expect(titleForGeneration({ tool: 'homework', inputs: { topic: 'Fractions', grade: 'G5' } }))
-      .toBe('Homework — Fractions · G5')
+      .toBe('Homework — Fractions · Grade 5')
     expect(titleForGeneration({ tool: 'homework' })).toBe('Homework')
   })
 })

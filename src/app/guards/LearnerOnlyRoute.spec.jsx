@@ -9,7 +9,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
 vi.mock('../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 
@@ -41,9 +41,15 @@ function setAuth(overrides = {}) {
   })
 }
 
-function renderGuard() {
+function Where() {
+  return <span data-testid="where">{useLocation().pathname}</span>
+}
+
+// /quizzes/all has no teacher page of the same kind, so it keeps the card.
+function renderGuard(path = '/quizzes/all') {
   return render(
-    <MemoryRouter initialEntries={['/notes/FEBUorwhAV471eyS9WdB']}>
+    <MemoryRouter initialEntries={[path]}>
+      <Where />
       <LearnerOnlyRoute><div>{CHILD}</div></LearnerOnlyRoute>
     </MemoryRouter>,
   )
@@ -65,6 +71,34 @@ describe('LearnerOnlyRoute', () => {
     renderGuard()
 
     expect(screen.queryByText(CHILD)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['/school-calendar', '/teacher/calendar'],
+    ['/notes', '/teacher/notes-guides'],
+    ['/notes/FEBUorwhAV471eyS9WdB', '/teacher/notes-guides'],
+    ['/notifications', '/teacher'],
+  ])('sends a teacher at %s to %s', (from, to) => {
+    setAuth({ userProfile: { role: 'teacher' }, isTeacher: true })
+    // The guard sits on the learner route only, so mount it for that path.
+    render(
+      <MemoryRouter initialEntries={[from]}>
+        <Where />
+        <Routes>
+          <Route path={from} element={<LearnerOnlyRoute><div>{CHILD}</div></LearnerOnlyRoute>} />
+          <Route path="*" element={null} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByTestId('where')).toHaveTextContent(to)
+    expect(screen.queryByText(CHILD)).not.toBeInTheDocument()
+  })
+
+  it('leaves a learner on the learner page', () => {
+    setAuth({ userProfile: { role: 'learner' }, isLearner: true })
+    renderGuard('/notes')
+    expect(screen.getByTestId('where')).toHaveTextContent('/notes')
+    expect(screen.getByText(CHILD)).toBeInTheDocument()
   })
 
   it('sends the teacher back to the teacher portal, and nowhere that bounces again', () => {

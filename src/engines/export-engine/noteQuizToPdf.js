@@ -22,7 +22,7 @@
  */
 import { makePdfExporter, escapeHtml as safe } from '../../utils/htmlPdfExport.js'
 import { richTextToPlainText } from '../../utils/quizRichText.js'
-import { canonicalizeQuestionType } from '../../editor/schema/question.js'
+import { canonicalizeQuestionType } from '../../utils/questionType.js'
 
 const BRAND = '#059669'
 const LETTERS = 'ABCDEFGHIJKLMNOPQRST'
@@ -94,7 +94,7 @@ export function printableQuestion(q, index) {
   }
 }
 
-function header(quiz, includeAnswers) {
+function header(quiz, includeAnswers, schoolName) {
   const meta = [
     quiz?.grade ? `Grade ${quiz.grade}` : '',
     quiz?.subject || '',
@@ -102,8 +102,7 @@ function header(quiz, includeAnswers) {
   return `
   <div class="masthead">
     <div>
-      <div class="brand">ZedExams</div>
-      <div class="brand-sub">Zambian CBC &middot; Notes &amp; Guides</div>
+      ${schoolName ? `<div class="brand">${safe(schoolName)}</div><div class="brand-sub">ZedExams</div>` : '<div class="brand">ZedExams</div>'}
     </div>
     <div class="doc-type">${includeAnswers ? 'ANSWER KEY — Teacher Copy' : 'PRACTICE QUIZ — Learner Copy'}</div>
   </div>
@@ -111,10 +110,17 @@ function header(quiz, includeAnswers) {
   ${meta ? `<p class="meta">${safe(meta)}</p>` : ''}`
 }
 
+/** Choices short enough to print side by side: 4, 2 or 1 across. */
+export function optionColumns(options) {
+  const longest = Math.max(0, ...options.map((o) => o.length))
+  if (options.length >= 3 && longest <= 14) return 4
+  return longest <= 38 ? 2 : 1
+}
+
 function questionHtml(item) {
   const pictures = item.images.map((src) => `<img class="q-img" src="${safe(src)}" alt="">`).join('')
   const body = item.isChoice
-    ? `<ol class="opts">${item.options.map((o, i) => `<li><span class="opt-letter">${LETTERS[i]}.</span> ${safe(o)}</li>`).join('')}</ol>`
+    ? `<ol class="opts opts-${optionColumns(item.options)}">${item.options.map((o, i) => `<li><span class="opt-letter">${LETTERS[i]}.</span> ${safe(o)}</li>`).join('')}</ol>`
     : '<div class="lines"><div></div><div></div></div>'
   return `
     <div class="question">
@@ -140,9 +146,9 @@ function answerHtml(item) {
  * Pure string builder — exported for the plain-node export tests.
  *
  * @param {{ quiz: object, questions: object[] }} data
- * @param {{ includeAnswers?: boolean }} [opts]
+ * @param {{ includeAnswers?: boolean, schoolName?: string }} [opts]
  */
-export function buildNoteQuizPrintableHtml(data, { includeAnswers = false } = {}) {
+export function buildNoteQuizPrintableHtml(data, { includeAnswers = false, schoolName = '' } = {}) {
   const quiz = data?.quiz || {}
   const items = (Array.isArray(data?.questions) ? data.questions : []).map(printableQuestion)
   const totalMarks = items.reduce((s, q) => s + q.marks, 0)
@@ -169,7 +175,7 @@ export function buildNoteQuizPrintableHtml(data, { includeAnswers = false } = {}
 <title>${safe(quiz.title || 'Practice quiz')}${includeAnswers ? ' — Answer key' : ''}</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{font-family:"Times New Roman",Georgia,serif;color:#0f172a;background:#fff;font-size:12pt;line-height:1.5}
+  html,body{font-family:"Times New Roman",Georgia,serif;color:#0f172a;background:#fff;font-size:12pt;line-height:1.35}
   body{padding:22px 30px;max-width:210mm;margin:0 auto}
 
   .masthead{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid ${BRAND};padding-bottom:8px;margin-bottom:14px}
@@ -184,10 +190,12 @@ export function buildNoteQuizPrintableHtml(data, { includeAnswers = false } = {}
   .name-block{display:flex;justify-content:space-between;gap:16px;border:1px solid #94a3b8;padding:6px 10px;font-size:10.5pt;margin-bottom:12px}
   .instructions{background:#f8fafc;border-left:3px solid ${BRAND};padding:7px 12px;margin-bottom:14px;font-size:10.5pt;font-style:italic}
 
-  .question{margin-bottom:14px}
+  .question{margin-bottom:9px}
   .q-img{display:block;max-width:55%;max-height:220px;margin:6px 0 6px 18px}
-  .opts{list-style:none;margin:4px 0 0 18px}
-  .opts li{margin:2px 0}
+  .opts{list-style:none;margin:3px 0 0 18px;display:flex;flex-wrap:wrap}
+  .opts li{margin:1px 0;padding-right:10px;width:100%}
+  .opts-2 li{width:50%}
+  .opts-4 li{width:25%}
   .opt-letter{display:inline-block;min-width:22px;font-weight:700}
   .lines div{border-bottom:1px solid #94a3b8;height:24px;margin-left:18px}
   .score{text-align:right;font-weight:700;margin-top:18px}
@@ -208,7 +216,7 @@ export function buildNoteQuizPrintableHtml(data, { includeAnswers = false } = {}
 </style>
 </head>
 <body>
-  ${header(quiz, includeAnswers)}
+  ${header(quiz, includeAnswers, String(schoolName || '').trim())}
   ${content}
 </body>
 </html>`
@@ -231,11 +239,11 @@ export function noteQuizFileName(title, includeAnswers = false) {
  * answer key, as a real .pdf. Falls back to the print dialog if rendering
  * fails.
  */
-export async function downloadNoteQuizPdf(data, { attribution = false, includeAnswers = false } = {}) {
+export async function downloadNoteQuizPdf(data, { attribution = false, includeAnswers = false, schoolName = '' } = {}) {
   if (!data?.questions?.length) throw new Error('This quiz has no questions to print.')
-  return exporter.download(data, noteQuizFileName(data?.quiz?.title, includeAnswers), { attribution, includeAnswers })
+  return exporter.download(data, noteQuizFileName(data?.quiz?.title, includeAnswers), { attribution, includeAnswers, schoolName })
 }
 
-export function printNoteQuizPdf(data, { attribution = false, includeAnswers = false } = {}) {
-  return exporter.print(data, { attribution, includeAnswers })
+export function printNoteQuizPdf(data, { attribution = false, includeAnswers = false, schoolName = '' } = {}) {
+  return exporter.print(data, { attribution, includeAnswers, schoolName })
 }

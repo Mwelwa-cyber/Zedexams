@@ -4,7 +4,10 @@ import { MemoryRouter } from 'react-router-dom'
 
 // The draft manager runs for real; only its stores are stubbed, so these cover
 // what a teacher sees while a saved sheet loads and what is written on a switch.
-const store = vi.hoisted(() => ({ load: null }))
+const store = vi.hoisted(() => ({
+  load: null, device: [], documents: [], document: null,
+  profile: { loading: false, profile: {}, assignments: [], context: {} },
+}))
 
 vi.mock('../../../hooks/draft/draftIdbStore.js', () => ({
   writeLocalMirror: vi.fn(),
@@ -12,10 +15,12 @@ vi.mock('../../../hooks/draft/draftIdbStore.js', () => ({
   idbPutDraft: vi.fn(async () => {}),
   idbDeleteDraft: vi.fn(async () => {}),
   idbSweepExpired: vi.fn(async () => {}),
+  idbListDrafts: vi.fn(async () => store.device),
 }))
 vi.mock('../../../hooks/draft/draftCloudSync.js', () => ({
   saveDraftRemote: vi.fn(async () => 'synced'),
   deleteDraftRemote: vi.fn(async () => {}),
+  listDraftsRemote: vi.fn(async () => []),
   loadDraftMerged: vi.fn((args) => store.load(args)),
 }))
 vi.mock('../../../hooks/draft/draftTabLock.js', () => ({
@@ -31,6 +36,20 @@ vi.mock('../../../utils/teacherLibraryService', () => ({
   saveSbaMarkSheetGeneration: vi.fn(async () => 'g1'),
   saveSbaPlanGeneration: vi.fn(async () => 'g1'),
   isFreePlanTeacher: () => false,
+  listMyGenerations: vi.fn(async () => store.documents),
+  getGeneration: vi.fn(async () => store.document),
+}))
+vi.mock('../../teacherSettings', () => ({ useTeachingProfile: () => store.profile }))
+vi.mock('../../../shared/components/ImportFromClassListModal', () => ({
+  default: ({ onImport }) => (
+    <button type="button" onClick={() => onImport({
+      register: { className: '4 Red', grade: '4', year: 2026 },
+      entries: [{ id: 'a', fullName: 'Bwalya Tembo' }, { id: 'b', fullName: 'Chanda Phiri' }],
+    })}
+    >
+      pick 4 Red
+    </button>
+  ),
 }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../../../shared/components/StudioPageHeader', () => ({ default: () => null }))
@@ -46,7 +65,7 @@ vi.mock('../../../engines/export-engine/sbaPlannerToDocx', () => ({ downloadSbaP
 import SbaMarkTracker from './SbaMarkTracker.jsx'
 import SbaYearPlanner from './SbaYearPlanner.jsx'
 import { idbPutDraft } from '../../../hooks/draft/draftIdbStore.js'
-import { saveSbaMarkSheetGeneration } from '../../../utils/teacherLibraryService'
+import { saveSbaMarkSheetGeneration, saveSbaPlanGeneration } from '../../../utils/teacherLibraryService'
 
 const NOTHING = { draft: null, source: null, remoteVersions: [] }
 const firstName = () => screen.getByLabelText('Pupil 1 name')
@@ -55,6 +74,155 @@ beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
   store.load = async () => NOTHING
+  store.device = []
+  store.documents = []
+  store.document = null
+  store.profile = { loading: false, profile: {}, assignments: [], context: {} }
+  saveSbaMarkSheetGeneration.mockImplementation(async () => 'g1')
+})
+
+const draftOf = (over) => ({ schemaVersion: 1, savedAt: Date.now(), header: {}, generationId: null, ...over })
+const pupil = (name, marks = {}) => ({ id: name, name, marks })
+async function openTracker(path = '/?curriculum=cbc&subject=mathematics&grade=G4') {
+  render(<MemoryRouter initialEntries={[path]}><SbaMarkTracker /></MemoryRouter>)
+  await waitFor(() => expect(firstName()).toBeEnabled())
+}
+const firstMark = () => screen.getAllByRole('textbox', { name: /^Pupil 1 (?!name)|^Mwansa / })[0]
+
+describe('SBA sheets, one per class and year', () => {
+  it('asks before a new class name lands on a sheet with pupils, and a new sheet leaves the old one alone', async () => {
+    store.load = async ({ draftId }) => (draftId === 'sba_tracker-cbc-mathematics-G4'
+      ? { draft: draftOf({ header: { className: '4 Blue', year: '2026' }, pupils: [pupil('Mwansa')], generationId: 'g7' }), source: 'remote', remoteVersions: [] }
+      : NOTHING)
+    await openTracker()
+    await waitFor(() => expect(firstName()).toHaveValue('Mwansa'))
+    fireEvent.change(screen.getByLabelText('Class'), { target: { value: '4 Red' } })
+    fireEvent.blur(screen.getByLabelText('Class'))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Start a new sheet for 4 Red · 2026?')
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Start a new sheet' })) })
+    await waitFor(() => expect(firstName()).toBeEnabled())
+    expect(firstName()).toHaveValue('')
+    expect(screen.getByLabelText('Class')).toHaveValue('4 Red')
+    // The old class is still one tap away, under its own name.
+    expect(screen.getByRole('option', { name: '4 Blue · 2026' })).toBeInTheDocument()
+
+    fireEvent.change(firstName(), { target: { value: 'Tembo' } })
+    fireEvent.click(screen.getByRole('button', { name: /save to library/i }))
+    await waitFor(() => expect(saveSbaMarkSheetGeneration).toHaveBeenCalled())
+    expect(saveSbaMarkSheetGeneration.mock.calls.at(-1)[0].existingId).toBeNull()
+    await act(async () => { fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'english' } }) })
+    const written = idbPutDraft.mock.calls.map(([a]) => a).filter((a) => a.payload.pupils.some((p) => p.name === 'Tembo'))
+    expect(written.length).toBeGreaterThan(0)
+    for (const a of written) expect(a.draftId).toMatch(/^sba_tracker-cbc-mathematics-G4@.+/)
+  })
+
+  it('a spelling mistake in the class name can be changed on the same sheet', async () => {
+    store.load = async () => ({ draft: draftOf({ header: { className: '4 Bleu', year: '2026' }, pupils: [pupil('Mwansa')] }), source: 'remote', remoteVersions: [] })
+    await openTracker()
+    await waitFor(() => expect(screen.getByLabelText('Class')).toHaveValue('4 Bleu'))
+    fireEvent.change(screen.getByLabelText('Class'), { target: { value: '4 Blue' } })
+    fireEvent.blur(screen.getByLabelText('Class'))
+    fireEvent.click(screen.getByRole('button', { name: 'Change the name only' }))
+    expect(screen.getByLabelText('Class')).toHaveValue('4 Blue')
+    expect(firstName()).toHaveValue('Mwansa')
+  })
+
+  it('opens the library document in ?gen= and saves back to that document', async () => {
+    store.document = {
+      id: 'doc9', tool: 'sba_mark_sheet', status: 'complete', ownerUid: 't1',
+      output: { header: { curriculum: 'obc', subject: 'english', grade: 'G6', className: '6 Green', year: '2025' }, pupils: [{ name: 'Lungu', marks: {} }] },
+    }
+    render(<MemoryRouter initialEntries={['/?gen=doc9']}><SbaMarkTracker /></MemoryRouter>)
+    await waitFor(() => expect(firstName()).toHaveValue('Lungu'))
+    expect(screen.getByLabelText('Class')).toHaveValue('6 Green')
+    expect(screen.getByLabelText('Grade')).toHaveValue('G6')
+    await waitFor(() => expect(firstName()).toBeEnabled())
+    fireEvent.change(firstName(), { target: { value: 'Lungu M' } })
+    fireEvent.click(screen.getByRole('button', { name: /update in library/i }))
+    await waitFor(() => expect(saveSbaMarkSheetGeneration).toHaveBeenCalled())
+    expect(saveSbaMarkSheetGeneration.mock.calls[0][0].existingId).toBe('doc9')
+  })
+
+  it('says so when the saved sheet cannot be opened', async () => {
+    render(<MemoryRouter initialEntries={['/?gen=gone']}><SbaMarkTracker /></MemoryRouter>)
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not open that saved mark sheet')
+  })
+
+  it('a sheet whose draft has expired comes back from the library', async () => {
+    store.documents = [{ id: 'old1', tool: 'sba_mark_sheet', createdAt: 5, output: { header: { curriculum: 'cbc', subject: 'mathematics', grade: 'G4', className: '4 Blue', year: '2026' }, pupils: [{ name: 'Zulu', marks: {} }] } }]
+    await openTracker()
+    await waitFor(() => expect(firstName()).toHaveValue('Zulu'))
+  })
+
+  it('opens on the class in the Teaching Profile', async () => {
+    store.profile = { ...store.profile, assignments: [{ id: 'a1', isActive: true, grade: 'G6', subject: 'english', className: '6 Green', curriculumType: 'previous' }] }
+    render(<MemoryRouter><SbaMarkTracker /></MemoryRouter>)
+    await waitFor(() => expect(screen.getByLabelText('Class')).toHaveValue('6 Green'))
+    expect(screen.getByLabelText('Grade')).toHaveValue('G6')
+    expect(screen.getByLabelText('Subject')).toHaveValue('english')
+  })
+})
+
+describe('SBA marks and pupils', () => {
+  it('a mark that is too high stays as typed, is named, and is left out of the total and the saved copy', async () => {
+    await openTracker()
+    fireEvent.change(firstName(), { target: { value: 'Mwansa' } })
+    const box = firstMark()
+    fireEvent.change(box, { target: { value: '99' } })
+    expect(box).toHaveValue('99')
+    expect(box).toHaveAccessibleDescription(/^More than \d+$/)
+    expect(screen.getByText(/1 mark needs fixing/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /save to library/i }))
+    await waitFor(() => expect(saveSbaMarkSheetGeneration).toHaveBeenCalled())
+    expect(saveSbaMarkSheetGeneration.mock.calls[0][0].artifact.pupils).toEqual([{ name: 'Mwansa', marks: {} }])
+    fireEvent.change(box, { target: { value: '7' } })
+    expect(box).not.toHaveAccessibleDescription()
+  })
+
+  it('a row with marks and no name is named, not dropped', async () => {
+    await openTracker()
+    const box = firstMark()
+    fireEvent.change(box, { target: { value: '5' } })
+    fireEvent.blur(box)
+    expect(firstName()).toHaveValue('Pupil 1')
+  })
+
+  it('a removed pupil comes back with Undo, in the same place', async () => {
+    store.load = async () => ({ draft: draftOf({ pupils: [pupil('Mwansa'), pupil('Banda')] }), source: 'remote', remoteVersions: [] })
+    await openTracker()
+    await waitFor(() => expect(firstName()).toHaveValue('Mwansa'))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Mwansa' }))
+    expect(firstName()).toHaveValue('Banda')
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(firstName()).toHaveValue('Mwansa')
+  })
+
+  it('loads the names of a class, on its own sheet when another class is open', async () => {
+    store.load = async ({ draftId }) => (draftId === 'sba_tracker-cbc-mathematics-G4'
+      ? { draft: draftOf({ header: { className: '4 Blue', year: '2026' }, pupils: [pupil('Mwansa')] }), source: 'remote', remoteVersions: [] }
+      : NOTHING)
+    await openTracker()
+    await waitFor(() => expect(firstName()).toHaveValue('Mwansa'))
+    fireEvent.click(screen.getByRole('button', { name: /load a class/i }))
+    const pick = await screen.findByText('pick 4 Red')
+    await act(async () => { fireEvent.click(pick) })
+    await waitFor(() => expect(firstName()).toHaveValue('Bwalya Tembo'))
+    expect(screen.getByLabelText('Class')).toHaveValue('4 Red')
+    expect(screen.getByLabelText('Pupil 2 name')).toHaveValue('Chanda Phiri')
+    expect(screen.getByRole('option', { name: '4 Blue · 2026' })).toBeInTheDocument()
+  })
+
+  it('"Mark all done" in the Year Planner can be undone', async () => {
+    render(<MemoryRouter initialEntries={['/?curriculum=cbc&subject=mathematics&grade=G4']}><SbaYearPlanner /></MemoryRouter>)
+    const task = screen.getAllByLabelText(/ status$/)[0]
+    await waitFor(() => expect(task).toBeEnabled())
+    fireEvent.change(task, { target: { value: 'planned' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Mark all done' }))
+    expect(task).toHaveValue('marked')
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(task).toHaveValue('planned')
+    expect(saveSbaPlanGeneration).not.toHaveBeenCalled()
+  })
 })
 
 describe('SBA sheets and their saved drafts', () => {

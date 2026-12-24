@@ -24,7 +24,7 @@ import { toggleFocusActivity } from '../../lib/activityFocus.js'
  *
  * Prop contract matches what LessonPlanStudio used to hand StudioSidebar,
  * plus wizard-specific additions (onSaveExit, the "Set up for you" context
- * flags appliedContext/appliedWeekNumber — the card's CHIPS are always derived
+ * flag appliedContext and its wording, setupCard — the card's CHIPS are always derived
  * from the live studioState here, never from the raw suggestion that seeded it
  * — and the CONTROLLED "My lessons" overlay: its trigger lives in the studio
  * header's utility row so the page has one navigation cluster, but the panel
@@ -32,23 +32,24 @@ import { toggleFocusActivity } from '../../lib/activityFocus.js'
  * hasPlan/onViewPlan still drive Check's in-flow "view the plan you already
  * generated" button; the header carries the same target on every step).
  *
- * The Generate button always reads `generateLabel`. What it will DO when the
- * subtopic already has saved lessons (make the next one, or ask) is said in
- * words on the Check step, from `generateState` — it used to be folded into a
- * label that changed under the teacher's thumb.
+ * The Generate button reads `generateLabel`: the same words for a single
+ * lesson, and the number of the lesson it makes for a series. What it will DO
+ * when the subtopic already has saved lessons is said in words on the Check
+ * step, from `generateState` and `series`.
  */
 export function LessonPlanWizard({
   studioState,
   aiState,
-  seriesState,
   onGenerate,
-  onContinue,
-  onViewCompleted,
   isValid,
   generateLabel = 'Generate lesson plan',
   generateState = null,
   appliedContext = false,
-  appliedWeekNumber = null,
+  setupCard = null,
+  schemeOffer = null,
+  onUseSchemeOffer,
+  series = null,
+  onPickSeriesLesson,
   onDismissPlanContext,
   mappingNotice = '',
   dateHint = '',
@@ -153,7 +154,7 @@ export function LessonPlanWizard({
   const handleGenerateClick = useCallback(() => {
     if (isGenerating) return
     // Full-form validation: jump to the first incomplete step instead of
-    // firing a generation that the studio's own gate would refuse.
+    // firing a request that the studio's own gate would refuse.
     const firstBad = firstInvalidStep(studioState)
     if (firstBad !== -1) {
       const check = validateStep(firstBad, studioState)
@@ -202,28 +203,16 @@ export function LessonPlanWizard({
 
   const step = WIZARD_STEPS[currentStep]
 
-  // Series teaching progress belongs in the Progress overlay (CBC only).
-  const seriesProgress = curriculumMode === 'cbc'
-    ? {
-        lessonBreakdown,
-        completedCount: seriesState.completedCount,
-        completedLessons: seriesState.completedLessons,
-        seriesLoading: seriesState.seriesLoading,
-        onContinue,
-        onViewCompleted,
-      }
-    : null
-
   // ── "Set up for you" chips (single-source rule) ──
   // Derived from the LIVE studioState — the same state the form's selects
   // render — never from the raw planContext suggestion. Changing Class or
   // Subject in the form therefore updates the card automatically, so it can
   // never describe a different lesson than the form holds (the pre-rework
-  // bug). The Week chip is the one suggestion-owned datum, passed in only
-  // when the weekly forecast was actually applied.
+  // bug). The week, and whether the card may say "this week's lesson", come
+  // from setupCardText(), which checks them against the form on every render.
   const setupChips = appliedContext
     ? [
-        appliedWeekNumber ? { label: `Week ${appliedWeekNumber}`, variant: 'blue' } : null,
+        setupCard?.weekNumber ? { label: `Week ${setupCard.weekNumber}`, variant: 'blue' } : null,
         lessonDetails.grade ? { label: lessonDetails.grade } : null,
         lessonDetails.subject ? { label: cleanSubjectName(lessonDetails.subject) } : null,
         curriculumMode === 'cbc'
@@ -290,6 +279,7 @@ export function LessonPlanWizard({
           {contextCardVisible && (
             <div className="mb-3">
               <SetupForYouCard
+                title={setupCard?.title || 'Set up for you'}
                 chips={setupChips}
                 onChange={() => setChangingCurriculum(true)}
                 onDismiss={typeof onDismissPlanContext === 'function' ? onDismissPlanContext : null}
@@ -336,6 +326,8 @@ export function LessonPlanWizard({
                     onTopicChange={(value) => setTopicField('topic', value)}
                     onSubtopicChange={(value) => setTopicField('subtopic', value)}
                     onSubtopicRowLoaded={(row) => setTopicField('subtopicRow', row)}
+                    schemeOffer={schemeOffer}
+                    onUseSchemeOffer={onUseSchemeOffer}
                     selectedOutcomes={selectedOutcomes}
                     onToggleOutcome={toggleSelectedOutcome}
                     onSelectCompetence={(value) => setTopicField('competence', value)}
@@ -367,6 +359,8 @@ export function LessonPlanWizard({
                   onViewPlan={onViewPlan}
                   lessonMemory={lessonMemory}
                   generateState={generateState}
+                  series={series}
+                  onPickSeriesLesson={onPickSeriesLesson}
                   onUpdateFormat={setFormatOption}
                   onUpdateAdvanced={setAdvancedOption}
                   onUpdateSection={setSectionOption}
@@ -397,7 +391,7 @@ export function LessonPlanWizard({
         onBackToReview={() => goToStep(REVIEW_STEP)}
       />
 
-      {/* ── Progress overlay (Saved Lessons + Coverage + series progress) ── */}
+      {/* ── Progress overlay (Saved Lessons + Coverage) ── */}
       <ProgressPanel
         open={progressOpen}
         onClose={onCloseProgress}
@@ -410,7 +404,6 @@ export function LessonPlanWizard({
           setTopicField('subtopic', subtopic)
           goToStep(TOPIC_STEP)
         }}
-        seriesProgress={seriesProgress}
       />
     </div>
   )

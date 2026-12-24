@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
@@ -31,6 +31,7 @@ beforeEach(() => {
 vi.mock('../../../shared/hooks/useIsMobile', () => ({ default: () => true }))
 // Not part of the mobile IA under test, and it boots Firebase.
 vi.mock('../../teacherShell/components/TeacherTopBar', () => ({ default: () => <div data-testid="topbar" /> }))
+vi.mock('../../teacherShell/components/TeacherNotifications', () => ({ default: () => null }))
 vi.mock('../../teacherShell/hooks/useLoginSessionRecorder', () => ({ default: () => {} }))
 // The drawer's profile card belongs to the shell, so it shows the SIGNED-IN
 // teacher (auth) — not mockData's TEACHER, which only drives the page content.
@@ -90,7 +91,7 @@ describe('MobileDashboardView (via preview page)', () => {
     const bar = screen.getByRole('button', { name: /^This week/ })
     expect(bar).toHaveAttribute('aria-expanded', 'false')
     expect(bar).toHaveAccessibleName(/checklist 0 of 4 done/)
-    expect(screen.queryByText('This Week’s Checklist')).not.toBeInTheDocument()
+    expect(screen.queryByText('This week’s checklist')).not.toBeInTheDocument()
     expect(screen.queryByText('AI Recommendation')).not.toBeInTheDocument()
 
     // Every tool, in the All Teacher Tools panels, on the dashboard itself.
@@ -122,11 +123,11 @@ describe('MobileDashboardView (via preview page)', () => {
     expect(screen.getByText('Jemareen Academy')).toBeInTheDocument()
     expect(screen.getByText(/Term 2 · Week 10 of 14/)).toBeInTheDocument()
     expect(screen.getByText('18 teaching days left')).toBeInTheDocument()
-    expect(screen.getByText('This Week’s Checklist')).toBeInTheDocument()
+    expect(screen.getByText('This week’s checklist')).toBeInTheDocument()
     expect(screen.getByText('AI Recommendation')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /^This week/ }))
-    expect(screen.queryByText('This Week’s Checklist')).not.toBeInTheDocument()
+    expect(screen.queryByText('This week’s checklist')).not.toBeInTheDocument()
   })
 
   it('Calendar dock tab links to the School Calendar (/teacher/calendar)', () => {
@@ -142,24 +143,16 @@ describe('MobileDashboardView (via preview page)', () => {
     expect(register).toHaveAttribute('href', '/teacher/attendance')
   })
 
-  it('checklist shows at most two incomplete items; the full list opens in a sheet', async () => {
+  it('checklist shows every row, with nothing left behind a button', async () => {
     const user = userEvent.setup()
     renderMobile()
     await openWeek(user)
-    // Mock data: 4 items, 0 fully complete → overall count + first two only
-    const card = screen.getByRole('region', { name: 'This Week’s Checklist' })
-    expect(within(card).getByText('0 of 4 complete')).toBeInTheDocument()
-    expect(within(card).getByText('Weekly Forecast: 2 of 5 days')).toBeInTheDocument()
-    expect(within(card).getByText('Lesson Plans')).toBeInTheDocument()
-    expect(within(card).queryByText('Record of Work')).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: /View full checklist/ }))
-    const sheet = screen.getByRole('dialog', { name: 'This Week’s Checklist' })
-    expect(within(sheet).getByText('Record of Work')).toBeInTheDocument()
-    expect(within(sheet).getByText('Assessment Papers')).toBeInTheDocument()
-
-    await user.keyboard('{Escape}')
-    expect(screen.queryByRole('dialog', { name: 'This Week’s Checklist' })).not.toBeInTheDocument()
+    const card = screen.getByRole('region', { name: 'This week’s checklist' })
+    expect(within(card).getByText('0 of 4 done')).toBeInTheDocument()
+    for (const row of ['Weekly Forecast: 2 of 5 days', 'Lesson Plans', 'Assessment Papers', 'Record of Work']) {
+      expect(within(card).getByRole('link', { name: new RegExp(`^${row}`) })).toBeInTheDocument()
+    }
+    expect(within(card).queryByRole('button')).toBeNull()
   })
 
   it('AI recommendation is collapsed; tapping opens the detail sheet with actions', async () => {
@@ -187,7 +180,7 @@ describe('MobileDashboardView (via preview page)', () => {
     const sheet = screen.getByRole('dialog', { name: 'AI Recommendation' })
     await user.click(within(sheet).getByRole('button', { name: /Dismiss/ }))
     expect(screen.queryByText('Mathematics is not planned yet')).not.toBeInTheDocument()
-    expect(screen.getByText('You’re all caught up')).toBeInTheDocument()
+    expect(screen.getByText('No suggestions right now')).toBeInTheDocument()
     const stored = JSON.parse(localStorage.getItem(REC_HIDDEN_KEY))
     expect(stored['scheme-mathematics']).toBe('dismissed')
   })
@@ -197,6 +190,8 @@ describe('MobileDashboardView (via preview page)', () => {
     renderMobile()
     await user.click(screen.getByRole('button', { name: 'Search tools' }))
     const toolsScreen = screen.getByRole('dialog', { name: 'All Teacher Tools' })
+    // Opened to search, so the box is ready to type in.
+    expect(within(toolsScreen).getByLabelText('Search teacher tools')).toHaveFocus()
     // Grouped categories from the canonical registry
     for (const cat of ['Planning', 'Teaching Materials', 'Assessment', 'Planning & Setup']) {
       expect(within(toolsScreen).getByRole('tab', { name: cat })).toBeInTheDocument()
@@ -230,6 +225,7 @@ describe('MobileDashboardView (via preview page)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Open menu' }))
     expect(drawerRoot).toHaveClass('is-open')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Close menu' })).toHaveFocus())
     // Page behind must not scroll while open
     expect(document.body.style.overflow).toBe('hidden')
 
@@ -243,6 +239,7 @@ describe('MobileDashboardView (via preview page)', () => {
     await user.keyboard('{Escape}')
     expect(drawerRoot).not.toHaveClass('is-open')
     expect(document.body.style.overflow).toBe('')
+    expect(screen.getByRole('button', { name: 'Open menu' })).toHaveFocus()
   })
 
   it('drawer closes when a navigation item is selected', async () => {
@@ -296,8 +293,8 @@ describe('MobileDashboardView (via preview page)', () => {
     await user.click(screen.getByRole('button', { name: 'Retry' }))
     expect(retry).toHaveBeenCalledTimes(1)
     await openWeek(user)
-    expect(screen.queryByText(/No weekly plan yet/)).toBeNull()
-    expect(screen.queryByText('You’re all caught up')).toBeNull()
+    expect(screen.queryByText(/Nothing on your checklist/)).toBeNull()
+    expect(screen.queryByText('No suggestions right now')).toBeNull()
   })
 
   it('holiday row wraps instead of ellipsising, so the reopen date is never cut off', async () => {
@@ -320,5 +317,52 @@ describe('MobileDashboardView (via preview page)', () => {
     const row = screen.getByText(/School holiday · next term opens 9 September 2026/).closest('p')
     expect(row).toHaveClass('tdv2m-week-holiday')
     expect(row).toHaveClass('tdv2m-week-row')
+  })
+
+  const content = (props) => render(
+    <MemoryRouter>
+      <MobileDashboardContent
+        greeting={{ label: 'Good morning', name: 'Mahenga' }}
+        recommendations={[]}
+        checklist={[]}
+        {...props}
+      />
+    </MemoryRouter>,
+  )
+  const CHECKLIST = [{ id: 'a', label: 'Lesson Plans', done: 0, total: 5, to: '/teacher/lesson-plans/new' }]
+  const LAST = { title: 'Fractions', type: 'Lesson Plan', tool: 'lesson_plan', ago: '2d ago', to: '/teacher/library/p1' }
+
+  it('while loading, says nothing about the teacher’s work', async () => {
+    const user = userEvent.setup()
+    const { container } = content({ loading: true, lastOpened: null })
+    await openWeek(user)
+    expect(screen.queryByText('No suggestions right now')).toBeNull()
+    expect(screen.queryByText('Nothing on your checklist yet.')).toBeNull()
+    expect(screen.getByText('Loading your checklist…')).toBeInTheDocument()
+    // A tool that shows a count must not say NEW before the count is known.
+    const papers = screen.getByRole('link', { name: /^Assessments/ })
+    expect(papers.querySelector('.kind-new')).toBeNull()
+    expect(container.querySelector('.tws-pill.is-skeleton')).not.toBeNull()
+  })
+
+  it('has one row back to the last document', () => {
+    content({ lastOpened: LAST })
+    const row = screen.getByRole('link', { name: 'Open your last document: Fractions' })
+    expect(row).toHaveAttribute('href', '/teacher/library/p1')
+    expect(row).toHaveTextContent('Lesson Plan · Saved 2d ago')
+  })
+
+  it('in the holiday names the next term and shows no "0 of 1"', () => {
+    content({ holiday: true, checklistTitle: 'Get ready for Term 1', checklist: CHECKLIST })
+    const bar = screen.getByRole('button', { name: 'Get ready for Term 1' })
+    expect(bar).not.toHaveTextContent('0/1')
+  })
+
+  it('asks a teacher with no classes for them, and leaves the suggestions out', async () => {
+    const user = userEvent.setup()
+    content({ needsProfile: true })
+    expect(screen.getByRole('link', { name: /Add my classes/ })).toHaveAttribute('href', '/settings/teaching-profile')
+    await openWeek(user)
+    expect(screen.queryByText('AI Recommendation')).toBeNull()
   })
 })

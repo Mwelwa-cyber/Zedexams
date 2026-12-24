@@ -62,7 +62,7 @@ export const UNAVAILABLE_STUDIOS = Object.freeze({
     route: '/teacher/generate/rubric',
     status: 'retired',
     flag: null,
-    notice: 'This tool is no longer available.',
+    notice: 'The rubric tool is no longer offered. Rubrics you already made are still in My Library.',
     libraryLabel: 'Rubric (retired tool)',
   }),
   worksheet: Object.freeze({

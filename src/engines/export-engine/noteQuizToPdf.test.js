@@ -8,7 +8,7 @@
  *
  * Run: node src/engines/export-engine/noteQuizToPdf.test.js
  */
-import { buildNoteQuizPrintableHtml, printableQuestion, noteQuizFileName } from './noteQuizToPdf.js'
+import { buildNoteQuizPrintableHtml, printableQuestion, noteQuizFileName, optionColumns } from './noteQuizToPdf.js'
 
 let failures = 0
 function assert(cond, msg) {
@@ -43,6 +43,14 @@ assert(!paper.includes('class="answer-text"') && !paper.includes('Mango'), 'no a
 assert(!paper.includes('Answer key'), 'not labelled as an answer key')
 assert(paper.includes('/notes/mango.jpg'), 'pictures are printed')
 assert(paper.includes('Score: ______ / 5'), 'total marks summed from the questions')
+
+assert(!/CBC/.test(paper), 'no curriculum words: the quiz may be for either curriculum')
+assert(paper.includes('opts-2'), 'short choices print side by side')
+const schoolPaper = buildNoteQuizPrintableHtml(data, { schoolName: 'Kabulonga <Girls>' })
+assert(schoolPaper.includes('Kabulonga &lt;Girls&gt;'), 'the school name is on the paper, escaped')
+assert(optionColumns(['12', '14', '16', '18']) === 4, 'very short choices print four across')
+assert(optionColumns(['three quarters of it', 'two sixths']) === 2, 'short choices print two across')
+assert(optionColumns(['a very long choice that needs the whole width of the page', 'b']) === 1, 'long choices keep a line each')
 
 console.log('answer key (separate document)')
 const key = buildNoteQuizPrintableHtml(data, { includeAnswers: true })

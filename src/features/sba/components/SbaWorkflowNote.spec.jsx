@@ -70,4 +70,13 @@ describe('SbaWorkflowNote', () => {
     const { container } = renderNote()
     expect(container).toBeEmptyDOMElement()
   })
+
+  it('is one line on a phone until the teacher opens it', () => {
+    renderNote()
+    const steps = screen.getByRole('list')
+    expect(steps).toHaveClass('hidden', 'md:grid')
+    fireEvent.click(screen.getByRole('button', { name: 'Show the steps' }))
+    expect(steps).not.toHaveClass('hidden')
+    expect(screen.getByRole('button', { name: 'Hide the steps' })).toHaveAttribute('aria-expanded', 'true')
+  })
 })

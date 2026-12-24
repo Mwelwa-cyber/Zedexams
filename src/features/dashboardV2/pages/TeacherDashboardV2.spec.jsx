@@ -35,6 +35,7 @@ vi.mock('../../../contexts/AuthContext', () => ({
 }))
 // Reads Firestore and is not under test here.
 vi.mock('../../teacherShell/components/TeacherTopBar', () => ({ default: () => <div data-testid="topbar" /> }))
+vi.mock('../../teacherShell/components/TeacherNotifications', () => ({ default: () => null }))
 vi.mock('../../teacherShell/hooks/useLoginSessionRecorder', () => ({ default: () => {} }))
 vi.mock('../../../contexts/NotificationContext', () => ({
   useNotifications: () => ({ unreadCount: 0, open: false, setOpen: () => {} }),
@@ -141,7 +142,7 @@ describe('TeacherDashboardV2', () => {
     // The classic card workspace is the desktop surface
     expect(screen.getByRole('region', { name: 'Teacher Workspace' })).toBeInTheDocument()
     expect(screen.getByLabelText(/^Lesson Plans.*Open studio$/)).toBeInTheDocument()
-    expect(screen.getByText('Checklist Completion')).toBeInTheDocument()
+    expect(screen.getByText('This week’s checklist')).toBeInTheDocument()
     expect(screen.getByText('Feed & Status')).toBeInTheDocument()
     expect(screen.getByText('Recent Activity')).toBeInTheDocument()
     expect(screen.getByText(/Preview Mode — Changes are not live\./)).toBeInTheDocument()

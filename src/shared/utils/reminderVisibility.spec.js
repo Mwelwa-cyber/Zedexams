@@ -9,7 +9,7 @@ describe('isReminderSuppressedPath', () => {
   })
 
   it('suppresses marketing / auth / legal exact paths', () => {
-    for (const p of ['/', '/welcome', '/login', '/register', '/auth/action',
+    for (const p of ['/', '/welcome', '/login', '/register', '/auth/action', '/verify-email',
       '/pricing', '/plans', '/teachers', '/privacy', '/terms', '/status',
       '/blog', '/my-subscription']) {
       expect(isReminderSuppressedPath(p)).toBe(true)
@@ -26,7 +26,6 @@ describe('isReminderSuppressedPath', () => {
     expect(isReminderSuppressedPath('/share/quiz-1')).toBe(true)
     expect(isReminderSuppressedPath('/grade-7')).toBe(true)
     expect(isReminderSuppressedPath('/blog/study-tips')).toBe(true)
-    expect(isReminderSuppressedPath('/teacher/welcome-to-pro')).toBe(true)
     expect(isReminderSuppressedPath('/for-guardians')).toBe(true)
     expect(isReminderSuppressedPath('/for-guardians/request/abc')).toBe(true)
     expect(isReminderSuppressedPath('/guardian-unlock')).toBe(true)

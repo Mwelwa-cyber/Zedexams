@@ -13,6 +13,7 @@ const {
   extractKeywords,
   scoreTemplateDeterministic,
   meetsQualityFloor,
+  isEditOfReviewedPlan,
   mergeTemplateContent,
   shouldMerge,
   buildTemplateRecord,
@@ -177,6 +178,21 @@ test("meetsQualityFloor rejects a near-empty plan", () => {
   assert.ok(!meetsQualityFloor(thin), "thin plan should fail the floor");
   const rich = scoreTemplateDeterministic(anonymizeLessonPlan(richPlan));
   assert.ok(meetsQualityFloor(rich));
+});
+
+test("a plan is looked at once per topic, not on each edit", () => {
+  const saved = (plan, extra = {}) => ({plan, inputs: {}, meta: {}, library: {syllabus: "CBC"}, ...extra});
+  const edited = {...richPlan, lessonGoal: "Learners will find equivalent fractions with a paper strip."};
+  assert.strictEqual(isEditOfReviewedPlan(saved(richPlan), saved(edited)), true);
+  // New, or too thin to have been looked at before.
+  assert.strictEqual(isEditOfReviewedPlan(null, saved(richPlan)), false);
+  assert.strictEqual(isEditOfReviewedPlan(saved(null), saved(richPlan)), false);
+  assert.strictEqual(isEditOfReviewedPlan(saved({header: richPlan.header}), saved(richPlan)), false);
+  // Moved to another topic, or to the other curriculum.
+  const moved = {...richPlan, header: {...richPlan.header, topic: "4.6 Decimals", subtopic: "4.6.1 Tenths"}};
+  assert.strictEqual(isEditOfReviewedPlan(saved(richPlan), saved(moved)), false);
+  assert.strictEqual(
+    isEditOfReviewedPlan(saved(richPlan), saved(edited, {library: {syllabus: "OBC"}})), false);
 });
 
 test("mergeTemplateContent grafts a missing section from the weaker plan", () => {

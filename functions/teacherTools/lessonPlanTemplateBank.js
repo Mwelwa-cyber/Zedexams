@@ -419,6 +419,26 @@ function meetsQualityFloor(deterministic) {
   return deterministic && deterministic.score >= MIN_TEMPLATE_SCORE;
 }
 
+/**
+ * Is this save only an edit of a plan the bank has already looked at?
+ *
+ * The studio saves as the teacher types, and each changed save used to reach
+ * the AI review again. A plan is looked at once per topic: the first time it is
+ * complete enough, and again if it is moved to another topic.
+ *
+ * `before` / `after` are `{plan, inputs, meta, library}`; `before` is null for a
+ * new document.
+ */
+function isEditOfReviewedPlan(before, after) {
+  if (!before || !isObject(before.plan)) return false;
+  const seen = scoreTemplateDeterministic(anonymizeLessonPlan(before.plan));
+  if (!meetsQualityFloor(seen)) return false;
+  const coordsOf = (s) => extractTemplateCoords(s.plan, s.inputs || {}, s.meta || {}, s.library || {});
+  const was = coordsOf(before);
+  if (!was.subject || !was.topic) return false;
+  return templateDedupeKey(was) === templateDedupeKey(coordsOf(after));
+}
+
 // ── Preview + title ──────────────────────────────────────────────────────
 
 function truncate(text, max) {
@@ -559,6 +579,7 @@ module.exports = {
   extractKeywords,
   scoreTemplateDeterministic,
   meetsQualityFloor,
+  isEditOfReviewedPlan,
   MIN_TEMPLATE_SCORE,
   buildPreview,
   buildTitle,

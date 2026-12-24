@@ -179,6 +179,20 @@ describe('Lenco checkout step', () => {
     expect(capture).toHaveBeenCalledWith('lenco_quote_changed', { planId: 'pro_monthly' })
   })
 
+  it('a start with no clear answer is "not sure", never "failed", and Check again asks once more', async () => {
+    initiateLencoPayment.mockRejectedValueOnce(Object.assign(new Error('Service unavailable [503]'), { code: 'functions/unavailable' }))
+    openCheckout()
+    await waitFor(() => expect(screen.getByText(/until 12 August 2026/)).toBeInTheDocument())
+    fireEvent.change(phoneInput(), { target: { value: '0977740465' } })
+    fireEvent.click(payButton())
+    expect(await screen.findByText('We are not sure your payment started')).toBeInTheDocument()
+    expect(screen.queryByText(/Payment not completed/)).toBeNull()
+    expect(screen.queryByText(/503/)).toBeNull()
+    initiateLencoPayment.mockResolvedValue({ paymentId: 'p1', status: 'pending' })
+    fireEvent.click(screen.getByRole('button', { name: 'Check again' }))
+    await waitFor(() => expect(initiateLencoPayment).toHaveBeenCalledTimes(2))
+  })
+
   it('ignores a double-click on Pay: exactly one initiation request', async () => {
     let resolveInitiate
     initiateLencoPayment.mockImplementation(() => new Promise((res) => { resolveInitiate = res }))

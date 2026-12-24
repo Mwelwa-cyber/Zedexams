@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   getGeneration,
   deleteGeneration,
@@ -14,7 +14,8 @@ import {
   getItemPermissions,
   LIBRARY_ACCESS,
 } from '../../../utils/teacherLibraryService'
-import { LessonPlanView } from '../../lessonPlanStudio'
+import { LessonPlanDocumentPreview, LessonPlanView } from '../../lessonPlanStudio'
+import { cleanSubjectName } from '../../../shared/utils/subjectName'
 import { WorksheetView } from '../../worksheet'
 import {
   FlashcardsView,
@@ -41,6 +42,7 @@ import { buildAssessmentExportReadiness } from '../../../utils/assessmentExportR
 import { renderDiagramSvg } from '../../../curriculum/diagrams/diagramCatalog'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import useFocusTrap from '../../../hooks/useFocusTrap'
+import { useGoUp } from '../../../shared/hooks/useGoBack'
 import { downloadLessonPlanDocx } from '../../../engines/export-engine/lessonPlanToDocx'
 import { downloadLibraryItemViaServer } from '../../../utils/serverLibraryDownload'
 import { downloadWorksheetDocx } from '../../../engines/export-engine/worksheetToDocx'
@@ -70,8 +72,10 @@ import { downloadSbaTaskDocx } from '../../../engines/export-engine/sbaTaskToDoc
 import { downloadSbaTrackerDocx } from '../../../engines/export-engine/sbaTrackerToDocx'
 import { downloadSbaPlannerDocx } from '../../../engines/export-engine/sbaPlannerToDocx'
 import { buildSbaPlan } from '../../../utils/sbaPlanner'
-import { buildDownloadName } from '../../../utils/downloadFilename'
+import { buildDownloadName, gradeLabel } from '../../../utils/downloadFilename'
 import { resolvePlanPayload } from '../lib/planPayload'
+import { EDIT_LABELS, planOpensStudio, studioForDocument } from '../lib/studioForDocument'
+import { paperWithHeader, profileSchool } from '../lib/savedPaper'
 import { planWithSavedHeader } from '../../../utils/lessonPlanHeader'
 import { SchemeEditableTable } from '../../schemeOfWork'
 import { WeeklyForecastEditableTable } from '../../weeklyForecast'
@@ -125,6 +129,10 @@ const PDF_EXPORT_TOOLS = [
 export default function LibraryItemDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
+  // The list this page was opened from: the folder or search the teacher left,
+  // or the admin's own list when an admin opened it there.
+  const listPath = useLocation().pathname.startsWith('/admin/') ? '/admin/generations' : '/teacher/library'
+  const backToList = useGoUp(listPath)
   const { currentUser, userProfile, isAdmin } = useAuth()
   // A document whose studio is retired or withdrawn is still fully READABLE
   // and EXPORTABLE — nothing about it changes. What it loses is every route
@@ -168,6 +176,24 @@ export default function LibraryItemDetail() {
     item?.tool === 'flashcards' ? item?.id : null,
   )
 
+  const isMine = Boolean(item) && item.ownerUid === currentUser?.uid
+  const school = profileSchool(userProfile)
+  const isPaper = item?.tool === 'assessment' || item?.tool === 'exam_paper'
+  // A test paper as it prints: the school and the year filled in.
+  const paper = useMemo(
+    () => (isPaper ? paperWithHeader(item.output, { school, savedAt: item.createdAt }) : null),
+    [isPaper, item, school],
+  )
+
+  // A studio plan is drawn from the plan itself, as the studio and the download
+  // draw it. The saved `html` is the page as it looked on the day it was made.
+  const studioPlan = useMemo(
+    () => (item?.tool === 'lesson_plan' && !item.output && Array.isArray(item.data?.stages) && item.data.stages.length
+      ? { planJson: item.data, meta: lessonPlanExportMeta(item) }
+      : null),
+    [item],
+  )
+
   // Pro vs Premium access — Pro can download own generations only,
   // Premium can download / print / export everything.
   const permissions = getItemPermissions({
@@ -186,9 +212,10 @@ export default function LibraryItemDetail() {
     // Both guards must show a visible error — a silent return here is the
     // "Share link button does nothing" bug (both content-missing and signed-out
     // cases look identical to the teacher if we just return quietly).
+    if (hidesPupilNames(item.tool)) return
     if (!shareable) {
       setShareError(
-        'This document has no content to share. It may be a legacy format — please generate a new copy to get a shareable link.',
+        'This document is empty, so there is nothing to share. Make it again to get a link.',
       )
       return
     }
@@ -205,7 +232,7 @@ export default function LibraryItemDetail() {
         tool: item.tool,
         ownerUid: currentUser.uid,
         title: titleForGeneration(item).slice(0, 200),
-        plan: shareable,
+        plan: paper || shareable,
         subject: item.inputs?.subject || shareable?.header?.subject || null,
         grade: item.inputs?.grade || shareable?.header?.class || null,
         topic: item.inputs?.topic || shareable?.header?.topic || null,
@@ -288,7 +315,7 @@ export default function LibraryItemDetail() {
     if (ok) {
       setItem((prev) => ({ ...prev, adminResolved: true }))
     } else {
-      toast.error('Could not mark this generation resolved. Please try again.')
+      toast.error('Could not mark this resolved. Please try again.')
     }
   }
 
@@ -305,7 +332,7 @@ export default function LibraryItemDetail() {
   const canDuplicate = item
     && CLIENT_CREATED_TOOLS.includes(item.tool)
     && !!item.output
-    && item.ownerUid === currentUser?.uid
+    && isMine
 
   async function onDuplicate() {
     if (!item || duplicating) return
@@ -329,13 +356,15 @@ export default function LibraryItemDetail() {
     setConfirmingDelete(false)
     if (ok) {
       forgetCachedItem(currentUser?.uid, item.id)
-      navigate('/teacher/library')
+      backToList()
     } else {
       toast.error('Could not delete this item. Please try again.')
     }
   }
 
-  async function onExport() {
+  // `answers` is asked only of an SBA task, which has a learner copy and a
+  // teacher copy.
+  async function onExport({ answers = false } = {}) {
     // Studio-saved lesson plans keep their JSON under `data`, not `output`
     // (see resolvePlanPayload / onShare). Resolve the exportable payload the
     // same way so Word export works for them — a bare `!item.output` guard
@@ -346,7 +375,7 @@ export default function LibraryItemDetail() {
     // no console output — the teacher has no idea why the click was ignored.
     if (!exportable) {
       toast.error(
-        'This document has no exportable content. It may be a legacy format — please generate a new copy to download it.',
+        'This document is empty, so there is nothing to download. Make it again to get a copy.',
       )
       return
     }
@@ -367,6 +396,7 @@ export default function LibraryItemDetail() {
       year: item.inputs?.year ?? exportable?.header?.year,
       week: item.inputs?.weekNumber ?? exportable?.header?.weekNumber,
       extra: exportable?.header?.className,
+      variant: sbaCopyName(item.tool, answers),
       ext,
     })
 
@@ -440,8 +470,8 @@ export default function LibraryItemDetail() {
       recordExport(item.id, 'docx')
     } else if (item.tool === 'sba_task') {
       await downloadSbaTaskDocx(item.output, name(), {
-        includeAnswers: true,
-        schoolName: item.output?.header?.schoolName || userProfile?.school || userProfile?.schoolName || '',
+        includeAnswers: answers,
+        schoolName: item.output?.header?.schoolName || school,
       })
       recordExport(item.id, 'docx')
     } else if (item.tool === 'sba_mark_sheet') {
@@ -452,7 +482,7 @@ export default function LibraryItemDetail() {
       // same DOCX exporter the Assessment Studio uses, honouring the marking-key
       // toggle. assessmentToDocx (+ the heavy `docx` lib) is loaded on demand.
       const { downloadAssessmentDocx } = await import('../../../utils/assessmentToDocx')
-      const converted = aiPaperToStudioDoc(item.output, item.tool)
+      const converted = aiPaperToStudioDoc(paper, item.tool)
       const { doc, questions } = converted
       // The same readiness decision the studio makes. Exporting from the library
       // used to bypass every blocking rule — and a generated paper is exactly
@@ -478,12 +508,12 @@ export default function LibraryItemDetail() {
       recordExport(item.id, 'docx')
     } else if (item.tool === 'sba_plan') {
       const h = item.output?.header || {}
-      const plan = buildSbaPlan(h.subject, h.grade, item.output?.statuses || {})
+      const plan = buildSbaPlan(h.subject, h.grade, item.output?.statuses || {}, h.curriculum === 'cbc' ? 'cbc' : 'obc')
       if (plan) {
         await downloadSbaPlannerDocx({ ...plan, statuses: item.output?.statuses || {} }, h, name())
         recordExport(item.id, 'docx')
       } else {
-        toast.error('No SBA planner blueprint exists for this subject and grade, so there is nothing to export.')
+        toast.error('There is no SBA plan for this subject and grade, so there is nothing to download.')
       }
     }
     } catch (err) {
@@ -526,7 +556,7 @@ export default function LibraryItemDetail() {
     }
   }
 
-  async function onExportPdf() {
+  async function onExportPdf({ answers = false } = {}) {
     if (!permissions.canDownload) return
 
     if (item?.tool === 'lesson_plan') {
@@ -580,6 +610,7 @@ export default function LibraryItemDetail() {
       year: item.inputs?.year ?? item.output?.header?.year,
       week: item.inputs?.weekNumber ?? item.output?.header?.weekNumber,
       extra: item.output?.header?.className,
+      variant: sbaCopyName(item.tool, answers),
       ext,
     })
     // Library downloads are paid-only (permissions gate above), so no
@@ -598,11 +629,9 @@ export default function LibraryItemDetail() {
       } else if (item.tool === 'scheme_of_work') {
         await downloadSchemeOfWorkPdf(item.output, name('pdf'))
       } else if (item.tool === 'sba_task') {
-        // Teacher copy with the marking scheme — parity with the DOCX branch
-        // (the library's SbaTaskView always shows the marking scheme too).
         await downloadSbaTaskPdf(item.output, name('pdf'), {
-          includeAnswers: true,
-          schoolName: item.output?.header?.schoolName || userProfile?.school || userProfile?.schoolName || '',
+          includeAnswers: answers,
+          schoolName: item.output?.header?.schoolName || school,
         })
       }
       recordExport(item.id, 'pdf')
@@ -742,7 +771,11 @@ export default function LibraryItemDetail() {
   // AI draft. Reopens the saved scheme/forecast in the same editable table the
   // studio uses. Edit history rides inside output.meta (Firestore rules only
   // let the owner write `output`, so a top-level updatedAt would be rejected).
-  const canEditDoc = item && ['scheme_of_work', 'weekly_forecast'].includes(item.tool)
+  // It is what a teacher whose plan does not open the studio still has; everyone
+  // else edits in the document's own studio.
+  const studioLink = isMine && isAvailable(item.tool) ? studioForDocument(item) : ''
+  const editLink = studioLink && planOpensStudio(item.tool, userProfile, isAdmin) ? studioLink : ''
+  const canEditDoc = item && !editLink && ['scheme_of_work', 'weekly_forecast'].includes(item.tool)
 
   function startEditDoc() {
     if (!item?.output) return
@@ -784,9 +817,9 @@ export default function LibraryItemDetail() {
       <div className="min-h-screen p-8 flex items-center justify-center" style={{ background: 'var(--zt-surface)' }}>
         <div className="studio-card p-8 max-w-md text-center">
           <div className="text-5xl mb-3">⚠️</div>
-          <h2 className="studio-display" style={{ fontSize: 20, color: 'var(--zt-text)', marginBottom: 8 }}>Couldn’t load this item</h2>
+          <h2 className="studio-display" style={{ fontSize: 20, color: 'var(--zt-text)', marginBottom: 8 }}>Couldn’t load this document</h2>
           <p className="text-sm mb-4" style={{ color: 'var(--zt-text-muted)' }}>
-            Something went wrong loading this generation — it hasn’t been deleted. Check your connection and try again.
+            It hasn’t been deleted: we could not reach ZedExams. Check your connection and try again.
           </p>
           <div className="flex items-center justify-center gap-2">
             <button
@@ -796,9 +829,7 @@ export default function LibraryItemDetail() {
             >
               Try again
             </button>
-            <Link to="/teacher/library" className="studio-btn-ghost inline-block">
-              ← Back to library
-            </Link>
+            <BackToLibrary to={listPath} onBack={backToList} className="studio-btn-ghost inline-block" />
           </div>
         </div>
       </div>
@@ -812,17 +843,15 @@ export default function LibraryItemDetail() {
           <div className="text-5xl mb-3">🤷</div>
           <h2 className="studio-display" style={{ fontSize: 20, color: 'var(--zt-text)', marginBottom: 8 }}>Not found</h2>
           <p className="text-sm mb-4" style={{ color: 'var(--zt-text-muted)' }}>
-            This generation may have been deleted or belongs to another account.
+            This document was deleted, or it belongs to another account.
           </p>
-          <Link to="/teacher/library" className="studio-btn-ghost inline-block">
-            ← Back to library
-          </Link>
+          <BackToLibrary to={listPath} onBack={backToList} className="studio-btn-ghost inline-block" />
         </div>
       </div>
     )
   }
 
-  const meta = TOOL_META[item.tool] || { label: item.tool, icon: '📄' }
+  const meta = TOOL_META[item.tool] || { label: 'Document', icon: '📄' }
   // Non-null only for a tool that is no longer offered — "Rubric (retired
   // tool)" / "Worksheet (tool returning soon)".
   const retiredNote = retiredLabel(item.tool)
@@ -833,7 +862,7 @@ export default function LibraryItemDetail() {
       <div className="w-full">
         {/* Breadcrumb */}
         <nav className="mb-4 text-sm" style={{ color: 'var(--zt-text-muted)' }}>
-          <Link to="/teacher/library" className="hover:underline" style={{ color: 'var(--zt-text)', fontWeight: 700 }}>← My Library</Link>
+          <BackToLibrary to={listPath} onBack={backToList} className="inline-flex min-h-[44px] items-center hover:underline" style={{ color: 'var(--zt-text)', fontWeight: 700 }} />
         </nav>
 
         {/* Header */}
@@ -865,7 +894,7 @@ export default function LibraryItemDetail() {
               {titleForGeneration(item)}
             </h1>
             <div className="mt-1 text-xs flex flex-wrap gap-3" style={{ color: 'var(--zt-text-muted)' }}>
-              <span>{item.inputs?.grade || item.meta?.klass}</span>
+              <span>{gradeLabel(item.inputs?.grade || item.meta?.klass)}</span>
               <span>·</span>
               <span>{formatSubject(item.inputs?.subject || item.meta?.subject)}</span>
               <span>·</span>
@@ -907,16 +936,36 @@ export default function LibraryItemDetail() {
                 Show percentages
               </label>
             )}
-            <button
-              onClick={onExport}
-              disabled={!permissions.canDownload}
-              className="studio-btn-ghost disabled:opacity-50 disabled:cursor-not-allowed"
-              title={permissions.canDownload
-                ? 'Download a Word .docx copy'
-                : 'Premium only — upgrade to download library documents'}
-            >
-              📄 Export .docx
-            </button>
+            {editLink && (
+              <Link to={editLink} className="studio-btn-primary">✏️ {EDIT_LABELS[item.tool]}</Link>
+            )}
+            {item.tool === 'sba_task' ? [
+              ['Learner copy (Word)', () => onExport({ answers: false })],
+              ['Learner copy (PDF)', () => onExportPdf({ answers: false })],
+              ['Teacher copy with answers (Word)', () => onExport({ answers: true })],
+              ['Teacher copy with answers (PDF)', () => onExportPdf({ answers: true })],
+            ].map(([label, onClick]) => (
+              <button
+                key={label}
+                onClick={onClick}
+                disabled={!permissions.canDownload || !item.output}
+                className="studio-btn-ghost disabled:opacity-50 disabled:cursor-not-allowed"
+                title={permissions.canDownload ? undefined : 'Upgrade to download library documents'}
+              >
+                📄 {label}
+              </button>
+            )) : (
+              <button
+                onClick={() => onExport()}
+                disabled={!permissions.canDownload}
+                className="studio-btn-ghost disabled:opacity-50 disabled:cursor-not-allowed"
+                title={permissions.canDownload
+                  ? 'Download a Word .docx copy'
+                  : 'Premium only — upgrade to download library documents'}
+              >
+                📄 Export .docx
+              </button>
+            )}
             {(item.tool === 'mark_schedule' || item.tool === 'class_timetable') && (
               <button
                 onClick={onExportXlsx}
@@ -939,7 +988,7 @@ export default function LibraryItemDetail() {
             )}
             {item.tool === 'lesson_plan' && (item.output || item.data) && (
               <button
-                onClick={onExportPdf}
+                onClick={() => onExportPdf()}
                 disabled={!permissions.canDownload}
                 className="studio-btn-ghost disabled:opacity-50 disabled:cursor-not-allowed"
                 title={permissions.canDownload
@@ -951,7 +1000,7 @@ export default function LibraryItemDetail() {
             )}
             {item.tool === 'class_timetable' && (
               <button
-                onClick={onExportPdf}
+                onClick={() => onExportPdf()}
                 disabled={!permissions.canDownload}
                 className="studio-btn-ghost disabled:opacity-50 disabled:cursor-not-allowed"
                 title={permissions.canDownload
@@ -961,9 +1010,9 @@ export default function LibraryItemDetail() {
                 🖨️ Export PDF
               </button>
             )}
-            {PDF_EXPORT_TOOLS.includes(item.tool) && item.output && (
+            {PDF_EXPORT_TOOLS.includes(item.tool) && item.tool !== 'sba_task' && item.output && (
               <button
-                onClick={onExportPdf}
+                onClick={() => onExportPdf()}
                 disabled={!permissions.canDownload}
                 className="studio-btn-ghost disabled:opacity-50 disabled:cursor-not-allowed"
                 title={permissions.canDownload
@@ -985,16 +1034,16 @@ export default function LibraryItemDetail() {
                 🪪 Report cards
               </button>
             )}
-            <button
-              onClick={onShare}
-              disabled={sharing}
-              className="studio-btn-ghost disabled:opacity-50"
-              title={hidesPupilNames(item.tool)
-                ? 'Anyone with the link can view it. Pupil names are replaced with row numbers.'
-                : undefined}
-            >
-              {sharing ? '🔗 Publishing…' : '🔗 Share link'}
-            </button>
+            {/* A class's marks do not go on a public link. */}
+            {!hidesPupilNames(item.tool) && (
+              <button
+                onClick={onShare}
+                disabled={sharing}
+                className="studio-btn-ghost disabled:opacity-50"
+              >
+                {sharing ? '🔗 Publishing…' : '🔗 Share link'}
+              </button>
+            )}
             {item.tool === 'worksheet' && (
               <button
                 onClick={onExportAnswerKey}
@@ -1089,7 +1138,9 @@ export default function LibraryItemDetail() {
               {activeShares.length === 1 ? 'Share link active' : `${activeShares.length} share links active`}
             </p>
             <p className="text-emerald-800 text-xs mb-2">
-              Anyone with a link can view this (read-only). Revoke a link to stop it working immediately.
+              {hidesPupilNames(item.tool)
+                ? 'This link was made before. Class marks can no longer be shared by link, so turn it off with Revoke.'
+                : 'Anyone with a link can view this (read-only). Revoke a link to stop it working immediately.'}
             </p>
             <div className="space-y-2">
               {activeShares.map((s) => (
@@ -1150,16 +1201,16 @@ export default function LibraryItemDetail() {
         {/* Warning banner, if present */}
         {item.status === 'flagged' && item.errorMessage && (
           <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 px-4 py-3 text-sm">
-            ⚠️ This generation was flagged during validation. Please review
-            carefully before using.
+            ⚠️ Some parts of this document may be missing. Read it through before
+            you use it.
           </div>
         )}
 
         {item.status === 'failed' && (
           <div className="mb-4 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 px-4 py-3 text-sm">
             <p>
-              ⚠️ This generation failed: {item.errorMessage || 'unknown error'}.
-              Try regenerating from the same inputs.
+              ⚠️ This document could not be made{isAdmin && item.errorMessage ? `: ${item.errorMessage}` : ''}.
+              Please make it again.
             </p>
             {isAdmin && (
               <div className="mt-2">
@@ -1184,7 +1235,14 @@ export default function LibraryItemDetail() {
         {/* Content */}
         <div className="studio-card px-2 py-4 sm:p-5">
           {item.tool === 'lesson_plan' && item.output && <LessonPlanView plan={item.output} />}
-          {item.tool === 'lesson_plan' && !item.output && item.html && (
+          {studioPlan && (
+            <LessonPlanDocumentPreview
+              planJson={studioPlan.planJson}
+              meta={studioPlan.meta}
+              curriculumMode={studioPlan.meta.curriculumMode}
+            />
+          )}
+          {item.tool === 'lesson_plan' && !item.output && !studioPlan && item.html && (
             <LegacyStudioFrame html={item.html} />
           )}
           {item.tool === 'worksheet' && (
@@ -1227,7 +1285,7 @@ export default function LibraryItemDetail() {
             <SbaTaskView
               task={item.output}
               showAnswers
-              schoolName={item.output?.header?.schoolName || userProfile?.school || userProfile?.schoolName || ''}
+              schoolName={item.output?.header?.schoolName || school}
             />
           )}
           {item.tool === 'lesson_activities' && item.output && (
@@ -1238,12 +1296,12 @@ export default function LibraryItemDetail() {
           )}
           {item.tool === 'sba_mark_sheet' && item.output && <SbaTrackerView sheet={item.output} />}
           {item.tool === 'sba_plan' && item.output && <SbaPlanView plan={item.output} />}
-          {(item.tool === 'assessment' || item.tool === 'exam_paper') && item.output && (
-            <AssessmentPaperView assessment={item.output} tool={item.tool} showAnswers={showAnswers} />
+          {isPaper && paper && (
+            <AssessmentPaperView assessment={paper} tool={item.tool} showAnswers={showAnswers} />
           )}
-          {!item.output && !(item.tool === 'lesson_plan' && item.html) && (
+          {!item.output && !studioPlan && !(item.tool === 'lesson_plan' && item.html) && (
             <p className="text-sm theme-text-secondary italic">
-              This generation has no output to display.
+              There is nothing to show for this document.
             </p>
           )}
         </div>
@@ -1261,8 +1319,8 @@ export default function LibraryItemDetail() {
 
       <ConfirmDialog
         open={confirmingDelete}
-        title="Delete this generation?"
-        message="It will disappear from your library for good. This cannot be undone."
+        title="Delete this document?"
+        message={`“${titleForGeneration(item)}” will be removed from your library for good. This cannot be undone.`}
         confirmLabel="Delete"
         variant="danger"
         loading={deleting}
@@ -1319,6 +1377,29 @@ export default function LibraryItemDetail() {
         />
       )}
     </div>
+  )
+}
+
+/** Which copy of an SBA task a file is; '' for every other type. */
+function sbaCopyName(tool, answers) {
+  if (tool !== 'sba_task') return ''
+  return answers ? 'Teacher copy' : 'Learner copy'
+}
+
+/** A plain tap goes back to the list as the teacher left it; a new tab opens it. */
+function BackToLibrary({ to, onBack, ...rest }) {
+  return (
+    <Link
+      to={to}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return
+        e.preventDefault()
+        onBack()
+      }}
+      {...rest}
+    >
+      {to === '/teacher/library' ? '← My Library' : '← Back'}
+    </Link>
   )
 }
 
@@ -1478,7 +1559,8 @@ function lessonPlanExportMeta(item) {
 }
 
 function formatSubject(s) {
-  return String(s || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+  // The studio may have saved the syllabus document's own title.
+  return cleanSubjectName(s).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
 /** Format an ISO edit timestamp (output.meta.lastEditedAt) for display. */
@@ -1516,8 +1598,8 @@ function DocEditBar({ saving, onSave, onCancel, children }) {
 }
 
 /**
- * Render a Lesson Plan Studio doc saved as a pre-rendered `html` string with
- * the studio's CSS bundle and no `output` tree. It is mounted in an iframe so
+ * Render a lesson plan that has only a pre-rendered `html` string (a plan with
+ * its own data is drawn by LessonPlanDocumentPreview). It is mounted in an iframe so
  * the studio's global stylesheet doesn't leak into the React app.
  *
  * The sandbox grants allow-same-origin and NOT allow-scripts, and that pairing

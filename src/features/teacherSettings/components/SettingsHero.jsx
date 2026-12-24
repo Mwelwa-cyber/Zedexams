@@ -34,9 +34,10 @@ export default function SettingsHero() {
   const { userProfile, currentUser } = useAuth()
   const usage = useTeacherUsage(currentUser?.uid)
   // Classes / Subjects come from the Teaching Profile assignments (single
-  // source of truth); the hook degrades to an empty list on any read error,
-  // so teachingCounts falls back to the legacy flat teaching field.
-  const { assignments } = useTeachingProfile()
+  // source of truth). Until they are read — or when the read failed and there
+  // is nothing older to show — the number is not known, so it is a dash: a 0
+  // tells a teacher on a slow phone that their classes are gone.
+  const { assignments, loading: teachingLoading, error: teachingError } = useTeachingProfile()
 
   const displayName = userProfile?.displayName || ''
   const firstName = displayName.split(' ')[0] || 'Teacher'
@@ -45,14 +46,15 @@ export default function SettingsHero() {
   const planLabel = plan === 'free' ? 'Free plan' : `${PLAN_LABELS[plan] || 'Pro'} Teacher`
   const profile = normalizeTeacherProfile(userProfile?.teacherProfile)
   const counts = teachingCounts(userProfile, assignments)
+  const countOf = (n) => (teachingLoading || (teachingError && !n) ? '—' : n)
   const plansUsed = usage?.data?.used?.plans ?? null
   const school = userProfile?.school || ''
   const since = memberSince(userProfile, currentUser)
   const initial = (displayName || 'T').trim().charAt(0).toUpperCase()
 
   const stats = [
-    { label: 'Classes', value: counts.classes },
-    { label: 'Subjects', value: counts.subjects },
+    { label: 'Classes', value: countOf(counts.classes) },
+    { label: 'Subjects', value: countOf(counts.subjects) },
     { label: 'Lesson Plans', value: plansUsed ?? '—' },
   ]
 

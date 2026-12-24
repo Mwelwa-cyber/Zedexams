@@ -2,7 +2,8 @@
  * Template Bank — Cloud Functions (Firestore trigger + interaction callable).
  *
  *   lessonPlanTemplateOnWrite  (onDocumentWritten 'aiGenerations/{genId}')
- *     Fires whenever a teacher saves/updates a lesson plan. It anonymises the
+ *     Fires when a teacher saves a lesson plan (once per plan and topic: later
+ *     edits are not looked at again, isEditOfReviewedPlan). It anonymises the
  *     plan, scores it, runs an AI review, and either CREATES a new template in
  *     `lessonPlanTemplates` or MERGES it into the existing template for the
  *     same curriculum coordinates (grade + subject + topic + subtopic). Teachers
@@ -36,6 +37,7 @@ const {
   extractKeywords,
   scoreTemplateDeterministic,
   meetsQualityFloor,
+  isEditOfReviewedPlan,
   buildPreview,
   buildTitle,
   mergeTemplateContent,
@@ -281,11 +283,16 @@ function createLessonPlanTemplateOnWrite(anthropicApiKeySecret) {
         const plan = planFromGeneration(gen);
         if (!plan) return;
 
-        // Re-run only when the teaching content actually changed.
+        // Re-run only when the teaching content actually changed, and not for
+        // each edit of a plan the bank has already looked at.
         const before = event.data.before;
         if (before && before.exists) {
-          const prevPlan = planFromGeneration(before.data());
+          const prev = before.data();
+          const prevPlan = planFromGeneration(prev);
           if (prevPlan && contentSignature(prevPlan) === contentSignature(plan)) return;
+          // A version that was not finished yet was never looked at.
+          const prevDone = !prev.status || prev.status === "complete";
+          if (prevDone && isEditOfReviewedPlan({...prev, plan: prevPlan}, {...gen, plan})) return;
         }
 
         let apiKey = null;

@@ -1,15 +1,16 @@
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import Button from '../../shared/components/Button'
 import Icon from '../../shared/components/Icon'
 import FullScreenLoader from '../../shared/components/FullScreenLoader'
 import { Sparkles, ArrowLeft } from '../../shared/components/icons'
 import LearnerGradeGate from './LearnerGradeGate'
-import { resolveLearnerPortalDenial } from './learnerPortalDenial'
+import { resolveLearnerPortalDenial, teacherTwinFor } from './learnerPortalDenial'
 
 export default function LearnerOnlyRoute({ children }) {
   const { userProfile, loading, authReady, isAdmin, isLearner, isTeacher, canAccessLearnerPortal } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
 
   // Wait for auth AND the profile before evaluating role. `authReady` first:
   // every role flag below is derived from a profile that cannot exist before
@@ -33,6 +34,10 @@ export default function LearnerOnlyRoute({ children }) {
   // fully separate, so a teacher account can never access the learner side.
   if (!isTeacher && canAccessLearnerPortal) return children
 
+  // A learner page with a teacher page of the same kind: go straight there.
+  const twin = isTeacher ? teacherTwinFor(pathname) : null
+  if (twin) return <Navigate to={twin} replace />
+
   // Blocked. WHO is blocked decides both the words and the way out: this card
   // used to be written for a teacher and shown to everyone the guard turned
   // away, so a parent was told their account was a teacher's and given a
@@ -41,7 +46,8 @@ export default function LearnerOnlyRoute({ children }) {
   const denial = resolveLearnerPortalDenial({ role: userProfile?.role, isTeacher })
 
   return (
-    <div className="min-h-screen theme-bg flex items-center justify-center p-6 relative">
+    // A teacher's card covers the learner menu, which has nothing for them.
+    <div className={`${isTeacher ? 'fixed inset-0 z-[70] overflow-y-auto' : 'relative min-h-screen'} theme-bg flex items-center justify-center p-6`}>
       <div className="theme-card border theme-border rounded-3xl shadow-xl w-full max-w-md p-8 text-center">
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-700">
           <Icon as={Sparkles} size="lg" strokeWidth={2.1} />

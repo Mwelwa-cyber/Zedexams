@@ -2,10 +2,9 @@ import { useEffect, useRef } from 'react'
 import { X } from 'lucide-react'
 import { SubtopicLessonsPanel } from '../sections/SubtopicLessonsPanel.jsx'
 import { CoveragePanel } from '../sections/CoveragePanel.jsx'
-import { TeachingProgressPanel } from '../sections/TeachingProgressPanel.jsx'
 
 /**
- * ProgressPanel — Saved Lessons + Curriculum Coverage (+ series progress),
+ * ProgressPanel — Saved Lessons + Curriculum Coverage,
  * moved OUT of the creation flow into an on-demand overlay: a bottom sheet on
  * phones, a right-hand side panel at md+ (see .lpw-sheet in lessonStudio.css).
  *
@@ -19,8 +18,6 @@ import { TeachingProgressPanel } from '../sections/TeachingProgressPanel.jsx'
  *   coverageState  : { loading, coverage } from useCoverageAnalysis
  *   grade, subject : current selection (gates CoveragePanel)
  *   onSelectGap    : (topic, subtopic) => void — jump the form to a gap
- *   seriesProgress : null | { lessonBreakdown, completedCount, completedLessons,
- *                    seriesLoading, onContinue, onViewCompleted } (CBC series only)
  */
 export function ProgressPanel({
   open,
@@ -30,7 +27,6 @@ export function ProgressPanel({
   grade = '',
   subject = '',
   onSelectGap,
-  seriesProgress = null,
 }) {
   const closeRef = useRef(null)
 
@@ -86,8 +82,8 @@ export function ProgressPanel({
               <SubtopicLessonsPanel {...lessonMemory} />
               {!lessonMemory.subtopicName && (
                 <p className="px-4 pt-3 text-[12px] font-semibold text-ink-muted">
-                  Choose a topic and subtopic to see the lessons you have
-                  already created for it.
+                  Choose a topic and subtopic to see the lesson plans you have
+                  made for it.
                 </p>
               )}
 
@@ -102,18 +98,6 @@ export function ProgressPanel({
                   onClose?.()
                 }}
               />
-
-              {/* Series teaching progress (CBC series mode only). */}
-              {seriesProgress && (
-                <TeachingProgressPanel
-                  lessonBreakdown={seriesProgress.lessonBreakdown}
-                  completedCount={seriesProgress.completedCount}
-                  completedLessons={seriesProgress.completedLessons}
-                  seriesLoading={seriesProgress.seriesLoading}
-                  onContinue={seriesProgress.onContinue}
-                  onViewCompleted={seriesProgress.onViewCompleted}
-                />
-              )}
             </>
           )}
         </div>

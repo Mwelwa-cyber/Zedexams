@@ -21,6 +21,9 @@ vi.mock('../../../utils/teacherTools', () => ({
   TEACHER_LANGUAGES: [{ value: 'english', label: 'English' }],
 }))
 
+const teaching = vi.hoisted(() => ({ value: { loading: false, profile: {}, assignments: [], context: {} } }))
+vi.mock('../../teacherSettings', () => ({ useTeachingProfile: () => teaching.value }))
+
 // AuthContext + the generation gate are stubbed to "allowed" so the studio's
 // own behaviour is what's under test (and firebase/config stays out of jsdom).
 vi.mock('../../../contexts/AuthContext', () => ({
@@ -87,6 +90,7 @@ function getGenerateButton() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  teaching.value = { loading: false, profile: {}, assignments: [], context: {} }
 })
 
 afterEach(() => {
@@ -210,5 +214,31 @@ describe('SbaTaskStudio — the work it opens', () => {
     const button = (await screen.findAllByRole('button', { name: /docx|word/i }))[0]
     await act(async () => { fireEvent.click(button) })
     expect(downloadSbaTaskDocx.mock.calls[0][1]).toMatch(/^Grade 5 Mathematics SBA Task/)
+  })
+})
+
+describe('SbaTaskStudio — starts on the teacher\'s own class', () => {
+  beforeEach(() => localStorage.clear())
+  it('takes the grade, subject and curriculum from the Teaching Profile and the term from the calendar', () => {
+    teaching.value = {
+      loading: false, profile: {}, context: { termNumber: 2 },
+      assignments: [{ id: 'a', isActive: true, grade: 'G6', subject: 'social_studies', curriculumType: 'previous' }],
+    }
+    renderStudio()
+    expect(screen.getByLabelText('Grade')).toHaveValue('G6')
+    expect(screen.getByLabelText('Subject')).toHaveValue('social_studies')
+    expect(screen.getByLabelText('Term')).toHaveValue('Term 2')
+  })
+
+  it('leaves a form the teacher has already changed alone when the profile arrives late', () => {
+    const { rerender } = renderStudio()
+    fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'mathematics' } })
+    teaching.value = {
+      loading: false, profile: {}, context: { termNumber: 2 },
+      assignments: [{ id: 'a', isActive: true, grade: 'G5', subject: 'science', curriculumType: 'cbc' }],
+    }
+    rerender(<MemoryRouter><SbaTaskStudio /></MemoryRouter>)
+    expect(screen.getByLabelText('Subject')).toHaveValue('mathematics')
+    expect(screen.getByLabelText('Grade')).toHaveValue('G4')
   })
 })

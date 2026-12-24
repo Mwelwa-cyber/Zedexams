@@ -7,6 +7,7 @@ import AppProviders from './app/providers/AppProviders'
 import ErrorBoundary from './shared/components/ErrorBoundary'
 import { initNativeShell } from './utils/nativeShell'
 import { initKeyboardAvoidance } from './utils/keyboardAvoidance'
+import { installPopGuard } from './shared/utils/navHistoryCore.js'
 import { initSentry } from './utils/sentry'
 import { initAnalytics, capture as captureAnalytics } from './utils/analytics'
 import { initClientErrorReporting, reportClientError } from './utils/clientErrorReporting'
@@ -15,6 +16,9 @@ import { bootstrapCurriculumCatalogue } from './config/curriculumCatalogBootstra
 // detected language is in place for the first render. Side-effect
 // import; the singleton is consumed via useTranslation() in components.
 import './i18n'
+// Puts the saved text size, contrast and motion on <body> for every page (it
+// applies itself when loaded). public/boot.js does the same before first paint.
+import './utils/accessibility'
 import './index.css'
 // The loading system (tokens + top line + skeletons + button states). Global
 // because its `:root` tempo/easing tokens are read from several stylesheets,
@@ -22,6 +26,9 @@ import './index.css'
 import './shared/styles/zxLoading.css'
 
 initNativeShell()
+// Before the router mounts, so a page with unsaved typing hears the browser's
+// back button first and can ask (navHistoryCore.setPopGuard).
+installPopGuard()
 // Phones and the Android app: keep the box being typed in above the keyboard.
 initKeyboardAvoidance()
 // Sentry is a support-triage error sink, not part of first paint, so its

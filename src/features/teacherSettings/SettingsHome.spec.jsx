@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import SettingsHome from './SettingsHome'
 import { SETTINGS_SECTIONS, ALL_SETTINGS_ROWS } from './settingsSections'
+import { getTeachingProfile, listAssignments } from '../../utils/teachingProfileService'
 
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: vi.fn(() => ({
@@ -76,7 +77,7 @@ describe('SettingsHome', () => {
       )
       expect(hit, `row link for ${row.id}`).toBeTruthy()
     }
-    expect(ALL_SETTINGS_ROWS).toHaveLength(16)
+    expect(ALL_SETTINGS_ROWS).toHaveLength(14)
   })
 
   it('shows the hero with greeting, plan badge, school and stats', () => {
@@ -93,6 +94,33 @@ describe('SettingsHome', () => {
       'href',
       '/settings/profile',
     )
+  })
+
+  const stat = (label) => screen.getByText(label).closest('.tset-hero__stat')
+
+  it('shows a dash for classes and subjects until they are read, then the numbers', async () => {
+    let finish
+    listAssignments.mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+    renderHome()
+    expect(within(stat('Classes')).getByText('—')).toBeInTheDocument()
+    expect(within(stat('Subjects')).getByText('—')).toBeInTheDocument()
+    finish([
+      { id: 'a', grade: 'G5', subject: 'english', className: '5A', isActive: true },
+      { id: 'b', grade: 'G5', subject: 'mathematics', className: '5B', isActive: true },
+      { id: 'c', grade: 'G6', subject: 'mathematics', className: '6A', isActive: true },
+    ])
+    expect(await within(stat('Classes')).findByText('3')).toBeInTheDocument()
+    expect(within(stat('Subjects')).getByText('2')).toBeInTheDocument()
+  })
+
+  it('never reads a failed load as no classes', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    getTeachingProfile.mockRejectedValueOnce(new Error('offline'))
+    listAssignments.mockRejectedValueOnce(new Error('offline'))
+    renderHome()
+    // This teacher's older saved list is still there to show.
+    expect(await within(stat('Classes')).findByText('2')).toBeInTheDocument()
+    expect(within(stat('Classes')).queryByText('0')).toBeNull()
   })
 
   it('renders the tip strip and no dashboard artifacts', () => {

@@ -36,6 +36,20 @@ describe('SchoolCalendar CountdownChip', () => {
   })
 })
 
+describe('SchoolCalendar this week', () => {
+  it('says the week of the term and the teaching days left on the current term only', () => {
+    render(<SchoolCalendar />)
+    // 11 July 2026 is 61 days after 11 May: week 9.
+    expect(screen.getAllByText(/^Week 9 of \d+ · \d+ teaching days left$/)).toHaveLength(1)
+  })
+
+  it('labels today, and says a term that has not opened is coming up', () => {
+    render(<SchoolCalendar />)
+    expect(screen.getByText(/^Today: Saturday/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Third Term/ })).toHaveTextContent('Coming up')
+  })
+})
+
 describe('SchoolCalendar after the last term of the year', () => {
   afterAll(() => vi.setSystemTime(PINNED_DATE))
 

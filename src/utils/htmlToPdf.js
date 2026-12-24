@@ -22,6 +22,9 @@ import { apiUrl, isNativePlatform } from './runtime.js'
 // documents (e.g. the class attendance register) render at the long edge.
 const A4_WIDTH_PX = 794
 const A4_LANDSCAPE_WIDTH_PX = 1123
+// About 10mm at 96dpi: the white space kept where a document runs on to
+// another page.
+const PAGE_MARGIN_PX = 38
 
 let _libsPromise = null
 function loadLibs() {
@@ -42,50 +45,94 @@ function loadLibs() {
 const delay = (ms) => new Promise((r) => setTimeout(r, ms))
 
 /**
- * html2canvas rasterises the whole document into one flat bitmap, so the print
- * CSS that keeps a question/passage/table on one page (`page-break-inside:
- * avoid`) and the explicit `.pagebreak` divs (`page-break-after: always`) are
- * lost — the bitmap has no idea where a block starts or ends. We re-derive
- * those intentions from the live DOM here, in CANVAS pixels, so the paginator
- * can cut in the gaps between blocks instead of straight through a question.
+ * html2canvas finds a font's baseline by putting a 1px <img> in OUR page, and
+ * Tailwind makes every <img> display:block. The baseline then came out one
+ * line too low and every word in the PDF sat on the line under it. This keeps
+ * that one image inline while the picture is drawn. Returns the undo.
+ */
+export function keepBaselineProbeInline(doc) {
+  const style = doc.createElement('style')
+  style.setAttribute('data-pdf-baseline', '')
+  style.textContent = 'body > div > img[src^="data:image/gif;base64,"]{display:inline !important}'
+  doc.head.appendChild(style)
+  return () => style.remove()
+}
+
+/**
+ * html2canvas turns the whole document into one tall picture, which has no
+ * idea where a question, a table row or a line of text begins or ends. We read
+ * that from the live page here, in picture pixels, so the pages can be cut in
+ * the gaps.
  *
  * Returns:
- *   atomic — [{top, bottom}] for each top-level "keep together" block.
- *   forced — [y] where the layout asked for a hard page break.
- * Both are best-effort; on any failure we hand back empties and the caller
- * degrades to fixed-height slicing (the previous behaviour).
+ *   atomic — [{top, bottom}] blocks to keep whole (each fits on one page).
+ *   lines  — [{top, bottom}] of every line of text and every picture.
+ *   forced — [y] where the layout asked for a new page.
+ *   tables — [{headTop, headBottom, bottom}] tables whose heading row is drawn
+ *            again when they run on to another page.
+ *   contentBottom — where the last visible thing ends (0 when unknown).
+ * Best-effort: on any failure everything is empty and the pages are cut at a
+ * fixed height.
  */
-function collectBreakGeometry(idoc, scale) {
-  const empty = { atomic: [], forced: [] }
+function collectBreakGeometry(idoc, scale, pageHeightPx) {
+  const empty = { atomic: [], lines: [], forced: [], tables: [], contentBottom: 0 }
   try {
     const win = idoc.defaultView
     if (!win || typeof win.getComputedStyle !== 'function') return empty
-    const bodyTop = idoc.body.getBoundingClientRect().top
-    const toY = (clientY) => Math.round((clientY - bodyTop) * scale)
+    // The picture starts at the top of the document, not of the body.
+    const toY = (clientY) => Math.round(clientY * scale)
+    const box = (r) => ({ top: toY(r.top), bottom: toY(r.bottom) })
     const all = Array.from(idoc.body.querySelectorAll('*'))
 
-    const avoidEls = all.filter((el) => {
-      const cs = win.getComputedStyle(el)
-      return cs.breakInside === 'avoid' || cs.pageBreakInside === 'avoid'
-    })
-    // Keep only the outermost avoid blocks — a table inside an avoided question
-    // is already covered by the question; nested intervals just confuse the cut.
-    const atomic = avoidEls
-      .filter((el) => !avoidEls.some((other) => other !== el && other.contains(el)))
-      .map((el) => {
-        const r = el.getBoundingClientRect()
-        return { top: toY(r.top), bottom: toY(r.bottom) }
-      })
-      .filter((b) => b.bottom > b.top)
+    const lines = []
+    const walker = idoc.createTreeWalker(idoc.body, win.NodeFilter.SHOW_TEXT)
+    const range = idoc.createRange()
+    while (walker.nextNode()) {
+      if (!walker.currentNode.nodeValue.trim()) continue
+      range.selectNodeContents(walker.currentNode)
+      for (const r of range.getClientRects()) if (r.height > 0 && r.width > 0) lines.push(box(r))
+    }
 
+    const keep = []
     const forced = []
+    const tables = []
+    let contentBottom = 0
     for (const el of all) {
       const cs = win.getComputedStyle(el)
-      const r = el.getBoundingClientRect()
-      if (cs.breakAfter === 'page' || cs.pageBreakAfter === 'always') forced.push(toY(r.bottom))
-      if (cs.breakBefore === 'page' || cs.pageBreakBefore === 'always') forced.push(toY(r.top))
+      const tag = el.tagName
+      const b = box(el.getBoundingClientRect())
+      if (cs.breakAfter === 'page' || cs.pageBreakAfter === 'always') forced.push(b.bottom)
+      if (cs.breakBefore === 'page' || cs.pageBreakBefore === 'always') forced.push(b.top)
+      if (b.bottom <= b.top) continue
+      const isPicture = /^(img|svg|canvas)$/i.test(tag)
+      if (isPicture) lines.push(b)
+      const paints = isPicture || parseFloat(cs.borderBottomWidth) > 0 ||
+        !/^(transparent|rgba\(\d+, \d+, \d+, 0\)|rgb\(255, 255, 255\))$/.test(cs.backgroundColor)
+      if (paints) contentBottom = Math.max(contentBottom, b.bottom + scale)
+
+      const avoid = cs.breakInside === 'avoid' || cs.pageBreakInside === 'avoid'
+      // A short table row stays whole even when the layout did not ask.
+      const shortRow = tag === 'TR' && b.bottom - b.top < pageHeightPx * 0.25
+      if (avoid || shortRow) keep.push({ el, ...b })
+      // A heading is never left alone at the foot of a page.
+      if (/^H[1-6]$/.test(tag)) keep.push({ el, top: b.top, bottom: b.bottom + Math.round(28 * scale) })
+      if (tag === 'THEAD') {
+        const table = el.closest('table')
+        const firstRow = table && table.tBodies[0] && table.tBodies[0].rows[0]
+        const rowBottom = firstRow ? box(firstRow.getBoundingClientRect()).bottom : b.bottom
+        keep.push({ el, top: b.top, bottom: rowBottom })
+        if (table) tables.push({ headTop: b.top, headBottom: b.bottom, bottom: box(table.getBoundingClientRect()).bottom })
+      }
     }
-    return { atomic, forced: forced.filter((y) => y > 0) }
+    for (const l of lines) contentBottom = Math.max(contentBottom, l.bottom + scale)
+
+    // A block taller than a page cannot be kept whole, so it is left out and
+    // the rows and lines inside it decide where to cut.
+    const fits = keep.filter((k) => k.bottom - k.top <= pageHeightPx * 0.9)
+    const atomic = fits
+      .filter((k) => !fits.some((o) => o.el !== k.el && o.top <= k.top && o.bottom >= k.bottom && o.el.contains(k.el)))
+      .map(({ top, bottom }) => ({ top, bottom }))
+    return { atomic, lines, forced: forced.filter((y) => y > 0), tables, contentBottom }
   } catch {
     return empty
   }
@@ -174,26 +221,88 @@ export async function waitForAssets(doc, { originals = new Map(), timeout = 6000
  *   - The final page always runs to the bottom of the canvas.
  *   - An explicit page break inside the page wins outright.
  *   - Otherwise the page bottom is pulled up above any block that would
- *     straddle `limit`, so that block flows onto the next page intact.
+ *     straddle it, so that block flows onto the next page intact.
+ *   - Then it is nudged above any line of text it would cut through, unless
+ *     that would cost a large part of the page.
  *   - A block taller than a page (top at/above the page top) can't be saved,
  *     so the hard cut at `limit` stands — callers must still guard against a
  *     zero-progress result for fully-degenerate input.
  *
  * @returns {number} the canvas-pixel Y at which to end the page.
  */
-export function chooseSliceBottom({ sliceTop, limit, canvasHeight, atomic = [], forced = [] }) {
+export function chooseSliceBottom({ sliceTop, limit, canvasHeight, atomic = [], lines = [], forced = [] }) {
   if (limit >= canvasHeight) return canvasHeight
   const forcedCut = forced
     .filter((y) => y > sliceTop && y <= limit)
     .sort((a, b) => a - b)[0]
   if (forcedCut != null) return forcedCut
-  let cut = limit
-  for (const blk of atomic) {
-    if (blk.top > sliceTop && blk.top < limit && blk.bottom > limit && blk.top < cut) {
-      cut = blk.top
+  // Moving the cut up can make it land in another block beside the first one,
+  // so repeat until it is clear of all of them.
+  const clearOf = (blocks, from) => {
+    let cut = from
+    for (let moved = true; moved;) {
+      moved = false
+      for (const blk of blocks) {
+        if (blk.top > sliceTop && blk.top < cut && blk.bottom > cut) {
+          cut = blk.top
+          moved = true
+        }
+      }
     }
+    return cut
   }
-  return cut
+  const cut = clearOf(atomic, limit)
+  const lineCut = clearOf(lines, cut)
+  return cut - lineCut <= (limit - sliceTop) * 0.15 ? lineCut : cut
+}
+
+/**
+ * Work out every page of the PDF from the block geometry. Pure.
+ *
+ * Page 1 is placed as the document drew it. Each later page starts `margin`
+ * below the paper edge (a section that brings its own space after a page break
+ * keeps that), a table that runs on gets its heading row again, and nothing is
+ * printed after the last visible thing — so there is no blank last page.
+ *
+ * @returns {Array<{top, bottom, offset, head: null|{top, bottom}}>}
+ */
+export function planPdfPages({
+  canvasHeight, pageHeightPx, margin = 0, contentBottom = 0,
+  atomic = [], lines = [], forced = [], tables = [],
+}) {
+  const end = contentBottom > 0 ? Math.min(contentBottom, canvasHeight) : canvasHeight
+  const pages = []
+  let y = 0
+  let afterForced = false
+  for (let guard = 0; y < end - 1 && guard < 1000; guard += 1) {
+    const first = pages.length === 0
+    let offset = 0
+    let head = null
+    if (!first && afterForced) {
+      const next = lines.reduce((min, l) => (l.top >= y && l.top < min ? l.top : min), Infinity)
+      const gap = Number.isFinite(next) ? next - y : margin
+      offset = gap < margin / 2 ? margin - gap : 0
+    } else if (!first) {
+      offset = margin
+      const table = tables.find((t) => t.headBottom <= y && y < t.bottom - 2)
+      if (table && table.headBottom - table.headTop < pageHeightPx * 0.3) {
+        head = { top: table.headTop, bottom: table.headBottom }
+      }
+    }
+    const paperEnd = y + pageHeightPx - offset - (head ? head.bottom - head.top : 0)
+    const nextForced = forced.filter((f) => f > y && f <= paperEnd).sort((a, b) => a - b)[0]
+    let bottom
+    if (nextForced != null) bottom = nextForced
+    else if (end <= paperEnd - margin / 2) bottom = end
+    else bottom = chooseSliceBottom({ sliceTop: y, limit: paperEnd - margin, canvasHeight: Infinity, atomic, lines })
+    // Never stall: with no progress, take the hard cut.
+    if (bottom <= y) bottom = Math.min(paperEnd, canvasHeight)
+    const blank = nextForced != null && lines.length > 0 && !lines.some((l) => l.bottom > y && l.top < bottom)
+    if (!blank) pages.push({ top: y, bottom, offset, head })
+    y = bottom
+    afterForced = nextForced != null
+  }
+  return pages
 }
 
 /**
@@ -205,16 +314,22 @@ export async function htmlToPdfBlob(html, { scale = 2, onImageFailures, orientat
     throw new Error('PDF generation requires a browser environment.')
   }
   const { html2canvas, jsPDF } = await loadLibs()
-  const pageWidthPx = orientation === 'landscape' ? A4_LANDSCAPE_WIDTH_PX : A4_WIDTH_PX
+  const landscape = orientation === 'landscape'
+  const pageWidthPx = landscape ? A4_LANDSCAPE_WIDTH_PX : A4_WIDTH_PX
+  const pageHeightCssPx = landscape ? A4_WIDTH_PX : A4_LANDSCAPE_WIDTH_PX
 
   // A standalone iframe is the only container that honours the <style> in the
   // document's <head>; injecting the markup into a <div> would drop those rules
   // (and leak them into the host app).
   const iframe = document.createElement('iframe')
   iframe.setAttribute('aria-hidden', 'true')
+  // A scrollbar would take width from the layout.
+  iframe.setAttribute('scrolling', 'no')
+  // Exactly one page tall, and it stays so: some documents size a page in vh.
   iframe.style.cssText =
-    `position:fixed;left:-10000px;top:0;width:${pageWidthPx}px;height:1123px;border:0;background:#fff;`
+    `position:fixed;left:-10000px;top:0;width:${pageWidthPx}px;height:${pageHeightCssPx}px;border:0;background:#fff;`
   document.body.appendChild(iframe)
+  let restoreHost = () => {}
 
   try {
     const idoc = iframe.contentDocument || iframe.contentWindow.document
@@ -233,22 +348,20 @@ export async function htmlToPdfBlob(html, { scale = 2, onImageFailures, orientat
     }
 
     const target = idoc.body
-    const fullHeight = Math.max(
-      target.scrollHeight,
-      idoc.documentElement.scrollHeight,
-      1,
-    )
-    iframe.style.height = `${fullHeight}px`
+    // The body, not the frame: the frame is a page tall even for a short
+    // document, which used to add an empty page.
+    const fullHeight = Math.max(Math.ceil(target.getBoundingClientRect().bottom), 1)
 
-    // Snapshot where blocks begin/end BEFORE rasterising — once html2canvas
-    // flattens the DOM to a bitmap this information is gone.
-    const breaks = collectBreakGeometry(idoc, scale)
+    // Read where blocks begin and end BEFORE rasterising: a picture cannot say.
+    const breaks = collectBreakGeometry(idoc, scale, Math.floor(pageHeightCssPx * scale))
 
+    restoreHost = keepBaselineProbeInline(document)
     const canvas = await html2canvas(target, {
       scale,
       useCORS: true,
       backgroundColor: '#ffffff',
       windowWidth: pageWidthPx,
+      windowHeight: pageHeightCssPx,
       width: pageWidthPx,
       height: fullHeight,
       scrollX: 0,
@@ -267,48 +380,33 @@ export async function htmlToPdfBlob(html, { scale = 2, onImageFailures, orientat
     // sliceHeightPx * pageW / canvas.width. Capping each slice at this many
     // canvas pixels keeps it inside one A4 page.
     const pageHeightPx = Math.max(1, Math.floor((pageH * canvas.width) / pageW))
-    const { atomic, forced } = breaks
+    const pages = planPdfPages({
+      canvasHeight: canvas.height,
+      pageHeightPx,
+      margin: Math.round(PAGE_MARGIN_PX * scale),
+      ...breaks,
+    })
 
-    // Crop [sliceTop, sliceBottom) out of the tall canvas and drop it at the
-    // top of the current page. Each page gets its own JPEG so a short final
-    // page is just blank below the content (no negative-offset overlap tricks).
-    const placeSlice = (sliceTop, sliceBottom) => {
-      const sliceH = sliceBottom - sliceTop
-      if (sliceH <= 0) return
-      const slice = document.createElement('canvas')
-      slice.width = canvas.width
-      slice.height = sliceH
-      const ctx = slice.getContext('2d')
+    pages.forEach((page, index) => {
+      const headH = page.head ? page.head.bottom - page.head.top : 0
+      const sheet = document.createElement('canvas')
+      sheet.width = canvas.width
+      sheet.height = Math.min(pageHeightPx, page.offset + headH + (page.bottom - page.top))
+      const ctx = sheet.getContext('2d')
       ctx.fillStyle = '#ffffff'
-      ctx.fillRect(0, 0, slice.width, slice.height)
-      ctx.drawImage(canvas, 0, sliceTop, canvas.width, sliceH, 0, 0, canvas.width, sliceH)
-      const placedH = (sliceH * pageW) / canvas.width
-      pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pageW, placedH, undefined, 'FAST')
-    }
-
-    let sliceTop = 0
-    let firstPage = true
-    let guard = 0
-    while (sliceTop < canvas.height - 1 && guard < 1000) {
-      guard += 1
-      const limit = sliceTop + pageHeightPx
-      let sliceBottom = chooseSliceBottom({
-        sliceTop,
-        limit,
-        canvasHeight: canvas.height,
-        atomic,
-        forced,
-      })
-      // Never stall: if the smart logic produced no progress, take the hard cut.
-      if (sliceBottom <= sliceTop) sliceBottom = Math.min(limit, canvas.height)
-
-      if (!firstPage) pdf.addPage()
-      placeSlice(sliceTop, sliceBottom)
-      firstPage = false
-      sliceTop = sliceBottom
-    }
+      ctx.fillRect(0, 0, sheet.width, sheet.height)
+      const copy = (from, height, to) => {
+        if (height > 0) ctx.drawImage(canvas, 0, from, canvas.width, height, 0, to, canvas.width, height)
+      }
+      if (page.head) copy(page.head.top, headH, page.offset)
+      copy(page.top, page.bottom - page.top, page.offset + headH)
+      if (index > 0) pdf.addPage()
+      const placedH = (sheet.height * pageW) / canvas.width
+      pdf.addImage(sheet.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pageW, placedH, undefined, 'FAST')
+    })
     return pdf.output('blob')
   } finally {
+    restoreHost()
     document.body.removeChild(iframe)
   }
 }

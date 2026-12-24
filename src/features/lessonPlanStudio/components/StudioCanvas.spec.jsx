@@ -86,9 +86,9 @@ describe('StudioCanvas — idle state', () => {
     expect(screen.getByRole('heading', { name: /an empty page is waiting/i })).toBeInTheDocument()
   })
 
-  it('shows the fill-in-details description', () => {
+  it('says how to start', () => {
     renderCanvas({ generationStatus: 'idle' })
-    expect(screen.getByText(/fill in your details on the left/i)).toBeInTheDocument()
+    expect(screen.getByText(/go back to the form, fill it in/i)).toBeInTheDocument()
   })
 
   it('does NOT render the live lesson preview', () => {
@@ -182,41 +182,45 @@ describe('StudioCanvas — save to library', () => {
     expect(screen.queryByRole('button', { name: /save to library/i })).not.toBeInTheDocument()
   })
 
-  it('renders an enabled Save button when canSave is true and calls the handler', () => {
+  it('offers Save for a plan that has no saved copy yet, and calls the handler', () => {
     const onSaveToLibrary = vi.fn()
-    renderCanvas({ ...doneProps, onSaveToLibrary, canSave: true })
-    const btn = screen.getByRole('button', { name: /save to library/i })
-    expect(btn).toBeEnabled()
-    fireEvent.click(btn)
+    renderCanvas({ ...doneProps, onSaveToLibrary, onSaveCopy: vi.fn(), saveDirty: true })
+    fireEvent.click(screen.getByRole('button', { name: /save to library/i }))
     expect(onSaveToLibrary).toHaveBeenCalledTimes(1)
+    // A copy of a plan that is not saved is just the plan.
+    expect(screen.queryByRole('button', { name: /save as a copy/i })).not.toBeInTheDocument()
   })
 
-  it('disables the Save button when canSave is false and not yet saved', () => {
-    renderCanvas({ ...doneProps, onSaveToLibrary: vi.fn(), canSave: false, saveStatus: 'idle' })
-    expect(screen.getByRole('button', { name: /save to library/i })).toBeDisabled()
-  })
-
-  it('shows a "Saving…" state', () => {
-    renderCanvas({ ...doneProps, onSaveToLibrary: vi.fn(), canSave: false, saveStatus: 'saving' })
-    expect(screen.getByRole('button', { name: /saving/i })).toBeDisabled()
+  it('says it is saving, and when it is waiting for the internet, with nothing to press twice', () => {
+    const { rerender } = renderCanvas({ ...doneProps, onSaveToLibrary: vi.fn(), saveStatus: 'saving' })
+    expect(screen.getByTestId('save-state')).toHaveTextContent('Saving…')
+    expect(screen.queryByRole('button', { name: /^save (to|changes)/i })).not.toBeInTheDocument()
+    rerender(<StudioCanvas {...doneProps} onSaveToLibrary={vi.fn()} saveStatus="waiting" />)
+    expect(screen.getByTestId('save-state')).toHaveTextContent('Waiting for internet to save')
   })
 
   it('shows a Saved chip with a View link once saved and unchanged', () => {
     const onViewLibrary = vi.fn()
-    renderCanvas({ ...doneProps, onSaveToLibrary: vi.fn(), canSave: false, saveStatus: 'saved', onViewLibrary })
+    renderCanvas({ ...doneProps, onSaveToLibrary: vi.fn(), saveStatus: 'saved', hasSavedCopy: true, onViewLibrary })
     expect(screen.getByTestId('save-state')).toHaveTextContent(/saved/i)
     fireEvent.click(screen.getByRole('button', { name: /view/i }))
     expect(onViewLibrary).toHaveBeenCalledTimes(1)
   })
 
-  it('offers "Save changes" again after edits land (saved but canSave true)', () => {
-    renderCanvas({ ...doneProps, onSaveToLibrary: vi.fn(), canSave: true, saveStatus: 'saved' })
+  it('a changed plan offers "Save changes", and "Save as a copy" beside it', () => {
+    const onSaveCopy = vi.fn()
+    renderCanvas({
+      ...doneProps, onSaveToLibrary: vi.fn(), onSaveCopy, saveStatus: 'saved', saveDirty: true, hasSavedCopy: true,
+    })
     expect(screen.getByRole('button', { name: /save changes/i })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: /save as a copy/i }))
+    expect(onSaveCopy).toHaveBeenCalledTimes(1)
   })
 
-  it('surfaces a save error', () => {
-    renderCanvas({ ...doneProps, onSaveToLibrary: vi.fn(), canSave: true, saveStatus: 'error', saveError: 'boom' })
-    expect(screen.getByTestId('save-error')).toBeInTheDocument()
+  it('says why a save failed and lets the teacher try again', () => {
+    renderCanvas({ ...doneProps, onSaveToLibrary: vi.fn(), saveStatus: 'error', saveError: 'Your plan is not saved.' })
+    expect(screen.getByTestId('save-error')).toHaveTextContent('Your plan is not saved.')
+    expect(screen.getByRole('button', { name: /try saving again/i })).toBeEnabled()
   })
 })
 
@@ -323,14 +327,14 @@ describe('StudioCanvas — Print button', () => {
       renderCanvas({
         generationStatus: 'done',
         generatedPlan: '<p>plan</p>',
-        lessonContext: { grade: 'Grade 4', subject: 'Science' },
+        documentName: 'Grade 4 Science Lesson Plan - Leaves 11 Jan 2027',
       })
       fireEvent.click(screen.getByRole('button', { name: /save pdf/i }))
       expect(await screen.findByRole('button', { name: 'Save PDF' })).toBeEnabled()
       const [html, filename] = mockSavePdf.mock.calls[0]
       expect(html).toContain('<p>plan</p>')
       expect(html).not.toContain('<script>')
-      expect(filename).toBe('lesson-plan-grade-4-science.pdf')
+      expect(filename).toBe('Grade 4 Science Lesson Plan - Leaves 11 Jan 2027.pdf')
       expect(openSpy).not.toHaveBeenCalled()
     })
 

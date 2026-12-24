@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { confirmShellNavigation, isPlainInAppLinkClick } from '../../../shared/utils/shellNavGuardCore'
 import { ShieldCheck } from 'lucide-react'
@@ -9,15 +9,20 @@ import PageLoader from '../../../shared/components/PageLoader'
 import { isImmersiveStudioPath } from '../lib/immersiveStudioRoutes'
 import Sidebar from '../components/Sidebar'
 import LogoutDialog from '../components/LogoutDialog'
+import TeacherNotifications from '../components/TeacherNotifications'
 import { MobileHeader, MobileBottomNav, NavDrawer } from '../components/MobileChrome'
 import { TEACHER_NAV_GROUPS } from '../../../shared/constants/dashboardV2Config'
 import { teacherFromAuth } from '../../../shared/utils/dashboardV2Data'
+import { TEACHER_SEARCH_EVENT } from '../../../shared/utils/teacherSearchOpener'
 import useDashboardTheme from '../hooks/useDashboardTheme'
 import useIsMobile from '../../../shared/hooks/useIsMobile'
 import useSidebarCollapsed from '../hooks/useSidebarCollapsed'
 import useRecordStudioVisit from '../hooks/useRecordStudioVisit'
 import useLoginSessionRecorder from '../hooks/useLoginSessionRecorder'
 import '../../../shared/styles/dashboardV2.css'
+
+// Its code and its lists are fetched only when a teacher searches.
+const TeacherSearch = lazy(() => import('../components/TeacherSearch'))
 
 /**
  * Suspense boundary INSIDE the shell, so a page chunk still downloading
@@ -80,6 +85,9 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
   const [logoutOpen, setLogoutOpen] = useState(false)
   const [logoutFailed, setLogoutFailed] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const closeSearch = useCallback(() => setSearchOpen(false), [])
+  const closeDrawer = useCallback(() => setDrawerOpen(false), [])
   const { dark, toggleTheme } = useDashboardTheme()
   // ONE navigation system is mounted at a time — the other is absent from the
   // DOM, not hidden, not moved off-screen. The CSS rules that also hide each
@@ -126,6 +134,25 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
     return () => document.removeEventListener('click', onCaptureClick, true)
   }, [])
 
+  // One search for the whole teacher area: any header opens it
+  // (openTeacherSearch), and so does Ctrl/⌘+K on every page. Not over another
+  // open dialog, which would leave two on screen.
+  useEffect(() => {
+    const openSearch = () => setSearchOpen(true)
+    const onKey = (e) => {
+      if (e.defaultPrevented || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return
+      if (e.key?.toLowerCase() !== 'k') return
+      e.preventDefault()
+      if (!document.querySelector('[aria-modal="true"]:not(.tdv2m-drawer)')) openSearch()
+    }
+    window.addEventListener(TEACHER_SEARCH_EVENT, openSearch)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener(TEACHER_SEARCH_EVENT, openSearch)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [])
+
   // Publish the sidebar's state on <html> while the panel is mounted, for the
   // one piece of fixed chrome that has to clear it and lives outside this tree
   // (the dashboard-preview banner). Removed when the sidebar isn't there, so a
@@ -137,7 +164,12 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
       return undefined
     }
     root.dataset.teacherSidebar = collapsed ? 'collapsed' : 'expanded'
-    return () => { delete root.dataset.teacherSidebar }
+    // No dock here, so the offline pill sits at the foot of the page.
+    root.style.setProperty('--teacher-dock-h', '0px')
+    return () => {
+      delete root.dataset.teacherSidebar
+      root.style.removeProperty('--teacher-dock-h')
+    }
   }, [isMobile, collapsed])
 
   const teacher = teacherFromAuth({
@@ -188,7 +220,7 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
 
   return (
     <div
-      className="studio-theme theme-bg theme-text min-h-screen flex"
+      className="tshell-root studio-theme theme-bg theme-text min-h-screen flex"
       // The marker teacherRoutes.spec.jsx looks for. Deliberately NOT the
       // sidebar: below 768px the sidebar is legitimately unmounted, so keying
       // the guard to it would report every teacher page as shell-less on a
@@ -230,7 +262,7 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
           <MobileHeader drawerOpen={drawerOpen} onOpenMenu={() => setDrawerOpen(true)} />
           <NavDrawer
             open={drawerOpen}
-            onClose={() => setDrawerOpen(false)}
+            onClose={closeDrawer}
             teacher={teacher}
             groups={groups}
             dark={dark}
@@ -246,7 +278,7 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
       )}
 
       {/* ── Main content ────────────────────────────────── */}
-      <main className="flex-1 min-w-0 pt-[calc(5rem+env(safe-area-inset-top))] md:pt-0">
+      <main className="flex-1 min-w-0">
         {variant === 'dashboard' ? (
           // The dashboard renders its own header and grid. It still needs a
           // .tdv2 scope for the design-system variables, but not the grid or
@@ -257,7 +289,7 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
             </ErrorBoundary>
           </div>
         ) : (
-          <div className="studio-shell py-6 pb-24 md:pb-6">
+          <div className="studio-shell pt-3.5 pb-24 md:py-6">
             <TeacherTopBar />
             <ErrorBoundary inline resetKey={pathname}>
               <PageContent>{children}</PageContent>
@@ -265,6 +297,15 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
           </div>
         )}
       </main>
+
+      {/* The one notification panel and the one search. Every bell and search
+          button in the teacher area opens these. */}
+      <TeacherNotifications />
+      {searchOpen ? (
+        <Suspense fallback={null}>
+          <TeacherSearch onClose={closeSearch} />
+        </Suspense>
+      ) : null}
 
       {/* Logout confirmation lives in its own always-mounted scope: the shell
           and mobile-chrome scopes are display:none at the opposite breakpoint,

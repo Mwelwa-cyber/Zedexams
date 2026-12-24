@@ -23,7 +23,12 @@ html[data-theme='night'] .tng {
 }
 
 .tng h1, .tng h2, .tng h3, .tng p, .tng ul, .tng ol { margin: 0; }
+/* Tailwind's reset takes the bullets and numbers off every list. The lesson
+   steps are the one list drawn as cards; they set their own style inline. The
+   learner note inside .tng-note keeps the reader's own lists. */
 .tng ul, .tng ol { padding-left: 1.25rem; }
+.tng .tng-guide ul { list-style: disc; }
+.tng .tng-guide ol { list-style: decimal; }
 .tng li { margin: 0.25rem 0; }
 
 .tng-muted { color: var(--zt-text-muted); }
@@ -77,6 +82,11 @@ html[data-theme='night'] .tng {
 .tng-topic-name { min-width: 0; }
 .tng-topic-status { display: block; font-size: 12.5px; font-weight: 600; color: var(--zt-accent-text); }
 
+/* The opened topic's heading takes focus and is scrolled to, below the
+   sticky bar on every width. */
+.tng-topic-title { scroll-margin-top: calc(var(--teacher-mobile-header-h, 80px) + 16px); }
+.tng-topic-title:focus { outline: none; }
+
 /* From the two-column width up, the topic list stays beside the note
    while the note scrolls, with its own scroll for a long subject. 80px
    clears the teacher top bar, which is sticky from 768px. */
@@ -120,6 +130,8 @@ html[data-theme='night'] .tng {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+/* The smallest phones have no room for the word beside its three choices. */
+@media (max-width: 359px) { .tng-paper-label { display: none; } }
 .tng-paper-choice {
   display: inline-flex;
   align-items: center;
@@ -258,6 +270,13 @@ html[data-theme='night'] .tng {
   border-color: var(--zt-sidebar-bg);
   color: #fff;
 }
+/* In Night the sidebar colour is nearly the page's own black. */
+html[data-theme='night'] .tng-chip[aria-selected='true'],
+html[data-theme='night'] .tng-chip[aria-pressed='true'] {
+  background: var(--zt-accent);
+  border-color: var(--zt-accent);
+  color: var(--zt-on-accent);
+}
 
 .tng-btn {
   display: inline-flex;
@@ -390,7 +409,8 @@ html[data-theme='night'] .tng {
 .tng-modal {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  /* Above the phone menu bar (70), which covered the preview's last button. */
+  z-index: 90;
   display: flex;
   align-items: flex-end;
   justify-content: center;

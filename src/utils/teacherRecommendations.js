@@ -154,7 +154,7 @@ export function buildRecommendations({
     ? resolveWeekContext({ generations, calendar, profileSubject, preferredSubject, profileGrade })
     : null
 
-  /* 1 ── "<Subject> is not planned yet" — the teacher teaches THIS subject but
+  /* 1 ── "<Subject> is not planned for Term N yet" — the teacher teaches THIS subject but
          has no Scheme of Work for the current term. Bound to this card's own
          subject context (the assignment, else the resolved week context) — NOT
          a global "best unplanned subject" ranking, which is what made every
@@ -191,7 +191,7 @@ export function buildRecommendations({
         subjectName,
         termId: termNumber,
         schoolYear: calendar?.year ?? null,
-        title: `${subjectName} is not planned yet`,
+        title: `${subjectName} is not planned for Term ${termNumber} yet`,
         text: `Create a Scheme of Work for ${scopeBits || subjectName} using the correct syllabus and current school calendar.`,
         actionLabel: 'Create Scheme',
         to: schemeStudioRoute({ grade: cardGrade, subject: cardSubject, termNumber, curriculum, className }),

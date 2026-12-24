@@ -27,7 +27,7 @@ import {
   WidthType,
 } from 'docx'
 import { attributionSection } from '../../utils/docxAttribution.js'
-import { isOfficialScheme } from '../../shared/utils/weeklyForecast'
+import { isOfficialScheme } from '../../shared/utils/weeklyForecast.js'
 import { schemeColumns, schemeCurriculum, cleanCellText, cleanCellList } from '../../shared/utils/schemeFormat.js'
 
 const CELL_BORDER = {

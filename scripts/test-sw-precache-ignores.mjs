@@ -5,7 +5,7 @@
  * every pattern shape used here, without a dependency on a transitive package.
  */
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { matchesGlob } from 'node:path'
 import { PRECACHE_GLOB_IGNORES } from './lib/swPrecacheIgnores.mjs'
 
@@ -32,12 +32,20 @@ assert.ok(ignored('studio/vendor/html-docx.js'))
 for (const chunk of ['assets/seedImport-BpmIOUCr.js', 'assets/TeacherNotesGuides-CqeM9RUi.js',
   'assets/AssessmentStudio-CutEGS9t.js', 'assets/LessonPlanStudio-Bk7PiHtM.js',
   'assets/ClassTimetableStudio-D2hHGrll.js', 'assets/Zedphonics-B1OjMJsW.js',
+  'assets/eng_a-DEMeeVAI.js', 'assets/math_a-CmxPLoAE.js', 'assets/sci_b-DrVQZT1E.js', 'assets/soc_0-CyNOfXf5.js',
+  'assets/heldNotes-BMZU9Hgz.js', 'assets/QuizPreview-Dw3K3OVB.js', 'assets/noteQuizToPdf-BgYFRxNQ.js',
+  'assets/SyllabiLibrary-DollgHEY.js',
   'assets/Zedphonics-B25C64B0.css', 'assets/andika-latin-700-normal-CEI3Ihzt.woff2']) {
+  assert.ok(ignored(chunk), `${chunk} should not be precached`)
+}
+// Every Teacher's Guide file is covered, so a new one cannot slip in by its name.
+for (const file of readdirSync(new URL('../src/features/notes/guides/data', import.meta.url))) {
+  const chunk = `assets/${file.replace(/\.\w+$/, '')}-Ab12Cd34.js`
   assert.ok(ignored(chunk), `${chunk} should not be precached`)
 }
 // ...but nothing a learner opens may be caught by those patterns.
 for (const learnerChunk of ['assets/QuizRunnerV2-Dbh04bFH.js', 'assets/QuizResultsV2-abc.js',
-  'assets/LearnerNotesReader-abc.js', 'assets/firebase-firestore-BNbWpG_J.js']) {
+  'assets/LearnerNotesReader-abc.js', 'assets/mathRender-abc.js', 'assets/mathNotation-abc.js', 'assets/firebase-firestore-BNbWpG_J.js']) {
   assert.equal(ignored(learnerChunk), false, `${learnerChunk} must stay precached`)
 }
 

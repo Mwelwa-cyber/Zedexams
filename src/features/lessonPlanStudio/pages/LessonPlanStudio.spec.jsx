@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
 import { StrictMode, useState } from 'react'
 import LessonPlanStudio from './LessonPlanStudio'
 import { LIBRARY_TYPES } from '../../../config/library'
@@ -58,6 +58,23 @@ vi.mock('../hooks/useLessonSeries', () => ({
 vi.mock('../../../shared/hooks/useTeacherPlanContext', () => ({
   useTeacherPlanContext: vi.fn(() => ({ loading: false, suggestion: null })),
 }))
+
+// The Teaching Profile's lesson: the real hook unless a test gives it a seed.
+const { profileSeed } = vi.hoisted(() => ({ profileSeed: { seed: null, assignment: null } }))
+vi.mock('../hooks/useActiveAssignmentContext', async (importOriginal) => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    useActiveAssignmentContext: (...args) => {
+      const real = actual.useActiveAssignmentContext(...args)
+      return {
+        ...real,
+        ...(profileSeed.seed ? { seed: profileSeed.seed } : {}),
+        ...(profileSeed.assignment ? { assignment: profileSeed.assignment } : {}),
+      }
+    },
+  }
+})
 
 vi.mock('../../../firebase/config', () => ({ default: {}, db: {} }))
 
@@ -132,7 +149,7 @@ vi.mock('../components/StudioShell', () => ({
 }))
 
 vi.mock('../components/wizard/LessonPlanWizard', () => ({
-  LessonPlanWizard: ({ studioState, isValid, onGenerate, onContinue, onViewCompleted, aiState, seriesState, appliedContext, appliedWeekNumber, dateHint, generateLabel, generateState }) => (
+  LessonPlanWizard: ({ studioState, isValid, onGenerate, aiState, appliedContext, setupCard, dateHint, generateLabel, generateState, series, onPickSeriesLesson, schemeOffer, onUseSchemeOffer, onViewPlan }) => (
     <div data-testid="studio-sidebar">
       <span data-testid="date-hint">{dateHint ?? ''}</span>
       <span data-testid="generate-label">{generateLabel ?? ''}</span>
@@ -141,30 +158,37 @@ vi.mock('../components/wizard/LessonPlanWizard', () => ({
       <span data-testid="curriculum-mode">{studioState.curriculumMode ?? 'null'}</span>
       <span data-testid="generation-status">{studioState.generationStatus}</span>
       <span data-testid="ai-loading">{String(aiState.loading)}</span>
-      <span data-testid="series-completed">{seriesState.completedCount}</span>
       <span data-testid="applied-context">{String(appliedContext)}</span>
-      <span data-testid="applied-week">{String(appliedWeekNumber ?? '')}</span>
+      <span data-testid="applied-week">{String(setupCard?.weekNumber ?? '')}</span>
+      <span data-testid="setup-title">{setupCard?.title ?? ''}</span>
+      <span data-testid="series-number">{String(series?.number ?? '')}</span>
+      <span data-testid="scheme-offer">{schemeOffer ? `Week ${schemeOffer.week}: ${schemeOffer.subtopic}` : ''}</span>
       <button data-testid="trigger-generate" onClick={() => onGenerate(0)}>
         Generate
       </button>
-      <button data-testid="trigger-continue" onClick={onContinue}>
-        Continue
-      </button>
-      <button data-testid="trigger-view-completed" onClick={onViewCompleted}>
-        View Completed
-      </button>
+      <button data-testid="pick-lesson-1" onClick={() => onPickSeriesLesson?.(1)}>Pick 1</button>
+      <button data-testid="use-offer" onClick={() => onUseSchemeOffer?.(schemeOffer)}>Use offer</button>
+      <button data-testid="open-plan" onClick={onViewPlan}>Open plan</button>
     </div>
   ),
 }))
 
 vi.mock('../components/StudioCanvas', () => ({
-  StudioCanvas: ({ generatedPlan, generationStatus, generationError, lessonContext, onSaveToLibrary, planJson, onPlanChange }) => (
+  StudioCanvas: ({ generatedPlan, generationStatus, generationError, lessonContext, onSaveToLibrary, onSaveCopy, onStop, onViewLibrary, saveStatus, saveDirty, hasSavedCopy, planJson, onPlanChange, planDetails, onDetailsChange, documentName, footer }) => (
     <div data-testid="studio-canvas">
       <span data-testid="canvas-status">{generationStatus}</span>
       <span data-testid="canvas-plan">{generatedPlan ?? ''}</span>
       <span data-testid="canvas-error">{generationError ?? ''}</span>
       <span data-testid="canvas-subject">{lessonContext?.subject}</span>
+      <span data-testid="canvas-save-status">{saveStatus}{saveDirty ? ' dirty' : ''}{hasSavedCopy ? ' kept' : ''}</span>
+      <span data-testid="canvas-name">{documentName}</span>
+      <span data-testid="canvas-class">{planDetails?.klass ?? ''}|{planDetails?.boys ?? ''}|{planDetails?.girls ?? ''}</span>
       <button data-testid="canvas-save" onClick={onSaveToLibrary}>Save</button>
+      <button data-testid="canvas-copy" onClick={onSaveCopy}>Copy</button>
+      <button data-testid="canvas-stop" onClick={onStop}>Stop</button>
+      <button data-testid="canvas-library" onClick={onViewLibrary}>Library</button>
+      <button data-testid="canvas-details" onClick={() => onDetailsChange({ klass: 'Grade 5A' })}>Details</button>
+      {footer}
       <button data-testid="canvas-edit" onClick={() => onPlanChange({ ...planJson, lessonGoal: 'EDITED' })}>Edit</button>
     </div>
   ),
@@ -206,7 +230,8 @@ vi.mock('../../../utils/generateDiagram', () => ({
 // Auto-save: a successful generation persists the plan to the library via
 // saveLessonPlanGeneration. Mock it so the studio's auto-save resolves (and so
 // we can assert it ran) instead of hitting the real Firestore writer.
-const { mockSaveLessonPlanGeneration, mockGetGeneration } = vi.hoisted(() => ({
+const { mockSaveLessonPlanGeneration, mockGetGeneration, mockUpdateContent } = vi.hoisted(() => ({
+  mockUpdateContent: vi.fn(() => Promise.resolve()),
   mockSaveLessonPlanGeneration: vi.fn(() => Promise.resolve('gen-id-123')),
   // Edit mode (/teacher/lesson-plans/:id/edit) fetches the saved generation;
   // resolves null by default (no edit id → never called).
@@ -215,7 +240,11 @@ const { mockSaveLessonPlanGeneration, mockGetGeneration } = vi.hoisted(() => ({
 vi.mock('../../../utils/teacherLibraryService', () => ({
   saveLessonPlanGeneration: mockSaveLessonPlanGeneration,
   getGeneration: mockGetGeneration,
+  updateGenerationContent: mockUpdateContent,
 }))
+
+// The Class List lookup behind "No of pupils": no class by default.
+vi.mock('../lib/loadClassCounts.js', () => ({ loadClassCounts: vi.fn(async () => null) }))
 
 // The length gate runs for real by default; one test below makes it ask for a
 // repair so the condense call's shape can be asserted.
@@ -373,12 +402,63 @@ describe('LessonPlanStudio — "Set up for you" applied-context flag', () => {
     useTeacherPlanContext.mockImplementation(() => ({ loading: false, suggestion: null }))
   })
 
+  const WEEK = { inTerm: true, weekNumber: 11, termNumber: 2, beginning: '2026-08-03', ending: '2026-08-07' }
+  const SEEDED = {
+    lessonDetails: {
+      grade: 'Grade 4', subject: 'Grade4 Math', duration: '40', medium: 'English',
+      term: '', week: '', date: '2026-08-04', time: '', teacherName: '', school: '',
+    },
+    topicData: { topic: '4.1 Sets', subtopic: '', subtopicRow: null },
+  }
+
   it('flags appliedContext (with the week) once the suggestion actually seeds fields', async () => {
-    useTeacherPlanContext.mockImplementation(() => ({ loading: false, suggestion: SUGGESTION }))
-    renderStudio()
+    useTeacherPlanContext.mockImplementation(() => ({
+      loading: false, week: WEEK, suggestion: { ...SUGGESTION, topic: '4.1 Sets' },
+    }))
+    renderStudio(SEEDED)
     await waitFor(() => expect(screen.getByTestId('applied-context')).toHaveTextContent('true'))
     expect(screen.getByTestId('applied-week')).toHaveTextContent('11')
+    expect(screen.getByTestId('setup-title')).toHaveTextContent('this week’s lesson')
   })
+
+  it('does not call another topic this week’s lesson', async () => {
+    useTeacherPlanContext.mockImplementation(() => ({
+      loading: false, week: WEEK, suggestion: { ...SUGGESTION, topic: '4.2 Fractions' },
+    }))
+    renderStudio(SEEDED)
+    await waitFor(() => expect(screen.getByTestId('applied-context')).toHaveTextContent('true'))
+    expect(screen.getByTestId('applied-week')).toHaveTextContent('')
+    expect(screen.getByTestId('setup-title').textContent).toBe('Set up for you')
+  })
+
+  // The profile and the scheme can arrive in the same moment: the scheme's
+  // Mathematics topic once landed beside the profile's Science.
+  function LiveForm({ setTopicField }) {
+    const [curriculumMode, setCurriculumMode] = useState(null)
+    const [lessonDetails, setLessonDetails] = useState(makeStudioState().lessonDetails)
+    mockUseStudioState.mockReturnValue(makeStudioState({
+      curriculumMode, setCurriculumMode, lessonDetails, setLessonDetails, setTopicField,
+    }))
+    return <LessonPlanStudio />
+  }
+
+  it.each([['Science', false], ['Grade4 Math', true]])(
+    'puts the plan’s topic on the form only for its own subject (profile: %s)',
+    async (subject, filled) => {
+      profileSeed.seed = { curriculumMode: 'cbc', grade: 'Grade 4', subject, date: '2026-08-04' }
+      useTeacherPlanContext.mockImplementation(() => PLAN)
+      const PLAN = { loading: false, week: WEEK, suggestion: { ...SUGGESTION, topic: '4.1 Sets', subtopic: '4.1.1 Union' } }
+      const setTopicField = vi.fn()
+      try {
+        render(<LiveForm setTopicField={setTopicField} />)
+        await waitFor(() => expect(screen.getByTestId('applied-context')).toHaveTextContent('true'))
+        await act(async () => { await new Promise((done) => setTimeout(done, 10)) })
+        expect(setTopicField.mock.calls).toEqual(filled ? [['topic', '4.1 Sets'], ['subtopic', '4.1.1 Union']] : [])
+      } finally {
+        profileSeed.seed = null
+      }
+    },
+  )
 
   it('stays false without a suggestion', () => {
     renderStudio()
@@ -442,13 +522,6 @@ describe('LessonPlanStudio — isValid', () => {
   it('passes curriculumMode null on mount', () => {
     renderStudio()
     expect(screen.getByTestId('curriculum-mode')).toHaveTextContent('null')
-  })
-})
-
-describe('LessonPlanStudio — seriesState stub', () => {
-  it('passes completedCount=0 to sidebar', () => {
-    renderStudio()
-    expect(screen.getByTestId('series-completed')).toHaveTextContent('0')
   })
 })
 
@@ -1066,6 +1139,35 @@ describe('LessonPlanStudio — useLessonSeries wiring', () => {
 
 // ── Task 15: Firestore series writes on successful generation ─────────────────
 
+describe('LessonPlanStudio: the class a plan is filed under', () => {
+  it('is the class on the form, not the teacher’s usual class', async () => {
+    const { renderPlanHtml } = await import('../../../shared/utils/renderPlanHtml')
+    renderPlanHtml.mockReset()
+    renderPlanHtml.mockReturnValue('<p>plan</p>')
+    innerCallable.mockResolvedValue({ data: { text: '{"topic":"Test","stages":[]}' } })
+    profileSeed.assignment = {
+      id: 'a-4a', grade: 'G4', subject: 'mathematics', className: '4A', curriculumType: 'cbc', isActive: true,
+    }
+    try {
+      renderStudioWithGeneration({
+        curriculumMode: 'previous',
+        lessonSeries: { seriesId: null, planningMode: 'single', totalLessons: 1 },
+        lessonDetails: { grade: 'Grade 7', subject: 'Integrated Science Syllabus (Grades 1-7)', duration: '40', medium: 'English', term: '', week: '', date: '2026-05-20', time: '', teacherName: '', school: '' },
+        topicData: { topic: 'Environment', subtopic: 'Resources', subtopicRow: null },
+      })
+      fireEvent.click(screen.getByTestId('trigger-generate'))
+      await waitFor(() => expect(screen.getByTestId('canvas-status')).toHaveTextContent('done'))
+      const planned = renderPlanHtml.mock.calls.map(([, meta]) => meta?.planned).find(Boolean)
+      expect(planned).toMatchObject({
+        grade: 'G7', subject: 'integrated_science', curriculumType: 'previous',
+        className: '', assignmentId: '', plannedDate: '2026-05-20',
+      })
+    } finally {
+      profileSeed.assignment = null
+    }
+  })
+})
+
 describe('LessonPlanStudio — Firestore series writes', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -1156,58 +1258,247 @@ describe('LessonPlanStudio — Firestore series writes', () => {
   })
 })
 
-// ── Task 15: handleContinue ───────────────────────────────────────────────────
+// ── Series: the button makes the first lesson with no plan ────────────────────
 
-describe('LessonPlanStudio — handleContinue', () => {
-  beforeEach(() => {
+describe('LessonPlanStudio — which lesson of a series is made', () => {
+  const SERIES = {
+    curriculumMode: 'cbc',
+    lessonSeries: { seriesId: 'series-abc', planningMode: 'series', totalLessons: 3 },
+    lessonDetails: {
+      grade: 'Grade 5', subject: 'Science', duration: '40', medium: 'English',
+      term: '', week: '', date: '', time: '', teacherName: '', school: '',
+    },
+    topicData: { topic: 'Plants', subtopic: 'Roots', subtopicRow: null },
+    lessonBreakdown: [
+      { lessonNumber: 1, focus: 'FOCUS-ONE', coveredContent: [] },
+      { lessonNumber: 2, focus: 'FOCUS-TWO', coveredContent: [] },
+      { lessonNumber: 3, focus: 'FOCUS-THREE', coveredContent: [] },
+    ],
+  }
+  let useLessonSeries
+  const completed = (completedLessons) => useLessonSeries.mockReturnValue({
+    completedCount: completedLessons.length, completedLessons, seriesLoading: false, seriesError: null,
+  })
+  beforeEach(async () => {
     vi.clearAllMocks()
+    ;({ useLessonSeries } = await import('../hooks/useLessonSeries'))
+    innerCallable.mockReturnValue(new Promise(() => {})) // stays "being written"
+  })
+  afterEach(() => completed([]))
+
+  it('says the lesson on the button and sends that lesson’s own focus', async () => {
+    completed(['1'])
+    renderStudioWithGeneration(SERIES)
+    expect(screen.getByTestId('generate-label')).toHaveTextContent('Make Lesson 2 of 3')
+    fireEvent.click(screen.getByTestId('trigger-generate'))
+    await waitFor(() => expect(innerCallable).toHaveBeenCalledTimes(1))
+    const sent = JSON.stringify(innerCallable.mock.calls[0][0])
+    expect(sent).toContain('FOCUS-TWO')
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('calls handleGenerate with the index of the first non-completed lesson', async () => {
-    const { useLessonSeries } = await import('../hooks/useLessonSeries')
-    // Lessons 1 and 2 completed; lesson 3 is next (index 2 in breakdown)
-    useLessonSeries.mockReturnValue({
-      completedCount: 2,
-      completedLessons: ['1', '2'],
-      seriesLoading: false,
-      seriesError: null,
-    })
+  it('makes the lesson the teacher picked', async () => {
+    completed(['1'])
+    renderStudioWithGeneration(SERIES)
+    fireEvent.click(screen.getByTestId('pick-lesson-1'))
+    expect(screen.getByTestId('generate-label')).toHaveTextContent('Make Lesson 1 of 3')
+  })
 
-    innerCallable.mockReturnValue(new Promise(() => {})) // never resolves
-
-    renderStudioWithGeneration({
-      curriculumMode: 'cbc',
-      lessonSeries: { seriesId: 'series-abc', planningMode: 'series', totalLessons: 3 },
-      lessonBreakdown: [
-        { lessonNumber: 1, focus: 'A', coveredContent: [] },
-        { lessonNumber: 2, focus: 'B', coveredContent: [] },
-        { lessonNumber: 3, focus: 'C', coveredContent: [] },
-      ],
-    })
-
-    fireEvent.click(screen.getByTestId('trigger-continue'))
-
-    await waitFor(() => {
-      expect(screen.getByTestId('canvas-status')).toHaveTextContent('loading')
-    })
-
-    // handleGenerate was invoked (status flipped to loading)
-    expect(innerCallable).toHaveBeenCalledTimes(1)
+  it('asks which one to make again when every lesson has a plan', async () => {
+    completed(['1', '2', '3'])
+    renderStudioWithGeneration(SERIES)
+    fireEvent.click(screen.getByTestId('trigger-generate'))
+    expect(innerCallable).not.toHaveBeenCalled()
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /lesson 3/i }))
+    await waitFor(() => expect(innerCallable).toHaveBeenCalledTimes(1))
+    expect(JSON.stringify(innerCallable.mock.calls[0][0])).toContain('FOCUS-THREE')
   })
 })
 
-// ── Task 15: handleViewCompleted ─────────────────────────────────────────────
+// ── The lesson named in the address ───────────────────────────────────────────
 
-describe('LessonPlanStudio — handleViewCompleted', () => {
-  it('navigates to /teacher/library when View Completed is clicked', async () => {
-    const mockNavigate = vi.fn()
-    const routerMod = await import('react-router-dom')
-    vi.mocked(routerMod.useNavigate).mockReturnValue(mockNavigate)
+describe('LessonPlanStudio — opened with a lesson in the address', () => {
+  const TOPICS = [{ label: '5.2 FRACTIONS', subtopics: ['5.2.1 Equivalent Fractions'] }]
+  let useLocation
+  beforeEach(async () => {
+    vi.clearAllMocks()
+    ;({ useLocation } = await import('react-router-dom'))
+    vi.mocked(useLocation).mockReturnValue({
+      search: '?grade=5&subject=mathematics&topic=Fractions&subtopic=Equivalent%20Fractions&curriculum=cbc',
+    })
+    curriculumData.getSubjectsForGrade.mockResolvedValue(['Mathematics'])
+    curriculumData.getTopicsForSubject.mockResolvedValue(TOPICS)
+  })
+  afterEach(() => {
+    vi.mocked(useLocation).mockReturnValue({ search: '' })
+    curriculumData.getSubjectsForGrade.mockResolvedValue([])
+    curriculumData.getTopicsForSubject.mockResolvedValue([])
+    useTeacherPlanContext.mockImplementation(() => ({ loading: false, suggestion: null }))
+  })
 
-    renderStudio()
-    fireEvent.click(screen.getByTestId('trigger-view-completed'))
+  it('fills the form with it and opens the Topic step', async () => {
+    const setLessonDetails = vi.fn()
+    const setTopicData = vi.fn()
+    const setWizardStep = vi.fn()
+    renderStudio({ setLessonDetails, setTopicData, setWizardStep })
+    await waitFor(() => expect(setTopicData).toHaveBeenCalledWith({
+      topic: '5.2 FRACTIONS', subtopic: '5.2.1 Equivalent Fractions', subtopicRow: null,
+    }))
+    const details = setLessonDetails.mock.calls.map(([fn]) => (typeof fn === 'function' ? fn({}) : fn))
+    expect(details).toContainEqual(expect.objectContaining({ grade: 'Grade 5', subject: 'Mathematics' }))
+    expect(setWizardStep).toHaveBeenCalledWith(1)
+  })
 
-    expect(mockNavigate).toHaveBeenCalledWith('/teacher/library')
+  it('leaves a lesson that is already on the form alone', async () => {
+    const setTopicData = vi.fn()
+    renderStudio({ setTopicData, topicData: { topic: 'Typed', subtopic: '', subtopicRow: null } })
+    await act(async () => { await new Promise((done) => setTimeout(done, 20)) })
+    expect(setTopicData).not.toHaveBeenCalled()
+  })
+})
+
+// ── The next lesson of the scheme ─────────────────────────────────────────────
+
+describe('LessonPlanStudio — next in the scheme', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    curriculumData.getTopicsForSubject.mockResolvedValue([{ label: 'Plants', subtopics: ['Roots', 'Leaves'] }])
+    useTeacherPlanContext.mockImplementation(() => ({
+      loading: false,
+      suggestion: null,
+      week: { inTerm: true, weekNumber: 3, termNumber: 1, beginning: '2027-01-25', ending: '2027-01-29' },
+      schemes: [{
+        id: 's', grade: 'G5', subject: 'Science', curriculumMode: 'cbc',
+        weeks: [{ week: 3, topic: 'Plants', subtopic: 'Leaves' }],
+      }],
+    }))
+  })
+  afterEach(() => {
+    curriculumData.getTopicsForSubject.mockResolvedValue([])
+    useTeacherPlanContext.mockImplementation(() => ({ loading: false, suggestion: null }))
+  })
+
+  it('offers it, and puts it on the form only when asked', async () => {
+    const setTopicField = vi.fn()
+    renderStudio({
+      curriculumMode: 'cbc',
+      setTopicField,
+      lessonDetails: {
+        grade: 'Grade 5', subject: 'Science', duration: '40', medium: 'English',
+        term: '', week: '', date: '2027-01-26', time: '', teacherName: '', school: '',
+      },
+    })
+    await waitFor(() => expect(screen.getByTestId('scheme-offer')).toHaveTextContent('Week 3: Leaves'))
+    expect(setTopicField).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId('use-offer'))
+    expect(setTopicField).toHaveBeenCalledWith('topic', 'Plants')
+    expect(setTopicField).toHaveBeenCalledWith('subtopic', 'Leaves')
+  })
+})
+
+// ── After the plan is written ─────────────────────────────────────────────────
+
+describe('LessonPlanStudio — the plan after it is written', () => {
+  const FORM = {
+    curriculumMode: 'cbc',
+    lessonDetails: {
+      grade: 'Grade 5', subject: 'Science', duration: '40', medium: 'English',
+      term: '', week: '', date: '2027-01-26', time: '', teacherName: '', school: '',
+    },
+    topicData: { topic: 'Plants', subtopic: 'Roots', subtopicRow: null },
+  }
+  const REPLY = { data: { text: '{"topic":"Test","stages":[]}' } }
+  let navigate
+  beforeEach(async () => {
+    vi.clearAllMocks()
+    mockSaveLessonPlanGeneration.mockResolvedValue('gen-id-123')
+    navigate = vi.fn()
+    vi.mocked((await import('react-router-dom')).useNavigate).mockReturnValue(navigate)
+  })
+
+  it('gives the saved plan its own address, so a refresh opens it again', async () => {
+    innerCallable.mockResolvedValue(REPLY)
+    renderStudioWithGeneration(FORM)
+    fireEvent.click(screen.getByTestId('trigger-generate'))
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/teacher/lesson-plans/gen-id-123/edit', { replace: true }))
+    expect(screen.getByTestId('canvas-status')).toHaveTextContent('done')
+    expect(screen.getByTestId('canvas-name')).toHaveTextContent('Grade 5 Science Lesson Plan - Roots 26 Jan 2027')
+  })
+
+  it('"Stop waiting" keeps the plan: it is saved, and the canvas is left alone', async () => {
+    let answer
+    innerCallable.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    renderStudioWithGeneration(FORM)
+    fireEvent.click(screen.getByTestId('trigger-generate'))
+    await waitFor(() => expect(screen.getByTestId('canvas-status')).toHaveTextContent('loading'))
+    fireEvent.click(screen.getByTestId('canvas-stop'))
+    expect(screen.getByTestId('canvas-status')).toHaveTextContent('idle')
+    expect(screen.getByTestId('run-notice')).toHaveTextContent('We’ll keep writing it')
+
+    await waitFor(() => expect(innerCallable).toHaveBeenCalledTimes(1))
+    await act(async () => { answer(REPLY) })
+    await waitFor(() => expect(screen.getByTestId('run-notice')).toHaveTextContent('The plan was finished and is in My Library'))
+    expect(mockSaveLessonPlanGeneration).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('canvas-status')).toHaveTextContent('idle')
+    expect(navigate).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Open it' }))
+    expect(navigate).toHaveBeenCalledWith('/teacher/lesson-plans/gen-id-123/edit')
+  })
+
+  it('pressing the button again after "Stop waiting" goes back to the same plan, with no second request', async () => {
+    let answer
+    innerCallable.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    renderStudioWithGeneration(FORM)
+    fireEvent.click(screen.getByTestId('trigger-generate'))
+    await waitFor(() => expect(innerCallable).toHaveBeenCalledTimes(1))
+    fireEvent.click(screen.getByTestId('canvas-stop'))
+    fireEvent.click(screen.getByTestId('trigger-generate'))
+    expect(screen.getByTestId('canvas-status')).toHaveTextContent('loading')
+    await act(async () => { answer(REPLY) })
+    await waitFor(() => expect(screen.getByTestId('canvas-status')).toHaveTextContent('done'))
+    expect(innerCallable).toHaveBeenCalledTimes(1)
+    expect(mockSaveLessonPlanGeneration).toHaveBeenCalledTimes(1)
+  })
+
+  it('a stopped plan whose save failed can still be shown', async () => {
+    let answer
+    innerCallable.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    mockSaveLessonPlanGeneration.mockRejectedValueOnce(new Error('offline'))
+    renderStudioWithGeneration(FORM)
+    fireEvent.click(screen.getByTestId('trigger-generate'))
+    await waitFor(() => expect(innerCallable).toHaveBeenCalledTimes(1))
+    fireEvent.click(screen.getByTestId('canvas-stop'))
+    await act(async () => { answer(REPLY) })
+    fireEvent.click(await screen.findByRole('button', { name: 'Show the plan' }))
+    expect(screen.getByTestId('canvas-status')).toHaveTextContent('done')
+    await waitFor(() => expect(screen.getByTestId('canvas-save-status')).toHaveTextContent('error'))
+  })
+
+  it('puts the class’s boys and girls on the plan', async () => {
+    const { loadClassCounts } = await import('../lib/loadClassCounts.js')
+    vi.mocked(loadClassCounts).mockResolvedValueOnce({ boys: 21, girls: 19 })
+    innerCallable.mockResolvedValue(REPLY)
+    renderStudioWithGeneration(FORM)
+    fireEvent.click(screen.getByTestId('trigger-generate'))
+    await waitFor(() => expect(mockSaveLessonPlanGeneration).toHaveBeenCalledTimes(1))
+    expect(mockSaveLessonPlanGeneration.mock.calls[0][0].meta).toMatchObject({ boys: 21, girls: 19 })
+  })
+
+  it('an edit, and a changed detail, go into the same saved plan', async () => {
+    innerCallable.mockResolvedValue(REPLY)
+    renderStudioWithGeneration({ ...FORM, formatOptions: { ...initialFormatOptions(), illustrations: 'none' } })
+    fireEvent.click(screen.getByTestId('trigger-generate'))
+    await waitFor(() => expect(screen.getByTestId('canvas-save-status').textContent).toBe('saved kept'))
+    fireEvent.click(screen.getByTestId('canvas-edit'))
+    fireEvent.click(screen.getByTestId('canvas-details'))
+    expect(screen.getByTestId('canvas-save-status')).toHaveTextContent('dirty')
+    fireEvent.click(screen.getByTestId('canvas-save'))
+    await waitFor(() => expect(mockUpdateContent).toHaveBeenCalledTimes(1))
+    const [id, content] = mockUpdateContent.mock.calls[0]
+    expect(id).toBe('gen-id-123')
+    expect(content.data.lessonGoal).toBe('EDITED')
+    expect(content.meta.klass).toBe('Grade 5A')
+    expect(mockSaveLessonPlanGeneration).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -1594,7 +1885,44 @@ describe('LessonPlanStudio — edit mode', () => {
     expect(innerCallable).not.toHaveBeenCalled()
   })
 
+  it('someone else’s plan is never changed: saving files the teacher’s own', async () => {
+    const { useAuth } = await import('../../../contexts/AuthContext')
+    useAuth.mockReturnValue({ currentUser: { uid: 'test-uid-123' } })
+    useParamsMock.mockReturnValue({ lessonPlanId: 'gen-public' })
+    mockGetGeneration.mockResolvedValue({
+      id: 'gen-public', ownerUid: 'another-teacher', tool: 'lesson_plan',
+      data: { lessonTitle: 'Shared', stages: [] }, html: '<p>x</p>', meta: {}, library: {},
+    })
+    renderStudioWithGeneration()
+    await waitFor(() => expect(screen.getByTestId('canvas-status').textContent).toBe('done'))
+    fireEvent.click(screen.getByTestId('canvas-edit'))
+    fireEvent.click(screen.getByTestId('canvas-save'))
+    await waitFor(() => expect(mockSaveLessonPlanGeneration).toHaveBeenCalledTimes(1))
+    expect(mockUpdateContent).not.toHaveBeenCalled()
+  })
+
+  it('offers "What next?" on a plan opened from the library', async () => {
+    const navigate = vi.fn()
+    vi.mocked((await import('react-router-dom')).useNavigate).mockReturnValue(navigate)
+    useParamsMock.mockReturnValue({ lessonPlanId: 'gen-next' })
+    mockGetGeneration.mockResolvedValue({
+      id: 'gen-next', tool: 'lesson_plan', data: { stages: [] }, html: '<p>x</p>', meta: {},
+      inputs: { grade: 'Grade 6', subject: 'Social Studies', topic: 'Maps', subtopic: 'Scale' },
+      library: { syllabus: 'CBC' },
+    })
+    curriculumData.getTopicsForSubject.mockResolvedValueOnce([{ label: 'Maps', subtopics: ['Scale', 'Contours'] }])
+    const setTopicData = vi.fn()
+    renderStudioWithGeneration({ setTopicData })
+    await waitFor(() => expect(screen.getByTestId('canvas-status').textContent).toBe('done'))
+    expect(screen.getByRole('button', { name: 'Make a test on this topic' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Plan the next lesson' }))
+    await waitFor(() => expect(setTopicData).toHaveBeenCalledWith({ topic: 'Maps', subtopic: 'Contours', subtopicRow: null }))
+    expect(navigate).toHaveBeenCalledWith('/teacher/lesson-plans/new')
+    expect(innerCallable).not.toHaveBeenCalled()
+  })
+
   it('files a reopened plan under its own class and subject, not the form’s', async () => {
+    const { attachGenerationToMemory } = await import('../../../utils/lessonMemoryService')
     useParamsMock.mockReturnValue({ lessonPlanId: 'gen-edit-2' })
     mockGetGeneration.mockResolvedValue({
       id: 'gen-edit-2',
@@ -1609,10 +1937,18 @@ describe('LessonPlanStudio — edit mode', () => {
     await waitFor(() => expect(screen.getByTestId('canvas-status').textContent).toBe('done'))
     expect(screen.getByTestId('canvas-subject').textContent).toBe('Social Studies')
 
+    // Save changes that same plan; only "Save a copy" makes a second one.
     mockSaveLessonPlanGeneration.mockClear()
     fireEvent.click(screen.getByTestId('canvas-edit'))
     fireEvent.click(screen.getByTestId('canvas-save'))
+    await waitFor(() => expect(mockUpdateContent).toHaveBeenCalledWith('gen-edit-2', expect.objectContaining({
+      data: expect.objectContaining({ lessonGoal: 'EDITED' }),
+    })))
+    expect(mockSaveLessonPlanGeneration).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByTestId('canvas-copy'))
     await waitFor(() => expect(mockSaveLessonPlanGeneration).toHaveBeenCalledTimes(1))
+    expect(attachGenerationToMemory).not.toHaveBeenCalled()
     const arg = mockSaveLessonPlanGeneration.mock.calls[0][0]
     expect(arg.inputs).toMatchObject({ grade: 'Grade 6', subject: 'Social Studies', topic: 'Maps', subtopic: 'Scale' })
     expect(arg.classification).toMatchObject({ grade: 'Grade 6', subject: 'Social Studies', term: '1' })
@@ -1683,34 +2019,34 @@ describe('LessonPlanStudio — Generate when the subtopic already has a saved le
     vi.mocked(useLessonMemory).mockReturnValue({ plans, loading: false, error: null })
   }
 
-  it('asks instead of opening the saved plan, and "Create Lesson 2" generates', async () => {
+  it('asks instead of opening the saved plan, and "Make Lesson 2" writes one', async () => {
     await withPlans([saved(1)])
     renderStudioWithGeneration(SELECTION)
     fireEvent.click(screen.getByTestId('trigger-generate'))
 
     expect(mockNavigate).not.toHaveBeenCalled()
     expect(innerCallable).not.toHaveBeenCalled()
-    expect(screen.getByRole('dialog')).toHaveTextContent('Lesson 1 already exists')
+    expect(screen.getByRole('dialog')).toHaveTextContent('Lesson 1 already has a plan')
 
-    fireEvent.click(screen.getByRole('button', { name: /create lesson 2/i }))
+    fireEvent.click(screen.getByRole('button', { name: /make lesson 2/i }))
     await waitFor(() => expect(innerCallable).toHaveBeenCalledTimes(1))
-    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(mockNavigate).not.toHaveBeenCalledWith('/teacher/lesson-plans/gen-1/edit')
   })
 
-  it('"Duplicate lesson" generates a new version of the saved lesson', async () => {
+  it('"Make Lesson 1 again" writes a new version of the saved lesson', async () => {
     await withPlans([saved(1)])
     renderStudioWithGeneration(SELECTION)
     fireEvent.click(screen.getByTestId('trigger-generate'))
-    fireEvent.click(screen.getByRole('button', { name: /duplicate lesson/i }))
+    fireEvent.click(screen.getByRole('button', { name: /make lesson 1 again/i }))
     await waitFor(() => expect(innerCallable).toHaveBeenCalledTimes(1))
-    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(mockNavigate).not.toHaveBeenCalledWith('/teacher/lesson-plans/gen-1/edit')
   })
 
-  it('opens the saved plan only when the teacher picks "Continue existing lesson"', async () => {
+  it('opens the saved plan only when the teacher picks "Open Lesson 1"', async () => {
     await withPlans([saved(1)])
     renderStudioWithGeneration(SELECTION)
     fireEvent.click(screen.getByTestId('trigger-generate'))
-    fireEvent.click(screen.getByRole('button', { name: /continue existing lesson/i }))
+    fireEvent.click(screen.getByRole('button', { name: /open lesson 1/i }))
     expect(mockNavigate).toHaveBeenCalledWith('/teacher/lesson-plans/gen-1/edit')
     expect(innerCallable).not.toHaveBeenCalled()
   })
@@ -1721,8 +2057,8 @@ describe('LessonPlanStudio — Generate when the subtopic already has a saved le
     fireEvent.click(screen.getByTestId('trigger-generate'))
 
     expect(mockNavigate).not.toHaveBeenCalled()
-    expect(screen.getByRole('dialog')).toHaveTextContent('Lesson 2 already exists')
-    fireEvent.click(screen.getByRole('button', { name: /create lesson 3/i }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Lesson 2 already has a plan')
+    fireEvent.click(screen.getByRole('button', { name: /make lesson 3/i }))
     await waitFor(() => expect(innerCallable).toHaveBeenCalledTimes(1))
   })
 })

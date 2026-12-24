@@ -99,7 +99,7 @@ export default function PictureBankPicker({ subject = '', onSelect, onClose }) {
         const { url } = await generateDiagram({ prompt: clean, provider })
         setAiUrl(url)
       } catch (err) {
-        setAiError(err?.message || 'Generation failed. Please try again.')
+        setAiError(err?.message || 'Could not make the picture. Please try again.')
       }
     })
   }

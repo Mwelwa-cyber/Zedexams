@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, within, act } from '@testing-library/react'
 import CreatePaperModal, { QUESTION_TYPE_OPTIONS } from './CreatePaperModal.jsx'
 import {
@@ -6,6 +6,8 @@ import {
   canonicalizeAssessmentType,
 } from '../../../utils/questionType.js'
 import { ALL_QUESTION_TYPES } from '../../../config/assessmentBands.js'
+import { presetById } from '../lib/blueprintSummary'
+import { paywall } from '../../../engines/payment-engine/paywall'
 
 // Topics/sub-topics the mocked syllabus hook serves up. The modal's "From
 // syllabus" mode now renders these as checkboxes so a teacher can tick several
@@ -64,13 +66,16 @@ vi.mock('../../../utils/teacherTools', () => ({
 // -> firebase/config, which throws without VITE_FIREBASE_* under Vitest.
 // No production cost (this modal's chunk already loads firebase/config); this
 // is the same stub 60 other specs here use.
+const account = vi.hoisted(() => ({
+  profile: { teacherPlan: 'pro' }, usage: null, ensureCanGenerate: () => true,
+}))
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('../../../contexts/AuthContext', () => ({
   // A Pro teacher: the AI paper maker is for trial, Pro and Max (2026-12-21).
-  useAuth: () => ({ currentUser: { uid: 'test-uid' }, userProfile: { teacherPlan: 'pro' }, isAdmin: false }),
+  useAuth: () => ({ currentUser: { uid: 'test-uid' }, userProfile: account.profile, isAdmin: false }),
 }))
 vi.mock('../../../hooks/useGenerationGate', () => ({
-  useGenerationGate: () => ({ ensureCanGenerate: () => true }),
+  useGenerationGate: () => ({ ensureCanGenerate: account.ensureCanGenerate, usage: account.usage }),
   quotaPaywallFromDetails: () => null,
 }))
 
@@ -617,5 +622,115 @@ describe('CreatePaperModal — question types follow the band', () => {
     const active = screen.getAllByRole('button')
       .filter((b) => b.className.includes('sv-cpm-pill') && b.className.includes('active'))
     expect(active.length).toBeGreaterThan(0)
+  })
+})
+
+// ── What the teacher saved in Settings ───────────────────────────────────
+describe('CreatePaperModal: the saved length and difficulty', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  const duration = () => screen.getByLabelText('Duration')
+  const pickType = (value) => act(async () => {
+    fireEvent.change(screen.getByLabelText(/Assessment type/i), { target: { value } })
+  })
+
+  it('opens on the saved length and keeps it when the test type changes', async () => {
+    renderModal({ savedDuration: 45 })
+    expect(duration()).toHaveValue('45')
+    await pickType('topic_test')
+    expect(duration()).toHaveValue('45')
+  })
+
+  it('a length picked in the window wins, even over one that loads later', async () => {
+    const { rerender } = renderModal()
+    fireEvent.change(duration(), { target: { value: '90' } })
+    rerender(
+      <CreatePaperModal paperMeta={{ grade: '4', subject: 'mathematics', term: '1' }}
+        savedDuration={45} onApply={vi.fn()} onClose={vi.fn()} />,
+    )
+    await pickType('topic_test')
+    expect(duration()).toHaveValue('90')
+  })
+
+  it('a saved length that loads late does not put the marks back', async () => {
+    const { rerender } = renderModal()
+    const marks = screen.getByText('Total marks').parentElement.querySelector('select')
+    fireEvent.change(marks, { target: { value: '15' } })
+    await act(async () => {
+      rerender(
+        <CreatePaperModal paperMeta={{ grade: '4', subject: 'mathematics', term: '1' }}
+          savedDuration={45} onApply={vi.fn()} onClose={vi.fn()} />,
+      )
+    })
+    expect(duration()).toHaveValue('45')
+    expect(marks).toHaveValue('15')
+  })
+
+  it('with nothing saved, the length follows the test type', async () => {
+    renderModal()
+    const endOfTerm = duration().value
+    await pickType('topic_test')
+    expect(duration().value).not.toBe(endOfTerm)
+  })
+
+  it('plans at the saved difficulty', async () => {
+    const { planAssessment } = await import('../../../utils/teacherTools')
+    renderModal({ savedPreset: 'harder' })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Numbers' }))
+    await reachPlanStep()
+    expect(planAssessment.mock.calls[0][0].difficultyMix).toEqual(presetById('harder').weights)
+    expect(presetById('harder').weights).toBeTruthy()
+  })
+})
+
+// ── Told before the form is filled in, not after ─────────────────────────
+describe('CreatePaperModal: who Zed can write for', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    account.ensureCanGenerate = vi.fn(() => false)
+  })
+  afterEach(() => {
+    paywall.dismiss?.()
+    Object.assign(account, { profile: { teacherPlan: 'pro' }, usage: null, ensureCanGenerate: () => true })
+  })
+
+  const notice = () => screen.queryByRole('note')
+  const month = (used, cap, extra = {}) => ({
+    used: { assessments: used }, caps: { assessments: cap }, today: 0, daily: 20, credits: 0, ...extra,
+  })
+
+  it('a Free teacher sees it first, and the button opens the plans pop-up', () => {
+    const show = vi.spyOn(paywall, 'show').mockImplementation(() => {})
+    account.profile = {}
+    renderModal()
+    expect(notice()).toHaveTextContent('Tests written by Zed are part of Pro and Max.')
+    fireEvent.click(within(notice()).getByRole('button', { name: 'See plans' }))
+    expect(show).toHaveBeenCalledWith('ai-locked', expect.any(Object))
+    show.mockRestore()
+  })
+
+  it('a Free teacher with an extra paper is told what it makes', () => {
+    account.profile = { generationCredits: 1 }
+    renderModal()
+    expect(notice()).toHaveTextContent(/Your extra paper is one short test of up to \d+ questions/)
+    expect(within(notice()).queryByRole('button')).toBeNull()
+  })
+
+  it('a Pro teacher who has used the month is told at once', () => {
+    account.usage = month(5, 5)
+    renderModal()
+    expect(notice()).toHaveTextContent('You have used all 5 of this month’s papers')
+    fireEvent.click(within(notice()).getByRole('button'))
+    expect(account.ensureCanGenerate).toHaveBeenCalledWith('assessment')
+  })
+
+  it('says nothing while papers are left, or before the count has loaded', () => {
+    account.usage = month(4, 5)
+    const { unmount } = renderModal()
+    expect(notice()).toBeNull()
+    unmount()
+    account.usage = null
+    renderModal()
+    expect(notice()).toBeNull()
   })
 })

@@ -4,13 +4,13 @@ import {
   ArrowRight,
   CircleCheck,
   CircleX,
-  ClipboardCheck,
   ListChecks,
   RotateCcw,
   TriangleAlert,
 } from 'lucide-react'
 import { iconForTool } from '../../../shared/constants/dashboardV2Config'
 import { progressFraction } from '../lib/dashboardV2Core'
+import CardPlaceholder from './CardPlaceholder'
 
 function ProgressRing({ fraction }) {
   const r = 12
@@ -49,22 +49,22 @@ function ProgressRing({ fraction }) {
 }
 
 /** items: [{ id, label, done, total, to }] */
-export function ChecklistCard({ items = [], loading = false, unavailable = false }) {
+export function ChecklistCard({ items = [], title = 'This week’s checklist', loading = false, unavailable = false }) {
   return (
     <section className="tdv2-card" aria-labelledby="tdv2-check-h">
       <div className="tdv2-card-head">
         <h2 className="tdv2-eyebrow" id="tdv2-check-h">
           <ListChecks size={17} strokeWidth={2} aria-hidden="true" />
-          Checklist Completion
+          {title}
         </h2>
       </div>
       {loading ? (
-        <div className="tdv2-empty">Working out your week…</div>
+        <CardPlaceholder label="Loading your checklist…" />
       ) : unavailable ? (
         <div className="tdv2-empty">Your checklist will show once your library loads.</div>
       ) : items.length === 0 ? (
         <div className="tdv2-empty">
-          No weekly plan yet — set up your week from a Scheme of Work.
+          Nothing on your checklist yet.
         </div>
       ) : (
         items.map(({ id, label, done, total, to }) => {
@@ -88,10 +88,6 @@ export function ChecklistCard({ items = [], loading = false, unavailable = false
           )
         })
       )}
-      <Link className="tdv2-footer-action" to="/teacher/generate/weekly-forecast">
-        <ClipboardCheck size={16} strokeWidth={1.75} aria-hidden="true" />
-        View full checklist
-      </Link>
     </section>
   )
 }
@@ -99,7 +95,7 @@ export function ChecklistCard({ items = [], loading = false, unavailable = false
 const FEED_ICONS = { success: CircleCheck, warning: TriangleAlert, error: CircleX }
 
 /** items: [{ id, kind, title, body, retry?, to? }] */
-export function FeedStatusCard({ items = [], onRetry }) {
+export function FeedStatusCard({ items = [], loading = false, onRetry }) {
   return (
     <section className="tdv2-card" aria-labelledby="tdv2-feed-h">
       <div className="tdv2-card-head">
@@ -108,8 +104,10 @@ export function FeedStatusCard({ items = [], onRetry }) {
           Feed &amp; Status
         </h2>
       </div>
-      {items.length === 0 ? (
-        <div className="tdv2-empty">You’re all caught up.</div>
+      {loading ? (
+        <CardPlaceholder />
+      ) : items.length === 0 ? (
+        <div className="tdv2-empty">Nothing needs your attention.</div>
       ) : (
         items.map(({ id, kind, title, body, retry }) => {
           const FeedIcon = FEED_ICONS[kind] || CircleCheck
@@ -136,7 +134,7 @@ export function FeedStatusCard({ items = [], onRetry }) {
 }
 
 /** items: [{ id, title, meta, time, tool, to }] */
-export function RecentActivityCard({ items = [] }) {
+export function RecentActivityCard({ items = [], loading = false }) {
   return (
     <section className="tdv2-card" aria-labelledby="tdv2-activity-h">
       <div className="tdv2-card-head">
@@ -149,7 +147,9 @@ export function RecentActivityCard({ items = [] }) {
           <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
         </Link>
       </div>
-      {items.length === 0 ? (
+      {loading ? (
+        <CardPlaceholder label="Loading your recent work…" />
+      ) : items.length === 0 ? (
         <div className="tdv2-empty">Your recent work will show up here.</div>
       ) : (
         items.map(({ id, title, meta, time, tool, to }) => {

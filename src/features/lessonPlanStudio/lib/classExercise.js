@@ -16,10 +16,10 @@
 export const CLASS_EXERCISE_STAGE_NAME = 'CLASS EXERCISE'
 export const CLASS_EXERCISE_MAX_DETAILS = 600
 
-// The plan renderer strips bare "1." / "1)" prefixes from every cell line, so
-// numbered questions would print as unnumbered dashes. "Question 1:" survives.
+// A cell line that starts with a number prints as a numbered line in the
+// preview, the print and the Word file (cellLine in lessonPlanText.js).
 const LABEL_RULE =
-  'Start each question or task with "Question 1:", "Question 2:" and so on — never a bare "1." or "1)", which would be lost when the plan is printed.'
+  'Put each question or task on its own line and number them "1.", "2.", "3." and so on.'
 
 // Applied when the teacher ticks the box but writes nothing: a sensible default
 // rather than an empty request.

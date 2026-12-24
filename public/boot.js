@@ -110,6 +110,23 @@
     document.body.classList.add('theme-oatmeal');
   }
 
+  // 1a. Saved text size, contrast, motion and reading font (Settings >
+  //     Appearance / Accessibility). Same key and attributes as
+  //     src/utils/accessibility.js, which main.jsx loads and which rewrites
+  //     them; accessibility.spec.js fails if the two drift. The colour-blind
+  //     filter is left to that module: it has to add the SVG filter first.
+  try {
+    var a11y = JSON.parse(localStorage.getItem('zedexams:a11y:v1') || 'null');
+    if (a11y && typeof a11y === 'object') {
+      var a11yBody = document.body;
+      a11yBody.setAttribute('data-a11y-motion', a11y.reducedMotion === true ? 'reduced' : 'normal');
+      a11yBody.setAttribute('data-a11y-contrast', a11y.highContrast === true ? 'high' : 'normal');
+      a11yBody.setAttribute('data-a11y-font',
+        ['small', 'medium', 'large'].indexOf(a11y.fontScale) !== -1 ? a11y.fontScale : 'medium');
+      a11yBody.setAttribute('data-a11y-dyslexia', a11y.dyslexiaFont === true ? 'on' : 'off');
+    }
+  } catch (e) {}
+
   // 1b. Pre-paint TEACHER workspace theme guard. Separate from the learner
   //     palette above: that one is a body class, this one is `data-theme` on
   //     <html> driving the --zt-* tokens (src/index.css). Mirrors

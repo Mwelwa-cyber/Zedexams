@@ -27,12 +27,16 @@ import { buildRecordOfWorkFromPlan, restoreRecordFromGeneration, fillWeekEndings
 import { buildSchemePickerOptions } from '../../../shared/utils/schemePicker'
 import { currentWeekForRecord, weekComparisonStatus, WEEK_STATUS_META, recordAttentionSummary } from '../../../utils/recordOfWorkStatus'
 import { weekWithVarianceField, weekHasVariance } from '../lib/recordOfWorkVariance'
-import { readActiveAssignmentSeed } from '../../../utils/activeAssignmentSeed'
+import { readActiveAssignmentSeed, resolveStudioSeed } from '../../../utils/activeAssignmentSeed'
+import { curriculumSeedFromProfile } from '../../../utils/teacherDefaults'
+import { subjectLabel as subjectLabelForSlug } from '../../../shared/utils/paperTaxonomy'
+import { studioLabelToKbGrade } from '../../../shared/utils/curriculumSelectorConstants'
+import { findSavedRecord, recordsToOffer } from '../../../shared/utils/recordLookup'
 import { buildDownloadName } from '../../../utils/downloadFilename'
 import {
   listMyGenerations, titleForGeneration, saveRecordOfWorkGeneration, isFreePlanTeacher, getGeneration,
 } from '../../../utils/teacherLibraryService'
-import { useLibraryAutoSave } from '../../../hooks/useLibraryAutoSave'
+import { useLibraryDocSave } from '../../../hooks/useLibraryDocSave'
 import RecordOfWorkView from '../components/RecordOfWorkView'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -44,32 +48,48 @@ import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import DraftRecoveryPrompt from '../../../shared/components/DraftRecoveryPrompt'
 import DraftStatusIndicator from '../../../shared/components/DraftStatusIndicator'
 import ListTextarea from '../../../shared/components/ListTextarea'
-import { beginCriticalWork } from '../../../utils/criticalWork'
+import LibrarySaveStatus from '../../../shared/components/LibrarySaveStatus'
 import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 const SUBJECT_LABEL = Object.fromEntries(
   TEACHER_SUBJECTS.filter((s) => s.value).map((s) => [s.value, s.label]),
 )
 
+// Theme colours, so the week labels read in Night as well.
+const STATUS_TONE = {
+  good: { background: 'var(--success-bg)', borderColor: 'transparent', color: 'var(--success-fg)' },
+  warn: { background: 'var(--warning-bg)', borderColor: 'transparent', color: 'var(--warning-fg)' },
+  bad: { background: 'var(--danger-bg)', borderColor: 'transparent', color: 'var(--danger-fg)' },
+  info: { background: 'var(--info-bg)', borderColor: 'transparent', color: 'var(--info-fg)' },
+  plain: { background: 'var(--zt-surface)', borderColor: 'var(--zt-border)', color: 'var(--zt-text-muted)' },
+}
+
 export default function RecordOfWorkStudio() {
   const { currentUser, userProfile, isAdmin } = useAuth()
   const toast = useToast()
   const uid = currentUser?.uid
 
-  // Fresh-record defaults: the current teaching term (School Calendar) and the
-  // active Teaching Profile assignment's grade — the right term/class instead
-  // of a fixed Term 1 · Grade 4. Also used to reset when an id-load fails or
-  // the teacher navigates back to the plain route.
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  // What a new record starts with, and what Clear all goes back to: the class
+  // and subject named in the address or on the Teaching Profile, and the term
+  // and year of the School Calendar. A class nobody has named stays blank.
   const freshHeader = () => {
     const fw = getCurrentForecastWeek()
-    const seed = readActiveAssignmentSeed(currentUser?.uid)
+    const linked = { grade: searchParams.get('grade') || '', subject: searchParams.get('subject') || '' }
+    const seed = resolveStudioSeed({
+      urlSeed: linked,
+      activeSeed: readActiveAssignmentSeed(uid),
+      profileSeed: curriculumSeedFromProfile(userProfile),
+    }) || {}
+    const term = Number(searchParams.get('term'))
     return {
       school: userProfile?.school || userProfile?.schoolName || '',
       teacherName: userProfile?.displayName || '',
-      grade: (seed && seed.grade) || 'G4',
-      subject: '',
-      term: fw?.termNumber || 1,
-      year: String(fw?.year || new Date().getFullYear()),
+      grade: seed.grade ? studioLabelToKbGrade(seed.grade) : '',
+      subject: seed.subject ? SUBJECT_LABEL[seed.subject] || subjectLabelForSlug(seed.subject) || seed.subject : '',
+      term: term >= 1 && term <= 3 ? term : fw?.termNumber || 1,
+      year: searchParams.get('year') || String(fw?.year || new Date().getFullYear()),
     }
   }
   const [header, setHeader] = useState(freshHeader)
@@ -85,42 +105,81 @@ export default function RecordOfWorkStudio() {
   // Lesson plans — used to pre-fill each week's planned topic when building the
   // term from the School Calendar.
   const [plans, setPlans] = useState([])
+  const [forecasts, setForecasts] = useState([])
+  // The teacher's saved records, so one class never ends up with two by accident.
+  const [savedRecords, setSavedRecords] = useState([])
+  // The class and term the teacher chose to start a second record for.
+  const [secondRecordFor, setSecondRecordFor] = useState('')
 
   const [confirmClear, setConfirmClear] = useState(false)
   const [confirmReplace, setConfirmReplace] = useState(false)
   // The rows the last scheme build produced, by identity: while they are still
   // untouched, building from another scheme loses nothing and needs no question.
   const builtWeeksRef = useRef(null)
-  // Goes up whenever the studio switches to a different record, so a save that
-  // was already running cannot attach its library id to the new one.
-  const recordEpochRef = useRef(0)
   const [generationId, setGenerationId] = useState(null)
 
-  // ── open an existing record by id (?id=…&week=N) ────────────────────────────
+  // ── open an existing record by id (?gen=…&week=N; older links say ?id=) ────
   // The stored record is authoritative — its header replaces the calendar/
   // profile defaults entirely. The route id is never trusted as proof of
   // access: the Firestore read itself is owner-gated, and a denied/missing read
   // surfaces the same safe not-found state (no metadata leak).
-  const [searchParams] = useSearchParams()
-  const openRecordId = searchParams.get('id') || ''
+  const openRecordId = searchParams.get('gen') || searchParams.get('id') || ''
   const openWeekParam = Number(searchParams.get('week'))
   const [openState, setOpenState] = useState(openRecordId ? 'loading' : 'idle') // idle|loading|error
   const [openRetry, setOpenRetry] = useState(0)
   const [highlightWeek, setHighlightWeek] = useState(null)
   const loadedIdRef = useRef('')
 
+  const artifact = useMemo(() => {
+    const filled = weeks.filter((w) => w.topic.trim() || w.workDone.length)
+    if (!filled.length && !generationId) return null
+    return {
+      schemaVersion: 'record-of-work-1.0',
+      header,
+      weeks,
+    }
+  }, [weeks, header, generationId])
+
+  // A saved record for the class and term on the form, while this one is new.
+  const classKey = [header.grade, header.subject, header.term, header.year].join('|')
+  const savedForClass = useMemo(
+    () => (generationId ? null : findSavedRecord(savedRecords, header)),
+    [savedRecords, header, generationId],
+  )
+  const askWhichRecord = Boolean(savedForClass) && secondRecordFor !== classKey
+  const classChosen = Boolean(header.grade && header.subject)
+
+  // One document, one address: from its first save the record is open at
+  // ?gen=…, so a refresh or a bookmark comes back to it, and the draft (which
+  // only looks after work never saved) is finished with.
+  const library = useLibraryDocSave({
+    doc: artifact,
+    docId: generationId,
+    canCreate: classChosen && !askWhichRecord,
+    write: (existingId, doc) => saveRecordOfWorkGeneration({ uid, existingId, artifact: doc }),
+    onSaved: (id, { created }) => {
+      if (!created) return
+      noteStudioItemMade('record_of_work')
+      loadedIdRef.current = id
+      setGenerationId(id)
+      draft.clear().catch(() => {})
+      setSearchParams({ gen: id }, { replace: true })
+      setSavedRecords((list) => [{ id, tool: 'record_of_work', createdAt: Date.now(), output: artifact }, ...list])
+    },
+  })
+
   // Reset the studio to a fresh record — used when an id-load fails (so edits
   // and saves can never keep targeting a previously opened library item) and
-  // when the teacher navigates from ?id=… back to the plain route (React Router
-  // reuses this component instance, so state must be cleared explicitly).
+  // when the teacher navigates from an opened record back to the plain route
+  // (React Router reuses this component instance, so state must be cleared).
   const resetToFreshRecord = () => {
+    library.flush()
     loadedIdRef.current = ''
-    recordEpochRef.current += 1
     setHeader(freshHeader())
     setWeeks([blankRecordWeek(1)])
     setGenerationId(null)
     setHighlightWeek(null)
-    dirtySkipRef.current += 1
+    library.adopt()
   }
 
   useEffect(() => {
@@ -146,12 +205,12 @@ export default function RecordOfWorkStudio() {
         setOpenState('error')
         return
       }
+      library.flush()
       loadedIdRef.current = openRecordId
-      recordEpochRef.current += 1
       setHeader(restored.header)
       setWeeks(restored.weeks)
       setGenerationId(openRecordId)
-      dirtySkipRef.current += 1 // a freshly-opened record isn't "unsaved changes"
+      library.adopt()
       setOpenState('idle')
       if (Number.isInteger(openWeekParam) && openWeekParam >= 1) setHighlightWeek(openWeekParam)
     })()
@@ -168,11 +227,6 @@ export default function RecordOfWorkStudio() {
     const t = setTimeout(() => setHighlightWeek(null), 8000)
     return () => clearTimeout(t)
   }, [highlightWeek])
-  const [saving, setSaving] = useState(false)
-  const [dirtySinceSave, setDirtySinceSave] = useState(false)
-  // Skip the mount + draft-restore runs of the dirty-marking effect so a
-  // freshly-loaded saved record isn't flagged "Update in library".
-  const dirtySkipRef = useRef(1)
 
   // Saved schemes for the picker — quietly degrades to manual entry.
   useEffect(() => {
@@ -184,20 +238,23 @@ export default function RecordOfWorkStudio() {
     return () => { cancelled = true }
   }, [uid])
 
-  // Lesson plans (for planned-topic pre-fill). Best-effort — the calendar build
-  // still works with no plans (blank topics).
+  // Lesson plans and forecasts (for planned-topic pre-fill) and the records
+  // already saved. Best-effort: the studio works with none of them.
   useEffect(() => {
     if (!uid) return
     let cancelled = false
-    listMyGenerations({ uid, tool: 'lesson_plan' })
-      .then((rows) => { if (!cancelled) setPlans(rows || []) })
-      .catch(() => { if (!cancelled) setPlans([]) })
+    const load = (tool, set) => listMyGenerations({ uid, tool })
+      .then((rows) => { if (!cancelled) set(rows || []) })
+      .catch(() => { if (!cancelled) set([]) })
+    load('lesson_plan', setPlans)
+    load('weekly_forecast', setForecasts)
+    load('record_of_work', setSavedRecords)
     return () => { cancelled = true }
   }, [uid])
 
   // Universal Draft Manager: cross-device auto-save + recovery (replaces the old
   // localStorage-only draft). Persists the working record; the library copy
-  // (aiGenerations) is saved separately by useLibraryAutoSave below. Off while a
+  // (aiGenerations) is saved separately by useLibraryDocSave above. Off while a
   // saved record is open by id: there is ONE draft slot, and writing the opened
   // record into it would replace the teacher's own unsaved draft. The ref keeps
   // it off until the opened record has been cleared from state on the way back.
@@ -212,18 +269,10 @@ export default function RecordOfWorkStudio() {
     onRestore: (p) => {
       if (p.header) setHeader((h) => ({ ...h, ...p.header }))
       if (Array.isArray(p.weeks) && p.weeks.length) setWeeks(p.weeks)
-      recordEpochRef.current += 1
       if (p.generationId !== undefined) setGenerationId(p.generationId)
-      // One batched restore render → the dirty effect fires once; skip it so a
-      // recovered record doesn't read "Update in library" until a fresh edit.
-      dirtySkipRef.current += 1
+      library.adopt({ saved: Boolean(p.generationId) })
     },
   })
-
-  useEffect(() => {
-    if (dirtySkipRef.current > 0) { dirtySkipRef.current -= 1; return }
-    setDirtySinceSave(true)
-  }, [header, weeks])
 
   const setH = (field, value) => setHeader((h) => ({ ...h, [field]: value }))
 
@@ -267,6 +316,22 @@ export default function RecordOfWorkStudio() {
     [header.year, header.term],
   )
 
+  // The class a build is for may already have a record; ask before making another.
+  const recordNoticeRef = useRef(null)
+  function stopForSavedRecord(forHeader) {
+    const found = !generationId && findSavedRecord(savedRecords, forHeader)
+    const key = [forHeader.grade, forHeader.subject, forHeader.term, forHeader.year].join('|')
+    if (!found || secondRecordFor === key) return false
+    setHeader((h) => ({ ...h, ...forHeader }))
+    recordNoticeRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+    toast.info('You already have a record of work for this class and term.')
+    return true
+  }
+  function openSavedRecord(id) {
+    draft.flush?.()
+    setSearchParams({ gen: id })
+  }
+
   function buildFromScheme({ replace = false } = {}) {
     if (!selectedScheme) { toast.error('Pick a saved scheme first.'); return }
     if (!replace && weeks !== builtWeeksRef.current && weeks.some(recordWeekHasContent)) {
@@ -282,22 +347,28 @@ export default function RecordOfWorkStudio() {
     const year = Number.isInteger(schemeYear) && schemeYear > 2000 ? String(schemeYear) : header.year
     // Week-ending dates from the School Calendar for that term + year.
     const termWeeks = getTermWeeks(Number(year), Number(term))
+    const forClass = {
+      grade: selectedScheme.inputs?.grade || header.grade,
+      subject: out.header?.subject || SUBJECT_LABEL[selectedScheme.inputs?.subject] || header.subject,
+      term,
+      year,
+    }
+    if (stopForSavedRecord(forClass)) return
     const nextWeeks = fillWeekEndingsFromCalendar(built, termWeeks)
     builtWeeksRef.current = nextWeeks
     setWeeks(nextWeeks)
-    setHeader((h) => ({
-      ...h,
-      grade: selectedScheme.inputs?.grade || h.grade,
-      subject: out.header?.subject || SUBJECT_LABEL[selectedScheme.inputs?.subject] || h.subject,
-      term,
-      year,
-    }))
+    setHeader((h) => ({ ...h, ...forClass }))
     toast.success(`${built.length} weeks loaded${termWeeks.length ? ' with week-ending dates from the School Calendar' : ''} — log coverage and remarks as you teach.`)
   }
 
   // Build the term from the School Calendar (real week-ending dates) with each
   // week's planned topic pre-filled from the teacher's lesson plans.
   function buildFromCalendar() {
+    if (!classChosen) {
+      toast.error('Choose the grade and subject under Record details first.')
+      return
+    }
+    if (stopForSavedRecord({ grade: header.grade, subject: header.subject, term: header.term, year: header.year })) return
     const termWeeks = getTermWeeks(Number(header.year), Number(header.term))
     if (!termWeeks.length) {
       toast.error('School-week information is unavailable for that term and year. Review your School Calendar settings, then try again.')
@@ -307,6 +378,7 @@ export default function RecordOfWorkStudio() {
     // value; only blank topic/subtopic/week-ending cells are filled in.
     const { weeks: built, plannedCount, preservedCount, conflictWeeks } = buildRecordOfWorkFromPlan({
       generations: plans,
+      forecasts,
       termWeeks,
       existingWeeks: weeks,
       grade: header.grade,
@@ -316,11 +388,11 @@ export default function RecordOfWorkStudio() {
     })
     setWeeks(built)
     const bits = [`${built.length} weeks from the calendar`]
-    if (plannedCount > 0) bits.push(`${plannedCount} planned topic${plannedCount === 1 ? '' : 's'} filled from your lesson plans`)
+    if (plannedCount > 0) bits.push(`${plannedCount} planned topic${plannedCount === 1 ? '' : 's'} filled from your lesson plans and forecasts`)
     if (preservedCount > 0) bits.push(`${preservedCount} week${preservedCount === 1 ? '' : 's'} you already filled kept as-is`)
     toast.success(`${bits.join(' · ')}. Log the work actually covered as you teach.`)
     if (conflictWeeks.length) {
-      toast.info(`Week${conflictWeeks.length === 1 ? '' : 's'} ${conflictWeeks.join(', ')} had more than one planned topic — review ${conflictWeeks.length === 1 ? 'it' : 'them'} before saving.`)
+      toast.info(`Week${conflictWeeks.length === 1 ? '' : 's'} ${conflictWeeks.join(', ')} had more than one planned topic. The others are under Work done.`)
     }
   }
 
@@ -362,19 +434,12 @@ export default function RecordOfWorkStudio() {
     [weeks, currentWeek],
   )
 
-  const artifact = useMemo(() => {
-    const filled = weeks.filter((w) => w.topic.trim() || w.workDone.length)
-    if (!filled.length) return null
-    return {
-      schemaVersion: 'record-of-work-1.0',
-      header,
-      weeks,
-    }
-  }, [weeks, header])
-  const latestArtifactRef = useRef(artifact)
-  latestArtifactRef.current = artifact
-
   const summary = useMemo(() => coverageSummary(weeks), [weeks])
+
+  const { records: offeredRecords, thisTerm: offeredAreThisTerm } = useMemo(
+    () => recordsToOffer(savedRecords, header),
+    [savedRecords, header],
+  )
 
   // The name the saved copy carries in the library (same title the library
   // shows), with a plain fallback while the header is still blank.
@@ -384,56 +449,47 @@ export default function RecordOfWorkStudio() {
   }, [header])
 
   function clearAll() {
-    recordEpochRef.current += 1
-    setHeader({
-      school: userProfile?.school || userProfile?.schoolName || '',
-      teacherName: userProfile?.displayName || '',
-      grade: 'G4', subject: '', term: 1,
-      year: String(new Date().getFullYear()),
+    library.flush()
+    // The teacher is most likely starting again for the same class.
+    setHeader((h) => {
+      const fresh = freshHeader()
+      return { ...fresh, grade: h.grade || fresh.grade, subject: h.subject || fresh.subject }
     })
     setWeeks([blankRecordWeek(1)])
     setSchemeId('')
     setShowAllSchemes(false)
     setGenerationId(null)
-    // The draft slot belongs to the plain route — never to a record opened by id.
-    if (!openRecordId) draft.clear().catch(() => {})
+    library.adopt()
     setConfirmClear(false)
+    if (openRecordId) {
+      // The draft slot belongs to work never saved, not to an opened record.
+      loadedIdRef.current = ''
+      setSearchParams({}, { replace: true })
+    } else {
+      draft.clear().catch(() => {})
+    }
     toast.info('Cleared. Starting a fresh record of work.')
   }
 
-  async function onSaveToLibrary({ silent = false } = {}) {
-    if (!artifact || saving) return
-    setSaving(true)
-    const epoch = recordEpochRef.current
+  async function onSaveToLibrary() {
+    if (!artifact) return
+    if (!generationId && !classChosen) {
+      toast.error('Choose the grade and subject under Record details first.')
+      return
+    }
+    if (askWhichRecord) {
+      stopForSavedRecord({ grade: header.grade, subject: header.subject, term: header.term, year: header.year })
+      return
+    }
     try {
-      const id = await saveRecordOfWorkGeneration({ uid, existingId: generationId, artifact })
-      if (!generationId) noteStudioItemMade('record_of_work')
-      if (recordEpochRef.current !== epoch) return // another record is open now
-      setGenerationId(id)
-      // Edits made while the save was running are not in the library copy yet —
-      // stay dirty so the next autosave carries them.
-      if (latestArtifactRef.current === artifact) setDirtySinceSave(false)
-      if (!silent) toast.success(generationId ? 'Library copy updated.' : 'Saved to your library.')
+      const first = !generationId
+      await library.save()
+      toast.success(first ? 'Saved in My Library.' : 'Your changes are saved.')
     } catch (err) {
       console.error('[RecordOfWorkStudio] save failed', err)
-      if (!silent) toast.error(err?.message || 'Could not save to your library. Please try again.')
-    } finally {
-      setSaving(false)
+      toast.error(err?.message || 'Could not save to My Library. Please try again.')
     }
   }
-
-  // Auto-save to the library so a hand-built record of work is never lost.
-  useLibraryAutoSave({
-    enabled: !!artifact,
-    dirty: dirtySinceSave,
-    saving,
-    onSave: () => onSaveToLibrary({ silent: true }),
-  })
-
-  // With the draft manager off, warn before leaving an opened record whose
-  // latest edits have not reached the library yet.
-  const openedUnsaved = Boolean(openRecordId && artifact && dirtySinceSave)
-  useEffect(() => (openedUnsaved ? beginCriticalWork() : undefined), [openedUnsaved])
 
   async function onExportDocx() {
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'record_of_work' })) return
@@ -466,12 +522,12 @@ export default function RecordOfWorkStudio() {
         <div className="space-y-6">
           {/* Opening an existing record by id — loading + safe not-found states. */}
           {openState === 'loading' && (
-            <div className="rounded-xl border theme-border bg-white px-4 py-3 text-sm" role="status" style={{ color: 'var(--zt-text-muted)' }}>
+            <div className="rounded-xl border theme-border theme-card px-4 py-3 text-sm" role="status" style={{ color: 'var(--zt-text-muted)' }}>
               Opening your Record of Work…
             </div>
           )}
           {openState === 'error' && (
-            <div className="rounded-xl border-2 px-4 py-3 space-y-2" role="alert" style={{ borderColor: '#fecaca', background: '#fef2f2', color: '#991b1b' }}>
+            <div className="rounded-xl border-2 px-4 py-3 space-y-2" role="alert" style={{ borderColor: 'var(--danger)', background: 'var(--danger-bg)', color: 'var(--danger-fg)' }}>
               <p className="font-bold">Record of Work not found</p>
               <p className="text-sm">It may have been deleted or moved, or you may not have permission to open it. You can start a fresh record below.</p>
               <div className="flex flex-wrap gap-2">
@@ -488,20 +544,59 @@ export default function RecordOfWorkStudio() {
               overwrite the opened record's state (and its save target). The
               stored draft is kept — it reappears on a normal visit. */}
           {!openRecordId && <DraftRecoveryPrompt {...draft} label="record of work" />}
+          {/* ── Records already saved ── */}
+          {!generationId && openState === 'idle' && (askWhichRecord ? (
+            <section
+              ref={recordNoticeRef}
+              className="rounded-xl border-2 px-4 py-3 space-y-2"
+              role="status"
+              style={{ borderColor: 'var(--warning)', background: 'var(--warning-bg)', color: 'var(--warning-fg)' }}
+            >
+              <p className="font-bold">You already have a record of work for this class and term</p>
+              <p className="text-sm">
+                {titleForGeneration(savedForClass)}. Open it to carry on where you stopped.
+                {artifact && ' What you have typed here is kept as a draft.'}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="studio-btn-primary" onClick={() => openSavedRecord(savedForClass.id)}>Open it</button>
+                <button type="button" className="studio-btn-ghost" onClick={() => setSecondRecordFor(classKey)}>Make a new one</button>
+              </div>
+            </section>
+          ) : !artifact && offeredRecords.length > 0 && (
+            <section className="studio-card p-5 space-y-3">
+              <h2 className="studio-display" style={{ fontSize: 20, margin: 0 }}>
+                {offeredAreThisTerm ? `Your records for Term ${header.term} ${header.year}` : 'Your latest records of work'}
+              </h2>
+              <ul className="space-y-2">
+                {offeredRecords.map((rec) => (
+                  <li key={rec.id}>
+                    <button
+                      type="button"
+                      className="studio-btn-ghost w-full text-left justify-between"
+                      onClick={() => openSavedRecord(rec.id)}
+                    >
+                      <span>{titleForGeneration(rec)}</span>
+                      <span className="font-bold">Open</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
           {/* ── Build from a scheme ── */}
           <section className="studio-card p-5 space-y-3">
             <div>
               <h2 className="studio-display" style={{ fontSize: 20, margin: 0 }}>Start from your scheme of work</h2>
               <p className="text-xs mt-0.5" style={{ color: 'var(--zt-text-muted)' }}>
                 {schemesStatus === 'ready' && schemes.length === 0
-                  ? 'No saved schemes yet — generate one first, or log the weeks manually below.'
+                  ? 'No saved schemes yet. Make one first, or type the weeks below.'
                   : "Every scheme week arrives prefilled with its planned work; edit each log to record what really happened."}
               </p>
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-[3fr_auto] gap-3 items-end">
               <div>
-                <label className="studio-label">Saved scheme</label>
-                <select value={schemeId} onChange={(e) => setSchemeId(e.target.value)} className="studio-input" disabled={schemesStatus !== 'ready' || !schemes.length}>
+                <label className="studio-label" htmlFor="record-saved-scheme">Saved scheme</label>
+                <select id="record-saved-scheme" value={schemeId} onChange={(e) => setSchemeId(e.target.value)} className="studio-input" disabled={schemesStatus !== 'ready' || !schemes.length}>
                   <option value="">{schemesStatus === 'loading' ? 'Loading your schemes…' : schemesStatus === 'error' ? 'Could not load schemes' : schemes.length ? 'Choose a scheme…' : 'No saved schemes'}</option>
                   {schemePicker.options.map((o) => (
                     <option key={o.id} value={o.id}>{o.label}</option>
@@ -532,10 +627,10 @@ export default function RecordOfWorkStudio() {
                 set in Record details below. */}
             <div className="mt-3 pt-3 border-t theme-border flex flex-wrap items-center gap-3">
               <button type="button" onClick={buildFromCalendar} className="studio-btn-ghost">
-                📅 Fill from the School Calendar &amp; my lesson plans
+                📅 Fill from the School Calendar and my plans
               </button>
               <span className="text-xs" style={{ color: 'var(--zt-text-muted)' }}>
-                Uses Term {header.term} · {header.year} and your grade/subject below.
+                Uses your lesson plans and weekly forecasts for Term {header.term} {header.year}, and the grade and subject below.
               </span>
             </div>
           </section>
@@ -544,24 +639,25 @@ export default function RecordOfWorkStudio() {
           <section className="studio-card p-5 space-y-4">
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
               <div>
-                <label className="studio-label">School</label>
-                <input type="text" value={header.school} maxLength={120} onChange={(e) => setH('school', e.target.value)} placeholder="School name" className="studio-input" />
+                <label className="studio-label" htmlFor="record-school">School</label>
+                <input id="record-school" type="text" value={header.school} maxLength={120} onChange={(e) => setH('school', e.target.value)} placeholder="School name" className="studio-input" />
               </div>
               <div>
-                <label className="studio-label">Teacher's name</label>
-                <input type="text" value={header.teacherName} maxLength={80} onChange={(e) => setH('teacherName', e.target.value)} placeholder="Mr / Mrs …" className="studio-input" />
+                <label className="studio-label" htmlFor="record-teachers-name">Teacher's name</label>
+                <input id="record-teachers-name" type="text" value={header.teacherName} maxLength={80} onChange={(e) => setH('teacherName', e.target.value)} placeholder="Mr / Mrs …" className="studio-input" />
               </div>
               <div>
-                <label className="studio-label">Grade</label>
-                <select value={header.grade} onChange={(e) => setH('grade', e.target.value)} className="studio-input">
+                <label className="studio-label" htmlFor="record-grade">Grade</label>
+                <select id="record-grade" value={header.grade} onChange={(e) => setH('grade', e.target.value)} className="studio-input">
+                  <option value="">Choose a grade…</option>
                   {TEACHER_GRADES.filter((g) => g.value).map((g) => (
                     <option key={g.value} value={g.value}>{g.label}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="studio-label">Subject</label>
-                <select value={header.subject} onChange={(e) => setH('subject', e.target.value)} className="studio-input">
+                <label className="studio-label" htmlFor="record-subject">Subject</label>
+                <select id="record-subject" value={header.subject} onChange={(e) => setH('subject', e.target.value)} className="studio-input">
                   <option value="">Choose a subject…</option>
                   {subjectGroups.map((g, i) => (g.label
                     ? <optgroup key={i} label={g.label}>{g.items.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</optgroup>
@@ -570,14 +666,14 @@ export default function RecordOfWorkStudio() {
                 </select>
               </div>
               <div>
-                <label className="studio-label">Term</label>
-                <select value={String(header.term)} onChange={(e) => setH('term', Number(e.target.value))} className="studio-input">
+                <label className="studio-label" htmlFor="record-term">Term</label>
+                <select id="record-term" value={String(header.term)} onChange={(e) => setH('term', Number(e.target.value))} className="studio-input">
                   {[1, 2, 3].map((t) => <option key={t} value={t}>Term {t}</option>)}
                 </select>
               </div>
               <div>
-                <label className="studio-label">Year</label>
-                <input type="text" value={header.year} maxLength={8} onChange={(e) => setH('year', e.target.value)} className="studio-input" />
+                <label className="studio-label" htmlFor="record-year">Year</label>
+                <input id="record-year" type="text" value={header.year} maxLength={8} onChange={(e) => setH('year', e.target.value)} className="studio-input" />
               </div>
             </div>
           </section>
@@ -591,7 +687,7 @@ export default function RecordOfWorkStudio() {
                   One line per item of work done. Mark coverage after each week — remarks are for what to re-teach or carry over.
                 </p>
                 {attentionSummary && (
-                  <p className="text-xs mt-1 font-bold" style={{ color: '#92400e' }} role="status">
+                  <p className="text-xs mt-1 font-bold" style={{ color: 'var(--warning-fg)' }} role="status">
                     ⏰ {attentionSummary}
                   </p>
                 )}
@@ -607,7 +703,7 @@ export default function RecordOfWorkStudio() {
                 <div
                   key={i}
                   id={`record-week-${w.week}`}
-                  className="rounded-xl border theme-border bg-white p-3 space-y-2"
+                  className="rounded-xl border theme-border theme-card p-3 space-y-2"
                   style={highlighted ? { boxShadow: '0 0 0 3px #fcd34d', borderColor: '#f59e0b' } : undefined}
                 >
                   <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -616,13 +712,7 @@ export default function RecordOfWorkStudio() {
                       {/* Text + icon, never colour alone. Derived, not stored. */}
                       <span
                         className="text-[11px] font-bold px-2 py-0.5 rounded-full border"
-                        style={
-                          meta.tone === 'good' ? { background: '#ecfdf5', borderColor: '#a7f3d0', color: 'var(--success-fg)' }
-                            : meta.tone === 'warn' ? { background: '#fffbeb', borderColor: '#fcd34d', color: '#92400e' }
-                              : meta.tone === 'bad' ? { background: '#fef2f2', borderColor: '#fecaca', color: '#991b1b' }
-                                : meta.tone === 'info' ? { background: '#eff6ff', borderColor: '#bfdbfe', color: '#1e40af' }
-                                  : { background: '#f8fafc', borderColor: '#e2e8f0', color: 'var(--zt-text-muted)' }
-                        }
+                        style={STATUS_TONE[meta.tone] || STATUS_TONE.plain}
                       >
                         {meta.icon} {meta.label}
                       </span>
@@ -640,17 +730,17 @@ export default function RecordOfWorkStudio() {
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="studio-label">Week number</label>
-                      <input type="text" value={w.week} maxLength={4} onChange={(e) => updateWeek(i, 'week', e.target.value)} className="studio-input !py-1.5 text-sm" />
+                      <label className="studio-label" htmlFor={`record-${i}-week-number`}>Week number</label>
+                      <input id={`record-${i}-week-number`} type="text" value={w.week} maxLength={4} onChange={(e) => updateWeek(i, 'week', e.target.value)} className="studio-input !py-1.5 text-sm" />
                     </div>
                     <div>
-                      <label className="studio-label">Week ending</label>
-                      <input type="text" value={w.weekEnding} maxLength={20} onChange={(e) => updateWeek(i, 'weekEnding', e.target.value)} placeholder={weekEndingPlaceholder(headerTermWeeks, w.week)} className="studio-input !py-1.5 text-sm" />
+                      <label className="studio-label" htmlFor={`record-${i}-week-ending`}>Week ending</label>
+                      <input id={`record-${i}-week-ending`} type="text" value={w.weekEnding} maxLength={20} onChange={(e) => updateWeek(i, 'weekEnding', e.target.value)} placeholder={weekEndingPlaceholder(headerTermWeeks, w.week)} className="studio-input !py-1.5 text-sm" />
                     </div>
                   </div>
                   <div>
-                    <label className="studio-label">Topic</label>
-                    <input type="text" value={w.topic} maxLength={120} onChange={(e) => updateWeek(i, 'topic', e.target.value)} className="studio-input !py-1.5 text-sm" />
+                    <label className="studio-label" htmlFor={`record-${i}-topic`}>Topic</label>
+                    <input id={`record-${i}-topic`} type="text" value={w.topic} maxLength={120} onChange={(e) => updateWeek(i, 'topic', e.target.value)} className="studio-input !py-1.5 text-sm" />
                     {w.sourceLessonPlanId && (
                       <Link
                         to={`/teacher/library/${w.sourceLessonPlanId}`}
@@ -663,23 +753,23 @@ export default function RecordOfWorkStudio() {
                     )}
                   </div>
                   <div>
-                    <label className="studio-label">Sub-topic</label>
-                    <input type="text" value={w.subtopic} maxLength={160} onChange={(e) => updateWeek(i, 'subtopic', e.target.value)} className="studio-input !py-1.5 text-sm" />
+                    <label className="studio-label" htmlFor={`record-${i}-sub-topic`}>Sub-topic</label>
+                    <input id={`record-${i}-sub-topic`} type="text" value={w.subtopic} maxLength={160} onChange={(e) => updateWeek(i, 'subtopic', e.target.value)} className="studio-input !py-1.5 text-sm" />
                   </div>
                   <div>
-                    <label className="studio-label">Work done (one per line)</label>
-                    <ListTextarea rows={4} value={w.workDone} onChange={(list) => updateWeek(i, 'workDone', list)} className="studio-input !py-1.5 text-sm resize-none" />
+                    <label className="studio-label" htmlFor={`record-${i}-work-done`}>Work done (one per line)</label>
+                    <ListTextarea id={`record-${i}-work-done`} rows={4} value={w.workDone} onChange={(list) => updateWeek(i, 'workDone', list)} className="studio-input !py-1.5 text-sm resize-none" />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
-                      <label className="studio-label">Coverage</label>
-                      <select value={w.coverage} onChange={(e) => updateWeek(i, 'coverage', e.target.value)} className="studio-input !py-1.5 text-sm">
+                      <label className="studio-label" htmlFor={`record-${i}-coverage`}>Coverage</label>
+                      <select id={`record-${i}-coverage`} value={w.coverage} onChange={(e) => updateWeek(i, 'coverage', e.target.value)} className="studio-input !py-1.5 text-sm">
                         {COVERAGE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label className="studio-label">Remarks (optional)</label>
-                      <input type="text" value={w.remarks} maxLength={200} onChange={(e) => updateWeek(i, 'remarks', e.target.value)} placeholder="e.g. re-teach carrying tens" className="studio-input !py-1.5 text-sm" />
+                      <label className="studio-label" htmlFor={`record-${i}-remarks`}>Remarks (optional)</label>
+                      <input id={`record-${i}-remarks`} type="text" value={w.remarks} maxLength={200} onChange={(e) => updateWeek(i, 'remarks', e.target.value)} placeholder="e.g. re-teach carrying tens" className="studio-input !py-1.5 text-sm" />
                     </div>
                   </div>
                   {/* Variance detail. Per the 2026-07-15 statutory sign-off,
@@ -692,20 +782,20 @@ export default function RecordOfWorkStudio() {
                     </summary>
                     <div className="grid grid-cols-2 gap-2 mt-2">
                       <div>
-                        <label className="studio-label">Date actually taught</label>
-                        <input type="date" value={w.variance?.actualDate || ''} onChange={(e) => updateVarianceField(i, 'actualDate', e.target.value)} className="studio-input !py-1.5 text-sm" />
+                        <label className="studio-label" htmlFor={`record-${i}-date-actually-taught`}>Date actually taught</label>
+                        <input id={`record-${i}-date-actually-taught`} type="date" value={w.variance?.actualDate || ''} onChange={(e) => updateVarianceField(i, 'actualDate', e.target.value)} className="studio-input !py-1.5 text-sm" />
                       </div>
                       <div>
-                        <label className="studio-label">Teacher initials</label>
-                        <input type="text" value={w.variance?.initials || ''} maxLength={10} onChange={(e) => updateVarianceField(i, 'initials', e.target.value)} placeholder="e.g. MM" className="studio-input !py-1.5 text-sm" />
+                        <label className="studio-label" htmlFor={`record-${i}-teacher-initials`}>Teacher initials</label>
+                        <input id={`record-${i}-teacher-initials`} type="text" value={w.variance?.initials || ''} maxLength={10} onChange={(e) => updateVarianceField(i, 'initials', e.target.value)} placeholder="e.g. MM" className="studio-input !py-1.5 text-sm" />
                       </div>
                       <div>
-                        <label className="studio-label">Reason for variance</label>
-                        <input type="text" value={w.variance?.reason || ''} maxLength={300} onChange={(e) => updateVarianceField(i, 'reason', e.target.value)} placeholder="e.g. school event" className="studio-input !py-1.5 text-sm" />
+                        <label className="studio-label" htmlFor={`record-${i}-reason-for-variance`}>Reason for variance</label>
+                        <input id={`record-${i}-reason-for-variance`} type="text" value={w.variance?.reason || ''} maxLength={300} onChange={(e) => updateVarianceField(i, 'reason', e.target.value)} placeholder="e.g. school event" className="studio-input !py-1.5 text-sm" />
                       </div>
                       <div>
-                        <label className="studio-label">Follow-up action (prints in REMARKS)</label>
-                        <input type="text" value={w.variance?.followUp || ''} maxLength={300} onChange={(e) => updateVarianceField(i, 'followUp', e.target.value)} placeholder="e.g. complete next lesson" className="studio-input !py-1.5 text-sm" />
+                        <label className="studio-label" htmlFor={`record-${i}-follow-up-action`}>Follow-up action (prints in REMARKS)</label>
+                        <input id={`record-${i}-follow-up-action`} type="text" value={w.variance?.followUp || ''} maxLength={300} onChange={(e) => updateVarianceField(i, 'followUp', e.target.value)} placeholder="e.g. complete next lesson" className="studio-input !py-1.5 text-sm" />
                       </div>
                     </div>
                   </details>
@@ -726,15 +816,17 @@ export default function RecordOfWorkStudio() {
                 </p>
               </div>
               <div className="flex gap-2 flex-wrap items-center">
-                <DraftStatusIndicator status={draft.status} savedAt={draft.savedAt} online={draft.online} />
+                {generationId
+                  ? <LibrarySaveStatus state={library.state} />
+                  : <DraftStatusIndicator status={draft.status} savedAt={draft.savedAt} online={draft.online} />}
                 <button type="button" onClick={() => setConfirmClear(true)} className="studio-btn-ghost text-rose-700">Clear all</button>
                 <button
                   type="button"
                   onClick={onSaveToLibrary}
-                  disabled={!artifact || saving || (generationId && !dirtySinceSave)}
+                  disabled={!artifact || library.state === 'saving' || library.state === 'waiting' || (generationId && !library.dirty)}
                   className="studio-btn-ghost disabled:opacity-50"
                 >
-                  {saving ? 'Saving…' : generationId ? (dirtySinceSave ? '💾 Update in library' : '✓ Saved') : '💾 Save to library'}
+                  {library.state === 'saving' ? 'Saving…' : generationId ? (library.dirty ? '💾 Save changes' : '✓ Saved') : '💾 Save to My Library'}
                 </button>
                 <button type="button" onClick={onExportDocx} disabled={!artifact} className="studio-btn-primary disabled:opacity-50">
                   📄 Download .docx (landscape)
@@ -744,6 +836,11 @@ export default function RecordOfWorkStudio() {
             {generationId && (
               <p className="text-xs mb-3 -mt-2" style={{ color: 'var(--zt-text-muted)' }}>
                 In your library as <strong>{savedTitle}</strong> — <Link to={`/teacher/library/${generationId}`} className="font-bold underline">open the saved copy</Link>.
+              </p>
+            )}
+            {artifact && !generationId && !classChosen && (
+              <p className="text-xs mb-3 -mt-2 font-bold" role="status" style={{ color: 'var(--warning-fg)' }}>
+                Choose the grade and subject under Record details, and this record is saved in My Library.
               </p>
             )}
             {artifact ? (

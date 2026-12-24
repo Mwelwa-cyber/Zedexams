@@ -15,6 +15,8 @@
  */
 
 import { renderText } from '../../../utils/mathRender'
+import { formatPlanDate } from '../../../shared/utils/lessonPlanText'
+import { cleanSubjectName } from '../../../shared/utils/subjectName'
 
 export default function LessonPlanView({ plan }) {
   if (!plan) return null
@@ -307,7 +309,7 @@ function LessonPlanViewV1({ plan }) {
   return (
     <article className="space-y-6 print:space-y-4">
       <div className="rounded-xl border border-amber-300 bg-amber-50 text-amber-900 px-4 py-3 text-sm print:hidden">
-        ℹ️ This plan was generated with the older template. New plans use the full CBC 5E format.
+        ℹ️ This plan was made with an older template. New plans use the full CBC 5E format.
       </div>
       <HeaderBlock header={plan.header} />
       <LessonIllustration diagram={plan.lessonDiagram} />
@@ -392,11 +394,11 @@ function HeaderBlock({ header = {} }) {
   const rows = [
     ['School', header.school],
     ['Teacher', header.teacherName],
-    ['Date', header.date],
+    ['Date', formatPlanDate(header.date)],
     ['Time', header.time],
     ['Duration', header.durationMinutes ? `${header.durationMinutes} min` : ''],
     ['Class', header.class],
-    ['Subject', header.subject],
+    ['Subject', cleanSubjectName(header.subject || '')],
     ['Topic', header.topic],
     ['Sub-topic', header.subtopic],
     ['Term & Week', header.termAndWeek],

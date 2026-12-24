@@ -19,6 +19,24 @@
 
 const MAX_LENGTH = 300
 
+// The Firebase SDK adds the HTTP status to every message, as in "… [503]".
+const HTTP_SUFFIX = /\s*\[\d{1,3}\]\s*$/
+
+/**
+ * Did the start of a payment end without an answer? Then the phone may still
+ * ring, so the screen must not say the payment failed. True for the server's
+ * own `payment-unclear`, and for a request whose reply never reached us (no
+ * connection, a timeout, the service not answering). A server that answered
+ * "could not start" is a plain failure.
+ */
+export function isUnclearPaymentStart(err) {
+  if (err?.details?.code === 'payment-unclear') return true
+  const code = String(err?.code || '').replace(/^functions\//, '')
+  if (code === 'unavailable' || code === 'deadline-exceeded') return true
+  // The SDK reports a lost connection as a bare "internal".
+  return code === 'internal' && /^internal$/i.test(String(err?.message || '').replace(HTTP_SUFFIX, '').trim())
+}
+
 /**
  * @param {unknown} err  whatever a callable rejected with
  * @returns {string} the server's message, or '' when this is not a refusal
@@ -27,7 +45,7 @@ export function checkoutRefusalMessage(err) {
   const code = typeof err?.code === 'string' ? err.code : ''
   const unclearPayment = err?.details?.code === 'payment-unclear'
   if (!unclearPayment && code !== 'permission-denied' && code !== 'functions/permission-denied') return ''
-  const message = typeof err?.message === 'string' ? err.message.trim() : ''
+  const message = typeof err?.message === 'string' ? err.message.replace(HTTP_SUFFIX, '').trim() : ''
   return message ? message.slice(0, MAX_LENGTH) : ''
 }
 

@@ -16,6 +16,7 @@ import Button from '../../../shared/components/Button'
 import Card from '../../../shared/components/Card'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { PLAN_PRICES } from '../../../config/teacherPlanPricing'
+import { FREE_PREVIEW_LIMITS, PLAN_LIMITS } from '../../../engines/payment-engine/teacherPlans'
 import { isNativePlatform } from '../../../utils/runtime'
 import { TEACHER_SAMPLES } from '../../../data/teacherSamples'
 import { LessonPlanView } from '../../../features/lessonPlanStudio'
@@ -48,6 +49,10 @@ function SectionTag({ children }) {
   )
 }
 
+// What the Free plan really gives, read from the plan catalogue.
+const FREE_EVERY_MONTH =
+  `${PLAN_LIMITS.free.lesson_plan} lesson plans and ${PLAN_LIMITS.free.scheme_of_work} short schemes of work (${FREE_PREVIEW_LIMITS.schemePreviewWeeks} weeks each)`
+
 const STEPS = [
   {
     icon: '🎯',
@@ -77,7 +82,7 @@ const TEACHER_FAQ = [
   },
   {
     q: 'What does it cost to start?',
-    a: 'Nothing — the Free plan needs no card and gives you real generations every day to try the studios. Paid plans are paid with Airtel Money, MTN MoMo or Zamtel Money through our checkout, and your account unlocks straight away.',
+    a: `Nothing. The Free plan gives you ${FREE_EVERY_MONTH} every month, made with AI, and you can type your own tests. Paid plans are paid with MTN, Airtel or Zamtel mobile money, and your account unlocks as soon as the payment goes through.`,
   },
 ]
 
@@ -87,7 +92,7 @@ const TEACHER_FAQ_NATIVE = TEACHER_FAQ.map((item) =>
   item.q === 'What does it cost to start?'
     ? {
         ...item,
-        a: 'Nothing — the Free plan needs no card and gives you real generations every day to try the studios properly. Paid plans are billed securely through Google Play and unlock instantly.',
+        a: `Nothing. The Free plan gives you ${FREE_EVERY_MONTH} every month, made with AI, and you can type your own tests. Paid plans are paid for through Google Play.`,
       }
     : item
 )
@@ -333,8 +338,8 @@ function SampleLibrary() {
 }
 
 const TIER_BLURBS = {
-  free: { name: 'Free', mascot: '🐢', blurb: 'Real generations every day, no card needed. Try lesson plans and schemes of work, and build test papers by hand.' },
-  pro:  { name: 'Pro',  mascot: '🦊', blurb: 'For the everyday teacher — full monthly allowances, DOCX + PDF export.', popular: true },
+  free: { name: 'Free', mascot: '🐢', blurb: `${FREE_EVERY_MONTH} every month, made with AI. You can also type your own tests.` },
+  pro:  { name: 'Pro',  mascot: '🦊', blurb: 'For the everyday teacher — full monthly allowances, Word and PDF downloads.', popular: true },
   max:  { name: 'Max',  mascot: '🦅', blurb: 'For heavy users — effectively unlimited documents and a higher daily cap.' },
 }
 
@@ -437,8 +442,8 @@ export default function TeachersLanding() {
             </div>
             <p className="mt-4 text-sm text-white/70">
               {isNativePlatform()
-                ? 'No card required · free generations every day · upgrade anytime via Google Play'
-                : 'No card required · free generations every day · pay with Airtel Money or MTN MoMo when you upgrade'}
+                ? `${FREE_EVERY_MONTH} free every month · upgrade any time through Google Play`
+                : `${FREE_EVERY_MONTH} free every month · pay with MTN, Airtel or Zamtel mobile money when you upgrade`}
             </p>
           </Card>
         </Section>

@@ -37,12 +37,12 @@ const PORTAL_COPY = {
     subtitle: 'Open everything for your grade',
   },
   teacher: {
-    title: 'Subscribe to Teacher Portal',
-    subtitle: 'Unlock premium teacher tools',
+    title: 'Choose your teacher plan',
+    subtitle: 'More lesson plans, schemes and tests every month',
   },
   maxUpgrade: {
     title: 'Upgrade to Max',
-    subtitle: 'Up to 30 generations a day · email support, 24h reply',
+    subtitle: 'Up to 30 made with AI a day · email support, 24h reply',
   },
   generic: {
     title: 'Upgrade to Premium',
@@ -309,7 +309,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
 
   return (
     <>
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div className="fixed inset-0 bg-black/60 z-[97] flex items-center justify-center p-4 overflow-y-auto">
       <div {...dialogProps} className="bg-white rounded-3xl shadow-2xl w-full max-w-lg my-4 max-h-[90vh] flex flex-col overflow-hidden animate-scale-in outline-none">
         <div className="bg-gradient-to-r from-yellow-400 to-orange-400 p-5 text-center relative shrink-0">
           <button

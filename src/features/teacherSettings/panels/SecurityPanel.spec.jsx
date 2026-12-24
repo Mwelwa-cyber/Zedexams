@@ -62,3 +62,13 @@ describe('password reset button in teacher settings', () => {
     expect(screen.queryByRole('button', { name: /reset email sent/i })).toBeNull()
   })
 })
+
+describe('deleting a teacher account', () => {
+  it('says class lists, marks and attendance go too, and where to save a copy first', () => {
+    render(<MemoryRouter><SecurityPanel /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
+    expect(screen.getByText(/all your class lists, with every learner’s marks and attendance/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'My Library' })).toHaveAttribute('href', '/teacher/library')
+    expect(screen.getByRole('link', { name: 'Class List' })).toHaveAttribute('href', '/teacher/register')
+  })
+})

@@ -47,6 +47,14 @@ function byKind(blocks, kind) {
 
 console.log('sbaTaskToPaper')
 
+test('a term saved as a bare number still prints as a term', () => {
+  const blocks = buildSbaPaperBlocks({ ...baseTask, header: { ...baseTask.header, term: '3' } }, { year: 2026 })
+  assert.match(byKind(blocks, 'header').title, /GRADE FIVE TERM 3 SCHOOL BASED/)
+  assert.match(JSON.stringify(byKind(blocks, 'footerCode')), /Term 3/)
+  const none = buildSbaPaperBlocks({ ...baseTask, header: { ...baseTask.header, term: '' } }, { year: 2026 })
+  assert.match(byKind(none, 'header').title, /GRADE FIVE SCHOOL BASED/)
+})
+
 test('emits the school-paper block sequence', () => {
   const blocks = buildSbaPaperBlocks(baseTask, { year: 2026 })
   const k = kinds(blocks)

@@ -14,9 +14,11 @@
  */
 
 import { useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import SeoHelmet from '../../shared/components/SeoHelmet'
 import StudioPageHeader from '../../shared/components/StudioPageHeader'
 import { paywall } from '../../engines/payment-engine/paywall'
+import { FREE_TEACHER_TOOLS, lowerFirst } from '../../engines/payment-engine/featureWords'
 import { getStudioSample } from '../../data/studioSamples'
 
 import { WorksheetView } from '../../features/worksheet'
@@ -153,13 +155,28 @@ export default function LockedStudio({ tool }) {
             <span className="text-xs" style={{ color: '#a9c4c9' }}>Free plan · sample only</span>
           </div>
           <h3 className="font-display font-black" style={{ fontSize: 20, margin: '0 0 4px' }}>
-            This is a sample of what the {eyebrow.replace(/ Studio$/i, '').toLowerCase()} makes.
+            A sample from the {eyebrow}
           </h3>
           <p className="text-sm" style={{ color: '#cfe0e3', margin: 0, maxWidth: 580 }}>
-            On the <strong>Free</strong> plan you can create <strong>lesson plans</strong>. To generate your
-            own {feature.toLowerCase()} — edited, exported and saved to your library — upgrade to{' '}
-            <strong>Pro</strong> or <strong>Max</strong>.
+            {lowerFirst(feature) === 'this studio' ? 'This studio is' : 'Making your own is'} part of the{' '}
+            <strong>Pro</strong> and <strong>Max</strong> plans.
           </p>
+          <div className="mt-3 text-sm" style={{ color: '#cfe0e3' }}>
+            <p className="m-0 font-bold">On the Free plan you can use:</p>
+            <ul className="m-0 mt-1 list-none p-0">
+              {FREE_TEACHER_TOOLS.map((item) => (
+                <li key={item.to}>
+                  <Link
+                    to={item.to}
+                    className="inline-flex min-h-[40px] items-center font-bold underline underline-offset-2"
+                    style={{ color: '#fff' }}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
           <button
             type="button"
             onClick={upgrade}
@@ -186,10 +203,10 @@ export default function LockedStudio({ tool }) {
 
           <div className="mb-4">
             <h2 className="studio-display" style={{ fontSize: 20, margin: '0 0 2px' }}>
-              Example output
+              Example
             </h2>
             <p className="text-xs" style={{ color: 'var(--zt-text-muted)' }}>
-              A real generation looks like this. Yours would use your own grade, subject and topic.
+              Yours would use your own grade, subject and topic.
             </p>
           </div>
 
@@ -206,7 +223,7 @@ export default function LockedStudio({ tool }) {
             className="rounded-xl px-6 py-3 text-sm font-bold"
             style={{ background: '#0e2a32', color: '#fff' }}
           >
-            Unlock {feature.toLowerCase()} with Pro or Max →
+            Unlock {lowerFirst(feature)} with Pro or Max →
           </button>
         </div>
       </div>

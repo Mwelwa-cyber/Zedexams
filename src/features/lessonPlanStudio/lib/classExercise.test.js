@@ -42,8 +42,8 @@ assert.ok(obc.includes(`"${CLASS_EXERCISE_STAGE_NAME}"`), 'names the stage')
 assert.match(obc, /between DEVELOPMENT and CONCLUSION/)
 assert.match(obc, /<class_exercise>\n5 short questions\n<\/class_exercise>/, 'teacher text is fenced')
 assert.match(obc, /add up to the lesson duration/)
-assert.match(obc, /"Question 1:"/, 'asks for labels that survive printing')
-assert.match(cbc0, /"Question 1:"/)
+assert.match(obc, /number them "1\."/, 'asks for numbered questions')
+assert.match(cbc0, /number them "1\."/)
 assert.ok(!obc.includes('EXERCISE / ASSESSMENT'), 'OBC has no such stage — must not point at it')
 
 // ── CBC: the exercise goes in the EXISTING stage, no new one ─────────────────
@@ -72,9 +72,8 @@ const at = (needle) => html.indexOf(needle)
 assert.ok(at('CLASS EXERCISE') > at('DEVELOPMENT'), 'exercise row follows development')
 assert.ok(at('CLASS EXERCISE') < at('CONCLUSION'), 'exercise row precedes conclusion')
 assert.ok(html.includes('Question 1: Define gender roles.'), 'the labelled question is printed with its number')
-// Why the prompt asks for "Question 1:" — a bare "1." is stripped by the renderer.
+// Numbered questions print as a numbered list: the number stays, no dash.
 const bare = renderPlanHtml({ stages: [stage(CLASS_EXERCISE_STAGE_NAME, '1. Define gender roles.')] }, {}, 'previous')
-assert.ok(!bare.includes('1. Define gender roles.') && bare.includes('Define gender roles.'),
-  'bare numbering is lost in print — the reason for the label rule')
+assert.ok(bare.includes('<div class="li">1. Define gender roles.</div>'), 'the question keeps its number and has no dash')
 
 console.log('ok: class exercise request — resolve, sanitise, per-curriculum prompt')

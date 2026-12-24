@@ -49,6 +49,10 @@ assert(buildLessonDraftPayload({ ...base, lessonId: 'L1', form: loaded, baseline
 assert(buildLessonDraftPayload({ ...base, lessonId: 'L1', form: { ...loaded, topic: 't' }, baselineSignature: sig }) !== null, 'editing: changed since load → saved')
 assert(buildLessonDraftPayload({ ...base, lessonId: 'L1', form: loaded, baselineSignature: null }) === null, 'editing: baseline not captured yet → nothing')
 
+const own = { ...a, grade: '5', subject: 'Mathematics' }
+assert(buildLessonDraftPayload({ ...base, form: own, startForm: own }) === null, 'a lesson that started on the teacher\'s own class is untouched')
+assert(buildLessonDraftPayload({ ...base, form: { ...own, title: 'x' }, startForm: own }) !== null, 'and is work once something is typed')
+
 console.log('parse')
 const good = { savedAt: NOW - 1000, selectedMode: 'slide-builder', form: { title: 'x' }, quickNotes: '' }
 assert(parseLessonDraft(JSON.stringify(good), NOW)?.form.title === 'x', 'a fresh draft parses')

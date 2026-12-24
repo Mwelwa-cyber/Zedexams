@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react'
+import { useAuth } from '../../../contexts/AuthContext'
 import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import { PLAN_LIMITS, FREE_PREVIEW_LIMITS, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
 import { ContactDialog } from '../../marketing'
@@ -35,6 +36,18 @@ ensureDashboardFonts()
 // WhatsApp button (that is for signed-out visitors only), so this card is
 // their way in and it comes first.
 const WHATSAPP_HREF = whatsAppHelpUrl(SUPPORT_GREETING)
+
+// What the contact window says for each card that opens it.
+const CONTACT_COPY = {
+  'teacher-help-contact': {
+    title: 'Send us a message',
+    placeholder: 'What would you like to ask us?',
+  },
+  'teacher-help-report': {
+    title: 'Report a problem',
+    placeholder: 'What were you doing, and what went wrong? Tell us the page or studio too.',
+  },
+}
 
 const FAQS = [
   {
@@ -123,6 +136,13 @@ function FaqItem({ item }) {
  */
 export default function HelpSupportPage() {
   const { settings } = usePlatformSettings()
+  const { currentUser, userProfile } = useAuth()
+  // We know who is asking, so the contact window does not ask for it again.
+  const sender = {
+    name: userProfile?.displayName || currentUser?.displayName || '',
+    email: currentUser?.email || userProfile?.email || '',
+    role: 'teacher',
+  }
 
   const supportEmail = settings?.supportEmail || 'support@zedexams.com'
 
@@ -269,6 +289,9 @@ export default function HelpSupportPage() {
       <ContactDialog
         open={!!contactSource}
         source={contactSource || 'teacher-help'}
+        sender={sender}
+        title={CONTACT_COPY[contactSource]?.title}
+        messagePlaceholder={CONTACT_COPY[contactSource]?.placeholder}
         onClose={() => setContactSource(null)}
       />
       <FeedbackDialog

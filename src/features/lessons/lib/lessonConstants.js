@@ -18,31 +18,31 @@ export const LESSON_NOTE_STATUS = NOTE_STATUS
 export const CREATION_MODES = [
   {
     id: 'slide-builder',
-    label: 'Slide Builder',
+    label: 'Make slides',
     shortLabel: 'Builder',
     icon: '▦',
-    description: 'Create each slide by choosing a layout and filling in the fields.',
+    description: 'Pick a layout for each slide and fill it in.',
   },
   {
     id: 'quick-lesson',
-    label: 'Quick Lesson',
+    label: 'From your notes',
     shortLabel: 'Quick',
     icon: '✦',
-    description: 'Paste notes and convert them into editable presentation slides.',
+    description: 'Paste your notes and get slides you can change.',
   },
   {
     id: 'imported_pptx',
-    label: 'Import PowerPoint',
+    label: 'From a PowerPoint',
     shortLabel: 'PPTX',
     icon: 'P',
-    description: 'Upload a .pptx file and convert its slides into editable lesson slides.',
+    description: 'Turn a PowerPoint file into slides you can change here.',
   },
   {
     id: 'pptx_viewer',
-    label: 'PowerPoint Viewer',
+    label: 'Keep a PowerPoint as it is',
     shortLabel: 'Viewer',
     icon: '▣',
-    description: 'Preserve the original presentation layout and play it slide by slide.',
+    description: 'Show your PowerPoint slide by slide, looking the way you made it.',
   },
 ]
 

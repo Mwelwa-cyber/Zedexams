@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { getSchoolProfileStrict, saveSchoolProfile } from '../../../utils/schoolProfileService'
-import { normalizeSchoolProfile, normalizeSchoolProfilePartial } from '../../../utils/schoolProfile'
+import { normalizeSchoolProfile, normalizeSchoolProfilePartial, withSignupSchool } from '../../../utils/schoolProfile'
 
 // Shared loader/saver for the panels backed by schoolProfiles/{uid}
 // (School, Branding, Resources, Smart Defaults).
@@ -15,14 +15,21 @@ import { normalizeSchoolProfile, normalizeSchoolProfilePartial } from '../../../
 //   • Saves write ONLY the keys that changed vs the loaded snapshot
 //     (saveSchoolProfile itself writes only the keys it is given), so two
 //     panels/tabs editing different slices can never clobber each other.
+//
+// A profile with no school name shows the one given at sign-up
+// (users/{uid}.school), as a value ready to save: the next Save writes it. By
+// itself it is not a change, so opening the page never asks to save it.
 export function useSchoolProfileForm() {
-  const { currentUser } = useAuth()
+  const { currentUser, userProfile } = useAuth()
+  const signupSchool = withSignupSchool(null, userProfile)?.schoolName || ''
   const uid = currentUser?.uid
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [saved, setSavedDoc] = useState(null) // last known stored doc
   const [form, setForm] = useState(() => normalizeSchoolProfile(null))
+  const [prefilledName, setPrefilledName] = useState('') // shown, not yet stored
   const loadedRef = useRef(false)
+  const prefillDoneRef = useRef(false)
   const [loadAttempt, setLoadAttempt] = useState(0)
 
   useEffect(() => {
@@ -53,14 +60,26 @@ export function useSchoolProfileForm() {
     }
   }, [uid, loadAttempt])
 
+  // Once, after the load. The account's own document can arrive after it.
+  useEffect(() => {
+    if (!saved || prefillDoneRef.current || !signupSchool) return
+    prefillDoneRef.current = true
+    if (saved.schoolName) return
+    setPrefilledName(signupSchool)
+    setForm((prev) => (prev.schoolName ? prev : { ...prev, schoolName: signupSchool }))
+  }, [saved, signupSchool])
+
   const retry = useCallback(() => setLoadAttempt((n) => n + 1), [])
 
   const dirty = useMemo(
     () =>
       !loading &&
       !loadError &&
-      JSON.stringify(form) !== JSON.stringify(saved ?? normalizeSchoolProfile(null)),
-    [form, saved, loading, loadError],
+      JSON.stringify(form) !== JSON.stringify({
+        ...(saved ?? normalizeSchoolProfile(null)),
+        ...(prefilledName ? { schoolName: prefilledName } : {}),
+      }),
+    [form, saved, prefilledName, loading, loadError],
   )
 
   const patch = (fields) => setForm((prev) => ({ ...prev, ...fields }))
@@ -79,6 +98,8 @@ export function useSchoolProfileForm() {
     for (const key of Object.keys(form)) {
       if (JSON.stringify(form[key]) !== JSON.stringify(base[key])) changed[key] = form[key]
     }
+    // Whatever happens to the name below, it is the teacher's own from here.
+    setPrefilledName('')
     if (Object.keys(changed).length === 0) return base
     await saveSchoolProfile(uid, changed)
     const stored = normalizeSchoolProfilePartial(changed)

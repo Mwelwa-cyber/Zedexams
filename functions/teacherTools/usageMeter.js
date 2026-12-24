@@ -77,12 +77,11 @@ function quotaMessage({kind, tool, plan, used, limit, periodEnd, now = new Date(
   const targetLabel = target ? (PLAN_LABELS[target] || target) : "";
   if (kind === "daily") {
     const upgrade = target ?
-      ` The ${targetLabel} plan allows ${DAILY_LIMITS[target]} a day.` : "";
+      ` The ${targetLabel} plan lets you make ${DAILY_LIMITS[target]} a day.` : "";
     return {
       message:
-        `You've used ${used} of your ${limit} generations for today on the ` +
-        `${planLabel} plan. Your daily allowance starts again at midnight UTC ` +
-        `(02:00 in Zambia).${upgrade}`,
+        `You've made ${used} of ${limit} with AI today on the ` +
+        `${planLabel} plan. The next day starts at 02:00.${upgrade}`,
       upgradeTo: target,
       resetsAt: nextDailyReset(now).toISOString(),
     };

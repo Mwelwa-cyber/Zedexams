@@ -290,7 +290,7 @@ function ids(args) {
   check('1. every Grade 4 assignment with no scheme gets its own card',
     schemeCards.length === 6)
   check('2. each card title matches its own assignment subject (no shared/stale subject)',
-    schemeCards.every((r) => r.title === `${subjectLabelOf(r.subjectId)} is not planned yet`) &&
+    schemeCards.every((r) => r.title === `${subjectLabelOf(r.subjectId)} is not planned for Term ${r.termId} yet`) &&
     new Set(schemeCards.map((r) => r.title)).size === 6)
   check('2b. no card borrows Technology Studies except the Technology Studies card',
     schemeCards.filter((r) => /Technology Studies/.test(r.title)).length === 1)
@@ -381,10 +381,10 @@ function ids(args) {
   const b = buildProfileRecommendations({ generations: [], calendar: CAL, assignments: reversed })
     .filter((r) => r.type === 'missing-scheme')
   check('6. each assignment keeps its subject title regardless of ordering',
-    titleFor(a, 'a-en') === 'English is not planned yet' &&
-    titleFor(b, 'a-en') === 'English is not planned yet' &&
-    titleFor(a, 'a-ts') === 'Technology Studies is not planned yet' &&
-    titleFor(b, 'a-ts') === 'Technology Studies is not planned yet')
+    titleFor(a, 'a-en') === 'English is not planned for Term 2 yet' &&
+    titleFor(b, 'a-en') === 'English is not planned for Term 2 yet' &&
+    titleFor(a, 'a-ts') === 'Technology Studies is not planned for Term 2 yet' &&
+    titleFor(b, 'a-ts') === 'Technology Studies is not planned for Term 2 yet')
 }
 
 /* ── 7. purity — repeated calls / switching don't leak the prev subject ── */
@@ -396,7 +396,7 @@ function ids(args) {
   buildProfileRecommendations({ generations: [], calendar: CAL, assignments: A2 })
   const again = buildProfileRecommendations({ generations: [], calendar: CAL, assignments: A1 }).find((r) => r.type === 'missing-scheme')
   check('7. switching assignments and back yields the same subject (no leak)',
-    first.title === 'English is not planned yet' && again.title === 'English is not planned yet')
+    first.title === 'English is not planned for Term 2 yet' && again.title === 'English is not planned for Term 2 yet')
   check('7b. each call returns fresh recommendation objects (no shared reference)',
     first !== again)
 

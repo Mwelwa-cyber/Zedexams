@@ -16,9 +16,9 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
 import { Suspense } from 'react'
 import { render, screen, cleanup } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, matchPath, useLocation } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
-import { TEACHER_ROUTES } from './teacherRoutes'
+import { TEACHER_NOT_FOUND_ROUTE, TEACHER_ROUTES } from './teacherRoutes'
 import { UNAVAILABLE_STUDIOS, gatedToolForRoute } from '../../config/studioAvailability'
 
 // Worksheet Studio is withdrawn behind a feature flag, and with the flag off
@@ -42,6 +42,9 @@ vi.mock('../../contexts/PlatformSettingsContext', () => ({
 // Sign-in recording touches Firebase and is not under test here.
 vi.mock('../../features/teacherShell/hooks/useLoginSessionRecorder', () => ({ default: () => {} }))
 vi.mock('../../features/teacherShell/components/TeacherTopBar', () => ({ default: () => <div data-testid="topbar" /> }))
+// Search and the reminder list read Firestore.
+vi.mock('../../features/teacherShell/components/TeacherNotifications', () => ({ default: () => null }))
+vi.mock('../../features/teacherShell/components/TeacherSearch', () => ({ default: () => null }))
 vi.mock('../../features/subscription', () => ({ UsageReminderBanner: () => null }))
 vi.mock('../../contexts/NotificationContext', () => ({
   useNotifications: () => ({ unreadCount: 0, open: false, setOpen: () => {} }),
@@ -62,6 +65,10 @@ vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => auth,
   hasAuthSessionHint: () => true,
 }))
+
+function Landed() {
+  return <span data-testid="landed">{useLocation().pathname}</span>
+}
 
 /** Concrete path for a route pattern — :params filled with a stub id. */
 function concretePath(pattern) {
@@ -229,6 +236,46 @@ describe('every teacher route renders inside TeacherLayout', () => {
       }
     },
   )
+
+  it('an unknown /teacher address says so inside the shell', async () => {
+    render(
+      <HelmetProvider>
+        <MemoryRouter initialEntries={['/teacher/nothing-here/at-all']}>
+          <Suspense fallback={null}>
+            <Routes>
+              {[...TEACHER_ROUTES, TEACHER_NOT_FOUND_ROUTE].map((r) => (
+                <Route key={r.path} path={r.path} element={r.element} />
+              ))}
+            </Routes>
+          </Suspense>
+        </MemoryRouter>
+      </HelmetProvider>,
+    )
+    expect(await screen.findByRole('heading', { name: 'We could not find that page' }, { timeout: 5000 })).toBeInTheDocument()
+    expect(shellRoot()).not.toBeNull()
+    cleanup()
+  })
+
+  it.each([
+    ['/teacher/settings', '/settings'],
+    ['/teacher/profile', '/settings/profile'],
+    ['/teacher/notifications', '/teacher'],
+    ['/teacher/welcome-to-pro', '/teacher/subscription'],
+    ['/teacher/assessment-papers/abc', '/teacher/assessment-papers/abc/edit'],
+    ['/teacher/lesson-plans/abc', '/teacher/library/abc'],
+  ])('%s leads to %s', async (from, to) => {
+    const route = TEACHER_ROUTES.find((r) => matchPath(r.path, from) && !r.shell)
+    render(
+      <MemoryRouter initialEntries={[from]}>
+        <Routes>
+          <Route path={route.path} element={route.element} />
+          <Route path="*" element={<Landed />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByTestId('landed')).toHaveTextContent(to)
+    cleanup()
+  })
 
   it('every route path is unique', () => {
     const paths = TEACHER_ROUTES.map((r) => r.path)

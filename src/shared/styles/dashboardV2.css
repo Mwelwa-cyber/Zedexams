@@ -210,6 +210,18 @@
   right: 0;
 }
 
+/* The header is fixed, so the page starts below it. The room is made on #root,
+   not on the shell: App.jsx shows announcements and other notices above the
+   page, and they have to clear the header too. */
+@media (max-width: 767px) {
+  html[data-teacher-mobile-header] #root {
+    padding-top: var(--teacher-mobile-header-h, 64px);
+  }
+  .tshell-root {
+    min-height: calc(100vh - var(--teacher-mobile-header-h, 64px));
+  }
+}
+
 /* The two resets are wrapped in :where() so they have NO specificity. As
    `.tdv2 button` the reset outranked every single-class rule, so anything
    styled another way and shown on the dashboard (the trial card, the feedback
@@ -276,15 +288,7 @@
 }
 
 .tdv2.is-dark .tdv2-ws-expand,
-.tdv2.is-dark .tdv2-footer-action {
-  background: rgba(255, 255, 255, 0.04);
-}
-
 .tdv2.is-dark .tdv2-ws-expand:hover,
-.tdv2.is-dark .tdv2-footer-action:hover {
-  background: rgba(199, 116, 86, 0.14);
-}
-
 .tdv2.is-dark .tdv2-check-bar {
   background: rgba(255, 255, 255, 0.12);
 }
@@ -822,8 +826,12 @@
   transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease);
 }
 
+.tdv2-search:hover,
 .tdv2-search:focus-within {
   border-color: rgba(170, 89, 67, 0.6);
+}
+
+.tdv2-search:focus-within {
   box-shadow: 0 0 0 3px rgba(170, 89, 67, 0.14);
 }
 
@@ -840,6 +848,17 @@
 
 .tdv2-search input::placeholder {
   color: var(--grey);
+}
+
+.tdv2-search-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14.5px;
+  color: var(--ink-2);
 }
 
 .tdv2-kbd {
@@ -1051,7 +1070,28 @@
   color: color-mix(in srgb, var(--copper-bright) 85%, transparent);
 }
 
+.tdv2-hero-inset-label,
+.tdv2-hero-inset-title,
+.tdv2-hero-inset-meta {
+  display: block;
+}
+
+/* Stands in for the last document while it loads. */
+.tdv2-hero-inset-loading {
+  flex: 1;
+  display: grid;
+  gap: 10px;
+}
+.tdv2-hero-inset-loading > span:not(.sr-only) {
+  height: 14px;
+  width: 70%;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.tdv2-hero-inset-loading > span:last-child { width: 40%; }
+
 .tdv2-hero-inset-title {
+  overflow-wrap: anywhere;
   font-family: var(--font-display);
   font-size: 20px;
   font-weight: 700;
@@ -1059,17 +1099,10 @@
   letter-spacing: 0.01em;
 }
 
-.tdv2-hero-inset-ago {
-  flex-shrink: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.55);
-  margin-right: 4px;
-}
-
 .tdv2-hero-inset-meta {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.6);
+  margin-top: 2px;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.72);
 }
 
 /* On the dark inset the button goes bright, solid orange (legacy hero
@@ -1189,17 +1222,26 @@
 
 .tdv2-row-3 {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
   align-items: stretch;
 }
 
 /* ── Quick create tiles ──────────────────────────────────────────────── */
 
+/* As many tiles in a row as fit, stretched to fill it: the number of tiles
+   changes with what is on offer, and three in two columns left a hole. */
 .tdv2-tile-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
   gap: 16px;
+}
+
+.tdv2-tile > .tws-pill {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 3;
 }
 
 /* Layout only — surface, hover, press and sheen come from glass-tile
@@ -1402,6 +1444,10 @@
   width: 100%;
 }
 
+/* Every row is its own stacking context, so the row whose menu is open has to
+   rise above the rows after it or they paint over the menu. */
+.tdv2 .tdv2-doc-row.is-menu-open { z-index: 5; }
+
 .tdv2-doc-icon {
   width: 38px;
   height: 38px;
@@ -1478,6 +1524,94 @@
   color: var(--ink-2);
 }
 
+/* Grey lines where a card's contents will be (CardPlaceholder.jsx) */
+.tdv2-placeholder {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 0;
+}
+.tdv2-placeholder > .zx-sk {
+  height: 16px;
+}
+.tdv2-placeholder > .zx-sk:last-child {
+  width: 60%;
+}
+
+/* ── Today's lessons (TodayCard.jsx) ─────────────────────────────────── */
+.tdv2-today-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tdv2-today-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 5px 0;
+  border-top: 1px solid var(--border);
+}
+.tdv2-today-row:first-child { border-top: 0; }
+.tdv2-today-row.is-over .tdv2-today-time,
+.tdv2-today-row.is-over .tdv2-today-title { color: var(--ink-2); font-weight: 500; }
+.tdv2-today-time {
+  flex-shrink: 0;
+  width: 46px;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.tdv2-today-what { flex: 1; min-width: 0; }
+.tdv2-today-title,
+.tdv2-today-detail { display: block; overflow-wrap: anywhere; }
+.tdv2-today-title { font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--ink); }
+.tdv2-today-detail { font-size: 13px; color: var(--ink-2); }
+.tdv2 .tdv2-today-go {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--copper);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--copper-text);
+}
+.tdv2 .tdv2-today-go:hover { background: var(--copper-tint); }
+.tdv2-today-none { margin: 4px 0; font-size: 14px; color: var(--ink-2); }
+.tdv2 .tdv2-today-all {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--copper-text);
+}
+
+/* ── "Tell us your classes" (ClassesPromptCard.jsx) ──────────────────── */
+.tdv2-classes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.tdv2-classes-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.tdv2-classes-title svg { flex-shrink: 0; color: var(--copper); }
+.tdv2-classes-text { margin: 0 0 4px; font-size: 15px; color: var(--ink-2); }
+
 /* Per-row actions menu (Recent Documents) */
 .tdv2-rowmenu {
   position: absolute;
@@ -1497,7 +1631,7 @@
 .tdv2-rowmenu-item {
   display: block;
   width: 100%;
-  min-height: 38px;
+  min-height: 44px;
   padding: 8px 12px;
   border-radius: 8px;
   font-size: 13.5px;
@@ -1513,8 +1647,8 @@
 }
 
 .tdv2-doc-more {
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
   border-radius: 9px;
@@ -1870,29 +2004,6 @@ a.tdv2-check-row:hover {
 }
 
 /* ── Card footer action (full-width quiet button) ────────────────────── */
-
-.tdv2-footer-action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  margin-top: 14px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--ink) 2%, var(--surface));
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink);
-  transition: border-color 180ms var(--ease), background 180ms var(--ease);
-}
-
-.tdv2-footer-action:hover {
-  border-color: rgba(170, 89, 67, 0.45);
-  background: var(--copper-tint);
-  color: var(--copper-pressed);
-}
 
 /* ── Copper primary button ───────────────────────────────────────────── */
 
@@ -2405,9 +2516,7 @@ a.tdv2-check-row:hover {
   display: block;
   font-size: 12.5px;
   color: var(--ink-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .tdv2-faq + .tdv2-faq {
@@ -2709,7 +2818,6 @@ a.tdv2-check-row:hover {
   }
   .tdv2-header { flex-wrap: wrap; gap: 10px; }
   .tdv2-row-3 { grid-template-columns: minmax(0, 1fr); }
-  .tdv2-tile-grid,
   .tdv2-ws-grid,
   .tdv2-ws-sublist { grid-template-columns: minmax(0, 1fr); }
   .tdv2-hero { padding: 22px 20px; min-height: 0; }
@@ -2737,7 +2845,7 @@ a.tdv2-check-row:hover {
    inside TeacherLayout's .tdv2-page scope now, which is already display:block,
    so the modifier is gone rather than left behind as a class nothing sets. */
 .tdv2m {
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--teacher-mobile-header-h, 64px));
   overflow-x: clip;
   /* Content must never hide behind the floating dock */
   padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px) + 16px);
@@ -2887,6 +2995,19 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .reg-savebar {
   color: var(--ink-2);
 }
 
+/* The page's name in the teacher header. Two short lines at most, so a long
+   name on a narrow phone is read in full. */
+.tdv2m-page-name {
+  flex: 1;
+  min-width: 0;
+  max-height: 2.4em;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--ink);
+}
+
 /* Content column — 16px page padding, 20px section rhythm */
 .tdv2m-content {
   display: flex;
@@ -2916,7 +3037,7 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .reg-savebar {
   display: none;
 }
 
-/* ── Greeting row — one line, plan pill beside it ───────────────────── */
+/* ── Greeting row — plan pill beside it; a long name takes a second line ─ */
 .tdv2m-greet {
   display: flex;
   align-items: center;
@@ -2933,10 +3054,36 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .reg-savebar {
   font-weight: 800;
   letter-spacing: -0.01em;
   color: var(--ink);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+/* No room for a wave on the smallest phones: it dropped onto a line alone. */
+@media (max-width: 359px) {
+  .tdv2m-greet-name > span[aria-hidden] { display: none; }
+}
+
+/* ── One row back to the last document ───────────────────────────────── */
+.tdv2 .tdv2m-last {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 10px 14px;
+  border-radius: 16px;
+}
+.tdv2m-last > svg { flex-shrink: 0; color: var(--ink-2); }
+.tdv2m-last-text { flex: 1; min-width: 0; }
+.tdv2m-last-title,
+.tdv2m-last-meta { display: block; }
+.tdv2m-last-title {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
 }
+.tdv2m-last-meta { font-size: 13px; color: var(--ink-2); }
 
 .tdv2m-greet-pill {
   flex-shrink: 0;
@@ -2987,7 +3134,6 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .reg-savebar {
   font-size: 14px;
   font-weight: 700;
   color: var(--ink-2);
-  white-space: nowrap;
 }
 
 .tdv2m-week-chip {
@@ -3124,32 +3270,6 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .reg-savebar {
   white-space: nowrap;
 }
 
-/* Segmented progress — one segment per checklist item */
-.tdv2m-check-segments {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-
-.tdv2m-check-seg {
-  flex: 1;
-  height: 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--mobile-orange-bright) 16%, var(--cream));
-  overflow: hidden;
-}
-
-.tdv2.is-dark .tdv2m-check-seg {
-  background: rgba(217, 119, 87, 0.18);
-}
-
-.tdv2m-check-seg > span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--mobile-orange-bright);
-}
-
 .tdv2m-check-row {
   display: flex;
   align-items: center;
@@ -3198,11 +3318,6 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .reg-savebar {
 }
 
 .tdv2m-check-done,
-.tdv2m-check-row.is-done svg {
-  color: var(--green);
-  flex-shrink: 0;
-}
-
 .tdv2m-check-label {
   flex: 1;
   min-width: 0;
@@ -3216,37 +3331,6 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .reg-savebar {
   font-weight: 650;
   color: var(--ink-2);
   white-space: nowrap;
-}
-
-.tdv2 .tdv2m-check-more {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 46px;
-  margin-top: 8px;
-  border-radius: 999px;
-  /* Quiet glass, matching the list-row intensity — a solid button inside a
-     glass card reads as a patch cut out of it. */
-  border: 1px solid var(--ws-row-border);
-  background: var(--ws-row-bg);
-  box-shadow: var(--ws-row-shadow);
-  font-size: 14.5px;
-  font-weight: 650;
-  color: var(--ink);
-  transition: background 140ms var(--ease), transform 120ms var(--ease);
-}
-
-.tdv2 .tdv2m-check-more:active {
-  transform: translateY(1px);
-  background: var(--copper-tint);
-}
-
-.tdv2 .tdv2m-check-link {
-  color: var(--copper);
-  font-weight: 650;
-  text-decoration: underline;
 }
 
 /* ── AI recommendation (collapsed) ──────────────────────────────────── */
@@ -3805,13 +3889,6 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .cl-addbar {
   touch-action: pan-y;
 }
 
-.tdv2m-sheet-sub {
-  margin: 0 0 10px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink-2);
-}
-
 .tdv2m-sheet-list {
   display: flex;
   flex-direction: column;
@@ -3916,6 +3993,14 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .cl-addbar {
   }
 }
 
+/* Under 390px the header has no room for the name and four buttons. Help &
+   Support stays in the menu. */
+@media (max-width: 389px) {
+  .tdv2 .tdv2m-help-btn {
+    display: none;
+  }
+}
+
 /* Narrow phones (≤ 350px): tighter padding, smaller dock labels */
 @media (max-width: 350px) {
   .tdv2m-content {
@@ -3930,10 +4015,8 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .cl-addbar {
   .tdv2m-title-sub {
     display: none;
   }
-  /* Give the wordmark room on very narrow phones; Help stays reachable
-     from the drawer */
-  .tdv2m-help-btn {
-    display: none;
+  .tdv2m-page-name {
+    font-size: 13.5px;
   }
   .tdv2m-dock-label {
     font-size: 10px;

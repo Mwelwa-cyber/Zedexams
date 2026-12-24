@@ -8,6 +8,9 @@ import {
 import { LessonPlanDocumentPreview } from '../../lessonPlanStudio'
 import { templateCurriculumMode, templatePreviewMeta } from '../lib/templatePlanPreview'
 import { formatDate } from '../../../utils/teacherLibraryService'
+import { localTodayIso } from '../../../utils/attendanceCalendarResolver'
+import { filtersForClass, sameSubject } from '../lib/templateFilters'
+import { useTeacherClass } from '../lib/useTeacherClass'
 
 const AXIS_LABELS = {
   curriculumAlignment: 'Curriculum alignment',
@@ -35,13 +38,18 @@ function QualityBar({ label, value }) {
   )
 }
 
-const EMPTY_HEADER = {
-  school: '', teacherName: '', date: '', time: '', class: '', learningEnvironment: '',
-}
+const HEADER_FIELDS = [
+  ['school', 'School', 'text'],
+  ['teacherName', 'Teacher name', 'text'],
+  ['date', 'Date', 'date'],
+  ['time', 'Time', 'time'],
+  ['class', 'Class', 'text'],
+  ['learningEnvironment', 'Learning environment', 'text'],
+]
 
 export default function TemplateBankDetail() {
   const { id } = useParams()
-  const { currentUser } = useAuth()
+  const { currentUser, userProfile } = useAuth()
   const navigate = useNavigate()
 
   const [template, setTemplate] = useState(null)
@@ -49,7 +57,8 @@ export default function TemplateBankDetail() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [showUseForm, setShowUseForm] = useState(false)
-  const [header, setHeader] = useState(EMPTY_HEADER)
+  const [typedHeader, setTypedHeader] = useState({})
+  const { classes, schoolName } = useTeacherClass()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState(null)
   const [myRating, setMyRating] = useState(0)
@@ -72,6 +81,21 @@ export default function TemplateBankDetail() {
   const previewMeta = useMemo(() => (template ? templatePreviewMeta(template) : null), [template])
   const curriculumMode = useMemo(() => templateCurriculumMode(template), [template])
   const [previewPages, setPreviewPages] = useState(null)
+
+  // The teacher's own details, with anything they typed on top.
+  const header = useMemo(() => {
+    const sameGrade = classes.filter((c) => c.className && filtersForClass(c).grade === template?.grade)
+    const own = sameGrade.find((c) => sameSubject(filtersForClass(c).subject, template?.subject)) || sameGrade[0]
+    return {
+      school: schoolName || userProfile?.school || userProfile?.schoolName || '',
+      teacherName: userProfile?.displayName || '',
+      date: localTodayIso(),
+      time: '',
+      class: own?.className || '',
+      learningEnvironment: '',
+      ...typedHeader,
+    }
+  }, [classes, schoolName, userProfile, template, typedHeader])
 
   const handleUse = async () => {
     if (!currentUser?.uid || !template) return
@@ -153,9 +177,8 @@ export default function TemplateBankDetail() {
               ))}
           </div>
           <p className="mt-2 text-xs text-gray-500">
-            v{template.version} · {template.usageCount} {template.usageCount === 1 ? 'use' : 'uses'}
+            {template.usageCount} {template.usageCount === 1 ? 'use' : 'uses'}
             {template.ratingCount > 0 ? ` · ★ ${template.ratingAvg} (${template.ratingCount})` : ' · no ratings yet'}
-            {template.curriculumVersion ? ` · Curriculum: ${template.curriculumVersion}` : ''}
             {template.updatedAt ? ` · Updated ${formatDate(template.updatedAt)}` : ''}
           </p>
         </div>
@@ -164,7 +187,7 @@ export default function TemplateBankDetail() {
           onClick={() => setShowUseForm((v) => !v)}
           className="shrink-0 rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-orange-700"
         >
-          Use Template
+          Use this template
         </button>
       </header>
 
@@ -176,28 +199,20 @@ export default function TemplateBankDetail() {
 
       {/* Use Template form */}
       {showUseForm ? (
-        <section className="mt-4 rounded-2xl border border-orange-200 bg-orange-50/60 p-4">
+        <section className="mt-4 rounded-2xl border border-orange-200 bg-orange-50 p-4">
           <h2 className="text-sm font-semibold text-gray-900">Create your lesson plan</h2>
-          <p className="mt-0.5 text-xs text-gray-600">
-            This makes a NEW private lesson plan in your library — the original template is never changed.
-            Fill in your class details, then edit any part before saving.
+          <p className="mt-0.5 text-sm text-gray-600">
+            This makes your own copy in your library. You can change any part of it. Any box here can stay empty.
           </p>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {[
-              ['school', 'School', 'text'],
-              ['teacherName', 'Teacher name', 'text'],
-              ['date', 'Date', 'date'],
-              ['time', 'Time', 'time'],
-              ['class', 'Class', 'text'],
-              ['learningEnvironment', 'Learning environment', 'text'],
-            ].map(([key, label, type]) => (
-              <label key={key} className="flex flex-col text-xs font-medium text-gray-600">
+            {HEADER_FIELDS.map(([key, label, type]) => (
+              <label key={key} className="flex flex-col text-sm font-medium text-gray-700">
                 {label}
                 <input
                   type={type}
-                  className="mt-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                  className="mt-1 min-h-[44px] rounded-lg border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 sm:text-sm"
                   value={header[key]}
-                  onChange={(e) => setHeader((h) => ({ ...h, [key]: e.target.value }))}
+                  onChange={(e) => setTypedHeader((h) => ({ ...h, [key]: e.target.value }))}
                 />
               </label>
             ))}
@@ -208,14 +223,14 @@ export default function TemplateBankDetail() {
               type="button"
               disabled={busy}
               onClick={handleUse}
-              className="rounded-xl bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
+              className="min-h-[44px] rounded-xl bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
             >
               {busy ? 'Creating…' : 'Create lesson plan'}
             </button>
             <button
               type="button"
               onClick={() => setShowUseForm(false)}
-              className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-white"
+              className="min-h-[44px] rounded-xl border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-white"
             >
               Cancel
             </button>
@@ -255,7 +270,7 @@ export default function TemplateBankDetail() {
         <aside className="space-y-5">
           <section className="rounded-2xl border border-gray-200 bg-white p-4">
             <h3 className="mb-2 flex items-center justify-between text-sm font-semibold text-gray-900">
-              AI Quality Score
+              Quality score
               <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-sm font-bold text-emerald-700">
                 {template.qualityScore}
               </span>
@@ -269,7 +284,7 @@ export default function TemplateBankDetail() {
 
           {template.aiRecommendations?.length ? (
             <section className="rounded-2xl border border-gray-200 bg-white p-4">
-              <h3 className="mb-2 text-sm font-semibold text-gray-900">AI recommendations</h3>
+              <h3 className="mb-2 text-sm font-semibold text-gray-900">Ways to make it better</h3>
               <ul className="list-disc space-y-1 pl-4 text-xs text-gray-600">
                 {template.aiRecommendations.map((r, i) => <li key={i}>{r}</li>)}
               </ul>

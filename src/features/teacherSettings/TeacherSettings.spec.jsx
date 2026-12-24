@@ -12,8 +12,6 @@ vi.mock('./panels/BrandingPanel', () => ({ default: () => <div data-testid="pane
 vi.mock('./panels/ResourcesPanel', () => ({ default: () => <div data-testid="panel-resources" /> }))
 vi.mock('./panels/TeachingProfilePanel', () => ({ default: () => <div data-testid="panel-teaching-profile" /> }))
 vi.mock('./panels/TimetablePanel', () => ({ default: () => <div data-testid="panel-timetable" /> }))
-vi.mock('./panels/CurriculumPanel', () => ({ default: () => <div data-testid="panel-curriculum" /> }))
-vi.mock('./panels/CalendarPanel', () => ({ default: () => <div data-testid="panel-calendar" /> }))
 vi.mock('./panels/AiPreferencesPanel', () => ({ default: () => <div data-testid="panel-ai" /> }))
 vi.mock('./panels/AiMemoryPanel', () => ({ default: () => <div data-testid="panel-memory" /> }))
 vi.mock('./panels/SmartDefaultsPanel', () => ({ default: () => <div data-testid="panel-defaults" /> }))
@@ -67,6 +65,15 @@ describe('TeacherSettings routing', () => {
     renderAt('/settings?tab=teaching')
     expect(await screen.findByTestId('panel-teaching-profile')).toBeInTheDocument()
   })
+
+  // The two pages asked for what the Teaching Profile already holds.
+  it.each(['/settings/curriculum', '/settings/calendar', '/settings?tab=curriculum', '/settings?tab=calendar'])(
+    'sends the removed page %s to the Teaching Profile',
+    async (url) => {
+      renderAt(url)
+      expect(await screen.findByTestId('panel-teaching-profile')).toBeInTheDocument()
+    },
+  )
 
   it('sends unknown subpaths back to the hub', async () => {
     renderAt('/settings/not-a-panel')

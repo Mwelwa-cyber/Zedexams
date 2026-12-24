@@ -1,61 +1,33 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import {
   Bell,
   CalendarDays,
-  ChevronDown,
-  MessageSquare,
+  CircleHelp,
   Search,
 } from 'lucide-react'
 import { useNotifications } from '../../../contexts/NotificationContext'
-import { NotificationCenter } from '../../notifications'
 import { formatUnreadBadge } from '../../../shared/utils/unreadBadgeCore'
+import { openTeacherSearch } from '../../../shared/utils/teacherSearchOpener'
 
 export default function TopHeader({ termChip }) {
   // Real notification feed (notifications/{uid}/feed) — same source as the
   // learner/admin shells; unread count is 0 when signed out (preview route).
-  const { unreadCount, open: notifOpen, setOpen: setNotifOpen } = useNotifications()
+  const { unreadCount, setOpen: setNotifOpen } = useNotifications()
   const unreadBadge = formatUnreadBadge(unreadCount)
   const [isMac, setIsMac] = useState(false)
-  const [query, setQuery] = useState('')
-  const navigate = useNavigate()
 
   useEffect(() => {
     setIsMac(/Mac|iP(hone|ad|od)/.test(navigator.platform || ''))
   }, [])
 
-  // Ctrl/⌘+K focuses the dashboard search from anywhere on the page.
-  useEffect(() => {
-    const onKey = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        document.getElementById('tdv2-search-input')?.focus()
-      }
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [])
-
-  const submitSearch = (e) => {
-    e.preventDefault()
-    const q = query.trim()
-    navigate(q ? `/teacher/library?q=${encodeURIComponent(q)}` : '/teacher/library')
-  }
-
   return (
     <header className="tdv2-header">
-      <form className="tdv2-search" onSubmit={submitSearch}>
+      <button type="button" className="tdv2-search" aria-haspopup="dialog" onClick={openTeacherSearch}>
         <Search size={18} strokeWidth={2} aria-hidden="true" />
-        <input
-          id="tdv2-search-input"
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search lessons, notes, tests, worksheets..."
-          aria-label="Search your library"
-        />
+        <span className="tdv2-search-text">Search tools, documents, classes</span>
         <span className="tdv2-kbd" aria-hidden="true">{isMac ? '⌘ K' : 'Ctrl K'}</span>
-      </form>
+      </button>
 
       <div className="tdv2-header-right">
         <button
@@ -72,9 +44,8 @@ export default function TopHeader({ termChip }) {
             </span>
           ) : null}
         </button>
-        {notifOpen ? <NotificationCenter /> : null}
         <Link to="/teacher/help" className="tdv2-iconbtn" aria-label="Help and support">
-          <MessageSquare size={19} strokeWidth={1.75} aria-hidden="true" />
+          <CircleHelp size={19} strokeWidth={1.75} aria-hidden="true" />
         </Link>
         {/* No user chip here — the teacher's name already appears in the
             hero greeting and on the sidebar profile card (the account
@@ -83,7 +54,6 @@ export default function TopHeader({ termChip }) {
           <Link to="/teacher/calendar" className="tdv2-datechip" aria-label={`School calendar: ${termChip}`}>
             <CalendarDays size={17} strokeWidth={1.75} aria-hidden="true" />
             {termChip}
-            <ChevronDown size={15} strokeWidth={2} aria-hidden="true" />
           </Link>
         ) : null}
       </div>

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, Search, ChevronDown, ChevronUp } from '../../../shared/components/icons'
 import Icon from '../../../shared/components/Icon'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import FullSyllabusLink from '../components/FullSyllabusLink'
+import NothingFound from '../components/NothingFound'
 import { allocationTableRows } from '../../../utils/curriculumFramework'
 
 const LP_ALLOCATION = allocationTableRows('lower_primary')
@@ -486,13 +488,13 @@ function ThemedTable({ title, headers, rows, totalRow }) {
         <h3 className="text-sm font-black">{title}</h3>
       </header>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full text-[13px] sm:text-sm">
           <thead>
             <tr>
               {headers.map(h => (
                 <th
                   key={h}
-                  className="border-b theme-border px-4 py-2 text-left text-[11px] font-black uppercase tracking-[0.06em]"
+                  className="border-b theme-border px-2 sm:px-4 py-2 text-left text-[11px] font-black uppercase sm:tracking-[0.06em]"
                   style={{ background: 'rgba(212, 160, 23, 0.16)', color: 'var(--warning-fg)' }}
                 >
                   {h}
@@ -504,7 +506,7 @@ function ThemedTable({ title, headers, rows, totalRow }) {
             {rows.map((row, i) => (
               <tr key={i} className={i % 2 === 1 ? 'theme-bg-subtle' : ''}>
                 {row.map((cell, j) => (
-                  <td key={j} className="border-b theme-border px-4 py-2 theme-text align-top">
+                  <td key={j} className="border-b theme-border px-2 sm:px-4 py-2 theme-text align-top">
                     {cell}
                   </td>
                 ))}
@@ -513,7 +515,7 @@ function ThemedTable({ title, headers, rows, totalRow }) {
             {totalRow && (
               <tr style={{ background: 'rgba(212, 160, 23, 0.16)' }}>
                 {totalRow.map((cell, j) => (
-                  <td key={j} className="px-4 py-2 text-sm font-black" style={{ color: 'var(--warning-fg)' }}>
+                  <td key={j} className="px-2 sm:px-4 py-2 text-sm font-black" style={{ color: 'var(--warning-fg)' }}>
                     {cell}
                   </td>
                 ))}
@@ -526,9 +528,11 @@ function ThemedTable({ title, headers, rows, totalRow }) {
   )
 }
 
-function GradeOverview({ overview, query }) {
-  const tableText = `${overview.title} ${overview.rows.map(r => r.join(' ')).join(' ')} ${overview.assessment}`
-  if (!searchMatches(tableText, query)) return null
+function overviewText(overview) {
+  return `${overview.title} ${overview.rows.map(r => r.join(' ')).join(' ')} ${overview.assessment}`
+}
+
+function GradeOverview({ overview }) {
   return (
     <section className="overflow-hidden rounded-2xl border theme-border theme-card shadow-elev-md">
       <header className="flex items-center gap-3 border-b theme-border px-4 py-3" style={{ background: '#0e2a32', color: '#fff' }}>
@@ -541,11 +545,11 @@ function GradeOverview({ overview, query }) {
         <h3 className="text-sm font-black">{overview.title}</h3>
       </header>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full text-[13px] sm:text-sm">
           <thead>
             <tr>
               {['Subject', 'Time / Week', 'Indicative Scope'].map(h => (
-                <th key={h} className="border-b theme-border px-4 py-2 text-left text-[11px] font-black uppercase tracking-[0.06em]"
+                <th key={h} className="border-b theme-border px-2 sm:px-4 py-2 text-left text-[11px] font-black uppercase sm:tracking-[0.06em]"
                   style={{ background: 'rgba(212, 160, 23, 0.16)', color: 'var(--warning-fg)' }}>
                   {h}
                 </th>
@@ -555,14 +559,16 @@ function GradeOverview({ overview, query }) {
           <tbody>
             {overview.rows.map(([subject, hrs, scope], i) => (
               <tr key={i} className={i % 2 === 1 ? 'theme-bg-subtle' : ''}>
-                <td className="border-b theme-border px-4 py-2 theme-text align-top font-bold">{subject}</td>
-                <td className="border-b theme-border px-4 py-2 theme-text align-top whitespace-nowrap">{hrs}</td>
-                <td className="border-b theme-border px-4 py-2 theme-text align-top">{scope}</td>
+                <td className="border-b theme-border px-2 sm:px-4 py-2 theme-text align-top font-bold">{subject}</td>
+                <td className="border-b theme-border px-2 sm:px-4 py-2 theme-text align-top sm:whitespace-nowrap">{hrs}</td>
+                <td className="border-b theme-border px-2 sm:px-4 py-2 theme-text align-top">{scope}</td>
               </tr>
             ))}
             <tr style={{ background: 'rgba(212, 160, 23, 0.16)' }}>
-              <td colSpan={2} className="px-4 py-2 text-sm font-black" style={{ color: 'var(--warning-fg)' }}>Assessment</td>
-              <td className="px-4 py-2 text-sm theme-text">{overview.assessment}</td>
+              <td colSpan={3} className="px-2 sm:px-4 py-2 text-sm theme-text">
+                <span className="font-black" style={{ color: 'var(--warning-fg)' }}>Assessment</span>{' '}
+                {overview.assessment}
+              </td>
             </tr>
           </tbody>
         </table>
@@ -583,13 +589,22 @@ export default function PrimaryCurriculum() {
     })
   }, [activeTab, query])
 
-  const showOverview      = tabMatches(['all', 'timetable'], activeTab)
-  const showLpTimetable   = tabMatches(['all', 'lp', 'timetable', 'g1', 'g2', 'g3'], activeTab)
-  const showUpTimetable   = tabMatches(['all', 'up', 'timetable', 'g4', 'g5', 'g6'], activeTab)
+  // While searching, only what matches stays, so the match is on screen. The
+  // summary and timetables repeat the hours already on the subject cards.
+  const searching = query.trim() !== ''
+  const matching = (rows) => rows.filter(row => searchMatches(row.join(' '), query))
+  const showOverview      = !searching && tabMatches(['all', 'timetable'], activeTab)
+  const showLpTimetable   = !searching && tabMatches(['all', 'lp', 'timetable', 'g1', 'g2', 'g3'], activeTab)
+  const showUpTimetable   = !searching && tabMatches(['all', 'up', 'timetable', 'g4', 'g5', 'g6'], activeTab)
   const showSubjectsLabel = filteredSubjects.length > 0
-  const visibleGrades     = GRADE_OVERVIEWS.filter(g => tabMatches(g.tags, activeTab))
-  const showThemes        = tabMatches(['all', 'themes'], activeTab)
-  const showAssessment    = tabMatches(['all', 'assessment'], activeTab)
+  const visibleGrades     = GRADE_OVERVIEWS.filter(g => tabMatches(g.tags, activeTab) && searchMatches(overviewText(g), query))
+  const themeRows         = tabMatches(['all', 'themes'], activeTab)
+    ? matching(CROSS_THEMES.map(([t, w], i) => [String(i + 1), t, w])) : []
+  const onAssessment      = tabMatches(['all', 'assessment'], activeTab)
+  const assessmentRows    = onAssessment ? matching(ASSESSMENT_ROWS) : []
+  const exitRows          = onAssessment ? matching(EXIT_PROFILE) : []
+  const nothingFound      = searching && !filteredSubjects.length && !visibleGrades.length
+    && !themeRows.length && !assessmentRows.length && !exitRows.length
 
   const [openSubject, setOpenSubject] = useState(null)
 
@@ -634,7 +649,7 @@ export default function PrimaryCurriculum() {
           <div className="mt-4 max-w-lg">
             <label className="relative flex items-center">
               <span className="sr-only">Search the primary curriculum</span>
-              <span className="pointer-events-none absolute left-3 inline-flex h-4 w-4 items-center justify-center text-white/70">
+              <span className="pointer-events-none absolute left-3 z-10 inline-flex h-4 w-4 items-center justify-center theme-text-muted">
                 <Icon as={Search} size="xs" strokeWidth={2.2} />
               </span>
               <input
@@ -661,6 +676,8 @@ export default function PrimaryCurriculum() {
         </div>
       </section>
 
+      <FullSyllabusLink />
+
       {/* Tabs */}
       <div className="mb-5 flex flex-wrap gap-1.5">
         {TABS.map(t => {
@@ -685,6 +702,15 @@ export default function PrimaryCurriculum() {
       </div>
 
       <div className="space-y-5">
+        {nothingFound && (
+          <NothingFound
+            query={query.trim()}
+            tabLabel={activeTab === 'all' ? '' : TABS.find(t => t.id === activeTab)?.label}
+            onSearchAll={() => setActiveTab('all')}
+            era="2023"
+          />
+        )}
+
         {/* Overview */}
         {showOverview && (
           <ThemedTable
@@ -758,35 +784,35 @@ export default function PrimaryCurriculum() {
             </h2>
             <div className="space-y-4">
               {visibleGrades.map(g => (
-                <GradeOverview key={g.id} overview={g} query={query} />
+                <GradeOverview key={g.id} overview={g} />
               ))}
             </div>
           </>
         )}
 
         {/* Cross-Cutting Themes */}
-        {showThemes && (
+        {themeRows.length > 0 && (
           <ThemedTable
             title="🔗 Cross-Cutting Themes (18 national concerns integrated across all subjects)"
             headers={['#', 'Theme', 'Where It Shows Up Most Strongly at Primary']}
-            rows={CROSS_THEMES.map(([t, w], i) => [String(i + 1), t, w])}
+            rows={themeRows}
           />
         )}
 
         {/* Assessment + Exit profile */}
-        {showAssessment && (
-          <>
-            <ThemedTable
-              title="📋 Assessment at Primary"
-              headers={['Stage', 'What It Is', 'Weight / Use']}
-              rows={ASSESSMENT_ROWS}
-            />
-            <ThemedTable
-              title="🎓 Learner Exit Profile — End of Grade 6"
-              headers={['Competence', 'What It Looks Like in Practice']}
-              rows={EXIT_PROFILE}
-            />
-          </>
+        {assessmentRows.length > 0 && (
+          <ThemedTable
+            title="📋 Assessment at Primary"
+            headers={['Stage', 'What It Is', 'Weight / Use']}
+            rows={assessmentRows}
+          />
+        )}
+        {exitRows.length > 0 && (
+          <ThemedTable
+            title="🎓 Learner Exit Profile — End of Grade 6"
+            headers={['Competence', 'What It Looks Like in Practice']}
+            rows={exitRows}
+          />
         )}
       </div>
 

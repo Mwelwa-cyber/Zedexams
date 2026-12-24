@@ -1,6 +1,8 @@
 import { noteStudioItemMade } from '../../studioFeedback'
 import { useState, useEffect, useMemo, useRef } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
+import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import { useGenerationGate } from '../../../hooks/useGenerationGate'
 import { useIsMounted } from '../../../hooks/useIsMounted'
 import {
@@ -22,7 +24,7 @@ import {
   isFreePlanTeacher,
   listMyGenerations,
   titleForGeneration,
-  updateGenerationOutput,
+  updateGenerationContent,
 } from '../../../utils/teacherLibraryService'
 import { LIBRARY_TYPES } from '../../../config/library'
 import LiveGenerationCanvas from '../../../shared/components/LiveGenerationCanvas'
@@ -50,6 +52,8 @@ import StudioOutputBoundary from '../../../shared/components/StudioOutputBoundar
 import { useStudioInputDraft } from '../../../hooks/draft/useStudioInputDraft'
 import { useGenerationInUrl } from '../../../hooks/useGenerationInUrl'
 import { schemeInputDescriptor } from '../../../hooks/draft/descriptors'
+import { useLibraryDocSave } from '../../../hooks/useLibraryDocSave'
+import LibrarySaveStatus from '../../../shared/components/LibrarySaveStatus'
 import DraftStatusIndicator from '../../../shared/components/DraftStatusIndicator'
 import DraftRecoveryPrompt from '../../../shared/components/DraftRecoveryPrompt'
 import { getCalendarYears, getCurrentForecastWeek } from '../../../utils/moeCalendar'
@@ -69,7 +73,10 @@ import {
 } from '../lib/schemeTermPlan'
 import { matchFrameworkSubject, periodsPerWeekLabel } from '../../../curriculum/resolvers/frameworkSubjectMatch'
 import { evaluate as evaluateReadiness } from '../lib/schemeReadiness'
-import { normalizeCurriculum, curriculumLabel } from '../../../shared/utils/schemeFormat'
+import { normalizeCurriculum, curriculumLabel, schemeCurriculum } from '../../../shared/utils/schemeFormat'
+import { buildForecastDays } from '../../../shared/utils/weeklyForecast'
+import { lessonPlanLink } from '../../../shared/utils/lessonPlanLink'
+import { genYear } from '../../../utils/prepareThisWeek'
 import { stampEditHistory } from '../../../utils/schemeEditHistory'
 import { useSubjectTopics } from '../../../shared/hooks/useSubjectTopics'
 import SchemeTermPreview from '../components/SchemeTermPreview'
@@ -146,14 +153,37 @@ export default function SchemeOfWorkGenerator() {
   const [qualityChecks, setQualityChecks] = useState(null)
   const [handedOff, setHandedOff] = useState(false)
 
+  // The class and year of the scheme on screen. One opened from its address
+  // arrives while the form still shows the teacher's defaults.
+  const [schemeFor, setSchemeFor] = useState(null)
+  // The settings fold to one line once there is a scheme to work on.
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [confirmLeaveUnsaved, setConfirmLeaveUnsaved] = useState(false)
+
+  // Edits to the scheme save by themselves, over the same document. The edit
+  // note is stamped on what is sent, so a visit leaves one note, not one for
+  // every pause in typing.
+  const library = useLibraryDocSave({
+    doc: scheme && generationId ? scheme : null,
+    docId: generationId,
+    write: async (id, doc) => {
+      await updateGenerationContent(id, { output: stampEditHistory(doc, 'edited in studio') })
+      return id
+    },
+  })
+
   // Keep the finished result reachable across a refresh: the id rides in the URL
   // (?gen=…) and a page that loads with one shows that generation as done.
   const { rememberGeneration, forgetGeneration } = useGenerationInUrl({
     tool: 'scheme_of_work',
     uid: currentUser?.uid,
     onRestore: (output, gen) => {
+      library.flush()
       setScheme(output)
+      setSchemeFor({ grade: gen.inputs?.grade || '', subject: gen.inputs?.subject || '', year: genYear(gen) })
+      setSettingsOpen(false)
       setGenerationId(gen.id)
+      library.adopt()
       setStatus('success')
       setHandedOff(true)
     },
@@ -172,8 +202,6 @@ export default function SchemeOfWorkGenerator() {
   const { run: runRegenerateLocked } = useAiOperationLock('scheme-studio:regenerate')
 
   const toast = useToast()
-  const [savingEdit, setSavingEdit] = useState(false)
-  const [saveMsg, setSaveMsg] = useState('')
   // Step flow: 'form' (settings) → 'preview' (review & edit term topics) →
   // generated output. planScope decides whether the preview shows one term or
   // all three of the divided syllabus.
@@ -186,11 +214,14 @@ export default function SchemeOfWorkGenerator() {
   // kept so "Regenerate" reruns the same approved plan.
   const [genOverrides, setGenOverrides] = useState({})
 
-  // Universal Draft Manager: auto-save the scheme-of-work inputs.
+  // Universal Draft Manager: auto-save the scheme-of-work inputs. Off while a
+  // scheme is open and its settings are folded: nobody is filling the form in.
+  const { featureFlags } = usePlatformSettings().settings
   const draft = useStudioInputDraft({
     descriptor: schemeInputDescriptor,
     uid: currentUser?.uid,
     form, setForm, curr, setCurr,
+    enabled: Boolean(currentUser?.uid && featureFlags?.universalDrafts !== false && !(scheme && status === 'success' && !settingsOpen)),
     onReseedSelector: (c) => { setSelectorSeed(c); setSelectorKey((k) => k + 1) },
   })
 
@@ -429,21 +460,23 @@ export default function SchemeOfWorkGenerator() {
     }).catch((err) => console.error('[library attach]', err))
   }
 
-  // Persist teacher edits made in the editable draft to the saved generation.
   async function onSaveEdits() {
-    if (!generationId || !scheme) return
-    setSavingEdit(true)
-    setSaveMsg('')
-    const stamped = stampEditHistory(scheme, 'edited in studio')
-    const ok = await updateGenerationOutput(generationId, stamped)
-    if (!isMounted.current) return
-    if (ok) {
-      setScheme(stamped)
-      setSaveMsg('Saved to your library.')
-    } else {
-      setSaveMsg('Could not save — please try again.')
+    try {
+      await library.save()
+      toast.success('Your changes are saved.')
+    } catch (err) {
+      console.error('[SchemeOfWorkGenerator] save failed', err)
+      toast.error(err?.message || 'Could not save your changes. Please try again.')
     }
-    setSavingEdit(false)
+  }
+
+  // Back to the settings to make another scheme. The one on screen is in My
+  // Library; ask first only when its last changes could not be saved.
+  function makeAnother({ sure = false } = {}) {
+    if (library.state === 'failed' && !sure) { setConfirmLeaveUnsaved(true); return }
+    setConfirmLeaveUnsaved(false)
+    library.flush()
+    setStatus('idle')
   }
 
   /** Validate the settings, then either open the term preview or generate. */
@@ -486,7 +519,7 @@ export default function SchemeOfWorkGenerator() {
     setGenOverrides(overrides)
     if (overrides.term) updateField('term', overrides.term)
     setHandedOff(false)
-    setSaveMsg('')
+    library.flush()
     setStatus('generating')
     setErrorMessage('')
     setWarning('')
@@ -539,6 +572,9 @@ export default function SchemeOfWorkGenerator() {
       return
     }
     setScheme(res.data.schemeOfWork)
+    setSchemeFor({ grade: curr.grade, subject: curr.subject, year: form.year })
+    setSettingsOpen(false)
+    library.adopt()
     noteStudioItemMade('scheme_of_work')
     setGenerationId(res.data.generationId)
     rememberGeneration(res.data.generationId)
@@ -618,6 +654,28 @@ export default function SchemeOfWorkGenerator() {
     ? String(curr.subject).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
     : '')
   const gradeLabel = curr.grade ? String(curr.grade).replace(/^G/i, 'Grade ') : ''
+  const schemeShown = status === 'success' && Boolean(scheme) && step !== 'preview'
+  const settingsFolded = schemeShown && !settingsOpen
+  const shownDetails = schemeFileDetails()
+  const schemeTerm = Number(shownDetails.term) || form.term
+  const schemeYear = schemeFor?.year || form.year
+  const plainGrade = String(shownDetails.grade || '').replace(/^G(?=\d)/i, 'Grade ')
+  const schemeLine = [
+    /^\d/.test(plainGrade) ? `Grade ${plainGrade}` : plainGrade,
+    shownDetails.subject,
+    `Term ${schemeTerm} ${schemeYear || ''}`.trim(),
+  ].filter(Boolean).join(', ')
+
+  // The week school is in, when the scheme is for this term; else its first.
+  const nowWeek = getCurrentForecastWeek()
+  const openWeek = nowWeek && nowWeek.termNumber === schemeTerm && nowWeek.year === Number(schemeYear)
+    ? nowWeek.weekNumber
+    : 1
+  const lessonWeek = scheme?.weeks?.find((w) => Number(w.week) === openWeek && w.topic) ||
+    scheme?.weeks?.find((w) => w.topic)
+  // The first of the week's sub-topics, which is the first lesson to prepare.
+  const [firstLesson] = lessonWeek ? buildForecastDays(lessonWeek, 5) : []
+
   const holidayWeeks = (reservedPlan?.weeks || []).filter((w) => w.holidays?.length)
 
   return (
@@ -627,7 +685,7 @@ export default function SchemeOfWorkGenerator() {
         <StudioPageHeader
           eyebrow="Scheme of Work"
           title="Plan your whole term"
-          subtitle="A curriculum-aware planner: sequences your Syllabus Studio topics across the real teaching weeks from the School Calendar, paced to the Curriculum Framework — in the correct CBC or OBC format."
+          subtitle="Plan your term week by week from the syllabus and school calendar."
           emoji="🦁"
         />
 
@@ -645,11 +703,22 @@ export default function SchemeOfWorkGenerator() {
           hasUnsavedChanges={draft.status !== 'idle'}
           saveDraft={draft.flush}
           />
-          <div className="studio-form">
-            <DraftRecoveryPrompt {...draft} label="scheme of work" />
-          </div>
+          {!settingsFolded && (
+            <div className="studio-form">
+              <DraftRecoveryPrompt {...draft} label="scheme of work" />
+            </div>
+          )}
+          {schemeShown && (
+            <div className="studio-card px-4 py-3 flex flex-wrap items-center justify-between gap-2 studio-form">
+              <p className="text-sm font-bold" style={{ color: 'var(--zt-text)' }}>{schemeLine}</p>
+              <button type="button" className="studio-btn-ghost" aria-expanded={settingsOpen} onClick={() => setSettingsOpen((v) => !v)}>
+                {settingsOpen ? 'Hide the settings' : 'Change and make a new one'}
+              </button>
+            </div>
+          )}
           <form
             onSubmit={onGenerate}
+            hidden={settingsFolded}
             className="studio-card p-5 space-y-4 studio-form"
           >
             <div className="flex justify-end">
@@ -758,11 +827,11 @@ export default function SchemeOfWorkGenerator() {
                 </p>
               ) : (
                 <>
-                  <p className="text-xs" style={{ color: '#b45309' }}>
-                    Time allocation for this subject is missing. Please update Curriculum Framework data or enter periods manually.
+                  <p className="text-xs" style={{ color: 'var(--warning-fg)' }}>
+                    We do not have the number of periods for this subject. Type how many you teach in a week.
                   </p>
                   <FieldText
-                    label="Periods per week (manual)"
+                    label="Periods per week"
                     placeholder="e.g. 5"
                     value={form.manualPeriods}
                     onChange={(v) => updateField('manualPeriods', v.replace(/[^0-9]/g, ''))}
@@ -890,12 +959,13 @@ export default function SchemeOfWorkGenerator() {
                   <div>
                     <h2 className="studio-display" style={{ fontSize: 22, margin: '0 0 2px' }}>Edit your Scheme of Work</h2>
                     <p className="text-xs" style={{ color: 'var(--zt-text-muted)' }}>
-                      {scheme.header?.numberOfWeeks || scheme.weeks?.length} weeks · Term {scheme.header?.term} · you're in control — edit anything before or after saving
+                      {scheme.weeks?.length || 0} weeks. Change anything you like.
                     </p>
+                    <LibrarySaveStatus state={library.state} />
                   </div>
                   <div className="flex gap-2 flex-wrap">
-                    <button onClick={onSaveEdits} disabled={savingEdit} className="studio-btn-primary disabled:opacity-50">
-                      {savingEdit ? 'Saving…' : '💾 Save changes'}
+                    <button onClick={onSaveEdits} disabled={!library.dirty || library.state === 'saving' || library.state === 'waiting'} className="studio-btn-primary disabled:opacity-50">
+                      {library.state === 'saving' ? 'Saving…' : library.dirty ? '💾 Save changes' : '✓ Saved'}
                     </button>
                     <button onClick={onExportDocx} className="studio-btn-ghost">
                       📄 .docx
@@ -903,8 +973,8 @@ export default function SchemeOfWorkGenerator() {
                     <button onClick={onExportPdf} className="studio-btn-ghost">
                       📄 .pdf
                     </button>
-                    <button onClick={() => setStatus('idle')} className="studio-btn-ghost">
-                      ▶ Generate Another
+                    <button onClick={() => makeAnother()} className="studio-btn-ghost">
+                      ▶ Make another
                     </button>
                   </div>
                 </div>
@@ -927,22 +997,21 @@ export default function SchemeOfWorkGenerator() {
                       to: `/teacher/generate/weekly-forecast${generationId ? `?schemeId=${generationId}` : ''}`,
                     },
                     {
-                      // Plain link on purpose: the Lesson Plan Studio doesn't
-                      // read URL params (its topics must come from curriculum
-                      // rows); grade + subject arrive via the active
-                      // assignment seed it already consumes.
                       key: 'lesson',
-                      label: 'Prepare Week 1 lessons',
-                      to: '/teacher/lesson-plans/new',
+                      label: `Prepare Week ${lessonWeek?.week || 1} lessons`,
+                      to: lessonPlanLink({
+                        grade: schemeFor?.grade || shownDetails.grade,
+                        subject: schemeFor?.subject || shownDetails.subject,
+                        topic: firstLesson?.topic,
+                        subtopic: firstLesson?.subtopic,
+                        term: schemeTerm,
+                        week: lessonWeek?.week,
+                        curriculum: schemeCurriculum(scheme) === 'obc' ? 'previous' : 'cbc',
+                      }),
                     },
-                    { key: 'later', label: 'Save and return later', to: '/teacher' },
+                    { key: 'later', label: 'Finish for now', to: '/teacher' },
                   ]}
                 />
-                {saveMsg && (
-                  <div className="mb-4 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 px-4 py-2 text-sm">
-                    ✓ {saveMsg}
-                  </div>
-                )}
                 {warning && (
                   <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 px-4 py-3 text-sm">
                     ⚠️ {warning}
@@ -950,7 +1019,13 @@ export default function SchemeOfWorkGenerator() {
                 )}
                 <AdvisoryPanel advisories={advisories} curriculumSource={curriculumSource} />
                 <QualityChecklist result={qualityChecks} />
-                <SchemeEditableTable scheme={scheme} onChange={setScheme} />
+                <SchemeEditableTable
+                  key={generationId}
+                  scheme={scheme}
+                  onChange={setScheme}
+                  openWeek={openWeek}
+                  saveNote="Your changes save by themselves."
+                />
                 <div className="mt-6">
                   <details open>
                     <summary className="text-xs font-bold cursor-pointer" style={{ color: 'var(--zt-text-muted)' }}>
@@ -963,7 +1038,8 @@ export default function SchemeOfWorkGenerator() {
                 </div>
                 {generationId && (
                   <div className="mt-6 text-xs theme-text-secondary">
-                    Saved as generation <code>{generationId}</code>.
+                    Saved in My Library.{' '}
+                    <Link to={`/teacher/library/${encodeURIComponent(generationId)}`} className="font-bold underline">Open it</Link>
                   </div>
                 )}
               </>
@@ -992,6 +1068,16 @@ export default function SchemeOfWorkGenerator() {
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmLeaveUnsaved}
+        title="Your last changes are not saved"
+        message="They could not be sent to My Library. Check your connection and press Save changes, or go on without them."
+        confirmLabel="Go on without them"
+        cancelLabel="Stay here"
+        onConfirm={() => makeAnother({ sure: true })}
+        onCancel={() => setConfirmLeaveUnsaved(false)}
+      />
 
       {/* "Use current term" impact confirmation — spells out that reservations
           are kept + recalculated, and never resets the scheme. */}

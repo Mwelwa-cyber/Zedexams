@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { getMergedSyllabi } from '../../../utils/syllabusKbService'
 import {
@@ -6,6 +7,8 @@ import {
   repairColumnShiftedRow, isHeaderEchoRow, joinCellText,
 } from '../../../utils/curriculum2013Parser'
 import { splitConcatenatedTopicCell } from '../../../utils/curriculumTopicCell'
+import { useTeachingProfile } from '../../teacherSettings'
+import { placesForClasses, resolvePlace, searchSyllabi, syllabusName, toSlug } from '../lib/syllabiPlaceCore'
 
 // Subject metadata — maps the raw JSON keys to icon + category + short label.
 // Keep aligned with public/syllabi/curriculum-data.json. New subjects fall
@@ -299,12 +302,18 @@ export default function SyllabiLibrary() {
   const [currentAttempt, setCurrentAttempt] = useState(0)
   const [legacyAttempt, setLegacyAttempt] = useState(0)
 
-  const [era, setEra] = useState('current') // 'current' | 'legacy'
+  // The curriculum, subject and level are the address (syllabiPlaceCore), so
+  // Back, refresh and a shared link all work. The search text is not.
+  const [params, setParams] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const era = params.get('era') === '2013' ? 'legacy' : 'current'
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
-  const [currentSubject, setCurrentSubject] = useState(null)
-  const [currentSheet, setCurrentSheet] = useState(null)
+  // Whether a search with no match may look in the other curriculum too.
+  const [searchBoth, setSearchBoth] = useState(false)
   const [rowFilter, setRowFilter] = useState('')
+  const { assignments } = useTeachingProfile()
   // Reading-first chrome. `subjectPanelOpen` is the slide-out subject list —
   // opened from the phone hamburger or the tablet/desktop icon rail (in
   // subject view the sidebar auto-collapses to a rail so the table gets the
@@ -313,10 +322,20 @@ export default function SyllabiLibrary() {
   const [subjectPanelOpen, setSubjectPanelOpen] = useState(false)
   const [reading, setReading] = useState(false)
   const rootRef = useRef(null)
+  const mainRef = useRef(null)
+  // Where the subject list was, and the search it showed, for the way back.
+  const listPlace = useRef(null)
 
   const rawData = era === 'legacy' ? legacyData : currentData
   const loading = era === 'legacy' ? loadingLegacy : loadingCurrent
   const error = errors[era]
+  const { subject: currentSubject, level: currentSheet } = useMemo(
+    () => resolvePlace(rawData, { subject: params.get('subject'), level: params.get('level') }),
+    [rawData, params],
+  )
+  // The 2013 file is another ~1.3MB, so it loads only when it is opened or
+  // the teacher asks to search it.
+  const needLegacy = era === 'legacy' || searchBoth
 
   // Load the structured curriculum data via the merged-source helper so any
   // admin overrides made in the CBC KB editor are reflected here too. The
@@ -346,16 +365,13 @@ export default function SyllabiLibrary() {
     return () => { cancelled = true }
   }, [currentAttempt])
 
-  // Lazy-load the 2013 dataset the first time the user switches eras. We
-  // deliberately don't preload it — teachers default to the current
-  // curriculum, and the file is another ~850KB they may never need.
   useEffect(() => {
     // Don't gate on loadingLegacy here — keeping it in deps re-fires this
     // effect when we call setLoadingLegacy(true) below, which then runs the
     // cleanup (cancelled = true) and silently drops the in-flight fetch.
     // The early-return on legacyData is enough to keep us from double-
     // fetching the JSON.
-    if (era !== 'legacy' || legacyData) return undefined
+    if (!needLegacy || legacyData) return undefined
     let cancelled = false
     setLoadingLegacy(true)
     setErrors((prev) => ({ ...prev, legacy: '' }))
@@ -375,7 +391,7 @@ export default function SyllabiLibrary() {
         if (!cancelled) setLoadingLegacy(false)
       })
     return () => { cancelled = true }
-  }, [era, legacyData, legacyAttempt])
+  }, [needLegacy, legacyData, legacyAttempt])
 
   // Inject Playfair Display once — used for the brand serif headings to
   // match the uploaded design. The app's global font stack (Fraunces /
@@ -405,21 +421,44 @@ export default function SyllabiLibrary() {
 
   const view = debouncedQuery ? 'search' : (currentSubject ? 'subject' : 'home')
 
-  function showHome() {
-    setCurrentSubject(null)
-    setCurrentSheet(null)
+  // Change the address. Opening a subject is a step Back can undo; the other
+  // choices replace the step they were made on.
+  function goTo({ era: nextEra = era, subject = '', level = '' }, options) {
+    const next = new URLSearchParams()
+    if (nextEra === 'legacy') next.set('era', '2013')
+    if (subject) next.set('subject', toSlug(subject))
+    if (level) next.set('level', toSlug(level))
+    setParams(next, options)
+  }
+
+  function clearSearch() {
     setQuery('')
-    setRowFilter('')
-    setReading(false)
+    setDebouncedQuery('')
+  }
+
+  // Back to the list. A step back when the list is the step behind.
+  function showHome() {
+    if (location.state?.fromList) navigate(-1)
+    else goTo({}, { replace: true })
+  }
+
+  function openPlace({ era: nextEra = era, subject, level = '', filter = '' }) {
+    if (!currentSubject) {
+      listPlace.current = {
+        era,
+        top: window.scrollY || 0,
+        mainTop: mainRef.current?.scrollTop || 0,
+        query: debouncedQuery,
+      }
+    }
+    goTo({ era: nextEra, subject, level }, { state: { fromList: !currentSubject } })
+    setRowFilter(filter)
+    clearSearch()
+    setSubjectPanelOpen(false)
   }
 
   function showSubject(subj) {
-    const sheetNames = Object.keys(rawData[subj].sheets)
-    setCurrentSubject(subj)
-    setCurrentSheet(sheetNames[0] || null)
-    setRowFilter('')
-    setQuery('')
-    setSubjectPanelOpen(false)
+    openPlace({ subject: subj })
   }
 
   function retryLoad(which) {
@@ -435,15 +474,42 @@ export default function SyllabiLibrary() {
     // Coming back to the current curriculum after its load failed: try again.
     // (The 2013 load already runs again whenever its data is missing.)
     if (nextEra === 'current' && !currentData && !loadingCurrent) retryLoad('current')
-    setEra(nextEra)
-    setCurrentSubject(null)
-    setCurrentSheet(null)
-    setQuery('')
-    setDebouncedQuery('')
+    goTo({ era: nextEra }, { replace: true })
+    clearSearch()
+    setSearchBoth(false)
     setRowFilter('')
     setReading(false)
     setSubjectPanelOpen(false)
   }
+
+  // A subject opens at its top; the list comes back where it was left, with
+  // the search it was showing.
+  const shownSubject = useRef(null)
+  useEffect(() => {
+    if (!rawData) return
+    const before = shownSubject.current
+    shownSubject.current = currentSubject || ''
+    if (before === null || before === shownSubject.current) return
+    if (currentSubject) {
+      if (mainRef.current) mainRef.current.scrollTop = 0
+      if (window.scrollY > 0) window.scrollTo(0, 0)
+      return
+    }
+    setReading(false)
+    setRowFilter('')
+    const place = listPlace.current
+    listPlace.current = null
+    if (!place || place.era !== era) return
+    if (place.query) {
+      setQuery(place.query)
+      setDebouncedQuery(place.query)
+    }
+    const frame = requestAnimationFrame(() => {
+      if (mainRef.current) mainRef.current.scrollTop = place.mainTop
+      if (place.top > 0) window.scrollTo(0, place.top)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [currentSubject, rawData, era])
 
   // Escape backs out of the subject panel first, then reading mode.
   useEffect(() => {
@@ -507,26 +573,18 @@ export default function SyllabiLibrary() {
   }, [rawData])
 
   // ── Global search results, grouped by (subject, sheet) ──────────────────
-  const searchResults = useMemo(() => {
-    if (!rawData || !debouncedQuery) return []
-    const lq = debouncedQuery.toLowerCase()
-    const results = []
-    outer:
-    for (const [subj, meta] of Object.entries(rawData)) {
-      for (const [sheetName, sheet] of Object.entries(meta.sheets)) {
-        let count = 0
-        for (const row of sheet.rows) {
-          if (row.type !== 'data') continue
-          if (Object.values(row.cells).some(c => c && c.toLowerCase().includes(lq))) count++
-        }
-        if (count > 0) {
-          results.push({ subj, sheetName, count, icon: meta.icon, short: meta.short, cat: meta.cat })
-          if (results.length >= 60) break outer
-        }
-      }
-    }
-    return results
-  }, [rawData, debouncedQuery])
+  const searchResults = useMemo(() => searchSyllabi(rawData, debouncedQuery), [rawData, debouncedQuery])
+
+  // The other curriculum, searched only when asked and only when this one has
+  // no match.
+  const otherEra = era === 'legacy' ? 'current' : 'legacy'
+  const otherData = era === 'legacy' ? currentData : legacyData
+  const otherResults = useMemo(
+    () => (searchBoth && searchResults.length === 0 ? searchSyllabi(otherData, debouncedQuery) : []),
+    [searchBoth, searchResults, otherData, debouncedQuery],
+  )
+
+  const myPlaces = useMemo(() => placesForClasses(assignments, currentData), [assignments, currentData])
 
   // ─────────────────────────────────────────────────────────────────────────
 
@@ -589,6 +647,20 @@ export default function SyllabiLibrary() {
             disabled={!rawData}
           />
         </label>
+        {/* Phones: the tabs above are hidden there. */}
+        <div className="ss-page-era-switch" role="group" aria-label="Choose a syllabus">
+          {['current', 'legacy'].map((which) => (
+            <button
+              key={which}
+              type="button"
+              aria-pressed={era === which}
+              className={`ss-page-era-btn${era === which ? ' is-active' : ''}`}
+              onClick={() => switchEra(which)}
+            >
+              {syllabusName(which)}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="ss-layout">
@@ -611,7 +683,7 @@ export default function SyllabiLibrary() {
           onClosePanel={() => setSubjectPanelOpen(false)}
         />
 
-        <main className="ss-main">
+        <main className="ss-main" ref={mainRef}>
           {loading && (
             <div className="ss-loading">
               <div className="ss-loading-dot" />
@@ -632,6 +704,8 @@ export default function SyllabiLibrary() {
               stats={stats}
               grouped={grouped}
               onSelectSubject={showSubject}
+              myPlaces={myPlaces}
+              onOpenPlace={openPlace}
               era={era}
             />
           )}
@@ -640,7 +714,10 @@ export default function SyllabiLibrary() {
             <SubjectDetail
               meta={rawData[currentSubject]}
               currentSheet={currentSheet}
-              onSelectSheet={setCurrentSheet}
+              onSelectSheet={(level) => goTo(
+                { subject: currentSubject, level },
+                { replace: true, state: location.state },
+              )}
               rowFilter={rowFilter}
               onRowFilter={setRowFilter}
               onBack={showHome}
@@ -654,13 +731,19 @@ export default function SyllabiLibrary() {
             <SearchResults
               query={debouncedQuery}
               results={searchResults}
-              onOpenResult={(subj, sheetName) => {
-                setQuery('')
-                setCurrentSubject(subj)
-                setCurrentSheet(sheetName)
-                setRowFilter(debouncedQuery)
-              }}
               era={era}
+              onOpenResult={(resultEra, subject, level) => {
+                openPlace({ era: resultEra, subject, level, filter: debouncedQuery })
+              }}
+              otherEra={otherEra}
+              otherAsked={searchBoth}
+              otherResults={otherResults}
+              otherLoading={!otherData && !errors[otherEra]}
+              otherError={!otherData && Boolean(errors[otherEra])}
+              onSearchOther={() => {
+                if (searchBoth || errors[otherEra]) retryLoad(otherEra)
+                setSearchBoth(true)
+              }}
             />
           )}
         </main>
@@ -753,7 +836,7 @@ function Sidebar({ data, grouped, currentSubject, onSelectSubject, era, onSwitch
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-function HomeView({ stats, grouped, onSelectSubject, era }) {
+function HomeView({ stats, grouped, onSelectSubject, myPlaces, onOpenPlace, era }) {
   const isLegacy = era === 'legacy'
   const labels = catLabelsForEra(era)
   return (
@@ -783,6 +866,20 @@ function HomeView({ stats, grouped, onSelectSubject, era }) {
         </div>
         <div className="ss-hero-emoji" aria-hidden>{isLegacy ? '📜' : '📘'}</div>
       </section>
+
+      {myPlaces.length > 0 && (
+        <section className="ss-mine" aria-labelledby="ss-mine-title">
+          <h2 id="ss-mine-title" className="ss-mine-title">Your subjects</h2>
+          <div className="ss-mine-row">
+            {myPlaces.map((place) => (
+              <button key={place.id} type="button" className="ss-mine-btn" onClick={() => onOpenPlace(place)}>
+                <span className="ss-mine-name">{place.label}</span>
+                <span className="ss-mine-meta">{place.levelLabel} · {syllabusName(place.era)}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="ss-stats-row">
         <StatCard value={stats.subjects} label="Subjects" />
@@ -1137,7 +1234,7 @@ function SubjectDetail({ meta, currentSheet, onSelectSheet, rowFilter, onRowFilt
                               : 'ss-standard-cell'
                       const colName = sheet.columns[ci]
                       return (
-                        <td key={ci} className={className}>
+                        <td key={ci} className={className} data-label={colName}>
                           {colRoles
                             ? renderLegacyCell(colName, val, colRoles, rowFilter.trim())
                             : renderCell(val, rowFilter.trim())}
@@ -1157,43 +1254,78 @@ function SubjectDetail({ meta, currentSheet, onSelectSheet, rowFilter, onRowFilt
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-function SearchResults({ query, results, onOpenResult, era }) {
-  const isLegacy = era === 'legacy'
+function SearchResults({
+  query, results, era, onOpenResult,
+  otherEra, otherAsked, otherResults, otherLoading, otherError, onSearchOther,
+}) {
+  const other = syllabusName(otherEra)
+  const noMatch = results.length === 0
   return (
     <div className="ss-search-results">
       <div className="ss-sr-header">
         <h2>
           Search results
           {' '}
-          <span className={`ss-era-tag ${isLegacy ? 'is-legacy' : ''}`}>
-            {isLegacy ? '2013 Syllabi' : 'Current'}
-          </span>
+          <span className={`ss-era-tag ${era === 'legacy' ? 'is-legacy' : ''}`}>{syllabusName(era)}</span>
         </h2>
-        <p>
-          {results.length}{results.length >= 60 ? '+' : ''} levels match
-          {' '}&ldquo;<strong>{query}</strong>&rdquo;
-        </p>
+        {!noMatch && (
+          <p>
+            {results.length}{results.length >= 60 ? '+' : ''} level{results.length === 1 ? ' matches' : 's match'}
+            {' '}&ldquo;<strong>{query}</strong>&rdquo;
+          </p>
+        )}
       </div>
-      {results.length === 0 && (
-        <p className="ss-sr-empty">No results found.</p>
+      <ResultList results={results} era={era} onOpenResult={onOpenResult} />
+      {noMatch && (
+        <div className="ss-sr-other" aria-live="polite">
+          <p className="ss-sr-empty">
+            Nothing in the {syllabusName(era)} matches &ldquo;<strong>{query}</strong>&rdquo;.
+          </p>
+          {!otherAsked && (
+            <button type="button" className="ss-other-btn" onClick={onSearchOther}>
+              Search the {other} too
+            </button>
+          )}
+          {otherAsked && otherLoading && <p className="ss-sr-empty">Loading the {other}…</p>}
+          {otherAsked && otherError && (
+            <>
+              <p className="ss-sr-empty">The {other} did not load. Check your connection.</p>
+              <button type="button" className="ss-other-btn" onClick={onSearchOther}>Try again</button>
+            </>
+          )}
+          {otherAsked && !otherLoading && !otherError && (otherResults.length > 0 ? (
+            <>
+              <h3 className="ss-sr-found">Found in the {other}</h3>
+              <ResultList results={otherResults} era={otherEra} onOpenResult={onOpenResult} />
+            </>
+          ) : (
+            <p className="ss-sr-empty">Nothing in the {other} matches either. Try another word.</p>
+          ))}
+        </div>
       )}
-      <div className="ss-sr-list">
-        {results.map(r => (
-          <button
-            key={`${r.subj}||${r.sheetName}`}
-            type="button"
-            className="ss-sri"
-            onClick={() => onOpenResult(r.subj, r.sheetName)}
-          >
-            <span className="ss-sri-icon" aria-hidden>{r.icon}</span>
-            <span className="ss-sri-body">
-              <span className="ss-sri-title">{r.short}</span>
-              <span className="ss-sri-meta">{r.cat} · {r.sheetName}</span>
-            </span>
-            <span className="ss-pill">{r.count} match{r.count > 1 ? 'es' : ''}</span>
-          </button>
-        ))}
-      </div>
+    </div>
+  )
+}
+
+function ResultList({ results, era, onOpenResult }) {
+  if (results.length === 0) return null
+  return (
+    <div className="ss-sr-list">
+      {results.map(r => (
+        <button
+          key={`${r.subj}||${r.sheetName}`}
+          type="button"
+          className="ss-sri"
+          onClick={() => onOpenResult(era, r.subj, r.sheetName)}
+        >
+          <span className="ss-sri-icon" aria-hidden>{r.icon}</span>
+          <span className="ss-sri-body">
+            <span className="ss-sri-title">{r.short}</span>
+            <span className="ss-sri-meta">{r.sheetName} · {syllabusName(era)}</span>
+          </span>
+          <span className="ss-pill">{r.count} match{r.count > 1 ? 'es' : ''}</span>
+        </button>
+      ))}
     </div>
   )
 }
@@ -1582,6 +1714,30 @@ function SyllabiStudioStyles() {
   margin-top: 2px;
 }
 
+/* ── HOME — YOUR SUBJECTS ─────────────────────────────────────────────── */
+.ss-root .ss-mine { margin-bottom: 28px; }
+.ss-root .ss-mine-title {
+  font-family: 'Playfair Display', 'Fraunces', Georgia, serif;
+  font-size: 22px; font-weight: 900;
+  color: var(--ss-ink-strong);
+  margin: 0 0 12px;
+}
+.ss-root .ss-mine-row {
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+.ss-root .ss-mine-btn {
+  display: flex; flex-direction: column; gap: 2px;
+  min-height: 56px; padding: 10px 16px;
+  background: var(--ss-white); color: var(--ss-text);
+  border: 1.5px solid var(--ss-teal); border-left: 4px solid var(--ss-orange);
+  border-radius: 10px;
+  text-align: left; font-family: inherit; cursor: pointer;
+}
+.ss-root .ss-mine-btn:hover { background: var(--ss-cream); }
+.ss-root .ss-mine-name { font-size: 15px; font-weight: 700; color: var(--ss-ink-strong); }
+.ss-root .ss-mine-meta { font-size: 12.5px; color: var(--ss-muted); }
+
 /* ── HOME — SECTIONS + CARDS ─────────────────────────────────────────── */
 .ss-root .ss-cat-section { margin-bottom: 36px; }
 .ss-root .ss-section-heading {
@@ -1757,7 +1913,7 @@ function SyllabiStudioStyles() {
   flex: 0 1 260px; min-width: 0;
   outline: none;
   font-family: inherit;
-  background: white;
+  background: var(--ss-white);
   color: var(--ss-text);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
@@ -1882,7 +2038,15 @@ function SyllabiStudioStyles() {
   margin: 0 0 4px;
 }
 .ss-root .ss-sr-header p { font-size: 13px; color: var(--ss-muted); margin: 0; }
-.ss-root .ss-sr-empty { font-size: 14px; color: var(--ss-muted); }
+.ss-root .ss-sr-empty { font-size: 14px; color: var(--ss-muted); margin: 0 0 12px; overflow-wrap: anywhere; }
+.ss-root .ss-sr-found { font-size: 16px; font-weight: 800; color: var(--ss-ink-strong); margin: 0 0 12px; }
+.ss-root .ss-other-btn {
+  min-height: 44px; padding: 8px 18px; margin-bottom: 14px;
+  background: var(--ss-white); color: var(--ss-ink-strong);
+  border: 1.5px solid var(--ss-teal); border-radius: 10px;
+  font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.ss-root .ss-other-btn:hover { background: var(--ss-cream); }
 .ss-root .ss-sr-list { display: flex; flex-direction: column; gap: 10px; }
 .ss-root .ss-sri {
   background: var(--ss-white);
@@ -1950,6 +2114,9 @@ function SyllabiStudioStyles() {
    switcher hides at ≤700px. */
 .ss-root .ss-panel-era-switch {
   display: none;
+  /* The panel is a flex column and this box clips, so without this it
+     shrinks to its border and the buttons cannot be tapped. */
+  flex-shrink: 0;
   margin: 0 20px 10px;
   border-radius: 10px;
   overflow: hidden;
@@ -1957,7 +2124,7 @@ function SyllabiStudioStyles() {
 }
 .ss-root .ss-sidebar.is-open .ss-panel-era-switch { display: flex; }
 .ss-root .ss-panel-era-btn {
-  flex: 1;
+  flex: 1; min-height: 44px;
   padding: 7px 10px;
   font-size: 12px; font-weight: 700;
   cursor: pointer;
@@ -1971,6 +2138,22 @@ function SyllabiStudioStyles() {
 .ss-root .ss-panel-era-btn:hover { background: var(--ss-cream); color: var(--ss-ink-strong); }
 .ss-root .ss-panel-era-btn.is-active { background: var(--ss-orange-solid); color: white; }
 .ss-root .ss-panel-era-btn.is-active.is-legacy { background: #8A6408; }
+
+/* The same choice on the page itself, for phones (see the 700px block). */
+.ss-root .ss-page-era-switch {
+  display: none; flex: 1 1 100%;
+  border: 1.5px solid rgba(255,255,255,0.3);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ss-root .ss-page-era-btn {
+  flex: 1; min-height: 44px; padding: 8px 6px;
+  border: none; background: transparent;
+  color: rgba(255,255,255,0.85);
+  font-family: inherit; font-size: 13.5px; font-weight: 700;
+  cursor: pointer;
+}
+.ss-root .ss-page-era-btn.is-active { background: var(--ss-orange-solid); color: white; }
 
 .ss-root .ss-era-tag {
   display: inline-block;
@@ -2149,16 +2332,9 @@ function SyllabiStudioStyles() {
 }
 @media (max-width: 700px) {
   .ss-root .ss-era-switcher { display: none; }
+  .ss-root .ss-page-era-switch { display: flex; }
+  .ss-root .ss-stats-row { display: none; }
   .ss-root[data-view="subject"]:not(.is-reading) .ss-main { padding: 14px 10px; }
-  /* Phone: auto layout + the phone reading-column widths below — SUB-TOPIC
-     (~35%) and SPECIFIC COMPETENCES (~58%) fill the first screen; the
-     remaining columns are reached by horizontal scroll with the first
-     column pinned. The colgroup percentage hints are neutralised here
-     (inline styles need the !important) so they don't fight the vw widths. */
-  .ss-root .ss-table { table-layout: auto; font-size: 13.5px; }
-  .ss-root .ss-table col { width: auto !important; }
-  .ss-root .ss-table thead th { white-space: normal; padding: 10px 10px; }
-  .ss-root .ss-table td { padding: 9px 10px; }
   .ss-root .ss-tabs-scroll {
     flex-wrap: nowrap; overflow-x: auto;
     -webkit-overflow-scrolling: touch;
@@ -2184,63 +2360,41 @@ function SyllabiStudioStyles() {
   .ss-root .ss-logo-sub { display: none; }
 }
 
-/* ── PHONE READING COLUMNS + PINNED SUB-TOPIC ────────────────────────── */
-/* Kept after the blocks above so these win the cascade at equal
-   specificity. SUB-TOPIC gets ~35% of the screen and SPECIFIC COMPETENCES
-   ~58%; LEARNING ACTIVITIES / EXPECTED STANDARD overflow into a horizontal
-   scroll with the first visible column pinned, so the teacher never loses
-   the current sub-topic. */
+/* ── PHONE: ONE BLOCK PER ROW ─────────────────────────────────────────── */
+/* The same table, each row drawn as a block and each cell under a small label
+   (the column heading, from data-label), so nothing is off the side of the
+   screen. Kept after the blocks above so these win at equal specificity. */
 @media (max-width: 700px) {
-  .ss-root .ss-subtopic-cell    { width: 35vw; min-width: 35vw; max-width: 35vw; }
-  .ss-root .ss-competences-cell { min-width: 58vw; }
-  .ss-root .ss-activities-cell  { min-width: 240px; max-width: 300px; }
-  .ss-root .ss-standard-cell    { min-width: 180px; }
-  /* When the row filter shows TOPIC it becomes the pinned column — it can't
-     keep element opacity while sticky (its bg would go translucent), so
-     emulate the dimming with a muted text colour instead. */
-  .ss-root .ss-table td.ss-topic-cell-dim {
-    width: 30vw; min-width: 30vw;
-    opacity: 1; color: rgba(26,26,26,0.55);
+  .ss-root .ss-table { font-size: 14px; }
+  .ss-root .ss-table,
+  .ss-root .ss-table tbody,
+  .ss-root .ss-table tr,
+  .ss-root .ss-table td { display: block; width: auto; }
+  .ss-root .ss-table colgroup,
+  .ss-root .ss-table thead,
+  .ss-root .ss-table td:empty { display: none; }
+  .ss-root .ss-table td { padding: 6px 12px; border-right: none; }
+  .ss-root .ss-section-row td,
+  .ss-root .ss-topic-header-row td { padding: 10px 12px; }
+  .ss-root .ss-data-row { padding: 8px 0; }
+  .ss-root .ss-table td.ss-topic-cell-dim { opacity: 1; color: var(--ss-muted); font-size: 13px; }
+  .ss-root .ss-subtopic-cell { border-left: none; font-size: 15px; }
+  .ss-root .ss-data-row td[data-label]::before {
+    content: attr(data-label);
+    display: block; margin-bottom: 2px;
+    font-size: 11px; font-weight: 700; font-style: normal;
+    letter-spacing: 0.4px;
+    color: var(--ss-accent-ink);
   }
-
-  /* Pinned first visible column (hidden TOPIC cells aren't rendered, so
-     :first-child is always the first visible one). Banner rows are excluded
-     — their full-width colSpan cells keep their own backgrounds and stick
-     their label text instead (below). Opaque per-row-state backgrounds stop
-     scrolled content bleeding through; the tints mirror the tr backgrounds
-     above, which are era-independent. */
-  .ss-root .ss-table thead th:first-child,
-  .ss-root .ss-data-row td:first-child { position: sticky; left: 0; }
-  /* Above the sticky thead (z-10) at the corner; keeps top:0 from the base rule */
-  .ss-root .ss-table thead th:first-child { z-index: 12; }
-  .ss-root .ss-data-row td:first-child {
-    z-index: 5; background: var(--ss-white);
-    /* border-collapse tables paint tr borders in the table layer, which
-       doesn't travel with sticky cells (and sits under their opaque bg) —
-       redraw the row separator with an inset shadow that moves with the cell */
-    box-shadow: inset 0 -1px 0 #E8E0D4;
-  }
-  /* same for the group-start accent that normally comes from border-left */
-  .ss-root .ss-data-row td.ss-subtopic-cell.ss-first-in-group:first-child {
-    box-shadow: inset 3px 0 0 #9BBECE, inset 0 -1px 0 #E8E0D4;
-  }
-  .ss-root .ss-data-row.ss-odd-row td:first-child { background: #FAFAF8; }
-  .ss-root .ss-data-row:hover td:first-child { background: #FBF8F3; }
-  .ss-root .ss-data-row.ss-odd-row:hover td:first-child { background: #F5F2EC; }
-  /* seam shadow at the pinned edge */
-  .ss-root .ss-table thead th:first-child::after,
-  .ss-root .ss-data-row td:first-child::after {
-    content: ''; position: absolute; top: 0; right: -6px; bottom: 0; width: 6px;
-    pointer-events: none;
-    background: linear-gradient(to right, rgba(15,23,42,0.10), transparent);
-  }
-
-  /* Section/topic banner labels stay readable during horizontal scroll: the
-     colSpan td scrolls, the label inside sticks. */
-  .ss-root .ss-section-row td .ss-rowlabel,
-  .ss-root .ss-topic-header-row td .ss-rowlabel {
-    display: inline-block; position: sticky; left: 10px;
-    max-width: calc(100vw - 56px);
+  /* The page scrolls here, not a box inside the page. */
+  .ss-root:not(.is-reading) .ss-tbl-container { max-height: none; min-height: 0; overflow: visible; }
+  /* Nothing between the grade tabs and the page may clip, or they cannot stay
+     pinned. The site header above them slides away on the way down. */
+  .ss-root:not(.is-reading),
+  .ss-root:not(.is-reading) .ss-main { overflow: visible; }
+  .ss-root:not(.is-reading) .ss-tabs-bar { top: 0; transition: top 0.2s ease; }
+  html[data-teacher-mobile-header='shown'] .ss-root:not(.is-reading) .ss-tabs-bar {
+    top: var(--teacher-mobile-header-h, 65px);
   }
 
   /* Compact subject card (~100px → ~68px ≈ 30% shorter) so more of the
@@ -2316,24 +2470,6 @@ function SyllabiStudioStyles() {
 [data-theme='night'] .ss-root .ss-table td { border-right-color: #3C3C3C; }
 [data-theme='night'] .ss-root .ss-subtopic-cell.ss-first-in-group { border-left-color: #565656; }
 [data-theme='night'] .ss-root .ss-standard-cell { color: #B7B7B7; }
-
-/* The pinned phone column repeats those tints as opaque backgrounds and
-   redraws the row separator as an inset shadow — both need the dark twin or
-   the first column scrolls as a bright stripe. */
-@media (max-width: 700px) {
-  [data-theme='night'] .ss-root .ss-table td.ss-topic-cell-dim { color: rgba(237,231,220,0.55); }
-  [data-theme='night'] .ss-root .ss-data-row td:first-child { box-shadow: inset 0 -1px 0 #3C3C3C; }
-  [data-theme='night'] .ss-root .ss-data-row td.ss-subtopic-cell.ss-first-in-group:first-child {
-    box-shadow: inset 3px 0 0 #565656, inset 0 -1px 0 #3C3C3C;
-  }
-  [data-theme='night'] .ss-root .ss-data-row.ss-odd-row td:first-child { background: #282828; }
-  [data-theme='night'] .ss-root .ss-data-row:hover td:first-child { background: #353535; }
-  [data-theme='night'] .ss-root .ss-data-row.ss-odd-row:hover td:first-child { background: #353535; }
-  [data-theme='night'] .ss-root .ss-table thead th:first-child::after,
-  [data-theme='night'] .ss-root .ss-data-row td:first-child::after {
-    background: linear-gradient(to right, rgba(0,0,0,0.35), transparent);
-  }
-}
 `}</style>
   )
 }

@@ -100,6 +100,22 @@ test('calendar-unavailable → empty calendar fields, still records assignment +
   eq(meta.schoolWeek, null)
   eq(meta.plannedDate, '2026-05-20')
 })
+test('records the class on the form, not the active class, when they differ', () => {
+  const meta = buildPlannedTeachingMeta({
+    assignment: A[0], context: OK, plannedDate: '2026-05-20',
+    plan: { grade: 'Grade 6', subject: 'Mathematics', curriculum: 'previous' },
+  })
+  eq(meta.grade, 'G6'); eq(meta.subject, 'mathematics'); eq(meta.curriculumType, 'previous')
+  eq(meta.assignmentId, ''); eq(meta.className, '')
+  eq(meta.schoolWeek, 2)
+})
+test('keeps the active class when the form is on that class', () => {
+  const meta = buildPlannedTeachingMeta({
+    assignment: A[0], context: OK, plannedDate: '2026-05-20',
+    plan: { grade: 'Grade 4', subject: 'Integrated Science', curriculum: 'cbc' },
+  })
+  eq(meta.assignmentId, 'a1'); eq(meta.className, '4A'); eq(meta.subject, 'integrated_science')
+})
 test('null when nothing to record', () => {
   eq(buildPlannedTeachingMeta({ assignment: null, plannedDate: '' }), null)
 })

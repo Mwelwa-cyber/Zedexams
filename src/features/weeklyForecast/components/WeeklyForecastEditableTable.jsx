@@ -8,20 +8,22 @@
  * `onChange(nextForecast)`. Used by the library "Edit forecast" flow.
  */
 
+import { useId } from 'react'
 import { forecastColumns, forecastCurriculum, curriculumLabel } from '../../../shared/utils/schemeFormat'
 import ListTextarea from '../../../shared/components/ListTextarea'
 
 const LIST_KEYS = new Set(['learningActivities', 'resources'])
 
-function FieldLabel({ children }) {
+function FieldLabel({ children, htmlFor }) {
   return (
-    <label className="block text-[11px] font-black uppercase tracking-wide mb-1" style={{ color: 'var(--zt-text-muted)' }}>
+    <label htmlFor={htmlFor} className="block text-[11px] font-black uppercase tracking-wide mb-1" style={{ color: 'var(--zt-text-muted)' }}>
       {children}
     </label>
   )
 }
 
 export default function WeeklyForecastEditableTable({ forecast, onChange }) {
+  const baseId = useId()
   if (!forecast) return null
   const curriculum = forecastCurriculum(forecast)
   const columns = forecastColumns(curriculum).filter((c) => c.key !== 'day')
@@ -54,9 +56,10 @@ export default function WeeklyForecastEditableTable({ forecast, onChange }) {
               const wide = col.key === 'topic' || col.key === 'specificCompetence' || col.key === 'learningActivities'
               return (
                 <div key={col.key} className={wide ? 'sm:col-span-2' : ''}>
-                  <FieldLabel>{col.label}{isList ? ' (one per line)' : ''}</FieldLabel>
+                  <FieldLabel htmlFor={`${baseId}-${i}-${col.key}`}>{col.label}{isList ? ' (one per line)' : ''}</FieldLabel>
                   {isList ? (
                     <ListTextarea
+                      id={`${baseId}-${i}-${col.key}`}
                       value={Array.isArray(d[col.key]) ? d[col.key] : []}
                       onChange={(list) => updateDay(i, col.key, list)}
                       rows={3}
@@ -65,6 +68,7 @@ export default function WeeklyForecastEditableTable({ forecast, onChange }) {
                     />
                   ) : (
                     <textarea
+                      id={`${baseId}-${i}-${col.key}`}
                       value={d[col.key] || ''}
                       onChange={(e) => updateDay(i, col.key, e.target.value)}
                       rows={2}

@@ -1,9 +1,8 @@
 /**
  * Weekly Forecast derivation — the deterministic core of the Weekly
- * Forecast studio. A forecast is the scheme of work's week split across
- * the teaching days (the official document repeats the week's content
- * per day, with a REMARKS column the teacher annotates after each
- * lesson), so the studio builds one FROM a saved scheme — no AI.
+ * Forecast studio. A forecast is the scheme of work's week shared out over
+ * the teaching days, with a REMARKS column the teacher annotates after each
+ * lesson, so the studio builds one FROM a saved scheme — no AI.
  *
  * Saved schemes come in two shapes:
  *   • the app generator's schema (schemeOfWorkSchema.js): weeks[] of
@@ -78,23 +77,49 @@ export function normalizeSchemeWeek(week) {
   }
 }
 
+/** The separate sub-topics of a scheme week, in the order they are written. */
+function subtopicsOf(week, base) {
+  if (!isOfficialSchemeWeek(week)) return asList(week.subtopics)
+  // "5.1.1 Leaves 5.1.2 Roots" is two; a number in ordinary words is not.
+  const coded = /^\d+(?:\.\d+)+\s/.test(base.subtopic)
+  return base.subtopic
+    .split(coded ? /\s*(?:;|\n)\s*|\s+(?=\d+(?:\.\d+)+\s)/ : /\s*(?:;|\n)\s*/)
+    .filter(Boolean)
+}
+
 /**
- * Build the forecast days from a scheme week: the week's content
- * repeated per teaching day (exactly like the printed document), each
- * day independently editable afterwards. REMARKS starts blank — the
- * teacher fills it in after the lesson.
+ * Day `i`'s share of a list that runs through the week in order. Items are
+ * grouped when there are more of them than days, and one item covers
+ * neighbouring days when there are fewer.
  */
-export function buildForecastDays(week, dayCount = 3) {
+function shareForDay(list, i, days) {
+  if (!list.length) return []
+  if (list.length <= days) return [list[Math.floor((i * list.length) / days)]]
+  return list.slice(Math.floor((i * list.length) / days), Math.floor(((i + 1) * list.length) / days))
+}
+
+/**
+ * Build the forecast days from a scheme week. The week's sub-topics,
+ * competences and activities are shared over the teaching days in order; the
+ * topic, expected standard and resources are the same all week. With
+ * `sameEveryDay` every day gets the whole week's content instead. Each day is
+ * independently editable afterwards, and REMARKS starts blank: the teacher
+ * fills it in after the lesson.
+ */
+export function buildForecastDays(week, dayCount = 3, { sameEveryDay = false } = {}) {
   const base = normalizeSchemeWeek(week)
   if (!base) return []
   const n = Number(dayCount)
   const days = Math.max(1, Math.min(5, Number.isFinite(n) && dayCount !== '' && dayCount !== null ? n : 3))
+  const official = isOfficialSchemeWeek(week)
+  const subtopics = subtopicsOf(week, base)
+  const competences = asList(official ? week.specificCompetences : week.specificOutcomes)
   return Array.from({ length: days }, (_, i) => ({
     day: String(i + 1),
     topic: base.topic,
-    subtopic: base.subtopic,
-    specificCompetence: base.specificCompetence,
-    learningActivities: [...base.learningActivities],
+    subtopic: sameEveryDay ? base.subtopic : shareForDay(subtopics, i, days).join(official ? '; ' : ', '),
+    specificCompetence: sameEveryDay ? base.specificCompetence : shareForDay(competences, i, days).join('; '),
+    learningActivities: sameEveryDay ? [...base.learningActivities] : shareForDay(base.learningActivities, i, days),
     expectedStandard: base.expectedStandard,
     resources: [...base.resources],
     remarks: '',

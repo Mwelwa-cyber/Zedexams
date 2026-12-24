@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, Search, ChevronDown, ChevronUp } from '../../../shared/components/icons'
 import Icon from '../../../shared/components/Icon'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import FullSyllabusLink from '../components/FullSyllabusLink'
+import NothingFound from '../components/NothingFound'
 import { ZM_GREEN, ZM_GOLD, SOURCE_2013 } from '../lib/frameworkData2013'
 
 const TABS = [
@@ -270,11 +272,11 @@ function TimetableTable({ title, headers, rows, totalRow }) {
         <h3 className="text-sm font-black">{title}</h3>
       </header>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full text-[13px] sm:text-sm">
           <thead>
             <tr>
               {headers.map(h => (
-                <th key={h} className="border-b theme-border px-4 py-2 text-left text-[11px] font-black uppercase tracking-[0.06em]"
+                <th key={h} className="border-b theme-border px-2 sm:px-4 py-2 text-left text-[11px] font-black uppercase sm:tracking-[0.06em]"
                   style={{ background: 'rgba(212, 160, 23, 0.16)', color: 'var(--warning-fg)' }}>
                   {h}
                 </th>
@@ -285,14 +287,14 @@ function TimetableTable({ title, headers, rows, totalRow }) {
             {rows.map((row, i) => (
               <tr key={i} className={i % 2 === 1 ? 'theme-bg-subtle' : ''}>
                 {row.map((cell, j) => (
-                  <td key={j} className="border-b theme-border px-4 py-2 theme-text align-top">{cell}</td>
+                  <td key={j} className="border-b theme-border px-2 sm:px-4 py-2 theme-text align-top">{cell}</td>
                 ))}
               </tr>
             ))}
             {totalRow && (
               <tr style={{ background: 'rgba(212, 160, 23, 0.16)' }}>
                 {totalRow.map((cell, j) => (
-                  <td key={j} className="px-4 py-2 text-sm font-black" style={{ color: 'var(--warning-fg)' }}>{cell}</td>
+                  <td key={j} className="px-2 sm:px-4 py-2 text-sm font-black" style={{ color: 'var(--warning-fg)' }}>{cell}</td>
                 ))}
               </tr>
             )}
@@ -308,6 +310,14 @@ const COUNT_WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seve
 const upperPrimaryTotal = SUBJECTS.filter((s) => s.tags.includes('up')).length
 const UPPER_PRIMARY_COUNT = COUNT_WORDS[upperPrimaryTotal] || String(upperPrimaryTotal)
 
+const LANGUAGE_LINES = [
+  'The language of instruction from Grades 1–4 in all learning areas is a familiar Zambian Language.',
+  'Initial literacy is taught in the Zambian Language first; literacy in English is introduced at Grade 2.',
+  'The New Breakthrough to Literacy (NBTL) / Early Grade Literacy Programme (EGLP) underpins early reading and writing.',
+  'Learners take competence tests in Literacy and Numeracy in the early grades to identify those needing support.',
+  'The Primary curriculum forms the foundation for Junior Secondary School education.',
+]
+
 export default function Primary2013Curriculum() {
   const [activeTab, setActiveTab] = useState('all')
   const [query, setQuery] = useState('')
@@ -321,9 +331,14 @@ export default function Primary2013Curriculum() {
     })
   }, [activeTab, query])
 
-  const showLpTimetable = tabMatches(['all', 'lp', 'timetable'], activeTab)
-  const showUpTimetable = tabMatches(['all', 'up', 'timetable'], activeTab)
-  const showLanguage    = tabMatches(['all', 'language'], activeTab)
+  // While searching, only what matches stays, so the match is on screen. The
+  // timetables repeat the hours already on the learning-area cards.
+  const searching = query.trim() !== ''
+  const showLpTimetable = !searching && tabMatches(['all', 'lp', 'timetable'], activeTab)
+  const showUpTimetable = !searching && tabMatches(['all', 'up', 'timetable'], activeTab)
+  const languageLines   = tabMatches(['all', 'language'], activeTab)
+    ? LANGUAGE_LINES.filter(line => searchMatches(line, query)) : []
+  const nothingFound    = searching && !filteredSubjects.length && !languageLines.length
 
   return (
     <div>
@@ -366,7 +381,7 @@ export default function Primary2013Curriculum() {
           <div className="mt-4 max-w-lg">
             <label className="relative flex items-center">
               <span className="sr-only">Search the primary curriculum</span>
-              <span className="pointer-events-none absolute left-3 inline-flex h-4 w-4 items-center justify-center text-white/70">
+              <span className="pointer-events-none absolute left-3 z-10 inline-flex h-4 w-4 items-center justify-center theme-text-muted">
                 <Icon as={Search} size="xs" strokeWidth={2.2} />
               </span>
               <input
@@ -388,6 +403,8 @@ export default function Primary2013Curriculum() {
           </div>
         </div>
       </section>
+
+      <FullSyllabusLink era="2013" />
 
       {/* Tabs */}
       <div className="mb-5 flex flex-wrap gap-1.5">
@@ -411,6 +428,15 @@ export default function Primary2013Curriculum() {
       </div>
 
       <div className="space-y-5">
+        {nothingFound && (
+          <NothingFound
+            query={query.trim()}
+            tabLabel={activeTab === 'all' ? '' : TABS.find(t => t.id === activeTab)?.label}
+            onSearchAll={() => setActiveTab('all')}
+            era="2013"
+          />
+        )}
+
         {/* Timetables */}
         {showLpTimetable && (
           <TimetableTable
@@ -465,17 +491,11 @@ export default function Primary2013Curriculum() {
         )}
 
         {/* Language & assessment */}
-        {showLanguage && (
+        {languageLines.length > 0 && (
           <section className="rounded-3xl border theme-border theme-card p-5 shadow-elev-md">
             <h2 className="text-sm font-black theme-text">Language of Instruction &amp; Assessment</h2>
             <ul className="mt-3 space-y-2 text-sm theme-text">
-              {[
-                'The language of instruction from Grades 1–4 in all learning areas is a familiar Zambian Language.',
-                'Initial literacy is taught in the Zambian Language first; literacy in English is introduced at Grade 2.',
-                'The New Breakthrough to Literacy (NBTL) / Early Grade Literacy Programme (EGLP) underpins early reading and writing.',
-                'Learners take competence tests in Literacy and Numeracy in the early grades to identify those needing support.',
-                'The Primary curriculum forms the foundation for Junior Secondary School education.',
-              ].map((line, i) => (
+              {languageLines.map((line, i) => (
                 <li key={i} className="flex items-start gap-2">
                   <span aria-hidden className="mt-2 inline-block h-1.5 w-1.5 flex-shrink-0 rounded-full" style={{ background: ZM_GREEN }} />
                   <span className="leading-relaxed">{line}</span>

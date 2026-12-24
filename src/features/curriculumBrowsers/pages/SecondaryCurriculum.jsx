@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft } from '../../../shared/components/icons'
 import Icon from '../../../shared/components/Icon'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import FullSyllabusLink from '../components/FullSyllabusLink'
 import { NATIONAL_VALUES, CROSS_CUTTING_THEMES } from '../lib/frameworkData'
 
 const ZAMBIA_GREEN = '#1a7a4a'
@@ -179,6 +180,8 @@ export default function SecondaryCurriculum() {
         </div>
       </section>
 
+      <FullSyllabusLink />
+
       {/* Two levels of secondary */}
       <section className="mb-7">
         <header className="mb-3 text-center">
@@ -343,9 +346,9 @@ export default function SecondaryCurriculum() {
             <table className="w-full text-sm">
               <thead>
                 <tr style={{ background: '#0e2a32', color: '#fff' }}>
-                  <th className="px-4 py-3 text-left text-[11px] font-black uppercase tracking-[0.06em]">#</th>
-                  <th className="px-4 py-3 text-left text-[11px] font-black uppercase tracking-[0.06em]">Subject</th>
-                  <th className="px-4 py-3 text-left text-[11px] font-black uppercase tracking-[0.06em]">Category</th>
+                  <th className="px-2 sm:px-4 py-3 text-left text-[11px] font-black uppercase tracking-[0.06em]">#</th>
+                  <th className="px-2 sm:px-4 py-3 text-left text-[11px] font-black uppercase tracking-[0.06em]">Subject</th>
+                  <th className="px-2 sm:px-4 py-3 text-left text-[11px] font-black uppercase tracking-[0.06em]">Category</th>
                 </tr>
               </thead>
               <tbody>
@@ -353,9 +356,9 @@ export default function SecondaryCurriculum() {
                   const tone = CATEGORY_TONE[s.category] || CATEGORY_TONE['Home Econ.']
                   return (
                     <tr key={s.n} className={i % 2 === 1 ? 'theme-bg-subtle' : ''}>
-                      <td className="border-b theme-border px-4 py-2 theme-text">{s.n}</td>
-                      <td className="border-b theme-border px-4 py-2 theme-text">{s.subject}</td>
-                      <td className="border-b theme-border px-4 py-2">
+                      <td className="border-b theme-border px-2 sm:px-4 py-2 theme-text">{s.n}</td>
+                      <td className="border-b theme-border px-2 sm:px-4 py-2 theme-text">{s.subject}</td>
+                      <td className="border-b theme-border px-2 sm:px-4 py-2">
                         <span
                           className="rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-[0.06em]"
                           style={tone}

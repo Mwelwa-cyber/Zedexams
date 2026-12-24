@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft } from '../../../shared/components/icons'
 import Icon from '../../../shared/components/Icon'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import FullSyllabusLink from '../components/FullSyllabusLink'
 import { LANGUAGE_OF_INSTRUCTION, NATIONAL_VALUES, CROSS_CUTTING_THEMES } from '../lib/frameworkData'
 
 const ZAMBIA_GREEN = '#1a7a4a'
@@ -95,6 +96,8 @@ export default function ECECurriculum() {
           </div>
         </div>
       </section>
+
+      <FullSyllabusLink />
 
       {/* Three stages */}
       <section className="mb-7">

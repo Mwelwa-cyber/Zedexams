@@ -21,6 +21,7 @@ import {
   CANONICAL_TOOL_LABELS,
   canonicalToolLabel,
 } from './dashboardV2Config'
+import { TEACHER_STUDIOS } from './teacherStudios'
 
 const allItems = (groups) => groups.flatMap((g) => g.items)
 
@@ -31,7 +32,7 @@ const CANONICAL_MENU = [
   ['root', null, ['Dashboard']],
   ['create', 'Create', ['Lesson Plans', 'Schemes of Work', 'Weekly Forecast', 'Record of Work']],
   ['manage', 'Manage', [
-    'My Library', 'Assessments', 'Notes & Guides', 'Zedphonics', 'Class List', 'Class Register',
+    'My Library', 'Assessments', 'Notes & Guides', 'Past Papers', 'Zedphonics', 'Class List', 'Class Register',
     'Syllabi Studio', 'Curriculum', 'School Calendar',
   ]],
   ['settings', 'Settings', ['Subscription', 'Profile', 'Settings', 'Help & Support']],
@@ -86,6 +87,7 @@ describe('canonical tool naming', () => {
     ['Workspace tiles', WORKSPACE_TILES.map((t) => [t.title, t.to])],
     ['Workspace sub-lists', WORKSPACE_EXPANDABLE.flatMap((g) => g.items.map((i) => [i.label, i.to]))],
     ['All-tools grid', ALL_TOOLS.map((t) => [t.label, t.to])],
+    ['Studio registry', TEACHER_STUDIOS.map((s) => [s.title, s.route])],
   ]
 
   it.each(SURFACES)('%s use the canonical name for every tool', (_name, entries) => {

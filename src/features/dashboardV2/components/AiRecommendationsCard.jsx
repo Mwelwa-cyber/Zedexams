@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, BookOpen, CircleCheck, Sparkles } from 'lucide-react'
+import { ArrowRight, BookOpen, Sparkles } from 'lucide-react'
+import CardPlaceholder from './CardPlaceholder'
 import useGlassTile from '../../../hooks/useGlassTile'
 import '../../../shared/components/glassSurface.css'
 
@@ -21,11 +22,11 @@ function AiMoreRow({ rec }) {
 
 /**
  * recommendations: [{ id?, title, text, actionLabel, to }] — the real output
- * of buildProfileRecommendations (top 3 shown). Empty renders a positive
- * all-planned state instead of an empty card. `unavailable` means the library
- * they are worked out from did not load, which is not the same as all planned.
+ * of buildProfileRecommendations (top 3 shown). `loading` and `unavailable`
+ * (the library they are worked out from did not load) are not the same as
+ * having nothing to suggest, so each says its own thing.
  */
-export default function AiRecommendationsCard({ recommendations = [], unavailable = false }) {
+export default function AiRecommendationsCard({ recommendations = [], loading = false, unavailable = false }) {
   const items = recommendations.slice(0, 3)
   const [primary, ...rest] = items
 
@@ -66,20 +67,16 @@ export default function AiRecommendationsCard({ recommendations = [], unavailabl
             <AiMoreRow key={rec.id || i} rec={rec} />
           ))}
         </>
+      ) : loading ? (
+        <CardPlaceholder label="Loading suggestions…" />
       ) : unavailable ? (
         <div className="tdv2-ai-body glass-surface">
           <p className="tdv2-ai-text">Suggestions will show once your library loads.</p>
         </div>
       ) : (
         <div className="tdv2-ai-body glass-surface">
-          <span className="tdv2-ai-icon" aria-hidden="true">
-            <CircleCheck size={22} strokeWidth={1.75} />
-          </span>
-          <h3 className="tdv2-ai-title">You’re all caught up</h3>
-          <p className="tdv2-ai-text">
-            Nothing needs planning right now. New recommendations appear here as
-            your term progresses.
-          </p>
+          <h3 className="tdv2-ai-title">No suggestions right now</h3>
+          <p className="tdv2-ai-text">New ones show here as the term goes on.</p>
           <Link to="/teacher/library" className="tdv2-btn-outline" style={{ marginTop: 4 }}>
             Open My Library
             <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />

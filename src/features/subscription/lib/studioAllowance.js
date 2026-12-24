@@ -1,5 +1,5 @@
 // studioAllowance — what the always-on allowance line above each generator
-// studio says: the plan, today's generations against the daily cap, and this
+// studio says: the plan, what was made with AI today against the daily cap, and this
 // studio's monthly allowance. Pure (the component supplies the live usage
 // projection from useTeacherUsage and the reset clock), so the wording tests
 // without Firebase or React.
@@ -40,10 +40,10 @@ export function describeStudioAllowance(data, { feature, label, resetClock } = {
   const credits = Math.max(0, Number(data.credits || 0))
 
   const dailyText =
-    `Today: ${today} of ${daily} generations` +
-    (resetClock ? ` (starts again at ${resetClock})` : '')
+    `Made with AI today: ${today} of ${daily}` +
+    (resetClock ? ` (the next day starts at ${resetClock})` : '')
   const monthText = showsCap
-    ? `${capitalize(name)} this month: ${monthUsed} of ${cap}`
+    ? `${capitalize(name)} this month: ${monthUsed > cap ? `${monthUsed}, limit ${cap}` : `${monthUsed} of ${cap}`}`
     : `${capitalize(name)} this month: ${monthUsed} used`
 
   return {
@@ -58,7 +58,7 @@ export function describeStudioAllowance(data, { feature, label, resetClock } = {
     monthText,
     credits,
     creditText: credits > 0
-      ? `${credits} extra generation${credits === 1 ? '' : 's'} ready`
+      ? `${credits} extra document${credits === 1 ? '' : 's'} ready`
       : null,
   }
 }

@@ -11,7 +11,7 @@ vi.mock('../../../contexts/AuthContext', () => ({
     userProfile: {
       displayName: 'Mahenga Mwelwa',
       email: 'teacher@example.com',
-      teacherProfile: { phone: '', bio: '', photoUrl: 'https://x/photo.jpg', photoPath: 'user-branding/uid-1/profile-photo.jpg' },
+      teacherProfile: { phone: '097 1234567', bio: 'Science teacher.', photoUrl: 'https://x/photo.jpg', photoPath: 'user-branding/uid-1/profile-photo.jpg' },
     },
     updateProfileFields,
   })),
@@ -41,24 +41,10 @@ describe('ProfilePanel', () => {
     expect(screen.getByTestId('photo-upload')).toBeInTheDocument()
   })
 
-  it('saves the edited fields as a normalized teacherProfile map (photo preserved)', async () => {
+  it('does not ask for a phone number or a biography, which nothing uses', () => {
     renderPanel()
-    fireEvent.change(screen.getByLabelText(/phone/i), { target: { value: ' 097 1234567 ' } })
-    fireEvent.change(screen.getByLabelText(/biography/i), { target: { value: 'Science teacher.' } })
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }))
-
-    await waitFor(() => expect(updateProfileFields).toHaveBeenCalledTimes(1))
-    const payload = updateProfileFields.mock.calls[0][0]
-    expect(payload.teacherProfile).toMatchObject({
-      phone: '097 1234567', // trimmed by the normalizer
-      bio: 'Science teacher.',
-      // Photo fields saved by the uploader ride along untouched — the
-      // merge-over-latest guard against map clobbering.
-      photoUrl: 'https://x/photo.jpg',
-      photoPath: 'user-branding/uid-1/profile-photo.jpg',
-    })
-    // Name unchanged → not written.
-    expect(payload.displayName).toBeUndefined()
+    expect(screen.queryByLabelText(/phone/i)).toBeNull()
+    expect(screen.queryByLabelText(/biography/i)).toBeNull()
   })
 
   it('writes displayName when the name is edited', async () => {
@@ -67,13 +53,21 @@ describe('ProfilePanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }))
 
     await waitFor(() => expect(updateProfileFields).toHaveBeenCalledTimes(1))
-    expect(updateProfileFields.mock.calls[0][0].displayName).toBe('M. Mwelwa')
+    // Only the name: the saved phone, biography and photo are left alone.
+    expect(updateProfileFields.mock.calls[0][0]).toEqual({ displayName: 'M. Mwelwa' })
   })
 
-  it('disables Save until something changes', () => {
+  it('shows Save only once something changes', () => {
     renderPanel()
-    expect(screen.getByRole('button', { name: /save changes/i })).toBeDisabled()
-    fireEvent.change(screen.getByLabelText(/phone/i), { target: { value: '096' } })
+    expect(screen.queryByRole('button', { name: /save changes/i })).toBeNull()
+    fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'M' } })
     expect(screen.getByRole('button', { name: /save changes/i })).toBeEnabled()
+  })
+
+  it('cannot save an empty name, and says what to do', () => {
+    renderPanel()
+    fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: '  ' } })
+    expect(screen.getByRole('button', { name: /save changes/i })).toBeDisabled()
+    expect(screen.getByText('Type your name to save.')).toBeInTheDocument()
   })
 })

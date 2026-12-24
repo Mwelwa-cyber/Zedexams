@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 // Never touches Firebase/network — the callable is mocked at its call site
@@ -37,6 +37,16 @@ describe('TeacherTrialOfferCard — visibility', () => {
     expect(screen.getByText(/Your 3 days begin when you activate the trial\./)).toBeInTheDocument()
     // No countdown before activation.
     expect(screen.queryByText(/day.*left/i)).not.toBeInTheDocument()
+  })
+
+  it('promises only tools a teacher can open', async () => {
+    useAuth.mockReturnValue({ userProfile: profile({ teacherTrialOffer: { status: 'available' } }) })
+    const { container } = render(<TeacherTrialOfferCard />)
+    expect(container).not.toHaveTextContent(/worksheet|homework|notes/i)
+    fireEvent.click(screen.getByRole('button', { name: /Start Free Trial/ }))
+    expect(screen.getByText('Lesson plans')).toBeInTheDocument()
+    expect(screen.getByText('SBA tasks')).toBeInTheDocument()
+    expect(container).not.toHaveTextContent(/worksheet|homework|teacher notes|slides|generation/i)
   })
 
   it('an ineligible teacher (no offer on record) sees nothing', () => {

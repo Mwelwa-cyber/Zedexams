@@ -18,7 +18,7 @@ describe('describeStudioAllowance', () => {
   it('states the plan, today against the daily cap, and the monthly allowance', () => {
     const line = describeStudioAllowance(pro, { feature: 'schemes', label: 'schemes of work', resetClock: '02:00' })
     expect(line.planLabel).toBe('Pro')
-    expect(line.dailyText).toBe('Today: 3 of 10 generations (starts again at 02:00)')
+    expect(line.dailyText).toBe('Made with AI today: 3 of 10 (the next day starts at 02:00)')
     expect(line.monthText).toBe('Schemes of work this month: 4 of 6')
     expect(line.dailyFull).toBe(false)
     expect(line.monthFull).toBe(false)
@@ -35,12 +35,12 @@ describe('describeStudioAllowance', () => {
     const line = describeStudioAllowance({ ...pro, plan: 'max', planLabel: 'Max', caps: { schemes: 200 }, daily: 30 }, { feature: 'schemes', label: 'schemes of work' })
     expect(line.monthText).toBe('Schemes of work this month: 4 used')
     expect(line.monthFull).toBe(false)
-    expect(line.dailyText).toBe('Today: 3 of 30 generations')
+    expect(line.dailyText).toBe('Made with AI today: 3 of 30')
   })
 
   it('mentions banked extra generations', () => {
-    expect(describeStudioAllowance({ ...pro, credits: 2 }, { feature: 'schemes' }).creditText).toBe('2 extra generations ready')
-    expect(describeStudioAllowance({ ...pro, credits: 1 }, { feature: 'schemes' }).creditText).toBe('1 extra generation ready')
+    expect(describeStudioAllowance({ ...pro, credits: 2 }, { feature: 'schemes' }).creditText).toBe('2 extra documents ready')
+    expect(describeStudioAllowance({ ...pro, credits: 1 }, { feature: 'schemes' }).creditText).toBe('1 extra document ready')
   })
 
   it('renders nothing while loading, for admins, for unknown studios and for studios not on the plan', () => {

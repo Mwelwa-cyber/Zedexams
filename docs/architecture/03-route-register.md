@@ -179,7 +179,7 @@ learners and admins get the standalone page), `/subscription` → `/my-subscript
 | `/teacher/help` | `HelpSupportPage` | `page(…, 'dashboard')` |
 | `/teacher/subscription` | `MySubscriptionPage inShell` | `page` |
 | `/teacher/classic` | `TeacherDashboard` | `page` — pre-V2 dashboard, transition fallback |
-| `/teacher/welcome-to-pro` | `WelcomeToPro` | `bare` — full-bleed post-upgrade interstitial, not a destination in the teacher map |
+| `/teacher/welcome-to-pro` | redirect → `/teacher/subscription` | The page was removed 2026-12; the address is kept for old links |
 
 ### Preview routes (mock data only; no Firestore, hence unguarded)
 

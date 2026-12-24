@@ -164,6 +164,10 @@ export default function AppearancePanel() {
               { value: 'large', title: 'Large' },
             ]}
           />
+          <p className="tset-help">
+            For your dashboard, library, class lists and most other pages. Test papers,
+            notes and syllabi keep their own size, and nothing you print changes.
+          </p>
         </div>
       </section>
     </SettingsDetailShell>

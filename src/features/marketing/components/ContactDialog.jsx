@@ -16,15 +16,34 @@ const ROLES = [
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export default function ContactDialog({ open, onClose, source = 'marketing-page' }) {
+/**
+ * The contact form, shared by the public pages and the signed-in help pages.
+ *
+ * A signed-in page may pass `sender` ({ name, email, role }). When both name
+ * and email are known the form asks for neither, nor who they are, and shows
+ * the address the reply goes to. Without it the form is as it always was.
+ */
+export default function ContactDialog({
+  open,
+  onClose,
+  source = 'marketing-page',
+  sender = null,
+  title = 'Talk to us',
+  messagePlaceholder = "Tell us a bit about what you'd like to do with ZedExams.",
+}) {
+  const senderName = String(sender?.name || '').trim()
+  const senderEmail = String(sender?.email || '').trim()
+  const senderRole = ROLES.some((r) => r.value === sender?.role) ? sender.role : 'parent'
+  const knowsSender = Boolean(senderName) && EMAIL_RE.test(senderEmail)
+
   const panelRef = useRef(null)
   const firstFieldRef = useRef(null)
   const previouslyFocused = useRef(null)
 
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
+  const [name, setName] = useState(senderName)
+  const [email, setEmail] = useState(senderEmail)
   const [phone, setPhone] = useState('')
-  const [role, setRole] = useState('parent')
+  const [role, setRole] = useState(senderRole)
   const [message, setMessage] = useState('')
 
   const [submitting, setSubmitting] = useState(false)
@@ -42,6 +61,23 @@ export default function ContactDialog({ open, onClose, source = 'marketing-page'
     } else if (previouslyFocused.current instanceof HTMLElement) {
       previouslyFocused.current.focus()
     }
+  }, [open])
+
+  // The account can finish loading after the form is mounted. Only an empty box
+  // is filled, so nothing typed is replaced.
+  useEffect(() => {
+    if (senderName) setName((v) => v || senderName)
+    if (senderEmail) setEmail((v) => v || senderEmail)
+    if (senderName || senderEmail) setRole(senderRole)
+  }, [senderName, senderEmail, senderRole])
+
+  // The page behind must not scroll while the form is open.
+  useEffect(() => {
+    if (!open) return undefined
+    const root = document.documentElement
+    const before = root.style.overflow
+    root.style.overflow = 'hidden'
+    return () => { root.style.overflow = before }
   }, [open])
 
   // Escape closes
@@ -88,7 +124,7 @@ export default function ContactDialog({ open, onClose, source = 'marketing-page'
       setQueued(outcome === 'queued')
       setDone(true)
       // Clear sensitive fields after success
-      setName(''); setEmail(''); setPhone(''); setMessage(''); setRole('parent')
+      setName(senderName); setEmail(senderEmail); setPhone(''); setMessage(''); setRole(senderRole)
     } catch (err) {
       console.error('Contact form submit failed', err)
       setError("Sorry, we couldn't send that just now. Please try again, or message us on WhatsApp.")
@@ -99,7 +135,7 @@ export default function ContactDialog({ open, onClose, source = 'marketing-page'
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[97] flex items-end sm:items-center justify-center p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="contact-dialog-title"
@@ -118,10 +154,11 @@ export default function ContactDialog({ open, onClose, source = 'marketing-page'
         <div className="flex items-start justify-between px-6 pt-6 pb-2">
           <div>
             <h2 id="contact-dialog-title" className="font-display font-black text-2xl theme-text">
-              Talk to us
+              {title}
             </h2>
             <p className="text-sm theme-text-muted mt-1">
               We usually reply within one working day.
+              {knowsSender && <> We will write to {senderEmail}.</>}
             </p>
           </div>
           <button
@@ -146,7 +183,7 @@ export default function ContactDialog({ open, onClose, source = 'marketing-page'
             <p className="theme-text-muted text-sm mb-6">
               {queued
                 ? 'It will send when you are back online.'
-                : "Thanks for reaching out — we'll get back to you on the email you provided."}
+                : "Thanks for reaching out — we'll get back to you by email."}
             </p>
             <Button variant="primary" onClick={() => onClose?.()} fullWidth>
               Close
@@ -154,6 +191,7 @@ export default function ContactDialog({ open, onClose, source = 'marketing-page'
           </div>
         ) : (
           <form className="px-6 pb-6 pt-2 space-y-4" onSubmit={handleSubmit} noValidate>
+            {!knowsSender && (
             <div>
               <label htmlFor="contact-name" className="block text-sm font-black theme-text mb-1.5">
                 Your name
@@ -170,8 +208,10 @@ export default function ContactDialog({ open, onClose, source = 'marketing-page'
                 placeholder="Mwansa Phiri"
               />
             </div>
+            )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className={`grid grid-cols-1 gap-3 ${knowsSender ? '' : 'sm:grid-cols-2'}`}>
+              {!knowsSender && (
               <div>
                 <label htmlFor="contact-email" className="block text-sm font-black theme-text mb-1.5">
                   Email
@@ -187,6 +227,7 @@ export default function ContactDialog({ open, onClose, source = 'marketing-page'
                   placeholder="you@example.com"
                 />
               </div>
+              )}
               <div>
                 <label htmlFor="contact-phone" className="block text-sm font-black theme-text mb-1.5">
                   Phone <span className="theme-text-muted font-normal">(optional)</span>
@@ -203,6 +244,7 @@ export default function ContactDialog({ open, onClose, source = 'marketing-page'
               </div>
             </div>
 
+            {!knowsSender && (
             <div>
               <label htmlFor="contact-role" className="block text-sm font-black theme-text mb-1.5">
                 I'm a…
@@ -218,12 +260,14 @@ export default function ContactDialog({ open, onClose, source = 'marketing-page'
                 ))}
               </select>
             </div>
+            )}
 
             <div>
               <label htmlFor="contact-message" className="block text-sm font-black theme-text mb-1.5">
                 Message
               </label>
               <textarea
+                ref={knowsSender ? firstFieldRef : undefined}
                 id="contact-message"
                 rows={4}
                 value={message}
@@ -231,7 +275,7 @@ export default function ContactDialog({ open, onClose, source = 'marketing-page'
                 maxLength={2000}
                 required
                 className="w-full rounded-xl border theme-border theme-card px-4 py-2.5 text-sm theme-text outline-none focus:border-[color:var(--accent)] resize-y"
-                placeholder="Tell us a bit about what you'd like to do with ZedExams."
+                placeholder={messagePlaceholder}
               />
               <div className="mt-1 text-xs theme-text-muted text-right">
                 {message.length} / 2000

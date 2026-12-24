@@ -74,10 +74,7 @@ function Harness({ onGenerate = vi.fn(), isValid = true, extra = {} }) {
     <LessonPlanWizard
       studioState={studioState}
       aiState={{ recommendation: null, loading: false, error: null, fetchRecommendation: vi.fn() }}
-      seriesState={{ completedCount: 0, completedLessons: [], seriesLoading: false }}
       onGenerate={onGenerate}
-      onContinue={vi.fn()}
-      onViewCompleted={vi.fn()}
       isValid={isValid}
       onSaveExit={extra.onSaveExit ?? vi.fn()}
       {...extra}
@@ -377,7 +374,7 @@ describe('LessonPlanWizard — Check and generate', () => {
     fireEvent.click(btn)
     expect(onGenerate).toHaveBeenCalledTimes(1)
     // Loading state: label swaps and the button is disabled — a second tap is a no-op.
-    const busy = screen.getByRole('button', { name: /generating lesson plan/i })
+    const busy = screen.getByRole('button', { name: /writing your plan/i })
     expect(busy).toBeDisabled()
     fireEvent.click(busy)
     expect(onGenerate).toHaveBeenCalledTimes(1)
@@ -410,7 +407,7 @@ describe('LessonPlanWizard — Check and generate', () => {
     // What the click will do is said in words instead.
     const note = screen.getByTestId('existing-lesson-note')
     expect(note.textContent).toMatch(/You already have Lesson 1 for Counting\./)
-    expect(note.textContent).toMatch(/you choose whether to make the next lesson or a copy/)
+    expect(note.textContent).toMatch(/You can make the next lesson or make one again/)
     fireEvent.click(within(note).getByRole('button', { name: 'Open Lesson 1' }))
     expect(onOpenLesson).toHaveBeenCalledWith(lesson)
   })
@@ -423,7 +420,27 @@ describe('LessonPlanWizard — Check and generate', () => {
       },
     })
     walkToCheck()
-    expect(screen.getByTestId('existing-lesson-note').textContent).toMatch(/Generating makes Lesson 2\./)
+    expect(screen.getByTestId('existing-lesson-note').textContent).toMatch(/This makes Lesson 2\./)
+  })
+
+  it('a series says which lesson it makes, and lets the teacher pick another', () => {
+    const onPickSeriesLesson = vi.fn()
+    const lessons = [
+      { lessonNumber: 1, focus: 'Counting in tens' },
+      { lessonNumber: 2, focus: 'Counting in hundreds' },
+    ]
+    renderWizard({
+      extra: {
+        generateLabel: 'Make Lesson 2 of 2',
+        series: { number: 2, total: 2, title: 'Counting in hundreds', hasPlan: false, allWritten: false, lessons, written: [1] },
+        onPickSeriesLesson,
+      },
+    })
+    walkToCheck()
+    expect(screen.getByRole('button', { name: 'Make Lesson 2 of 2' })).toBeInTheDocument()
+    expect(screen.getByText(/This makes Lesson 2 of 2: Counting in hundreds\./)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/lesson to make/i), { target: { value: '1' } })
+    expect(onPickSeriesLesson).toHaveBeenCalledWith(1)
   })
 
   it('says nothing about saved lessons when there are none', () => {
@@ -565,13 +582,27 @@ describe('LessonPlanWizard — horizontal stepper', () => {
   })
 })
 
+// ── The next lesson of the scheme ────────────────────────────────────────────
+
+describe('LessonPlanWizard — next in the scheme', () => {
+  it('offers it on the Topic step and puts it on the form when asked', () => {
+    const onUseSchemeOffer = vi.fn()
+    const schemeOffer = { week: 3, topic: '4.1 Numbers', subtopic: '4.1.1 Counting' }
+    renderWizard({ extra: { schemeOffer, onUseSchemeOffer } })
+    completeStep1(); next()
+    expect(screen.getByText(/next in your scheme, week 3/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /use this topic/i }))
+    expect(onUseSchemeOffer).toHaveBeenCalledWith(schemeOffer)
+  })
+})
+
 // ── "Set up for you" card (single-source rule) ───────────────────────────────
 
 describe('LessonPlanWizard — Set up for you card', () => {
   const chipLabels = () => [...document.querySelectorAll('.zx-chip')].map((el) => el.textContent)
 
   it('derives its chips from the LIVE form state, so a changed subject updates the card', () => {
-    renderWizard({ extra: { appliedContext: true, appliedWeekNumber: 11 } })
+    renderWizard({ extra: { appliedContext: true, setupCard: { title: 'Set up for you: this week’s lesson', weekNumber: 11 } } })
     completeStep1()
     expect(chipLabels()).toEqual(['Week 11', 'Grade 4', 'Grade4 Math', '✓ CBC curriculum'])
     // Change the class in the form — subject clears, then pick the Grade 3 one.
@@ -588,7 +619,7 @@ describe('LessonPlanWizard — Set up for you card', () => {
   })
 
   it('only renders on the setup step', () => {
-    renderWizard({ extra: { appliedContext: true, appliedWeekNumber: 11 } })
+    renderWizard({ extra: { appliedContext: true, setupCard: { title: 'Set up for you: this week’s lesson', weekNumber: 11 } } })
     completeStep1(); next()
     expect(screen.queryByText(/set up for you/i)).not.toBeInTheDocument()
   })

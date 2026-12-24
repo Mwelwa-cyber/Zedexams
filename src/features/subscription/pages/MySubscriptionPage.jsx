@@ -6,6 +6,8 @@ import { upgradePortal, SUB_STATUS } from '../../../engines/payment-engine/subsc
 import { isNativePlatform } from '../../../utils/runtime'
 import UpgradeModal from '../components/UpgradeModal'
 import TeacherTrialOfferCard from '../components/TeacherTrialOfferCard'
+import TeacherPlanUsage from '../components/TeacherPlanUsage'
+import { DAILY_LIMITS, PLAN_LIMITS, normalizeTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
@@ -25,14 +27,63 @@ function formatDate(value) {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })
 }
 
-// What Max adds on top of teacher Pro — drives the "Upgrade to Max" upsell card.
-// Kept in sync with the max_monthly features in engines/payment-engine/subscriptionConfig.js.
+// What Max adds on top of teacher Pro, from the plan limits.
 const MAX_UPGRADE_PERKS = [
-  'Unlimited lesson plans & schemes of work',
-  'Unlimited assessment papers',
-  '30 generations a day (up from 10)',
+  `Up to ${PLAN_LIMITS.max.scheme_of_work} schemes of work a month (Pro: ${PLAN_LIMITS.pro.scheme_of_work})`,
+  `Up to ${PLAN_LIMITS.max.assessment} assessment papers a month (Pro: ${PLAN_LIMITS.pro.assessment})`,
+  `Up to ${DAILY_LIMITS.max} made with AI a day (Pro: ${DAILY_LIMITS.pro})`,
   'Email support, 24h reply',
 ]
+
+function daysLeftText(daysLeft) {
+  return daysLeft != null ? ` · ${daysLeft} day${daysLeft === 1 ? '' : 's'} left` : ''
+}
+
+/**
+ * The facts on a teacher's plan card: only what the account itself says.
+ * A teacher plan is one payment, so nothing here may read as a plan that
+ * renews by itself unless Google Play really does renew it.
+ */
+function teacherPlanFacts({ status, isPro, isTrial, expiry, daysLeft, profile }) {
+  const date = formatDate(expiry)
+  if (isTrial) {
+    return [
+      { label: 'Free trial ends on', value: date ? `${date}${daysLeftText(daysLeft)}` : 'Not known' },
+      { label: 'After that', value: 'You go back to the Free plan. Nothing is charged.' },
+    ]
+  }
+  if (isPro) {
+    const facts = [{ label: 'Ends on', value: date ? `${date}${daysLeftText(daysLeft)}` : 'No end date' }]
+    if (date) {
+      facts.push(renewsByItself(profile)
+        ? { label: 'Renewal', value: 'Google Play renews it for you.' }
+        : { label: 'Renewal', value: 'One payment. It does not renew by itself.' })
+    }
+    return facts
+  }
+  if (status === SUB_STATUS.EXPIRED) {
+    return [
+      { label: `Your ${endedPlanName(profile)} plan ended on`, value: date || 'Not known' },
+      { label: 'Your saved work', value: 'It is safe in My Library.' },
+    ]
+  }
+  const trialEnd = normalizeTeacherPlan(profile?.teacherPlan) === 'trial' ? formatDate(profile?.teacherTrialEndsAt) : null
+  return trialEnd ? [{ label: 'Your free trial ended on', value: trialEnd }] : []
+}
+
+function renewsByItself(profile) {
+  return profile?.googlePlayAutoRenewing === true && profile?.cancelAtPeriodEnd !== true &&
+    (!profile?.subscriptionProvider || profile.subscriptionProvider === 'google_play')
+}
+
+function endedPlanName(profile) {
+  return normalizeTeacherPlan(profile?.teacherPlan) === 'max' ? 'Max' : 'Pro'
+}
+
+const TIER_PLAN_IDS = {
+  pro: ['pro_monthly', 'pro_yearly'],
+  max: ['max_monthly', 'max_yearly'],
+}
 
 /**
  * My Subscription — every user's home for their plan, benefits, payment status,
@@ -58,6 +109,7 @@ export default function MySubscriptionPage({ inShell = false }) {
   const routeState = useLocation().state
   const [showUpgrade, setShowUpgrade] = useState(Boolean(routeState?.planId))
   const [showMaxUpgrade, setShowMaxUpgrade] = useState(false)
+  const [showRenew, setShowRenew] = useState(false)
 
   const meta = STATUS_META[status] || STATUS_META[SUB_STATUS.FREE]
   const hasAccess = isPro || isTrial
@@ -65,7 +117,10 @@ export default function MySubscriptionPage({ inShell = false }) {
   // just because both resolve to an active (PRO) status. planLabel already
   // resolves to 'Max'/'Pro'/'Trial'/'Expired'/'Free'; STATUS_META only drives
   // the colour + icon. Max gets its own badge emoji.
-  const displayLabel = planLabel || meta.label
+  // A teacher whose plan ended is on Free now; the badge says what ended.
+  const endedTeacher = audience === 'teacher' && status === SUB_STATUS.EXPIRED
+  const displayLabel = endedTeacher ? 'Free' : planLabel || meta.label
+  const badgeLabel = endedTeacher ? `${endedPlanName(userProfile)} ended` : displayLabel
   const displayEmoji = isPro && planType === 'max' ? '🦅' : meta.emoji
   const expiryLabel = formatDate(expiry)
   const portal = upgradePortal(audience)
@@ -74,6 +129,19 @@ export default function MySubscriptionPage({ inShell = false }) {
   // A teacher on Pro can step up to Max for bigger monthly and daily allowances.
   // (Max users and learners — whose tiers don't ladder this way — never see it.)
   const canUpgradeToMax = audience === 'teacher' && isPro && planType === 'pro'
+
+  const isTeacherView = audience === 'teacher'
+  // A paid teacher plan is one payment, so it can be paid again before it ends;
+  // the server adds the new days after the old ones. A Google Play plan is
+  // managed in the Play Store instead.
+  const renewIds = isTeacherView && isPro && expiry &&
+    !isNativePlatform() && userProfile?.subscriptionProvider !== 'google_play' &&
+    !renewsByItself(userProfile)
+    ? TIER_PLAN_IDS[planType] || null
+    : null
+  const facts = isTeacherView
+    ? teacherPlanFacts({ status, isPro, isTrial, expiry, daysLeft, profile: userProfile })
+    : null
 
   // Payment status line, derived from the same fields the backend writes.
   const paymentStatus = hasAccess
@@ -114,7 +182,7 @@ export default function MySubscriptionPage({ inShell = false }) {
           </h1>
           <p className="text-sm font-bold theme-text-muted">
             {audience === 'teacher'
-              ? 'Your ZedExams Pro plan for teacher tools.'
+              ? 'Your plan and what you have made this month.'
               : 'Your plan and what it opens.'}
           </p>
         </header>
@@ -135,7 +203,7 @@ export default function MySubscriptionPage({ inShell = false }) {
               <div className="mt-1 flex items-center gap-2">
                 <span className="text-2xl font-black theme-text">{displayLabel}</span>
                 <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-black uppercase ${meta.tone}`}>
-                  <span aria-hidden="true">{displayEmoji}</span> {displayLabel}
+                  <span aria-hidden="true">{displayEmoji}</span> {badgeLabel}
                 </span>
               </div>
             </div>
@@ -148,6 +216,18 @@ export default function MySubscriptionPage({ inShell = false }) {
             </div>
           </div>
 
+          {facts ? (
+            facts.length > 0 && (
+              <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {facts.map((fact) => (
+                  <div key={fact.label} className="rounded-2xl theme-bg-subtle px-3 py-2.5">
+                    <dt className="text-xs font-black theme-text-muted">{fact.label}</dt>
+                    <dd className="mt-0.5 text-sm font-black theme-text">{fact.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )
+          ) : (
           <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="rounded-2xl theme-bg-subtle px-3 py-2.5">
               <dt className="text-[11px] font-black uppercase tracking-wide theme-text-muted">Payment status</dt>
@@ -166,12 +246,23 @@ export default function MySubscriptionPage({ inShell = false }) {
               </dd>
             </div>
           </dl>
+          )}
 
           {!hasAccess && (
             <div className="mt-4">
               <Button variant="primary" size="lg" onClick={() => setShowUpgrade(true)}>
                 {ctaLabel}
               </Button>
+            </div>
+          )}
+          {renewIds && (
+            <div className="mt-4">
+              <Button variant="primary" size="lg" onClick={() => setShowRenew(true)}>
+                Renew {displayLabel}
+              </Button>
+              <p className="mt-2 text-xs font-bold theme-text-muted">
+                Pay early if you like. The new days are added after {expiryLabel}.
+              </p>
             </div>
           )}
           {hasAccess && status === SUB_STATUS.TRIAL && (
@@ -199,6 +290,8 @@ export default function MySubscriptionPage({ inShell = false }) {
           )}
         </section>
 
+        {isTeacherView && <TeacherPlanUsage />}
+
         {/* Benefits */}
         <section className="zx-card rounded-3xl border theme-border theme-card p-5 shadow-sm">
           <h2 className="flex items-center gap-1.5 text-base font-black theme-text">
@@ -206,7 +299,7 @@ export default function MySubscriptionPage({ inShell = false }) {
             {hasAccess
               ? "What's included in your plan"
               : audience === 'teacher'
-                ? 'What ZedExams Pro unlocks for teachers'
+                ? 'What Pro and Max add'
                 : 'What Premium adds'}
           </h2>
           <ul className="mt-3 space-y-2">
@@ -234,7 +327,7 @@ export default function MySubscriptionPage({ inShell = false }) {
                   <span aria-hidden="true">🦅</span> Upgrade to Max
                 </h2>
                 <p className="mt-1 text-sm font-bold theme-text-muted">
-                  You're on Pro. Step up to Max for the heaviest teaching weeks.
+                  You are on Pro. Max lets you make more each month.
                 </p>
               </div>
               <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-blue-500 text-white">
@@ -267,6 +360,15 @@ export default function MySubscriptionPage({ inShell = false }) {
               ? userProfile.subscriptionPlan
               : portal.defaultPlanId)}
           onClose={() => setShowUpgrade(false)}
+        />
+      )}
+
+      {showRenew && renewIds && (
+        <UpgradeModal
+          portal={portal.portal}
+          planIds={renewIds}
+          defaultPlanId={renewIds.includes(userProfile?.subscriptionPlan) ? userProfile.subscriptionPlan : renewIds[0]}
+          onClose={() => setShowRenew(false)}
         />
       )}
 

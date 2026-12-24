@@ -9,6 +9,7 @@ import { useLessonPlanDocumentCss } from '../hooks/useLessonPlanDocumentCss'
 import { useStudioLessonCss } from '../hooks/useStudioLessonCss'
 import { resolveLessonFormat } from '../../../utils/lessonPlanFormat'
 import { isNativePlatform } from '../../../utils/runtime'
+import { cleanSubjectName } from '../../../shared/utils/subjectName'
 
 /**
  * Wrap the rendered lesson-plan HTML (renderPlanHtml output, already escaped)
@@ -19,14 +20,14 @@ import { isNativePlatform } from '../../../utils/runtime'
  * margins, chrome hidden) take effect. It carries no script: the window inherits
  * the site's content policy, which refuses inline ones (see printWhenLoaded).
  */
-function buildPrintableDocument(planHtml, format) {
+function buildPrintableDocument(planHtml, format, name) {
   const fmt = resolveLessonFormat(format)
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lesson Plan</title>
+<title>${escapeText(name || 'Lesson Plan')}</title>
 <style>
   html,body{margin:0;padding:0;background:#fff}
   body{padding:${fmt.marginMm}mm;max-width:210mm;margin:0 auto}
@@ -41,6 +42,10 @@ ${lessonPlanPrintCss(fmt, { includePageRule: true })}
 </html>`
 }
 
+function escapeText(value) {
+  return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
 /** Open the print dialog of a window we wrote, once its pictures have loaded. */
 function printWhenLoaded(win) {
   const go = () => setTimeout(() => {
@@ -51,6 +56,52 @@ function printWhenLoaded(win) {
   } else {
     go()
   }
+}
+
+/** Saving, saved, waiting for the internet, or not saved: always one of them, in words. */
+function SaveControl({ status, dirty, hasSavedCopy, error, onSave, onSaveCopy, onViewLibrary }) {
+  const PILL = 'inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border-2 border-[#0F1B2D] px-3 py-1.5 text-[13px] font-bold shadow-[0_2px_0_#0F1B2D]'
+  const failed = status === 'error'
+  const pending = status === 'saving' || status === 'waiting'
+  return (
+    <>
+      {pending ? (
+        <span role="status" data-testid="save-state" className={`${PILL} bg-white text-[#0F1B2D]`}>
+          {status === 'saving' && (
+            <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#c9c0b0] border-t-[#0F1B2D]" aria-hidden="true" />
+          )}
+          {status === 'saving' ? 'Saving…' : 'Waiting for internet to save'}
+        </span>
+      ) : !dirty && !failed && status === 'saved' ? (
+        <span role="status" data-testid="save-state" className={`${PILL} bg-green-50 text-green-700`}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+          Saved
+          {typeof onViewLibrary === 'function' && (
+            <button type="button" onClick={onViewLibrary} aria-label="View in My Library" className="-my-2 ml-1 min-h-[40px] px-1 underline hover:no-underline">View</button>
+          )}
+        </span>
+      ) : (
+        <button type="button" data-action="save-library" onClick={onSave} className="lps-btn-primary px-3 py-1.5 text-[13px]">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+            <polyline points="17 21 17 13 7 13 7 21" />
+            <polyline points="7 3 7 8 15 8" />
+          </svg>
+          {failed ? 'Try saving again' : hasSavedCopy ? 'Save changes' : 'Save to library'}
+        </button>
+      )}
+      {hasSavedCopy && typeof onSaveCopy === 'function' && (
+        <button type="button" data-action="save-copy" onClick={onSaveCopy} className="lps-btn-ghost px-3 py-1.5 text-[13px]">
+          Save as a copy
+        </button>
+      )}
+      {failed && (
+        <span role="alert" data-testid="save-error" className="text-[13px] font-semibold text-red-700">
+          {error || 'Your plan is not saved.'}
+        </span>
+      )}
+    </>
+  )
 }
 
 /**
@@ -100,8 +151,19 @@ export function StudioCanvas({
   onSaveToLibrary,
   saveStatus = 'idle',
   saveError = null,
-  canSave = false,
+  // The plan on screen differs from the saved one.
+  saveDirty = false,
+  hasSavedCopy = false,
+  onSaveCopy,
   onViewLibrary,
+  // The plan's printed details, edited in the editor's own card.
+  planDetails = null,
+  onDetailsChange,
+  // The name of a file made from this plan, without its ending. The print
+  // window carries it as its title, which is the name a saved PDF gets.
+  documentName = 'Lesson Plan',
+  // A row under the finished plan (what to make next).
+  footer = null,
 }) {
   const [showAdd, setShowAdd] = useState(false)
   const [desc, setDesc] = useState('')
@@ -142,7 +204,7 @@ export function StudioCanvas({
   // Inject the document stylesheet here, not only in the paginated preview:
   // the live "writing itself" preview mounts the moment Generate is clicked and
   // renders the same document, so an injection that waited for the sheets left
-  // it unstyled for the whole generation.
+  // it unstyled until the plan was finished.
   useLessonPlanDocumentCss(fmt)
 
   const handleFitToPage = useCallback(() => {
@@ -186,13 +248,11 @@ export function StudioCanvas({
   async function savePdf() {
     if (pdfStatus === 'saving') return
     setPdfStatus('saving')
-    const name = ['lesson-plan', lessonContext.grade, lessonContext.subject]
-      .filter(Boolean).join('-').replace(/[^\w-]+/g, '-').toLowerCase()
     try {
       const { downloadHtmlAsPdf } = await import('../../../utils/htmlToPdf')
       const saved = await downloadHtmlAsPdf(
-        buildPrintableDocument(generatedPlan, fmt),
-        `${name}.pdf`,
+        buildPrintableDocument(generatedPlan, fmt, documentName),
+        `${documentName}.pdf`,
       )
       setPdfStatus(saved ? 'idle' : 'error')
     } catch {
@@ -216,7 +276,7 @@ export function StudioCanvas({
       savePdf()
       return
     }
-    const printable = buildPrintableDocument(generatedPlan, fmt)
+    const printable = buildPrintableDocument(generatedPlan, fmt, documentName)
     const win = window.open('', '_blank', 'width=900,height=1100')
     if (!win) {
       // Pop-up blocked — fall back to the (chrome-isolated where possible) inline
@@ -237,7 +297,7 @@ export function StudioCanvas({
 
   // A short "Subject • Grade · Topic" title for the document toolbar.
   const lessonTitle = [
-    lessonContext.subject,
+    cleanSubjectName(lessonContext.subject),
     lessonContext.grade,
   ].filter(Boolean).join(' • ') + (lessonContext.topic ? ` · ${lessonContext.topic}` : '')
 
@@ -377,51 +437,17 @@ export function StudioCanvas({
               Export Word
             </button>
 
-            {/* Save to library */}
+            {/* The library copy of this plan */}
             {typeof onSaveToLibrary === 'function' && (
-              <>
-                {!canSave && saveStatus === 'saved' ? (
-                  <span
-                    data-testid="save-state"
-                    className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#0F1B2D] bg-green-50 px-3 py-1.5 text-[13px] font-bold text-green-700 shadow-[0_2px_0_#0F1B2D]"
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
-                    Saved
-                    {typeof onViewLibrary === 'function' && (
-                      <button type="button" onClick={onViewLibrary} className="ml-1 underline hover:no-underline">View</button>
-                    )}
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    data-action="save-library"
-                    onClick={onSaveToLibrary}
-                    disabled={!canSave}
-                    className="lps-btn-primary px-3 py-1.5 text-[13px]"
-                  >
-                    {saveStatus === 'saving' ? (
-                      <>
-                        <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                        Saving…
-                      </>
-                    ) : (
-                      <>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-                          <polyline points="17 21 17 13 7 13 7 21" />
-                          <polyline points="7 3 7 8 15 8" />
-                        </svg>
-                        {saveStatus === 'saved' ? 'Save changes' : 'Save to library'}
-                      </>
-                    )}
-                  </button>
-                )}
-                {saveStatus === 'error' && saveError && (
-                  <span data-testid="save-error" className="text-[12px] text-red-600" title={saveError}>
-                    Save failed
-                  </span>
-                )}
-              </>
+              <SaveControl
+                status={saveStatus}
+                dirty={saveDirty}
+                hasSavedCopy={hasSavedCopy}
+                error={saveError}
+                onSave={onSaveToLibrary}
+                onSaveCopy={onSaveCopy}
+                onViewLibrary={onViewLibrary}
+              />
             )}
 
             {illustrationMode === 'manual' && (
@@ -489,9 +515,8 @@ export function StudioCanvas({
 
       {/* ── Workspace ─────────────────────────────────────────────────── */}
       {/* Mobile: grows with content so the plan is fully visible in the page
-          scroll, with bottom padding to clear the fixed "Create for this
-          lesson" bar. Desktop: scrolls internally within the full-height pane. */}
-      <div className="flex-1 md:overflow-y-auto bg-[#EFE9DB] flex items-start justify-center p-3 pb-28 md:p-6 md:pb-6">
+          scroll. Desktop: scrolls internally within the full-height pane. */}
+      <div className="flex-1 md:overflow-y-auto bg-[#EFE9DB] flex flex-col items-center p-3 md:p-6">
 
         {/* 1. Idle / empty state */}
         {generationStatus === 'idle' && (
@@ -516,8 +541,8 @@ export function StudioCanvas({
               An empty page is waiting
             </h2>
             <p className="text-[14px] leading-relaxed text-[#4A5A6E]">
-              Fill in your details on the left, then hit{' '}
-              <strong>Generate Lesson Plan</strong>.
+              Go back to the form, fill it in, then press the{' '}
+              <strong>Generate</strong> button.
             </p>
           </div>
         )}
@@ -548,6 +573,8 @@ export function StudioCanvas({
             context={lessonContext}
             onChange={onPlanChange}
             latestPlan={latestPlan}
+            details={planDetails}
+            onDetailsChange={onDetailsChange}
           />
         )}
 
@@ -572,6 +599,8 @@ export function StudioCanvas({
             <p className="text-[14px] text-[#9e8e7e]">The plan is empty. Try generating again.</p>
           </div>
         )}
+
+        {isDone && (isEditing || revealDone || !planJson) && footer}
 
         {/* 4. Error state */}
         {isError && (

@@ -19,6 +19,7 @@ import {
   Paragraph,
   Table,
   TableCell,
+  TableLayoutType,
   TableRow,
   TextRun,
   WidthType,
@@ -26,6 +27,7 @@ import {
 import { printedRemark } from '../../shared/utils/recordOfWork.js'
 import { paperLevelHeading } from '../../utils/paperMetadata.js'
 import { attributionSection, attributionFooterParagraph } from '../../utils/docxAttribution.js'
+import { columnTwips, CONTENT_WIDTH } from './schemeOfWorkToDocx.js'
 import { BULLET_REF, BULLET_NUMBERING } from '../../utils/docxBullets.js'
 
 const CELL_BORDER = {
@@ -51,35 +53,35 @@ function bulletParas(items = []) {
   }))
 }
 
-function headCell(label, widthPct) {
+function headCell(label, width) {
   return new TableCell({
     children: [para(text(label, { bold: true }), { alignment: AlignmentType.CENTER })],
-    width: { size: widthPct, type: WidthType.PERCENTAGE },
+    width: { size: width, type: WidthType.DXA },
     borders: CELL_BORDER,
   })
 }
 
-function cell(content, { bold = false, center = false, bullets = false } = {}) {
+function cell(content, width, { bold = false, center = false, bullets = false } = {}) {
   const children = bullets
     ? bulletParas(content)
     : [para(text(content, { bold }), center ? { alignment: AlignmentType.CENTER } : {})]
-  return new TableCell({ children, borders: CELL_BORDER })
+  return new TableCell({ children, width: { size: width, type: WidthType.DXA }, borders: CELL_BORDER })
 }
+
+const COLUMNS = [
+  ['WEEK', 6], ['WEEK ENDING', 10], ['TOPIC', 16], ['SUB-TOPIC', 16], ['WORK DONE', 32], ['REMARKS', 20],
+]
 
 export function buildRecordOfWorkDocument(record, opts = {}) {
   const h = record.header || {}
   const weeks = record.weeks || []
   const subject = String(h.subject || '').toUpperCase()
 
+  const widths = columnTwips(COLUMNS.map(([, width]) => ({ width })))
   const headerRow = new TableRow({
     tableHeader: true,
     children: [
-      headCell('WEEK', 5),
-      headCell('WEEK ENDING', 10),
-      headCell('TOPIC', 16),
-      headCell('SUB-TOPIC', 16),
-      headCell('WORK DONE', 33),
-      headCell('REMARKS', 20),
+      ...COLUMNS.map(([label], i) => headCell(label, widths[i])),
     ],
   })
 
@@ -88,12 +90,12 @@ export function buildRecordOfWorkDocument(record, opts = {}) {
     // the whole week to the next page (the header row repeats via tableHeader).
     cantSplit: true,
     children: [
-      cell(w.week, { bold: true, center: true }),
-      cell(w.weekEnding || ''),
-      cell(w.topic, { bold: true }),
-      cell(w.subtopic),
-      cell(w.workDone, { bullets: true }),
-      cell(printedRemark(w)),
+      cell(w.week, widths[0], { bold: true, center: true }),
+      cell(w.weekEnding || '', widths[1]),
+      cell(w.topic, widths[2], { bold: true }),
+      cell(w.subtopic, widths[3]),
+      cell(w.workDone, widths[4], { bullets: true }),
+      cell(printedRemark(w), widths[5]),
     ],
   }))
 
@@ -147,7 +149,12 @@ export function buildRecordOfWorkDocument(record, opts = {}) {
           text('NAME OF SCHOOL: ', { bold: true }), text(h.school || '____________________'),
           text('    TEACHER’S NAME: ', { bold: true }), text(h.teacherName || '____________________'),
         ], { spacing: { after: 160 } }),
-        new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [headerRow, ...weekRows] }),
+        new Table({
+          width: { size: CONTENT_WIDTH, type: WidthType.DXA },
+          columnWidths: widths,
+          layout: TableLayoutType.FIXED,
+          rows: [headerRow, ...weekRows],
+        }),
         para([
           text('TEACHER’S SIGNATURE: ', { bold: true }), text('______________________'),
           text('    DATE: ', { bold: true }), text('____________'),

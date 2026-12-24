@@ -22,6 +22,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   Compass,
+  FileClock,
   FileText,
   Files,
   FolderOpen,
@@ -181,6 +182,21 @@ export const TEACHER_STUDIOS = [
     keywords: ['notes', 'guides', 'teacher guide', 'learner notes', 'topics'],
   },
   {
+    // The past-paper archive everyone has (/papers), not a studio.
+    id: 'past-papers',
+    title: 'Past Papers',
+    description: 'Read ECZ and mock papers with your class, by year and subject.',
+    route: '/papers',
+    savedWorkTo: null,
+    category: 'materials',
+    icon: FileClock,
+    tint: 'blue',
+    countKey: null,
+    badge: null,
+    permission: 'teacher',
+    keywords: ['past papers', 'ecz', 'prisca', 'exam papers', 'grade 7'],
+  },
+  {
     id: 'worksheets',
     title: 'Worksheets',
     description: 'Create classroom practice, exercises and consolidation tasks.',
@@ -197,7 +213,7 @@ export const TEACHER_STUDIOS = [
   },
   {
     id: 'notes',
-    title: 'Notes Studio',
+    title: 'Teacher Notes',
     description: 'Write clear CBC notes learners can revise from.',
     route: '/teacher/generate/notes',
     savedWorkTo: '/teacher/library?type=notes',
@@ -212,7 +228,7 @@ export const TEACHER_STUDIOS = [
   },
   {
     id: 'homework',
-    title: 'Homework Studio',
+    title: 'Homework',
     description: 'Set homework with model answers and marking guidance.',
     route: '/teacher/generate/homework',
     savedWorkTo: '/teacher/library',
@@ -258,7 +274,7 @@ export const TEACHER_STUDIOS = [
   {
     id: 'template-bank',
     title: 'Template Bank',
-    description: 'Start from a saved paper template you can reuse and adapt.',
+    description: 'Ready lesson plan templates to copy.',
     route: '/teacher/templates',
     savedWorkTo: null,
     category: 'materials',
@@ -268,13 +284,13 @@ export const TEACHER_STUDIOS = [
     countKey: null,
     badge: null,
     permission: 'teacher',
-    keywords: ['template', 'bank', 'reuse'],
+    keywords: ['template', 'bank', 'reuse', 'lesson plan'],
   },
 
   // ── Assessment ───────────────────────────────────────────────────────
   {
     id: 'assessment-papers',
-    title: 'Assessment Paper Studio',
+    title: 'Assessments',
     description: 'Build topic tests, mid-terms, end-of-terms, mocks and examinations.',
     route: '/teacher/assessment-papers/new',
     savedWorkTo: '/teacher/assessment-papers',
@@ -285,12 +301,12 @@ export const TEACHER_STUDIOS = [
     countKey: 'assessment',
     badge: 'new',
     permission: 'teacher',
-    keywords: ['assessment', 'test', 'exam', 'paper', 'mock', 'examination'],
+    keywords: ['assessment', 'test', 'exam', 'paper', 'mock', 'examination', 'marking key', 'question bank'],
   },
   {
     id: 'mark-schedule',
     title: 'Mark Schedule',
-    description: 'Produce a marking scheme and mark allocation for a paper.',
+    description: 'Enter marks and see totals and positions for your class.',
     route: '/teacher/generate/mark-schedule',
     savedWorkTo: '/teacher/library?type=mark_schedules',
     category: 'assessment',
@@ -300,7 +316,7 @@ export const TEACHER_STUDIOS = [
     countKey: 'mark_schedule',
     badge: null,
     permission: 'teacher',
-    keywords: ['mark', 'schedule', 'marking scheme'],
+    keywords: ['marks', 'schedule', 'totals', 'positions', 'results', 'report'],
   },
   // Rubrics was here. The studio is retired (2026-08) — 4-level descriptor
   // rubrics are not part of the Zambian curriculum or the school teaching
@@ -326,8 +342,8 @@ export const TEACHER_STUDIOS = [
   // ── Planning & Setup ─────────────────────────────────────────────────
   {
     id: 'syllabus',
-    title: 'Syllabus Studio',
-    description: 'Upload, version and manage the syllabi you teach from.',
+    title: 'Syllabi Studio',
+    description: 'Read the official syllabi.',
     route: '/teacher/syllabi',
     savedWorkTo: null,
     category: 'setup',
@@ -344,7 +360,7 @@ export const TEACHER_STUDIOS = [
     countKey: null,
     badge: null,
     permission: 'teacher',
-    keywords: ['syllabus', 'syllabi', 'curriculum upload'],
+    keywords: ['syllabus', 'syllabi', 'topics'],
   },
   {
     id: 'curriculum',

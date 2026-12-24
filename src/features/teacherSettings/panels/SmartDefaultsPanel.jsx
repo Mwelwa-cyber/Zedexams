@@ -9,18 +9,19 @@ import OptionCards from '../components/fields/OptionCards'
 import { useSettingsSave } from '../lib/useSettingsSave'
 
 const DIFFICULTY_OPTIONS = [
-  { value: 'easy', title: 'Gentle', hint: 'Confidence-building, more scaffolding.' },
-  { value: 'mixed', title: 'Mixed', hint: 'A balanced spread of difficulty.' },
-  { value: 'hard', title: 'Challenging', hint: 'Stretch questions and deeper thinking.' },
+  { value: 'easy', title: 'Gentle', hint: 'More easy questions, fewer hard ones.' },
+  { value: 'mixed', title: 'Mixed', hint: 'The usual mix for the class.' },
+  { value: 'hard', title: 'Challenging', hint: 'More questions that need working out.' },
 ]
 
 function editable(prefs) {
-  const { homeworkDifficulty, assessmentDifficulty } = prefs.ai
-  return { homeworkDifficulty, assessmentDifficulty }
+  return { assessmentDifficulty: prefs.ai.assessmentDifficulty }
 }
 
-// The quiet knobs that pre-fill every studio: difficulty defaults (users doc)
-// and the default paper duration (schoolProfiles). One Save writes both.
+// The starting difficulty and length of a new test paper: difficulty on the
+// users doc, length on schoolProfiles. One Save writes both. Homework difficulty
+// had a box here until the Homework studio was removed; the save merges over the
+// stored preferences, so a saved choice stays.
 export default function SmartDefaultsPanel() {
   const { userProfile, updateProfileFields } = useAuth()
   const source = normalizeTeacherPreferences(userProfile?.teacherPreferences)
@@ -53,19 +54,13 @@ export default function SmartDefaultsPanel() {
     >
       <SchoolProfileLoadError school={school} />
       <section className="tset-section">
-        <h2 className="tset-section__title">Homework difficulty</h2>
+        <h2 className="tset-section__title">Test paper difficulty</h2>
+        <p className="tset-section__hint">
+          The difficulty chosen for you when you create a test paper with AI. You
+          can change it for each paper.
+        </p>
         <OptionCards
-          label="Homework difficulty"
-          value={form.homeworkDifficulty}
-          onChange={(homeworkDifficulty) => setForm((f) => ({ ...f, homeworkDifficulty }))}
-          options={DIFFICULTY_OPTIONS}
-        />
-      </section>
-
-      <section className="tset-section">
-        <h2 className="tset-section__title">Assessment difficulty</h2>
-        <OptionCards
-          label="Assessment difficulty"
+          label="Test paper difficulty"
           value={form.assessmentDifficulty}
           onChange={(assessmentDifficulty) => setForm((f) => ({ ...f, assessmentDifficulty }))}
           options={DIFFICULTY_OPTIONS}
@@ -73,12 +68,12 @@ export default function SmartDefaultsPanel() {
       </section>
 
       <section className="tset-section">
-        <h2 className="tset-section__title">Papers</h2>
+        <h2 className="tset-section__title">Test paper length</h2>
         <div className="tset-grid">
           <FieldRow
-            label="Default paper duration (minutes)"
+            label="Usual length in minutes"
             htmlFor="sd-duration"
-            help="Pre-filled on new test and exam papers."
+            help="Filled in for you on new test and exam papers. You can change it for each paper."
           >
             <input
               id="sd-duration"

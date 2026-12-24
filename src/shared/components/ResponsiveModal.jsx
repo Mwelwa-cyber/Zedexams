@@ -11,8 +11,10 @@ import { useEffect, useRef, useState } from 'react'
 // handled here once instead of per-modal: focus trap, Esc-to-close, body
 // scroll lock, and focus restore to the triggering element on close.
 //
-// Stacks above the checkout modals (z-50/60) on purpose: this shell is used
-// by pop-ups that *lead into* those flows, and must never render under them.
+// Stacks above every studio window (the AI window is z 95) so a pop-up opened
+// from one is never drawn behind it, and below the payment windows it leads to
+// (z 97) and ConfirmDialog (z 100). An `aboveDock` sheet stays at 70: it shares
+// the screen with the teacher's bottom bar, which its rule lifts to 80.
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
 
@@ -102,7 +104,7 @@ export default function ResponsiveModal({
   }, [onClose])
 
   return (
-    <div className="fixed inset-0 z-[70]">
+    <div className={`fixed inset-0 ${aboveDock ? 'z-[70]' : 'z-[96]'}`}>
       <div
         className="absolute inset-0 bg-black/55 backdrop-blur-sm animate-fade-in"
         onClick={() => onClose?.('backdrop')}
@@ -114,6 +116,9 @@ export default function ResponsiveModal({
         aria-modal="true"
         aria-labelledby={labelledBy}
         tabIndex={-1}
+        // Inline, because the app-wide focus ring sets `position: relative` on a
+        // focused element, which moved this sheet to the top of the screen.
+        style={{ position: 'absolute' }}
         className={`absolute inset-x-0 bottom-0 flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-3xl theme-card theme-text shadow-2xl outline-none animate-slide-up
                    sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[80vh] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:animate-scale-in ${
                      wide ? 'sm:w-[min(560px,calc(100vw-32px))]' : 'sm:w-[min(440px,calc(100vw-32px))]'

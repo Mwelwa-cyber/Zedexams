@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useFirestore } from '../../../hooks/useFirestore'
-import {
-  listMyGenerations,
-  summarizeGenerations,
-  titleForGeneration,
-} from '../../../utils/teacherLibraryService'
-import { isExamPaperType, assessmentEditPath } from '../../../shared/utils/paperTaxonomy'
+import { listMyGenerations, summarizeGenerations } from '../../../utils/teacherLibraryService'
+import { resourcesFromLists } from '../../../utils/teacherResources'
+import { resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
 import { buildWeekPrep } from '../../../utils/prepareThisWeek'
 import { buildProfileRecommendations } from '../../../utils/teacherRecommendations'
 import { useTeachingProfile } from '../../teacherSettings'
@@ -23,24 +20,23 @@ import {
 import { getSchoolProfile } from '../../../utils/schoolProfileService'
 import {
   activityFromResources,
+  checklistTitle,
   checklistFromWeekPrep,
   documentsFromResources,
   feedFromState,
   firstNameOf,
   launcherWarningsFromResources,
   initialsOf,
+  isHolidayCalendar,
   lastOpenedFromResources,
   studioSavedCounts,
   teachingDaysLeft,
   termChipLabel,
   recommendationCardsFrom,
+  schoolDayKey,
 } from '../../../shared/utils/dashboardV2Data'
-
-function toMs(t) {
-  if (!t) return 0
-  if (typeof t.toDate === 'function') return t.toDate().getTime()
-  return new Date(t).getTime() || 0
-}
+import { withoutLocked } from '../lib/planLocks'
+import { blocksFromTimetable, buildTodayLessons } from '../lib/todayCore'
 
 /**
  * Fetches + derives the live view model for Teacher Dashboard V2.
@@ -102,36 +98,7 @@ export default function useTeacherDashboardData() {
   }, [currentUser, reloadKey])
 
   // Same normalized resource shape the legacy dashboard used — newest first.
-  const resources = useMemo(() => {
-    const fromGens = generations.map((g) => ({
-      id: g.id,
-      tool: g.tool,
-      subject: g.inputs?.subject || g.output?.header?.subject || '',
-      grade: g.inputs?.grade || g.output?.header?.grade || '',
-      createdAt: toMs(g.createdAt),
-      modifiedAt: 0,
-      title: titleForGeneration(g),
-      to: `/teacher/library/${g.id}`,
-      status: 'ready',
-      questionCount: 0,
-    }))
-    const fromAssessments = assessments.map((a) => {
-      const isExam = isExamPaperType(a.assessmentType)
-      return {
-        id: a.id,
-        tool: 'assessment',
-        subject: a.subject || '',
-        grade: a.grade || a.targetGrade || '',
-        createdAt: toMs(a.createdAt),
-        modifiedAt: toMs(a.updatedAt),
-        title: a.title || a.topic || `Untitled ${isExam ? 'exam' : 'test'} paper`,
-        to: assessmentEditPath(a),
-        status: (typeof a.questionCount === 'number' && a.questionCount > 0) ? 'ready' : 'draft',
-        questionCount: typeof a.questionCount === 'number' ? a.questionCount : 0,
-      }
-    })
-    return [...fromGens, ...fromAssessments].sort((a, b) => b.createdAt - a.createdAt)
-  }, [generations, assessments])
+  const resources = useMemo(() => resourcesFromLists(generations, assessments), [generations, assessments])
 
   // Teaching context (active assignment → subject/grade) for weekly prep +
   // recommendations; mirrors the legacy dashboard's resolution order.
@@ -207,6 +174,24 @@ export default function useTeacherDashboardData() {
     }
   }, [prepCalendar])
 
+  // Today's lessons, from the timetable in Settings. The hour ticks over with
+  // the page's own re-renders (the greeting re-checks the clock each minute).
+  const now = Date.now()
+  const dayKey = schoolDayKey(getActiveTerm()?.term, now)
+  const savedTimetable = userProfile?.timetable
+  const blocks = useMemo(
+    () => blocksFromTimetable(savedTimetable, teachingProfile.assignments),
+    [savedTimetable, teachingProfile.assignments],
+  )
+  const today = teachingProfile.loading ? [] : buildTodayLessons({
+    blocks,
+    assignments: teachingProfile.assignments,
+    dayKey,
+    calendar: prepCalendar,
+    generations,
+    now,
+  })
+
   const librarySummary = useMemo(() => summarizeGenerations(generations), [generations])
 
   const displayName = userProfile?.displayName || currentUser?.displayName || ''
@@ -219,7 +204,6 @@ export default function useTeacherDashboardData() {
     email: userProfile?.email || currentUser?.email || '',
   }), [displayName, userProfile?.email, currentUser?.email])
 
-  const now = Date.now()
   // Both of these carry a `to` into a studio, and a card or a checklist step
   // that opens a studio no longer on offer is an entry point wearing a
   // different hat — the recommendation to "create a worksheet" is exactly as
@@ -231,8 +215,19 @@ export default function useTeacherDashboardData() {
   // looks like an empty one, and would tell a teacher their planned week is
   // not planned. The cards say so instead (libraryError).
   const libraryError = gensError || papersError
-  const recommendationCards = libraryError ? [] : recommendationCardsFrom(filterEntries(recommendations))
-  const checklistItems = gensError ? [] : filterEntries(checklistFromWeekPrep(weekPrep))
+  // The same goes for a list that has not arrived yet (loading), and for a tool
+  // this teacher's plan does not open (withoutLocked).
+  const plan = resolveTeacherPlan(userProfile)
+  const recommendationCards = loading || libraryError
+    ? []
+    : recommendationCardsFrom(withoutLocked(filterEntries(recommendations), plan))
+  const checklistItems = loading || gensError
+    ? []
+    : withoutLocked(filterEntries(checklistFromWeekPrep(weekPrep)), plan)
+  // null until the Teaching Profile has been read; a failed read is not "none".
+  const needsProfile = teachingProfile.loading
+    ? null
+    : !teachingProfile.error && activeAssignments.length === 0
 
   return {
     teacher,
@@ -246,15 +241,19 @@ export default function useTeacherDashboardData() {
         ? prepCalendar.openLabel
         : null,
     },
+    today,
+    needsProfile,
     lastOpened: lastOpenedFromResources(resources, now),
     documents: documentsFromResources(resources, { limit: 5, now }),
-    // Null when either fetch failed — showing a wrong zero is worse than hiding
-    // the counts until retry succeeds.
-    savedCounts: libraryError ? null : studioSavedCounts(librarySummary.byTool, assessments.length),
+    // Null while loading and when either fetch failed — showing a wrong zero is
+    // worse than hiding the counts.
+    savedCounts: loading || libraryError ? null : studioSavedCounts(librarySummary.byTool, assessments.length),
     checklist: checklistItems,
+    checklistTitle: checklistTitle(prepCalendar),
+    holiday: isHolidayCalendar(prepCalendar),
     checklistError: gensError,
     libraryError,
-    feed: feedFromState({ resources, gensError, papersError, now }),
+    feed: loading ? [] : feedFromState({ resources, gensError, papersError, now }),
     launcherWarnings: launcherWarningsFromResources(resources),
     activity: activityFromResources(resources, { limit: 3, now }),
     recommendations: recommendationCards,

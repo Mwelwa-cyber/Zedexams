@@ -9,6 +9,8 @@
 // Run tests: npm run test:planned-teaching-meta
 
 import { teachingDaysInWeek, isNonTeachingDay } from './calendarResolver.js'
+import { studioLabelToKbGrade } from '../shared/utils/curriculumSelectorConstants.js'
+import { toKbSubjectKey } from '../shared/utils/paperTaxonomy.js'
 
 /**
  * Pick the active teaching assignment: the persisted last choice → the profile
@@ -88,17 +90,30 @@ export function pickPlannedDate({ explicitDate = '', forecastDate = '', context 
  * the plan's `meta` (an allowlisted map in the aiGenerations rules), so it needs
  * no rules change. Calendar-derived fields are empty/null when the calendar
  * can't resolve — never guessed. Returns null when there's nothing to record.
+ *
+ * `plan` is the class the plan was really made for: the grade ('Grade 5'), the
+ * subject NAME ('Integrated Science') and the curriculum on the studio's form.
+ * It wins over the teacher's active class, which is only the default the form
+ * opened on; the assignment's id and class name are kept when it is that class.
  */
-export function buildPlannedTeachingMeta({ assignment = null, context = null, plannedDate = '' } = {}) {
+export function buildPlannedTeachingMeta({ assignment = null, context = null, plannedDate = '', plan = null } = {}) {
   const date = plannedDate || ''
+  const planGrade = plan?.grade ? studioLabelToKbGrade(String(plan.grade).trim()) : ''
+  const planSubject = plan?.subject ? toKbSubjectKey(String(plan.subject).trim()) : ''
+  const own = Boolean(assignment) &&
+    (!planGrade || assignment.grade === planGrade) &&
+    (!planSubject || toKbSubjectKey(assignment.subject || '') === planSubject)
+  const planCurriculum = plan?.curriculum
+    ? (plan.curriculum === 'previous' || plan.curriculum === 'obc' ? 'previous' : 'cbc')
+    : ''
   if (!assignment && !date) return null
   const ok = context && context.status === 'ok'
   return {
-    assignmentId: assignment?.id || '',
-    grade: assignment?.grade || '',
-    subject: assignment?.subject || '',
-    className: assignment?.className || '',
-    curriculumType: assignment?.curriculumType || '',
+    assignmentId: own ? assignment.id || '' : '',
+    grade: planGrade || assignment?.grade || '',
+    subject: own ? assignment.subject || '' : planSubject || assignment?.subject || '',
+    className: own ? assignment.className || '' : '',
+    curriculumType: planCurriculum || assignment?.curriculumType || '',
     academicYear: ok ? String(context.academicYear) : '',
     termId: ok ? context.termId : '',
     termNumber: ok ? context.termNumber : null,

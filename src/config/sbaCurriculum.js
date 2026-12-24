@@ -79,14 +79,30 @@ const OBC_API = {
 }
 
 /**
- * Draft id for a per-(subject, grade) SBA sheet (Mark Tracker / Year Planner).
- * Old-curriculum drafts keep their original id so existing sheets survive; the
- * new curriculum adds a `cbc-` segment (its Grade 5 is a different sheet).
+ * Draft id for an SBA sheet (Mark Tracker / Year Planner). Each class and year
+ * has its own sheet, told apart by `sheetId`. The first sheet of a subject and
+ * grade has none, so every id saved before sheets existed still opens.
+ * Old-curriculum drafts keep their original id; the new curriculum adds a
+ * `cbc-` segment (its Grade 5 is a different sheet).
  */
-export function sbaComboDraftId(studioId, curriculum, subject, grade) {
-  return curriculum === SBA_CURRICULUM_CBC ?
+export function sbaComboDraftId(studioId, curriculum, subject, grade, sheetId = '') {
+  const base = curriculum === SBA_CURRICULUM_CBC ?
     `${studioId}-cbc-${subject}-${grade}` :
     `${studioId}-${subject}-${grade}`
+  return sheetId ? `${base}@${sheetId}` : base
+}
+
+/** The reverse: { curriculum, subject, grade, sheetId }, or null. */
+export function parseSbaDraftId(studioId, draftId) {
+  const prefix = `${studioId}-`
+  if (typeof draftId !== 'string' || !draftId.startsWith(prefix)) return null
+  const [combo, sheetId = ''] = draftId.slice(prefix.length).split('@')
+  const curriculum = combo.startsWith('cbc-') ? SBA_CURRICULUM_CBC : SBA_CURRICULUM_OBC
+  const rest = curriculum === SBA_CURRICULUM_CBC ? combo.slice('cbc-'.length) : combo
+  // A subject may hold hyphens; the grade is always the tail.
+  const cut = rest.lastIndexOf('-')
+  if (cut <= 0) return null
+  return { curriculum, subject: rest.slice(0, cut), grade: rest.slice(cut + 1), sheetId }
 }
 
 /** The config API for a curriculum (unknown values fall back to the default). */
@@ -123,4 +139,50 @@ export function sheetFormula(curriculum, totalRef, total) {
   return curriculum === SBA_CURRICULUM_OBC ?
     `IFERROR(MIN(10,ROUND(${totalRef}/${total}*10,0)),0)` :
     `IFERROR(MIN(100,ROUND(${totalRef}/${total}*100,0)),0)`
+}
+
+/* ── The teacher's own class ─────────────────────────────────────────── */
+
+// Teaching Profile subject keys the SBA lists hold under another name.
+const SUBJECT_ALIASES = {
+  cinyanja: 'zambian_language',
+  integrated_science: 'science',
+  environmental_science: 'science',
+  science: 'integrated_science',
+}
+
+/** The SBA subject for a Teaching Profile subject in one curriculum, or ''. */
+export function sbaSubjectFor(curriculum, subject) {
+  const { getSubject } = getSbaCurriculum(curriculum)
+  if (subject && getSubject(subject)) return subject
+  const alias = SUBJECT_ALIASES[subject]
+  return alias && getSubject(alias) ? alias : ''
+}
+
+/**
+ * A class from the Teaching Profile ({ curriculum | curriculumType, grade,
+ * subject, className }) as the SBA pages need it:
+ *   { level: 'primary', curriculum, grade, subject, className }
+ *   { level: 'secondary', curriculum, form, subject, className }
+ * `grade` and `subject` are '' when SBA does not cover them. Null when the class
+ * says nothing useful here (Grades 1 to 3, or no grade at all).
+ */
+export function sbaClassFrom(cls) {
+  const n = Number(String(cls?.grade || '').replace(/^G/i, ''))
+  if (!Number.isInteger(n) || n < 4) return null
+  const type = cls.curriculumType || cls.curriculum
+  const className = String(cls.className || '').trim()
+  if (n >= 8) {
+    // Profile grades 8 to 12 are Forms 1 to 5; SBA is in Forms 2 and 3.
+    return { level: 'secondary', form: n === 9 || n === 10 ? `F${n - 7}` : '', subject: cls.subject || '', className }
+  }
+  const curriculum = type === 'previous' ? SBA_CURRICULUM_OBC : SBA_CURRICULUM_CBC
+  const grade = `G${n}`
+  return {
+    level: 'primary',
+    curriculum,
+    grade: getSbaCurriculum(curriculum).grades.some((g) => g.value === grade) ? grade : '',
+    subject: sbaSubjectFor(curriculum, cls.subject),
+    className,
+  }
 }

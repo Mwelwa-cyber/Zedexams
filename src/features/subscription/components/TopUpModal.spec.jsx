@@ -19,7 +19,7 @@ vi.mock('../../../utils/lenco', () => ({
 import TopUpModal from './TopUpModal'
 
 describe('TopUpModal', () => {
-  it('shows the server advice when a prompt may be live, not a connection error', async () => {
+  it('says it is not sure when a prompt may be live, and checks again instead of failing', async () => {
     initiate.mockRejectedValue(Object.assign(
       new Error('If a prompt appears on your phone, approve it. Otherwise wait a minute, then try again.'),
       { code: 'functions/unavailable', details: { code: 'payment-unclear' } },
@@ -27,7 +27,10 @@ describe('TopUpModal', () => {
     render(<TopUpModal onClose={vi.fn()} />)
     fireEvent.change(screen.getByLabelText('Mobile number'), { target: { value: '0977740465' } })
     fireEvent.click(screen.getByRole('button', { name: 'Pay K25' }))
-    expect(await screen.findByText(/If a prompt appears on your phone, approve it/)).toBeInTheDocument()
+    expect(await screen.findByText('We are not sure your payment started')).toBeInTheDocument()
+    expect(screen.getByText(/you will not pay twice/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Check again' }))
+    expect(initiate).toHaveBeenCalledTimes(2)
     expect(screen.queryByText(/connect to the internet/i)).toBeNull()
   })
 })

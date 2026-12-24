@@ -53,9 +53,18 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LiveGenerationCanvas from '../../../shared/components/LiveGenerationCanvas'
 import { useToast } from '../../../shared/components/Toast'
 import SbaTaskView from '../components/SbaTaskView'
+import { useSbaClass } from '../lib/useSbaClass'
 import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 const MAX_BLOOM = 3
+
+// Teaching Profile subjects that have a secondary SBA scheme.
+const PROFILE_SUBJECTS = {
+  english: 'english',
+  literature_in_english: 'literature_english',
+  zambian_language: 'zambian_languages',
+  cinyanja: 'zambian_languages',
+}
 
 export default function SbaSecondaryStudio() {
   const { currentUser, userProfile, isAdmin } = useAuth()
@@ -86,6 +95,8 @@ export default function SbaSecondaryStudio() {
   const [warning, setWarning] = useState('')
   const [showAnswers, setShowAnswers] = useState(true)
   const [handedOff, setHandedOff] = useState(false)
+  const { teacherClass, classes, context } = useSbaClass()
+  const touchedRef = useRef(false)
   const isMounted = useIsMounted()
   const runRef = useRef(0)
   const toast = useToast()
@@ -137,6 +148,7 @@ export default function SbaSecondaryStudio() {
 
   // Select a slot in the plan: it fills term, type, EoC and marks.
   function pickSlot(col) {
+    touchedRef.current = true
     setForm((f) => ({
       ...f, slotKey: col.key, term: col.term, taskType: col.type, eoc: col.eoc, marks: col.marks,
     }))
@@ -146,7 +158,8 @@ export default function SbaSecondaryStudio() {
   useEffect(() => {
     if (!blueprint) return
     setMarksByKey({})
-    const first = blueprint.columns[0]
+    // The plan's first task in the term school is in, when the plan has one.
+    const first = blueprint.columns.find((c) => c.term === `Term ${context?.termNumber}`) || blueprint.columns[0]
     if (first) {
       setForm((f) => ({
         ...f, slotKey: first.key, term: first.term, taskType: first.type, eoc: first.eoc, marks: first.marks,
@@ -156,6 +169,16 @@ export default function SbaSecondaryStudio() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.subject, form.form])
 
+  // Start on the teacher's own Form and subject, until they change something.
+  useEffect(() => {
+    if (touchedRef.current) return
+    const own = [teacherClass, ...classes].find((c) => c?.form && PROFILE_SUBJECTS[c.subject])
+    if (!own) return
+    const subjectKey = PROFILE_SUBJECTS[own.subject]
+    setForm((f) => (f.form === own.form && f.subject === subjectKey ? f
+      : { ...f, form: own.form, subject: subjectKey, variant: '' }))
+  }, [teacherClass, classes])
+
   // A task type carries its own default EoC.
   function changeTaskType(value) {
     const t = resolveSecondaryTaskType(form.subject, value)
@@ -163,6 +186,7 @@ export default function SbaSecondaryStudio() {
   }
 
   function setSlotMarks(col, raw) {
+    touchedRef.current = true
     const n = Math.max(0, Math.round(Number(raw) || 0))
     setMarksByKey((m) => ({ ...m, [col.key]: n }))
     if (col.key === form.slotKey) set('marks', n)
@@ -242,7 +266,7 @@ export default function SbaSecondaryStudio() {
       return
     }
     const res = lockResult.ok ? lockResult.data : (lockResult.error?.response || {
-      ok: false, error: lockResult.error?.message || 'Generation failed. Please try again.',
+      ok: false, error: lockResult.error?.message || 'We could not make the SBA task. Please try again.',
     })
     if (res.ok && res.data?.status === 'processing') {
       // The lock hook waits for a request already in flight and normally
@@ -253,7 +277,7 @@ export default function SbaSecondaryStudio() {
     }
     if (!res.ok) {
       setStatus('error')
-      setErrorMessage(res.error || 'Generation failed.')
+      setErrorMessage(res.error || 'We could not make the SBA task. Please try again.')
       setErrorDetail(
         [res.code && `code: ${res.code}`, res.rawMessage && `detail: ${res.rawMessage}`]
           .filter(Boolean).join(' · '),
@@ -327,7 +351,7 @@ export default function SbaSecondaryStudio() {
 
         <div className="flex flex-wrap gap-2 mb-4 text-xs">
           <Link to="/teacher/sba" className="studio-btn-ghost">← SBA Hub</Link>
-          <Link to="/teacher/generate/sba" className="studio-btn-ghost">Primary SBA Studio (Grades 5–7) →</Link>
+          <Link to="/teacher/generate/sba" className="studio-btn-ghost">Primary SBA Studio (Grades 4–7) →</Link>
         </div>
 
         <section className="studio-card p-4 mb-4 border-l-4 text-xs space-y-1" style={{ borderLeftColor: '#b45309', ...notesCard }}>
@@ -346,8 +370,8 @@ export default function SbaSecondaryStudio() {
         </section>
 
         <div className="grid lg:grid-cols-5 gap-6">
-          <form onSubmit={onGenerate} className="lg:col-span-2 studio-card p-5 space-y-4 self-start">
-            <div className="grid grid-cols-2 gap-3">
+          <form onSubmit={onGenerate} onChange={() => { touchedRef.current = true }} className="lg:col-span-2 studio-card p-5 space-y-4 self-start">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="studio-label" htmlFor="sec-subject">Subject</label>
                 <select id="sec-subject" value={form.subject} className="studio-input"
@@ -382,7 +406,7 @@ export default function SbaSecondaryStudio() {
                 {taskTypes.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
               </select>
               {currentType && (
-                <p className="text-[11px] mt-1" style={notesCard}>
+                <p className="text-xs mt-1" style={notesCard}>
                   {currentType.mode === 'oral' ? 'Spoken task — marked on an observation sheet.'
                     : currentType.mode === 'project' ? 'Project — marked across its stages.'
                       : currentType.marking === 'criteria_rubric' ? 'Written product — marked against criteria.'
@@ -391,7 +415,7 @@ export default function SbaSecondaryStudio() {
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="studio-label" htmlFor="sec-eoc">Element of Construct</label>
                 <select id="sec-eoc" value={form.eoc} className="studio-input" onChange={(e) => set('eoc', e.target.value)}>
@@ -405,7 +429,7 @@ export default function SbaSecondaryStudio() {
                 </select>
               </div>
             </div>
-            {currentEoc && <p className="text-[11px] -mt-2" style={notesCard}>{currentEoc.title}</p>}
+            {currentEoc && <p className="text-xs -mt-2" style={notesCard}>{currentEoc.title}</p>}
 
             <div>
               <label className="studio-label" htmlFor="sec-marks">Marks for this task</label>
@@ -429,7 +453,7 @@ export default function SbaSecondaryStudio() {
                   return (
                     <button type="button" key={b} aria-pressed={on} onClick={() => toggleBloom(b)}
                       className={on ? 'studio-btn-primary' : 'studio-btn-ghost'}
-                      style={{ fontSize: 11, padding: '4px 10px' }}>
+                      style={{ fontSize: 12, padding: '8px 12px' }}>
                       {b}
                     </button>
                   )
@@ -489,7 +513,7 @@ export default function SbaSecondaryStudio() {
                     {blueprint.focus ? ` · ${blueprint.focus}` : ''}
                   </p>
                   {!blueprint.termsStated && (
-                    <p className="text-[11px] mt-1" style={notesCard}>
+                    <p className="text-xs mt-1" style={notesCard}>
                       The scheme does not say which term each task falls in, or how its marks divide —
                       the spread below is a suggestion you can edit.
                     </p>
@@ -535,23 +559,23 @@ export default function SbaSecondaryStudio() {
                       : `${Math.abs(budget.diff)} mark${Math.abs(budget.diff) === 1 ? '' : 's'} ${budget.status === 'over' ? 'over' : 'short'} of the form's ${budget.total}.`}
                   </p>
                   {coverage.missing.length > 0 && (
-                    <p className="text-[11px] mt-1" style={notesCard}>
+                    <p className="text-xs mt-1" style={notesCard}>
                       Not yet covered in this form: {coverage.missing.join(', ')}. The scheme asks SBA to draw on every
                       Element of Construct across the two years.
                     </p>
                   )}
                   {subject.project && (
-                    <p className="text-[11px] mt-1" style={notesCard}>
+                    <p className="text-xs mt-1" style={notesCard}>
                       Also: {subject.project.label} — {subject.project.marks} marks ({subject.project.years}).
                     </p>
                   )}
                   {subject.notes.length > 0 && (
-                    <ul className="list-disc pl-4 mt-2 text-[11px] space-y-0.5" style={notesCard}>
+                    <ul className="list-disc pl-4 mt-2 text-xs space-y-0.5" style={notesCard}>
                       {subject.notes.map((n) => <li key={n}>{n}</li>)}
                     </ul>
                   )}
                   {subject.discrepancies.length > 0 && (
-                    <ul className="mt-2 text-[11px] space-y-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2">
+                    <ul className="mt-2 text-xs space-y-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2">
                       {subject.discrepancies.map((n) => <li key={n}>{n}</li>)}
                     </ul>
                   )}
@@ -571,12 +595,15 @@ export default function SbaSecondaryStudio() {
                       Show marking scheme
                     </label>
                     <div className="flex gap-2 flex-wrap">
-                      <button type="button" onClick={() => onExport(false)} className="studio-btn-ghost">📄 Learner copy</button>
-                      <button type="button" onClick={() => onExportPdf(false)} className="studio-btn-ghost">📄 Learner copy (.pdf)</button>
-                      <button type="button" onClick={() => onExport(true)} className="studio-btn-primary">📄 Teacher copy (.docx)</button>
-                      <button type="button" onClick={() => onExportPdf(true)} className="studio-btn-ghost">🔑 Teacher copy (.pdf)</button>
+                      <button type="button" onClick={() => onExport(false)} className="studio-btn-ghost">📄 Learner copy (Word)</button>
+                      <button type="button" onClick={() => onExportPdf(false)} className="studio-btn-ghost">📄 Learner copy (PDF)</button>
+                      <button type="button" onClick={() => onExport(true)} className="studio-btn-primary">📄 Teacher copy (Word)</button>
+                      <button type="button" onClick={() => onExportPdf(true)} className="studio-btn-ghost">🔑 Teacher copy (PDF)</button>
                     </div>
                   </div>
+                  <p className="text-xs" style={{ color: 'var(--zt-text-muted)' }}>
+                    To change the wording, download the Word copy and edit it there.
+                  </p>
                   {warning && (
                     <p className="text-xs rounded-lg bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2">{warning}</p>
                   )}
@@ -596,7 +623,7 @@ export default function SbaSecondaryStudio() {
                   title="Setting your SBA task…"
                   subtitle="Scenario, task and marking scheme, the ECZ way."
                   emptyState={
-                    <div className="rounded-xl border border-dashed theme-border bg-white/60 py-16 text-center text-sm" style={notesCard}>
+                    <div className="rounded-xl border border-dashed theme-border py-16 text-center text-sm" style={notesCard}>
                       Pick a task from the plan (or set your own), then generate. Your task appears here.
                     </div>
                   }
@@ -607,7 +634,7 @@ export default function SbaSecondaryStudio() {
                   onSaveToLibrary={saveToLibrary}
                   onContinueEditing={() => setHandedOff(true)}
                   onRetry={() => setStatus('idle')}
-                  continueLabel="Continue to editing & export"
+                  continueLabel="Continue to download"
                 />
               )}
             </div>

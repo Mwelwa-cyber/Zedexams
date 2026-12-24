@@ -5,7 +5,7 @@ import { ChartBarIcon } from '../../../../shared/components/icons'
  * CoveragePanel — collapsible sidebar card showing how much of the syllabus the
  * teacher has planned for the selected grade+subject, the gaps, and a one-tap
  * "plan this next". Driven by useCoverageAnalysis (the parent owns the hook and
- * passes its result in). Matches the TeachingProgressPanel card style.
+ * passes its result in).
  *
  * Props:
  *   grade, subject : current studio selection (panel is hidden until both set)

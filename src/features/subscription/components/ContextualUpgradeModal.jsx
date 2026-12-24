@@ -60,23 +60,25 @@ export default function ContextualUpgradeModal({
         >
           Compare plans
         </button>
-        <span className="flex items-center gap-3">
-          {scenario.footerNote}
-          {/* Mobile-money trust badges — web only (priceLabel is stripped on
-              native, where Google Play is the only payment surface). */}
-          {scenario.planSummary?.priceLabel && (
-            <span className="flex items-center gap-3">
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block h-2.5 w-3.5 rounded-sm bg-[#FFCC00]" aria-hidden="true" />
-                MoMo
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block h-2.5 w-3.5 rounded-sm bg-[#E60012]" aria-hidden="true" />
-                Airtel
-              </span>
+        {/* Mobile-money trust badges — web only (priceLabel is stripped on
+            native, where Google Play is the only payment surface). */}
+        {scenario.planSummary?.priceLabel && (
+          <span className="flex items-center gap-3">
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-2.5 w-3.5 rounded-sm bg-[#FFCC00]" aria-hidden="true" />
+              MoMo
             </span>
-          )}
-        </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-2.5 w-3.5 rounded-sm bg-[#E60012]" aria-hidden="true" />
+              Airtel
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-2.5 w-3.5 rounded-sm bg-[#00A651]" aria-hidden="true" />
+              Zamtel
+            </span>
+          </span>
+        )}
+        {scenario.footerNote && <span className="basis-full">{scenario.footerNote}</span>}
       </div>
     </div>
   )

@@ -1,78 +1,62 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useFirestore } from './useFirestore'
 import { useStudioAvailability } from './useStudioAvailability'
 import { listMyGenerations } from '../utils/teacherLibraryService'
-import { buildReminders, SEEN_REMINDERS_KEY } from '../utils/teacherReminders'
+import { buildReminders } from '../utils/teacherReminders'
 
 /**
- * The brain behind the teacher reminder bell (TeacherTopBar; it also served
- * the mobile TeacherGlassHeader until Phase 6 deleted that dead V1 header).
- * Loads the teacher's generations + quizzes,
- * builds the personalised reminders, and tracks which have been seen
- * (localStorage, per uid). While `open` is true every visible reminder is
- * marked seen — opening the tray clears the badge, the behaviour both bells
- * previously implemented as ~150 duplicated lines each.
+ * The reminders at the top of the teacher's notification panel
+ * (features/teacherShell/components/TeacherNotifications).
+ *
+ * The lists are read only while the panel is open (`enabled`), and nothing is
+ * worked out until they have loaded: `status` is 'idle' | 'loading' | 'ready' |
+ * 'error', and `reminders` is empty in every state but 'ready'.
  */
-export default function useTeacherReminders(currentUser, { open = false, isAdmin = false } = {}) {
-  const { getMyQuizzes } = useFirestore()
+export default function useTeacherReminders(currentUser, { enabled = false, isAdmin = false } = {}) {
+  const { getMyQuizzes, getMyAssessments } = useFirestore()
   const { isAvailable } = useStudioAvailability({ isAdmin })
+  const uid = currentUser?.uid || null
 
-  const [generations, setGenerations] = useState([])
-  const [quizzes, setQuizzes] = useState([])
-  const [seenReminderIds, setSeenReminderIds] = useState(() => new Set())
+  // { uid, status, generations, papers, quizzes } — tagged with whose lists
+  // they are, so a change of account never shows the last teacher's reminders.
+  const [loaded, setLoaded] = useState(null)
+  const [attempt, setAttempt] = useState(0)
+  const retry = useCallback(() => setAttempt((n) => n + 1), [])
 
   useEffect(() => {
-    if (!currentUser) return
+    if (!enabled || !uid) return undefined
     let cancelled = false
+    setLoaded((prev) => (prev?.uid === uid && prev.status === 'ready' ? prev : { uid, status: 'loading' }))
     Promise.all([
-      listMyGenerations({ uid: currentUser.uid }).catch(() => []),
-      getMyQuizzes(currentUser.uid).catch(() => []),
+      listMyGenerations({ uid }),
+      getMyAssessments(uid),
+      // Only an admin can finish a draft quiz, so only an admin's are read.
+      isAdmin ? getMyQuizzes(uid) : [],
     ])
-      .then(([g, q]) => {
-        if (cancelled) return
-        setGenerations(g || [])
-        setQuizzes(q || [])
+      .then(([generations, papers, quizzes]) => {
+        if (!cancelled) setLoaded({ uid, status: 'ready', generations, papers, quizzes })
       })
-      .catch((err) => console.error('useTeacherReminders load:', err))
+      .catch((err) => {
+        console.error('useTeacherReminders load:', err)
+        if (!cancelled) setLoaded({ uid, status: 'error' })
+      })
     return () => { cancelled = true }
-  }, [currentUser, getMyQuizzes])
+  }, [enabled, uid, isAdmin, attempt, getMyQuizzes, getMyAssessments])
 
+  const mine = loaded?.uid === uid ? loaded : null
+  const status = mine?.status || 'idle'
   const reminders = useMemo(
-    () => buildReminders({ generations, quizzes, isAvailable, isAdmin }),
-    [generations, quizzes, isAvailable, isAdmin],
+    () => (mine?.status === 'ready'
+      ? buildReminders({
+        generations: mine.generations || [],
+        papers: mine.papers || [],
+        quizzes: mine.quizzes || [],
+        isAvailable,
+        isAdmin,
+      })
+      : []),
+    [mine, isAvailable, isAdmin],
   )
 
-  useEffect(() => {
-    if (!currentUser) {
-      setSeenReminderIds(new Set())
-      return
-    }
-    try {
-      const raw = localStorage.getItem(SEEN_REMINDERS_KEY(currentUser.uid))
-      setSeenReminderIds(raw ? new Set(JSON.parse(raw)) : new Set())
-    } catch {
-      setSeenReminderIds(new Set())
-    }
-  }, [currentUser])
-
-  useEffect(() => {
-    if (!open || !currentUser || reminders.length === 0) return
-    let changed = false
-    const next = new Set(seenReminderIds)
-    for (const r of reminders) {
-      if (!next.has(r.id)) { next.add(r.id); changed = true }
-    }
-    if (!changed) return
-    setSeenReminderIds(next)
-    try {
-      localStorage.setItem(SEEN_REMINDERS_KEY(currentUser.uid), JSON.stringify([...next]))
-    } catch { /* localStorage unavailable; badge resets on refresh */ }
-  }, [open, reminders, currentUser, seenReminderIds])
-
-  const unreadCount = reminders.reduce(
-    (n, r) => (seenReminderIds.has(r.id) ? n : n + 1),
-    0,
-  )
-
-  return { reminders, unreadCount }
+  return { reminders, status, retry }
 }

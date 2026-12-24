@@ -43,8 +43,8 @@ function existingLessonNote(lessons, generateState, planningMode) {
   const have = lessons.length === 1 ? `Lesson ${lastNumber}` : `${lessons.length} lessons`
   const next = Number(generateState?.nextLessonNumber) || null
   const will = generateState?.action === 'create-next' && next
-    ? `Generating makes Lesson ${next}.`
-    : 'When you generate, you choose whether to make the next lesson or a copy.'
+    ? `This makes Lesson ${next}.`
+    : 'You can make the next lesson or make one again. You choose after pressing the button.'
   return { have, will, lastNumber }
 }
 
@@ -65,6 +65,9 @@ function existingLessonNote(lessons, generateState, planningMode) {
  *   lessonMemory  : { lessons, subtopicName, onOpenLesson } — saved lessons for
  *                   the chosen subtopic
  *   generateState : generateButtonState() — what Generate will do next
+ *   series        : seriesTarget() plus { lessons, written } while planning a
+ *                   series, else null
+ *   onPickSeriesLesson : (lessonNumber) => void
  *   onUpdateFormat / onUpdateAdvanced / onUpdateSection / onUpdateMedium :
  *                   the format setters, handed straight to FormatOptionsStep
  */
@@ -75,6 +78,8 @@ export function ReviewGenerateStep({
   onViewPlan,
   lessonMemory = {},
   generateState = null,
+  series = null,
+  onPickSeriesLesson,
   onUpdateFormat,
   onUpdateAdvanced,
   onUpdateSection,
@@ -116,6 +121,13 @@ export function ReviewGenerateStep({
       ? `${outcomeCount} specific outcome${outcomeCount === 1 ? '' : 's'}`
       : ''
 
+  const seriesNote = !series?.total ? ''
+    : series.number == null
+      ? `All ${series.total} lessons have a plan. Choose one to make again.`
+      : series.hasPlan
+        ? `This makes Lesson ${series.number} again. The old plan stays in My Library.`
+        : `This makes Lesson ${series.number} of ${series.total}${series.title ? `: ${series.title}` : ''}.`
+
   const note = existingLessonNote(lessonMemory.lessons, generateState, planningMode)
   const lastLesson = note ? lessonMemory.lessons[lessonMemory.lessons.length - 1] : null
 
@@ -128,7 +140,7 @@ export function ReviewGenerateStep({
           className="lps-btn-ghost w-full min-h-[48px] px-4 text-[13px]"
         >
           <Eye size={18} aria-hidden="true" />
-          {generating ? 'View generation progress' : 'View the plan you already generated'}
+          {generating ? 'See your plan being written' : 'Open the plan you made'}
         </button>
       )}
 
@@ -155,6 +167,32 @@ export function ReviewGenerateStep({
         lessonMedium={lessonDetails.medium}
         curriculumMode={curriculumMode ?? 'cbc'}
       />
+
+      {seriesNote && (
+        <div
+          role="note"
+          data-testid="series-lesson-note"
+          className="flex flex-col gap-3 rounded-2xl border-2 border-line bg-card px-4 py-3 text-[14px] leading-snug text-ink sm:flex-row sm:items-center"
+        >
+          <span className="min-w-0 flex-1 font-semibold">{seriesNote}</span>
+          <select
+            aria-label="Lesson to make"
+            value={series.number ?? ''}
+            onChange={(e) => onPickSeriesLesson?.(Number(e.target.value) || null)}
+            className="min-h-[44px] w-full rounded-xl px-3 text-[14px] font-semibold sm:w-auto sm:max-w-[260px]"
+          >
+            {series.number == null && <option value="">Choose a lesson</option>}
+            {series.lessons.map((lesson) => {
+              const n = Number(lesson.lessonNumber)
+              return (
+                <option key={n} value={n}>
+                  Lesson {n}{lesson.title ? `: ${lesson.title}` : ''}{series.written.includes(n) ? ' (has a plan)' : ''}
+                </option>
+              )
+            })}
+          </select>
+        </div>
+      )}
 
       {note && (
         <div

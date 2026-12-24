@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import TimetablePanel from './TimetablePanel'
@@ -92,6 +92,7 @@ function renderPanel() {
 describe('TimetablePanel (My Teaching Timetable)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    window.localStorage.clear()
     auth.userProfile = { timetable: V2_DOC }
     profile.assignments = [A_ENG, A_LIT]
   })
@@ -99,11 +100,62 @@ describe('TimetablePanel (My Teaching Timetable)', () => {
   it('renders the renamed page with workload figures computed from blocks', () => {
     renderPanel()
     expect(screen.getByRole('heading', { name: 'My Teaching Timetable' })).toBeInTheDocument()
-    expect(screen.getByText('Your weekly teaching schedule, workload and assignment coverage')).toBeInTheDocument()
+    expect(screen.getByText('Your lessons for the week')).toBeInTheDocument()
     // Assigned 6+4=10; scheduled 2 (double) + 1 = 3; teaching time 80+30 min.
     expect(screen.getByText('10 periods')).toBeInTheDocument()
     expect(screen.getByText('3 periods')).toBeInTheDocument()
     expect(screen.getByText('1 h 50 min')).toBeInTheDocument()
+  })
+
+  it('puts the week above the numbers', () => {
+    renderPanel()
+    const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(titles.indexOf('Weekly teaching timetable')).toBeLessThan(titles.indexOf('Weekly workload'))
+    expect(titles.indexOf('Weekly teaching timetable')).toBeLessThan(titles.indexOf('Assignment coverage'))
+  })
+
+  it('names a period from its assignment when no label was saved, with no "manual" badge', () => {
+    const [manual, linked] = V2_DOC.scheduleBlocks
+    auth.userProfile = {
+      timetable: { ...V2_DOC, scheduleBlocks: [{ ...manual, snapshot: { label: '' } }, linked] },
+    }
+    renderPanel()
+    const week = screen.getByRole('region', { name: /days across the top/i })
+    expect(within(week).getByText('Grade 5 · English · Grade 5 Blue')).toBeInTheDocument()
+    expect(within(week).queryByText('Teaching period')).toBeNull()
+    expect(screen.queryByText(/Manually scheduled/)).toBeNull()
+    // A linked one still says so: it cannot be changed here.
+    expect(within(week).getByText(/Linked from Class Timetable/)).toBeInTheDocument()
+  })
+
+  describe('on a phone', () => {
+    const realMatchMedia = window.matchMedia
+    beforeEach(() => {
+      window.matchMedia = (query) => ({
+        matches: query.includes('max-width: 767px'), media: query,
+        addEventListener: () => {}, removeEventListener: () => {},
+      })
+    })
+    afterEach(() => { window.matchMedia = realMatchMedia; vi.useRealTimers() })
+
+    it('opens on today, and looking at another view is not a change to save', () => {
+      vi.useFakeTimers({ now: new Date('2027-01-19T23:30:00Z'), toFake: ['Date'] }) // Wednesday in Zambia
+      const { unmount } = renderPanel()
+      expect(screen.getByRole('tab', { name: 'Daily view' })).toHaveAttribute('aria-selected', 'true')
+      expect(screen.getByRole('tab', { name: 'Wednesday' })).toHaveAttribute('aria-selected', 'true')
+      fireEvent.click(screen.getByRole('tab', { name: 'List view' }))
+      expect(screen.queryByRole('button', { name: 'Save Changes' })).toBeNull()
+      // The device remembers it.
+      unmount()
+      renderPanel()
+      expect(screen.getByRole('tab', { name: 'List view' })).toHaveAttribute('aria-selected', 'true')
+    })
+
+    it('opens on Monday at the weekend', () => {
+      vi.useFakeTimers({ now: new Date('2027-01-23T10:00:00Z'), toFake: ['Date'] })
+      renderPanel()
+      expect(screen.getByRole('tab', { name: 'Monday' })).toHaveAttribute('aria-selected', 'true')
+    })
   })
 
   it('shows per-assignment coverage with remaining counts and statuses', () => {

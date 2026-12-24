@@ -64,6 +64,8 @@ function readDismissed() {
 
 export default function SbaWorkflowNote({ current, curriculum }) {
   const [dismissed, setDismissed] = useState(readDismissed)
+  // Phones show one line until it is opened; from 768px it is always open.
+  const [open, setOpen] = useState(false)
   if (dismissed) return null
 
   function dismiss() {
@@ -80,7 +82,13 @@ export default function SbaWorkflowNote({ current, curriculum }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-black theme-text">New to SBA? Here’s the workflow</h2>
-          <p className="text-xs mt-1" style={{ color: 'var(--zt-text-muted)' }}>
+          <button
+            type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="sba-workflow-steps"
+            className="md:hidden min-h-[44px] text-sm font-bold underline"
+          >
+            {open ? 'Hide the steps' : 'Show the steps'}
+          </button>
+          <p className={`${open ? '' : 'hidden md:block'} text-xs mt-1`} style={{ color: 'var(--zt-text-muted)' }}>
             {curriculum !== SBA_CURRICULUM_CBC ? (
               <>
                 School Based Assessment runs across <strong>Grades 5–7</strong> and is <strong>30% of the final Grade 7 mark</strong>
@@ -106,7 +114,7 @@ export default function SbaWorkflowNote({ current, curriculum }) {
         </button>
       </div>
 
-      <ol className="grid sm:grid-cols-3 gap-2 mt-3">
+      <ol id="sba-workflow-steps" className={`${open ? 'grid' : 'hidden md:grid'} sm:grid-cols-3 gap-2 mt-3`}>
         {SBA_WORKFLOW_STEPS.map((step, i) => {
           const isCurrent = step.id === current
           return (
@@ -114,20 +122,19 @@ export default function SbaWorkflowNote({ current, curriculum }) {
               <Link
                 to={curriculum ? withSbaCurriculum(step.to, curriculum) : step.to}
                 aria-current={isCurrent ? 'page' : undefined}
-                className={`block h-full rounded-xl border p-3 transition-colors ${
-                  isCurrent
-                    ? 'border-cyan-400 bg-cyan-50/70'
-                    : 'theme-border bg-white/60 hover:bg-white'
-                }`}
+                className="block h-full rounded-xl border p-3"
+                style={isCurrent
+                  ? { background: 'var(--zt-banner-bg)', borderColor: 'var(--zt-accent)' }
+                  : { background: 'var(--zt-card)', borderColor: 'var(--zt-line)' }}
               >
                 <div className="flex items-center gap-2">
                   <span aria-hidden="true">{step.emoji}</span>
                   <span className="text-xs font-black theme-text">{i + 1}. {step.title}</span>
                   {isCurrent && (
-                    <span className="ml-auto text-[10px] font-black uppercase tracking-wide text-cyan-700">You’re here</span>
+                    <span className="ml-auto text-xs font-black" style={{ color: 'var(--zt-accent-text)' }}>You’re here</span>
                   )}
                 </div>
-                <p className="text-[11px] mt-1 leading-snug" style={{ color: 'var(--zt-text-muted)' }}>{step.desc}</p>
+                <p className="text-xs mt-1 leading-snug" style={{ color: 'var(--zt-text-muted)' }}>{step.desc}</p>
               </Link>
             </li>
           )

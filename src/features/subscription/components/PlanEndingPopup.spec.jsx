@@ -212,6 +212,20 @@ describe('a teacher whose plan or trial has ended (2026-12-23)', () => {
     expect(lastLocation.state).toEqual({ planId: 'pro_monthly' })
   })
 
+  it('is told on a new phone too, but a plan that is only ending soon still waits', () => {
+    // First visit on this device: inside the new-account wait.
+    interruptionBudget.hydrate({ sessions: 1, firstSeenAt: new Date().toISOString() })
+    mockProfile = teacher({ teacherPlanExpiresAt: ago(3) })
+    const ended = renderAt('/teacher')
+    expect(screen.getByRole('dialog')).toHaveTextContent('Your Pro plan has ended')
+    ended.unmount()
+    interruptionBudget.__reset({ appOpenAt: Date.now() - 60_000 })
+    interruptionBudget.hydrate({ sessions: 1, firstSeenAt: new Date().toISOString() })
+    mockProfile = teacher({ teacherPlanExpiresAt: new Date(Date.now() + DAY) })
+    renderAt('/teacher')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('never opens over a page being filled in', () => {
     settleBudget()
     mockProfile = teacher({ teacherPlanExpiresAt: ago(3) })

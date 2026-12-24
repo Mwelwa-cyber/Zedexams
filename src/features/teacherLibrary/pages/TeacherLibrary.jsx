@@ -9,6 +9,7 @@ import {
   listMyGenerationsFromDevice,
   listOlderGenerations,
   titleForGeneration,
+  toolLabel,
   bucketIntoTree,
   librarySectionForGeneration,
   libraryTypeForGeneration,
@@ -31,7 +32,9 @@ import { STUDIOS, STUDIO_BY_ID, creatableStudios } from '../../../lib/library/st
 import { NEUTRAL_TINT, studioIcon, studioTint } from '../lib/studioPresentation'
 import { assessmentLibraryGrade, classifyForLibrary, resolveFiledLibrary } from '../../../utils/libraryClassification'
 import { isAssessmentDeleted } from '../../../utils/assessmentDeletion'
-import { cardMetaLine, numberedTitles } from '../lib/libraryCardLabels'
+import { cardMetaLine, classSubjectLabel, numberedTitles, toMillis } from '../lib/libraryCardLabels'
+import { searchLibrary } from '../lib/librarySearch'
+import { countLeaves, skipSingleSteps } from '../lib/folderSteps'
 import { getCachedLibrary, refileCachedItem, setCachedLibrary, withOlderDocuments } from '../lib/libraryCache'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Icon from '../../../shared/components/Icon'
@@ -254,7 +257,6 @@ export default function TeacherLibrary() {
   // The global search in TeacherTopBar lands here as /teacher/library?q=…
   // Seed the search box from the URL and re-sync whenever the param
   // changes (e.g. a second top-bar search while already on this page).
-  // Local typing deliberately does NOT write back to the URL.
   const urlQuery = searchParams.get('q') || ''
   const [query, setQuery] = useState(urlQuery)
   const lastUrlQuery = useRef(urlQuery)
@@ -393,7 +395,11 @@ export default function TeacherLibrary() {
   }
 
   /* ── Selection helpers ─────────────────────────────────────── */
-  function setStep(updates) {
+  // Open a folder. A following step that holds only one filled folder is
+  // opened too, so a teacher with one class is not asked five times.
+  function setStep(picked) {
+    const chosen = { ...sel, ...picked }
+    const updates = skipSingleSteps(tree, chosen, LIBRARY_SECTION_BY_ID[chosen.type])
     const next = new URLSearchParams(searchParams)
     for (const k of Object.keys(updates)) {
       const v = updates[k]
@@ -476,34 +482,49 @@ export default function TeacherLibrary() {
 
   const totalSaved = allRows.length
 
-  // Most recently created item across studios — powers the
-  // "Continue editing" strip on the landing view.
-  const recentItem = useMemo(() => {
-    let best = null
-    let bestMs = -1
-    for (const r of allRows) {
-      const ts = r.createdAt
-      const ms = typeof ts?.toMillis === 'function' ? ts.toMillis()
-        : ts?.seconds ? ts.seconds * 1000
-        : ts ? new Date(ts).getTime() : 0
-      if (Number.isFinite(ms) && ms > bestMs) { bestMs = ms; best = r }
-    }
-    return best
-  }, [allRows])
+  // The newest documents of every type, for the list above the folders.
+  const latest = useMemo(
+    () => [...allRows].sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt)).slice(0, LATEST_COUNT),
+    [allRows],
+  )
 
   /* ── Search across the whole library ───────────────────────── */
   const debouncedQuery = useDebouncedValue(query, 200)
   const trimmedQuery = debouncedQuery.trim()
   const searchRows = useMemo(() => {
     if (!trimmedQuery) return []
-    const needle = trimmedQuery.toLowerCase()
-    return allRows.filter((r) => {
-      if (typeFilter && libraryTypeForGeneration(r) !== typeFilter) return false
-      const title = String(r.__title || titleForGeneration(r)).toLowerCase()
-      const path = String(r.library?.path || '').toLowerCase()
-      return title.includes(needle) || path.includes(needle)
+    const inFolder = typeFilter ? allRows.filter((r) => libraryTypeForGeneration(r) === typeFilter) : allRows
+    return searchLibrary(inFolder, trimmedQuery, {
+      title: (r) => r.__title || titleForGeneration(r),
+      about: (r) => [
+        toolLabel(r.tool), librarySectionForGeneration(r)?.label, classSubjectLabel(r),
+        r.inputs?.grade, r.inputs?.topic, r.inputs?.subtopic, r.output?.header?.className,
+        r.output?.header?.topic, r.output?.header?.subtopic, r.meta?.topic, r.meta?.subtopic,
+        r.library?.gradeForm, r.library?.subject, r.library?.term, r.library?.path,
+      ],
+      time: (r) => toMillis(r.createdAt),
     })
   }, [trimmedQuery, typeFilter, allRows])
+
+  // Keep the settled search in the address (no new history entry), so coming
+  // back from a document shows the same results.
+  useEffect(() => {
+    if (trimmedQuery === urlQuery.trim()) return
+    lastUrlQuery.current = trimmedQuery
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (trimmedQuery) next.set('q', trimmedQuery)
+      else next.delete('q')
+      return next
+    }, { replace: true })
+  // Only a change in what was typed writes the address.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trimmedQuery])
+
+  function clearSearch() {
+    setQuery('')
+    setTypeFilter('')
+  }
 
   /* ── Resolve the current step into a body + heading ────────── */
   const crumbs = status === 'ready' ? buildCrumbs(sel) : []
@@ -519,80 +540,35 @@ export default function TeacherLibrary() {
     body = <ErrorState message={errorMessage} onRetry={() => setReloadKey((k) => k + 1)} />
   } else if (trimmedQuery) {
     subtitle = `${searchRows.length} result${searchRows.length === 1 ? '' : 's'} for “${trimmedQuery}”`
-    body = <SearchResults rows={searchRows} onMove={(row, sec) => setMoving({ row, section: sec })} />
+    body = <SearchResults rows={searchRows} onClear={clearSearch} onMove={(row, sec) => setMoving({ row, section: sec })} />
   } else if (!sel.type) {
     subtitle = hasOlder
       ? `Your newest ${totalSaved} saved items across all studios`
       : `${totalSaved} saved item${totalSaved === 1 ? '' : 's'} across all studios`
     body = (
       <>
-        {recentItem && <RecentStrip item={recentItem} />}
+        {latest.length > 0 && <LatestDocuments items={latest} />}
         <SectionPicker tree={tree} onPick={(t) => setStep({ type: t })} />
       </>
     )
   } else if (!section) {
     body = <ErrorState message={`Unknown library section: ${sel.type}`} />
-  } else if (!sel.syllabus) {
-    subtitle = section.label
-    body = (
-      <SyllabusPicker
-        tree={tree[sel.type] || {}}
-        palette={palette}
-        onPick={(s) => setStep({ syllabus: s })}
-      />
-    )
-  } else if (!sel.grade) {
-    subtitle = `${section.label} · ${sel.syllabus}`
-    body = (
-      <GradeFormPicker
-        syllabus={sel.syllabus}
-        subTree={(tree[sel.type] || {})[sel.syllabus] || {}}
-        palette={palette}
-        onPick={(g) => setStep({ grade: g })}
-      />
-    )
-  } else if (section.hasTerm && !sel.term) {
-    subtitle = `${section.label} · ${sel.syllabus} · ${sel.grade}`
-    body = (
-      <TermPicker
-        subTree={((tree[sel.type] || {})[sel.syllabus] || {})[sel.grade] || {}}
-        palette={palette}
-        onPick={(t) => setStep({ term: t })}
-      />
-    )
-  } else if (!sel.subject) {
-    const branch = section.hasTerm
-      ? (((tree[sel.type] || {})[sel.syllabus] || {})[sel.grade] || {})[sel.term] || {}
-      : ((tree[sel.type] || {})[sel.syllabus] || {})[sel.grade] || {}
-    subtitle = [section.label, sel.syllabus, sel.grade, section.hasTerm && sel.term].filter(Boolean).join(' · ')
-    body = (
-      <SubjectPicker
-        syllabus={sel.syllabus}
-        gradeForm={sel.grade}
-        subTree={branch}
-        palette={palette}
-        onPick={(s) => setStep({ subject: s })}
-      />
-    )
-  } else if (section.hasAssessmentType && !sel.assess) {
-    const branch = (((((tree[sel.type] || {})[sel.syllabus] || {})[sel.grade] || {})[sel.term] || {})[sel.subject]) || {}
-    subtitle = [section.label, sel.syllabus, sel.grade, sel.term, sel.subject].filter(Boolean).join(' · ')
-    body = (
-      <AssessmentTypePicker
-        syllabus={sel.syllabus}
-        gradeForm={sel.grade}
-        subTree={branch}
-        palette={palette}
-        onPick={(t) => setStep({ assess: t })}
-      />
-    )
   } else {
-    const leaf = readLeaf(tree, sel)
+    const step = currentStep(tree, sel, section)
     subtitle = [section.label, sel.syllabus, sel.grade, section.hasTerm && sel.term, sel.subject, section.hasAssessmentType && labelForAssessment(sel.syllabus, sel.grade, sel.assess)]
       .filter(Boolean).join(' · ')
-    body = (
+    body = step ? (
+      <FolderStep
+        key={subtitle}
+        options={step.options}
+        branch={step.branch}
+        palette={palette}
+        onPick={(value) => setStep({ [step.key]: value })}
+        emptyText={section.emptyHint || 'Nothing saved here yet.'}
+      />
+    ) : (
       <DocumentList
-        items={leaf}
+        items={readLeaf(tree, sel)}
         section={section}
         onMove={(row, sec) => setMoving({ row, section: sec })}
       />
@@ -665,7 +641,7 @@ function TopBar({ query, onQueryChange, filtersOpen, onToggleFilters, typeFilter
             type="search"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            placeholder="Search lessons, notes, assessments..."
+            placeholder="Search, for example: grade 5 fractions"
             aria-label="Search your library"
             className="w-full rounded-full outline-none transition-shadow focus:shadow-md"
             style={{
@@ -867,39 +843,56 @@ function PageHeading({ subtitle, crumbs, onCrumb, section }) {
   )
 }
 
-/* ── Recent strip ──────────────────────────────────────────────── */
+/* ── Latest documents ──────────────────────────────────────────── */
 
-function RecentStrip({ item }) {
-  const title = item.__title || titleForGeneration(item)
-  const to = item.__linkTo || `/teacher/library/${item.id}`
+const LATEST_COUNT = 10
+const LATEST_ON_PHONE = 5
+
+function LatestDocuments({ items }) {
+  const [all, setAll] = useState(false)
+  const titles = numberedTitles(items, (item) => item.__title || titleForGeneration(item))
   return (
-    <Link
-      to={to}
-      className="flex items-center gap-3 mb-6 no-underline rounded-2xl transition-transform hover:-translate-y-0.5"
-      style={{
-        background: COLORS.card,
-        border: `1px solid ${COLORS.border}`,
-        boxShadow: '0 4px 12px rgba(14,42,50,.05)',
-        padding: '12px 16px',
-        color: COLORS.ink,
-      }}
-    >
-      <span
-        className="grid place-items-center flex-shrink-0 rounded-full"
-        style={{ width: 36, height: 36, background: '#fff1e7', color: COLORS.orange }}
-      >
-        <Icon as={Clock} size="sm" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block" style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase', color: COLORS.faint }}>
-          Continue editing
-        </span>
-        <span className="block truncate" style={{ fontSize: 14, fontWeight: 700 }}>
-          {title}
-        </span>
-      </span>
-      <Icon as={ChevronRight} size="sm" style={{ color: COLORS.faint, flexShrink: 0 }} />
-    </Link>
+    <section aria-labelledby="library-latest" className="mb-7">
+      <h2 id="library-latest" style={{ fontSize: 16, fontWeight: 800, color: COLORS.ink, margin: '0 0 8px' }}>
+        Latest documents
+      </h2>
+      <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 list-none m-0 p-0">
+        {items.map((item, i) => {
+          const meta = [toolLabel(item.tool), cardMetaLine(item)].filter(Boolean).join(' · ')
+          return (
+            <li key={item.id} className={!all && i >= LATEST_ON_PHONE ? 'hidden md:block' : ''}>
+              <Link
+                to={item.__linkTo || `/teacher/library/${item.id}`}
+                className="flex min-h-[52px] items-center gap-3 rounded-xl px-3 py-2 no-underline"
+                style={{ background: COLORS.card, border: `1px solid ${COLORS.border}`, color: COLORS.ink }}
+              >
+                <span
+                  className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-full"
+                  style={{ background: paletteFor(libraryTypeForGeneration(item)).to, color: COLORS.onPastel }}
+                >
+                  <Icon as={TOOL_ICON[item.tool] || iconFor(libraryTypeForGeneration(item))} size="sm" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-2" style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.3 }}>{titles.get(item.id)}</span>
+                  <span className="block truncate" style={{ fontSize: 12, color: COLORS.inkSoft }}>{meta}</span>
+                </span>
+                <Icon as={ChevronRight} size="sm" style={{ color: COLORS.faint, flexShrink: 0 }} />
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+      {items.length > LATEST_ON_PHONE && (
+        <button
+          type="button"
+          onClick={() => setAll((v) => !v)}
+          className="md:hidden min-h-[44px] px-1 text-sm font-bold underline"
+          style={{ color: COLORS.ink, background: 'none', border: 'none' }}
+        >
+          {all ? 'Show fewer' : `Show ${items.length - LATEST_ON_PHONE} more`}
+        </button>
+      )}
+    </section>
   )
 }
 
@@ -929,137 +922,48 @@ function SectionPicker({ tree, onPick }) {
   )
 }
 
-function SyllabusPicker({ tree, palette, onPick }) {
-  const extras = extraKeys(tree, SYLLABUS_OPTIONS.map((o) => o.value))
+/**
+ * One folder step: the folders that hold something, then (behind a button) the
+ * empty ones. `key` it by the step's place so the button starts again.
+ */
+function FolderStep({ options, branch, palette, onPick, emptyText }) {
+  const [showAll, setShowAll] = useState(false)
+  const folders = options.map((o) => ({ ...o, count: countLeaves(branch[o.value]) }))
+  const extras = extraKeys(branch, options.map((o) => o.value))
+  const empty = folders.filter((f) => f.count === 0).length
+  const shown = showAll ? folders : folders.filter((f) => f.count > 0)
   return (
-    <div className={FOLDER_GRID_CLASS}>
-      {SYLLABUS_OPTIONS.map((opt) => {
-        const branch = tree[opt.value] || {}
-        const count = countLeaves(branch)
-        return (
-          <FolderCard
-            key={opt.value}
-            icon={SYLLABUS_ICON[opt.value] || BookOpen}
-            palette={palette}
-            title={opt.label}
-            subtitle={count > 0 ? `${count} item${count === 1 ? '' : 's'}` : 'Empty'}
-            onClick={() => onPick(opt.value)}
-          />
-        )
-      })}
-      {extras.map((k) => (
-        <OrphanFolder key={k} label={k} count={countLeaves(tree[k])} onClick={() => onPick(k)} />
-      ))}
-    </div>
-  )
-}
-
-function GradeFormPicker({ syllabus, subTree, palette, onPick }) {
-  const grades = getActiveGradeForms(syllabus)
-  const extras = extraKeys(subTree, grades.map((g) => g.value))
-  return (
-    <div className={FOLDER_GRID_CLASS}>
-      {grades.map((g) => {
-        const branch = subTree[g.value] || {}
-        const count = countLeaves(branch)
-        return (
-          <FolderCard
-            key={g.value}
-            icon={gradeFormIcon(g.value)}
-            palette={palette}
-            title={g.label}
-            subtitle={count > 0 ? `${count} item${count === 1 ? '' : 's'}` : 'Empty'}
-            onClick={() => onPick(g.value)}
-          />
-        )
-      })}
-      {extras.map((k) => (
-        <OrphanFolder key={k} label={k} count={countLeaves(subTree[k])} onClick={() => onPick(k)} />
-      ))}
-      {grades.length === 0 && extras.length === 0 && (
-        <EmptyHint text={`No grades configured for ${syllabus} yet.`} />
+    <>
+      {shown.length + extras.length === 0
+        ? <EmptyHint text={emptyText} />
+        : (
+          <div className={FOLDER_GRID_CLASS}>
+            {shown.map((f) => (
+              <FolderCard
+                key={f.value}
+                icon={f.icon}
+                palette={palette}
+                title={f.label}
+                subtitle={f.count > 0 ? `${f.count} item${f.count === 1 ? '' : 's'}` : 'Empty'}
+                onClick={() => onPick(f.value)}
+              />
+            ))}
+            {extras.map((k) => (
+              <OrphanFolder key={k} label={k} count={countLeaves(branch[k])} onClick={() => onPick(k)} />
+            ))}
+          </div>
+        )}
+      {empty > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          className="mt-4 min-h-[44px] rounded-full px-4 text-sm font-bold"
+          style={{ background: COLORS.card, border: `1px solid ${COLORS.border}`, color: COLORS.ink }}
+        >
+          {showAll ? 'Hide empty folders' : 'Show all folders'}
+        </button>
       )}
-    </div>
-  )
-}
-
-function TermPicker({ subTree, palette, onPick }) {
-  const extras = extraKeys(subTree, TERMS.map((t) => t.value))
-  return (
-    <div className={FOLDER_GRID_CLASS}>
-      {TERMS.map((t) => {
-        const branch = subTree[t.value] || {}
-        const count = countLeaves(branch)
-        return (
-          <FolderCard
-            key={t.value}
-            icon={TERM_ICON[t.value] || CalendarDays}
-            palette={palette}
-            title={t.label}
-            subtitle={count > 0 ? `${count} item${count === 1 ? '' : 's'}` : 'Empty'}
-            onClick={() => onPick(t.value)}
-          />
-        )
-      })}
-      {extras.map((k) => (
-        <OrphanFolder key={k} label={k} count={countLeaves(subTree[k])} onClick={() => onPick(k)} />
-      ))}
-    </div>
-  )
-}
-
-function SubjectPicker({ syllabus, gradeForm, subTree, palette, onPick }) {
-  const subjects = getSubjectsForGradeForm(syllabus, gradeForm)
-  const extras = extraKeys(subTree, subjects)
-  if (subjects.length === 0 && extras.length === 0) {
-    return <EmptyHint text={`Subjects for ${syllabus} ${gradeForm} are not configured yet.`} />
-  }
-  return (
-    <div className={FOLDER_GRID_CLASS}>
-      {subjects.map((s) => {
-        const branch = subTree[s] || {}
-        const count = countLeaves(branch)
-        return (
-          <FolderCard
-            key={s}
-            icon={subjectIcon(s)}
-            palette={palette}
-            title={s}
-            subtitle={count > 0 ? `${count} item${count === 1 ? '' : 's'}` : 'Empty'}
-            onClick={() => onPick(s)}
-          />
-        )
-      })}
-      {extras.map((k) => (
-        <OrphanFolder key={k} label={k} count={countLeaves(subTree[k])} onClick={() => onPick(k)} />
-      ))}
-    </div>
-  )
-}
-
-function AssessmentTypePicker({ syllabus, gradeForm, subTree, palette, onPick }) {
-  const types = getAssessmentTypesForGradeForm(syllabus, gradeForm)
-  const extras = extraKeys(subTree, types.map((t) => t.value))
-  return (
-    <div className={FOLDER_GRID_CLASS}>
-      {types.map((t) => {
-        const branch = subTree[t.value] || []
-        const count = Array.isArray(branch) ? branch.length : countLeaves(branch)
-        return (
-          <FolderCard
-            key={t.value}
-            icon={ASSESSMENT_ICON[t.value] || ClipboardList}
-            palette={palette}
-            title={t.label}
-            subtitle={count > 0 ? `${count} item${count === 1 ? '' : 's'}` : 'Empty'}
-            onClick={() => onPick(t.value)}
-          />
-        )
-      })}
-      {extras.map((k) => (
-        <OrphanFolder key={k} label={k} count={countLeaves(subTree[k])} onClick={() => onPick(k)} />
-      ))}
-    </div>
+    </>
   )
 }
 
@@ -1127,7 +1031,7 @@ function DocumentCard({ item, section, onMove, displayTitle }) {
         onClick={() => onMove(item, section)}
         aria-label={`Move ${title} to a different folder`}
         title="Move to folder"
-        className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full transition-colors"
+        className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full transition-colors"
         style={{ background: COLORS.card, border: `1px solid ${COLORS.border}`, color: COLORS.inkSoft }}
       >
         <Icon as={FolderOpen} size="sm" />
@@ -1139,9 +1043,21 @@ function DocumentCard({ item, section, onMove, displayTitle }) {
 
 /* ── Search results ────────────────────────────────────────────── */
 
-function SearchResults({ rows, onMove }) {
+function SearchResults({ rows, onMove, onClear }) {
   if (!rows || rows.length === 0) {
-    return <EmptyHint text="No saved items match your search. Try a different keyword or clear the folder filter." />
+    return (
+      <div className="text-center">
+        <EmptyHint text="Nothing you saved has all of those words. Try fewer words." />
+        <button
+          type="button"
+          onClick={onClear}
+          className="mt-4 min-h-[44px] rounded-full px-5 text-sm font-bold"
+          style={{ background: COLORS.card, border: `1px solid ${COLORS.border}`, color: COLORS.ink }}
+        >
+          Clear search
+        </button>
+      </div>
+    )
   }
   const titles = numberedTitles(rows, (item) => item.__title || titleForGeneration(item))
   return (
@@ -1226,8 +1142,9 @@ function FolderCard({ icon, palette, title, subtitle, onClick }) {
             Open <Icon as={ArrowRight} size={12} />
           </span>
         </span>
+        {/* On a phone it sits below the words, or a long name is cut. */}
         <span
-          className="grid place-items-center flex-shrink-0 rounded-full"
+          className="absolute bottom-2 right-3 grid place-items-center flex-shrink-0 rounded-full sm:static"
           style={{
             width: 38,
             height: 38,
@@ -1405,12 +1322,31 @@ function extraKeys(branch, knownValues) {
     })
 }
 
-function countLeaves(node) {
-  if (!node) return 0
-  if (Array.isArray(node)) return node.length
-  let total = 0
-  for (const k of Object.keys(node)) total += countLeaves(node[k])
-  return total
+// The folder step the selection stops at — its key, its folders and what is
+// under them — or null once every step is chosen.
+function currentStep(tree, sel, section) {
+  const { syllabus, grade } = sel
+  let branch = tree[section.id] || {}
+  if (!syllabus) {
+    return { key: 'syllabus', branch, options: SYLLABUS_OPTIONS.map((o) => ({ ...o, icon: SYLLABUS_ICON[o.value] || BookOpen })) }
+  }
+  branch = branch[syllabus] || {}
+  if (!grade) {
+    return { key: 'grade', branch, options: getActiveGradeForms(syllabus).map((g) => ({ ...g, icon: gradeFormIcon(g.value) })) }
+  }
+  branch = branch[grade] || {}
+  if (section.hasTerm) {
+    if (!sel.term) return { key: 'term', branch, options: TERMS.map((t) => ({ ...t, icon: TERM_ICON[t.value] || CalendarDays })) }
+    branch = branch[sel.term] || {}
+  }
+  if (!sel.subject) {
+    return { key: 'subject', branch, options: getSubjectsForGradeForm(syllabus, grade).map((v) => ({ value: v, label: v, icon: subjectIcon(v) })) }
+  }
+  branch = branch[sel.subject] || {}
+  if (section.hasAssessmentType && !sel.assess) {
+    return { key: 'assess', branch, options: getAssessmentTypesForGradeForm(syllabus, grade).map((t) => ({ ...t, icon: ASSESSMENT_ICON[t.value] || ClipboardList })) }
+  }
+  return null
 }
 
 function readLeaf(tree, sel) {

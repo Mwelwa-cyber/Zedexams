@@ -78,6 +78,24 @@ export const LEARNER_PORTAL_DENIALS = Object.freeze({
 })
 
 /**
+ * Learner pages that have a teacher page of the same kind. A teacher who opens
+ * one (an old link, a guessed address) is sent to their own page; every other
+ * learner page keeps the card above.
+ */
+const TEACHER_TWINS = Object.freeze([
+  ['/school-calendar', '/teacher/calendar'],
+  ['/notes', '/teacher/notes-guides'],
+  ['/notifications', '/teacher'],
+])
+
+/** @returns {string|null} the teacher page for this learner path, or null. */
+export function teacherTwinFor(pathname) {
+  const path = String(pathname || '')
+  const hit = TEACHER_TWINS.find(([from]) => path === from || path.startsWith(`${from}/`))
+  return hit ? hit[1] : null
+}
+
+/**
  * @param {object|string|null} profileOrFlags a user profile, the auth-context
  *   flags, or a bare role string — the same shapes `getRoleLandingPath` takes,
  *   so a caller never has to know which one it is holding.

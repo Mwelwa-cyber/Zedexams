@@ -20,7 +20,16 @@ vi.mock('react-router-dom', async () => {
 })
 
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'teacher-1' } }),
+  useAuth: () => ({ currentUser: { uid: 'teacher-1' }, userProfile: { displayName: 'Precious Lungu' } }),
+}))
+vi.mock('../../teacherSettings', () => ({
+  useTeachingProfile: () => ({
+    loading: false, profile: {}, schoolName: 'Kasama Central Primary School',
+    assignments: [
+      { id: 'a', grade: 'G5', subject: 'english', className: '5A', isActive: true },
+      { id: 'b', grade: 'G4', subject: 'mathematics', className: '4B', isActive: true },
+    ],
+  }),
 }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../../../utils/teacherLibraryService', () => ({ formatDate: () => '1 Aug 2026' }))
@@ -172,7 +181,7 @@ describe('TemplateBankDetail — Use Template', () => {
   it('opens the new plan in Lesson Plan Studio, pre-filled', async () => {
     renderPage()
     await screen.findByTestId('studio-document-preview')
-    fireEvent.click(screen.getByRole('button', { name: 'Use Template' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Use this template' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Create lesson plan' }))
     await waitFor(() => {
       expect(navigate).toHaveBeenCalledWith('/teacher/lesson-plans/new-plan-id/edit')
@@ -183,12 +192,30 @@ describe('TemplateBankDetail — Use Template', () => {
   })
 })
 
+describe('TemplateBankDetail — the teacher’s own details', () => {
+  it('fills school, name, class and today’s date, and sends what the teacher typed over them', async () => {
+    renderPage()
+    await screen.findByTestId('studio-document-preview')
+    fireEvent.click(screen.getByRole('button', { name: 'Use this template' }))
+    expect(screen.getByLabelText('School').value).toBe('Kasama Central Primary School')
+    expect(screen.getByLabelText('Teacher name').value).toBe('Precious Lungu')
+    expect(screen.getByLabelText('Class').value).toBe('4B')
+    expect(screen.getByLabelText('Date').value).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    fireEvent.change(screen.getByLabelText('Class'), { target: { value: '4C' } })
+    fireEvent.change(screen.getByLabelText('School'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create lesson plan' }))
+    await waitFor(() => expect(service.createLessonPlanFromTemplate).toHaveBeenCalled())
+    expect(service.createLessonPlanFromTemplate.mock.calls[0][0].header)
+      .toMatchObject({ school: '', teacherName: 'Precious Lungu', class: '4C' })
+  })
+})
+
 describe('TemplateBankDetail — the rest of the page is untouched', () => {
   it('keeps the title, tags, quality score, recommendations and rating', async () => {
     renderPage()
     expect(await screen.findByText('Fractions — Equivalent fractions')).toBeInTheDocument()
     expect(screen.getByText('Mathematics')).toBeInTheDocument()
-    expect(screen.getByText('AI Quality Score')).toBeInTheDocument()
+    expect(screen.getByText('Quality score')).toBeInTheDocument()
     expect(screen.getByText('82')).toBeInTheDocument()
     expect(screen.getByText('Add a homework task')).toBeInTheDocument()
     expect(screen.getByText('Rate this template')).toBeInTheDocument()

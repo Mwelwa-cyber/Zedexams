@@ -32,10 +32,20 @@ import { useNavigate } from 'react-router-dom'
 import { planChipHint, useEntitlements, useUnlockFlow } from '../../services/entitlements'
 
 const TONE_CLASS = {
-  free: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-200 dark:border-indigo-400/30',
-  warn: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-400/30',
-  premium: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-200 dark:border-emerald-400/30',
+  free: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  warn: 'bg-amber-50 text-amber-800 border-amber-200',
+  premium: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   neutral: 'theme-bg-subtle theme-text-muted theme-border',
+}
+
+// `dark:` follows the account's READING theme. The teacher shell follows the
+// workspace theme, whose Night rules in index.css repaint the classes above, so
+// a teacher with a Midnight reading theme must not get a dark chip on a light page.
+const LEARNER_DARK_CLASS = {
+  free: 'dark:bg-indigo-500/15 dark:text-indigo-200 dark:border-indigo-400/30',
+  warn: 'dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-400/30',
+  premium: 'dark:bg-emerald-500/15 dark:text-emerald-200 dark:border-emerald-400/30',
+  neutral: '',
 }
 
 const DOT_CLASS = {
@@ -63,6 +73,7 @@ export default function PlanChip({ surface = 'learner', className = '' }) {
   if (chipTone === 'premium' && planState.status !== 'grace') return null
 
   const tone = surface === 'teacher' && chipTone === 'free' ? 'premium' : chipTone
+  const darkClass = surface === 'teacher' ? '' : LEARNER_DARK_CLASS[tone] || ''
   const isTeacher = planState.role === 'teacher'
 
   // A teacher's plans are Pro / Max on /teacher/subscription. The unlock sheet
@@ -80,7 +91,7 @@ export default function PlanChip({ surface = 'learner', className = '' }) {
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-black leading-none shadow-none transition-colors ${TONE_CLASS[tone] || TONE_CLASS.neutral} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-black leading-none shadow-none transition-colors ${TONE_CLASS[tone] || TONE_CLASS.neutral} ${darkClass} ${className}`}
       title={hint}
       aria-label={`${chipLabel}. ${hint} Tap to see plans.`}
     >

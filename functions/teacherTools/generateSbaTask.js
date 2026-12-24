@@ -318,6 +318,9 @@ async function runSbaTask({uid, rawInputs, apiKey, idempotencyKey}) {
 
   const validation = validateSbaTask(parsed);
   const task = validation.value;
+  // The term is the teacher's choice, never the model's: no term asked for
+  // means no term printed.
+  if (task.header) task.header.term = inputs.term;
   // New curriculum: the task's COMPUTED marks (the schedule slot) are what the
   // tracker records, saved and printed. A rubric task whose raw rubric total
   // differs keeps that total in header.rubricTotal for the weighting note.

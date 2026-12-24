@@ -21,10 +21,10 @@ import StudioGroupPanels, { groupStudiosByCategory, usePermittedStudios } from '
  * Closes via the back button, Escape, or by navigating to any tool (route
  * change unmounts the dashboard).
  */
-export default function MobileToolsScreen({ onClose, savedCounts = null, warnings = [] }) {
+export default function MobileToolsScreen({ onClose, savedCounts = null, warnings = [], loading = false }) {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('all')
-  const backRef = useRef(null)
+  const searchRef = useRef(null)
 
   // Scroll-lock the dashboard behind the screen; Escape closes.
   useEffect(() => {
@@ -32,7 +32,8 @@ export default function MobileToolsScreen({ onClose, savedCounts = null, warning
     document.body.style.overflow = 'hidden'
     const onKey = (e) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', onKey)
-    backRef.current?.focus()
+    // "Search tools" is the only way in, so the box is ready to type in.
+    searchRef.current?.focus()
     return () => {
       document.body.style.overflow = prev
       document.removeEventListener('keydown', onKey)
@@ -59,7 +60,6 @@ export default function MobileToolsScreen({ onClose, savedCounts = null, warning
       <header className="tdv2m-tools-head">
         <button
           type="button"
-          ref={backRef}
           className="tdv2m-iconbtn"
           aria-label="Back to dashboard"
           onClick={onClose}
@@ -68,7 +68,7 @@ export default function MobileToolsScreen({ onClose, savedCounts = null, warning
         </button>
         <div style={{ minWidth: 0, flex: 1 }}>
           <h1 className="tdv2m-tools-title">All Teacher Tools</h1>
-          <p className="tdv2m-tools-sub">Explore all studios and resources</p>
+          <p className="tdv2m-tools-sub">Every tool in one place</p>
         </div>
       </header>
 
@@ -76,10 +76,11 @@ export default function MobileToolsScreen({ onClose, savedCounts = null, warning
         <div className="tdv2-search tdv2m-tools-search">
           <Search size={18} strokeWidth={2} aria-hidden="true" />
           <input
+            ref={searchRef}
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search tools…"
+            placeholder="Search lesson plans, schemes, tests…"
             aria-label="Search teacher tools"
           />
         </div>
@@ -119,7 +120,7 @@ export default function MobileToolsScreen({ onClose, savedCounts = null, warning
             </p>
           </div>
         ) : (
-          <StudioGroupPanels groups={groups} savedCounts={savedCounts} warnings={warnings} />
+          <StudioGroupPanels groups={groups} savedCounts={savedCounts} warnings={warnings} loading={loading} />
         )}
       </div>
     </div>

@@ -27,8 +27,8 @@ describe('resolveUsageReminder', () => {
       { labels: LABELS },
     )
     expect(r).toMatchObject({ kind: 'monthly', scope: 'monthly:worksheets', remaining: 5 })
-    expect(r.title).toBe('Almost out of worksheets — 5 left this month')
-    expect(r.body).toMatch(/resets in 9 days/)
+    expect(r.title).toBe('Worksheets: 5 left this month')
+    expect(r.body).toMatch(/starts again in 9 days/)
   })
 
   it('uses the singular phrasing for exactly one left', () => {
@@ -36,7 +36,7 @@ describe('resolveUsageReminder', () => {
       data({ used: { plans: 1 }, caps: { plans: 2 }, daily: 10 }),
       { labels: LABELS },
     )
-    expect(r.title).toBe('Almost out of lesson plans — 1 left this month')
+    expect(r.title).toBe('Lesson plans: 1 left this month')
   })
 
   it('goes quiet AT the limit — the contextual paywall takes over there', () => {
@@ -49,7 +49,7 @@ describe('resolveUsageReminder', () => {
     const r = resolveUsageReminder(data({ today: 8, daily: 10 }), { labels: LABELS })
     expect(r).toMatchObject({ kind: 'daily', remaining: 2 })
     const one = resolveUsageReminder(data({ today: 9, daily: 10 }), { labels: LABELS })
-    expect(one.title).toBe('1 generation remaining today')
+    expect(one.title).toBe('You can make 1 more with AI today')
   })
 
   it('studio variant checks only its own feature before the daily cap', () => {
@@ -67,6 +67,14 @@ describe('resolveUsageReminder', () => {
       { labels: LABELS },
     )
     expect(r.scope).toBe('monthly:worksheets')
+  })
+
+  it('scans only the features it is given, so a removed tool never warns', () => {
+    const r = resolveUsageReminder(
+      { plan: 'free', used: { worksheets: 3, plans: 0 }, caps: { worksheets: 4, plans: 2 }, daily: 10, today: 0 },
+      { features: ['plans'] },
+    )
+    expect(r).toBeNull()
   })
 
   it('is silent for Max teachers (nothing to upgrade to)', () => {

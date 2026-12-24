@@ -17,6 +17,7 @@ import { notePicturePaths } from '../src/features/notes/lib/hubNote.js'
 import {
   OLD_STORAGE_CACHE, STORAGE_CACHE, firebaseStorageCaching, readableImagePlugin,
 } from './lib/swStorageCache.mjs'
+import { syllabiCaching } from './lib/swSyllabiCache.mjs'
 
 const URL_ = 'https://firebasestorage.googleapis.com/v0/b/x/o/page.jpg?alt=media&token=t'
 
@@ -48,15 +49,24 @@ const pictures = notePicturePaths(JSON.parse(readFileSync(new URL('../src/featur
 assert.equal(savedTo, 'note-diagrams', 'Save writes to the cache the worker reads')
 assert.ok(pictures > 100 && room >= pictures, `room for ${room} note pictures, the Grade 7 notes have ${pictures}`)
 
+// The syllabus files open offline once seen, and are fetched again behind the
+// saved copy so a correction arrives.
+assert.match(vite, /^\s*syllabiCaching,$/m, 'vite.config.js must use the syllabus rule')
+assert.equal(syllabiCaching.handler, 'StaleWhileRevalidate')
+const syllabusFile = (path, sameOrigin = true) => syllabiCaching.urlPattern({ url: new URL(path, 'https://zedexams.com'), sameOrigin })
+assert.ok(syllabusFile('/syllabi/curriculum-data.json') && syllabusFile('/syllabi/curriculum-data-2013.json'))
+assert.ok(!syllabusFile('/syllabi/english.pdf') && !syllabusFile('/teacher/syllabi') && !syllabusFile('/syllabi/x.json', false))
+
 const dir = mkdtempSync(join(tmpdir(), 'sw-storage-'))
 try {
   writeFileSync(join(dir, 'index.html'), '<p>x</p>')
   await generateSW({
     globDirectory: dir, swDest: join(dir, 'sw.js'), mode: 'development', sourcemap: false,
-    inlineWorkboxRuntime: false, runtimeCaching: [firebaseStorageCaching],
+    inlineWorkboxRuntime: false, runtimeCaching: [firebaseStorageCaching, syllabiCaching],
   })
   const sw = readFileSync(join(dir, 'sw.js'), 'utf8')
   assert.ok(sw.includes(STORAGE_CACHE), 'the rule reaches the worker')
+  assert.match(sw, /StaleWhileRevalidate\(\{\s*"cacheName": "syllabi"/, 'the syllabus rule reaches the worker')
   assert.match(sw, /requestWillFetch:[\s\S]*mode: ['"]cors['"]/, 'the CORS step reaches the worker')
   assert.match(sw, /handlerDidError:/, 'the fallback reaches the worker')
   assert.match(sw, /ignoreVary"?: true/, 'the match options reach the worker')
@@ -64,4 +74,4 @@ try {
   rmSync(dir, { recursive: true, force: true })
 }
 
-console.log('✓ the service worker stores only readable Storage pictures')
+console.log('✓ the service worker stores only readable Storage pictures, and the syllabus files')

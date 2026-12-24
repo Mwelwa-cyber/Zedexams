@@ -2,7 +2,8 @@
  * The dashboard's own mobile content — everything BELOW the shell chrome.
  *
  * The mobile information architecture for `/teacher` specifically: a
- * one-line greeting, a "This week" bar that folds the term, the weekly
+ * greeting, today's lessons on a school day, one row back to the last
+ * document, a "This week" bar that folds the term, the weekly
  * checklist and the AI recommendations away until it is tapped, and then
  * EVERY teacher tool, grouped in the same tinted panels and cards as the
  * "All Teacher Tools" screen. Tools come first on a phone because opening
@@ -20,8 +21,12 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { usePressFeedback } from '../../../hooks/useGlassTile'
 import BottomSheet from '../../../shared/components/BottomSheet'
 import { FeedStatusCard } from './InsightCards'
+import CardPlaceholder from './CardPlaceholder'
+import ClassesPromptCard from './ClassesPromptCard'
 import MobileToolsScreen from './MobileToolsScreen'
+import TodayCard from './TodayCard'
 import StudioGroupPanels, { groupStudiosByCategory, usePermittedStudios } from './StudioGroupPanels'
+import { iconForTool } from '../../../shared/constants/dashboardV2Config'
 import { progressFraction } from '../lib/dashboardV2Core'
 
 /**
@@ -46,92 +51,37 @@ function PressLink({ to, className, children, onClick, ...rest }) {
  * the press response — a row that goes nowhere would be promising a tap it
  * cannot honour.
  */
-function CheckRowLink({ to, children, onNavigate }) {
+function CheckRowLink({ to, children }) {
   return (
-    <PressLink to={to} className="tdv2m-check-row is-pressable" onClick={onNavigate}>
+    <PressLink to={to} className="tdv2m-check-row is-pressable">
       {children}
     </PressLink>
   )
 }
 
-/**
- * Compact weekly checklist: overall count, a segmented progress indicator,
- * only the first two incomplete items, and a full-checklist bottom sheet.
- */
-function WeeklyChecklistCard({ items = [], loading = false, unavailable = false }) {
-  const [sheetOpen, setSheetOpen] = useState(false)
+/** The weekly checklist: every row, the finished ones ticked. */
+function WeeklyChecklistCard({ items = [], title = 'This week’s checklist', loading = false, unavailable = false }) {
   const complete = items.filter((i) => (i.done || 0) >= i.total).length
-  const incomplete = items.filter((i) => (i.done || 0) < i.total).slice(0, 2)
   return (
-    /* The sheet is a SIBLING of the card, not a child: `glass-surface`
-       isolates a stacking context, and the sheet is `position: fixed` with
-       a z-index meant to beat the page's floating dock. Nested inside, that
-       z-index would only rank it within the card. */
-    <>
     <section className="tdv2-card tdv2m-check glass-surface" aria-labelledby="tdv2m-check-h">
       <div className="tdv2m-check-head">
         <h2 className="tdv2-eyebrow" id="tdv2m-check-h">
           <ListChecks size={16} strokeWidth={2} aria-hidden="true" />
-          This Week’s Checklist
+          {title}
         </h2>
         {items.length > 0 ? (
-          <span className="tdv2m-check-count">{complete} of {items.length} complete</span>
+          <span className="tdv2m-check-count">{complete} of {items.length} done</span>
         ) : null}
       </div>
 
       {loading ? (
-        <div className="tdv2-empty">Working out your week…</div>
+        <CardPlaceholder label="Loading your checklist…" />
       ) : unavailable ? (
         <div className="tdv2-empty">Your checklist will show once your library loads.</div>
       ) : items.length === 0 ? (
-        <div className="tdv2-empty">
-          No weekly plan yet — set up your week from a{' '}
-          <Link to="/teacher/generate/scheme-of-work" className="tdv2m-check-link">Scheme of Work</Link>.
-        </div>
+        <div className="tdv2-empty">Nothing on your checklist yet.</div>
       ) : (
-        <>
-          <div className="tdv2m-check-segments" aria-hidden="true">
-            {items.map((item) => (
-              <span key={item.id} className="tdv2m-check-seg">
-                <span style={{ width: `${progressFraction(item.done, item.total) * 100}%` }} />
-              </span>
-            ))}
-          </div>
-
-          {incomplete.length === 0 ? (
-            <div className="tdv2m-check-row is-done">
-              <CheckCircle2 size={20} strokeWidth={2} aria-hidden="true" />
-              <span className="tdv2m-check-label">Everything is prepared for this week</span>
-            </div>
-          ) : (
-            incomplete.map((item) => {
-              const inner = (
-                <>
-                  <Circle size={20} strokeWidth={2} className="tdv2m-check-circle" aria-hidden="true" />
-                  <span className="tdv2m-check-label">{item.label}</span>
-                  <span className="tdv2m-check-meta">{item.done || 0}/{item.total}</span>
-                </>
-              )
-              return item.to ? (
-                <CheckRowLink key={item.id} to={item.to}>{inner}</CheckRowLink>
-              ) : (
-                <div key={item.id} className="tdv2m-check-row">{inner}</div>
-              )
-            })
-          )}
-
-          <button type="button" className="tdv2m-check-more" onClick={() => setSheetOpen(true)}>
-            View full checklist
-            <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
-          </button>
-        </>
-      )}
-    </section>
-
-    <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="This Week’s Checklist">
-      <p className="tdv2m-sheet-sub">{complete} of {items.length} complete</p>
-      <div className="tdv2m-sheet-list">
-        {items.map((item) => {
+        items.map((item) => {
           const done = (item.done || 0) >= item.total
           const inner = (
             <>
@@ -140,21 +90,21 @@ function WeeklyChecklistCard({ items = [], loading = false, unavailable = false 
               ) : (
                 <Circle size={20} strokeWidth={2} className="tdv2m-check-circle" aria-hidden="true" />
               )}
-              <span className="tdv2m-check-label">{item.label}</span>
+              <span className="tdv2m-check-label">
+                {item.label}
+                {done ? <span className="sr-only">, done</span> : null}
+              </span>
               <span className="tdv2m-check-meta">{item.done || 0}/{item.total}</span>
             </>
           )
           return item.to ? (
-            <CheckRowLink key={item.id} to={item.to} onNavigate={() => setSheetOpen(false)}>
-              {inner}
-            </CheckRowLink>
+            <CheckRowLink key={item.id} to={item.to}>{inner}</CheckRowLink>
           ) : (
             <div key={item.id} className="tdv2m-check-row">{inner}</div>
           )
-        })}
-      </div>
-    </BottomSheet>
-    </>
+        })
+      )}
+    </section>
   )
 }
 
@@ -227,7 +177,7 @@ function useVisibleRecommendations(recommendations = []) {
  * All recommendations still come from the existing
  * buildProfileRecommendations output — this only changes presentation.
  */
-function MobileAiRecommendation({ visible, onHide, storageKey, unavailable = false }) {
+function MobileAiRecommendation({ visible, onHide, storageKey, loading = false, unavailable = false }) {
   const [index, setIndex] = useState(0)
   const [view, setView] = useState(null) // null | 'detail' | 'all'
 
@@ -252,12 +202,14 @@ function MobileAiRecommendation({ visible, onHide, storageKey, unavailable = fal
             AI Recommendation
           </h2>
         </div>
-        {unavailable ? (
+        {loading ? (
+          <CardPlaceholder label="Loading suggestions…" lines={2} />
+        ) : unavailable ? (
           <p className="tdv2m-ai-meta">Suggestions will show once your library loads.</p>
         ) : (
           <>
-            <p className="tdv2m-ai-title is-quiet">You’re all caught up</p>
-            <p className="tdv2m-ai-meta">New suggestions appear as your term progresses.</p>
+            <p className="tdv2m-ai-title is-quiet">No suggestions right now</p>
+            <p className="tdv2m-ai-meta">New ones show here as the term goes on.</p>
           </>
         )}
       </section>
@@ -444,13 +396,20 @@ function TermRows({ hero }) {
  * the AI card. Collapsed it shows only the counts; tapped it opens the term
  * rows, the checklist and the recommendation in place.
  */
-function ThisWeek({ hero, checklist = [], checklistError, libraryError, loading, recommendations }) {
+function ThisWeek({
+  hero, checklist = [], checklistTitle, holiday = false, checklistError, libraryError,
+  loading, needsProfile, recommendations,
+}) {
   const [open, setOpen] = useState(false)
   const panelId = useId()
   const { visible, hide, storageKey } = useVisibleRecommendations(recommendations)
   const complete = checklist.filter((i) => (i.done || 0) >= i.total).length
+  // Between terms the rows are next term's, so nothing is behind yet and the
+  // bar shows no "0 of 4".
+  const label = holiday ? checklistTitle : 'This week'
+  const showCount = checklist.length > 0 && !holiday
   const summary = [
-    checklist.length ? `checklist ${complete} of ${checklist.length} done` : null,
+    showCount ? `checklist ${complete} of ${checklist.length} done` : null,
     visible.length ? `${visible.length} AI suggestion${visible.length === 1 ? '' : 's'}` : null,
   ].filter(Boolean).join(', ')
   return (
@@ -460,11 +419,11 @@ function ThisWeek({ hero, checklist = [], checklistError, libraryError, loading,
         className="tdv2m-week-bar"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={summary ? `This week: ${summary}` : 'This week'}
+        aria-label={summary ? `${label}: ${summary}` : label}
         onClick={() => setOpen((v) => !v)}
       >
-        <span className="tdv2m-week-label">This week</span>
-        {checklist.length ? (
+        <span className="tdv2m-week-label">{label}</span>
+        {showCount ? (
           <span className="tdv2m-week-chip tone-copper" aria-hidden="true">
             <ListChecks size={15} strokeWidth={2} />
             <span className="tdv2m-week-count">{complete}/{checklist.length}</span>
@@ -481,17 +440,57 @@ function ThisWeek({ hero, checklist = [], checklistError, libraryError, loading,
       {open ? (
         <div className="tdv2m-week-panel" id={panelId}>
           <TermRows hero={hero} />
-          <WeeklyChecklistCard items={checklist} loading={loading} unavailable={checklistError} />
-          <MobileAiRecommendation visible={visible} onHide={hide} storageKey={storageKey} unavailable={libraryError} />
+          <WeeklyChecklistCard
+            items={checklist}
+            title={checklistTitle}
+            loading={loading}
+            unavailable={checklistError}
+          />
+          {/* A teacher with no classes yet has the "Tell us your classes" card
+              on the page itself. */}
+          {needsProfile ? null : (
+            <MobileAiRecommendation
+              visible={visible}
+              onHide={hide}
+              storageKey={storageKey}
+              loading={loading}
+              unavailable={libraryError}
+            />
+          )}
         </div>
       ) : null}
     </section>
   )
 }
 
+/** One row back to the document saved last. A grey row holds its place. */
+function LastDocumentRow({ doc, loading }) {
+  if (loading) return <div className="tdv2m-last zx-sk" aria-hidden="true" />
+  if (!doc) return null
+  const DocIcon = iconForTool(doc.tool)
+  return (
+    <PressLink to={doc.to} className="tdv2-card tdv2m-last" aria-label={`Open your last document: ${doc.title}`}>
+      <span className="tdv2-doc-icon" aria-hidden="true">
+        <DocIcon size={19} strokeWidth={1.75} />
+      </span>
+      <span className="tdv2m-last-text">
+        <span className="tdv2m-last-title">{doc.title}</span>
+        <span className="tdv2m-last-meta">
+          {[doc.type, doc.ago ? `Saved ${doc.ago}` : ''].filter(Boolean).join(' · ')}
+        </span>
+      </span>
+      <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
+    </PressLink>
+  )
+}
+
+/** How many of today's lessons a phone shows before "See all". */
+const PHONE_TODAY_ROWS = 3
+
 /**
  * Dedicated MOBILE information architecture for the dashboard (< 768px) —
- * a one-line greeting, the folded "This week" bar, then every teacher tool
+ * a greeting, today's lessons on a school day, one row back to the last
+ * document, the folded "This week" bar, then every teacher tool
  * in the All Teacher Tools panels. Same props contract as the desktop layout
  * inside DashboardView, so live data and the mock preview both flow through
  * unchanged.
@@ -499,10 +498,15 @@ function ThisWeek({ hero, checklist = [], checklistError, libraryError, loading,
 export default function MobileDashboardContent({
   greeting,
   hero = null,
+  today = [],
+  lastOpened = null,
+  needsProfile = null,
   recommendations,
   savedCounts = null,
   launcherWarnings = [],
   checklist,
+  checklistTitle,
+  holiday = false,
   checklistError = false,
   libraryError = false,
   loadErrors = [],
@@ -520,9 +524,16 @@ export default function MobileDashboardContent({
       <main className="tdv2m-content">
         <GreetingRow greeting={greeting} plan={hero?.plan} />
 
+        <TodayCard lessons={today} limit={PHONE_TODAY_ROWS} />
+        {needsProfile ? <ClassesPromptCard /> : null}
+        <LastDocumentRow doc={lastOpened} loading={loading} />
+
         <ThisWeek
           hero={hero}
           checklist={checklist}
+          checklistTitle={checklistTitle}
+          holiday={holiday}
+          needsProfile={needsProfile}
           checklistError={checklistError}
           libraryError={libraryError}
           loading={loading}
@@ -543,7 +554,12 @@ export default function MobileDashboardContent({
               Search tools
             </button>
           </div>
-          <StudioGroupPanels groups={groups} savedCounts={savedCounts} warnings={launcherWarnings} />
+          <StudioGroupPanels
+            groups={groups}
+            savedCounts={savedCounts}
+            warnings={launcherWarnings}
+            loading={loading}
+          />
         </section>
       </main>
 
@@ -552,6 +568,7 @@ export default function MobileDashboardContent({
           onClose={closeTools}
           savedCounts={savedCounts}
           warnings={launcherWarnings}
+          loading={loading}
         />
       ) : null}
     </div>

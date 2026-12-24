@@ -187,7 +187,8 @@ function daysAsRowsTable(model, tints, settings) {
     }).join('')
     return `<tr><td class="day">${escapeHtml(day.toUpperCase())}</td>${cells}</tr>`
   }).join('')
-  const dayColPct = 9
+  // Wide enough for WEDNESDAY on one line.
+  const dayColPct = 11
   const n = model.rows.length || 1
   const colPct = (100 - dayColPct) / n
   const cols = `<col style="width:${dayColPct}%">` +
@@ -237,8 +238,20 @@ export function buildPrintableHtml(timetable, attribution, paper = 'A4', opts = 
   // Step the font down as the column count grows so wide grids still fit
   // the printable width instead of clipping the last day/period.
   const colCount = settings.columnCount
-  const fontPx = colCount <= 7 ? 12 : colCount <= 10 ? 10.5 : colCount <= 13 ? 9.5 : 8.5
-  const pad = colCount <= 10 ? '6px 5px' : '4px 3px'
+  const daysDown = settings.layout === 'days-as-rows'
+  const rowCount = Math.max(1, daysDown ? model.days.length : model.rows.length)
+  // It goes on the classroom wall, so the rows grow to fill the page. What the
+  // heading, key, signatures and footer need is taken off first.
+  const PAGE_PX = 794 - 76
+  const HEAD_ROW_PX = 40
+  const around = (government ? 100 : 92) + (settings.showLegend ? 48 : 0)
+    + (settings.signatures ? 104 : 32) + (attribution ? 26 : 0) + HEAD_ROW_PX
+  const rowPx = Math.max(20, Math.min(110, Math.floor((PAGE_PX - around - 12) / rowCount)))
+  const widthFont = colCount <= 7 ? 17 : colCount <= 10 ? 14 : colCount <= 13 ? 11.5 : 9.5
+  // Two lines of words and a small one have to fit in a row.
+  const fontPx = Math.max(8.5, Math.min(widthFont, Math.floor((rowPx / 3.4) * 2) / 2))
+  const smallPx = Math.max(8, Math.round(fontPx * 0.7))
+  const pad = rowPx >= 44 ? '4px 5px' : '2px 3px'
 
   const table = settings.layout === 'days-as-rows'
     ? daysAsRowsTable(model, tints, settings)
@@ -273,7 +286,9 @@ export function buildPrintableHtml(timetable, attribution, paper = 'A4', opts = 
 <style>
   @page { size: ${pageSize}; margin: 10mm; }
   * { box-sizing: border-box; }
-  body { font-family: Georgia, 'Times New Roman', serif; color: #000; margin: 0; }
+  body { font-family: Georgia, 'Times New Roman', serif; color: #000; margin: 0; padding: 10mm; }
+  /* The print window already has the page margin above. */
+  @media print { body { padding: 0; } }
   .head { text-align: center; margin-bottom: 12px; }
   .head.gov .ministry, .head.gov .school, .head.gov .title {
     text-decoration: underline; text-underline-offset: 3px; }
@@ -285,26 +300,27 @@ export function buildPrintableHtml(timetable, attribution, paper = 'A4', opts = 
   table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   th, td { border: 1px solid #000; padding: ${pad}; text-align: center; font-size: ${fontPx}px;
            vertical-align: middle; overflow-wrap: break-word; word-wrap: break-word; }
+  tbody tr { height: ${rowPx}px; }
   th { background: ${government ? '#fff' : '#e2e8f0'}; text-transform: uppercase; }
   td.time { font-weight: bold; }
-  td.time .plabel { font-size: ${Math.max(7, fontPx - 3)}px; font-weight: normal; opacity: .7; }
-  td.day { font-weight: bold; }
-  .ptime, .bktime { font-size: ${Math.max(7, fontPx - 3)}px; font-weight: normal; opacity: .75; }
-  .bklbl { font-size: ${Math.max(7, fontPx - 2)}px; letter-spacing: .06em; }
+  td.time .plabel { font-size: ${smallPx}px; font-weight: normal; opacity: .7; }
+  td.day { font-weight: bold; font-size: ${Math.min(fontPx, 13)}px; }
+  .ptime, .bktime { font-size: ${smallPx}px; font-weight: normal; }
+  .bklbl { font-size: ${smallPx}px; letter-spacing: .06em; }
   td.brk { font-weight: bold; text-transform: uppercase; letter-spacing: .15em;
            background: ${government ? '#fff' : '#f1ece0'}; }
   th.brkh, td.brkv { background: ${government ? '#fff' : '#f1ece0'}; font-weight: bold; text-transform: uppercase;
-                     font-size: ${Math.max(7, fontPx - 2)}px; letter-spacing: .04em; }
-  td.brkv.spell { font-size: ${fontPx + 2}px; letter-spacing: 0; }
+                     font-size: ${smallPx}px; letter-spacing: .04em; }
+  td.brkv.spell { font-size: ${fontPx + 3}px; letter-spacing: 0; }
   td.dayband { font-weight: bold; text-transform: uppercase; letter-spacing: .08em;
-               background: ${government ? '#fff' : '#f1ece0'}; font-size: ${Math.max(7, fontPx - 1)}px; }
+               background: ${government ? '#fff' : '#f1ece0'}; font-size: ${smallPx}px; }
   td.act { background: ${government ? '#fff' : '#f6f3ea'}; font-style: italic; color: ${government ? '#000' : '#5a523e'}; }
   td.off { background: ${government ? '#fff' : '#efece3'}; color: #888888; }
   td.empty { color: #888888; }
-  .dbl { font-size: ${Math.max(6, fontPx - 4)}px; font-weight: bold; text-transform: uppercase;
-         letter-spacing: .08em; opacity: .55; }
-  .daytime { font-size: ${Math.max(6, fontPx - 4)}px; font-weight: normal; opacity: .6; }
-  .legend { margin-top: 8px; font-size: 10px; line-height: 1.5; }
+  .dbl { font-size: ${smallPx}px; font-weight: bold; text-transform: uppercase;
+         letter-spacing: .04em; opacity: .75; }
+  .daytime { font-size: ${smallPx}px; font-weight: normal; opacity: .75; }
+  .legend { margin-top: 8px; font-size: 11px; line-height: 1.5; }
   .sig { margin-top: 14px; text-align: center; font-size: 11px; }
   .offsig { margin-top: 22px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
   .sigcol { flex: 1 1 0; }

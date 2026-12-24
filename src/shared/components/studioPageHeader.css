@@ -1,0 +1,24 @@
+/* On a phone the studio's name is a small bar, so the page's own work starts on
+   the first screen. The base look is in index.css under .studio-page-header;
+   the doubled class outranks its size rules. */
+@media (max-width: 639px) {
+  .studio-page-header-wrap { margin-bottom: 14px; }
+  .studio-theme .studio-page-header.studio-page-header {
+    padding: 12px 14px;
+    gap: 12px;
+    border-radius: 16px;
+  }
+  .studio-theme .studio-page-header.studio-page-header .studio-page-header__body { min-width: 0; }
+  .studio-theme .studio-page-header.studio-page-header .studio-page-header__title { font-size: 20px; margin: 0; }
+  .studio-theme .studio-page-header.studio-page-header :is(
+    .studio-page-header__eyebrow,
+    .studio-page-header__subtitle,
+    .studio-page-header__meta
+  ) { display: none; }
+  .studio-theme .studio-page-header.studio-page-header .studio-page-header__icon {
+    width: 36px;
+    height: 36px;
+    box-shadow: none;
+  }
+  .studio-page-header__icon svg { width: 19px; height: 19px; }
+}

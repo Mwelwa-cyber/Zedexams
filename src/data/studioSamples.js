@@ -480,7 +480,7 @@ export const STUDIO_SAMPLES = {
     emoji: '📊',
     eyebrow: 'SBA Mark Tracker',
     title: 'Sample SBA mark sheet',
-    subtitle: 'Record each task mark — the 10% SBA conversion is worked out for every pupil.',
+    subtitle: 'Record each task mark. The SBA share is worked out for every pupil. This sample is for the old curriculum (2013).',
     feature: 'SBA mark tracking',
     artifact: {
       header: {

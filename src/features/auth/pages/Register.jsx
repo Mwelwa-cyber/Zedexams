@@ -14,6 +14,7 @@ import { DOB_SOURCE, isKnownDobSource } from '../../../utils/ageAnswerCore'
 import AuthShell, { AUTH_INPUT_CLASS, AUTH_LABEL_CLASS } from '../components/AuthShell'
 import Button from '../../../shared/components/Button'
 import GoogleSignInButton from '../components/GoogleSignInButton'
+import FullScreenLoader from '../../../shared/components/FullScreenLoader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import AgeGateStep from '../components/AgeGateStep'
 import GuardianConsentStep from '../components/GuardianConsentStep'
@@ -118,7 +119,7 @@ function goToEmailCheck(navigate, sendFailed) {
 }
 
 export default function Register() {
-  const { register, loginWithGoogle, ensureUserProfile, authReady, currentUser } = useAuth()
+  const { register, loginWithGoogle, ensureUserProfile, authReady, currentUser, userProfile } = useAuth()
   const navigate     = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   // Audit C7 — capture ?ref= once on mount and stash in localStorage.
@@ -172,6 +173,22 @@ export default function Register() {
     clearSignupFlow()
     setFlow({})
   }, [authReady, currentUser])
+  // Somebody already signed in with a finished account has nothing to sign up
+  // for: send them home, as /login does. Judged once, on how they ARRIVED, so
+  // an account this visit is creating is never moved off the page, and neither
+  // is a stored sign-up that still has a screen to show (an age answer, or the
+  // guardian step).
+  const arrivedSignedInRef = useRef(null)
+  const [leaving, setLeaving] = useState(false)
+  useEffect(() => {
+    if (!authReady) return
+    if (arrivedSignedInRef.current === null) {
+      arrivedSignedInRef.current = !!currentUser && !flow.accountCreated && !flow.dob
+    }
+    if (!arrivedSignedInRef.current || !currentUser || !userProfile?.role) return
+    setLeaving(true)
+    navigate(getRoleLandingPath(userProfile, '/'), { replace: true })
+  }, [authReady, currentUser, userProfile, flow.accountCreated, flow.dob, navigate])
   const [lockedDob, setLockedDob] = useState(() => readLockedAgeAnswer())
   const [showPw, setShowPw]           = useState(false)
   const [loading, setLoading]         = useState(false)
@@ -475,6 +492,8 @@ export default function Register() {
     if (flow.provider === 'google') navigate('/', { replace: true })
     else goToEmailCheck(navigate, flow.verificationSendFailed === true)
   }, [flow.provider, flow.verificationSendFailed, navigate])
+
+  if (leaving) return <FullScreenLoader label="Opening your home page…" />
 
   return (
     <AuthShell
@@ -791,8 +810,8 @@ export default function Register() {
             loading={loading}
           >
             {loading
-              ? (isTeacher ? 'Submitting request…' : 'Creating account…')
-              : (isTeacher ? 'Request Teacher Account' : 'Create Free Account')}
+              ? 'Creating account…'
+              : (isTeacher ? 'Create teacher account' : 'Create Free Account')}
           </Button>
         </form>
         </>

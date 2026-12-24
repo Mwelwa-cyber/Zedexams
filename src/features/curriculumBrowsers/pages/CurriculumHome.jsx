@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { BookOpen, GraduationCap, PuzzlePieceIcon, ArrowRight, Sparkles, Lightbulb, Globe, ShieldCheck, Layers } from '../../../shared/components/icons'
 import Icon from '../../../shared/components/Icon'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import FullSyllabusLink from '../components/FullSyllabusLink'
 import {
   GENERAL_COMPETENCES,
   LANGUAGE_OF_INSTRUCTION,
@@ -105,6 +106,8 @@ export default function CurriculumHome() {
           </div>
         </div>
       </section>
+
+      <FullSyllabusLink />
 
       {/* Switcher to the previous (2013) curriculum — some grades still use it */}
       <Link

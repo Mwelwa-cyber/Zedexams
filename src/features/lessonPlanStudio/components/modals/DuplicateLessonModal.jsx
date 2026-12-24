@@ -3,16 +3,17 @@
  * a lesson that already exists for a subtopic (requirement #6). Shown when the
  * teacher triggers generation for a lesson number that is already saved in
  * memory. Offers the three resolutions from the spec:
- *   - Continue existing lesson   → open the saved plan to keep editing
- *   - Duplicate lesson           → generate another copy of the same number
- *   - Create next lesson         → generate the next free lesson number instead
+ *   - Open the lesson       → open the saved plan to keep editing
+ *   - Make the next lesson  → the next free lesson number instead
+ *   - Make it again         → another plan for the same number
  *
  * Pure presentational; the parent owns the state + actions.
  *
  * Props:
  *   open            : boolean
  *   lessonNumber    : number   — the number that already exists
- *   nextLessonNumber: number   — the next free number ("Create next" target)
+ *   nextLessonNumber: number|null — the next free number; null when every
+ *                     lesson of the series has a plan
  *   subtopicName    : string
  *   onContinue      : () => void
  *   onDuplicate     : () => void
@@ -44,11 +45,11 @@ export function DuplicateLessonModal({
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="dup-lesson-title" className="font-display text-[16px] font-extrabold tracking-tight text-[#0F1B2D]">
-          Lesson {lessonNumber} already exists
+          Lesson {lessonNumber} already has a plan
         </h2>
         <p className="mt-1.5 text-[12.5px] text-[#6b6452]">
-          You have already created Lesson {lessonNumber}
-          {subtopicName ? ` for ${subtopicName}` : ''}. What would you like to do?
+          You have a plan for Lesson {lessonNumber}
+          {subtopicName ? ` of ${subtopicName}` : ''}. What would you like to do?
         </p>
 
         <div className="mt-4 flex flex-col gap-2">
@@ -57,24 +58,26 @@ export function DuplicateLessonModal({
             onClick={onContinue}
             className="w-full rounded-xl border border-[#d9cfbe] bg-white px-3 py-2.5 text-left text-[12.5px] font-semibold text-[#3d3529] transition-colors hover:bg-[#f5f0e8]"
           >
-            Continue existing lesson
-            <span className="block text-[11px] font-normal text-[#a39d8e]">Open Lesson {lessonNumber} to keep editing</span>
+            Open Lesson {lessonNumber}
+            <span className="block text-[11px] font-normal text-[#a39d8e]">Carry on with the plan you have</span>
           </button>
-          <button
-            type="button"
-            onClick={onCreateNext}
-            className="lps-lift w-full rounded-xl px-3 py-2.5 text-left text-[12.5px] font-semibold text-white lps-brand-gradient lps-soft-shadow transition-all hover:brightness-105"
-          >
-            Create Lesson {nextLessonNumber}
-            <span className="block text-[11px] font-normal text-white/85">Plan the next lesson in this subtopic</span>
-          </button>
+          {nextLessonNumber ? (
+            <button
+              type="button"
+              onClick={onCreateNext}
+              className="lps-lift w-full rounded-xl px-3 py-2.5 text-left text-[12.5px] font-semibold text-white lps-brand-gradient lps-soft-shadow transition-all hover:brightness-105"
+            >
+              Make Lesson {nextLessonNumber}
+              <span className="block text-[11px] font-normal text-white/85">Plan the next lesson in this subtopic</span>
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={onDuplicate}
             className="w-full rounded-xl border border-[#d9cfbe] bg-white px-3 py-2.5 text-left text-[12.5px] font-semibold text-[#3d3529] transition-colors hover:bg-[#f5f0e8]"
           >
-            Duplicate lesson
-            <span className="block text-[11px] font-normal text-[#a39d8e]">Generate another version of Lesson {lessonNumber}</span>
+            Make Lesson {lessonNumber} again
+            <span className="block text-[11px] font-normal text-[#a39d8e]">The old plan stays in My Library</span>
           </button>
         </div>
 

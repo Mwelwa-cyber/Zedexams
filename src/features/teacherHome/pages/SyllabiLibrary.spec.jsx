@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
 import { HelmetProvider } from 'react-helmet-async'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import SyllabiLibrary from './SyllabiLibrary.jsx'
 import { getMergedSyllabi } from '../../../utils/syllabusKbService'
 
@@ -66,10 +67,27 @@ vi.mock('../../../utils/syllabusKbService', () => ({
   })),
 }))
 
-function renderStudio() {
+const profile = { assignments: [] }
+vi.mock('../../teacherSettings', () => ({ useTeachingProfile: () => profile }))
+
+// What the browser shows and does: the address, and its Back button.
+let address = ''
+let browserBack = null
+function Browser() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  address = `${location.pathname}${location.search}`
+  browserBack = () => navigate(-1)
+  return null
+}
+
+function renderStudio(at = '/teacher/syllabi') {
   return render(
     <HelmetProvider>
-      <SyllabiLibrary />
+      <MemoryRouter initialEntries={['/teacher', at]} initialIndex={1}>
+        <Browser />
+        <SyllabiLibrary />
+      </MemoryRouter>
     </HelmetProvider>,
   )
 }
@@ -303,5 +321,131 @@ describe('SyllabiLibrary — loading and counting', () => {
     expect(card).toHaveTextContent(/2 topics/i)
     fireEvent.click(screen.getByRole('tab', { name: /Current Curriculum/ }))
     expect((await screen.findAllByRole('button', { name: /Physics/ })).length).toBeGreaterThan(0)
+  })
+})
+
+describe('SyllabiLibrary — the address', () => {
+  afterEach(() => {
+    cleanup()
+    profile.assignments = []
+    vi.unstubAllGlobals()
+  })
+
+  const TABLE = (topic) => ({ columns: ['TOPIC', 'SUB-TOPIC'], rows: [{ type: 'data', cells: { TOPIC: topic, 'SUB-TOPIC': 'One' } }] })
+  const legacy = {
+    'Chemistry Syllabus (Grades 10-12, 2013)': { 'Grade 10': TABLE('Alkanes') },
+    'Social Studies Syllabus (Grades 1-7, 2013)': { 'Grade 3': TABLE('Homes'), 'Grade 7': TABLE('Trade') },
+  }
+  const stub2013 = () => {
+    const get = vi.fn(async () => ({ ok: true, json: async () => legacy }))
+    vi.stubGlobal('fetch', get)
+    return get
+  }
+  const search = (text) => fireEvent.change(screen.getByPlaceholderText(/^Search/), { target: { value: text } })
+
+  it('puts the subject and level in the address, and Back returns to the list', async () => {
+    await openPhysics()
+    expect(address).toBe('/teacher/syllabi?subject=physics-syllabus-forms-1-4')
+    fireEvent.click(screen.getByRole('tab', { name: 'Form 2' }))
+    expect(address).toBe('/teacher/syllabi?subject=physics-syllabus-forms-1-4&level=form-2')
+    // One step, whatever levels were looked at.
+    act(() => browserBack())
+    expect(address).toBe('/teacher/syllabi')
+    expect(screen.getByText(/Browse all 1 subjects/)).toBeInTheDocument()
+  })
+
+  it('opens a shared address on its subject, level and curriculum', async () => {
+    renderStudio('/teacher/syllabi?subject=physics-syllabus-forms-1-4&level=form-2')
+    expect(await screen.findByRole('tab', { name: 'Form 2' })).toHaveAttribute('aria-selected', 'true')
+    // With no list behind it, the button still leads to the list.
+    fireEvent.click(screen.getByRole('button', { name: /All Subjects/ }))
+    expect(address).toBe('/teacher/syllabi')
+    cleanup()
+
+    stub2013()
+    renderStudio('/teacher/syllabi?era=2013&subject=social-studies-syllabus-grades-1-7-2013&level=grade-7')
+    expect(await screen.findByRole('tab', { name: 'Grade 7' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('shows the list for a subject that does not exist', async () => {
+    renderStudio('/teacher/syllabi?subject=nothing-here')
+    expect(await screen.findByText(/Browse all 1 subjects/)).toBeInTheDocument()
+  })
+
+  it('switches syllabus from the page itself', async () => {
+    stub2013()
+    renderStudio()
+    await screen.findAllByRole('button', { name: /Physics/ })
+    // `hidden`: jsdom applies the wide-screen rule, where the tabs do this job.
+    const button = () => screen.getByRole('button', { name: '2013 syllabus', hidden: true })
+    fireEvent.click(button())
+    expect(address).toBe('/teacher/syllabi?era=2013')
+    expect(button()).toHaveAttribute('aria-pressed', 'true')
+    expect((await screen.findAllByRole('button', { name: /Chemistry/ })).length).toBeGreaterThan(0)
+  })
+
+  it('searches the other syllabus only when asked, and opens what it finds', async () => {
+    const get = stub2013()
+    renderStudio()
+    await screen.findAllByRole('button', { name: /Physics/ })
+    search('alkanes')
+    const ask = await screen.findByRole('button', { name: 'Search the 2013 syllabus too' })
+    expect(get).not.toHaveBeenCalled()
+    fireEvent.click(ask)
+    const found = await screen.findByRole('button', { name: /Chemistry/ })
+    expect(found).toHaveTextContent('Grade 10 · 2013 syllabus')
+    expect(get).toHaveBeenCalledTimes(1)
+    fireEvent.click(found)
+    expect(address).toBe('/teacher/syllabi?era=2013&subject=chemistry-syllabus-grades-10-12-2013&level=grade-10')
+    // Back shows the search again; its words were never in the address.
+    act(() => browserBack())
+    expect(address).toBe('/teacher/syllabi')
+    expect(await screen.findByDisplayValue('alkanes')).toBeInTheDocument()
+  })
+
+  it('says so when the other syllabus does not load, and tries again', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
+    renderStudio()
+    await screen.findAllByRole('button', { name: /Physics/ })
+    search('alkanes')
+    fireEvent.click(await screen.findByRole('button', { name: 'Search the 2013 syllabus too' }))
+    const again = await screen.findByRole('button', { name: 'Try again' })
+    stub2013()
+    fireEvent.click(again)
+    expect(await screen.findByRole('button', { name: /Chemistry/ })).toBeInTheDocument()
+  })
+
+  it('offers the teacher’s own subjects, each in the syllabus that has it', async () => {
+    stub2013()
+    profile.assignments = [
+      { grade: 'G9', subject: 'physics', curriculumType: 'cbc' },
+      { grade: 'G7', subject: 'social_studies', curriculumType: 'previous' },
+    ]
+    renderStudio()
+    expect(await screen.findByRole('button', { name: /Physics.*Form 2 · 2023 syllabus/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Social Studies.*Grade 7 · 2013 syllabus/ }))
+    expect(address).toContain('era=2013')
+    expect(await screen.findByRole('tab', { name: 'Grade 7' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('shows no "Your subjects" when the profile has none', async () => {
+    renderStudio()
+    await screen.findAllByRole('button', { name: /Physics/ })
+    expect(screen.queryByText('Your subjects')).toBeNull()
+  })
+
+  it('names every cell of a row, for the phone layout', async () => {
+    const { container } = await openPhysics()
+    expect([...container.querySelectorAll('.ss-data-row td')].map((td) => td.dataset.label))
+      .toEqual(['SUB-TOPIC', 'SPECIFIC COMPETENCES', 'LEARNING ACTIVITIES', 'EXPECTED STANDARD'])
+  })
+
+  it('keeps both phone switches tall enough to tap', async () => {
+    const { container } = renderStudio()
+    await screen.findAllByRole('button', { name: /Physics/ })
+    const css = container.querySelector('.ss-root style').textContent
+    expect(css).toMatch(/\.ss-panel-era-switch \{[^}]*flex-shrink: 0;/)
+    expect(css).toMatch(/\.ss-panel-era-btn \{[^}]*min-height: 44px;/)
+    expect(css).toMatch(/\.ss-page-era-btn \{[^}]*min-height: 44px;/)
   })
 })

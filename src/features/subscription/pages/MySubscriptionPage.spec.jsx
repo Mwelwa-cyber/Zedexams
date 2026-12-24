@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 
 // MySubscriptionPage renders the plan card (status, payment, renews/expires)
 // and — for teachers on Pro — a "Upgrade to Max" upsell. The two promises
@@ -19,7 +19,10 @@ vi.mock('react-router-dom', () => ({
   useLocation: () => ({ state: mockRouteState }),
 }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
-vi.mock('../components/UpgradeModal', () => ({ default: () => null }))
+vi.mock('../components/UpgradeModal', () => ({
+  default: ({ planIds, defaultPlanId }) => <div data-testid="checkout">{planIds.join(' ')} | {defaultPlanId}</div>,
+}))
+vi.mock('../components/TeacherPlanUsage', () => ({ default: () => null }))
 vi.mock('../../../utils/runtime', () => ({ isNativePlatform: vi.fn(() => false) }))
 // Own spec (TeacherTrialOfferCard.spec.jsx); stubbed here so this file never
 // touches its Functions-SDK-importing service module (no Firebase/network).
@@ -146,5 +149,51 @@ describe('Manage Google Play Subscription button', () => {
     setView({})
     render(<MySubscriptionPage />)
     expect(screen.queryByRole('button', { name: 'Manage Google Play Subscription' })).not.toBeInTheDocument()
+  })
+})
+
+describe('a teacher\'s plan card', () => {
+  const pro = { audience: 'teacher', planType: 'pro', planLabel: 'Pro', expiry: new Date('2026-07-19T08:00:00Z'), daysLeft: 30 }
+  beforeEach(() => isNativePlatform.mockReturnValue(false))
+
+  it('says when the plan ends and that it does not renew by itself, and can be renewed early on the same plan', () => {
+    useAuth.mockReturnValue({ userProfile: { role: 'teacher', teacherPlan: 'pro', subscriptionPlan: 'pro_yearly' } })
+    setView(pro)
+    render(<MySubscriptionPage inShell />)
+    expect(screen.getByText('Ends on')).toBeInTheDocument()
+    expect(screen.getByText('One payment. It does not renew by itself.')).toBeInTheDocument()
+    expect(screen.queryByText('Payment status')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Renew Pro' }))
+    expect(screen.getByTestId('checkout')).toHaveTextContent('pro_monthly pro_yearly | pro_yearly')
+  })
+
+  it('names Max as Max', () => {
+    useAuth.mockReturnValue({ userProfile: { role: 'teacher', teacherPlan: 'max', subscriptionPlan: 'max_monthly' } })
+    setView({ ...pro, planType: 'max', planLabel: 'Max' })
+    render(<MySubscriptionPage inShell />)
+    fireEvent.click(screen.getByRole('button', { name: 'Renew Max' }))
+    expect(screen.getByTestId('checkout')).toHaveTextContent('max_monthly max_yearly | max_monthly')
+  })
+
+  it('a Google Play plan is not renewed here', () => {
+    useAuth.mockReturnValue({ userProfile: { role: 'teacher', subscriptionProvider: 'google_play', googlePlayAutoRenewing: true } })
+    setView(pro)
+    render(<MySubscriptionPage inShell />)
+    expect(screen.queryByRole('button', { name: 'Renew Pro' })).not.toBeInTheDocument()
+    expect(screen.getByText('Google Play renews it for you.')).toBeInTheDocument()
+  })
+
+  it('an ended plan and an ended trial each say the day they ended', () => {
+    useAuth.mockReturnValue({ userProfile: { role: 'teacher', teacherPlan: 'max' } })
+    setView({ ...pro, status: 'expired', isPro: false, planLabel: 'Expired' })
+    const first = render(<MySubscriptionPage inShell />)
+    expect(screen.getByText('Your Max plan ended on')).toBeInTheDocument()
+    expect(screen.getByText('19 July 2026')).toBeInTheDocument()
+    first.unmount()
+    useAuth.mockReturnValue({ userProfile: { role: 'teacher', teacherPlan: 'trial', teacherTrialEndsAt: new Date('2026-07-10T08:00:00Z') } })
+    setView({ audience: 'teacher', status: 'free', isPro: false, planLabel: 'Free' })
+    render(<MySubscriptionPage inShell />)
+    expect(screen.getByText('Your free trial ended on')).toBeInTheDocument()
+    expect(screen.getByText('10 July 2026')).toBeInTheDocument()
   })
 })

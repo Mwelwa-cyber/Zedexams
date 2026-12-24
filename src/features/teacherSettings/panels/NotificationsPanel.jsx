@@ -13,14 +13,17 @@ import { useSettingsSave } from '../lib/useSettingsSave'
 // stay the notificationPrefsCore category keys — inventing new ones would
 // save silently-dead flags).
 const TEACHER_HINTS = {
-  learning: 'Quizzes you publish, learner results and weekly reminders.',
-  lessonPlans: 'Lesson plans and studio generations — ready, or low on credits.',
-  assessments: 'Assessments ready, assigned work and graded results.',
   payments: 'Receipts, renewals and payment issues.',
   account: 'Sign-ins, password changes and security.',
   system: 'Maintenance and important service notices.',
   announcements: 'New features and platform news.',
 }
+
+// Kinds the shared list has that no teacher is ever sent: learning is learner
+// reminders, and nothing is sent as lessonPlans or assessments. The list itself
+// stays as it is because the server and the learner page use it, and a switch
+// saved earlier keeps its value.
+const NOT_SENT_TO_TEACHERS = new Set(['learning', 'lessonPlans', 'assessments'])
 
 // Notification preferences — same structured users/{uid}.notificationPrefs
 // shape as the learner settings page (shared normalizer keeps the two panels
@@ -76,7 +79,7 @@ export default function NotificationsPanel() {
 
       <section className="tset-section">
         <h2 className="tset-section__title">What you hear about</h2>
-        {categoriesForAudience('teacher').map((c) => (
+        {categoriesForAudience('teacher').filter((c) => !NOT_SENT_TO_TEACHERS.has(c.key)).map((c) => (
           <ToggleRow
             key={c.key}
             title={c.label}

@@ -548,8 +548,17 @@ describe('AssessmentStudio — questions read failure (load-failed state)', () =
 
     expect(await screen.findByText(/Couldn't open this assessment paper/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
-    // Not the "does not exist or has been deleted" copy.
-    expect(screen.queryByText(/not exist or has been deleted/)).not.toBeInTheDocument()
+    // Not the "this was deleted" copy.
+    expect(screen.queryByText(/was deleted/)).not.toBeInTheDocument()
     expect(screen.queryByText(/not found/i)).not.toBeInTheDocument()
+  })
+
+  it('says "deleted, or another account" when the rules refuse the read, and offers no Try again', async () => {
+    mockGetAssessmentById.mockRejectedValue(Object.assign(new Error('denied'), { code: 'permission-denied' }))
+
+    render(<MemoryRouter><AssessmentStudio /></MemoryRouter>)
+
+    expect(await screen.findByText('This was deleted, or it belongs to another account.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
   })
 })

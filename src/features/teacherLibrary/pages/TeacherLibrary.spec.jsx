@@ -49,8 +49,8 @@ const { STUDIOS: REAL_STUDIOS } = await import('../../../lib/library/studios.js'
 const { default: TeacherLibrary } = await import('./TeacherLibrary')
 const { resetLibraryCache, setCachedLibrary, forgetCachedItem, refileCachedItem, getCachedLibrary } = await import('../lib/libraryCache')
 
-const renderLibrary = () => render(
-  <MemoryRouter initialEntries={['/teacher/library']}>
+const renderLibrary = (url = '/teacher/library') => render(
+  <MemoryRouter initialEntries={[url]}>
     <TeacherLibrary />
   </MemoryRouter>,
 )
@@ -257,5 +257,55 @@ describe('TeacherLibrary — more documents than the newest page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Load older documents' }))
     expect(await screen.findByText(/Could not load your older documents/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Load older documents' })).toBeEnabled()
+  })
+})
+
+describe('TeacherLibrary — finding a document', () => {
+  const doc = (id, over) => ({
+    id, tool: 'lesson_plan', inputs: { topic: id, grade: 'G5', subject: 'mathematics', term: 'Term 1' },
+    createdAt: { toMillis: () => 1000 }, ...over,
+  })
+  beforeEach(() => {
+    resetLibraryCache()
+    delete globalThis.__libraryStudiosOverride
+    mockGetMyAssessments.mockResolvedValue([])
+  })
+  afterAll(() => mockListGenerations.mockResolvedValue([]))
+
+  it('lists the latest ten documents of every type above the folders', async () => {
+    mockListGenerations.mockResolvedValue(Array.from({ length: 12 }, (_, i) => doc(`Topic ${i}`, { createdAt: new Date(2026, 0, 28 - i) })))
+    renderLibrary()
+    const latest = (await screen.findByRole('heading', { name: 'Latest documents' })).closest('section')
+    const links = within(latest).getAllByRole('link')
+    expect(links).toHaveLength(10)
+    expect(links[0]).toHaveTextContent('Topic 0')
+    expect(links[0]).toHaveAttribute('href', '/teacher/library/Topic 0')
+    expect(screen.queryByText('Continue editing')).toBeNull()
+  })
+
+  it('opens the only filled folders for the teacher and hides the empty ones', async () => {
+    mockListGenerations.mockResolvedValue([
+      doc('Fractions'),
+      doc('Plants', { inputs: { topic: 'Plants', grade: 'G5', subject: 'integrated_science', term: 'Term 1' } }),
+    ])
+    renderLibrary()
+    fireEvent.click(await screen.findByText('Lesson Plans'))
+    // Curriculum, grade and term each held one folder: straight to the subjects.
+    const showAll = await screen.findByRole('button', { name: 'Show all folders' })
+    expect(screen.queryByText('Empty')).toBeNull()
+    expect(screen.getAllByText('1 item')).toHaveLength(2)
+    fireEvent.click(showAll)
+    expect(screen.getAllByText('Empty').length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'Hide empty folders' })).toBeInTheDocument()
+  })
+
+  it('searches by words in any order, and Clear search brings the folders back', async () => {
+    mockListGenerations.mockResolvedValue([doc('Fractions'), doc('Plants')])
+    renderLibrary('/teacher/library?q=fractions%20grade%205')
+    expect(await screen.findByText(/^1 result for/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Search your library'), { target: { value: 'volcano' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear search' }))
+    expect(await screen.findByText('Lesson Plans')).toBeInTheDocument()
+    expect(screen.getByLabelText('Search your library')).toHaveValue('')
   })
 })

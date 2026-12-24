@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { CB_MATRICES, applyAccessibilityPrefs } from './accessibility.js'
 
 // How each eye sees a colour, in linear light (Machado, Oliveira & Fernandes
@@ -58,5 +59,68 @@ describe('colour-blind filters', () => {
     const filter = document.getElementById('cb-deuteranopia')
     expect(filter.getAttribute('color-interpolation-filters')).toBe('linearRGB')
     expect(filter.firstChild.getAttribute('values')).toBe(CB_MATRICES.deuteranopia)
+  })
+})
+
+// Settings used to be the only page that loaded this module, so every saved
+// choice was gone after a reload until Settings was opened again.
+describe('a cold start on any page', () => {
+  const KEY = 'zedexams:a11y:v1'
+  const boot = readFileSync('public/boot.js', 'utf8')
+  const ATTRS = ['data-a11y-motion', 'data-a11y-contrast', 'data-a11y-font', 'data-a11y-dyslexia']
+  const read = () => Object.fromEntries(ATTRS.map((a) => [a, document.body.getAttribute(a)]))
+  const clear = () => [...ATTRS, 'data-a11y-colorblind'].forEach((a) => document.body.removeAttribute(a))
+  const runBoot = () => { new Function(boot)() }
+
+  beforeEach(() => { window.localStorage.clear(); clear() })
+
+  it('main.jsx loads the module, so it applies with the first script', () => {
+    expect(readFileSync('src/main.jsx', 'utf8')).toMatch(/^import '\.\/utils\/accessibility'$/m)
+  })
+
+  const saved = [
+    { fontScale: 'large', highContrast: true, reducedMotion: false, dyslexiaFont: false, colorBlind: 'none' },
+    { fontScale: 'small', highContrast: false, reducedMotion: true, dyslexiaFont: true, colorBlind: 'none' },
+    { fontScale: 'enormous', highContrast: 'yes' }, // damaged values fall back to the defaults
+    {},
+  ]
+  it.each(saved)('boot.js puts the same choice on the page before first paint: %j', (prefs) => {
+    window.localStorage.setItem(KEY, JSON.stringify(prefs))
+    runBoot()
+    const beforePaint = read()
+    clear()
+    applyAccessibilityPrefs()
+    expect(beforePaint).toEqual(read())
+  })
+
+  it.each([null, 'not json', '7'])('boot.js leaves the page alone when nothing usable is saved (%s)', (raw) => {
+    if (raw != null) window.localStorage.setItem(KEY, raw)
+    runBoot()
+    expect(Object.values(read()).every((v) => v === null)).toBe(true)
+  })
+})
+
+// jsdom applies no zoom, so these hold the rule as text; the look was checked
+// in a real browser at 320, 390 and 1366 px.
+describe('Text size and High contrast reach the teacher pages', () => {
+  const css = readFileSync('src/index.css', 'utf8')
+
+  it('Text size zooms the teacher page well, and only there', () => {
+    for (const size of ['small', 'large']) {
+      expect(css).toMatch(new RegExp(`body\\[data-a11y-font="${size}"\\] \\{ --teacher-text-zoom: `))
+    }
+    const zoomed = [...css.matchAll(/([^{}]+)\{\s*zoom: var\(--teacher-text-/g)].map((m) => m[1].replace(/\/\*[\s\S]*?\*\//g, ''))
+    expect(zoomed).toHaveLength(2)
+    for (const selector of zoomed.join(',').split(',')) expect(selector.trim()).toMatch(/^\[data-teacher-shell\] main /)
+  })
+
+  it('the size taken back on drag and paper screens is exactly the size given', () => {
+    const pairs = [...css.matchAll(/--teacher-text-zoom: ([\d.]+); --teacher-text-unzoom: ([\d.]+)/g)]
+    expect(pairs).toHaveLength(3)
+    for (const [, zoom, unzoom] of pairs) expect(zoom * unzoom).toBeCloseTo(1, 6)
+  })
+
+  it('High contrast darkens the light workspace themes too', () => {
+    expect(css).toMatch(/html:not\(\[data-theme='night'\]\) body\[data-a11y-contrast="high"\][^{]*\{[^}]*--zt-text-muted:/)
   })
 })

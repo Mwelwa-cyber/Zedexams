@@ -90,7 +90,7 @@ export function SubtopicLessonsPanel({
           <ChartBarIcon size={15} className="text-[#a99e8b]" aria-hidden="true" />
           Saved Lessons
           <span className="rounded-full bg-[#f0ebe2] px-2 py-0.5 text-[10px] font-bold text-[#7a6d5d]">
-            {created}/{expected}
+            {created} of {expected} made
           </span>
         </span>
         <svg
@@ -112,7 +112,7 @@ export function SubtopicLessonsPanel({
           {/* Created summary (requirement #2) */}
           <p className="text-[12px] text-[#7a6d5d]">
             <span className="font-semibold text-[#3d3529]">{created} of {expected}</span>{' '}
-            lesson plan{expected === 1 ? '' : 's'} created for {label}
+            lesson plan{expected === 1 ? '' : 's'} made for {label}
           </p>
 
           {/* Teaching progress (requirement #3) */}
@@ -127,7 +127,7 @@ export function SubtopicLessonsPanel({
                 aria-valuemax={expected}
               />
             </div>
-            <p className="mt-1.5 text-[12px] text-[#7a6d5d]">{taughtCount} of {expected} lessons taught</p>
+            <p className="mt-1.5 text-[12px] text-[#7a6d5d]">{taughtCount} of {expected} taught</p>
           </div>
 
           {/* Smart recommendation (requirement #5) */}
@@ -186,7 +186,7 @@ export function SubtopicLessonsPanel({
                 <li key={n} className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-[#e0d7c8] px-2.5 py-2">
                   <span className="flex items-center gap-2 text-[12px] text-[#a39d8e]">
                     <span className="text-[#c9c0b0]" aria-hidden="true">○</span>
-                    Lesson {n}: Not started
+                    Lesson {n}: no plan yet
                   </span>
                   <button
                     type="button"

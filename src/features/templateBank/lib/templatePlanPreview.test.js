@@ -162,7 +162,7 @@ assert.match(html, /border:1px solid #000/, 'cells carry their borders inline')
 // `modern`'s stage head emitted `INTRODUCTION<span class="duration">5 min</span>`,
 // which is a block-level line only when a stylesheet says so — and with none
 // loaded it read "INTRODUCTION5 min".
-assert.match(html, /<td class="stage"[^>]*>INTRODUCTION<span class="t">\(5 min\)<\/span><\/td>/)
+assert.match(html, /<td class="stage"[^>]*>INTRODUCTION <span class="t">\(5 min\)<\/span><\/td>/)
 assert.doesNotMatch(html, /class="duration"/, 'no float-right duration in the classic table')
 
 // Every stage the plan carries is rendered, in order.
@@ -170,7 +170,7 @@ const stageCells = html.match(/<td class="stage"/g) || []
 assert.equal(stageCells.length, TEMPLATE.content.stages.length, 'all stage rows render')
 assert.match(html, /LESSON DEVELOPMENT<br>Activity 1: Folding paper/)
 assert.ok(
-  html.indexOf('INTRODUCTION<span') < html.indexOf('CONCLUSION<span'),
+  html.indexOf('INTRODUCTION <span') < html.indexOf('CONCLUSION <span'),
   'stages keep their order',
 )
 

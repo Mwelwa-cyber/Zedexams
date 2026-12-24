@@ -99,3 +99,23 @@ describe('ClassRegisterDetail — Delete class', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Archive' })).toBeInTheDocument())
   })
 })
+
+describe('ClassRegisterDetail: a class that does not open', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('a refused or missing class says it was deleted or is another account’s', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    getRegisterMock.mockRejectedValueOnce(Object.assign(new Error('denied'), { code: 'permission-denied' }))
+    renderPage()
+    expect(await screen.findByText('This class was deleted, or it belongs to another account.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  })
+
+  it('a failed connection offers Try again and never says the class is gone', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    getRegisterMock.mockRejectedValueOnce(Object.assign(new Error('offline'), { code: 'unavailable' }))
+    renderPage()
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    expect(screen.queryByText(/deleted/)).not.toBeInTheDocument()
+  })
+})

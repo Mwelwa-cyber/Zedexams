@@ -3,7 +3,7 @@ import { Check, Loader2, Sparkles, X } from '../../../shared/components/icons'
 import { useAuth } from '../../../contexts/AuthContext'
 import { capture } from '../../../utils/analytics'
 import { friendlyMessage } from '../../../utils/friendlyErrors'
-import { checkoutRefusalMessage } from '../lib/checkoutRefusal'
+import { checkoutRefusalMessage, isUnclearPaymentStart } from '../lib/checkoutRefusal'
 import useCheckoutDialog from '../lib/useCheckoutDialog'
 import {
   initiateLencoPayment,
@@ -16,6 +16,7 @@ import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
 import MobileMoneyBrands from './MobileMoneyBrands'
 import NetworkField from './NetworkField'
+import PaymentUnclear from './PaymentUnclear'
 
 // One-off pay-per-generation top-up. Server-authoritative price + grant live
 // in functions/plans.js (topup_generation, K25, +1 generationCredits) and
@@ -57,7 +58,7 @@ export default function TopUpModal({ onClose, feature }) {
   const busy = payState === 'starting' || payState === 'processing' || payState === 'verifying'
 
   const { dialogProps, leavePrompt } = useCheckoutDialog({
-    label: 'One extra generation',
+    label: 'One extra document',
     onClose,
     inProgress: busy || payState === 'otp',
     leaveMessage: 'If the payment is approved on the phone, your credit is added by itself. No need to pay again.',
@@ -116,6 +117,11 @@ export default function TopUpModal({ onClose, feature }) {
       if (res.requiresOtp || res.status === 'otp-required') { setPayState('otp'); return }
       await beginPolling(res.paymentId)
     } catch (err) {
+      if (isUnclearPaymentStart(err)) {
+        setPayState('unclear')
+        capture('topup_payment_unclear', { feature: feature || null })
+        return
+      }
       setPayState('failed')
       setError(checkoutRefusalMessage(err) || friendlyMessage(err, 'Could not start the payment. Please try again.'))
       capture('topup_payment_failed', { reason: 'initiate_error' })
@@ -151,7 +157,7 @@ export default function TopUpModal({ onClose, feature }) {
 
   return (
     <>
-    <div className="fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-4 overflow-y-auto">
+    <div className="fixed inset-0 bg-black/60 z-[97] flex items-center justify-center p-4 overflow-y-auto">
       <div {...dialogProps} className="bg-white rounded-3xl shadow-2xl w-full max-w-md my-4 overflow-hidden animate-scale-in outline-none">
         <div className="bg-gradient-to-r from-orange-400 to-orange-500 p-5 text-center relative">
           <button
@@ -165,15 +171,15 @@ export default function TopUpModal({ onClose, feature }) {
           <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20 text-white">
             <Icon as={Sparkles} size="lg" strokeWidth={2.1} />
           </div>
-          <h2 className="text-2xl font-black text-white">One extra generation</h2>
+          <h2 className="text-2xl font-black text-white">One extra document</h2>
           <p className="text-white/90 text-sm mt-1">
-            Pay K{TOPUP_PRICE_ZMW} for one more {feature || 'generation'} — no subscription, no commitment.
+            Pay K{TOPUP_PRICE_ZMW} once to make one more document with AI.
           </p>
         </div>
 
         <div className="p-5">
           <div className="bg-gradient-to-br from-[#0B1A2C] to-[#1F3A5F] text-white rounded-2xl p-5 mb-5">
-            <p className="text-sm text-white/80">One extra generation · any tool</p>
+            <p className="text-sm text-white/80">One extra document · any studio</p>
             <p className="font-black text-4xl mt-1 text-[#F4E4BC]">K{TOPUP_PRICE_ZMW}</p>
             <p className="text-xs text-white/70 mt-1">
               Adds a single credit to your account. Use it now or whenever you next hit a limit.
@@ -188,11 +194,11 @@ export default function TopUpModal({ onClose, feature }) {
               </div>
               <h3 className="text-xl font-black text-gray-800">Credit added 🎉</h3>
               <p className="text-sm text-gray-600 mt-1">
-                You&apos;ve got one extra generation. Close this and press Generate again — it&apos;ll go straight
-                through. A receipt is on its way to your email.
+                You can now make one extra document. Close this and press Generate again. A receipt is on its way to your
+                email.
               </p>
               <Button variant="primary" size="lg" fullWidth className="mt-5" onClick={onClose}>
-                Back to generating
+                Back to my work
               </Button>
             </div>
           )}
@@ -248,6 +254,10 @@ export default function TopUpModal({ onClose, feature }) {
               <Icon as={Loader2} size="lg" className="mx-auto animate-spin text-[#B8860B]" />
               <p className="text-sm text-gray-600 mt-3">Verifying your code…</p>
             </div>
+          )}
+
+          {payState === 'unclear' && (
+            <PaymentUnclear onCheckAgain={handlePay} onCancel={onClose} />
           )}
 
           {/* ── Failed ──────────────────────────────────────────── */}

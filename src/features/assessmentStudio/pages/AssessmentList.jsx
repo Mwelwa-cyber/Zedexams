@@ -12,7 +12,6 @@ import { createPaginationKey } from '../lib/queryKeys'
 import { PAGE_SIZES } from '../../../utils/pagination/cursors'
 import { buildAssessmentName } from '../../../utils/downloadFilename'
 import { isFreePlanTeacher } from '../../../utils/teacherLibraryService'
-import { printAssessmentAsPdf, openPrintWindow } from '../../../utils/assessmentToPdf'
 import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 import { summarizeImportReview } from '../../../utils/importReviewSummary.js'
 import {
@@ -67,10 +66,11 @@ function AssessmentRow({ assessment, onDelete, onCopy, onExport, busy, routeBase
 
   async function handleExport(format, mode) {
     // For PDF: open the window now, synchronously, while still in the direct
-    // click handler. Browsers block window.open once we await async work.
+    // click handler. Browsers block window.open once we await async work, so
+    // this cannot wait for the exporter, which loads when a paper is printed.
     let win = null
     if (format === 'pdf') {
-      win = openPrintWindow()
+      win = window.open('', '_blank', 'width=900,height=1100')
       if (!win) {
         toast.error('Your browser blocked the print window. Please allow pop-ups for this site and try again.')
         return
@@ -463,6 +463,7 @@ export default function AssessmentList() {
         // Pass the pre-opened window so the browser doesn't treat this as a
         // popup (window.open was already called before the async fetch above).
         // Free-plan prints carry the same attribution as the Word export.
+        const { printAssessmentAsPdf } = await import('../../../utils/assessmentToPdf')
         printAssessmentAsPdf(assessment, questions, { mode, win, attribution: isFreePlanTeacher({ userProfile, isAdmin }) })
       }
     } catch (err) {

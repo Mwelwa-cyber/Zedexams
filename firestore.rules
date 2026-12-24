@@ -1561,6 +1561,25 @@ service cloud.firestore {
                        && libraryAuthorOnUpdate()
                        && incoming().ownerUid == resource.data.ownerUid
                        && incoming().tool == resource.data.tool;
+      // Saving changes to a lesson plan updates THAT plan. The Lesson Plan
+      // Studio assembles the plan in the browser (see the create rule above),
+      // so its owner may also replace the content that rule let them write:
+      // the plan (`data`), its page (`html`) and its details (`meta`). Lesson
+      // plans only; who owns it, which tool made it, its status, inputs and
+      // the server's cost fields stay fixed.
+      // ('lesson-plan' is the older studio's spelling of the same tool.)
+      allow update: if isVerified()
+                       && resource.data.ownerUid == request.auth.uid
+                       && resource.data.tool in ['lesson_plan', 'lesson-plan']
+                       && resource.data.status == 'complete'
+                       && changedKeys().hasOnly([
+                         'data', 'html', 'meta', 'teacherEdited',
+                       ])
+                       && incoming().data is map
+                       && incoming().meta is map
+                       && incoming().html is string
+                       && incoming().html.size() <= 900000
+                       && incoming().get('teacherEdited', false) is bool;
       // Admin can update anything (for moderation, flag/unflag etc.)
       allow update: if isAdmin();
       allow delete: if isVerified() && (resource.data.ownerUid == request.auth.uid || isAdmin());

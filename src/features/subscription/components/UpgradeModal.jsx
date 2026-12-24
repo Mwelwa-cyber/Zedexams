@@ -13,7 +13,7 @@ import { getUpgradeQuoteForProfile } from '../../../engines/payment-engine/subsc
 import { capture } from '../../../utils/analytics'
 import { friendlyMessage } from '../../../utils/friendlyErrors'
 import { isGuardianPayer } from '../../../services/entitlements/planState'
-import { checkoutRefusalMessage } from '../lib/checkoutRefusal'
+import { checkoutRefusalMessage, isUnclearPaymentStart } from '../lib/checkoutRefusal'
 import {
   OPERATORS,
   PAY_OFFLINE_STATUS,
@@ -30,6 +30,7 @@ import Icon from '../../../shared/components/Icon'
 import useCheckoutDialog from '../lib/useCheckoutDialog'
 import NetworkField from './NetworkField'
 import PaymentStatusTracker from './PaymentStatusTracker'
+import PaymentUnclear from './PaymentUnclear'
 import { BenefitChecklist } from './PremiumUpgradeUI'
 
 const DEFAULT_PLAN_ORDER_BY_PORTAL = {
@@ -54,18 +55,18 @@ const PORTAL_COPY = {
   },
   teacher: {
     emblem: '🦊',
-    title: 'Subscribe to Teacher Portal',
-    subtitle: 'Unlock premium teacher tools',
+    title: 'Choose your teacher plan',
+    subtitle: 'One payment. It does not renew by itself.',
     popularPlanId: 'pro_monthly',
   },
   maxUpgrade: {
     emblem: '👑',
     title: 'Upgrade to Max',
-    subtitle: 'Unlock unlimited power for serious teaching',
+    subtitle: 'For teachers who make many documents',
     popularPlanId: 'max_monthly',
     chips: [
-      { emoji: '🔥', label: 'Unlimited generations' },
-      { emoji: '⚡', label: 'Up to 30 a day' },
+      { emoji: '🔥', label: 'Up to 200 of each document a month' },
+      { emoji: '⚡', label: 'Up to 30 made with AI a day' },
       { emoji: '💬', label: 'Email support, 24h reply' },
     ],
   },
@@ -121,7 +122,7 @@ export default function UpgradeModal(props) {
   return <LencoUpgradeModal {...props} />
 }
 
-// payState machine: idle → starting → (otp | processing) → success | failed
+// payState machine: idle → starting → (otp | processing) → success | failed | unclear
 function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
   const copy = PORTAL_COPY[portal] || PORTAL_COPY.generic
   const { userProfile, currentUser } = useAuth()
@@ -440,6 +441,11 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
         capture('lenco_quote_changed', { planId: selectedPlanId })
         return
       }
+      if (isUnclearPaymentStart(err)) {
+        setPayState('unclear')
+        capture('lenco_payment_unclear', { planId: selectedPlanId, method })
+        return
+      }
       setPayState('failed')
       setError(checkoutRefusalMessage(err) || friendlyMessage(err, 'Could not start the payment. Please try again.'))
       capture('lenco_payment_failed', { planId: selectedPlanId, method, reason: 'initiate_error' })
@@ -480,7 +486,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
 
   return (
     <>
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div className="fixed inset-0 bg-black/60 z-[97] flex items-center justify-center p-4 overflow-y-auto">
       <div {...dialogProps} className="bg-white rounded-3xl shadow-2xl w-full max-w-xl my-4 max-h-[92vh] flex flex-col overflow-hidden animate-scale-in outline-none">
         {step === 'plans' && (
           <>
@@ -591,7 +597,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                         <p className="mt-2.5 text-xs text-gray-500">
                           Upgrade now — pay only the difference for your {cardQuote.daysRemaining} remaining day
                           {cardQuote.daysRemaining === 1 ? '' : 's'}.{' '}
-                          <span className="font-semibold text-gray-600">Your renewal date stays the same.</span>
+                          <span className="font-semibold text-gray-600">Your end date stays the same.</span>
                         </p>
                       )}
 
@@ -789,7 +795,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                     </p>
                     <p className="mt-2 text-xs text-white/70">
                       {isUpgrade && renewalDateLabel
-                        ? `One-off charge for the ${daysRemaining} day${daysRemaining === 1 ? '' : 's'} left. Renews on ${renewalDateLabel}.`
+                        ? `One-off charge for the ${daysRemaining} day${daysRemaining === 1 ? '' : 's'} left. Ends on ${renewalDateLabel}.`
                         : `${plan.durationDays} days of full access${renewalDateLabel ? ` · until ${renewalDateLabel}` : `. ${plan.tagline}`}`}
                     </p>
                     {quoteState === 'loading' && (
@@ -822,7 +828,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                         <Icon as={Lock} size="xs" /> No extra days added
                       </span>
                       <div className="text-right sm:mt-3">
-                        <p className="text-[11px] uppercase tracking-wider text-white/50">Your renewal date</p>
+                        <p className="text-[11px] uppercase tracking-wider text-white/50">Your plan ends on</p>
                         <p className="text-sm font-bold text-white">{renewalDateLabel}</p>
                       </div>
                     </div>
@@ -855,7 +861,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                     </div>
                     {renewalDateLabel && (
                       <div className="flex justify-between gap-3 py-0.5">
-                        <dt className="text-gray-500">{isUpgrade ? 'Renews on' : 'Active until'}</dt>
+                        <dt className="text-gray-500">Active until</dt>
                         <dd className="font-semibold text-gray-800">{renewalDateLabel}</dd>
                       </div>
                     )}
@@ -947,6 +953,10 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                   <Icon as={Loader2} size="lg" className="mx-auto animate-spin text-orange-500" />
                   <p className="text-sm text-gray-600 mt-3">Verifying your code…</p>
                 </div>
+              )}
+
+              {payState === 'unclear' && (
+                <PaymentUnclear guardian={guardianPays} onCheckAgain={handlePay} onCancel={onClose} />
               )}
 
               {/* ── Failed / declined ───────────────────────────── */}

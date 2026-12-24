@@ -36,7 +36,9 @@ export default function SchemeOfWorkView({ scheme }) {
 // documents and matches the .pdf export, so the on-screen preview reads as the
 // real printed page. One consistent size across the whole grid — no cell is
 // bigger or smaller than another.
-const DOC_FONT = { fontFamily: "'Times New Roman', Georgia, 'Nimbus Roman', serif" }
+// White paper with dark ink in every theme: set here, not with classes, because
+// Night repaints the classes and printed the page's words white on white.
+const PAPER = { fontFamily: "'Times New Roman', Georgia, 'Nimbus Roman', serif", background: '#fff', color: '#111', borderColor: '#d6d3cd' }
 const TD = 'border border-black px-2.5 py-2 align-top text-left text-[13.5px] leading-snug'
 
 /* Provenance of a scheme's topics. The source badges/legend were removed from
@@ -90,8 +92,8 @@ function OfficialScheme({ scheme }) {
 
   return (
     <article
-      className="bg-white text-black rounded-xl border theme-border px-4 py-5 sm:px-6 text-[13.5px] leading-snug"
-      style={DOC_FONT}
+      className="rounded-xl border px-4 py-5 sm:px-6 text-[13.5px] leading-snug"
+      style={PAPER}
     >
       {/* Document head */}
       <div className="text-center">
@@ -117,7 +119,7 @@ function OfficialScheme({ scheme }) {
       )}
 
       {/* Scheme grid */}
-      <p className="mt-3 text-[11px] text-slate-500 print:hidden" style={{ fontFamily: 'system-ui, sans-serif' }}>
+      <p className="mt-3 text-[11px] print:hidden" style={{ color: '#555', fontFamily: 'system-ui, sans-serif' }}>
         Tip: scroll sideways to see every column. Exports (.docx / PDF) print on full A4 landscape.
       </p>
       <div className="mt-1.5 overflow-x-auto">

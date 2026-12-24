@@ -125,7 +125,7 @@ check('stage names break on their own separators, never mid-word', () => {
   // …and "LESSON DEVELOPMENT — Activity 1" on the em dash.
   assert.match(html, /LESSON DEVELOPMENT<br>Activity 1/)
   // A single word is never split.
-  assert.match(html, />HOMEWORK</)
+  assert.match(html, />HOMEWORK\s*</)
 })
 check('the four columns use the specified widths', () => {
   const html = render()
@@ -140,6 +140,23 @@ check('cells carry dash lines, never bullet lists', () => {
   assert.match(html, /class="li"/)
   assert.match(html, /&ndash;/)
   assert.doesNotMatch(html, /<ul|<ol|<li>/)
+})
+check('numbered exercise questions keep their numbers and get no dash', () => {
+  const html = renderPlanHtml({
+    stages: [{ name: 'EXERCISE / ASSESSMENT', duration: '10 min', teacher: 'Marks books', pupils: '1. Name a leaf.\n2) Draw 1.5 cm.' }],
+  }, {}, 'cbc')
+  assert.match(html, /<div class="li">1\. Name a leaf\.<\/div><div class="li">2\. Draw 1\.5 cm\.<\/div>/)
+  assert.match(html, /<div class="li">&ndash; Marks books<\/div>/)
+})
+check('the details print a readable date, the subject name and known pupil numbers', () => {
+  const html = renderPlanHtml({ stages: [] }, {
+    date: '2027-01-11', subject: 'Science Syllabus (Grades 4-6)', boys: 21, girls: 19,
+  }, 'cbc')
+  assert.match(html, /11 January 2027/)
+  assert.doesNotMatch(html, /2027-01-11|Syllabus/)
+  assert.match(html, /Integrated Science/)
+  assert.match(html, /B: 21 &nbsp; G: 19/)
+  assert.match(renderPlanHtml({ stages: [] }, {}, 'cbc'), /B: ______ &nbsp; G: ______/)
 })
 check('the table header row repeats and the metadata block renders once', () => {
   const html = render()
@@ -243,8 +260,8 @@ check('switching off the homework row removes the row, not just its text', () =>
   const html = render(CBC_PLAN, {
     lessonFormat: resolveLessonFormat({ pageBudget: '2', sections: { homework: false } }),
   })
-  assert.doesNotMatch(html, />HOMEWORK</)
-  assert.match(html, />CONCLUSION</)
+  assert.doesNotMatch(html, />HOMEWORK\s*</)
+  assert.match(html, />CONCLUSION\s*</)
 })
 
 check('the Classic progression table heads its last column ASSESSMENT CRITERIA', () => {

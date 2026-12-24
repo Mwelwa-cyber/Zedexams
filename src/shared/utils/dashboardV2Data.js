@@ -133,23 +133,22 @@ export function documentsFromResources(resources = [], { limit = 5, now = Date.n
     status: r.status === 'draft' ? 'Draft' : 'Ready',
     tool: r.tool,
     to: r.to,
+    libraryTo: r.libraryTo || null,
   }))
 }
 
-/** The most recently created/edited artifact, for the hero's LAST OPENED. */
+/** The document saved last, for the hero and the phone's "carry on" row. */
 export function lastOpenedFromResources(resources = [], now = Date.now()) {
-  const r = resources[0]
+  const touched = (r) => r.modifiedAt || r.createdAt || 0
+  const r = resources.reduce((best, row) => (best && touched(best) >= touched(row) ? best : row), null)
   if (!r) return null
-  const ts = r.modifiedAt || r.createdAt
+  const ts = touched(r)
   return {
     title: r.title || 'Untitled document',
-    subject: String(r.subject || r.title || '').replace(/_/g, ' '),
-    // Was printing a bare '4' under the hero's LAST OPENED card.
+    type: toolLabel(r.tool),
+    tool: r.tool,
     grade: paperGradeLabel(r.grade),
     ago: relTime(ts, now),
-    // Whole days since last touch — drives the hero's context subline
-    // ("X hasn't been updated for N days").
-    agoDays: Number.isFinite(ts) && ts > 0 ? Math.max(0, Math.floor((now - ts) / DAY_MS)) : null,
     to: r.to,
   }
 }
@@ -333,9 +332,54 @@ export function teachingDaysLeft(term, now = Date.now()) {
   return count
 }
 
-/** "15 Jul — Term 2 • Week 10" from the MoE forecast-week calendar. */
+const TT_DAY_KEYS = [null, 'mon', 'tue', 'wed', 'thu', 'fri', null]
+
+/**
+ * The timetable day ('mon'..'fri') when `now` is a school day of this term,
+ * else null: weekends, listed holidays and dates outside the term.
+ */
+export function schoolDayKey(term, now = Date.now()) {
+  const open = parseLocalDay(term?.open)
+  const close = parseLocalDay(term?.close)
+  if (!open || !close) return null
+  const today = new Date(now)
+  today.setHours(0, 0, 0, 0)
+  if (today < open || today > close) return null
+  const isHoliday = (term.holidays || []).some((h) => parseLocalDay(h?.date)?.getTime() === today.getTime())
+  return isHoliday ? null : TT_DAY_KEYS[today.getDay()]
+}
+
+/** No term is running, and the calendar knows which one comes next. */
+export function isHolidayCalendar(calendar) {
+  return calendar?.isActiveTermNow === false
+}
+
+/** "in 18 days" / "tomorrow" / '' when the days are not known. */
+function opensIn(days) {
+  if (!Number.isFinite(days) || days < 1) return ''
+  return days === 1 ? 'tomorrow' : `in ${days} days`
+}
+
+/** What the weekly checklist is called: the week's, or the next term's. */
+export function checklistTitle(calendar) {
+  if (isHolidayCalendar(calendar) && Number.isFinite(calendar.termNumber)) {
+    return `Get ready for Term ${calendar.termNumber}`
+  }
+  return 'This week’s checklist'
+}
+
+/**
+ * "15 Jul — Term 2 • Week 10" from the MoE forecast-week calendar. Between
+ * terms the calendar hands over week 1 of a term that has not opened, so the
+ * chip says so: "Holiday, Term 1 opens in 18 days".
+ */
 export function termChipLabel(calendar, now = Date.now()) {
   if (!calendar) return ''
+  if (isHolidayCalendar(calendar)) {
+    if (!Number.isFinite(calendar.termNumber)) return 'Holiday'
+    const when = opensIn(calendar.daysToOpen)
+    return when ? `Holiday, Term ${calendar.termNumber} opens ${when}` : `Holiday, Term ${calendar.termNumber} is next`
+  }
   const bits = []
   if (Number.isFinite(calendar.termNumber)) bits.push(`Term ${calendar.termNumber}`)
   if (Number.isFinite(calendar.weekNumber)) bits.push(`Week ${calendar.weekNumber}`)

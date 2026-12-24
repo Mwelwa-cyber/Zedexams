@@ -30,9 +30,9 @@ export const AUDIENCE = {
 export const PRO_BENEFITS = {
   learner: LEARNER_BENEFITS,
   teacher: [
-    'AI lesson plans and schemes of work',
+    'More lesson plans and schemes of work',
     'Assessment and exam paper creation',
-    'DOCX and PDF downloads',
+    'Word and PDF downloads',
     'Premium library content',
     'Every teacher studio tool',
   ],

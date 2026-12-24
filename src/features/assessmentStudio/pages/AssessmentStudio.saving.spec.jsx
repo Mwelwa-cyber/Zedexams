@@ -202,6 +202,29 @@ describe('AssessmentStudio — what a save writes', () => {
     expect(store.papers.get('one').duration).toBe(90)
   })
 
+  it('a new teacher’s paper starts from the sign-up school, and the AI window from the saved choices', async () => {
+    const { getSchoolProfile } = await import('../../../utils/schoolProfileService')
+    getSchoolProfile.mockResolvedValue({ defaultDuration: 45 })
+    mockAuth.userProfile = {
+      id: 'teacher-1', school: 'Matero Primary',
+      teacherPreferences: { ai: { assessmentDifficulty: 'hard' } },
+    }
+    try {
+      mockParams = {}
+      render(<MemoryRouter><AssessmentStudio /></MemoryRouter>)
+      await run(100)
+      await step(() => studio.home.onNewPaper())
+      await run(100)
+      await step(() => studio.builder.onCreatePaper())
+      expect(studio.ai.paperMeta.schoolName).toBe('Matero Primary')
+      expect(studio.ai.savedDuration).toBe(45)
+      expect(studio.ai.savedPreset).toBe('harder')
+    } finally {
+      mockAuth.userProfile = { id: 'teacher-1' }
+      getSchoolProfile.mockResolvedValue(null)
+    }
+  })
+
   it('an edit made while a save runs is saved too', async () => {
     seed('one', ['first'])
     await open('one')

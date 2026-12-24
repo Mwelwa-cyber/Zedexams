@@ -7,20 +7,24 @@ import { isReminderSuppressedPath } from '../../../shared/utils/reminderVisibili
 import { useReminderHostClaimed } from '../../../shared/utils/reminderHost'
 import Icon from '../../../shared/components/Icon'
 import { X } from '../../../shared/components/icons'
+import { PLAN_LIMITS } from '../../../engines/payment-engine/teacherPlans'
+
+// Theme tokens, not fixed colours: the pills must read in Night as well.
+const PILL = {
+  background: 'var(--zt-card)',
+  color: 'var(--zt-text)',
+  border: '1px solid var(--zt-banner-border)',
+}
 
 const SESSION_DISMISS_KEY = 'zedexams.subStatusBanner.dismissed'
 
 /**
- * Thin, full-width status strip pinned under the app banners. Shows "Free Plan"
- * or "Expired Subscription" for users who still need to upgrade/renew, with a
- * one-tap route to the My Subscription page. Disappears the moment a user
- * becomes Pro (shouldRemind → false). Dismissible per browser session.
+ * A thin strip for a TEACHER on the Free plan, or whose paid plan has ended.
+ * One tap opens /teacher/subscription. It goes away once they are on a paid
+ * plan or trial, and can be closed for the browser session.
  *
- * ── Where the tap goes ──────────────────────────────────────────────
- *
- * Everyone, under-18 learners included, goes to /my-subscription. On the web a
- * parent pays with their own mobile-money number; in the Android build Google
- * Play's purchase sheet owns the price. The old guardian-ask page is gone.
+ * App.jsx draws it above the page; on phones the page starts below the teacher
+ * header (dashboardV2.css pads #root), so the strip clears it.
  */
 export default function SubscriptionStatusBanner() {
   const { userProfile } = useAuth()
@@ -39,26 +43,21 @@ export default function SubscriptionStatusBanner() {
   // ended plan is told by PlanEndingPopup's 'ended' step, once a day, and the
   // free plan by the learner shell's in-page card (PlanReminder).
   if (audienceForProfile(userProfile) === AUDIENCE.LEARNER) return null
-  // A shell that lays out its own chrome (the learner shell) draws this inside
-  // its page column, where its sidebar cannot cover it. See reminderHost.js.
+  // A shell that draws its own reminder has claimed the slot (reminderHost.js).
   if (shellOwnsReminder) return null
   if (!shouldRemind) return null
   if (dismissed) return null
   if (isReminderSuppressedPath(pathname)) return null
 
   const expired = status === SUB_STATUS.EXPIRED || isExpired
-  const palette = expired
-    ? 'bg-red-50 border-red-200 text-red-800'
-    : 'bg-amber-50 border-amber-200 text-amber-900'
-
-  const label = expired ? 'Expired Subscription' : 'Free Plan'
+  const label = expired ? 'Plan ended' : 'Free plan'
   const message = expired
-    ? 'Renew to restore your ZedExams access.'
-    : "You're on the free plan — unlock everything for your grade."
-  const action = expired ? 'Renew →' : 'Upgrade →'
+    ? 'Renew to make and download more.'
+    : `${PLAN_LIMITS.free.lesson_plan} lesson plans a month. See Pro.`
+  const action = expired ? 'Renew' : 'See plans'
 
   function handleAction() {
-    navigate('/my-subscription')
+    navigate('/teacher/subscription')
   }
 
   function handleDismiss() {
@@ -67,19 +66,26 @@ export default function SubscriptionStatusBanner() {
   }
 
   return (
-    <div className={`border-b ${palette}`}>
+    <div
+      className="border-b"
+      style={{
+        background: 'var(--zt-banner-bg)',
+        borderColor: 'var(--zt-banner-border)',
+        color: 'var(--zt-banner-text)',
+      }}
+    >
       <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-3 py-1.5 sm:px-4">
         <button
           type="button"
           onClick={handleAction}
           className="flex min-w-0 flex-1 items-center gap-2 bg-transparent px-0 py-0 text-left shadow-none min-h-0"
         >
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-2 py-0.5 text-[11px] font-black uppercase tracking-wide">
+          <span className="inline-flex items-center gap-1.5 shrink-0 rounded-full px-2 py-0.5 text-xs font-black" style={PILL}>
             <span aria-hidden="true">{expired ? '⏳' : '✨'}</span>
             {label}
           </span>
-          <span className="flex-1 truncate text-xs font-bold sm:text-[13px]">{message}</span>
-          <span className="hidden shrink-0 rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-black underline-offset-2 sm:inline">
+          <span className="min-w-0 flex-1 truncate text-xs font-bold sm:text-[13px]">{message}</span>
+          <span className="hidden shrink-0 rounded-full px-2.5 py-0.5 text-xs font-black sm:inline" style={PILL}>
             {action}
           </span>
         </button>

@@ -366,7 +366,9 @@ export function computeProfileCompletion({
   // Required — the core profile. A timetable is deliberately absent here so a
   // complete profile reaches 100% without one.
   const items = [
-    { key: 'calendar', label: 'School Calendar selected', done: !!p.calendarId },
+    // There is one calendar, and an empty id already means it
+    // (calendarResolver.resolveCalendar), so there is nothing left to do.
+    { key: 'calendar', label: 'School Calendar selected', done: true },
     { key: 'academicYear', label: 'Academic year set', done: !!p.academicYear },
     { key: 'period', label: 'Current teaching period resolved', done: !!teachingPeriodResolved },
     { key: 'assignments', label: 'Teaching assignment added', done: hasActive },

@@ -60,7 +60,7 @@ describe('TeacherWorkspace', () => {
     expect(screen.queryByText('Flashcards')).not.toBeInTheDocument()
     expect(screen.getByText('SBA Studio')).toBeInTheDocument()
     expect(screen.getByText('My Library')).toBeInTheDocument()
-    expect(screen.getByText('Recovery Centre')).toBeInTheDocument()
+    expect(screen.getByText('Drafts')).toBeInTheDocument()
     expect(screen.getByText('Curriculum')).toBeInTheDocument()
 
     const collapse = screen.getByRole('button', { name: /show fewer tools/i })

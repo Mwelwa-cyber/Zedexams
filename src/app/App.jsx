@@ -13,7 +13,7 @@ import { AnnouncementBanner } from '../features/announcements'
 import { SubscriptionStatusBanner } from '../features/subscription'
 import PortalRouteGuard from './guards/PortalRouteGuard'
 import ProtectedRoute from './guards/ProtectedRoute'
-import { TEACHER_ROUTES } from './routes/teacherRoutes'
+import { TEACHER_NOT_FOUND_ROUTE, TEACHER_ROUTES } from './routes/teacherRoutes'
 import lazyWithPreload from './routes/lazyWithPreload'
 import AdminMfaGate from './guards/AdminMfaGate'
 import LearnerOnlyRoute from './guards/LearnerOnlyRoute'
@@ -1248,6 +1248,7 @@ export default function App() {
           {TEACHER_ROUTES.map(({ path, element }) => (
             <Route key={path} path={path} element={element} />
           ))}
+          <Route path={TEACHER_NOT_FOUND_ROUTE.path} element={TEACHER_NOT_FOUND_ROUTE.element} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>

@@ -5,12 +5,14 @@ import {
   blocksByDay,
 } from '../../../../utils/teacherTimetableCore'
 import { TIMETABLE_DAYS } from '../../../../utils/teacherSettingsCore'
+import { blockTitle } from '../../lib/timetableView'
 
 // Presentation-only views over the SAME schedule blocks. Switching layout or
 // view mode never touches the data — both grids and the list render from one
 // shared model (buildTtGridModel / blocksByDay). Status is conveyed by text
 // badges + icons, never colour alone.
 
+// A period the teacher added needs no badge; null = none is drawn.
 function sourceBadge(block) {
   if (block.migrationState === 'needs-review') return { text: 'Needs review', tone: 'error', symbol: '⚠' }
   if (block.syncState === 'source-missing') return { text: 'Source missing', tone: 'error', symbol: '⚠' }
@@ -19,35 +21,36 @@ function sourceBadge(block) {
       ? { text: 'Source updated', tone: 'warn', symbol: '↻' }
       : { text: 'Linked from Class Timetable', tone: 'linked', symbol: '🔗' }
   }
-  if (block.sourceType === 'legacy') return { text: 'Imported from old timetable', tone: 'manual', symbol: '•' }
-  return { text: 'Manually scheduled', tone: 'manual', symbol: '✎' }
+  return null
 }
 
-function BlockCard({ block, conflictBlockIds, highlightAssignmentId, onEdit }) {
+function BlockCard({ block, assignments, conflictBlockIds, highlightAssignmentId, onEdit }) {
   const badge = sourceBadge(block)
   const conflicted = conflictBlockIds.has(block.blockId)
   const highlighted = highlightAssignmentId && block.assignmentId === highlightAssignmentId
-  const title = block.snapshot.label || 'Teaching period'
+  const title = blockTitle(block, assignments)
   return (
     <button
       type="button"
       className={[
         'tset-ttb-block',
-        `tset-ttb-block--${badge.tone}`,
+        `tset-ttb-block--${badge?.tone || 'manual'}`,
         conflicted ? 'tset-ttb-block--conflict' : '',
         highlighted ? 'tset-ttb-block--highlight' : '',
       ].filter(Boolean).join(' ')}
       onClick={() => onEdit?.(block)}
-      title={`${title} · ${TT_DAY_LABELS[block.day]} ${block.startTime}–${block.endTime}${block.roomId ? ` · ${block.roomId}` : ''} · ${badge.text}`}
+      title={`${title} · ${TT_DAY_LABELS[block.day]} ${block.startTime}–${block.endTime}${block.roomId ? ` · ${block.roomId}` : ''}${badge ? ` · ${badge.text}` : ''}`}
     >
       <span className="tset-ttb-block__label">{title}</span>
       <span className="tset-ttb-block__time">
         {block.startTime}–{block.endTime}
         {block.blockType === 'double' ? ' · Double' : ''}
       </span>
-      <span className={`tset-ttb-badge tset-ttb-badge--${badge.tone}`}>
-        <span aria-hidden="true">{badge.symbol}</span> {badge.text}
-      </span>
+      {badge && (
+        <span className={`tset-ttb-badge tset-ttb-badge--${badge.tone}`}>
+          <span aria-hidden="true">{badge.symbol}</span> {badge.text}
+        </span>
+      )}
       {conflicted && (
         <span className="tset-ttb-badge tset-ttb-badge--error">
           <span aria-hidden="true">⚠</span> Conflict
@@ -64,7 +67,7 @@ function BlockCard({ block, conflictBlockIds, highlightAssignmentId, onEdit }) {
  *   days-as-rows    — days down the left (sticky), time across the top,
  *                     doubles extend horizontally (colSpan).
  */
-export function TimetableWeekGrid({ blocks, layout, conflictBlockIds, highlightAssignmentId, onEdit }) {
+export function TimetableWeekGrid({ blocks, layout, assignments, conflictBlockIds, highlightAssignmentId, onEdit }) {
   const model = useMemo(() => buildTtGridModel(blocks), [blocks])
   const conflictSet = conflictBlockIds || new Set()
 
@@ -94,6 +97,7 @@ export function TimetableWeekGrid({ blocks, layout, conflictBlockIds, highlightA
                     <td key={s.start} colSpan={cell.span}>
                       <BlockCard
                         block={cell.block}
+                        assignments={assignments}
                         conflictBlockIds={conflictSet}
                         highlightAssignmentId={highlightAssignmentId}
                         onEdit={onEdit}
@@ -132,6 +136,7 @@ export function TimetableWeekGrid({ blocks, layout, conflictBlockIds, highlightA
                   <td key={day} rowSpan={cell.span}>
                     <BlockCard
                       block={cell.block}
+                      assignments={assignments}
                       conflictBlockIds={conflictSet}
                       highlightAssignmentId={highlightAssignmentId}
                       onEdit={onEdit}
@@ -151,7 +156,7 @@ export function TimetableWeekGrid({ blocks, layout, conflictBlockIds, highlightA
  * Compact list of periods grouped by day — the phone-friendly view. Passing
  * `day` narrows it to a single day (the daily view).
  */
-export function TimetableListView({ blocks, day = null, conflictBlockIds, highlightAssignmentId, onEdit }) {
+export function TimetableListView({ blocks, day = null, assignments, conflictBlockIds, highlightAssignmentId, onEdit }) {
   const byDay = useMemo(() => blocksByDay(blocks), [blocks])
   const conflictSet = conflictBlockIds || new Set()
   const days = day ? [day] : TIMETABLE_DAYS
@@ -169,6 +174,7 @@ export function TimetableListView({ blocks, day = null, conflictBlockIds, highli
                 <li key={b.blockId}>
                   <BlockCard
                     block={b}
+                    assignments={assignments}
                     conflictBlockIds={conflictSet}
                     highlightAssignmentId={highlightAssignmentId}
                     onEdit={onEdit}

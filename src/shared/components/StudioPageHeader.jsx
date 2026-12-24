@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import Icon from './Icon'
 import { ChevronLeft, Sparkles } from './icons'
+import './studioPageHeader.css'
 
 /**
  * StudioPageHeader — the ONE header band for every teacher studio page.
@@ -17,7 +18,8 @@ import { ChevronLeft, Sparkles } from './icons'
  *   - Passing `icon` also switches the band to the compact treatment
  *     (~130px tall) so content is visible without scrolling on a laptop.
  *
- * Styles live in index.css under `.studio-page-header`.
+ * On a phone it is a small bar with the title and icon only (./studioPageHeader.css).
+ * The rest of the styles live in index.css under `.studio-page-header`.
  */
 export default function StudioPageHeader({
   eyebrow,
@@ -33,7 +35,7 @@ export default function StudioPageHeader({
 }) {
   const compact = Boolean(HeaderIcon)
   return (
-    <div className="mb-6">
+    <div className="studio-page-header-wrap mb-6">
       <div className="flex items-center justify-between gap-3 mb-3">
         <Link to={backTo} className="studio-backlink">
           <Icon as={ChevronLeft} size="xs" />

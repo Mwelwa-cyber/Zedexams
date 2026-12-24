@@ -7,7 +7,7 @@ function AnswersPanel({ answers }) {
     return (
       <div className="rounded-3xl border theme-border bg-white p-5 text-center shadow-sm">
         <p className="font-black text-gray-800">No linked answers have been added yet.</p>
-        <p className="mt-1 text-sm font-bold text-gray-500">The teacher can add presentation answers in PowerPoint Viewer Mode.</p>
+        <p className="mt-1 text-sm font-bold text-gray-500">The teacher has not added answers for this lesson.</p>
       </div>
     )
   }
@@ -87,7 +87,7 @@ export default function PowerPointViewerPlayer({
               <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/15">
                 <div className="h-full rounded-full bg-sky-400 transition-all duration-300" style={{ width: complete ? '100%' : '35%' }} />
               </div>
-              <span className="text-xs font-black text-white">{complete ? 'Complete' : 'PowerPoint Viewer'}</span>
+              <span className="text-xs font-black text-white">{complete ? 'Complete' : 'PowerPoint'}</span>
             </div>
 
             {complete ? (
