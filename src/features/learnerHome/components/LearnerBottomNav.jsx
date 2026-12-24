@@ -67,7 +67,9 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen, visitor 
   // An inner page (a subject, Take a quiz) lights the tab it belongs to, more
   // quietly: the learner is inside it, and tapping it still goes to its page.
   // A visitor's bar has no such claim on a Home that is not the learner's.
-  const owner = learnerRoutesOpen === false ? null : owningLearnerTab(location.pathname)
+  // A teacher's or visitor's bar still lights Papers or Games.
+  const owned = owningLearnerTab(location.pathname)
+  const owner = tabs.some((tab) => tab.id === owned) && (learnerRoutesOpen !== false || owned !== 'home') ? owned : null
   // A tab opened with nothing behind it (a notification, a cold start) still
   // goes Home on Android back, then out — the same rule as when there is
   // history. Only where a Home tab is offered, and only on a tab's own root:

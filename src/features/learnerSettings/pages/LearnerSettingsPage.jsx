@@ -36,12 +36,12 @@ import '../../../shared/styles/learnerTheme.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useTheme } from '../../../contexts/ThemeContext'
 import { normalizeNotificationPrefs } from '../../../engines/notification-engine/notificationPrefs'
-import { requestPushPermission } from '../../../services/notifications/fcm'
+import { pushPermission, requestPushPermission } from '../../../services/notifications/fcm'
 import useAllSounds from '../lib/useAllSounds'
 import { guardianRow, planRowValue } from '../lib/settingsRows'
 import SettingsGroup from '../components/SettingsGroup'
 import { LEARNING_LABEL } from '../sections'
-import { pushProblem } from '../lib/pushHelp'
+import { pushAfterRefusal, pushProblem, pushShownOn } from '../lib/pushHelp'
 import { isNativePlatform } from '../../../utils/runtime'
 import { isAdminRole } from '../../../utils/permissions'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -195,15 +195,27 @@ export default function LearnerSettingsPage() {
   // A push channel that is "on" with no FCM token on this device has nowhere
   // to deliver, so turning it on asks the OS for permission and registers the
   // token; anything short of 'granted' puts the switch back off.
+  const [permission, setPermission] = useState(null)
+  const [asking, setAsking] = useState(false)
+  useEffect(() => {
+    let stale = false
+    const read = async () => { try { return await pushPermission() } catch { return null } }
+    read().then((answer) => { if (!stale) setPermission(answer) })
+    return () => { stale = true }
+  }, [])
   const setPush = async (on) => {
+    const before = notif.channels.push
     setNotif({ channels: { ...notif.channels, push: on } }, 'push')
     if (!on) return
+    setAsking(true) // the switch moves at the tap; the device's answer settles it
     let result = null
     try { result = await requestPushPermission(currentUser?.uid) } catch { result = null }
+    if (result) setPermission(result)
+    setAsking(false)
     if (result !== 'granted') {
       // The learner may have changed another switch while the prompt was open.
       const now = notifRef.current
-      save({ notificationPrefs: { ...now, channels: { ...now.channels, push: false } } }, 'push')
+      save({ notificationPrefs: { ...now, channels: { ...now.channels, push: pushAfterRefusal(result, before) } } }, 'push')
       setProblem({ row: 'push', text: pushProblem(result, { native: isNativePlatform() }) })
     }
   }
@@ -239,7 +251,7 @@ export default function LearnerSettingsPage() {
       <SettingsGroup id="set-notifications" title="Notifications">
         <ToggleRow
           icon="📲" title="Push notifications"
-          checked={notif.channels.push}
+          checked={asking || pushShownOn(notif.channels.push, permission)}
           onChange={setPush} note={noteFor('push')}
         />
         <ToggleRow

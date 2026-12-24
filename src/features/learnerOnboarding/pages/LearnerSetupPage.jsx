@@ -18,12 +18,12 @@
  * The chrome is hidden here (no bottom nav, no header) per the mockup —
  * setup is not somewhere you tab away from half-done.
  */
-import { useCallback, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../onboarding.css'
 import { useAuth } from '../../../contexts/AuthContext'
-import { GRADES, LEARNER_GRADES, getGradeSubjects, isLearnerGrade } from '../../../config/curriculum'
+import { LEARNER_ACCOUNT_GRADES, LEARNER_GRADES, getGradeSubjects, isLearnerGrade } from '../../../config/curriculum'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { capture } from '../../../utils/analytics'
 import {
@@ -37,7 +37,7 @@ import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 // Grades we know but have not opened to learners yet. A learner in one of them
 // is saved in their real grade and meets the waitlist screen, instead of having
 // to say Grade 7 to get in.
-const OTHER_GRADES = GRADES.filter((g) => !isLearnerGrade(g))
+const OTHER_GRADES = LEARNER_ACCOUNT_GRADES.filter((g) => !isLearnerGrade(g))
 
 export default function LearnerSetupPage() {
   const { userProfile, updateProfileFields } = useAuth()
@@ -55,6 +55,16 @@ export default function LearnerSetupPage() {
     (typeof userProfile?.school === 'string' ? userProfile.school : ''))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [done, setDone] = useState(false)
+  const location = useLocation()
+
+  // Saved: step back over the set-up screens and put Home in place of the first
+  // one, so Back from Home never asks "What grade are you in?" again.
+  useEffect(() => {
+    if (!done) return
+    if (previousPathFor(readHistoryIdx())?.startsWith('/setup')) navigate(-1)
+    else navigate('/dashboard', { replace: true })
+  }, [done, location.key, navigate])
 
   // The URL proposes; resolveSetupStep decides. Same contract as the sign-up
   // flow: a deep link, a refresh and the back button all go through one rule.
@@ -92,14 +102,14 @@ export default function LearnerSetupPage() {
         grade,
         subjectCount: subjects.length,
       })
-      navigate('/dashboard', { replace: true })
+      setDone(true)
     } catch {
       // Never strand a child on a dead screen: the wizard's whole job is one
       // profile write, so the only honest recovery is to offer it again.
       setError('We couldn’t save that. Check your connection and try again.')
       setSaving(false)
     }
-  }, [grade, school, subjects, gradeSubjects.length, updateProfileFields, navigate])
+  }, [grade, school, subjects, gradeSubjects.length, updateProfileFields])
 
   // A grade that has not opened skips the subjects: there is nothing behind
   // them yet. Home then shows the waitlist screen with the real grade on it.
@@ -109,12 +119,12 @@ export default function LearnerSetupPage() {
     try {
       await updateProfileFields(buildSetupPatch({ grade: otherGrade, school, subjects: [] }))
       capture('learner_setup_other_grade', { grade: otherGrade })
-      navigate('/dashboard', { replace: true })
+      setDone(true)
     } catch {
       setError('We couldn’t save that. Check your connection and try again.')
       setSaving(false)
     }
-  }, [otherGrade, school, updateProfileFields, navigate])
+  }, [otherGrade, school, updateProfileFields])
 
   const back = prevStep(step)
   const following = nextStep(step)
@@ -127,7 +137,8 @@ export default function LearnerSetupPage() {
   const canLeave = Boolean(userProfile?.grade)
   const goBack = () => {
     const behind = previousPathFor(readHistoryIdx())
-    if (behind?.startsWith('/setup') && behind.includes(`step=${back}`)) stepBack(navigate)
+    // Plain /setup is the first question, with no step in its address.
+    if (behind?.startsWith('/setup') && (behind.includes(`step=${back}`) || !behind.includes('step='))) stepBack(navigate)
     else goto(back, { replace: true })
   }
 

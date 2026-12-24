@@ -139,6 +139,9 @@ export function backAction({ idx, fallback } = {}) {
 // is never returned to. Names match the page's own title, and the button's
 // words are "Back to " + the name.
 const BACK_PAGES = [
+  [/^\/$/, 'Home'],
+  [/^\/pricing$/, 'Pricing'],
+  [/^\/(blog|blog\/[^/]+)$/, 'the blog'],
   [/^\/(dashboard|dashboard-preview)$/, 'Home'],
   [/^\/papers$/, 'Papers'],
   [/^\/papers\/leaderboard$/, 'the leaderboard'],

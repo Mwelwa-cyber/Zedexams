@@ -35,7 +35,7 @@
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
-import { GRADES, LEARNER_GRADES } from '../../config/curriculum'
+import { LEARNER_ACCOUNT_GRADES, LEARNER_GRADES } from '../../config/curriculum'
 import {
   GRADE_ACCESS,
   GradeWaitlistScreen,
@@ -63,7 +63,7 @@ export default function LearnerGradeGate({ children }) {
   if (!isLearner) return children
   if (location.pathname.startsWith('/setup')) return children
 
-  const access = resolveLearnerGradeAccess(userProfile, LEARNER_GRADES, GRADES)
+  const access = resolveLearnerGradeAccess(userProfile, LEARNER_GRADES, LEARNER_ACCOUNT_GRADES)
   if (access !== GRADE_ACCESS.WAITLIST) return children
 
   return <GradeWaitlistScreen />

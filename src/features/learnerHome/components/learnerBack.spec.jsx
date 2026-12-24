@@ -446,7 +446,7 @@ describe('a pop-up on the first page of a visit', () => {
 describe('the bottom menu', () => {
   const tabs = () => Object.fromEntries(screen.getAllByRole('link').map((a) => [a.getAttribute('aria-label'), a.className]))
   const Never = lazy(() => new Promise(() => {}))
-  const Menu = ({ path }) => {
+  const Menu = ({ path, ...bar }) => {
     window.history.replaceState(null, '', path)
     return (
       <BrowserRouter>
@@ -456,7 +456,7 @@ describe('the bottom menu', () => {
             <Route path="*" element={<p>page</p>} />
           </Routes>
         </Suspense>
-        <LearnerBottomNav homePath="/dashboard" learnerRoutesOpen />
+        <LearnerBottomNav homePath="/dashboard" learnerRoutesOpen {...bar} />
       </BrowserRouter>
     )
   }
@@ -475,5 +475,13 @@ describe('the bottom menu', () => {
     expect(tabs()['My progress']).not.toContain('is-active')
     expect(screen.getByRole('link', { name: 'My progress' })).not.toHaveAttribute('aria-current')
     expect(Object.values(tabs()).filter((c) => /is-(owner|active)/.test(c))).toHaveLength(1)
+  })
+
+  it('a teacher on the exam timetable sees Papers lit, and never Home for a page inside it', () => {
+    const { unmount } = render(<Menu path="/timetable" homePath="/teacher" learnerRoutesOpen={false} />)
+    expect(tabs().Papers).toContain('is-owner')
+    unmount()
+    render(<Menu path="/school-calendar" homePath="/teacher" learnerRoutesOpen={false} />)
+    expect(Object.values(tabs()).join(' ')).not.toMatch(/is-(owner|active)/)
   })
 })

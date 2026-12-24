@@ -25,7 +25,9 @@ vi.mock('../../../contexts/ThemeContext', () => ({
 }))
 
 const requestPushPermission = vi.fn()
+let mockPermission = 'granted'
 vi.mock('../../../services/notifications/fcm', () => ({
+  pushPermission: () => Promise.resolve(mockPermission),
   requestPushPermission: (...a) => requestPushPermission(...a),
 }))
 
@@ -54,6 +56,7 @@ beforeEach(() => {
   updateProfileFields.mockClear()
   setThemeMode.mockClear()
   mockTheme = 'oatmeal'
+  mockPermission = 'granted'
   mockProfile = {
     role: 'learner',
     displayName: 'Milton Phiri',
@@ -155,6 +158,20 @@ describe('LearnerSettingsPage (prototype-v6)', () => {
     fireEvent.click(screen.getByLabelText('App news'))
     expect(await screen.findByText(/That did not save\. Check your internet/)).toBeInTheDocument()
     expect(screen.getByLabelText('App news')).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('a new account shows alerts off until this device has said yes, and one tap asks', async () => {
+    mockPermission = 'default'
+    requestPushPermission.mockResolvedValueOnce('default')
+    renderSettings()
+    const push = screen.getByLabelText('Push notifications')
+    await vi.waitFor(() => expect(push).toHaveAttribute('aria-checked', 'false'))
+    fireEvent.click(push)
+    await vi.waitFor(() => expect(requestPushPermission).toHaveBeenCalledWith('u1'))
+    // Saying no here must not stop the alerts on the learner's own phone.
+    await vi.waitFor(() => expect(updateProfileFields).toHaveBeenCalledTimes(2))
+    expect(updateProfileFields.mock.calls[1][0].notificationPrefs.channels.push).toBe(true)
+    await vi.waitFor(() => expect(push).toHaveAttribute('aria-checked', 'false'))
   })
 
   it('a granted push permission leaves the switch on', async () => {

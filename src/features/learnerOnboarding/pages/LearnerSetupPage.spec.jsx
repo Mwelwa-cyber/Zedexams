@@ -7,7 +7,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, MemoryRouter, Routes, Route } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
@@ -20,6 +20,8 @@ vi.mock('../../../contexts/AuthContext', () => ({
 }))
 
 import LearnerSetupPage from './LearnerSetupPage'
+import ScrollToTop from '../../../shared/components/ScrollToTop'
+import { resetNavHistory } from '../../../shared/utils/navHistoryCore'
 import { GRADES, LEARNER_GRADES } from '../../../config/curriculum'
 
 // The grade this spec drives the wizard with: whichever one is open first.
@@ -197,6 +199,37 @@ describe('LearnerSetupPage', () => {
   it.each(['zed', 'notifications'])('an old link to the %s screen opens the first question', (step) => {
     mount(`/setup?step=${step}`)
     expect(screen.getByRole('heading', { name: /what grade are you in/i })).toBeInTheDocument()
+  })
+
+  it('saves a Grade 12 learner in Grade 12, though there is no Grade 12 work yet', async () => {
+    mount()
+    fireEvent.click(screen.getByRole('button', { name: /another grade/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Grade 12' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Grade 12' }))
+    await waitFor(() => expect(screen.getByText('HOME')).toBeInTheDocument())
+    expect(mockUpdate.mock.calls[0][0].grade).toBe('12')
+  })
+
+  it('leaves no set-up screen behind Home, whichever way the learner went through it', async () => {
+    resetNavHistory()
+    window.history.replaceState(null, '', '/setup')
+    render(
+      <BrowserRouter>
+        <ScrollToTop />
+        <Routes>
+          <Route path="/setup" element={<LearnerSetupPage />} />
+          <Route path="/dashboard" element={<div>HOME</div>} />
+        </Routes>
+      </BrowserRouter>,
+    )
+    fireEvent.click(cont())
+    fireEvent.click(await screen.findByRole('button', { name: /^back$/i }))
+    await screen.findByRole('heading', { name: /what grade/i })
+    expect(window.history.state.idx).toBe(0)
+    fireEvent.click(cont())
+    fireEvent.click(await screen.findByRole('button', { name: /^start learning$/i }))
+    await screen.findByText('HOME')
+    expect(window.history.state.idx).toBe(0)
   })
 
   it('offers a way out only to a learner who already has a grade', () => {

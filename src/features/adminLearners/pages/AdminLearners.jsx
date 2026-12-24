@@ -13,13 +13,18 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { useOnlineNow } from '../../../hooks/useOnlineNow'
 import AdminOnlineNow from '../../../components/ui/AdminOnlineNow'
 import { gradesForFeature, gradeNumberOf } from '../../../config/canonicalEducation'
+import { LEARNER_ACCOUNT_GRADES } from '../../../config/curriculum'
 import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
 import { planLine, searchWords, useListAddress, useReadRest } from '../../adminUsers/index.js'
 
 // The learner catalogue's grades, from the canonical model — a documented
 // FILTER on the one ladder (quizzes and lessons are authored for upper
 // primary only), never a list of its own.
-const GRADES = gradesForFeature('learner-catalogue').map((g) => gradeNumberOf(g.code))
+const GRADES = [...new Set([
+  ...gradesForFeature('learner-catalogue').map((g) => gradeNumberOf(g.code)),
+  // A learner can be saved in a grade that is still to come.
+  ...LEARNER_ACCOUNT_GRADES,
+])]
 const STEP = 50
 // `tests` = the test results have been asked for. They are up to a thousand
 // records, so the list opens without them.
