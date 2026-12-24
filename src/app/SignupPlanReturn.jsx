@@ -44,13 +44,15 @@ export default function SignupPlanReturn() {
     clearSignupPlan()
     // A plan chosen for the other kind of account is not for this one.
     const page = readReturnTo()
+    // Another address than `page` comes back when this account cannot open it.
+    const opens = resolvePostAuthPath(userProfile, page, pathname)
     if (chosen && !isAdmin && (chosen.role === 'teacher') === Boolean(isTeacher) && !alreadyHas(userProfile, chosen, page)) {
       navigate(signupPlanPath(chosen), { state: { planId: chosen.planId } })
       return
     }
     clearReturnTo()
     // A page this account cannot open is dropped.
-    if (page && resolvePostAuthPath(userProfile, page, pathname) === page) navigate(page)
+    if (page && opens === page) navigate(page)
   }, [currentUser, userProfile, isAdmin, isTeacher, needsEmailVerification, pathname, navigate])
 
   return null
