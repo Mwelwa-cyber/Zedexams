@@ -3,9 +3,9 @@
   "family": "browser-print",
   "copy": "paper",
   "identity": "browser-print/chromium-157.0.8103.78",
-  "sourceCommit": "a127ac969ce16db2b8daec1d91b8a9cf54aa17db",
-  "source": "3236",
-  "reason": "PR 3236 made the current header's light grey band print in browser print and Word, at the owner's request. Every fixture's page 1 header moved; nothing else did.",
+  "sourceCommit": "16b982f6f5556c9a0a21d8cfad8b74843aadf597",
+  "source": "3395",
+  "reason": "Planned print changes: number, question and marks on one line, no second title or empty badge space, page numbers, full-width answer lines in Word, true picture shape, marking key without answer lines. All pages compared before and after.",
   "environment": {
     "chromium": "157.0.8103.78",
     "chromiumPath": "/home/runner/.cache/puppeteer/chrome/linux-157.0.8103.78/chrome-linux64/chrome",
@@ -59,7 +59,7 @@
     "diagram_1": 1
   },
   "inkByPage": {
-    "1": 0.03705585204531922
+    "1": 0.028184166618350954
   },
   "figures": {
     "unresolvedFigureCount": 0,
@@ -69,11 +69,11 @@
     "detected": {
       "1": [
         {
-          "x": 106,
-          "y": 697,
-          "width": 1028,
+          "x": 370,
+          "y": 578,
+          "width": 500,
           "height": 500,
-          "cells": 8032,
+          "cells": 3906,
           "source": "placement",
           "anchor": "diagram_1"
         }
@@ -82,7 +82,7 @@
   },
   "hashes": {
     "environment.json": "9f61185d7dd7e6891240fe452e00064c665b590b80494fc744cf52c76c04c2c4",
-    "layout.json": "8c8f23bda828c639a46a7999f7f62adb21caf09b805d86e3c7f3f714a8e082c1",
-    "page-01.png": "e39d325b248b311b1acc553793ba776a365ed66ec163110687b5ea593b8849de"
+    "layout.json": "8ddc2afea803021979ab35a913d31dc752040f4034d615c61b6d08ff2b4d2723",
+    "page-01.png": "31eb3c7ceb353342ceaff47732222233957fabe0e2f689b480e089e946faf266"
   }
 }
