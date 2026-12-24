@@ -121,6 +121,7 @@ export const ADMIN_NAV_SECTIONS = [
           { to: '/admin/quizzes/new', label: 'Create quiz', keywords: 'new test questions author' },
           { to: '/admin/import/csv', label: 'CSV import', keywords: 'bulk upload spreadsheet' },
           { to: '/admin/topic-tagging', label: 'Topic tagging', keywords: 'topics tag past papers questions notes suggest' },
+          { to: '/admin/wiped-data', label: 'Wiped data check', keywords: 'blanked lost missing quizzes classes registers passages restore backup' },
         ],
       },
       {

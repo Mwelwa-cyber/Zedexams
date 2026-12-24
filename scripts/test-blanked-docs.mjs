@@ -7,8 +7,10 @@ import { quizWriteSchema } from '../src/shared/schemas/quiz.js'
 import { classRegisterWriteSchema } from '../src/shared/schemas/classRegister.js'
 import { rosterEntryWriteSchema } from '../src/shared/schemas/rosterEntry.js'
 import {
-  QUIZ_BLANKS, CLASS_BLANKS, quizNeedsQuestions, judgeQuiz, judgeClass, isResetLearner, toCsv,
-} from './lib/blankedDocs.mjs'
+  QUIZ_BLANKS, CLASS_BLANKS, quizNeedsQuestions, judgeQuiz, judgeClass, isResetLearner, isActiveRow, scanKind, toCsv,
+} from '../functions/shared/blankedDocs/blankedDocs.js'
+import { hydrateQuizSections, serializeQuizSections } from '../src/utils/quizSections.js'
+import { LEARNER_STATUS_VALUES, LEGACY_LEARNER_STATUSES, normalizeLearnerStatus } from '../src/utils/learnerStatus.js'
 
 let passed = 0
 const ok = (name, fn) => { fn(); passed += 1; console.log(`  ✓ ${name}`) }
@@ -23,7 +25,7 @@ ok('the blank values are the ones the schemas really wrote', () => {
 
 const quiz = {
   title: 'Mock', subject: 'English', grade: '7', createdBy: 'a', term: '1', description: 'x',
-  passages: [{ id: 'p1' }], parts: [{ id: 's1' }], passageCount: 1, questionCount: 3, totalMarks: 4,
+  passages: [{ id: 'p1', passageText: 'Read this.' }], parts: [{ id: 's1' }], passageCount: 1, questionCount: 3, totalMarks: 4,
   isPublished: false, status: 'draft',
 }
 const questions = [{ passageId: 'p1', partId: 's1', marks: 1 }, { passageId: 'p1', partId: 's1', marks: 2 }, { passageId: null, partId: null }]
@@ -43,6 +45,22 @@ ok('a quiz with no passages or Parts loses only its counts', () => {
 })
 ok('lost passages are still seen after a later save put the count right', () => {
   assert.equal(judgeQuiz({ ...quiz, passages: [], parts: [] }, questions).level, 'content')
+})
+ok('a wiped quiz saved again in the editor is caught by its blank passage', () => {
+  const { sections } = hydrateQuizSections(questions.map((q, i) => ({ id: `q${i}`, text: 'x', ...q })), [], [])
+  const { passages } = serializeQuizSections(sections)
+  assert.equal(passages.length, 1, 'the editor puts a blank passage in place of the lost one')
+  const v = judgeQuiz({ ...quiz, passages }, questions)
+  assert.ok(quizNeedsQuestions({ ...quiz, passages }))
+  assert.deepEqual([v.level, v.blankPassages], ['resaved', 1])
+})
+ok('a passage with any content at all is not blank', () => {
+  for (const passageText of ['', '<p></p>', '<p>&nbsp;</p><p><br></p>']) {
+    assert.equal(judgeQuiz({ ...quiz, passages: [{ id: 'p1', passageText }] }, questions)?.level, 'resaved', passageText)
+  }
+  for (const has of [{ passageText: '<p>Read</p>' }, { passageText: 'plain' }, { passageText: '3 < 5' }, { passageText: '<p><img src="a"></p>' }, { imageUrl: 'u' }, { title: 'Map' }, { instructions: 'Read' }, { imageDiagram: { libraryKey: 'k' } }]) {
+    assert.equal(judgeQuiz({ ...quiz, passages: [{ id: 'p1', ...has }] }, questions), null, JSON.stringify(has))
+  }
 })
 ok('healthy, empty and never-counted quizzes are left alone', () => {
   assert.equal(quizNeedsQuestions(quiz), false)
@@ -91,8 +109,56 @@ ok('a CSV cell is quoted and never runs as a formula', () => {
   assert.match(csv, /,'=1\+1,/)
   assert.match(csv, /"a, ""b"""/)
 })
-ok('the script only reads', () => {
-  const src = readFileSync(new URL('./report-blanked-documents.mjs', import.meta.url), 'utf8')
+ok('a learner counts as active exactly when the class list says so', () => {
+  for (const status of [...LEARNER_STATUS_VALUES, ...Object.keys(LEGACY_LEARNER_STATUSES), ' Withdrawn ', '', null, undefined, 'odd']) {
+    assert.equal(isActiveRow({ status }), normalizeLearnerStatus(status) === 'active', String(status))
+  }
+})
+
+// A stand-in database: `select` keeps only the fields asked for, like the real one.
+const day1 = { toDate: () => new Date('2026-12-01T08:00:00Z') }
+function fakeDb(collections, { failOn } = {}) {
+  const asked = []
+  const docOf = ([id, { children = [], ...data }]) => ({
+    id, data: () => data, createTime: day1, updateTime: day1,
+    ref: { collection: () => ({ select: (...fields) => ({ get: async () => {
+      if (id === failOn) throw new Error('unavailable')
+      asked.push(...fields)
+      return { size: children.length, docs: children.map((c) => ({ data: () => Object.fromEntries(fields.map((f) => [f, c[f]])) })) }
+    } }) }) },
+  })
+  const page = (docs, limit) => ({
+    startAfter: (last) => page(docs.slice(docs.findIndex((d) => d.id === last.id) + 1), limit),
+    get: async () => ({ empty: !docs.length, docs: docs.slice(0, limit) }),
+  })
+  return { asked, collection: (name) => ({ orderBy: () => ({ limit: (n) => page(Object.entries(collections[name] || {}).map(docOf), n) }) }) }
+}
+const wipedQuiz = { ...oldUpdate(quizWriteSchema, quiz, { isPublished: true }), children: questions }
+
+{
+  const many = Object.fromEntries(Array.from({ length: 305 }, (_, i) => [`q${String(i).padStart(3, '0')}`, quiz]))
+  const scan = await scanKind(fakeDb({ quizzes: { ...many, z: wipedQuiz } }), 'quizzes')
+  ok('every page is read and a wiped quiz is listed with what it lost', () => {
+    assert.equal(scan.checked, 306)
+    assert.deepEqual(scan.rows.map((r) => [r.id, r.result, r.lastWritten]), [['z', 'content', '2026-12-01']])
+    assert.match(scan.rows[0].whatWasLost, /1 passage missing; 1 Part missing/)
+  })
+  const db = fakeDb({ classRegisters: { c: { ...oldUpdate(classRegisterWriteSchema, reg, { status: 'archived' }), children: roster } } })
+  const classes = await scanKind(db, 'classes')
+  ok('a class is judged without reading a learner\'s name', () => {
+    assert.equal(classes.rows[0].result, 'blanked')
+    assert.ok(!db.asked.includes('fullName'))
+  })
+  const part = await scanKind(fakeDb({ quizzes: { a: wipedQuiz, b: wipedQuiz } }, { failOn: 'a' }), 'quizzes')
+  ok('one that cannot be read is reported, not passed as fine', () => {
+    assert.deepEqual(part.unread.map((u) => u.id), ['a'])
+    assert.deepEqual(part.rows.map((r) => r.id), ['b'])
+  })
+}
+
+ok('nothing in the check writes', () => {
+  const src = ['./report-blanked-documents.mjs', '../functions/shared/blankedDocs/blankedDocs.js', '../functions/blankedDataCheck.js']
+    .map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n')
   assert.doesNotMatch(src, /\.(set|update|delete|add|create|commit|batch|bulkWriter|runTransaction|recursiveDelete)\(/)
 })
 

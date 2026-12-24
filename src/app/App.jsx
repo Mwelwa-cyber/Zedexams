@@ -275,6 +275,7 @@ const AdminDashboard = lazy(() => import('../features/adminHome/pages/AdminDashb
 const MfaSetupPage = lazy(() => import('../features/adminMfa/pages/MfaSetupPage'))
 const CreateQuiz = lazy(() => import('../features/quizEditor/pages/CreateQuizV2'))
 const AdminCsvImport = lazy(() => import('../features/adminContent/pages/AdminCsvImport'))
+const WipedDataPage = lazy(() => import('../features/adminContent/pages/WipedDataPage'))
 const TopicTaggingPage = lazy(() => import('../features/adminContent/pages/TopicTaggingPage'))
 const ManageContent = lazy(() => import('../features/adminContent/pages/ManageContent'))
 const AdminResults = lazy(() => import('../features/adminLearners/pages/AdminResults'))
@@ -1112,6 +1113,7 @@ export default function App() {
           <Route path="/admin/quizzes/:quizId/edit"     element={<AdminRoute><EditQuiz /></AdminRoute>} />
           <Route path="/admin/import/csv"               element={<AdminRoute><AdminCsvImport /></AdminRoute>} />
           <Route path="/admin/topic-tagging"           element={<AdminRoute><TopicTaggingPage /></AdminRoute>} />
+          <Route path="/admin/wiped-data"               element={<AdminRoute><WipedDataPage /></AdminRoute>} />
           <Route path="/admin/content"                  element={<AdminRoute><ManageContent /></AdminRoute>} />
           <Route path="/admin/approvals"                element={<AdminRoute><ContentApprovals /></AdminRoute>} />
           <Route path="/admin/question-review"          element={<AdminRoute><QuestionReviewQueue /></AdminRoute>} />

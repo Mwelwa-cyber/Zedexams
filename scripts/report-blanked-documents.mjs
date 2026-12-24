@@ -3,8 +3,10 @@
  * scripts/report-blanked-documents.mjs
  *
  * READ-ONLY. Lists the quizzes and classes whose details were wiped when one
- * field was saved (see lib/blankedDocs.mjs for the bug and the rules). It has
+ * field was saved (see functions/shared/blankedDocs for the bug and the rules). It has
  * no --live mode and writes nothing to Firestore.
+ *
+ * An admin can run the same check without a key: /admin/wiped-data.
  *
  *   export GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json
  *   npm run report:blanked                     # summary and the first rows
@@ -19,8 +21,8 @@
  * happened on or before it. A backup from after the wipe holds the wiped copy.
  *
  * What it cannot see, because nothing is left to compare with:
- *   - a quiz opened and saved in the Quiz Editor after the wipe (its questions
- *     may have been saved again without their passage);
+ *   - a quiz opened and saved in the Quiz Editor after the wipe, unless it was
+ *     left with a blank passage, which is listed as "possible";
  *   - an empty class whose details were wiped, unless every detail is empty,
  *     which is listed as "possible";
  *   - an archived class, or a learner who had left, that was set back to active.
@@ -30,122 +32,9 @@
 import { writeFile } from 'node:fs/promises'
 import { loadAdminSdk } from './lib/adminSdk.mjs'
 import { isDirectRun } from './lib/isDirectRun.mjs'
-import { quizNeedsQuestions, judgeQuiz, judgeClass, toCsv } from './lib/blankedDocs.mjs'
+import { KINDS, scanKind, toCsv } from '../functions/shared/blankedDocs/blankedDocs.js'
 
-const PAGE_SIZE = 300
-const LANES = 10
 const SHOWN = 20
-
-/** Page on `__name__` with no filter, so no index is needed. */
-async function* pagesOf(db, collection) {
-  let cursor = null
-  for (;;) {
-    let q = db.collection(collection).orderBy('__name__').limit(PAGE_SIZE)
-    if (cursor) q = q.startAfter(cursor)
-    const snap = await q.get()
-    if (snap.empty) return
-    yield snap.docs
-    if (snap.docs.length < PAGE_SIZE) return
-    cursor = snap.docs.at(-1)
-  }
-}
-
-const day = (t) => (t ? t.toDate().toISOString().slice(0, 10) : '')
-const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
-
-function describeQuiz(v) {
-  const out = []
-  if (v.lostPassages) out.push(`${plural(v.lostPassages, 'passage')} missing`)
-  if (v.lostParts) out.push(`${plural(v.lostParts, 'Part')} missing`)
-  if (v.countReset) out.push(`count says 0, has ${plural(v.questionCount, 'question')} worth ${plural(v.totalMarks, 'mark')}`)
-  if (v.empty.length) out.push(`${v.empty.join(' and ')} empty (may never have been set)`)
-  if (v.draft) out.push('is a draft now')
-  return out.join('; ')
-}
-
-function describeClass(v) {
-  const out = []
-  if (v.detailsGone) out.push('school, stream, class teacher and curriculum empty')
-  if (v.countReset) out.push(`count says 0, has ${plural(v.learnerCount, 'active learner')}`)
-  if (v.resetLearners) {
-    const missing = Object.entries(v.missing).map(([f, n]) => `${f} ${n}`).join(', ')
-    out.push(`${v.resetLearners} of ${plural(v.learners, 'learner')} reset${missing ? ` (now empty: ${missing})` : ''}`)
-  }
-  return out.join('; ')
-}
-
-const KINDS = {
-  quizzes: {
-    child: 'questions',
-    fields: ['passageId', 'partId', 'marks'],
-    needsChildren: quizNeedsQuestions,
-    judge: judgeQuiz,
-    describe: describeQuiz,
-    row: (d) => ({ type: 'quiz', name: d.title, owner: d.createdBy }),
-    levels: {
-      content: 'Passages or Parts lost (needs a backup)',
-      counts: 'Only the totals are wrong (can be worked out again)',
-    },
-  },
-  classes: {
-    child: 'roster',
-    fields: ['status', 'order', 'learnerId', 'admissionNumber', 'gender', 'dateOfBirth', 'parentPhone', 'admissionDate', 'previousSchool'],
-    collection: 'classRegisters',
-    needsChildren: () => true,
-    judge: judgeClass,
-    describe: describeClass,
-    row: (d) => ({ type: 'class', name: d.className, owner: d.teacherUid }),
-    levels: {
-      blanked: 'Class details lost (needs a backup or the teacher)',
-      learners: "Learners' details reset (needs a backup or the teacher)",
-      possible: 'Possible: every detail is empty, but nothing proves it was filled in',
-      counts: 'Only the learner count is wrong (can be worked out again)',
-    },
-  },
-}
-
-/** Reads one kind and judges every document. Never writes. */
-export async function scanKind(db, kindName) {
-  const kind = KINDS[kindName]
-  const rows = []
-  const unread = []
-  let checked = 0
-  let reads = 0
-  for await (const docs of pagesOf(db, kind.collection || kindName)) {
-    reads += docs.length
-    checked += docs.length
-    const queue = docs.filter((d) => kind.needsChildren(d.data()))
-    await Promise.all(Array.from({ length: LANES }, async () => {
-      while (queue.length) {
-        const doc = queue.shift()
-        const data = doc.data()
-        let children
-        try {
-          children = await doc.ref.collection(kind.child).select(...kind.fields).get()
-        } catch (err) {
-          unread.push({ id: doc.id, reason: err?.message || String(err) })
-          continue
-        }
-        reads += Math.max(1, children.size)
-        const verdict = kind.judge(data, children.docs.map((c) => c.data()))
-        if (!verdict) continue
-        rows.push({
-          ...kind.row(data),
-          result: verdict.level,
-          id: doc.id,
-          grade: data.grade,
-          created: day(doc.createTime),
-          lastWritten: day(doc.updateTime),
-          whatWasLost: kind.describe(verdict),
-        })
-      }
-    }))
-  }
-  const order = Object.keys(kind.levels)
-  rows.sort((a, b) => order.indexOf(a.result) - order.indexOf(b.result)
-    || b.lastWritten.localeCompare(a.lastWritten) || a.id.localeCompare(b.id))
-  return { kindName, checked, reads, rows, unread }
-}
 
 function printScan({ kindName, checked, reads, rows, unread }) {
   const { levels } = KINDS[kindName]

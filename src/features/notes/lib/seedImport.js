@@ -55,7 +55,7 @@ const takenOffByAdmin = (note) => !!note && note.isPublished !== true && !!(note
  *  off. Without the `unpublishedAt` that Manage content stamps, two are ruled
  *  out: a quiz this import replaced (`replacedByQuizId`), and one the old
  *  one-field-save bug blanked, which also reset `questionCount` to 0
- *  (scripts/lib/blankedDocs.mjs). Those are made again. */
+ *  (functions/shared/blankedDocs). Those are made again. */
 const quizTakenOffByAdmin = (quiz) => !!quiz && !quiz.isPublished
   && !!(quiz.unpublishedAt || (!quiz.replacedByQuizId && quiz.questionCount > 0))
 
