@@ -93,8 +93,6 @@ export default function SpellingBeePlay() {
   // Say each word as it arrives, and warm the next one.
   useEffect(() => {
     if (!item || finished) return undefined
-    setTyped('')
-    setChecked(null)
     const t = setTimeout(() => speakWord(item.word, { audioUrl }), 350)
     const after = words[index + 1]
     if (after) warmWord(after.word, { audioUrl: bundledAudioUrl(after.word), cloud: true })
@@ -137,7 +135,11 @@ export default function SpellingBeePlay() {
     const all = [...answers, typed]
     setAnswers(all)
     if (!practise) writeJson(progressKey(challengeId, uid), { answers: all })
-    if (all.length >= words.length) send(all)
+    if (all.length >= words.length) { send(all); return }
+    // Cleared together with the move to the next word. Clearing in an effect
+    // after it is drawn would wipe a letter tapped straight away.
+    setTyped('')
+    setChecked(null)
   }, [checked, answers, typed, practise, challengeId, uid, words.length, send])
 
   const press = useCallback((ch) => {
