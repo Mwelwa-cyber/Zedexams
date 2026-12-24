@@ -307,6 +307,17 @@ describe('TakeQuizPage', () => {
     expect(screen.getByRole('button', { name: '5 questions' })).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('still opens on the last subject when only the second list to load has it', async () => {
+    localStorage.setItem('zs:tq:last', JSON.stringify({ slug: 'english', count: 5 }))
+    fetchLearnerNotes.mockResolvedValue([{ id: 'n-frac', title: '2.1 Fractions', subject: 'Mathematics', grade: '7' }])
+    let arrive
+    getTopicCatalog.mockReturnValue(new Promise((resolve) => { arrive = resolve }))
+    mount()
+    expect(await screen.findByRole('button', { name: 'Mathematics' })).toHaveAttribute('aria-pressed', 'true')
+    await act(async () => { arrive(catalog) })
+    expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('a locked topic says Premium and opens the unlock sheet', async () => {
     getTopicCatalog.mockResolvedValue({
       grades: [{ grade: '7', subjects: [{ slug: 'english', subject: 'English', topics: [{ key: 'verbs', label: 'Verbs', count: 9, freeCount: 1, papers: 3 }] }] }],

@@ -41,7 +41,7 @@
  * tab and every "more quizzes" link). The authored quiz library moved to
  * /quizzes/all and stays one tap away at the foot of step 1.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../quiz/paperQuiz.css'
@@ -218,7 +218,8 @@ export default function TakeQuizPage() {
   const [runMixed, setRunMixed] = useState(false)
   const [step, setStep] = useState(STEP.SETUP)
   const [remembered] = useState(lastPick)
-  const [slug, setSlug] = useState('')
+  // The subject the learner (or a link) chose; until then the page picks one, below.
+  const [picked, setPicked] = useState('')
   // What the learner tapped; '' until then (see `pickedKey`).
   const [topicKey, setTopicKey] = useState('')
   const [count, setCount] = useState(remembered.count || 10)
@@ -293,7 +294,8 @@ export default function TakeQuizPage() {
   // after the learner has picked for themselves or started.
   const preselect = useMemo(() => readPreselect(location.search), [location.search])
   const linkRef = useRef({ visit: null, open: false })
-  useEffect(() => {
+  // Before the screen is painted, so another subject never shows first.
+  useLayoutEffect(() => {
     if (!subjects.length) return
     if (linkRef.current.visit !== location.key) {
       linkRef.current = { visit: location.key, open: Boolean(preselect.slug) }
@@ -301,15 +303,17 @@ export default function TakeQuizPage() {
     const want = linkRef.current.open ? subjects.find((s) => s.slug === preselect.slug) : null
     if (want) {
       const hasTopic = want.topics.some((t) => t.key === preselect.key)
-      setSlug(want.slug)
+      setPicked(want.slug)
       setTopicKey(hasTopic ? preselect.key : '')
       setStep(STEP.SETUP)
       if (hasTopic || !preselect.key) linkRef.current.open = false
-    } else {
-      const has = (one) => subjects.some((s) => s.slug === one)
-      setSlug((cur) => (has(cur) ? cur : has(remembered.slug) ? remembered.slug : subjects[0].slug))
     }
-  }, [subjects, preselect, location.key, remembered])
+  }, [subjects, preselect, location.key])
+
+  // Worked out as the page draws, not stored: the notes and the catalog arrive
+  // separately, and a subject stored from the first would stay when the second
+  // brings the one picked last time.
+  const slug = [picked, remembered.slug].find((one) => subjects.some((s) => s.slug === one)) || subjects[0]?.slug || ''
 
   const subject = subjects.find((s) => s.slug === slug) || null
   const rows = useMemo(
@@ -527,7 +531,7 @@ export default function TakeQuizPage() {
                       key={s.slug}
                       subject={s}
                       on={s.slug === slug}
-                      onPick={() => { linkRef.current.open = false; setSlug(s.slug); setTopicKey(''); setShowAll(false) }}
+                      onPick={() => { linkRef.current.open = false; setPicked(s.slug); setTopicKey(''); setShowAll(false) }}
                     />
                   ))}
                 </div>
