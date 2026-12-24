@@ -5,6 +5,43 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-24
+
+### Changed
+
+- Delete declined learner accounts after 30 days, and stop leftover Google Play renewals (#3386)
+- Notes import: a built-in quiz an admin unpublished stays unpublished (#3385)
+- Zedphonics: a plain line in the teacher's side menu, with a drawn tortoise (#3384)
+- Fix a receipt number test that failed every night and blocked deploys (#3382)
+- Zedphonics: no sliding and no "Your turn!" voice in the alphabet (#3381)
+- Notes import: a built-in note an admin deleted stays deleted (#3380)
+- Notes import: a note an admin unpublished stays unpublished (#3379)
+- Admin Settings: remove the 18 controls that did nothing (#3378)
+- Stop selling plan features that do not exist (#3377)
+- Zedphonics: in the teacher's side menu, not on top of the dashboard (#3376)
+- Fix the bugs confirmed by the full app check (#3375)
+- Zedphonics: a recorded voice says "Your turn!", and the screen check runs on three machines (#3374)
+- Notes: Grade 7 Technology Studies Energy, Internet, Searching and Entrepreneurship (#3370)
+- Zedphonics: the alphabet gives the child a turn (admin only) (#3371)
+- Zedphonics: the everyday words wear the new look (#3361)
+- Zedphonics: the alphabet opens for every teacher and learner (#3372)
+- Zedphonics: stage 10, beginnings and endings of words (#3364)
+- Zedphonics: the quick check wears the new look (#3360)
+- Notes: show bold words as bold in tap boxes, not as stars (#3373)
+- Zedphonics: the lessons wear the new look (#3359)
+- Zedphonics: a calmer front page with five doors (admin only) (#3368)
+- Zedphonics: a hundred everyday words, with marks only under the ones a child can sound out (#3369)
+- Zedphonics: the alphabet's sounds, recorded (admin only) (#3367)
+- Zedphonics: lessons for the other missing sounds, and when c and g are soft (#3363)
+- Plan ended: the pop-up comes back every day, and teachers get one too (#3366)
+- Zedphonics: lessons for the syllabus sounds that had none (#3362)
+- Zedphonics: a bright new look for the short stories (#3358)
+- Zedphonics birds: bars that a wrong tap takes away (#3365)
+- Add 38 phonics notes to the Zedphonics teachers' guide (#3357)
+- Zedphonics: a picture game and Build the word (admin only) (#3356)
+- Zedphonics: small birds that fly like birds, in both birds games (admin only) (#3355)
+- Home reads a short list of the grade's notes instead of every note in full (#3353)
+
 ## 2026-12-23
 
 ### Changed
