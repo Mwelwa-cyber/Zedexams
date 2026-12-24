@@ -1,4 +1,8 @@
 /**
+ * The two reads behind "Take a quiz" on a topic with no tagged past-paper
+ * questions: the topic's own practice quiz (`loadPracticeQuestions`), and
+ * mixed questions from the subject's papers when it has none.
+ *
  * Mixed questions — the read behind "Take a quiz" on a topic that no past
  * paper has been tagged with yet (2026-12).
  *
@@ -22,8 +26,9 @@ import { getPaperById } from '../../../utils/pastPaperLookup.js'
 import { resolveFreeSet } from '../../../services/entitlements/freeSet'
 import { SUBJECT_MAP } from '../../../config/curriculum'
 import { subjectSlug } from '../../../shared/utils/topicQuizLinks.js'
+import { questionText } from '../quiz/lib/answerKey'
 import { pickTopicQuestions, toRunnerQuestion } from '../topics/topicQuizCore'
-import { mixedEligible, mixedPapers, paperSourceLabel } from './takeQuizCore'
+import { mixedEligible, mixedPapers, needsMissingText, paperSourceLabel } from './takeQuizCore'
 
 /** How many papers one quiz reads from. Enough to mix years, few enough to stay quick. */
 const PAPERS_PER_QUIZ = 4
@@ -64,7 +69,7 @@ async function paperRefs(entry, { unlocked }) {
     const refs = []
     snap.docs.forEach((d, i) => {
       const data = d.data()
-      if (!mixedEligible(data)) return
+      if (!mixedEligible(data) || needsMissingText(data)) return
       refs.push({ quizId, id: d.id, n: i + 1, free: true, source, data })
     })
     return refs
@@ -86,4 +91,23 @@ export async function loadMixedQuestions({ grade, slug, count, unlocked = false,
   const pools = await Promise.all(papers.map((p) => paperRefs(p, { unlocked })))
   const picked = pickTopicQuestions(pools.flat(), { count, unlocked: true, rng })
   return picked.map((ref) => toRunnerQuestion(ref, ref.data))
+}
+
+/**
+ * Up to `count` multiple-choice questions from one practice quiz, the topic's
+ * own. Rejects when the quiz cannot be read; the page then draws mixed ones.
+ */
+export async function loadPracticeQuestions({ quizId, count, rng = Math.random } = {}) {
+  const snap = await getDocs(query(
+    collection(db, 'quizzes', quizId, 'questions'),
+    orderBy('order', 'asc'),
+    limit(FULL_PAPER),
+  ))
+  const refs = snap.docs
+    .map((d) => ({ quizId, id: d.id, data: d.data() }))
+    .filter((ref) => mixedEligible(ref.data) && !needsMissingText(ref.data))
+  return pickTopicQuestions(refs, { count, unlocked: true, rng })
+    // The practice quiz page shows this explanation to every learner who takes
+    // it, so it is shown here too (`resolveCoaching` holds back paper drafts).
+    .map((ref) => ({ ...toRunnerQuestion(ref, ref.data), practiceWhy: questionText({ text: ref.data.explanation }) }))
 }

@@ -30,6 +30,7 @@ import { SaveOfflineButton } from '../components/SaveOfflineButton'
 import NextNoteCard from '../components/NextNoteCard'
 import { readLearnStep } from '../lib/learnStep'
 import { useNoteResume } from '../hooks/useNoteResume'
+import { useNoteQuizScores } from '../hooks/useNoteQuizScores'
 import { resolveResume, sectionRecap, endQuizOf } from '../lib/readingResume'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import TopLine from '../../../shared/components/TopLine'
@@ -124,7 +125,7 @@ function NoteRead({ id }) {
 
   // Where they stopped — this device and their account — and whether to
   // ask "carry on or start over?". Asked only when opening in Learn.
-  const recording = mode === 'learn' && !preview.locked
+  const recording = mode === 'learn'
   const { remote, settled: resumeSettled, recordStep } = useNoteResume(id, note, { record: recording })
   const resume = useMemo(
     () => resolveResume({ localStep, remote, maxStep: pacedMax }),
@@ -134,10 +135,15 @@ function NoteRead({ id }) {
     () => (resume.ask ? sectionRecap(studyData, resume.step) : null),
     [resume.ask, resume.step, studyData],
   )
+  // The learner's best on this note's quiz, so a second visit reads "try again".
+  const quizScores = useNoteQuizScores()
   const endQuiz = useMemo(() => {
     const q = endQuizOf(studyData)
-    return q && !quizOpen ? { ...q, locked: true } : q
-  }, [studyData, quizOpen])
+    if (!q) return q
+    if (!quizOpen) return { ...q, locked: true }
+    const best = quizScores.get(q.quizId)
+    return best?.totalMarks != null && best.score != null ? { ...q, best } : q
+  }, [studyData, quizOpen, quizScores])
   // The blocks the reader shows. When the quiz cannot open, its in-note
   // button and the side panel's are left out (their block renders nothing
   // without a quizId); the end card offers the plan instead.
@@ -174,15 +180,15 @@ function NoteRead({ id }) {
   // in LEARN mode only. Revising is not re-learning: a scroll to the
   // bottom of the flat revise view is not evidence the guided pass was
   // made, and counting it would mark a never-taught topic complete.
-  // The same reasoning holds for a locked note: scrolling to the bottom of
-  // the free preview is not having read the note, so a locked learner is
-  // never recorded as completing it.
+  // A locked note (free preview) keeps the learner's place, so Home and the
+  // Notes page can bring them back to it, but reaching the end of the preview
+  // is not having read the note: `canFinish` stops it ever being completed.
   // A paced (reader) note completes only once its last section has been
   // revealed — not when the bottom of section 1 scrolls into view.
   const pacedNote = Boolean(studyData && isReaderNote(studyData) && fullMaxStep > 0)
   useRecordNoteProgress(
     recording && note?.noteFormat ? note : null,
-    { paced: pacedNote ? { reached, maxStep: fullMaxStep } : null },
+    { paced: pacedNote ? { reached, maxStep: fullMaxStep } : null, canFinish: !preview.locked },
   )
 
   // Wait (briefly — the read gives up after a moment) for the account's
@@ -282,12 +288,13 @@ function NoteRead({ id }) {
           askResume={resume.ask}
           resumeRecap={resumeRecap}
           endQuiz={endQuiz}
+          completed={remote?.status === 'completed'}
           onUnlockQuiz={unlockQuiz}
           onStepReached={handleStepReached}
           onModeChange={handleModeChange}
           onBack={goUp}
           previewLimit={preview.limit}
-          lockSlot={preview.locked ? <NoteContinueLock noteId={id} lockedSections={preview.lockedSections} /> : null}
+          lockSlot={preview.locked ? <NoteContinueLock noteId={id} lockedSections={preview.lockedSections} onBack={goUp} /> : null}
           reading={reading}
           listenLocked={listenLocked}
           onListenLocked={unlockListen}

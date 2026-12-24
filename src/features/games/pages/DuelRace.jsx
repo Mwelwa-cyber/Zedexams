@@ -18,10 +18,11 @@
  * Zed's score is displayed and then discarded — it is written nowhere.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import { boardStanding, savedScoreLine } from '../lib/boardStanding'
 import { duelAllowed } from '../lib/duelAccess'
 import { useGameFinish } from '../hooks/useGameFinish'
 import { listGames, reportGameStart } from '../services/gamesService'
@@ -29,6 +30,7 @@ import { getFallbackGames } from '../../../data/gamesSeed'
 import { loadDeletedGameIds } from '../../../utils/gameTombstones'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
 import { BadgePop, buildSaveNote } from './../components/protoGameChrome'
+import { useLeaveSheet } from '../components/LeaveSheet'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import {
   DUEL_QUESTIONS,
@@ -58,6 +60,7 @@ const ZED_RESULT_ART = {
 function VsScreen({ grade, firstName, count }) {
   return (
     <div className="lhx-vs-wrap">
+      <h1 className="lhx-vs-title">Race Zed!</h1>
       <div className="lhx-vs-kicker">CHALLENGE MODE{grade ? ` · GRADE ${grade}` : ''}</div>
       <div className="lhx-vs-avatars">
         <div>
@@ -104,6 +107,14 @@ function RaceScreen({ source, plan, firstName, onExit, onEnd }) {
     return () => clearInterval(iv)
   }, [timeline])
 
+  const { requestLeave, sheet } = useLeaveSheet({
+    ask: index > 0 || picked !== null,
+    onLeave: onExit,
+    title: 'Leave this race?',
+    stayLabel: 'Keep racing',
+    leaveLabel: 'Leave the race',
+  })
+
   const question = source.questions[index]
   const maxBar = maxScoreAfter(DUEL_QUESTIONS)
 
@@ -146,8 +157,9 @@ function RaceScreen({ source, plan, firstName, onExit, onEnd }) {
 
   return (
     <>
+      {sheet}
       <div className="lhx-quiz-top">
-        <button type="button" className="lhx-quiz-x" aria-label="Leave the race" onClick={onExit}>✕</button>
+        <button type="button" className="lhx-quiz-x" aria-label="Leave the race" onClick={requestLeave}>✕</button>
         <div className="lhx-quiz-bar" aria-hidden="true">
           <i style={{ width: `${((index + (picked !== null ? 1 : 0)) / source.questions.length) * 100}%` }} />
         </div>
@@ -209,7 +221,7 @@ const VERDICT_COPY = {
   tie: { title: 'Dead heat! ⚡', sub: 'Nothing between you — one more race settles it.' },
 }
 
-function ResultScreen({ outcome, saveNote, onRematch, onBack }) {
+function ResultScreen({ outcome, note, onRematch, onBack }) {
   const verdict = duelVerdict(outcome.score, outcome.zedScore)
   const copy = VERDICT_COPY[verdict]
   return (
@@ -234,9 +246,7 @@ function ResultScreen({ outcome, saveNote, onRematch, onBack }) {
             <div className="lhx-win-stat-body">{outcome.zedScore}</div>
           </div>
         </div>
-        <p className="lhx-win-note">
-          {saveNote || 'Score saved ✓'} · practice race — only your score counts on the leaderboard
-        </p>
+        <p className="lhx-win-note">This was a practice race with Zed.{note ? ` ${note.replace(/\.?$/, '.')}` : ''}</p>
       </div>
       <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={onRematch}>
         ⚔️ REMATCH
@@ -257,7 +267,7 @@ function ResultScreen({ outcome, saveNote, onRematch, onBack }) {
 /* ── The page ──────────────────────────────────────────────────── */
 
 export default function DuelRace() {
-  const navigate = useNavigate()
+  const goUp = useGoUp('/games')
   const { currentUser, userProfile } = useAuth()
   const firstName = (userProfile?.displayName || '').trim().split(/\s+/)[0] || ''
   const grade = Number(userProfile?.grade) || null
@@ -316,7 +326,7 @@ export default function DuelRace() {
 
   const endRace = (result) => {
     setOutcome(result)
-    playWin()
+    if (result.correct > 0) playWin()
     setScreen('result')
     // Only the learner's half is saved, against the SOURCE game.
     finish(roundResult({ game: source.game, ...result }))
@@ -333,6 +343,10 @@ export default function DuelRace() {
     setCount(3)
   }
 
+  // Said only once the score IS saved, and only what is true of this learner.
+  const raceNote = buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })
+    || (saveResult?.ok ? savedScoreLine(boardStanding(userProfile)).text : '')
+
   // The route, not just the hub card. A bookmark or a typed URL reaches
   // here directly, so the refusal is the whole screen rather than a branch
   // inside it — and it NAMES who switched it off, because "not available"
@@ -343,12 +357,13 @@ export default function DuelRace() {
         <SeoHelmet title="Race Zed!" description="Race Zed the robot through five quick questions on ZedExams." path="/games/duel" noIndex />
         <div className="lhx-page">
           <div className="lhx-vs-wrap">
+            <h1 className="lhx-vs-title">Race Zed!</h1>
             <div className="lhx-vs-sub">
               Challenges are switched off for this account. A parent or guardian
               can turn them back on in the Guardian Zone.
             </div>
             <div style={{ height: 18 }} />
-            <button type="button" className="lhx-btn lhx-btn-primary" onClick={() => navigate('/games')}>Back to games</button>
+            <button type="button" className="lhx-btn lhx-btn-primary" onClick={goUp}>Back to games</button>
           </div>
         </div>
       </div>
@@ -359,30 +374,33 @@ export default function DuelRace() {
     <div className="lhx lhx-bare">
       <SeoHelmet title="Race Zed!" description="Race Zed the robot through five quick questions on ZedExams." path="/games/duel" noIndex />
       <div className="lhx-page">
-        {screen === 'loading' && <div className="lhx-vs-wrap"><div className="lhx-vs-sub">Getting the race ready…</div></div>}
+        {screen === 'loading' && <div className="lhx-vs-wrap"><h1 className="lhx-vs-title">Race Zed!</h1><div className="lhx-vs-sub">Getting the race ready…</div></div>}
         {screen === 'empty' && (
           <div className="lhx-vs-wrap">
+            <h1 className="lhx-vs-title">Race Zed!</h1>
             <div className="lhx-vs-sub">No race can start right now — check back soon!</div>
             <div style={{ height: 18 }} />
-            <button type="button" className="lhx-btn lhx-btn-primary" onClick={() => navigate('/games')}>Back to games</button>
+            <button type="button" className="lhx-btn lhx-btn-primary" onClick={goUp}>Back to games</button>
           </div>
         )}
         {screen === 'vs' && <VsScreen grade={source?.game?.grade || grade} firstName={firstName} count={count} />}
+        {/* The race and its result have no room for a title on screen. */}
+        {(screen === 'race' || screen === 'result') && <h1 className="lhx-sr-only">Race Zed!</h1>}
         {screen === 'race' && (
           <RaceScreen
             source={source}
             plan={plan}
             firstName={firstName}
-            onExit={() => navigate('/games')}
+            onExit={goUp}
             onEnd={endRace}
           />
         )}
         {screen === 'result' && (
           <ResultScreen
             outcome={outcome}
-            saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
+            note={raceNote}
             onRematch={rematch}
-            onBack={() => navigate('/games')}
+            onBack={goUp}
           />
         )}
       </div>

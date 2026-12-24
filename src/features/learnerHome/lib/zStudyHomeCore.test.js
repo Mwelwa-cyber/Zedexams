@@ -1,7 +1,7 @@
 // node src/features/learnerHome/lib/zStudyHomeCore.test.js
 import assert from 'node:assert/strict'
 import {
-  greetingFor, doneToday, studyDaysThisWeek, buildTodayPlan, planProgress, overallPercent,
+  greetingFor, doneToday, studyDaysThisWeek, otherStudyMarks, buildTodayPlan, planProgress, overallPercent,
   planMinutes, planNote, isPlanEvening,
 } from './zStudyHomeCore.js'
 
@@ -51,7 +51,7 @@ assert.equal(greetingFor(new Date('2026-12-18T23:30:00Z')), 'Good morning') // 0
 {
   const plain = buildTodayPlan()
   assert.deepEqual(plain.map((r) => r.key), ['note', 'quiz', 'paper'])
-  assert.deepEqual(plain.map((r) => r.to), ['/notes', '/quizzes', '/papers'])
+  assert.deepEqual(plain.map((r) => r.to), ['/notes', '/take-quiz', '/papers'])
   assert.ok(plain.every((r) => r.done === false))
 
   const rich = buildTodayPlan({
@@ -63,7 +63,7 @@ assert.equal(greetingFor(new Date('2026-12-18T23:30:00Z')), 'Good morning') // 0
   assert.equal(rich[0].detail, 'Read: Fractions')
   assert.equal(rich[0].to, '/notes/n1')
   assert.equal(rich[1].detail, 'Practise: Tenses')
-  assert.equal(rich[1].to, '/study-plan')
+  assert.equal(rich[1].to, '/take-quiz?subject=english&topic=tenses')
   assert.deepEqual(planProgress(rich), { done: 2, total: 3 })
   // Suggested minutes: 20 to read, 20 to practise, 25 for a paper section.
   assert.deepEqual(rich.map((r) => r.mins), [20, 20, 25])
@@ -77,8 +77,36 @@ assert.equal(greetingFor(new Date('2026-12-18T23:30:00Z')), 'Good morning') // 0
   assert.equal(buildTodayPlan({ startHere: { id: 'n9', title: '1.1 Cells', subjectLabel: 'Integrated Science' } })[0].to, '/notes/n9')
   // The untagged-questions bucket is not a topic to name.
   const untagged = buildTodayPlan({ weakTopic: { topic: 'General', displayTopic: 'General', untagged: true } })
-  assert.equal(untagged[1].to, '/quizzes')
+  assert.equal(untagged[1].to, '/take-quiz')
   assert.equal(untagged[1].title, 'Take a quiz')
+}
+
+// "From what you've studied" is said only when it is true.
+{
+  const first = { id: 'n1', title: '1.1 Myths', subjectLabel: 'English', reason: 'first' }
+  assert.equal(planNote(buildTodayPlan({ startHere: first })), 'A good place to start.')
+  assert.equal(planNote(buildTodayPlan({ startHere: { ...first, reason: 'next' } })), 'Picked for you from what you’ve studied.')
+  // One row from real work is enough; a timetable slot on its own is not.
+  assert.equal(planNote(buildTodayPlan({ startHere: first, weakTopic: { topic: 'Tenses', subjectLabel: 'English', percent: 40, total: 10 } })), 'Picked for you from what you’ve studied.')
+  // The weak topic's own link (its note's title) wins over one built here.
+  assert.equal(buildTodayPlan({ weakTopic: { topic: 'Tenses', subjectLabel: 'English', path: '/take-quiz?subject=english&topic=verbs' } })[1].to, '/take-quiz?subject=english&topic=verbs')
+}
+
+// Daily Quiz, games and Focus room count as study and tick no plan row.
+{
+  const now = new Date('2026-12-16T12:00:00+02:00')
+  const recordedAt = at('2026-12-16T08:00:00+02:00')
+  const marks = otherStudyMarks([
+    { attemptId: 'daily_quiz:2026-12-16', recordedAt }, { attemptId: 'game:g1:2026-12-16', recordedAt },
+    { attemptId: 'focus:s1:2026-12-16', recordedAt },
+    // Counted from their own records already.
+    { attemptId: 'note:n1', recordedAt }, { attemptId: 'quiz:q1:2026-12-16', recordedAt }, { attemptId: 'paper:a1', recordedAt },
+    { attemptId: 'game:g2:x' }, null,
+  ])
+  assert.deepEqual(marks.map((m) => m.kind), ['daily_quiz', 'game', 'focus'])
+  assert.equal(studyDaysThisWeek(marks, now), 1)
+  assert.deepEqual(doneToday(marks, now), { note: false, quiz: false, paper: false })
+  assert.deepEqual(otherStudyMarks(undefined), [])
 }
 
 // buildTodayPlan, picked for each learner: why lines, slot order, evening.

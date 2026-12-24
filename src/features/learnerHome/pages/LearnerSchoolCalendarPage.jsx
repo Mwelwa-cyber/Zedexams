@@ -159,13 +159,14 @@ export default function LearnerSchoolCalendarPage() {
         : 'School is closed'
 
   return (
-    <div>
+    // No wrapper: the page column spaces its own children, 20px apart.
+    <>
       <SeoHelmet title="School Calendar" path="/school-calendar" noIndex />
 
       <div className="lhx-back-row">
         <LearnerBackButton label="Back" onClick={goBack} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="lhx-back-title">School Calendar</div>
+          <h1 className="lhx-back-title">School Calendar</h1>
           <div className="lhx-back-sub">Zambia Ministry of Education</div>
         </div>
         <LearnerIcon name="timetable" size={22} />
@@ -261,6 +262,6 @@ export default function LearnerSchoolCalendarPage() {
         Term dates come from the Ministry of Education school calendar. Your own school may open
         or close a day or two either side.
       </p>
-    </div>
+    </>
   )
 }

@@ -51,6 +51,14 @@ describe('GuardianConsentSent', () => {
     expect(screen.getByRole('button', { name: /start learning/i })).toBeInTheDocument()
   })
 
+  it('an email sign-up is sent to their own email next, not promised lessons', () => {
+    setup({ emailCheckNext: true })
+    expect(screen.queryByRole('button', { name: /start learning/i })).toBeNull()
+    expect(screen.queryByText(/start learning now/i)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /next: check your email/i }))
+    expect(onContinue).toHaveBeenCalled()
+  })
+
   it('names who was messaged, so a wrong number is caught by the person who typed it', () => {
     setup()
     expect(screen.getByText('+260 977 123 456')).toBeInTheDocument()

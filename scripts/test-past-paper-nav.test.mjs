@@ -112,6 +112,29 @@ eq(
   2,
   'labelOf feeds the search haystack (Maths label matches, English does not)',
 )
+/* Every word, in any order, by any of the subject's names. */
+const LABELS = { mathematics: 'Mathematics', english: 'English', science: 'Integrated Science', 'social-studies': 'Social Studies', cts: 'Creative & Technology Studies' }
+const SEARCHABLE = [
+  ...PAPERS,
+  { id: 's1', title: 'Grade 7 Social Studies 2023', grade: '7', subject: 'social-studies', year: 2023 },
+  { id: 'm23', title: 'Grade 7 Mathematics — 2023', grade: '7', subject: 'mathematics', year: 2023 },
+  { id: 'c23', title: 'Grade 7 CTS 2023', grade: '7', subject: 'cts', year: 2023 },
+]
+const found = (query) => filterPapers(SEARCHABLE, { grade: '7', query, labelOf: (id) => LABELS[id] || id })
+  .map((p) => p.id).sort().join()
+eq(found('Maths 2023'), 'm23', 'the example the search box prints finds its paper')
+eq(found('2023 maths'), 'm23', 'word order does not matter')
+eq(found('maths2023'), 'm23', 'a missing space does not matter')
+eq(found('grade 7 english'), 'p3,p6,p7', 'words from different fields match together')
+eq(found('sst'), 's1', 'sst is Social Studies')
+eq(found('social 2023'), 's1', 'a part of the name is enough')
+eq(found('sci'), 'p4', 'sci is Science')
+eq(found('tech'), 'c23', 'tech is Creative and Technology Studies')
+eq(found('matematics 2023'), 'm23', 'one missing letter still finds the paper')
+eq(found('egnlish'), 'p3,p6,p7', 'two swapped letters still find the paper')
+eq(found('2022'), '', 'a year is never matched to a near year')
+eq(found('maths 2099'), '', 'every word has to be found')
+eq(found('zzz'), '', 'a word no paper holds finds nothing')
 const sortedAz = filterPapers(PAPERS, { grade: '7', sort: 'az' })
 assert(sortedAz[0].title.localeCompare(sortedAz[1].title) <= 0, 'az sort is alphabetical')
 const sortedOld = filterPapers(PAPERS, { grade: '7', sort: 'oldest' }).filter((p) => p.year)

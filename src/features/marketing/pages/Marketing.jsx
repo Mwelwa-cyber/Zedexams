@@ -165,8 +165,8 @@ const PRICING = [
     priceNative: `${LEARNER_TRIAL} to try`,
     note: `Tap to start your free day when you're ready. Or K${LEARNER_MONTHLY}/month for full access.`,
     noteNative: "Tap to start your free day when you're ready. Upgrade anytime in Google Play.",
-    bullets: ['The Daily Quiz & the full quiz library', 'All games & leaderboards', 'Every lesson and study note'],
-    upgradeIncludes: `Full access unlocks the whole quiz & lesson library and all games. The Grade 7 ECZ exam pack is also available at K${GRADE7_MONTHLY}/month or K${GRADE7_TERMLY} a term.`,
+    bullets: ['Every note, right to the end', 'All the questions in every past paper quiz', 'Exam mode, and every quiz and game'],
+    upgradeIncludes: `Today's Quiz, your scores and the leaderboards are free. The Grade 7 ECZ exam pack is also available at K${GRADE7_MONTHLY}/month or K${GRADE7_TERMLY} a term.`,
     cta: { label: 'Create account', to: '/register' },
     primary: true,
   },
@@ -189,11 +189,11 @@ const FAQ = [
   },
   {
     q: 'What does upgrading unlock?',
-    a: 'Full access to every quiz, lesson, past paper and study note, and all curriculum games and leaderboards.',
+    a: 'For learners: every note right to the end, notes read aloud, all the questions in every past paper quiz, exam mode with the clock, and every quiz and game. Marking, scores and leaderboards are free. For teachers: more lesson plans, schemes and test papers, and downloads.',
   },
   {
     q: 'How much does it cost?',
-    a: `Learners can try ${LEARNER_TRIAL_WORDS} of full access, then K${LEARNER_WEEKLY}/week or K${LEARNER_MONTHLY}/month for every quiz, lesson and game (the Grade 7 ECZ exam pack is K${GRADE7_MONTHLY}/month or K${GRADE7_TERMLY} a term). Teachers get a ${TEACHER_TRIAL}, then the AI toolset free at ${TEACHER_FREE_DAILY} generations a day, with Pro at K${PRO_MONTHLY}/month for 10 a day and Max at K${MAX_MONTHLY}/month for heavy users. Pay with Airtel Money, MTN MoMo or card on the ZedExams website and your account unlocks instantly. In the Android app, payment goes through Google Play.`,
+    a: `Learners can try ${LEARNER_TRIAL_WORDS} of full access, then K${LEARNER_WEEKLY}/week or K${LEARNER_MONTHLY}/month for every quiz, lesson and game (the Grade 7 ECZ exam pack is K${GRADE7_MONTHLY}/month or K${GRADE7_TERMLY} a term). Teachers get a ${TEACHER_TRIAL}, then the AI toolset free at ${TEACHER_FREE_DAILY} generations a day, with Pro at K${PRO_MONTHLY}/month for 10 a day and Max at K${MAX_MONTHLY}/month for heavy users. Pay with Airtel Money, MTN MoMo or Zamtel on the ZedExams website and your account unlocks instantly. In the Android app, payment goes through Google Play.`,
   },
   {
     q: 'Is ZedExams safe for children?',

@@ -31,7 +31,7 @@ export const LEARNER_SETTINGS_SECTIONS = [
   {
     id: 'learning',
     label: 'Learning Preferences',
-    desc: 'Study goals and learning options',
+    desc: 'Your grade, your subjects and sound',
     icon: BookOpen,
     tone: 'purple',
     keywords: ['difficulty', 'quiz', 'timed', 'practice', 'study goal', 'daily goal', 'text to speech', 'reading', 'audio', 'curriculum', 'hints', 'language', 'ai tutor'],

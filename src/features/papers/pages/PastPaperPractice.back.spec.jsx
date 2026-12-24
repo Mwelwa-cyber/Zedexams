@@ -28,6 +28,12 @@ vi.mock('../../../utils/pastPapers', () => mocks)
 import PastPaperPractice from './PastPaperPractice'
 import { handleBackPress, __resetBackHandlers } from '../../../shared/utils/backHandlerCore'
 
+/** The clock is the learner's to start. */
+async function startRun() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Start' }))
+  await screen.findByRole('button', { name: 'Finish' })
+}
+
 function renderRun() {
   return render(
     <MemoryRouter initialEntries={['/papers/p1/practice']}>
@@ -55,8 +61,7 @@ describe('timed practice — Android back', () => {
   it('asks before leaving a running attempt, and Keep going stays', async () => {
     renderRun()
     await screen.findByText('Mathematics 2024')
-    await waitFor(() => expect(mocks.startPaperAttempt).toHaveBeenCalled())
-    await screen.findByText('Submit')
+    await startRun()
 
     let handled
     await waitFor(() => {
@@ -73,7 +78,7 @@ describe('timed practice — Android back', () => {
 
   it('Leave goes to the paper and files the attempt as abandoned', async () => {
     renderRun()
-    await screen.findByText('Submit')
+    await startRun()
     await waitFor(() => {
       let handled
       act(() => { handled = handleBackPress() })
@@ -86,15 +91,30 @@ describe('timed practice — Android back', () => {
 
   it('once the paper is submitted there is nothing to ask', async () => {
     renderRun()
-    const submit = await screen.findByText('Submit')
-    await waitFor(() => expect(submit).not.toBeDisabled())
-    fireEvent.click(submit)
+    await startRun()
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
+    // Finish asks first; Keep going leaves the run alone.
+    expect(screen.getByText('Finish now?')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Keep going'))
+    expect(mocks.submitPaperAttempt).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Finish' }).at(-1))
     await waitFor(() => expect(mocks.submitPaperAttempt).toHaveBeenCalled())
     await waitFor(() => expect(handleBackPress()).toBe(false))
     expect(screen.queryByText('Leave this practice run?')).toBeNull()
   })
 
-  it('does not start the clock when the paper cannot be opened, and Try again does', async () => {
+  it('starts no clock and files nothing until the learner taps Start', async () => {
+    renderRun()
+    await screen.findByRole('button', { name: 'Start' })
+    expect(screen.getByText(/You have 60 minutes\. The clock starts when you tap Start/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Finish' })).toBeNull()
+    expect(mocks.startPaperAttempt).not.toHaveBeenCalled()
+    // Nothing is running, so back is not stopped.
+    expect(handleBackPress()).toBe(false)
+  })
+
+  it('offers no Start when the paper cannot be opened, and Try again brings it', async () => {
     mocks.getPaper.mockResolvedValue({
       id: 'p1', status: 'published', title: 'Mathematics 2024', grade: 7, year: 2024,
       subject: 'mathematics', durationMinutes: 60, pdfPath: 'papers/a/p1/paper.pdf',
@@ -103,8 +123,9 @@ describe('timed practice — Android back', () => {
     mocks.resolvePaperUrl.mockRejectedValueOnce(new Error('offline')).mockResolvedValue('https://cdn.test/p.pdf')
     renderRun()
     const again = await screen.findByRole('button', { name: 'Try again' })
-    expect(mocks.startPaperAttempt).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
     fireEvent.click(again)
-    await waitFor(() => expect(mocks.startPaperAttempt).toHaveBeenCalled())
+    await startRun()
+    expect(mocks.startPaperAttempt).toHaveBeenCalledTimes(1)
   })
 })

@@ -161,6 +161,9 @@ export function usePaperQuizAttempt({ paperId, uid }) {
   const [startError, setStartError] = useState('')
   const [submitError, setSubmitError] = useState('')
   const [boardNote, setBoardNote] = useState(null)
+  const [boardPoints, setBoardPoints] = useState(null)
+  // True while the run on screen is a fix-up set, not the paper.
+  const [isFixup, setIsFixup] = useState(false)
   const [marked, setMarked] = useState(null)
   const [timeUsedSec, setTimeUsedSec] = useState(null)
   const [finishReason, setFinishReason] = useState('')
@@ -170,6 +173,9 @@ export function usePaperQuizAttempt({ paperId, uid }) {
   const progressTimer = useRef(null)
   const pendingProgress = useRef(null)
   const startedAtRef = useRef(0)
+  // True while a hand-in is with the server: the clock can run out before the
+  // reply to a tapped one arrives, and one exam is handed in once.
+  const submittingRef = useRef(false)
   // A fix-up run is a slice of the paper; its taps are not the paper's
   // practice progress and must not overwrite the device copy of the run.
   const fixupRef = useRef(false)
@@ -271,6 +277,8 @@ export function usePaperQuizAttempt({ paperId, uid }) {
     setStartError('')
     setSubmitError('')
     setBoardNote(null)
+    setBoardPoints(null)
+    setIsFixup(false)
     setStarting(true)
     setMode(nextMode)
     setFinishReason('')
@@ -337,7 +345,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
       setRevealed(exam ? {} : Object.fromEntries(Object.keys(resumedAnswers).map((id) => [id, true])))
       setCurrentIndex(resumeIndex({ questions: bounded, answered: resumedAnswers }))
       writeLocal(paperId, uid, { attemptId: data.attempt.attemptId, mode: nextMode, answers: resumedAnswers })
-      return { ok: true, resumed: carriedOn }
+      return { ok: true, onServer: true, resumed: carriedOn, strictForward: data.attempt.strictForward === true }
     } finally {
       setStarting(false)
     }
@@ -398,6 +406,8 @@ export function usePaperQuizAttempt({ paperId, uid }) {
    * Practice: marked here, because practice holds the whole question (§5.4).
    */
   const submit = useCallback(async ({ questions: qs }) => {
+    if (submittingRef.current) return { ok: false }
+    submittingRef.current = true
     setSubmitting(true)
     setSubmitError('')
     try {
@@ -417,6 +427,8 @@ export function usePaperQuizAttempt({ paperId, uid }) {
         }
         const data = res.data
         setBoardNote(data.boardNote || null)
+        // Absent from a server that does not send it yet.
+        setBoardPoints(Number(data.boardPoints) > 0 ? Number(data.boardPoints) : null)
         const m = fromServerRows(data.rows)
         setMarked(m)
         // The server returns the full questions WITH explanations at this
@@ -429,7 +441,19 @@ export function usePaperQuizAttempt({ paperId, uid }) {
         setTimeUsedSec(data.timeUsedSec ?? null)
         setFinishReason(data.status === 'expired' ? 'timeup' : 'submitted')
         clearLocal(paperId, uid, QUIZ_MODE.EXAM)
-        return { ok: true, marked: m, timeUsedSec: data.timeUsedSec }
+        return {
+          ok: true,
+          marked: m,
+          timeUsedSec: data.timeUsedSec,
+          result: {
+            id: data.attemptId || record.attemptId,
+            mode: QUIZ_MODE.EXAM,
+            status: data.status,
+            score: data.score || null,
+            bySection: data.bySection || [],
+            submittedAtMs: data.submittedAtMs ?? null,
+          },
+        }
       }
       const m = markPaper({ questions: qs, answers })
       setMarked(m)
@@ -447,6 +471,7 @@ export function usePaperQuizAttempt({ paperId, uid }) {
       }
       return { ok: true, marked: m }
     } finally {
+      submittingRef.current = false
       setSubmitting(false)
     }
   }, [record, mode, answers, paperId, uid, flushPendingPatch, discardPendingPatch, queueProgress])
@@ -480,7 +505,10 @@ export function usePaperQuizAttempt({ paperId, uid }) {
   const startFixup = useCallback((ids) => {
     const picked = selectQuestions(questions, ids)
     fixupRef.current = true
+    setIsFixup(true)
     setSubmitError('')
+    setBoardNote(null)
+    setBoardPoints(null)
     setMode(QUIZ_MODE.PRACTICE)
     setRecord(null)
     setQuestions(picked)
@@ -493,13 +521,44 @@ export function usePaperQuizAttempt({ paperId, uid }) {
     startedAtRef.current = Date.now()
   }, [questions])
 
+  /**
+   * Show a finished run again (pastAnswers.js builds it). Nothing is sent or
+   * saved: like a fix-up set, it must not touch the device copy of a run.
+   */
+  const review = useCallback((run) => {
+    fixupRef.current = true
+    setIsFixup(false)
+    setSubmitError('')
+    setBoardNote(null)
+    setBoardPoints(null)
+    setMode(run.mode)
+    setRecord(run.unverifiedTiming ? { unverifiedTiming: true } : null)
+    setQuestions(run.questions)
+    setAnswers(run.answers)
+    setRevealed({})
+    setFlags({})
+    setCurrentIndex(0)
+    setMarked(run.marked)
+    setTimeUsedSec(run.timeUsedSec)
+    setFinishReason('review')
+    setResumed(false)
+  }, [])
+
+  /** An exam on this paper left with "don't count this" that the server does not know about yet. */
+  const abandonWaiting = useCallback(
+    () => readPendingAbandons(uid).some((a) => a.paperId === paperId),
+    [uid, paperId],
+  )
+
   const reset = useCallback(() => {
     discardPendingPatch()
     // A fix-up set never had a copy: clearing here would drop a practice run.
     if (!fixupRef.current) clearLocal(paperId, uid, mode)
     fixupRef.current = false
+    setIsFixup(false)
     setSubmitError('')
     setBoardNote(null)
+    setBoardPoints(null)
     setRecord(null)
     setAnswers({})
     setFlags({})
@@ -529,6 +588,8 @@ export function usePaperQuizAttempt({ paperId, uid }) {
     startError,
     submitError,
     boardNote,
+    boardPoints,
+    isFixup,
     marked,
     timeUsedSec,
     finishReason,
@@ -540,12 +601,14 @@ export function usePaperQuizAttempt({ paperId, uid }) {
     submit,
     abandon,
     startFixup,
+    review,
+    abandonWaiting,
     reset,
     secondsIn,
   }), [
     record, questions, answers, flags, revealed, currentIndex, clockOffsetMs, resumed,
-    starting, submitting, startError, submitError, boardNote, marked, timeUsedSec, finishReason,
-    start, choose, toggleFlag, goTo, submit, abandon, startFixup, reset, secondsIn,
+    starting, submitting, startError, submitError, boardNote, boardPoints, isFixup, marked,
+    timeUsedSec, finishReason, start, choose, toggleFlag, goTo, submit, abandon, startFixup, review, abandonWaiting, reset, secondsIn,
   ])
 }
 

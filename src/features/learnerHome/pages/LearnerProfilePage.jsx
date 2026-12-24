@@ -101,7 +101,7 @@ export default function LearnerProfilePage() {
       <SeoHelmet title="My Profile" path="/profile" noIndex />
       <div className="lhx-back-row">
         <LearnerBackButton label="Back to Home" onClick={goUp} />
-        <div className="lhx-back-title" style={{ flex: 1 }}>My Profile</div>
+        <h1 className="lhx-back-title" style={{ flex: 1 }}>My Profile</h1>
         <button type="button" className="lhx-pill" aria-label="Settings" onClick={() => navigate('/settings')}>
           <span aria-hidden="true">⚙️</span>
         </button>

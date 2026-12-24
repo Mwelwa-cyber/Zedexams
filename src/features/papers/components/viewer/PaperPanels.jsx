@@ -18,6 +18,8 @@ import {
   PAPER_QUIZ_STATE, PAPER_QUIZ_STATE_COPY, paperTimeLabel,
 } from '../../lib/paperQuizReady'
 import { carryOnHref } from '../../lib/carryOnCore'
+import { answersPath } from '../../quiz/lib/pastAnswers'
+import { QUIZ_MODE } from '../../quiz/lib/quizModes'
 import InfoRow from './InfoRow'
 import { formatDuration, formatUpdated } from './paperFormat'
 
@@ -112,7 +114,7 @@ export function PaperQuizPanel({ paper, paperId, quizState, quizCheck, onRetryCh
 
 function PaperPanels({
   paper, paperId, quizState, quizCheck, onRetryCheck, showQuiz = true, carryOnMode = null,
-  subjectLabel, totalPages, timedExamAvailable, attemptCount, bestTime, avgTime, quizTaken,
+  subjectLabel, totalPages, timedExamAvailable, attemptCount, bestTime, avgTime, quizRecord = null,
 }) {
   const examSpec = paperExamSpec(paper, quizCheck)
   const time = paperTimeLabel(examSpec)
@@ -149,26 +151,40 @@ function PaperPanels({
         </dl>
       </section>
 
-      {/* Progress (from timed-practice attempts) */}
+      {/* Progress: the marked quiz and the timed practice, named apart. */}
       <section className="zs-paper-card">
         <div className="zs-paper-card-head">
           <TrophyIcon size={18} strokeWidth={2.4} className="theme-accent-text" />
           <h2 className="zs-paper-card-h">Your progress</h2>
         </div>
-        {attemptCount > 0 || quizTaken ? (
+        {quizRecord && (
           <>
-            {quizTaken && (
-              <p className="inline-flex items-center gap-1.5 text-sm font-black text-[var(--success-fg)] mb-3">
-                <Check size={15} strokeWidth={3} /> Quiz completed
-              </p>
-            )}
+            <h3 className="zs-paper-prog-h">Quiz, as an exam</h3>
+            <dl className="zs-paper-stats">
+              <div className="zs-paper-stat">
+                <dt>Tries</dt>
+                <dd>{quizRecord.attempts}</dd>
+              </div>
+              <div className="zs-paper-stat">
+                <dt>Best score</dt>
+                <dd>{`${Math.round(quizRecord.best.percent)}%`}</dd>
+              </div>
+            </dl>
+            <Link to={answersPath(paperId, QUIZ_MODE.EXAM)} className="zs-paper-ghost">
+              See my answers
+            </Link>
+          </>
+        )}
+        {attemptCount > 0 && (
+          <>
+            <h3 className="zs-paper-prog-h">Timed practice</h3>
             <dl className="zs-paper-stats is-three">
               <div className="zs-paper-stat">
-                <dt>Attempts</dt>
+                <dt>Tries</dt>
                 <dd>{attemptCount}</dd>
               </div>
               <div className="zs-paper-stat">
-                <dt>Best</dt>
+                <dt>Best time</dt>
                 <dd>{formatDuration(bestTime)}</dd>
               </div>
               <div className="zs-paper-stat">
@@ -177,14 +193,17 @@ function PaperPanels({
               </div>
             </dl>
           </>
-        ) : (
+        )}
+        {!quizRecord && attemptCount === 0 && (
           <p className="zs-paper-card-p">
-            Practise this paper as a timed exam to start tracking your progress.
+            {quizState === PAPER_QUIZ_STATE.READY
+              ? 'Take the quiz as an exam, or do the paper with a timer. Your best results show here.'
+              : 'Nothing here yet. Do the paper with a timer to see your time here.'}
           </p>
         )}
         {timedExamAvailable ? (
           <Link to={`/papers/${paperId}/practice`} className="zs-paper-ghost">
-            {attemptCount > 0 ? 'Continue practice' : 'Start timed practice'}
+            {attemptCount > 0 ? 'Do timed practice again' : 'Timed practice'}
           </Link>
         ) : (
           <Link to={`/login?next=/papers/${paperId}`} className="zs-paper-ghost">

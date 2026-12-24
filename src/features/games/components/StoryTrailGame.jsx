@@ -32,18 +32,20 @@
  * Word Power reads its bundled word list.
  */
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import './spelling.css'
 import './storyTrail.css'
 import { useAuth } from '../../../contexts/AuthContext'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import { gameStudyLink } from '../lib/gameStudyLinks'
 import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
 import { readJson, writeJson } from '../../../shared/utils/safeStorage'
 import { BadgePop, GameTopBar, WinScreen, buildSaveNote, ZSays, QLine } from './protoGameChrome'
 import GameTools from './GameTools'
+import useBackHandler from '../../../shared/hooks/useBackHandler'
 import SpellingStageMap from './SpellingStageMap'
 import GameMapFrame from './GameMapFrame'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
@@ -161,7 +163,7 @@ function ReadScreen({ stage, replay, onBack, onStart }) {
       <div className="lhx-back-row">
         <LearnerBackButton label="Back to the trail" onClick={onBack} />
         <div>
-          <div className="lhx-back-title">📚 Stage {stage.number}{stage.title ? `: ${stage.title}` : ''}</div>
+          <h1 className="lhx-back-title">📚 Stage {stage.number}{stage.title ? `: ${stage.title}` : ''}</h1>
           <div className="lhx-back-sub">Read it first, then answer 5 questions</div>
         </div>
       </div>
@@ -254,12 +256,17 @@ function PlayScreen({ gameId, items, title, firstPlay = false, onExit, onEnd }) 
     setShowText(false)
   }
 
+  const mustAsk = () => leavingEndsFirstPlay({
+    mode: firstPlay ? 'stage' : 'practice', answered: round.current.answers.length,
+  })
   const askToLeave = () => {
     if (endedRef.current) return
-    const mode = firstPlay ? 'stage' : 'practice'
-    if (leavingEndsFirstPlay({ mode, answered: round.current.answers.length })) setLeaving(true)
+    if (mustAsk()) setLeaving(true)
     else onExit()
   }
+  // The phone's back button asks the same question, and answers it with "stay".
+  useBackHandler(!leaving && mustAsk(), () => setLeaving(true))
+  useBackHandler(leaving, () => setLeaving(false), { overlay: true })
 
   const leaveNow = () => {
     if (endedRef.current) return
@@ -376,7 +383,7 @@ function PlayScreen({ gameId, items, title, firstPlay = false, onExit, onEnd }) 
 /* ── The engine ────────────────────────────────────────────────── */
 
 export default function StoryTrailGame({ game }) {
-  const navigate = useNavigate()
+  const goUp = useGoUp('/games')
   const { currentUser } = useAuth()
   const uid = currentUser?.uid || null
   const stages = useMemo(
@@ -428,7 +435,7 @@ export default function StoryTrailGame({ game }) {
   }
 
   const endRound = (result) => {
-    if (!result.early) playWin()
+    if (!result.early && result.rightFirstTime > 0) playWin()
     if (mode === 'review') {
       keep(applySecondLook(progress, result.answers, stages.length))
       setOutcome({ ...result, stars: starsForStage(result.rightFirstTime, result.answers.length), title: 'Second look done!' })
@@ -486,7 +493,7 @@ export default function StoryTrailGame({ game }) {
               {...MAP_EXTRAS}
               onPickStage={openStage}
               onPickTricky={openSecondLook}
-              onExit={() => navigate('/games')}
+              onExit={goUp}
             />
             <p className="lhx-path-note lhx-st-map-note">{LEADERBOARD_NOTE}</p>
           </>
@@ -534,6 +541,8 @@ export default function StoryTrailGame({ game }) {
             )}
             continueLabel={canGoOn ? 'Next stage ▸' : 'Back to the map'}
             onContinue={canGoOn ? () => openStage(stage.number + 1) : () => setScreen('map')}
+            nothingRight={outcome.rightFirstTime === 0}
+            study={gameStudyLink(game)}
           >
             {mode !== 'review' && (
               <button type="button" className="lhx-btn lhx-btn-ghost lhx-btn-block lhx-st-win-b" onClick={() => openStage(stage.number)}>

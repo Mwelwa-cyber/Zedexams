@@ -135,15 +135,15 @@ ok("teacher benefit line", e.text.includes("schemes of work, lesson plans and te
 ok("teacher renew link", e.text.split("\n").includes("Renew now: https://zedexams.com/teacher/subscription"));
 
 e = buildPlanEndingEmail({kind: "learner", step: STEP.D1, daysLeft: 1, expiryMs: endsOn(1), nowMs: NOW});
-ok("learner d1 subject", e.subject === "Your ZedExams Pro plan ends tomorrow");
+ok("learner d1 subject", e.subject === "Your ZedExams Premium plan ends tomorrow");
 ok("no name → Hi there", e.text.startsWith("Hi there,"));
 ok("learner renew link", e.text.split("\n").includes("Renew now: https://zedexams.com/my-subscription"));
 
 e = buildPlanEndingEmail({kind: "learner", step: STEP.D0, daysLeft: 0, expiryMs: endsOn(0, 3), nowMs: NOW});
-ok("d0 after the hour → ended today", e.subject === "Your ZedExams Pro plan ended today" &&
+ok("d0 after the hour → ended today", e.subject === "Your ZedExams Premium plan ended today" &&
     e.text.includes("It ended today"));
 e = buildPlanEndingEmail({kind: "learner", step: STEP.D0, daysLeft: 0, expiryMs: endsOn(0), nowMs: NOW});
-ok("d0 before the hour → ends today", e.subject === "Your ZedExams Pro plan ends today");
+ok("d0 before the hour → ends today", e.subject === "Your ZedExams Premium plan ends today");
 
 e = buildPlanEndingEmail({kind: "learner", guardianRouted: true, step: STEP.D1, daysLeft: 1,
   expiryMs: endsOn(1), nowMs: NOW, recipientName: "Ruth", childName: "Chanda Mwale"});

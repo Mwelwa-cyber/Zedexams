@@ -23,5 +23,9 @@
 .tq-score-big { font-size: 40px; font-weight: 800; color: var(--pq-indigo); }
 .tq-score-sub { color: var(--pq-ink-2); font-weight: 600; }
 .tq-review { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 6px; }
-.tq-review li { display: flex; gap: 10px; align-items: center; background: var(--pq-surface); border-radius: 12px; padding: 10px 12px; font-size: 14px; color: var(--pq-ink-2); }
+.tq-review li { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; background: var(--pq-surface); border-radius: 12px; padding: 10px 12px; font-size: 14px; color: var(--pq-ink-2); }
+.tq-again { font-size: 17px; font-weight: 800; margin: 0 0 10px; color: var(--pq-ink); }
+.tq-review-meta { font-size: 12px; font-weight: 700; color: var(--pq-ink-3); }
+.tq-review-q { font-size: 15px; font-weight: 700; color: var(--pq-ink); }
+.tq-review-right { font-weight: 800; color: var(--pq-ink); border-left: 4px solid var(--pq-green); padding-left: 8px; }
 .tq-back { display: block; text-align: center; margin-top: 16px; color: var(--pq-indigo); font-weight: 700; text-decoration: none; }

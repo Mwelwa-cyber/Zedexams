@@ -217,7 +217,7 @@ export default function NameAvatarPage() {
 
       <div className="lhx-back-row">
         <LearnerBackButton label="Back to Settings" onClick={back} />
-        <div className="lhx-back-title">Name &amp; avatar</div>
+        <h1 className="lhx-back-title">Name &amp; avatar</h1>
       </div>
 
       {/* This is how you'll appear — live. */}

@@ -3,14 +3,16 @@
  *
  * Learner Home and the subject page need the TITLE, subject, topic and term of
  * every published note in the grade: which topics have a note, what to start
- * next. The web SDK cannot ask for part of a document, so both pages used to
- * download every note in full to get them. For Grade 7 that is well over a
- * megabyte of note text (the test prints both sizes), on a page that
- * shows none of it.
+ * next. The Notes hub needs a little more: its reading times, its quiz and the
+ * words to search it by. The web SDK cannot ask for part of a document, so these
+ * pages used to download every note in full to get them. For Grade 7 that is well over a
+ * megabyte of note text (the test prints both sizes), on pages that
+ * show none of it.
  *
  *   notesIndex/{grade}: {
  *     notes:     [{ id, title, subject, topic, term, grade, noteFormat,
- *                   hasContent, slideCount }],
+ *                   hasContent, slideCount, reader, and for a reader note
+ *                   minutes, reviseMinutes, quizIds, pictures, seedKey, words }],
  *     count:     <number>,
  *     builtFrom: <when the notes were read>,
  *     updatedAt: serverTimestamp,
@@ -23,7 +25,7 @@
  *
  * The pages do not depend on it: with no list, or one the hourly run has
  * stopped refreshing, they read the full notes as before
- * (src/features/learnerHome/lib/gradeMaterials.js).
+ * (src/utils/notesList.js; the hub also does so for a list with no `reader`).
  */
 
 const {FieldValue, getFirestore} = require("firebase-admin/firestore");

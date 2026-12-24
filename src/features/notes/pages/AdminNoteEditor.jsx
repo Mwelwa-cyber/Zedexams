@@ -54,6 +54,9 @@ import SeoHelmet         from '../../../shared/components/SeoHelmet'
 import ConfirmDialog     from '../../../shared/components/ConfirmDialog'
 import { useToast }      from '../../../shared/components/Toast'
 import '../styles/notes.css'
+import { ensureNotesFonts } from '../lib/notesFonts'
+
+ensureNotesFonts()
 
 const AUTOSAVE_DELAY_MS = 1500
 

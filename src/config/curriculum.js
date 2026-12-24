@@ -1032,46 +1032,6 @@ export function getCompetencies(subjectId) {
   return COMPETENCIES[subjectId] ?? []
 }
 
-/** Professor Pako teaching tips — indexed by topic keyword */
-export const PAKO_TIPS = {
-  // Mathematics
-  'fractions':          "Remember: the bottom number (denominator) tells you how many equal parts the whole is divided into!",
-  'whole numbers':      "Count carefully! Aligning digits in columns helps avoid mistakes when adding large numbers.",
-  'multiplication':     "Try breaking big numbers into smaller parts — it makes multiplication much easier!",
-  'geometry':           "Shapes are everywhere! Look around your classroom — how many rectangles can you spot?",
-  'percentages':        "Per cent means 'out of 100'. So 25% = 25 out of 100 = ¼. See the pattern?",
-  'algebra':            "In algebra, letters are just unknown numbers. Work backwards to find what the letter equals!",
-  'statistics':         "Always ask: what does this data tell us? Numbers only become useful when we understand their meaning.",
-  // English
-  'reading':            "Good readers ask questions while reading: What? Why? How? This keeps your brain active!",
-  'writing':            "Start with a plan — introduction, three main points, conclusion. Your essay will practically write itself!",
-  'grammar':            "Sentences need both a subject (who/what) and a predicate (what they do). Check yours has both!",
-  'vocabulary':         "When you find a new word, write it in a sentence of your own. That's how you truly learn it!",
-  // Science
-  'plants':             "Plants make their own food using sunlight, water, and carbon dioxide — a process called photosynthesis!",
-  'animals':            "Animals are grouped by shared characteristics. What features do birds, fish, and mammals have in common?",
-  'matter':             "Everything around you is made of matter. Matter can be a solid, liquid, or gas — even air!",
-  'electricity':        "Electricity flows in a circuit — like water in a loop. Break the loop and the flow stops!",
-  'environment':        "Protecting our environment protects us. Every small action — like planting a tree — makes a real difference.",
-  // Social Studies
-  'civics':             "Being a good citizen means knowing your rights AND your responsibilities. They go together!",
-  'history':            "History helps us understand why Zambia is the way it is today. The past shapes our future!",
-  'geography':          "Use compass directions and landmarks to describe location. Can you describe where your school is?",
-  // General encouraging tips
-  'default_correct':    "Excellent work! You understood that concept really well. Keep it up!",
-  'default_wrong':      "Don't worry — making mistakes is how we learn. Read the explanation and try again!",
-  'default_tip':        "Tip from Prof. Pako: Review your notes before bed — sleep helps your brain store new information!",
-}
-
-/** Get a tip for a given topic (fuzzy match) */
-export function getPakoTip(topic = '', isCorrect = null) {
-  if (isCorrect === true)  return PAKO_TIPS.default_correct
-  if (isCorrect === false) return PAKO_TIPS.default_wrong
-  const key = topic.toLowerCase()
-  const match = Object.keys(PAKO_TIPS).find(k => key.includes(k) || k.includes(key))
-  return match ? PAKO_TIPS[match] : PAKO_TIPS.default_tip
-}
-
 /* ─────────────────────────────────────────────────────────────────
  * Notes Studio additions
  * Grade bands so we can roll out Junior/Senior Secondary later

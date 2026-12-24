@@ -1,19 +1,16 @@
 /**
  * PaperContinueLock — the PAPER_CONTINUE gate, rendered INLINE.
  *
- * This is the one gate that is deliberately not a sheet. It sits at the bottom
- * of the free set's results screen, below the score, below the free
- * wrong-answer review and below the weak-topic callout — after the learner has
- * been paid in feedback for the twenty questions they actually did. Nothing
- * about it interrupts: it is a dashed card in a page the learner navigated to.
+ * This is the one gate that is deliberately not a sheet. It leads the results
+ * of a free practice run, directly under the score, and nothing about it
+ * interrupts: it is a dashed card in a page the learner navigated to.
  *
- * ── The reset date is required, not decorative ─────────────────────────
+ * ── It says what is free, never when it "unlocks" ──────────────────────
  *
- * "Your next free set unlocks on Monday." A lock with no stated reset reads as
- * extortion; the same lock with a date reads as a rule, and the learner comes
- * back on Monday. So a missing `resetsAt` is a BUG and this component says so
- * in development rather than quietly rendering a bare lock — a silent
- * omission here is invisible in review and expensive in retention.
+ * The rest of a paper is not on a weekly allowance: the first questions of
+ * every paper are free at any time, and the rest need a plan. This card used
+ * to say "Your next free set unlocks on Monday" and nothing unlocked, so it
+ * states the free part instead and makes no promise about a date.
  *
  * ── Why it lives in features/papers and not features/subscription ──────
  *
@@ -35,7 +32,7 @@
  */
 
 import { useEffect } from 'react'
-import { formatResetDate, useEntitlements, useUnlockFlow } from '../../../services/entitlements'
+import { useUnlockFlow } from '../../../services/entitlements'
 import { availablePlans, formatKwacha } from '../../../config/plans'
 import { isNativePlatform } from '../../../utils/runtime'
 import { capture } from '../../../utils/analytics'
@@ -44,6 +41,7 @@ import { capture } from '../../../utils/analytics'
  * @param {object} props
  * @param {string} props.paperId
  * @param {number} props.remaining          questions left beyond the free set
+ * @param {number} [props.freeCount]        questions in the free part they just did
  * @param {string[]} [props.lockedTopics]   e.g. ['Spelling', 'Punctuation']
  * @param {string} [props.paperYear]
  * @param {() => void} [props.onDismiss]    "Not now" — stays on the results screen
@@ -51,31 +49,16 @@ import { capture } from '../../../utils/analytics'
 export default function PaperContinueLock({
   paperId,
   remaining,
+  freeCount = 0,
   lockedTopics = [],
   paperYear = '',
   onDismiss,
 }) {
-  const { planState } = useEntitlements()
   const { requestUnlock, route, showsPrice } = useUnlockFlow()
-
-  const resetsAt = planState?.resetsAt?.papersThisWeek || null
-  const resetLabel = formatResetDate(resetsAt)
 
   useEffect(() => {
     capture('paper_continue_lock_shown', { paper_id: paperId, remaining })
   }, [paperId, remaining])
-
-  // A reset date is part of the contract. Rather than render a lock that
-  // cannot say when it lifts, render nothing — a learner who sees no offer is
-  // strictly better off than one who sees a lock with no way out — and shout
-  // in the console so the missing state is found rather than tolerated.
-  if (!resetLabel) {
-    console.error(
-      '[PaperContinueLock] planState.resetsAt.papersThisWeek is missing. ' +
-      'Every quota lock must be able to state its reset date; rendering nothing.',
-    )
-    return null
-  }
 
   // The plans are laid out on the results page itself, so the learner sees
   // what finishing the paper costs the moment the free set ends. Inside the
@@ -178,8 +161,8 @@ export default function PaperContinueLock({
         </button>
       )}
 
-      <p className="mt-1 text-center text-[10px] theme-text-muted opacity-80">
-        Your next free set unlocks on {resetLabel}.
+      <p className="mt-2 text-center text-[12px] leading-relaxed theme-text-muted">
+        {`You can practise ${freeCount > 1 ? `these ${freeCount} questions` : 'the free questions'} again any time. The first questions of every paper are free.`}
       </p>
     </section>
   )

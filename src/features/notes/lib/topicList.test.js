@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict'
 import {
-  bestQuizResults, compareTopicRows, quizIdsOfBlocks, quizScoreLabel, seedTopicNumber, sortTopicRows,
+  bestQuizResults, compareTopicRows, quizIdsOfBlocks, quizScoreLabel, searchTopicSections, seedTopicNumber, sortTopicRows,
   splitTopicTitle, termProgress, topicHref, topicState,
 } from './topicList.js'
 
@@ -14,6 +14,29 @@ function test(name, fn) {
   try { fn(); pass += 1; console.log(`  ok  ${name}`) }
   catch (err) { console.error(`  XX  ${name} — ${err.message}`); process.exitCode = 1 }
 }
+
+test('a free learner who read the free part is told so, not shown a percentage that cannot grow', () => {
+  const read = { status: 'in-progress', step: 2, maxStep: 6, percent: 33 }
+  assert.equal(topicState(read, { freeSections: 2 }).label, 'Free part read')
+  assert.equal(topicState(read).label, 'Started · 33%')
+  assert.equal(topicState({ ...read, step: 1 }, { freeSections: 2 }).label, 'Started · 33%')
+  // A note short enough to be read whole is never "the free part".
+  assert.equal(topicState({ ...read, maxStep: 2 }, { freeSections: 2 }).label, 'Started · 33%')
+  assert.equal(topicState({ status: 'completed', step: 6, maxStep: 6 }, { freeSections: 2 }).kind, 'learned')
+})
+
+test('search puts a topic named by the word before one that only mentions it', () => {
+  const row = (title, words = '') => ({ title, searchText: `${title} ${words}`.toLowerCase() })
+  const has = (text, q) => text.includes(q)
+  const sections = [
+    { key: 'english', rows: [row('1.4 Nouns', 'heart')] },
+    { key: 'science', rows: [row('1.9 Blood', 'heart'), row('1.2 Lungs', 'heart'), row('1.5 The Heart'), row('1.1 Food')] },
+  ]
+  const found = searchTopicSections(sections, 'heart', has)
+  assert.deepEqual(found.map((s) => s.key), ['science', 'english'])
+  assert.deepEqual(found[0].rows.map((r) => r.title), ['1.5 The Heart', '1.2 Lungs', '1.9 Blood'])
+  assert.deepEqual(searchTopicSections(sections, 'zebra', has), [])
+})
 
 test('splits a numbered title into its number and name', () => {
   assert.deepEqual(splitTopicTitle('1.4 Nouns'), { number: '1.4', major: 1, minor: 4, name: 'Nouns' })

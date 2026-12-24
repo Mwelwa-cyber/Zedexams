@@ -26,7 +26,8 @@
  * and taken off the phone when ringing or reminders are switched off or the
  * learner signs out. While the phone rings, the card still shows here but the
  * page's own chime stays quiet, so the learner never hears two sounds. A tap
- * on the ringing reminder opens that subject. None of this runs on the
+ * on the ringing reminder opens that subject (installed apps accept only a
+ * plain path there, so it cannot name the topic). None of this runs on the
  * website: there is no phone plugin there.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -37,6 +38,7 @@ import { lusakaDayString, lusakaParts } from '../../../shared/utils/lusakaWeek.j
 import { isNativePlatform } from '../../../utils/runtime.js'
 import { dueReminders, reminderKey, reminderText } from '../lib/studyTimetableCore'
 import { loadStudyTimetable } from '../lib/studyTimetableService'
+import { loadSlotTopics, slotPath } from '../lib/slotTopics'
 import { TIMETABLE_CHANGE_EVENT, markFired, readFired, readReminderPrefs } from '../lib/reminderPrefs'
 import { phoneReminderList } from '../lib/phoneReminders'
 import { clearPhoneReminders, onPhoneReminderTap, phoneRingAvailable, syncPhoneReminders } from '../lib/phoneRing'
@@ -90,7 +92,8 @@ export default function SlotReminders() {
   const settledOff = Boolean(authReady && !loading && !currentUser)
     || Boolean(currentUser && userProfile && !isLearner)
   const [timetable, setTimetable] = useState(null)
-  const [card, setCard] = useState(null) // { text, to, key }
+  const [topicSubjects, setTopicSubjects] = useState([])
+  const [card, setCard] = useState(null) // { text, slot, key }
   const cardTimer = useRef(null)
 
   const load = useCallback(() => {
@@ -112,6 +115,15 @@ export default function SlotReminders() {
   }, [active, load])
 
   useEffect(() => () => clearTimeout(cardTimer.current), [])
+
+  // Only a slot with a topic needs the topic list, so nobody else reads it.
+  const hasTopic = Boolean(active && timetable?.slots?.some((s) => s.topic))
+  useEffect(() => {
+    if (!hasTopic) return undefined
+    let live = true
+    loadSlotTopics(grade).then((t) => { if (live) setTopicSubjects(t) }).catch(() => {})
+    return () => { live = false }
+  }, [hasTopic, grade])
 
   // Android app: keep the phone's own ringing reminders in step with the
   // timetable and the learner's choice. A no-op on the website.
@@ -155,7 +167,7 @@ export default function SlotReminders() {
       if (!(prefs.ring && phoneRingAvailable())) playChime()
       if (hidden && prefs.notify) notify(text, reminderKey(dayKey, slot))
       clearTimeout(cardTimer.current)
-      setCard({ text, to: `/subjects/${slot.subject}`, key: reminderKey(dayKey, slot) })
+      setCard({ text, slot, key: reminderKey(dayKey, slot) })
       cardTimer.current = setTimeout(() => setCard(null), CARD_MS)
     }
     check()
@@ -164,11 +176,14 @@ export default function SlotReminders() {
   }, [active, settledOff, timetable, grade])
 
   if (!active || !card) return null
+  // Opens the slot's topic when it has a note or a quiz, else its subject.
+  const subjectLabel = getGradeSubjects(grade).find((s) => s.id === card.slot.subject)?.label
+  const to = slotPath(card.slot, { topicSubjects, subjectLabel })
   return (
     <div className="zs-rem" role="status" aria-live="polite">
       <span className="zs-rem-txt">{card.text}</span>
       <span className="zs-rem-actions">
-        <Link className="zs-rem-open" to={card.to} onClick={() => setCard(null)}>Open</Link>
+        <Link className="zs-rem-open" to={to} onClick={() => setCard(null)}>Open</Link>
         <button type="button" className="zs-rem-close" onClick={() => setCard(null)}>Dismiss</button>
       </span>
     </div>

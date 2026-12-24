@@ -44,8 +44,15 @@ check('a numbered note is followed by the next number, across a term boundary', 
   assert.equal(next('Integrated Science', '3.2 Water Supply Systems').title, '4.1 The Flower')
 })
 
-check('numbers reach notes the derived plan does not resolve', () => {
-  // Social Studies has no authored plan; by plan order 4.1 would jump to 6.4.
+check('Social Studies is one row per note across the year, in the book\'s order', () => {
+  // Five of its headings share no words with their notes, so twelve notes had
+  // no row; config/gradeTermPlan's SUBTOPIC_PARTS now says which is which.
+  const ordered = orderSubjectNotes({ subjectId: 'social-studies', grade: 7, notes: notesOf('Social Studies') })
+  assert.equal(ordered.length, notesOf('Social Studies').length)
+  assert.deepEqual(ordered.map((n) => n.title), [...ordered].map((n) => n.title).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })))
+})
+
+check('a Social Studies note is followed by the next number', () => {
   assert.equal(next('Social Studies', '4.1 Family Ties').title, '4.2 Parents and Children')
   assert.equal(next('Social Studies', '1.1 What is Democracy?').title, '1.2 How Government Works')
   assert.equal(next('Social Studies', '4.2 Parents and Children').title, '5.1 The Prairies')

@@ -93,6 +93,12 @@ describe('GuardianConsentStep — asking', () => {
     expect(screen.getByText(/start learning while you wait/i)).toBeInTheDocument()
   })
 
+  it('tells an email sign-up that their own email is checked next', () => {
+    setup({ emailCheckNext: true })
+    expect(screen.getByText(/after this we check your own email/i)).toBeInTheDocument()
+    expect(screen.queryByText(/start learning while you wait/i)).toBeNull()
+  })
+
   it('refuses an address that cannot be one, without a round trip', async () => {
     setup()
     await typeContactAndContinue('not-an-email')
@@ -141,6 +147,16 @@ describe('GuardianConsentStep — confirming before sending', () => {
     expect(onSent).toHaveBeenCalledWith({ guardianContact: 'parent@family.com', channel: 'email' })
   })
 
+  it('warns about a wrong letter without saying the account is locked', async () => {
+    setup()
+    await typeContactAndContinue()
+    await waitFor(() => screen.getByRole('button', { name: /yes, send it/i }))
+    expect(screen.getByText(/if one letter is wrong/i)).toBeInTheDocument()
+    expect(screen.queryByText(/locked/i)).toBeNull()
+    // Nothing has failed yet, so there is nothing to carry on from.
+    expect(screen.queryByRole('button', { name: /carry on/i })).toBeNull()
+  })
+
   it('lets the child go back and fix the address', async () => {
     setup()
     await typeContactAndContinue()
@@ -180,8 +196,10 @@ describe('GuardianConsentStep — confirming before sending', () => {
     await waitFor(() => screen.getByRole('button', { name: /yes, send it/i }))
     fireEvent.click(screen.getByRole('button', { name: /yes, send it/i }))
     await waitFor(() =>
-      expect(screen.getByText(/try again from your dashboard/i)).toBeInTheDocument())
+      expect(screen.getByText(/try again later in settings, under guardian/i)).toBeInTheDocument())
     expect(onSent).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /carry on, i'll send it later/i }))
+    expect(onSkip).toHaveBeenCalled()
   })
 })
 

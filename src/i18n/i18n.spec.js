@@ -11,7 +11,17 @@
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import i18n from './index.js'
+import i18n, { CAN_CHOOSE_LANGUAGE, SUPPORTED_LANGUAGES } from './index.js'
+
+describe('languages on offer', () => {
+  it('offers only finished languages, and still knows one that was saved before', () => {
+    // locales/ny is almost all empty strings: choosing it changed nothing.
+    // Flip `ready` in index.js, and this, once a Chinyanja speaker fills it.
+    expect(SUPPORTED_LANGUAGES.map((l) => l.code)).toEqual(['en'])
+    expect(CAN_CHOOSE_LANGUAGE).toBe(false)
+    expect(i18n.options.supportedLngs).toContain('ny')
+  })
+})
 
 describe('i18n Nyanja fallback', () => {
   beforeAll(async () => {

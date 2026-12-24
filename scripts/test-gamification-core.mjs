@@ -234,6 +234,17 @@ const forgivenRun = computeLearning({ currentStreak: 5, longestStreak: 5, lastAc
 ok('learning: a forgiven day is reported with the streak carried on',
   forgivenRun.envelope.forgiven && forgivenRun.envelope.streak === 6 && forgivenRun.next.streakForgivenOn === '2026-12-12')
 
+// A past paper sat as an exam: 25, the score bonus, and once per exam.
+ok('paper: 25 XP, the score bonus and the first-of-day bonus', (() => {
+  const { envelope } = computeLearning({}, { kind: 'paper', key: 'paper:a1', percentage: 80, todayKey: T })
+  const plain = computeLearning({}, { kind: 'paper', key: 'paper:a2', todayKey: T }).envelope
+  return plain.xpEarned === 35 && envelope.xpEarned > plain.xpEarned
+})())
+ok('paper: the same exam never pays twice', (() => {
+  const once = computeLearning({}, { kind: 'paper', key: 'paper:a1', percentage: 80, todayKey: T })
+  return computeLearning(once.next, { kind: 'paper', key: 'paper:a1', percentage: 80, todayKey: T }).envelope.xpEarned === 0
+})())
+
 // What the learner is told.
 ok('moment: a forgiven day is said first', (() => {
   const m = learningMoment(forgivenRun.envelope)

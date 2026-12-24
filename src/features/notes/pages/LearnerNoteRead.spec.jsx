@@ -59,6 +59,8 @@ vi.mock('../../../services/entitlements', () => ({
   useEntitlements: () => ({ planState: { unlocked: mockUnlocked } }),
   useUnlockFlow: () => ({ requestUnlock, showsPrice: true }),
 }))
+let mockQuizScores = new Map()
+vi.mock('../hooks/useNoteQuizScores', () => ({ useNoteQuizScores: () => mockQuizScores }))
 vi.mock('../components/SaveOfflineButton', () => ({
   SaveOfflineButton: () => null,
 }))
@@ -127,18 +129,36 @@ describe('LearnerNoteRead — one note, two doorways', () => {
     mockFullAccess = true
   })
 
-  it('a non-paying learner reads the free sections, meets the lock, and is not recorded as completing', () => {
+  it('a non-paying learner reads the free sections, meets the lock, and is recorded as started but never as finished', () => {
     mockFullAccess = false
     renderAt('/notes/note-1')
-    expect(trackedNote()).toBeNull()
+    // Was "records nothing" until 2026-12-23: Home and the Notes page then
+    // could not bring a free learner back to where they stopped.
+    expect(trackedNote()).toBe(NOTE)
+    expect(recordProgress.mock.calls.every(([, opts]) => opts.canFinish === false)).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
     fireEvent.click(screen.getByRole('button', { name: /continue/i }))
     expect(screen.getByRole('region', { name: /unlock the rest of this note/i })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /Conjunction pairs — words that work as a team/ })).toBeNull()
   })
 
+  it('the lock has a way back to Notes', () => {
+    mockFullAccess = false
+    render(
+      <MemoryRouter initialEntries={['/notes/note-1?mode=revise']}>
+        <Routes>
+          <Route path="/notes/:id" element={<LearnerNoteRead />} />
+          <Route path="/notes" element={<p>All the notes</p>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(document.querySelector('.lhx-note-lock-back'))
+    expect(screen.getByText('All the notes')).toBeInTheDocument()
+  })
+
   it('a paying learner sees no lock', () => {
     renderAt('/notes/note-1')
+    expect(recordProgress.mock.calls.at(-1)[1].canFinish).toBe(true)
     expect(screen.queryByRole('region', { name: /unlock the rest of this note/i })).toBeNull()
   })
 
@@ -300,6 +320,10 @@ describe('LearnerNoteRead — carry on where you stopped', () => {
     mockRemote = { status: 'completed', step: 3, maxStep: 3, percent: 100 }
     renderAt('/notes/note-1')
     expect(screen.queryByTestId('resume-prompt')).toBeNull()
+    expect(screen.getByText(/✓ Finished/)).toBeInTheDocument()
+    // …and Revise does not call it unfinished on a phone that never read it.
+    fireEvent.click(screen.getByRole('tab', { name: /revise/i }))
+    expect(screen.queryByRole('button', { name: /learn this properly/i })).toBeNull()
   })
 
   it('does not ask in Revise', () => {
@@ -333,6 +357,23 @@ describe('LearnerNoteRead — carry on where you stopped', () => {
     const card = screen.getByTestId('end-quiz')
     expect(card).toHaveTextContent(/you finished this note/i)
     expect(card.querySelector('a')).toHaveAttribute('href', '/quiz/quiz-9')
+  })
+
+  it('offers the quiz in Revise too, with the best score on it', () => {
+    mockQuizScores = new Map([['quiz-9', { score: 4, totalMarks: 5, percentage: 80 }]])
+    mockNoteState = {
+      note: { ...NOTE, blocks: [...CONJUNCTIONS_BLOCKS, { id: 'qz', type: 'quiz', quizId: 'quiz-9', quizTitle: 'Conjunctions quiz', questionCount: 5 }] },
+      loading: false,
+      error: null,
+    }
+    try {
+      renderAt('/notes/note-1?mode=revise')
+      const card = screen.getByTestId('end-quiz')
+      expect(card).toHaveTextContent('Test yourself')
+      expect(card).not.toHaveTextContent(/you finished/i)
+      expect(card).toHaveTextContent('Your best: 4 out of 5. Try the quiz again.')
+      expect(card.querySelector('a')).toHaveAttribute('href', '/quiz/quiz-9')
+    } finally { mockQuizScores = new Map() }
   })
 
   it('offers the plan, not a dead quiz link, when the plan no longer opens quizzes', () => {

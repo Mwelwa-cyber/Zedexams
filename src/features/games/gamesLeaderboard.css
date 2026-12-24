@@ -123,9 +123,10 @@
 
 .lhx-lb-stat-l {
   margin-top: 3px;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 900;
-  letter-spacing: 0.09em;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   opacity: 0.88;
 }
@@ -363,6 +364,19 @@
 
 .lhx-lb-pinned .lhx-lb-row { min-height: 60px; }
 
+.lhx-lb-why {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--lhx-card);
+  border: 1px solid var(--lhx-line);
+  color: var(--lhx-ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.lhx-lb-why a { color: var(--lhx-indigo-text); font-weight: 900; text-decoration: underline; }
+
 .lhx-lb-note {
   margin: 6px 0 0;
   text-align: center;
@@ -446,7 +460,7 @@
   .lhx-lb-hero { padding: 15px 14px 14px; }
   .lhx-lb-stat { padding: 9px 3px; }
   .lhx-lb-stat-v { font-size: 17px; }
-  .lhx-lb-stat-l { font-size: 8.5px; letter-spacing: 0.05em; }
+  .lhx-lb-stat-l { letter-spacing: 0; text-transform: none; }
   .lhx-lb-row { gap: 8px; padding: 8px 11px 8px 9px; }
   .lhx-lb-avatar { width: 38px; height: 38px; font-size: 15px; }
 }

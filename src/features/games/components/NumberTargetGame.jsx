@@ -41,10 +41,11 @@
  * path ↔ play ↔ /games like the prototype's views.
  */
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import { gameStudyLink } from '../lib/gameStudyLinks'
 import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
@@ -145,7 +146,7 @@ function PathScreen({ game, progress, onBack, onStart }) {
         <div className="lhx-back-row">
           <LearnerBackButton label="Back to Games" onClick={onBack} />
           <div>
-            <div className="lhx-back-title">🔢 {game.title || 'Number Path'}</div>
+            <h1 className="lhx-back-title">🔢 {game.title || 'Number Path'}</h1>
             <div className="lhx-back-sub">Mathematics{game.grade ? ` · Grade ${game.grade}` : ''}</div>
           </div>
         </div>
@@ -349,6 +350,7 @@ function PlayScreen({ level, best, onExit, onEnd }) {
       <div className="lhx-nt-head">
         <GameTopBar
           onExit={onExit}
+          askLeave={round.current.matches > 0}
           done={round.current.matches}
           total={LEVEL_TARGETS}
           score={score}
@@ -411,7 +413,7 @@ function winMessage({ level, isReplay, stars, bestStars }) {
 /* ── The engine ────────────────────────────────────────────────── */
 
 export default function NumberTargetGame({ game }) {
-  const navigate = useNavigate()
+  const goUp = useGoUp('/games')
   const { currentUser } = useAuth()
   const uid = currentUser?.uid || null
   const [screen, setScreen] = useState('path')
@@ -484,7 +486,7 @@ export default function NumberTargetGame({ game }) {
           <PathScreen
             game={game}
             progress={progress}
-            onBack={() => navigate('/games')}
+            onBack={goUp}
             onStart={setPendingLevel}
           />
         )}
@@ -528,6 +530,8 @@ export default function NumberTargetGame({ game }) {
             xp={isPractice ? 0 : finalScore}
             saveNote={isPractice ? practiceNote(streakResult) : buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
             onContinue={() => setScreen('path')}
+            onPlayAgain={() => start(playingLevel)}
+            study={gameStudyLink(game)}
           />
         )}
       </div>

@@ -1,6 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import App, { preloadHomePage } from './app/App'
+import App, { preloadHomePage, preloadLearnerHome } from './app/App'
 import { hasAuthSessionHint } from './firebase/authSessionHint'
 import { isNativePlatform } from './utils/runtime'
 import AppProviders from './app/providers/AppProviders'
@@ -98,6 +98,25 @@ function shouldWaitForHomePage() {
   }
 }
 
+/**
+ * Is this device about to open a learner's Home? "/dashboard" is that page. "/"
+ * (where the Android app starts) sends every signed-in person to their own
+ * landing page, so there it also takes the marker Home leaves on a device after
+ * a full load; without one it could be a teacher's phone, and nothing is
+ * downloaded early.
+ */
+function opensLearnerHome() {
+  try {
+    if (!hasAuthSessionHint()) return false
+    const { pathname } = window.location
+    if (pathname === '/dashboard') return true
+    if (pathname !== '/') return false
+    return Object.keys(localStorage).some((key) => key.startsWith('lhx:home-saved:'))
+  } catch {
+    return false
+  }
+}
+
 function renderApp() {
   ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
@@ -115,6 +134,8 @@ function renderApp() {
   // before this line, the watchdog is free to show its recovery UI.
   window.__ZED_APP_MOUNTED__ = true
 }
+
+if (opensLearnerHome()) preloadLearnerHome()
 
 if (shouldWaitForHomePage()) {
   let rendered = false

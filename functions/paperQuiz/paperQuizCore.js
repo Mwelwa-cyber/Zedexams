@@ -289,7 +289,7 @@ function buildAbandon(attempt, nowMs) {
  * `finalize_other` (a live attempt in the OTHER mode) is closed `abandoned`
  * with no score, exactly as before.
  */
-function staleFinalizeUpdate({attempt, action, nowMs, marked = null}) {
+function staleFinalizeUpdate({attempt, action, nowMs, marked = null, resultFields = null}) {
   const expire = action === "expire";
   const update = {
     status: expire ? ATTEMPT_STATUS.EXPIRED : ATTEMPT_STATUS.ABANDONED,
@@ -300,8 +300,46 @@ function staleFinalizeUpdate({attempt, action, nowMs, marked = null}) {
     update.score = {right: marked.right, total: marked.total, percent: marked.percent};
     update.bySection = Array.isArray(marked.bySection) ? marked.bySection : [];
     update.weakTopics = Array.isArray(marked.weakTopics) ? marked.weakTopics : [];
+    Object.assign(update, resultFields || {});
   }
   return update;
+}
+
+/**
+ * What a marked EXAM carries so Home and My progress can count it by topic.
+ *
+ * The names are read by src/features/learnerHome/lib/paperResultsCore.js.
+ * `topicScores` is built from `topicStatUpdates`, so it holds exactly the
+ * questions that were marked: a withdrawn question and one nobody gave a topic
+ * are left out, and a blank counts as wrong, as it does in the score.
+ *
+ * `paperIsOfficial` is false for a mock (and for a paper that states no
+ * source), which is what keeps mocks out of the weak-topic lists. It is worked
+ * out from the source, never read off the paper, as `startPaperAttempt`
+ * (src/utils/pastPapers.js) does for a timed practice run.
+ */
+function examResultFields({paper, topicUpdates}) {
+  const {OFFICIAL_SOURCES} = require("../pastPapersIndexHelpers");
+  const scores = new Map();
+  (Array.isArray(topicUpdates) ? topicUpdates : []).forEach((u) => {
+    const label = String(u?.topic || "").trim();
+    // Firestore refuses a field called __like_this__.
+    if (!label || /^__.*__$/.test(label)) return;
+    const seen = Number(u.seen) || 0;
+    // Two topic ids can print the same name; the name is the key here.
+    const at = scores.get(label) || {correct: 0, total: 0};
+    at.correct += seen - (Number(u.wrong) || 0);
+    at.total += seen;
+    scores.set(label, at);
+  });
+  return {
+    topicScores: Object.fromEntries(scores),
+    subject: paper?.subject || null,
+    grade: paper?.grade ?? null,
+    paperTitle: paper?.title || null,
+    paperSource: paper?.source || null,
+    paperIsOfficial: OFFICIAL_SOURCES.includes(paper?.source),
+  };
 }
 
 /**
@@ -316,6 +354,16 @@ function staleFinalizeUpdate({attempt, action, nowMs, marked = null}) {
 function boardNoteFor(boardResult) {
   const {NOT_FIRST_TRY} = require("../papersLeaderboard/papersLeaderboardCore").NOT_BOARDED;
   return boardResult && boardResult.reason === NOT_FIRST_TRY ? "not-first-try" : null;
+}
+
+/**
+ * The weekly-board points this hand-in really earned, or null. Only what the
+ * board reports as written: a learner who is not on the board (consent,
+ * privacy, a later try, a failed write) is never told about points.
+ */
+function boardPointsFor(boardResult) {
+  const points = Number(boardResult?.points);
+  return boardResult?.written === true && Number.isInteger(points) && points > 0 ? points : null;
 }
 
 /**
@@ -415,7 +463,9 @@ module.exports = {
   decideStart,
   attemptClockHasRunOut,
   staleFinalizeUpdate,
+  examResultFields,
   boardNoteFor,
+  boardPointsFor,
   practiceProgressWrite,
   practiceSeedAnswers,
   buildAttempt,

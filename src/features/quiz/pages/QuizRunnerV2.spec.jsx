@@ -77,7 +77,6 @@ vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../../../curriculum/diagrams/DiagramSvg', () => ({ default: () => null }))
 vi.mock('../../../shared/components/ZoomableImage', () => ({ default: () => null }))
 vi.mock('../../../shared/components/ExtraQuestionImages', () => ({ default: () => null }))
-vi.mock('../components/QuizTip', () => ({ default: () => null }))
 vi.mock('../../../components/subscription/UpgradeModal', () => ({ default: () => <div>Upgrade</div> }))
 
 const mockNavigate = vi.fn()
@@ -374,7 +373,7 @@ describe('QuizRunnerV2 — answering', () => {
     fireEvent.click(optionButtons(container)[1])
     expect(optionButtons(container)[1]).toHaveAttribute('data-correct', 'true')
     // The celebratory reveal panel confirms the correct answer to the learner.
-    expect(await screen.findByText(/Excellent! Well done!/i)).toBeInTheDocument()
+    expect(await screen.findByText(/Correct! Well done!/i)).toBeInTheDocument()
   })
 
   it('flags a wrong pick and still highlights the correct option in practice mode', async () => {
@@ -392,6 +391,38 @@ describe('QuizRunnerV2 — answering', () => {
     expect(revealed[0]).toHaveAttribute('data-wrong', 'true')
     expect(revealed[1]).toHaveAttribute('data-correct', 'true')
     expect(await screen.findByText(/Not quite/i)).toBeInTheDocument()
+  })
+
+  it('says the right answer and the explanation once, in one box under the choices', async () => {
+    mockGetQuizById.mockResolvedValue(quizDoc())
+    mockGetQuestions.mockResolvedValue([mcq({ explanation: 'Two and two make four.' })])
+    const { container } = renderRunner()
+
+    fireEvent.click(await screen.findByRole('button', { name: /Start Practice/i }))
+    await screen.findByText('What is 2 + 2?')
+    fireEvent.click(optionButtons(container)[0])
+
+    expect(await screen.findAllByText('Two and two make four.')).toHaveLength(1)
+    const box = container.querySelector('#quiz-feedback-q1')
+    expect(box).toHaveTextContent('Not quite.')
+    expect(box).toHaveTextContent('The right answer is 4')
+    expect(box).toHaveTextContent('Two and two make four.')
+    // The one character is inside that box, so nothing covers the choices.
+    const characters = container.querySelectorAll('[data-character]')
+    expect(characters).toHaveLength(1)
+    expect(box.contains(characters[0])).toBe(true)
+  })
+
+  it('leaves the term and the minutes off the cover when the quiz has none', async () => {
+    mockGetQuizById.mockResolvedValue({ ...quizDoc(), term: '', duration: undefined, questionCount: 1 })
+    mockGetQuestions.mockResolvedValue([mcq()])
+    renderRunner()
+
+    await screen.findByRole('button', { name: /Start Practice/i })
+    expect(screen.getByText('Mathematics · Grade 4')).toBeInTheDocument()
+    expect(screen.queryByText('Minutes')).toBeNull()
+    expect(screen.getByText('Questions')).toBeInTheDocument()
+    expect(screen.queryByText('—')).toBeNull()
   })
 
   it('advances through a two-question quiz with Next and reaches the submit modal', async () => {

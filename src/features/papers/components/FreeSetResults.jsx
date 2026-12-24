@@ -127,6 +127,7 @@ export default function FreeSetResults({
           <PaperContinueLock
             paperId={paper?.id}
             remaining={freeSet.remaining}
+            freeCount={freeSet.toQuestion}
             lockedTopics={freeSet.lockedSectionTitles}
             paperYear={paper?.year ? String(paper.year) : ''}
             onDismiss={onDismissLock}

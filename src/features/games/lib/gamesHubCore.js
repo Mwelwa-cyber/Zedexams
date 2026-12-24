@@ -79,9 +79,13 @@ export function gameMetaLine(subjectLabel, topic) {
  * A played game shows its best score even when it is also new: what the
  * learner did outranks how long the game has been here.
  *
- * @returns {{kind: 'best'|'new'|'play', label: string}}
+ * `locked` outranks both: a card must not say "New" or "Best 40" about a game
+ * that opens on the Premium page.
+ *
+ * @returns {{kind: 'best'|'new'|'play'|'locked', label: string}}
  */
-export function gameStatusPill({ best = 0, isNew = false } = {}) {
+export function gameStatusPill({ best = 0, isNew = false, locked = false } = {}) {
+  if (locked) return { kind: 'locked', label: 'Premium' }
   const score = Number(best) || 0
   if (score > 0) return { kind: 'best', label: `Best ${score}` }
   if (isNew) return { kind: 'new', label: 'New' }
@@ -339,8 +343,12 @@ export function gameGroupKey(entry) {
  * header promises. A collection row (see `collectMapGames`) opens, so it
  * ranks with the games, and it counts as every game behind it: one card
  * for six games is still six games. A group with nothing in it is left out.
+ *
+ * `isLocked(game)` says which games this learner would meet the Premium page
+ * on. Those come after the ones they can play, so the three rows a group
+ * shows first are ones that open. A collection with one open game is open.
  */
-export function groupCatalogue(rows = [], { teasers = [] } = {}) {
+export function groupCatalogue(rows = [], { teasers = [], isLocked = () => false } = {}) {
   const buckets = new Map()
   const put = (entry, rank) => {
     const key = entry.group || gameGroupKey(entry)
@@ -364,7 +372,12 @@ export function groupCatalogue(rows = [], { teasers = [] } = {}) {
       const i = lead.indexOf(item.entry.type)
       return i === -1 ? lead.length : i
     }
-    items.sort((a, b) => (a.rank - b.rank) || (leadRank(a) - leadRank(b)) || (a.at - b.at))
+    const lockRank = ({ entry }) => {
+      const packs = entry.collection ? entry.collection.games : [entry.game].filter(Boolean)
+      return packs.length && packs.every(isLocked) ? 1 : 0
+    }
+    items.sort((a, b) => (a.rank - b.rank) || (lockRank(a) - lockRank(b))
+      || (leadRank(a) - leadRank(b)) || (a.at - b.at))
     const groupRows = items.map((item) => item.entry)
     groups.push({
       ...def,
@@ -498,8 +511,9 @@ export function collectMapGames(rows = []) {
  * @param {object} [options]
  * @param {Map}    [options.bestByGame] gameId → best saved score
  * @param {number} [options.now]        for the New pill; no clock, no New
+ * @param {Function} [options.isLocked] game → does it open on the Premium page
  */
-export function mapMenuItems(games = [], { bestByGame, now } = {}) {
+export function mapMenuItems(games = [], { bestByGame, now, isLocked = () => false } = {}) {
   const list = (Array.isArray(games) ? games : []).filter(Boolean)
   const packsOfMode = new Map()
   for (const game of list) {
@@ -520,6 +534,7 @@ export function mapMenuItems(games = [], { bestByGame, now } = {}) {
       status: gameStatusPill({
         best: bestByGame?.get?.(game.id) || 0,
         isNew: isRecentlyAdded(game.createdAt, now),
+        locked: isLocked(game),
       }),
     }
   })
@@ -577,10 +592,11 @@ export function unavailableRowCopy(grade) {
  *
  * @param {object}  opts
  * @param {boolean} opts.hasChallenge  did the grade-scoped lookup find one
- * @param {number}  opts.streakDays    the learner's current streak
+ * @param {number}  opts.streakDays    days in a row the challenge was played
  * @param {string}  opts.gameTitle     the challenge game's own name
+ * @param {boolean} opts.doneToday     the learner has played it today
  */
-export function dailyHeroCopy({ hasChallenge, streakDays = 0, gameTitle = '' } = {}) {
+export function dailyHeroCopy({ hasChallenge, streakDays = 0, gameTitle = '', doneToday = false } = {}) {
   const eyebrow = 'Today’s challenge'
   if (!hasChallenge) {
     return { eyebrow, title: 'No challenge today', sub: 'Come back tomorrow for a new one', action: null }
@@ -592,9 +608,43 @@ export function dailyHeroCopy({ hasChallenge, streakDays = 0, gameTitle = '' } =
     // the card keeps its Play and borrows the wording of the button it
     // leads to. Never a placeholder that reads like a name ("Game").
     title: String(gameTitle || '').trim() || 'Play today’s challenge',
-    sub: days > 0 ? `🔥 Keep your ${days}-day streak` : '🔥 Play today to start a streak',
-    action: 'Play',
+    ...(doneToday
+      ? { sub: '✅ Done today. Come back tomorrow', action: 'Play again' }
+      : { sub: days > 0 ? `Challenge days in a row: ${days}` : 'Same game for everyone in your grade', action: 'Play' }),
   }
+}
+
+/** A Spelling Bee challenge closes two days after it is sent. */
+const BEE_INVITE_MS = 2 * 24 * 60 * 60 * 1000
+
+/**
+ * The newest unread Spelling Bee invitation among the notifications already
+ * loaded for the bell, or null. `who` is the race nickname the server wrote.
+ *
+ * @returns {{id: string, to: string, who: string}|null}
+ */
+export function beeInvite(notifications = [], now = Date.now()) {
+  for (const n of Array.isArray(notifications) ? notifications : []) {
+    if (n?.type !== 'spelling_bee_invite' || n.read) continue
+    const at = typeof n.createdAt?.toMillis === 'function' ? n.createdAt.toMillis() : Number(n.createdAt)
+    if (Number.isFinite(at) && now - at > BEE_INVITE_MS) continue
+    const to = String(n.action?.url || '')
+    if (!/^\/games\/bee\/[\w-]+$/.test(to)) continue
+    const who = /^(.{1,40}?) has challenged you/.exec(String(n.body || ''))?.[1] || 'Someone'
+    return { id: n.id, to, who }
+  }
+  return null
+}
+
+/**
+ * Would this learner meet the Premium page on this game? The same rule as
+ * PlayGame, plus: today's challenge is free for everyone, and while a signed-in
+ * learner's profile is still loading nothing is called locked.
+ */
+export function gameLocked(game, { canAccessFullContent, isDemo, todayId = null, profileLoading = false } = {}) {
+  if (!game || canAccessFullContent || profileLoading) return false
+  if (todayId && game.id === todayId) return false
+  return !isDemo(game)
 }
 
 /**

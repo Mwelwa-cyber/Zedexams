@@ -23,23 +23,30 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../onboarding.css'
 import { useAuth } from '../../../contexts/AuthContext'
-import { LEARNER_GRADES, getGradeSubjects } from '../../../config/curriculum'
+import { GRADES, LEARNER_GRADES, getGradeSubjects, isLearnerGrade } from '../../../config/curriculum'
 import { normalizeNotificationPrefs } from '../../../engines/notification-engine/notificationPrefs'
 import { requestPushPermission } from '../../../services/notifications/fcm'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { capture } from '../../../utils/analytics'
 import {
   SETUP_STEP, SETUP_STEPS, resolveSetupStep, stepIndex, nextStep, prevStep,
-  canAdvance, buildSetupPatch, normalizeGrade, SCHOOL_NAME_MAX_LENGTH,
+  canAdvance, buildSetupPatch, initialSetupGrade, normalizeGrade, SCHOOL_NAME_MAX_LENGTH,
 } from '../lib/setupWizardCore'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+
+// Grades we know but have not opened to learners yet. A learner in one of them
+// is saved in their real grade and meets the waitlist screen, instead of having
+// to say Grade 7 to get in.
+const OTHER_GRADES = GRADES.filter((g) => !isLearnerGrade(g))
 
 export default function LearnerSetupPage() {
   const { userProfile, currentUser, updateProfileFields } = useAuth()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
 
-  const [grade, setGrade] = useState(() => normalizeGrade(userProfile?.grade, LEARNER_GRADES))
+  const [grade, setGrade] = useState(() => initialSetupGrade(userProfile?.grade, LEARNER_GRADES))
+  const [otherGrade, setOtherGrade] = useState(() => normalizeGrade(userProfile?.grade, OTHER_GRADES))
+  const [showOther, setShowOther] = useState(otherGrade !== null)
   const [subjects, setSubjects] = useState(() =>
     Array.isArray(userProfile?.learnerSubjects) ? userProfile.learnerSubjects : [])
   // Asked here, beside the grade, since sign-up stopped asking (2026-12-20).
@@ -106,6 +113,21 @@ export default function LearnerSetupPage() {
     }
   }, [grade, school, subjects, gradeSubjects.length, userProfile, currentUser, updateProfileFields, navigate])
 
+  // A grade that has not opened skips the other steps: there is nothing behind
+  // them yet. Home then shows the waitlist screen with the real grade on it.
+  const saveOtherGrade = useCallback(async () => {
+    setSaving(true)
+    setError('')
+    try {
+      await updateProfileFields(buildSetupPatch({ grade: otherGrade, school, subjects: [] }))
+      capture('learner_setup_other_grade', { grade: otherGrade })
+      navigate('/dashboard', { replace: true })
+    } catch {
+      setError('We couldn’t save that. Check your connection and try again.')
+      setSaving(false)
+    }
+  }, [otherGrade, school, updateProfileFields, navigate])
+
   const back = prevStep(step)
   const index = stepIndex(step)
 
@@ -140,12 +162,37 @@ export default function LearnerSetupPage() {
                     type="button"
                     className="lhx-ob-grade"
                     aria-pressed={grade === g}
-                    onClick={() => setGrade(g)}
+                    onClick={() => { setGrade(g); setOtherGrade(null) }}
                   >
                     Grade {g}
                   </button>
                 ))}
               </div>
+              {OTHER_GRADES.length > 0 && !showOther && (
+                <button type="button" className="lhx-ob-link" onClick={() => setShowOther(true)}>
+                  I’m in another grade
+                </button>
+              )}
+              {OTHER_GRADES.length > 0 && showOther && (
+                <div role="group" aria-label="Grades that are not open yet">
+                  <p className="lhx-ob-note">
+                    These grades are not open yet. Pick yours and we will keep it on your account.
+                  </p>
+                  <div className="lhx-ob-grades">
+                    {OTHER_GRADES.map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        className="lhx-ob-grade"
+                        aria-pressed={otherGrade === g}
+                        onClick={() => { setOtherGrade(g); setGrade(null) }}
+                      >
+                        Grade {g}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <label className="lhx-ob-field" htmlFor="setup-school">
                 <span className="lhx-ob-field-label">Your school (you can skip this)</span>
                 <input
@@ -236,6 +283,15 @@ export default function LearnerSetupPage() {
               Not now
             </button>
           </div>
+        ) : step === SETUP_STEP.GRADE && otherGrade !== null ? (
+          <button
+            type="button"
+            className="lhx-ob-btn lhx-ob-btn-primary"
+            disabled={saving}
+            onClick={saveOtherGrade}
+          >
+            {saving ? 'Saving…' : `Save Grade ${otherGrade}`}
+          </button>
         ) : (
           <button
             type="button"

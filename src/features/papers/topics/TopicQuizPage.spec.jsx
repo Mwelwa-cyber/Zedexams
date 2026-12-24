@@ -82,8 +82,27 @@ describe('TopicQuizPage', () => {
     fireEvent.click(await screen.findByText('See how you did'))
     expect(await screen.findByText('1 of 1')).toBeTruthy()
     expect(screen.getByText('Try another ten')).toBeTruthy()
+    expect(screen.queryByText('Look at these again')).toBeNull()
     // A finished run is not offered again.
     expect(localStorage.getItem('zx.topicQuizRun.v1:anon:7/integrated-science/plants')).toBeNull()
+  })
+
+  it('shows a missed question again with the pick and the right answer', async () => {
+    getTopicIndex.mockResolvedValue({
+      grade: '7', subject: 'Integrated Science',
+      topics: [{ key: 'plants', label: 'Plants', refs: refs.slice(0, 1) }],
+    })
+    loadTopicQuestions.mockResolvedValue([{
+      id: 'qa~q1', type: 'mcq', text: 'Which part makes food?',
+      options: ['Root', 'Leaf'], correctAnswer: 1, section: 'From the 2019 past paper, question 1',
+    }])
+    renderAt()
+    fireEvent.click(await screen.findByText('Root'))
+    fireEvent.click(await screen.findByText('See how you did'))
+    expect(await screen.findByText('Look at these again')).toBeTruthy()
+    expect(screen.getByText('Which part makes food?')).toBeTruthy()
+    expect(screen.getByText('You picked A, Root')).toBeTruthy()
+    expect(screen.getByText('Right answer: B, Leaf')).toBeTruthy()
   })
 
   it('keeps the questions and answers when the learner goes back and returns', async () => {

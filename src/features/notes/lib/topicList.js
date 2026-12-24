@@ -73,6 +73,24 @@ export function sortTopicRows(rows) {
   return (Array.isArray(rows) ? rows : []).slice().sort(compareTopicRows)
 }
 
+/**
+ * What the hub's search shows: the subjects with a match, their topics in
+ * textbook order, and a topic whose TITLE matches before one that only mentions
+ * the word inside. A subject with a title match leads the others.
+ *
+ * @param {Array<{key:string, rows:Array}>} sections
+ * @param {string} query
+ * @param {(searchText:string, query:string)=>boolean} matches
+ */
+export function searchTopicSections(sections, query, matches) {
+  const found = (Array.isArray(sections) ? sections : []).map((s) => {
+    const rows = sortTopicRows(s.rows.filter((r) => matches(r.searchText || String(r.title || '').toLowerCase(), query)))
+    const named = rows.filter((r) => matches(String(r.title || '').toLowerCase(), query))
+    return { ...s, rows: [...named, ...rows.filter((r) => !named.includes(r))], named: named.length > 0 }
+  }).filter((s) => s.rows.length > 0)
+  return [...found.filter((s) => s.named), ...found.filter((s) => !s.named)]
+}
+
 /** The quiz ids a note's blocks link to (its end-of-topic quiz), in order. */
 export function quizIdsOfBlocks(blocks) {
   const out = []
@@ -119,11 +137,19 @@ export function quizScoreLabel(result) {
  *   learned  — the guided read was finished (status completed)
  *   started  — opened and part-read (status in-progress), with how far
  *   new      — never opened
+ *
+ * `freeSections` is how many sections a learner without a plan may read (null
+ * with a plan). Past them there is nothing more to open, so the row says the
+ * free part is read instead of a percentage that can never grow.
  */
-export function topicState(progress) {
+export function topicState(progress, { freeSections = null } = {}) {
   const status = progress?.status
   if (status === 'completed') return { kind: 'learned', label: 'Learned', percent: 100 }
   if (status === 'in-progress') {
+    const step = Number(progress?.step) || 0
+    if (freeSections != null && step >= freeSections && (Number(progress?.maxStep) || 0) > freeSections) {
+      return { kind: 'started', label: 'Free part read', percent: Math.round(Number(progress?.percent) || 0) }
+    }
     const percent = Math.max(0, Math.min(99, Math.round(Number(progress?.percent) || 0)))
     return { kind: 'started', label: percent > 0 ? `Started · ${percent}%` : 'Started', percent }
   }

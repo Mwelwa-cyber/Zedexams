@@ -1,7 +1,8 @@
 /**
  * FreeSetMeter — one line of text under the progress bar.
  *
- * "Question 18 of 20 · 2 left in your free set", from two questions out.
+ * "3 free questions left", "Last free question", from two questions out. The
+ * question's own number is already above it, so it is not repeated here.
  *
  * That is the entire component, and everything it is NOT is the design:
  * no dialog, no button, no close control, nothing dismissible, nothing that
@@ -20,20 +21,16 @@ import { meterLabel, shouldShowMeter } from '../../../services/entitlements/free
 /**
  * @param {object} props
  * @param {number} props.questionNumber  1-based
+ * @param {boolean} [props.answered]     the question on screen has its answer
  * @param {object} props.freeSet         from resolveFreeSet()
  * @param {boolean} [props.unlocked]     a paid learner never sees it
  */
-export default function FreeSetMeter({ questionNumber, freeSet, unlocked = false }) {
+export default function FreeSetMeter({ questionNumber, freeSet, answered = false, unlocked = false }) {
   if (!shouldShowMeter(questionNumber, freeSet, { unlocked })) return null
-  const label = meterLabel(questionNumber, freeSet)
+  const label = meterLabel(questionNumber, freeSet, { answered })
   if (!label) return null
 
   return (
-    <p className="mt-1.5 flex items-center justify-between text-[11px] font-bold">
-      <span className="theme-text-muted">
-        Question {questionNumber} of {freeSet.toQuestion}
-      </span>
-      <span className="text-amber-700 dark:text-amber-300">{label}</span>
-    </p>
+    <p className="pq-freemeter">{label}</p>
   )
 }

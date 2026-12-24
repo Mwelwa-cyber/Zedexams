@@ -6,16 +6,14 @@
  * shown a confident zero.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, within, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 
-// The topic-quiz catalog: empty unless a test sets it, so Practise goes to
-// the next-closest material (a quiz, note or retake on the row, else the
-// subject page) — never the generic quiz library.
+// The topic-quiz catalog, which My goals names topics from: empty unless set.
 let mockCatalog
 vi.mock('../../../utils/topicQuizCatalog.js', () => ({
   getTopicCatalog: () => mockCatalog(),
@@ -76,10 +74,6 @@ const HOUR = 60 * 60 * 1000
 vi.useFakeTimers({ toFake: ['Date'] })
 vi.setSystemTime(new Date('2026-05-14T09:00:00'))
 
-function TopicProbe() {
-  return <div>TOPIC QUIZ {window.location.pathname}</div>
-}
-
 function PathProbe({ label }) {
   const loc = useLocation()
   return <div>{label} {loc.pathname}{loc.search}</div>
@@ -96,7 +90,7 @@ function mount(ui, at) {
         <Route path="/quiz/:quizId" element={<PathProbe label="QUIZ" />} />
         <Route path="/notes/:id" element={<PathProbe label="NOTE" />} />
         <Route path="/subjects/:subjectId" element={<PathProbe label="SUBJECT" />} />
-        <Route path="/topics/:grade/:subject/:topic" element={<TopicProbe />} />
+        <Route path="/take-quiz" element={<PathProbe label="TAKE QUIZ" />} />
         <Route path="/papers" element={<div>PAPERS ROUTE</div>} />
       </Routes>
     </MemoryRouter>,
@@ -174,6 +168,15 @@ describe('MyProgressPage', () => {
     expect(screen.getByText('SUBJECT /subjects/science?term=1')).toBeInTheDocument()
   })
 
+  it('names no term when a subject’s notes are in another one, so its page can open that', () => {
+    const data = withProgress({ activeTerm: { term: 3, source: 'holiday' }, subjectsTerm: 1 })
+    data.subjects[0] = { ...data.subjects[0], state: 'notes-elsewhere', notesElsewhereTerms: [2] }
+    mockDash.data = data
+    mount(<MyProgressPage />, '/progress')
+    fireEvent.click(screen.getByRole('button', { name: /Integrated Science/ }))
+    expect(screen.getByText('SUBJECT /subjects/science')).toBeInTheDocument()
+  })
+
   it('never claims minutes, because the app records no time', () => {
     mockDash.data = withProgress()
     mount(<MyProgressPage />, '/progress')
@@ -197,7 +200,7 @@ describe('MyProgressPage', () => {
   it('charts weekly average scores and switches to past papers', () => {
     mockDash.data = withProgress()
     mount(<MyProgressPage />, '/progress')
-    expect(screen.getByText(/Up from 50% in the week of 6 Apr/)).toBeInTheDocument()
+    expect(screen.getByText(/Week of 6 Apr: 50%\. This week: 75%\./)).toBeInTheDocument()
     const chart = document.querySelector('.zs-prog-chart')
     expect(within(chart).getByText('75%')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Past papers' }))
@@ -214,6 +217,45 @@ describe('MyProgressPage', () => {
     expect(within(chart).getAllByText('–').length).toBeGreaterThan(0)
   })
 
+  it('shows a dash, not 0 days, when the streak could not be read', () => {
+    mockDash.data = withProgress({ streak: null, progress: { ...withProgress().progress, bestStreak: 0 } })
+    mount(<MyProgressPage />, '/progress')
+    expect(screen.queryByText('0 days')).toBeNull()
+    const tile = screen.getByText('Study streak').closest('.zs-prog-tile')
+    expect(within(tile).getByText('—')).toBeInTheDocument()
+  })
+
+  it('never says 0 days, or tells a parent about the week, when the week could not be read', () => {
+    mockDash.data = withProgress({ studyDaysThisWeek: null })
+    const { unmount } = mount(<MyProgressPage />, '/progress')
+    expect(screen.queryByText(/of 7 days/)).toBeNull()
+    expect(screen.getByText(/could not load all of this week/)).toBeInTheDocument()
+    expect(screen.queryByText(/Send this week to my parent/)).toBeNull()
+    unmount()
+    // A real 0 is still said, and can still be sent.
+    mockDash.data = withProgress({ studyDaysThisWeek: 0 })
+    mount(<MyProgressPage />, '/progress')
+    expect(screen.getByText(/Studied 0 of 7 days/)).toBeInTheDocument()
+    expect(screen.getByText(/Send this week to my parent/)).toBeInTheDocument()
+  })
+
+  it('says the scores did not load, with one Try again, instead of "no scores yet"', async () => {
+    mockGoals = [{ subject: 'mathematics', topic: 'fractions', target: 80, by: '2026-06-01' }]
+    mockDash.data = withProgress({
+      weakTopics: [],
+      progress: { finishedMarks: [], scoreMarks: [], strongTopics: [], topicScores: [], bestStreak: 15, scoresFailed: true },
+    })
+    mount(<MyProgressPage />, '/progress')
+    expect(screen.getByRole('alert')).toHaveTextContent('We couldn’t load your scores.')
+    expect(screen.queryByText(/Finish a quiz and your score|Nothing flagged yet|Score 80% or more/)).toBeNull()
+    const tile = screen.getByText('Finished this week').closest('.zs-prog-tile')
+    expect(within(tile).getByText('—')).toBeInTheDocument()
+    expect(screen.queryByText(/of 7 days/)).toBeNull()
+    expect(await screen.findByText('— → 80%')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(mockDash.refresh).toHaveBeenCalledTimes(1)
+  })
+
   it('says so instead of printing 0% when nothing has been started', () => {
     mockDash.data = { ...base, subjects: [], weakTopics: [], recentActivity: [] }
     mount(<MyProgressPage />, '/progress')
@@ -223,14 +265,12 @@ describe('MyProgressPage', () => {
     expect(screen.getByText(/Finish a quiz and your score shows here/)).toBeInTheDocument()
   })
 
-  it('lists the weakest topics with a Practise button that opens real material', () => {
+  it('lists the weakest topics with a Practise button that opens a quiz on the topic', () => {
     mockDash.data = withProgress()
     mount(<MyProgressPage />, '/progress')
     expect(screen.getByText('20%')).toBeInTheDocument()
-    // Nothing published on Fractions: it opens the subject, never the quiz library.
-    fireEvent.click(screen.getByRole('button', { name: 'Open subject: Fractions' }))
-    expect(screen.queryByText('QUIZZES ROUTE')).toBeNull()
-    expect(screen.getByText('SUBJECT /subjects/mathematics')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Practise: Fractions' }))
+    expect(screen.getByText('TAKE QUIZ /take-quiz?subject=mathematics&topic=fractions')).toBeInTheDocument()
   })
 
   it('links to the study plan only when there is something to practise', () => {
@@ -285,52 +325,29 @@ describe('MyProgressPage', () => {
 describe('StudyPlanPage', () => {
   const cardsOf = () => screen.getAllByRole('listitem').filter((li) => li.className.includes('lhx-sp-topic'))
 
-  it('lists weak topics worst-first and, with nothing on the topic, opens its subject — not the quiz library', () => {
+  it('lists weak topics worst-first and opens a quiz on the topic, not the subject picker', () => {
     mount(<StudyPlanPage />, '/study-plan')
     const cards = cardsOf()
     expect(within(cards[0]).getByText('Fractions')).toBeInTheDocument()
-    fireEvent.click(within(cards[0]).getByRole('button', { name: 'Open subject' }))
-    // Regression: this went to the generic "Pick a subject" library.
-    expect(screen.queryByText('QUIZZES ROUTE')).toBeNull()
-    expect(screen.getByText('SUBJECT /subjects/mathematics')).toBeInTheDocument()
+    expect(within(cards[0]).getByText('A short quiz from past papers')).toBeInTheDocument()
+    fireEvent.click(within(cards[0]).getByRole('button', { name: 'Practise' }))
+    expect(screen.getByText('TAKE QUIZ /take-quiz?subject=mathematics&topic=fractions')).toBeInTheDocument()
   })
 
-  it('opens a quiz on the topic when one is published', () => {
-    mockDash.data = {
-      ...base,
-      weakTopics: [{
-        ...base.weakTopics[1],
-        practice: { subjectId: 'mathematics', displayTopic: 'Fractions', quiz: { id: 'frac-q', title: 'Fractions drill' }, note: { id: 'n1', title: 'Fractions' }, retake: null },
-      }],
-    }
-    mount(<StudyPlanPage />, '/study-plan')
-    const [card] = cardsOf()
-    expect(within(card).getByText('A quiz on this topic')).toBeInTheDocument()
-    fireEvent.click(within(card).getByRole('button', { name: 'Practise' }))
-    expect(screen.getByText('QUIZ /quiz/frac-q')).toBeInTheDocument()
+  const mixed = () => ({
+    ...base,
+    weakTopics: [{
+      subject: 'English', subjectLabel: 'English', topic: 'General', correct: 10, total: 50, percent: 20,
+      practice: {
+        subjectId: 'english', displayTopic: 'General', untagged: true, path: '/take-quiz?subject=english',
+        quiz: null, note: null, retake: { id: 'eng-p1', title: 'English Paper 1' },
+      },
+    }],
   })
 
-  it('opens the topic’s notes when there is no quiz on it', () => {
-    mockDash.data = {
-      ...base,
-      weakTopics: [{
-        subject: 'Integrated Science', subjectLabel: 'Integrated Science', topic: '5.6 Mining', correct: 2, total: 16, percent: 12,
-        practice: { subjectId: 'science', displayTopic: '5.6 Mining', quiz: null, note: { id: 'n-mining', title: '5.6 Mining' }, retake: null },
-      }],
-    }
-    mount(<StudyPlanPage />, '/study-plan')
-    fireEvent.click(within(cardsOf()[0]).getByRole('button', { name: 'Read notes' }))
-    expect(screen.getByText('NOTE /notes/n-mining')).toBeInTheDocument()
-  })
-
-  it('shows "General" as mixed questions and sends it back to the quiz it came from', () => {
-    mockDash.data = {
-      ...base,
-      weakTopics: [{
-        subject: 'English', subjectLabel: 'English', topic: 'General', correct: 10, total: 50, percent: 20,
-        practice: { subjectId: 'english', displayTopic: 'General', untagged: true, quiz: null, note: null, retake: { id: 'eng-p1', title: 'English Paper 1' } },
-      }],
-    }
+  it('shows "General" as mixed questions and sends a premium learner back to the quiz', () => {
+    mockDash.data = mixed()
+    mockDash.learner = { premium: true, subscriptionLifetime: true }
     mount(<StudyPlanPage />, '/study-plan')
     const [card] = cardsOf()
     expect(within(card).getByText('Mixed questions')).toBeInTheDocument()
@@ -340,63 +357,17 @@ describe('StudyPlanPage', () => {
     expect(screen.getByText('QUIZ /quiz/eng-p1')).toBeInTheDocument()
   })
 
+  it('never sends a free learner to a quiz that is locked for them', () => {
+    mockDash.data = mixed()
+    mount(<StudyPlanPage />, '/study-plan')
+    fireEvent.click(within(cardsOf()[0]).getByRole('button', { name: 'Practise' }))
+    expect(screen.getByText('TAKE QUIZ /take-quiz?subject=english')).toBeInTheDocument()
+  })
+
   it('the checklist’s Practise row goes where the top card goes', () => {
     mount(<StudyPlanPage />, '/study-plan')
     fireEvent.click(screen.getByRole('button', { name: /Practise: Fractions/ }))
-    expect(screen.getByText('SUBJECT /subjects/mathematics')).toBeInTheDocument()
-  })
-
-  const fractionsCatalog = (freeCount) => ({
-    grades: [{
-      grade: '7',
-      subjects: [{
-        subject: 'Mathematics',
-        slug: 'mathematics',
-        topics: [{ key: 'fractions', label: 'Fractions', count: 30, freeCount, papers: 4 }],
-      }],
-    }],
-  })
-
-  it('sends Practise to the topic’s own quiz when the catalog has one', async () => {
-    mockCatalog = () => Promise.resolve(fractionsCatalog(12))
-    mount(<StudyPlanPage />, '/study-plan')
-    const cards = screen.getAllByRole('listitem').filter((li) => li.className.includes('lhx-sp-topic'))
-    await waitFor(() => expect(within(cards[0]).getByText(/Past-paper questions on this topic/)).toBeInTheDocument())
-    // Spelling has no topic quiz, so its row says nothing about one.
-    expect(within(cards[1]).queryByText(/Past-paper questions/)).toBeNull()
-    fireEvent.click(within(cards[0]).getByRole('button', { name: 'Practise' }))
-    expect(screen.getByText(/TOPIC QUIZ/)).toBeInTheDocument()
-  })
-
-  it('does not offer a topic quiz that is locked for this learner', async () => {
-    // Two free questions is below the floor; the hub shows it "With premium".
-    let resolved = false
-    mockCatalog = () => Promise.resolve(fractionsCatalog(2)).then((c) => { resolved = true; return c })
-    mount(<StudyPlanPage />, '/study-plan')
-    await waitFor(() => expect(resolved).toBe(true))
-    expect(screen.queryByText(/Past-paper questions on this topic/)).toBeNull()
-    const cards = screen.getAllByRole('listitem').filter((li) => li.className.includes('lhx-sp-topic'))
-    fireEvent.click(within(cards[0]).getByRole('button', { name: 'Open subject' }))
-    expect(screen.getByText('SUBJECT /subjects/mathematics')).toBeInTheDocument()
-  })
-
-  it('falls back past the topic quiz when the catalog cannot be read', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    mockCatalog = () => Promise.reject(new Error('offline'))
-    mount(<StudyPlanPage />, '/study-plan')
-    await waitFor(() => expect(warn).toHaveBeenCalled())
-    const cards = screen.getAllByRole('listitem').filter((li) => li.className.includes('lhx-sp-topic'))
-    fireEvent.click(within(cards[0]).getByRole('button', { name: 'Open subject' }))
-    expect(screen.getByText('SUBJECT /subjects/mathematics')).toBeInTheDocument()
-    warn.mockRestore()
-  })
-
-  it('does not read the catalog when there is nothing to practise', () => {
-    const spy = vi.fn(() => Promise.resolve({ grades: [] }))
-    mockCatalog = spy
-    mockDash.data = { ...base, weakTopics: [], recentActivity: [] }
-    mount(<StudyPlanPage />, '/study-plan')
-    expect(spy).not.toHaveBeenCalled()
+    expect(screen.getByText('TAKE QUIZ /take-quiz?subject=mathematics&topic=fractions')).toBeInTheDocument()
   })
 
   it('says what was counted, never a judgement', () => {
@@ -406,7 +377,7 @@ describe('StudyPlanPage', () => {
   })
 
   it('ticks today’s checklist from recorded activity, not from a stored plan', () => {
-    mockDash.data = { ...base, progress: { finishedMarks: [{ kind: 'quiz', at: Date.now() - 2 * HOUR }] } }
+    mockDash.data = { ...base, studyToday: { note: false, quiz: true, paper: false } }
     mount(<StudyPlanPage />, '/study-plan')
     // A quiz was completed today; no note and no paper were.
     const done = document.querySelectorAll('.lhx-sp-check.is-done')
@@ -414,12 +385,10 @@ describe('StudyPlanPage', () => {
     expect(done[0].textContent).toMatch(/Practise: Fractions/)
   })
 
-  it('ticks a paper as a paper, and never a note that was only opened', () => {
+  it('ticks what Home’s Today’s plan ticks: a paper is a paper', () => {
     mockDash.data = {
       ...base,
-      // What the activity list says about the same day: a note merely opened.
-      recentActivity: [{ type: 'note_viewed', completedAt: Date.now() - HOUR }],
-      progress: { finishedMarks: [{ kind: 'paper', at: Date.now() - HOUR }] },
+      studyToday: { note: false, quiz: false, paper: true },
     }
     mount(<StudyPlanPage />, '/study-plan')
     const done = document.querySelectorAll('.lhx-sp-check.is-done')
@@ -430,6 +399,14 @@ describe('StudyPlanPage', () => {
   it('hides the countdown when no timetable is published', () => {
     mount(<StudyPlanPage />, '/study-plan')
     expect(screen.queryByText(/to go/)).toBeNull()
+  })
+
+  it('says the scores did not load rather than that there is nothing to practise', () => {
+    mockDash.data = { ...base, weakTopics: [], progress: { scoresFailed: true } }
+    mount(<StudyPlanPage />, '/study-plan')
+    expect(screen.queryByText(/Nothing to focus on yet/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(mockDash.refresh).toHaveBeenCalledTimes(1)
   })
 
   it('shows an honest empty plan rather than invented homework', () => {

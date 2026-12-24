@@ -7,7 +7,9 @@
  * The three numbers are the learner's own. Today's goal is Today's plan's
  * count (rows tick from recorded study, see zStudyHomeCore), the streak is
  * the learnerStats streak as it stands today, and "this week" counts the
- * different days of this Monday-to-Sunday week with any study in them.
+ * different days of this Monday-to-Sunday week with any study in them. Until
+ * they are known they are a grey bar, and a dash when they could not be read:
+ * a learner on a slow phone is never shown 0 days for work they have done.
  *
  * The Grade · Term chip is a BUTTON: it states where the school year has
  * actually got to (the calendar's answer, holiday included) and opens the
@@ -23,7 +25,9 @@ import { greetingNameOf } from '../lib/learnerHomeCore'
 import { greetingFor } from '../lib/zStudyHomeCore'
 import ExamCountdownCard from '../components/ExamCountdownCard'
 
-function planLine({ done, total }) {
+function planLine(plan) {
+  if (!plan) return null
+  const { done, total } = plan
   if (total > 0 && done >= total) return 'You finished today’s plan. Well done!'
   if (done === 0) return 'Here is your plan for today.'
   const left = total - done
@@ -36,8 +40,21 @@ const Icon = ({ children }) => (
   </svg>
 )
 
+/** One of the three numbers: the value, a grey bar while loading, or a dash. */
+function Stat({ known, loading, children }) {
+  if (known) return children
+  return loading
+    ? <span className="lhx-skel" role="img" aria-label="Loading" style={{ display: 'inline-block', width: 44, height: 15 }} />
+    : <span role="img" aria-label="Not available">–</span>
+}
+
+/**
+ * @param {{done: number, total: number}|null} props.plan  null until known,
+ *   as are `streak` and `weekDays`
+ * @param {boolean} props.loading  the numbers are still on their way
+ */
 export default function ZStudyGreeting({
-  activeTerm, calendar = null, timetables, plan, streak = 0, weekDays = 0,
+  activeTerm, calendar = null, timetables, plan = null, streak = null, weekDays = null, loading = false,
 }) {
   const { userProfile } = useAuth()
   const navigate = useNavigate()
@@ -46,6 +63,7 @@ export default function ZStudyGreeting({
   const streakDays = Math.max(0, Number(streak) || 0)
   const planDone = plan?.done ?? 0
   const planTotal = plan?.total ?? 0
+  const line = loading && !plan ? 'Getting your plan ready.' : planLine(plan)
   const planPct = planTotal > 0 ? Math.round((planDone / planTotal) * 100) : 0
 
   return (
@@ -54,7 +72,7 @@ export default function ZStudyGreeting({
         <h1 id="zs-greet-title" className="zs-greet-title">
           {greetingFor(new Date())}{firstName ? `, ${firstName}` : ''}
         </h1>
-        <p className="zs-greet-line">{planLine({ done: planDone, total: planTotal })}</p>
+        {line && <p className="zs-greet-line">{line}</p>}
         <div className="zs-greet-chips">
           {gradeChip && (
             <button
@@ -79,19 +97,23 @@ export default function ZStudyGreeting({
           <div className="zs-stat-body">
             <dt>Today’s goal</dt>
             <dd>
-              <span className="zs-stat-long">{planDone} of {planTotal} done</span>
-              <span className="zs-stat-short">{planDone}/{planTotal}</span>
+              <Stat known={plan != null} loading={loading}>
+                <span className="zs-stat-long">{planDone} of {planTotal} done</span>
+                <span className="zs-stat-short">{planDone}/{planTotal}</span>
+              </Stat>
             </dd>
-            <span
-              className="zs-stat-bar"
-              role="progressbar"
-              aria-valuenow={planPct}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={`Today’s plan: ${planDone} of ${planTotal} done`}
-            >
-              <i style={{ width: `${planPct}%` }} />
-            </span>
+            {plan != null && (
+              <span
+                className="zs-stat-bar"
+                role="progressbar"
+                aria-valuenow={planPct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={`Today’s plan: ${planDone} of ${planTotal} done`}
+              >
+                <i style={{ width: `${planPct}%` }} />
+              </span>
+            )}
           </div>
         </div>
         <div className="zs-stat">
@@ -100,7 +122,9 @@ export default function ZStudyGreeting({
           </span>
           <div className="zs-stat-body">
             <dt>Study streak</dt>
-            <dd className="is-coral">{streakDays} {streakDays === 1 ? 'day' : 'days'}</dd>
+            <dd className="is-coral">
+              <Stat known={streak != null} loading={loading}>{streakDays} {streakDays === 1 ? 'day' : 'days'}</Stat>
+            </dd>
           </div>
         </div>
         <div className="zs-stat">
@@ -110,8 +134,10 @@ export default function ZStudyGreeting({
           <div className="zs-stat-body">
             <dt>This week</dt>
             <dd>
-              <span className="zs-stat-long">{weekDays} of 7 days</span>
-              <span className="zs-stat-short">{weekDays}/7 days</span>
+              <Stat known={weekDays != null} loading={loading}>
+                <span className="zs-stat-long">{weekDays} of 7 days</span>
+                <span className="zs-stat-short">{weekDays}/7 days</span>
+              </Stat>
             </dd>
           </div>
         </div>

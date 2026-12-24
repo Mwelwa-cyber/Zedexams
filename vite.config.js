@@ -397,13 +397,17 @@ export default defineConfig(async ({ mode }) => {
             firebaseStorageCaching,
             // Same-origin note diagrams (public/notes/*.png). Excluded from the
             // precache so they don't bloat install for everyone; cached on first
-            // view so re-opening a study note works offline.
+            // view so re-opening a study note works offline, and all at once when
+            // the note is saved for offline (features/notes/lib/notePictures.js
+            // writes to this same cache). The room is for a whole grade: Grade 7
+            // has 467 pictures, and with room for 60 the first notes saved lost
+            // theirs to the later ones. The age covers a term and its holiday.
             {
               urlPattern: /\/notes\/[^/]+\.(?:png|jpe?g|webp|gif)$/i,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'note-diagrams',
-                expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 60 },
+                expiration: { maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 120 },
                 cacheableResponse: { statuses: [0, 200] },
               },
             },

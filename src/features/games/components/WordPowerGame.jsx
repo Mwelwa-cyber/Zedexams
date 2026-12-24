@@ -23,10 +23,11 @@
  * nor a device voice behind it is not shown.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import { gameStudyLink } from '../lib/gameStudyLinks'
 import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
@@ -145,6 +146,7 @@ function PlayScreen({ gameId, words, onExit, onAnswer, onEnd }) {
       <div className="lhx-nt-head">
         <GameTopBar
           onExit={onExit}
+          askLeave={answered || index > 0}
           done={index + (answered ? 1 : 0)}
           total={words.length}
           score={score}
@@ -221,23 +223,31 @@ function PlayScreen({ gameId, words, onExit, onAnswer, onEnd }) {
 /* ── The engine ────────────────────────────────────────────────── */
 
 export default function WordPowerGame({ game, bank = VOCABULARY_BANK, now = () => new Date() }) {
-  const navigate = useNavigate()
+  const goUp = useGoUp('/games')
   const { currentUser } = useAuth()
   const uid = currentUser?.uid || null
   const today = useMemo(() => dayKey(now()), [now])
 
   // Read once at mount: the round's words must not change while it is played.
   const [progress, setProgress] = useState(() => loadProgress(uid))
-  const [words] = useState(() => buildDailySet(bank, progress, today, ROUND_SIZE))
+  const [words, setWords] = useState(() => buildDailySet(bank, progress, today, ROUND_SIZE))
   const [screen, setScreen] = useState('play')
   const [outcome, setOutcome] = useState({ correct: 0, wrong: 0, missed: [] })
-  const { saveResult, newBadges, streakResult, finish } = useGameFinish()
+  const { saveResult, newBadges, streakResult, finish, reset } = useGameFinish()
+  const [roundNo, setRoundNo] = useState(1)
 
   useEffect(() => {
     primeSounds()
     reportGameStart(game)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [roundNo])
+
+  const playAgain = () => {
+    reset()
+    setWords(buildDailySet(bank, progress, today, ROUND_SIZE))
+    setRoundNo((n) => n + 1)
+    setScreen('play')
+  }
 
   const onAnswer = (word, correct) => {
     setProgress((prev) => {
@@ -249,7 +259,7 @@ export default function WordPowerGame({ game, bank = VOCABULARY_BANK, now = () =
 
   const endRound = (result) => {
     setOutcome(result)
-    playWin()
+    if (result.correct > 0) playWin()
     setScreen('win')
     finish(roundResult({ game, ...result }))
   }
@@ -271,7 +281,7 @@ export default function WordPowerGame({ game, bank = VOCABULARY_BANK, now = () =
     <div className="lhx lhx-bare">
       <div className="lhx-page">
         {screen === 'play' && (
-          <PlayScreen gameId={game?.id} words={words} onExit={() => navigate('/games')} onAnswer={onAnswer} onEnd={endRound} />
+          <PlayScreen gameId={game?.id} words={words} onExit={goUp} onAnswer={onAnswer} onEnd={endRound} />
         )}
         {screen === 'win' && (
           <WinScreen
@@ -281,13 +291,20 @@ export default function WordPowerGame({ game, bank = VOCABULARY_BANK, now = () =
             sub={`You knew ${outcome.correct} of ${total} words.`}
             score={outcome.correct * 15}
             saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
-            onContinue={() => navigate('/games')}
+            onContinue={goUp}
+            onPlayAgain={playAgain}
+            nothingRight={outcome.correct === 0}
+            study={gameStudyLink(game)}
           >
             <div className="lhx-wp-review">
               {outcome.missed.length ? (
                 <>
                   <div className="lhx-wp-review-lab">These come back tomorrow:</div>
-                  <div className="lhx-wp-review-words">{outcome.missed.join(', ')}</div>
+                  <ul className="lhx-wp-review-words">
+                    {words.filter((w) => outcome.missed.includes(w.word)).map((w) => (
+                      <li key={w.word}><b>{w.word}</b> means {w.meaning}</li>
+                    ))}
+                  </ul>
                 </>
               ) : (
                 <div className="lhx-wp-review-lab">Every word right. Well done!</div>

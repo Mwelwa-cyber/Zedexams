@@ -26,6 +26,8 @@
   --zs-mock-ink: #6d28d9;
   --zs-best-bg: #dcfce7;
   --zs-best-ink: #15803d;
+  --zs-done-bg: #e6f0fb;
+  --zs-done-ink: #0a5290;
   --zs-read-ink: #5f6592;
   /* Darker than --zs-orange-ink: small words on the orange wash need it to reach 4.5:1. */
   --zs-prog-ink: #9a3412;
@@ -152,6 +154,7 @@
   font-size: 13.5px; font-weight: 700; color: var(--lhx-muted);
 }
 .lhx .zs-pp-row .zs-pp-st { margin-top: 2px; }
+.lhx .zs-pp-st.is-practised { background: var(--zs-done-bg); color: var(--zs-done-ink); }
 .lhx .zs-pp-st.is-run { background: var(--zs-orange-wash); color: var(--zs-prog-ink); }
 
 /* The card's one button: Start / Carry on (filled), Try again / Read paper. */
@@ -181,6 +184,8 @@
 /* The top takes the subject's tint (paperVisuals' tile classes, which the app
    repaints for Night in index.css). */
 .lhx .zs-pp-cover-top { display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 10px; }
+/* The band is a light pastel in Night too, so its tag keeps the day colours. */
+.lhx .zs-pp-cover-top { --zs-ecz-bg: #e6f0fb; --zs-ecz-ink: #0c62ab; --zs-mock-bg: #f1ecff; --zs-mock-ink: #6d28d9; }
 .lhx .zs-pp-cover-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .lhx .zs-pp-cover-year { min-height: 34px; font-size: 34px; font-weight: 900; line-height: 1; letter-spacing: -0.02em; }
 /* A cover picture in place of the band (computer only, signed in): the top of
@@ -199,9 +204,11 @@
 .lhx .zs-pp-bar { display: block; height: 6px; margin-top: 2px; border-radius: 999px; background: var(--zs-soft); overflow: hidden; }
 .lhx .zs-pp-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--zs-outline); }
 .lhx .zs-pp-bar.is-best > span { background: var(--zs-best-ink); }
+.lhx .zs-pp-bar.is-practised > span { background: var(--zs-done-ink); }
 .lhx .zs-pp-bar.is-run > span { background: var(--zs-orange); }
 .lhx .zs-pp-cover-st { font-size: 13px; font-weight: 900; color: var(--zs-read-ink); }
 .lhx .zs-pp-cover-st.is-best { color: var(--zs-best-ink); }
+.lhx .zs-pp-cover-st.is-practised { color: var(--zs-done-ink); }
 .lhx .zs-pp-cover-st.is-run { color: var(--zs-prog-ink); }
 .lhx .zs-pp-cover-foot { margin-top: auto; padding-top: 4px; }
 .lhx .zs-pp-cover-foot .zs-pp-act { width: 100%; }
@@ -252,6 +259,8 @@
   --zs-mock-ink: #c4b5fd;
   --zs-best-bg: #173327;
   --zs-best-ink: #7bd9a3;
+  --zs-done-bg: #1d3247;
+  --zs-done-ink: #8cc4ff;
   --zs-read-ink: #b0b0b6;
   --zs-prog-ink: #ff9a6b;
 }

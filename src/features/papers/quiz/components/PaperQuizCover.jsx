@@ -34,9 +34,10 @@ import {
 import { EXAM_ACCESS_COPY } from '../lib/examAccess'
 import { useTheme } from '../../../../contexts/ThemeContext'
 import ProgressRing from './ProgressRing'
+import { EndExamSheet } from './QuizSheets'
 import {
   IconAa, IconBack, IconBolt, IconBookmark, IconClock, IconInfo, IconLock, IconMoon,
-  IconNext, IconRefresh, IconSun, IconTarget,
+  IconNext, IconRefresh, IconSun, IconTarget, IconWarn,
 } from './QuizIcons'
 
 /**
@@ -99,7 +100,7 @@ function useStartOnAnOpenMode({ examAllowed, mode, onModeChange }) {
 }
 
 function ModeCard({
-  mode, selected, disabled, lockCopy, durationMin, durationExact, onSelect, onLockedTap,
+  mode, selected, disabled, lockCopy, durationMin, durationExact, features, onSelect, onLockedTap,
 }) {
   const copy = MODE_COPY[mode]
   const isExam = mode === QUIZ_MODE.EXAM
@@ -144,7 +145,7 @@ function ModeCard({
           wall, and the unchosen one only has to say what it is. */}
       {selected && !disabled && (
         <span className="pq-mode-list" role="presentation">
-          {MODE_FEATURES[mode].map((f) => (
+          {features.map((f) => (
             <span key={f.label} className="pq-mode-li">{f.label}</span>
           ))}
         </span>
@@ -175,6 +176,12 @@ export default function PaperQuizCover({
   durationExact = true,
   subjectLabel,
   history,
+  // The learner's exam still on the clock: { minutesLeft, answered }, or null.
+  running = null,
+  // One line the page needs to say above the choices, or ''.
+  notice = '',
+  // What Practice does for THIS paper (quizModes.modeFeatures).
+  practiceFeatures = MODE_FEATURES[QUIZ_MODE.PRACTICE],
   examAccess,
   mode,
   onModeChange,
@@ -186,14 +193,17 @@ export default function PaperQuizCover({
   strictForward,
   onStrictForwardChange,
   onStart,
+  // Go back into the running exam, whichever mode is chosen on this screen.
+  onCarryOnExam,
   starting,
   startError,
   bookmarked,
   onToggleBookmark,
-  onOpenHistory,
+  onOpenAnswers,
   onBack,
 }) {
   const [fontStep, setFontStep] = useState(0)
+  const [askEndExam, setAskEndExam] = useState(false)
   const FONT_STEPS = [1, 1.15, 1.3, 0.9]
 
   const examLocked = !examAccess.allowed
@@ -218,6 +228,8 @@ export default function PaperQuizCover({
   ].filter(Boolean).join(' ')
 
   const isExam = mode === QUIZ_MODE.EXAM
+  // Starting practice on this paper closes the exam still running on it.
+  const wouldEndExam = Boolean(running) && !isExam
 
   return (
     <div className="pq-setup" style={{ '--pq-fs': FONT_STEPS[fontStep] }}>
@@ -266,7 +278,7 @@ export default function PaperQuizCover({
               above the words "best score" is a discouraging thing to put in
               front of a child who has not started. */}
           {history && (
-            <button type="button" className="pq-best" onClick={onOpenHistory}>
+            <button type="button" className="pq-best" onClick={onOpenAnswers}>
               {/* "BEST", not "BEST SCORE": the label is 13px now, and the
                   sentence beside the ring already says "your best so far". */}
               <ProgressRing
@@ -285,6 +297,7 @@ export default function PaperQuizCover({
                   <b>{`${history.best.right}/${history.best.total}`}</b>
                   .
                 </p>
+                <span className="pq-best-link">See my answers</span>
                 {history.weakestPart && (
                   <span className="pq-weak-pill">
                     <IconTarget size={15} />
@@ -294,6 +307,21 @@ export default function PaperQuizCover({
               </span>
               <span className="pq-chev"><IconNext size={20} /></span>
             </button>
+          )}
+
+          {notice && <p className="pq-note"><IconInfo size={19} /><span>{notice}</span></p>}
+
+          {/* An exam left running keeps its clock, so the learner is told
+              before anything else. It is never started for them. */}
+          {running && (
+            <p className="pq-note is-running" role="status">
+              {wouldEndExam ? <IconWarn size={19} /> : <IconClock size={19} />}
+              <span>
+                <b>{wouldEndExam ? 'Starting practice ends your exam. It will not be counted.' : 'Your exam is still running.'}</b>
+                {` ${running.minutesLeft} ${running.minutesLeft === 1 ? 'minute' : 'minutes'} left. ${
+                  running.answered > 0 ? `${running.answered} of ${totalQuestions} answered.` : 'No answers yet.'}`}
+              </span>
+            </p>
           )}
 
           {/* 4 · Step 1 — the one decision this screen exists to ask for. */}
@@ -309,6 +337,7 @@ export default function PaperQuizCover({
                   lockCopy={m === QUIZ_MODE.EXAM ? lockCopy : null}
                   durationMin={durationMin}
                   durationExact={durationExact}
+                  features={m === QUIZ_MODE.PRACTICE ? practiceFeatures : MODE_FEATURES[m]}
                   onSelect={chooseMode}
                   onLockedTap={m === QUIZ_MODE.EXAM ? onLockedExamTap : undefined}
                 />
@@ -323,7 +352,7 @@ export default function PaperQuizCover({
 
           {/* 5 · Step 2 — Exam only; a clock-free mode has no use for it, and a
               heading over nothing is worse than no heading. */}
-          {isExam && !examLocked && (
+          {isExam && !examLocked && !running && (
             <section className="pq-step" aria-labelledby="pq-step-settings">
               <h2 className="pq-step-h" id="pq-step-settings">Step 2: Settings</h2>
               <button
@@ -345,14 +374,14 @@ export default function PaperQuizCover({
           {/* 6 · The leaving rule — Exam only. Not the clock's rule again (the Exam
               card already says it cannot be paused): this is the leaving rule,
               plus the reload promise a child about to give up an hour needs
-              BEFORE starting (§1b.7). Practice says all of its own in the
+              BEFORE starting (§1b.7): they come back here and carry on. Practice says all of its own in the
               expanded card above, so a note there would repeat the bullets. */}
           {isExam && (
             <p className="pq-note">
               <IconInfo size={19} />
               <span>
                 <b>Leaving early means this attempt is not counted.</b>
-                {' If your phone refreshes, you come straight back with the time you had left.'}
+                {' If this page closes, open the paper again and tap Carry on the exam. The clock keeps running.'}
               </span>
             </p>
           )}
@@ -362,12 +391,12 @@ export default function PaperQuizCover({
           <button
             type="button"
             className={`pq-cta ${isExam ? 'is-exam' : ''}`}
-            onClick={onStart}
+            onClick={wouldEndExam ? () => setAskEndExam(true) : onStart}
             disabled={starting || (isExam && examLocked)}
           >
             {starting
               ? 'Getting your paper…'
-              : isExam ? 'Start the exam' : 'Start practising'}
+              : isExam ? (running ? 'Carry on the exam' : 'Start the exam') : 'Start practising'}
             {!starting && <IconNext size={18} />}
           </button>
 
@@ -379,6 +408,17 @@ export default function PaperQuizCover({
           )}
         </div>
       </main>
+
+      {askEndExam && wouldEndExam && (
+        <EndExamSheet
+          answered={running.answered}
+          total={totalQuestions}
+          minutesLeft={running.minutesLeft}
+          onCarryOn={() => { setAskEndExam(false); onCarryOnExam() }}
+          onPractise={() => { setAskEndExam(false); onStart() }}
+          onClose={() => setAskEndExam(false)}
+        />
+      )}
     </div>
   )
 }

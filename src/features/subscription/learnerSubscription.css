@@ -42,3 +42,7 @@
 
 .lhx .zs-sub-actions { display: flex; flex-direction: column; gap: 10px; }
 .lhx .zs-sub-actions .lhx-btn-white { color: var(--lhx-indigo-text); }
+
+/* The grade has not opened: one line, and the papers they can use now. */
+.lhx .zs-sub-closed { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.5; color: var(--lhx-ink); }
+.lhx .zs-sub-closed a { color: var(--lhx-indigo-text); font-weight: 900; text-decoration: underline; display: inline-block; padding: 10px 0; }

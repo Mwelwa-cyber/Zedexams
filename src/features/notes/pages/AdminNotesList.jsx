@@ -13,6 +13,9 @@ import { SeedImportPanel } from '../components/SeedImportPanel'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
 import '../styles/notes.css'
+import { ensureNotesFonts } from '../lib/notesFonts'
+
+ensureNotesFonts()
 
 export function AdminNotesList() {
   const navigate = useNavigate()

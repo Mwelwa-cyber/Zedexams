@@ -6,7 +6,7 @@
  * (tap-to-place path + scoring).
  */
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { act, render, screen, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import ReaderEngine from './ReaderEngine'
 import LabelDiagram from './LabelDiagram'
@@ -238,6 +238,21 @@ describe('LabelDiagram', () => {
     expect(screen.queryByRole('button', { name: 'Mouth' })).toBeNull() // gone from the bank
   })
 
+  it('a tap just beside a box places the chosen word; without one it does nothing', () => {
+    const { container } = render(<LabelDiagram block={BLOCK} />)
+    const picture = container.querySelector('.lhx-lbl-diagram')
+    picture.getBoundingClientRect = () => ({ left: 0, top: 0, width: 300, height: 200 })
+    fireEvent.click(picture, { clientX: 85, clientY: 30 })
+    expect(screen.getAllByRole('button', { name: 'Empty label box' })).toHaveLength(2)
+    const chip = screen.getByRole('button', { name: 'Mouth' })
+    fireEvent.pointerDown(chip, { clientX: 5, clientY: 5 })
+    fireEvent.pointerUp(document, { clientX: 5, clientY: 5 })
+    fireEvent.click(picture, { clientX: 280, clientY: 190 })
+    expect(screen.getAllByRole('button', { name: 'Empty label box' })).toHaveLength(2)
+    fireEvent.click(picture, { clientX: 85, clientY: 30 })
+    expect(screen.getByRole('button', { name: /Mouth placed/ })).toBeInTheDocument()
+  })
+
   it('Check reports the score; a full correct placement is celebrated; Reset restarts', () => {
     render(<LabelDiagram block={BLOCK} />)
     const placeByTap = (label, slotIndex) => {
@@ -317,5 +332,83 @@ describe('LabelDiagram with a keyboard', () => {
     expect(chip).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(screen.getAllByRole('button', { name: 'Empty label box' })[0])
     expect(screen.getByRole('button', { name: /^Stem placed/ })).toBeInTheDocument()
+  })
+})
+
+describe('opening a section', () => {
+  it('goes to the heading of the section just opened', () => {
+    vi.useFakeTimers()
+    const seen = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function scrolled(opts) { seen.push([this.textContent, opts.block]) }
+    try {
+      renderEngine()
+      fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
+      act(() => { vi.advanceTimersByTime(100) })
+      expect(seen).toHaveLength(1)
+      expect(seen[0][0]).toMatch(/Coordinating — joining equals/)
+      expect(seen[0][1]).toBe('start')
+    } finally {
+      Element.prototype.scrollIntoView = original
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('how the questions went', () => {
+  const option = (text, correct = false) => ({ text, correct, feedback: '' })
+  const BLOCKS = [
+    { id: 'p', type: 'paragraph', text: 'Intro' },
+    { id: 'h1', type: 'heading', level: 2, text: 'Blood' },
+    { id: 'q1', type: 'practice', q: 'One?', options: [option('no 1'), option('yes 1', true)] },
+    { id: 'h2', type: 'heading', level: 2, text: 'Heart' },
+    { id: 'q2', type: 'practice', q: 'Two?', options: [option('no 2'), option('yes 2', true)] },
+  ]
+  const begin = () => fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
+  const carryOn = () => fireEvent.click(screen.getByRole('button', { name: /^continue/i }))
+  const pick = (name) => fireEvent.click(screen.getByRole('button', { name: new RegExp(name) }))
+
+  it('says nothing when no question was answered', () => {
+    renderEngine({ blocks: BLOCKS })
+    begin(); carryOn()
+    expect(screen.queryByTestId('first-try')).toBeNull()
+  })
+
+  it('counts first tries only, and points back to the section with a miss', () => {
+    renderEngine({ blocks: BLOCKS })
+    begin()
+    pick('no 1'); pick('yes 1')
+    expect(screen.queryByTestId('first-try')).toBeNull()
+    carryOn()
+    pick('yes 2')
+    const card = screen.getByTestId('first-try')
+    expect(card).toHaveTextContent('You got 1 out of 2 questions right first time.')
+    expect(within(card).getAllByRole('button').map((b) => b.textContent)).toEqual(['Section 1: Blood'])
+  })
+
+  it('praises a clean run, and does not blame a learner who missed them all', () => {
+    const first = renderEngine({ blocks: BLOCKS })
+    begin(); pick('yes 1'); carryOn(); pick('yes 2')
+    expect(screen.getByTestId('first-try')).toHaveTextContent('You got all 2 questions right first time. Well done!')
+    first.unmount()
+    renderEngine({ blocks: BLOCKS })
+    begin(); pick('no 1'); carryOn()
+    expect(screen.getByTestId('first-try')).toHaveTextContent('You tried 1 question in this note.')
+  })
+})
+
+describe('words and labels', () => {
+  const open = (blocks) => renderEngine({ blocks: [{ id: 'g', type: 'glossary', entries: [{ word: 'cell', meaning: 'the smallest part of a living thing' }] }, ...blocks] })
+
+  it('draws a word ending inside the tappable word', () => {
+    open([{ id: 'p', type: 'paragraph', text: 'We are made of [[cell]]s.' }])
+    fireEvent.click(screen.getByRole('button', { name: /^cells/ }))
+    expect(screen.getByText(/smallest part of a living thing/)).toBeInTheDocument()
+  })
+
+  it('only a term with a meaning card looks and works like a button', () => {
+    open([{ id: 'k', type: 'keyterms', rows: [{ term: 'cell', def: 'a' }, { term: 'tissue', def: 'b' }] }])
+    expect(screen.getByRole('button', { name: 'cell' })).toBeInTheDocument()
+    expect(screen.getByText('tissue').tagName).toBe('SPAN')
   })
 })

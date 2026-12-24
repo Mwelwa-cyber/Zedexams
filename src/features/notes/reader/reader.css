@@ -34,7 +34,7 @@
 .lhx-note-p { font-size: 16px; line-height: 1.75; font-weight: 600; margin-bottom: 16px; }
 .lhx-note-p b, .lhx-note-p strong { font-weight: 900; }
 .lhx-kw {
-  display: inline-block; background: var(--lhx-indigo-soft); color: var(--lhx-indigo2);
+  display: inline-block; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
   font-weight: 900; border-radius: 8px; padding: 1px 8px; margin: 0 1px;
   cursor: pointer; border: 0; border-bottom: 2px dotted #97a0f0;
   font: inherit; font-weight: 900; line-height: inherit;
@@ -66,10 +66,12 @@
   border-radius: 18px; padding: 14px; margin-bottom: 16px;
   font-size: 13.5px; font-weight: 700; line-height: 1.6;
 }
-.lhx-tipbox b { color: var(--lhx-indigo2); }
+.lhx-tipbox b { font-weight: 900; }
+/* Purple means "tap me" in a note, so only the box's own label wears it. */
+.lhx-tipbox .lhx-tip-lead { color: var(--lhx-indigo-text); }
 .lhx-tip-zed { width: 44px; height: 56px; object-fit: contain; flex-shrink: 0; border-radius: 10px; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-tipbox { background: linear-gradient(135deg, #2d2d30, #262628); }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-tipbox b { color: #b9c2ff; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-tipbox .lhx-tip-lead { color: #b9c2ff; }
 
 .lhx-ex-card {
   background: #fdf7ec; border-left: 4px solid var(--lhx-yellow); border-radius: 14px;
@@ -84,14 +86,19 @@
   padding: 10px 13px; margin-bottom: 8px;
 }
 .lhx-mean-row .lhx-mean-term {
-  min-width: 64px; max-width: 100%; text-align: center; flex-shrink: 0;
-  display: inline-block; background: var(--lhx-indigo-soft); color: var(--lhx-indigo2);
-  font-weight: 900; border-radius: 8px; padding: 1px 8px; font-size: 14px;
+  min-width: 64px; max-width: 100%; flex-shrink: 0;
+  color: var(--lhx-ink); font-weight: 900; font-size: 14px;
+}
+/* A term with a meaning card opens it, like a purple word in the text. */
+.lhx-mean-row .lhx-mean-term.is-word {
+  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
+  border: 0; border-bottom: 2px dotted #97a0f0; border-radius: 8px; padding: 6px 10px;
+  font-family: inherit; line-height: 1.3; text-align: center; cursor: pointer;
 }
 /* Beside a long word on a narrow phone the meaning has no room, so it goes
    on the next line instead of running off the page. */
 .lhx-mean-row .lhx-mean-def { flex: 1 1 130px; min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; font-weight: 700; color: var(--lhx-muted); }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-mean-row .lhx-mean-term { background: #3a3a3d; color: #b9c2ff; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-mean-row .lhx-mean-term.is-word { background: #3a3a3d; color: #b9c2ff; }
 
 /* Key points (revise mode; prototype .keypoints). */
 .lhx-keypoints {
@@ -189,7 +196,7 @@
 .lhx-lbl-actions { display: flex; gap: 10px; margin-top: 14px; }
 .lhx-lbl-actions button { flex: 1; border: none; border-radius: 14px; font-family: inherit; font-weight: 900; font-size: 14px; padding: 12px; cursor: pointer; }
 .lhx-lbl-check { background: var(--lhx-green-btn); color: #fff; box-shadow: 0 4px 0 #0a5c2f; }
-.lhx-lbl-reset { background: var(--lhx-indigo-soft); color: var(--lhx-indigo2); }
+.lhx-lbl-reset { background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-lbl-reset { background: #3a3a3d; color: #b9c2ff; }
 .lhx-lbl-score { text-align: center; font-weight: 900; font-size: 14px; margin-top: 10px; }
 
@@ -225,7 +232,7 @@
   min-width: 40px; min-height: 40px;
 }
 .lhx-ws-word {
-  display: inline-block; background: var(--lhx-indigo-soft); color: var(--lhx-indigo2);
+  display: inline-block; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
   font-weight: 900; border-radius: 8px; padding: 3px 13px; margin-bottom: 7px; font-size: 18px;
 }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-ws-word { background: #3a3a3d; color: #b9c2ff; }
@@ -238,6 +245,9 @@
 .lhx-note-ol { list-style: decimal; }
 .lhx-note-ul { list-style: disc; }
 .lhx-note-table-wrap { overflow-x: auto; margin-bottom: 16px; border-radius: 14px; box-shadow: var(--lhx-shadow); }
+.lhx-note-table-box { margin-bottom: 16px; }
+.lhx-note-table-box > .lhx-note-table-wrap { margin-bottom: 0; }
+.lhx-note-table-hint { margin: 6px 2px 0; font-size: 12px; font-weight: 800; color: var(--lhx-muted); }
 .lhx-note-table { width: 100%; border-collapse: collapse; background: var(--lhx-card); font-size: 13.5px; }
 .lhx-note-table th { text-align: left; font-weight: 900; padding: 10px 12px; border-bottom: 2px solid var(--lhx-line); }
 .lhx-note-table td { padding: 9px 12px; border-bottom: 1px solid var(--lhx-line); font-weight: 600; }
@@ -298,7 +308,7 @@
   background: var(--lhx-indigo-soft); font-size: 18px;
 }
 .lhx-organ-pic img { width: 100%; height: 100%; object-fit: contain; }
-.lhx-organ-name { line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
+.lhx-organ-name { line-height: 1.25; min-width: 0; overflow-wrap: break-word; }
 
 .lhx-organ-backdrop {
   position: fixed; inset: 0; z-index: 60;
@@ -332,8 +342,12 @@
   .lhx-organ-grid--big .lhx-organ-chip { padding: 10px 8px; gap: 8px; }
   .lhx-organ-grid--big .lhx-organ-pic { width: 44px; height: 44px; }
 }
-@media (max-width: 350px) {
-  .lhx-organ-grid--big { grid-template-columns: minmax(0, 1fr); }
+/* The smallest phones: one card a row, so a name is not cut inside a word,
+   and a table keeps its room for words. */
+@media (max-width: 360px) {
+  .lhx-organ-grid { grid-template-columns: minmax(0, 1fr); }
+  .lhx-note-table th, .lhx-note-table td { padding: 8px 7px; }
+  .lhx-note-body .lhx-note-table { font-size: calc(12.5px * var(--rp-scale, 1)); }
 }
 
 @media (min-width: 700px) {
@@ -384,7 +398,22 @@
 }
 .lhx-end-quiz-title { font-size: 16px; font-weight: 900; margin-bottom: 4px; }
 .lhx-end-quiz-sub { font-size: 13px; color: var(--lhx-muted); margin: 0 0 12px; }
-.lhx-end-quiz .lhx-btn { text-decoration: none; }
+.lhx-end-quiz .lhx-btn { text-decoration: none; padding-block: 10px; line-height: 1.3; }
+
+/* First tries at the note's questions, with a way back to missed sections. */
+.lhx-first-try {
+  background: var(--lhx-card); border-radius: 18px; box-shadow: var(--lhx-shadow);
+  padding: 14px 16px; margin: 6px 0 12px;
+}
+.lhx-first-try-line { font-size: 15px; font-weight: 800; line-height: 1.4; margin: 0; }
+.lhx-first-try-sub { font-size: 13px; font-weight: 700; color: var(--lhx-muted); margin: 8px 0 2px; }
+.lhx-first-try-link {
+  display: block; width: 100%; min-height: 40px; padding: 8px 0; text-align: left;
+  background: none; border: 0; cursor: pointer; font-family: inherit;
+  font-size: 14px; font-weight: 800; line-height: 1.35;
+  color: var(--lhx-indigo-text); text-decoration: underline; text-underline-offset: 3px;
+}
+.lhx-note-done { color: var(--lhx-green-dark); font-weight: 900; }
 
 /* "Practice these later" — Revise's collapsed exercises. Quiet by
    design: revision is a reading pass, so this must not compete with
@@ -449,6 +478,11 @@
 .lhx-note-lock-plan-label { display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.75; }
 .lhx-note-lock-plan-price { display: block; font-size: 18px; font-weight: 900; }
 .lhx-note-lock-plan-period { display: block; font-size: 10px; opacity: 0.75; }
+.lhx-note-lock-back {
+  display: block; width: 100%; min-height: 44px; margin-top: 10px; padding: 10px;
+  background: none; border: 0; cursor: pointer; font: inherit; font-size: 13.5px; font-weight: 800;
+  color: var(--lhx-muted); text-decoration: underline; text-underline-offset: 3px;
+}
 
 /* ── Side panel on tablets and computers (NoteSidePanel) ──────────────
    The reader sits outside LearnerLayout, so the 250px gutter every .lhx
@@ -687,10 +721,11 @@
 .lhx-listen-toggle {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px;
   padding: 10px 14px; border-radius: 18px; text-align: left; cursor: pointer;
-  font: inherit; background: var(--lhx-card); color: var(--lhx-indigo2);
+  font: inherit; background: var(--lhx-card); color: var(--lhx-indigo-text);
   border: 2px solid var(--lhx-indigo2); box-shadow: 0 4px 14px rgba(43, 45, 81, 0.12);
   transition: background 0.2s, color 0.2s;
 }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-listen-switch:not(.is-on) .lhx-listen-toggle { color: #b9c2ff; border-color: #b9c2ff; }
 .lhx-listen-toggle .lhx-listen-icon {
   font-size: 24px; width: 46px; height: 46px; flex-shrink: 0;
   display: grid; place-items: center; border-radius: 50%;

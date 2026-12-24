@@ -68,6 +68,8 @@ function mount() {
       <Routes>
         <Route path="/games/duel/live" element={<DuelLive />} />
         <Route path="/games" element={<div>GAMES HUB</div>} />
+        <Route path="/games/duel" element={<div>RACE ZED</div>} />
+        <Route path="/games/bee" element={<div>SPELLING BEE</div>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -158,6 +160,51 @@ describe('DuelLive', () => {
   it('without a lobby count the search screen is unchanged', () => {
     mount()
     expect(screen.queryByText(/online/)).toBeNull()
+  })
+
+  it('after half a minute with nobody it offers other games, and keeps looking', () => {
+    vi.useFakeTimers()
+    mount()
+    act(() => { vi.advanceTimersByTime(29_000) })
+    expect(screen.queryByRole('button', { name: 'Race Zed instead' })).toBeNull()
+    act(() => { vi.advanceTimersByTime(2_000) })
+    expect(screen.getByRole('button', { name: 'Challenge a friend to Spelling Bee' })).toBeInTheDocument()
+    // Still in the queue: a match found now opens the race.
+    expect(svc.cancel).not.toHaveBeenCalled()
+    act(() => { svc.onMatched('m1') })
+    act(() => { svc.onMatchChange(MATCH) })
+    expect(screen.getByText('Brave Zebra')).toBeInTheDocument()
+  })
+
+  it('picking Race Zed leaves the queue and opens it', () => {
+    vi.useFakeTimers()
+    mount()
+    act(() => { vi.advanceTimersByTime(31_000) })
+    fireEvent.click(screen.getByRole('button', { name: 'Race Zed instead' }))
+    expect(screen.getByText('RACE ZED')).toBeInTheDocument()
+    expect(svc.cancel).toHaveBeenCalled()
+  })
+
+  it('offers no Spelling Bee to a grade it is not open for', () => {
+    mockProfile.grade = 6
+    vi.useFakeTimers()
+    mount()
+    act(() => { vi.advanceTimersByTime(31_000) })
+    expect(screen.getByRole('button', { name: 'Race Zed instead' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Spelling Bee/ })).toBeNull()
+  })
+
+  it('asks before leaving a race', () => {
+    vi.useFakeTimers()
+    mount()
+    act(() => { svc.onMatched('m1') })
+    act(() => { svc.onMatchChange(MATCH) })
+    for (let i = 0; i < 5; i += 1) act(() => { vi.advanceTimersByTime(1000) })
+    fireEvent.click(screen.getByRole('button', { name: 'Leave the race' }))
+    expect(screen.getByRole('alertdialog', { name: 'Leave this race?' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep racing' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(screen.getByText('6 × 7 = ?')).toBeInTheDocument()
   })
 
   it('cancelling the search leaves the queue', () => {

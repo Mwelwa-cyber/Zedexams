@@ -1,5 +1,5 @@
 // Learning preferences panel — /settings/learning: grade, the subjects to show
-// first, sound, and app language.
+// first, sound, and app language (only while there is more than one to pick).
 //
 // Only controls with something behind them are here. Quiz difficulty, default
 // quiz mode, timers, hints, read-aloud speeds and the rest used to be drawn
@@ -13,6 +13,7 @@ import { resolveSetupSubjects, togglePickedSubject } from '../../../shared/utils
 import { getGradeSubjects } from '../../../config/curriculum'
 import { GRADE_NUMBERS } from '../lib/learnerPrefs'
 import useAllSounds from '../lib/useAllSounds'
+import { CAN_CHOOSE_LANGUAGE } from '../../../i18n'
 
 export default function LearningPanel({ section }) {
   const { commit, profile, readProfile } = useSettingsSave()
@@ -63,15 +64,17 @@ export default function LearningPanel({ section }) {
         />
       </Section>
 
-      <Section title="App language" hint="The language of buttons, labels and menus.">
-        <div className="lset-toggle">
-          <div className="lset-toggle__text">
-            <p className="lset-toggle__title">Interface language</p>
-            <p className="lset-toggle__hint">Applies instantly across the app.</p>
+      {CAN_CHOOSE_LANGUAGE && (
+        <Section title="App language" hint="The language of buttons, labels and menus.">
+          <div className="lset-toggle">
+            <div className="lset-toggle__text">
+              <p className="lset-toggle__title">Interface language</p>
+              <p className="lset-toggle__hint">Applies instantly across the app.</p>
+            </div>
+            <LanguageToggle compact />
           </div>
-          <LanguageToggle compact />
-        </div>
-      </Section>
+        </Section>
+      )}
     </Panel>
   )
 }

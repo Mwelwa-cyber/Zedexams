@@ -532,7 +532,7 @@ describe('NumberTargetGame', () => {
       renderGame()
       startLevel('Start level 1')
       await playLevel()
-      await vi.waitFor(() => expect(screen.getByText('Score not saved — check your connection and play again.')).toBeInTheDocument())
+      await vi.waitFor(() => expect(screen.getByText('Score not saved. Check your connection and play again.')).toBeInTheDocument())
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
       })
@@ -616,7 +616,7 @@ describe('NumberTargetGame', () => {
       await playLevel()
       await vi.waitFor(() => expect(recordDailyPlay).toHaveBeenCalledWith({ gameId: GAME.id, dailyGameId: GAME.id }))
       expect(saveScore).not.toHaveBeenCalled()
-      await vi.waitFor(() => expect(screen.getByText(/Practice round: this one is for stars\..*Daily challenge done — 4-day streak!/)).toBeInTheDocument())
+      await vi.waitFor(() => expect(screen.getByText(/Practice round: this one is for stars\..*Daily challenge done\. Challenge days in a row: 4/)).toBeInTheDocument())
     } finally {
       vi.useRealTimers()
     }

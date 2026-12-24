@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
+import { getGradeSubjects } from '../../../config/curriculum'
 import { PLANS, PAYMENT_DETAILS } from '../../../engines/payment-engine/subscriptionConfig'
 import { captureReferralFromUrl } from '../../../utils/referrals'
 import { isNativePlatform } from '../../../utils/runtime'
@@ -26,13 +27,8 @@ const GRADE_PACKS = {
     eyebrow: 'Composite exam · End of Primary',
     monthlyPlanId: 'grade7_monthly',
     termlyPlanId: 'grade7_termly',
-    subjects: [
-      'English',
-      'Mathematics',
-      'Integrated Science',
-      'Social Studies',
-      'Zambian Languages',
-    ],
+    // The subjects a Grade 7 learner really finds in the app.
+    subjects: getGradeSubjects(7).map((s) => s.label),
     examMonth: 'October–November',
     available: true,
   },
@@ -55,49 +51,50 @@ const GRADE_PACKS = {
   },
 }
 
+// Only what is really there. scripts/test-plan-claims.mjs reads this page.
 const WHAT_YOU_GET = [
   {
     icon: '📖',
-    title: 'Topic-by-topic revision notes',
-    body: 'Condensed "must know" notes per syllabus topic. Mobile-readable — short paragraphs, clear headers, key definitions highlighted.',
+    title: 'Notes, right to the end',
+    body: 'Short notes for each topic, with pictures and quick checks. They read well on a phone.',
+  },
+  {
+    icon: '🔊',
+    title: 'Listen to notes',
+    body: 'Hear a note read aloud and follow the words on the screen.',
   },
   {
     icon: '📑',
-    title: 'Past papers with solutions',
-    body: 'Every ECZ past paper from the last 5 years, with step-by-step worked solutions — not just the answer, but how to get there.',
+    title: 'Past paper quizzes',
+    body: 'Real ECZ past papers turned into quizzes. Answer every question in each one and see what you got right and wrong.',
   },
   {
-    icon: '✏️',
-    title: 'Auto-marked practice quizzes',
-    body: '20 questions per topic, three difficulty levels (Recall · Apply · Stretch). Instant marking with explanations on every answer.',
-  },
-  {
-    icon: '🎯',
-    title: 'Exam strategy guide',
-    body: 'Time management, common traps, paper structure, and a day-before checklist for parents and learners — the practical stuff schools skip.',
+    icon: '⏱️',
+    title: 'Exam mode',
+    body: 'Do a whole paper against the clock, then see your score and the topics to work on.',
   },
 ]
 
 const FAQ = [
   {
     q: 'How do I pay?',
-    a: 'Pick a plan and pay through our secure checkout with Airtel Money, MTN MoMo, Zamtel or a card. Approve the prompt on your phone and your account unlocks instantly — no sending money to a number, no waiting. In the Android app, payment goes through Google Play.',
+    a: 'Pick a plan and pay through our secure checkout with Airtel Money, MTN MoMo or Zamtel. Approve the prompt on your phone and your account unlocks instantly — no sending money to a number, no waiting. In the Android app, payment goes through Google Play.',
   },
   {
     q: 'Is this all the subjects?',
-    a: 'Yes — every ECZ composite-exam subject is included. English, Maths, Science, Social Studies, and Zambian Languages are all in the pack at no extra cost.',
+    a: `One price opens every Grade 7 subject we have: ${getGradeSubjects(7).map((s) => s.label).join(', ')}. We are still adding notes and papers, so some subjects have more than others. Zambian Languages are not on ZedExams yet.`,
   },
   {
     q: 'What happens after 30 days?',
-    a: 'Your access expires unless you renew. We send a WhatsApp reminder before that happens, and you can renew from your account to keep going. There\'s no auto-renewal — you only pay for the periods you actually want.',
+    a: 'Your access ends unless you renew. ZedExams reminds you in the app before that happens. There is no auto-renewal, so you only pay for the time you want. Your scores and progress stay in your account.',
   },
   {
     q: 'Can multiple children share one account?',
-    a: 'For now each account is one learner. We\'re working on a Family pack (one payment, multiple learners) — message us on WhatsApp if you want first access when it launches.',
+    a: 'No. Each account is for one learner, so the scores and weak topics on it are really theirs.',
   },
   {
     q: 'My child uses a phone, not a laptop. Does it work?',
-    a: 'Yes — ZedExams is built mobile-first. Notes, quizzes, and past papers all work on any smartphone. Save the site to your home screen for one-tap access.',
+    a: 'Yes. Notes, quizzes and past papers all work on a phone. Save the site to the home screen to open it with one tap.',
   },
 ]
 
@@ -132,7 +129,7 @@ function ComingSoon({ pack }) {
     <div className="marketing-page min-h-screen theme-bg theme-text font-body">
       <SeoHelmet
         title={`${pack.title} — Coming soon`}
-        description={`The ${pack.title} is in production — message us on WhatsApp to be first in line when it launches.`}
+        description={`The ${pack.title} is not open yet. Message us on WhatsApp and we will tell you when it is.`}
         path={`/grade-${pack.grade}`}
       />
       <Section className="py-16">
@@ -142,9 +139,8 @@ function ComingSoon({ pack }) {
         </span>
         <h1 className="font-display font-black text-4xl sm:text-5xl mt-4 mb-3">{pack.title}</h1>
         <p className="text-lg theme-text-muted max-w-xl">
-          The {pack.title.toLowerCase()} is in production. Message us on WhatsApp and we'll let
-          you know the moment it launches — usually a 50% early-bird discount for the first
-          week.
+          We have not finished the {pack.title} yet. Message us on WhatsApp and we will tell
+          you when it opens.
         </p>
         <a
           href={`https://wa.me/${PAYMENT_DETAILS.contact.whatsapp.replace(/[^\d]/g, '')}?text=${encodeURIComponent(`Hi! Please let me know when the ${pack.title} launches.`)}`}
@@ -210,7 +206,7 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
     <>
       <SeoHelmet
         title={`${pack.title} — K${monthly.priceZMW}/month`}
-        description={`Grade ${pack.grade} ECZ revision pack — notes, past papers, practice quizzes & exam strategy. Pay K${monthly.priceZMW} by Mobile Money or card — unlocks instantly.`}
+        description={`Grade ${pack.grade} ECZ revision pack — notes, past paper quizzes, exam mode and practice quizzes. Pay K${monthly.priceZMW} by mobile money and it opens straight away.`}
         path={`/grade-${pack.grade}`}
       />
       <div className="marketing-page min-h-screen theme-bg theme-text font-body">
@@ -234,9 +230,8 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
             {pack.title}
           </h1>
           <p className="text-lg theme-text-muted max-w-2xl mb-8">
-            Everything your Grade {pack.grade} needs to walk into the {pack.examMonth} ECZ exam ready:
-            condensed notes, past papers with worked solutions, auto-marked quizzes, and an exam
-            strategy guide. Built by Zambian teachers, syllabus-aligned, mobile-first.
+            Get ready for the {pack.examMonth} ECZ exam: notes for each topic, past papers you can
+            take as quizzes, and exam mode with a clock. It all works on a phone.
           </p>
 
           {/* Price cards */}
@@ -268,15 +263,15 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
                     </span>
                     <p className="text-xs uppercase tracking-wider text-white/70 font-bold">{termly.tagline}</p>
                     <p className="text-4xl font-black mt-1">K{termly.priceZMW}<span className="text-base font-bold text-white/70"> / 90 days</span></p>
-                    <p className="text-sm text-white/80 mt-2">Locks in the full exam run-up. Best for parents who want to pay once and forget.</p>
-                    <Button variant="primary" size="lg" fullWidth className="mt-4 bg-white !text-[#0B1A2C] hover:bg-white" onClick={() => handleStart(pack.termlyPlanId)}>
+                    <p className="text-sm text-white/80 mt-2">One payment covers 90 days.</p>
+                    <Button variant="primary" size="lg" fullWidth className="mt-4" onClick={() => handleStart(pack.termlyPlanId)}>
                       Get the term · K{termly.priceZMW}
                     </Button>
                   </div>
                 )}
               </div>
               <p className="text-xs theme-text-muted mt-4 text-center">
-                Airtel Money, MTN MoMo, Zamtel or card · Approve on your phone · Unlocks instantly
+                Airtel Money, MTN MoMo or Zamtel · Approve on your phone · Unlocks instantly
               </p>
             </>
           )}
@@ -287,8 +282,8 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
           <h2 className="font-display font-black text-3xl sm:text-4xl mb-2">What's inside</h2>
           <p className="theme-text-muted mb-8 max-w-xl">
             {native
-              ? 'Four things, all included — no add-ons, no upsells.'
-              : `Four things, all included at the K${monthly.priceZMW} price — no add-ons, no upsells.`}
+              ? 'One plan opens all of this, and every quiz and game too.'
+              : `K${monthly.priceZMW} opens all of this, and every quiz and game too.`}
           </p>
           <div className="grid sm:grid-cols-2 gap-4">
             {WHAT_YOU_GET.map((item) => (
@@ -303,8 +298,8 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
 
         {/* Subjects covered */}
         <Section className="py-12">
-          <h2 className="font-display font-black text-3xl sm:text-4xl mb-2">Every subject covered</h2>
-          <p className="theme-text-muted mb-6">All {pack.subjects.length} ECZ composite-exam subjects in one pack.</p>
+          <h2 className="font-display font-black text-3xl sm:text-4xl mb-2">Grade {pack.grade} subjects</h2>
+          <p className="theme-text-muted mb-6">All in one pack. We keep adding notes and papers.</p>
           <div className="flex flex-wrap gap-2">
             {pack.subjects.map((subject) => (
               <span key={subject} className="inline-flex items-center gap-1.5 theme-card border-2 theme-border rounded-full px-4 py-2 text-sm font-bold theme-text">
@@ -326,7 +321,7 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
                 ]
               : [
                   { n: 1, h: 'Pick a plan', b: termly ? `K${monthly.priceZMW} monthly or K${termly.priceZMW} for a whole term.` : `K${monthly.priceZMW} for 30 days.` },
-                  { n: 2, h: 'Enter your number', b: 'Pay in our secure checkout with Airtel Money, MTN MoMo or Zamtel, or use a card.' },
+                  { n: 2, h: 'Enter your number', b: 'Pay in our secure checkout with Airtel Money, MTN MoMo or Zamtel.' },
                   { n: 3, h: 'Approve on your phone', b: 'Enter your PIN on the prompt your network sends. There is no number to send money to.' },
                   { n: 4, h: 'Start studying', b: 'The pack unlocks as soon as the payment goes through.' },
                 ]
@@ -368,10 +363,10 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
             <h3 className="font-display font-black text-3xl mb-2">Ready to start?</h3>
             <p className="text-white/80 mb-6 max-w-md mx-auto">
               {native
-                ? 'Unlimited access while you’re subscribed — billed securely through Google Play.'
-                : `K${monthly.priceZMW}, paid once, 30 days of unlimited access. No card needed.`}
+                ? 'Everything stays open while you’re subscribed — billed securely through Google Play.'
+                : `K${monthly.priceZMW}, paid once, 30 days with everything open. Pay by mobile money.`}
             </p>
-            <Button variant="primary" size="lg" className="bg-[#F4E4BC] !text-[#0B1A2C] hover:bg-white" onClick={() => handleStart(pack.monthlyPlanId)}>
+            <Button variant="primary" size="lg" onClick={() => handleStart(pack.monthlyPlanId)}>
               {native ? 'Get started' : `Get the ${pack.title} → K${monthly.priceZMW}`}
             </Button>
           </div>

@@ -7,7 +7,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('../../../contexts/PlatformSettingsContext', () => ({
@@ -29,7 +29,10 @@ const section = { id: 'help', label: 'Help & Support' }
 function mount() {
   return render(
     <MemoryRouter>
-      <HelpPanel section={section} />
+      <Routes>
+        <Route path="/" element={<HelpPanel section={section} />} />
+        <Route path="/my-subscription" element={<div>PLAN ROUTE</div>} />
+      </Routes>
     </MemoryRouter>,
   )
 }
@@ -87,6 +90,19 @@ describe('HelpPanel', () => {
     mount()
     const row = screen.getByRole('link', { name: /Rate us on Google Play/ })
     expect(row).toHaveAttribute('href', expect.stringContaining('com.zedexams.android'))
+  })
+
+  it('sends a signed-in learner to their own plan, not to the public pricing page', () => {
+    mount()
+    expect(screen.queryByText(/pricing/i)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /My plan/ }))
+    expect(screen.getByText('PLAN ROUTE')).toBeInTheDocument()
+  })
+
+  it('names the settings rows by the words on the Settings page', () => {
+    const text = FAQS.map((f) => f.a).join(' ')
+    expect(text).toContain('Settings → My plan')
+    expect(text).toContain('Settings → Grade & subjects')
   })
 
   it('opens the contact dialog from Message support', () => {

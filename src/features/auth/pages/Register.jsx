@@ -110,6 +110,13 @@ function releaseAgeLockForNextLearner() {
   releaseAgeGateDevice().catch(() => null)
 }
 
+/** Leave for the email check, saying so if the email did not go out. */
+function goToEmailCheck(navigate, sendFailed) {
+  navigate('/verify-email', sendFailed
+    ? { replace: true, state: { verificationSendFailed: true } }
+    : { replace: true })
+}
+
 export default function Register() {
   const { register, loginWithGoogle, ensureUserProfile, authReady, currentUser } = useAuth()
   const navigate     = useNavigate()
@@ -199,7 +206,12 @@ export default function Register() {
   // the age question gets, because the guardian screen is counted for every
   // learner. A bar that grew a step once a child answered "2014" would be a
   // hint about what that answer led to.
+  //
+  // An email sign-up also has to open the link we email before the app lets
+  // them in, so that check is counted. A Google account is already checked;
+  // the count drops by one as soon as we know that is what they used.
   const flowSteps = stepsForRole(form.role)
+  const emailCheckSteps = flow.provider === 'google' ? 0 : 1
   const stepIndex = Math.max(0, flowSteps.indexOf(step))
 
   // Keep the URL honest about where the user actually is. `replace` so the
@@ -426,20 +438,21 @@ export default function Register() {
       // populates it on its own).
       ensureUserProfile(cred.user).catch(() => null)
       if (isLearner) releaseAgeLockForNextLearner()
+      const verificationSendFailed = cred?.verificationEmailSent === false
 
       if (isLearner && flow.isMinor) {
         // The guardian hand-off comes before the verification page. The
         // account exists and works in limited mode either way, but this is
         // the one moment the learner is still in front of the form and can
         // type an address they actually know.
-        advance({ accountCreated: true, provider: 'email' }, STEP.GUARDIAN)
+        advance({ accountCreated: true, provider: 'email', verificationSendFailed }, STEP.GUARDIAN)
         return
       }
       clearSignupFlow()
       // A fresh email/password signup is always unverified at this instant —
       // the dashboard is gated behind verification, so land directly on the
       // verification page.
-      navigate('/verify-email', { replace: true })
+      goToEmailCheck(navigate, verificationSendFailed)
     } catch (err) {
       // Never echo a raw Firebase message to the learner — map the code, and
       // fall back to calm generic copy when it's unmapped.
@@ -458,10 +471,10 @@ export default function Register() {
    * which stays locked for its 24 hours.
    */
   const finishSignup = useCallback(() => {
-    const viaGoogle = flow.provider === 'google'
     clearSignupFlow()
-    navigate(viaGoogle ? '/' : '/verify-email', { replace: true })
-  }, [flow.provider, navigate])
+    if (flow.provider === 'google') navigate('/', { replace: true })
+    else goToEmailCheck(navigate, flow.verificationSendFailed === true)
+  }, [flow.provider, flow.verificationSendFailed, navigate])
 
   return (
     <AuthShell
@@ -475,7 +488,7 @@ export default function Register() {
         noIndex
       />
 
-        <SignupProgress index={stepIndex} total={flowSteps.length} />
+        <SignupProgress index={stepIndex} total={flowSteps.length + emailCheckSteps} />
 
         {/* ── Step: role select ─────────────────────────────────────────
             No date of birth here and no sign-up buttons here. Both moved
@@ -577,6 +590,7 @@ export default function Register() {
             <GuardianConsentSent
               guardianContact={flow.guardianContact || flow.guardianEmail}
               channel={flow.guardianChannel}
+              emailCheckNext={flow.provider !== 'google'}
               onContinue={finishSignup}
               // Where a wrong number is caught. It returns to the contact
               // screen rather than to a support form, because the fix is
@@ -588,6 +602,7 @@ export default function Register() {
           ) : (
             <GuardianConsentStep
               childName={form.displayName}
+              emailCheckNext={flow.provider !== 'google'}
               onSent={({ guardianContact, channel }) => setFlow(writeSignupFlow({
                 guardianContact, guardianChannel: channel,
               }))}
@@ -719,6 +734,7 @@ export default function Register() {
             autoCapitalize="none"
             icon="✉"
             error={fieldErrors.email}
+            hint="Use an email you can open now. We send it a link to check it is yours. No email? Use Google above."
           />
 
           <div>
@@ -833,7 +849,7 @@ function RoleCard({ active, onClick, emoji, name, hint }) {
   )
 }
 
-function Field({ label, id, icon, type = 'text', error, ...rest }) {
+function Field({ label, id, icon, type = 'text', error, hint, ...rest }) {
   return (
     <div>
       <label htmlFor={id} className={AUTH_LABEL_CLASS}>{label}</label>
@@ -844,7 +860,7 @@ function Field({ label, id, icon, type = 'text', error, ...rest }) {
           type={type}
           required
           aria-invalid={error ? 'true' : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
           className={`${INPUT_CLASS} ${icon ? 'pr-11' : ''} ${error ? '!border-red-500' : ''}`}
           {...rest}
         />
@@ -856,6 +872,9 @@ function Field({ label, id, icon, type = 'text', error, ...rest }) {
       </div>
       {error && (
         <p id={`${id}-error`} className="text-red-600 text-[11.5px] mt-1">{error}</p>
+      )}
+      {hint && (
+        <p id={`${id}-hint`} className="text-[12px] text-[color:var(--text-muted)] mt-1 leading-[1.45]">{hint}</p>
       )}
     </div>
   )

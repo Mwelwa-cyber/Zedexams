@@ -89,11 +89,13 @@ export const CONTACT_REJECTION = Object.freeze({
 /**
  * What a child reads for each refusal. Grade 4–9 reading level, and each one
  * says what to do next — "invalid" on its own is a dead end for someone who
- * is trying to get it right.
+ * is trying to get it right. The words name only what the box takes: sign-up
+ * offers email alone (OFFERED_CONTACT_CHANNELS), so asking for "a number" here
+ * sent a child to type one the next line refused.
  */
 export const CONTACT_REJECTION_MESSAGE = Object.freeze({
   [CONTACT_REJECTION.EMPTY]:
-    "Type your grown-up's number or email so we can reach them.",
+    "Type your grown-up's email so we can reach them.",
   [CONTACT_REJECTION.BAD_EMAIL]:
     "That doesn't look like an email address. It should look like name@example.com.",
   [CONTACT_REJECTION.BAD_PHONE]:
@@ -101,7 +103,7 @@ export const CONTACT_REJECTION_MESSAGE = Object.freeze({
   [CONTACT_REJECTION.OWN_CONTACT]:
     'This is your own contact. Use a grown-up\'s one — a parent, guardian, or another grown-up who looks after you.',
   [CONTACT_REJECTION.LEARNER_ACCOUNT]:
-    'Someone already learns on ZedExams with this contact. Use a grown-up\'s own number or email instead.',
+    'Someone already learns on ZedExams with this contact. Use a grown-up\'s own email instead.',
 })
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -176,7 +178,12 @@ export function displayContact({ channel, value }) {
 export function normalizeGuardianContact({ contact, channel } = {}) {
   const wanted = MESSAGING_CHANNELS.includes(channel) ? channel : DEFAULT_CONTACT_CHANNEL
   const raw = String(contact == null ? '' : contact).trim()
-  if (!raw) return refusal(CONTACT_REJECTION.EMPTY)
+  if (!raw) {
+    // An older app build may still offer WhatsApp, and its box takes a number.
+    return wanted === CONTACT_CHANNEL.WHATSAPP
+      ? { ok: false, reason: CONTACT_REJECTION.EMPTY, message: "Type your grown-up's phone number so we can reach them." }
+      : refusal(CONTACT_REJECTION.EMPTY)
+  }
 
   if (wanted === CONTACT_CHANNEL.EMAIL) {
     const value = raw.slice(0, 254)

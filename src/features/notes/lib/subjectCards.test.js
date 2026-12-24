@@ -4,7 +4,7 @@
 // "N/M completed" count, and the download card's line and ring.
 
 import assert from 'node:assert/strict'
-import { comingSoonSubjects, offlineSummary, subjectCardTone, subjectCompleted, subjectKeyOf } from './subjectCards.js'
+import { comingSoonSubjects, offlineMegabytes, offlineSummary, subjectCardTone, subjectCompleted, subjectKeyOf } from './subjectCards.js'
 import { getGradeSubjects } from '../../../config/curriculum.js'
 
 let pass = 0
@@ -67,7 +67,31 @@ test('while saving, the line and the ring follow the download', () => {
   assert.equal(s.line, 'Saving 3 of 12 notes…')
   assert.equal(s.fill, 0.25)
   assert.equal(s.busy, true)
-  assert.equal(offlineSummary({ saved: 12, total: 12, saving: 'done' }).complete, true)
+})
+
+test('the line says about how much data the rest will use, and nothing once all is saved', () => {
+  assert.equal(offlineSummary({ saved: 0, total: 12, megabytes: 3 }).line, '12 notes · read them without data · about 3 MB')
+  assert.equal(offlineSummary({ saved: 3, total: 12, megabytes: 2 }).line, '3 of 12 notes saved on this device · about 2 MB left')
+  assert.equal(offlineSummary({ saved: 12, total: 12, megabytes: 2 }).line, 'Available offline · all 12 notes')
+  assert.equal(offlineMegabytes(Array.from({ length: 105 }, () => ({ pictures: 4.45 }))), 25)
+  assert.equal(offlineMegabytes([{ pictures: 0 }]), 1)
+  assert.equal(offlineMegabytes([]), 0)
+  assert.equal(offlineMegabytes([{ id: 'no-count' }]), 0)
+})
+
+test('the Android app counts only the words it downloads, and does not promise every picture', () => {
+  const grade = Array.from({ length: 105 }, () => ({ pictures: 4.45 }))
+  assert.equal(offlineMegabytes(grade, { withPictures: false }), 2)
+  const all = offlineSummary({ saved: 12, total: 12, picturesInApp: true })
+  assert.equal(all.line, 'All 12 notes saved. Some newer pictures still need internet.')
+  assert.equal(all.complete, true)
+})
+
+test('a run that could not save everything says so', () => {
+  const s = offlineSummary({ saved: 7, total: 12, failed: 5, megabytes: 2 })
+  assert.equal(s.line, '7 of 12 notes saved. The rest did not save. Check your internet and tap to try again.')
+  assert.equal(s.complete, false)
+  assert.equal(offlineSummary({ saved: 12, total: 12, failed: 1 }).complete, true)
 })
 
 test('subjects with no notes come back in the grade order, to show as coming soon', () => {

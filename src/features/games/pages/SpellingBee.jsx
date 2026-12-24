@@ -23,6 +23,7 @@ import '../gamesProto.css'
 import '../spellingBee.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import BackToGames from '../components/BackToGames'
 import {
   declineBeeChallenge, findBeeFriend, loadBeeChallenge, loadBeeHome, sendBeeChallenge,
 } from '../services/spellingBeeService'
@@ -53,7 +54,7 @@ function Problem({ text, back = true }) {
   return (
     <div className="bee-card bee-centre" role="alert">
       <p className="bee-sub">{text}</p>
-      {back && <Link to="/games" className="lhx-btn lhx-btn-primary lhx-btn-block">Back to games</Link>}
+      {back && <BackToGames className="lhx-btn lhx-btn-primary lhx-btn-block" />}
     </div>
   )
 }
@@ -343,7 +344,7 @@ function Waiting({ view }) {
         <p className="bee-sub">{view.theirName} has until <b>{formatBeeTime(view.expiresAtMs)}</b>. We will tell you when the result is in.</p>
       </div>
       <MissedWords view={view} />
-      <Link to="/games" className="bee-btn-quiet">Back to games</Link>
+      <BackToGames className="bee-btn-quiet" />
     </>
   )
 }
@@ -407,7 +408,7 @@ function Result({ view }) {
       </button>
       <div className="bee-two">
         <Link to="/games/bee" className="bee-btn-quiet">New challenge</Link>
-        <Link to="/games" className="bee-btn-quiet">Back to games</Link>
+        <BackToGames className="bee-btn-quiet" />
       </div>
       <Link to="/games/leaderboard" className="bee-link">See the leaderboard</Link>
     </>
@@ -430,7 +431,7 @@ function Closed({ view }) {
       </div>
       <MissedWords view={view} />
       <Link to="/games/bee" className="lhx-btn lhx-btn-primary lhx-btn-block">Spelling Bee</Link>
-      <Link to="/games" className="bee-btn-quiet">Back to games</Link>
+      <BackToGames className="bee-btn-quiet" />
     </>
   )
 }

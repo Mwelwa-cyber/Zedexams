@@ -332,6 +332,32 @@ for (const [look, palette] of [
 
 assert.deepEqual(failures, [], `\n  ${failures.join('\n  ')}\n`)
 
+/* ── 3b. The fill indigo is not an ink ─────────────────────────────────── */
+
+/**
+ * `--lhx-indigo2` is a FILL with no Night value: as words it is about 2.4:1 on
+ * a dark card, which is how the exam dates and times became unreadable at
+ * night. Words use `--lhx-indigo-text`, which has one. The same goes for the
+ * literal it was once written as.
+ */
+for (const file of [
+  'src/shared/styles/learnerTheme.css',
+  'src/shared/styles/zStudyChrome.css',
+  'src/features/learnerHome/zStudyHome.css',
+]) {
+  const text = readFileSync(resolve(root, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const bad = [...text.matchAll(/(?<![-\w])color:\s*(?:var\(--lhx-indigo2\)|#5b63dd)/g)]
+  assert.equal(bad.length, 0, `${file}: write words in --lhx-indigo-text, not --lhx-indigo2`)
+}
+const nightCard = resolveToken(NIGHT, '--lhx-card')
+assert.ok(contrast(resolveToken(NIGHT, '--lhx-indigo2'), nightCard, nightCard) < BODY, '--lhx-indigo2 now passes as Night ink; this rule can go')
+
+/** Loading blocks take the page's own colours, not the reading theme's. */
+for (const [look, palette] of [['light', DAY], ['Night', NIGHT]]) {
+  assert.ok(palette['--skeleton-base'] && palette['--skeleton-hi'], `lhx ${look} must set --skeleton-base and --skeleton-hi`)
+}
+assert.notEqual(DAY['--skeleton-base'], NIGHT['--skeleton-base'], 'the loading blocks need their own Night colour')
+
 /* ── 4. Prove the gate can fail ───────────────────────────────────────── */
 
 /**

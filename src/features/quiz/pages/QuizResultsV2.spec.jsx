@@ -216,7 +216,7 @@ describe('QuizResultsV2 — up next', () => {
     fireEvent.click(screen.getByRole('button', { name: /read the note/i }))
     expect(mockNavigate).toHaveBeenLastCalledWith('/notes/n1')
     fireEvent.click(screen.getByRole('button', { name: /practise past-paper questions/i }))
-    expect(mockNavigate).toHaveBeenLastCalledWith('/topics/7/mathematics/fractions')
+    expect(mockNavigate).toHaveBeenLastCalledWith('/take-quiz?subject=mathematics&topic=fractions')
   })
 
   it('offers the topic quiz alone when there is no note on the topic', async () => {

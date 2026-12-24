@@ -214,3 +214,29 @@ export function ExitSheet({ answered, total, onStay, onSwitchToPractice, onLeave
     </Sheet>
   )
 }
+
+/**
+ * The cover's question before practice closes an exam still running on the
+ * paper. The server keeps one run per paper, so the exam would end unmarked.
+ */
+export function EndExamSheet({ answered, total, minutesLeft, onCarryOn, onPractise, onClose }) {
+  return (
+    <Sheet title="End your exam?" onClose={onClose}>
+      <h2>End your exam?</h2>
+      <p className="pq-lede">Your exam on this paper is still running. If you start practice, the exam ends and you get no score.</p>
+      <div className="pq-warn is-danger">
+        <IconWarn size={19} />
+        <p>
+          {'You have answered '}
+          <b>{`${answered} of ${total}`}</b>
+          {' questions and have '}
+          <b>{`${minutesLeft} ${minutesLeft === 1 ? 'minute' : 'minutes'}`}</b>
+          {' left.'}
+        </p>
+      </div>
+      <button type="button" className="pq-cta is-secondary" onClick={onCarryOn}>Carry on the exam</button>
+      <div className="pq-stack" />
+      <button type="button" className="pq-cta is-quiet is-danger" onClick={onPractise}>End the exam and practise</button>
+    </Sheet>
+  )
+}

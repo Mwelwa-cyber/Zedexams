@@ -1,10 +1,11 @@
 /*
  * Daily Quiz ("dq") — the five-a-day runner, board and archive.
  *
- * Scoped under `.dq` so nothing leaks. Every colour comes from the learner
- * design system's `--lhx-*` tokens rather than a literal, which is what makes
- * this surface follow Night mode without a second palette to keep in step —
- * the runner is mounted inside `.lhx`, so the tokens resolve.
+ * Scoped under `.dq`. The page's surfaces and ink are the learner design
+ * system's `--lhx-*` tokens, so they follow Night. The right / wrong / note
+ * colours have no learner token, so they are the `--dq-*` ones declared here,
+ * with their Night values at the foot. Both pages sit inside `.lhx`: the
+ * leaderboard in the learner shell, the runner in its own `lhx lhx-bare`.
  *
  * The one thing this file deliberately does NOT contain is a countdown or a
  * progress clock. Elapsed time is recorded server-side as the leaderboard
@@ -12,11 +13,28 @@
  */
 
 .dq {
+  --dq-ok: #1faa6c;
+  --dq-ok-soft: #eaf7f0;
+  --dq-ok-line: #cfeadd;
+  --dq-ok-ink: #12734a;
+  --dq-bad: #d93a3a;
+  --dq-bad-soft: #fdeceb;
+  --dq-bad-line: #f6d4d2;
+  --dq-bad-ink: #a02a2a;
+  --dq-note-soft: #fff5e6;
+  --dq-note-line: #f2dfae;
+  --dq-note-ink: #7a5600;
+  width: 100%;
   max-width: 560px;
   margin: 0 auto;
   padding: 0 0 32px;
   color: var(--lhx-ink, #2b2d51);
 }
+/* The runner has no bottom bar to leave room for. */
+.lhx-page.dq-page { padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+.dq-back { margin-bottom: 14px; }
+.dq-title { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -0.01em; }
+.dq-title-sub { margin: 3px 0 14px; font-size: 14px; font-weight: 700; color: var(--lhx-muted, #5f6592); }
 
 /* ── progress pips ────────────────────────────────────────────────── */
 .dq-pips { display: flex; gap: 5px; margin: 0 0 14px; }
@@ -28,8 +46,8 @@
   transition: background .18s ease;
 }
 .dq-pip.is-on   { background: var(--lhx-indigo2, #5158d0); }
-.dq-pip.is-good { background: var(--lhx-ok, #1faa6c); }
-.dq-pip.is-bad  { background: var(--lhx-danger, #d93a3a); }
+.dq-pip.is-good { background: var(--dq-ok); }
+.dq-pip.is-bad  { background: var(--dq-bad); }
 
 /* ── the question card ────────────────────────────────────────────── */
 .dq-card {
@@ -38,17 +56,17 @@
   padding: 16px;
   margin-bottom: 10px;
 }
-.dq-qhead { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.dq-qhead { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .dq-subject {
   background: var(--lhx-indigo-soft, #ececfb);
-  color: var(--lhx-indigo2, #5158d0);
+  color: var(--lhx-indigo-text, #5158d0);
   border-radius: 8px;
   padding: 4px 9px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 900;
   letter-spacing: .02em;
 }
-.dq-qnum { margin-left: auto; font-size: 11.5px; color: var(--lhx-muted, #8a8fb5); font-weight: 800; }
+.dq-qnum { margin-left: auto; font-size: 11.5px; color: var(--lhx-muted, #5f6592); font-weight: 800; }
 /* The speaker button (SoundToggle): a 36px circle beside the question count,
    big enough to hit with a thumb without crowding the header. */
 .dq-sound {
@@ -60,12 +78,12 @@
   border-radius: 999px;
   border: 2px solid var(--lhx-line, #e4e7fb);
   background: var(--lhx-card, #fff);
-  color: var(--lhx-indigo2, #5158d0);
+  color: var(--lhx-indigo-text, #5158d0);
   cursor: pointer;
 }
-.dq-sound[aria-pressed="true"] { color: var(--lhx-muted, #8a8fb5); }
+.dq-sound[aria-pressed="true"] { color: var(--lhx-muted, #5f6592); }
 .dq-sound:focus-visible { outline: 3px solid var(--lhx-indigo2, #5158d0); outline-offset: 2px; }
-.dq-source { margin: -4px 0 8px; font-size: 11.5px; font-weight: 800; color: var(--lhx-muted, #8a8fb5); }
+.dq-source { margin: -4px 0 8px; font-size: 11.5px; font-weight: 800; color: var(--lhx-muted, #5f6592); }
 .dq-stem { font-size: 16px; font-weight: 800; line-height: 1.42; }
 
 /* ── options ──────────────────────────────────────────────────────── */
@@ -99,15 +117,15 @@
   place-items: center;
   font-size: 12px;
   background: var(--lhx-bg, #edeffd);
-  color: var(--lhx-muted, #8a8fb5);
+  color: var(--lhx-muted, #5f6592);
 }
 /* `min-width: 0` is what lets a long option wrap instead of forcing the flex
    row wider than the card — a flex item's default min-width is its content. */
 .dq-opt-text { flex: 1 1 auto; min-width: 0; }
-.dq-opt.is-correct { border-color: var(--lhx-ok, #1faa6c); background: var(--lhx-ok-soft, #eaf7f0); }
-.dq-opt.is-correct .dq-opt-letter { background: var(--lhx-ok, #1faa6c); color: #fff; }
-.dq-opt.is-wrong { border-color: var(--lhx-danger, #d93a3a); background: var(--lhx-danger-soft, #fdeceb); }
-.dq-opt.is-wrong .dq-opt-letter { background: var(--lhx-danger, #d93a3a); color: #fff; }
+.dq-opt.is-correct { border-color: var(--dq-ok); background: var(--dq-ok-soft); }
+.dq-opt.is-correct .dq-opt-letter { background: var(--dq-ok); color: #fff; }
+.dq-opt.is-wrong { border-color: var(--dq-bad); background: var(--dq-bad-soft); }
+.dq-opt.is-wrong .dq-opt-letter { background: var(--dq-bad); color: #fff; }
 .dq-opt[disabled] { cursor: default; }
 /* Dim only the options that were neither chosen nor correct, so the two
    that carry the lesson stay at full contrast after the answer lands. */
@@ -119,8 +137,8 @@
 /* The reaction character (Zed, Chipo or Madam Mwila) sits at the start of the verdict. */
 .dq-fb-char { float: left; width: 72px; height: 72px; margin: -6px 8px 2px -6px; }
 .dq-fb::after { content: ''; display: block; clear: both; }
-.dq-fb.is-correct { background: var(--lhx-ok-soft, #eaf7f0); border: 1px solid #cfeadd; color: #12734a; }
-.dq-fb.is-wrong { background: var(--lhx-danger-soft, #fdeceb); border: 1px solid #f6d4d2; color: #a02a2a; }
+.dq-fb.is-correct { background: var(--dq-ok-soft); border: 1px solid var(--dq-ok-line); color: var(--dq-ok-ink); }
+.dq-fb.is-wrong { background: var(--dq-bad-soft); border: 1px solid var(--dq-bad-line); color: var(--dq-bad-ink); }
 
 /* ── buttons ──────────────────────────────────────────────────────── */
 .dq-btn {
@@ -134,11 +152,13 @@
   cursor: pointer;
   margin-top: 10px;
 }
+/* The Send to my parent link is a .dq-btn too, but an anchor. */
+a.dq-btn { display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; }
 .dq-btn-primary { background: linear-gradient(180deg, #ff7a4d, #f4592c); color: #fff; }
 .dq-btn-indigo { background: var(--lhx-indigo2, #5158d0); color: #fff; }
 .dq-btn-ghost {
   background: var(--lhx-card, #fff);
-  color: var(--lhx-indigo2, #5158d0);
+  color: var(--lhx-indigo-text, #5158d0);
   border: 2px solid var(--lhx-line, #e4e7fb);
 }
 .dq-btn[disabled] { opacity: .6; cursor: default; }
@@ -153,21 +173,21 @@
 }
 .dq-hero.is-done { background: linear-gradient(150deg, #1faa6c, #17925c); }
 .dq-hero-kicker {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: .09em;
   text-transform: uppercase;
   opacity: .85;
 }
-.dq-hero h1 { margin: 6px 0 4px; font-size: 20px; }
+.dq-hero h1 { margin: 6px 0 4px; font-size: 20px; font-weight: 800; }
 .dq-hero p { margin: 0; font-size: 13px; opacity: .92; line-height: 1.5; }
 
 /* The practice banner. Deliberately loud: a practice set that looks ranked
    is worse than no quiz, because the child plays it believing it counts. */
 .dq-practice-note {
-  background: var(--lhx-warn-soft, #fff5e6);
-  border: 1px solid #f2dfae;
-  color: #8a6100;
+  background: var(--dq-note-soft);
+  border: 1px solid var(--dq-note-line);
+  color: var(--dq-note-ink);
   border-radius: 14px;
   padding: 12px 14px;
   font-size: 12.8px;
@@ -179,13 +199,14 @@
 /* ── results ──────────────────────────────────────────────────────── */
 .dq-result { text-align: center; padding: 16px 6px; }
 .dq-result-emoji { font-size: 46px; line-height: 1; }
-.dq-result h2 { margin: 10px 0 4px; font-size: 24px; }
-.dq-result p { margin: 0; color: var(--lhx-muted, #8a8fb5); font-size: 13.5px; }
+/* The headline is the page's h1. */
+.dq-result h1 { margin: 10px 0 4px; font-size: 24px; font-weight: 800; }
+.dq-result p { margin: 0; color: var(--lhx-muted, #5f6592); font-size: 13.5px; }
 .dq-badge {
   display: inline-block;
-  background: var(--lhx-gold-soft, #fff6e0);
-  color: #8a6100;
-  border: 1px solid #f2dfae;
+  background: var(--dq-note-soft);
+  color: var(--dq-note-ink);
+  border: 1px solid var(--dq-note-line);
   border-radius: 999px;
   padding: 6px 13px;
   font-size: 11.5px;
@@ -202,16 +223,25 @@
   line-height: 1.45;
 }
 .dq-review-row:last-child { border-bottom: none; }
+.dq-practise {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--lhx-link, #5a61c9);
+  text-decoration: underline;
+}
 /* "Answer: 700₈" is one sentence, so the answer stays inline even when the
    stored value renders as a paragraph. */
 .dq-answer { display: inline; font-weight: 800; }
 .dq-answer p { display: inline; margin: 0; }
 .dq-kicker {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: .09em;
   text-transform: uppercase;
-  color: var(--lhx-muted, #8a8fb5);
+  color: var(--lhx-muted, #5f6592);
   margin-bottom: 8px;
 }
 
@@ -225,9 +255,9 @@
   font-size: 13.5px;
 }
 .dq-lb-row:last-child { border-bottom: none; }
-.dq-lb-pos { width: 26px; font-weight: 900; color: var(--lhx-muted, #8a8fb5); font-size: 12.5px; }
+.dq-lb-pos { width: 26px; font-weight: 900; color: var(--lhx-muted, #5f6592); font-size: 12.5px; }
 .dq-lb-name { font-weight: 800; }
-.dq-lb-points { margin-left: auto; font-weight: 900; color: var(--lhx-indigo2, #5158d0); }
+.dq-lb-points { margin-left: auto; font-weight: 900; color: var(--lhx-indigo-text, #5158d0); }
 .dq-lb-row.is-viewer {
   background: var(--lhx-indigo-soft, #ececfb);
   border-radius: 11px;
@@ -245,10 +275,25 @@
   text-align: center;
 }
 .dq-stat-v { font-size: 20px; font-weight: 900; }
-.dq-stat-l { font-size: 10.5px; color: var(--lhx-muted, #8a8fb5); font-weight: 800; margin-top: 2px; }
+.dq-stat-l { font-size: 11px; color: var(--lhx-muted, #5f6592); font-weight: 800; margin-top: 2px; }
 
 /* Respect a learner who has asked for less motion. */
 @media (prefers-reduced-motion: reduce) {
   .dq-opt, .dq-pip { transition: none; }
   .dq-opt:active { transform: none; }
+}
+
+/* ── Night ────────────────────────────────────────────────────────── */
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .dq {
+  --dq-ok: #1f9a63;
+  --dq-ok-soft: #173327;
+  --dq-ok-line: #2c5a45;
+  --dq-ok-ink: #a6e9c4;
+  --dq-bad: #d14b4b;
+  --dq-bad-soft: #3a2226;
+  --dq-bad-line: #5c3236;
+  --dq-bad-ink: #ffb4b4;
+  --dq-note-soft: #3a3320;
+  --dq-note-line: #5a4d2a;
+  --dq-note-ink: #ffcf8a;
 }

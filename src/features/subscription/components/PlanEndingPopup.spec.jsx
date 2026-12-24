@@ -78,7 +78,7 @@ describe('resolvePlanEnding — which step', () => {
   it('the day it ends, after the hour, reads as ended', () => {
     const r = resolvePlanEnding(learner({ subscriptionExpiry: at(0, 7) }), { now: NOW })
     expect(r.ended).toBe(true)
-    expect(planEndingCopy(r).heading).toBe('Your Pro plan ended today')
+    expect(planEndingCopy(r).heading).toBe('Your Premium plan ended today')
   })
 })
 
@@ -87,7 +87,7 @@ describe('an ended learner plan — the pop-up in place of the top strips (2026-
     const copy = planEndingCopy(resolvePlanEnding(learner({ subscriptionExpiry: at(-2) }), { now: NOW }))
     expect(copy.heading).toBe('Your subscription has expired')
     expect(copy.dateLine).toBe('It ended on Saturday 12 December')
-    expect(copy.body).toMatch(/Renew to get your full notes, quizzes, past papers and Listen back/)
+    expect(copy.body).toMatch(/Renew to get whole notes, every past paper question, exam mode and Listen back/)
     expect(`${copy.heading} ${copy.body}`).not.toMatch(/access left|still works/)
     expect(copy.primary).toBe('Renew now')
     expect(copy.secondary).toBe('Not now')
@@ -255,8 +255,8 @@ describe('the words', () => {
 
   it('learner, 3 days', () => {
     const copy = planEndingCopy(resolvePlanEnding(learner(), { now: NOW }))
-    expect(copy.heading).toBe('Your Pro plan ends in 3 days')
-    expect(copy.body).toBe('Renew now to keep your full quizzes, past papers, notes and results.')
+    expect(copy.heading).toBe('Your Premium plan ends in 3 days')
+    expect(copy.body).toBe('Renew now to keep whole notes, every past paper question and exam mode. Your results stay either way.')
   })
 
   it('Max teachers see Max', () => {
@@ -307,6 +307,8 @@ describe('the pop-up', () => {
     mockProfile = teacher({ teacherPlanExpiresAt: new Date(Date.now() + DAY) })
     renderAt()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
+    // The site's focus rule sets position: relative on a focused button.
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveStyle({ position: 'absolute' })
     expect(screen.getByRole('heading')).toHaveTextContent(/Your Pro plan ends (tomorrow|today)/)
   })
 

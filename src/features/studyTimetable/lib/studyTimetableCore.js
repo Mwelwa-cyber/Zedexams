@@ -180,6 +180,18 @@ export function withoutSlot(timetable, id) {
   const t = normalizeTimetable(timetable)
   return { ...t, slots: t.slots.filter((x) => x.id !== id) }
 }
+/** Take a repeating slot off one day only; its last day takes the slot with it. */
+export function withoutSlotDay(timetable, id, day) {
+  const t = normalizeTimetable(timetable)
+  return {
+    ...t,
+    slots: t.slots.flatMap((x) => {
+      if (x.id !== id) return [x]
+      const days = x.days.filter((d) => d !== day)
+      return days.length > 0 ? [{ ...x, days }] : []
+    }),
+  }
+}
 export function withBusy(timetable, busy) {
   const t = normalizeTimetable(timetable)
   const b = normalizeBusy(busy)
@@ -190,6 +202,39 @@ export function withBusy(timetable, busy) {
 export function withoutBusy(timetable, id) {
   const t = normalizeTimetable(timetable)
   return { ...t, busy: t.busy.filter((x) => x.id !== id) }
+}
+
+// ── What a new slot starts as ───────────────────────────────────────
+
+const AFTER_SCHOOL = 16 * 60
+const BEDTIME = 21 * 60
+
+/**
+ * The first time on `day` a `len`-minute slot fits, from 16:00 and done by
+ * 21:00, keeping the break after each study slot and clear of busy times.
+ * A full evening falls back to the latest free time earlier that day (from
+ * 08:00), and a full day to 16:00, where the form names the clash.
+ */
+export function firstFreeStart(timetable, day, len = 45) {
+  const t = normalizeTimetable(timetable)
+  const taken = [
+    ...t.slots.filter((s) => s.days.includes(day))
+      .map((s) => [s.start - BREAK_MINUTES, s.start + s.len + BREAK_MINUTES]),
+    ...t.busy.filter((b) => b.days.includes(day)).map((b) => [b.start, b.end]),
+  ]
+  const fits = (at) => !taken.some(([from, to]) => overlaps(at, at + len, from, to))
+  for (let at = AFTER_SCHOOL; at + len <= BEDTIME; at += 15) if (fits(at)) return at
+  for (let at = AFTER_SCHOOL - 15; at >= 8 * 60; at -= 15) if (fits(at)) return at
+  return AFTER_SCHOOL
+}
+
+/** The first subject with no study slot yet; when all have one, the one with the fewest. */
+export function nextSubjectFor(timetable, subjectIds = []) {
+  const t = normalizeTimetable(timetable)
+  const times = (id) => t.slots.filter((s) => s.subject === id).reduce((n, s) => n + s.days.length, 0)
+  let best = null
+  for (const id of subjectIds) if (best === null || times(id) < times(best)) best = id
+  return best || ''
 }
 
 /** "Mon to Fri", "Sat, Sun", "Every day". */

@@ -24,7 +24,12 @@
  */
 
 import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
+import vm from 'node:vm'
 import {
+  SAVED_CONTENT_CACHES,
+  siteIsReachable,
+  purgeIfReachable,
   isChunkLoadError,
   purgeServiceWorkerCaches,
   recoverFromChunkError,
@@ -108,6 +113,99 @@ await test('purge clears every cache key and unregisters every SW', async () => 
     'workbox-precache-v1',
   ])
   assert.deepEqual(unregistered.sort(), ['a', 'b'])
+})
+
+await test('purge keeps what the learner saved for offline', async () => {
+  const deleted = []
+  await purgeServiceWorkerCaches({
+    cacheStorage: {
+      keys: async () => ['workbox-precache-v2', 'note-diagrams', 'zedexams-papers-offline', 'zx-note-audio-v1', 'app-assets'],
+      delete: async (key) => { deleted.push(key); return true },
+    },
+    serviceWorker: { getRegistrations: async () => [] },
+  })
+  assert.deepEqual(deleted.sort(), ['app-assets', 'workbox-precache-v2'])
+})
+
+await test('every cache src/ writes saved files to is on the keep list', () => {
+  const src = new URL('../src/', import.meta.url)
+  const names = new Set()
+  for (const file of readdirSync(src, { recursive: true })) {
+    if (!/\.jsx?$/.test(file) || /\.(spec|test)\./.test(file)) continue
+    const text = readFileSync(new URL(file.replaceAll('\\', '/'), src), 'utf8')
+    for (const [, ref] of text.matchAll(/(?:caches|api)\.open\(([^)]+)\)/g)) {
+      const literal = /^['"](.+)['"]$/.exec(ref)?.[1]
+        ?? new RegExp(`const ${ref} = '([^']+)'`).exec(text)?.[1]
+      assert.ok(literal, `${file}: cannot tell which cache "${ref}" is`)
+      names.add(literal)
+    }
+  }
+  assert.deepEqual([...names].sort(), [...SAVED_CONTENT_CACHES].sort())
+})
+
+await test('no stylesheet in src/ imports one from another site', () => {
+  // One failed font request then fails the whole stylesheet, Vite refuses the
+  // page, and the learner is sent down this ladder for nothing (/notes, 2026-12).
+  const src = new URL('../src/', import.meta.url)
+  const bad = readdirSync(src, { recursive: true })
+    .filter((file) => file.endsWith('.css'))
+    .filter((file) => {
+      const css = readFileSync(new URL(file.replaceAll('\\', '/'), src), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+      return /@import\s+(?:url\(\s*)?['"]?(?:https?:)?\/\//i.test(css)
+    })
+  assert.deepEqual(bad, [], 'load the font with a <link> that fails soft (see features/notes/lib/notesFonts.js)')
+})
+
+await test('the start-up "Clear cache" button keeps the same caches, and does nothing offline', async () => {
+  const boot = readFileSync(new URL('../public/boot.js', import.meta.url), 'utf8')
+  const from = boot.indexOf('var SAVED_CONTENT_CACHES')
+  const body = boot.slice(from, boot.indexOf('function showFallback'))
+  assert.ok(from > 0 && body.includes('zedClearCacheReload'))
+  const run = async (onLine) => {
+    const deleted = []
+    let reloads = 0
+    let unregistered = 0
+    const window = { caches: {} }
+    const context = {
+      window, Promise,
+      location: { reload: () => { reloads += 1 } },
+      navigator: {
+        onLine,
+        serviceWorker: { getRegistrations: async () => [{ unregister: async () => { unregistered += 1 } }] },
+      },
+      caches: {
+        keys: async () => ['workbox-precache-v2', ...SAVED_CONTENT_CACHES],
+        delete: async (key) => { deleted.push(key) },
+      },
+    }
+    vm.runInNewContext(body, context)
+    window.zedClearCacheReload()
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    return { deleted, reloads, unregistered }
+  }
+  assert.deepEqual(await run(true), { deleted: ['workbox-precache-v2'], reloads: 1, unregistered: 1 })
+  assert.deepEqual(await run(false), { deleted: [], reloads: 1, unregistered: 0 })
+})
+
+await test('siteIsReachable believes "offline", and otherwise asks the site', async () => {
+  let asked = 0
+  const answer = (res) => async () => { asked += 1; return res }
+  assert.equal(await siteIsReachable({ online: false, request: answer({ ok: true }) }), false)
+  assert.equal(asked, 0)
+  assert.equal(await siteIsReachable({ online: true, request: answer({ ok: true }) }), true)
+  assert.equal(await siteIsReachable({ online: true, request: answer({ ok: false }) }), false)
+  // Data bundle finished: the phone still says it is online.
+  assert.equal(await siteIsReachable({ online: true, request: async () => { throw new TypeError('Failed to fetch') } }), false)
+  assert.equal(await siteIsReachable({ online: true, request: () => new Promise(() => {}), timeoutMs: 10 }), false)
+})
+
+await test('nothing is purged while the site cannot be reached', async () => {
+  let purged = 0
+  const purge = async () => { purged += 1 }
+  await purgeIfReachable({ reachable: async () => false, purge })
+  assert.equal(purged, 0)
+  await purgeIfReachable({ reachable: async () => true, purge })
+  assert.equal(purged, 1)
 })
 
 await test('purge is a no-op (and never throws) without the browser APIs', async () => {
@@ -211,6 +309,21 @@ await test('handleChunkLoadFailure walks reload → purge → stop across page l
   assert.equal(handleChunkLoadFailure(deps(20_000)), CHUNK_PURGE)
   assert.equal(handleChunkLoadFailure(deps(30_000)), CHUNK_GIVE_UP)
   assert.deepEqual(calls, ['reload', 'purge'])
+})
+
+await test('offline: one plain reload when a worker holds the app, then the offline card, never a purge', () => {
+  const storage = memStorage()
+  const calls = []
+  const deps = (now, extra) => ({
+    storage, now, online: false, controlled: true,
+    reload: () => calls.push('reload'), recover: () => calls.push('purge'), ...extra,
+  })
+  assert.equal(handleChunkLoadFailure(deps(10_000)), CHUNK_RELOAD)
+  assert.equal(handleChunkLoadFailure(deps(20_000)), CHUNK_GIVE_UP)
+  assert.deepEqual(calls, ['reload'])
+  // No worker: a reload would only show the browser's own offline page.
+  assert.equal(handleChunkLoadFailure(deps(10_000, { storage: memStorage(), controlled: false })), CHUNK_GIVE_UP)
+  assert.deepEqual(calls, ['reload'])
 })
 
 await test('handleChunkLoadFailure falls back to purge when storage is unusable', () => {

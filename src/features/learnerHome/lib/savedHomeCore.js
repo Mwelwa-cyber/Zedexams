@@ -70,6 +70,8 @@ export function mergeLiveOverSaved(live, saved) {
       materials: live.materials ?? saved.materials,
       quizzes: count(live.quizzes) ? live.quizzes : saved.quizzes,
       stats: live.statsRead ? live.stats : saved.stats,
+      statsRead: Boolean(live.statsRead || saved.statsRead),
+      attempts: live.attempts ?? saved.attempts ?? null,
     },
     kept: !live.fromServer,
   }

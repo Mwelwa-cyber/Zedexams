@@ -4,9 +4,12 @@ import { LockClosedIcon, PuzzlePieceIcon, SparklesIcon } from '@heroicons/react/
 import {
   getGame,
   gradeByValue,
-  subjectBySlug,
+  listGames,
 } from '../services/gamesService'
-import { getFallbackGame, isDemoGame } from '../../../data/gamesSeed'
+import { getFallbackGame, getFallbackGames, isDemoGame } from '../../../data/gamesSeed'
+import { getTodaysChallenge } from '../../../utils/dailyChallengeService'
+import { resolveLearnerGrade } from '../lib/gamesHubCore'
+import { gameSubjectMeta } from '../lib/gameSubjects'
 import { loadDeletedGameIds } from '../../../utils/gameTombstones'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useSubscription } from '../../../hooks/useSubscription'
@@ -32,7 +35,7 @@ import {
   getSubjectMascot,
 } from '../components/gamesUi'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import BackToGames, { BackToGamesPill } from '../components/BackToGames'
 
 // Game types whose engine brings its own full-screen `.lhx` chrome (exit
 // control, head bar, win screen) — these render bare, in the learner design
@@ -58,7 +61,7 @@ const PROTO_ENGINES = new Set([
  */
 export default function PlayGame() {
   const { gameId } = useParams()
-  const { currentUser } = useAuth()
+  const { currentUser, userProfile } = useAuth()
   const { canAccessFullContent } = useSubscription()
   const [game, setGame] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -107,8 +110,24 @@ export default function PlayGame() {
     return () => { cancelled = true }
   }, [gameId])
 
+  // Today's challenge is free for everyone, whatever game it is. The check is
+  // made here, against the real pick for the learner's grade, so a mark in the
+  // address cannot open any other game.
+  const grade = resolveLearnerGrade(userProfile)
+  const wouldLock = !!game && !isDemoGame(game) && !canAccessFullContent
+  const [todays, setTodays] = useState({ grade: null, game: null })
+  useEffect(() => {
+    if (!wouldLock) return undefined
+    let cancelled = false
+    getTodaysChallenge({ grade })
+      .then((c) => { if (!cancelled) setTodays({ grade, game: c?.game || null }); return null })
+      .catch(() => { if (!cancelled) setTodays({ grade, game: null }) })
+    return () => { cancelled = true }
+  }, [wouldLock, grade])
+  const checkingToday = wouldLock && todays.grade !== grade
+
   if (notFound) return <Navigate to="/games" replace />
-  if (loading || !game) {
+  if (loading || !game || checkingToday) {
     return (
       <PlayPage title="Games" sub="Getting your game ready">
         <section className="lhx-card lhx-gp-note" role="status">
@@ -121,8 +140,8 @@ export default function PlayGame() {
   }
 
   const gradeMeta = gradeByValue(game.grade)
-  const subjectMeta = subjectBySlug(game.subject)
-  const locked = !isDemoGame(game) && !canAccessFullContent
+  const subjectMeta = gameSubjectMeta(game.subject)
+  const locked = wouldLock && todays.game?.id !== game.id
 
   // The rebuilt prototype-v3 engines bring their own full-screen `.lhx`
   // chrome (path head, ✕ control, win screen) — mount them bare, without
@@ -157,12 +176,14 @@ export default function PlayGame() {
         />
         <div className="lhx-page">
           {/* While a round is on the screen its own top bar has the way out
-              and the game's name, so this row steps aside. */}
+              and the game's name, so this row steps aside. The page keeps a
+              heading for a screen reader. */}
+          {quizPlaying && <h1 className="lhx-sr-only">{game.title}</h1>}
           {!quizPlaying && (
             <div className="lhx-back-row">
-              <LearnerBackButton label="Back to Games" to="/games" />
+              <BackToGamesPill />
               <div>
-                <div className="lhx-back-title">⚡ {game.title}</div>
+                <h1 className="lhx-back-title">⚡ {game.title}</h1>
                 <div className="lhx-back-sub">
                   {[subjectMeta?.label, gradeMeta?.label].filter(Boolean).join(' · ')}
                 </div>
@@ -191,6 +212,8 @@ export default function PlayGame() {
       {locked ? (
         <PremiumLockedState
           currentUser={currentUser}
+          grade={grade}
+          todaysGame={todays.game}
           onUpgrade={() => setShowUpgrade(true)}
         />
       ) : (
@@ -211,9 +234,9 @@ function PlayPage({ title, sub, children }) {
     <div className="lhx lhx-bare">
       <div className="lhx-page">
         <div className="lhx-back-row">
-          <LearnerBackButton label="Back to Games" to="/games" />
+          <BackToGamesPill />
           <div>
-            <div className="lhx-back-title">{title}</div>
+            <h1 className="lhx-back-title">{title}</h1>
             {sub && <div className="lhx-back-sub">{sub}</div>}
           </div>
         </div>
@@ -257,29 +280,66 @@ function GameHeader({ game, subjectMeta, gradeMeta }) {
           )}
         </div>
         <p className="lhx-gp-with">With {mascot.name}</p>
-        <h1 className="lhx-gp-title">{game.title}</h1>
+        <h2 className="lhx-gp-title">{game.title}</h2>
         {game.description && <p className="lhx-gp-desc">{game.description}</p>}
       </div>
     </header>
   )
 }
 
-function PremiumLockedState({ currentUser, onUpgrade }) {
+/** The games this learner can open now: today's challenge, then the free ones. */
+function useFreeGames({ grade, todaysGame }) {
+  const [games, setGames] = useState([])
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      const [live, deletedIds] = await Promise.all([
+        listGames({ grade }).catch(() => []),
+        loadDeletedGameIds().catch(() => null),
+      ])
+      if (cancelled) return
+      const list = live.length ? live : getFallbackGames({ grade, exclude: deletedIds })
+      setGames(list.filter((g) => isDemoGame(g) && !RETIRED_GAME_TYPES.has(g.type)))
+    }
+    load()
+    return () => { cancelled = true }
+  }, [grade])
+  if (!todaysGame) return games
+  return [todaysGame, ...games.filter((g) => g.id !== todaysGame.id)]
+}
+
+function PremiumLockedState({ currentUser, grade, todaysGame, onUpgrade }) {
+  const freeGames = useFreeGames({ grade, todaysGame })
   return (
     <section className="lhx-card lhx-gp-note">
       <div className="lhx-gp-note-icon is-lock" aria-hidden="true">
         <LockClosedIcon />
       </div>
       <h2>This game is part of Premium</h2>
-      <p>Foundational demo games stay free, while deeper revision packs unlock with a premium plan.</p>
+      <p>{freeGames.length > 0 ? 'You need Premium to play it. The games below are free.' : 'You need Premium to play it.'}</p>
       <div className="lhx-gp-actions">
         {currentUser ? (
           <button type="button" className="lhx-btn lhx-btn-primary" onClick={onUpgrade}>Upgrade to play</button>
         ) : (
           <Link to="/login" className="lhx-btn lhx-btn-primary">Log in to unlock</Link>
         )}
-        <Link to="/games" className="lhx-btn lhx-btn-soft">Back to games</Link>
+        <BackToGames />
       </div>
+      {freeGames.length > 0 && (
+        <div className="lhx-gp-free">
+          <h3>Games you can play free</h3>
+          <ul>
+            {freeGames.map((g) => (
+              <li key={g.id}>
+                <Link to={`/games/play/${g.id}`}>
+                  <b>{g.title}</b>
+                  <span>{g.id === todaysGame?.id ? 'Today’s challenge' : gameSubjectMeta(g.subject)?.label || 'Free'}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   )
 }
@@ -325,7 +385,7 @@ function GameEngine({ game, onPlayingChange }) {
         The saved document uses <span className="font-mono">type=&quot;{game.type}&quot;</span>, but no matching play engine is registered.
       </p>
       <div className="lhx-gp-actions">
-        <Link to="/games" className="lhx-btn lhx-btn-soft">Back to games</Link>
+        <BackToGames />
       </div>
     </section>
   )

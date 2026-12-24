@@ -180,13 +180,14 @@ export function displayStreak(stats, todayKey) {
 
 // ── XP for learning ─────────────────────────────────────────────────
 //
-// XP is earned when the learner FINISHES something — the same four moments
+// XP is earned when the learner FINISHES something — the same moments
 // that count a learning day. It rewards effort and a good score, never rank
 // (a rank needs other children to lose) and never speed.
 //
 //   • a note finished            20
 //   • a quiz finished            15  (+6 / +12 / +20 at 60% / 75% / 90%)
 //   • today's Daily Quiz         25  (+ the same score bonus)
+//   • a past-paper exam marked   25  (+ the same score bonus; key paper:{attemptId})
 //   • a game round               8
 //   • a Focus room study session 15  (key focus:{sessionId}:{day})
 //   • the first thing of a day   +10 (+15 from a 7-day streak)
@@ -200,9 +201,12 @@ export function displayStreak(stats, todayKey) {
 export const XP_DAILY_CAP = 150
 export const XP_KEYS_KEPT = 60
 
-export const LEARNING_KINDS = ['note', 'quiz', 'daily_quiz', 'game', 'focus']
+export const LEARNING_KINDS = ['note', 'quiz', 'daily_quiz', 'paper', 'game', 'focus']
 
-const XP_BASE = { note: 20, quiz: 15, daily_quiz: 25, game: 8, focus: 15 }
+const XP_BASE = { note: 20, quiz: 15, daily_quiz: 25, paper: 25, game: 8, focus: 15 }
+
+/** The kinds that come back with a score, so a good one earns more. */
+const SCORED_KINDS = ['quiz', 'daily_quiz', 'paper']
 
 function scoreBonus(percentage) {
   const pct = Number(percentage)
@@ -218,7 +222,7 @@ export function xpForLearning({ kind, percentage = null, firstOfDay = false, str
   const base = XP_BASE[kind]
   if (!base) return 0
   let xp = base
-  if (kind === 'quiz' || kind === 'daily_quiz') xp += scoreBonus(percentage)
+  if (SCORED_KINDS.includes(kind)) xp += scoreBonus(percentage)
   if (firstOfDay) xp += streak >= 7 ? 15 : 10
   return xp
 }

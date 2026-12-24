@@ -37,12 +37,12 @@ export default function StickerCollection() {
   const earnedCount = GAME_BADGES.filter((b) => earnedIds.has(b.id)).length
 
   return (
-    <div>
+    <div className="lhx-stack">
       <SeoHelmet title="Sticker Collection" path="/games/stickers" noIndex />
       <div className="lhx-back-row">
         <LearnerBackButton label="Back to Games" onClick={goUp} />
         <div>
-          <div className="lhx-back-title">Sticker Collection</div>
+          <h1 className="lhx-back-title">Sticker Collection</h1>
           <div className="lhx-back-sub">Earn stickers by playing &amp; learning</div>
         </div>
       </div>

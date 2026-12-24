@@ -18,7 +18,6 @@ import {
   doc,
   getDoc,
   getDocs,
-  increment,
   limit as fsLimit,
   orderBy,
   query,
@@ -692,24 +691,6 @@ export async function deletePaper(paperId, paths = []) {
   const failed = results.filter((r) => r.status === 'rejected')
   if (failed.length) {
     console.warn(`[pastPapers] ${failed.length} file(s) of a deleted paper could not be removed`, failed[0].reason)
-  }
-}
-
-/**
- * Increment a counter on the paper. Best-effort — failures are logged
- * but never thrown to callers, because counter mishaps shouldn't break
- * the user-visible read flow.
- */
-export async function recordPaperEvent(paperId, kind) {
-  if (!paperId || !kind) return
-  const field = kind === 'view' ? 'views'
-    : kind === 'download' ? 'downloads'
-      : null
-  if (!field) return
-  try {
-    await updateDoc(doc(db, COLLECTION, paperId), { [field]: increment(1) })
-  } catch (err) {
-    console.warn('[pastPapers] counter update failed', err)
   }
 }
 

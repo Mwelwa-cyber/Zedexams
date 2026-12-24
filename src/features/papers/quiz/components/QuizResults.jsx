@@ -37,10 +37,11 @@ import { Link } from 'react-router-dom'
 
 import { BAND_LABEL, barTone, chosenText, filterRows, reviewFilters, verdictBand } from '../lib/attemptMarking'
 import { formatDuration } from '../lib/examClock'
-import { correctText, resolveCoaching } from '../lib/coaching'
+import { correctText, explanationCoverage, resolveCoaching } from '../lib/coaching'
 import { optionLabel } from '../lib/answerKey'
 import { toPlainText } from '../../../../editor/richPlainText'
 import { isExam } from '../lib/quizModes'
+import { hasNamedParts, namedPart } from '../lib/attemptHistory'
 import PaperContinueLock from '../../components/PaperContinueLock'
 import ProgressRing from './ProgressRing'
 import ZedReaction from './ZedReaction'
@@ -74,7 +75,7 @@ function AnswerRow({ row, question, onOpenNote, onOpenGame }) {
         <span className={`pq-ans-badge ${badge}`}>{row.n}</span>
         <span className="pq-t">
           <b>{stem || `Question ${row.n}`}</b>
-          <span>{[row.name, row.topic].filter(Boolean).join(' · ')}</span>
+          <span>{[namedPart(row.name), row.topic].filter(Boolean).join(' · ')}</span>
         </span>
         <span className="pq-ans-chev"><IconChevronDown size={18} /></span>
       </button>
@@ -183,6 +184,14 @@ export default function QuizResults({
   // 'not-first-try' when this exam earned no weekly-board points because an
   // earlier full try of the paper already exists; null otherwise.
   boardNote = null,
+  // Points this exam really put on this week's board, or null.
+  boardPoints = null,
+  // This run was only the questions they got wrong, not the paper.
+  fixup = false,
+  // Set when this is a finished paper opened again: { whenMs, changed }.
+  review = null,
+  // topicId -> { note, practise } links for "What to work on next".
+  topicLinks = {},
   freeSet,
   unlocked = false,
   onFixup,
@@ -191,16 +200,19 @@ export default function QuizResults({
   onOpenNote,
   onOpenGame,
 }) {
-  const [filter, setFilter] = useState('wrong')
-  // The finish cheer, once, as the results open. This screen is only ever
-  // reached by finishing a paper (PaperQuizPage sets it on submit), so it
-  // never cheers at an old result. Muted by the runner's speaker button.
+  const [filter, setFilter] = useState(() => (marked.rows.some((r) => !r.correct && !r.blank) ? 'wrong' : 'all'))
+  // The finish cheer, once, as the results open, and never for an old result
+  // opened again (`review`). Muted by the runner's speaker button.
   // A full score leads the cheer with Level up.
   const { playFinish } = useSoundEffects()
   const finishPercent = marked.percent
-  useEffect(() => { playFinish(finishPercent) }, [playFinish]) // eslint-disable-line react-hooks/exhaustive-deps -- once, as the results open
+  const cheer = !review
+  useEffect(() => { if (cheer) playFinish(finishPercent) }, [playFinish]) // eslint-disable-line react-hooks/exhaustive-deps -- once, as the results open
   const exam = isExam(mode)
-  const showContinueLock = !exam && !unlocked && Number(freeSet?.remaining) > 0
+  // A practice run that stopped where the free questions stop.
+  const freeRun = !exam && !unlocked && Number(freeSet?.remaining) > 0
+  // Not on a fix-up run: they came to practise their mistakes.
+  const showContinueLock = freeRun && !fixup
   const band = verdictBand(marked.percent)
   const questionById = useMemo(() => {
     const m = new Map()
@@ -208,14 +220,22 @@ export default function QuizResults({
     return m
   }, [questions])
 
-  const headline = reason === 'timeup'
-    ? 'Time is up!'
-    : band === 'strong' ? 'Great work!' : 'Paper finished'
+  const finished = fixup ? 'Mistakes practised' : freeRun ? 'Free questions finished' : 'Paper finished'
+  const headline = review
+    ? 'Your answers'
+    : reason === 'timeup'
+      ? 'Time is up!'
+      : band === 'strong' ? 'Great work!' : finished
+  const when = review?.whenMs ? new Date(review.whenMs).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
   const pose = band === 'strong' ? 'celebrate' : band === 'needs_work' ? 'oops' : 'neutral'
 
   const filters = reviewFilters(marked.rows)
   const visible = filterRows(marked.rows, filter)
-  const wrongCount = marked.rows.filter((r) => !r.correct).length
+  const missedRows = marked.rows.filter((r) => !r.correct)
+  const wrongCount = missedRows.length
+  const missedQuestions = missedRows.map((r) => questionById.get(String(r.questionId))).filter(Boolean)
+  const missedExplained = missedQuestions.length > 0 && explanationCoverage(missedQuestions).coverage === 1
+  const showParts = hasNamedParts(marked.bySection)
 
   return (
     <div className="pq">
@@ -224,7 +244,8 @@ export default function QuizResults({
           <div className="pq-zed-big"><ZedReaction pose={pose} seed={marked.right} /></div>
           {/* "Time is up!" — not an error, not a punishment. */}
           <h1>{headline}</h1>
-          <p>{`${paper?.title || 'Past paper'} · ${exam ? 'Exam' : 'Practice'}`}</p>
+          <p>{[paper?.title || 'Past paper', exam ? 'Exam' : 'Practice', when].filter(Boolean).join(' · ')}</p>
+          {freeRun && !fixup && !review && band === 'strong' && <p>{finished}</p>}
         </div>
 
         <div className="pq-score-card">
@@ -251,6 +272,18 @@ export default function QuizResults({
               You sat this one offline, so the timing could not be checked. It still counts as yours.
             </p>
           )}
+          {review?.changed && (
+            <p className="pq-fineprint" style={{ fontSize: 13 }}>
+              This paper has changed since you did it, so the answers below may not add up to your score.
+            </p>
+          )}
+          {exam && boardPoints > 0 && (
+            <p className="pq-fineprint" style={{ fontSize: 13 }}>
+              <b>{`+${boardPoints} points.`}</b>
+              {' '}
+              <Link to="/papers/leaderboard" className="pq-link">See your place this week</Link>
+            </p>
+          )}
           {exam && boardNote === 'not-first-try' && (
             <p className="pq-fineprint" style={{ fontSize: 13 }}>
               Leaderboard points count only on your first full try of a paper. This try still counts for your best score.
@@ -264,11 +297,12 @@ export default function QuizResults({
               paperId={paper?.id}
               remaining={freeSet.remaining}
               lockedTopics={freeSet.lockedSectionTitles}
+              freeCount={freeSet.toQuestion}
               paperYear={paper?.year ? String(paper.year) : ''}
             />
           )}
 
-          <div className="pq-card">
+          {showParts && <div className="pq-card">
             <h3>How each part went</h3>
             <p className="pq-sub">
               The paper is split the way the real one is. This is where your marks came from.
@@ -287,7 +321,7 @@ export default function QuizResults({
                 </div>
               </div>
             ))}
-          </div>
+          </div>}
 
           {wrongCount > 0 ? (
             <div className="pq-card">
@@ -303,9 +337,25 @@ export default function QuizResults({
                   <div className="pq-t">
                     <b>{t.topic || t.topicId}</b>
                     <span>
-                      {`${t.section ? `${t.section} · ` : ''}lost ${t.missed} mark${t.missed > 1 ? 's' : ''}`}
+                      {`${namedPart(t.section) ? `${namedPart(t.section)} · ` : ''}lost ${t.missed} mark${t.missed > 1 ? 's' : ''}`}
                       {` (question${t.questions.length > 1 ? 's' : ''} ${t.questions.join(', ')})`}
                     </span>
+                    {(topicLinks[t.topicId]?.note || topicLinks[t.topicId]?.practise) && (
+                      <span className="pq-focus-actions">
+                        {topicLinks[t.topicId].note && (
+                          <Link className="pq-chip" to={topicLinks[t.topicId].note} onClick={() => onOpenNote(t.topicId)} aria-label={`Read the note on ${t.topic || t.topicId}`}>
+                            <IconBook size={14} />
+                            Read the note
+                          </Link>
+                        )}
+                        {topicLinks[t.topicId].practise && (
+                          <Link className="pq-chip" to={topicLinks[t.topicId].practise} aria-label={`Practise ${t.topic || t.topicId}`}>
+                            <IconPlay size={14} />
+                            Practise
+                          </Link>
+                        )}
+                      </span>
+                    )}
                   </div>
                 </div>
               ))}
@@ -315,13 +365,15 @@ export default function QuizResults({
                 {`Fix these ${wrongCount} question${wrongCount === 1 ? '' : 's'}`}
               </button>
               <p className="pq-fineprint">
-                Opens in practice mode with only the questions you got wrong, explained one by one.
+                {missedExplained
+                  ? 'Opens in practice mode with only the questions you missed, explained one by one.'
+                  : 'Opens in practice mode with only the questions you missed. You see the right answer to each one.'}
               </p>
             </div>
           ) : (
             <div className="pq-card">
               <h3>Nothing to fix</h3>
-              <p className="pq-sub">You got every question right. Try the next paper.</p>
+              <p className="pq-sub">{`You got every ${freeRun && !fixup ? 'free question' : 'question'} right.${fixup || freeRun ? '' : ' Try the next paper.'}`}</p>
             </div>
           )}
 
@@ -355,7 +407,7 @@ export default function QuizResults({
 
           <div style={{ height: 16 }} />
           <button type="button" className="pq-cta is-secondary" onClick={onRetry}>
-            {showContinueLock ? 'Try this free section again' : 'Try the whole paper again'}
+            {fixup ? 'Back to the start of this quiz' : freeRun ? 'Try this free section again' : 'Try the whole paper again'}
           </button>
           <div className="pq-stack" />
           <button type="button" className="pq-cta is-quiet" onClick={onDone}>

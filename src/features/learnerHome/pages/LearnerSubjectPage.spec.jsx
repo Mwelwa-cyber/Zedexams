@@ -90,7 +90,12 @@ describe('LearnerSubjectPage', () => {
     // "nothing published for this subject" and the error state was unreachable.
     mockReadsFail = true
     renderSubject()
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Something went wrong/)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not load these notes/)
+    // And it can be tried again from there.
+    mockReadsFail = false
+    fireEvent.click(screen.getByRole('button', { name: /Try again/ }))
+    expect(await screen.findByRole('tab', { name: 'Term 1' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
   })
 
   it('renders accessible term tabs and the subject title', async () => {
@@ -338,7 +343,7 @@ describe('LearnerSubjectPage', () => {
     ]
     renderSubject('/subjects/science?term=3')
     await waitFor(() => expect(screen.getByText('Energy')).toBeInTheDocument())
-    const rowCount = document.querySelectorAll('.lhx-topic-row').length
+    const rowCount = document.querySelectorAll('.lhx-topic-row:not(summary)').length
     // Not the five all-year catalogue topics the old page divided by.
     expect(rowCount).not.toBe(5)
     expect(screen.getByText(new RegExp(`1 of ${rowCount} topics done`))).toBeInTheDocument()
@@ -400,5 +405,61 @@ describe('LearnerSubjectPage', () => {
     renderSubject('/subjects/science?term=1')
     await waitFor(() => expect(screen.getByText('The Digestive System')).toBeInTheDocument())
     expect(screen.queryByRole('progressbar')).toBeNull()
+  })
+
+  // ── Which term, and what comes first ─────────────────────────────
+
+  const note = (id, title, extra = {}) => ({
+    id, noteFormat: 'study', isPublished: true, grade: '7', subject: 'science', title, ...extra,
+  })
+  const selected = () => screen.getAllByRole('tab').find((t) => t.getAttribute('aria-selected') === 'true').textContent
+
+  it('with no term in the address, opens the nearest term that has a note and says so', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-06-10T10:00:00Z') }) // in Term 2
+    try {
+      mockMaterials = [note('n1', '1.1 The Digestive System')]
+      renderSubject('/subjects/science')
+      await waitFor(() => expect(screen.getByText('Term 2 has no notes yet, so this is Term 1.')).toBeInTheDocument())
+      expect(selected()).toBe('Term 1')
+      expect(screen.getByRole('button', { name: /^The Digestive System/ })).toBeInTheDocument()
+    } finally { vi.useRealTimers() }
+  })
+
+  it('an explicit term is obeyed even when it is empty, and offers the one with notes', async () => {
+    mockMaterials = [note('n1', '1.1 The Digestive System'), note('n2', '2.1 Diseases')]
+    renderSubject('/subjects/science?term=3')
+    await waitFor(() => expect(screen.getByText('No notes for Term 3 yet.')).toBeInTheDocument())
+    expect(selected()).toBe('Term 3')
+    fireEvent.click(screen.getByRole('button', { name: 'Open Term 1 (2 notes)' }))
+    expect(selected()).toBe('Term 1')
+    expect(screen.queryByText(/has no notes yet, so this is/)).toBeNull()
+  })
+
+  it('with no note in any term it stays put and sends nobody anywhere', async () => {
+    renderSubject('/subjects/science?term=3')
+    await waitFor(() => expect(screen.getByText('Integrated Science notes are coming soon.')).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: /^Open Term/ })).toBeNull()
+  })
+
+  it('puts topics that open first, with the arrow, and folds the rest', async () => {
+    // Fruits is the third row of the plan; the two before it have no note.
+    mockMaterials = [note('n1', '2.2 Fruits')]
+    renderSubject('/subjects/science?term=1')
+    const row = await screen.findByRole('button', { name: 'Fruits & Seeds as Food — Health — current topic' })
+    expect(document.querySelector('.lhx-topic-row')).toBe(row)
+    expect(screen.getByText('1 topic has notes now.')).toBeInTheDocument()
+    const fold = screen.getByText('Coming soon (4)').closest('details')
+    expect(fold.open).toBe(false)
+    expect(within(fold).getByText('The Digestive System')).toBeInTheDocument()
+    expect(within(fold).queryByRole('button')).toBeNull()
+    expect(document.querySelectorAll('.lhx-st-now')).toHaveLength(1)
+  })
+
+  it('lists a note no topic names under More notes', async () => {
+    mockMaterials = [note('n1', '1.1 The Digestive System'), note('tips', 'How to Study & Exam Tips')]
+    renderSubject('/subjects/science?term=1')
+    expect(await screen.findByRole('heading', { name: 'More notes' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /How to Study & Exam Tips/ }))
+    await waitFor(() => expect(screen.getByText('NOTE tips')).toBeInTheDocument())
   })
 })

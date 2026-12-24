@@ -579,7 +579,6 @@ export const GUARDIAN_VISIBILITY = Object.freeze({
   can: Object.freeze([
     'How you are doing in each subject',
     'Your streak and how often you practise',
-    'Your weekly report',
     'Which topics you find hard',
   ]),
   cannot: Object.freeze([

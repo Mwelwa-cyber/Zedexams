@@ -118,11 +118,11 @@ export default function LearnerNotificationsPage() {
   const empty = !loading && (notifications || []).length === 0
 
   return (
-    <div>
+    <div className="lhx-stack">
       <SeoHelmet title="Notifications" path="/notifications" noIndex />
       <div className="lhx-back-row">
         <LearnerBackButton label="Back to Home" onClick={goUp} />
-        <div className="lhx-back-title">Notifications</div>
+        <h1 className="lhx-back-title">Notifications</h1>
       </div>
 
       {loading ? (

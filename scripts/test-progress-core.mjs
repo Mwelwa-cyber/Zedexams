@@ -13,7 +13,7 @@ import assert from 'node:assert/strict'
 import {
   examReadiness, weeklyActivity, buildStudyPlan, focusReason, daysUntil, toMillis,
   practiceDestination,
-  finishedThisWeek, weeklyScoreAverages, finishedKindsToday,
+  finishedThisWeek, weeklyScoreAverages, scoreNote,
 } from '../src/features/learnerProgress/lib/progressCore.js'
 
 let passed = 0
@@ -135,44 +135,59 @@ test('buildStudyPlan carries the practice targets and the display name through',
   assert.equal(plain.practice, null)
 })
 
-test('Practise follows one order: topic quiz, quiz, note, retake, subject', () => {
-  const full = {
-    subject: 'Home Economics',
+test('Practise opens Take a quiz on the subject and topic, whatever else exists on it', () => {
+  // Take a quiz is the one that saves a score, so the topic can leave the list.
+  const item = {
+    subject: 'Home Economics', topic: 'Needlework',
     practice: {
-      subjectId: 'home-economics',
-      quiz: { id: 'qz', title: 'Needlework quiz' },
-      note: { id: 'nt', title: 'Needlework' },
+      path: '/take-quiz?subject=home-economics&topic=needlework',
+      quiz: { id: 'qz', title: 'Needlework quiz' }, note: { id: 'nt', title: 'Needlework' },
       retake: { id: 'rt', title: 'G7 Home Economics 2025 Specimen' },
     },
   }
-  assert.equal(practiceDestination(full, { path: '/topics/7/home-economics/needlework' }).kind, 'topic_quiz')
-  assert.equal(practiceDestination(full).path, '/quiz/qz')
-  const noQuiz = { ...full, practice: { ...full.practice, quiz: null } }
-  assert.deepEqual(
-    [practiceDestination(noQuiz).path, practiceDestination(noQuiz).action],
-    ['/notes/nt', 'Read notes'],
-  )
-  const onlyRetake = { ...full, practice: { ...full.practice, quiz: null, note: null } }
-  const retake = practiceDestination(onlyRetake)
-  assert.equal(retake.path, '/quiz/rt')
-  assert.match(retake.hint, /G7 Home Economics 2025 Specimen/)
-  const bare = { ...full, practice: { ...full.practice, quiz: null, note: null, retake: null } }
-  assert.equal(practiceDestination(bare).path, '/subjects/home-economics')
+  for (const unlocked of [true, false]) {
+    const dest = practiceDestination(item, { unlocked })
+    assert.equal(dest.kind, 'take_quiz')
+    assert.equal(dest.action, 'Practise')
+    assert.equal(dest.path, '/take-quiz?subject=home-economics&topic=needlework')
+  }
+  // No practice attached (an older view model): built from the row itself.
+  assert.equal(practiceDestination({ subject: 'Integrated Science', topic: '5.6 Mining' }).path,
+    '/take-quiz?subject=integrated-science&topic=mining')
 })
 
-test('Practise never falls back to the quiz library', () => {
-  // No practice attached (an older view model): the subject page, by id or label.
-  assert.equal(practiceDestination({ subject: 'mathematics' }).path, '/subjects/mathematics')
-  assert.equal(practiceDestination({ subject: 'Integrated Science' }).path, '/subjects/science')
-  // Nothing known about the subject either: no destination, said honestly.
-  const none = practiceDestination({ subject: 'Klingon' })
-  assert.equal(none.path, null)
-  assert.equal(none.kind, 'none')
-  for (const item of [{ subject: 'english' }, { subject: 'Klingon' }, {}]) {
-    assert.notEqual(practiceDestination(item).path, '/quizzes')
+test('questions with no topic go back to their quiz only when this learner may open it', () => {
+  const item = (free) => ({
+    subject: 'Home Economics', topic: 'General',
+    practice: {
+      untagged: true, path: '/take-quiz?subject=home-economics',
+      retake: { id: 'rt', title: 'G7 Home Economics 2025 Specimen', ...(free ? { free: true } : {}) },
+    },
+  })
+  const retake = practiceDestination(item(false), { unlocked: true })
+  assert.deepEqual([retake.path, retake.action], ['/quiz/rt', 'Try again'])
+  assert.match(retake.hint, /G7 Home Economics 2025 Specimen/)
+  // Without premium a premium quiz is a locked door; a free one is not.
+  assert.equal(practiceDestination(item(false)).path, '/take-quiz?subject=home-economics')
+  assert.equal(practiceDestination(item(true)).path, '/quiz/rt')
+})
+
+test('Practise always has somewhere to go, and names a subject it knows', () => {
+  assert.equal(practiceDestination({ subject: 'mathematics' }).path, '/take-quiz?subject=mathematics')
+  for (const item of [{ subject: 'Klingon' }, {}, null]) {
+    assert.ok(practiceDestination(item).path.startsWith('/take-quiz'))
   }
 })
 
+test('the score line names both weeks it compares', () => {
+  const bars = (...avgs) => avgs.map((avg, i) => ({ avg, label: i === avgs.length - 1 ? 'This week' : `${i + 2} Nov` }))
+  assert.equal(scoreNote(bars(null, 73, 46)), 'Last week: 73%. This week: 46%.')
+  assert.equal(scoreNote(bars(73, null, 46)), 'Week of 2 Nov: 73%. This week: 46%.')
+  assert.equal(scoreNote(bars(null, null, 46)), "This week's average is 46%.")
+  assert.equal(scoreNote(bars(null, 73, null)), 'No quiz finished this week yet. Last week: 73%.')
+  assert.equal(scoreNote(bars(null, null), 'paper'), 'Finish a past paper and your score shows here.')
+  assert.equal(scoreNote([]), 'Finish a quiz and your score shows here.')
+})
 
 // ── Z-Study My progress: this week, Monday to Sunday (Lusaka) ──────────
 {
@@ -210,19 +225,6 @@ test('Practise never falls back to the quiz library', () => {
   assert.equal(bars[3].avg, 50)
   assert.equal(bars[4].avg, null) // an empty week is not 0%
   assert.equal(weeklyScoreAverages([], 'paper', now).every((b) => b.avg === null), true)
-}
-
-{
-  // 23:30 UTC on the 22nd is already the 23rd in Lusaka.
-  const now = Date.parse('2026-12-23T08:00:00Z')
-  const marks = [
-    { kind: 'paper', at: Date.parse('2026-12-22T23:30:00Z') },
-    { kind: 'quiz', at: Date.parse('2026-12-22T20:00:00Z') },
-    { kind: 'other', at: now },
-  ]
-  assert.deepEqual(finishedKindsToday(marks, now), { note: false, quiz: false, paper: true })
-  assert.deepEqual(finishedKindsToday(undefined, now), { note: false, quiz: false, paper: false })
-  passed += 1
 }
 
 console.log(`\nprogress-core: ${passed} tests passed`)

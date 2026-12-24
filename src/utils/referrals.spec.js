@@ -114,7 +114,14 @@ describe('share-url builders', () => {
     expect(url.startsWith('https://wa.me/?text=')).toBe(true)
     const text = decodeURIComponent(url.split('text=')[1])
     expect(text).toContain('Mara on ZedExams')
+    expect(text).toContain('When you go Pro, we both')
     expect(text).toContain('https://zedexams.com/register?ref=ABCD2345')
+  })
+
+  it('names the plan the sender knows', () => {
+    const text = decodeURIComponent(buildReferralWhatsAppUrl('abcd2345', 'Mara', 'Premium').split('text=')[1])
+    expect(text).toContain('When you go Premium, we both')
+    expect(text).not.toMatch(/\bPro\b/)
   })
 })
 

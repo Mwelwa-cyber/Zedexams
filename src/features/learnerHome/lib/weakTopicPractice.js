@@ -1,6 +1,10 @@
 /**
  * weakTopicPractice — where "Practise" on a weak topic should take the learner.
  *
+ * SINCE 2026-12 every Practise opens Take a quiz on the subject and topic
+ * (`path`), because that quiz saves its score. The targets below still name
+ * the note for a topic, and the quiz untagged questions came from.
+ *
  * WHY THIS EXISTS. The Study Plan's Practise button used to know one
  * destination: the topic quiz from the nightly past-paper index. When that
  * index had nothing for the topic it fell back to the quiz library — the
@@ -21,9 +25,8 @@
  *                 first, if it is still published;
  *   4. `subject` — the subject's own page, when nothing above exists.
  *
- * The topic-quiz index still wins when it has the topic — that check stays in
- * the Study Plan, which reads the index itself, and the order is applied by
- * `practiceDestination` in features/learnerProgress/lib/progressCore.js.
+ * Which one a button uses is `practiceDestination`'s choice, in
+ * features/learnerProgress/lib/progressCore.js.
  *
  * "General" is not a topic. `computeQuizScore` files every question with no
  * `topic` under that literal string, so it never matches a note or a quiz by
@@ -35,6 +38,8 @@
 import { bestTitleMatch } from '../../../config/gradeTermPlan.js'
 import { subjectIdOf } from './subjectProgressCore.js'
 import { noteHasReadableContent } from './learnerHomeCore.js'
+import { normalizeSubject } from '../../../config/curriculum.js'
+import { practiceQuizPath } from '../../../shared/utils/topicQuizLinks.js'
 
 /** The bucket `computeQuizScore` uses for untagged questions. */
 export const UNTAGGED_TOPIC = 'General'
@@ -59,10 +64,11 @@ const isPublished = (doc) => Boolean(doc) && doc.isPublished !== false
  *   subjectId: string|null,
  *   displayTopic: string,
  *   untagged: boolean,
+ *   path: string,
  *   quiz: {id: string, title: string}|null,
  *   note: {id: string, title: string}|null,
- *   retake: {id: string, title: string}|null,
- * }}
+ *   retake: {id: string, title: string, free?: true}|null,
+ * }} `free`: anyone may open that quiz, premium or not.
  */
 export function weakTopicPractice(weak, { quizzes = null, notes = [] } = {}) {
   const topic = String(weak?.topic ?? '').trim()
@@ -87,6 +93,7 @@ export function weakTopicPractice(weak, { quizzes = null, notes = [] } = {}) {
         || knownQuizzes.find((q) => q?.id === s.quizId && isPublished(q) && q.quizType !== 'daily_exam')
       if (!live) continue
       retake = { id: live.id, title: live.title || s.title || 'Quiz' }
+      if (live.isDemo === true) retake.free = true
     } else {
       retake = { id: s.quizId, title: s.title || 'Quiz' }
     }
@@ -109,5 +116,12 @@ export function weakTopicPractice(weak, { quizzes = null, notes = [] } = {}) {
     note = note ? { id: note.id, title: note.title || topic } : null
   }
 
-  return { subjectId, displayTopic, untagged, quiz, note, retake }
+  // Asked for by the topic's own name, never by a matched note's title: "Fractions"
+  // matches the note "Addition of Fractions", which is a different, narrower
+  // quiz. Untagged questions name no topic.
+  const path = practiceQuizPath({
+    subject: normalizeSubject(weak?.subject || weak?.subjectLabel || ''),
+    topic: untagged ? '' : topic,
+  })
+  return { subjectId, displayTopic, untagged, path, quiz, note, retake }
 }

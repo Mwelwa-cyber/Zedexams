@@ -32,6 +32,7 @@ import { describeFirestoreReadError, withFirestoreReadTimeout } from '../../../u
 import { levelUpInfo } from '../../../utils/gameProgress'
 import { buildGameScorePayload, savedRoundScore } from '../../../utils/gameScorePayload.js'
 import { capture as captureAnalytics } from '../../../utils/analytics'
+import { publicScoreName } from '../lib/publicScoreName.js'
 import { recordLearning } from '../../../utils/learningDay'
 
 /* ─────────────────────────────────────────────────────────────────
@@ -168,8 +169,10 @@ export function reportGameStart(game) {
  * what `game_started` → `game_completed{endedBy}` measures. Values:
  * `set_complete` (the default — the round ran out of items) and `ended_early`
  * (the learner chose to stop).
+ *
+ * `hidden`: a learner hidden from leaderboards saves no name on the row.
  */
-export async function saveScore({ game, score, accuracy, timeSpent, correct, wrong, bestStreak, displayName, endedBy = 'set_complete' }) {
+export async function saveScore({ game, score, accuracy, timeSpent, correct, wrong, bestStreak, hidden = false, endedBy = 'set_complete' }) {
   const user = auth.currentUser
   if (!user) return { ok: false, skipped: true, reason: 'not_signed_in' }
   if (!game || !game.id) return { ok: false, reason: 'no_game' }
@@ -183,7 +186,8 @@ export async function saveScore({ game, score, accuracy, timeSpent, correct, wro
       game,
       outcome: { score, accuracy, timeSpent, correct, wrong, bestStreak },
       userId: user.uid,
-      displayName: displayName || user.displayName,
+      // Short name only ("Chanda M."): other learners' devices can read this row.
+      displayName: publicScoreName(user.displayName, { hidden }),
     }),
     playedAt: serverTimestamp(),
   }
@@ -229,49 +233,13 @@ export async function saveScore({ game, score, accuracy, timeSpent, correct, wro
 }
 
 /* ─────────────────────────────────────────────────────────────────
- *  Leaderboard — read
+ *  My scores — read
+ *
+ *  The per-game top-10 board that used to be read here is gone: it printed
+ *  the name saved on each score row, which was the learner's full name. The
+ *  one board is the weekly one (gamesLeaderboardService.js), whose names the
+ *  server writes.
  * ───────────────────────────────────────────────────────────────── */
-
-/**
- * Keep the first (best) row for each learner, in order, up to `max`.
- * Rows must already be sorted best first.
- */
-export function bestRoundPerLearner(rows, max = 10) {
-  const seen = new Set()
-  const out = []
-  for (const row of rows || []) {
-    const key = row?.userId || row?.id
-    if (seen.has(key)) continue
-    seen.add(key)
-    out.push(row)
-    if (out.length >= max) break
-  }
-  return out
-}
-
-/**
- * Top-N scores for a specific game, ordered by score desc (best first).
- * Returns [] on any error (leaderboard should fail silent).
- */
-export async function getLeaderboard(gameId, max = 10) {
-  if (!gameId) return []
-  try {
-    // Read a few times more than shown, then keep each learner's best round
-    // only, so one learner posting the same round again and again cannot
-    // fill the whole board.
-    const snap = await getDocs(query(
-      collection(db, 'scores'),
-      where('gameId', '==', gameId),
-      orderBy('score', 'desc'),
-      orderBy('playedAt', 'desc'),
-      fsLimit(max * 5),
-    ))
-    return bestRoundPerLearner(snap.docs.map((d) => ({ id: d.id, ...d.data() })), max)
-  } catch (err) {
-    console.warn('getLeaderboard failed (likely no index yet)', err?.code || err?.message)
-    return []
-  }
-}
 
 /** The current user's recent score history — for the "My results" strip. */
 export async function getMyHistory(max = 20) {
@@ -770,9 +738,6 @@ export async function deleteGameForever(gameId, { title, type, grade, subject } 
  *  `startOfTodayUTC`/`startOfWeekAgo` went with it: the board's calendar is
  *  now Africa/Lusaka (`shared/utils/lusakaWeek.js`), because that is the
  *  clock the server files points against.
- *
- *  `getLeaderboard(gameId)` above is a DIFFERENT surface and stays — it is
- *  the per-game top-10 strip inside TimedQuizGame's done screen.
  * ───────────────────────────────────────────────────────────────── */
 
 /* ─────────────────────────────────────────────────────────────────
@@ -789,17 +754,4 @@ export function shuffle(arr, seed = Date.now()) {
     ;[a[i], a[j]] = [a[j], a[i]]
   }
   return a
-}
-
-export function formatWhen(v) {
-  if (!v) return ''
-  const d = v.toDate ? v.toDate() : new Date(v)
-  const diff = Date.now() - d.getTime()
-  const m = Math.round(diff / 60000)
-  if (m < 1) return 'just now'
-  if (m < 60) return `${m}m ago`
-  const h = Math.round(m / 60)
-  if (h < 24) return `${h}h ago`
-  const days = Math.round(h / 24)
-  return `${days}d ago`
 }

@@ -22,6 +22,7 @@
  *     learner can actually continue, opening the paper first, where its quiz
  *     card leads back into the run (owner, 2026-12-20);
  *   - else their best finished score, with Try again;
+ *   - else Practised, when they finished a practice run, with Practise again;
  *   - else Not started, with Open, which opens the paper itself (not its
  *     quiz: the quiz starts from the paper's own quiz card, so a learner
  *     sees the paper first — owner, 2026-12-20);
@@ -34,6 +35,7 @@ import { paperQuizIsAttached } from '../../../utils/pastPaperQuizStatus.js'
 import { isOfficialSource, paperNumberLabel } from '../../../config/paperSources.js'
 import { READ_ONLY_LINE, minutesText, paperMinutes, paperRowParts } from './papersRowCore.js'
 import { quizPath, viewPath } from './paperNav.js'
+import { RUN_MODE, answeredText, carryOnHref, practiceLength } from './carryOnCore.js'
 import { sourceKey, paperCount } from './papersListCore.js'
 
 /** The learner shell's phone/computer line (sidebar from 1000px). */
@@ -42,6 +44,7 @@ export const COMPUTER_QUERY = '(min-width: 1000px)'
 export const CARD_KIND = Object.freeze({
   RUN: 'run',
   BEST: 'best',
+  PRACTISED: 'practised',
   NEW: 'new',
   READ: 'read',
 })
@@ -133,17 +136,44 @@ function clampPercent(n) {
 }
 
 /**
+ * "Practised", or "Free part practised" for a learner without premium who
+ * finished only the paper's free questions: the rest is still to do. The list
+ * may not hold the paper's question count (an entry built before it was
+ * carried); then a run that stopped exactly where the free questions do is
+ * read as the free part. Practice cannot skip a question, so `answered` is
+ * how long the run was.
+ */
+function freePartOnly(paper, practised, unlocked) {
+  if (unlocked) return false
+  const total = Number(paper?.questionCount)
+  const answered = Number(practised?.answered)
+  const free = practiceLength(paper)
+  return total > 0 ? answered < total && free < total : answered === free
+}
+
+/** How much of the paper that practice covered, for the bar; null when unknown. */
+function practisedPercent(paper, practised, partOnly) {
+  const total = Number(paper?.questionCount)
+  const answered = Number(practised?.answered)
+  if (total > 0 && answered >= 0) return Math.min(100, Math.round((answered / total) * 100))
+  return partOnly ? null : 100
+}
+
+/**
  * Where the learner stands on a paper, and the one button for it.
  *
  * @param {object} paper
  * @param {object} [mine]
  * @param {number} [mine.best]  their best finished score on it, 0–100
  * @param {object} [mine.run]   their run to carry on (from carryOnRuns)
+ * @param {object} [mine.practised]  a finished practice run ({answered})
+ * @param {boolean} [mine.unlocked]  the learner has premium
  * @returns {{kind, text, percent, action: {label, href, primary}}}
  *   `text` is '' for a read-only paper: the detail line already says it.
  *   `percent` fills the cover's bar (Look B): the score, or how far the run is.
+ *   Null when that is not known, and then no bar is drawn.
  */
-export function cardState(paper, { best = null, run = null } = {}) {
+export function cardState(paper, { best = null, run = null, practised = null, unlocked = false } = {}) {
   if (!paperQuizIsAttached(paper)) {
     return { kind: CARD_KIND.READ, text: '', percent: 0, action: { label: 'Read paper', href: viewPath(paper), primary: false } }
   }
@@ -152,10 +182,11 @@ export function cardState(paper, { best = null, run = null } = {}) {
     const total = Number(run.total) > 0 ? Math.floor(Number(run.total)) : (Number.isFinite(count) && count > 0 ? Math.floor(count) : null)
     const q = Math.max(1, Math.floor(Number(run.question) || 1))
     const at = total ? Math.min(q, total) : q
+    const exam = run.mode === RUN_MODE.EXAM
     return {
       kind: CARD_KIND.RUN,
-      text: total ? `Question ${at} of ${total}` : `Question ${at}`,
-      percent: total ? clampPercent(((at - 1) / total) * 100) : 0,
+      text: exam ? answeredText(run, total) : (total ? `Question ${at} of ${total}` : `Question ${at}`),
+      percent: total ? clampPercent(((exam ? Number(run.answered) || 0 : at - 1) / total) * 100) : 0,
       action: { label: 'Carry on', href: run.href, primary: true },
     }
   }
@@ -163,6 +194,16 @@ export function cardState(paper, { best = null, run = null } = {}) {
   if (best != null && Number.isFinite(score)) {
     const pct = clampPercent(score)
     return { kind: CARD_KIND.BEST, text: `Best ${pct}%`, percent: pct, action: { label: 'Try again', href: quizPath(paper.id), primary: false } }
+  }
+  // Practice keeps no score, so the label says only that it was done.
+  if (practised) {
+    const partOnly = freePartOnly(paper, practised, unlocked)
+    return {
+      kind: CARD_KIND.PRACTISED,
+      text: partOnly ? 'Free part practised' : 'Practised',
+      percent: practisedPercent(paper, practised, partOnly),
+      action: { label: 'Practise again', href: carryOnHref(paper.id, RUN_MODE.PRACTICE), primary: false },
+    }
   }
   // Not started: Open, which opens the paper itself. The quiz is started from
   // the paper's own quiz card (owner, 2026-12-20: Start on the list went
@@ -174,13 +215,21 @@ export function cardState(paper, { best = null, run = null } = {}) {
  * Everything one card (a phone row or a computer cover) shows.
  *
  * @param {{paper, label, showNumber}} entry from yearPapers
- * @param {{best?: object, runs?: Map}} mine `best` keyed by paper id
- *   (summarizeMyPapers), `runs` from carryOnRuns
+ * @param {{best?: object, practised?: object, runs?: Map, practising?: object, unlocked?: boolean}} mine `best` keyed by paper id,
+ *   `practised` and `practising` (summarizeMyPapers), `runs` from carryOnRuns, `unlocked`
+ *   when the learner has premium
  */
-export function paperCard(entry, { best = {}, runs = null } = {}) {
+export function paperCard(entry, { best = {}, practised = {}, practising = {}, runs = null, unlocked = false } = {}) {
   const paper = entry?.paper || {}
   const run = runs instanceof Map ? runs.get(paper.id) || null : null
-  const state = cardState(paper, { best: best?.[paper.id] ?? null, run })
+  // Every question they have is answered but the run was never closed with "See
+  // how you did": there is nothing to carry on, and it is not "Not started".
+  const open = practising?.[paper.id]
+  const end = open ? practiceLength(paper, { unlocked }) : null
+  const allAnswered = end != null && open.answered >= end ? open : null
+  const state = cardState(paper, {
+    best: best?.[paper.id] ?? null, run, practised: practised?.[paper.id] ?? allAnswered, unlocked,
+  })
   const title = cardTitle(entry?.label, paper)
   const source = cardSource(paper)
   const number = entry?.showNumber === true ? paperNumberLabel(paper?.paperNumber) : null

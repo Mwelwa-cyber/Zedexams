@@ -39,6 +39,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { PLAN_STATUS, isLearnerTrialOffered, useEntitlements } from '../../../services/entitlements'
 import { useSubscriptionReminder } from '../../../hooks/useSubscriptionReminder'
 import { SUB_STATUS } from '../../../engines/payment-engine/subscriptionStatus'
+import { isPendingLearnerGrade } from '../../../config/curriculum'
 import { useAuth } from '../../../contexts/AuthContext'
 import { isReminderSuppressedPath } from '../../../shared/utils/reminderVisibility'
 import { claimReminderHost } from '../../../shared/utils/reminderHost'
@@ -72,7 +73,7 @@ export function resolvePlanReminder({ planStatus, subStatus, shouldRemind }) {
     tone: 'free',
     icon: '✨',
     title: "You're on the free plan",
-    sub: 'Unlock every quiz, paper and result for your grade.',
+    sub: 'Premium opens every note and paper.',
     cta: 'See plans',
   }
 }
@@ -100,8 +101,11 @@ export default function PlanReminder() {
   })
   if (!reminder) return null
   // A learner who can still start the free trial sees that offer
-  // (LearnerTrialCard) instead of the plain "free plan" card: one ask, not two.
+  // (LearnerTrialCard, Home only) instead of this card: one ask, not two. It
+  // stays quiet on the other pages too, so one advert is not swapped for another.
   if (reminder.tone === 'free' && isLearnerTrialOffered(userProfile)) return null
+  // Nor is a plan sold to a learner whose grade has not opened yet.
+  if (reminder.tone === 'free' && isPendingLearnerGrade(userProfile.grade)) return null
 
   function hideForToday() {
     try { localStorage.setItem(DISMISS_KEY, localDayKey()) } catch { /* private mode: hides for this visit only */ }

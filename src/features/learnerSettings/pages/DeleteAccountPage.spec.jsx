@@ -82,7 +82,9 @@ describe('DeleteAccountPage', () => {
     await waitFor(() => expect(screen.getByText(/Turn off notifications/)).toBeInTheDocument())
     // There is no daily goal to turn off, so no exit may offer it.
     expect(screen.queryByText(/daily goal/i)).toBeNull()
-    expect(screen.getByText(/Download my work first/)).toBeInTheDocument()
+    // The file holds the account details only, so it is not called "my work".
+    expect(screen.getByText('Download my account details')).toBeInTheDocument()
+    expect(screen.queryByText(/copy of everything/i)).toBeNull()
     // One tap away, in the same view. Not behind a menu, not below a fold we
     // control — the off-ramps are help, not concealment.
     expect(screen.getByRole('button', { name: /Continue to delete/ })).toBeInTheDocument()

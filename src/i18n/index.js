@@ -9,9 +9,11 @@
  *
  * Languages on the runway:
  *   - en (English) — baseline, hand-authored.
- *   - ny (Nyanja) — Lusaka-area lingua franca; placeholder file ships
- *     empty so untranslated keys fall back to English instead of
- *     showing weird half-Nyanja strings I'd otherwise guess.
+ *   - ny (Nyanja) — Lusaka-area lingua franca. NOT ready: its files are
+ *     almost all empty strings, so choosing it changed nothing on screen
+ *     and it is no longer offered. It stays registered so a device that
+ *     already saved it keeps working (every empty key falls back to
+ *     English).
  *
  * Persistence:
  *   - `i18next-browser-languagedetector` reads `localStorage.i18nLng`
@@ -41,14 +43,17 @@ import nyDashboard from './locales/ny/dashboard.json'
 // still resolves (falling back to English) for anyone who had it selected.
 const ALL_LANGUAGES = [
   { code: 'en', label: 'English', nativeLabel: 'English', ready: true },
-  // Nyanja is now production-visible. Incomplete keys still degrade to English
-  // via returnEmptyString=false and fallbackLng='en' until translations fill out.
-  { code: 'ny', label: 'Nyanja', nativeLabel: 'Chinyanja', ready: true },
+  // Off until a Chinyanja speaker has filled locales/ny. Flip to `true` then.
+  { code: 'ny', label: 'Nyanja', nativeLabel: 'Chinyanja', ready: false },
 ]
 
 // User-facing languages — only locales cleared for production appear in the
 // LanguageToggle.
 export const SUPPORTED_LANGUAGES = ALL_LANGUAGES.filter((l) => l.ready)
+
+// With one language there is nothing to choose: settings pages hide the whole
+// language section, not only the (already empty) toggle inside it.
+export const CAN_CHOOSE_LANGUAGE = SUPPORTED_LANGUAGES.length > 1
 
 export const DEFAULT_LANGUAGE = 'en'
 

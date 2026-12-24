@@ -48,6 +48,25 @@
   backdrop-filter: blur(10px);
 }
 
+/* One panel inside the learner shell (/settings/<section>). The shell's page
+   column already has side padding, and the back bar above holds the page's
+   heading, so the panel's own title is dropped and only its description stays.
+   Cards take the learner shell's white card, like the rest of Settings. */
+.lset--bare { width: 100%; padding: 0 0 72px; }
+.lset--bare .lset-panel { margin-top: 10px; }
+.lset--bare .lset-panel__head > .lset-badge,
+.lset--bare .lset-panel__title { display: none; }
+.lset--bare .lset-section,
+.lset--bare .lset-slot > section {
+  background: var(--lhx-card, var(--card));
+  border-color: var(--lhx-line, var(--border));
+}
+/* A note standing straight on the page, above the first card. */
+.lset--bare .lset-panel > .lset-note { margin-bottom: 16px; }
+/* A slot holds a panel that brings its own card, or draws nothing at all. */
+.lset-slot { margin-bottom: 16px; }
+.lset-slot:empty { display: none; }
+
 /* ── Hero ─────────────────────────────────────────────────────── */
 .lset-hero {
   position: relative;
@@ -637,9 +656,6 @@
 
 /* The "Everything you unlock" benefit list (kept from the previous plan
    cards — the list survives below the new price card). */
-.lset-plan__feats { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.lset-plan__feat { display: flex; gap: 7px; font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.35; }
-.lset-plan__feat::before { content: "✓"; color: #22c55e; font-weight: 800; flex-shrink: 0; }
 .lset-progress-rings { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 14px; }
 .lset-pring { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .lset-pring svg { transform: rotate(-90deg); }
@@ -983,13 +999,13 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
   justify-content: space-between;
   background: none;
   border-left: none; border-right: none; border-bottom: none;
-  color: var(--lset-accent);
+  color: color-mix(in srgb, var(--lset-accent) 55%, var(--text));
   font: inherit;
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
 }
-.lset-scard__more:hover { color: color-mix(in srgb, var(--lset-accent) 80%, var(--text)); }
+.lset-scard__more:hover { color: color-mix(in srgb, var(--lset-accent) 35%, var(--text)); }
 
 /* ── Profile summary (My Account) ─────────────────────────────── */
 .lset-profilecard { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
@@ -1001,7 +1017,7 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
   display: grid; place-items: center;
   background: color-mix(in srgb, var(--lset-accent) 14%, var(--card));
   border: 2px solid color-mix(in srgb, var(--lset-accent) 30%, var(--border));
-  font-weight: 900; font-size: 30px; color: var(--lset-accent);
+  font-weight: 900; font-size: 30px; color: color-mix(in srgb, var(--lset-accent) 55%, var(--text));
 }
 .lset-profilecard__avatar img { width: 100%; height: 100%; object-fit: cover; }
 .lset-profilecard__cam {
@@ -1169,8 +1185,8 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
   color: var(--text-muted);
 }
 .lset-linkrow__text { flex: 1 1 auto; min-width: 0; }
-.lset-linkrow__title { font-size: 14px; font-weight: 800; color: var(--text); }
-.lset-linkrow__hint { margin-top: 1px; font-size: 11.5px; color: var(--text-muted); }
+.lset-linkrow__title { display: block; font-size: 14px; font-weight: 800; color: var(--text); }
+.lset-linkrow__hint { display: block; margin-top: 1px; font-size: 11.5px; color: var(--text-muted); }
 .lset-linkrow__meta { flex: 0 0 auto; font-size: 11px; font-weight: 800; color: var(--text-muted); }
 .lset-linkrow__chev { flex: 0 0 auto; color: var(--text-muted); }
 
@@ -1205,7 +1221,7 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
 }
 .lset-btn--gold:hover:not(:disabled) { filter: brightness(1.04); }
 
-.lset-link { color: var(--lset-accent); font-weight: 800; text-decoration: underline; }
+.lset-link { color: color-mix(in srgb, var(--lset-accent) 55%, var(--text)); font-weight: 800; text-decoration: underline; }
 
 /* AI feature link list. */
 .lset-ailist { display: grid; gap: 4px; }

@@ -1,26 +1,28 @@
 // src/features/notes/hooks/useLearnerNotes.js
 //
-// Real-time subscription to published notes for a given grade.
-// Subject filter and title search are applied client-side (Firestore can
-// do subject server-side too, but client-side keeps the chips snappy
-// without re-subscribing).
+// The published notes of a grade, for the Notes hub, kept up to date while the
+// page is open.
+//
+// The hub lists notes and shows none of their words, so it follows
+// `notesIndex/{grade}`, the one small document the server keeps for a grade,
+// and a second visit draws from this device at once. When that list cannot be
+// used (not built yet, refused, days old, or built before it carried what the
+// hub needs) it follows the notes themselves, in full, as it always did.
+// `lib/hubNote.js` reads either kind.
 //
 // Notes share the `lessons` Firestore collection with slide-based lessons.
-// Slide-only docs (no `noteFormat`, has `slides[]`) are dropped here so
-// the /notes surface only ever shows reading material — slide lessons
-// belong on /lessons.
+// Slide-only docs belong on /lessons and are dropped here.
 
-import { useEffect, useState, useMemo, useCallback } from 'react'
-import { subscribeLearnerNotes } from '../lib/firestore'
-import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
+import { useCallback, useEffect, useState } from 'react'
+import { subscribeLearnerNotes, subscribeNotesList } from '../lib/firestore'
 
 function isReadingNote(doc) {
   if (!doc) return false
   if (doc.noteFormat) return true
-  return !(Array.isArray(doc.slides) && doc.slides.length > 0)
+  return !(doc.slideCount > 0) && !(Array.isArray(doc.slides) && doc.slides.length > 0)
 }
 
-export function useLearnerNotes({ grade, subject = 'all', search = '' }) {
+export function useLearnerNotes({ grade }) {
   const [notes, setNotes]     = useState([])
   const [loading, setLoading] = useState(!!grade)
   const [error, setError]     = useState(null)
@@ -33,38 +35,19 @@ export function useLearnerNotes({ grade, subject = 'all', search = '' }) {
     if (!grade) {
       setNotes([])
       setLoading(false)
-      return
+      return undefined
     }
     setLoading(true)
     setError(null)
-    const unsub = subscribeLearnerNotes(
-      { grade },
-      (next) => { setNotes(next.filter(isReadingNote)); setLoading(false); setError(null) },
-      (err)  => { setError(err);  setLoading(false) },
-    )
-    return unsub
+    const show = (next) => { setNotes(next.filter(isReadingNote)); setLoading(false); setError(null) }
+    let stopNotes = null
+    let ended = false
+    const stopList = subscribeNotesList({ grade }, show, () => {
+      if (ended || stopNotes) return
+      stopNotes = subscribeLearnerNotes({ grade }, show, (err) => { setError(err); setLoading(false) })
+    })
+    return () => { ended = true; stopList(); stopNotes?.() }
   }, [grade, reloadKey])
 
-  const debouncedSearch = useDebouncedValue(search, 200)
-  const filtered = useMemo(() => {
-    let list = notes
-    if (subject !== 'all') list = list.filter(n => n.subject === subject)
-    if (debouncedSearch.trim()) {
-      const q = debouncedSearch.toLowerCase()
-      list = list.filter(n =>
-        n.title?.toLowerCase().includes(q) ||
-        n.excerpt?.toLowerCase().includes(q) ||
-        n.topic?.toLowerCase().includes(q),
-      )
-    }
-    return list
-  }, [notes, subject, debouncedSearch])
-
-  const countsBySubject = useMemo(() => {
-    const counts = {}
-    for (const n of notes) counts[n.subject] = (counts[n.subject] || 0) + 1
-    return counts
-  }, [notes])
-
-  return { notes: filtered, allNotes: notes, countsBySubject, loading, error, reload }
+  return { allNotes: notes, loading, error, reload }
 }

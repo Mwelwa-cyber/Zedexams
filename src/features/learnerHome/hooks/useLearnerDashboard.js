@@ -9,6 +9,7 @@
  *   3. published notes+lessons for grade    — one small doc (titles, not text)
  *   4. published practice quizzes for grade — one query (shared cache)
  *   5. learnerStats doc (streak/xp)         — one doc read
+ *   6. marked past-paper exams              — two small queries, usually empty
  * The exam timetable arrives via useExamTimetables (one query + bundled
  * fallback). Everything else is derived in pure logic.
  *
@@ -23,11 +24,20 @@
  * over, capped at LEARNER_QUIZ_LIMIT), so home → subject is served from cache
  * and the two screens are guaranteed to be counting the same catalogue.
  *
+ * (6) is here because an exam is marked by the server into
+ * `paperQuizAttempts`, never into `results`: a learner who sat a whole paper
+ * was told they had finished nothing. What the attempts join, and what they
+ * deliberately do not, is in `../lib/paperResultsCore.js`.
+ *
  * `useLearnerDashboard({ extras: true })` additionally derives the recent
  * activity feed and the weak-topic list, for the Guardian Zone. Both are
  * pure functions of `results` + `noteProgress`, which this hook already
  * loads, so the flag costs CPU and no extra reads — and Home, which shows
- * neither, does not pay even that.
+ * neither, does not pay even that. The one exception is a learner with no
+ * results: `getUserResults` answers a FAILED read with an empty list, so one
+ * more read of a single document tells the two apart
+ * (`data.progress.scoresFailed`). Without it a page says "no score yet" to a
+ * learner whose scores simply did not load.
  *
  * `useLearnerDashboard({ savedFirst: true })` (Home only) draws from the copy
  * already on this phone while the reads above are still out, then replaces it.
@@ -62,12 +72,14 @@ import { SUBJECTS, SUBJECT_MAP, getGradeSubjects, normalizeSubject } from '../..
 import { pickedSubjectsFirst } from '../../../shared/utils/learnerSubjects'
 import {
   resolveActiveTerm, subjectsTermFor, calendarTermInputs, normalizeTerm, pickLearningResume, noteHasReadableContent, isSlideLesson, pickStartHere, buildHolidayRevision,
-  buildRecentActivity, extractWeakTopics, extractStrongTopics, topicScoreTotals,
+  buildRecentActivity, extractWeakTopics, extractStrongTopics, topicScoreTotals, freePartDone,
+  LEARNER_RECORDS_LIMIT,
 } from '../lib/learnerHomeCore'
-import { computeSubjectProgress } from '../lib/subjectProgressCore'
+import { computeSubjectProgress, noteTermLookup } from '../lib/subjectProgressCore'
 import { loadGradeMaterials } from '../lib/gradeMaterials'
 import { weakTopicPractice } from '../lib/weakTopicPractice'
-import { doneToday, studyDaysThisWeek } from '../lib/zStudyHomeCore'
+import { paperAttemptResults } from '../lib/paperResultsCore'
+import { doneToday, otherStudyMarks, studyDaysThisWeek } from '../lib/zStudyHomeCore'
 import { mergeLiveOverSaved, savedHomeKey, savedHomeMarker, savedHomeUsable } from '../lib/savedHomeCore'
 import {
   preferredTermKey, readJson, writeJson, readQuizSessions,
@@ -91,7 +103,9 @@ function subjectIdOf(value) {
 }
 
 export default function useLearnerDashboard({ extras = false, savedFirst = false } = {}) {
-  const { currentUser, userProfile } = useAuth()
+  // Full access: a paid plan, a trial or staff. The note reader's own check.
+  const { currentUser, userProfile, canAccessFullContent } = useAuth()
+  const unlocked = Boolean(canAccessFullContent)
   const { getUserResults, getQuizById, getQuizzes } = useLearnerFirestore()
   const uid = currentUser?.uid || null
   const grade = userProfile?.grade ? String(userProfile.grade) : null
@@ -129,9 +143,33 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
 
     const safe = (p, fallback) => p.catch(() => fallback)
 
-    const progressQuery = () => query(collection(db, 'noteProgress'), where('uid', '==', uid), fsLimit(100))
+    const progressQuery = () => query(collection(db, 'noteProgress'), where('uid', '==', uid), fsLimit(LEARNER_RECORDS_LIMIT))
     const statsRef = () => doc(db, 'learnerStats', uid)
     const rows = (snap) => (snap ? snap.docs.map((d) => ({ id: d.id, ...d.data() })) : null)
+    // Exams handed in, and exams the clock ended that the server then marked.
+    // Two equality queries, which need no composite index. Null when neither
+    // could be read: Home simply counts no papers, as it did before.
+    const readAttempts = async (read) => {
+      const snaps = await Promise.all(['submitted', 'expired'].map((status) => safe(
+        Promise.resolve().then(() => read(query(
+          collection(db, 'paperQuizAttempts'),
+          where('learnerId', '==', uid), where('status', '==', status), fsLimit(LEARNER_RECORDS_LIMIT),
+        ))),
+        null,
+      )))
+      return snaps.every((s) => s == null) ? null : snaps.flatMap((s) => rows(s) || [])
+    }
+
+    // Did the list of results really come back empty, or did it not load? An
+    // empty answer from this phone's own cache is "did not load" too.
+    const resultsUnread = async () => {
+      try {
+        const snap = await getDocs(query(collection(db, 'results'), where('userId', '==', uid), fsLimit(1)))
+        return snap.docs.length > 0 || Boolean(snap.metadata?.fromCache)
+      } catch {
+        return true
+      }
+    }
 
     const readLive = async () => {
       const [
@@ -140,6 +178,7 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
         gradeMaterials,
         gradeQuizzes,
         statsSnap,
+        attempts,
       ] = await Promise.all([
         safe(getUserResults(uid, 50), []),
         safe(getDocs(progressQuery()), null),
@@ -150,9 +189,12 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
         // "material coming soon" about a subject full of it.
         safe(getQuizzes({ grade }), null),
         safe(getDoc(statsRef()), null),
+        readAttempts(getDocs),
       ])
       return {
         results,
+        resultsFailed: extras && results.length === 0 ? await resultsUnread() : false,
+        attempts,
         noteProgress: rows(noteProgressSnap),
         materials: gradeMaterials ? gradeMaterials.materials : null,
         quizzes: gradeQuizzes,
@@ -168,15 +210,17 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
     const readSaved = async () => {
       const marker = readJson(savedHomeKey(uid, grade))
       if (!marker) return null
-      const [results, noteProgressSnap, gradeMaterials, quizzes, statsSnap] = await Promise.all([
+      const [results, noteProgressSnap, gradeMaterials, quizzes, statsSnap, attempts] = await Promise.all([
         getUserResults(uid, 50, { fromCache: true }),
         getDocsFromCache(progressQuery()),
         loadGradeMaterials(grade, { fromCache: true }),
         getQuizzes({ grade }, { fromCache: true }),
         safe(getDocFromCache(statsRef()), null),
+        readAttempts(getDocsFromCache),
       ])
       const saved = {
         results,
+        attempts,
         noteProgress: rows(noteProgressSnap),
         materials: gradeMaterials.materials,
         quizzes,
@@ -191,6 +235,10 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
       const { results, stats } = inputs
       const gradeQuizzes = inputs.quizzes
       const noteProgress = inputs.noteProgress || []
+      // The learner's marked past-paper exams, and all scored work together.
+      // Subject percentages below stay on `results` alone.
+      const paperResults = paperAttemptResults(inputs.attempts)
+      const scoredWork = [...results, ...paperResults]
       const materials = inputs.materials || []
       const notes = materials.filter((m) => m.noteFormat)
       const slideLessons = materials.filter(isSlideLesson)
@@ -244,6 +292,11 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
       // noteProgress carries both notes and slide lessons (the lesson
       // player writes resourceType: 'lesson' into the same collection).
       const materialById = new Map(materials.map((m) => [m.id, m]))
+      // Notes this learner has read as far as a free plan opens. Never offered
+      // again as the next thing to read; a premium learner has none.
+      const freeDoneNoteIds = new Set(
+        unlocked ? [] : noteProgress.filter((np) => np.noteId && freePartDone(np)).map((np) => np.noteId),
+      )
       for (const np of noteProgress) {
         if (!np.noteId) continue
         const material = materialById.get(np.noteId)
@@ -262,11 +315,16 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
           // If the grade's materials loaded and this doc isn't among
           // them, it was unpublished/removed — never resume into it.
           unpublished: inputs.materials != null && !material,
+          freePartDone: freeDoneNoteIds.has(np.noteId),
           // A note with nothing in it has nothing to continue into.
           empty: Boolean(material) && !noteHasReadableContent(material),
         })
       }
-      const learningResume = pickLearningResume(candidates, { grade, now: Date.now() })
+      // The term a note is taught in: its own field, else the term of the topic
+      // row that opens it. Null when neither says; a card then names no term.
+      const termOfNote = noteTermLookup({ grade, notes: materials })
+      const picked = pickLearningResume(candidates, { grade, now: Date.now() })
+      const learningResume = picked?.kind === 'note' ? { ...picked, term: termOfNote(picked.id) } : picked
 
       // ── Subjects + progress (current-term scoped) ──────────────
       //
@@ -350,7 +408,7 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
       })
       // Only when there is nothing to resume: a real thread always wins.
       // It carries its term: in the holiday that is the term about to open.
-      const nextTopic = learningResume ? null : pickStartHere(startHereInputs)
+      const nextTopic = learningResume ? null : pickStartHere(startHereInputs, { skipNoteIds: freeDoneNoteIds })
       const startHere = nextTopic && { ...nextTopic, term: subjectsTerm }
 
       // Between terms: a short revision list from the term that just closed.
@@ -360,38 +418,50 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
       // loaded above, so the Study Plan never has to fall back to the generic
       // quiz library. `gradeQuizzes` stays null when its read failed: the
       // resolver then cannot tell a live quiz from an unpublished one.
-      const weakTopicRows = extractWeakTopics(results).map((w) => ({
-        ...w,
-        subjectLabel: normalizeSubject(w.subject),
-        practice: weakTopicPractice(w, {
+      const weakTopicRows = extractWeakTopics(scoredWork).map((w) => {
+        const practice = weakTopicPractice(w, {
           quizzes: Array.isArray(gradeQuizzes) ? gradeQuizzes : null,
           notes,
-        }),
-      }))
+        })
+        return {
+          ...w,
+          subjectLabel: normalizeSubject(w.subject),
+          practice,
+          term: practice.note ? termOfNote(practice.note.id) : null,
+        }
+      })
+      const otherMarks = otherStudyMarks(stats?.processedAttempts)
       const holidayRevision = buildHolidayRevision({
         calendar,
         term: activeTerm.term,
         subjects: closedTermInputs,
         weakTopics: weakTopicRows,
+        hasHistory: scoredWork.length > 0 || noteProgress.length > 0 || otherMarks.length > 0,
+        skipNoteIds: freeDoneNoteIds,
       })
 
       // ── Guardian Zone extras (opt-in; no extra reads) ──────────
       // ── Z-Study Home: what was studied today and this week ────
-      // From the two lists already loaded above — no extra reads. A past
-      // paper's quiz result carries the paper's `quizType`, which is the
-      // only thing that tells it apart from any other quiz.
+      // From what is already loaded above — no extra reads. A past paper's
+      // `quizType` is the only thing that tells it apart from any other quiz.
+      // The Daily Quiz, games and Focus room come from the learner's stats:
+      // they are study, so the day counts, and no plan row ticks from them.
+      const scoredMarks = scoredWork.map((r) => ({
+        kind: r.quizType === 'past_paper' ? 'paper' : 'quiz',
+        at: tsToMs(r.completedAt || r.createdAt),
+      }))
       const studyMarks = [
-        ...results.map((r) => ({
-          kind: r.quizType === 'past_paper' ? 'paper' : 'quiz',
-          at: tsToMs(r.completedAt || r.createdAt),
-        })),
+        ...scoredMarks,
+        ...otherMarks,
         ...noteProgress.map((np) => ({
           kind: 'note',
           at: tsToMs(np.completedAt || np.lastOpenedAt || np.updatedAt),
         })),
       ]
       const studyNow = new Date()
-      const planStrongTopic = extractStrongTopics(results, { limit: 1 })[0] || null
+      const daysStudied = studyDaysThisWeek(studyMarks, studyNow)
+      const statsKnown = Boolean(inputs.statsRead || stats)
+      const planStrongTopic = extractStrongTopics(scoredWork, { limit: 1 })[0] || null
 
       let recentActivity = null
       let weakTopics = null
@@ -408,6 +478,18 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
             subjectLabel: normalizeSubject(r.subject),
             score: Number.isFinite(Number(r.percentage)) ? Math.round(Number(r.percentage)) : null,
             icon: r.quizType === 'daily_exam' ? 'daily-exam' : 'quiz',
+          })
+        }
+        for (const r of paperResults) {
+          activityItems.push({
+            type: 'past_paper_completed',
+            sourceId: r.paperId || r.id,
+            attemptId: r.id,
+            completedAt: tsToMs(r.completedAt),
+            title: r.quizTitle,
+            subjectLabel: r.subject ? normalizeSubject(r.subject) : '',
+            score: Math.round(r.percentage),
+            icon: 'quiz',
           })
         }
         for (const np of noteProgress) {
@@ -430,32 +512,34 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
         recentActivity = buildRecentActivity(activityItems, { limit: 6 })
         weakTopics = weakTopicRows
         // ── Z-Study My progress (no extra reads) ──────────────────
-        // finishedMarks: what the learner finished (a quiz or paper result,
-        // or a note marked completed). A note only opened is not finished.
+        // finishedMarks: what the learner finished (a quiz or paper result, a
+        // note marked completed, the Daily Quiz, a game round or a Focus room
+        // session). A note only opened is not finished.
         // scoreMarks: each result's score, for the weekly score chart.
         progressExtras = {
           finishedMarks: [
-            ...results.map((r) => ({
-              kind: r.quizType === 'past_paper' ? 'paper' : 'quiz',
-              at: tsToMs(r.completedAt || r.createdAt),
-            })),
+            ...scoredMarks,
+            ...otherMarks,
             ...noteProgress
               .filter((np) => np.status === 'completed')
               .map((np) => ({ kind: 'note', at: tsToMs(np.completedAt || np.updatedAt) })),
           ],
-          scoreMarks: results
+          scoreMarks: scoredWork
             .filter((r) => Number.isFinite(Number(r.percentage)))
             .map((r) => ({
               kind: r.quizType === 'past_paper' ? 'paper' : 'quiz',
               at: tsToMs(r.completedAt || r.createdAt),
               pct: Number(r.percentage),
             })),
+          // True when the quiz results could not be read, so an empty
+          // topicScores means "not known" and never "no score yet".
+          scoresFailed: Boolean(inputs.resultsFailed),
           // Every topic's quiz score (Take a quiz shows it beside each topic).
-          topicScores: topicScoreTotals(results).map((t) => ({
+          topicScores: topicScoreTotals(scoredWork).map((t) => ({
             ...t,
             subjectLabel: normalizeSubject(t.subject),
           })),
-          strongTopics: extractStrongTopics(results).map((t) => ({
+          strongTopics: extractStrongTopics(scoredWork).map((t) => ({
             ...t,
             subjectLabel: normalizeSubject(t.subject),
           })),
@@ -472,7 +556,9 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
         holidayRevision,
         // Today's plan ticks and the greeting card's numbers (zStudyHomeCore).
         studyToday: doneToday(studyMarks, studyNow),
-        studyDaysThisWeek: studyDaysThisWeek(studyMarks, studyNow),
+        // Null when the reads it rests on failed and nothing else counted: a
+        // learner is never told 0 days because a page could not load.
+        studyDaysThisWeek: daysStudied === 0 && (inputs.noteProgress == null || !statsKnown) ? null : daysStudied,
         // The weakest topic, for Today's plan's practise row. Null when the
         // learner has not answered enough questions on any topic yet.
         planWeakTopic: weakTopicRows[0]
@@ -482,6 +568,7 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
             subjectId: subjectIdOf(weakTopicRows[0].subject),
             displayTopic: weakTopicRows[0].practice?.displayTopic ?? null,
             untagged: Boolean(weakTopicRows[0].practice?.untagged),
+            path: weakTopicRows[0].practice?.path ?? null,
             // The score the plan's "why" line quotes, from the same totals.
             percent: weakTopicRows[0].percent,
             total: weakTopicRows[0].total,
@@ -502,7 +589,8 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
         subjects,
         // The streak as it stands TODAY: a stored count the learner let
         // lapse reads 0, not the number from the day they stopped.
-        streak: displayStreak(stats, lusakaDayString(new Date())).count,
+        // Null when the learner's stats could not be read at all.
+        streak: statsKnown ? displayStreak(stats, lusakaDayString(new Date())).count : null,
         // True on the one day a missed day can still be forgiven: yesterday
         // was missed, today is not counted yet. Home says so (StreakSaveNote).
         streakAtRisk: displayStreak(stats, lusakaDayString(new Date())).usingForgiveness,
@@ -544,7 +632,7 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
     })
     return () => { stale = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uid, grade, savedTerm, reloadNonce, extras, savedFirst, dayKey])
+  }, [uid, grade, savedTerm, reloadNonce, extras, savedFirst, dayKey, unlocked])
 
   // Still on the saved copy: fetch the latest when the connection returns.
   const keptSaved = state.saved === 'kept'

@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom'
 import {
   CheckBadgeIcon,
-  FireIcon,
   SparklesIcon,
   ExclamationTriangleIcon,
 } from '@heroicons/react/24/solid'
 import { useAuth } from '../../../contexts/AuthContext'
+import { unsavedScoreLine } from '../lib/boardStanding'
 
 /**
  * Shared banners shown on every game engine's "Done" screen.
@@ -20,7 +20,7 @@ export function SaveBanner({ saveResult }) {
         tone="slate"
         icon={SparklesIcon}
         title="Saving your score"
-        description="Holding onto this round so it can appear in your history."
+        description="This takes a moment."
       />
     )
   }
@@ -31,7 +31,7 @@ export function SaveBanner({ saveResult }) {
         tone="emerald"
         icon={CheckBadgeIcon}
         title="Score saved"
-        description="This round is now part of your game history."
+        description="You can see it in your game history."
       />
     )
   }
@@ -46,7 +46,7 @@ export function SaveBanner({ saveResult }) {
           <div className="min-w-0 flex-1">
             <p className="text-sm font-black">Sign in to save this score.</p>
             <p className="mt-1 text-sm leading-6">
-              Save your history, keep streaks, and appear on the leaderboard.{' '}
+              Your points, badges and best scores are kept when you are signed in.{' '}
               <Link to={`/login?redirect=${encodeURIComponent(window.location.pathname)}`} className="font-black underline">
                 Sign in
               </Link>
@@ -63,11 +63,15 @@ export function SaveBanner({ saveResult }) {
       tone="rose"
       icon={ExclamationTriangleIcon}
       title="We couldn't save that round"
-      description={`Reason: ${saveResult.reason || 'unknown error'}.`}
+      description={unsavedScoreLine(saveResult.standing, saveResult.reason)}
     />
   )
 }
 
+/**
+ * Today's daily challenge, on the end screen. "Challenge days", never
+ * "streak": Home's streak counts any learning, so the two numbers differ.
+ */
 export function StreakBanner({ result }) {
   if (!result?.isDaily) return null
 
@@ -77,25 +81,18 @@ export function StreakBanner({ result }) {
         tone="amber"
         icon={SparklesIcon}
         title="Daily challenge already counted today"
-        description={`Your streak stays at ${result.streak} day${result.streak === 1 ? '' : 's'}. Come back tomorrow for the next step.`}
+        description={`Challenge days in a row: ${result.streak}. Come back tomorrow for a new one.`}
       />
     )
   }
 
   if (result.bumped) {
-    const onFire = (result.streak || 0) >= 3
     return (
       <Banner
-        tone={onFire ? 'rose' : 'amber'}
-        icon={FireIcon}
-        title={`Daily streak: ${result.streak} day${result.streak === 1 ? '' : 's'}`}
-        description={
-          result.streak === 1
-            ? 'A brand-new streak has started. Return tomorrow to keep it going.'
-            : onFire
-              ? `You are on fire. Longest streak so far: ${result.longestStreak} days.`
-              : `Nice work. Longest streak so far: ${result.longestStreak} days.`
-        }
+        tone="amber"
+        icon={CheckBadgeIcon}
+        title="Daily challenge done"
+        description={`Challenge days in a row: ${result.streak}.${result.longestStreak > result.streak ? ` Your most so far is ${result.longestStreak}.` : ''}`}
       />
     )
   }
@@ -116,8 +113,8 @@ export function DoneStat({ label, value, tone = 'slate' }) {
   }
 
   return (
-    <div className={`zx-card rounded-[14px] p-4 ${TONE[tone] || TONE.slate}`}>
-      <div className="text-[10px] font-extrabold uppercase tracking-[0.16em] opacity-70">{label}</div>
+    <div className={`zx-card rounded-[14px] px-1.5 py-4 sm:px-4 ${TONE[tone] || TONE.slate}`}>
+      <div className="text-[10px] font-extrabold uppercase tracking-normal sm:tracking-[0.16em] opacity-70">{label}</div>
       <div className="font-display mt-2 text-2xl font-bold leading-none">{value}</div>
     </div>
   )

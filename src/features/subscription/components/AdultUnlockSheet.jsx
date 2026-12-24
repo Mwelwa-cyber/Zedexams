@@ -31,6 +31,7 @@ import {
   savingLabel,
 } from '../../../config/plans'
 import { LEARNER_TRIAL_DAYS, activateLearnerTrial, formatTrialTime, isGuardianPayer, isLearnerTrialOffered, resolveGateCopy } from '../../../services/entitlements'
+import { LEARNER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
 import { useAuth } from '../../../contexts/AuthContext'
 import { isNativePlatform } from '../../../utils/runtime'
 import { capture } from '../../../utils/analytics'
@@ -103,6 +104,7 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose, onChecko
         {trialStep === 'confirm' ? (
           <LearnerTrialConfirm
             days={LEARNER_TRIAL_DAYS}
+            gives={LEARNER_BENEFITS}
             onStart={() => { capture('learner_trial_start_clicked', { surface: 'unlock-sheet', gate }); return activateLearnerTrial() }}
             onStarted={(res) => { capture('learner_trial_activated', { surface: 'unlock-sheet', gate }); setTrialStep({ endsAtMs: res?.learnerTrialEndsAtMs }) }}
             onError={(err) => capture('learner_trial_activation_failed', { surface: 'unlock-sheet', code: err?.code })}
@@ -135,6 +137,7 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose, onChecko
         type="button"
         onClick={onClose}
         aria-label="Close"
+        style={{ position: 'absolute' }}
         className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full theme-bg-subtle theme-text-muted shadow-none"
       >
         <Icon as={X} size="sm" />

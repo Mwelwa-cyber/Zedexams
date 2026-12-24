@@ -46,6 +46,10 @@ assert.equal(held.inputs.results.length, 3)
 assert.equal(held.inputs.quizzes.length, 20)
 assert.deepEqual(held.inputs.stats, { xp: 5 })
 
+// Exams follow the same rule: a read that failed keeps the saved list.
+assert.equal(mergeLiveOverSaved({ ...full, attempts: null }, { ...full, attempts: rows(1) }).inputs.attempts.length, 1)
+assert.equal(mergeLiveOverSaved({ ...full, attempts: [] }, { ...full, attempts: rows(1) }).inputs.attempts.length, 0)
+
 // With no saved copy the live answer is used as it is.
 assert.deepEqual(mergeLiveOverSaved(failed, null), { inputs: failed, kept: false })
 

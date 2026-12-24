@@ -9,6 +9,8 @@
  * shell, PlanReminder and the unlock sheet all read it.
  */
 
+import { isPendingLearnerGrade } from '../../config/curriculum.js'
+
 // Operator decision, 2026-12-20: learners get one day.
 export const LEARNER_TRIAL_DAYS = 1
 
@@ -51,7 +53,26 @@ export function learnerTrialState(profile, now = Date.now()) {
     return null
   }
   if (everPaid(profile)) return null
+  // One trial per account: a learner whose grade has not opened yet would spend
+  // it on a waitlist screen. No grade yet is not a closed grade.
+  if (isPendingLearnerGrade(profile.grade)) return null
   return { state: 'offer' }
+}
+
+// "Not now" once hides the offer for the rest of the day; a second time, for a
+// week. Kept on the device as {count, untilMs}.
+export const OFFER_LONG_HIDE_DAYS = 7
+
+export function nextOfferHide(previous, now = Date.now()) {
+  const count = (Number.isInteger(previous?.count) ? previous.count : 0) + 1
+  if (count >= 2) return { count, untilMs: now + OFFER_LONG_HIDE_DAYS * DAY_MS }
+  const midnight = new Date(now)
+  midnight.setHours(24, 0, 0, 0)
+  return { count, untilMs: midnight.getTime() }
+}
+
+export function isOfferHidden(stored, now = Date.now()) {
+  return Number.isFinite(stored?.untilMs) && stored.untilMs > now
 }
 
 export function isLearnerTrialOffered(profile, now = Date.now()) {

@@ -307,6 +307,34 @@ await test('a score event delivered twice counts once', async () => {
   assert.ok(db.docs.get('processedEvents/gameScoreOnCreate_score1').expiresAt instanceof Date)
 })
 
+await test('an older app\'s full name is replaced on the score row itself', async () => {
+  const send = async (profile, { resolveConsent = consented, update } = {}) => {
+    const writes = []
+    const result = await handleScoreCreated({
+      db: makeDb({ me: profile }),
+      row: round({ uid: 'me', score: 60 }),
+      scoreRef: { update: update || (async (patch) => { writes.push(patch) }) },
+      resolveConsent, increment, serverTimestamp,
+    })
+    return { result, writes }
+  }
+  const learner = { grade: 7, displayName: 'Chanda Mwale' }
+  const shown = await send(learner)
+  assert.deepEqual(shown.writes, [{ displayName: 'Chanda M.' }])
+  assert.equal(shown.result.written, true)
+
+  // Not on the board, but the row is still there for others to read.
+  const hidden = await send({ ...learner, learnerSettings: { privacy: { profileVisibility: 'private' } } })
+  assert.deepEqual(hidden.writes, [{ displayName: 'Learner' }])
+  const unapproved = await send(learner, { resolveConsent: async () => false })
+  assert.deepEqual(unapproved.writes, [{ displayName: 'Learner' }])
+  assert.equal(unapproved.result.reason, 'not-consented')
+
+  // A failed tidy never costs the points.
+  const failed = await send(learner, { update: async () => { throw new Error('unavailable') } })
+  assert.equal(failed.result.written, true)
+})
+
 await test('the daily cap starts again the next day', async () => {
   const db = makeDb({ me: { grade: 7, displayName: 'Chanda Mwale' } })
   for (let i = 0; i < 3; i++) await play(db, round({ uid: 'me', score: 1000, at: '2026-08-20T09:00:00Z' }))

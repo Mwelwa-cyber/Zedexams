@@ -667,7 +667,7 @@ describe('a stage counts until its score is saved, per learner', () => {
     draw()
     openStage('Level 1', 'Stage 2')
     playStageTwo()
-    await vi.waitFor(() => expect(screen.getByText('Score not saved — check your connection and play again.')).toBeInTheDocument())
+    await vi.waitFor(() => expect(screen.getByText('Score not saved. Check your connection and play again.')).toBeInTheDocument())
     expect(JSON.parse(window.localStorage.getItem(MINE)).claimed).toEqual([])
 
     fireEvent.click(screen.getByRole('button', { name: 'Practise this stage again' }))
@@ -725,7 +725,7 @@ describe('a stage counts until its score is saved, per learner', () => {
     openStage('Level 1', 'Stage 2')
     playStageTwo()
     await vi.waitFor(() => expect(recordDailyPlay).toHaveBeenCalledWith({ gameId: GAME.id, dailyGameId: GAME.id }))
-    await vi.waitFor(() => expect(screen.getByText(/Daily challenge done — 4-day streak!/)).toBeInTheDocument())
+    await vi.waitFor(() => expect(screen.getByText(/Daily challenge done\. Challenge days in a row: 4/)).toBeInTheDocument())
     expect(screen.getByText(PRACTICE)).toBeInTheDocument()
     expect(saveScore).not.toHaveBeenCalled()
   })

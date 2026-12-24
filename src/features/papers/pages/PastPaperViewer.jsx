@@ -18,12 +18,11 @@ import {
   getPaper,
   listMyPaperAttempts,
   listPublishedPapers,
-  recordPaperEvent,
   resolvePaperUrl,
 } from '../../../utils/pastPapers'
 import { paperQuizIsAttached } from '../../../utils/pastPaperQuizStatus'
 import { checkPaperQuiz } from '../services/paperQuizCheck'
-import { listPaperAttempts } from '../quiz/services/paperQuizHistory'
+import { listPaperAttempts, summarizeAttempts } from '../quiz/services/paperQuizHistory'
 import { QUIZ_CHECK, mayStartPaperQuiz, resolvePaperQuizState } from '../lib/paperQuizReady'
 import usePaperResumeSync from '../lib/paperResumeSync'
 import { readArray, writeJson } from '../../../shared/utils/safeStorage'
@@ -170,13 +169,6 @@ function PaperViewer({ paperId }) {
           return
         }
         setPaper(row)
-        // Fire and forget. Never await this: it is a Firestore write, and a
-        // write's promise only settles once the server acknowledges it. With
-        // no connection that is never, so awaiting it here held `loading` on
-        // the skeleton forever and a paper saved with "Save offline" could
-        // not be opened offline at all. The write still queues and replays
-        // when the connection returns.
-        recordPaperEvent(paperId, 'view').catch(() => { /* view telemetry is best-effort */ })
       } catch (err) {
         console.warn('[PastPaperViewer] load failed', err)
         if (!cancelled) setLoadError(true)
@@ -420,7 +412,6 @@ function PaperViewer({ paperId }) {
       }
       setSavedOffline(true)
       setOfflineVersion((v) => v + 1)
-      recordPaperEvent(paperId, 'download').catch(() => {})
     } catch (err) {
       console.warn('[PastPaperViewer] save offline failed', err)
       await removePaperOffline(paperId)
@@ -514,15 +505,15 @@ function PaperViewer({ paperId }) {
     return () => { cancelled = true }
   }, [currentUser, paperId])
 
-  // Has this learner finished this paper's quiz as an exam? The same record
-  // the quiz cover's best-score card reads.
-  const [quizTaken, setQuizTaken] = useState(false)
+  // This learner's finished exams on this paper's quiz: how many and the best.
+  // The same record the quiz cover's best-score card reads.
+  const [quizRecord, setQuizRecord] = useState(null)
   useEffect(() => {
-    setQuizTaken(false)
+    setQuizRecord(null)
     if (!currentUser || !paperId) return undefined
     let cancelled = false
     listPaperAttempts(currentUser.uid, paperId)
-      .then((rows) => { if (!cancelled) setQuizTaken(rows.length > 0) })
+      .then((rows) => { if (!cancelled) setQuizRecord(summarizeAttempts(rows)) })
       .catch(() => {})
     return () => { cancelled = true }
   }, [currentUser, paperId])
@@ -1033,7 +1024,7 @@ function PaperViewer({ paperId }) {
               attemptCount={attemptCount}
               bestTime={bestTime}
               avgTime={avgTime}
-              quizTaken={quizTaken}
+              quizRecord={quizRecord}
             />
           </aside>
         </div>
@@ -1053,7 +1044,7 @@ function PaperViewer({ paperId }) {
             attemptCount={attemptCount}
             bestTime={bestTime}
             avgTime={avgTime}
-            quizTaken={quizTaken}
+            quizRecord={quizRecord}
           />
         </div>
 

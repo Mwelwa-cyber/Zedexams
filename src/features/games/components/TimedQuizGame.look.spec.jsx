@@ -26,8 +26,9 @@ vi.mock('../../../hooks/useAssessmentEngineFlag', () => ({
     runner: 'game', source: 'runner-off',
   }),
 }))
+const { mockAuth } = vi.hoisted(() => ({ mockAuth: { currentUser: { uid: 'learner-1', displayName: 'Chanda' }, userProfile: null } }))
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'learner-1', displayName: 'Chanda' } }),
+  useAuth: () => mockAuth,
 }))
 vi.mock('../services/gamesService', () => ({
   shuffle: (arr) => arr.slice(),
@@ -50,7 +51,6 @@ vi.mock('../lib/gameSounds', () => ({
 }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
 vi.mock('../../../utils/clientErrorReporting', () => ({ reportClientError: vi.fn() }))
-vi.mock('./Leaderboard', () => ({ default: () => null }))
 vi.mock('./SmartFeedback', () => ({ default: () => null }))
 // Options are clicked by position; the deal has its own spec.
 vi.mock('../lib/timedQuizCore', async (importOriginal) => ({
@@ -60,6 +60,7 @@ vi.mock('../lib/timedQuizCore', async (importOriginal) => ({
 
 import TimedQuizGame from './TimedQuizGame'
 import { saveScore } from '../services/gamesService'
+import { getTodaysChallenge, recordDailyPlay } from '../../../utils/dailyChallengeService'
 
 /** Three questions, right at index 1, 2 and 0. Three is also the whole round. */
 const GAME = Object.freeze({
@@ -89,6 +90,7 @@ const settle = async () => {
 beforeEach(() => {
   vi.useFakeTimers()
   vi.clearAllMocks()
+  mockAuth.userProfile = { role: 'learner', grade: 7, isMinor: true, guardian: { effective: { approved: true } } }
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -175,11 +177,24 @@ describe('a quiz question in the shared game look', () => {
 })
 
 describe('leaving a quiz round from the top bar', () => {
+  it('"Keep playing" puts the learner back in the same round', () => {
+    mountGame()
+    startRound()
+    fireEvent.click(options()[0]) // wrong, so the round waits
+    fireEvent.click(screen.getByRole('button', { name: 'Leave the round' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Keep playing' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(screen.getByText('Question 1 of 3')).toBeTruthy()
+  })
+
   it('goes back to the start card and saves nothing', async () => {
     mountGame()
     startRound()
     fireEvent.click(options()[1]) // right: the 700ms beat is now pending
     fireEvent.click(screen.getByRole('button', { name: 'Leave the round' }))
+    // An answer would be lost, so it asks first.
+    expect(screen.getByRole('alertdialog', { name: 'Leave this game?' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
     expect(screen.getByRole('button', { name: /start round/i })).toBeTruthy()
     // The pending beat died with the round: nothing moves, nothing is saved.
     act(() => { vi.advanceTimersByTime(5_000) })
@@ -195,6 +210,7 @@ describe('leaving a quiz round from the top bar', () => {
     fireEvent.click(options()[2]); beat()
     fireEvent.click(options()[0]) // the last answer; its beat would finish the round
     fireEvent.click(screen.getByRole('button', { name: 'Leave the round' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
     act(() => { vi.advanceTimersByTime(5_000) })
     await settle()
     expect(saveScore).not.toHaveBeenCalled()
@@ -258,7 +274,29 @@ describe('the quiz end screen', () => {
     expect(screen.getByRole('img', { name: '1 of 3 stars' })).toBeTruthy()
     expect(screen.getByText('2 of 3 right')).toBeTruthy()
     expect(screen.getByText('All 3 right gets 3 stars.')).toBeTruthy()
+    // The question that went wrong, with its right answer.
+    const again = screen.getByRole('region', { name: 'Look at these again' })
+    expect(within(again).getAllByRole('listitem')).toHaveLength(1)
     expect(document.querySelector('img.lhx-win-z').getAttribute('src')).toMatch(/zed-lets-go/)
+  })
+
+  it('tells a child waiting for approval the truth about the leaderboard', async () => {
+    mockAuth.userProfile = { role: 'learner', grade: 7, isMinor: true, guardian: { effective: { approved: false } } }
+    saveScore.mockResolvedValueOnce({ ok: false, reason: 'permission-denied' })
+    getTodaysChallenge.mockResolvedValueOnce({ game: { id: 'game-1' } })
+    recordDailyPlay.mockResolvedValueOnce({ isDaily: true, bumped: true, streak: 3, longestStreak: 3 })
+    mountGame()
+    expect(screen.queryByText(/count on this week’s leaderboard/)).toBeNull()
+    startRound()
+    fireEvent.click(options()[1]); beat()
+    fireEvent.click(options()[2]); beat()
+    fireEvent.click(options()[0]); beat()
+    await settle()
+    expect(screen.queryByText("Added to this week's leaderboard")).toBeNull()
+    expect(screen.getByText(/Scores are saved after your parent or guardian approves/)).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/permission-denied/)
+    // The play itself is counted: today's challenge day is the learner's own.
+    expect(recordDailyPlay).toHaveBeenCalledWith({ gameId: 'game-1', dailyGameId: 'game-1' })
   })
 
   it('a round ended with nothing right has no stars and claims no leaderboard points', async () => {
@@ -270,5 +308,6 @@ describe('the quiz end screen', () => {
     const points = document.querySelector('.lhx-win-points')
     expect(within(points).getByText('+0')).toBeTruthy()
     expect(within(points).queryByText("Added to this week's leaderboard")).toBeNull()
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Good try. Let’s go again')
   })
 })

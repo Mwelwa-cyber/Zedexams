@@ -12,6 +12,7 @@
 import { isMockPaperRecord } from '../../../utils/paperProvenance.js'
 import { normalizeSubject } from '../../../config/curriculum.js'
 import { lusakaDayString } from '../../../shared/utils/lusakaWeek.js'
+import { bareTopic, practiceQuizPath, topicKey } from '../../../shared/utils/topicQuizLinks.js'
 
 // ── Greeting ────────────────────────────────────────────────────────
 
@@ -214,6 +215,36 @@ export const MIN_RESUME_PERCENT = 5
 export const RESUME_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
 
 /**
+ * The most noteProgress records or marked exams read for one learner.
+ *
+ * Those reads filter on equality alone, so Firestore answers in order of
+ * document id, not date, and a limit a learner can pass drops whichever records
+ * sort last, the newest among them. This is above what anyone holds (Grade 7 has
+ * about 105 notes), and only records that exist are paid for.
+ */
+export const LEARNER_RECORDS_LIMIT = 300
+
+/**
+ * How many sections of a note a learner without premium may read. The reader's
+ * own FREE_NOTE_SECTIONS (features/notes/lib/notePreview.js), held to it by
+ * test:learner-home.
+ */
+export const FREE_NOTE_SECTIONS = 2
+
+/**
+ * Has a learner without premium opened the last section of this note they can
+ * open? `np` is a noteProgress record: the reader stores a section as reached
+ * when it is opened, not when it is read, and the WHOLE note's section count.
+ * Such a note is never "completed", so without this Home would offer the same
+ * locked note every day.
+ */
+export function freePartDone(np) {
+  if (!np || np.status === 'completed') return false
+  const step = Number(np.step)
+  return Number(np.maxStep) > FREE_NOTE_SECTIONS && Number.isFinite(step) && step >= FREE_NOTE_SECTIONS
+}
+
+/**
  * Does a catalogue document hold anything a learner can read? Mirrors the
  * body field each note format actually stores (see features/notes/lib/
  * firestore.js). Unknown shapes return true: refusing to resume a note we
@@ -259,6 +290,8 @@ export function pickLearningResume(candidates, { grade, now } = {}) {
     if (RESUME_EXCLUDED_KINDS.has(c.kind)) return false
     if (c.status === 'completed' || (Number(c.percent) || 0) >= 100) return false
     if (c.unpublished) return false
+    // A free learner has read every section they can open.
+    if (c.freePartDone) return false
     if (grade != null && c.grade != null && String(c.grade) !== String(grade)) return false
     if (c.kind !== 'recommended') {
       if (c.empty) return false
@@ -305,12 +338,15 @@ export function pickLearningResume(candidates, { grade, now } = {}) {
 /**
  * @param {Array<{id: string, label: string, topics: Array, lastActivityAt?: number}>} subjects
  *   in the grade's display order; `topics` from computeSubjectProgress.
+ * @param {{skipNoteIds?: Set<string>}} [options] notes a free learner has read
+ *   as far as they can (`freePartDone`).
  * @returns {null | {kind: 'start', reason: 'next'|'first', id: string, title: string,
  *   topicName: string, subjectId: string, subjectLabel: string, position: number, total: number}}
  */
-export function pickStartHere(subjects) {
+export function pickStartHere(subjects, { skipNoteIds = new Set() } = {}) {
   if (!Array.isArray(subjects)) return null
   const startable = (t) => Boolean(t)
+    && !skipNoteIds.has(t.noteTarget?.id)
     && t.status !== 'completed'
     && !t.noteRead
     && !(t.attemptedQuizCount > 0)
@@ -360,13 +396,17 @@ export function pickStartHere(subjects) {
 // list of what is worth going back to, from data Home has already loaded:
 //
 //   1. topics the learner scored under 60% on in quizzes (extractWeakTopics),
-//      weakest first — these open the Study Plan, which owns "Practise";
+//      weakest first — these open Take a quiz on that topic;
 //   2. topics of the closed term that were started and not finished;
 //   3. topics of the closed term never opened, that have a note to read.
 //
 // One item per subject first, so three items are not three Maths topics; the
-// rest fill any space left. Nothing is invented: outside a holiday, or with no
-// term behind it, or with no topics and no weak areas, there is no plan.
+// rest fill any space left. Weak topics come from ALL of the learner's quizzes,
+// not only the closed term's, so every row carries its own term (null when it
+// is not known) and the card never claims one term for the list. Nothing is
+// invented: outside a holiday, or with no term behind it, or with no topics and
+// no weak areas, or for a learner who has not studied anything yet, there is no
+// plan. That last one already has "Start here" on the page.
 
 const HOLIDAY_ITEMS = 3
 
@@ -377,13 +417,19 @@ const HOLIDAY_ITEMS = 3
  * @param {number} args.term the closed term the app is scoped to
  * @param {Array<{id: string, label: string, topics: Array}>} args.subjects
  *   topics from computeSubjectProgress for that term
- * @param {Array<{subject: string, subjectLabel?: string, topic: string, percent: number}>} args.weakTopics
+ * @param {Array<{subject: string, subjectLabel?: string, topic: string, percent: number,
+ *   term?: number|null, practice?: {path?: string}}>} args.weakTopics
+ * @param {boolean} [args.hasHistory] false for a learner with nothing recorded yet
+ * @param {Set<string>} [args.skipNoteIds] as {@link pickStartHere}
  * @returns {null | {term: number, nextTerm: number|null, daysUntilOpen: number|null,
  *   done: number, total: number, allDone: boolean,
- *   items: Array<{kind: 'weak'|'finish'|'read', title: string, subjectLabel: string, to: string, percent?: number}>}}
+ *   items: Array<{kind: 'weak'|'finish'|'read', title: string, subjectLabel: string,
+ *     term: number|null, to: string, percent?: number}>}}
  */
-export function buildHolidayRevision({ calendar, term, subjects, weakTopics } = {}) {
-  if (!calendar || calendar.phase !== 'holiday') return null
+export function buildHolidayRevision({
+  calendar, term, subjects, weakTopics, hasHistory = true, skipNoteIds = new Set(),
+} = {}) {
+  if (!calendar || calendar.phase !== 'holiday' || !hasHistory) return null
   if (!Number.isInteger(term) || term < 1 || term > 3) return null
 
   const list = (Array.isArray(subjects) ? subjects : [])
@@ -404,10 +450,12 @@ export function buildHolidayRevision({ calendar, term, subjects, weakTopics } = 
       subjectLabel: w.subjectLabel || '',
       subjectKey: String(w.subjectLabel || w.subject || ''),
       percent: Math.round(Number(w.percent) || 0),
-      to: '/study-plan',
+      term: normalizeTerm(w.term),
+      to: w.practice?.path || practiceQuizPath({ subject: w.subjectLabel || w.subject, topic: name }),
     })
   }
   const openable = (t) => Boolean(t?.noteTarget?.id) && !t.noteRead
+    && !skipNoteIds.has(t.noteTarget.id)
     && t.status !== 'completed' && noteHasReadableContent(t.noteTarget)
   for (const wanted of ['in-progress', 'available']) {
     for (const s of list) {
@@ -418,6 +466,7 @@ export function buildHolidayRevision({ calendar, term, subjects, weakTopics } = 
           title: t.noteTarget.title || t.name,
           subjectLabel: s.label || '',
           subjectKey: String(s.label || s.id || ''),
+          term,
           to: `/notes/${t.noteTarget.id}`,
         })
       }
@@ -602,24 +651,40 @@ export function buildRecommendations({ weakTopics = [], resumeCandidates = [], n
 // two aggregations of the same data end up disagreeing about what counts.
 
 /**
+ * A topic's score is worked out from its newest answers, about this many
+ * questions. Counting every old result alike meant a bad first quiz held a
+ * topic on the weak list however well the learner had done on it since.
+ */
+export const RECENT_TOPIC_QUESTIONS = 20
+
+/**
  * Per-topic quiz totals across a learner's results — the one aggregation both
  * the weak and the strong lists read, so they can never disagree about a
  * topic's score. Mock-paper records are left out by default.
+ *
+ * Results are read newest first and a topic stops counting once it has
+ * RECENT_TOPIC_QUESTIONS, so the last quiz counted may take it a little over.
+ * "3.2 The Digestive System" (a note's quiz) and "The Digestive System" are one
+ * topic, named without the section number.
  */
 function topicTotals(results, { excludeMocks = true } = {}) {
   const agg = new Map()
-  for (const r of Array.isArray(results) ? results : []) {
+  const doneAt = (r) => timestampMillis(r?.completedAt || r?.createdAt) || 0
+  const newestFirst = [...(Array.isArray(results) ? results : [])].sort((a, b) => doneAt(b) - doneAt(a))
+  for (const r of newestFirst) {
     if (excludeMocks && isMockPaperRecord(r)) continue
     const scores = r && r.topicScores
     if (!scores || typeof scores !== 'object') continue
-    for (const [topic, s] of Object.entries(scores)) {
+    for (const [rawTopic, s] of Object.entries(scores)) {
       if (!s || !Number(s.total)) continue
+      const topic = bareTopic(rawTopic) || rawTopic
       // One subject however the quiz stored it: practice quizzes store the
       // label, past-paper quizzes the id, and keyed by the raw value the
       // same topic showed twice on the weak and strong lists.
       const subject = r.subject ? normalizeSubject(r.subject) : r.subject
-      const key = `${subject || ''}|${topic}`
+      const key = `${subject || ''}|${topicKey(topic) || topic}`
       const cur = agg.get(key) || { subject, grade: r.grade, topic, correct: 0, total: 0, sources: [] }
+      if (cur.total >= RECENT_TOPIC_QUESTIONS) continue
       cur.correct += Number(s.correct) || 0
       cur.total += Number(s.total) || 0
       // The quizzes this topic was answered in, so Practise can send the

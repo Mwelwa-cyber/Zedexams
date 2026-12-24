@@ -287,8 +287,8 @@ export default function AgeGateStep({ onAnswer, lockedDob = null, lockedDobSourc
             and nothing at all about what any answer leads to. */}
         <div className="rounded-[12px] bg-[#F5EFE7] px-3.5 py-3 text-[12.5px] leading-[1.6] text-[#7A5030]">
           <b className="block mb-0.5">Why we need something</b>
-          We would rather ask than guess. Whatever you tell us, you can start
-          learning straight away.
+          We would rather ask than guess. Whatever you tell us, you can still
+          join and learn.
         </div>
 
         <button type="button" className={GHOST} onClick={() => setView(VIEW.TYPE)}>

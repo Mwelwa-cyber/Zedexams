@@ -3,14 +3,14 @@
 // Real "Save for offline" control for content-in-doc notes (study / visual /
 // rich_text). Pins the note into the shared offline cache so it opens with no
 // network later; a pinned note is exempt from cache cleanup until the learner
-// removes it. Replaces the old behaviour where STUDY/SLIDE notes had no offline
+// removes it. Its pictures are saved with it. Replaces the old behaviour where STUDY/SLIDE notes had no offline
 // option at all and the label "Save offline" only ever did a file download.
 
 import { useEffect, useState } from 'react'
 import { Download, Check, Trash2 } from '../../../shared/components/icons'
-import { downloadForOffline, unpin } from '../../../offline/contentCache.js'
+import { unpin } from '../../../offline/contentCache.js'
 import { getContent } from '../../../offline/offlineStore.js'
-import { fetchNoteForCache } from '../hooks/useOfflineNote'
+import { saveNoteOffline } from '../lib/saveNoteOffline'
 import { isPinnableNote } from '../lib/noteCache'
 import { reportClientError } from '../../../utils/clientErrorReporting'
 import '../styles/notesWelcome.css'
@@ -41,7 +41,7 @@ export function SaveOfflineButton({ note }) {
     setBusy(true)
     setFailed(false)
     try {
-      await downloadForOffline({ type: 'note', id, fetcher: () => fetchNoteForCache(id) })
+      await saveNoteOffline(id)
       setSaved(true)
     } catch (err) {
       setFailed(true)

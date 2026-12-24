@@ -1,6 +1,8 @@
-// Parent / Guardian panel — contact details for the parent/guardian (autosaved
-// to learnerSettings.parent) and who is linked to the account. There is no
-// longer a way to MAKE a code here or to share a progress link:
+// Parent / Guardian panel, in the order a learner needs it: is my account
+// approved and how do I ask again (the shared GuardianConsentBanner, which
+// holds all of that logic), who is linked, any request waiting for an answer,
+// then contact details for the parent/guardian (autosaved to
+// learnerSettings.parent; saving them messages nobody). There is no longer a way to MAKE a code here or to share a progress link:
 // a parent hears about results because the learner sends them on WhatsApp
 // (ShareWithParent), and a parent pays with their own mobile-money number.
 // FamilyCodePanel stays WITHOUT its "create a code" controls: a code already
@@ -8,15 +10,21 @@
 // only here.
 
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
+import { resolveLearnerAccess } from '../../../utils/guardianConsent'
 import { useSettingsSave } from '../components/SaveContext'
-import { Panel, Section, Field, TextInput, SelectField, Note } from '../components/ui'
+import { Panel, Section, Field, TextInput, SelectField, LinkRow } from '../components/ui'
+import { ShieldCheck } from '../../../shared/components/icons'
+import { GuardianConsentBanner } from '../../auth'
 import { FamilyCodePanel, GuardianLinkPanel } from '../../parentPortal'
 import { normalizeParentContact, RELATIONSHIP_OPTIONS } from '../lib/learnerPrefs'
 
 // Headerless body — composed by MyAccountPanel; default keeps the Panel wrapper.
 export function ParentBody() {
   const { userProfile } = useAuth()
+  const navigate = useNavigate()
+  const approved = resolveLearnerAccess(userProfile).reason === 'guardian-approved'
   const { commit, profile, readProfile, revision } = useSettingsSave()
 
   const pc = normalizeParentContact(profile?.learnerSettings?.parent)
@@ -46,7 +54,28 @@ export function ParentBody() {
 
   return (
     <>
-      <Section title="Parent details" hint="Who should we reach if you need help — or to share your progress.">
+      {/* Draws nothing for an approved or adult account. The email typed below
+          fills its box; nothing is sent until the learner taps. */}
+      <GuardianConsentBanner initialContact={form.email} />
+
+      {approved && (
+        <Section title="Your account is approved">
+          <div className="lset-linklist">
+            <LinkRow
+              icon={ShieldCheck}
+              title="Guardian Zone"
+              hint="For your grown-up: your progress, and what you can use"
+              onClick={() => navigate('/guardian')}
+            />
+          </div>
+        </Section>
+      )}
+
+      {/* Both panels carry their own heading and card. */}
+      <div className="lset-slot"><GuardianLinkPanel /></div>
+      <div className="lset-slot"><FamilyCodePanel allowNewCode={false} /></div>
+
+      <Section title="Parent details" hint="So we can reach them if you need help. Filling this in does not send them a message.">
         <div className="lset-grid">
           <Field label="Parent / guardian name" htmlFor="lset-parent-name">
             <TextInput
@@ -84,20 +113,6 @@ export function ParentBody() {
             />
           </Field>
         </div>
-        <Note>These details help us reach your parent or guardian about your account.</Note>
-      </Section>
-
-      {/* Who is linked comes FIRST, above the code that creates a link.
-          A child arriving at this screen because somebody typed their code
-          needs to answer that before they are offered another one — and
-          the ordering is also the honest one: what is true about your
-          account now, then the thing that would change it. */}
-      <Section title="Your grown-ups" hint="Who is linked to your account, and exactly what they can see.">
-        <GuardianLinkPanel />
-      </Section>
-
-      <Section title="Requests from a parent" hint="If someone asks to be your guardian, you say yes or no here.">
-        <FamilyCodePanel allowNewCode={false} />
       </Section>
     </>
   )

@@ -60,6 +60,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { whenAppCheckReady } from '../../../firebase/config'
 import { canOpenLearnerRoutes } from '../../../utils/navigation'
+import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import {
   PAPER_GRADES,
@@ -233,9 +234,11 @@ function PaperCover({ card, onOpen, showCover = false }) {
         <span className="zs-pp-cover-meta">{card.detail}</span>
         {card.text ? (
           <>
-            <span className={`zs-pp-bar is-${card.kind}`} aria-hidden="true">
-              <span style={{ width: `${card.percent}%` }} />
-            </span>
+            {card.percent != null && (
+              <span className={`zs-pp-bar is-${card.kind}`} aria-hidden="true">
+                <span style={{ width: `${card.percent}%` }} />
+              </span>
+            )}
             <span className={`zs-pp-cover-st is-${card.kind}`}>{card.text}</span>
           </>
         ) : null}
@@ -403,13 +406,14 @@ export default function PastPapersHub() {
   const groups = useMemo(() => groupPapers(shown, { subjectOrder: SUBJECT_ORDER, labelOf: subjectLabel }), [shown])
 
   const savedCount = gradePapers.filter((p) => savedIds.has(p.id)).length
-  const carryOn = useMemo(() => carryOnRun(record, gradePapers), [record, gradePapers])
-  const runs = useMemo(() => carryOnRuns(record, gradePapers), [record, gradePapers])
+  const unlocked = hasPremiumAccess(userProfile)
+  const carryOn = useMemo(() => carryOnRun(record, gradePapers, Date.now(), { unlocked }), [record, gradePapers, unlocked])
+  const runs = useMemo(() => carryOnRuns(record, gradePapers, Date.now(), { unlocked }), [record, gradePapers, unlocked])
   // A saved list can be on screen before the learner's own record has loaded.
   // Until it has, no card claims "Not started".
   const recordPending = Boolean(uid) && !record
   const cardsFor = (g) => yearPapers(g).map((e) => {
-    const c = paperCard(e, { best: mine?.best, runs })
+    const c = paperCard(e, { best: mine?.best, practised: mine?.practised, practising: mine?.practising, runs, unlocked })
     return recordPending && c.kind === CARD_KIND.NEW ? { ...c, text: '' } : c
   })
   const timetableOpenable = !userProfile || canOpenLearnerRoutes(userProfile)
@@ -429,7 +433,7 @@ export default function PastPapersHub() {
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search, for example Maths 2023"
+        placeholder={computer ? 'Search, for example Maths 2023' : 'Maths 2023'}
         aria-label="Search papers"
       />
     </label>
@@ -579,7 +583,11 @@ export default function PastPapersHub() {
             <p className="zs-pp-count" role="status">{countLine(shown.length, grade)}</p>
             {groups.length === 0 ? (
               <div className="zs-pp-empty">
-                <p>No papers for this choice yet.</p>
+                <p>
+                  {searching
+                    ? `Nothing found for “${debouncedQuery.trim()}”. Try Mathematics, English or a year.`
+                    : 'No papers for this choice yet.'}
+                </p>
                 {filtered && <button type="button" onClick={showAll}>Show all papers</button>}
               </div>
             ) : (

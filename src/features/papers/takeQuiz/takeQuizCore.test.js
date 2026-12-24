@@ -28,6 +28,11 @@ import {
   mixedPapers,
   paperSourceLabel,
   resultPayload,
+  practiceQuizzesByTopic,
+  splitTopicRows,
+  resultLine,
+  mixedResultNote,
+  needsMissingText,
 } from './takeQuizCore.js'
 
 let failures = 0
@@ -130,6 +135,10 @@ test('the length to start on falls back to one the topic can fill', () => {
 
 test('the line under Start names the length, topic and time', () => {
   assert.equal(startLine({ count: 10, topicLabel: 'Fractions' }), '10 questions on Fractions · about 12 min')
+  assert.equal(
+    startLine({ count: 5, topicLabel: 'Ratio', mixedSubject: 'Mathematics' }),
+    '5 mixed Mathematics questions · about 6 min',
+  )
   assert.equal(startLine({ count: 0, topicLabel: 'Fractions' }), '')
 })
 
@@ -137,19 +146,24 @@ test('an untried topic says so rather than 0%', () => {
   assert.equal(scoreLabel(null), 'Not tried yet')
   assert.equal(scoreLabel(0), '0%')
   assert.equal(scoreLabel(68), '68%')
+  // Nothing is claimed before the scores are in, or when they could not be read.
+  assert.equal(scoreLabel(null, 'loading'), '')
+  assert.equal(scoreLabel(null, 'failed'), '—')
 })
 
-test('Z names the pick and, when it was not right, the right answer', () => {
+test('Z names the pick once, and leaves the right answer to the line under it', () => {
   assert.deepEqual(zSays({ correct: true, chosenLetter: 'B', chosenText: '1½' }), {
     title: 'Nice one!',
     message: 'You picked B, 1½. That is the right one.',
   })
-  assert.deepEqual(zSays({ correct: false, chosenLetter: 'C', chosenText: '2/3', answerLetter: 'B', answerText: '1½' }), {
+  assert.deepEqual(zSays({ correct: false, chosenLetter: 'C', chosenText: '2/3' }), {
     title: 'Good try!',
-    message: 'You picked C, 2/3. The right answer is B, 1½.',
+    message: 'You picked C, 2/3.',
   })
+  // The option's own full stop is not doubled.
+  assert.equal(zSays({ correct: false, chosenLetter: 'A', chosenText: 'He is tall.' }).message, 'You picked A, He is tall.')
   // Nothing negative: no "wrong" in anything Z says.
-  const said = JSON.stringify(zSays({ correct: false, chosenLetter: 'A', answerLetter: 'D' }))
+  const said = JSON.stringify(zSays({ correct: false, chosenLetter: 'A' }))
   assert.ok(!/wrong/i.test(said))
 })
 
@@ -182,6 +196,9 @@ test('Practise weak topics: only topics with a quiz, not the one just taken', ()
   assert.deepEqual(links.map((l) => [l.label, l.percent, l.to]), [
     ['Plants', 45, '/take-quiz?subject=integrated-science&topic=plants'],
   ])
+  // A note's quiz files its questions under the numbered title.
+  const numbered = [{ subject: 'mathematics', subjectLabel: 'Mathematics', topic: '2.1 Fractions', percent: 40 }]
+  assert.deepEqual(weakTopicLinks(numbered, subjects).map((l) => l.key), ['fractions'])
   const premium = weakTopicLinks(weak, subjects, { unlocked: true, limit: 5 })
   assert.deepEqual(premium.map((l) => l.key), ['fractions', 'plants', 'decimals'])
 })
@@ -214,9 +231,71 @@ test('a notes topic with no tagged questions is a mixed run, never locked', () =
   assert.equal(premium.find((r) => r.key === 'decimals').mixed, false)
 })
 
+test('a topic uses its own practice quiz before mixed questions', () => {
+  const quizzes = [
+    { id: 'q1', title: '4.3 Ratio and Proportion — Practice Quiz', subject: 'Mathematics', questionCount: 10 },
+    { id: 'q2', title: '2.1 Fractions - Practice Quiz', subject: 'Mathematics', questionCount: 10, isDemo: true },
+    { id: 'q3', title: 'Angles — Practice Quiz', subject: 'Mathematics', questionCount: 3, isDemo: true },
+    { id: 'q4', title: '1.1 Ratio and Proportion — Practice Quiz', subject: 'English', questionCount: 10, isDemo: true },
+    { id: 'q5', title: 'Decimals', subject: 'Mathematics', questionCount: 10, isDemo: true, quizType: 'daily_exam' },
+  ]
+  const premium = practiceQuizzesByTopic(quizzes, { slug: 'mathematics', unlocked: true })
+  // Not the short one, not another subject's, not a daily exam.
+  assert.deepEqual([...premium], [['ratio-and-proportion', { id: 'q1', count: 10 }], ['fractions', { id: 'q2', count: 10 }]])
+  // Without premium only a quiz marked free counts.
+  const free = practiceQuizzesByTopic(quizzes, { slug: 'mathematics' })
+  assert.deepEqual([...free.keys()], ['fractions'])
+
+  const subject = {
+    slug: 'mathematics',
+    subject: 'Mathematics',
+    topics: [
+      { key: 'fractions', label: 'Fractions', count: 0, freeCount: 0, noteId: 'n1' },
+      { key: 'ratio-and-proportion', label: 'Ratio and Proportion', count: 0, freeCount: 0, noteId: 'n2' },
+    ],
+  }
+  const pick = (rows) => rows.map((r) => [r.mixed, r.practiceQuizId, r.usable, r.locked])
+  assert.deepEqual(pick(topicRows(subject, { unlocked: true, practice: premium })), [[false, 'q2', 10, false], [false, 'q1', 10, false]])
+  assert.deepEqual(pick(topicRows(subject, { practice: free })), [[false, 'q2', 10, false], [true, null, MIXED_POOL, false]])
+  // Enough tagged past-paper questions still come first.
+  const tagged = { ...subject, topics: [{ ...subject.topics[0], count: 12, freeCount: 8 }] }
+  assert.deepEqual(pick(topicRows(tagged, { practice: free })), [[false, null, 8, false]])
+})
+
+test('weak topics lead the list, and a long list is cut short', () => {
+  const rows = Array.from({ length: 14 }, (_, i) => ({ key: `t${i}`, score: null, needsWork: false, locked: false }))
+  const weak = (i, score) => { rows[i] = { ...rows[i], score, needsWork: true } }
+  weak(3, 50); weak(9, 20); weak(11, 40); weak(12, 55)
+  const cut = splitTopicRows(rows)
+  assert.deepEqual(cut.weak.map((r) => r.key), ['t9', 't11', 't3'])
+  assert.deepEqual(cut.rest.map((r) => r.key), ['t0', 't1', 't2', 't4', 't5', 't6'])
+  assert.equal(cut.hidden, 5)
+  assert.equal(splitTopicRows(rows, { showAll: true }).rest.length, 11)
+  // A link to a topic far down the list opens with that topic in view.
+  assert.equal(splitTopicRows(rows, { picked: 't13' }).hidden, 0)
+  assert.equal(splitTopicRows(rows.slice(0, 8)).hidden, 0)
+})
+
+test('a mixed result is not called a score on the topic', () => {
+  const marked = { right: 1, total: 5 }
+  assert.equal(resultLine({ marked, topicLabel: 'Ratio' }), '1 of 5 on Ratio')
+  assert.equal(resultLine({ marked, topicLabel: 'Ratio', mixed: true, subjectName: 'English' }), '1 of 5 · Mixed questions from English')
+  assert.match(mixedResultNote('Ratio'), /not your score for Ratio\./)
+})
+
 test('the mixed line names the subject', () => {
+  assert.doesNotMatch(mixedLine('Mathematics'), /being added/)
   assert.match(mixedLine('Integrated Science'), /Mixed questions from Integrated Science past papers\./)
   assert.match(mixedLine(''), /this subject/)
+})
+
+test('a question about a text the quiz does not show is left out', () => {
+  assert.equal(needsMissingText({ text: 'In the passage, how far did the women walk?' }), true)
+  assert.equal(needsMissingText({ text: 'Why did the young men build a fence?', explanation: 'Paragraph 3 gives this reason.' }), true)
+  assert.equal(needsMissingText({ text: 'Which is the best title for the passage?' }), true)
+  // With a picture, or only talking about passages in general, it stays.
+  assert.equal(needsMissingText({ text: 'On the map of Zambia, which town is A?', imageUrl: '/notes/map.png' }), false)
+  assert.equal(needsMissingText({ text: 'Reading quickly to get the general idea of a passage is called' }), false)
 })
 
 test('a mixed run asks only questions that stand on their own', () => {

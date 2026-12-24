@@ -1,6 +1,7 @@
 import { OPERATORS, detectOperator, looksLikeZambianPhone } from '../../../utils/lenco'
 import { Check } from '../../../shared/components/icons'
 import Icon from '../../../shared/components/Icon'
+import './networkField.css'
 
 /**
  * Network display for the mobile-money checkout. The payer never tells us their
@@ -26,7 +27,7 @@ export default function NetworkField({ phone }) {
       </label>
 
       {detected ? (
-        <div className="flex items-center rounded-xl border-2 border-green-200 bg-green-50 px-3 py-2.5">
+        <div className="flex items-center network-field-found rounded-xl border-2 border-green-200 bg-green-50 px-3 py-2.5">
           <span className="flex items-center gap-2 font-bold text-gray-800">
             <Icon as={Check} size="xs" strokeWidth={2.6} className="text-green-600" />
             {detected.label}
@@ -34,7 +35,7 @@ export default function NetworkField({ phone }) {
           </span>
         </div>
       ) : unsupported ? (
-        <p className="rounded-xl border-2 border-dashed border-amber-300 px-3 py-2.5 text-sm text-amber-700" role="alert">
+        <p className="network-field-unknown rounded-xl border-2 border-dashed border-amber-300 px-3 py-2.5 text-sm text-amber-700" role="alert">
           We could not detect Airtel, MTN or Zamtel from this number. Check the number and try again.
         </p>
       ) : (

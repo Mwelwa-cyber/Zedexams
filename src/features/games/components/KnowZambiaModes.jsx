@@ -18,7 +18,7 @@
  * the map rather than read from a hint field: see `journeyVerdict` in the core.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { GameTopBar, ZSays } from './protoGameChrome'
+import { GameTopBar, ZSays, useRoundTop } from './protoGameChrome'
 import ZambiaMap from './ZambiaMap'
 import { playCorrect, playWrong } from '../lib/gameSounds'
 import { ZAMBIA_FACTS, ZAMBIA_PROVINCES_GEO } from '../../../data/zambiaGeography'
@@ -52,7 +52,9 @@ function Feedback({ feedback, onNext = null, nextLabel = 'Next question' }) {
   const glyph = feedback.tone === 'ok' ? '✓' : feedback.tone === 'no' ? '✗' : '•'
   return (
     <div className="lhx-kz-feedback" aria-live="polite">
-      <ZSays tone={feedback.tone}>
+      {/* A right answer in a mode with no Next button needs no scroll: the
+          next tap is on the map. Keyed, so a second miss is shown too. */}
+      <ZSays key={feedback.title} tone={feedback.tone} still={!onNext && feedback.tone === 'ok' && !feedback.last}>
         <div className={`lhx-kz-fb is-${feedback.tone}`}>
           <div className="lhx-kz-fb-title">
             <span aria-hidden="true">{glyph}</span>
@@ -86,6 +88,8 @@ function useRound({ steps, onEnd }) {
   const [afterNext, setAfterNext] = useState(null)
 
   const missed = useRef([])
+  // Every item missed, with its right answer, for the end screen.
+  const review = useRef(new Map())
   const stats = useRef({ combo: 1, peakCombo: 1, solved: 0, misses: 0 })
   const startedAt = useRef(Date.now())
   const timers = useRef([])
@@ -104,6 +108,7 @@ function useRound({ steps, onEnd }) {
       solved: stats.current.solved,
       misses: stats.current.misses,
       peakCombo: stats.current.peakCombo,
+      missed: [...review.current.values()],
       timeSpent: Math.round((Date.now() - startedAt.current) / 1000),
     })
   }
@@ -118,7 +123,9 @@ function useRound({ steps, onEnd }) {
     return next
   }
 
-  const penalise = (step) => {
+  /** `question` is `{ q, a }`: the item in words and its right answer. */
+  const penalise = (step, question) => {
+    if (question && !review.current.has(question.q)) review.current.set(question.q, question)
     stats.current.misses += 1
     stats.current.combo = 1
     if (pass === 1 && step && !missed.current.includes(step)) missed.current.push(step)
@@ -171,10 +178,12 @@ function useRound({ steps, onEnd }) {
 
 /** The head every mode shares: exit, progress, score, and the ask. */
 function ModeHead({ onExit, round, goal, note, mode }) {
+  const ref = useRoundTop(`${round.pass}-${round.index}`)
   return (
-    <div className="lhx-nt-head">
+    <div ref={ref} className="lhx-nt-head">
       <GameTopBar
         onExit={onExit}
+        askLeave={round.stats.current.solved + round.stats.current.misses > 0}
         done={round.index}
         total={round.total}
         score={round.score}
@@ -214,7 +223,7 @@ export function CapitalScreen({ game, geo, onExit, onEnd }) {
       round.waitForNext(() => { setMarks({}); setSettled(false); round.advance(next) })
     } else {
       playWrong()
-      round.penalise(step)
+      round.penalise(step, { q: `${step.town} is the capital of`, a: nameIn(ZAMBIA_PROVINCES_GEO, step.answer) })
       setMarks({ [code]: 'no', [step.answer]: 'ok' })
       setSettled(true)
       round.setFeedback({
@@ -273,6 +282,8 @@ export function JourneyScreen({ game, geo, onExit, onEnd }) {
   const onEndRef = useRef(onEnd)
   useEffect(() => { onEndRef.current = onEnd }, [onEnd])
 
+  const topRef = useRoundTop(routeIndex)
+
   if (!route) return null
 
   const finish = (finalScore) => {
@@ -305,6 +316,7 @@ export function JourneyScreen({ game, geo, onExit, onEnd }) {
         const last = routeIndex + 1 >= routes.length
         setFeedback({
           tone: 'ok',
+          last: true,
           title: `You made it to ${route.to}`,
           body: `${route.endNote} The route ran ${route.provinces.map((c) => nameIn(ZAMBIA_PROVINCES_GEO, c)).join(' → ')}.`,
         })
@@ -334,9 +346,10 @@ export function JourneyScreen({ game, geo, onExit, onEnd }) {
 
   return (
     <>
-      <div className="lhx-nt-head">
+      <div ref={topRef} className="lhx-nt-head">
         <GameTopBar
           onExit={onExit}
+          askLeave={stats.current.solved > 0}
           done={at}
           total={total}
           score={score}
@@ -395,7 +408,10 @@ export function OddOneOutScreen({ game, geo, onExit, onEnd }) {
       next = round.award()
     } else {
       playWrong()
-      round.penalise(step)
+      round.penalise(step, {
+        q: richSegments(step.q).map((seg) => seg.text).join(''),
+        a: nameIn(ZAMBIA_PROVINCES_GEO, step.answer),
+      })
     }
     setMarks(right ? { [step.answer]: 'ok' } : { [code]: 'no', [step.answer]: 'ok' })
     setSettled(true)
@@ -472,7 +488,7 @@ export function NeighboursScreen({ game, geo, onExit, onEnd }) {
       if (Object.keys(now).length >= steps.length) round.later(() => round.endRound(next), 2600)
     } else {
       playWrong()
-      round.penalise(byCode[selected])
+      round.penalise(byCode[selected], { q: byCode[selected].name, a: `${byCode[selected].side} of Zambia` })
       setWrongZone(code)
       round.setFeedback({
         tone: 'no',
@@ -494,6 +510,7 @@ export function NeighboursScreen({ game, geo, onExit, onEnd }) {
       <div className="lhx-nt-head">
         <GameTopBar
           onExit={onExit}
+          askLeave={done > 0}
           done={done}
           total={steps.length}
           score={round.score}
@@ -564,7 +581,7 @@ export function CeremonyScreen({ game, geo, onExit, onEnd }) {
       settle(true, { tone: 'ok', title: nameIn(ZAMBIA_PROVINCES_GEO, step.answer), body: step.fact }, next)
     } else {
       playWrong()
-      round.penalise(step)
+      round.penalise(step, { q: `Where is the ${step.name} held?`, a: nameIn(ZAMBIA_PROVINCES_GEO, step.answer) })
       setMarks({ [code]: 'no', [step.answer]: 'ok' })
       settle(false, {
         tone: 'no',
@@ -583,7 +600,10 @@ export function CeremonyScreen({ game, geo, onExit, onEnd }) {
       settle(true, { tone: 'ok', title: step.answer, body: step.why }, next)
     } else {
       playWrong()
-      round.penalise(step)
+      round.penalise(step, {
+        q: step.kind === 'ceremonyWho' ? `Whose ceremony is the ${step.name}?` : `When is the ${step.name} held?`,
+        a: step.answer,
+      })
       settle(false, { tone: 'no', title: `It is ${step.answer}`, body: `You chose ${option}. ${step.why}` }, round.score)
     }
   }

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Loader2, Sparkles, X } from '../../../shared/components/icons'
 import { useAuth } from '../../../contexts/AuthContext'
+import { isPendingLearnerGrade } from '../../../config/curriculum'
+import { LEARNER_BENEFITS, LEARNER_PAPER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
 import { resolveSubscriptionStatus } from '../../../engines/payment-engine/subscriptionStatus'
 import { resolveNativePlanIds } from '../../../utils/playBillingCatalog'
@@ -18,6 +20,7 @@ import { checkoutRefusalMessage } from '../lib/checkoutRefusal'
 import useCheckoutDialog from '../lib/useCheckoutDialog'
 import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
+import { BenefitChecklist } from './PremiumUpgradeUI'
 
 // Android replacement for the Lenco checkout inside UpgradeModal. Google Play
 // policy: digital subscriptions in the app sell through Google Play Billing
@@ -31,7 +34,7 @@ import Icon from '../../../shared/components/Icon'
 const PORTAL_COPY = {
   learner: {
     title: 'Unlock Premium Learning',
-    subtitle: 'Unlimited quizzes · exam mode · weakness analysis',
+    subtitle: 'Open everything for your grade',
   },
   teacher: {
     title: 'Subscribe to Teacher Portal',
@@ -43,7 +46,7 @@ const PORTAL_COPY = {
   },
   generic: {
     title: 'Upgrade to Premium',
-    subtitle: 'Unlock unlimited learning',
+    subtitle: 'Open everything for your grade',
   },
 }
 
@@ -67,6 +70,8 @@ function formatExpiry(value) {
 export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlanId }) {
   const copy = PORTAL_COPY[portal] || PORTAL_COPY.generic
   const { currentUser, userProfile } = useAuth()
+  // A learner whose grade has not opened gets the past papers and nothing else.
+  const papersOnly = portal !== 'teacher' && portal !== 'maxUpgrade' && isPendingLearnerGrade(userProfile?.grade)
 
   const subStatus = resolveSubscriptionStatus(userProfile)
   const alreadyActive = subStatus.isPro
@@ -311,6 +316,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
             type="button"
             onClick={onClose}
             aria-label="Close upgrade dialog"
+            style={{ position: 'absolute' }}
             className="absolute top-3 right-4 text-white/80 hover:text-white min-h-0 p-1 bg-transparent shadow-none"
           >
             <Icon as={X} size="md" />
@@ -319,7 +325,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
             <Icon as={Sparkles} size="lg" strokeWidth={2.1} />
           </div>
           <h2 className="text-2xl font-black text-white">{copy.title}</h2>
-          <p className="text-white/90 text-sm mt-1">{copy.subtitle}</p>
+          <p className="text-white/90 text-sm mt-1">{papersOnly ? 'Open every past paper quiz in full' : copy.subtitle}</p>
         </div>
 
         <div className="p-5 overflow-y-auto flex-1">
@@ -373,6 +379,12 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
                 <div className="mb-4 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700" role="status">
                   {notice}
                 </div>
+              )}
+              {portal !== 'teacher' && portal !== 'maxUpgrade' && (
+                <section className="mb-4" aria-label="What Premium adds">
+                  <p className="mb-2 text-sm font-black text-gray-900">Every plan opens</p>
+                  <BenefitChecklist items={papersOnly ? LEARNER_PAPER_BENEFITS : LEARNER_BENEFITS} />
+                </section>
               )}
               <div className="grid gap-3 mb-4">
                 {products.map((product) => {

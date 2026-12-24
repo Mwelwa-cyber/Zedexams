@@ -44,6 +44,7 @@ vi.mock('../../subscription', () => ({
 }))
 
 const { PremiumCard } = await import('./DashboardCards')
+const { LEARNER_BENEFITS } = await import('../../../engines/payment-engine/learnerBenefits')
 
 describe('PremiumCard', () => {
   beforeEach(() => {
@@ -88,6 +89,11 @@ describe('PremiumCard', () => {
     mockProfile = null
     render(<PremiumCard onOpen={() => {}} />)
     expect(screen.queryByText(/Upgrade Now/i)).toBeNull()
+  })
+
+  it('lists what Premium gives from the one shared list', () => {
+    const { container } = render(<PremiumCard onOpen={() => {}} />)
+    expect([...container.querySelectorAll('li')].map((li) => li.textContent)).toEqual([...LEARNER_BENEFITS])
   })
 
   it('still lets an adult on Premium manage their plan', () => {

@@ -9,7 +9,8 @@
  * published notes (one per note, section number dropped) merged with the
  * topic-quiz catalog, so the list works before any paper is tagged.
  * With a topic (`?subject=…&topic=…`):
- *   • the topic, its subject and term, and the learner's quiz score on it;
+ *   • the topic, its subject and the term it is taught in (left out when not
+ *     known), and the learner's quiz score on it;
  *   • Read notes (that topic's own note when it has one, otherwise the
  *     subject's notes) and Take a quiz (on this topic);
  *   • Set as goal: a score to aim for (70, 80 or 90%) and a date (in two
@@ -31,12 +32,11 @@ import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import { capture } from '../../../utils/analytics'
 import { getTopicCatalog } from '../../../utils/topicQuizCatalog.js'
 import { getActiveTerm, getNextTerm } from '../../../utils/moeCalendar'
-import { termLabelShort } from '../../../utils/learnerCalendar'
 import { SUBJECTS } from '../../../config/curriculum'
 import { subjectSlug, subjectsForGrade, topicScore } from '../../../shared/utils/topicQuizLinks.js'
 import { mergeTopicSubjects, subjectsFromNotes } from '../../../shared/utils/notesTopics.js'
 import { fetchLearnerNotes } from '../../notes'
-import { useLearnerDashboard, subjectPictureForSlug } from '../../learnerHome'
+import { useLearnerDashboard, noteTermLookup, subjectPictureForSlug } from '../../learnerHome'
 import {
   GOAL_TARGETS, MAX_GOALS, dateChoices, goalSummary, goalFor, goalsFull, labelFromKey, setGoal, removeGoal, studyTopicPath, shortDay,
 } from '../lib/studyGoalsCore'
@@ -59,7 +59,17 @@ function takeQuizLink(slug, key) {
   return `/take-quiz?${q.toString()}`
 }
 
-function Picker({ subjects, scores, slug, onSubject }) {
+/**
+ * "Not tried yet" is said only once the scores are in: while they load the
+ * space is blank, and when they could not be read it is a dash.
+ */
+function scoreText(score, state) {
+  if (score != null) return `${score}%`
+  if (state === 'loading') return ''
+  return state === 'failed' ? '—' : 'Not tried yet'
+}
+
+function Picker({ subjects, scores, scoresState, slug, onSubject }) {
   const subject = subjects.find((s) => s.slug === slug) || subjects[0] || null
   return (
     <>
@@ -90,7 +100,7 @@ function Picker({ subjects, scores, slug, onSubject }) {
                 <li key={t.key}>
                   <Link className="zs-st-topic" to={studyTopicPath({ subject: subject.slug, topic: t.key })}>
                     <span className="zs-st-topic-name">{t.label}</span>
-                    <span className="zs-st-topic-score">{score == null ? 'Not tried yet' : `${score}%`}</span>
+                    <span className="zs-st-topic-score">{scoreText(score, scoresState)}</span>
                   </Link>
                 </li>
               )
@@ -178,6 +188,9 @@ export default function StudyTopicPage() {
   const goUp = useGoUp('/dashboard')
   const dashboard = useLearnerDashboard({ extras: true })
   const scores = dashboard.data?.progress?.topicScores || []
+  // `scoresFailed`: the page loaded, but the learner's results could not be read.
+  const scoresFailed = dashboard.data ? dashboard.data.progress?.scoresFailed === true : Boolean(dashboard.error)
+  const scoresState = scoresFailed ? 'failed' : !dashboard.data && dashboard.loading ? 'loading' : 'ready'
   const grade = userProfile?.grade ? String(userProfile.grade) : ''
 
   const [catalog, setCatalog] = useState(null)
@@ -247,8 +260,11 @@ export default function StudyTopicPage() {
   }, [])
 
   const subjectId = subjectIdFor(slug)
-  const termNumber = dashboard.data?.activeTerm?.term || null
-  const termText = termNumber ? termLabelShort(dashboard.data?.calendar, termNumber) : ''
+  // The term this topic is taught in, never the term school is in now. A topic
+  // with no note, or a note no term claims, prints none.
+  const termOf = useMemo(() => noteTermLookup({ grade, notes: notes || [] }), [grade, notes])
+  const topicTerm = topic?.noteId ? termOf(topic.noteId) : null
+  const termText = topicTerm ? `Term ${topicTerm}` : ''
   const where = [subject?.subject, [grade ? `Grade ${grade}` : '', termText].filter(Boolean).join(', ')].filter(Boolean).join(' · ')
 
   const persist = useCallback(async (next, event) => {
@@ -298,6 +314,7 @@ export default function StudyTopicPage() {
         <Picker
           subjects={subjects}
           scores={scores}
+          scoresState={scoresState}
           slug={pickSlug || slug}
           onSubject={setPickSlug}
         />
@@ -310,7 +327,7 @@ export default function StudyTopicPage() {
             {where && <p className="zs-st-where">{where}</p>}
             <div className="zs-st-score">
               <span className="zs-st-score-k">Your quiz score on this topic</span>
-              <span className="zs-st-score-v">{now == null ? 'Not tried yet' : `${now}%`}</span>
+              <span className="zs-st-score-v">{scoreText(now, scoresState) || '…'}</span>
               {now != null && (
                 <span className="zs-st-score-bar" aria-hidden="true">
                   <i style={{ width: `${now}%` }} />

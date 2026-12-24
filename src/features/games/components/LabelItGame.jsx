@@ -16,10 +16,11 @@
  * round's score is saved through useGameFinish like every other game.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import { gameStudyLink } from '../lib/gameStudyLinks'
 import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
@@ -253,6 +254,7 @@ function LabelScreen({ diagram, mapData, onExit, onDone }) {
       <div className="lhx-nt-head">
         <GameTopBar
           onExit={onExit}
+          askLeave={Object.keys(placed).length > 0}
           done={Object.keys(placed).length}
           total={items.length}
           score={score}
@@ -403,7 +405,7 @@ function QuestionScreen({ gameId, diagram, mapData, onExit, scoreSoFar, onEnd })
   const questions = diagram.questions
   const [index, setIndex] = useState(0)
   const [picked, setPicked] = useState(null)
-  const tally = useRef({ right: 0, streak: 0, best: 0 })
+  const tally = useRef({ right: 0, streak: 0, best: 0, missed: [] })
   const [right, setRight] = useState(0)
 
   const q = questions[index]
@@ -422,13 +424,14 @@ function QuestionScreen({ gameId, diagram, mapData, onExit, scoreSoFar, onEnd })
       playCorrect()
     } else {
       t.streak = 0
+      t.missed.push({ q: q.question, a: q.answer })
       playWrong()
     }
   }
 
   const next = () => {
     if (index + 1 >= questions.length) {
-      onEnd({ questionsRight: tally.current.right, bestStreak: tally.current.best })
+      onEnd({ questionsRight: tally.current.right, bestStreak: tally.current.best, missed: tally.current.missed })
       return
     }
     setIndex((n) => n + 1)
@@ -440,6 +443,7 @@ function QuestionScreen({ gameId, diagram, mapData, onExit, scoreSoFar, onEnd })
       <div className="lhx-nt-head">
         <GameTopBar
           onExit={onExit}
+          askLeave
           done={index + (answered ? 1 : 0)}
           total={questions.length}
           score={scoreSoFar + right * POINTS_PER_ANSWER}
@@ -603,7 +607,7 @@ function saveDone(gameId, uid, done) {
 /* ── The engine ────────────────────────────────────────────────── */
 
 export default function LabelItGame({ game, diagrams = LABEL_DIAGRAMS, mapData = DEFAULT_MAP_DATA }) {
-  const navigate = useNavigate()
+  const goUp = useGoUp('/games')
   const { currentUser } = useAuth()
   const [screen, setScreen] = useState('choose')
   const [diagramId, setDiagramId] = useState(null)
@@ -635,7 +639,7 @@ export default function LabelItGame({ game, diagrams = LABEL_DIAGRAMS, mapData =
     setScreen('label')
   }
 
-  const endRound = ({ labels, questionsRight = 0, bestStreak = 0 }) => {
+  const endRound = ({ labels, questionsRight = 0, bestStreak = 0, missed = [] }) => {
     const result = roundResult({
       game,
       labelsRight: labels,
@@ -647,11 +651,11 @@ export default function LabelItGame({ game, diagrams = LABEL_DIAGRAMS, mapData =
     })
     const total = result.correct + result.wrong
     const stars = starsFor(result.correct, total)
-    setOutcome({ ...result, total, stars })
+    setOutcome({ ...result, total, stars, missed })
     const kept = { ...done, [diagram.id]: Math.max(done[diagram.id] || 0, stars) }
     setDone(kept)
     saveDone(game?.id, uid, kept)
-    playWin()
+    if (result.correct > 0) playWin()
     setScreen('win')
     finish(result)
   }
@@ -671,7 +675,7 @@ export default function LabelItGame({ game, diagrams = LABEL_DIAGRAMS, mapData =
     <div className="lhx lhx-bare">
       <div className="lhx-page">
         {screen === 'choose' && (
-          <ChooseScreen diagrams={diagrams} done={done} onPick={pick} onExit={() => navigate('/games')} />
+          <ChooseScreen diagrams={diagrams} done={done} onPick={pick} onExit={goUp} />
         )}
         {screen === 'label' && diagram && (
           <LabelScreen key={diagram.id} diagram={diagram} mapData={mapData} onExit={backToChoose} onDone={labelled} />
@@ -683,7 +687,7 @@ export default function LabelItGame({ game, diagrams = LABEL_DIAGRAMS, mapData =
             mapData={mapData}
             onExit={backToChoose}
             scoreSoFar={labelsRight * POINTS_PER_ANSWER}
-            onEnd={({ questionsRight, bestStreak }) => endRound({ labels: labelsRight, questionsRight, bestStreak })}
+            onEnd={(answers) => endRound({ labels: labelsRight, ...answers })}
           />
         )}
         {screen === 'win' && outcome && diagram && (
@@ -696,8 +700,12 @@ export default function LabelItGame({ game, diagrams = LABEL_DIAGRAMS, mapData =
             saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
             continueLabel="LABEL ANOTHER ▸"
             onContinue={backToChoose}
+            onPlayAgain={() => pick(diagram.id)}
+            nothingRight={outcome.correct === 0}
+            missed={outcome.missed}
+            study={gameStudyLink({ ...game, subject: diagram.subject || game?.subject })}
           >
-            <button type="button" className="lhx-li-later" onClick={() => navigate('/games')}>
+            <button type="button" className="lhx-li-later" onClick={goUp}>
               Back to games
             </button>
           </WinScreen>

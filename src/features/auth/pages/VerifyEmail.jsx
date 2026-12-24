@@ -32,6 +32,9 @@ export default function VerifyEmail() {
   const [cooldown, setCooldown] = useState(0)
   const [feedback, setFeedback] = useState(null) // { kind: 'ok'|'err'|'info', text }
   const lastAutoCheckRef = useRef(0)
+  // Set by Register when the sign-up email could not be sent. Kept in the
+  // history entry, so a refresh does not turn it back into "We sent it".
+  const sendFailed = location.state?.verificationSendFailed === true
 
   useEffect(() => {
     if (cooldown <= 0) return
@@ -99,6 +102,12 @@ export default function VerifyEmail() {
     try {
       await resendVerificationEmail()
       setCooldown(60)
+      if (sendFailed) {
+        navigate('/verify-email', {
+          replace: true,
+          state: { ...location.state, verificationSendFailed: false },
+        })
+      }
       setFeedback({
         kind: 'ok',
         text: `Sent! Check ${currentUser.email || 'your inbox'} — and the spam or junk folder.`,
@@ -160,7 +169,7 @@ export default function VerifyEmail() {
           </div>
           <h1 className="text-[20px] font-bold text-[#1A1F2E]">Verify your email</h1>
           <p className="text-[13px] text-[#6E7280] mt-2 leading-relaxed">
-            We sent a verification link to
+            {sendFailed ? 'We could not send the link to' : 'We sent a verification link to'}
             {' '}
             <span className="font-semibold text-[#1A1F2E] break-all">
               {currentUser.email || 'your email address'}
@@ -168,8 +177,12 @@ export default function VerifyEmail() {
             .
           </p>
           <p className="text-[13px] text-[#6E7280] mt-2 leading-relaxed">
-            Open the email and click the link, then come back here. If you
-            can&apos;t find it, check your <strong>spam or junk</strong> folder.
+            {sendFailed ? (
+              <>Your account is made. Check your internet, then tap <strong>Send the link</strong> to try again.</>
+            ) : (
+              <>Open the email and click the link, then come back here. If you
+                can&apos;t find it, check your <strong>spam or junk</strong> folder.</>
+            )}
           </p>
         </div>
 
@@ -188,7 +201,7 @@ export default function VerifyEmail() {
 
         <div className="space-y-3">
           <Button
-            variant="primary"
+            variant={sendFailed ? 'secondary' : 'primary'}
             size="lg"
             fullWidth
             loading={checking}
@@ -198,7 +211,7 @@ export default function VerifyEmail() {
             {checking ? 'Checking…' : 'I have verified my email'}
           </Button>
           <Button
-            variant="secondary"
+            variant={sendFailed ? 'primary' : 'secondary'}
             size="lg"
             fullWidth
             loading={resending}
@@ -209,7 +222,7 @@ export default function VerifyEmail() {
               ? 'Sending…'
               : cooldown > 0
                 ? `Resend verification email (${cooldown}s)`
-                : 'Resend verification email'}
+                : sendFailed ? 'Send the link' : 'Resend verification email'}
           </Button>
         </div>
 

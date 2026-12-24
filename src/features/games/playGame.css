@@ -52,6 +52,17 @@
 .lhx .lhx-gp-note p { margin: 8px auto 0; max-width: 460px; font-size: 14px; font-weight: 600; line-height: 1.55; color: var(--lhx-muted); }
 .lhx .lhx-gp-actions { margin-top: 18px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .lhx .lhx-gp-actions .lhx-btn { min-width: 180px; }
+/* The free games on the Premium page. */
+.lhx .lhx-gp-free { margin-top: 22px; text-align: left; }
+.lhx .lhx-gp-free h3 { margin: 0 0 8px; font-size: 15px; font-weight: 900; color: var(--lhx-ink); }
+.lhx .lhx-gp-free ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.lhx .lhx-gp-free a {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 48px; padding: 8px 14px; border-radius: 14px;
+  border: 1px solid var(--lhx-line); background: var(--lhx-card); color: var(--lhx-ink);
+}
+.lhx .lhx-gp-free b { min-width: 0; font-size: 14px; font-weight: 900; }
+.lhx .lhx-gp-free span { flex: none; font-size: 12px; font-weight: 800; color: var(--lhx-muted); }
 .lhx .lhx-gp-bob { display: inline-block; animation: lhx-gp-bob 1.6s ease-in-out infinite; }
 @keyframes lhx-gp-bob {
   0%, 100% { transform: translateY(0) rotate(-4deg); }

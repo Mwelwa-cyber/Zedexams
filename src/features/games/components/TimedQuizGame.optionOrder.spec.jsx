@@ -52,7 +52,6 @@ vi.mock('../lib/gameSounds', () => ({
 }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
 vi.mock('../../../utils/clientErrorReporting', () => ({ reportClientError: vi.fn() }))
-vi.mock('./Leaderboard', () => ({ default: () => null }))
 vi.mock('./SmartFeedback', () => ({ default: () => null }))
 
 import TimedQuizGame from './TimedQuizGame'

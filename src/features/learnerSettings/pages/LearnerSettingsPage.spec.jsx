@@ -38,6 +38,7 @@ function renderSettings() {
         <Route path="/settings" element={<LearnerSettingsPage />} />
         <Route path="/profile" element={<div>PROFILE ROUTE</div>} />
         <Route path="/offline" element={<div>OFFLINE ROUTE</div>} />
+        <Route path="/my-subscription" element={<div>PLAN ROUTE</div>} />
         <Route path="/settings/learning" element={<div>LEARNING ROUTE</div>} />
         <Route path="/settings/background" element={<div>BACKGROUND ROUTE</div>} />
         <Route path="/settings/menu-colour" element={<div>MENU COLOUR ROUTE</div>} />
@@ -168,7 +169,9 @@ describe('LearnerSettingsPage (prototype-v6)', () => {
   it('has no daily goal (nothing measures one) and opens the learning settings', () => {
     renderSettings()
     expect(screen.queryByText('Daily goal')).toBeNull()
-    fireEvent.click(screen.getByText('Grade, subjects & language').closest('button'))
+    // One finished language: the row must not promise a language choice.
+    expect(screen.queryByText(/language/i)).toBeNull()
+    fireEvent.click(screen.getByText('Grade & subjects').closest('button'))
     expect(screen.getByText('LEARNING ROUTE')).toBeInTheDocument()
   })
 
@@ -184,6 +187,32 @@ describe('LearnerSettingsPage (prototype-v6)', () => {
     expect(
       screen.getAllByText('Who is linked to your account').length,
     ).toBeGreaterThan(0)
+  })
+
+  it('while approval is pending the Guardian row says so and where to ask again', () => {
+    mockProfile = { ...mockProfile, isMinor: true, guardian: { consentStatus: 'pending', contact: 'mum@example.com' } }
+    renderSettings()
+    expect(screen.getByText('Guardian').closest('button')).toHaveTextContent('Waiting for your grown-up · send again')
+  })
+
+  it('My plan says what the plan page says, and opens it', () => {
+    renderSettings()
+    const row = screen.getByText('My plan').closest('button')
+    expect(row).toHaveTextContent('Free')
+    fireEvent.click(row)
+    expect(screen.getByText('PLAN ROUTE')).toBeInTheDocument()
+  })
+
+  it('has one h1, and a heading for each group', () => {
+    renderSettings()
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Settings'])
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(5)
+  })
+
+  it('does not call the account download a copy of everything', () => {
+    renderSettings()
+    expect(screen.queryByText(/copy of everything/i)).toBeNull()
+    expect(screen.getByText('Download your account details')).toBeInTheDocument()
   })
 
   it('Downloads & storage opens the offline library; back goes to Profile', () => {

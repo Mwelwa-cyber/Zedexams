@@ -22,7 +22,7 @@
  * with ?carryOn= naming the run, and the paper's quiz card leads back into it.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, within, fireEvent, act } from '@testing-library/react'
+import { render, screen, within, fireEvent, act, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({
@@ -368,12 +368,12 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     const carry = await screen.findByRole('link', { name: /Carry on where you left off/ })
     expect(carry).toHaveAttribute('href', '/papers/m25?carryOn=exam')
     expect(carry).toHaveTextContent('Mathematics · ECZ 2025 · Paper 1')
-    expect(carry).toHaveTextContent('Exam · question 3 of 50 · last opened today')
+    expect(carry).toHaveTextContent('Exam · 2 of 50 answered · last opened today')
     // The row: a run under way wins over an older score.
     const rowButton = within(year('2025')).getByRole('link', { name: 'Carry on: Mathematics 2025, ECZ' })
     // Carry on opens the paper first; its quiz card leads back into the run.
     expect(rowButton).toHaveAttribute('href', '/papers/m25?carryOn=exam')
-    expect(rowButton.closest('li')).toHaveTextContent('Question 3 of 50')
+    expect(rowButton.closest('li')).toHaveTextContent('2 of 50 answered')
     // Every other paper opens fresh.
     expect(action('2025', 'English 2025, ECZ')).toHaveTextContent('Open')
   })
@@ -412,6 +412,52 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     expect(action('2025', 'Mathematics 2025, ECZ')).toHaveAttribute('href', '/papers/m25/quiz')
     expect(within(card('2025', 'English 2025, ECZ')).getByText('Not started')).toBeInTheDocument()
     expect(mockRecord.calls).toEqual(['u1'])
+  })
+
+  it('says which papers were practised to the end, below a best score', async () => {
+    mockAuth.currentUser = { uid: 'u1' }
+    mockAuth.userProfile = { role: 'learner', grade: '7' }
+    mockAuth.isLearner = true
+    mockRecord.value = {
+      submitted: [{ paperId: 'm25', score: { percent: 68 } }],
+      live: [],
+      practice: [
+        { paperId: 'm25', finished: true, answered: { a: 0 } },
+        { paperId: 'e25', finished: true, answered: { a: 0, b: 1 } },
+      ],
+    }
+    mount()
+    await screen.findByRole('heading', { name: '2025' })
+    expect(await within(year('2025')).findByText('Best 68%')).toBeInTheDocument()
+    expect(card('2025', 'English 2025, ECZ')).toHaveTextContent(/practised/i)
+    expect(action('2025', 'English 2025, ECZ')).toHaveTextContent('Practise again')
+  })
+
+  it('never offers a learner without premium a locked question to carry on from', async () => {
+    mockAuth.currentUser = { uid: 'u1' }
+    mockAuth.userProfile = { role: 'learner', grade: '7' }
+    mockAuth.isLearner = true
+    const answered = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`q${i}`, 0]))
+    mockRecord.value = {
+      submitted: [],
+      live: [{ paperId: 'm25', mode: 'practice', status: 'in_progress', expiresAtMs: null, answers: answered, score: { total: 50 } }],
+      practice: [{ paperId: 'm25', finished: false, lastQuestionN: 30, answered }],
+    }
+    mount()
+    await screen.findByRole('heading', { name: '2025' })
+    expect(await within(card('2025', 'Mathematics 2025, ECZ')).findByText('Free part practised')).toBeInTheDocument()
+    expect(screen.queryByText('Carry on where you left off')).not.toBeInTheDocument()
+  })
+
+  it('finds a paper by its everyday name in any order, and says so when nothing matches', async () => {
+    mount()
+    await screen.findByRole('heading', { name: '2025' })
+    const box = screen.getByRole('searchbox', { name: 'Search papers' })
+    fireEvent.change(box, { target: { value: '2023 maths' } })
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('1 paper'))
+    expect(card('2023', 'Mathematics 2023, ECZ')).toBeInTheDocument()
+    fireEvent.change(box, { target: { value: 'zzz' } })
+    expect(await screen.findByText(/Nothing found for “zzz”/)).toBeInTheDocument()
   })
 
   it('makes no record read for a signed-out visitor', async () => {

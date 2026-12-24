@@ -67,7 +67,7 @@ describe('LockedFeatureModal — visibility', () => {
   it('shows generic copy when no feature name is given', () => {
     render(<LockedFeatureModal />)
     act(() => lockedFeature.show())
-    expect(screen.getByText(/Unlock unlimited access/)).toBeInTheDocument()
+    expect(screen.getByText(/This is part of Premium/)).toBeInTheDocument()
   })
 })
 
@@ -82,7 +82,7 @@ describe('LockedFeatureModal — audience-specific benefits', () => {
   it('shows learner benefits for a learner', () => {
     render(<LockedFeatureModal />)
     act(() => lockedFeature.show({ feature: 'Past papers' }))
-    expect(screen.getByTestId('benefits').textContent).toMatch(/Unlimited quizzes/)
+    expect(screen.getByTestId('benefits').textContent).toMatch(/All the questions in every past paper quiz/)
   })
 })
 

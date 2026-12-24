@@ -44,7 +44,7 @@ describe('PremiumGate — gating', () => {
 
   it('shows the lock overlay when access is denied', () => {
     render(<PremiumGate feature="other"><p>secret</p></PremiumGate>)
-    expect(screen.getByText('ZedExams Pro')).toBeInTheDocument()
+    expect(screen.getByText('Premium')).toBeInTheDocument()
     expect(screen.getByText('Upgrade to unlock')).toBeInTheDocument()
   })
 

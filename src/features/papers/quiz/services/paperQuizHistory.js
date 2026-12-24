@@ -9,9 +9,9 @@
  * is server-side (see the rules block: client writes are denied outright).
  */
 
-import { collection, getDocs, limit, orderBy, query, where } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from 'firebase/firestore'
 import { db } from '../../../../firebase/config'
-import { HISTORY_STATUSES, countsForHistory, newestFirst, summarizeAttempts } from '../lib/attemptHistory'
+import { HISTORY_STATUSES, countsForHistory, newestFirst, runningExam, summarizeAttempts } from '../lib/attemptHistory'
 
 const ATTEMPTS = 'paperQuizAttempts'
 
@@ -51,6 +51,42 @@ export async function listPaperAttempts(uid, paperId, { max = 20 } = {}) {
   }
 }
 
+/**
+ * The learner's exam still running on this paper, or null. One read, on the
+ * same composite index the history above uses. A failed read shows the
+ * ordinary cover: starting there still carries the exam on, because the server
+ * decides that.
+ */
+export async function getRunningExam(uid, paperId) {
+  if (!uid || !paperId) return null
+  try {
+    const snap = await getDocs(query(
+      collection(db, ATTEMPTS),
+      where('learnerId', '==', uid),
+      where('paperId', '==', paperId),
+      where('status', '==', 'in_progress'),
+      orderBy('startedAtMs', 'desc'),
+      limit(5),
+    ))
+    return runningExam(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+  } catch (err) {
+    console.warn('[paperQuiz] running exam unavailable', err?.message || err)
+    return null
+  }
+}
+
+/** The learner's practice cursor on one paper, or null. */
+export async function getPracticeCursor(uid, paperId) {
+  if (!uid || !paperId) return null
+  try {
+    const snap = await getDoc(doc(db, 'practiceProgress', `${uid}_${paperId}`))
+    return snap.exists() ? snap.data() : null
+  } catch (err) {
+    console.warn('[paperQuiz] practice cursor unavailable', err?.message || err)
+    return null
+  }
+}
+
 // The card's three facts are worked out in ../lib/attemptHistory.js (pure,
 // node-tested) and re-exported here, where the page has always imported them.
 export { summarizeAttempts }
@@ -65,16 +101,21 @@ export { summarizeAttempts }
  * Bounded: a learner with more than 300 finished attempts still gets a best on
  * the papers inside the 300 read. Any read that fails comes back empty, and the
  * list shows "New" rather than an error: the pills are a hint, the list is the
- * point.
+ * point. `incomplete` says that happened, so My attempts never tells a learner
+ * they have nothing when it could not look.
  */
 export async function listMyPaperRecord(uid) {
-  if (!uid) return { submitted: [], live: [], practice: [] }
+  if (!uid) return { submitted: [], live: [], practice: [], incomplete: false }
+  let incomplete = false
   const read = async (q, label) => {
     try {
       const snap = await getDocs(q)
+      // Offline, the phone's own copy may simply not have the rows.
+      if (snap.empty && snap.metadata?.fromCache) incomplete = true
       return snap.docs.map((d) => d.data())
     } catch (err) {
       console.warn(`[paperQuiz] ${label} unavailable`, err?.message || err)
+      incomplete = true
       return []
     }
   }
@@ -86,5 +127,5 @@ export async function listMyPaperRecord(uid) {
   ])
   // `submitted` keeps its name for the list's sake: it is every finished exam
   // that counts as a result, including a marked one the clock ended.
-  return { submitted: [...submitted, ...expired].filter(countsForHistory), live, practice }
+  return { submitted: [...submitted, ...expired].filter(countsForHistory), live, practice, incomplete }
 }

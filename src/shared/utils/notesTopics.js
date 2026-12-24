@@ -18,7 +18,7 @@
  * Pure: no DOM, no React, no Firebase. It sits below `features/papers` (Take
  * a quiz) and `features/learnerProgress` (Study a topic), which both read it.
  */
-import { subjectSlug, topicKey } from './topicQuizLinks.js'
+import { bareTopic, subjectSlug, topicKey } from './topicQuizLinks.js'
 
 /** Notes that teach how to study, not a topic. */
 const NOT_A_TOPIC = [/how to study/i, /exam tips/i, /exam skills/i]
@@ -116,4 +116,32 @@ export function mergeTopicSubjects(catalogSubjects, noteSubjects) {
     }
   }
   return [...out.values()].filter((s) => s.topics.length)
+}
+
+/** "Unit 2: Decimals" and "3.2 Decimals" are both "Decimals". */
+function plainTopicName(topic) {
+  return bareTopic(String(topic ?? '').trim().replace(/^unit\s+\d+\s*[:.–-]\s*/i, ''))
+}
+
+/**
+ * The Study a topic page for a topic the learner chose by NAME, or null when
+ * that page does not list it (it would open its picker instead).
+ *
+ * `topicSubjects` is the merged list from `mergeTopicSubjects`; `subjects` is
+ * every spelling the caller holds for the subject (id, label). The match is
+ * exact on the key, never a near one, as everywhere else topics are linked.
+ */
+export function studyTopicLink(topicSubjects, { subjects = [], topic } = {}) {
+  const key = topicKey(plainTopicName(topic))
+  if (!key) return null
+  const slugs = new Set((Array.isArray(subjects) ? subjects : [subjects]).map(subjectSlug).filter(Boolean))
+  const group = (Array.isArray(topicSubjects) ? topicSubjects : []).find((s) => slugs.has(s?.slug))
+  if (!group || !(group.topics || []).some((t) => t.key === key)) return null
+  return `/study-topic?${new URLSearchParams({ subject: group.slug, topic: key }).toString()}`
+}
+
+/** The topics of one subject in that list, or []. */
+export function topicsOfSubject(topicSubjects, subjects = []) {
+  const slugs = new Set((Array.isArray(subjects) ? subjects : [subjects]).map(subjectSlug).filter(Boolean))
+  return (Array.isArray(topicSubjects) ? topicSubjects : []).find((s) => slugs.has(s?.slug))?.topics || []
 }

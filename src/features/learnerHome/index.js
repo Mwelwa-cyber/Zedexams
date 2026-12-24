@@ -27,10 +27,13 @@ export {
 // Pure. The note reader asks it which note follows the one just finished, in
 // the same order the subject screen lists them; the Notes hub asks it which
 // term each note sits in.
-export { nextSubjectNote, orderSubjectNotes, subjectIdOf } from './lib/subjectProgressCore'
+export { nextSubjectNote, noteTermLookup, orderSubjectNotes, subjectIdOf } from './lib/subjectProgressCore'
 // Pure. The Notes hub files each note under Term 1/2/3 by the subject
 // screen's own order, and opens a subject on the term that screen would.
-export { resolveActiveTerm, calendarTermInputs } from './lib/learnerHomeCore'
+// `subjectsTermFor` is the term Home's subject cards count; `bestOpenTerm`
+// moves off a term with nothing to open, to the nearest one that has.
+export { resolveActiveTerm, calendarTermInputs, subjectsTermFor } from './lib/learnerHomeCore'
+export { bestOpenTerm } from './lib/subjectProgressCore'
 // Pure. My progress (features/learnerProgress) states the same Overall
 // percentage Home's subject list does, and describes each subject with the
 // same words, so the two screens cannot disagree.

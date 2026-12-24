@@ -21,11 +21,11 @@
  * Nothing on this page is computed from the prototype. The grade is the
  * learner's profile (`resolveLearnerGrade`, the same function the games hub
  * and the daily challenge scope themselves by, so the three cannot
- * disagree). The points and rank are the board. The STREAK is
+ * disagree). The points and rank are the board. The CHALLENGE DAYS are
  * `dailyStreaks/{uid}` via `getMyStreak` — deliberately the same document
  * the Daily Challenge screen reads and `recordDailyPlay` writes, because two
- * streak counters would eventually disagree in front of a child who had been
- * told the number matters.
+ * counters would eventually disagree in front of a child who had been
+ * told the number matters. Never called a streak: that is Home's number.
  *
  * ── Shell ────────────────────────────────────────────────────────────────
  *
@@ -35,12 +35,13 @@
  * from the Daily Challenge screen that links to it.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import '../gamesProto.css'
 import '../gamesLeaderboard.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { getMyStreak } from '../../../utils/dailyChallengeService'
 import { resolveLearnerGrade } from '../lib/gamesHubCore'
+import { boardStanding, whyNotOnBoard } from '../lib/boardStanding'
 import {
   subscribeToWeeklyBoard,
   subscribeToMyWeekEntry,
@@ -68,9 +69,10 @@ import {
 } from '../lib/gamesLeaderboardCore'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 
 export default function GamesLeaderboard() {
-  const navigate = useNavigate()
+  const goUp = useGoUp('/games')
   const { currentUser, userProfile } = useAuth()
   const uid = currentUser?.uid || null
   const grade = resolveLearnerGrade(userProfile)
@@ -170,7 +172,10 @@ export default function GamesLeaderboard() {
   })
 
   const stats = buildHeaderStats({ viewerEntry: mine, viewerRank: myRank, streak })
-  const pinned = buildPinnedCard({ viewerEntry: mine, viewerRank: myRank })
+  const pinned = buildPinnedCard({ viewerEntry: mine, viewerRank: myRank, inList: !!ranked.viewer })
+  // Why this learner has no place here, from the profile alone. Not shown to
+  // one who does have a row (they were on the board before it changed).
+  const offBoard = mine ? null : whyNotOnBoard(boardStanding(userProfile))
   const footer = buildFooterNote(grade)
 
   return (
@@ -178,8 +183,10 @@ export default function GamesLeaderboard() {
       <SeoHelmet title="Leaderboard" path="/games/leaderboard" noIndex />
 
       <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Games" onClick={() => navigate('/games')} />
-        <div className="lhx-back-title">Leaderboard</div>
+        <LearnerBackButton label="Back to Games" onClick={goUp} />
+        {/* The page's one h1, so it is there while loading, signed out and on an
+            error too. The card below repeats the word as plain text. */}
+        <h1 className="lhx-back-title">Leaderboard</h1>
       </div>
 
       {state === BOARD_STATE.SIGNED_OUT && <SignedOutPanel />}
@@ -189,6 +196,13 @@ export default function GamesLeaderboard() {
       {(state === BOARD_STATE.READY || state === BOARD_STATE.EMPTY) && (
         <>
           <Hero grade={grade} stats={stats} />
+
+          {offBoard && (
+            <p className="lhx-lb-why">
+              {offBoard.text}
+              {offBoard.link && <>{' '}<Link to={offBoard.link.to}>{offBoard.link.label}</Link></>}
+            </p>
+          )}
 
           <div className="lhx-lb-meta">
             <div className="lhx-lb-meta-card lhx-lb-meta-reset">
@@ -210,7 +224,7 @@ export default function GamesLeaderboard() {
           </div>
 
           {state === BOARD_STATE.EMPTY ? (
-            <EmptyPanel />
+            <EmptyPanel canJoin={!offBoard} />
           ) : (
             <>
               <Podium rows={podium} />
@@ -259,7 +273,7 @@ function Hero({ grade, stats }) {
       <div className="lhx-lb-hero-top">
         <span aria-hidden="true" style={{ fontSize: 22 }}>🏆</span>
         <div style={{ minWidth: 0 }}>
-          <h1 className="lhx-lb-hero-title">Leaderboard</h1>
+          <p className="lhx-lb-hero-title">Leaderboard</p>
           <p className="lhx-lb-hero-sub">Grade {grade} · This week</p>
         </div>
       </div>
@@ -332,8 +346,7 @@ function Row({ row, rankLabel, emphatic = false, pinned = false, index = 0 }) {
       </span>
       <span className="lhx-lb-pts" aria-hidden="true">{formatPoints(row.points)}</span>
       {/* One string for a screen reader instead of three boxes whose reading
-          order is a layout accident. The pinned card says what it IS, since
-          it repeats a row that may already be above. */}
+          order is a layout accident. */}
       <span className="lhx-sr-only">
         {pinned ? `Your position. ${describeRow(row)}` : describeRow(row)}
       </span>
@@ -343,12 +356,12 @@ function Row({ row, rankLabel, emphatic = false, pinned = false, index = 0 }) {
 
 /* ── states ────────────────────────────────────────────────────────── */
 
-function EmptyPanel() {
+function EmptyPanel({ canJoin }) {
   return (
     <div className="lhx-lb-panel">
       <div className="lhx-lb-panel-em" aria-hidden="true">🏆</div>
       <h2>The leaderboard is waiting for its first scores</h2>
-      <p>Play today’s challenge to get the week started — your points land here.</p>
+      <p>{canJoin ? 'Play today’s challenge to start the week. Your points will show here.' : 'Nobody in your grade has points this week yet.'}</p>
       <Link to="/games/daily" className="lhx-btn lhx-btn-primary">
         Play today’s challenge
       </Link>

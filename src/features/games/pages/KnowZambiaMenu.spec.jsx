@@ -20,6 +20,8 @@ const mocks = vi.hoisted(() => ({
   getMyHistory: vi.fn(),
   getMyBestForGame: vi.fn(async () => null),
   loadDeletedGameIds: vi.fn(),
+  getTodaysChallenge: vi.fn(),
+  sub: { canAccessFullContent: true },
   auth: { currentUser: { uid: 'learner-1' }, userProfile: { grade: 7 } },
 }))
 
@@ -39,6 +41,8 @@ vi.mock('../../../utils/gameTombstones', () => ({
   resetDeletedGameCache: () => {},
   isDeletedGame: () => false,
 }))
+vi.mock('../../../hooks/useSubscription', () => ({ useSubscription: () => mocks.sub }))
+vi.mock('../../../utils/dailyChallengeService', () => ({ getTodaysChallenge: mocks.getTodaysChallenge }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({
   default: () => null,
 }))
@@ -77,6 +81,8 @@ beforeEach(() => {
   mocks.auth = { currentUser: { uid: 'learner-1' }, userProfile: { grade: 7 } }
   // No live map pack, so the bundled six answer for the type — what a
   // learner has today.
+  mocks.sub = { canAccessFullContent: true }
+  mocks.getTodaysChallenge.mockResolvedValue({ game: null })
   mocks.listGames.mockResolvedValue([])
   mocks.getMyHistory.mockResolvedValue([])
   mocks.loadDeletedGameIds.mockResolvedValue(new Set())
@@ -131,6 +137,16 @@ describe('KnowZambiaMenu', () => {
     mocks.getMyBestForGame.mockImplementation(async (id) => (id === 'social_know_zambia_odd_g7' ? 777 : null))
     renderMenu()
     expect(await screen.findByText(/777/)).toBeInTheDocument()
+  })
+
+  it('marks the games a free learner cannot open, and never today’s challenge', async () => {
+    mocks.sub = { canAccessFullContent: false }
+    mocks.getTodaysChallenge.mockResolvedValue({ game: { id: 'social_know_zambia_journey_g7' } })
+    renderMenu()
+    const odd = (await screen.findByText('Odd one out')).closest('a')
+    expect(within(odd).getByText('Premium')).toBeInTheDocument()
+    const journey = screen.getByText('Journey').closest('a')
+    expect(within(journey).getByText('Play')).toBeInTheDocument()
   })
 
   it('leaves out a game an admin permanently deleted', async () => {
@@ -189,6 +205,6 @@ describe('KnowZambiaMenu', () => {
 
     expect(await screen.findByText('No map games for your grade yet.')).toBeInTheDocument()
     expect(document.querySelectorAll('.lhx-kz-card')).toHaveLength(0)
-    expect(screen.getByRole('link', { name: 'Back to Games' })).toHaveAttribute('href', '/games')
+    expect(screen.getAllByRole('button', { name: 'Back to Games' })).toHaveLength(2)
   })
 })

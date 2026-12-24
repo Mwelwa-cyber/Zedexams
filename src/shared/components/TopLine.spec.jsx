@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, act } from '@testing-library/react'
 import TopLine from './TopLine.jsx'
-import PageLoader from './PageLoader.jsx'
+import PageLoader, { PAGE_LOADER_WORDS_MS } from './PageLoader.jsx'
 
 const line = (container) => container.querySelector('.zx-topline')
 
@@ -74,5 +74,15 @@ describe('PageLoader', () => {
 
     act(() => vi.advanceTimersByTime(200))
     expect(line(container)).toHaveClass('zx-topline--fixed')
+  })
+
+  it('says "Loading…" only when the page is slow, never on a quick one', () => {
+    const { container, getByRole, queryByText } = render(<PageLoader />)
+    act(() => vi.advanceTimersByTime(PAGE_LOADER_WORDS_MS - 1))
+    expect(line(container)).toBeTruthy()
+    expect(queryByText('Loading…')).toBeNull()
+
+    act(() => vi.advanceTimersByTime(1))
+    expect(getByRole('status')).toHaveTextContent('Loading…')
   })
 })

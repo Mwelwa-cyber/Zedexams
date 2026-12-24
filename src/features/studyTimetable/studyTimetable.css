@@ -24,8 +24,24 @@
 
 .lhx .zs-tt-h1 { margin: 0; font-size: 22px; font-weight: 900; color: var(--lhx-ink); letter-spacing: -0.02em; }
 .lhx .zs-tt-sub { font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
-.lhx .zs-tt-status { min-height: 1em; font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); padding: 0 4px; }
-.lhx .zs-tt-status:empty { display: none; }
+/* The last change, above the bottom menu (the reminder card sits higher in the stack). */
+.lhx .zs-tt-status {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 60;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box; width: max-content; max-width: min(92vw, 440px);
+  display: flex; align-items: center; gap: 4px 12px; padding: 4px 16px; border-radius: 18px;
+  background: #1f2340; color: #ffffff; box-shadow: var(--lhx-shadow-float);
+}
+.lhx .zs-tt-status > span { padding: 8px 0; font-size: 13.5px; font-weight: 800; line-height: 1.35; }
+/* Clear of the app's own offline pill, which sits just above the menu. */
+.lhx .zs-tt-status.is-phone { bottom: calc(154px + env(safe-area-inset-bottom, 0px)); }
+.lhx .zs-tt-status.is-idle { opacity: 0; pointer-events: none; }
+.lhx .zs-tt-status button {
+  flex-shrink: 0; min-height: 44px; padding: 0 6px; border: 0; background: transparent; color: #ffc9ab;
+  font: inherit; font-size: 13.5px; font-weight: 900; text-decoration: underline; cursor: pointer;
+}
+.lhx .zs-tt-status.is-error { background: #991b1b; flex-wrap: wrap; }
+.lhx .zs-tt-status.is-error button { color: #ffffff; }
 
 .lhx .zs-tt-card { background: var(--lhx-card); border-radius: 22px; box-shadow: var(--lhx-shadow); padding: 16px; min-width: 0; }
 .lhx .zs-tt-title { margin: 0; font-size: 17px; font-weight: 900; color: var(--lhx-ink); outline: none; }
@@ -129,6 +145,11 @@
 .lhx .zs-tt-plain { border: 1.5px solid var(--zs-outline); background: var(--lhx-card); color: var(--lhx-ink); }
 .lhx .zs-tt-danger { border: 1.5px solid var(--lhx-red-line, #f3b4b4); background: transparent; color: var(--lhx-red-ink, #b91c1c); margin-left: auto; }
 
+.lhx .zs-tt-ask { margin-top: 14px; padding: 12px; border-radius: 14px; background: var(--zs-orange-wash); }
+.lhx .zs-tt-ask-q { margin: 0; font-size: 14px; font-weight: 800; color: var(--lhx-ink); }
+.lhx .zs-tt-ask .zs-tt-actions { margin-top: 10px; }
+.lhx .zs-tt-ask .zs-tt-danger { margin-left: 0; background: var(--lhx-card); }
+
 /* ── Reminders ──────────────────────────────────────────────────── */
 .lhx .zs-tt-rem-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .lhx .zs-tt-rem-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: var(--zs-grey-wash); }
@@ -156,6 +177,10 @@
 .lhx .zs-tt-busy-days { font-size: 11.5px; font-weight: 700; color: var(--lhx-muted); }
 
 .lhx .zs-tt :is(button, a, select):focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
+
+@media (min-width: 1000px) {
+  .lhx .zs-tt-status, .lhx .zs-tt-status.is-phone { bottom: 24px; }
+}
 
 @media (min-width: 1100px) {
   .lhx .zs-tt-h1 { font-size: 28px; }

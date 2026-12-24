@@ -11,4 +11,7 @@
  */
 export { loadStudyTimetable } from './lib/studyTimetableService'
 export { slotsForToday, formatTime } from './lib/studyTimetableCore'
+// Where "Study" on a slot goes (its topic, or its subject), for Home and the
+// Focus room.
+export { loadSlotTopics, slotPath } from './lib/slotTopics'
 export { TIMETABLE_CHANGE_EVENT } from './lib/reminderPrefs'

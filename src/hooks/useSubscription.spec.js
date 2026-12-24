@@ -74,9 +74,30 @@ describe('useSubscription — content-access gating', () => {
     expect(result.current.canUseExamMode).toBe(true)
     expect(result.current.canUseWeaknessAnalysis).toBe(true)
     expect(result.current.planId).toBe('grade7_monthly')
-    // Learner premium plans (no `tier` field) read as 'max' per product naming.
+    // Learner premium plans have no `tier` field, so the tier is 'max'; the
+    // name a learner reads is "Premium", never a teacher plan's name.
     expect(result.current.planTier).toBe('max')
-    expect(result.current.tierLabel).toBe('Max')
+    expect(result.current.tierLabel).toBe('Premium')
+  })
+
+  it('reads Premium for a learner on a trial or holding a teacher-named plan', () => {
+    setAuth({ isPremium: true, userProfile: { role: 'student', learnerTrialEndsAt: future } })
+    expect(renderHook(() => useSubscription()).result.current.tierLabel).toBe('Premium')
+    setAuth({
+      isPremium: true,
+      userProfile: { role: 'learner', premium: true, subscriptionPlan: 'pro_monthly', subscriptionExpiry: future },
+    })
+    expect(renderHook(() => useSubscription()).result.current.tierLabel).toBe('Premium')
+  })
+
+  it('keeps Max for a teacher and an admin', () => {
+    setAuth({
+      isPremium: true,
+      userProfile: { role: 'teacher', premium: true, subscriptionPlan: 'max_monthly', subscriptionExpiry: future },
+    })
+    expect(renderHook(() => useSubscription()).result.current.tierLabel).toBe('Max')
+    setAuth({ isAdmin: true, userProfile: { role: 'superAdmin' } })
+    expect(renderHook(() => useSubscription()).result.current.tierLabel).toBe('Max')
   })
 
   it('labels an active pro-tier subscription as Pro', () => {

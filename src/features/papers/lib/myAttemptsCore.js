@@ -1,13 +1,17 @@
 /**
  * My attempts (/my-papers) — the pure half: turning the learner's own records
- * into one card per paper. Two kinds of record, kept apart because they
- * measure different things:
+ * into one card per paper. Three kinds of record, kept apart because
+ * they measure different things:
  *
  *   quiz      paperQuizAttempts that count as a result (countsForHistory):
  *             a score in percent. Best = highest percent.
  *   practice  timed practice runs (paperAttempts, status submitted): a time,
  *             no score, because that runner does not mark the paper.
  *             Best = shortest time.
+ *
+ *   finished  untimed quiz practice they reached the end of (practiceProgress,
+ *             finished: true): how many questions, no score, because practice
+ *             is never recorded. One per paper: the last run.
  *
  * The page used to list only the second kind, so the quiz cover's "Best"
  * button, which opens this page, landed on a list that never held the score
@@ -40,6 +44,19 @@ export function groupQuizAttempts(attempts = []) {
     }
   }
   return [...byPaper.values()].sort((x, y) => y.lastMs - x.lastMs)
+}
+
+/** Papers whose quiz practice was finished, newest first. */
+export function finishedPractice(cursors = []) {
+  return (Array.isArray(cursors) ? cursors : [])
+    .filter((c) => c?.paperId && c.finished === true)
+    .map((c) => ({
+      paperId: c.paperId,
+      answered: c.answered && typeof c.answered === 'object' ? Object.keys(c.answered).length : 0,
+      lastMs: toMs(c.updatedAt),
+    }))
+    .filter((c) => c.answered > 0)
+    .sort((x, y) => y.lastMs - x.lastMs)
 }
 
 /** Timed practice runs, one group per paper, newest first. */

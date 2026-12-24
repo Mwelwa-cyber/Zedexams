@@ -13,8 +13,10 @@
 import assert from 'node:assert/strict'
 
 import {
-  HISTORY_STATUSES, countsForHistory, newestFirst, ranOutOfTime, summarizeAttempts,
+  HISTORY_STATUSES, countsForHistory, hasNamedParts, newestFirst, ranOutOfTime, runningExam, summarizeAttempts,
 } from './attemptHistory.js'
+import { answersModeFromSearch, answersPath, newestResult, reviewFromAttempt, reviewFromPractice } from './pastAnswers.js'
+import { weakTopicLinks } from './weakTopicLinks.js'
 import { cleanAnswers, deviceCopyBelongs, mergeResumedAnswers } from './attemptResume.js'
 
 let failures = 0
@@ -28,7 +30,7 @@ function test(name, fn) {
   }
 }
 
-const SECTIONS = [{ name: 'Grammar', right: 3, total: 5 }]
+const SECTIONS = [{ name: 'Grammar', right: 3, total: 5 }, { name: 'Spelling', right: 5, total: 5 }]
 const submitted = { id: 's1', mode: 'exam', status: 'submitted', startedAtMs: 10, score: { right: 30, total: 50, percent: 60 }, bySection: SECTIONS }
 const lateMarked = { id: 'e1', mode: 'exam', status: 'expired', startedAtMs: 20, score: { right: 40, total: 50, percent: 80 }, bySection: SECTIONS }
 // Closed off before the server marked such attempts: the placeholder score
@@ -68,6 +70,99 @@ test('the best-score card includes a late exam and ignores what does not count',
 test('two reads merge newest first and stay bounded', () => {
   const rows = newestFirst([submitted, lateMarked, { ...submitted, id: 's2', startedAtMs: 99 }], 2)
   assert.deepEqual(rows.map((r) => r.id), ['s2', 'e1'])
+})
+
+test('a paper that names no parts has no weakest part', () => {
+  const one = { ...submitted, bySection: [{ name: 'The paper', right: 30, total: 50 }] }
+  assert.ok(!summarizeAttempts([one]).weakestPart)
+  assert.equal(hasNamedParts(one.bySection), false)
+  assert.equal(hasNamedParts(SECTIONS), true)
+  assert.equal(hasNamedParts(null), false)
+})
+
+test('a running exam is the newest one whose clock has time left', () => {
+  const run = { id: 'r', mode: 'exam', status: 'in_progress', startedAtMs: 5, expiresAtMs: 2_000, answers: { a: 1, b: 0 } }
+  assert.deepEqual(runningExam([run], 1_000), { id: 'r', expiresAtMs: 2_000, answered: 2 })
+  assert.equal(runningExam([run], 2_000), null, 'the clock has run out')
+  assert.equal(runningExam([{ ...run, mode: 'practice' }], 1_000), null)
+  assert.equal(runningExam([{ ...run, status: 'submitted' }], 1_000), null)
+  assert.equal(runningExam(null, 1_000), null)
+})
+
+console.log('\nsee my answers')
+
+const PAPER_QS = [
+  { id: 'q1', options: ['a', 'b'], correctAnswer: 0 },
+  { id: 'q2', options: ['a', 'b'], correctAnswer: 0 },
+  { id: 'q3', options: ['a', 'b'], correctAnswer: 0 },
+]
+
+test('the address asks for one run or none', () => {
+  assert.equal(answersModeFromSearch('?answers=exam'), 'exam')
+  assert.equal(answersModeFromSearch('?answers=practice'), 'practice')
+  assert.equal(answersModeFromSearch('?answers=x&mode=exam'), null)
+  assert.equal(answersPath('p1', 'practice'), '/papers/p1/quiz?answers=practice')
+})
+
+test('a finished exam opens with the score the server gave', () => {
+  const attempt = { ...submitted, score: { right: 2, total: 3, percent: 67 }, answers: { q1: 0, q2: 0, q3: 1 }, submittedAtMs: 99, timeUsedSec: 60 }
+  assert.equal(newestResult([closedUnmarked, attempt]).id, 's1')
+  const run = reviewFromAttempt(attempt, PAPER_QS)
+  assert.equal(run.marked.percent, 67)
+  assert.equal(run.changed, false)
+  assert.equal(run.whenMs, 99)
+  assert.deepEqual(run.marked.rows.map((r) => r.correct), [true, true, false])
+})
+
+test('a question taken off the paper, or a corrected answer, is admitted and the score kept', () => {
+  const attempt = { ...submitted, score: { right: 3, total: 4, percent: 75 }, answers: { q1: 0, q2: 0, gone: 1, q3: 0 } }
+  const run = reviewFromAttempt(attempt, PAPER_QS)
+  assert.equal(run.changed, true)
+  assert.equal(run.marked.percent, 75)
+  assert.equal(run.marked.total, 4)
+  const corrected = { ...submitted, score: { right: 1, total: 3, percent: 33 }, answers: { q1: 0, q2: 0, q3: 1 } }
+  assert.equal(reviewFromAttempt(corrected, PAPER_QS).changed, true)
+  assert.equal(reviewFromAttempt(closedUnmarked, PAPER_QS), null)
+  assert.equal(reviewFromAttempt(attempt, []), null)
+})
+
+test('a finished practice run opens on the questions that were practised', () => {
+  const cursor = { finished: true, answered: { q1: 0, q2: 1 }, updatedAt: { toMillis: () => 7 } }
+  const run = reviewFromPractice(cursor, PAPER_QS, { limit: 2 })
+  assert.deepEqual(run.questions.map((q) => q.id), ['q1', 'q2'])
+  assert.equal(run.marked.right, 1)
+  assert.equal(run.whenMs, 7)
+  assert.equal(reviewFromPractice({ ...cursor, finished: false }, PAPER_QS), null)
+  assert.equal(reviewFromPractice(null, PAPER_QS), null)
+})
+
+console.log('\nlinks for a weak topic')
+
+const NOTES = [
+  { id: 'n1', title: '4.2 Pollination', subject: 'Integrated Science', noteFormat: 'reader' },
+  { id: 'n2', title: 'Pollination', subject: 'English', noteFormat: 'reader' },
+]
+const CATALOG = { grades: [{ grade: '7', subjects: [{ slug: 'integrated-science', subject: 'Integrated Science', topics: [
+  { key: 'pollination', label: 'Pollination', count: 9, freeCount: 6 },
+  { key: 'circuits', label: 'Circuits', count: 9, freeCount: 6 },
+] }] }] }
+const SCI = { subjects: ['Integrated Science', 'science'], grade: 7 }
+
+test('a learner gets the note and Take a quiz; a visitor the public topic quiz', () => {
+  const learner = weakTopicLinks({ ...SCI, topic: 'pollination', learner: true, notes: NOTES, catalog: CATALOG })
+  assert.deepEqual(learner, { note: '/notes/n1', practise: '/take-quiz?subject=integrated-science&topic=pollination' })
+  assert.deepEqual(weakTopicLinks({ ...SCI, topic: 'Circuits', learner: true, notes: NOTES, catalog: CATALOG }),
+    { note: null, practise: '/take-quiz?subject=integrated-science&topic=circuits' })
+  assert.deepEqual(weakTopicLinks({ ...SCI, topic: 'Pollination', catalog: CATALOG }),
+    { note: null, practise: '/topics/7/integrated-science/pollination' })
+})
+
+test('no match, no link', () => {
+  const none = { note: null, practise: null }
+  assert.deepEqual(weakTopicLinks({ ...SCI, topic: 'Pollinators', learner: true, notes: NOTES, catalog: CATALOG }), none)
+  assert.deepEqual(weakTopicLinks({ ...SCI, topic: 'General', learner: true, notes: NOTES, catalog: CATALOG }), none)
+  assert.deepEqual(weakTopicLinks({ ...SCI, topic: 'Pollination', learner: true, notes: [], catalog: null }), none)
+  assert.deepEqual(weakTopicLinks({ topic: 'Pollination', subjects: ['science'], learner: true, notes: NOTES }), none)
 })
 
 console.log('\nanswers on a resume')

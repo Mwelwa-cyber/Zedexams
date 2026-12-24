@@ -5,6 +5,7 @@
  * the progress bar fills, and that the one profile write carries what the
  * four screens collected.
  */
+import { readFileSync } from 'node:fs'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
@@ -50,12 +51,38 @@ beforeEach(() => {
 })
 
 describe('LearnerSetupPage', () => {
-  it('opens on the grade step with Continue disabled until one is picked', () => {
+  it('centres Zed’s picture, which is a block that text-align does not move', () => {
+    // As text: jsdom applies no stylesheet.
+    const css = readFileSync('src/features/learnerOnboarding/onboarding.css', 'utf8')
+    expect(/\.lhx-ob-hero img \{([^}]*)\}/.exec(css)[1]).toMatch(/margin-inline: auto;/)
+  })
+
+  it('opens on the only open grade, already picked, for a learner with no grade', () => {
     mount()
     expect(screen.getByRole('heading', { name: /what grade are you in/i })).toBeInTheDocument()
-    expect(cont()).toBeDisabled()
-    fireEvent.click(screen.getByRole('button', { name: 'Grade 7' }))
+    expect(screen.getByRole('button', { name: 'Grade 7' })).toHaveAttribute('aria-pressed', 'true')
     expect(cont()).toBeEnabled()
+  })
+
+  it('never picks a grade for a learner whose own grade is waiting to open', () => {
+    mockProfile = { id: 'l1', role: 'learner', grade: '5' }
+    mount()
+    expect(screen.getByRole('button', { name: 'Grade 7' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Grade 5' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('button', { name: /^continue$/i })).toBeNull()
+  })
+
+  it('"I’m in another grade" saves the real grade and skips the other steps', async () => {
+    mount()
+    fireEvent.click(screen.getByRole('button', { name: /another grade/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Grade 5' }))
+    expect(screen.getByRole('button', { name: 'Grade 7' })).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(screen.getByRole('button', { name: 'Save Grade 5' }))
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1))
+    const patch = mockUpdate.mock.calls[0][0]
+    expect(patch.grade).toBe('5')
+    expect('notificationPrefs' in patch).toBe(false)
+    await waitFor(() => expect(screen.getByText('HOME')).toBeInTheDocument())
   })
 
   it('offers exactly the grades that are OPEN, not the whole catalogue', () => {
@@ -66,7 +93,8 @@ describe('LearnerSetupPage', () => {
     for (const g of LEARNER_GRADES) {
       expect(screen.getByRole('button', { name: `Grade ${g}` })).toBeInTheDocument()
     }
-    // A catalogue grade that has not opened yet is NOT offered. This is the
+    // A catalogue grade that has not opened yet is not offered beside them (it
+    // sits behind "I'm in another grade", which leads to the waitlist). This is the
     // point of the staged rollout: Grade 4 content has to be AUTHORABLE before
     // the grade opens (so `GRADES` still lists it and the studios still offer
     // it), but a child tapping it here would land on an empty app.

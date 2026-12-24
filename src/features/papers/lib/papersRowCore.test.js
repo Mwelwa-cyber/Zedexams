@@ -113,7 +113,10 @@ test('an exam under way is carried on at the next question, in exam mode', () =>
   // Carry on opens the paper first (owner, 2026-12-20); the quiz link is kept for its quiz card.
   assert.equal(run.href, '/papers/ss18?carryOn=exam')
   assert.equal(run.quizHref, '/papers/ss18/quiz?mode=exam')
-  assert.equal(carryOnLine(run), 'Exam · question 3 of 50')
+  assert.equal(run.answered, 2)
+  // An exam is answered in any order, so it says how many are answered.
+  assert.equal(carryOnLine(run), 'Exam · 2 of 50 answered')
+  assert.equal(carryOnLine({ mode: 'exam', answered: 0, total: null }), 'Exam · 0 answered')
 })
 
 test('an exam whose clock ran out is not offered', () => {
@@ -157,6 +160,21 @@ test('a practice cursor for a run that is over is not offered', () => {
   const short = papers.map((p) => (p.id === 'm23' ? { ...p, questionCount: 2 } : p))
   assert.equal(carryOnRun({ practice: [{ paperId: 'm23', answered }] }, short, NOW), null)
   assert.equal(carryOnRun({ practice: [{ paperId: 'm23', answered: { a: 1 } }] }, short, NOW).mode, 'practice')
+})
+
+test('without premium a practice run ends with the free questions', () => {
+  const answers = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`q${i}`, 0]))
+  const live = (n) => ({ live: [{ paperId: 'm23', mode: 'practice', expiresAtMs: null, answers: answers(n), score: { total: 50 } }] })
+  const saved = (n) => ({ practice: [{ paperId: 'm23', answered: answers(n), lastQuestionN: n, finished: false }] })
+  for (const record of [live, saved]) {
+    // Question 31 is locked for them, so it is never offered.
+    assert.equal(carryOnRun(record(30), papers, NOW), null)
+    assert.equal(carryOnRun(record(29), papers, NOW).mode, 'practice')
+    assert.equal(carryOnRun(record(30), papers, NOW, { unlocked: true }).mode, 'practice')
+  }
+  assert.equal(carryOnRun(live(30), papers, NOW, { unlocked: true }).question, 31)
+  // An exam is never cut short: it needs the whole paper to start.
+  assert.ok(carryOnRun({ live: [{ paperId: 'm23', mode: 'exam', expiresAtMs: NOW + 60_000, answers: answers(30), score: { total: 50 } }] }, papers, NOW))
 })
 
 test('the newest run wins', () => {

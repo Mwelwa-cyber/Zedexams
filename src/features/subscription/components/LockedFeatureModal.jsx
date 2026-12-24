@@ -8,6 +8,7 @@ import {
   resolveSubscriptionStatus,
   upgradePortal,
 } from '../../../engines/payment-engine/subscriptionStatus'
+import { LEARNER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
 import { capture } from '../../../utils/analytics'
 import Icon from '../../../shared/components/Icon'
 import { ArrowRight, Lock, X } from '../../../shared/components/icons'
@@ -15,15 +16,7 @@ import { BenefitChecklist, PlanPricingCards, TrustRow } from './PremiumUpgradeUI
 
 const UpgradeModal = lazy(() => import('./UpgradeModal'))
 
-// Benefit checklist per audience — the "✓ AI-powered tools" strip on the
-// Feature Locked popup.
-const LEARNER_BENEFITS = [
-  'AI-powered learning tools',
-  'Unlimited quizzes',
-  'Full Past Papers',
-  'Notes Library',
-  'Progress Tracking',
-]
+// The learner's list is the shared one (payment-engine/learnerBenefits).
 const TEACHER_BENEFITS = [
   'AI lesson plans & schemes',
   'Assessments & exam papers',
@@ -122,6 +115,8 @@ export default function LockedFeatureModal() {
           type="button"
           onClick={() => lockedFeature.hide()}
           aria-label="Close"
+          // The focus rule in index.css sets position: relative.
+          style={{ position: 'absolute' }}
           className="absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/20 p-0 text-white shadow-none hover:bg-white/30"
         >
           <Icon as={X} size="sm" />
@@ -140,8 +135,8 @@ export default function LockedFeatureModal() {
           </h2>
           <p className="relative mx-auto mt-1 max-w-[15rem] text-xs font-medium text-white/85">
             {featureName
-              ? `${featureName} is part of Premium — unlock unlimited AI learning tools.`
-              : 'Unlock unlimited access to powerful AI learning tools.'}
+              ? `${featureName} is part of Premium.`
+              : isTeacher ? 'This is part of your upgrade.' : 'This is part of Premium.'}
           </p>
         </div>
 

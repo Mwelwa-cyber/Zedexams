@@ -17,6 +17,9 @@ import {
   subjectRowParts,
   isQuietSubject,
   orderSubjectsForHome,
+  arrangeTopicRows,
+  bestOpenTerm,
+  notesWithoutRow,
 } from '../src/features/learnerHome/lib/subjectProgressCore.js'
 import { TOPICS, SUBTOPICS, SUBTOPIC_NOTES } from '../src/config/curriculum.js'
 
@@ -493,6 +496,70 @@ test('Grade 7 Mathematics Term 3 really is 23 distinct sub-topics', () => {
   assert.equal(planSource, 'derived')
   assert.equal(rows.length, 23)
   assert.equal(new Set(rows.map((r) => r.name)).size, rows.length)
+})
+
+// ── Every published note can be reached from its subject ────────────
+
+test('every shipped Grade 7 note is opened by a topic row, apart from the study tips', () => {
+  const { notes } = JSON.parse(readFileSync(new URL('../src/features/notes/seed/grade7Seed.json', import.meta.url), 'utf8'))
+  const missed = Object.entries({
+    english: 'English', mathematics: 'Mathematics', science: 'Integrated Science',
+    'social-studies': 'Social Studies', technology: 'Technology Studies',
+  }).flatMap(([subjectId, label]) => {
+    const mine = notes.filter((n) => n.subject === label).map((n) => ({ id: n.seedKey, title: n.title, noteFormat: 'study' }))
+    assert.ok(mine.length > 0, `${label} has notes`)
+    return notesWithoutRow({ subjectId, grade: 7, notes: mine }).map((n) => n.title)
+  })
+  // Not a topic of the syllabus. The subject screen lists it under "More notes".
+  assert.deepEqual(missed, ['How to Study & Exam Tips'])
+})
+
+test('Social Studies says "coming soon" over no topic that has a note', () => {
+  const { notes } = JSON.parse(readFileSync(new URL('../src/features/notes/seed/grade7Seed.json', import.meta.url), 'utf8'))
+  const mine = notes.filter((n) => n.subject === 'Social Studies').map((n) => ({ id: n.seedKey, title: n.title, noteFormat: 'study' }))
+  const rows = [1, 2, 3].flatMap((term) => computeSubjectProgress({
+    subjectId: 'social-studies', grade: 7, term, subjectNotes: mine, termNotes: mine,
+  }).topics)
+  assert.deepEqual(rows.filter((r) => !r.noteTarget).map((r) => r.name), [])
+  const titleOf = (name) => rows.find((r) => r.name === name)?.noteTarget?.title
+  assert.equal(titleOf('Democratic Governance'), '1.1 What is Democracy?')
+  assert.equal(titleOf('The Veld'), '5.5 The Veld')
+})
+
+// ── What the subject screen shows first, and which term it opens on ──
+
+test('topics that open come first and carry the arrow; untouched ones with no note are folded', () => {
+  const t = (name, note, status = 'available') => ({ name, status, noteTarget: note ? { id: note } : null })
+  const topics = [
+    t('No note 1'), t('Read', 'n1', 'completed'), t('No note, tried', null, 'in-progress'),
+    t('Next', 'n2'), t('No note 2'), t('Later', 'n3'),
+  ]
+  const { rows, soon, readyCount } = arrangeTopicRows(topics)
+  assert.deepEqual(rows.map((r) => r.name), ['Read', 'Next', 'Later', 'No note, tried'])
+  assert.deepEqual(rows.filter((r) => r.current).map((r) => r.name), ['Next'])
+  assert.deepEqual(soon.map((r) => r.name), ['No note 1', 'No note 2'])
+  assert.equal(readyCount, 3)
+  // The percentage still counts every topic of the term.
+  assert.equal(summariseSubjectProgress(topics).total, 6)
+  // Nothing opens: no arrow at all rather than one on a dead end.
+  assert.equal(arrangeTopicRows([t('A'), t('B')]).rows.length, 0)
+  assert.deepEqual(arrangeTopicRows(null), { rows: [], soon: [], readyCount: 0 })
+})
+
+test('bestOpenTerm keeps the studied term, else takes the nearest one that opens', () => {
+  const yes = [{ noteTarget: { id: 'n' } }]
+  const no = [{ noteTarget: null }]
+  assert.equal(bestOpenTerm({ rowsByTerm: { 1: yes, 2: yes, 3: yes }, preferredTerm: 2 }), '2')
+  assert.equal(bestOpenTerm({ rowsByTerm: { 1: yes, 2: no, 3: no }, preferredTerm: 3 }), '1')
+  assert.equal(bestOpenTerm({ rowsByTerm: { 1: yes, 2: yes, 3: no }, preferredTerm: 3 }), '2')
+  // As near on both sides: the earlier one, already taught.
+  assert.equal(bestOpenTerm({ rowsByTerm: { 1: yes, 2: no, 3: yes }, preferredTerm: 2 }), '1')
+  // Nothing anywhere, or nothing passed: stay where the learner is.
+  assert.equal(bestOpenTerm({ rowsByTerm: { 1: no }, preferredTerm: '3' }), '3')
+  assert.equal(bestOpenTerm({ preferredTerm: 'Term 2' }), '2')
+  assert.equal(bestOpenTerm(), '1')
+  // The caller's own rows and its own idea of "opens" (the Notes hub).
+  assert.equal(bestOpenTerm({ rowsByTerm: { 1: [], 3: ['a note'] }, preferredTerm: '1', canOpen: () => true }), '3')
 })
 
 let failed = 0

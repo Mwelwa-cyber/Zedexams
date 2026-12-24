@@ -278,24 +278,22 @@ export function buildHeaderStats({ viewerEntry, viewerRank, streak }) {
   return [
     { key: 'rank', label: 'Your rank', value: rankValue ? `#${rankValue}` : '—' },
     { key: 'points', label: 'Your points', value: String(points) },
-    { key: 'streak', label: 'Streak', value: `${streakDays}`, emoji: '🔥' },
+    { key: 'streak', label: 'Challenge days', value: `${streakDays}`, emoji: '📅' },
   ]
 }
 
 /**
  * Does the pinned "your position" card at the bottom get drawn?
  *
- * Yes whenever the learner has a row on the board — including when that row
- * is already visible above. The reference design shows both, and it is the
- * right call on a phone: the list scrolls, the header has scrolled away, and
- * the card is the summary the learner leaves the page with. It is NOT
- * duplication of an unseen thing; it is the same fact where the thumb is.
+ * Only when the learner has a row and it is NOT in the list above (they are
+ * below the fetched page). A learner already in the list was shown twice: the
+ * same name, rank and points in two rows of one screen, read as two people.
  *
  * No entry at all → no card. A learner who has not played this week is shown
  * the invitation to play instead, which is the useful thing to say.
  */
-export function buildPinnedCard({ viewerEntry, viewerRank }) {
-  if (!viewerEntry) return null
+export function buildPinnedCard({ viewerEntry, viewerRank, inList = false }) {
+  if (!viewerEntry || inList) return null
   const rank = Number.isFinite(Number(viewerRank)) ? Number(viewerRank) : null
   return {
     rank,

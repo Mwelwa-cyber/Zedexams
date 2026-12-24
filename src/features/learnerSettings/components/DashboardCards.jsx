@@ -14,6 +14,7 @@ import { useSettingsSave } from './SaveContext'
 import Icon from '../../../shared/components/Icon'
 import CharacterAvatar from '../../../shared/components/CharacterAvatar'
 import { UpgradeModal } from '../../subscription'
+import { LEARNER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
 import { platformMayShowPrice } from '../../../services/entitlements/platformPrice'
 import { SkeletonCard } from '../../../shared/components/Skeleton'
 import {
@@ -133,7 +134,6 @@ export function LearningCard({ onOpen }) {
           onChange={(v) => setLp('quizDifficulty', v)}
         />
         <div>
-          <Toggle title="Enable AI Tutor" hint="Get hints and explanations from AI." checked={lp.showHints} onChange={(v) => setLp('showHints', v)} />
           <Toggle title="Voice reading" hint="Read questions and notes aloud." checked={lp.textToSpeech} onChange={(v) => setLp('textToSpeech', v)} />
           <Toggle title="Timed quizzes" hint="Add a countdown to your practice." checked={lp.timedQuizzes} onChange={(v) => setLp('timedQuizzes', v)} />
         </div>
@@ -304,10 +304,6 @@ export function AccessibilityCard({ onOpen }) {
 }
 
 /* ── 8. Premium ───────────────────────────────────────────────── */
-const PREMIUM_BENEFITS = [
-  'Unlimited quizzes', 'Unlimited past papers', 'AI Tutor',
-  'AI Explanations', 'Performance reports', 'Download worksheets',
-]
 export function PremiumCard({ onOpen }) {
   const { userProfile } = useAuth()
   const { tierLabel, isPremium } = useSubscription()
@@ -328,7 +324,7 @@ export function PremiumCard({ onOpen }) {
           <div className="lset-premium__planname">{isPremium ? tierLabel : 'Free'}</div>
         </div>
         <ul className="lset-premium__benefits">
-          {PREMIUM_BENEFITS.map((b) => <li key={b} className="lset-premium__benefit">{b}</li>)}
+          {LEARNER_BENEFITS.map((b) => <li key={b} className="lset-premium__benefit">{b}</li>)}
         </ul>
       </div>
       <div className="lset-scard__foot">

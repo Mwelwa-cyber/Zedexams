@@ -17,6 +17,7 @@ import assert from 'node:assert/strict'
 import {
   CONTACT_CHANNEL,
   CONTACT_REJECTION,
+  CONTACT_REJECTION_MESSAGE,
   DEFAULT_CONTACT_CHANNEL,
   MESSAGING_CHANNELS,
   OFFERED_CONTACT_CHANNELS,
@@ -126,6 +127,19 @@ test('a refusal names a reason AND says what to do', () => {
   assert.match(r.message, /name@example\.com/)
   const empty = normalizeGuardianContact({ contact: '   ', channel: 'email' })
   assert.equal(empty.reason, CONTACT_REJECTION.EMPTY)
+})
+
+test('no refusal asks for a contact the sign-up box does not take', () => {
+  // The box is an email box, so "type their number" was a dead end.
+  assert.deepEqual([...OFFERED_CONTACT_CHANNELS], ['email'])
+  assert.match(normalizeGuardianContact({ contact: '', channel: 'email' }).message, /email/)
+  for (const reason of [CONTACT_REJECTION.EMPTY, CONTACT_REJECTION.BAD_EMAIL, CONTACT_REJECTION.OWN_CONTACT, CONTACT_REJECTION.LEARNER_ACCOUNT]) {
+    assert.doesNotMatch(CONTACT_REJECTION_MESSAGE[reason], /number|phone|whatsapp/i)
+  }
+  // An app build that still offers WhatsApp is told to type a number.
+  const old = normalizeGuardianContact({ contact: '', channel: 'whatsapp' })
+  assert.equal(old.reason, CONTACT_REJECTION.EMPTY)
+  assert.match(old.message, /phone number/)
 })
 
 console.log('guardianContactCore — the learner\'s own contact')

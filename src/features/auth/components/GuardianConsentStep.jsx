@@ -76,7 +76,7 @@ const CHANNELS = OFFERED_CONTACT_CHANNELS.map((value) => ({ value, label: CHANNE
  * The server's own message is preferred wherever it sent one — it is the side
  * that knows why (their own contact, a contact that already learns here, how
  * long until the next message may go). Only a transport failure falls back to
- * generic copy, and even that points at the dashboard rather than at nothing.
+ * generic copy, and even that points at where to try again later.
  */
 function failureMessage(err) {
   const code = err?.code || ''
@@ -86,16 +86,17 @@ function failureMessage(err) {
   if (code === 'functions/failed-precondition') {
     return err?.message || 'We could not send that just now.'
   }
-  return "We couldn't send that just now. You can try again from your dashboard."
+  return "We couldn't send that just now. You can try again later in Settings, under Guardian."
 }
 
 /**
  * @param {object} props
  * @param {(result: {guardianContact: string, channel: string}) => void} props.onSent
  * @param {() => void} [props.onSkip]     Continue without asking anyone yet.
+ * @param {boolean} [props.emailCheckNext] An email sign-up: their own email is checked next.
  * @param {string} [props.childName]      Shown to the grown-up on the hand-off screen.
  */
-export default function GuardianConsentStep({ onSent, onSkip, childName }) {
+export default function GuardianConsentStep({ onSent, onSkip, childName, emailCheckNext = false }) {
   const [step, setStep] = useState(STEP.ASK)
   const [channel, setChannel] = useState(DEFAULT_CONTACT_CHANNEL)
   const [contact, setContact] = useState('')
@@ -104,6 +105,9 @@ export default function GuardianConsentStep({ onSent, onSkip, childName }) {
   const [confirmation, setConfirmation] = useState(null)
 
   const isWhatsApp = channel === CONTACT_CHANNEL.WHATSAPP
+  const whileWaiting = emailCheckNext
+    ? "After this we check your own email. Then you can learn while you wait for them."
+    : 'You can start learning while you wait.'
 
   // The same normaliser the server validates with, so an obviously wrong
   // number is refused on the device rather than after a round trip on a slow
@@ -209,6 +213,7 @@ export default function GuardianConsentStep({ onSent, onSkip, childName }) {
       <GuardianNoContactHelp
         onBack={() => { setError(''); setStep(STEP.ASK) }}
         onKeepLearning={onSkip}
+        keepLearningLabel={emailCheckNext ? 'Next: check your email' : undefined}
       />
     )
   }
@@ -224,6 +229,7 @@ export default function GuardianConsentStep({ onSent, onSkip, childName }) {
         onSend={send}
         onChange={() => { setError(''); setStep(STEP.ASK) }}
         onNoContact={() => { setError(''); setStep(STEP.HELP) }}
+        onLater={onSkip}
       />
     )
   }
@@ -237,10 +243,10 @@ export default function GuardianConsentStep({ onSent, onSkip, childName }) {
         <p className="text-[13px] text-[#6B6560] mt-1 leading-[1.55]">
           {isWhatsApp
             ? <>We&apos;ll send them a message asking if it&apos;s okay for you to use
-              ZedExams. You can start learning while you wait.</>
+              ZedExams. {whileWaiting}</>
             : <>We&apos;ll send them one email asking if it&apos;s okay for you to use
               ZedExams. One tap on Approve says yes and shows us the email is
-              theirs. You can start learning while you wait.</>}
+              theirs. {whileWaiting}</>}
         </p>
       </div>
 

@@ -283,6 +283,30 @@ describe('every mode', () => {
     }
   })
 
+  it('lists what went wrong with the right answer, does not claim mastery, and plays again', async () => {
+    vi.useFakeTimers()
+    try {
+      draw('capital')
+      for (let i = 0; i < 40 && !document.querySelector('.lhx-win'); i += 1) {
+        const target = document.querySelectorAll('path[aria-label*=" Province"]')
+        fireEvent.click(target[0])
+        const next = screen.queryByRole('button', { name: /Next question|See my score/ })
+        if (next) fireEvent.click(next)
+        await act(async () => { vi.advanceTimersByTime(3000) })
+      }
+      expect(document.querySelector('.lhx-win')).not.toBeNull()
+      expect(screen.queryByText('You know the capitals!')).toBeNull()
+      const missed = screen.getByRole('region', { name: 'Look at these again' })
+      expect(missed.querySelectorAll('li').length).toBeGreaterThan(5)
+      expect(missed).toHaveTextContent(/is the capital of/)
+      fireEvent.click(screen.getByRole('button', { name: 'Play again' }))
+      expect(document.querySelector('.lhx-win')).toBeNull()
+      expect(screen.getByText(/Question 1 of|1 of 10/)).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('a pack naming no mode still plays the original place-the-province round', () => {
     render(<MemoryRouter><KnowZambiaGame game={{ id: 'social_know_zambia_g7', type: 'map_place', grade: 7 }} /></MemoryRouter>)
     expect(screen.getByText(/TAP A NAME, THEN TAP WHERE IT GOES/i)).toBeInTheDocument()

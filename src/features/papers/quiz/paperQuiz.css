@@ -26,6 +26,10 @@
  */
 
 .pq {
+  /* The shared loading placeholders, in this page's own colours. */
+  --skeleton-base: #dfe1f7;
+  --skeleton-hi: #f7f8ff;
+
   /* ── Surfaces ── */
   --pq-bg: #f3f1fe;
   --pq-surface: #ffffff;
@@ -96,6 +100,8 @@
 }
 
 :is(body.theme-midnight, html[data-theme='night'] body) .pq {
+  --skeleton-base: #333336;
+  --skeleton-hi: #45454a;
   --pq-bg: #0e0b22;
   --pq-surface: #171334;
   --pq-surface-2: #1d1840;
@@ -205,6 +211,10 @@
 .pq-best-text { flex: 1; min-width: 0; }
 .pq-best-text p { margin: 0; font-size: 14px; color: var(--pq-ink-2); font-weight: 600; line-height: 1.4; }
 .pq-best-text p b { color: var(--pq-indigo); font-weight: 900; }
+.pq-best-link {
+  display: inline-block; margin-top: 6px; font-size: 14px; font-weight: 800;
+  color: var(--pq-indigo); text-decoration: underline; text-underline-offset: 3px;
+}
 .pq-weak-pill {
   display: inline-flex; align-items: center; gap: 7px; background: var(--pq-coral-100);
   color: var(--pq-ink); padding: 7px 12px; border-radius: 999px;
@@ -404,6 +414,8 @@
 .pq-note b { color: var(--pq-ink); font-weight: 800; }
 .pq-note svg { flex: none; margin-top: 1px; color: var(--pq-indigo); }
 
+.pq-note.is-running { background: var(--pq-surface-2); border: 2px solid var(--pq-indigo); }
+
 .pq-setup .pq-cta { margin-top: 20px; }
 .pq-cta.is-exam { background: var(--pq-exam-fill); box-shadow: 0 8px 20px rgba(91, 75, 232, .3); }
 .pq-cta.is-exam:active { background: var(--pq-exam-fill-600); }
@@ -541,6 +553,9 @@
 
 .pq-progress-track { height: 5px; background: var(--pq-sunk); }
 .pq-progress-fill { height: 100%; background: var(--pq-grad-hero); border-radius: 0 3px 3px 0; transition: width .3s ease; }
+
+/* The free-questions line (FreeSetMeter), in from the edge like the header. */
+.pq-freemeter { margin: 0; padding: 8px 16px 0; text-align: right; font-size: 13px; font-weight: 800; color: var(--pq-ink-2); }
 
 .pq-qmeta {
   display: flex; align-items: center; gap: 8px; padding: 11px 16px 0;
@@ -785,7 +800,10 @@
 }
 .pq-focus .pq-t b { display: block; font-size: 15px; font-weight: 900; }
 .pq-focus .pq-t span { display: block; font-size: 13px; color: var(--pq-ink-2); margin-top: 2px; line-height: 1.5; }
-.pq-focus-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 9px; }
+.pq-focus-actions,
+.pq-focus .pq-t .pq-focus-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 9px; }
+.pq-focus-actions .pq-chip { min-height: 44px; }
+.pq-link { display: inline-block; padding: 6px 0; color: var(--pq-indigo); font-weight: 800; }
 
 .pq-ans-row { border: 1px solid var(--pq-line); border-radius: var(--pq-r-md); margin-bottom: 10px; overflow: hidden; background: var(--pq-surface); }
 .pq-ans-head { display: flex; gap: 11px; align-items: flex-start; padding: 13px 14px; width: 100%; text-align: left; }

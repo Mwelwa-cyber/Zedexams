@@ -34,7 +34,7 @@ export const FAQS = [
   },
   {
     q: 'How do I unlock Premium?',
-    a: 'Tap any locked feature, or open Settings → Premium, and choose a plan. If you are under 18, ask a parent or guardian to help you finish paying.',
+    a: 'Tap any locked feature, or open Settings → My plan, and choose a plan. If you are under 18, ask a parent or guardian to help you finish paying.',
   },
   {
     q: 'Is ZedExams safe for children?',
@@ -46,7 +46,7 @@ export const FAQS = [
   },
   {
     q: 'Why do I only see my grade?',
-    a: 'ZedExams shows your grade’s lessons, papers, quizzes and games so you practise exactly what your exams cover. If your grade is wrong, change it in Settings → Learning Preferences.',
+    a: 'ZedExams shows your grade’s lessons, papers, quizzes and games so you practise exactly what your exams cover. If your grade is wrong, change it in Settings → Grade & subjects.',
   },
   {
     q: 'What are the study tools on Home?',
@@ -151,7 +151,8 @@ export default function HelpPanel({ section }) {
       <Section title="About ZedExams">
         <div className="lset-linklist">
           <LinkRow icon={Sparkles} title="About ZedExams" hint="Our mission and team" onClick={() => navigate('/company')} />
-          <LinkRow icon={Info} title="Pricing & plans" hint="What Premium costs and covers" onClick={() => navigate('/pricing')} />
+          {/* A learner's own plan page, not /pricing, which is written for visitors. */}
+          <LinkRow icon={Info} title="My plan" hint="Your plan, and what Premium opens" onClick={() => navigate('/my-subscription')} />
           <LinkRow icon={ShieldCheck} title="Privacy Policy" onClick={() => navigate('/privacy')} />
           <LinkRow icon={DocumentTextIcon} title="Terms & Conditions" onClick={() => navigate('/terms')} />
         </div>

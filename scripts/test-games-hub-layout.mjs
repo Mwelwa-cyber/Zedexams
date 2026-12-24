@@ -220,6 +220,9 @@ async function buildBundle() {
     bundle: true, jsx: 'automatic', format: 'iife', outfile,
     define: { 'process.env.NODE_ENV': '"production"' },
     loader: { '.webp': 'dataurl', '.png': 'dataurl', '.svg': 'dataurl' },
+    // Pictures a stylesheet names by their address on the site: the page asks
+    // for them when it is drawn, so they are not files to bundle.
+    external: ['/zedexams-logo*', '/images*'],
     plugins: [stubPlugin],
     logLevel: 'silent',
   })

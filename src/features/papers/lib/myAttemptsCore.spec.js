@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatRunTime, formatWhen, groupPracticeRuns, groupQuizAttempts, triesLine } from './myAttemptsCore'
+import { finishedPractice, formatRunTime, formatWhen, groupPracticeRuns, groupQuizAttempts, triesLine } from './myAttemptsCore'
 
 const quiz = (paperId, percent, submittedAtMs, extra = {}) => ({
   paperId, mode: 'exam', status: 'submitted', score: { percent, right: 0, total: 0 }, submittedAtMs, ...extra,
@@ -16,6 +16,21 @@ describe('groupQuizAttempts', () => {
 
   it('leaves out practice-mode runs and anything without a score', () => {
     expect(groupQuizAttempts([quiz('a', 50, 1, { mode: 'practice' }), { paperId: 'b', status: 'submitted' }])).toEqual([])
+  })
+})
+
+describe('finishedPractice', () => {
+  it('lists only quiz practice the learner reached the end of, newest first', () => {
+    expect(finishedPractice([
+      { paperId: 'a', finished: true, answered: { q1: 0, q2: 1 }, updatedAt: { toMillis: () => 10 } },
+      { paperId: 'b', finished: true, answered: { q1: 0 }, updatedAt: { toMillis: () => 30 } },
+      { paperId: 'c', finished: false, answered: { q1: 0 } },
+      { paperId: 'd', finished: true, answered: {} },
+    ])).toEqual([
+      { paperId: 'b', answered: 1, lastMs: 30 },
+      { paperId: 'a', answered: 2, lastMs: 10 },
+    ])
+    expect(finishedPractice(null)).toEqual([])
   })
 })
 

@@ -443,6 +443,9 @@ export function AuthProvider({ children }) {
       await sendVerificationEmailWithFallback(cred.user)
     } catch (err) {
       console.warn('sendEmailVerification failed:', err)
+      // Tagged like isNewAccount below, so the sign-up page can tell the
+      // person the email did not go out instead of saying "we sent it".
+      try { cred.verificationEmailSent = false } catch { /* frozen credential */ }
     }
     // Audit B2 — capture signup. Role + grade only; no email / no
     // displayName / no school in the event payload.

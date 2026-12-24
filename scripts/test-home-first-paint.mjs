@@ -74,6 +74,20 @@ test('main.jsx waits for the home page chunk before rendering a prerendered "/"'
   assert(/#root \.marketing-page/.test(mainCode), 'main.jsx must only wait when a prerendered home page is in #root')
 })
 
+console.log('\nLearner Home chunk')
+test('a signed-in learner’s Home starts downloading before the session is restored', () => {
+  for (const [name, path] of [['LearnerLayout', 'components/LearnerLayout'], ['LearnerHomePage', 'pages/LearnerHomePage']]) {
+    assert(appCode.includes(`const ${name} = lazyWithPreload(() => import('../features/learnerHome/${path}'))`),
+      `${name} must be declared with lazyWithPreload, and stay lazy`)
+  }
+  assert(/export function preloadLearnerHome\(\)/.test(appCode), 'App.jsx must export preloadLearnerHome()')
+  assert(/if \(opensLearnerHome\(\)\) preloadLearnerHome\(\)/.test(mainCode), 'main.jsx must start it for a learner’s device')
+  assert(/if \(!hasAuthSessionHint\(\)\) return false/.test(mainCode), 'a signed-out visitor must not download it')
+  const saved = readFileSync(join(ROOT, 'src/features/learnerHome/lib/savedHomeCore.js'), 'utf8')
+  assert(saved.includes('`lhx:home-saved:${') && mainCode.includes("'lhx:home-saved:'"),
+    'main.jsx looks for the marker savedHomeCore writes; the two keys must match')
+})
+
 console.log('\nPage Suspense')
 test('no lazy popup host shares the page <Suspense fallback={<PageLoader />}>', () => {
   const open = appCode.indexOf('<Suspense fallback={<PageLoader />}>')

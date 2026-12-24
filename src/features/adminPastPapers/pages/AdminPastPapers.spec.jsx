@@ -84,6 +84,13 @@ describe('AdminPastPapers — quiz-pending surface', () => {
     expect(within(rowFor('Grade 12 Biology 2019')).queryByText('Quiz pending')).not.toBeInTheDocument()
   })
 
+  it('shows no view or download counts, because nothing counts them', async () => {
+    renderList()
+    await screen.findByText('Grade 7 Maths 2024')
+    expect(rowFor('Grade 7 Maths 2024').textContent).toMatch(/Updated /)
+    expect(rowFor('Grade 7 Maths 2024').textContent).not.toMatch(/\d+ (views|downloads)/)
+  })
+
   it('deep-links "Add quiz" to the wizard\'s Quiz step, not to Upload', async () => {
     renderList()
     await screen.findByText('Grade 7 Maths 2024')

@@ -1,22 +1,19 @@
 // Premium — the Go Premium screen, to the prototype's view-plans upper half:
-// the Weekly/Monthly cycle toggle, the gradient price card with its feature
-// list, and the K7 day / K120 term pass tiles. Every price is read from the
+// the Weekly/Monthly cycle toggle, the gradient price card with what Premium
+// gives (LEARNER_BENEFITS, the one list every learner screen reads), and the K7 day / K120 term pass tiles. Every price is read from the
 // checkout catalogue (subscriptionConfig PLANS) so this screen can never
 // disagree with what Lenco charges; tapping any plan opens the existing
 // UpgradeModal checkout pre-selected — the payment flow itself is not
 // duplicated here.
 //
-// Two of the prototype card's rows are deliberately absent:
-//   • "No ads" — ZedExams shows no ads on ANY plan, so listing it as a
-//     Premium benefit implies the free plan has them (owner ruling).
-//   • "Notes read aloud by Zed (Monthly only)" — the reader's Listen button
-//     is free on every plan and gated by nothing, so selling it as a
-//     monthly-only Premium feature would be false twice over.
+// The prototype's "No ads" row is deliberately absent: ZedExams shows no ads on
+// ANY plan, so listing it implies the free plan has them (owner ruling).
 
 import { useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useSubscription } from '../../../hooks/useSubscription'
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
+import { LEARNER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
 import { UpgradeModal } from '../../subscription'
 import { Panel, Section, Note } from '../components/ui'
 
@@ -30,28 +27,6 @@ const CYCLES = [
 // Everything on the ladder this screen can sell, so the checkout the taps
 // open offers the same rungs the tiles do.
 const LADDER_PLAN_IDS = ['day_pass', 'weekly', 'monthly', 'term_pass']
-
-// What the card promises. Each row maps to something the app actually gates:
-// past-paper access beyond the free set, timed exam mode + auto-marking of
-// papers beyond the free set, offline downloads, and the quiz library.
-const CARD_FEATURES = [
-  'All past papers — every year, no limits',
-  'Timed exam mode + full marking & review',
-  'Save papers & notes for offline',
-  'The whole quiz and lesson library',
-]
-
-// What Premium unlocks (the full list, below the card).
-const PREMIUM_BENEFITS = [
-  'Unlimited quizzes',
-  'Unlimited past papers',
-  'Unlimited AI Tutor',
-  'Unlimited AI Explanations',
-  'Unlimited worksheets',
-  'Performance analytics',
-  'Priority AI',
-  'Offline downloads',
-]
 
 export default function PremiumPanel({ section }) {
   const { userProfile } = useAuth()
@@ -112,7 +87,7 @@ export default function PremiumPanel({ section }) {
           <div className="lset-go-price">K{cyclePlan.priceZMW}</div>
           <div className="lset-go-per">{activeCycle.per}</div>
           <ul className="lset-go-feats">
-            {CARD_FEATURES.map((f) => (
+            {LEARNER_BENEFITS.map((f) => (
               <li key={f} className="lset-go-feat"><span aria-hidden="true">✓</span> {f}</li>
             ))}
           </ul>
@@ -140,12 +115,6 @@ export default function PremiumPanel({ section }) {
         {isPremium && (
           <Note tone="accent">You're on <strong>{tierLabel}</strong>. Manage renewal and receipts under My Account.</Note>
         )}
-      </Section>
-
-      <Section title="Everything you unlock" hint="Premium removes every limit and turns on the smart tools.">
-        <ul className="lset-plan__feats" style={{ gap: 8 }}>
-          {PREMIUM_BENEFITS.map((b) => <li key={b} className="lset-plan__feat">{b}</li>)}
-        </ul>
       </Section>
 
       {showUpgrade && (

@@ -1,0 +1,17 @@
+/* The network box in Night.
+ *
+ * The app-wide Night remap lightens the grey text, but the pale green fill and
+ * the green and amber ink are darkened only for the teacher workspace's Night.
+ * A learner's Night sets the body class alone, which left the network's name
+ * near-white on pale green: the line that says whose money is charged. */
+:is(body.theme-midnight, html[data-theme='night'] body) .network-field-found:not(.force-light-theme *) {
+  background-color: #203A2A;
+  border-color: #3A7A50;
+}
+:is(body.theme-midnight, html[data-theme='night'] body) .network-field-found:not(.force-light-theme *) :is(.text-green-600, .text-green-700) {
+  color: #86EFAC;
+}
+:is(body.theme-midnight, html[data-theme='night'] body) .network-field-unknown:not(.force-light-theme *) {
+  color: #F2D58A;
+  border-color: #7A6A3A;
+}

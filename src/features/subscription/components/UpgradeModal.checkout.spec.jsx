@@ -436,6 +436,18 @@ describe('Lenco checkout step — an under-18 learner pays with a parent\'s numb
     getUpgradeQuote.mockResolvedValue({ ...MONTHLY_QUOTE })
   })
 
+  it('lists only the past papers for a learner whose grade is not open', () => {
+    const show = () => render(<UpgradeModal portal="learner" planIds={['weekly', 'monthly']} defaultPlanId="monthly" onClose={vi.fn()} />)
+    const { unmount } = show()
+    expect(screen.getByText('Every note, right to the end')).toBeInTheDocument()
+    unmount()
+    mockAuth.profile = { ...mockAuth.profile, grade: 5 }
+    show()
+    expect(screen.getByText('All the questions in every past paper quiz')).toBeInTheDocument()
+    expect(screen.queryByText('Every note, right to the end')).toBeNull()
+    expect(document.body.textContent).not.toMatch(/for your grade/)
+  })
+
   it('shows a parent step with plan, amount and duration before any payment form', async () => {
     render(
       <UpgradeModal portal="learner" planIds={['weekly', 'monthly']} defaultPlanId="monthly" onClose={vi.fn()} />,

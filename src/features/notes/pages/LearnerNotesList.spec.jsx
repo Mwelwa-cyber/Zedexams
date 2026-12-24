@@ -21,7 +21,7 @@
  *    button below it.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { CONJUNCTIONS_BLOCKS } from '../reader/fixtures/conjunctionsDemo'
 
@@ -29,7 +29,19 @@ let notes = []
 let progress = {}
 let quizScores = new Map()
 let downloaded = new Set()
+let fullAccess = true
+let homeTerm = 1
+let native = false
+const saveNoteOffline = vi.fn()
+const refreshDownloads = vi.fn(async () => {})
 
+vi.mock('../../../utils/runtime', async (importOriginal) => ({
+  ...(await importOriginal()),
+  isNativePlatform: () => native,
+}))
+vi.mock('../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ currentUser: { uid: 'u1' }, canAccessFullContent: fullAccess }),
+}))
 vi.mock('../hooks/useLearnerProfile', () => ({
   useLearnerProfile: () => ({ profile: { grade: 7 } }),
 }))
@@ -44,18 +56,13 @@ vi.mock('../hooks/useNoteQuizScores', () => ({
 }))
 
 vi.mock('../hooks/useDownloadedNotes', () => ({
-  useDownloadedNotes: () => ({ downloadedIds: downloaded, refresh: vi.fn() }),
+  useDownloadedNotes: () => ({ downloadedIds: downloaded, refresh: refreshDownloads }),
 }))
-vi.mock('../hooks/useOfflineNote', () => ({
-  fetchNoteForCache: vi.fn(),
-}))
+vi.mock('../lib/saveNoteOffline', () => ({ saveNoteOffline: (...a) => saveNoteOffline(...a) }))
 // progress.js reaches the Firebase client at import time; only the
 // status vocabulary is read here.
 vi.mock('../lib/progress', () => ({
   NOTE_PROGRESS_STATUS: { NOT_STARTED: 'not-started', IN_PROGRESS: 'in-progress', COMPLETED: 'completed' },
-}))
-vi.mock('../../../offline/contentCache.js', () => ({
-  downloadForOffline: vi.fn(),
 }))
 vi.mock('../../../utils/clientErrorReporting', () => ({
   reportClientError: vi.fn(),
@@ -73,6 +80,10 @@ vi.mock('../../learnerHome', () => ({
   subjectPictureUrl: (id) => (id === 'science' ? '/assets/learner/subject-tiles/integrated-science.webp' : null),
   resolveActiveTerm: () => ({ term: 1, source: 'default' }),
   calendarTermInputs: () => ({}),
+  // As on Home: the term the subject cards count.
+  subjectsTermFor: () => homeTerm,
+  bestOpenTerm: ({ rowsByTerm, preferredTerm }) => String(
+    [preferredTerm, 1, 2, 3].find((t) => rowsByTerm[t].length > 0) || preferredTerm),
 }))
 
 const { LearnerNotesList } = await import('./LearnerNotesList')
@@ -124,13 +135,15 @@ describe('LearnerNotesList — the revision hub', () => {
     renderHub()
     fireEvent.click(screen.getByRole('button', { name: /English/ }))
     const tabs = await screen.findByRole('tablist', { name: 'School terms' })
-    expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Term 1', 'Term 2', 'Term 3'])
+    expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Term 11', 'Term 21', 'Term 30'])
+    expect(within(tabs).getAllByRole('tab').map((t) => t.getAttribute('aria-label')))
+      .toEqual(['Term 1, 1 note', 'Term 2, 1 note', 'Term 3, 0 notes'])
 
-    fireEvent.click(within(tabs).getByRole('tab', { name: 'Term 1' }))
+    fireEvent.click(within(tabs).getByRole('tab', { name: /^Term 1/ }))
     expect(await screen.findByRole('button', { name: /^1\.4 Nouns/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^2\.1 Debate/ })).not.toBeInTheDocument()
 
-    fireEvent.click(within(tabs).getByRole('tab', { name: 'Term 2' }))
+    fireEvent.click(within(tabs).getByRole('tab', { name: /^Term 2/ }))
     expect(await screen.findByRole('button', { name: /^2\.1 Debate/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^1\.4 Nouns/ })).not.toBeInTheDocument()
   })
@@ -297,7 +310,8 @@ describe('LearnerNotesList — Pick a subject cards (the owner\'s design)', () =
     renderHub()
     const card = screen.getByRole('button', { name: /download all notes for offline/i })
     expect(card).toHaveTextContent('2 of 5 notes saved on this device')
-    expect(card).not.toHaveTextContent(/MB|KB/)
+    // What is left to download costs data, so the card says about how much.
+    expect(card).toHaveTextContent('about 1 MB left')
   })
 
   it('the download card says when every note is offline', () => {
@@ -306,6 +320,123 @@ describe('LearnerNotesList — Pick a subject cards (the owner\'s design)', () =
     renderHub()
     expect(screen.getByRole('button', { name: /download all notes for offline/i }))
       .toHaveTextContent('Available offline · all 5 notes')
+  })
+})
+
+describe('LearnerNotesList — terms, search and saving (2026-12-23)', () => {
+  const Address = () => <output data-testid="address">{useLocation().search}</output>
+  const renderWithAddress = (entry) => render(
+    <MemoryRouter initialEntries={[entry]}>
+      <Routes><Route path="/notes" element={<><LearnerNotesList /><Address /></>} /></Routes>
+    </MemoryRouter>,
+  )
+  beforeEach(() => {
+    notes = []; progress = {}; quizScores = new Map(); downloaded = new Set()
+    fullAccess = true; homeTerm = 1
+    saveNoteOffline.mockReset(); saveNoteOffline.mockResolvedValue(undefined)
+  })
+
+  it('opens a subject on a term that has notes, not on an empty one', async () => {
+    homeTerm = 3
+    notes = [readerNote({ id: 'e1', title: '2.1 Debate' })]
+    renderHub('/notes?subject=english')
+    expect(await screen.findByRole('button', { name: /^2\.1 Debate/ })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /^Term 2/ })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('an empty term offers the terms that do have notes', async () => {
+    notes = [readerNote({ id: 'e1', title: '1.1 Greetings' }), readerNote({ id: 'e2', title: '1.2 Nouns' })]
+    renderHub('/notes?subject=english&term=3')
+    fireEvent.click(await screen.findByRole('button', { name: 'See 2 notes in Term 1' }))
+    expect(await screen.findByRole('button', { name: /^1\.1 Greetings/ })).toBeInTheDocument()
+  })
+
+  it('shows the reading time of a new topic, and the revising time of a learned one', async () => {
+    notes = [readerNote({ id: 'e1', title: '1.1 Greetings' }), readerNote({ id: 'e2', title: '1.2 Nouns' })]
+    progress = { e2: { status: 'completed' } }
+    renderHub('/notes?subject=english&term=1')
+    const fresh = await screen.findByRole('button', { name: /^1\.1 Greetings/ })
+    expect(fresh.textContent).toMatch(/\d+ min(?! to revise)/)
+    expect(screen.getByRole('button', { name: /^1\.2 Nouns/ }).textContent).toMatch(/\d+ min to revise/)
+  })
+
+  it('tells a learner without a plan that the free part is read', async () => {
+    fullAccess = false
+    notes = [readerNote({ id: 'e1', title: '1.1 Greetings' })]
+    progress = { e1: { status: 'in-progress', step: 2, maxStep: 3, percent: 66 } }
+    renderHub('/notes?subject=english&term=1')
+    expect(await screen.findByRole('button', { name: /^1\.1 Greetings/ })).toHaveTextContent('Free part read')
+  })
+
+  it('keeps the search in the address, and opens from it', async () => {
+    notes = [readerNote({ id: 'e1', title: '1.1 Greetings' }), readerNote({ id: 'e2', title: '1.2 Nouns' })]
+    const first = renderWithAddress('/notes')
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'nouns' } })
+    await waitFor(() => expect(screen.getByTestId('address')).toHaveTextContent('?q=nouns'))
+    first.unmount()
+    renderWithAddress('/notes?q=nouns')
+    expect(screen.getByRole('searchbox')).toHaveValue('nouns')
+    expect(screen.getByRole('button', { name: /^1\.2 Nouns/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^1\.1 Greetings/ })).toBeNull()
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } })
+    await waitFor(() => expect(screen.getByTestId('address')).toHaveTextContent(/^$/))
+  })
+
+  it('Download all skips what is saved, and says when some did not save', async () => {
+    notes = ['e1', 'e2', 'e3'].map((id, i) => readerNote({ id, title: `1.${i + 1} T` }))
+    downloaded = new Set(['e1'])
+    saveNoteOffline.mockImplementation(async (id) => { if (id === 'e3') throw new Error('offline') })
+    renderHub()
+    fireEvent.click(screen.getByRole('button', { name: /download all/i }))
+    await waitFor(() => expect(screen.getByRole('button', { name: /download all/i }))
+      .toHaveTextContent('The rest did not save. Check your internet and tap to try again.'))
+    expect(saveNoteOffline.mock.calls.map((c) => c[0]).sort()).toEqual(['e2', 'e3'])
+  })
+
+  it('Download all can be stopped, and gives up when nothing gets through', async () => {
+    notes = Array.from({ length: 8 }, (_, i) => readerNote({ id: `e${i}`, title: `1.${i + 1} T` }))
+    let release
+    saveNoteOffline.mockImplementation(() => new Promise((resolve) => { release = resolve }))
+    const first = renderHub()
+    fireEvent.click(screen.getByRole('button', { name: /download all/i }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Stop' }))
+    await act(async () => { release() })
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull())
+    expect(saveNoteOffline).toHaveBeenCalledTimes(1)
+    first.unmount()
+
+    saveNoteOffline.mockClear()
+    saveNoteOffline.mockRejectedValue(new Error('offline'))
+    renderHub()
+    fireEvent.click(screen.getByRole('button', { name: /download all/i }))
+    await waitFor(() => expect(screen.getByRole('button', { name: /download all/i })).toHaveTextContent('did not save'))
+    expect(saveNoteOffline).toHaveBeenCalledTimes(3)
+  })
+
+  it('in the Android app the card counts no pictures and says newer ones need internet', () => {
+    const picture = (n) => ({ type: 'image', url: `/notes/${n}.png` })
+    notes = [readerNote({ id: 'e1', title: '1.1 T', blocks: [...CONJUNCTIONS_BLOCKS, ...Array.from({ length: 60 }, (_, i) => picture(i))] })]
+    const card = () => screen.getByRole('button', { name: /download all/i })
+    const web = renderHub()
+    expect(card()).toHaveTextContent('about 4 MB')
+    web.unmount()
+    native = true
+    try {
+      const app = renderHub()
+      expect(card()).toHaveTextContent('about 1 MB')
+      app.unmount()
+      downloaded = new Set(['e1'])
+      renderHub()
+      expect(card()).toHaveTextContent('1 note saved. Some newer pictures still need internet.')
+    } finally { native = false }
+  })
+
+  it('a row whose save failed says so', async () => {
+    saveNoteOffline.mockRejectedValue(new Error('offline'))
+    notes = [readerNote({ id: 'e1', title: '1.1 Greetings' })]
+    renderHub('/notes?subject=english&term=1')
+    fireEvent.click(await screen.findByRole('button', { name: 'Save Greetings for offline' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Not saved. Check your internet and tap Save again.')
   })
 })
 

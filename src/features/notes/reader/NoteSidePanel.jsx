@@ -54,7 +54,7 @@ export function noteEndQuiz(blocks, previewLimit = null) {
   return found
 }
 
-function jumpTo(id) {
+export function jumpTo(id) {
   const el = typeof document !== 'undefined' ? document.getElementById(id) : null
   el?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
 }

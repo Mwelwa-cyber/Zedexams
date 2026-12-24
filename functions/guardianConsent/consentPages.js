@@ -48,6 +48,7 @@ const {
   PRIVACY_URL,
   TERMS_URL,
   DELETE_URL,
+  BEFORE_APPROVAL,
   LEARNER_DATA_SUMMARY,
 } = require("./consentMessages");
 
@@ -131,8 +132,7 @@ function renderDecisionPage({childName, token, actionUrl, viaEmail = false}) {
   <p>${name} created a learner account on ${esc(APP_NAME)}, a Zambian learning
      platform for the CBC curriculum. Because they are under 18, we need a parent
      or guardian to approve it.</p>
-  <p class="muted">Until you approve, they can only read lessons and past papers —
-     no leaderboards and no purchases.</p>
+  <p class="muted">${BEFORE_APPROVAL.map(esc).join(" ")}</p>
 
   <h2>What we store about ${name}</h2>
   <ul>${LEARNER_DATA_SUMMARY.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>

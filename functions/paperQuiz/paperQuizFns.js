@@ -280,6 +280,11 @@ async function unfinishedPracticeAnswers(uid, paperId, questions) {
   }
 }
 
+/** The per-topic marks and paper details a marked exam is stored with. */
+function examFields(rows, paper, marking) {
+  return core.examResultFields({paper, topicUpdates: marking.topicStatUpdates(rows)});
+}
+
 /**
  * Finalise an attempt the learner never came back to.
  *
@@ -304,10 +309,18 @@ async function finalizeStale(attempt, nowMs, action, {questions, marking, paper}
       let result = null;
       if (action === "expire" && live.mode === "exam" && marking && Array.isArray(questions)) {
         const answers = marking.pruneAnswers(live.answers || {}, questions);
-        result = marking.markSubmission({questions, answers});
+        // An exam opened and left holds nothing to mark. Marking it would give
+        // the learner a 0% they never earned and count every question wrong in
+        // its topic.
+        if (Object.keys(answers).length > 0) {
+          result = marking.markSubmission({questions, answers});
+        }
       }
       tx.update(ref, {
-        ...core.staleFinalizeUpdate({attempt: live, action, nowMs, marked: result}),
+        ...core.staleFinalizeUpdate({
+          attempt: live, action, nowMs, marked: result,
+          resultFields: result ? examFields(result.rows, paper, marking) : null,
+        }),
         submittedAt: FieldValue.serverTimestamp(),
       });
       return result;
@@ -446,6 +459,8 @@ exports.submitAttemptHandler = async (request) => {
       score: {right: marked.right, total: marked.total, percent: marked.percent},
       bySection: marked.bySection,
       weakTopics: marked.weakTopics,
+      // Practice is never a result, so it carries none of these.
+      ...(live.mode === "exam" ? examFields(marked.rows, paper, marking) : {}),
     };
     tx.update(ref, update);
     return {live, update, marked};
@@ -469,10 +484,12 @@ exports.submitAttemptHandler = async (request) => {
   // the board is a view of it. Required lazily so the plain-node tests of
   // this file need nothing new.
   let boardNote = null;
+  let boardPoints = null;
   try {
     const {boardPaperAttempt} = require("../papersLeaderboard/rollup");
     const board = await boardPaperAttempt({db: store, attempt: {...live, ...update}, attemptId});
     boardNote = core.boardNoteFor(board);
+    boardPoints = core.boardPointsFor(board);
   } catch (err) {
     console.error("[paperQuiz] papers board update failed:", err?.message || err);
   }
@@ -490,6 +507,8 @@ exports.submitAttemptHandler = async (request) => {
     // Why this hand-in earned no board points, when the learner could not
     // otherwise tell (only an earlier full try of the paper). Null otherwise.
     boardNote,
+    // The points written to this week's board for this hand-in, or null.
+    boardPoints,
   };
 };
 

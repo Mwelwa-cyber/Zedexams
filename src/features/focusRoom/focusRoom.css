@@ -65,6 +65,13 @@
 }
 .lhx .zs-focus-modes button[aria-pressed='true'] { background: var(--lhx-card); color: var(--lhx-ink); box-shadow: var(--lhx-shadow-sm); }
 
+/* These three are drawn smaller than a thumb. The invisible part over each
+   makes the area that answers a tap at least 44px high. */
+.lhx .zs-focus :is(.zs-focus-change, .zs-focus-modes button, .zs-focus-switch) { position: relative; }
+.lhx .zs-focus :is(.zs-focus-change, .zs-focus-modes button, .zs-focus-switch)::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 50%; height: max(44px, 100%); transform: translateY(-50%);
+}
+
 .lhx .zs-focus-ring { position: relative; width: min(240px, 70vw); aspect-ratio: 1; }
 .lhx .zs-focus-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .lhx .zs-focus-ring circle { fill: none; stroke-width: 14; }
@@ -157,6 +164,19 @@
 .lhx .zs-focus-tone.is-on { border-color: var(--zs-blue); background: var(--lhx-card); box-shadow: 0 0 0 3px color-mix(in srgb, var(--zs-blue) 18%, transparent); }
 
 .lhx .zs-focus :is(button):focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
+
+/* ── A short phone ──────────────────────────────────────────────────
+   At 320x640 the Start button sat under the bottom menu. A smaller ring and
+   tighter gaps bring it into view; a taller phone keeps the full size. */
+@media (max-width: 999px) and (max-height: 720px) {
+  .lhx .zs-focus { gap: 10px; }
+  .lhx .zs-focus-timer { gap: 10px; padding: 12px 14px; }
+  .lhx .zs-focus-now { padding: 6px 12px; }
+  .lhx .zs-focus-modes { padding: 3px; }
+  .lhx .zs-focus-ring { width: min(150px, 50vw); }
+  .lhx .zs-focus-clock { font-size: 34px; }
+  .lhx .zs-focus-mode { margin-top: 0; }
+}
 
 /* ── Computer ───────────────────────────────────────────────────── */
 @media (min-width: 1100px) {

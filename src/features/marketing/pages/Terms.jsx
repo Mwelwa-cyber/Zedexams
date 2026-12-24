@@ -84,7 +84,7 @@ export default function Terms() {
       <H2>6. Pricing & payment</H2>
       <UL>
         <li>Some features are free; some require an upgrade. We'll show the price clearly before you pay.</li>
-        <li>Payments are processed by third parties: Lenco (MTN, Airtel and Zamtel mobile money, and cards) on the website, and Google Play in the Android app. Their terms apply to the payment itself.</li>
+        <li>Payments are processed by third parties: Lenco (MTN, Airtel and Zamtel mobile money) on the website, and Google Play in the Android app. Their terms apply to the payment itself.</li>
         <li>Free trials: a teacher can start one free 3-day trial (one per school), and a learner who has never had a paid plan can start one free 1-day trial. A trial starts only when you choose to start it, costs nothing, and does not turn into a paid plan; when it ends, the account goes back to the Free plan.</li>
         <li>Plans bought on the website are paid in advance and do not renew by themselves. Weekly, monthly and yearly plans bought in the Android app are Google Play subscriptions that renew until you cancel them in Google Play; day and term passes bought there do not renew.</li>
         <li>We may change prices in future, but we'll give you reasonable notice before any change affects an active subscription.</li>

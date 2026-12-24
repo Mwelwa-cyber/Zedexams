@@ -16,7 +16,7 @@ import {
   collection, getDocs, limit, orderBy, query, where,
 } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
-import { countThisWeek } from '../lib/learnerHomeCore'
+import { countThisWeek, LEARNER_RECORDS_LIMIT } from '../lib/learnerHomeCore'
 
 async function safeDocs(q) {
   try {
@@ -37,7 +37,7 @@ export default function useWeeklySummary(uid) {
       const [results, scores, notes] = await Promise.all([
         safeDocs(query(collection(db, 'results'), where('userId', '==', uid), orderBy('completedAt', 'desc'), limit(50))),
         safeDocs(query(collection(db, 'scores'), where('userId', '==', uid), orderBy('playedAt', 'desc'), limit(50))),
-        safeDocs(query(collection(db, 'noteProgress'), where('uid', '==', uid), limit(100))),
+        safeDocs(query(collection(db, 'noteProgress'), where('uid', '==', uid), limit(LEARNER_RECORDS_LIMIT))),
       ])
       if (!alive) return
       setSummary({

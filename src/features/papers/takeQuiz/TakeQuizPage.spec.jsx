@@ -15,6 +15,9 @@ const loadTopicQuestions = vi.fn()
 const fetchLearnerNotes = vi.fn()
 const loadMixedQuestions = vi.fn()
 const saveResult = vi.fn()
+const loadPracticeQuestions = vi.fn()
+// One object for the whole run, as the real hook returns.
+const firestoreApi = { saveResult: (...a) => saveResult(...a), getQuizzes: vi.fn() }
 let mockUser = null
 
 vi.mock('../topics/topicQuizService', () => ({
@@ -23,9 +26,13 @@ vi.mock('../topics/topicQuizService', () => ({
   loadTopicQuestions: (...a) => loadTopicQuestions(...a),
 }))
 vi.mock('../../notes', () => ({ fetchLearnerNotes: (...a) => fetchLearnerNotes(...a) }))
-vi.mock('./mixedQuestionsService', () => ({ loadMixedQuestions: (...a) => loadMixedQuestions(...a) }))
+vi.mock('./mixedQuestionsService', () => ({
+  loadMixedQuestions: (...a) => loadMixedQuestions(...a),
+  loadPracticeQuestions: (...a) => loadPracticeQuestions(...a),
+  paperSubjectSlug: (s) => String(s || '').toLowerCase().replace(/ /g, '-'),
+}))
 vi.mock('../../../hooks/useLearnerFirestore', () => ({
-  useLearnerFirestore: () => ({ saveResult: (...a) => saveResult(...a) }),
+  useLearnerFirestore: () => firestoreApi,
 }))
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({ currentUser: mockUser, userProfile: { grade: 7, displayName: 'Chanda Phiri' } }),
@@ -88,6 +95,8 @@ beforeEach(() => {
   fetchLearnerNotes.mockReset().mockResolvedValue([])
   loadMixedQuestions.mockReset().mockImplementation(async ({ count }) => Array.from({ length: count }, (_, i) => question(i + 1)))
   saveResult.mockReset().mockResolvedValue('r1')
+  loadPracticeQuestions.mockReset().mockImplementation(async ({ count }) => Array.from({ length: count }, (_, i) => question(i + 1)))
+  firestoreApi.getQuizzes.mockReset().mockResolvedValue([])
   mockUser = null
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   mockDash = {
@@ -140,7 +149,10 @@ describe('TakeQuizPage', () => {
     // A pick that is not right: Z says so kindly and names the right answer.
     fireEvent.click(screen.getByRole('button', { name: /^A\. Two/ }))
     expect(screen.getByText('Good try!')).toBeInTheDocument()
-    expect(screen.getByText('You picked A, Two. The right answer is B, Three.')).toBeInTheDocument()
+    expect(screen.getByText('You picked A, Two.')).toBeInTheDocument()
+    // The right answer is named once, on its own green line.
+    expect(screen.getAllByText('Right answer')).toHaveLength(1)
+    expect(screen.getByText('B, Three')).toBeInTheDocument()
     // Locked: no second pick, and no way back.
     expect(screen.getByRole('button', { name: /^B\. Three/ })).toBeDisabled()
     expect(screen.queryByRole('button', { name: /^(Previous|Back)$/ })).toBeNull()
@@ -184,7 +196,8 @@ describe('TakeQuizPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Ratio and Proportion/ }))
     // Not a topic: study tips are left off the list.
     expect(screen.queryByRole('button', { name: /How to Study/ })).toBeNull()
-    expect(screen.getByText(/Mixed questions from Mathematics past papers/)).toBeInTheDocument()
+    expect(await screen.findByText(/Mixed questions from Mathematics past papers/)).toBeInTheDocument()
+    expect(screen.queryByText(/being added/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /^5/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Start quiz' }))
     await waitFor(() => expect(loadMixedQuestions).toHaveBeenCalled())
@@ -198,6 +211,10 @@ describe('TakeQuizPage', () => {
       fireEvent.click(screen.getByRole('button', { name: n === 5 ? 'See my score' : 'Next' }))
     }
     await waitFor(() => expect(saveResult).toHaveBeenCalledTimes(1))
+    // The result does not call it a score on the topic, and offers the note.
+    expect(screen.getByText('5 of 5 · Mixed questions from Mathematics')).toBeInTheDocument()
+    expect(screen.getByText(/not your score for Ratio and Proportion/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Read the note on Ratio/ })).toHaveAttribute('href', '/notes/n-ratio')
     // A mixed run counts for the streak and the week, but not for the topic.
     expect(saveResult.mock.calls[0][0]).toMatchObject({ userId: 'u1', quizType: 'topic_quiz', score: 5, totalMarks: 5, topicScores: {} })
   })
@@ -219,6 +236,80 @@ describe('TakeQuizPage', () => {
       percentage: 100,
       topicScores: { Fractions: { correct: 5, total: 5 } },
     })
+  })
+
+  describe('a topic with its own practice quiz', () => {
+    beforeEach(() => {
+      mockUser = { uid: 'u1' }
+      fetchLearnerNotes.mockResolvedValue([{ id: 'n-ratio', title: '4.3 Ratio', subject: 'Mathematics', grade: '7' }])
+      firestoreApi.getQuizzes.mockResolvedValue([
+        { id: 'pq', title: '4.3 Ratio — Practice Quiz', subject: 'Mathematics', questionCount: 10, isDemo: true },
+      ])
+    })
+    const startFive = async () => {
+      mount('/take-quiz?subject=mathematics&topic=ratio')
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Start quiz' })).toBeEnabled())
+      fireEvent.click(screen.getByRole('button', { name: /^5/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'Start quiz' }))
+      await screen.findByText('Question 1 of 5')
+    }
+
+    it('asks that quiz\'s questions and files the score under the topic', async () => {
+      await startFive()
+      expect(loadPracticeQuestions).toHaveBeenCalledWith({ quizId: 'pq', count: 5 })
+      expect(loadMixedQuestions).not.toHaveBeenCalled()
+      expect(screen.queryByText(/Mixed questions/)).toBeNull()
+      for (let n = 1; n <= 5; n += 1) {
+        fireEvent.click(screen.getByRole('button', { name: /^B\. Three/ }))
+        fireEvent.click(screen.getByRole('button', { name: n === 5 ? 'See my score' : 'Next' }))
+      }
+      await waitFor(() => expect(saveResult).toHaveBeenCalledTimes(1))
+      expect(saveResult.mock.calls[0][0]).toMatchObject({ topicScores: { Ratio: { correct: 5, total: 5 } } })
+      // Back on the list, the topic shows the score just earned.
+      fireEvent.click(screen.getByRole('button', { name: 'Try another quiz' }))
+      expect(within(screen.getByRole('button', { name: /^Ratio/ })).getByText('100%')).toBeInTheDocument()
+    })
+
+    it('falls back to mixed questions when that quiz cannot be opened, and says so', async () => {
+      loadPracticeQuestions.mockRejectedValue(new Error('permission-denied'))
+      await startFive()
+      expect(loadMixedQuestions).toHaveBeenCalled()
+      expect(screen.getByText(/Mixed questions from Mathematics past papers/)).toBeInTheDocument()
+    })
+  })
+
+  it('puts weak topics first and keeps a long list short', async () => {
+    fetchLearnerNotes.mockResolvedValue(Array.from({ length: 12 }, (_, i) => (
+      { id: `n${i}`, title: `4.${i + 1} Topic ${String.fromCharCode(65 + i)}`, subject: 'Mathematics', grade: '7' }
+    )))
+    mount()
+    expect(await screen.findByText('Work on these first')).toBeInTheDocument()
+    const topics = () => screen.getAllByRole('button', { name: /Fractions|Topic [A-L]|Decimals/ })
+    expect(topics()[0]).toHaveTextContent('Fractions')
+    expect(topics()).toHaveLength(7)
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 14 topics' }))
+    expect(topics()).toHaveLength(14)
+  })
+
+  it('does not say "Not tried yet" before the scores are in', async () => {
+    mockDash = { loading: true, error: null, data: null }
+    mount()
+    const decimals = await screen.findByRole('button', { name: /Decimals/ })
+    expect(decimals).not.toHaveTextContent('Not tried yet')
+  })
+
+  it('shows a dash when the scores could not be read', async () => {
+    mockDash = { loading: false, error: new Error('offline'), data: null }
+    mount()
+    expect(await screen.findByRole('button', { name: /Decimals/ })).toHaveTextContent('—')
+  })
+
+  it('shows a dash when the page loaded but the results did not', async () => {
+    mockDash = { loading: false, error: null, data: { progress: { topicScores: [], scoresFailed: true } } }
+    mount()
+    const decimals = await screen.findByRole('button', { name: /Decimals/ })
+    expect(decimals).toHaveTextContent('—')
+    expect(decimals).not.toHaveTextContent('Not tried yet')
   })
 
   it('says so when the quizzes cannot be read', async () => {

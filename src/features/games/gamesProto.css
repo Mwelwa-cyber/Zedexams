@@ -83,12 +83,14 @@
   white-space: nowrap;
 }
 .lhx-gh-icon-btn {
-  flex: none;
+  flex: none; position: relative;
   width: 36px; height: 36px; border-radius: 12px;
   display: flex; align-items: center; justify-content: center;
   background: var(--lhx-card); border: 1px solid var(--lhx-line);
   font-size: 16px;
 }
+/* 44px to tap, 36px to look at. */
+.lhx-gh-icon-btn::before { content: ''; position: absolute; inset: -5px; }
 .lhx-gh-icon-btn:active { transform: scale(0.94); }
 
 /* ── Hub: hero cards ───────────────────────────────────────────── */
@@ -128,15 +130,15 @@
    this row (see above), so it is the one thing here that must not clip. */
 .lhx-gh-hero-eyebrow {
   display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px;
-  white-space: nowrap; overflow: hidden;
-  font-size: 9.5px; font-weight: 900; letter-spacing: 0.09em; text-transform: uppercase;
+  line-height: 1.2;
+  font-size: 11px; font-weight: 900; letter-spacing: 0.02em; text-transform: uppercase;
   opacity: 0.88; margin-bottom: 3px;
 }
 .lhx-gh-hero-grade {
   flex: none; white-space: nowrap;
   background: rgba(255, 255, 255, 0.22);
   border-radius: 999px; padding: 2px 7px;
-  letter-spacing: 0.04em; font-size: 9.5px;
+  letter-spacing: 0; font-size: 11px;
 }
 .lhx-gh-hero-title {
   display: block;
@@ -166,6 +168,8 @@
 }
 .lhx-gh-hero-quiz .lhx-gh-hero-btn { background: var(--lhx-coral2); color: var(--lhx-on-brand); box-shadow: 0 3px 0 var(--lhx-coral-shadow); }
 .lhx-gh-hero-race .lhx-gh-hero-btn { background: var(--lhx-card); color: var(--lhx-coral-soft-text); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12); }
+/* "Play again" once today's challenge is done: still there, not shouting. */
+.lhx-gh-hero-quiz .lhx-gh-hero-btn.is-quiet { background: transparent; color: inherit; border: 1.5px solid currentColor; box-shadow: none; }
 .lhx-gh-hero:active { transform: scale(0.99); }
 
 /* ── Hub: the practice race row ───────────────────────────
@@ -215,6 +219,12 @@
 .lhx-gh-practice-chev {
   flex: none; color: var(--lhx-faint);
   font-size: 19px; font-weight: 900; line-height: 1; margin-left: -2px;
+}
+.lhx-gh-practice-go {
+  flex: none; height: 32px; padding: 0 14px; border-radius: 11px;
+  display: flex; align-items: center;
+  background: var(--lhx-coral2); color: var(--lhx-on-brand);
+  font-size: 13.5px; font-weight: 900;
 }
 .lhx-gh-practice:active { transform: scale(0.99); }
 
@@ -305,7 +315,7 @@
 }
 .lhx-game-end { flex: none; display: flex; align-items: center; gap: 6px; }
 
-/* ONE pill, three states. There is no progress bar here on purpose: a
+/* ONE pill, one state at a time. There is no progress bar here on purpose: a
    best score is not a completion percentage, and an empty track beside
    "Not played yet" measures nothing. */
 .lhx-game-pill {
@@ -316,6 +326,7 @@
 .lhx-game-pill.is-play { background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
 .lhx-game-pill.is-best { background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text); }
 .lhx-game-pill.is-new  { background: var(--lhx-green-soft); color: var(--lhx-green-dark); }
+.lhx-game-pill.is-locked { gap: 5px; background: var(--lhx-indigo-soft); color: var(--lhx-ink); }
 /* Not a status a game doc can produce — the Map Quest teaser only. Muted
    on purpose: it is the one row that does not open. */
 .lhx-game-pill.is-soon { background: var(--lhx-indigo-soft); color: var(--lhx-muted); }
@@ -351,12 +362,6 @@
   font: inherit; font-size: 13px; font-weight: 900; cursor: pointer;
 }
 .lhx-gh-group-more:focus-visible { outline: 2px solid var(--lhx-indigo-text); outline-offset: 2px; }
-
-.lhx-gh-endcap {
-  margin-top: 12px;
-  text-align: center; padding: 6px 0 0;
-  font-size: 11.5px; font-weight: 700; color: var(--lhx-muted);
-}
 
 /* ── Hub: coloured subject groups (owner's pick, 2026-12-21) ──────
  *
@@ -405,6 +410,7 @@
 .lhx-gh-group .lhx-game-pill.is-best { background: #c2570c; }
 .lhx-gh-group .lhx-game-pill.is-play { background: #2563eb; box-shadow: 0 3px 0 #1d4ed8; }
 .lhx-gh-group .lhx-game-pill.is-new  { background: #15803d; }
+.lhx-gh-group .lhx-game-pill.is-locked { border: 1px solid var(--gh-edge); background: var(--lhx-card); color: var(--lhx-ink); }
 .lhx-gh-group .lhx-game-pill.is-soon { background: var(--lhx-indigo-soft); color: var(--lhx-muted); }
 .lhx-gh-group .lhx-gh-group-more {
   gap: 6px; border: 1px solid var(--lhx-line); background: var(--lhx-card);
@@ -450,7 +456,7 @@
    the shelf itself rather than only in the count above it. */
 .lhx-badge.is-locked .lhx-badge-ic { background: #e7eaf6; filter: grayscale(1); opacity: 0.6; box-shadow: none; font-size: 24px; }
 .lhx-badge-nm {
-  font-size: 10.5px; font-weight: 800; line-height: 1.25;
+  font-size: 11px; font-weight: 800; line-height: 1.25;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .lhx-badge.is-locked .lhx-badge-nm { color: var(--lhx-muted); }
@@ -496,7 +502,7 @@
 /* ── Sticker Collection (prototype view-stickers) ──────────────── */
 
 .lhx-stk-note {
-  background: var(--lhx-indigo-soft); color: var(--lhx-indigo2);
+  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
   border-radius: 16px; padding: 12px 14px;
   font-size: 12.5px; font-weight: 800; line-height: 1.45;
   margin-bottom: 16px;
@@ -520,7 +526,7 @@
 .lhx-stk.is-locked .lhx-stk-art { background: #e7eaf6; }
 .lhx-stk-nm { font-weight: 900; font-size: 12.5px; }
 .lhx-stk.is-locked .lhx-stk-nm { color: var(--lhx-muted); }
-.lhx-stk-how { font-size: 10px; font-weight: 800; color: var(--lhx-muted); margin-top: 2px; line-height: 1.2; }
+.lhx-stk-how { font-size: 11px; font-weight: 800; color: var(--lhx-muted); margin-top: 2px; line-height: 1.25; overflow-wrap: anywhere; }
 
 /* ── Shared card internals (NOT the hub's own rows) ────────────────
  * All that survives of the old `.lhx-gc` game card. The hub's rows are
@@ -555,7 +561,7 @@
 .lhx-path-stats { display: flex; gap: 10px; margin-top: 16px; position: relative; z-index: 2; }
 .lhx-stat-box { flex: 1; background: rgba(255, 255, 255, 0.16); border-radius: 16px; padding: 11px; text-align: center; }
 .lhx-stat-num { font-size: 18px; font-weight: 900; }
-.lhx-stat-lab { font-size: 10px; font-weight: 800; opacity: 0.8; letter-spacing: 0.6px; }
+.lhx-stat-lab { font-size: 11px; font-weight: 800; opacity: 0.9; letter-spacing: 0.3px; }
 
 .lhx-path-note {
   margin: 14px 4px 0; text-align: center;
@@ -687,13 +693,13 @@
 .lhx-nt-goal-num { font-size: 44px; font-weight: 900; line-height: 1.1; }
 .lhx-nt-best { position: relative; z-index: 2; text-align: center; margin-top: 6px; font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); }
 .lhx-nt-sum { text-align: center; font-weight: 900; font-size: 15px; color: var(--lhx-muted); margin: 14px 0 10px; min-height: 22px; }
-.lhx-nt-sum b { color: var(--lhx-indigo2); }
+.lhx-nt-sum b { color: var(--lhx-indigo-text); }
 /* The running sum: "9 + 8 = 17" with what is still missing in a chip beside
  * it. The chip turns coral for the moment the learner has gone over. */
 .lhx-nt-sum-eq { display: inline-block; }
 .lhx-nt-sum-left {
   display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 99px;
-  background: var(--lhx-indigo-soft); color: var(--lhx-indigo2);
+  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
   font-size: 13px; font-weight: 900; white-space: nowrap;
 }
 .lhx-nt-sum-left.is-over { background: var(--lhx-coral-soft); color: #b3261e; }
@@ -883,6 +889,8 @@
    is his speech bubble. The block keeps its colours; this only stands Z
    beside it and draws the bubble's tail. */
 .lhx-zs { display: flex; align-items: flex-end; gap: 8px; margin-top: 16px; }
+/* Room under the bubble when it scrolls itself into view. */
+.lhx-zs { scroll-margin: 12px 0 18px; }
 .lhx-zs-z { flex: 0 0 auto; width: 46px; height: 60px; object-fit: contain; }
 .lhx-zs-bubble { flex: 1; min-width: 0; position: relative; }
 .lhx-zs-bubble > .lhx-wp-feedback,
@@ -902,9 +910,25 @@
   text-align: left; color: var(--lhx-ink);
 }
 .lhx-wp-review-lab { margin: 0; font-weight: 900; font-size: 14px; }
-.lhx-wp-review-words { margin: 6px 0 0; font-weight: 700; font-size: 15px; line-height: 1.5; }
+.lhx-wp-review-words { margin: 6px 0 0; padding: 0; list-style: none; font-weight: 700; font-size: 15px; line-height: 1.5; }
+.lhx-wp-review-words li + li { margin-top: 8px; }
 .lhx-wp-review-known { margin: 10px 0 0; color: var(--lhx-muted); font-weight: 700; font-size: 13.5px; }
 .lhx-wp-empty { padding: 40px 12px; text-align: center; color: var(--lhx-muted); font-weight: 700; }
+
+/* ── "Leave this game?" (LeaveSheet) ──────────────────────────────── */
+
+.lhx-leave {
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 210;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(20, 20, 30, 0.55); overflow-y: auto;
+}
+.lhx-leave-card {
+  width: 100%; max-width: 360px; box-sizing: border-box; margin: auto; padding: 20px 18px 18px;
+  background: var(--lhx-card); color: var(--lhx-ink); border-radius: 20px; text-align: center;
+}
+.lhx-leave-title { margin: 0 0 6px; font-size: 20px; font-weight: 900; line-height: 1.25; }
+.lhx-leave-text { margin: 0 0 16px; font-size: 15px; font-weight: 700; line-height: 1.4; color: var(--lhx-muted); }
+.lhx-leave-card .lhx-btn + .lhx-btn { margin-top: 10px; }
 
 /* ── Win screen ────────────────────────────────────────────────── */
 
@@ -931,7 +955,7 @@
 .ws-score .lhx-win-stat-label { color: #e6e8ff; }
 .lhx-win-stat-body { background: var(--lhx-card); border-radius: 15px; padding: 13px 0; font-size: 20px; }
 .ws-xp .lhx-win-stat-body { color: #f09a17; }
-.ws-score .lhx-win-stat-body { color: var(--lhx-indigo2); }
+.ws-score .lhx-win-stat-body { color: var(--lhx-indigo-text); }
 /* The end screen's Z, points line and leaderboard link (WinScreen). The two
    stat cards above are still used by the Race Zed result. */
 .lhx-win-z { width: 92px; height: auto; margin-bottom: 6px; }
@@ -942,7 +966,13 @@
 .lhx-win-points-n { font-weight: 900; font-size: 22px; line-height: 1.2; }
 .lhx-win-points-lab { margin-top: 3px; font-weight: 800; font-size: 13px; line-height: 1.35; }
 .lhx-win-rule { margin: 0 0 10px; font-size: 13px; font-weight: 800; color: var(--lhx-muted); }
-.lhx-win-board { display: block; margin-top: 10px; text-align: center; text-decoration: none; }
+.lhx-win-more { margin-top: 10px; text-decoration: none; }
+.lhx-win-points-link { color: inherit; text-decoration: underline; white-space: nowrap; }
+.lhx-win-missed { width: 100%; box-sizing: border-box; }
+.lhx-win-missed ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.lhx-win-missed li { padding: 9px 0; border-top: 1px solid var(--lhx-line); font-size: 14.5px; line-height: 1.4; }
+.lhx-win-missed-q { display: block; font-weight: 700; color: var(--lhx-muted); }
+.lhx-win-missed-a { display: block; font-weight: 800; color: var(--lhx-green-dark); }
 .lhx-win-note { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); margin: 8px 0 14px; }
 .lhx-confetti { position: absolute; top: -10px; font-size: 18px; pointer-events: none; animation: lhx-fall linear infinite; }
 @keyframes lhx-fall { to { transform: translateY(105vh) rotate(540deg); } }
@@ -986,6 +1016,7 @@
    buttons stretched across the whole 780px column. One readable width. */
 .lhx-vs-wrap > .lhx-skel,
 .lhx-vs-wrap > .lhx-btn-block { width: 100%; max-width: 420px; }
+.lhx-vs-title { margin: 0 0 4px; font-size: 26px; font-weight: 900; line-height: 1.2; letter-spacing: -0.01em; color: var(--lhx-ink); }
 .lhx-vs-kicker { font-size: 13px; font-weight: 900; letter-spacing: 1.4px; color: var(--lhx-link); }
 .lhx-vs-avatars { display: flex; align-items: flex-start; gap: 20px; margin: 8px 0 20px; }
 .lhx-vs-avatars > .lhx-vs-label { align-self: center; }
@@ -1002,8 +1033,8 @@
 .lhx-vs-bot-tag {
   display: inline-flex; align-items: center; gap: 5px; margin-top: 5px;
   background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
-  font-size: 10.5px; font-weight: 900; padding: 3px 10px; border-radius: 99px;
-  letter-spacing: 0.06em;
+  font-size: 11px; font-weight: 900; padding: 3px 10px; border-radius: 99px;
+  letter-spacing: 0.04em;
 }
 .lhx-vs-sub { font-size: 12.5px; color: var(--lhx-muted); font-weight: 700; }
 .lhx-vs-online { margin-top: 10px; color: var(--lhx-indigo-text); }
@@ -1171,6 +1202,8 @@ html[data-lhx-text='2'] .lhx .lhx-st-para { font-size: 21.5px; }
 .lhx-tq .bg-emerald-100 { background-color: var(--lhx-green-soft); }
 .lhx-tq :is(.text-emerald-900, .text-emerald-600) { color: var(--lhx-green-dark); }
 .lhx-tq .bg-rose-100 { background-color: var(--lhx-pink-soft); }
+.lhx-tq :is(.bg-sky-100, .bg-blue-100) { background-color: var(--lhx-blue-soft); }
+.lhx-tq .bg-violet-100 { background-color: var(--lhx-purple-soft); }
 .lhx-tq :is(.text-rose-900, .text-rose-600) { color: var(--lhx-red); }
 .lhx-tq .zx-sticker-btn {
   border: none;
@@ -1373,7 +1406,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
   font-size: 11.5px; font-weight: 800; color: var(--lhx-muted, #6b7392);
 }
 .lhx-kz-rs.is-on { background: #0072b2; color: #fff; }
-.lhx-kz-rs-n { opacity: .7; font-size: 10px; }
+.lhx-kz-rs-n { opacity: .8; font-size: 11px; }
 
 /* Ceremonies: two of the three questions are off the map on purpose. */
 .lhx-kz-opts { display: grid; gap: 8px; margin: 10px 12px 0; }
@@ -1479,7 +1512,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-fl-text small { font-size: 12px; color: var(--lhx-muted, #6b7392); line-height: 1.45; }
 .lhx-fl-why { font-size: 11.5px; font-style: normal; font-weight: 800; color: #8f3f00; margin-top: 3px; }
 .lhx-fl-rt { margin-left: auto; text-align: right; flex: 0 0 auto; display: flex; flex-direction: column; gap: 3px; }
-.lhx-fl-cnt { font-size: 10.5px; color: var(--lhx-muted, #6b7392); font-weight: 800; white-space: nowrap; }
+.lhx-fl-cnt { font-size: 11px; color: var(--lhx-muted, #6b7392); font-weight: 800; white-space: nowrap; }
 .lhx-fl-stars { font-size: 12px; color: #f5b820; letter-spacing: .5px; }
 
 .lhx-fl-review, .lhx-fl-resume {
@@ -1718,7 +1751,7 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 }
 .lhx-fw-step.is-on { opacity: 1; }
 .lhx-fw-n {
-  font-size: 10.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase;
+  font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
   color: var(--lhx-muted, #6b7392);
 }
 .lhx-fw-t { font-weight: 800; font-size: 14px; margin: 3px 0 5px; color: var(--lhx-ink); }
@@ -1860,7 +1893,6 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
   .lhx-page-wide .lhx-gh-list {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px;
   }
-  .lhx-page-wide .lhx-gh-endcap { grid-column: 1 / -1; }
   /* Ten badges fit across at this width — nothing to scroll to. */
   .lhx-page-wide .lhx-gh .lhx-badge-shelf {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));

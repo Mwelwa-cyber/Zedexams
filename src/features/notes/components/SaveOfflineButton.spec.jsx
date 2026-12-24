@@ -16,7 +16,7 @@ vi.mock('../../../offline/contentCache.js', () => ({
 vi.mock('../../../offline/offlineStore.js', () => ({
   getContent: (...a) => mockGetContent(...a),
 }))
-vi.mock('../hooks/useOfflineNote', () => ({ fetchNoteForCache: vi.fn(async () => ({ id: 'n1' })) }))
+vi.mock('../hooks/useOfflineNote', () => ({ fetchNoteForCache: vi.fn(async () => ({ id: 'n1', blocks: [] })) }))
 vi.mock('../../../utils/clientErrorReporting', () => ({ reportClientError: vi.fn() }))
 vi.mock('../../../shared/components/icons', () => ({
   Download: () => null, Check: () => null, Loader2: () => null, Trash2: () => null,

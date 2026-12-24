@@ -3896,8 +3896,8 @@ service cloud.firestore {
     //   status ('draft'|'published'|'archived'),
     //   quizId (optional link to quizzes/{id}),
     //   quizStatus ('pending'|'attached'), pendingQuizId (optional),
-    //   uploadedBy (uid), uploadedAt, updatedAt,
-    //   views, downloads (server-incremented counters)
+    //   uploadedBy (uid), uploadedAt, updatedAt
+    //   (views, downloads: on older papers only; nothing counts them now)
     function _validPaperGrade(value) { return value is string && value in ['7', '9', '12']; }
     function _validPaperStatus(value) { return value is string && value in ['draft', 'published', 'archived']; }
     function _validPaperQuizStatus(value) { return value is string && value in ['pending', 'attached']; }
@@ -4062,8 +4062,10 @@ service cloud.firestore {
 
     // ── notesIndex (perf: the titles of a grade's published notes) ─────
     // notesIndex/{grade}, rebuilt by the notesIndexOnWrite trigger and an
-    // hourly cron (admin SDK). Titles, subjects, topics and terms only, never
-    // a note's text, so Home need not download every note. Read by whoever
+    // hourly cron (admin SDK). Titles, subjects, topics, terms, reading
+    // times, quiz ids, a picture count, the seed key, and the separate words
+    // of headings and key points (for search). Never a note's sentences, so
+    // Home and the Notes page need not download every note. Read by whoever
     // may read a published note (`lessons`); no client writes.
     match /notesIndex/{grade} {
       allow read: if isVerified();

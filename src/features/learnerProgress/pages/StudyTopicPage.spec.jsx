@@ -41,10 +41,10 @@ let mockNotes
 vi.mock('../../notes', () => ({ fetchLearnerNotes: () => Promise.resolve(mockNotes) }))
 
 let mockDash
-vi.mock('../../learnerHome', () => ({
-  useLearnerDashboard: () => mockDash,
-  subjectPictureForSlug: () => null,
-}))
+vi.mock('../../learnerHome', async () => {
+  const { noteTermLookup } = await vi.importActual('../../learnerHome/lib/subjectProgressCore')
+  return { useLearnerDashboard: () => mockDash, noteTermLookup, subjectPictureForSlug: () => null }
+})
 
 import StudyTopicPage from './StudyTopicPage'
 
@@ -79,6 +79,21 @@ describe('StudyTopicPage', () => {
     expect(screen.getByRole('link', { name: /Decimals/ })).toHaveTextContent('Not tried yet')
   })
 
+  it('says "Not tried yet" only when the scores are really in', async () => {
+    mockDash = { loading: true, error: null, data: null }
+    const loading = mount('/study-topic')
+    expect(await screen.findByRole('link', { name: /Decimals/ })).not.toHaveTextContent('Not tried yet')
+    loading.unmount()
+    mockDash = { loading: false, error: new Error('offline'), data: null }
+    const failed = mount('/study-topic')
+    expect(await screen.findByRole('link', { name: /Decimals/ })).toHaveTextContent('—')
+    failed.unmount()
+    // The page loaded, only the learner's results did not.
+    mockDash = { loading: false, error: null, data: { progress: { topicScores: [], scoresFailed: true } } }
+    mount('/study-topic')
+    expect(await screen.findByRole('link', { name: /Decimals/ })).toHaveTextContent('—')
+  })
+
   it('shows the topic, its score, and Take a quiz on it', async () => {
     mount('/study-topic?subject=mathematics&topic=fractions')
     expect(await screen.findByRole('heading', { name: 'Fractions: dividing' })).toBeInTheDocument()
@@ -109,6 +124,30 @@ describe('StudyTopicPage', () => {
       .toHaveAttribute('href', '/take-quiz?subject=mathematics&topic=ratio-and-proportion')
     fireEvent.click(screen.getByRole('button', { name: 'Read notes' }))
     expect(await screen.findByText('Note page')).toBeInTheDocument()
+  })
+
+  it('names the term the topic is taught in, not the term school is in now', async () => {
+    mockDash.data = { ...mockDash.data, activeTerm: { term: 3, source: 'holiday' }, calendar: { phase: 'holiday' } }
+    mockNotes = [
+      // Placed by the Grade 7 term plan, and by the note's own field.
+      { id: 'n-num', title: '4.1 Direct Proportion', subject: 'Mathematics', grade: '7', noteFormat: 'study' },
+      { id: 'n-own', title: '9.9 Extra Practice Work', subject: 'Mathematics', grade: '7', noteFormat: 'study', term: 'Term 2' },
+      { id: 'n-none', title: '9.8 A Topic No Plan Has', subject: 'Mathematics', grade: '7', noteFormat: 'study' },
+    ]
+    const at = async (topic, name) => {
+      const view = mount(`/study-topic?subject=mathematics&topic=${topic}`)
+      await screen.findByRole('heading', { name })
+      const text = document.body.textContent
+      view.unmount()
+      return text
+    }
+    expect(await at('direct-proportion', 'Direct Proportion')).toContain('Mathematics · Grade 7, Term 1')
+    expect(await at('extra-practice-work', 'Extra Practice Work')).toContain('Grade 7, Term 2')
+    const unknown = await at('a-topic-no-plan-has', 'A Topic No Plan Has')
+    expect(unknown).toContain('Mathematics · Grade 7')
+    expect(unknown).not.toMatch(/Term \d|holiday/)
+    // A topic with quiz questions and no note.
+    expect(await at('decimals', 'Decimals')).not.toMatch(/Term 3|holiday/)
   })
 
   it('saves a goal as the topic, target and date only, then says so', async () => {

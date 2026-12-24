@@ -135,6 +135,7 @@ export function resolvePlanEnding(profile, opts = {}) {
       profile.subscriptionGrantedByGuardian.trim()) return null
     expiry = toDate(profile.subscriptionExpiry)
     audience = 'learner'
+    planWord = 'Premium'
     planId = typeof profile.subscriptionPlan === 'string' && PLANS[profile.subscriptionPlan]
       ? profile.subscriptionPlan
       : null
@@ -220,7 +221,7 @@ export function planEndingCopy(reminder, { native = false } = {}) {
       dateLine: `It ended on ${day}`,
       body: audience === 'teacher'
         ? 'Renew to keep making schemes of work, lesson plans and tests, and to download them. Your saved work is safe.'
-        : 'Renew to get your full notes, quizzes, past papers and Listen back. What you have done so far is kept.',
+        : 'Renew to get whole notes, every past paper question, exam mode and Listen back. What you have done so far is kept.',
       planName: planName || `ZedExams ${planWord}`,
       price: !native && priceZMW != null ? `K${priceZMW}` : null,
       primary: 'Renew now',
@@ -237,7 +238,7 @@ export function planEndingCopy(reminder, { native = false } = {}) {
 
   const body = audience === 'teacher'
     ? 'Renew now to keep making schemes of work, lesson plans and tests.'
-    : 'Renew now to keep your full quizzes, past papers, notes and results.'
+    : 'Renew now to keep whole notes, every past paper question and exam mode. Your results stay either way.'
 
   return {
     heading,

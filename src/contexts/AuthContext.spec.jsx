@@ -695,6 +695,26 @@ describe('AuthProvider profile repair during sign-up', () => {
     expect(h.callable).toHaveBeenCalledTimes(1)
   })
 
+  it('says so on the credential when the sign-up email could not be sent, and still signs up', async () => {
+    const { sendEmailVerification } = await import('firebase/auth')
+    const down = async () => { throw Object.assign(new Error('down'), { code: 'functions/internal' }) }
+    render(<AuthProvider><Probe /><ApiProbe /></AuthProvider>)
+    let cred
+    await act(async () => { cred = await api.register('t@example.com', 'pw', 'Mrs T') })
+    expect(cred.verificationEmailSent).toBeUndefined()
+
+    h.callable.mockImplementation(down)
+    sendEmailVerification.mockImplementation(down)
+    try {
+      await act(async () => { cred = await api.register('t@example.com', 'pw', 'Mrs T') })
+      expect(cred.user).toBe(user)
+      expect(cred.verificationEmailSent).toBe(false)
+    } finally {
+      h.callable.mockReset().mockImplementation(() => Promise.resolve({ data: {} }))
+      sendEmailVerification.mockReset()
+    }
+  })
+
   it('logout takes the push token off the account before the session ends', async () => {
     render(<AuthProvider><Probe /><ApiProbe /></AuthProvider>)
     auth.currentUser = user

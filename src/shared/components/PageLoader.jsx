@@ -1,18 +1,37 @@
+import Logo from './Logo'
 import TopLine from './TopLine'
+import useDelayedFlag from '../hooks/useDelayedFlag'
+
+/**
+ * How long the page may stay empty before words appear. Most chunks arrive
+ * well inside this, and then only the thin line (or nothing) is seen.
+ */
+export const PAGE_LOADER_WORDS_MS = 700
 
 /**
  * PageLoader — the Suspense fallback for lazily-loaded routes.
  *
- * It draws the shared 2px accent line and nothing else. Two things changed
- * when the loading system landed:
+ * The shared 2px accent line, held back ~200ms by TopLine's own gate so a
+ * quick chunk paints no loader at all. On a slow connection a page's code
+ * takes seconds, and a line over an empty page looks broken, so after
+ * PAGE_LOADER_WORDS_MS the logo and "Loading…" join it.
  *
- *   • It was a green (#10B981) gradient on its own 1.4s loop. Green is the
- *     success colour everywhere else in the product, so using it for
- *     in-progress was a false signal — and being hard-coded it ignored the
- *     reader's theme entirely.
- *   • It now runs through TopLine's delay gate, so a chunk that resolves
- *     inside ~200ms (most of them) paints no loader at all instead of a flash.
+ * Colours come from the theme on the page (`--text-muted`), never a literal.
  */
 export default function PageLoader() {
-  return <TopLine fixed label="Loading page" />
+  const showWords = useDelayedFlag(true, { delay: PAGE_LOADER_WORDS_MS })
+  return (
+    <>
+      <TopLine fixed label="Loading page" />
+      {showWords && (
+        <div
+          role="status"
+          className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-6 text-center"
+        >
+          <Logo variant="icon" size="md" />
+          <p className="theme-text-muted text-sm font-bold">Loading…</p>
+        </div>
+      )}
+    </>
+  )
 }

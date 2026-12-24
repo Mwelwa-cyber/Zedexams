@@ -15,8 +15,9 @@
  * as that.
  */
 
-import { SUBJECTS, normalizeSubject } from '../../../config/curriculum.js'
+import { normalizeSubject } from '../../../config/curriculum.js'
 import { lusakaDayString, lusakaParts, shiftDayKey } from '../../../shared/utils/lusakaWeek.js'
+import { practiceQuizPath } from '../../../shared/utils/topicQuizLinks.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -124,8 +125,8 @@ export function buildStudyPlan(weakTopics, { limit = 5 } = {}) {
 /**
  * The one-line reason under a focus card.
  *
- * Says what was actually counted ("missed 3 of 8 recently"), never a
- * judgement. A topic with no numbers behind it says nothing rather than
+ * Says what was actually counted ("missed 3 recently": the topic's newest
+ * questions, `topicTotals` in learnerHomeCore), never a judgement. A topic with no numbers behind it says nothing rather than
  * "needs work", which would be an opinion dressed as data.
  */
 export function focusReason(item) {
@@ -146,46 +147,26 @@ export function daysUntil(at, now = Date.now()) {
   return Math.max(0, Math.round((end.getTime() - start.getTime()) / DAY_MS))
 }
 
-/** "English", "english", "Integrated Science" → the curriculum id, or null. */
-function subjectIdFor(value) {
-  const raw = String(value ?? '').trim()
-  if (!raw) return null
-  const label = normalizeSubject(raw)
-  const hit = SUBJECTS.find((s) => s.id === raw.toLowerCase() || s.label === label)
-  return hit ? hit.id : null
-}
-
 /**
- * Where a Study Plan row's Practise button goes. ONE order, used by the focus
- * cards and by the "Practise: …" checklist row alike:
+ * Where a weak topic's Practise button goes, on the Study Plan, its checklist
+ * and My progress alike: Take a quiz, opened on that subject and topic. That
+ * quiz saves its score, so practising a topic is what moves it off the list.
  *
- *   1. the past-paper topic quiz from the nightly index, when it has the topic;
- *   2. a published quiz on this topic;
- *   3. a published note on this topic;
- *   4. the quiz the learner missed these questions in (a retake);
- *   5. the subject's own page.
+ * Questions with no topic ("Mixed questions") have no topic to open. They go
+ * back to the quiz they were missed in, when this learner may open it: a quiz
+ * that needs premium is never offered to a learner without it. Otherwise they
+ * open Take a quiz on the subject.
  *
- * Never the quiz library. That generic "Pick a subject" screen is where every
- * button went while the topic index was empty, and it answers a question the
- * learner did not ask: they pressed "Practise Needlework", not "choose again".
+ * Never a bare "Pick a subject": the learner pressed Practise on a subject we
+ * know, so the page always opens on it.
  *
- * @param {object} item       a row from {@link buildStudyPlan}
- * @param {{path: string}|null} topicQuiz  from `findTopicQuiz`, if any
- * @returns {{kind: 'topic_quiz'|'quiz'|'note'|'retake'|'subject'|'none',
- *   path: string|null, action: string, hint: string|null}}
+ * @param {object} item  a row from {@link buildStudyPlan}
+ * @param {{unlocked?: boolean}} [options]  the learner has premium
+ * @returns {{kind: 'take_quiz'|'retake', path: string, action: string, hint: string|null}}
  */
-export function practiceDestination(item, topicQuiz = null) {
+export function practiceDestination(item, { unlocked = false } = {}) {
   const p = item?.practice || null
-  if (topicQuiz?.path) {
-    return { kind: 'topic_quiz', path: topicQuiz.path, action: 'Practise', hint: 'Past-paper questions on this topic' }
-  }
-  if (p?.quiz?.id) {
-    return { kind: 'quiz', path: `/quiz/${encodeURIComponent(p.quiz.id)}`, action: 'Practise', hint: 'A quiz on this topic' }
-  }
-  if (p?.note?.id) {
-    return { kind: 'note', path: `/notes/${encodeURIComponent(p.note.id)}`, action: 'Read notes', hint: 'Notes on this topic' }
-  }
-  if (p?.retake?.id) {
+  if (p?.untagged && p.retake?.id && (unlocked || p.retake.free === true)) {
     return {
       kind: 'retake',
       path: `/quiz/${encodeURIComponent(p.retake.id)}`,
@@ -193,11 +174,34 @@ export function practiceDestination(item, topicQuiz = null) {
       hint: p.retake.title ? `From your quiz: ${p.retake.title}` : 'The quiz you missed these in',
     }
   }
-  const subjectId = p?.subjectId || subjectIdFor(item?.subject) || subjectIdFor(item?.subjectLabel)
-  if (subjectId) {
-    return { kind: 'subject', path: `/subjects/${encodeURIComponent(subjectId)}`, action: 'Open subject', hint: 'Practice for this topic is coming soon' }
+  const path = p?.path || practiceQuizPath({
+    subject: normalizeSubject(item?.subject || item?.subjectLabel || ''),
+    topic: p?.untagged ? '' : item?.topic,
+  })
+  return { kind: 'take_quiz', path, action: 'Practise', hint: 'A short quiz from past papers' }
+}
+
+/**
+ * The line under the score chart: this week's average beside the last earlier
+ * week that has one, both numbers named with their week. `bars` is
+ * {@link weeklyScoreAverages}, oldest first.
+ */
+export function scoreNote(bars, kind = 'quiz') {
+  const list = Array.isArray(bars) ? bars : []
+  const noun = kind === 'paper' ? 'past paper' : 'quiz'
+  const last = list[list.length - 1] || null
+  let at = list.length - 2
+  while (at >= 0 && list[at].avg == null) at -= 1
+  const before = at >= 0 ? list[at] : null
+  const beforeText = before
+    ? `${at === list.length - 2 ? 'Last week' : `Week of ${before.label}`}: ${before.avg}%`
+    : null
+  if (last?.avg == null) {
+    return before
+      ? `No ${noun} finished this week yet. ${beforeText}.`
+      : `Finish a ${noun} and your score shows here.`
   }
-  return { kind: 'none', path: null, action: 'Coming soon', hint: 'Practice for this topic is coming soon' }
+  return beforeText ? `${beforeText}. This week: ${last.avg}%.` : `This week's average is ${last.avg}%.`
 }
 
 // ── Z-Study My progress (2026-12) ──────────────────────────────────────
@@ -211,7 +215,8 @@ const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 
 /**
  * This week, Monday to Sunday: how many things were FINISHED each day.
- * `marks` is `[{ at: ms }]` — one per finished quiz, paper or note. A day
+ * `marks` is `[{ at: ms }]` — one per finished quiz, paper, note, Daily Quiz,
+ * game round or Focus room session. A day
  * after today is drawn but marked `future`, so the strip is a whole week.
  */
 export function finishedThisWeek(marks, now = Date.now()) {
@@ -263,20 +268,4 @@ export function weeklyScoreAverages(scores, kind, now = Date.now(), weeks = 6) {
   return out.map(({ start, label, sum, n }) => ({
     start, label, count: n, avg: n > 0 ? Math.round(sum / n) : null,
   }))
-}
-
-/**
- * Which kinds of thing were FINISHED today (Lusaka day), for the Study Plan's
- * checklist. `marks` is `[{ kind: 'note' | 'quiz' | 'paper', at: ms }]`, the
- * whole list the week strip counts, so the two cannot disagree.
- */
-export function finishedKindsToday(marks, now = Date.now()) {
-  const today = lusakaDayString(new Date(now))
-  const out = { note: false, quiz: false, paper: false }
-  for (const m of Array.isArray(marks) ? marks : []) {
-    const at = Number(m?.at)
-    if (!Number.isFinite(at) || at <= 0 || !Object.hasOwn(out, m.kind)) continue
-    if (lusakaDayString(new Date(at)) === today) out[m.kind] = true
-  }
-  return out
 }

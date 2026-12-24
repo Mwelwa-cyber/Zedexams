@@ -6,9 +6,13 @@
  * Run: node scripts/test-learner-trial-client.mjs  (test:learner-trial-client)
  */
 import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { GRADES } from '../src/config/curriculum.js'
 import { learnerTrialState, trialTimeLeftLabel, LEARNER_TRIAL_DAYS } from '../src/services/entitlements/learnerTrial.js'
 import { resolvePlanState, planChipLabel, PLAN_STATUS } from '../src/services/entitlements/planState.js'
 import { hasPremiumAccess } from '../src/engines/payment-engine/subscriptionConfig.js'
+
+const { resolveLearnerTrialEligibility } = createRequire(import.meta.url)('../functions/learnerTrial/learnerTrialCore.js')
 
 let passed = 0
 function test(name, fn) {
@@ -22,6 +26,18 @@ const HOUR = 3600 * 1000
 
 test('the learner trial is one day', () => assert.equal(LEARNER_TRIAL_DAYS, 1))
 test('a new learner is offered the trial', () => assert.deepEqual(learnerTrialState({ role: 'learner' }, NOW), { state: 'offer' }))
+test('a learner whose grade has not opened yet is not offered the one trial', () => {
+  assert.equal(learnerTrialState({ role: 'learner', grade: '5' }, NOW), null)
+  assert.deepEqual(learnerTrialState({ role: 'learner', grade: '7' }, NOW), { state: 'offer' })
+  // A trial already running is still told, whatever the grade.
+  assert.equal(learnerTrialState({ role: 'learner', grade: '5', learnerTrialStartedAt: 1, learnerTrialEndsAt: new Date(NOW + HOUR) }, NOW).state, 'active')
+})
+test('the offer and the server agree for every grade', () => {
+  for (const grade of [undefined, null, '', ...GRADES, ...GRADES.map(String), '8', 'Form 1']) {
+    const offered = learnerTrialState({ role: 'learner', grade }, NOW)?.state === 'offer'
+    assert.equal(offered, resolveLearnerTrialEligibility({ role: 'learner', grade }).eligible, `grade ${JSON.stringify(grade)}`)
+  }
+})
 test('a teacher is never offered the learner trial', () => assert.equal(learnerTrialState({ role: 'teacher' }, NOW), null))
 test('a learner who has paid before is not offered it', () =>
   assert.equal(learnerTrialState({ role: 'learner', subscriptionExpiry: new Date(NOW - 10 * 24 * HOUR) }, NOW), null))

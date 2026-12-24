@@ -25,6 +25,7 @@
  * "Try again for 3 stars" is offered whenever there are stars left to win, and
  * the copy states the thing that makes replaying safe: nothing is lost by it.
  */
+import { Link } from 'react-router-dom'
 import { TRICKY_STAGE } from '../lib/spellingMapCore'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
@@ -45,6 +46,7 @@ export default function SpellingResults({
   previousStars = 0,
   hasNextStage = true,
   saveNote = null,
+  study = null,
   onNext,
   onReplay,
   onMap,
@@ -62,7 +64,7 @@ export default function SpellingResults({
 
       <section className="lhx-sp-win">
         {!isTricky && <BigStars count={stars} />}
-        <p className="lhx-sp-win-title">{isTricky ? 'Practice done' : 'Stage cleared'}</p>
+        <p className="lhx-sp-win-title">{firstTryCorrect === 0 ? 'Good try. Let’s go again' : isTricky ? 'Practice done' : 'Stage cleared'}</p>
         <p className="lhx-sp-win-sub">
           {firstTryCorrect} of {words} right first time
           {bestStreak > 1 && ` · best streak ${bestStreak}`}
@@ -130,6 +132,7 @@ export default function SpellingResults({
           Try stage {stage} again for 3 stars
         </button>
       )}
+      {study && <Link className="lhx-sp-ghost lhx-sp-wide" to={study.to}>{study.label}</Link>}
       <button type="button" className="lhx-sp-ghost lhx-sp-wide" onClick={onMap}>
         Back to the map
       </button>

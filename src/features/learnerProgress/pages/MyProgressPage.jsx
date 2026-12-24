@@ -7,12 +7,16 @@
  *   • Overall — the same done-of-total percentage Home's subject list states
  *     (`overallPercent`), so the two screens cannot disagree.
  *   • Study streak and Best — the learner's stats document.
- *   • Finished this week and the Mon–Sun strip — finished quizzes, papers and
- *     notes (a note only opened is not finished), Lusaka days, ISO week.
+ *   • Finished this week and the Mon–Sun strip — finished quizzes, papers,
+ *     notes (a note only opened is not finished), the Daily Quiz, games and
+ *     Focus room sessions. Lusaka days, ISO week.
  *   • "Studied N of 7 days" — the same count Home's greeting card shows.
  *   • My scores — each week's average quiz or past-paper score, last 6 weeks.
- *     An empty week is a gap, never 0%.
+ *     An empty week is a gap, never 0%. The line above it names both weeks
+ *     it compares.
  *   • Topics to work on / You're strong in — topic scores from quiz results.
+ *     When the results could not be read (`progress.scoresFailed`) one "Try
+ *     again" card stands in for these and My scores.
  *
  *   • My goals — the learner's own goals, set from Study a topic, each bar
  *     filling from their quiz score on that topic (components/MyGoalsCard).
@@ -35,8 +39,9 @@ import ShareWithParent from '../../../shared/components/ShareWithParent'
 import { buildWeekMessage } from '../../../shared/utils/parentShare'
 import MyGoalsCard from '../components/MyGoalsCard'
 import { termLabelShort } from '../../../utils/learnerCalendar'
+import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
 import {
-  finishedThisWeek, weeklyScoreAverages, practiceDestination,
+  finishedThisWeek, weeklyScoreAverages, practiceDestination, scoreNote,
 } from '../lib/progressCore'
 
 /** What a weak topic is called on screen: the untagged bucket is "Mixed questions". */
@@ -46,20 +51,6 @@ function topicName(t) {
 }
 
 const pct = (n) => `${Math.round(Number(n) || 0)}%`
-
-/** One line under the score chart: how this week compares with the first week shown. */
-function scoreNote(bars, quiz) {
-  const withAvg = bars.filter((b) => b.avg != null)
-  const noun = quiz ? 'quiz' : 'past paper'
-  if (withAvg.length === 0) return `Finish a ${noun} and your score shows here.`
-  const last = bars[bars.length - 1]
-  if (last.avg == null) return `No ${noun} finished this week yet.`
-  const first = withAvg[0]
-  if (first === last) return `This week's average is ${last.avg}%.`
-  if (last.avg > first.avg) return `Up from ${first.avg}% in the week of ${first.label}.`
-  if (last.avg < first.avg) return `Down from ${first.avg}% in the week of ${first.label}.`
-  return `The same as the week of ${first.label}.`
-}
 
 function SummaryTiles({ overall, term, streak, best, finished }) {
   return (
@@ -75,13 +66,13 @@ function SummaryTiles({ overall, term, streak, best, finished }) {
       </div>
       <div className="zs-prog-tile is-amber">
         <div className="zs-prog-tile-k">Study streak</div>
-        <div className="zs-prog-tile-v">{streak} {streak === 1 ? 'day' : 'days'}</div>
+        <div className="zs-prog-tile-v">{streak == null ? '—' : `${streak} ${streak === 1 ? 'day' : 'days'}`}</div>
         {best > 0 && <div className="zs-prog-tile-s">Best: {best} {best === 1 ? 'day' : 'days'}</div>}
       </div>
       <div className="zs-prog-tile is-green">
         <div className="zs-prog-tile-k">Finished this week</div>
-        <div className="zs-prog-tile-v">{finished}</div>
-        <div className="zs-prog-tile-s">quizzes, notes and papers</div>
+        <div className="zs-prog-tile-v">{finished == null ? '—' : finished}</div>
+        <div className="zs-prog-tile-s">quizzes, notes, papers, games and more</div>
       </div>
     </section>
   )
@@ -107,7 +98,9 @@ function SubjectsCard({ subjects, term, openTerm }) {
                 <button
                   type="button"
                   className="zs-prog-subject lhx-press"
-                  onClick={() => navigate(openTerm ? `/subjects/${s.id}?term=${openTerm}` : `/subjects/${s.id}`)}
+                  // No term when its notes are all in another one: the subject
+                  // page then opens a term that has notes, as from Home.
+                  onClick={() => navigate(openTerm && s.state !== 'notes-elsewhere' ? `/subjects/${s.id}?term=${openTerm}` : `/subjects/${s.id}`)}
                 >
                   <span className="zs-prog-subject-ic" aria-hidden="true">
                     <LearnerIcon name={subjectIconName(s.id)} size={20} />
@@ -136,7 +129,7 @@ function ScoresCard({ scoreMarks }) {
   const [mode, setMode] = useState('quiz')
   const quiz = mode === 'quiz'
   const bars = useMemo(() => weeklyScoreAverages(scoreMarks, mode), [scoreMarks, mode])
-  const note = scoreNote(bars, quiz)
+  const note = scoreNote(bars, mode)
   const summary = bars
     .map((b) => `${b.label}: ${b.avg == null ? 'none' : `${b.avg}%`}`)
     .join(', ')
@@ -149,7 +142,7 @@ function ScoresCard({ scoreMarks }) {
           <button type="button" aria-pressed={!quiz} onClick={() => setMode('paper')}>Past papers</button>
         </div>
       </div>
-      <p className="zs-prog-cap">Average score each week · {note}</p>
+      <p className="zs-prog-cap">Average score each week. {note}</p>
       <ol
         className={`zs-prog-chart${quiz ? '' : ' is-paper'}`}
         aria-label={`${quiz ? 'Quiz' : 'Past paper'} average score each week for the last 6 weeks. ${summary}.`}
@@ -178,7 +171,9 @@ function WeekCard({ week, studiedDays, parentMessage }) {
         <h2 id="zs-prog-week-title" className="zs-prog-title">This week</h2>
       </div>
       <p className="zs-prog-cap">
-        Studied {studiedDays} of 7 days · number = things finished
+        {studiedDays == null
+          ? 'We could not load all of this week, so some things may be missing.'
+          : `Studied ${studiedDays} of 7 days · number = things finished`}
       </p>
       <ol className="zs-prog-days">
         {week.map((d) => {
@@ -194,14 +189,17 @@ function WeekCard({ week, studiedDays, parentMessage }) {
           )
         })}
       </ol>
-      <div className="zs-prog-share">
-        <ShareWithParent message={parentMessage} label="Send this week to my parent" />
-      </div>
+      {/* No message about a week we could not read. */}
+      {parentMessage && (
+        <div className="zs-prog-share">
+          <ShareWithParent message={parentMessage} label="Send this week to my parent" />
+        </div>
+      )}
     </section>
   )
 }
 
-function TopicsCard({ weakTopics }) {
+function TopicsCard({ weakTopics, unlocked }) {
   const navigate = useNavigate()
   const rows = weakTopics.slice(0, 3)
   return (
@@ -218,7 +216,7 @@ function TopicsCard({ weakTopics }) {
           <p className="zs-prog-cap">Your lowest quiz scores. A little practice here helps most.</p>
           <ul className="zs-prog-topics">
             {rows.map((t) => {
-              const dest = practiceDestination(t)
+              const dest = practiceDestination(t, { unlocked })
               return (
                 <li key={`${t.subject}|${t.topic}`} className="zs-prog-topic">
                   <span className="zs-prog-topic-txt">
@@ -226,16 +224,14 @@ function TopicsCard({ weakTopics }) {
                     <span className="zs-prog-topic-sub">{t.subjectLabel}</span>
                   </span>
                   <span className="zs-prog-topic-pct is-low">{pct(t.percent)}</span>
-                  {dest.path && (
-                    <button
-                      type="button"
-                      className="zs-prog-practise"
-                      onClick={() => navigate(dest.path)}
-                      aria-label={`${dest.action}: ${topicName(t)}`}
-                    >
-                      {dest.action}
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className="zs-prog-practise"
+                    onClick={() => navigate(dest.path)}
+                    aria-label={`${dest.action}: ${topicName(t)}`}
+                  >
+                    {dest.action}
+                  </button>
                 </li>
               )
             })}
@@ -276,7 +272,7 @@ function StrongCard({ strongTopics }) {
 }
 
 export default function MyProgressPage() {
-  const { loading, error, data, grade, refresh } = useLearnerDashboard({ extras: true })
+  const { loading, error, data, grade, learner, refresh } = useLearnerDashboard({ extras: true })
 
   const subjects = useMemo(() => data?.subjects || [], [data?.subjects])
   const progress = data?.progress || null
@@ -292,9 +288,14 @@ export default function MyProgressPage() {
   const subjectsTerm = data?.subjectsTerm || termNumber
   const openTerm = subjectsTerm && subjectsTerm !== termNumber ? subjectsTerm : null
   const overall = overallPercent(subjects)
-  const finished = week.reduce((n, d) => n + d.count, 0)
-  const studiedDays = Number(data?.studyDaysThisWeek) || 0
-  const parentMessage = buildWeekMessage({ daysPlayed: studiedDays, weakTopics })
+  // The page loaded, but the learner's results could not be read: say so rather
+  // than "no scores yet", and count nothing that would be short of the truth.
+  const scoresFailed = progress?.scoresFailed === true
+  const finished = scoresFailed ? null : week.reduce((n, d) => n + d.count, 0)
+  const unlocked = useMemo(() => hasPremiumAccess(learner), [learner])
+  // Null when the week could not be read, never 0.
+  const studiedDays = scoresFailed ? null : data?.studyDaysThisWeek ?? null
+  const parentMessage = studiedDays == null ? null : buildWeekMessage({ daysPlayed: studiedDays, weakTopics })
   const sub = [grade ? `Grade ${grade}` : null, termText || null].filter(Boolean).join(' · ')
 
   return (
@@ -314,20 +315,22 @@ export default function MyProgressPage() {
           <SummaryTiles
             overall={overall}
             term={openTerm ? `Term ${openTerm}` : termText}
-            streak={Number(data?.streak) || 0}
+            streak={data?.streak == null ? null : Number(data.streak) || 0}
             best={Math.max(Number(progress?.bestStreak) || 0, Number(data?.streak) || 0)}
             finished={finished}
           />
           <div className="zs-prog-cols">
             <div className="zs-prog-main">
-              <MyGoalsCard grade={grade} topicScores={progress?.topicScores || []} />
+              <MyGoalsCard grade={grade} topicScores={progress?.topicScores || []} scoresFailed={scoresFailed} />
               <SubjectsCard subjects={subjects} term={subjectsTerm} openTerm={openTerm} />
-              <ScoresCard scoreMarks={scoreMarks} />
+              {scoresFailed ? (
+                <div className="zs-prog-card"><ErrorState onRetry={refresh}>We couldn’t load your scores.</ErrorState></div>
+              ) : <ScoresCard scoreMarks={scoreMarks} />}
             </div>
             <div className="zs-prog-side">
               <WeekCard week={week} studiedDays={studiedDays} parentMessage={parentMessage} />
-              <TopicsCard weakTopics={weakTopics} />
-              <StrongCard strongTopics={strongTopics} />
+              {!scoresFailed && <TopicsCard weakTopics={weakTopics} unlocked={unlocked} />}
+              {!scoresFailed && <StrongCard strongTopics={strongTopics} />}
             </div>
           </div>
         </>

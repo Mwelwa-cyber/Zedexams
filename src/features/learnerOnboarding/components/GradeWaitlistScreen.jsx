@@ -14,16 +14,17 @@
  *      moment it opens", because nothing sends that email. What it says is
  *      true today: the account is saved and the grade is kept.
  *
- *   2. IT IS NEVER A DEAD END. Two ways out — change grade (which reaches the
- *      wizard, the one place a grade is chosen) and sign out. A screen a child
+ *   2. IT IS NEVER A DEAD END. Two things a learner of any grade can use today
+ *      (Zedphonics and the past papers, both outside the grade gate), then
+ *      change grade (the wizard, the one place a grade is chosen) and sign out. A screen a child
  *      cannot leave is the failure mode `LearnerOnlyRoute` was careful about
  *      for teachers, and it applies here too.
  */
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
-import { Clock, ArrowRight, LogOut } from '../../../shared/components/icons'
+import { BookOpen, ChevronRight, Clock, FileText, LogOut } from '../../../shared/components/icons'
 import { LEARNER_GRADES } from '../../../config/curriculum'
 import '../../../shared/styles/learnerPalette.css'
 
@@ -34,14 +35,20 @@ function liveGradeList() {
   return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`
 }
 
+// Both open for a learner in any grade: neither route sits behind the grade gate.
+const OPEN_NOW = [
+  { to: '/zedphonics', icon: BookOpen, title: 'Zedphonics', sub: 'Hear the sound of every letter' },
+  { to: '/papers', icon: FileText, title: 'Grade 7 past papers', sub: 'See what the exam is like' },
+]
+
 export default function GradeWaitlistScreen() {
   const { userProfile, logout } = useAuth()
   const navigate = useNavigate()
   const grade = userProfile?.grade
 
   return (
-    <div className="learner-palette min-h-screen theme-bg flex items-center justify-center p-6">
-      <div className="theme-card border theme-border rounded-3xl shadow-md w-full max-w-md p-8 text-center">
+    <div className="learner-palette theme-bg flex justify-center px-0 py-3 sm:p-6">
+      <div className="theme-card border theme-border rounded-3xl shadow-md w-full max-w-md p-5 sm:p-8 text-center">
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
           <Icon as={Clock} size="lg" strokeWidth={2.1} />
         </div>
@@ -51,19 +58,36 @@ export default function GradeWaitlistScreen() {
         </h1>
 
         <p className="theme-text-muted text-body-sm mb-2">
-          We’re building {grade ? `Grade ${grade}` : 'your grade'}’s lessons, quizzes and
-          exam papers right now, and we’d rather open it with real work in it than open it empty.
-        </p>
-        <p className="theme-text-muted text-body-sm mb-6">
-          Your account is saved and your grade is kept — nothing is lost. {liveGradeList()} is
-          ready today if you’d like to study there in the meantime.
+          We are still making the work for {grade ? `Grade ${grade}` : 'your grade'}.
+          Your account is saved and your grade is kept.
         </p>
 
+        <h2 className="mt-6 mb-2 text-left text-sm font-black theme-text">Things you can do now</h2>
+        <ul className="mb-6 flex flex-col gap-2.5">
+          {OPEN_NOW.map((item) => (
+            <li key={item.to}>
+              <Link
+                to={item.to}
+                className="flex min-h-[56px] items-center gap-3 rounded-2xl border theme-border theme-bg-subtle px-3.5 py-2.5 text-left"
+              >
+                <Icon as={item.icon} size="md" className="flex-shrink-0 theme-accent-text" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-black theme-text">{item.title}</span>
+                  <span className="block text-xs font-bold theme-text-muted">{item.sub}</span>
+                </span>
+                <Icon as={ChevronRight} size="sm" className="flex-shrink-0 theme-text-muted" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+
+        <p className="theme-text-muted text-body-sm mb-3">
+          Are you really in {liveGradeList()}? It is open today.
+        </p>
         <Button
-          variant="primary"
+          variant="secondary"
           size="lg"
           fullWidth
-          trailingIcon={<Icon as={ArrowRight} size="sm" />}
           onClick={() => navigate('/setup?step=grade')}
         >
           Change my grade

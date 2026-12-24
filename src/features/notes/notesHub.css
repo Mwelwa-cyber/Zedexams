@@ -125,6 +125,9 @@
 .lhx-topic-state.is-started { background: var(--lhx-blue-soft); color: var(--lhx-blue-deep); }
 .lhx-topic-quiz { font-weight: 800; color: var(--lhx-indigo-text); }
 .lhx-note-offline-badge { font-weight: 700; }
+.lhx-note-save-failed { font-weight: 800; color: var(--lhx-red-ink, var(--lhx-red)); }
+.lhx-term-count { margin-left: 6px; font-size: 12px; font-weight: 800; opacity: 0.75; }
+.lhx-pick-stop { align-self: center; min-width: 140px; }
 
 /* Desktop (≥1100px): a subject's notes in columns rather than one row
    per line across the whole page. */

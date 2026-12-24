@@ -63,7 +63,7 @@ const FAQS = [
   {
     id: 'pay',
     q: 'How do I upgrade or pay?',
-    a: 'Go to Subscription in the sidebar. You can pay with MTN, Airtel or Zamtel mobile money, or a bank card — all in Kwacha. On the Android app you can also subscribe through Google Play.',
+    a: 'Go to Subscription in the sidebar. You pay in Kwacha with MTN, Airtel or Zamtel mobile money. On the Android app you can also subscribe through Google Play.',
   },
   {
     id: 'teaching-profile',

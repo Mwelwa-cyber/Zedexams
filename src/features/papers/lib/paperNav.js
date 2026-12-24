@@ -93,14 +93,67 @@ export function isSpecimen(paper) {
 }
 
 /**
- * Search + filter + sort a paper list. `labelOf(subjectId)` is an
+ * The other names learners type for a subject, so "maths", "sst" and "social"
+ * find the same papers as the printed name. Keyed by the word typed; each
+ * value is a word the paper's own words may start with instead.
+ */
+const SEARCH_ALIASES = {
+  math: ['mathematics'],
+  maths: ['mathematics'],
+  eng: ['english'],
+  sst: ['social'],
+  sci: ['science'],
+  cts: ['creative', 'technology'],
+  tech: ['technology'],
+  art: ['expressive'],
+  arts: ['expressive'],
+}
+
+/** At most one letter added, missing, changed or swapped with its neighbour. */
+function oneLetterOff(a, b) {
+  if (a === b) return true
+  if (Math.abs(a.length - b.length) > 1) return false
+  let i = 0
+  while (i < a.length && i < b.length && a[i] === b[i]) i += 1
+  let x = a.length - 1
+  let y = b.length - 1
+  while (x >= i && y >= i && a[x] === b[y]) { x -= 1; y -= 1 }
+  if (x <= i && y <= i) return true
+  return x === i + 1 && y === i + 1 && a[i] === b[y] && a[x] === b[i]
+}
+
+/**
+ * Does the paper hold one typed word? Whole or part of a word, one of its
+ * other names, or a longer word with one letter wrong ("matematics"). Numbers
+ * must match exactly: 2023 is not 2024.
+ */
+function wordMatches(word, hay, hayWords) {
+  if (hay.includes(word)) return true
+  if ((SEARCH_ALIASES[word] || []).some((alias) => hayWords.some((h) => h.startsWith(alias)))) return true
+  if (word.length < 5 || /\d/.test(word)) return false
+  return hayWords.some((h) => h.length >= 5 && !/\d/.test(h) && oneLetterOff(word, h))
+}
+
+/** The typed words, "grade7" and "maths2023" split where letters meet numbers. */
+export function searchWords(query) {
+  return String(query || '')
+    .toLowerCase()
+    .replace(/([a-z])(\d)/g, '$1 $2')
+    .replace(/(\d)([a-z])/g, '$1 $2')
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+}
+
+/**
+ * Search + filter + sort a paper list. Every typed word has to be found, in
+ * any order ("Maths 2023" and "2023 maths" find the same papers). `labelOf(subjectId)` is an
  * optional resolver so the search haystack can include the friendly
  * subject label; when omitted the raw subject id is used.
  */
 export function filterPapers(papers, {
   grade, subject, year, query, quizOnly, officialOnly, sort, labelOf,
 } = {}) {
-  const q = (query || '').trim().toLowerCase()
+  const words = searchWords(query)
   const rows = (Array.isArray(papers) ? papers : []).filter((p) => {
     if (grade && grade !== ANY && String(p.grade) !== String(grade)) return false
     if (subject && subject !== ANY && p.subject !== subject) return false
@@ -114,7 +167,7 @@ export function filterPapers(papers, {
     // with the Studio's Quiz step skipped can carry the id of a quiz that has
     // no questions in it yet, and this filter is a promise to the learner.
     if (quizOnly && !paperQuizIsAttached(p)) return false
-    if (q) {
+    if (words.length) {
       const label = labelOf ? labelOf(p.subject) : p.subject
       // The source is part of the haystack because "prisca" and "ecz" are now
       // things a learner can reasonably type — they are how the archive names
@@ -123,7 +176,8 @@ export function filterPapers(papers, {
         p.title, label, p.year, `grade ${p.grade || ''}`,
         p.source, paperSourceLabel(p.source), p.session,
       ].filter(Boolean).join(' ').toLowerCase()
-      if (!hay.includes(q)) return false
+      const hayWords = searchWords(hay)
+      if (!words.every((w) => wordMatches(w, hay, hayWords))) return false
     }
     return true
   })

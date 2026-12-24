@@ -117,7 +117,8 @@ export function MySubjectsSection({ subjects, activeTerm, openTerm = null, loadi
                   }}
                   onClick={() => {
                     capture('subject_opened', { subject: s.id, from: 'dashboard' })
-                    navigate(openTerm ? `/subjects/${s.id}?term=${openTerm}` : `/subjects/${s.id}`)
+                    // Its notes are in another term: let the page open that one.
+                    navigate(openTerm && s.state !== 'notes-elsewhere' ? `/subjects/${s.id}?term=${openTerm}` : `/subjects/${s.id}`)
                   }}
                 >
                   {picture ? (

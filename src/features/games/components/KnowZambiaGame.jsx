@@ -38,10 +38,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
+import { gameStudyLink } from '../lib/gameStudyLinks'
 import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
-import { BadgePop, GameTopBar, WinScreen, buildSaveNote } from './protoGameChrome'
+import { BadgePop, GameTopBar, KeepInView, WinScreen, buildSaveNote, useRoundTop } from './protoGameChrome'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import { ZAMBIA_FACTS, ZAMBIA_PROVINCES_GEO } from '../../../data/zambiaGeography'
 import ZambiaMap from './ZambiaMap'
@@ -79,11 +80,13 @@ function PlayScreen({ game, onExit, onEnd }) {
   const [wrong, setWrong] = useState(null)     // the code flashing ✗
   const [score, setScore] = useState(0)
   const [feedback, setFeedback] = useState(null)
-  const round = useRef({ combo: 1, peakCombo: 1, solved: 0, misses: 0 })
+  const round = useRef({ combo: 1, peakCombo: 1, solved: 0, misses: 0, missed: {} })
   const startedAtRef = useRef(Date.now())
   const timeouts = useRef([])
   const later = (fn, ms) => { timeouts.current.push(setTimeout(fn, ms)) }
   useEffect(() => () => timeouts.current.forEach(clearTimeout), [])
+
+  const topRef = useRoundTop(waveIndex)
 
   const wave = waves[waveIndex] || []
   const remaining = wave.filter((code) => !(code in placed))
@@ -100,6 +103,7 @@ function PlayScreen({ game, onExit, onEnd }) {
       solved: round.current.solved,
       misses: round.current.misses,
       peakCombo: round.current.peakCombo,
+      missed: Object.values(round.current.missed),
       timeSpent: Math.round((Date.now() - startedAtRef.current) / 1000),
     })
   }
@@ -139,10 +143,12 @@ function PlayScreen({ game, onExit, onEnd }) {
       round.current.combo = 1
       playWrong()
       setWrong(code)
+      const hint = hintFor(ZAMBIA_FACTS, ZAMBIA_PROVINCES_GEO.provinces, selected)
+      round.current.missed[selected] = { q: GEO[selected].name, a: hint }
       setFeedback({
         tone: 'no',
         title: `That one is ${GEO[code].name}`,
-        body: `${hintFor(ZAMBIA_FACTS, ZAMBIA_PROVINCES_GEO.provinces, selected)} Try again — nothing is lost.`,
+        body: `${hint} Try again. Nothing is lost.`,
       })
       later(() => setWrong(null), 800)
     }
@@ -159,9 +165,10 @@ function PlayScreen({ game, onExit, onEnd }) {
 
   return (
     <>
-      <div className="lhx-nt-head">
+      <div ref={topRef} className="lhx-nt-head">
         <GameTopBar
           onExit={onExit}
+          askLeave={round.current.solved > 0}
           done={round.current.solved}
           total={total}
           score={score}
@@ -205,7 +212,8 @@ function PlayScreen({ game, onExit, onEnd }) {
         })}
       </div>
 
-      <div className="lhx-kz-feedback" aria-live="polite">
+      {/* Only a miss is brought into view: its hint is what the next try needs. */}
+      <KeepInView when={wrong ? feedback?.title : ''} className="lhx-kz-feedback" aria-live="polite">
         {feedback && (
           <div className={`lhx-kz-fb is-${feedback.tone}`}>
             <div className="lhx-kz-fb-title">
@@ -220,7 +228,7 @@ function PlayScreen({ game, onExit, onEnd }) {
             Still on the map: {anchors.map((code) => GEO[code].name).join(', ')}
           </div>
         )}
-      </div>
+      </KeepInView>
     </>
   )
 }
@@ -233,9 +241,15 @@ function PlayScreen({ game, onExit, onEnd }) {
  * provinces" — that sentence was true of exactly one mode.
  */
 function winCopy(mode, outcome) {
+  const copy = modeCopy(mode, outcome)
+  // More missed than right: "You know the capitals!" would not be true.
+  return outcome.missed?.length > outcome.solved ? { ...copy, title: 'Keep practising!' } : copy
+}
+
+function modeCopy(mode, outcome) {
   switch (mode) {
     case 'capital':
-      return { title: 'You know the capitals!', sub: `${outcome.solved} provincial capitals placed on the map.` }
+      return { title: 'You know the capitals!', sub: `${outcome.solved} provincial ${outcome.solved === 1 ? 'capital' : 'capitals'} placed on the map.` }
     case 'journey':
       return { title: 'You made the journey!', sub: `${outcome.solved} provinces crossed, in order, without a shortcut.` }
     case 'odd':
@@ -257,7 +271,8 @@ export default function KnowZambiaGame({ game }) {
   const { currentUser } = useAuth()
   const [screen, setScreen] = useState('play')
   const [outcome, setOutcome] = useState({ score: 0, solved: 0 })
-  const { saveResult, newBadges, streakResult, finish } = useGameFinish()
+  const { saveResult, newBadges, streakResult, finish, reset } = useGameFinish()
+  const [roundNo, setRoundNo] = useState(1)
 
   /* One engine, six modes. The pack names which; a pack that names none plays
      the original place-the-province round, which is what the pack that
@@ -269,11 +284,17 @@ export default function KnowZambiaGame({ game }) {
     primeSounds()
     reportGameStart(game)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [roundNo])
+
+  const playAgain = () => {
+    reset()
+    setRoundNo((n) => n + 1)
+    setScreen('play')
+  }
 
   const endRound = (result) => {
     setOutcome(result)
-    playWin()
+    if (result.solved > 0) playWin()
     setScreen('win')
     finish(roundResult({ game, ...result }))
   }
@@ -295,6 +316,10 @@ export default function KnowZambiaGame({ game }) {
             score={outcome.score}
             saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
             onContinue={goUp}
+            onPlayAgain={playAgain}
+            nothingRight={outcome.solved === 0}
+            missed={outcome.missed}
+            study={gameStudyLink(game)}
           />
         )}
       </div>

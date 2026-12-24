@@ -68,6 +68,11 @@
   background: var(--lhx-card); border: 2px solid var(--zs-outline); border-radius: 14px; padding: 12px 14px;
   font: inherit; color: var(--lhx-ink); text-align: left;
 }
+.lhx .zs-tq-sub { margin: 14px 0 -4px; font-size: 13px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-tq-showall {
+  width: 100%; min-height: 44px; margin-top: 8px; border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 800; color: var(--lhx-link);
+}
 .lhx .zs-tq-topic.is-on { border-color: var(--zs-orange); background: var(--zs-orange-wash); }
 .lhx .zs-tq-topic.is-locked { cursor: default; opacity: 0.7; }
 .lhx .zs-tq-topic-name { font-size: 14.5px; font-weight: 800; overflow-wrap: anywhere; min-width: 0; }
@@ -100,11 +105,22 @@
   border: 0; background: var(--zs-orange); color: #fff; box-shadow: 0 6px 16px rgba(240, 97, 34, 0.28);
 }
 .lhx .zs-tq-start { width: 100%; margin-top: 14px; }
+/* On a phone the length card and the start bar are plain items of the setup
+   column, so the bar can stay in view over the whole topic list. */
+.lhx .zs-tq-side { display: contents; }
+.lhx .zs-tq-startbar .zs-tq-start { margin-top: 0; }
+.lhx .zs-tq-startbar .zs-tq-start-line { margin: 0 0 8px; }
+.lhx .zs-tq-startbar .zs-tq-note { margin-bottom: 8px; text-align: center; }
+.lhx .zs-tq-startbar.is-on {
+  position: sticky; bottom: calc(var(--lhx-nav-h, 76px) + 12px + env(safe-area-inset-bottom, 0px)); z-index: 4;
+  background: var(--lhx-card); border: 1.5px solid var(--zs-outline); border-radius: 20px;
+  box-shadow: var(--lhx-shadow-float); padding: 10px 12px 12px;
+}
 .lhx .zs-tq-start:hover, .lhx .zs-tq-next:hover { background: #e2531a; }
 .lhx .zs-tq-start[disabled] { cursor: default; opacity: 0.5; box-shadow: none; }
 .lhx .zs-tq-ghost { border: 1.5px solid var(--zs-outline); background: var(--lhx-card); color: var(--lhx-ink); }
 .lhx .zs-tq-start-line { margin: 8px 0 0; text-align: center; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
-/* A notes topic with no tagged questions yet: the honest line about mixed questions. */
+/* A topic with no questions of its own: the honest line about mixed questions. */
 .lhx .zs-tq-mixed {
   margin: 8px 0 0; padding: 8px 12px; border-radius: 12px;
   font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--lhx-ink);
@@ -233,6 +249,8 @@
 }
 .lhx .zs-tq-score-h { margin: 0; font-size: 19px; font-weight: 900; color: var(--lhx-ink); }
 .lhx .zs-tq-score-sub { margin: 4px 0 0; font-size: 13.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-tq-score-note { margin: 10px 0 0; font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--lhx-ink); }
+.lhx .zs-tq-score .zs-tq-weak-go { display: inline-block; margin-top: 6px; padding: 8px 0; }
 .lhx .zs-tq-score-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .lhx .zs-tq-pill { font-size: 12px; font-weight: 900; border-radius: 99px; padding: 4px 10px; }
 .lhx .zs-tq-pill.is-right { background: var(--zs-green-wash); color: var(--zs-green-ink); }
@@ -266,6 +284,8 @@
   .lhx .zs-tq-setup { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
   .lhx .zs-tq-setup > .zs-tq-card:first-of-type { grid-column: 1 / -1; }
   .lhx .zs-tq-setup > .zs-tq-note, .lhx .zs-tq-setup > .zs-tq-more { grid-column: 1 / -1; }
+  .lhx .zs-tq-side { display: flex; flex-direction: column; gap: 20px; position: sticky; top: 24px; }
+  .lhx .zs-tq-startbar.is-on { position: static; }
   .lhx .zs-tq-card { padding: 22px 24px; border-radius: 24px; }
   .lhx .zs-tq-run { max-width: 820px; margin: 0 auto; width: 100%; }
   .lhx .zs-tq-q { padding: 24px 28px 26px; }

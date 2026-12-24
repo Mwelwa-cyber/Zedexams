@@ -33,10 +33,11 @@
  * leaves to /games like the prototype's mmExit.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import { gameStudyLink } from '../lib/gameStudyLinks'
 import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
@@ -88,7 +89,7 @@ function PlayScreen({ game, onExit, onEnd }) {
 
   // `solved` counts pairs the learner matched; `shownPairs` the ones the game
   // showed. Together they are the progress through the set.
-  const round = useRef({ combo: 1, peakCombo: 1, solved: 0, shownPairs: 0, misses: 0 })
+  const round = useRef({ combo: 1, peakCombo: 1, solved: 0, shownPairs: 0, misses: 0, missed: [] })
   const startedAtRef = useRef(Date.now())
   const timeouts = useRef([])
   const later = (fn, ms) => { timeouts.current.push(setTimeout(fn, ms)) }
@@ -129,6 +130,7 @@ function PlayScreen({ game, onExit, onEnd }) {
       solved: round.current.solved,
       misses: round.current.misses,
       peakCombo: round.current.peakCombo,
+      missed: round.current.missed,
       timeSpent: Math.round((Date.now() - startedAtRef.current) / 1000),
     })
   }
@@ -184,6 +186,7 @@ function PlayScreen({ game, onExit, onEnd }) {
         setNote(null)
         later(() => {
           round.current.shownPairs += 1
+          round.current.missed.push({ q: board[word].word, a: board[word].meaning })
           const nowShown = [...shown, word]
           setWrong(null)
           setSelWord(null)
@@ -215,6 +218,7 @@ function PlayScreen({ game, onExit, onEnd }) {
       <div className="lhx-nt-head">
         <GameTopBar
           onExit={onExit}
+          askLeave={done > 0}
           done={done}
           total={totalPairs}
           score={score}
@@ -291,22 +295,29 @@ function PlayScreen({ game, onExit, onEnd }) {
 /* ── The engine ────────────────────────────────────────────────── */
 
 export default function MeaningMatchGame({ game }) {
-  const navigate = useNavigate()
+  const goUp = useGoUp('/games')
   const { currentUser } = useAuth()
   const [screen, setScreen] = useState('play')
   const [outcome, setOutcome] = useState({ score: 0, solved: 0 })
-  const { saveResult, newBadges, streakResult, finish } = useGameFinish()
+  const { saveResult, newBadges, streakResult, finish, reset } = useGameFinish()
+  const [roundNo, setRoundNo] = useState(1)
 
-  // The round starts the moment the engine mounts (prototype behaviour).
+  // A round starts the moment the engine mounts, and again on Play again.
   useEffect(() => {
     primeSounds()
     reportGameStart(game)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [roundNo])
+
+  const playAgain = () => {
+    reset()
+    setRoundNo((n) => n + 1)
+    setScreen('play')
+  }
 
   const endRound = (result) => {
     setOutcome(result)
-    playWin()
+    if (result.solved > 0) playWin()
     setScreen('win')
     // The shared end-of-round plumbing: score save, badges, daily streak.
     finish(roundResult({ game, ...result }))
@@ -318,7 +329,7 @@ export default function MeaningMatchGame({ game }) {
         {screen === 'play' && (
           <PlayScreen
             game={game}
-            onExit={() => navigate('/games')}
+            onExit={goUp}
             onEnd={endRound}
           />
         )}
@@ -330,7 +341,11 @@ export default function MeaningMatchGame({ game }) {
             sub={`You matched ${outcome.solved} ${outcome.solved === 1 ? 'pair' : 'pairs'}! Sharp thinking.`}
             score={outcome.score}
             saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
-            onContinue={() => navigate('/games')}
+            onContinue={goUp}
+            onPlayAgain={playAgain}
+            nothingRight={outcome.solved === 0}
+            missed={outcome.missed}
+            study={gameStudyLink(game)}
           />
         )}
       </div>
