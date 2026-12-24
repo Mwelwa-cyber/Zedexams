@@ -72,8 +72,10 @@ const seed = {
 let fingerprintMemo = null
 export function seedFingerprint() {
   // The shipped readings are part of what the import writes (each note's
-  // `reading`), so a new reading re-runs the auto-import too.
-  if (!fingerprintMemo) fingerprintMemo = fingerprintText(JSON.stringify(seed) + JSON.stringify(NOTE_READINGS))
+  // `reading`), so a new reading re-runs the auto-import too. Raise the first
+  // part to run the import once more over notes that something else changed:
+  // 'repair-1' (2026-12) undoes old Android apps putting old notes back.
+  if (!fingerprintMemo) fingerprintMemo = fingerprintText('repair-1' + JSON.stringify(seed) + JSON.stringify(NOTE_READINGS))
   return fingerprintMemo
 }
 

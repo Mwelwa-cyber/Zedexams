@@ -3,9 +3,11 @@
 // Firestore glue for the notes auto-import. The rules are in seedSyncCore.js;
 // the importer is seedImport.js (the same one the "Import Grade-7 set" button
 // runs). The marker lives in settings/notesSeedSync, which only admins can
-// read or write (firestore.rules, match /settings/{settingId}).
+// read or write (firestore.rules, match /settings/{settingId}). Every write but
+// the deleted-notes list carries `writtenAt`: the rules refuse one without it,
+// which is what stops an old Android app from importing its old notes.
 
-import { arrayUnion, collection, doc, getDoc, getDocFromServer, getDocsFromServer, limit, query, runTransaction, setDoc, where } from 'firebase/firestore'
+import { arrayUnion, collection, doc, getDoc, getDocFromServer, getDocsFromServer, limit, query, runTransaction, serverTimestamp, setDoc, where } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import { seedSyncDecision, seedSyncResultFields } from './seedSyncCore'
 
@@ -46,7 +48,7 @@ export async function readSeedSyncMarker() {
 export async function recordSeedSync(fingerprint, summary, { auto = true } = {}) {
   try {
     const fields = seedSyncResultFields(fingerprint, summary, Date.now(), { auto })
-    await setDoc(markerRef(), { ...fields, seen: arrayUnion(fingerprint) }, { merge: true })
+    await setDoc(markerRef(), { ...fields, seen: arrayUnion(fingerprint), writtenAt: serverTimestamp() }, { merge: true })
   } catch { /* best-effort: the next run decides again */ }
 }
 
@@ -99,7 +101,7 @@ export async function runSeedAutoSync({ uid }) {
         // Markers from before `seen` existed: remember the bundle they name.
         const last = snap.exists() ? snap.data().fingerprint : null
         tx.set(markerRef(), {
-          runningSince: Date.now(), runningBy: uid, ...(last ? { seen: arrayUnion(last) } : {}),
+          runningSince: Date.now(), runningBy: uid, writtenAt: serverTimestamp(), ...(last ? { seen: arrayUnion(last) } : {}),
         }, { merge: true })
       }
       return d
