@@ -1729,6 +1729,11 @@ with the expectation proves nothing.
 - **A new staff feature folder** not named `admin…` or `teacher…` goes in
   `STAFF_SCREENS` (`swStaffFiles.mjs`), or every phone downloads it. In `App.jsx`, a
   staff part drawn on every page ends its import with `.catch(leftOut)`.
+- **The cookie box waits for the second page (owner, 26 Dec 2026).** On the website
+  `CookieConsentBanner` never shows on the first page of a visit, nor on sign-in,
+  payment, quiz and game screens; the rules and the page list are
+  `src/utils/cookieBoxCore.js` (`test:cookie-box`). A new screen of that kind goes on
+  its list. The Android app keeps its own timing.
 - Share pictures: `sharePictureFor` (`shared/utils/sharePicture.js`), 1200x630.
 - Site map dates of legal pages come from the page's own `lastUpdated`; run
   `npm run sitemap` after changing one. A `noindex` page stays out of the map.

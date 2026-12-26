@@ -39,7 +39,10 @@ export default function CookiePreferences() {
           page-view counter. Page views themselves are always counted, without one:
           the page, the kind of device and the site you came from, and for people who
           are not learners we may also save the country. Learner accounts get reduced analytics whatever is chosen here: no screen
-          recording, no location estimate, and nothing that identifies the learner.
+          recording, no location estimate, and nothing that identifies the learner. For teacher
+          and admin accounts, PostHog may also record how you use our screens (anything you
+          type into a form is hidden, and recordings are deleted after 30 days) and estimate
+          your city from your internet address.
         </p>
 
         <p className="leading-relaxed theme-text-muted">
