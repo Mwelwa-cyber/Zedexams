@@ -59,7 +59,7 @@ describe('/grade-7', () => {
     show('7')
     expect(screen.getByText('✓ Mathematics')).toBeInTheDocument()
     expect(screen.queryByText(/✓ Home Economics/)).toBeNull()
-    expect(screen.getAllByText('past papers now, notes coming')).toHaveLength(2)
+    expect(screen.getAllByText('past papers now, notes coming')).toHaveLength(1)
   })
 
   it('prints no Kwacha in the Android app, whoever is signed in', () => {
