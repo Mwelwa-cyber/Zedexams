@@ -1,0 +1,71 @@
+name: Android build (pull request)
+
+# Does the Android project still compile? Before this, a plugin update in
+# package.json or a change under android/ was first built after the merge, or on
+# release day (an androidx bump broke the release build that way, 2026-09).
+#
+# NOT a required check, and it must not become one: it is filtered by path, and
+# a filtered check never reports on the other pull requests, which would block
+# them all.
+#
+# No secrets. The page inside is a stand-in, because the real one is built by
+# ci.yml: nothing here is meant to be installed. For an app to try on a phone run
+# android-debug-apk.yml.
+
+on:
+  pull_request:
+    paths:
+      - "android/**"
+      - "capacitor.config.json"
+      - "package.json"
+
+concurrency:
+  group: android-pr-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    name: Android project compiles
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          # Must match android/variables.gradle (compileSdk/targetSdk = 36).
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Put a stand-in page and the plugins into the Android project
+        run: |
+          mkdir -p dist
+          echo '<!doctype html><html><head></head><body></body></html>' > dist/index.html
+          npx cap sync android
+
+      # checkReleaseAarMetadata is the release-only step that failed in 2026-09.
+      - name: Build
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug :app:checkReleaseAarMetadata --no-daemon --stacktrace

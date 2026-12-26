@@ -36,6 +36,8 @@
  * doesn't pay the parse cost — it all lands in the lazy `pdfjs` chunk.
  */
 
+import { addBrowserStandIns } from './browserStandIns'
+
 let pdfjsLoader = null
 
 /**
@@ -45,6 +47,8 @@ let pdfjsLoader = null
 export function loadPdfjs() {
   if (!pdfjsLoader) {
     pdfjsLoader = (async () => {
+      // Before PDF.js, which calls them while it loads.
+      addBrowserStandIns()
       const [pdfjs, workerModule] = await Promise.all([
         import('pdfjs-dist/legacy/build/pdf.mjs'),
         import('pdfjs-dist/legacy/build/pdf.worker.mjs'),

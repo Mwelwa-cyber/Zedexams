@@ -94,7 +94,7 @@ export default function PaperReaderOverlay({
     >
       {/* Floating gradient top bar (prototype .pv-top) — always visible,
           unlike the old native-fullscreen chrome. */}
-      <div className="papers-reader-topbar flex-shrink-0 flex items-center gap-2.5 px-3 pt-3 pb-5">
+      <div className="papers-reader-topbar flex-shrink-0 flex items-center gap-2.5 px-3 pt-[calc(12px+env(safe-area-inset-top,0px))] pb-5">
         <button
           type="button"
           onClick={onClose}

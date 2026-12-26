@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.media.AudioAttributes;
+import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
 import android.util.Log;
@@ -19,6 +20,7 @@ import org.json.JSONObject;
 
 import java.util.Calendar;
 import java.util.TimeZone;
+import java.util.regex.Pattern;
 
 /**
  * The ringing study reminders of My timetable (Z-Study), kept and set by the
@@ -29,7 +31,10 @@ import java.util.TimeZone;
  * ────────────
  * The web layer hands over one entry per study slot per weekday
  * (src/features/studyTimetable/lib/phoneReminders.js):
- *   { key, weekday (0 = Monday … 6 = Sunday), minute (0–1439), title, text, path }
+ *   { key, weekday (0 = Monday … 6 = Sunday), minute (0–1439), title, text, path, link }
+ * `path` is a plain page; `link` may also name a topic (isSafeLink). The list
+ * also keeps its owner, the account it was set for: a phone is often shared, and
+ * a tap must not take one child to another child's page.
  * The list is kept in this app's own SharedPreferences, so a restart, an app
  * update or a time change can set the alarms again without the web layer
  * (StudyReminderRestoreReceiver). Entry i uses alarm/notification id
@@ -54,9 +59,10 @@ import java.util.TimeZone;
  * Its own notification channel, high importance, with the ZedExams sound
  * (res/raw/zx_study_ring.ogg) on the notification-event stream, so silent
  * mode, vibrate and Do Not Disturb can still keep it quiet. The notification
- * is FLAG_INSISTENT: the sound repeats until the learner taps it, opens the
- * notification shade, or RING_TIMEOUT_MS passes (then it is removed, so a
- * phone left alone does not ring for the whole evening).
+ * is FLAG_INSISTENT: the sound repeats until the learner taps it or its Stop
+ * button, opens the notification shade, or RING_TIMEOUT_MS passes (then it is
+ * removed, so a phone left alone does not ring for the whole evening). With
+ * ZedExams on screen it rings once: the page shows its own card.
  *
  * A channel's sound cannot be changed once the channel exists on a phone, so a
  * new sound file needs a new CHANNEL_ID (bump the _v number).
@@ -70,8 +76,14 @@ final class StudyReminderScheduler {
     static final String EXTRA_INDEX = "zx_study_index";
     static final String EXTRA_KEY = "zx_study_key";
     static final String EXTRA_PATH = "zx_study_path";
+    static final String EXTRA_OWNER = "zx_study_owner";
     static final String ACTION_RING = "com.zedexams.android.STUDY_REMINDER";
     static final String ACTION_STOP = "com.zedexams.android.STUDY_REMINDER_STOP";
+
+    /** The channel of pushes from our server, also named in the manifest. */
+    static final String PUSH_CHANNEL_ID = "zx_push_v1";
+    /** The one Firebase made for them before, called "Miscellaneous". */
+    private static final String OLD_PUSH_CHANNEL_ID = "fcm_fallback_notification_channel";
 
     static final int REQUEST_BASE = 7300;
     static final int MAX_ENTRIES = 280; // 40 slots x 7 days, the timetable's own limit
@@ -80,6 +92,7 @@ final class StudyReminderScheduler {
     private static final String PREFS = "zx_study_reminders";
     private static final String KEY_LIST = "list";
     private static final String KEY_COUNT = "count";
+    private static final String KEY_OWNER = "owner";
     private static final TimeZone ZONE = TimeZone.getTimeZone("Africa/Lusaka");
 
     private StudyReminderScheduler() {}
@@ -87,7 +100,7 @@ final class StudyReminderScheduler {
     // ── The kept list ───────────────────────────────────────────────
 
     /** Replace the kept list and set its alarms. Returns how many were set. */
-    static int replaceAll(Context context, JSONArray entries) {
+    static int replaceAll(Context context, JSONArray entries, String owner) {
         Context app = context.getApplicationContext();
         cancelAll(app);
         JSONArray clean = new JSONArray();
@@ -100,6 +113,7 @@ final class StudyReminderScheduler {
         prefs(app).edit()
                 .putString(KEY_LIST, clean.toString())
                 .putInt(KEY_COUNT, clean.length())
+                .putString(KEY_OWNER, owner)
                 .apply();
         if (clean.length() > 0) ensureChannel(app);
         int set = 0;
@@ -113,7 +127,7 @@ final class StudyReminderScheduler {
     static void clearAll(Context context) {
         Context app = context.getApplicationContext();
         cancelAll(app);
-        prefs(app).edit().remove(KEY_LIST).putInt(KEY_COUNT, 0).apply();
+        prefs(app).edit().remove(KEY_LIST).remove(KEY_OWNER).putInt(KEY_COUNT, 0).apply();
     }
 
     /** Set every kept alarm again (after a restart, an update, a time change). */
@@ -180,15 +194,11 @@ final class StudyReminderScheduler {
         }
     }
 
-    /** Set entry `index` for the next time its weekday and minute come round. */
-    static boolean scheduleNext(Context app, int index, JSONObject entry) {
-        if (!isValid(entry)) return false;
+    /** Set one alarm: on the minute when the phone allows it, else as near as Android will. */
+    static boolean setAlarm(Context app, long at, PendingIntent pi) {
         try {
             AlarmManager alarms = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
             if (alarms == null) return false;
-            long at = nextTrigger(entry.optInt("weekday"), entry.optInt("minute"), System.currentTimeMillis());
-            PendingIntent pi = alarmIntent(app, index, entry.optString("key"), PendingIntent.FLAG_UPDATE_CURRENT);
-            if (pi == null) return false;
             if (canRingOnTime(app)) {
                 try {
                     alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
@@ -199,6 +209,19 @@ final class StudyReminderScheduler {
             }
             alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
             return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "Could not set an alarm", t);
+            return false;
+        }
+    }
+
+    /** Set entry `index` for the next time its weekday and minute come round. */
+    static boolean scheduleNext(Context app, int index, JSONObject entry) {
+        if (!isValid(entry)) return false;
+        try {
+            long at = nextTrigger(entry.optInt("weekday"), entry.optInt("minute"), System.currentTimeMillis());
+            PendingIntent pi = alarmIntent(app, index, entry.optString("key"), PendingIntent.FLAG_UPDATE_CURRENT);
+            return pi != null && setAlarm(app, at, pi);
         } catch (Throwable t) {
             Log.w(TAG, "Could not set a study reminder", t);
             return false;
@@ -288,6 +311,60 @@ final class StudyReminderScheduler {
         }
     }
 
+    /**
+     * The channel server pushes arrive on (Android 8+). Firebase used to make
+     * one called "Miscellaneous"; if the learner had turned that one down or
+     * off, this one starts the same way.
+     */
+    static void ensurePushChannel(Context app) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        try {
+            NotificationManager nm = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            NotificationChannel old = nm.getNotificationChannel(OLD_PUSH_CHANNEL_ID);
+            NotificationChannel channel = new NotificationChannel(
+                    PUSH_CHANNEL_ID, "ZedExams news and reminders",
+                    old != null ? old.getImportance() : NotificationManager.IMPORTANCE_DEFAULT);
+            channel.setDescription("Study and exam reminders, your account, and app news.");
+            nm.createNotificationChannel(channel);
+            if (old != null) nm.deleteNotificationChannel(OLD_PUSH_CHANNEL_ID);
+        } catch (Throwable t) {
+            Log.w(TAG, "Could not create the push channel", t);
+        }
+    }
+
+    /** False when the learner turned off this one kind of notification in the phone's settings. */
+    static boolean channelOn(Context app, String id) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true;
+        try {
+            NotificationManager nm = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
+            NotificationChannel channel = nm == null ? null : nm.getNotificationChannel(id);
+            return channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    /** A tap that opens the app on `path`, and says whose reminder it was. */
+    static PendingIntent openIntent(Context app, int requestCode, String path, String owner) {
+        Intent open = new Intent(app, MainActivity.class);
+        open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        if (isSafeLink(path)) open.putExtra(EXTRA_PATH, path);
+        if (owner != null) open.putExtra(EXTRA_OWNER, owner);
+        return PendingIntent.getActivity(app, requestCode, open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    // A page of the app such as /subjects/mathematics, with or without a topic
+    // (/study-topic?subject=mathematics&topic=sets); nothing that could leave it.
+    // The web layer checks the same (src/shared/utils/appLink.js).
+    private static final Pattern SAFE_LINK =
+            Pattern.compile("^/[a-z0-9][a-z0-9/_-]{0,80}(\\?[A-Za-z0-9=&%+._~*-]{1,240})?$");
+
+    static boolean isSafeLink(String path) {
+        return path != null && SAFE_LINK.matcher(path).matches() && !path.contains("//");
+    }
+
     /** Ring for entry `index` now. */
     static void ring(Context app, int index, JSONObject entry) {
         try {
@@ -295,13 +372,10 @@ final class StudyReminderScheduler {
             if (nm == null) return;
             ensureChannel(app);
 
-            Intent open = new Intent(app, MainActivity.class);
-            open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            String path = entry.optString("path", "");
-            if (StudyRemindersPlugin.isSafePath(path)) open.putExtra(EXTRA_PATH, path);
-            PendingIntent tap = PendingIntent.getActivity(
-                    app, REQUEST_BASE + index, open,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            String link = entry.optString("link", "");
+            PendingIntent tap = openIntent(app, REQUEST_BASE + index,
+                    isSafeLink(link) ? link : entry.optString("path", ""),
+                    prefs(app).getString(KEY_OWNER, null));
 
             String title = entry.optString("title", "ZedExams");
             if (title.isEmpty()) title = "ZedExams";
@@ -316,6 +390,9 @@ final class StudyReminderScheduler {
                     .setStyle(new Notification.BigTextStyle().bigText(text))
                     .setCategory(Notification.CATEGORY_REMINDER)
                     .setContentIntent(tap)
+                    .addAction(new Notification.Action.Builder(
+                            Icon.createWithResource(app, R.drawable.ic_stat_study_reminder),
+                            "Stop", stopIntent(app, index)).build())
                     .setAutoCancel(true)
                     .setShowWhen(true)
                     .setWhen(System.currentTimeMillis());
@@ -328,10 +405,12 @@ final class StudyReminderScheduler {
                         .setVibrate(new long[] {0, 400, 300, 400});
             }
             Notification notification = builder.build();
-            // Keep ringing until it is tapped or the shade is opened. Android 7
-            // has no setTimeoutAfter, so an alarm takes the reminder down
-            // instead; if that alarm cannot be set, it rings once.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O || scheduleStop(app, index)) {
+            // Keep ringing until it is tapped, stopped or the shade is opened,
+            // but only once while ZedExams is on screen. Android 7 has no
+            // setTimeoutAfter, so an alarm takes the reminder down instead; if
+            // that alarm cannot be set, it rings once.
+            boolean onScreen = StudyRemindersPlugin.isOnScreen();
+            if (!onScreen && (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O || scheduleStop(app, index))) {
                 notification.flags |= Notification.FLAG_INSISTENT;
             }
             nm.notify(REQUEST_BASE + index, notification);
@@ -346,13 +425,8 @@ final class StudyReminderScheduler {
         try {
             AlarmManager alarms = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
             if (alarms == null) return false;
-            Intent intent = new Intent(app, StudyReminderReceiver.class);
-            intent.setAction(ACTION_STOP);
-            intent.putExtra(EXTRA_INDEX, index);
-            PendingIntent pi = PendingIntent.getBroadcast(app, REQUEST_BASE + index, intent,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            alarms.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + RING_TIMEOUT_MS, pi);
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
+                    System.currentTimeMillis() + RING_TIMEOUT_MS, stopIntent(app, index));
             return true;
         } catch (Throwable t) {
             Log.w(TAG, "Could not set the end of a study reminder", t);
@@ -360,7 +434,15 @@ final class StudyReminderScheduler {
         }
     }
 
-    /** The ring nobody answered is over (ACTION_STOP). */
+    private static PendingIntent stopIntent(Context app, int index) {
+        Intent intent = new Intent(app, StudyReminderReceiver.class);
+        intent.setAction(ACTION_STOP);
+        intent.putExtra(EXTRA_INDEX, index);
+        return PendingIntent.getBroadcast(app, REQUEST_BASE + index, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** The ring is over: Stop was pressed, or nobody answered (ACTION_STOP). */
     static void stopRing(Context app, int index) {
         if (index < 0 || index >= MAX_ENTRIES) return;
         try {

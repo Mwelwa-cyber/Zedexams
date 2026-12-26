@@ -13,6 +13,7 @@ import { kwacha, monthChoices, monthRange, notMessaged, planName, salesCsv } fro
 import RevenueTrendCard from './RevenueTrendCard'
 import { StatusPill, fmtDate } from './PaymentCard'
 import { serverMessage } from '../../../shared/utils/serverMessage.js'
+import { saveTextHere } from '../../../utils/saveBlob'
 
 const CARD = 'theme-card theme-border rounded-2xl border shadow-sm'
 // The reads on this page say so when they fail, rather than returning "none".
@@ -78,12 +79,7 @@ function MonthExport() {
       else {
         rows.sort((a, b) => (a.confirmedAt?.toMillis?.() ?? 0) - (b.confirmedAt?.toMillis?.() ?? 0))
         // The mark at the start tells Excel the file is UTF-8, so names keep their accents.
-        const url = URL.createObjectURL(new Blob([`\uFEFF${salesCsv(rows)}`], { type: 'text/csv;charset=utf-8' }))
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `zedexams-sales-${month}.csv`
-        document.body.appendChild(a); a.click(); a.remove()
-        URL.revokeObjectURL(url)
+        await saveTextHere(`\uFEFF${salesCsv(rows)}`, `zedexams-sales-${month}.csv`)
         const total = rows.reduce((sum, p) => sum + keptZMW(p), 0)
         toast.success(`${label}: ${rows.length} ${rows.length === 1 ? 'sale' : 'sales'}, ${kwacha(total)}. The file is in your downloads.`)
       }

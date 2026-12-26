@@ -33,6 +33,7 @@
  * entry points (`openTableOfSpecificationsPrintWindow`, the docx download)
  * import their dependencies lazily inside the call.
  */
+import { printHtml } from '../../../utils/printDocument.js'
 
 const TRADITIONAL_COLUMNS = [
   { key: 'knowledge', short: 'K', label: 'Knowledge', bloom: ['remember'] },
@@ -546,16 +547,12 @@ export function buildTableOfSpecificationsHtml(source, meta = {}) {
   return renderTableOfSpecificationsHtml(buildTableOfSpecificationsModel(source, meta))
 }
 
+/** Opens the print dialog; in the Android app it saves a PDF. Await it. */
 export function printTableOfSpecificationsModel(model) {
   if (typeof window === 'undefined') throw new Error('Printing is only available in the browser.')
-  const printWindow = window.open('', '_blank')
-  if (!printWindow) throw new Error('Your browser blocked the print window. Allow pop-ups and try again.')
-  printWindow.document.open()
-  printWindow.document.write(renderTableOfSpecificationsHtml(model))
-  printWindow.document.close()
-  printWindow.focus()
-  window.setTimeout(() => printWindow.print(), 250)
-  return printWindow
+  return printHtml(renderTableOfSpecificationsHtml(model), {
+    filename: tableOfSpecificationsFilename(model, 'pdf'), size: null, delay: 250, pdf: { pageRule: true },
+  })
 }
 
 export function openTableOfSpecificationsPrintWindow(source, meta = {}) {

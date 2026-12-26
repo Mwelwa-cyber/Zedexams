@@ -4,12 +4,15 @@
  * `npm run test:statusbar`, auto-discovered by scripts/run-all-tests.mjs.
  */
 import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
 import {
   parseCssColor,
   relativeLuminance,
   gradientLuminance,
   decideIconsDark,
   STATUS_BAR_HYSTERESIS,
+  EDGE_TO_EDGE_WEBVIEW,
+  pageStopsBelowBars,
 } from '../src/utils/statusBarBrightness.js'
 
 let passed = 0
@@ -93,6 +96,23 @@ test('a NaN/absent reading holds the previous decision', () => {
   assert.equal(decideIconsDark(NaN, true), true)
   assert.equal(decideIconsDark(NaN, false), false)
   assert.equal(decideIconsDark(undefined, null), true) // safe default
+})
+
+// ── an older WebView: the page stops below the bars ─────────────────────────
+test('an older WebView is told apart from one that draws behind the bars', () => {
+  const ua = (v) => `Mozilla/5.0 (Linux; Android 11; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/${v}.0.0.0 Mobile Safari/537.36`
+  assert.equal(pageStopsBelowBars(ua(95)), true)
+  assert.equal(pageStopsBelowBars(ua(139)), true)
+  assert.equal(pageStopsBelowBars(ua(140)), false)
+  assert.equal(pageStopsBelowBars('something else'), false) // unknown: read the page as before
+  assert.equal(pageStopsBelowBars(undefined), false)
+})
+test('the version is the one the SafeArea plugin switches at', () => {
+  const file = new URL('../node_modules/@capacitor-community/safe-area/android/src/main/java/com/getcapacitor/community/safearea/SafeAreaPlugin.java', import.meta.url)
+  if (!existsSync(file)) return
+  const native = /WEBVIEW_VERSION_WITH_SAFE_AREA_CORE_FIX = (\d+)/.exec(readFileSync(file, 'utf8'))
+  assert.ok(native, 'the plugin no longer names the version it switches at: read it again')
+  assert.equal(Number(native[1]), EDGE_TO_EDGE_WEBVIEW)
 })
 
 console.log(`\n${passed} assertions passed`)

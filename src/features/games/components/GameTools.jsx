@@ -67,6 +67,7 @@ export default function GameTools({
         <button
           type="button"
           className={`lhx-tools-aa ${open || size ? 'is-on' : ''}`}
+          aria-haspopup="true"
           aria-expanded={open}
           aria-label={`Text size: ${GAME_TEXT_SIZES[size].label}`}
           onClick={() => setOpen((o) => !o)}

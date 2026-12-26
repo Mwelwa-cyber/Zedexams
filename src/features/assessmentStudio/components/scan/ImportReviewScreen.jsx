@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import Button from '../../../../shared/components/Button'
+import { useStudioDialog } from '../../../../shared/hooks/useStudioDialog'
 import { ImageCropModal } from '../../../quizEditor'
 import DiagramHandlingChooser from './DiagramHandlingChooser'
 import {
@@ -84,6 +85,9 @@ export default function ImportReviewScreen({
     if (auto.size) setApproved((prev) => new Set([...prev, ...auto]))
     seededRef.current = true
   }, [open, model])
+
+  const panelRef = useRef(null)
+  useStudioDialog(panelRef, { open, onEscape: onClose })
 
   if (!open) return null
 
@@ -186,13 +190,15 @@ export default function ImportReviewScreen({
 
   return (
     <div
+      ref={panelRef}
       className="fixed inset-0 z-50 theme-bg overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label="Review imported paper"
+      tabIndex={-1}
     >
       {/* Sticky header with the review tally + actions */}
-      <header className="sticky top-0 z-10 theme-card border-b theme-border px-4 py-3 flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-10 theme-card border-b theme-border px-4 pb-3 pt-[calc(12px+env(safe-area-inset-top,0px))] flex items-center justify-between gap-3">
         <div>
           <h2 className="font-black theme-text text-base">Review imported paper</h2>
           <p className="text-xs theme-text-muted">

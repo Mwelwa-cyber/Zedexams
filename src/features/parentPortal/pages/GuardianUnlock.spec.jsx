@@ -162,9 +162,10 @@ describe('GuardianUnlock', () => {
       expect(container.textContent).not.toMatch(/mobile money|airtel|mtn|zamtel|lenco/i)
     })
 
-    it('points at the browser rather than a retired family screen', async () => {
+    it('says to choose a plan in the app: no website, no price of ours, no retired family screen', async () => {
       const { container } = renderPage()
-      await screen.findByText(/open this link in your phone's web browser/i)
+      await screen.findByText(/open ZedExams on your child’s phone and choose one/i)
+      expect(container.textContent).not.toMatch(/browser|website|\bK\d/i)
       expect(screen.queryByRole('button', { name: /choose a plan|sign in/i })).toBeNull()
       expect(container.innerHTML).not.toMatch(/\/family/)
     })

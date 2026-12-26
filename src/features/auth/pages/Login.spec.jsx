@@ -268,6 +268,17 @@ describe('Login — Google sign-in surfaces the real failure, not a password err
     expect(mockNavigate).not.toHaveBeenCalled()
   })
 
+  it('says it under the Google button, not beside the password box', async () => {
+    mockLoginWithGoogle.mockRejectedValue(Object.assign(new Error('x'), { code: 'auth/google-offline' }))
+    setAuth()
+    renderLogin()
+    const google = screen.getByRole('button', { name: /continue with google/i })
+    fireEvent.click(google)
+    const words = await screen.findByText(/No internet\. Connect/)
+    // The box right after the button holds the words.
+    expect(google.nextElementSibling).toContainElement(words)
+  })
+
   it('stays silent when the user cancels the Google sheet (auth/cancelled-popup-request)', async () => {
     const err = Object.assign(new Error('cancelled'), { code: 'auth/cancelled-popup-request' })
     mockLoginWithGoogle.mockRejectedValue(err)
@@ -638,6 +649,14 @@ describe('Login — ways back', () => {
     expect(screen.getByRole('link', { name: 'ZedExams home' })).toHaveAttribute('href', '/')
     fireEvent.click(screen.getByRole('button', { name: 'Back to Home' }))
     expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true })
+  })
+
+  it.each(['/profile', '/settings/guardian', '/dashboard'])('never offers %s, which needs somebody signed in', (behind) => {
+    window.history.replaceState({ idx: 1, behind: { of: 1, path: behind } }, '')
+    at('/login')
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true })
+    window.history.replaceState(null, '')
   })
 
   it('opens Reset password as its own address, keeping where the person was going', () => {

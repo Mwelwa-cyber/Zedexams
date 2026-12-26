@@ -1,18 +1,14 @@
 apply plugin: 'com.android.application'
 
 // ── versionCode / versionName ────────────────────────────────────────
-// Manual override via ZED_VERSION_CODE / ZED_VERSION_NAME env vars
-// (CI typically sets ZED_VERSION_CODE from the build number). Falls
-// back to deriving versionCode from the git commit count so every
-// commit produces a unique, monotonically-increasing APK version,
-// avoiding the "Android won't install my new APK because versionCode
-// hasn't changed" footgun documented in docs/ANDROID-RELEASE.md.
-// Last fallback is a hardcoded number for shallow clones / tarball
-// builds where git isn't available. Keep hardcodedVersionName in sync
-// with the latest shipped release so a build with no ZED_VERSION_NAME
-// override (e.g. a blank manual dispatch) doesn't ship a stale label.
+// The release workflows set ZED_VERSION_CODE and ZED_VERSION_NAME. A build
+// without them uses the same rule for the code as the workflows do: the
+// time of the last commit, in minutes. (It was the number of commits, a few
+// thousand, so a test build always looked older than the app on Google Play.)
+// The last fallback is for a build with no git at all.
+// hardcodedVersionName is the latest version on Google Play, never older.
 def hardcodedVersionCode = 3
-def hardcodedVersionName = "1.5.9"
+def hardcodedVersionName = "1.6.0"
 
 def resolvedVersionCode = {
     def envOverride = System.getenv("ZED_VERSION_CODE")
@@ -20,12 +16,12 @@ def resolvedVersionCode = {
     try {
         def out = new ByteArrayOutputStream()
         exec {
-            commandLine 'git', 'rev-list', '--count', 'HEAD'
+            commandLine 'git', 'log', '-1', '--format=%ct'
             standardOutput = out
             ignoreExitValue = true
         }
         def n = out.toString().trim()
-        if (n.isInteger() && (n as int) > 0) return n.toInteger()
+        if (n.isInteger() && (n as int) > 0) return n.toInteger().intdiv(60)
     } catch (Exception ignored) {
         // Fall through to hardcoded
     }
@@ -39,6 +35,9 @@ def resolvedVersionName = {
 }()
 
 println "ZedExams Android — versionCode=${resolvedVersionCode}, versionName=${resolvedVersionName}"
+if (!System.getenv("ZED_VERSION_CODE")?.trim() || !System.getenv("ZED_VERSION_NAME")?.trim()) {
+    println "WARNING: ZED_VERSION_CODE or ZED_VERSION_NAME is not set, so the version above is a stand-in. Fine for a test build. Never send it to Google Play."
+}
 
 // ── Release signing ──────────────────────────────────────────────────
 // Reads from ZED_RELEASE_STORE_FILE / ZED_RELEASE_STORE_PASSWORD /

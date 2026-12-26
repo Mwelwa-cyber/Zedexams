@@ -18,6 +18,7 @@ import { generateDiagram } from '../../../utils/generateDiagram'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import { createSequenceGuard } from '../../../utils/requestControl'
 import { useRequestLock } from '../../../hooks/useRequestLock'
+import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
 
 const AI_STYLES = [
   { provider: 'recraft', label: '🖋 Line art', hint: 'B&W diagrams, prints crisply' },
@@ -26,6 +27,8 @@ const AI_STYLES = [
 ]
 
 export default function PictureBankPicker({ subject = '', onSelect, onClose }) {
+  const panelRef = useRef(null)
+  useStudioDialog(panelRef, { open: true, onEscape: onClose })
   const [tab, setTab] = useState('bank') // 'bank' | 'ai'
   const [term, setTerm] = useState('')
   // The studio passes display subjects ("Integrated Science"); normalise to
@@ -135,6 +138,11 @@ export default function PictureBankPicker({ subject = '', onSelect, onClose }) {
           padding: 16,
         }}
         onClick={(e) => e.stopPropagation()}
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Add a picture"
+        tabIndex={-1}
       >
         <div className="flex items-center justify-between gap-3 mb-2">
           <h3 style={{ fontWeight: 900, fontSize: 18, color: 'var(--zt-text)', margin: 0 }}>

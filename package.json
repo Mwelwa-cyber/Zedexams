@@ -1295,7 +1295,22 @@
     "test:zedphonics-content": "node src/features/zedphonics/lib/zedphonicsContent.test.js",
     "test:zedphonics-screens": "node src/features/zedphonics/lib/zedphonicsScreens.test.js",
     "test:zedphonics-worksheets": "node src/features/zedphonics/lib/worksheets/sheets.test.js",
-    "test:zedphonics-guide": "node src/features/zedphonics/lib/teacher/teacher.test.js"
+    "test:zedphonics-guide": "node src/features/zedphonics/lib/teacher/teacher.test.js",
+    "test:android-launch": "node scripts/test-android-launch.mjs",
+    "test:ask-alerts": "node src/features/learnerHome/lib/askAlertsCore.test.js",
+    "test:app-links": "node scripts/test-app-links.mjs",
+    "test:play-rollout": "node scripts/test-play-rollout.mjs",
+    "test:app-insets": "node scripts/test-app-insets.mjs",
+    "test:app-left-out": "node scripts/test-app-left-out.mjs",
+    "test:note-small-pictures": "node scripts/test-note-small-pictures.mjs",
+    "test:overlay-back": "node scripts/test-overlay-back.test.js",
+    "test:last-page-core": "node src/app/lastPageCore.test.js",
+    "test:device-exam-core": "node src/features/papers/quiz/lib/deviceExamCore.test.js",
+    "test:android-update-core": "node src/features/platformNotices/lib/androidUpdateCore.test.js",
+    "test:app-link": "node src/shared/utils/appLink.test.js",
+    "test:browser-stand-ins": "node src/utils/browserStandIns.test.js",
+    "test:learning-outbox": "node src/utils/learningOutbox.test.js",
+    "test:play-billing-errors": "node src/utils/playBillingErrors.test.js"
   },
   "lint-staged": {
     "src/**/*.{js,jsx}": "eslint --fix",

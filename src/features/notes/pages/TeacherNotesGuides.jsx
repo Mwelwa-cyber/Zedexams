@@ -42,7 +42,7 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { LEARNER_GRADES, TEACHER_ONLY_NOTE_GRADES, isTeacherOnlyNoteGrade } from '../../../config/curriculum'
 import { useAuth } from '../../../contexts/AuthContext'
 import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
-import { isNativePlatform } from '../../../utils/runtime'
+import { printLabel, printSavesPdf } from '../../../utils/printDocument'
 import { useTeachingProfile } from '../../teacherSettings'
 import { fetchLearnerNotes } from '../lib/firestore'
 import { isReaderNote } from '../reader/readerCore'
@@ -54,7 +54,7 @@ import TeacherQuizTools from '../guides/TeacherQuizTools'
 import { endQuizOf } from '../lib/readingResume'
 import { groupNotesBySubject, withHeldTopics } from '../guides/guideCore'
 import { gradeHasHeldGuides, guideKeyForTopic } from '../guides/guideIndex'
-import { printGuide, saveGuidePdf } from '../guides/guidePrint'
+import { printGuide } from '../guides/guidePrint'
 import {
   gradeFromProfile, ownSubjectsFirst, readAddress, readLastPlace, writeLastPlace,
 } from '../guides/pageStateCore'
@@ -146,6 +146,7 @@ export default function TeacherNotesGuides() {
   const [state, setState] = useState({ grade: '', status: 'loading', notes: [] }) // loading | ready | error
   const [attempt, setAttempt] = useState(0) // "Try again" bumps it
   const [printError, setPrintError] = useState('')
+  const [saving, setSaving] = useState(false)
   const wide = useWideScreen()
   const headingRef = useRef(null)
   const listScroll = useRef(0)
@@ -276,11 +277,12 @@ export default function TeacherNotesGuides() {
     setPrintError('')
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'teacher_guide', format: 'print' })) return
     try {
-      const opts = { schoolName }
-      if (isNativePlatform()) await saveGuidePdf(guide, opts)
-      else printGuide(guide, opts)
+      setSaving(printSavesPdf())
+      await printGuide(guide, { schoolName })
     } catch (err) {
       setPrintError(err?.message || 'The guide could not be printed. Please try again.')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -377,7 +379,7 @@ export default function TeacherNotesGuides() {
 
               <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
                 {activeTab === 'guide' ? (
-                  <button type="button" className="tng-btn" disabled={!guide} onClick={onPrint}>Print the guide</button>
+                  <button type="button" className="tng-btn" disabled={!guide || saving} onClick={onPrint}>{saving ? 'Saving…' : printLabel('Print the guide')}</button>
                 ) : null}
                 <PaperPicker value={page} onPick={(p) => setReadingPrefs({ page: p })} />
               </div>

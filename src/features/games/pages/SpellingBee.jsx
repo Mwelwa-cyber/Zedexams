@@ -26,6 +26,8 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerLoading from '../../../shared/components/LearnerLoading'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+import { shareLink } from '../../../shared/utils/shareLink'
+import { siteOrigin } from '../../../utils/runtime'
 import BackToGames from '../components/BackToGames'
 import SignInButton from '../components/SignInButton'
 import {
@@ -39,6 +41,29 @@ const SAFETY_LINE = 'Only race names are shown, like Swift Kudu. No real names, 
 
 function Avatar({ name, tone = 'indigo' }) {
   return <span className={`bee-av bee-av-${tone}`} aria-hidden="true">{initials(name)}</span>
+}
+
+/**
+ * The learner's own code, and a button that sends it. The message holds the
+ * code and where to type it, and never who is sending it.
+ */
+function MyCode({ code }) {
+  const [note, setNote] = useState('')
+  async function sendCode() {
+    const how = await shareLink({
+      title: 'Spelling Bee code',
+      text: `Let's play Spelling Bee on ZedExams. My code is ${code}. Type it on this page:`,
+      url: `${siteOrigin()}/games/bee`,
+    })
+    setNote(how === 'copied' ? 'Copied. Paste it in a message to your friend.' : how === 'failed' ? 'Could not open sharing. Write the code down for your friend.' : '')
+  }
+  return (
+    <>
+      <p className="bee-mycode">Your own code is <b>{code}</b>. Share it with friends at school.</p>
+      <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-block" onClick={sendCode}>Send my code</button>
+      {note && <p className="bee-mycode" role="status">{note}</p>}
+    </>
+  )
 }
 
 function Shell({ back, children }) {
@@ -220,7 +245,7 @@ function BeeHub() {
         <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" disabled={!canSend} onClick={send}>
           {sending ? 'Sending…' : 'Send the challenge'}
         </button>
-        <p className="bee-mycode">Your own code is <b>{home.myCode}</b>. Share it with friends at school.</p>
+        <MyCode code={home.myCode} />
       </section>
 
       {lists.finished.length > 0 && (

@@ -1,7 +1,7 @@
 /**
  * What happens when a Focus room phase ends, wherever the learner is: the
  * cue's sound (unless sound is off, or the phase ended while the app was
- * closed), the cue's words on every open screen, and — when STUDY ended —
+ * closed, or the phone rings it: see hooks/useFocusAlarm), the cue's words on every open screen, and — when STUDY ended —
  * today's count on this device, the study history row and the streak and XP.
  *
  * Only the caller that settled the phase (focusTimerStore.settleStoredTimer)
@@ -20,6 +20,12 @@ import { saveStudySession } from '../services/studyHistoryService.js'
 export const SOUND_KEY = 'zs:focus:sound'
 export const SESSIONS_KEY = 'zs:focus:sessions'
 export const SESSIONS_EVENT = 'zs:focus-sessions-change'
+// The sound switch changed, or the phone was just allowed to ring.
+export const FOCUS_SOUND_EVENT = 'zs:focus-sound-change'
+
+// Android app: the phone holds an alarm for the end of this phase.
+let phoneRings = false
+export function setPhoneRings(rings) { phoneRings = rings }
 
 export function readSound() {
   const saved = readJson(SOUND_KEY, null)
@@ -27,6 +33,11 @@ export function readSound() {
     on: saved?.on !== false,
     tone: Number.isInteger(saved?.tone) && saved.tone >= 0 && saved.tone < TONES.length ? saved.tone : 0,
   }
+}
+
+export function saveSound(sound) {
+  writeJson(SOUND_KEY, sound)
+  window.dispatchEvent(new Event(FOCUS_SOUND_EVENT))
 }
 
 /** Play a cue the learner asked for just now (Start pressed). */
@@ -55,7 +66,9 @@ export function settleFor(uid, now = Date.now()) {
 
 function handleSettled(out, uid) {
   if (!out) return
-  if (!out.late) {
+  // Not on screen and the phone rings: one sound, not two.
+  const leaveCueToPhone = phoneRings && document.visibilityState === 'hidden'
+  if (!out.late && !leaveCueToPhone) {
     const sound = readSound()
     if (sound.on) playCue(out.cue, sound.tone)
   }

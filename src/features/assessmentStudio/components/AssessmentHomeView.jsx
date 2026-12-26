@@ -4,7 +4,7 @@ import { paperGradeLabel } from '../../../shared/utils/paperTaxonomy.js'
 /* ==================================================================
  * HOME VIEW
  * ================================================================== */
-export function HomeView({ recentPapers, onNewPaper, onOpenPaper, onCreateWithAi, onTemplate, onLibrary, onBank, onHelp, eyebrow = 'Teacher-only · Assessment Paper Studio' }) {
+export function HomeView({ recentPapers, recentFailed = false, recentLoading = false, onRetryRecent, onNewPaper, onOpenPaper, onCreateWithAi, onTemplate, onLibrary, onBank, onHelp, eyebrow = 'Teacher-only · Assessment Paper Studio' }) {
   const reviewCount = recentPapers.filter(p => p.importStatus === 'needs_review').length
   const totalQuestions = recentPapers.reduce((sum, p) => sum + (p.questionCount || 0), 0)
 
@@ -43,18 +43,30 @@ export function HomeView({ recentPapers, onNewPaper, onOpenPaper, onCreateWithAi
           <button className="sv-btn sv-btn-gold sv-btn-sm">Open →</button>
         </div>
 
-        <div className="sv-stat-strip">
+        {!recentFailed && !recentLoading && <div className="sv-stat-strip">
           <Stat value={recentPapers.length} label={recentPapers.length === 1 ? 'Recent paper' : 'Recent papers'} />
           <Stat value={reviewCount} label="Imports to check" />
           <Stat value={totalQuestions} label={totalQuestions === 1 ? 'Question in them' : 'Questions in them'} />
-        </div>
+        </div>}
 
         <div className="sv-eyebrow">
           Recently edited
           <a href="#" onClick={(e) => { e.preventDefault(); onLibrary() }}>View library →</a>
         </div>
 
-        {recentPapers.length === 0 ? (
+        {recentFailed ? (
+          <div className="sv-empty-panel" role="alert">
+            <strong>Couldn&rsquo;t load your papers</strong>
+            <div className="sv-empty-panel-sub">Check your internet and try again.</div>
+            <div className="sv-empty-panel-cta">
+              <button className="sv-btn sv-btn-outline sv-btn-sm" onClick={onRetryRecent}>Try again</button>
+            </div>
+          </div>
+        ) : recentLoading ? (
+          <div className="sv-empty-panel" role="status">
+            <strong>Loading your papers…</strong>
+          </div>
+        ) : recentPapers.length === 0 ? (
           <div className="sv-empty-panel">
             <span className="sv-empty-panel-ic"><Icon name="builder" size={24} /></span>
             <strong>No papers yet — let&apos;s make your first one</strong>

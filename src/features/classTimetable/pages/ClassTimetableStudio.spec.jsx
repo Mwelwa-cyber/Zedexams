@@ -210,6 +210,6 @@ describe('ClassTimetableStudio', () => {
   it('says so when a saved timetable does not open', async () => {
     renderStudio('?gen=gone')
     expect(await screen.findByRole('alert')).toHaveTextContent('That timetable did not open')
-    expect(h.at).toBe('')
+    await waitFor(() => expect(h.at).toBe(''))
   })
 })

@@ -4,6 +4,7 @@ import App, { preloadHomePage, preloadLearnerHome, preloadLoginPage, preloadPape
 import { takeSavedPapersList } from './app/savedPapersList'
 import { hasAuthSessionHint } from './firebase/authSessionHint'
 import { isNativePlatform } from './utils/runtime'
+import { addBrowserStandIns } from './utils/browserStandIns'
 import AppProviders from './app/providers/AppProviders'
 import ErrorBoundary from './shared/components/ErrorBoundary'
 import { initNativeShell } from './utils/nativeShell'
@@ -25,6 +26,9 @@ import './index.css'
 // and because a route fallback must not wait on a feature chunk to be styled.
 import './shared/styles/zxLoading.css'
 
+// For the web page part of an old Android phone: at(), replaceAll() and a few
+// more that the app uses and it does not have.
+addBrowserStandIns()
 initNativeShell()
 // Phones and the Android app: keep the box being typed in above the keyboard.
 initKeyboardAvoidance()

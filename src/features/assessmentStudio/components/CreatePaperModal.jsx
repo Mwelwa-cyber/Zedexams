@@ -18,7 +18,7 @@ import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
 import { aiAssessmentToStudioBlocks } from '../../../utils/aiPaperToSections'
 import { getGeneration, listMyGenerations } from '../../../utils/teacherLibraryService'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
-import { useStudioDialog } from '../hooks/useStudioDialog'
+import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
 import {
   useSyllabusTopicOptions, useSyllabusSubjectOptions, useSyllabusLevelOptions,
 } from '../../../shared/utils/syllabusTopicOptions'

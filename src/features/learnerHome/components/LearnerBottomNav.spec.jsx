@@ -153,4 +153,13 @@ describe('the learner tab bar, by audience', () => {
     mockAuth.userProfile = null
     expect(mount('/papers').map((t) => t.to)).toEqual(['/dashboard', '/papers', '/notes', '/games', '/progress'])
   })
+
+  it('says how much room it takes only while it is on the page', () => {
+    signedInAs('learner')
+    const room = () => document.documentElement.style.getPropertyValue('--lhx-bar-h')
+    const { unmount } = render(<MemoryRouter initialEntries={['/papers']}><LearnerShell>x</LearnerShell></MemoryRouter>)
+    expect(room()).toBe('76px')
+    unmount()
+    expect(room()).toBe('')
+  })
 })

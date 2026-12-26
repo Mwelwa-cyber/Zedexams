@@ -9,19 +9,19 @@
  * token, and persist it into the SAME fcmTokens array the web path uses.
  *
  * These tests assert the token actually lands in Firestore on grant, stays out
- * on denial, and that the sync permission cache the shared UI reads is primed.
+ * on denial, and that the permission is the phone's own answer.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const h = vi.hoisted(() => ({
   updateDocMock: vi.fn(async () => {}),
   captureMock: vi.fn(),
-  state: { plugin: null },
+  state: { plugin: null, phone: null },
 }))
 
 vi.mock('../../utils/runtime', () => ({
   isNativePlatform: () => true,
-  nativePlugin: (name) => (name === 'FirebaseMessaging' ? h.state.plugin : null),
+  nativePlugin: (name) => ({ FirebaseMessaging: h.state.plugin, ZedStudyReminders: h.state.phone })[name] || null,
 }))
 vi.mock('../../utils/analytics', () => ({ capture: (...args) => h.captureMock(...args) }))
 vi.mock('firebase/firestore', () => ({
@@ -59,6 +59,7 @@ describe('nativePush', () => {
     h.updateDocMock.mockClear()
     h.captureMock.mockClear()
     h.state.plugin = null
+    h.state.phone = null
     localStorage.clear()
   })
 
@@ -108,10 +109,10 @@ describe('nativePush', () => {
 
   it('reports unsupported when the messaging plugin is not registered', async () => {
     h.state.plugin = null
-    const { isNativePushSupported, nativePushPermissionSync } = await load()
+    const { isNativePushSupported, nativePushPermission } = await load()
 
     expect(isNativePushSupported()).toBe(false)
-    expect(nativePushPermissionSync()).toBe('unsupported')
+    expect(await nativePushPermission()).toBe('unsupported')
   })
 
   it('does not re-attribute a rotated token after sign-out (shared device)', async () => {
@@ -146,14 +147,60 @@ describe('nativePush', () => {
     expect(plugin.deleteToken).toHaveBeenCalledTimes(1)
   })
 
-  it('primes the sync permission cache the UI reads (default → granted)', async () => {
-    h.state.plugin = makePlugin({ receiveOnRequest: 'granted' })
+  it('gives the permission as the phone has it now, not as it was at sign-in', async () => {
+    h.state.plugin = makePlugin({ receiveOnCheck: 'prompt' })
     const mod = await load()
+    expect(await mod.nativePushPermission()).toBe('default')
+    h.state.plugin.checkPermissions.mockResolvedValue({ receive: 'granted' })
+    expect(await mod.nativePushPermission()).toBe('granted')
+  })
 
-    // Before any request, the UI should see 'default' so the opt-in prompt shows.
-    expect(mod.nativePushPermissionSync()).toBe('default')
-    await mod.requestNativePushPermission('u')
-    // After grant, the sync read flips so the prompt hides / settings show on.
-    expect(mod.nativePushPermissionSync()).toBe('granted')
+  it('Android 12 and older: notifications turned off in the phone settings read as denied', async () => {
+    h.state.plugin = makePlugin() // the push plugin says 'granted' whatever the setting is
+    h.state.phone = { getStatus: async () => ({ notifications: 'denied' }) }
+    const mod = await load()
+    expect(await mod.nativePushPermission()).toBe('denied')
+    expect(await mod.requestNativePushPermission('user1')).toBe('denied')
+    expect(await mod.refreshNativeTokenIfGranted('user1')).toBe(null)
+    expect(h.updateDocMock).not.toHaveBeenCalled()
+  })
+
+  it('says "error" when allowed but the phone gives no token', async () => {
+    h.state.plugin = makePlugin({ token: '' })
+    const mod = await load()
+    expect(await mod.requestNativePushPermission('user1')).toBe('error')
+  })
+
+  // Android's deleteToken answers before the token is gone, and says nothing
+  // when it fails with no internet.
+  it('never files the last child’s token under the next one', async () => {
+    vi.useFakeTimers()
+    try {
+      const plugin = makePlugin({ token: 'tok-A' })
+      h.state.plugin = plugin
+      const mod = await load()
+      await mod.requestNativePushPermission('userA')
+      // Signs out with no internet: the profile update never comes back.
+      h.updateDocMock.mockImplementationOnce(() => new Promise(() => {}))
+      const out = mod.releaseNativePushToken('userA')
+      await vi.advanceTimersByTimeAsync(3000)
+      await out
+      h.updateDocMock.mockClear()
+
+      plugin.getToken.mockResolvedValueOnce({ token: 'tok-A' }).mockResolvedValue({ token: 'tok-B' })
+      const next = mod.refreshNativeTokenIfGranted('userB')
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(await next).toBe('tok-B')
+      expect(h.updateDocMock.mock.calls.map((c) => c[1].fcmTokens)).toEqual([{ __arrayUnion: 'tok-B' }])
+      expect(JSON.parse(localStorage.getItem('zedexams:push-token'))).toEqual({ uid: 'userB', token: 'tok-B' })
+    } finally { vi.useRealTimers() }
+  })
+
+  it('forgets the token once the profile no longer holds it', async () => {
+    h.state.plugin = makePlugin({ token: 'tok-A' })
+    const mod = await load()
+    await mod.requestNativePushPermission('userA')
+    await mod.releaseNativePushToken('userA')
+    expect(localStorage.getItem('zedexams:push-token')).toBeNull()
   })
 })

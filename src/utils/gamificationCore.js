@@ -249,8 +249,11 @@ export function computeLearning(prev, { kind, key = null, percentage = null, tod
   const paid = Array.isArray(prev?.processedAttempts) ? prev.processedAttempts : []
   const repeat = Boolean(key) && paid.some((p) => p?.attemptId === key)
 
-  // The stored day's tally only applies if it IS today's.
-  const todayBefore = prev?.xpDay === todayKey ? Math.max(0, Math.floor(Number(prev?.xpToday) || 0)) : 0
+  // The stored day's tally only applies if it IS today's. An activity done
+  // offline and sent later may be older than it: that is paid from the newer
+  // day, because turning the tally back would hand out that day's cap again.
+  const xpDay = dayDiff(prev?.xpDay, todayKey) < 0 ? prev.xpDay : todayKey
+  const todayBefore = prev?.xpDay === xpDay ? Math.max(0, Math.floor(Number(prev?.xpToday) || 0)) : 0
   const room = Math.max(0, XP_DAILY_CAP - todayBefore)
   const wanted = repeat ? 0 : xpForLearning({ kind, percentage, firstOfDay, streak })
   const xpEarned = Math.min(wanted, room)
@@ -264,7 +267,7 @@ export function computeLearning(prev, { kind, key = null, percentage = null, tod
   if (xpEarned > 0) {
     next.xp = total
     next.level = level.level
-    next.xpDay = todayKey
+    next.xpDay = xpDay
     next.xpToday = todayBefore + xpEarned
   }
   if (xpEarned > 0 && key) {

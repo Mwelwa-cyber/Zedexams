@@ -30,6 +30,7 @@ import {
 import { paywall } from '../../../engines/payment-engine/paywall'
 import useConsentAnswered from '../../../shared/hooks/useConsentAnswered'
 import { subscribeLearnerWins } from '../../../shared/utils/learnerWins'
+import { holdPopupTurn } from '../../../shared/utils/popupsWaiting'
 import { resolvePlanEnding, wasShown } from '../lib/planEndingReminder'
 import {
   isCalmAfterWin,
@@ -110,6 +111,9 @@ export default function WinUpgradeHost() {
     const timer = setInterval(tryOpen, RETRY_MS)
     return () => { clearTimeout(first); clearInterval(timer) }
   }, [waiting, win, userProfile])
+
+  const due = waiting || Boolean(showing)
+  useEffect(() => (due ? holdPopupTurn(SURFACE) : undefined), [due])
 
   if (!showing || !onFreePlan) return null
   const copy = winUpgradeCopy(showing, { under18: planState.ageBand !== AGE_BAND.ADULT })

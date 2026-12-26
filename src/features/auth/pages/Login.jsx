@@ -69,6 +69,9 @@ const BLOCKED_WORDS = {
   declined: 'Your grown-up said no to this account. Ask them to message us if that was a mistake.',
 }
 
+/** Pages a signed-out person is sent here from, besides the learner-only ones. */
+const NEEDS_SIGN_IN = /^\/(?:profile|settings|my-subscription|offline)(?:[/?#]|$)/
+
 // Shared with sign up (AuthShell), so the two doors keep one look.
 const INPUT_CLASS = AUTH_INPUT_CLASS
 const LABEL_CLASS = AUTH_LABEL_CLASS
@@ -177,7 +180,10 @@ export default function Login() {
   const [showPw, setShowPw]       = useState(false)
   const [loading, setLoading]     = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
-  const [error, setError]         = useState('')
+  const [error, setErrorText]     = useState('')
+  // Which button the message is about, so it shows beside that one.
+  const [errorAt, setErrorAt]     = useState('form')
+  const setError = (text, at = 'form') => { setErrorText(text); setErrorAt(at) }
   const [disabled, setDisabled]   = useState(false)
   const blocked = disabled ? 'suspended' : accountBlocked
   // Move keyboard/screen-reader focus to the alert when an error lands so
@@ -231,7 +237,7 @@ export default function Login() {
   const cameFrom = previousPathFor(readHistoryIdx())
   const back = forgotMode
     ? { label: 'Back to sign in', go: closeReset }
-    : isLearnerOnlyPath(cameFrom) ? { label: 'Back', go: goFrontPage } : backTo
+    : isLearnerOnlyPath(cameFrom) || NEEDS_SIGN_IN.test(cameFrom || '') ? { label: 'Back', go: goFrontPage } : backTo
 
   // Shared post-first-factor tail: resolve the profile, honour the verification
   // gate, then land the user. Used by the email/password flow, the Google flow,
@@ -337,7 +343,7 @@ export default function Login() {
       // Play Services error) is diagnosable from the device console / Sentry
       // rather than hidden behind the generic fallback copy.
       console.error('[Google sign-in]', err?.code, err?.message)
-      setError(friendlyAuthMessage(err.code, { online: navigator.onLine, fallback: 'Google sign-in failed. Please try again.' }))
+      setError(friendlyAuthMessage(err.code, { online: navigator.onLine, fallback: 'Google sign-in failed. Please try again.' }), 'google')
     } finally { setGoogleLoading(false) }
   }
 
@@ -405,6 +411,18 @@ export default function Login() {
   if (authReady && currentUser) {
     return <FullScreenLoader label="Taking you back…" />
   }
+
+  const errorBox = error ? (
+    <p
+      ref={errorRef}
+      role="alert"
+      tabIndex={-1}
+      className="text-danger bg-danger-subtle border rounded-xl px-4 py-3 text-body-sm outline-none"
+      style={{ borderColor: 'var(--danger-fg)' }}
+    >
+      {error}
+    </p>
+  ) : null
 
   return (
     <AuthShell back={back}>
@@ -509,6 +527,7 @@ export default function Login() {
                 loading={googleLoading}
                 disabled={loading}
               />
+              {errorAt === 'google' && errorBox}
             </div>
 
             <AuthDivider />
@@ -573,17 +592,7 @@ export default function Login() {
                 </div>
               </div>
 
-              {error && (
-                <p
-                  ref={errorRef}
-                  role="alert"
-                  tabIndex={-1}
-                  className="text-danger bg-danger-subtle border rounded-xl px-4 py-3 text-body-sm outline-none"
-                  style={{ borderColor: 'var(--danger-fg)' }}
-                >
-                  {error}
-                </p>
-              )}
+              {errorAt === 'form' && errorBox}
 
               <Button
                 type="submit"

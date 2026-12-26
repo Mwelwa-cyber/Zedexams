@@ -34,6 +34,7 @@ import { ATTENDANCE_STATUSES, ATTENDANCE_STATUS_ORDER } from '../../../utils/att
 import {
   classPercentageNote, countsMarkedDaysOnly, learnerPercentageNote,
 } from '../../../utils/attendanceMarkingText.js'
+import { printHtml } from '../../../utils/printDocument.js'
 
 function esc(value) {
   return String(value ?? '')
@@ -632,24 +633,11 @@ export function termSummaryRows(model) {
 
 // ── browser-only download/print helpers ─────────────────────────
 
-/**
- * Print via a dedicated window (never the app screen).
- *
- * NOTE: must NOT pass `noopener`/`noreferrer` in the features string — either
- * one makes `window.open` open the window but return `null`, severing the
- * handle the register is written into, so the teacher gets a blank tab and a
- * "pop-ups blocked" error they cannot fix by allowing pop-ups. Enforced by
- * scripts/test-pdf-export-window.test.js.
- */
-export function printAttendanceHtml(html) {
-  const win = window.open('', '_blank', 'width=1100,height=800')
-  if (!win) throw new Error('The print window was blocked. Allow pop-ups and try again.')
-  win.document.open()
-  win.document.write(html)
-  win.document.close()
-  win.focus()
-  // Give the window a beat to lay out before the dialog opens.
-  setTimeout(() => { try { win.print() } catch { /* window closed */ } }, 400)
+/** Print a sheet on its own (never the app screen); the Android app saves it as `filename`. */
+export function printAttendanceHtml(html, filename = 'class-register.pdf') {
+  return printHtml(html, {
+    filename, size: { width: 1100, height: 800 }, delay: 400, pdf: { orientation: 'landscape' },
+  })
 }
 
 export async function downloadAttendancePdf(html, filename, { orientation = 'landscape' } = {}) {

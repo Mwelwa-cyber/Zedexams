@@ -90,6 +90,7 @@ import { hasSubjectCardArt, topicDrawingKind } from '../lib/topicDrawings'
 import { SubjectCardArt, TopicDrawing } from '../components/TopicDrawings'
 import { hubNote } from '../lib/hubNote'
 import { saveNoteOffline } from '../lib/saveNoteOffline'
+import { PHONE_FULL, isPhoneFull } from '../../../shared/utils/deviceSpace'
 import { FREE_NOTE_SECTIONS } from '../lib/notePreview'
 import { suggestSearch } from '../lib/searchSuggest'
 import { matchesNoteSearch } from '../reader/readerCore'
@@ -214,6 +215,7 @@ export function LearnerNotesList() {
   const [search, setSearch, keepSearch] = useSearchWords(params, setParams)
   const [saving, setSaving] = useState(null) // null | {done, total}
   const [saveFailed, setSaveFailed] = useState(0) // notes the last Download all could not save
+  const [phoneFull, setPhoneFull] = useState(false)
   const stopSaving = useRef(false)
   const searchRef = useRef(null)
   const [downloadingId, setDownloadingId] = useState(null)
@@ -316,8 +318,8 @@ export function LearnerNotesList() {
     total: downloadableIds.length,
     saving,
     failed: saveFailed,
+    phoneFull,
     megabytes: offlineMegabytes(readerNotes.filter((r) => !downloadedIds.has(r.id)), { withPictures: !inApp }),
-    picturesInApp: inApp,
   })
 
   // Per-note download. The hub is where revision is planned, so a
@@ -327,11 +329,13 @@ export function LearnerNotesList() {
     if (!id || downloadingId) return
     setDownloadingId(id)
     setFailedId(null)
+    setPhoneFull(false)
     try {
       await saveNoteOffline(id)
       await refreshDownloads()
     } catch (err) {
       setFailedId(id)
+      setPhoneFull(isPhoneFull(err))
       reportClientError(err, 'notes.downloadOne')
     } finally {
       setDownloadingId(null)
@@ -346,6 +350,7 @@ export function LearnerNotesList() {
     const ids = missing.length > 0 ? missing : downloadableIds
     stopSaving.current = false
     setSaveFailed(0)
+    setPhoneFull(false)
     setSaving({ done: 0, total: ids.length })
     let done = 0
     let failed = 0
@@ -360,6 +365,7 @@ export function LearnerNotesList() {
         reportClientError(err, 'notes.downloadAll')
         failed += 1
         inARow += 1
+        if (isPhoneFull(err)) { setPhoneFull(true); failed = ids.length - done; break }
       }
       setSaving({ done, total: ids.length })
       // The connection has gone: the rest would only fail one by one.
@@ -424,7 +430,7 @@ export function LearnerNotesList() {
               {best && <span className="lhx-topic-quiz">Quiz {quizScoreLabel(best)}</span>}
             </span>
             {saveFailedHere && (
-              <span className="lhx-note-save-failed" role="status">Not saved. Check your internet and tap Save again.</span>
+              <span className="lhx-note-save-failed" role="status">{phoneFull ? PHONE_FULL : 'Not saved. Check your internet and tap Save again.'}</span>
             )}
           </span>
           {/* The right edge holds one thing. Saved: a tick and the word, in

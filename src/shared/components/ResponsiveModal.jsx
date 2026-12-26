@@ -140,7 +140,7 @@ export default function ResponsiveModal({
             ✕
           </button>
         )}
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div ref={scrollRef} className={`min-h-0 flex-1 overflow-y-auto overscroll-contain${footer || aboveDock ? '' : ' sheet-safe'}`}>
           {children}
           {/* Scroll cue lives INSIDE the scroller (sticky to its bottom edge,
               overlaying the last 40px via the negative margin) so the scroller

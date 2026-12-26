@@ -20,6 +20,7 @@ import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import useBackHandler from '../../../shared/hooks/useBackHandler'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import { gameStudyLink } from '../lib/gameStudyLinks'
 import { useGameFinish } from '../hooks/useGameFinish'
@@ -666,6 +667,10 @@ export default function LabelItGame({ game, diagrams = LABEL_DIAGRAMS, mapData =
     setDiagramId(null)
     setScreen('choose')
   }
+
+  // The phone's Back leaves a picture for the list, as its ✕ does. A round with
+  // something to lose asks first (its own handler is newer).
+  useBackHandler(screen === 'label' || screen === 'questions', backToChoose)
 
   return (
     <div className="lhx lhx-bare">

@@ -10,7 +10,7 @@
  */
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useDataSaver } from '../../../contexts/DataSaverContext'
 import { whenAppCheckReady } from '../../../firebase/config'
@@ -32,16 +32,18 @@ import {
   getPaperFileUrl,
   isPaperSavedOffline,
   offlineSaveSupported,
-  putPaperFile,
   removePaperOffline,
   sourcePaths,
 } from '../lib/paperOfflineStore'
+import { savePaper } from '../services/savePaper'
 import { practiseInstead, quizPath, siblingPapers } from '../lib/paperNav'
 import { findOutIfGone, insteadLabel } from '../lib/paperGone'
 import { RUN_MODE, carryOnHref, carryOnModeFromSearch } from '../lib/carryOnCore'
 import { devicePracticeRows } from '../quiz/lib/deviceRuns'
 import { joinLink } from '../../../utils/returnTo'
 import { siteOrigin } from '../../../utils/runtime'
+import { DOWNLOADS_PATH, PHONE_FULL, isPhoneFull } from '../../../shared/utils/deviceSpace'
+import { shareLink } from '../../../shared/utils/shareLink'
 import { isOfficialSource, paperNumberLabel, paperSourceLabel } from '../../../config/paperSources'
 import { PaperSourceBadge } from '../components/PaperTitle'
 import { subjectMeta } from '../lib/paperVisuals'
@@ -58,15 +60,6 @@ import SubjectNav from '../components/viewer/SubjectNav'
 import { formatBytes } from '../components/viewer/paperFormat'
 import { PaperReaderOverlay, PdfPageStream } from '../components/viewer/lazyOverlays'
 
-/** Fetch a Storage URL as a Blob. Storage CORS is configured (see CLAUDE.md
- *  `npm run storage:cors`), so cross-origin reads of the bytes succeed.
- *  Stays here rather than moving out with the presentational pieces: it is
- *  this page's own download plumbing and has no other consumer. */
-async function fetchAsBlob(url) {
-  const res = await fetch(url, { mode: 'cors' })
-  if (!res.ok) throw new Error(`Download fetch failed: ${res.status}`)
-  return res.blob()
-}
 import '../../../shared/styles/learnerTheme.css'
 import '../papersTheme.css'
 import '../zStudyPaperPage.css'
@@ -75,6 +68,7 @@ import LearnerBackButton, { HomeButton } from '../../../shared/components/Learne
 import LearnerLoading from '../../../shared/components/LearnerLoading'
 import { useBackTo, useGoUp } from '../../../shared/hooks/useGoBack'
 import { paperPagePath, paperPageWords } from '../../../shared/utils/paperPageWords'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import PaperOutline from '../components/viewer/PaperOutline'
 import {
   BookmarkSquareIcon,
@@ -82,6 +76,12 @@ import {
   Maximize2,
   Upload,
 } from '../../../shared/components/icons'
+
+const NOT_SAVED = 'Could not save this paper for offline use. Check your connection and try again.'
+const NOT_ON_PHONE = 'This paper is not saved on this phone'
+const OPEN_ONLINE = 'Connect to the internet to open it.'
+/** A paper still not here after this long: say so, and let them try again. */
+const SLOW_AFTER_MS = 15_000
 
 // PDF papers now read the way scanned (image) papers always have: one
 // continuous vertical stack you scroll. See PdfPageStream for why it
@@ -148,8 +148,11 @@ function PaperViewer({ paperId }) {
   // its own bounded readiness wait and its own retry.
   const [paperUrlError, setPaperUrlError] = useState(false)
   const [paperUrlAttempt, setPaperUrlAttempt] = useState(0)
+  // No internet and no saved copy: nothing to wait for.
+  const [noCopy, setNoCopy] = useState(false)
+  const [slow, setSlow] = useState(false)
   const [downloadError, setDownloadError] = useState('')
-  const [downloadFallbackUrl, setDownloadFallbackUrl] = useState('')
+  const [askRemove, setAskRemove] = useState(false)
   const [downloading, setDownloading] = useState(false)
   // "Save offline": whether this paper's files are held in the app's own
   // cache, and a counter that re-runs the URL resolution after a save/remove
@@ -162,7 +165,8 @@ function PaperViewer({ paperId }) {
     return () => { cancelled = true }
   }, [paperId])
   const [immersive, setImmersive] = useState(false)
-  const [activeTab, setActiveTab] = useState('questionPaper')
+  // "See the answers" at the end of a timed practice opens on them.
+  const [activeTab, setActiveTab] = useState(useLocation().state?.showAnswers ? 'answers' : 'questionPaper')
   const [answersConfirmOpen, setAnswersConfirmOpen] = useState(false)
   const answersConfirmedRef = useRef(false)
 
@@ -171,6 +175,7 @@ function PaperViewer({ paperId }) {
     setLoading(true)
     setNotFound(false)
     setLoadError(false)
+    setNoCopy(false)
     const load = async () => {
       try {
         // A signed-out visitor's App Check attestation is deliberately
@@ -196,7 +201,9 @@ function PaperViewer({ paperId }) {
         console.warn('[PastPaperViewer] load failed', err)
         const gone = cancelled ? null : await findOutIfGone(err, paperId, loadPublishedPapers)
         if (cancelled) return
-        if (gone) { setGoneInstead(gone.instead); setNotFound(true) } else setLoadError(true)
+        if (gone) { setGoneInstead(gone.instead); setNotFound(true); return }
+        setNoCopy(navigator.onLine === false)
+        setLoadError(true)
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -238,6 +245,14 @@ function PaperViewer({ paperId }) {
     return { previewSource: buildPreview(), markSchemeSource: buildMarkScheme() }
   }, [paper])
 
+  // The internet is back: open the paper without being asked.
+  useEffect(() => {
+    if (!noCopy) return undefined
+    const again = () => (loadError ? setLoadAttempt : setPaperUrlAttempt)((n) => n + 1)
+    window.addEventListener('online', again)
+    return () => window.removeEventListener('online', again)
+  }, [noCopy, loadError])
+
   const [imageAssetUrls, setImageAssetUrls] = useState([])
   const [imageAssetsLoading, setImageAssetsLoading] = useState(false)
   const [failedPages, setFailedPages] = useState({})
@@ -252,6 +267,9 @@ function PaperViewer({ paperId }) {
     let cancelled = false
     setPaperUrlLoading(true)
     setPaperUrlError(false)
+    setNoCopy(false)
+    setSlow(false)
+    const slowTimer = setTimeout(() => setSlow(true), SLOW_AFTER_MS)
     setDownloadError('')
     ;(async () => {
       try {
@@ -267,6 +285,10 @@ function PaperViewer({ paperId }) {
           if (!cancelled) setPaperUrl(saved)
           return
         }
+        if (navigator.onLine === false) {
+          if (!cancelled) setNoCopy(true)
+          return
+        }
         await whenAppCheckReady()
         const url = await resolvePaperUrl(previewSource.path)
         if (!cancelled) setPaperUrl(url)
@@ -274,10 +296,11 @@ function PaperViewer({ paperId }) {
         console.warn('[PastPaperViewer] pdf URL failed', err)
         if (!cancelled) setPaperUrlError(true)
       } finally {
+        clearTimeout(slowTimer)
         if (!cancelled) setPaperUrlLoading(false)
       }
     })()
-    return () => { cancelled = true }
+    return () => { cancelled = true; clearTimeout(slowTimer) }
   }, [paper, paperId, currentUser, previewSource?.kind, previewSource?.path, paperUrlAttempt, offlineVersion])
 
   useEffect(() => {
@@ -307,9 +330,15 @@ function PaperViewer({ paperId }) {
     // settled (so an all-failed paper still surfaces its error state
     // instead of spinning forever).
     let settled = 0
+    setNoCopy(false)
     assets.forEach((a, idx) => {
       getPaperFileUrl(paperId, a.path)
-        .then((saved) => saved || resolvePaperUrl(a.path))
+        .then((saved) => {
+          if (saved) return saved
+          if (navigator.onLine !== false) return resolvePaperUrl(a.path)
+          if (!cancelled) setNoCopy(true)
+          throw new Error('not saved on this phone')
+        })
         .then((url) => {
           if (cancelled || !url) return
           setImageAssetUrls((prev) => {
@@ -335,7 +364,7 @@ function PaperViewer({ paperId }) {
         })
     })
     return () => { cancelled = true }
-  }, [paper, paperId, currentUser, previewSource, offlineVersion])
+  }, [paper, paperId, currentUser, previewSource, offlineVersion, paperUrlAttempt])
 
   const handleImageLoad = useCallback((pageKey) => {
     setLoadedPages((prev) => ({ ...prev, [pageKey]: true }))
@@ -416,36 +445,48 @@ function PaperViewer({ paperId }) {
   const toggleSaveOffline = useCallback(async () => {
     if (downloading) return
     setDownloadError('')
-    setDownloadFallbackUrl('')
     if (savedOffline) {
-      await removePaperOffline(paperId)
-      setSavedOffline(false)
-      setOfflineVersion((v) => v + 1)
+      setAskRemove(true)
       return
     }
     if (!offlineSaveSupported()) {
       setDownloadError("This browser can't save papers for offline use.")
       return
     }
+    if (navigator.onLine === false) {
+      setDownloadError(NOT_SAVED)
+      return
+    }
     setDownloading(true)
+    // The connection going away ends it now, not after minutes of trying.
+    const stopper = new AbortController()
+    const stop = () => stopper.abort()
+    window.addEventListener('offline', stop)
     try {
-      const paths = [...sourcePaths(previewSource), ...sourcePaths(markSchemeSource)]
-      if (!paths.length) throw new Error('No file to save for this paper.')
-      for (const path of paths) {
-        const url = await resolvePaperUrl(path)
-        await putPaperFile(paperId, path, await fetchAsBlob(url))
-      }
+      await savePaper({
+        paper: { ...paper, id: paperId },
+        title: paperPageWords({ ...paper, id: paperId }).title,
+        paths: [...sourcePaths(previewSource), ...sourcePaths(markSchemeSource)],
+        signal: stopper.signal,
+      })
       setSavedOffline(true)
       setOfflineVersion((v) => v + 1)
     } catch (err) {
       console.warn('[PastPaperViewer] save offline failed', err)
-      await removePaperOffline(paperId)
       setSavedOffline(false)
-      setDownloadError('Could not save this paper for offline use. Check your connection and try again.')
+      setDownloadError(isPhoneFull(err) ? PHONE_FULL : NOT_SAVED)
     } finally {
+      window.removeEventListener('offline', stop)
       setDownloading(false)
     }
-  }, [paperId, downloading, savedOffline, previewSource, markSchemeSource])
+  }, [paper, paperId, downloading, savedOffline, previewSource, markSchemeSource])
+
+  const removeSaved = async () => {
+    setAskRemove(false)
+    await removePaperOffline(paperId)
+    setSavedOffline(false)
+    setOfflineVersion((v) => v + 1)
+  }
 
   // Build a clean, validated list of pages for the image renderer.
   // Leaves out pages still waiting for a URL (null) and sorts by page index.
@@ -560,23 +601,10 @@ function PaperViewer({ paperId }) {
   const handleShare = useCallback(async () => {
     // siteOrigin(): in the Android app the address bar is https://localhost.
     const url = `${siteOrigin()}/papers/${paperId}`
-    const shareData = { title: paper?.title || 'ECZ Past Paper', text: paper?.title, url }
-    try {
-      if (navigator.share) {
-        await navigator.share(shareData)
-        return
-      }
-    } catch (err) {
-      if (err?.name === 'AbortError') return // they closed it: nothing was shared, copy nothing
-    }
-    try {
-      await navigator.clipboard.writeText(url)
-      setShareNote('Link copied')
-      setTimeout(() => setShareNote(''), 2000)
-    } catch {
-      setShareNote('Could not copy link')
-      setTimeout(() => setShareNote(''), 2000)
-    }
+    const how = await shareLink({ title: paper?.title || 'ECZ Past Paper', text: paper?.title, url })
+    if (how === 'shared' || how === 'closed') return
+    setShareNote(how === 'copied' ? 'Link copied' : 'Could not copy link')
+    setTimeout(() => setShareNote(''), 2000)
   }, [paper, paperId])
 
   // Immersive reading mode is a CSS overlay (see PaperReaderOverlay), not the
@@ -591,7 +619,7 @@ function PaperViewer({ paperId }) {
   // utilities draw in the learner look instead of the old cream palette.
   if (loading || loadError || notFound || !paper) {
     return (
-      <div className="papers-proto zs-paper min-h-screen theme-bg">
+      <div className="papers-proto zs-paper safe-top min-h-screen theme-bg">
         {!loading && !loadError && <SeoHelmet title="Paper not found" noIndex />}
         <div className="max-w-4xl mx-auto px-4 py-3">
           <PaperTopRow back={back} />
@@ -599,9 +627,9 @@ function PaperViewer({ paperId }) {
             <LearnerLoading className="pt-5" label="Opening the paper…" onRetry={() => setLoadAttempt((n) => n + 1)} />
           ) : (
             <div className="zs-paper-gone">
-              <h1>{loadError ? "Couldn't load this paper" : 'Paper not found'}</h1>
+              <h1>{noCopy ? NOT_ON_PHONE : loadError ? "Couldn't load this paper" : 'Paper not found'}</h1>
               <p>
-                {loadError
+                {noCopy ? OPEN_ONLINE : loadError
                   ? 'Check your connection and try again. If it still does not open, it may have been taken down.'
                   : 'This past paper may have been moved or taken down.'}
               </p>
@@ -712,7 +740,7 @@ function PaperViewer({ paperId }) {
 
       {/* Only the way out stays on screen. The tools below scroll away, so a
           paper has the whole of a small phone to itself. */}
-      <div className="sticky top-0 z-20 zs-paper-bar">
+      <div className="safe-top sticky top-0 z-20 zs-paper-bar">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 py-1.5">
           <PaperTopRow back={back} />
         </div>
@@ -811,22 +839,22 @@ function PaperViewer({ paperId }) {
         {downloadError && (
           <p role="alert" className="text-sm font-bold text-[var(--danger-fg)] mb-3">
             {downloadError}
-            {downloadFallbackUrl && (
-              <>
-                {' '}
-                <a
-                  href={downloadFallbackUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline theme-accent-text"
-                >
-                  Open it in a new tab
-                </a>
-                {' '}instead.
-              </>
+            {downloadError === PHONE_FULL && (
+              <> <Link to={DOWNLOADS_PATH} className="underline theme-accent-text">See your downloads</Link></>
             )}
           </p>
         )}
+
+        <ConfirmDialog
+          open={askRemove}
+          title="Remove this from your phone?"
+          message="You will need the internet to save it again."
+          confirmLabel="Remove"
+          cancelLabel="Keep it"
+          emphasis="cancel"
+          onConfirm={removeSaved}
+          onCancel={() => setAskRemove(false)}
+        />
 
         {/* Three-pane on desktop: viewer ~70% + right rail */}
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 lg:items-start">
@@ -889,7 +917,15 @@ function PaperViewer({ paperId }) {
                   </div>
                 )}
 
-                {previewSource?.kind === 'pdf' && (
+                {noCopy && previewSource && (
+                  <div className="theme-card border theme-border rounded-radius-md flex flex-col items-center justify-center gap-3 text-center px-4 py-10" role="status">
+                    <p className="theme-text font-black text-base">{NOT_ON_PHONE}</p>
+                    <p className="theme-text-muted text-sm max-w-sm">{OPEN_ONLINE}</p>
+                    <Link to={DOWNLOADS_PATH} className="lhx-btn lhx-btn-second">See what is saved</Link>
+                  </div>
+                )}
+
+                {previewSource?.kind === 'pdf' && !noCopy && (
                   paperUrlError ? (
                     <div className="theme-card border theme-border rounded-radius-md h-[70vh] flex flex-col items-center justify-center gap-3 text-center px-4">
                       <div className="text-4xl">⚠️</div>
@@ -906,7 +942,12 @@ function PaperViewer({ paperId }) {
                   ) : paperUrlLoading || !paperUrl ? (
                     <div className="theme-card border theme-border rounded-radius-md h-[70vh] flex flex-col items-center justify-center gap-3 theme-text-muted text-sm">
                       <span className="block w-40 h-56 rounded-2xl lhx-skel" aria-hidden="true" />
-                      <span className="font-bold">Preparing your paper…</span>
+                      <span className="font-bold" role="status">{slow ? 'Your internet is slow. Still trying…' : 'Preparing your paper…'}</span>
+                      {slow && (
+                        <button type="button" onClick={() => setPaperUrlAttempt((n) => n + 1)} className="lhx-btn lhx-btn-second">
+                          Try again
+                        </button>
+                      )}
                     </div>
                   ) : (
                       <FullBleed>
@@ -922,7 +963,7 @@ function PaperViewer({ paperId }) {
                   )
                 )}
 
-                {previewSource?.kind === 'images' && (
+                {previewSource?.kind === 'images' && !noCopy && (
                   <FullBleed>
                     <PageImageList
                       pages={validImagePages}

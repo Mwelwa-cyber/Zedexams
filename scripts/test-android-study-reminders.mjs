@@ -43,7 +43,9 @@ const scheduler = read(`${JAVA}/StudyReminderScheduler.java`)
 const receiver = read(`${JAVA}/StudyReminderReceiver.java`)
 const restore = read(`${JAVA}/StudyReminderRestoreReceiver.java`)
 const plugin = read(`${JAVA}/StudyRemindersPlugin.java`)
+const focus = read(`${JAVA}/StudyReminderFocus.java`)
 const bridge = read('src/features/studyTimetable/lib/phoneRing.js')
+const phone = read('src/services/notifications/phoneNotifications.js')
 
 // Wiring
 check(/registerPlugin\(StudyRemindersPlugin\.class\)/.test(main), 'MainActivity registers StudyRemindersPlugin')
@@ -80,8 +82,13 @@ check(/<vector/.test(read('android/app/src/main/res/drawable/ic_stat_study_remin
 // How it rings
 check(/FLAG_INSISTENT/.test(scheduler), 'the reminder keeps ringing until tapped (FLAG_INSISTENT)')
 check(/setTimeoutAfter\(RING_TIMEOUT_MS\)/.test(scheduler), 'a reminder left alone stops after RING_TIMEOUT_MS')
-check(/SDK_INT >= Build\.VERSION_CODES\.O \|\| scheduleStop\(app, index\)\) \{\s+notification\.flags \|= Notification\.FLAG_INSISTENT/.test(scheduler)
+check(/!onScreen && \(Build\.VERSION\.SDK_INT >= Build\.VERSION_CODES\.O \|\| scheduleStop\(app, index\)\)\) \{\s+notification\.flags \|= Notification\.FLAG_INSISTENT/.test(scheduler)
   && /ACTION_STOP\.equals\(intent\.getAction\(\)\)/.test(receiver), 'on Android 7 an alarm stops it, or it does not keep ringing')
+check(/boolean onScreen = StudyRemindersPlugin\.isOnScreen\(\)/.test(scheduler)
+  && /handleOnResume\(\) \{[^}]*onScreen = true/.test(plugin) && /handleOnPause\(\) \{[^}]*onScreen = false/.test(plugin),
+'it rings only once while ZedExams is on screen')
+check(/addAction\(new Notification\.Action\.Builder\([\s\S]{0,160}"Stop", stopIntent\(app, index\)\)/.test(scheduler),
+  'it has a Stop button that ends the ring without opening the app')
 check(/IMPORTANCE_HIGH/.test(scheduler), 'its channel is high importance')
 check(/USAGE_NOTIFICATION_EVENT/.test(scheduler) && !/USAGE_ALARM/.test(scheduler),
   'it rings on the notification stream, not the alarm stream, so silent mode and Do Not Disturb still apply')
@@ -90,7 +97,31 @@ check(/canScheduleExactAlarms\(\)/.test(scheduler) && /setExactAndAllowWhileIdle
   && /setAndAllowWhileIdle/.test(scheduler), 'exact when allowed, otherwise inexact')
 check(/TimeZone\.getTimeZone\("Africa\/Lusaka"\)/.test(scheduler), 'times are Zambian time, like the website')
 check(/PendingIntent\.FLAG_IMMUTABLE/.test(scheduler), 'PendingIntents are immutable')
-check(/isSafePath/.test(plugin) && /\^\/\[a-z0-9\]/.test(plugin), 'a tap only opens a plain in-app path')
+check(/if \(!StudyReminderScheduler\.isSafeLink\(path\)\) return;/.test(plugin)
+  && /if \(isSafeLink\(path\)\) open\.putExtra\(EXTRA_PATH, path\)/.test(scheduler), 'a tap only opens a checked in-app page')
+const safeLink = new RegExp((scheduler.match(/SAFE_LINK =\s+Pattern\.compile\("(.+)"\)/) || [])[1]?.replaceAll('\\\\', '\\') || 'none')
+for (const good of ['/subjects/mathematics', '/focus', '/study-topic?subject=mathematics&topic=ratio-and-proportion']) {
+  check(safeLink.test(good), `a reminder may open ${good}`)
+}
+for (const bad of ['https://evil.example', '/x?next=https://evil.example', '/subjects/a b', 'javascript:alert(1)', '']) {
+  check(!safeLink.test(bad), `a reminder may not open "${bad}"`)
+}
+check(/putExtra\(EXTRA_OWNER, owner\)/.test(scheduler) && /data\.put\("owner", owner\)/.test(plugin)
+  && /setReminders\(\{ reminders: list, owner \}\)/.test(bridge), 'a reminder says whose it is (a shared phone)')
+
+// The Focus room's alarm: one alarm, rung once, by the same receiver.
+for (const method of ['setFocusAlarm', 'clearFocusAlarm', 'getStatus', 'requestNotifications', 'openNotificationSettings', 'openOnTimeSettings']) {
+  check(plugin.includes(`public void ${method}(PluginCall call)`) && phone.includes(`.${method}(`), `${method} exists on both sides`)
+}
+check(/ACTION_FOCUS\.equals\(intent\.getAction\(\)\)/.test(receiver) && /if \(StudyRemindersPlugin\.isOnScreen\(\)\) return;/.test(focus),
+  'the Focus room alarm goes through the receiver, and is silent while the page can sound its own cue')
+check(focus !== '' && !/notification\.flags|\.flags \|=/.test(focus) && /setSmallIcon\(R\.drawable\.ic_stat_study_reminder\)/.test(focus),
+  'it rings once, with the white status-bar icon')
+check(!/call\.getDouble\(/.test(plugin), 'its time is read as a long (getDouble answers the default for a time in ms)')
+
+// The channel server pushes arrive on.
+check(/PUSH_CHANNEL_ID = "zx_push_v1"/.test(scheduler) && /ensurePushChannel\(getContext\(\)\)/.test(plugin)
+  && /ensurePushChannel\(/.test(restore), 'the push channel exists from the first start, and after an update')
 
 const sound = 'android/app/src/main/res/raw/zx_study_ring.ogg'
 check(existsSync(join(root, sound)), 'the ring sound file exists in res/raw')

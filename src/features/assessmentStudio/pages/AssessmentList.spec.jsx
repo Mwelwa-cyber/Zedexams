@@ -42,6 +42,7 @@ const paginated = vi.hoisted(() => ({
   hasNextPage: false,
   error: null,
   loadNextPage: vi.fn(),
+  refresh: vi.fn(),
   removeItem: vi.fn(),
 }))
 vi.mock('../../../hooks/usePaginatedQuery', () => ({ usePaginatedQuery: () => paginated }))
@@ -168,6 +169,18 @@ describe('AssessmentList — deletion flow', () => {
     // Persisted tombstone → survives a refresh and blocks any editor autosave.
     expect(isAssessmentDeleted('a1')).toBe(true)
     expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it('a list that could not be read says so, never that there are no papers', () => {
+    paginated.items = []
+    paginated.error = new Error('No connection to the server.')
+    try {
+      renderList()
+      expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t load your papers')
+      expect(screen.queryByText(/yet$/)).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+      expect(paginated.refresh).toHaveBeenCalled()
+    } finally { paginated.error = null }
   })
 
   it('a failed delete keeps the row, lifts the tombstone, and shows an error', async () => {

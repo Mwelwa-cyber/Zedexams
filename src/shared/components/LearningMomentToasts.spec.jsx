@@ -26,10 +26,11 @@ describe('LearningMomentToasts', () => {
   })
 
   it('records a marked past-paper exam, one published before it mounted too', async () => {
-    publishPaperExamMarked({ uid: 'u1', attemptId: 'a1', percentage: 64 })
+    const day = new Date('2026-12-20T10:00:00Z') // handed in later: it counts on its own day
+    publishPaperExamMarked({ uid: 'u1', attemptId: 'a1', percentage: 64, at: day.getTime() })
     mount()
     await waitFor(() => expect(recordLearning).toHaveBeenCalledTimes(1))
-    expect(recordLearning).toHaveBeenCalledWith({ kind: 'paper', id: 'a1', percentage: 64, uid: 'u1' })
+    expect(recordLearning).toHaveBeenCalledWith({ kind: 'paper', id: 'a1', percentage: 64, uid: 'u1', now: day })
     act(() => { publishPaperExamMarked({ uid: 'u1' }) }) // no attempt: ignored
     expect(recordLearning).toHaveBeenCalledTimes(1)
   })

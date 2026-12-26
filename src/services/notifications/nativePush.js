@@ -28,15 +28,9 @@ import { arrayUnion, doc, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { db } from '../../firebase/config'
 import { nativePlugin } from '../../utils/runtime'
 import { capture } from '../../utils/analytics'
-import { releasePushToken, rememberPushToken, settlePushToken } from './pushDeviceToken'
+import { phoneNotificationState } from './phoneNotifications'
+import { releasePushToken, rememberPushToken, settlePushToken, tokenOfAnother } from './pushDeviceToken'
 
-// Cache of the last-known native permission, mapped to the web tri-state that
-// the shared UI (PushPermissionPrompt, settings panels) reads synchronously via
-// fcm.pushPermission(). The plugin's own checkPermissions() is async, so we
-// prime this on sign-in (refreshNativeTokenIfGranted) and update it on every
-// request. 'default' until proven otherwise so a first-run user still gets the
-// opt-in prompt.
-let cachedPermission = 'default'
 // The uid whose token the tokenReceived listener should persist on rotation.
 let currentUid = null
 let listenerBound = false
@@ -45,6 +39,7 @@ function plugin() {
   return nativePlugin('FirebaseMessaging')
 }
 
+// Answers nothing: the plugin does not wait for the delete (pushDeviceToken).
 async function deleteNativeToken() {
   await plugin()?.deleteToken()
 }
@@ -52,12 +47,6 @@ async function deleteNativeToken() {
 /** True only when running native AND the messaging plugin is registered. */
 export function isNativePushSupported() {
   return Boolean(plugin())
-}
-
-/** The cached native permission as a web tri-state ('granted'|'denied'|'default'). */
-export function nativePushPermissionSync() {
-  if (!plugin()) return 'unsupported'
-  return cachedPermission
 }
 
 // Map the plugin's PermissionState ('prompt'|'prompt-with-rationale'|'granted'|
@@ -68,14 +57,39 @@ function mapPermission(receive) {
   return 'default'
 }
 
+/**
+ * The phone's answer now, as a web tri-state ('granted'|'denied'|'default'), or
+ * 'unsupported'. On Android 12 and older the plugin always says 'granted', so
+ * the phone's own setting is asked too (phoneNotifications).
+ */
+async function settledPermission(receive) {
+  const asked = mapPermission(receive)
+  if (asked === 'granted' && (await phoneNotificationState()) === 'denied') return 'denied'
+  return asked
+}
+
+export async function nativePushPermission() {
+  const p = plugin()
+  if (!p) return 'unsupported'
+  try { return await settledPermission((await p.checkPermissions())?.receive) } catch { return 'default' }
+}
+
+// With no internet Firestore keeps the write on the phone and sends it later;
+// nobody should wait for that at a switch.
+const PERSIST_WAIT_MS = 6000
+
 async function persistToken(uid, token) {
   if (!uid || !token) return null
+  // Before the write, so a sign-out that comes first still gives the token up.
+  rememberPushToken(uid, token)
   try {
-    await updateDoc(doc(db, 'users', uid), {
+    const write = updateDoc(doc(db, 'users', uid), {
       fcmTokens: arrayUnion(token),
       fcmTokensUpdatedAt: serverTimestamp(),
     })
-    rememberPushToken(uid, token)
+    let timer
+    await Promise.race([write, new Promise((resolve) => { timer = setTimeout(resolve, PERSIST_WAIT_MS) })])
+      .finally(() => clearTimeout(timer))
     // The "native push is actually working" signal — mirrors the web path in
     // fcm.js. No token value is sent, only the platform.
     capture('push_token_registered', { platform: 'native' })
@@ -89,6 +103,23 @@ async function persistToken(uid, token) {
   }
 }
 
+// The device's token for `uid`. After somebody else signed out, Android may still
+// hand out their token for a moment (or for good, with no internet): that one is
+// never filed under the next person, or they would get the last one's messages.
+const OLD_TOKEN_TRIES = 4
+const OLD_TOKEN_WAIT_MS = 1500
+async function tokenFor(p, uid) {
+  await settlePushToken(deleteNativeToken, uid)
+  const old = tokenOfAnother(uid)
+  for (let i = 0; i < OLD_TOKEN_TRIES; i += 1) {
+    if (i > 0) await new Promise((resolve) => { setTimeout(resolve, OLD_TOKEN_WAIT_MS) })
+    const token = (await p.getToken())?.token || null
+    if (token !== old) return token
+  }
+  capture('push_token_failed', { platform: 'native', reason: 'old_token' })
+  return null
+}
+
 // FCM tokens rotate; the plugin emits `tokenReceived` when that happens. Bind
 // once and re-persist against whichever uid is currently signed in.
 async function ensureTokenListener(p) {
@@ -97,16 +128,30 @@ async function ensureTokenListener(p) {
   try {
     await p.addListener('tokenReceived', (event) => {
       const token = event && event.token
-      if (currentUid && token) persistToken(currentUid, token)
+      if (currentUid && token && token !== tokenOfAnother(currentUid)) persistToken(currentUid, token)
     })
   } catch (err) {
     console.warn('[nativePush] token listener bind failed:', (err && err.message) || err)
   }
 }
 
+async function registerNativeToken(p, uid) {
+  await ensureTokenListener(p)
+  try {
+    const token = await tokenFor(p, uid)
+    // Signed out, or somebody else signed in, while we waited.
+    if (currentUid !== uid) return null
+    return await persistToken(uid, token)
+  } catch (err) {
+    console.warn('[nativePush] getToken failed:', (err && err.message) || err)
+    capture('push_token_failed', { platform: 'native', reason: 'get_token_failed' })
+    return null
+  }
+}
+
 /**
  * Prompt for the OS notification permission and, on grant, register the native
- * FCM token. Returns the resulting web-tri-state permission. Mirrors
+ * FCM token. Returns the resulting web-tri-state permission, or 'error'. Mirrors
  * fcm.requestPushPermission for the native platform.
  */
 export async function requestNativePushPermission(uid) {
@@ -120,21 +165,15 @@ export async function requestNativePushPermission(uid) {
   } catch (err) {
     console.warn('[nativePush] requestPermissions failed:', (err && err.message) || err)
   }
-  cachedPermission = mapPermission(receive)
-  if (cachedPermission === 'granted') {
-    await ensureTokenListener(p)
-    try {
-      await settlePushToken(deleteNativeToken, uid)
-      const res = await p.getToken()
-      await persistToken(uid, res && res.token)
-    } catch (err) {
-      console.warn('[nativePush] getToken failed:', (err && err.message) || err)
-      capture('push_token_failed', { platform: 'native', reason: 'get_token_failed' })
-    }
-  } else if (cachedPermission === 'denied') {
+  const permission = await settledPermission(receive)
+  if (permission === 'granted') {
+    // Allowed, but with no token there is nowhere to deliver: 'error', as on
+    // the web (fcm.requestPushPermission).
+    if (!(await registerNativeToken(p, uid))) return 'error'
+  } else if (permission === 'denied') {
     capture('push_permission_denied', { platform: 'native' })
   }
-  return cachedPermission
+  return permission
 }
 
 /**
@@ -169,21 +208,6 @@ export async function refreshNativeTokenIfGranted(uid) {
   const p = plugin()
   if (!p || !uid) return null
   currentUid = uid
-  try {
-    const res = await p.checkPermissions()
-    cachedPermission = mapPermission(res && res.receive)
-  } catch {
-    return null
-  }
-  if (cachedPermission !== 'granted') return null
-  await ensureTokenListener(p)
-  try {
-    await settlePushToken(deleteNativeToken, uid)
-    const res = await p.getToken()
-    return persistToken(uid, res && res.token)
-  } catch (err) {
-    console.warn('[nativePush] refresh getToken failed:', (err && err.message) || err)
-    capture('push_token_failed', { platform: 'native', reason: 'get_token_failed' })
-    return null
-  }
+  if ((await nativePushPermission()) !== 'granted') return null
+  return registerNativeToken(p, uid)
 }

@@ -192,6 +192,13 @@ function itemsOf(uid) {
   ok("writes in-app", r1.written === true && typeof r1.id === "string");
   ok("pushes when tokens present", r1.pushed === true);
   const items1 = itemsOf("u1");
+  const sendOk = multicastImpl;
+  let sentTag = null;
+  multicastImpl = async (msg) => { sentTag = msg.android.notification.tag; return sendOk(msg); };
+  seedUser("u1tag", { fcmTokens: ["t1"] });
+  await notify({ uid: "u1tag", category: "system", type: "admin_new_contact_message", title: "A", body: "B", tag: "child-safety-c3" });
+  ok("a push with its own tag keeps it", sentTag === "zedexams-child-safety-c3");
+  multicastImpl = sendOk;
   ok("exactly one item stored", items1.length === 1);
   ok("item carries category/type/title", items1[0].category === "learning" && items1[0].type === "quiz_assigned");
   ok("item read=false", items1[0].read === false);

@@ -19,6 +19,8 @@ import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import Skeleton from '../../../shared/components/Skeleton'
 import { useAuth } from '../../../contexts/AuthContext'
 import { MoreVertical } from '../../../shared/icons/classListIcons'
+import useBackHandler from '../../../shared/hooks/useBackHandler'
+import { useConfirmDiscard } from './registerUnsavedGuard'
 import { computeRecord } from '../../../utils/classRecordMath'
 import { markDraftKey, writeMarkDraft } from '../lib/markDraft'
 import MarkEntryGrid from './MarkEntryGrid'
@@ -150,6 +152,14 @@ export default function ClassRecordsPanel({
       toast.error(`Could not open the analysis: ${err.message || 'unexpected error'}`)
     }
   }
+
+  // The phone's Back closes what is open here, one step at a time, instead of
+  // leaving the class. Marks not saved yet are asked about first.
+  const leaveUnsaved = useConfirmDiscard()
+  useBackHandler(Boolean(analysis || openRecord), () => {
+    if (analysis) setAnalysis(null)
+    else if (leaveUnsaved()) { setOpenRecord(null); refresh() }
+  }, { web: true })
 
   const analysisView = analysis && (
     <ResultsAnalysisView

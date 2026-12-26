@@ -708,6 +708,8 @@
     inset-inline: auto 0;
     top: 0;
     bottom: 0;
+    /* As tall as the screen here: the title clears the clock in the app. */
+    padding-top: env(safe-area-inset-top, 0px);
     max-height: none;
     width: 420px;
     max-width: 92vw;

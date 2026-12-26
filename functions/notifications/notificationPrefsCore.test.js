@@ -6,6 +6,8 @@
  */
 
 const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
 const {
   normalizeServerPrefs,
   shouldWriteInApp,
@@ -13,6 +15,7 @@ const {
   isMuted,
   shouldSendPush,
   buildFcmPayload,
+  DAILY_STREAK_PUSH,
   resolveActionLink,
   defaultIconFor,
   isCriticalCategory,
@@ -153,6 +156,8 @@ function lusakaTime(hh, mm = 0) {
       payload.webpush.notification.tag === "zedexams-daily_practice");
   ok("payload android collapseKey mirrors tag",
       payload.android.collapseKey === "zedexams-daily_practice");
+  ok("payload android tag replaces the reminder already in the tray",
+      payload.android.notification.tag === "zedexams-daily_practice");
   ok("payload data tag mirrors webpush tag",
       payload.data.tag === payload.webpush.notification.tag);
   ok("collapse tag falls back to category when no type",
@@ -168,9 +173,26 @@ function lusakaTime(hh, mm = 0) {
       typeof payload.data.title === "string" && typeof payload.data.body === "string");
   ok("payload data all-string values (Admin SDK requirement)",
       Object.values(payload.data).every((v) => typeof v === "string"));
+  // A shared phone: the app drops a tap that is for another account.
+  ok("payload names its receiver, as a string", buildFcmPayload({ uid: "u1" }).data.uid === "u1");
+  ok("payload without a receiver has no uid key", !("uid" in payload.data));
   const emptyPayload = buildFcmPayload({});
   ok("payload default title without input", emptyPayload.notification.title === "ZedExams");
   ok("payload default data body is empty string not undefined", emptyPayload.data.body === "");
+
+  console.log("\nthe daily streak reminder");
+  const streak = buildFcmPayload(DAILY_STREAK_PUSH);
+  ok("streak reminder opens the Daily Quiz on the web and in the app",
+      streak.webpush.fcmOptions.link === "https://zedexams.com/daily" && streak.data.link === "https://zedexams.com/daily");
+  ok("streak reminder keeps its tag everywhere",
+      [streak.webpush.notification.tag, streak.android.notification.tag, streak.android.collapseKey, streak.data.tag]
+          .every((t) => t === "zedexams-daily_streak"));
+  ok("streak reminder calls the character Zed", /^Zed /.test(streak.notification.title));
+  // The two crons need firebase-functions to load, so their wiring is checked as text.
+  const read = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
+  ok("the streak cron sends that message", /\.\.\.buildFcmPayload\(DAILY_STREAK_PUSH\)/.test(read("../dailyReminders.js")));
+  ok("the in-app copy opens the Daily Quiz too",
+      /type: "daily_practice"[\s\S]*?url: "\/daily"/.test(read("reminderCrons.js")));
 
   console.log(`\n${passed} passed`);
 })().catch((err) => {

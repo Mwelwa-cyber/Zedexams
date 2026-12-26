@@ -29,6 +29,7 @@ import { seenOrThrow } from '../shared/utils/liveRead.js'
 import { loadUserDirectory } from './adminUserDirectory'
 import { isUnresolvedFailure, ownerDisplay, summarizeGenerationRows } from './generationsSummary'
 import { csvCell } from './csvCell.js'
+import { saveTextHere } from './saveBlob.js'
 
 // A page of the admin list. Each row is a whole document, so a phone reads few.
 export const PAGE_SIZE = 50
@@ -212,15 +213,7 @@ export function exportGenerationsCsv(rows, filename = 'zedexams-generations.csv'
   ]
 
   const csv = lines.join('\n')
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  URL.revokeObjectURL(url)
+  return saveTextHere(csv, filename)
 }
 
 export function formatDate(ts) {

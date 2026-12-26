@@ -17,7 +17,8 @@ import { visualDraftKey, canvasSignature, buildVisualDraftPayload } from '../lib
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
-import { bakeVisual, downloadBlob } from '../lib/visualCanvasRaster'
+import { bakeVisual } from '../lib/visualCanvasRaster'
+import { saveFileHere } from '../../../utils/saveBlob'
 import {
   LETTER_SEQUENCE, labelTextForVersion, assignLetters, answerKeyLines,
   buildAssessmentDiagramHandoff, defaultFollowUps, DEFAULT_DIAGRAM_INSTRUCTION,
@@ -478,7 +479,7 @@ export default function VisualCanvas({ visual, resume = null, onBack, onToast })
     setBusy('png'); setError('')
     try {
       const { blob } = await bake(version)
-      downloadBlob(blob, `${title.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'visual'}-${version}.png`)
+      await saveFileHere(blob, `${title.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'visual'}-${version}.png`)
     } catch (e) {
       setError(serverMessage(e) || 'Could not export PNG.')
     } finally {

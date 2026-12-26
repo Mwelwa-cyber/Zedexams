@@ -5,18 +5,24 @@ import {
   relativeLuminance,
   gradientLuminance,
   decideIconsDark,
+  pageStopsBelowBars,
 } from './statusBarBrightness'
 
 /**
- * Adaptive transparent status bar for the Android Capacitor shell.
+ * Adaptive transparent system bars for the Android Capacitor shell: the status
+ * bar at the top and the phone's own buttons (or gesture line) at the bottom.
  *
  * The system bars stay fully transparent (true edge-to-edge — see
  * capacitor.config.json + android styles.xml), so the page scrolls behind the
  * OS time / signal / Wi-Fi / battery icons. This module keeps those icons
- * legible by sampling the brightness of whatever content is *behind* the bar in
+ * legible by sampling the brightness of whatever content is *behind* each bar in
  * real time and flipping the OS icon appearance to dark (over light content) or
  * light (over dark content) — the behaviour you get in Google Photos / Maps /
  * YouTube.
+ *
+ * An older WebView (below 140) is the exception: there the SafeArea plugin keeps
+ * the page between the bars and the navy window shows behind them, so both bars
+ * simply take light icons (pageStopsBelowBars).
  *
  * Design constraints honoured here:
  *  • Performance — sampling is rAF-throttled, skips no-op scrolls, reads at most
@@ -55,16 +61,26 @@ const SETTLE_MS = 180
 // decision. Three columns × two rows = six cheap elementFromPoint hits.
 const SAMPLE_COLS = [0.18, 0.5, 0.82]
 const SAMPLE_ROWS = [6, 18]
+// The bottom bar is read on one row: what sits there is a flat dock or the page.
+const BOTTOM_SAMPLE_ROW = 10
 
 // Cap the ancestor walk when resolving an element's effective background so a
 // deep DOM can't make a sample expensive.
 const MAX_ANCESTOR_WALK = 12
 
 let initialized = false
-let currentIconsDark = null // last decision pushed to the OS (true = dark icons)
-let pendingIconsDark = null // decision waiting out the settle window
-let settleTimer = null
 let rafScheduled = false
+
+// For each bar: the last decision pushed to the OS (true = dark icons), the one
+// waiting out the settle window, and its timer.
+const BARS = [
+  { bar: SystemBarType.StatusBar, rows: () => SAMPLE_ROWS, current: null, pending: null, timer: null },
+  { bar: SystemBarType.NavigationBar, rows: () => [viewHeight() - BOTTOM_SAMPLE_ROW], current: null, pending: null, timer: null },
+]
+
+function viewHeight() {
+  return window.innerHeight || document.documentElement.clientHeight || 640
+}
 
 function themeIsDark() {
   if (typeof document === 'undefined') return false
@@ -107,12 +123,11 @@ function sampleAt(x, y) {
 }
 
 /**
- * Read the average brightness behind the status bar and return the icon
- * decision (true = dark icons). Falls back to the theme when nothing legible
- * shows through.
+ * Read the average brightness behind a bar and return the icon decision (true =
+ * dark icons). Falls back to the theme when nothing legible shows through.
  */
-function readIconsDark() {
-  if (typeof window === 'undefined') return !themeIsDark()
+function readIconsDark({ rows, current }) {
+  if (pageStopsBelowBars(navigator.userAgent)) return false
   const width = window.innerWidth || document.documentElement.clientWidth || 360
 
   const lums = []
@@ -120,7 +135,7 @@ function readIconsDark() {
   let overrideSum = 0
   for (const colFrac of SAMPLE_COLS) {
     const x = Math.round(width * colFrac)
-    for (const y of SAMPLE_ROWS) {
+    for (const y of rows()) {
       const { luminance, override } = sampleAt(x, y)
       if (override != null) {
         overrideVotes += 1
@@ -132,7 +147,7 @@ function readIconsDark() {
   }
 
   // An explicit override on the majority of samples wins outright — that's the
-  // author telling us what's under the bar (banner image, video, …).
+  // author telling us what's under it (banner image, video, …).
   if (overrideVotes > 0 && overrideVotes >= lums.length) {
     return overrideSum * 2 >= overrideVotes
   }
@@ -143,19 +158,12 @@ function readIconsDark() {
   }
 
   const avg = lums.reduce((sum, l) => sum + l, 0) / lums.length
-  return decideIconsDark(avg, currentIconsDark)
+  return decideIconsDark(avg, current)
 }
 
-/** Push an icon style to the OS, but only when it actually changed. */
-function commit(iconsDark) {
-  if (iconsDark === currentIconsDark) return
-  currentIconsDark = iconsDark
-  setIconStyle(iconsDark)
-}
-
-// Set ONLY the status-bar icon appearance and never a background. We use
+// Set ONLY the bars' icon appearance and never a background. We use
 // @capacitor/core's built-in SystemBars plugin (which just flips
-// WindowInsetsControllerCompat.setAppearanceLightStatusBars) rather than
+// WindowInsetsControllerCompat.setAppearanceLight…Bars) rather than
 // the legacy @capacitor/status-bar plugin: that plugin's Android class calls
 // the Window APIs Android 15 deprecated for edge-to-edge
 // (setStatusBarColor / getStatusBarColor / setSystemUiVisibility /
@@ -166,38 +174,36 @@ function commit(iconsDark) {
 // *also* paints the window decor view solid white/black — which shows
 // through the transparent (edge-to-edge) status bar and kills the
 // transparency. SafeArea stays responsible only for bridging the bar insets
-// into env(safe-area-*). Scoped to the top StatusBar so the gesture bar is
-// left alone. Light = dark icons (for a light page); Dark = light icons.
-function setIconStyle(iconsDark) {
+// into env(safe-area-*). Each bar is named, or the phone's own light or dark
+// setting keeps deciding the bottom one: dark buttons on our Night page.
+// Light = dark icons (for a light page); Dark = light icons.
+function commit(entry, iconsDark) {
+  entry.current = iconsDark
   const style = iconsDark ? SystemBarsStyle.Light : SystemBarsStyle.Dark
-  SystemBars.setStyle({ style, bar: SystemBarType.StatusBar }).catch(() => {})
+  SystemBars.setStyle({ style, bar: entry.bar }).catch(() => {})
 }
 
 /**
- * Evaluate the backdrop and, if the decision changed, hold it for the settle
- * window before committing — so transient backgrounds and scroll wobble don't
- * flip the icons. An evaluation that agrees with the live state cancels any
- * pending flip.
+ * Evaluate the backdrop of each bar and, if its decision changed, hold it for
+ * the settle window before committing — so transient backgrounds and scroll
+ * wobble don't flip the icons. An evaluation that agrees with the live state
+ * cancels any pending flip.
  */
 function evaluate() {
-  const next = readIconsDark()
-  if (next === currentIconsDark) {
-    // Backdrop matches what's on screen — drop any in-flight flip.
-    if (settleTimer) {
-      clearTimeout(settleTimer)
-      settleTimer = null
-      pendingIconsDark = null
+  for (const entry of BARS) {
+    const next = readIconsDark(entry)
+    if (next === entry.current) {
+      clearTimeout(entry.timer)
+      entry.pending = null
+    } else if (next !== entry.pending) {
+      entry.pending = next
+      clearTimeout(entry.timer)
+      entry.timer = setTimeout(() => {
+        entry.pending = null
+        commit(entry, next)
+      }, SETTLE_MS)
     }
-    return
   }
-  if (next === pendingIconsDark) return // already waiting on this exact flip
-  pendingIconsDark = next
-  if (settleTimer) clearTimeout(settleTimer)
-  settleTimer = setTimeout(() => {
-    settleTimer = null
-    pendingIconsDark = null
-    commit(next)
-  }, SETTLE_MS)
 }
 
 /** rAF-throttled scroll/resize entry point — at most one evaluation per frame. */
@@ -211,7 +217,7 @@ function scheduleEvaluate() {
 }
 
 /**
- * Start the adaptive status-bar manager. No-ops on the web and off the native
+ * Start the adaptive system-bar manager. No-ops on the web and off the native
  * platform, and is safe to call more than once.
  */
 export function initAdaptiveStatusBar() {
@@ -222,8 +228,7 @@ export function initAdaptiveStatusBar() {
 
   // First paint: commit immediately (no settle) so the icons are right before
   // the first scroll.
-  currentIconsDark = readIconsDark()
-  setIconStyle(currentIconsDark)
+  for (const entry of BARS) commit(entry, readIconsDark(entry))
 
   // Re-sample as content moves behind the bar.
   window.addEventListener('scroll', scheduleEvaluate, { passive: true })
@@ -246,9 +251,9 @@ export function initAdaptiveStatusBar() {
 // the app.
 export function __resetAdaptiveStatusBarForTest() {
   initialized = false
-  currentIconsDark = null
-  pendingIconsDark = null
-  if (settleTimer) clearTimeout(settleTimer)
-  settleTimer = null
   rafScheduled = false
+  for (const entry of BARS) {
+    clearTimeout(entry.timer)
+    Object.assign(entry, { current: null, pending: null, timer: null })
+  }
 }

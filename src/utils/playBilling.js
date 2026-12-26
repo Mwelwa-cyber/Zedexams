@@ -16,10 +16,8 @@
  *    product id (inverted from what you'd guess — documented in the .d.ts).
  *  - getPurchases({productType:'subs'}) enumerates owned purchases (the
  *    restore path); restorePurchases() is an iOS sync concept.
- *  - Rejections use generic messages: "Purchase is not purchased" covers
- *    user-cancel AND already-owned AND other failures; "Purchase is
- *    pending" covers slow payment methods. We classify accordingly and
- *    never guess cancelled-vs-owned.
+ *  - A failed purchaseProduct() keeps its reason in `err.code`, not in the
+ *    message. playBillingErrors.js reads both; screens use its answer.
  *  - autoAcknowledgePurchases:false → the backend acknowledges after
  *    verifying (unverified purchases auto-refund after 3 days, the right
  *    failure mode for money we never confirmed).
@@ -41,6 +39,7 @@ import {
   describePlayCatalogShortfall,
   playCatalogShortfallProperties,
 } from './playCatalogHealth'
+import { LOAD_MESSAGES, pickPlayResult } from './playBillingErrors'
 import { capture } from './analytics'
 
 const fns = getFunctions(app, 'us-central1')
@@ -63,6 +62,13 @@ function reportPlayCatalogShortfall(diff) {
   } catch { /* capture() already swallows its own errors; belt and braces */ }
 }
 
+/** No internet right now, as far as the phone knows. */
+const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
+
+function loadError(playReason, message) {
+  return Object.assign(new Error(message), { playReason })
+}
+
 /**
  * Fetch Play products for a list of plan ids. Products not returned by
  * Play (not yet created/activated in the Console) are omitted rather than
@@ -74,6 +80,10 @@ function reportPlayCatalogShortfall(diff) {
  * only shows the buyer an error when NOTHING comes back; a partial catalogue
  * renders as a normal, shorter plan list. See playCatalogHealth.js.
  *
+ * Rejects with `playReason` 'offline' or 'no_play' (LOAD_MESSAGES has the
+ * words). The plugin answers "Product not found" with no internet too, so no
+ * internet is not reported as a missing product.
+ *
  * @returns {Promise<Array<{planId, productId, priceString, price, title}>>}
  */
 export async function fetchPlayProducts(planIds) {
@@ -84,7 +94,8 @@ export async function fetchPlayProducts(planIds) {
 
   const billing = await NativePurchases.isBillingSupported()
   if (!billing?.isBillingSupported) {
-    throw new Error('Google Play billing is not available on this device')
+    if (isOffline()) throw loadError('offline', 'No internet')
+    throw loadError('no_play', 'Google Play billing is not available on this device')
   }
 
   // Play answers for ONE product type per query, so a mixed list (the
@@ -120,6 +131,8 @@ export async function fetchPlayProducts(planIds) {
     }
   }
 
+  if (!byProductId.size && isOffline()) throw loadError('offline', 'No internet')
+
   // Report the shortfall BEFORE building the result, so a throw while mapping
   // products can't swallow the diagnosis.
   const diff = diffPlayCatalog(wanted, byProductId.keys())
@@ -149,7 +162,7 @@ export async function fetchPlayProducts(planIds) {
 /**
  * Launch the Play purchase sheet for a plan. Resolves with the purchase
  * token the backend needs. Rejects on cancel/failure — classify with
- * classifyPurchaseError().
+ * classifyPurchaseError() (playBillingErrors.js).
  *
  * `uid` (the signed-in ZedExams uid) is stamped as the obfuscated account id
  * so Google records the purchase against this account — the server later
@@ -189,22 +202,6 @@ export async function purchasePlayProduct(planId, uid) {
     productId: transaction?.productIdentifier || entry.productId,
     purchaseToken,
   }
-}
-
-/**
- * Bucket a purchaseProduct() rejection. The plugin's Android layer rejects
- * with the same message for user-cancel, already-owned, and most launch
- * failures, so 'not-completed' is intentionally broad — the UI pairs it
- * with a "Restore purchases" action to cover the already-owned case.
- */
-export function classifyPurchaseError(err) {
-  const msg = String(err?.message || err || '')
-  if (/pending/i.test(msg)) return 'pending'
-  if (/not purchased/i.test(msg)) return 'not-completed'
-  if (/BILLING_UNAVAILABLE|FEATURE_NOT_SUPPORTED|Billing setup|BILLING_INTERRUPTED|billing is not available|billing unavailable|service unavailable|play store/i.test(msg)) {
-    return 'unavailable'
-  }
-  return 'unknown'
 }
 
 /**
@@ -249,6 +246,26 @@ export async function verifyPlayPurchases({ purchases, source, beneficiaryUid, g
     ...(guardianRequestId ? { guardianRequestId } : {}),
   })
   return res.data
+}
+
+/**
+ * "Restore my plan" / "Check my payment": ask Google Play what this Google
+ * account owns and have our server open it. Never throws. The answer is
+ * `{ kind: 'none' }` when Google Play lists nothing, `{ kind: 'failed', err }`
+ * when we could not check, else a pickPlayResult() answer.
+ */
+export async function restorePlayPlan() {
+  try {
+    const purchases = await restorePlayPurchases()
+    // With no internet Google Play can list nothing for a plan that is there.
+    if (isOffline()) return { kind: 'failed', message: LOAD_MESSAGES.offline }
+    if (!purchases.length) return { kind: 'none' }
+    const data = await verifyPlayPurchases({ purchases, source: 'restore' })
+    const answer = pickPlayResult(data?.results)
+    return answer.kind === 'unverified' ? { kind: 'failed' } : answer
+  } catch (err) {
+    return { kind: 'failed', err }
+  }
 }
 
 /**

@@ -4,7 +4,11 @@ import {
   categoriesForAudience,
   normalizeNotificationPrefs,
 } from '../../../engines/notification-engine/notificationPrefs'
-import { isPushSupported, pushPermission, requestPushPermission } from '../../../services/notifications/fcm'
+import { requestPushPermission } from '../../../services/notifications/fcm'
+import { canOpenPhoneSettings, openPhoneNotificationSettings } from '../../../services/notifications/phoneNotifications'
+import usePushStatus from '../../../hooks/usePushStatus'
+import { isNativePlatform } from '../../../utils/runtime'
+import { pushShownOn } from '../../../shared/utils/pushShown'
 import SettingsDetailShell from '../components/SettingsDetailShell'
 import ToggleRow from '../components/fields/ToggleRow'
 import { useSettingsSave } from '../lib/useSettingsSave'
@@ -32,17 +36,22 @@ export default function NotificationsPanel() {
   const { userProfile, currentUser, updateProfileFields } = useAuth()
   const source = normalizeNotificationPrefs(userProfile?.notificationPrefs)
   const [prefs, setPrefs] = useState(source)
-  const [pushState, setPushState] = useState(() => pushPermission())
+  const { supported, permission, setStatus, recheck } = usePushStatus(currentUser?.uid)
+  const native = isNativePlatform()
+  const blocked = permission === 'denied'
   const { run, saving, saved, error } = useSettingsSave()
 
   // Turning push ON is only real once the browser grants permission and an
   // FCM token registers — same flow as the learner settings page. Turning it
   // off just flips the stored pref (we can't revoke a browser grant).
   const onTogglePush = async (push) => {
-    if (push && isPushSupported() && pushPermission() !== 'granted' && currentUser?.uid) {
-      const result = await requestPushPermission(currentUser.uid)
-      setPushState(result)
-      if (result !== 'granted') return // pref stays off — nothing would arrive
+    if (push && permission !== 'granted' && currentUser?.uid) {
+      const result = await requestPushPermission(currentUser.uid).catch(() => 'error')
+      const now = await recheck()
+      if (result !== 'granted') {
+        if (result === 'error') setStatus({ ...now, permission: 'error' })
+        return // the choice stays as it was — nothing would arrive here
+      }
     }
     setPrefs((p) => ({ ...p, channels: { ...p.channels, push } }))
   }
@@ -97,16 +106,21 @@ export default function NotificationsPanel() {
         <ToggleRow
           title="Push notifications"
           hint={
-            !isPushSupported()
-              ? 'Not supported in this browser.'
-              : pushState === 'denied'
-                ? 'Blocked in your browser settings — allow notifications for zedexams.com to enable.'
-                : 'Delivered to this device even when ZedExams is closed.'
+            supported === false
+              ? `Not supported ${native ? 'on this phone' : 'in this browser'}.`
+              : blocked
+                ? (native ? 'Turned off in your phone settings.' : 'Blocked in your browser settings. Allow notifications for zedexams.com to turn this on.')
+                : permission === 'error'
+                  ? 'Could not turn this on. Check your internet and try again.'
+                  : 'Delivered to this device even when ZedExams is closed.'
           }
-          checked={prefs.channels.push}
+          checked={pushShownOn(prefs.channels.push, permission)}
           onChange={onTogglePush}
-          disabled={!prefs.master || !isPushSupported() || pushState === 'denied'}
+          disabled={!prefs.master || !supported || blocked}
         />
+        {blocked && canOpenPhoneSettings() && (
+          <button type="button" className="tset-btn tset-btn--ghost tset-btn--sm" onClick={openPhoneNotificationSettings}>Open phone settings</button>
+        )}
         <ToggleRow
           title="In-app notifications"
           hint="Shown in the bell menu while you're using ZedExams."

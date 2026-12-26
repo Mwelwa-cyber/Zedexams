@@ -39,8 +39,9 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import '../../../shared/styles/learnerTheme.css'
 import '../papersTheme.css'
 import '../zStudyPaperPage.css'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
+import { isNativePlatform } from '../../../utils/runtime'
 import {
   abandonPaperAttempt,
   getPaper,
@@ -57,6 +58,7 @@ import LearnerBackButton, { HomeButton } from '../../../shared/components/Learne
 import LearnerLoading from '../../../shared/components/LearnerLoading'
 import PaperOutline from '../components/viewer/PaperOutline'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import { sendOrQueue } from '../../../shared/utils/sendOrQueue'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { useBackTo, useGoBack } from '../../../shared/hooks/useGoBack'
 
@@ -66,7 +68,11 @@ const PdfPageStream = lazy(() => import('../../../shared/components/PdfPageStrea
 
 /** A copy saved with "Save offline" first (no network), else the live address. */
 async function paperFileUrl(paperId, path) {
-  return (await getPaperFileUrl(paperId, path)) || resolvePaperUrl(path)
+  const saved = await getPaperFileUrl(paperId, path)
+  if (saved) return saved
+  // Storage would go on trying for minutes with no internet.
+  if (navigator.onLine === false) throw new Error('not saved on this phone')
+  return resolvePaperUrl(path)
 }
 
 function fmtClock(totalSeconds) {
@@ -265,6 +271,7 @@ export default function PastPaperPractice() {
   const leaveRun = useGoBack(paperId ? `/papers/${paperId}` : '/papers')
   useBackHandler(Boolean(startedAtMs) && !done && !submitting, () => { setShowLeave(true) }, { web: true })
   const back = useBackTo(paperId ? `/papers/${paperId}` : '/papers')
+  const navigate = useNavigate()
 
   // ── Best-effort abandon on unmount before submit ───────────────
   useEffect(() => () => {
@@ -299,13 +306,14 @@ export default function PastPaperPractice() {
     setSubmitting(true)
     setSubmitError('')
     try {
-      await submitPaperAttempt({
+      // Without internet it is kept on the phone and goes by itself later.
+      await sendOrQueue(submitPaperAttempt({
         attemptId,
         elapsedSeconds: Math.max(0, elapsedSeconds),
         reflection: reflection || (auto ? '(auto-submitted at time-up)' : ''),
         paperGrade: paper?.grade ?? null,
         paperSubject: paper?.subject ?? null,
-      })
+      }), { onLateError: (err) => console.warn('[PastPaperPractice] submit refused later', err) })
       finalisedRef.current = true
       setDone(true)
     } catch (err) {
@@ -348,7 +356,7 @@ export default function PastPaperPractice() {
 
   if (loadError || !paper) {
     return (
-      <div className="papers-proto zs-paper min-h-screen theme-bg">
+      <div className="papers-proto zs-paper safe-top min-h-screen theme-bg">
         <div className="max-w-3xl mx-auto px-4 py-3">
           {topRow}
           {!loadError ? (
@@ -386,6 +394,8 @@ export default function PastPaperPractice() {
       ? {
         label: 'See the answers',
         onClick: async () => {
+          // No tabs in the Android app: the paper's own page shows its answers.
+          if (isNativePlatform()) { navigate(`/papers/${paperId}`, { replace: true, state: { showAnswers: true } }); return }
           const url = await resolvePaperUrl(paper.markSchemePath)
           if (url) window.open(url, '_blank', 'noopener,noreferrer')
         },
@@ -393,7 +403,7 @@ export default function PastPaperPractice() {
       : null
     const choices = [quiz, answers, toPaper].filter(Boolean)
     return (
-      <div className="papers-proto zs-paper min-h-screen theme-bg">
+      <div className="papers-proto zs-paper safe-top min-h-screen theme-bg">
         <SeoHelmet title="Practice complete" path={`/papers/${paperId}/practice`} noIndex />
         <div className="max-w-xl mx-auto px-4 py-3">
           {topRow}
@@ -421,10 +431,11 @@ export default function PastPaperPractice() {
       <SeoHelmet title={`${paper.title} — practice`} path={`/papers/${paperId}/practice`} noIndex />
 
       {/* Top bar — fixed so the timer + Finish are always visible while
-          the learner scrolls through the paper. */}
+          the learner scrolls through the paper, and above the app-wide
+          strips (z 46): nothing may cover Leave, the clock or Finish. */}
       <header
         ref={headerRef}
-        className="fixed top-0 inset-x-0 z-30 theme-card border-b theme-border px-3 py-1.5"
+        className="fixed top-0 inset-x-0 z-[47] theme-card border-b theme-border px-3 pb-1.5 pt-[calc(6px+env(safe-area-inset-top,0px))]"
       >
         {!startedAtMs ? topRow : (
           <>

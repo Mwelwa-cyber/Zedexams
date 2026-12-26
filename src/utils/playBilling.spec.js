@@ -1,24 +1,28 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 // The real plugin never loads in jsdom; these mocks stand in for the Play
 // Billing surface fetchPlayProducts talks to.
 const isBillingSupported = vi.fn()
 const getProducts = vi.fn()
+const getPurchases = vi.fn()
+const verify = vi.fn()
 vi.mock('@capgo/native-purchases', () => ({
   NativePurchases: {
     isBillingSupported: (...a) => isBillingSupported(...a),
     getProducts: (...a) => getProducts(...a),
+    getPurchases: (...a) => getPurchases(...a),
+    restorePurchases: () => Promise.resolve(),
   },
   PURCHASE_TYPE: { SUBS: 'subs' },
 }))
 vi.mock('../firebase/config', () => ({ default: {} }))
 vi.mock('firebase/functions', () => ({
   getFunctions: () => ({}),
-  httpsCallable: () => vi.fn(),
+  httpsCallable: () => (...a) => verify(...a),
 }))
 vi.mock('./analytics', () => ({ capture: vi.fn() }))
 
-import { fetchPlayProducts } from './playBilling'
+import { fetchPlayProducts, restorePlayPlan } from './playBilling'
 import { capture } from './analytics'
 
 // Android subs report the PRODUCT id on planIdentifier (inverted from what the
@@ -121,5 +125,61 @@ describe('fetchPlayProducts — catalogue shortfall reporting', () => {
 
     expect(getProducts).not.toHaveBeenCalled()
     expect(capture).not.toHaveBeenCalled()
+  })
+})
+
+describe('no internet', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+  afterEach(() => vi.restoreAllMocks())
+
+  it('is said as no internet, not as a phone without Google Play', async () => {
+    isBillingSupported.mockResolvedValue({ isBillingSupported: false })
+    await expect(fetchPlayProducts(['monthly'])).rejects.toMatchObject({ playReason: 'offline' })
+  })
+
+  it('is not reported as a missing product', async () => {
+    isBillingSupported.mockResolvedValue({ isBillingSupported: true })
+    // What the plugin really does for an empty answer.
+    getProducts.mockRejectedValue(new Error('Product not found'))
+    await expect(fetchPlayProducts(['monthly'])).rejects.toMatchObject({ playReason: 'offline' })
+    expect(capture).not.toHaveBeenCalled()
+  })
+})
+
+describe('restorePlayPlan', () => {
+  beforeEach(() => vi.clearAllMocks())
+  const owned = { purchases: [{ productIdentifier: 'learner_premium_monthly', purchaseToken: 't1', purchaseState: '1' }] }
+
+  it('nothing owned → none, and our server is not asked', async () => {
+    getPurchases.mockResolvedValue({ purchases: [] })
+    expect(await restorePlayPlan()).toEqual({ kind: 'none' })
+    expect(verify).not.toHaveBeenCalled()
+  })
+
+  it('opens an owned plan', async () => {
+    getPurchases.mockResolvedValue(owned)
+    verify.mockResolvedValue({ data: { results: [{ status: 'active', planId: 'monthly' }] } })
+    expect(await restorePlayPlan()).toMatchObject({ kind: 'active', result: { planId: 'monthly' } })
+  })
+
+  it('no internet is said as no internet, never as "no plan found"', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    getPurchases.mockResolvedValue({ purchases: [] })
+    expect(await restorePlayPlan()).toMatchObject({ kind: 'failed', message: expect.stringMatching(/no internet/i) })
+    online.mockRestore()
+  })
+
+  it('never throws: a Google Play or server error is "could not check", not "nothing found"', async () => {
+    getPurchases.mockRejectedValue(Object.assign(new Error('x'), { code: 'QUERY_PURCHASES_FAILED' }))
+    expect((await restorePlayPlan()).kind).toBe('failed')
+    getPurchases.mockResolvedValue(owned)
+    verify.mockRejectedValue(new Error('unavailable'))
+    expect((await restorePlayPlan()).kind).toBe('failed')
+    verify.mockResolvedValue({ data: { results: [{ status: 'error' }] } })
+    expect((await restorePlayPlan()).kind).toBe('failed')
   })
 })

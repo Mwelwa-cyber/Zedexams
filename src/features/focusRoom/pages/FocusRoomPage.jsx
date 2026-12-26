@@ -28,7 +28,6 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import ShareWithParent from '../../../shared/components/ShareWithParent'
 import { useBackTo } from '../../../shared/hooks/useGoBack.js'
-import { writeJson } from '../../../shared/utils/safeStorage'
 import { lusakaDayString } from '../../../shared/utils/lusakaWeek.js'
 import { buildStudyMessage } from '../../../shared/utils/parentShare.js'
 import { getTopics } from '../../../config/curriculum'
@@ -39,8 +38,10 @@ import {
   recentHistory, weekMinutes, minutesText, dayLabel, sessionEndText,
 } from '../lib/focusRoomCore'
 import { CUE_EVENT, newSessionId, updateTimer } from '../lib/focusTimerStore'
-import { SOUND_KEY, SESSIONS_EVENT, playNow, readSessions, readSound } from '../lib/focusEffects'
+import { SESSIONS_EVENT, playNow, readSessions, readSound, saveSound } from '../lib/focusEffects'
 import { playCue, unlockSound } from '../lib/focusSounds'
+import PhoneRingNote from '../components/PhoneRingNote'
+import { isNativePlatform } from '../../../utils/runtime.js'
 import useFocusTimer from '../hooks/useFocusTimer'
 import useTodaySlots from '../hooks/useTodaySlots'
 import { loadSlotTopics, slotPath } from '../../studyTimetable'
@@ -68,7 +69,7 @@ export default function FocusRoomPage() {
   const { data, loading } = useLearnerDashboard()
 
   const [sound, setSound] = useState(() => readSound())
-  useEffect(() => { writeJson(SOUND_KEY, sound) }, [sound])
+  useEffect(() => { saveSound(sound) }, [sound])
 
   const [sessions, setSessions] = useState(() => readSessions(uid))
   const [historyTick, setHistoryTick] = useState(0)
@@ -296,6 +297,7 @@ export default function FocusRoomPage() {
               <button type="button" className="lhx-btn lhx-btn-second" onClick={() => askOrDo('reset')}>Reset</button>
             </div>
           )}
+          {isNativePlatform() && sound.on && <PhoneRingNote />}
           <p className="zs-focus-sessions">{sessionsLine(sessions)}</p>
         </section>
 
@@ -418,7 +420,7 @@ export default function FocusRoomPage() {
           </section>
 
           <p className="zs-focus-tip zs-bg-safe">
-            Tip: put your phone face down. Study for {timer.minutes} minutes, then take a {breakMin} minute break.
+            Tip: {isNativePlatform() ? '' : 'put your phone face down. '}Study for {timer.minutes} minutes, then take a {breakMin} minute break.
           </p>
         </div>
       </div>

@@ -20,6 +20,7 @@
 import { useMemo, useState } from 'react'
 import { analyseRecord, RETEACH_THRESHOLD } from '../lib/resultsAnalysis'
 import { printResultsAnalysis } from '../lib/resultsAnalysisPrint'
+import { PRINT_WINDOW_BLOCKED, printLabel, printSavesPdf } from '../../../utils/printDocument'
 import { formatClassGrade } from '../../../shared/schemas/classRegister'
 import { useToast } from '../../../shared/components/Toast'
 import Button from '../../../shared/components/Button'
@@ -132,6 +133,7 @@ export default function ResultsAnalysisView({ record, register = {}, marks = nul
   const { userProfile, isAdmin } = useAuth()
   const toast = useToast()
   const [downloading, setDownloading] = useState(false)
+  const [printing, setPrinting] = useState(false)
   const [questionOrder, setQuestionOrder] = useState('paper')
   const [openQuestion, setOpenQuestion] = useState(null)
   const [learnerTab, setLearnerTab] = useState('help')
@@ -142,6 +144,7 @@ export default function ResultsAnalysisView({ record, register = {}, marks = nul
     marks: marks || record.marks || {},
   }), [record, marks])
 
+  const fileStem = `${safeName(register.className)}-${safeName(record.title)}-results-analysis`
   const o = analysis.overall
   const g = analysis.byGender
   const gradeLabel = register.grade ? formatClassGrade(register.grade) : ''
@@ -159,11 +162,18 @@ export default function ResultsAnalysisView({ record, register = {}, marks = nul
     : analysis.questions
   const picked = analysis.questions.find((q) => q.key === openQuestion) || null
 
-  function handlePrint() {
+  async function handlePrint() {
     // Downloads and print are for trial, Pro and Max teachers (teacherDownloads.js).
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'register' })) return
-    if (!printResultsAnalysis(analysis, meta)) {
-      toast.error('Your browser blocked the print page. Allow pop-ups for ZedExams, or use Download Word.')
+    setPrinting(printSavesPdf())
+    try {
+      await printResultsAnalysis(analysis, meta, { filename: `${fileStem}.pdf` })
+    } catch (err) {
+      toast.error(err.message === PRINT_WINDOW_BLOCKED
+        ? 'Your browser blocked the print page. Allow pop-ups for ZedExams, or use Download Word.'
+        : err.message)
+    } finally {
+      setPrinting(false)
     }
   }
 
@@ -175,7 +185,7 @@ export default function ResultsAnalysisView({ record, register = {}, marks = nul
       await downloadResultsAnalysisDocx(
         analysis,
         meta,
-        `${safeName(register.className)}-${safeName(record.title)}-results-analysis.docx`,
+        `${fileStem}.docx`,
       )
     } catch (err) {
       toast.error(`Could not make the Word file: ${err.message || 'unexpected error'}`)
@@ -208,8 +218,8 @@ export default function ResultsAnalysisView({ record, register = {}, marks = nul
           </p>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" variant="secondary" onClick={handlePrint} disabled={o.sat === 0}>Print report</Button>
-          <Button size="sm" onClick={handleDownload} loading={downloading} disabled={o.sat === 0}>Download Word</Button>
+          <Button size="sm" variant="secondary" className="max-sm:min-h-[44px]" onClick={handlePrint} loading={printing} disabled={o.sat === 0}>{printLabel('Print report')}</Button>
+          <Button size="sm" className="max-sm:min-h-[44px]" onClick={handleDownload} loading={downloading} disabled={o.sat === 0}>Download Word</Button>
         </div>
       </div>
 

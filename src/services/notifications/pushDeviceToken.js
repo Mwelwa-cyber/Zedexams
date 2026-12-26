@@ -11,6 +11,12 @@
  * the profile: there the token itself is deleted, and the server drops a dead
  * token the next time it tries to send to it. Remembering it also means a
  * visitor who never turned push on is never asked for a token here.
+ *
+ * On Android a delete is only a request: the plugin answers before it is done,
+ * and says nothing when it fails with no internet. So there the pair is
+ * forgotten only once the profile no longer holds the token, or the phone has
+ * handed out a different one (rememberPushToken); until then the next sign-in
+ * finishes the job. `deleteDeviceToken` answers true when the delete is certain.
  */
 
 import { arrayRemove, doc, updateDoc } from 'firebase/firestore'
@@ -38,20 +44,33 @@ export function rememberPushToken(uid, token) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ uid, token })) } catch { /* private mode / quota */ }
 }
 
+/** Forget the pair, unless another account has registered since. */
+function forgetPushToken({ uid, token }) {
+  const now = readRegistered()
+  if (now?.uid !== uid || now?.token !== token) return
+  try { localStorage.removeItem(STORAGE_KEY) } catch { /* private mode */ }
+}
+
+/** The token this device still has filed under somebody other than `uid`, or null. */
+export function tokenOfAnother(uid) {
+  const registered = readRegistered()
+  return registered && registered.uid !== uid ? registered.token : null
+}
+
 function within(promise, ms) {
   let timer
   const limit = new Promise((resolve) => { timer = setTimeout(resolve, ms) })
   return Promise.race([promise, limit]).finally(() => clearTimeout(timer))
 }
 
-function deleteOnce(deleteDeviceToken) {
+function deleteOnce(deleteDeviceToken, registered) {
   if (!deleting) {
     deleting = Promise.resolve()
       .then(deleteDeviceToken)
-      .then(() => { try { localStorage.removeItem(STORAGE_KEY) } catch { /* private mode */ } })
+      .then((certain) => { if (certain) forgetPushToken(registered); return true })
       // Offline, usually. The record stays, so the next sign-out or the next
       // account's registration tries again.
-      .catch((err) => { console.warn('[push] could not release this device:', err?.message || err) })
+      .catch((err) => { console.warn('[push] could not release this device:', err?.message || err); return false })
       .finally(() => { deleting = null })
   }
   return deleting
@@ -65,9 +84,12 @@ function deleteOnce(deleteDeviceToken) {
 export function releasePushToken(deleteDeviceToken, uid = null) {
   const registered = readRegistered()
   if (!registered) return Promise.resolve()
-  const work = [deleteOnce(deleteDeviceToken)]
+  const work = [deleteOnce(deleteDeviceToken, registered)]
   if (uid && uid === registered.uid) {
-    work.push(updateDoc(doc(db, 'users', uid), { fcmTokens: arrayRemove(registered.token) }))
+    work.push(
+      updateDoc(doc(db, 'users', uid), { fcmTokens: arrayRemove(registered.token) })
+        .then(() => work[0]).then((asked) => { if (asked) forgetPushToken(registered) }),
+    )
   }
   return within(Promise.allSettled(work), RELEASE_WAIT_MS).then(() => undefined)
 }
@@ -81,6 +103,6 @@ export async function settlePushToken(deleteDeviceToken, uid) {
   if (deleting) await within(deleting, SETTLE_WAIT_MS)
   const registered = readRegistered()
   if (registered && registered.uid !== uid) {
-    await within(deleteOnce(deleteDeviceToken), SETTLE_WAIT_MS)
+    await within(deleteOnce(deleteDeviceToken, registered), SETTLE_WAIT_MS)
   }
 }

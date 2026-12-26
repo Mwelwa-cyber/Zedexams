@@ -133,6 +133,7 @@ export default function AgeGateStep({ onAnswer, lockedDob = null, lockedDobSourc
   const dayRef = useRef(null)
   const monthRef = useRef(null)
   const yearRef = useRef(null)
+  const continueRef = useRef(null)
 
   const locked = Boolean(lockedDob)
 
@@ -242,6 +243,13 @@ export default function AgeGateStep({ onAnswer, lockedDob = null, lockedDobSourc
             setValue(cleaned)
             setError('')
             if (next && shouldAdvance(cleaned, max)) next.current?.focus()
+            // The last box is full. On a phone the keyboard covers the age
+            // line and Continue, so close it and show them. With a real
+            // keyboard the caret stays, so Enter still works.
+            if (!next && cleaned.length === max && window.matchMedia?.('(pointer: coarse)')?.matches) {
+              e.target.blur()
+              setTimeout(() => continueRef.current?.scrollIntoView?.({ block: 'nearest' }), 0)
+            }
           }}
           onKeyDown={(e) => {
             // Backspace out of an empty box steps back, so a correction does
@@ -472,7 +480,7 @@ export default function AgeGateStep({ onAnswer, lockedDob = null, lockedDobSourc
               >
                 message us on WhatsApp
               </a>
-              {' '}before you go on.
+              {' '}(0977 740 465) before you go on.
             </>
           ) : 'We ask so we can set up the right account for you.'}
         </p>
@@ -515,7 +523,7 @@ export default function AgeGateStep({ onAnswer, lockedDob = null, lockedDobSourc
         </p>
       )}
 
-      <button type="submit" disabled={busy || !canContinue} className={PRIMARY}>
+      <button ref={continueRef} type="submit" disabled={busy || !canContinue} className={PRIMARY}>
         {busy ? 'Just a moment…' : 'Continue'}
       </button>
 

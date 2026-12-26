@@ -9,9 +9,8 @@
  * invoiceGenerator.js, which delegates here.
  *
  * MONEY-ADJACENT: these functions decide the amounts and invoice numbers
- * a paying user reads on their receipt. Behaviour must match what
- * invoiceGenerator.js printed before the split — do not "improve"
- * formatting here without an owner decision.
+ * a paying user reads on their receipt. Do not "improve" formatting here
+ * without an owner decision.
  */
 
 const {lusakaDayString} = require("./lusakaTime");
@@ -24,6 +23,23 @@ const COMPANY_COUNTRY = "Zambia";
 
 function fmtMoney(amount, currency) {
   return `${currency} ${(Number(amount) || 0).toFixed(2)}`;
+}
+
+const PLAY_AMOUNT_TEXT = "Paid through Google Play. See your Google Play receipt.";
+
+/** Google sets and takes the price of a Play payment; we only hold our list price. */
+function paidThroughPlay(payment) {
+  return payment?.provider === "google_play";
+}
+
+/** What was paid, as the buyer may be told it. */
+function amountText(payment) {
+  return paidThroughPlay(payment) ? PLAY_AMOUNT_TEXT : fmtMoney(payment.amount, payment.currency);
+}
+
+/** The "Payment method" line of the receipt. */
+function paymentMethodText(payment) {
+  return paidThroughPlay(payment) ? "Google Play" : payment.provider || "MTN MoMo";
 }
 
 function fmtDate(d) {
@@ -119,7 +135,7 @@ function buildReceiptEmailContent({user, plan, payment, number}) {
       `Thanks for your payment. ${purchaseSentence(plan)}`,
       "",
       `Invoice: ${number}`,
-      `Amount:  ${fmtMoney(payment.amount, payment.currency)}`,
+      `Amount:  ${amountText(payment)}`,
       "",
       "Your receipt is attached as a PDF.",
       "",
@@ -128,7 +144,7 @@ function buildReceiptEmailContent({user, plan, payment, number}) {
     html: `<p>${htmlGreeting(user)}</p>
 <p>Thanks for your payment. ${purchaseSentence(plan, (s) => `<strong>${s}</strong>`)}</p>
 <p><strong>Invoice:</strong> ${number}<br />
-<strong>Amount:</strong> ${fmtMoney(payment.amount, payment.currency)}</p>
+<strong>Amount:</strong> ${amountText(payment)}</p>
 <p>Your receipt is attached as a PDF.</p>
 <p>— ZedExams</p>`,
   };
@@ -147,7 +163,7 @@ function buildResendReceiptEmailContent({user, invoice}) {
       `As requested, here's a fresh copy of your receipt.`,
       "",
       `Invoice: ${invoice.number}`,
-      `Amount:  ${fmtMoney(invoice.amount, invoice.currency)}`,
+      `Amount:  ${amountText(invoice)}`,
       "",
       "Your receipt is attached as a PDF.",
       "",
@@ -156,7 +172,7 @@ function buildResendReceiptEmailContent({user, invoice}) {
     html: `<p>${htmlGreeting(user)}</p>
 <p>As requested, here&rsquo;s a fresh copy of your receipt.</p>
 <p><strong>Invoice:</strong> ${invoice.number}<br />
-<strong>Amount:</strong> ${fmtMoney(invoice.amount, invoice.currency)}</p>
+<strong>Amount:</strong> ${amountText(invoice)}</p>
 <p>Your receipt is attached as a PDF.</p>
 <p>— ZedExams</p>`,
   };
@@ -169,6 +185,10 @@ module.exports = {
   COMPANY_EMAIL,
   COMPANY_WEBSITE,
   COMPANY_COUNTRY,
+  PLAY_AMOUNT_TEXT,
+  amountText,
+  paidThroughPlay,
+  paymentMethodText,
   fmtMoney,
   fmtDate,
   shortInvoiceNumber,

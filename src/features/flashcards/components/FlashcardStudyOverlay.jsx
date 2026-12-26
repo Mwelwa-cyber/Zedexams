@@ -55,7 +55,7 @@ export default function FlashcardStudyOverlay({
   if (!card) return null
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/90 backdrop-blur-sm flex flex-col items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-label="Study the cards" className="fixed inset-0 z-50 bg-slate-900/90 backdrop-blur-sm flex flex-col items-center justify-center p-4">
       {/* Header */}
       <div className="w-full max-w-2xl flex items-center justify-between mb-4 text-white/80 text-sm">
         <div className="flex items-center gap-3">

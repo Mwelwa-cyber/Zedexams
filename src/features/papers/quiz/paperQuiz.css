@@ -477,8 +477,9 @@
 
 /* `.pq-runner` is the backdrop and `.pq-runner-sheet` is the page of the paper
    inside it. On a phone the sheet simply fills the backdrop, so this is the
-   same single full-screen column it has always been. */
-.pq-runner { background: var(--pq-surface); position: fixed; inset: 0; display: flex; z-index: 30; }
+   same single full-screen column it has always been. It lies over the app-wide
+   strips (.app-notices, index.css), or a notice hides its Leave button. */
+.pq-runner { background: var(--pq-surface); position: fixed; inset: 0; display: flex; z-index: 47; }
 .pq-runner-sheet { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .pq-runner-top {
   padding: calc(var(--pq-safe-t) + 8px) 12px 8px; display: flex; align-items: center; gap: 8px;
@@ -970,7 +971,7 @@
 .pq-tick-scroll.is-enlarged .pq-tick-page { width: 190%; }
 .pq-tick-page.is-loading { min-height: 240px; background: #eef0f4; }
 .pq-tick-page.is-loading .pq-tick-zone { visibility: hidden; }
-.pq-tick-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: 13px; font-weight: 700; color: var(--pq-ink-2); }
+.pq-tick-loading { position: absolute; inset: 0; display: grid; place-items: center; place-content: center; gap: 10px; margin: 0; font-size: 13px; font-weight: 700; color: #4a5160; }
 .pq-tick-page img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
 .pq-tick-zone {
   position: absolute; transform: translate(-50%, -50%); aspect-ratio: 1; min-width: 12px; padding: 0;

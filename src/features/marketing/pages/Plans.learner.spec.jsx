@@ -120,12 +120,11 @@ describe('/pricing — learner plans', () => {
   })
 
   it('keeps ZMW figures off the Android build (Play policy)', () => {
-    // The learner rungs are real Play products (learner_premium_weekly /
-    // _monthly), so Play's own sheet shows the authoritative localized price.
+    // Google's own price when Google Play answers (usePlayPrices), else words.
     mockNative = true
     renderPage()
     const section = learnerSection()
-    expect(within(section).getAllByText(/Via Google Play/i).length).toBe(2)
+    expect(within(section).getAllByText('See the price in Google Play').length).toBe(2)
     expect(within(section).queryByText(String(getPlan('week').price))).not.toBeInTheDocument()
   })
 

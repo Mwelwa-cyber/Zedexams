@@ -9,6 +9,7 @@ import {
   EyeOff, Layers, Trash2, SlidersHorizontal,
   CheckCircleIcon as CheckCircle, TrophyIcon as Trophy,
 } from '../../../shared/components/icons'
+import { isNativePlatform } from '../../../utils/runtime'
 import { useNetworkStatus } from '../../../hooks/useNetworkStatus'
 import { useFirestore } from '../../../hooks/useFirestore'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
@@ -259,6 +260,7 @@ function StatusBanner({ tone = 'info', icon, title, desc, action }) {
 
 // ── compact item card ─────────────────────────────────────────────────────
 function Row({ tab, item, selected, onSelect, menuOpen, onMenu, actions, busy }) {
+  const navigate = useNavigate()
   const id = item.id || item._id || ''
   const code = tab === 'pastpapers' ? '' : parseTopicCode(item)
 
@@ -396,6 +398,8 @@ function Row({ tab, item, selected, onSelect, menuOpen, onMenu, actions, busy })
         {preview && (
           <a
             href={preview.href}
+            // The Android app has no tabs: there the page opens in place.
+            onClick={isNativePlatform() ? (e) => { e.preventDefault(); navigate(preview.href) } : undefined}
             target="_blank"
             rel="noopener noreferrer"
             className={`${btnBase} border border-[#0F1B2D]/12 bg-white text-[#4A5A6E] hover:bg-[#FBF7EF]`}
@@ -523,6 +527,13 @@ export default function ManageContent() {
   })
   const [selected, setSelected] = useState(() => new Set())
   const [openMenu, setOpenMenu] = useState(null)
+  // Escape, and so the phone's Back button, closes the row menu.
+  useEffect(() => {
+    if (!openMenu) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') setOpenMenu(null) }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [openMenu])
   const [classifyMode, setClassifyMode] = useState(false)
   const lastIndexRef = useRef(null)
 

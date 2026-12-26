@@ -270,7 +270,7 @@ export default function ClassRegisterDetail() {
       {!compact && (
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <Link to="/teacher/register" onClick={guardLink} className="theme-text-muted text-xs font-black uppercase tracking-wider hover:theme-accent-text">
+          <Link to="/teacher/register" onClick={guardLink} className="theme-text-muted text-xs font-black uppercase tracking-wider hover:theme-accent-text max-sm:min-h-[44px] max-sm:inline-flex max-sm:items-center">
             ← Class List
           </Link>
           <h1 className="theme-text font-display font-black text-2xl sm:text-3xl mt-1 truncate">{reg.className}</h1>
@@ -283,28 +283,28 @@ export default function ClassRegisterDetail() {
         </div>
         <div className="flex items-center gap-2">
           <Link to={`/teacher/register/${classId}/edit`} onClick={guardLink}
-            className="text-sm font-black theme-text-muted hover:theme-accent-text px-3 py-1.5">
+            className="text-sm font-black theme-text-muted hover:theme-accent-text px-3 py-1.5 max-sm:min-h-[44px] max-sm:inline-flex max-sm:items-center">
             Edit
           </Link>
           {nextGrade && (
             <button type="button" onClick={openMoveUp}
-              className="text-sm font-black theme-accent-text px-3 py-1.5">
+              className="text-sm font-black theme-accent-text px-3 py-1.5 max-sm:min-h-[44px] max-sm:inline-flex max-sm:items-center">
               Move class up ▸
             </button>
           )}
           {archived ? (
             <button type="button" onClick={handleRestore}
-              className="text-sm font-black theme-accent-text px-3 py-1.5">
+              className="text-sm font-black theme-accent-text px-3 py-1.5 max-sm:min-h-[44px] max-sm:inline-flex max-sm:items-center">
               Restore
             </button>
           ) : (
             <button type="button" onClick={openArchive}
-              className="text-sm font-black theme-text-muted hover:text-red-500 px-3 py-1.5">
+              className="text-sm font-black theme-text-muted hover:text-red-500 px-3 py-1.5 max-sm:min-h-[44px] max-sm:inline-flex max-sm:items-center">
               Archive
             </button>
           )}
           <button type="button" onClick={openDelete}
-            className="text-sm font-black text-red-600 hover:text-red-700 px-3 py-1.5">
+            className="text-sm font-black text-red-600 hover:text-red-700 px-3 py-1.5 max-sm:min-h-[44px] max-sm:inline-flex max-sm:items-center">
             Delete
           </button>
         </div>
@@ -336,7 +336,7 @@ export default function ClassRegisterDetail() {
         <button
           type="button"
           onClick={() => { const np = nextPeriod({ term: reg.term, year: reg.year }); savePeriod(np.term, np.year) }}
-          className="theme-accent-text text-xs font-black px-2 py-1.5"
+          className="theme-accent-text text-xs font-black px-2 py-1.5 max-sm:min-h-[44px]"
         >
           Advance to next term ▸
         </button>

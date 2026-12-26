@@ -10,7 +10,7 @@
  * Firestore.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
@@ -304,6 +304,25 @@ describe('ClassListWorkspace — on a phone', () => {
 
     await user.click(screen.getByRole('button', { name: 'Add learner' }))
     expect(screen.getByRole('dialog', { name: 'learner form' })).toHaveTextContent('add:new')
+  })
+
+  it('brings Add learner back at the bottom once the filters are above the screen', () => {
+    let seen
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback, options) { seen = { callback, options } }
+      observe() {}
+      disconnect() {}
+    })
+    try {
+      renderList()
+      expect(document.querySelector('.cl-addbar')).toBeNull()
+      act(() => seen.callback([{ isIntersecting: false }]))
+      expect(document.querySelector('.cl-addbar')).not.toBeNull()
+      // Below the screen is not "gone": only above it is.
+      expect(seen.options.rootMargin).toMatch(/^0px 0px \d{6,}px/)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('has the quick filters in a row of their own', async () => {
