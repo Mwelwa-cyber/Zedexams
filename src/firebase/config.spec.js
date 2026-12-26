@@ -65,7 +65,8 @@ vi.mock('firebase/auth', () => ({
 vi.mock('firebase/firestore', () => ({
   initializeFirestore: vi.fn(() => ({ __db: true })),
   persistentLocalCache: vi.fn(() => ({})),
-  persistentMultipleTabManager: vi.fn(() => ({})),
+  persistentMultipleTabManager: vi.fn(() => ({ kind: 'many tabs' })),
+  persistentSingleTabManager: vi.fn(() => ({ kind: 'one tab' })),
 }))
 vi.mock('firebase/messaging', () => ({ getMessaging: vi.fn(() => ({})) }))
 vi.mock('firebase/performance', () => ({ getPerformance: vi.fn(() => ({})) }))
@@ -304,6 +305,12 @@ describe('App Check init is not deferred for a device holding a session', () => 
     vi.unstubAllEnvs()
     delete window.requestIdleCallback
     localStorage.clear()
+  })
+
+  it('keeps sharing the saved copy between browser tabs on the website', async () => {
+    await import('./config.js')
+    const { persistentLocalCache } = await import('firebase/firestore')
+    expect(persistentLocalCache).toHaveBeenLastCalledWith(expect.objectContaining({ tabManager: { kind: 'many tabs' } }))
   })
 
   it('runs init at module load when the session hint is present', async () => {

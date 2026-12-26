@@ -39,7 +39,10 @@ import java.util.regex.Pattern;
  *
  * TAPS open MainActivity with an in-app path in EXTRA_ROUTE; StudyWidgetPlugin
  * hands it to the web app (src/app/StudyWidgetLink.jsx), which navigates. Only
- * plain paths are ever put in or followed (safeRoute).
+ * pages of the app are ever put in or followed (safeRoute).
+ *
+ * Without a snapshot the words are "Open ZedExams…", not "Sign in": that is a
+ * signed-out phone, but also a widget added before Home was opened once.
  *
  * Plain RemoteViews and platform classes only, so no new dependency.
  */
@@ -55,7 +58,7 @@ final class StudyWidgets {
     static final int REMINDER = 2;
 
     private static final TimeZone LUSAKA = TimeZone.getTimeZone("Africa/Lusaka");
-    private static final Pattern ROUTE = Pattern.compile("^/[A-Za-z0-9/_-]{0,120}$");
+    private static final Pattern ROUTE = Pattern.compile("^/[A-Za-z0-9/_-]{0,120}(\\?[A-Za-z0-9=&%+._~*-]{1,240})?$");
     private static final String HOME = "/dashboard";
     private static final String[] DAY_SHORT = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
     private static final long DAY_MS = 24L * 60 * 60 * 1000;
@@ -221,8 +224,8 @@ final class StudyWidgets {
         if (!s.signedIn) {
             v.setViewVisibility(R.id.zw_streak, View.GONE);
             v.setTextViewText(R.id.zw_sub, "Your streak shows here");
-            v.setTextViewText(R.id.zw_title, "Sign in to see your plan");
-            v.setTextViewText(R.id.zw_button, "Sign in");
+            v.setTextViewText(R.id.zw_title, "Open ZedExams to see your plan");
+            v.setTextViewText(R.id.zw_button, "Open");
             v.setOnClickPendingIntent(R.id.zw_button, open(context, HOME, 2));
             v.setViewVisibility(R.id.zw_footer, View.GONE);
             return v;
@@ -255,7 +258,7 @@ final class StudyWidgets {
                 v.setTextViewText(R.id.zw_title, detail.isEmpty() ? title : detail);
                 v.setTextViewText(R.id.zw_button, "Continue");
             }
-            v.setOnClickPendingIntent(R.id.zw_button, open(context, s.next.optString("to", HOME), 2));
+            v.setOnClickPendingIntent(R.id.zw_button, open(context, planRoute(s.next), 2));
         }
 
         v.setViewVisibility(R.id.zw_footer, View.VISIBLE);
@@ -281,8 +284,8 @@ final class StudyWidgets {
 
         if (!s.signedIn) {
             v.setViewVisibility(R.id.zws_streak, View.GONE);
-            v.setTextViewText(R.id.zws_next, "Sign in to see your plan");
-            v.setTextViewText(R.id.zws_button, "Sign in");
+            v.setTextViewText(R.id.zws_next, "Open ZedExams to see your plan");
+            v.setTextViewText(R.id.zws_button, "Open");
             v.setOnClickPendingIntent(R.id.zws_button, open(context, HOME, 12));
             return v;
         }
@@ -303,7 +306,7 @@ final class StudyWidgets {
         } else {
             v.setTextViewText(R.id.zws_next, "Next: " + shortName(s.next));
             v.setTextViewText(R.id.zws_button, s.streak == 0 && s.done == 0 ? "Start" : "Continue");
-            v.setOnClickPendingIntent(R.id.zws_button, open(context, s.next.optString("to", HOME), 12));
+            v.setOnClickPendingIntent(R.id.zws_button, open(context, planRoute(s.next), 12));
         }
         return v;
     }
@@ -312,7 +315,7 @@ final class StudyWidgets {
         RemoteViews v = new RemoteViews(context.getPackageName(), R.layout.zed_widget_reminder);
         if (!s.signedIn) {
             v.setTextViewText(R.id.zwr_label, "My timetable");
-            v.setTextViewText(R.id.zwr_text, "Sign in to see your study times");
+            v.setTextViewText(R.id.zwr_text, "Open ZedExams to see your study times");
             v.setOnClickPendingIntent(R.id.zwr_root, open(context, HOME, 21));
             return v;
         }
@@ -337,6 +340,14 @@ final class StudyWidgets {
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────
+
+    /**
+     * Where a plan row goes: `link` names the topic, `to` is the plain page it
+     * is on (all an app before `link` could open).
+     */
+    private static String planRoute(JSONObject row) {
+        return row.optString("link", row.optString("to", HOME));
+    }
 
     static String safeRoute(String route) {
         if (route == null || !ROUTE.matcher(route).matches() || route.contains("//")) return HOME;

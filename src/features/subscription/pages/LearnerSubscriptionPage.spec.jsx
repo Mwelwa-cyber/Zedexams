@@ -36,7 +36,7 @@ beforeEach(() => {
 describe('planWhenLine', () => {
   it('says when an active plan ends, and what a free or ended plan means', () => {
     expect(planWhenLine({ hasAccess: true, status: SUB_STATUS.TRIAL, expiryLabel: '21 December 2026', daysLeft: 1 }))
-      .toBe('Ends 21 December 2026 · 1 day left')
+      .toBe('Ends on 21 December 2026 · 1 day left')
     expect(planWhenLine({ hasAccess: false, status: SUB_STATUS.FREE })).toBe('You are on the free plan')
     expect(planWhenLine({ hasAccess: false, status: SUB_STATUS.EXPIRED })).toMatch(/ended/)
   })

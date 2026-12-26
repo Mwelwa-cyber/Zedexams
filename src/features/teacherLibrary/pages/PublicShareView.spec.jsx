@@ -15,6 +15,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
+import { Capacitor } from '@capacitor/core'
 import PublicShareView from './PublicShareView'
 
 // ── Firebase ──────────────────────────────────────────────────────────────────
@@ -144,6 +145,17 @@ describe('PublicShareView — [18] answer gating and no raw JSON dump', () => {
     expect(screen.queryByText(ASSESSMENT_SECRET)).not.toBeInTheDocument()
     // No raw JSON dump
     expect(document.querySelector('pre')).toBeNull()
+  })
+
+  it('forwards the website address, never the app’s own', async () => {
+    _shareDocData = { tool: 'lesson_plan', title: 'Fractions', plan: { header: {} } }
+    const app = vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true)
+    try {
+      renderShare()
+      await waitForReady()
+      const link = screen.getByRole('link', { name: /Forward on WhatsApp/ })
+      expect(decodeURIComponent(link.href)).toContain('https://zedexams.com/share/tok1')
+    } finally { app.mockRestore() }
   })
 
   it('renders exam_paper with showAnswers=false', async () => {

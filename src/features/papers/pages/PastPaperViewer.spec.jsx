@@ -208,6 +208,21 @@ describe('PastPaperViewer — PDF preview resolve failure', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 
+  it('says the paper is not saved when there is no internet, and opens it when the internet is back', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    mockGetPaper.mockResolvedValue(pdfPaper())
+    vi.mocked(resolvePaperUrl).mockClear()
+    vi.mocked(resolvePaperUrl).mockResolvedValue('https://cdn.test/paper.pdf')
+    renderViewer()
+    expect(await screen.findByText('This paper is not saved on this phone')).toBeInTheDocument()
+    expect(resolvePaperUrl).not.toHaveBeenCalled()
+    online.mockReturnValue(true)
+    fireEvent(window, new Event('online'))
+    await waitFor(() => expect(screen.queryByText('This paper is not saved on this phone')).toBeNull())
+    expect(resolvePaperUrl).toHaveBeenCalled()
+    online.mockRestore()
+  })
+
   it('retries the resolve when "Try again" is pressed and recovers', async () => {
     mockGetPaper.mockResolvedValue(pdfPaper())
     vi.mocked(resolvePaperUrl).mockRejectedValueOnce(new Error('storage/unauthorized'))

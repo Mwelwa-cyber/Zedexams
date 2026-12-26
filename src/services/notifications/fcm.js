@@ -23,7 +23,7 @@ import { isNativePlatform } from '../../utils/runtime'
 import { capture } from '../../utils/analytics'
 import {
   isNativePushSupported,
-  nativePushPermissionSync,
+  nativePushPermission,
   requestNativePushPermission,
   refreshNativeTokenIfGranted,
   clearNativePushUser,
@@ -40,6 +40,7 @@ let warnedNoVapid = false
 async function deleteWebToken() {
   const m = await messaging
   if (m) await deleteToken(m)
+  return true // the browser answers once the token is really gone
 }
 
 /**
@@ -58,11 +59,11 @@ export async function isPushSupported() {
 /**
  * Current permission state — extends the Notification API's tri-state
  * with 'unsupported' so callers can distinguish "the user can choose"
- * from "the platform won't even let us ask". On native this reads the cached
- * plugin permission (primed on sign-in by refreshTokenIfGranted).
+ * from "the platform won't even let us ask". On native it asks
+ * the phone, whose settings can change while the app is open.
  */
 export async function pushPermission() {
-  if (isNativePlatform()) return nativePushPermissionSync()
+  if (isNativePlatform()) return nativePushPermission()
   if (!(await isPushSupported())) return 'unsupported'
   return Notification.permission // 'default' | 'granted' | 'denied'
 }

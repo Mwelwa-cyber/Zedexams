@@ -234,6 +234,14 @@ export default function TakeQuizPage() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [textSize, setTextSize] = useState(0)
   const [sizeOpen, setSizeOpen] = useState(false)
+  // Escape closes the little text size menu, which is also how the phone's
+  // Back closes it (backHandlerCore).
+  useEffect(() => {
+    if (!sizeOpen) return undefined
+    const onKey = (event) => { if (event.key === 'Escape') setSizeOpen(false) }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [sizeOpen])
   const topRef = useRef(null)
 
   useEffect(() => {
@@ -597,6 +605,7 @@ export default function TakeQuizPage() {
               <button
                 type="button"
                 className={`zs-tq-aa ${sizeOpen || textSize ? 'is-on' : ''}`}
+                aria-haspopup="true"
                 aria-expanded={sizeOpen}
                 aria-label={`Text size: ${TEXT_SIZES[textSize].label}`}
                 onClick={() => setSizeOpen((o) => !o)}

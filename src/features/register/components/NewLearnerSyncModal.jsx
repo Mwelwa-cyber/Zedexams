@@ -7,11 +7,12 @@
  * as zero until entered) and stats recompute.
  */
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { reconcileNewLearner } from '../../../utils/classRecords'
 import { newLearnerScope } from '../lib/registerPeriod'
 import { useToast } from '../../../shared/components/Toast'
 import Button from '../../../shared/components/Button'
+import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
 
 export default function NewLearnerSyncModal({ register, learner, records, onClose, onDone }) {
   const toast = useToast()
@@ -19,6 +20,9 @@ export default function NewLearnerSyncModal({ register, learner, records, onClos
   const [recordId, setRecordId] = useState(records[0]?.id || '')
   const [busy, setBusy] = useState(false)
   const [target] = useState(() => newLearnerScope(register))
+
+  const panelRef = useRef(null)
+  useStudioDialog(panelRef, { open: true, onEscape: () => { if (!busy) onClose() } })
 
   async function handleConfirm() {
     setBusy(true)
@@ -48,8 +52,8 @@ export default function NewLearnerSyncModal({ register, learner, records, onClos
   const radio = 'flex items-start gap-2 p-3 rounded-radius-md border theme-border cursor-pointer'
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4" role="dialog" aria-modal="true">
-      <div className="theme-card border theme-border rounded-t-2xl sm:rounded-radius-md w-full sm:max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4" ref={panelRef} role="dialog" aria-modal="true" aria-label="Add the learner to existing records" tabIndex={-1}>
+      <div className="sheet-safe theme-card border theme-border rounded-t-2xl sm:rounded-radius-md w-full sm:max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-4">
         <div>
           <h2 className="theme-text font-display font-black text-lg">Add {learner.fullName} to existing records?</h2>
           <p className="theme-text-muted text-sm mt-1">

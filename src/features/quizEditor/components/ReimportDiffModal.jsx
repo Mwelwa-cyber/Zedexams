@@ -141,7 +141,7 @@ export default function ReimportDiffModal({
           )}
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-slate-200 px-5 py-3 sm:flex-row sm:items-center sm:justify-end">
+        <div className="sheet-safe flex flex-col gap-2 border-t border-slate-200 px-5 py-3 sm:flex-row sm:items-center sm:justify-end">
           <button
             type="button"
             onClick={onCancel}

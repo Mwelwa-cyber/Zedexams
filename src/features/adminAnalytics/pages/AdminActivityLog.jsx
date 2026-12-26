@@ -13,6 +13,7 @@ import { AUDIT_FILTERS, auditParts, auditPerson } from '../../../shared/utils/au
 import { seenOrThrow } from '../../../shared/utils/liveRead'
 import { loadUserDirectory } from '../../../utils/adminUserDirectory'
 import { csvCell } from '../../../utils/csvCell'
+import { saveTextHere } from '../../../utils/saveBlob'
 
 const PAGE = 50
 
@@ -42,13 +43,7 @@ function downloadCSV(rows, names) {
       ].map(csvCell).join(',')
     }),
   ].join('\n')
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'zedexams-activity.csv'
-  a.click()
-  URL.revokeObjectURL(url)
+  return saveTextHere(csv, 'zedexams-activity.csv')
 }
 
 export default function AdminActivityLog() {

@@ -18,7 +18,8 @@ const SETTING = {
   aiMonthlyBudgetUsd: 'the monthly AI budget',
   aiCostAlertsEnabled: 'AI cost alerts',
   androidLatestBuild: 'the Android version number',
-  androidApkUrl: 'the Android download link',
+  androidMinBuild: 'the oldest app version still allowed',
+  androidApkUrl: 'the Google Play link',
   androidUpdateMessage: 'the Android update message',
   'featureFlags.universalDrafts': 'studio drafts',
 }

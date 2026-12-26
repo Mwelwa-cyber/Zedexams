@@ -13,9 +13,9 @@ vi.mock('html2canvas', () => ({ default: vi.fn(async () => {
   probe.rule = document.querySelector('style[data-pdf-baseline]')?.textContent || ''
   throw new Error('render failed')
 }) }))
-vi.mock('jspdf', () => ({ jsPDF: vi.fn() }))
+vi.mock('jspdf', () => ({ jsPDF: function JsPdf() { this.internal = { pageSize: { getWidth: () => 595.28, getHeight: () => 841.89 } } } }))
 
-import { downloadHtmlAsPdf, rewriteImagesToProxy, waitForAssets } from './htmlToPdf.js'
+import { downloadHtmlAsPdf, fitContainedImages, rewriteImagesToProxy, waitForAssets } from './htmlToPdf.js'
 
 const SRC = 'https://firebasestorage.googleapis.com/v0/b/x/o/a.png?alt=media'
 
@@ -48,6 +48,22 @@ describe('images in a downloaded PDF', () => {
     const failed = await waitForAssets(doc, { originals, timeout: 20 })
     expect(img.getAttribute('src')).toBe(SRC)
     expect(failed).toBe(1)
+  })
+})
+
+describe('a picture keeps its shape', () => {
+  // html2canvas ignores object-fit, so a 400x300 heart in a 500x100 box was
+  // printed five times as wide as it is high.
+  it('gives a contained picture its own shape inside the same box', () => {
+    const img = document.createElement('img')
+    img.style.objectFit = 'contain'
+    document.body.appendChild(img)
+    const size = { naturalWidth: 400, naturalHeight: 300, clientWidth: 500, clientHeight: 100 }
+    for (const [key, value] of Object.entries(size)) Object.defineProperty(img, key, { value })
+    fitContainedImages(document)
+    expect(parseFloat(img.style.width) / parseFloat(img.style.height)).toBeCloseTo(400 / 300)
+    expect(parseFloat(img.style.width) + 2 * parseFloat(img.style.paddingLeft)).toBeCloseTo(500)
+    img.remove()
   })
 })
 

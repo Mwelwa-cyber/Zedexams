@@ -37,6 +37,7 @@ vi.mock('../../../utils/topicQuizCatalog.js', () => ({
 }))
 
 import StudyTimetablePage from './StudyTimetablePage'
+import { handleBackPress } from '../../../shared/utils/backHandlerCore'
 
 // Thursday 17 December 2026, 15:00 in Lusaka.
 vi.useFakeTimers({ toFake: ['Date'] })
@@ -200,6 +201,19 @@ describe('StudyTimetablePage', () => {
     const ready = screen.getByRole('group', { name: 'Notes ready to study' })
     expect(within(ready).getByRole('option', { name: 'Decimals' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Topic' })).toHaveValue('Unit 2: Decimals')
+  })
+
+  it('the phone\'s Back closes the open form and stays on the page', async () => {
+    mount()
+    const today = await screen.findByRole('region', { name: 'Today, Thursday 17 Dec' })
+    fireEvent.click(within(today).getByRole('button', { name: /^Edit Unit 1: Fractions/ }))
+    expect(screen.getByRole('button', { name: 'Delete slot' })).toBeInTheDocument()
+    act(() => { expect(handleBackPress()).toBe(true) })
+    expect(screen.queryByRole('button', { name: 'Delete slot' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '+ Add busy time' }))
+    act(() => { expect(handleBackPress()).toBe(true) })
+    expect(screen.getByRole('button', { name: '+ Add busy time' })).toBeInTheDocument()
+    expect(handleBackPress()).toBe(false)
   })
 
   it('puts the timetable back and says so when a save fails', async () => {

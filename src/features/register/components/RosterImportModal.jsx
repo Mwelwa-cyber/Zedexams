@@ -127,7 +127,7 @@ export default function RosterImportModal({ classId, teacherUid, onClose, onImpo
       aria-labelledby="roster-import-modal-title"
       onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose?.() }}
     >
-      <div ref={panelRef} className="theme-card border theme-border rounded-t-2xl sm:rounded-radius-md w-full sm:max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div ref={panelRef} className="sheet-safe theme-card border theme-border rounded-t-2xl sm:rounded-radius-md w-full sm:max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4">
         <div className="flex items-center justify-between">
           <h2 id="roster-import-modal-title" className="theme-text font-display font-black text-lg">Import learners</h2>
           <button type="button" onClick={onClose} className="theme-text-muted hover:theme-text text-xl leading-none px-2" aria-label="Close">×</button>

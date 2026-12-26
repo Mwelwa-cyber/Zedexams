@@ -718,9 +718,9 @@ async function verifyAndApplyPurchase({
         existingRail: crossRail.existing?.rail || null,
         autoRefund: !parsed.acknowledged,
         message: parsed.acknowledged ?
-          "You already have a plan paid for on the ZedExams website, so this Google Play payment " +
+          "You already have a plan that is still running, so this Google Play payment " +
             "was not added. Our team has been told. Please contact support about it." :
-          "You already have a plan paid for on the ZedExams website. If you were charged, " +
+          "You already have a plan that is still running. If you were charged, " +
             "Google Play refunds it automatically within 3 days.",
       };
     }
@@ -783,8 +783,10 @@ async function verifyAndApplyPurchase({
         planId,
         planName: plan.name,
         // ZMW list price, for admin revenue dashboards only — Google is
-        // authoritative on the money actually collected.
+        // authoritative on the money actually collected. The flag says so on
+        // the record itself; no screen or receipt may print it as money paid.
         amountZMW: plan.priceZMW,
+        amountIsListPrice: true,
         currency: "ZMW",
         provider: "google_play",
         method: "google_play",

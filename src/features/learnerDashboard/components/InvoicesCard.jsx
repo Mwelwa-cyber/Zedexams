@@ -77,7 +77,8 @@ function InvoiceRow({ invoice }) {
           </p>
         </div>
         <p className="theme-text font-black text-sm tabular-nums whitespace-nowrap">
-          {fmtMoney(invoice.amount, invoice.currency)}
+          {/* Google sets and takes that price; ours would be a guess. */}
+          {invoice.provider === 'google_play' ? 'Google Play' : fmtMoney(invoice.amount, invoice.currency)}
         </p>
         <div className="flex items-center gap-2 flex-shrink-0">
           <button

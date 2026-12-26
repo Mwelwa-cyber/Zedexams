@@ -1,12 +1,4 @@
-/**
- * Is the phone alerts switch on? Only when the learner wants them AND this
- * device has said yes. A new account wants them by default, and a switch that
- * read "on" before the phone was ever asked could only be turned off.
- * `permission` null is a device that has not answered yet: show what is saved.
- */
-export function pushShownOn(wanted, permission) {
-  return Boolean(wanted) && (permission === null || permission === undefined || permission === 'granted')
-}
+export { pushShownOn } from '../../../shared/utils/pushShown'
 
 /**
  * What to tell a learner when alerts did not turn on. `result` is what

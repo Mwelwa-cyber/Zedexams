@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
+import { printSavesPdf } from '../../../utils/printDocument'
 import { BackIcon, CloseIcon, DownloadIcon, PrintIcon } from '../components/Icons'
 import useDesk from '../hooks/useDesk'
 import { downloadSheet, printSheet, sheetUrl } from '../lib/worksheets/sheetFile'
@@ -15,7 +16,8 @@ const NOT_SAVED = 'That did not work. Please check your connection and try again
 const Ways = ({ sheet, busy, onDownload, onPrint }) => (
   <div className="zph-desk-ways">
     <button type="button" className="zph-desk-go is-main" aria-label={`Download ${sheet.name}`} disabled={busy} onClick={() => onDownload(sheet)}><DownloadIcon />{busy ? 'Making the file' : 'Download'}</button>
-    <button type="button" className="zph-desk-go" aria-label={`Print ${sheet.name}`} onClick={() => onPrint(sheet)}><PrintIcon />Print</button>
+    {/* The Android app cannot print; Download saves the same sheet. */}
+    {!printSavesPdf() && <button type="button" className="zph-desk-go" aria-label={`Print ${sheet.name}`} onClick={() => onPrint(sheet)}><PrintIcon />Print</button>}
   </div>
 )
 

@@ -10,7 +10,7 @@ The Android app is the same React SPA running in a Capacitor WebView (appId `com
 
 `android/app/build.gradle`: applicationId `com.zedexams.android`, compileSdk/targetSdk **36**, minSdk **24**. `versionCode` = `ZED_VERSION_CODE` env → `git rev-list --count HEAD` → `3`. `versionName` = `ZED_VERSION_NAME` env → `"1.2.8"`. Release signing from `ZED_RELEASE_*` env (unsigned+warn if incomplete). Release: `minifyEnabled true` + `shrinkResources true` (R8). `variables.gradle`: `rgcfaIncludeGoogle=true` (ships native Google-signin deps; required or R8 release fails), recaptcha 18.9.0.
 
-`AndroidManifest.xml`: `allowBackup="false"` (deliberate — minors, no token/cache backup). MainActivity `launchMode="singleTask"`, `windowSoftInputMode="adjustResize"`. **Only intent-filter is MAIN/LAUNCHER — no App Links / custom-scheme deep-link intent-filter** (deep linking rides the https WebView + SPA router). Permissions: `INTERNET`, `POST_NOTIFICATIONS`, `com.android.vending.BILLING`.
+`AndroidManifest.xml`: `allowBackup="false"` (deliberate — minors, no token/cache backup). MainActivity `launchMode="singleTask"`, `windowSoftInputMode="adjustResize"`. Intent-filters: MAIN/LAUNCHER, and an `autoVerify` one for the `https://zedexams.com` pages listed there (App Links, 2026-12; [`../ANDROID-RELEASE.md`](../ANDROID-RELEASE.md)). No custom scheme. Permissions: `INTERNET`, `POST_NOTIFICATIONS`, `com.android.vending.BILLING`.
 
 Hand-written native classes (`android/app/src/main/java/com/zedexams/android/`): `MainActivity.java` (registers RecaptchaPlugin before `super.onCreate()`; AndroidX SplashScreen held until WebView `onPageLoaded` with a 5s backstop; `EdgeToEdge.enable()` + safe-area plugin bridges insets to CSS `env(safe-area-inset-*)`), `ZedExamsApplication.java`, `RecaptchaPlugin.java`.
 
@@ -29,7 +29,7 @@ Hand-written native classes (`android/app/src/main/java/com/zedexams/android/`):
 | Camera/gallery | file input | `CameraCaptureModal.jsx`, `PhotoUploadField.jsx` |
 | Notifications | web-push VAPID | `@capacitor-firebase/messaging` native FCM |
 | Status bar / splash | — | `src/utils/statusBarManager.js`; splash held natively |
-| Back button | browser | `src/utils/nativeShell.js` `initNativeShell()` → `backButton` → `history.back()`/`exitApp()` |
+| Back button | browser | `src/utils/nativeShell.js` `initNativeShell()` → `backButton` → `history.back()`; at the end the app goes to the background (`minimizeApp()`), and `exitApp()` only where that is missing |
 | Offline / network | `src/offline/*` + Firestore multi-tab persistence | same |
 | Service worker | VitePWA registered | **skipped** (`usePwaUpdate.js` early-returns on `isNativePlatform()`; `main.jsx` doesn't register) |
 | App Check | reCAPTCHA Enterprise | Play Integrity via `@capacitor-firebase/app-check` (runtime lookup) |
@@ -67,7 +67,7 @@ flowchart LR
 
 | ID | Severity | Finding |
 |---|---|---|
-| AND-1 | Low | **No native App-Links intent-filter** — deep links rely entirely on the https WebView + SPA router. Notification/share deep links into specific routes work only while the WebView is the handler. |
+| AND-1 | Closed | App Links added 2026-12: a listed zedexams.com link opens in the app (`src/app/SiteLinkListener.jsx`, `test:app-links`). |
 | AND-2 | Low | **No instrumented/Espresso tests** — only stock `Example*Test.java` stubs; native splash/back-button/reCAPTCHA/native-auth wiring is not exercised end-to-end (some JS-side specs exist — see [`19-testing-coverage.md`](./19-testing-coverage.md)). |
 | AND-3 | Info | Native `data:` download fallback can truncate very large files (mirrors DOC-4). |
 | AND-4 | Info | WebView caveats (from CLAUDE.md, verified in code): Google popups don't work in WebView (redirect/native path used); web reCAPTCHA App Check provider doesn't work in WebView (Play Integrity required); SW is dead weight on `capacitor://` so it's skipped. |

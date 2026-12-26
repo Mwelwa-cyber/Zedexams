@@ -32,7 +32,9 @@ const {
   COMPANY_EMAIL,
   COMPANY_WEBSITE,
   COMPANY_COUNTRY,
-  fmtMoney,
+  amountText,
+  paidThroughPlay,
+  paymentMethodText,
   fmtDate,
   shortInvoiceNumber,
   invoiceStoragePath,
@@ -86,7 +88,7 @@ function buildInvoicePdf({invoice, plan, payment, user}) {
         .font("Helvetica")
         .text(invoice.number, 180, metaY)
         .text(fmtDate(invoice.issuedAtMs || Date.now()), 180, metaY + 18)
-        .text(payment.provider || "MTN MoMo", 180, metaY + 36)
+        .text(paymentMethodText(payment), 180, metaY + 36)
         .text(payment.id || "—", 180, metaY + 54);
 
     // Bill-to / from columns
@@ -111,6 +113,7 @@ function buildInvoicePdf({invoice, plan, payment, user}) {
         .text(user.school ? `School: ${user.school}` : "", 320, partyY + 56);
 
     // Line items table
+    const onPlay = paidThroughPlay(payment);
     const tableY = partyY + 96;
     doc
         .strokeColor("#E5E7EB")
@@ -124,7 +127,7 @@ function buildInvoicePdf({invoice, plan, payment, user}) {
         .font("Helvetica-Bold")
         .text("Description", 48, tableY)
         .text("Qty", 360, tableY, {width: 40, align: "right"})
-        .text("Amount", 480, tableY, {width: 68, align: "right"});
+        .text(onPlay ? "" : "Amount", 480, tableY, {width: 68, align: "right"});
 
     const itemY = tableY + 24;
     const descLines = invoiceDescriptionLines({plan, invoice});
@@ -140,7 +143,7 @@ function buildInvoicePdf({invoice, plan, payment, user}) {
         .fillColor("#1A1F2E")
         .font("Helvetica")
         .text("1", 360, itemY, {width: 40, align: "right"})
-        .text(fmtMoney(payment.amount, payment.currency), 480, itemY, {width: 68, align: "right"});
+        .text(onPlay ? "" : amountText(payment), 480, itemY, {width: 68, align: "right"});
 
     doc
         .strokeColor("#E5E7EB")
@@ -150,23 +153,31 @@ function buildInvoicePdf({invoice, plan, payment, user}) {
 
     // Totals
     const totalY = itemY + 54;
-    doc
-        .fontSize(10)
-        .fillColor("#4B6280")
-        .font("Helvetica-Bold")
-        .text("Subtotal", 360, totalY, {width: 120, align: "right"})
-        .fillColor("#1A1F2E")
-        .font("Helvetica")
-        .text(fmtMoney(payment.amount, payment.currency), 480, totalY, {width: 68, align: "right"});
-    doc
-        .fillColor("#4B6280")
-        .font("Helvetica-Bold")
-        .text("Total paid", 360, totalY + 18, {width: 120, align: "right"});
-    doc
-        .fontSize(12)
-        .fillColor("#059669")
-        .font("Helvetica-Bold")
-        .text(fmtMoney(payment.amount, payment.currency), 480, totalY + 17, {width: 68, align: "right"});
+    if (onPlay) {
+      doc
+          .fontSize(11)
+          .fillColor("#1A1F2E")
+          .font("Helvetica-Bold")
+          .text(amountText(payment), 48, totalY, {width: 500, align: "right"});
+    } else {
+      doc
+          .fontSize(10)
+          .fillColor("#4B6280")
+          .font("Helvetica-Bold")
+          .text("Subtotal", 360, totalY, {width: 120, align: "right"})
+          .fillColor("#1A1F2E")
+          .font("Helvetica")
+          .text(amountText(payment), 480, totalY, {width: 68, align: "right"});
+      doc
+          .fillColor("#4B6280")
+          .font("Helvetica-Bold")
+          .text("Total paid", 360, totalY + 18, {width: 120, align: "right"});
+      doc
+          .fontSize(12)
+          .fillColor("#059669")
+          .font("Helvetica-Bold")
+          .text(amountText(payment), 480, totalY + 17, {width: 68, align: "right"});
+    }
 
     // Footer
     doc

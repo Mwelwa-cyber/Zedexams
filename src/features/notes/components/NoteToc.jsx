@@ -90,7 +90,7 @@ export function NoteToc({ toc, activeKey, summaryByKey }) {
 
       {/* < xl: slide-over drawer */}
       {open && (
-        <div className="xl:hidden fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Contents">
+        <div className="xl:hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Contents">
           <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
           <div className="absolute right-0 top-0 h-full w-[82%] max-w-xs bg-[#F5EFE1] border-l-2 border-[#0F1B2D] p-4 overflow-auto">
             <div className="flex items-center justify-between mb-3">

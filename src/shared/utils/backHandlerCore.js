@@ -179,6 +179,9 @@ export function handleBackPress(env = {}) {
   return runHandlers(pageHandlers, env.web === true)
 }
 
+/** Would the page on screen ask before it is left (a quiz, an exam, a game round)? */
+export const pageAsksBeforeLeaving = () => pageHandlers.some(({ web }) => web)
+
 /** Test-only: drop every handler and the Escape memory. */
 export function __resetBackHandlers() {
   overlayHandlers.length = 0

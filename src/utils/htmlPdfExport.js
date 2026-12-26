@@ -9,12 +9,10 @@
  *   - a window.print() fallback when client-side rendering fails, and
  *   - the free-plan diagonal watermark (exportWatermark.js).
  *
- * NOTE for the print fallback: the features string passed to `window.open`
- * must NOT contain `noopener`/`noreferrer` — either one makes the call return
- * `null` and the export dies on a blank white page (see
- * scripts/test-pdf-export-window.test.js for the long version).
+ * Printing goes through printDocument.js, which saves a PDF in the Android app.
  */
 import { downloadHtmlAsPdf } from './htmlToPdf.js'
+import { printHtml } from './printDocument.js'
 import { injectHtmlWatermark, WATERMARK_TEXT } from './exportWatermark.js'
 
 /** Escape a value for interpolation into HTML text/attribute context. */
@@ -36,7 +34,8 @@ export const withWatermark = (html, attribution) =>
  *
  *   download(data, filename, opts) → Promise<boolean> — saves a real .pdf,
  *     falling back to print() if rendering fails.
- *   print(data, opts) — opens a popup, writes the document, calls print().
+ *   print(data, opts) — the browser's print dialog; in the Android app it
+ *     saves a PDF named `opts.filename`. Callers await it.
  *
  * `orientation` ('portrait' | 'landscape') sets the A4 canvas the real PDF is
  * rendered and paginated on; the print fallback reads `@page` from the HTML.
@@ -49,19 +48,9 @@ export function makePdfExporter(buildHtml, { emptyMessage = 'Nothing to export.'
 
   function print(data, opts = {}) {
     if (!data) throw new Error(emptyMessage)
-    const win = window.open('', '_blank', 'width=900,height=1200')
-    if (!win) {
-      throw new Error('Your browser blocked the print window. Please allow pop-ups and try again.')
-    }
-    const html = render(data, opts)
-    win.document.open()
-    win.document.write(html)
-    win.document.close()
-    const ready = () => {
-      try { win.focus(); win.print() } catch { /* leave for manual Ctrl+P */ }
-    }
-    if (win.document.readyState === 'complete') setTimeout(ready, 120)
-    else win.addEventListener('load', () => setTimeout(ready, 120))
+    return printHtml(render(data, opts), {
+      filename: opts.filename, size: { height: 1200 }, pdf: { orientation },
+    })
   }
 
   async function download(data, filename, opts = {}) {

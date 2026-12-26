@@ -903,12 +903,12 @@
 .zph-desk-go.is-main { background: var(--zt-accent-deep); border-color: var(--zt-accent-deep); color: var(--zt-on-accent); }
 .zph-desk-go:disabled { opacity: .7; cursor: default; }
 .zph-desk-back { align-self: flex-start; }
-.zph-desk-large { position: fixed; inset: 0; z-index: 2; padding: 12px; background: rgba(20, 30, 45, .86); display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+.zph-desk-large { position: fixed; inset: 0; z-index: 2; padding: calc(12px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px)); background: rgba(20, 30, 45, .86); display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
 .zph-desk-large > .zph-desk-paper { flex: none; width: min(100%, 794px); margin: 0 auto; border: 0; }
-.zph-desk-bar { flex: none; position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.zph-desk-bar { flex: none; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .zph-desk-bar .zph-desk-ways { margin: 0; flex-direction: row; }
 .zph-desk .zph-desk-note:empty { display: none; }
-.zph-desk .zph-desk-note { position: fixed; left: 50%; bottom: 24px; z-index: 3; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 12px 20px; border-radius: 14px; background: var(--zt-sidebar-bg); color: #fff; }
+.zph-desk .zph-desk-note { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 3; transform: translateX(-50%); width: max-content; max-width: 90%; padding: 12px 20px; border-radius: 14px; background: var(--zt-sidebar-bg); color: #fff; }
 .zph-desk h3 { margin: 0 0 6px; font-size: 15px; line-height: 1.3; font-weight: 700; color: var(--zt-text-muted); }
 .zph-desk .zph-reading { font-family: Andika, Nunito, sans-serif; font-weight: 700; }
 

@@ -81,7 +81,7 @@ export default function PaymentHistoryCard() {
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
                 {!free && amount != null && (
-                  <span className="font-black theme-text text-sm">K{amount}</span>
+                  <span className="font-black theme-text text-sm">{p.provider === 'google_play' ? 'Google Play' : `K${amount}`}</span>
                 )}
                 <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${chip.cls}`}>
                   {chip.label}

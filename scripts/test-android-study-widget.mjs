@@ -17,8 +17,10 @@ import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import {
-  buildWidgetSnapshot, safeWidgetRoute, widgetExam, widgetSlots, lusakaWeekStart,
+  buildWidgetSnapshot, widgetExam, lusakaWeekStart,
 } from '../src/features/learnerHome/lib/studyWidgetSnapshot.js'
+import { widgetSlots, withLearning } from '../src/utils/studyWidgetPatch.js'
+import { safeWidgetLink, safeWidgetRoute } from '../src/utils/studyWidgetRoute.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (rel) => readFileSync(join(root, rel), 'utf8')
@@ -45,6 +47,42 @@ test('only plain in-app paths survive as tap targets', () => {
   assert.equal(safeWidgetRoute('javascript:alert(1)'), '/dashboard')
   assert.equal(safeWidgetRoute(''), '/dashboard')
   assert.equal(safeWidgetRoute(null), '/dashboard')
+})
+
+test('a topic goes in its own field, checked by the pattern Java uses', () => {
+  const topic = '/take-quiz?subject=mathematics&topic=ratio-and-proportion'
+  assert.deepEqual(safeWidgetLink(topic), { link: topic })
+  for (const bad of ['/take-quiz', '/x?next=https://evil.example', '//evil.example/x?a=1', 'https://evil.example/?a=1', '/x?a=<b>', null]) {
+    assert.deepEqual(safeWidgetLink(bad), {}, String(bad))
+  }
+  const [row] = buildWidgetSnapshot({ plan: [{ key: 'quiz', title: 'Mathematics', to: topic }], now: SUNDAY_EVENING }).plan
+  assert.equal(row.to, '/take-quiz', 'an app that opens only plain pages reads this one')
+  assert.equal(row.link, topic)
+  // The same pattern on the phone, read out of the Java.
+  const java = read(`${JAVA}StudyWidgets.java`).match(/ROUTE = Pattern\.compile\("(.+)"\)/)[1].replaceAll('\\\\', '\\')
+  const onPhone = new RegExp(java)
+  assert.ok(onPhone.test(topic) && onPhone.test('/dashboard'))
+  assert.ok(!onPhone.test('https://evil.example/') && !onPhone.test('/x?next=https://evil.example'))
+})
+
+test('something finished away from Home changes the last snapshot', () => {
+  const last = buildWidgetSnapshot({
+    streak: 4, weekDays: 2, now: new Date('2026-12-16T08:00:00Z'),
+    plan: [{ key: 'note', title: 'N', to: '/notes', done: true }, { key: 'quiz', title: 'Q', to: '/take-quiz' }, { key: 'paper', title: 'P', to: '/papers' }],
+  })
+  const ticks = (s) => s.plan.map((r) => r.done)
+  const quiz = withLearning(last, { kind: 'quiz', dayKey: '2026-12-16', streak: 4 })
+  assert.deepEqual(ticks(quiz), [true, true, false])
+  assert.equal(quiz.weekDays, 2)
+  // The next day: yesterday's ticks go, the day counts.
+  const next = withLearning(last, { kind: 'game', dayKey: '2026-12-17', streak: 5, firstOfDay: true })
+  assert.deepEqual([next.dayKey, next.streak, next.weekDays, ...ticks(next)], ['2026-12-17', 5, 3, false, false, false])
+  // A new week starts its count again (Sunday belongs to the week ending).
+  assert.equal(withLearning(last, { kind: 'note', dayKey: '2026-12-20', streak: 6, firstOfDay: true }).weekStart, '2026-12-14')
+  const monday = withLearning(last, { kind: 'note', dayKey: '2026-12-21', streak: 6, firstOfDay: true })
+  assert.deepEqual([monday.weekStart, monday.weekDays], ['2026-12-21', 1])
+  // Counted late, from a day before the snapshot: the streak only.
+  assert.deepEqual(withLearning(last, { kind: 'quiz', dayKey: '2026-12-15', streak: 5, firstOfDay: true }), { ...last, streak: 5 })
 })
 
 test('the week starts on the Lusaka Monday, Sunday belonging to the week ending', () => {
@@ -156,9 +194,15 @@ test('each widget provider is declared, not exported, with its info file', () =>
 })
 
 test('widget taps are immutable and carry only checked in-app paths', () => {
+  assert.match(widgets, /optString\("link", row\.optString\("to", HOME\)\)/)
   assert.match(widgets, /PendingIntent\.FLAG_IMMUTABLE/)
   assert.match(widgets, /putExtra\(EXTRA_ROUTE, safeRoute\(route\)\)/)
   assert.match(plugin, /StudyWidgets\.safeRoute\(route\)/)
+})
+
+test('without a snapshot it asks for the app to be opened, not for a sign-in', () => {
+  assert.match(widgets, /"Open ZedExams to see your plan"/)
+  assert.ok(!/setTextViewText\([^)]*"Sign in/.test(widgets))
 })
 
 test('the widget never shows an old day as today', () => {

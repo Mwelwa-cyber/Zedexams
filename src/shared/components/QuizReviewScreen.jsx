@@ -179,7 +179,7 @@ export default function QuizReviewScreen({
         </div>
 
         {/* Footer */}
-        <div className="qr-foot px-5 pt-3">
+        <div className="qr-foot sheet-safe px-5 pt-3">
           {counts.unanswered > 0 && (
             <p className="mb-2 text-center qr-warn text-sm font-bold">
               {counts.unanswered} unanswered question{counts.unanswered === 1 ? '' : 's'} will be marked incorrect.

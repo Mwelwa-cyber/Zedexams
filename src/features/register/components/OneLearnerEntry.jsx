@@ -14,7 +14,7 @@
  * what was typed.
  */
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { hasAnyMark, hasMark } from '../../../shared/utils/markSchedule'
 
 const CHIP_MAX = 5
@@ -31,6 +31,22 @@ export default function OneLearnerEntry({
   const markedCount = useMemo(() => snapshot.filter((s) => hasAnyMark(marks[s.rosterId], columns)).length, [snapshot, marks, columns])
   const done = columns.filter((c) => hasMark(own[c.key])).length
   const go = (i) => setIndex(Math.max(0, Math.min(snapshot.length - 1, i)))
+
+  // "Next" on the phone's keyboard: the next box, or after the last box the
+  // first box of the next learner, with the keyboard still open.
+  const boxes = columns.filter((c) => Number(c.max) > CHIP_MAX)
+  const openBox = useRef(false)
+  useEffect(() => {
+    if (!openBox.current) return
+    openBox.current = false
+    document.getElementById(cellId(learner.rosterId, boxes[0].key))?.focus()
+  })
+  const typeNext = (colKey) => {
+    const next = boxes[boxes.findIndex((c) => c.key === colKey) + 1]
+    if (next) document.getElementById(cellId(learner.rosterId, next.key))?.focus()
+    else if (index < snapshot.length - 1) { openBox.current = true; go(index + 1) }
+    else document.activeElement?.blur()
+  }
 
   return (
     <div className="space-y-3">
@@ -121,6 +137,8 @@ export default function OneLearnerEntry({
                       id={id}
                       type="text"
                       inputMode="decimal"
+                      enterKeyHint="next"
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); typeNext(c.key) } }}
                       autoComplete="off"
                       value={text}
                       onChange={(e) => setMark(learner.rosterId, c.key, e.target.value)}

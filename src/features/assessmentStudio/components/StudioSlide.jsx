@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { useStudioDialog } from '../hooks/useStudioDialog'
+import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
 import '../styles/paperWindows.css'
 
 /**

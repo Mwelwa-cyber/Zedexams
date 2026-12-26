@@ -8,8 +8,9 @@
  * shown ends it, so it cannot be opened again as a fresh first play.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { handleBackPress } from '../../../shared/utils/backHandlerCore'
 
 const auth = vi.hoisted(() => ({ currentUser: null }))
 vi.mock('../../../contexts/AuthContext', () => ({
@@ -255,6 +256,20 @@ describe('StoryTrailGame', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back to the trail' }))
     expect(screen.getByRole('button', { name: 'Stage 1, play now' })).toBeInTheDocument()
     expect(saveScore).not.toHaveBeenCalled()
+  })
+
+  it('the phone\'s Back goes to the trail, from the text and from the questions', () => {
+    renderGame()
+    const back = () => { let taken; act(() => { taken = handleBackPress() }); return taken }
+    fireEvent.click(screen.getByRole('button', { name: 'Stage 1, play now' }))
+    expect(back()).toBe(true)
+    expect(screen.getByRole('button', { name: 'Stage 1, play now' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Stage 1, play now' }))
+    fireEvent.click(screen.getByRole('button', { name: /I have read it/ }))
+    expect(back()).toBe(true)
+    expect(screen.getByRole('button', { name: 'Stage 1, play now' })).toBeInTheDocument()
+    // On the trail itself Back is not the game's to take.
+    expect(back()).toBe(false)
   })
 
   it('✕ after an answer asks first; Keep answering goes back to the question', () => {

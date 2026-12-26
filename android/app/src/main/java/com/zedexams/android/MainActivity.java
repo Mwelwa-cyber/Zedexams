@@ -1,10 +1,16 @@
 package com.zedexams.android;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.View;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.core.splashscreen.SplashScreen;
@@ -29,6 +35,16 @@ public class MainActivity extends BridgeActivity {
     // slow-network expectations without being long enough to feel stuck.
     private static final long SPLASH_TIMEOUT_MS = 5000;
 
+    // The extra Firebase puts on the intent of a tapped notification.
+    private static final String EXTRA_PUSH = "google.message_id";
+
+    // When the page's own process was last lost (elapsedRealtime), for as long
+    // as this process lives. Twice within this time closes the app instead of
+    // starting it again and again.
+    private static final long RESTART_AGAIN_AFTER_MS = 60_000;
+    private static long pageLostAt = 0;
+    private static boolean pageCrashed = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         // Register app-local Capacitor plugins BEFORE super.onCreate() so the
@@ -48,18 +64,11 @@ public class MainActivity extends BridgeActivity {
         // "Question of the day" widgets: Home hands them their key
         // (see QuizWidgetPlugin / QuizWidgets).
         registerPlugin(QuizWidgetPlugin.class);
+        // How this start came about, for the last page (see AppLaunchPlugin).
+        registerPlugin(AppLaunchPlugin.class);
 
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
         splashScreen.setKeepOnScreenCondition(() -> keepSplashOnScreen);
-
-        // The short opening sound plays with the launch logo, once per launch.
-        // savedInstanceState is null only on a fresh start, so returning to the
-        // app, rotating, or a restore after the system killed it stays silent.
-        // OpeningSound decides off the main thread and stays quiet on
-        // silent/vibrate/Do Not Disturb/zero media volume.
-        if (savedInstanceState == null) {
-            OpeningSound.play(this);
-        }
 
         // Enable native edge-to-edge so the WebView draws under fully
         // transparent system bars. @capacitor-community/safe-area then bridges
@@ -69,17 +78,41 @@ public class MainActivity extends BridgeActivity {
         EdgeToEdge.enable(this);
         // Reopened from Recents, or restored after Android closed the app:
         // the system hands back the intent the app was first launched with, so
-        // an old widget or reminder tap would be followed again. Drop it before
-        // the plugins read it (StudyWidgetPlugin / StudyRemindersPlugin.load).
+        // an old widget, reminder, notification or link tap would be followed again.
+        // Drop it before the plugins read it (StudyWidgetPlugin /
+        // StudyRemindersPlugin.load, FirebaseMessagingPlugin.handleOnNewIntent).
         Intent launch = getIntent();
         if (launch != null && (savedInstanceState != null
                 || (launch.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0)) {
             launch.removeExtra(StudyWidgets.EXTRA_ROUTE);
             launch.removeExtra(StudyReminderScheduler.EXTRA_PATH);
+            launch.removeExtra(EXTRA_PUSH);
+            launch.setData(null); // a zedexams.com link (SiteLinkListener.jsx)
         }
+        boolean byTap = launch != null
+                && (launch.hasExtra(StudyWidgets.EXTRA_ROUTE)
+                    || launch.hasExtra(StudyReminderScheduler.EXTRA_PATH)
+                    || launch.hasExtra(EXTRA_PUSH)
+                    || launch.getData() != null);
+        // The whole opening animation, with its sound, only the first time the
+        // app is opened after installing, and never in front of a page somebody
+        // tapped for (owner, 24 Dec 2026: it held people about 3 seconds every
+        // time). Every other start leaves as soon as the page is ready.
+        // OpeningSound itself stays quiet on silent/vibrate/Do Not Disturb/zero
+        // media volume, and works off the main thread.
+        boolean fullOpening = isFirstOpening() && savedInstanceState == null && !byTap;
+        AppLaunchPlugin.opening(fullOpening);
+        if (fullOpening) {
+            OpeningSound.play(this);
+        }
+        // Not after a crash of the page: the page that broke it must not open by itself.
+        AppLaunchPlugin.started(!pageCrashed && !byTap);
+        pageCrashed = false;
         super.onCreate(savedInstanceState);
 
-        // Dismiss the splash as soon as the WebView reports the page has
+        // The page says when its own opening screen is drawn, and that lifts this
+        // one (AppLaunchPlugin.Opening.drawn). What follows is for a page that
+        // never says so: dismiss as soon as the WebView reports the page has
         // finished loading (index.html parsed + boot skeleton painted). This
         // fires on WebViewClient.onPageFinished — after the client-side SPA has
         // its first real frame, not on later in-app route changes.
@@ -104,6 +137,11 @@ public class MainActivity extends BridgeActivity {
                     // timeout; drop it now so the WebView's own error state shows.
                     dismissSplash();
                 }
+
+                @Override
+                public boolean onRenderProcessGone(WebView webView, RenderProcessGoneDetail detail) {
+                    return startPageAgain(detail);
+                }
             });
         } else {
             android.util.Log.e("ZedExams",
@@ -114,7 +152,47 @@ public class MainActivity extends BridgeActivity {
         new Handler(Looper.getMainLooper()).postDelayed(this::dismissSplash, SPLASH_TIMEOUT_MS);
     }
 
-    private void dismissSplash() {
+    /**
+     * Android stopped the process that draws the page, usually to save memory.
+     * Unanswered, that closes the whole app without a word, so build the screen
+     * again; LastPage.jsx then opens the page the person was on.
+     *
+     * @return false when it happens again so soon that starting over is no help:
+     *         Android then closes the app, as before.
+     */
+    private boolean startPageAgain(RenderProcessGoneDetail detail) {
+        long now = SystemClock.elapsedRealtime();
+        boolean again = pageLostAt != 0 && now - pageLostAt < RESTART_AGAIN_AFTER_MS;
+        pageLostAt = now;
+        if (again || isFinishing()) {
+            return false;
+        }
+        // Capacitor calls this only on Android 8 and later, where didCrash() exists.
+        pageCrashed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && detail.didCrash();
+        recreate();
+        return true;
+    }
+
+    /**
+     * True once: the first time the app is opened after it was installed. An app
+     * that was updated from a version without this note was opened before.
+     */
+    private boolean isFirstOpening() {
+        SharedPreferences kept = getSharedPreferences("zed_opening", MODE_PRIVATE);
+        if (kept.getBoolean("opened", false)) {
+            return false;
+        }
+        kept.edit().putBoolean("opened", true).apply();
+        try {
+            PackageInfo app = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return app.firstInstallTime == app.lastUpdateTime;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    /** Also called by AppLaunchPlugin, on the main thread. */
+    void dismissSplash() {
         if (!keepSplashOnScreen) {
             return;
         }

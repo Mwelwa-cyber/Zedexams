@@ -241,9 +241,12 @@ function notificationTag({ tag, type, category } = {}) {
  * `category` / `type` (or an explicit `tag`) drive the collapse tag — see
  * notificationTag(). Omitting them still yields a valid ("general") tag so a
  * payload is never sent un-collapsed.
+ *
+ * `uid` is who the message is for. The Android app drops a tap meant for
+ * another account, for a phone that two children share (PushTapListener.jsx).
  */
 function buildFcmPayload(
-    { title, body, action, category, type, tag } = {},
+    { title, body, action, category, type, tag, uid } = {},
     origin = "https://zedexams.com",
 ) {
   const link = resolveActionLink(action, origin);
@@ -270,19 +273,30 @@ function buildFcmPayload(
     // SDK; the tap target rides along as `link` so a native tap can deep-link
     // (the OS renders the `notification` block above automatically when the app
     // is backgrounded/killed). `priority: high` keeps reminders timely.
-    // `collapseKey` is the native equivalent of the web `tag`.
+    // `notification.tag` replaces the reminder already in the phone's tray.
+    // `collapseKey` only drops an older one still waiting to be delivered.
     android: {
       priority: "high",
       collapseKey: collapseTag,
+      notification: { tag: collapseTag },
     },
     data: {
       link,
       title: safeTitle,
       body: safeBody,
       tag: collapseTag,
+      ...(uid ? { uid: String(uid) } : {}),
     },
   };
 }
+
+/** The 16:00 streak reminder (dailyReminders.js). It opens the quiz it asks for. */
+const DAILY_STREAK_PUSH = Object.freeze({
+  type: "daily_streak",
+  title: "Zed misses you 👋",
+  body: "Take today's quiz to keep your streak alive!",
+  action: Object.freeze({ url: "/daily" }),
+});
 
 // An action.url is an in-app route ("/dashboard"); turn it into an absolute URL
 // for the push notification tap target. Absolute URLs pass through unchanged.
@@ -311,6 +325,7 @@ module.exports = {
   isMuted,
   shouldSendPush,
   buildFcmPayload,
+  DAILY_STREAK_PUSH,
   notificationTag,
   resolveActionLink,
 };

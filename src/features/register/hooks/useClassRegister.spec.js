@@ -130,6 +130,27 @@ describe('useClassRegister', () => {
     expect(result.current.pendingCount).toBe(0)
   })
 
+  it('keeps a saved mark on screen when the internet goes before the live copy arrives', async () => {
+    const { result } = setup()
+    hydrate({ roster: ROSTER })
+    act(() => { result.current.setStatus('a', 'absent') })
+    await act(async () => { await vi.advanceTimersByTimeAsync(1500) })
+    // Saved (version 1), and no snapshot has come since.
+    expect(result.current.pendingCount).toBe(0)
+    expect(result.current.displayedRecords.a?.status).toBe('absent')
+    const today = result.current.daysWithRecords.find((d) => d.date === '2026-06-15')
+    expect(today.records.a?.status).toBe('absent')
+    // Moving to another day and back keeps it too.
+    act(() => { result.current.setSelectedDate('2026-06-10') })
+    act(() => { subs.day(null) })
+    expect(result.current.displayedRecords.a).toBeUndefined()
+    expect(result.current.daysWithRecords.find((d) => d.date === '2026-06-15').records.a?.status).toBe('absent')
+    // A newer live copy wins.
+    act(() => { result.current.setSelectedDate('2026-06-15') })
+    act(() => { subs.day({ date: '2026-06-15', version: 2, records: { a: { status: 'late', note: '' } } }) })
+    expect(result.current.displayedRecords.a.status).toBe('late')
+  })
+
   it('passes the correction reason through when editing a past day', async () => {
     const { result } = setup()
     hydrate({ roster: ROSTER })

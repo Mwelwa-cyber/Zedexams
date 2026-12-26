@@ -1,0 +1,60 @@
+<!doctype html>
+<!--
+  Shown by the Android app itself (capacitor.config.json, server.errorPath) when
+  the phone's Android System WebView is older than android.minWebViewVersion, or
+  when the app's first page could not be read. The WebView here can be years
+  old and the app's own code is not on this page: plain HTML and ES5 only, no
+  other file. Test: test:boot-watchdog.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ZedExams</title>
+<style>
+  body { margin: 0; padding: 48px 24px; background: #0b1a3a; color: #fff; font: 600 17px/1.5 sans-serif; text-align: center }
+  main { max-width: 340px; margin: 0 auto }
+  h1 { font-size: 24px; line-height: 1.25; margin: 0 0 12px }
+  p { margin: 0 0 20px }
+  a { display: block; margin: 0 0 12px; padding: 15px; border-radius: 14px; border: 2px solid #fff; color: #fff; font-weight: 700; text-decoration: none }
+  a.main { background: #c2410c; border-color: #c2410c }
+  small { font-size: 15px }
+  small a { display: inline; margin: 0; padding: 0; border: 0; text-decoration: underline }
+</style>
+</head>
+<body>
+<main>
+  <div id="old">
+    <h1>Your phone needs one free update</h1>
+    <p>ZedExams uses Android System WebView, and the one on this phone is too old. Update it in the Play Store, then open ZedExams again.</p>
+    <a class="main" href="https://play.google.com/store/apps/details?id=com.google.android.webview">Update Android System WebView</a>
+    <a href="https://play.google.com/store/apps/details?id=com.android.chrome">Update Chrome</a>
+    <p>If the first one has no update, update Chrome.</p>
+  </div>
+  <div id="failed" style="display:none">
+    <h1>ZedExams could not open</h1>
+    <p>Please try again. If this comes back, close the app and open it again.</p>
+    <a class="main" href="/">Try again</a>
+  </div>
+  <small>Need help? WhatsApp <a href="https://wa.me/260977740465">+260 977 740 465</a> or write to <a href="mailto:support@zedexams.com">support@zedexams.com</a></small>
+</main>
+<script>
+  (function () {
+    var chrome = /Chrome\/(\d+)/.exec(navigator.userAgent);
+    if (!chrome || Number(chrome[1]) < 80) return;
+    // New enough. On Android 7 Capacitor looks at the Chrome app, which can be
+    // old and turned off while the WebView is up to date. So start the app, but
+    // once only: a first page that cannot be read comes back here.
+    var tried = '1';
+    try {
+      tried = sessionStorage.getItem('zx_start_tried');
+      sessionStorage.setItem('zx_start_tried', '1');
+    } catch (e) {}
+    if (!tried) { location.replace('/'); return; }
+    document.getElementById('old').style.display = 'none';
+    document.getElementById('failed').style.display = 'block';
+  })();
+</script>
+</body>
+</html>

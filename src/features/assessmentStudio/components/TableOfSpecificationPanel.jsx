@@ -25,6 +25,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
+import { PDF_SAVED, printLabel, printSavesPdf } from '../../../utils/printDocument'
 import {
   DEFAULT_BLANK_ROW_COUNT,
   TOS_MODES,
@@ -171,8 +172,8 @@ export default function TableOfSpecificationPanel({
         const { filename } = await downloadTableOfSpecificationsModelDocx(model)
         setMessage(`${filename} is downloading.`)
       } else {
-        printTableOfSpecificationsModel(model)
-        setMessage('The filing copy is open in a new tab. Choose Print or Save as PDF.')
+        await printTableOfSpecificationsModel(model)
+        setMessage(printSavesPdf() ? PDF_SAVED : 'The filing copy is open in a new tab. Choose Print or Save as PDF.')
       }
     } catch (error) {
       setMessage(error?.message || 'Could not prepare the Table of Specifications.')
@@ -432,7 +433,7 @@ export default function TableOfSpecificationPanel({
           disabled={locked}
           onClick={() => exportSpecifications('pdf')}
         >
-          {busy === 'pdf' ? 'Preparing…' : 'Print / Save PDF'}
+          {busy === 'pdf' ? 'Preparing…' : printLabel('Print / Save PDF')}
         </button>
         <button
           type="button"

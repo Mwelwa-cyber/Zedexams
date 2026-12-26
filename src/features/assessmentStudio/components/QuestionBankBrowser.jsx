@@ -53,6 +53,7 @@ import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg'
 import ActionMenu from '../../../shared/components/ActionMenu'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import Skeleton from '../../../shared/components/Skeleton'
+import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
 
 // Shared with the studio's bank view and the builder drawer — one cached fetch
 // and one invalidation serve both (CLAUDE.md #13.5/#13.7).
@@ -197,13 +198,18 @@ function BankCard({ row, mine, fav, busy, useLabel, usedAs, onPreview, onUse, on
 
 function PreviewModal({ row, onClose, onUse, useLabel }) {
   const question = useMemo(() => parseBankQuestion(row), [row])
+  const panelRef = useRef(null)
+  useStudioDialog(panelRef, { open: Boolean(row), onEscape: onClose })
   if (!row) return null
   return (
     <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
       <div
         className="theme-card bg-white rounded-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-5 space-y-3"
+        ref={panelRef}
         role="dialog"
+        aria-modal="true"
         aria-label="Question preview"
+        tabIndex={-1}
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-start justify-between">
@@ -271,6 +277,8 @@ function EditQuestionDialog({ target, saving, onSave, onCancel }) {
   const [text, setText] = useState('')
   const [explanation, setExplanation] = useState('')
   const [marks, setMarks] = useState('1')
+  const panelRef = useRef(null)
+  useStudioDialog(panelRef, { open: Boolean(target), onEscape: () => { if (!saving) onCancel() } })
 
   useEffect(() => {
     if (!question) return
@@ -291,7 +299,7 @@ function EditQuestionDialog({ target, saving, onSave, onCancel }) {
   if (!target) return null
   return (
     <div className="fixed inset-0 z-[60] bg-black/40 flex items-center justify-center p-4">
-      <div className="theme-card bg-white rounded-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-5 space-y-3" role="dialog" aria-label="Edit question">
+      <div className="theme-card bg-white rounded-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-5 space-y-3" ref={panelRef} role="dialog" aria-modal="true" aria-label="Edit question" tabIndex={-1}>
         <h2 className="text-lg font-black text-gray-800 m-0">
           {target.fork ? 'Edit a copy in your bank' : 'Edit question'}
         </h2>

@@ -3,7 +3,7 @@
 
 /* The bar that stays in view. On a phone the website's header slides away on
    the way down and back on the way up, and the bar sits just under it. */
-.tt-topbar { position: sticky; top: 0; z-index: 30; }
+.tt-topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30; }
 @media (max-width: 767px) {
   html[data-teacher-mobile-header='shown'] .tt-topbar { top: var(--teacher-mobile-header-h, 65px); }
 }

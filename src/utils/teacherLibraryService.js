@@ -19,6 +19,7 @@ import { TOOL_TO_LIBRARY_TYPE, classifyForLibrary, resolveFiledLibrary } from '.
 import { buildRequestKey } from './requestControl.js'
 import { deduplicatedRequest } from './requestDeduplication.js'
 import { timetableLevelLabel } from '../shared/utils/timetablePrintTemplates.js'
+import { seenOrThrow } from '../shared/utils/liveRead.js'
 import { cleanSubjectName } from '../shared/utils/subjectName.js'
 import { gradeLabel, subjectLabel } from './downloadFilename.js'
 
@@ -177,7 +178,7 @@ async function fetchMyGenerations(uid, {tool, grade, subject, max}) {
   do {
     let snap
     try {
-      snap = await getDocs(myGenerationsQuery(uid, {tool, max}, after))
+      snap = seenOrThrow(await getDocs(myGenerationsQuery(uid, {tool, max}, after)))
     } catch (err) {
       // If the composite index (ownerUid + createdAt) is missing, Firestore
       // throws a FAILED_PRECONDITION with a link to create it. Surface a

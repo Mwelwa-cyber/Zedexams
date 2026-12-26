@@ -27,6 +27,8 @@ import {
 } from '../../../utils/captureSessionCore'
 import { useToast } from '../../../shared/components/Toast'
 import Button from '../../../shared/components/Button'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
 import {
   AlertTriangle, Camera, Check, ChevronLeft, ChevronRight, Info,
   Loader2, RotateCw, ScanLine, Trash2, Upload, X,
@@ -235,11 +237,19 @@ export default function CaptureClassListFlow({ className, onCancel, onExtracted,
 
   const captured = pages.length
 
+  // Nothing here is saved until the review, so leaving with pages asks first.
+  const [leaving, setLeaving] = useState(false)
+  const leave = () => { if (captured || busy) setLeaving(true); else onCancel() }
+  const panelRef = useRef(null)
+  const zoomRef = useRef(null)
+  useStudioDialog(panelRef, { open: true, onEscape: leave })
+  useStudioDialog(zoomRef, { open: Boolean(zoomed), onEscape: () => setZoomed(null) })
+
   return (
-    <div className="fixed inset-0 z-[80] theme-bg flex flex-col" style={{ margin: 0 }} role="dialog" aria-modal="true" aria-label="Capture class list">
+    <div ref={panelRef} className="fixed inset-0 z-[80] theme-bg flex flex-col" style={{ margin: 0 }} role="dialog" aria-modal="true" aria-label="Capture class list" tabIndex={-1}>
       {/* header */}
-      <header className="flex items-center gap-2 px-4 py-3 border-b theme-border theme-card shrink-0">
-        <button type="button" onClick={onCancel} aria-label="Close capture"
+      <header className="flex items-center gap-2 px-4 pb-3 pt-[calc(12px+env(safe-area-inset-top,0px))] border-b theme-border theme-card shrink-0">
+        <button type="button" onClick={leave} aria-label="Close capture"
           className="w-11 h-11 grid place-items-center rounded-radius-sm theme-text-muted">
           <X size={20} aria-hidden="true" />
         </button>
@@ -394,9 +404,9 @@ export default function CaptureClassListFlow({ className, onCancel, onExtracted,
         className="sr-only" onChange={(e) => addFiles(e.target.files)} />
 
       {zoomed && (
-        <div className="fixed inset-0 z-[90] bg-black/90 flex flex-col" role="dialog" aria-modal="true"
-          aria-label={`Page ${zoomed.position}`}>
-          <div className="flex items-center gap-2 px-4 py-3 text-white">
+        <div ref={zoomRef} className="fixed inset-0 z-[90] bg-black/90 flex flex-col" role="dialog" aria-modal="true"
+          aria-label={`Page ${zoomed.position}`} tabIndex={-1}>
+          <div className="flex items-center gap-2 px-4 pb-3 pt-[calc(12px+env(safe-area-inset-top,0px))] text-white">
             <button type="button" onClick={() => setZoomed(null)} aria-label="Close page view"
               className="w-11 h-11 grid place-items-center"><X size={22} aria-hidden="true" /></button>
             <span className="font-black text-sm">Page {zoomed.position}</span>
@@ -405,6 +415,17 @@ export default function CaptureClassListFlow({ className, onCancel, onExtracted,
             className="flex-1 min-h-0 w-full object-contain" />
         </div>
       )}
+
+      <ConfirmDialog
+        open={leaving}
+        emphasis="cancel"
+        title="Leave and lose these pages?"
+        message="The photos are not saved until you finish."
+        confirmLabel="Leave"
+        cancelLabel="Keep the pages"
+        onConfirm={onCancel}
+        onCancel={() => setLeaving(false)}
+      />
     </div>
   )
 }

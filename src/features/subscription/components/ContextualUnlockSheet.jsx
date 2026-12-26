@@ -50,7 +50,7 @@ export default function ContextualUnlockSheet({ gate, route, context = {}, onClo
         onClick={onClose}
         aria-hidden="true"
       />
-      <div ref={panelRef} className="relative w-full max-w-sm animate-scale-in">
+      <div ref={panelRef} className="lhx-popup-proto sheet-safe relative w-full max-w-sm animate-scale-in rounded-t-2xl theme-card sm:rounded-2xl">
         <Variant gate={gate} context={context} onClose={onClose} onCheckoutChange={setCheckingOut} />
       </div>
     </div>

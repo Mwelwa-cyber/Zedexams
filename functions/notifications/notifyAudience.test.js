@@ -106,6 +106,8 @@ const { buildAdminNotification, resolveAdminUids, notifyAdmins, ADMIN_ROLES } = 
       safety.title === "Child safety report" && safety.priority === "high");
   ok("child safety report opens the reports page", safety.action.url === "/admin/reports");
 
+  ok("child safety report keeps its own place in the tray", safety.tag === "child-safety-c3");
+
   const urgent = buildAdminNotification("new_contact_message", {
     messageId: "c4", source: "teacher-help-contact", name: "Banda", message: "paid but still locked", highPriority: true,
   });

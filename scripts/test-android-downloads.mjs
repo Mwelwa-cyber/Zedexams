@@ -109,6 +109,14 @@ check(
   'nativeDownload.js calls saveToDownloads() — the method the plugin actually defines',
 )
 
+// "Saved to Downloads" with an Open button (src/app/SavedFileNote.jsx).
+const openFile = plugin.slice(plugin.indexOf('public void openFile('))
+check(/Intent\.ACTION_VIEW/.test(openFile) && /FLAG_GRANT_READ_URI_PERMISSION/.test(openFile),
+  'openFile hands the file to another app that may read it')
+check(/MediaStore\.AUTHORITY/.test(openFile) && /NOT_A_DOWNLOAD/.test(openFile),
+  'openFile opens saved downloads only, not any address a page gives it')
+check(/getBoolean\("quiet"\)/.test(plugin), 'the page can say "Saved" itself, so it is not said twice')
+
 // Ordering: the Downloads write must come BEFORE the share fallback in the file,
 // and saveBlobNative must reach the share route only through a catch.
 const downloadsIdx = nativeDownload.indexOf('saveToPublicDownloads')

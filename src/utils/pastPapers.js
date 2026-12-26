@@ -275,12 +275,16 @@ export async function loadPublishedPapers() {
  * server and answered with the copy on this phone, so the hub can say so.
  */
 export async function loadPublishedPapersWithSource() {
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false
   const index = await readPublishedPapersIndex()
   if (index) {
     writePublishedCache(index.papers, { keep: !index.fromCache })
-    return index
+    return { ...index, fromCache: index.fromCache || offline }
   }
-  return { papers: await listPublishedPapersCached({}), fromCache: false }
+  // Offline and the list was never read here: the copy kept for the next visit.
+  const kept = offline && getCachedPublishedPapers()
+  if (kept) return { papers: kept, fromCache: true }
+  return { papers: await listPublishedPapersCached({}), fromCache: offline }
 }
 
 /** Admin-side list — includes drafts + archived. Sorted updatedAt desc. */

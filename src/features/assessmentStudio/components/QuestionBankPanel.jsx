@@ -18,11 +18,16 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import QuestionBankBrowser, { EMPTY_BANK_FILTERS } from './QuestionBankBrowser'
+import useBackHandler from '../../../shared/hooks/useBackHandler'
 
 export default function QuestionBankPanel({
   open, onClose, uid, context = {}, inPaper = null, onUse, busyUseId = '',
 }) {
   const { grade = '', subject = '', topic = '' } = context
+
+  // The phone's Back closes the bank, not the paper. A page handler, so a window
+  // opened from the bank (where to put a question, a preview) is asked first.
+  useBackHandler(open, onClose)
 
   // The paper's grade/subject/topic seed the filters — and re-seed whenever the
   // panel is reopened against a different paper context. A key remount is the
@@ -70,7 +75,7 @@ export default function QuestionBankPanel({
           <span className="block h-1 w-10 rounded-full bg-gray-300" />
         </div>
 
-        <header className="flex items-center justify-between gap-3 px-4 py-3 border-b theme-border bg-white">
+        <header className="flex items-center justify-between gap-3 px-4 py-3 md:pt-[calc(12px+env(safe-area-inset-top,0px))] border-b theme-border bg-white">
           <div>
             <h3 className="font-black text-[15px] text-gray-800 m-0">📚 Question bank</h3>
             <p className="text-[12px] text-gray-500 m-0">
@@ -87,7 +92,7 @@ export default function QuestionBankPanel({
           </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-4 py-3">
+        <div className="flex-1 overflow-y-auto px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))]">
           {open && (
             <QuestionBankBrowser
               key={seedKey}

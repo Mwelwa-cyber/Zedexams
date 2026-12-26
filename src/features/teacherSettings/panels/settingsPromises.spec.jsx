@@ -20,7 +20,8 @@ const service = vi.hoisted(() => ({ getSchoolProfileStrict: vi.fn(), saveSchoolP
 vi.mock('../../../utils/schoolProfileService', () => service)
 vi.mock('../lib/uploadBrandingAsset', () => ({ uploadBrandingAsset: vi.fn(), deleteBrandingAssetByPath: vi.fn() }))
 vi.mock('../../../services/notifications/fcm', () => ({
-  isPushSupported: () => false, pushPermission: () => 'default', requestPushPermission: vi.fn(),
+  isPushSupported: async () => false, pushPermission: async () => 'default', requestPushPermission: vi.fn(),
+  refreshTokenIfGranted: vi.fn(),
 }))
 
 const show = (Panel) => render(<MemoryRouter><Panel /></MemoryRouter>)

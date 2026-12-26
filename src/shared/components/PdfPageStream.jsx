@@ -47,6 +47,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { loadPdfjs } from '../../utils/pdfjsLoader'
 import { friendlyMessage } from '../../utils/friendlyErrors'
+import { isNativePlatform } from '../../utils/runtime'
 import usePinchZoom from '../hooks/usePinchZoom'
 import { stepZoom, FIT_ZOOM, MAX_ZOOM, MIN_ZOOM } from '../utils/pinchZoomCore'
 import GlassPageNavigation from './GlassPageNavigation'
@@ -198,6 +199,8 @@ export default function PdfPageStream({
   const thumbCacheRef = useRef(new Map())
   const restoredRef = useRef(false)
 
+  // The Android app has no tabs: another window there is one nobody can leave.
+  const outside = url && !isNativePlatform()
   const [pdf, setPdf] = useState(null)
   const [baseSize, setBaseSize] = useState(null)   // page 1, unrotated
   const [pageSizes, setPageSizes] = useState([])   // per page, index 0 = page 1
@@ -734,7 +737,7 @@ export default function PdfPageStream({
               >
                 <RotateCw size={17} strokeWidth={2.2} /> Rotate
               </button>
-              {url && (
+              {outside && (
                 <button
                   type="button"
                   role="menuitem"
@@ -788,9 +791,9 @@ export default function PdfPageStream({
                 onClick={retryDocument}
                 className="inline-block theme-accent-fill theme-on-accent rounded-full px-4 py-2.5 text-xs font-black hover:opacity-90 min-h-[44px]"
               >
-                Retry
+                Try again
               </button>
-              {url && (
+              {outside && (
                 // Inline rendering can be blocked (cross-origin fetch, iOS
                 // Safari, App Check) even when the file itself is fine.
                 <a

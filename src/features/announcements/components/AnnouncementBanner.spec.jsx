@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { render as rtlRender, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render as rtlRender, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 const h = vi.hoisted(() => ({ severity: 'info', showUntil: undefined }))
@@ -27,7 +27,20 @@ function luminance(rgb) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
+beforeEach(() => { localStorage.clear(); sessionStorage.clear() })
+
 describe('AnnouncementBanner', () => {
+  // The Android app starts with an empty sessionStorage every time it opens.
+  it('a closed notice stays closed when the app is opened again', () => {
+    const { unmount } = render(<AnnouncementBanner />)
+    fireEvent.click(screen.getByRole('button', { name: /dismiss/i }))
+    expect(screen.queryByText('New papers')).toBeNull()
+    unmount()
+    sessionStorage.clear()
+    render(<AnnouncementBanner />)
+    expect(screen.queryByText('New papers')).toBeNull()
+  })
+
   // The bar keeps its pale colour at night, so its words may not follow the theme.
   it.each(['info', 'warn', 'success'])('%s: words can be read on their bar in every theme', (severity) => {
     h.severity = severity
