@@ -118,3 +118,15 @@
 
 /* Inside the shared pop-up, which is drawn on <body>. */
 .zs-paper-ask { margin: 0; font-size: var(--lhx-fs-body); font-weight: 700; line-height: 1.5; }
+
+/* ── Marking key (teachers only) ─────────────────────────────────── */
+.zs-paper .zs-key { list-style: none; margin: 14px 0 0; padding: 0; }
+.zs-paper .zs-key-row { display: flex; gap: 12px; padding: 14px 0; border-top: 1.5px solid var(--zs-outline); }
+.zs-paper .zs-key-n { flex: none; min-width: 28px; font-size: 15px; font-weight: 900; color: var(--text-muted); text-align: right; }
+.zs-paper .zs-key-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.zs-paper .zs-key-q { font-size: 15px; font-weight: 700; line-height: 1.45; color: var(--text); overflow-x: auto; }
+.zs-paper .zs-key-a { margin: 6px 0 0; font-size: 15px; font-weight: 800; color: var(--zs-ok-ink); }
+.zs-paper .zs-key-a b { font-weight: 900; margin-right: 4px; }
+.zs-paper .zs-key-why { margin: 6px 0 0; font-size: 14.5px; font-weight: 600; line-height: 1.5; color: var(--text); white-space: pre-line; }
+.zs-paper .zs-key-flag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--bg-subtle); color: var(--text-muted); font-size: 13px; font-weight: 800; }
+.zs-paper .zs-key-body img, .zs-paper .zs-key-body svg { max-width: 100%; max-height: 180px; height: auto; }

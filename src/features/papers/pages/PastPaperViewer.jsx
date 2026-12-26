@@ -9,7 +9,9 @@
  * e.g. "Grade 7 mathematics past paper 2023 — page 4").
  *
  * A teacher (`readsPapersOnly`, owner, 2026-12-26) gets the paper with its
- * tools and its facts, and no quiz, timed practice or progress.
+ * tools and its facts, and no quiz, timed practice or progress, and a Marking
+ * key tab in their place (components/viewer/MarkingKeyPanel.jsx), which an admin
+ * sees too and nobody else does.
  */
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -60,7 +62,7 @@ import PageImageList from '../components/viewer/PageImageList'
 import PaperPanels, { PaperQuizPanel } from '../components/viewer/PaperPanels'
 import SubjectNav from '../components/viewer/SubjectNav'
 import { formatBytes } from '../components/viewer/paperFormat'
-import { PaperReaderOverlay, PdfPageStream } from '../components/viewer/lazyOverlays'
+import { MarkingKeyPanel, PaperReaderOverlay, PdfPageStream } from '../components/viewer/lazyOverlays'
 
 /** Fetch a Storage URL as a Blob. Storage CORS is configured (see CLAUDE.md
  *  `npm run storage:cors`), so cross-origin reads of the bytes succeed.
@@ -649,6 +651,13 @@ function PaperViewer({ paperId }) {
   const quizReady = !papersOnly && mayStartPaperQuiz(quizState)
   const timedExamAvailable = Boolean(currentUser)
   const answersAvailable = Boolean(markSchemeSource)
+  // isTeacher is true for an admin as well, who checks what teachers see.
+  const keyAvailable = Boolean(currentUser && isTeacher)
+  const tabs = [
+    ['questionPaper', 'Question Paper'],
+    answersAvailable && ['answers', 'Answers'],
+    keyAvailable && ['key', 'Marking key'],
+  ].filter(Boolean)
 
   // Total page count for the info card — image papers count assets, PDF
   // papers fall back to a stored value when present.
@@ -860,9 +869,9 @@ function PaperViewer({ paperId }) {
         ) : (
           <>
             {/* Tabs only when there is something to switch to. */}
-            {answersAvailable && (
+            {tabs.length > 1 && (
               <div role="tablist" aria-label="Paper sections" className="flex gap-2 border-b theme-border">
-                {[['questionPaper', 'Question Paper'], ['answers', 'Answers']].map(([id, label]) => (
+                {tabs.map(([id, label]) => (
                   <button
                     key={id}
                     type="button"
@@ -959,6 +968,12 @@ function PaperViewer({ paperId }) {
                   paperTitle={paper.title}
                 />
               </section>
+            )}
+
+            {activeTab === 'key' && keyAvailable && (
+              <Suspense fallback={<LearnerLoading shape="list" label="Loading the marking key…" />}>
+                <MarkingKeyPanel paper={paper} />
+              </Suspense>
             )}
           </>
         )}

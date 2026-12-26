@@ -52,6 +52,11 @@ const mockCheckPaperQuiz = vi.fn()
 vi.mock('../services/paperQuizCheck', () => ({
   checkPaperQuiz: (...a) => mockCheckPaperQuiz(...a),
 }))
+const mockLoadQuiz = vi.fn()
+vi.mock('../../../utils/pastPaperQuiz', () => ({
+  QUIZ_LOAD: { OK: 'ok', FAILED: 'failed', UNAVAILABLE: 'unavailable' },
+  loadPublicQuiz: (...a) => mockLoadQuiz(...a),
+}))
 const READABLE_QUIZ = { outcome: 'ok', isPublished: true, questionCount: 50 }
 
 let mockAuth = { currentUser: { uid: 'learner-1' }, isAdmin: false }
@@ -336,6 +341,49 @@ describe('PastPaperViewer — a teacher reads the paper without the quiz (2026-1
     mockArchive.mockResolvedValueOnce([{ id: 'p9', grade: 7, subject: 'mathematics', year: 2025, quizId: 'q9' }])
     renderViewer()
     expect(await screen.findByRole('link', { name: /^Open Grade 7 .* 2025$/ })).toHaveAttribute('href', '/papers/p9')
+  })
+
+  it('has the marking key in the quiz\'s place, and says which explanations nobody has checked', async () => {
+    mockAuth = { currentUser: { uid: 't1' }, isAdmin: false, isTeacher: true }
+    mockGetPaper.mockResolvedValue(publishedPaper({ quizId: 'q1', quizStatus: 'attached' }))
+    const q = (id, order, over) => ({ id, order, text: `Question words ${order}`, options: ['Book', 'Cup', 'Needle', 'Ruler'], correctAnswer: 2, ...over })
+    mockLoadQuiz.mockResolvedValue({ outcome: 'ok', questions: [
+      q('a', 1, { why: 'Its tip has the smallest area.', explanationStatus: 'approved' }),
+      q('b', 2, { explanation: 'A saved note.' }),
+      q('c', 3, { correctAnswer: null }),
+    ] })
+    renderViewer()
+    await findHeader()
+    expect(mockLoadQuiz).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('tab', { name: 'Marking key' }))
+    const rows = await screen.findAllByRole('listitem')
+    expect(mockLoadQuiz).toHaveBeenCalledWith('q1')
+    expect(rows).toHaveLength(3)
+    expect(rows[0]).toHaveTextContent(/C Needle.*smallest area/)
+    expect(rows[0]).not.toHaveTextContent('Not checked yet')
+    expect(rows[1]).toHaveTextContent(/A saved note\..*Not checked yet/)
+    expect(rows[2]).toHaveTextContent('No answer recorded yet')
+  })
+
+  it('says when the key cannot be loaded, and tries again', async () => {
+    mockAuth = { currentUser: { uid: 't1' }, isAdmin: false, isTeacher: true }
+    mockGetPaper.mockResolvedValue(publishedPaper({ quizId: 'q1', quizStatus: 'attached' }))
+    mockLoadQuiz.mockResolvedValue({ outcome: 'failed', questions: [] })
+    renderViewer()
+    await findHeader()
+    fireEvent.click(screen.getByRole('tab', { name: 'Marking key' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(mockLoadQuiz).toHaveBeenCalledTimes(2))
+  })
+
+  it.each([['a learner', { uid: 'l1' }], ['a visitor', null]])('never shows %s the marking key', async (_, currentUser) => {
+    mockAuth = { currentUser, isAdmin: false, isTeacher: false }
+    mockGetPaper.mockResolvedValue(publishedPaper({ quizId: 'q1', quizStatus: 'attached' }))
+    renderViewer()
+    await findHeader()
+    await act(async () => {})
+    expect(screen.queryByText(/marking key/i)).toBeNull()
+    expect(mockLoadQuiz).not.toHaveBeenCalled()
   })
 
   it('leaves an admin, who is a teacher too, the quiz to check', async () => {
