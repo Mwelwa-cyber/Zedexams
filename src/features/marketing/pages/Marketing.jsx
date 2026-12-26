@@ -18,7 +18,8 @@ import { PLAN_PRICES } from '../../../config/teacherPlanPricing'
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
 // Trial lengths and the Free daily cap come from the same configs the trial
 // cards and the paywall read, so the homepage cannot promise a different trial.
-import { DAILY_LIMITS, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
+import { PLAN_LIMITS, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
+import { FREE_TEACHER_MONTH } from '../lib/freeTeacherPlan'
 import { LEARNER_TRIAL_DAYS } from '../../../services/entitlements/learnerTrial'
 import {
   AcademicCapIcon,
@@ -55,7 +56,7 @@ const MAX_MONTHLY = PLAN_PRICES.max.monthly           // 149
 // Binding yearly Pro price = 10x monthly ("two months free"), same framing
 // as the /pricing plan cards.
 const PRO_YEARLY = PRO_MONTHLY * 10                   // 590
-const TEACHER_FREE_DAILY = DAILY_LIMITS.free          // 2
+const PRO = PLAN_LIMITS.pro
 const LEARNER_TRIAL = LEARNER_TRIAL_DAYS === 1 ? '1 free day' : `${LEARNER_TRIAL_DAYS} free days`
 const LEARNER_TRIAL_WORDS = LEARNER_TRIAL_DAYS === 1 ? 'one free day' : LEARNER_TRIAL
 const TEACHER_TRIAL = `${TEACHER_TRIAL_DAYS}-day Pro trial`
@@ -162,8 +163,8 @@ const PRICING = [
     title: 'Teachers',
     price: `${TEACHER_TRIAL}, then K${PRO_MONTHLY}/mo`,
     priceNative: TEACHER_TRIAL,
-    note: `One trial per school. The Free plan lets you make ${TEACHER_FREE_DAILY} a day with AI. Pro is also K${PRO_YEARLY}/yr.`,
-    noteNative: `One trial per school. The Free plan lets you make ${TEACHER_FREE_DAILY} a day with AI.`,
+    note: `One trial per school. The Free plan gives you ${FREE_TEACHER_MONTH} every month, made with AI. Pro is also K${PRO_YEARLY}/yr.`,
+    noteNative: `One trial per school. The Free plan gives you ${FREE_TEACHER_MONTH} every month, made with AI.`,
     bullets: ['AI lesson plans & schemes of work', 'Assessments & exam papers', 'Class register & DOCX / PDF export'],
     cta: { label: 'See teacher plans', to: '/pricing' },
     primary: false,
@@ -181,7 +182,7 @@ const FAQ = [
   },
   {
     q: 'How much does it cost?',
-    a: `Learners can try ${LEARNER_TRIAL_WORDS} of full access, then K${LEARNER_WEEKLY}/week or K${LEARNER_MONTHLY}/month for every quiz, lesson and game. Teachers get a ${TEACHER_TRIAL}, then the Free plan with up to ${TEACHER_FREE_DAILY} a day made with AI, with Pro at K${PRO_MONTHLY}/month for 10 a day and Max at K${MAX_MONTHLY}/month for heavy users. Pay with Airtel Money, MTN MoMo or Zamtel on the ZedExams website and your account unlocks instantly. In the Android app, payment goes through Google Play.`,
+    a: `Learners can try ${LEARNER_TRIAL_WORDS} of full access, then K${LEARNER_WEEKLY}/week or K${LEARNER_MONTHLY}/month for every quiz, lesson and game. Teachers get a ${TEACHER_TRIAL}, then the Free plan: ${FREE_TEACHER_MONTH} every month, made with AI, and you can type your own tests. Pro is K${PRO_MONTHLY}/month for ${PRO.lesson_plan} lesson plans, ${PRO.scheme_of_work} schemes of work and ${PRO.assessment} AI test papers a month. Max is K${MAX_MONTHLY}/month for teachers who need more. Pay with Airtel Money, MTN MoMo or Zamtel on the ZedExams website and your account unlocks instantly. In the Android app, payment goes through Google Play.`,
   },
   {
     q: 'Is ZedExams safe for children?',
@@ -208,7 +209,7 @@ const FAQ_NATIVE = FAQ.map((item) =>
   item.q === 'How much does it cost?'
     ? {
         ...item,
-        a: 'Learners can try a free day of full access, and teachers get a Pro trial and then the AI toolset free with daily limits. Upgrade anytime from inside the app — subscriptions are billed securely through Google Play, with prices shown before you confirm, and your account unlocks instantly.',
+        a: `Learners can try a free day of full access. Teachers get a ${TEACHER_TRIAL}, then the Free plan: ${FREE_TEACHER_MONTH} every month, made with AI, and you can type your own tests. Upgrade anytime from inside the app — subscriptions are billed securely through Google Play, with prices shown before you confirm, and your account unlocks instantly.`,
       }
     : item
 )
