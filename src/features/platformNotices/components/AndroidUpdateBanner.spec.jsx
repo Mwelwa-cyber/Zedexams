@@ -69,7 +69,8 @@ describe('the page that must be answered', () => {
 
   it('stands over an app that is too old, with one button, and Back leaves the app', async () => {
     await show(old)
-    await thePage()
+    // Outside the page's own strips, or a header and any open window would cover it.
+    expect((await thePage()).parentElement).toBe(document.body)
     expect(screen.getAllByRole('link')).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Update on Google Play' })).toHaveAttribute('href', PLAY)
     expect(screen.queryByRole('button')).toBeNull()

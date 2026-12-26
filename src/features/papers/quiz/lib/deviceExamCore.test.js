@@ -21,6 +21,15 @@ assert.deepEqual(plan(run(), attempt()), { action: 'hand-in', send: { q2: 1, q3:
 assert.deepEqual(plan(run(), attempt({ expiresAtMs: NOW + MIN })), { action: 'save', send: { q2: 1, q3: 2 } })
 // The phone's clock is an hour fast: the exam is not over yet.
 assert.equal(plan(run({ clockOffsetMs: -60 * MIN }), attempt()).action, 'save')
+// The phone was 3 hours slow at Start and has been put right since: 50 minutes
+// are left, so it must not be handed in. The server is asked what time it is.
+const slow = run({ clockOffsetMs: 180 * MIN, expiresAtMs: NOW + 50 * MIN })
+const open = attempt({ expiresAtMs: NOW + 50 * MIN })
+assert.deepEqual(plan(slow, open), { action: 'check', send: { q2: 1, q3: 2 } })
+assert.equal(plan(slow, null).action, 'check')
+const told = (serverNowMs) => planDeviceExam({ run: slow, attempt: open, nowMs: NOW, serverNowMs }).action
+assert.equal(told(NOW), 'save')
+assert.equal(told(NOW + 51 * MIN), 'hand-in', 'the phone is still slow and the time is over')
 // Another phone answered q2 later: its answer stands, and q3 still goes.
 assert.deepEqual(plan(run(), attempt({ answers: { q1: 0, q2: 3 }, updatedAtMs: NOW - 2 * MIN })).send, { q3: 2 })
 // Already closed with fewer answers: nothing is sent, and the learner is told how many.

@@ -401,6 +401,9 @@ for (const [key, title] of [
       // An app that has not updated drops the drawing explorer, so a still picture must stand in for every one.
       assert(b.replaces?.length > 0, `${b.id} has no still picture or step block for older apps`)
     }
+    // Words beside the explorer show in those apps too, with nothing there to tap.
+    const taps = n.blocks.filter((b) => b.type === 'paragraph' && /^Tap /.test(b.text)).map((b) => b.id)
+    assert(taps.length === 0, `${taps} tells the learner to tap what an older app does not show`)
     const pictures = n.blocks.flatMap((b) => [b.url, ...(b.type === 'tapexplore' ? b.items.map((i) => i.url) : [])]).filter(Boolean)
     for (const u of pictures) assert(existsSync(join(REPO, 'public', u)), `missing picture ${u}`)
     for (const b of n.blocks.filter((x) => x.type === 'tapexplore')) {

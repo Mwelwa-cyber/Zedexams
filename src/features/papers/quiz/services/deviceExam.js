@@ -9,7 +9,7 @@
  * learner to open that paper again.
  */
 import { doc, getDocFromServer } from 'firebase/firestore'
-import { db } from '../../../../firebase/config'
+import { auth, db } from '../../../../firebase/config'
 import { resolveVisitorId } from '../../../../utils/visitorId'
 import { publishPaperExamMarked } from '../../../../shared/utils/paperExamMarked'
 import { countsForHistory } from '../lib/attemptHistory'
@@ -40,10 +40,18 @@ function writePendingAbandons(uid, list) {
   } catch { /* private mode, quota */ }
 }
 
-/** The server said no, rather than not being reached: there is nothing to retry. */
+/**
+ * The server said no, rather than not being reached: there is nothing to retry.
+ * "Not your attempt" is not that. On a shared phone it means another child has
+ * signed in meanwhile, and this one's answers are still waiting.
+ */
 function settledCall(res) {
-  return Boolean(res?.ok) || res?.reason === QUIZ_CALL.UNAVAILABLE || res?.reason === QUIZ_CALL.NEEDS_FULL_PAPER
+  return Boolean(res?.ok) || res?.reason === QUIZ_CALL.UNAVAILABLE
 }
+
+/** A call goes out as whoever is signed in now, so each one asks first. */
+const signedInAs = (uid) => auth.currentUser?.uid === uid
+const OTHER_ACCOUNT = { ok: false, reason: QUIZ_CALL.UNAUTHENTICATED }
 
 /** End an exam with no score. Noted first, so closing the app while the call hangs keeps the choice. */
 export async function endWithNoScore(uid, { attemptId, paperId }) {
@@ -60,6 +68,7 @@ export async function sendPendingAbandons(uid, paperId = null) {
   let failed = null
   for (const item of readPendingAbandons(uid)) {
     if (paperId && item.paperId !== paperId) continue
+    if (!signedInAs(uid)) return OTHER_ACCOUNT
     const res = await abandonAttempt({ attemptId: item.attemptId })
     if (settledCall(res)) {
       writePendingAbandons(uid, readPendingAbandons(uid).filter((a) => a.attemptId !== item.attemptId))
@@ -111,20 +120,27 @@ async function settle(paperId, uid) {
   // Best effort: a read that fails (or is refused, as one for an attempt that
   // is not there is) leaves the phone's copy to decide, and the call below
   // gives the server's answer.
-  const attempt = await getDocFromServer(doc(db, 'paperQuizAttempts', mine.attemptId))
+  const read = () => getDocFromServer(doc(db, 'paperQuizAttempts', mine.attemptId))
     .then((snap) => snap.data() || null)
+    .then((row) => row && { ...row, updatedAtMs: row.updatedAt?.toMillis?.() ?? null })
     .catch(() => null)
-  const plan = planDeviceExam({
-    run,
-    attempt: attempt && { ...attempt, updatedAtMs: attempt.updatedAt?.toMillis?.() ?? null },
-  })
+  let attempt = await read()
+  let plan = planDeviceExam({ run, attempt })
   const told = { answered: mine.answered, savedAtMs: run.savedAtMs }
+  if (!signedInAs(uid)) return failed(OTHER_ACCOUNT.reason)
 
-  if (plan.action === 'save') {
-    const res = Object.keys(plan.send).length
+  if (plan.action === 'save' || plan.action === 'check') {
+    const res = plan.action === 'check' || Object.keys(plan.send).length
       ? await patchAttempt({ attemptId: mine.attemptId, answers: plan.send })
       : { ok: true }
-    return settledCall(res) ? { state: 'running' } : failed(res.reason)
+    if (!settledCall(res)) return failed(res.reason)
+    if (plan.action === 'save') return { state: 'running' }
+    // The save stamped the exam with the server's own time. Read it back.
+    attempt = await read()
+    if (!attempt?.updatedAtMs) return { state: 'running' }
+    plan = planDeviceExam({ run, attempt, serverNowMs: attempt.updatedAtMs })
+    if (plan.action === 'save') return { state: 'running' }
+    if (!signedInAs(uid)) return failed(OTHER_ACCOUNT.reason)
   }
   if (plan.action === 'hand-in') {
     const res = await submitAttempt({ attemptId: mine.attemptId, answers: plan.send })
@@ -156,6 +172,7 @@ export async function settleDeviceExams(uid) {
   await sendPendingAbandons(uid)
   const words = []
   for (const paperId of examRunsOf(uid)) {
+    if (!signedInAs(uid)) break
     const out = await settleDeviceExam(paperId, uid)
     if (out?.words) words.push(out.words)
   }

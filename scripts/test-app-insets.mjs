@@ -41,6 +41,35 @@ assert.match(read('src/features/papers/pages/PastPaperViewer.jsx'), /className="
 assert.match(read('src/features/papers/pages/PastPaperPractice.jsx'), /fixed top-0[^"]*pt-\[calc\(6px\+env\(safe-area-inset-top,0px\)\)\]/)
 assert.match(plain(read('src/shared/styles/assessmentStudio.css')), /\.studio-v2 \{ --sv-stack-top: env\(safe-area-inset-top, 0px\); \}/)
 
+// Full-screen windows and full-height side panels: the title and Close clear the
+// clock, and the last line clears the phone's buttons.
+/** Every declaration written for exactly this selector, at any screen size. */
+const rules = (path, selector) => plain(read(path)).split(/[{}]/)
+  .flatMap((part, i, all) => (part.split(',').some((one) => one.trim() === selector) ? [all[i + 1]] : [])).join(' ')
+assert.match(read('src/features/papers/components/PaperReaderOverlay.jsx'), /papers-reader-topbar[^"]*pt-\[calc\(12px\+env\(safe-area-inset-top,0px\)\)\]/)
+for (const panel of ['src/features/classTimetable/components/WorkspaceDrawer.jsx', 'src/features/assessmentStudio/components/QuestionBankPanel.jsx']) {
+  assert.match(read(panel), /(sm|md):pt-\[calc\(12px\+env\(safe-area-inset-top,0px\)\)\]/, `${panel}: the title on a tablet`)
+  assert.match(read(panel), /overflow-y-auto[^"]*pb-\[calc\(\d+px\+env\(safe-area-inset-bottom,0px\)\)\]/, `${panel}: its last button`)
+}
+const zedphonics = 'src/features/zedphonics/zedphonics.css'
+const dashboard = 'src/shared/styles/dashboardV2.css'
+const search = 'src/features/teacherShell/styles/teacherSearch.css'
+for (const [path, selector, ...sides] of [
+  [zedphonics, '.zph-desk-large', 'top', 'bottom', 'left', 'right'],
+  [zedphonics, '.zph-desk-bar', 'top'],
+  [zedphonics, '.zph-desk .zph-desk-note', 'bottom'],
+  ['src/shared/styles/lessonStudio.css', '.lpw-sheet', 'top', 'bottom'],
+  ['src/features/assessmentStudio/styles/paperPages.css', '.pp-preview.pp-fullscreen', 'top', 'bottom', 'left', 'right'],
+  // Held sideways, the phone's buttons and its camera hole are at the sides.
+  [dashboard, '.tdv2m-header', 'top', 'left', 'right'],
+  [dashboard, '.tdv2m-drawer', 'top', 'bottom', 'left'],
+  ['src/shared/components/studioGuide.css', '.studio-guide__panel', 'top', 'bottom', 'left', 'right'],
+  [search, '.tsearch-panel', 'left', 'right'],
+]) {
+  for (const side of sides) assert.ok(rules(path, selector).includes(`safe-area-inset-${side}`), `${selector} leaves room at the ${side}`)
+}
+assert.match(read('src/features/notifications/components/NotificationCenter.jsx'), /fixed inset-0[^`]*pr-\[env\(safe-area-inset-right,0px\)\]/)
+
 // ── Windows on the bottom edge ────────────────────────────────────────────
 // One that floats 16px above the edge. Shrink only.
 const NOT_YET = new Set([

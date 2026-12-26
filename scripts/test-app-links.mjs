@@ -17,7 +17,9 @@ import { siteLinkPath } from '../src/shared/utils/appLink.js'
 
 const url = (path) => new URL(`../${path}`, import.meta.url)
 const read = (path) => readFileSync(url(path), 'utf8')
-const manifest = read('android/app/src/main/AndroidManifest.xml').replace(/<!--[\s\S]*?-->/g, '')
+// Without its comments, which name paths and hosts of their own.
+const manifest = read('android/app/src/main/AndroidManifest.xml').split('<!--')
+  .map((part, i) => (i ? part.slice(part.indexOf('-->') + 3) : part)).join('')
 
 // ── The filter ───────────────────────────────────────────────────────────────
 const main = manifest.match(/<activity[^>]*android:name="\.MainActivity"[\s\S]*?<\/activity>/)[0]

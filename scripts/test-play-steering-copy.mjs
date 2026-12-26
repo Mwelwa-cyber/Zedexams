@@ -162,7 +162,7 @@ const ALLOWED = {
   // Legal words: which companies may hold a payment. Each names Google Play for the app.
   'src/features/marketing/pages/Terms.jsx': { gate: /Google Play in the Android app/ },
   'src/features/marketing/pages/PrivacyPolicy.jsx': { gate: /In the Android app, purchases go through Google\s+Play/ },
-  'src/features/marketing/pages/ChildSafety.jsx': { gate: /In the Android app, Google Play handles the payment/ },
+  'src/features/marketing/pages/ChildSafety.jsx': { gate: /\{isNativePlatform\(\) \? \([\s\S]{0,600}\) : \([\s\S]{0,600}mobile money/ },
   // The person's own past payments, not an offer.
   'src/features/learnerDashboard/components/PaymentHistoryCard.jsx': 'a list of what was paid',
 }

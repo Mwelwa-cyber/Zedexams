@@ -14,7 +14,7 @@
  * test would still pass if a fifth figure were added somewhere new.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 const navigate = vi.fn()
@@ -73,6 +73,15 @@ describe('/pricing — inside the Android build every learner sees the same page
       expect(kwachaOnPage()).toEqual([])
       unmount()
     }
+  })
+
+  it('offers the year only while the month is showing', () => {
+    mockAuth = { currentUser: null, isTeacher: false, userProfile: null }
+    renderPage()
+    expect(screen.getAllByText('You can also pay by the year.')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: /yearly|annual/i }))
+    expect(screen.queryByText('You can also pay by the year.')).toBeNull()
+    expect(screen.getByText('No card required.')).toBeInTheDocument()
   })
 
   it('sends a minor\'s learner CTA to /my-subscription, where Google Play\'s sheet opens', () => {

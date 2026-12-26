@@ -3916,7 +3916,9 @@ Web uses reCAPTCHA Enterprise (via `ReCaptchaEnterpriseProvider`, silent unless 
 - **Taps from outside the page** (push, reminder, widget) go through `inAppLink` /
   `tapIsFor` (`src/shared/utils/appLink.js`; Java twins `StudyReminderScheduler.isSafeLink`,
   `StudyWidgets.safeRoute`). A push carries `data.uid` and a reminder its owner, so a tap
-  meant for another account on a shared phone opens nothing.
+  meant for another account on a shared phone opens nothing. The page then opens only
+  through `openFromTap` (`shared/utils/outsideTap.js`), which asks first in the middle of a
+  quiz, an exam or unsaved work; a tapped web push goes the same way.
 - **An older installed app meets newer site code and servers.** Check a new native method
   with `nativePlugin` before calling it, and keep the old field beside a new one.
 - What the phone allows: `src/hooks/usePushStatus.js` and
@@ -3940,8 +3942,12 @@ Web uses reCAPTCHA Enterprise (via `ReCaptchaEnterpriseProvider`, silent unless 
   sells nothing. Deleting an account does not cancel a Google Play plan.
 - **Exam answers given offline** are settled by `papers/quiz/services/deviceExam.js`
   (`lib/deviceExamCore.js`) before anything starts on that paper, at app open and on `online`;
-  the hand-in carries the answers. `recordLearning` waits in `utils/learningOutbox.js`.
+  the hand-in carries the answers. When only the phone's saved clock error says time is
+  over, it asks the server first. `recordLearning` waits in `utils/learningOutbox.js`.
 - In the app `firebase/config.js` uses the single-tab cache; the website the multi-tab one.
+- A declined account is signed out with its profile emptied: read `accountBlocked` from
+  `useAuth()`. A page about paying says only what is true where it is read: Google Play in
+  the app, mobile money on the website.
 - **Oldest browser is Chrome 80** in `cssBuildTarget.mjs`, `public/boot.js`,
   `capacitor.config.json` and `public/app-cannot-start.html` (`test:boot-watchdog`). Missing
   functions come from `utils/browserStandIns.js`.
@@ -3953,7 +3959,7 @@ Web uses reCAPTCHA Enterprise (via `ReCaptchaEnterpriseProvider`, silent unless 
 - `src/app/LastPage.jsx` reopens a page under 30 minutes old only after a tap on the app's icon.
 - After a Play release update `android/last-play-release.json`, the version name in
   `build.gradle` and "Latest build" in admin settings. `androidMinBuild` (0 = nobody) shows
-  the must-update page, never to an admin. `android-pr-build.yml` must not become a required check.
+  the must-update page (drawn on `document.body`, above everything), never to an admin. `android-pr-build.yml` must not become a required check.
 - **Opening** (owner, 24 Dec 2026): the whole animation and its sound play once, on the first
   open after installing (flag in `MainActivity`, asked through `window.ZedOpening`). Every
   other start leaves when `src/app/firstPageDrawn.js` sees a drawn page, so a new full-page

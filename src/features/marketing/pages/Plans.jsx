@@ -221,7 +221,9 @@ const freeStudio = (tool) => (PLAN_LIMITS.free[tool] > 0 ? true : null)
 
 function PlanCard({ plan, billing, popular = false, onCta, native, playPrice }) {
   // Native: the "Or K590 / year, two months free" notes are about our prices.
-  const note = native && plan.key !== 'free' ? 'You can also pay by the year.' : plan.note
+  const note = native && plan.key !== 'free'
+    ? (billing === 'annual' ? '' : 'You can also pay by the year.')
+    : plan.note
   return (
     <Card
       variant={popular ? 'hero' : 'elevated'}
@@ -242,7 +244,8 @@ function PlanCard({ plan, billing, popular = false, onCta, native, playPrice }) 
       <div className="font-display font-black text-2xl mt-4">{plan.name}</div>
       <div className={`text-sm mt-1 mb-5 ${popular ? 'text-white/70' : 'theme-text-muted'}`}>{plan.meta}</div>
       <Price planKey={plan.key} billing={billing} onDark={popular} native={native} playPrice={playPrice} />
-      <div className={`text-xs mb-6 min-h-[18px] ${popular ? 'text-white/70' : 'theme-text-muted'}`}>{note}</div>
+      {note && <div className={`text-xs min-h-[18px] ${popular ? 'text-white/70' : 'theme-text-muted'}`}>{note}</div>}
+      <div className="mb-6" />
       {onCta && <Button
         variant={popular ? 'primary' : 'secondary'}
         size="lg"

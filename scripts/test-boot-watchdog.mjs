@@ -142,11 +142,11 @@ test('one oldest WebView: the build, boot.js, the app shell and its own page', (
 
 test('the page the app shows when it cannot start: right words, one try only, nothing modern in it', () => {
   const page = readFileSync(join(ROOT, 'public', 'app-cannot-start.html'), 'utf8')
-  const script = /<script>([\s\S]*)<\/script>/.exec(page)[1]
+  const script = new JSDOM(page).window.document.querySelector('script').textContent
   assert(!/=>|\b(let|const|class|async)\b|`|\?\./.test(script), 'ES5 only: this page is for WebViews that cannot read more')
   assert(!/<(script|link|img)[^>]*(src|href)=/.test(page), 'no other file')
   const open = (userAgent, tried) => {
-    const dom = new JSDOM(page.replace(/<script>[\s\S]*<\/script>/, ''), { url: 'https://localhost/app-cannot-start.html', runScripts: 'outside-only' })
+    const dom = new JSDOM(page, { url: 'https://localhost/app-cannot-start.html', runScripts: 'outside-only' })
     if (tried) dom.window.sessionStorage.setItem('zx_start_tried', '1')
     Object.defineProperty(dom.window.navigator, 'userAgent', { value: userAgent })
     const went = []

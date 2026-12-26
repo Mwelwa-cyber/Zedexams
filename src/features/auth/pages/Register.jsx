@@ -146,7 +146,7 @@ function goToEmailCheck(navigate, sendFailed) {
 export default function Register() {
   const {
     register, loginWithGoogle, finishGoogleSignUp, ensureUserProfile, logout,
-    authReady, currentUser, userProfile, profileIssue, refreshProfile,
+    authReady, currentUser, userProfile, profileIssue, refreshProfile, accountBlocked,
   } = useAuth()
   const navigate     = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -242,6 +242,15 @@ export default function Register() {
     isMinor: flow.isMinor,
     accountCreated: flow.accountCreated,
   })
+
+  // The grown-up said no while this screen was open: the account is signed out,
+  // so nothing here can be sent or waited for. /login says why.
+  const declinedWhileWaiting = step === STEP.GUARDIAN && !!accountBlocked && !currentUser
+  useEffect(() => {
+    if (!declinedWhileWaiting) return
+    clearSignupFlow()
+    navigate('/login', { replace: true })
+  }, [declinedWhileWaiting, navigate])
 
   // Where in the flow this is, for the progress bar.
   //

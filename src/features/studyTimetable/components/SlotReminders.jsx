@@ -35,7 +35,7 @@
  * None of this runs on the website: there is no phone plugin there.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { getGradeSubjects } from '../../../config/curriculum'
 import { lusakaDayString, lusakaParts } from '../../../shared/utils/lusakaWeek.js'
@@ -50,6 +50,7 @@ import { clearPhoneFocusAlarm } from '../../../services/notifications/phoneNotif
 import { patchStudyWidget } from '../../../utils/studyWidgetBridge'
 import { widgetSlots } from '../../../utils/studyWidgetPatch.js'
 import { tapIsFor } from '../../../shared/utils/appLink'
+import { openFromTap } from '../../../shared/utils/outsideTap'
 import { clearPhoneReminders, onPhoneReminderTap, phoneRingAvailable, syncPhoneReminders } from '../lib/phoneRing'
 import '../slotReminders.css'
 
@@ -178,10 +179,6 @@ export default function SlotReminders() {
   }, [active, uid, timetable, grade])
 
   // Android app: a tap on a ringing reminder opens its topic or subject.
-  // `navigate` changes with every page, so the listener reads it from here.
-  const navigate = useNavigate()
-  const navigateRef = useRef(navigate)
-  useEffect(() => { navigateRef.current = navigate })
   useEffect(() => {
     if (!active) return undefined
     return onPhoneReminderTap(({ path, owner }) => {
@@ -192,7 +189,7 @@ export default function SlotReminders() {
         heldRef.current = null
         setCard(null)
       }
-      navigateRef.current(path)
+      openFromTap(path)
     })
   }, [active, uid])
 

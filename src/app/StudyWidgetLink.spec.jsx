@@ -14,6 +14,7 @@ vi.mock('../utils/runtime', () => ({
   }),
 }))
 import StudyWidgetLink from './StudyWidgetLink'
+import OutsideTapOpener from './OutsideTapOpener'
 
 let go
 function Where() {
@@ -23,7 +24,7 @@ function Where() {
 }
 beforeEach(() => {
   h.taken = 0
-  render(<MemoryRouter initialEntries={['/']}><StudyWidgetLink /><Where /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={['/']}><StudyWidgetLink /><OutsideTapOpener /><Where /></MemoryRouter>)
 })
 
 it('keeps the page although the start screen went Home while the phone was answering', async () => {

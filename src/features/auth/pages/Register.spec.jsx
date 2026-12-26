@@ -736,6 +736,24 @@ describe('Register — a refresh, or a look at the Terms', () => {
   })
 })
 
+describe('Register — the grown-up says no while the learner waits', () => {
+  it('leaves the guardian screen for sign in, which says why', async () => {
+    sessionStorage.setItem('zedexams:signup', JSON.stringify({
+      role: 'learner', dob: '2015-06-03', isMinor: true, accountCreated: true, guardianContact: 'mum@example.com',
+    }))
+    setAuth({ authReady: true, currentUser: { uid: 'u1' } })
+    const page = () => <MemoryRouter initialEntries={['/register?step=guardian']}><Register /></MemoryRouter>
+    const { rerender } = render(page())
+    await waitFor(() => expect(screen.queryByText(/first, who is joining/i)).toBeNull())
+    expect(mockNavigate).not.toHaveBeenCalled()
+    // AuthContext signs a declined account out and keeps the reason.
+    setAuth({ authReady: true, currentUser: null, accountBlocked: 'declined' })
+    rerender(page())
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/login', { replace: true }))
+    expect(sessionStorage.getItem('zedexams:signup')).toBeNull()
+  })
+})
+
 describe('Register — the page they were on', () => {
   it('keeps ?next= on this device and hands it to sign in', () => {
     mount('/register?next=/papers/p1')

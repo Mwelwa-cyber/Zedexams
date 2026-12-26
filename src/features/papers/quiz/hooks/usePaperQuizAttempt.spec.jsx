@@ -22,7 +22,8 @@ const svc = vi.hoisted(() => ({
 }))
 
 const fire = vi.hoisted(() => ({ getDocFromServer: vi.fn() }))
-vi.mock('../../../../firebase/config', () => ({ db: {} }))
+const signedIn = vi.hoisted(() => ({ currentUser: null }))
+vi.mock('../../../../firebase/config', () => ({ db: {}, auth: signedIn }))
 vi.mock('firebase/firestore', () => ({ doc: (_db, col, id) => `${col}/${id}`, ...fire }))
 vi.mock('../services/paperQuizService', () => ({
   ...svc,
@@ -76,6 +77,7 @@ beforeEach(() => {
   fire.getDocFromServer.mockReset()
   fire.getDocFromServer.mockRejectedValue(Object.assign(new Error('offline'), { code: 'unavailable' }))
   resetPaperExamMarked()
+  signedIn.currentUser = { uid: 'u1' }
   goOnline(true)
   window.localStorage.clear()
 })
@@ -444,7 +446,8 @@ describe('an exam answered without internet', () => {
     expect(result.current.settled.words).toMatch(/Your 3 answers are safe on this phone/)
     await act(async () => { await result.current.start({ mode: 'exam', questions: QUESTIONS, unlocked: true }) })
     expect(svc.startAttempt).not.toHaveBeenCalled()
-    expect(result.current.startError).toMatch(/safe on this phone/)
+    // Its time is over, so there is nothing to carry on.
+    expect(result.current.startError).toMatch(/hand in your last exam/)
 
     goOnline(true)
     fire.getDocFromServer.mockResolvedValue(onServer())
@@ -473,6 +476,30 @@ describe('an exam answered without internet', () => {
     expect(svc.patchAttempt).toHaveBeenCalledWith({ attemptId: 'a1', answers: { q2: 1, q3: 0 } })
   })
 
+  it('of a phone whose slow clock was put right is not handed in while time is left', async () => {
+    const end = Date.now() + 50 * MIN
+    keepRun({ expiresAtMs: end, clockOffsetMs: 180 * MIN })
+    fire.getDocFromServer
+      .mockResolvedValueOnce(onServer({ expiresAtMs: end }))
+      .mockResolvedValue(onServer({ expiresAtMs: end, updatedAt: { toMillis: () => Date.now() } }))
+    await open()
+    expect(svc.patchAttempt).toHaveBeenCalledWith({ attemptId: 'a1', answers: { q2: 1, q3: 0 } })
+    expect(svc.submitAttempt).not.toHaveBeenCalled()
+    expect(window.localStorage.getItem(LOCAL_KEY)).not.toBeNull()
+  })
+
+  it('of a phone that is still slow is handed in once the server says the time is over', async () => {
+    const end = Date.now() + 50 * MIN
+    keepRun({ expiresAtMs: end, clockOffsetMs: 180 * MIN })
+    fire.getDocFromServer
+      .mockResolvedValueOnce(onServer({ expiresAtMs: end }))
+      .mockResolvedValue(onServer({ expiresAtMs: end, updatedAt: { toMillis: () => end + 130 * MIN } }))
+    svc.submitAttempt.mockResolvedValue(marked)
+    const { result } = await open()
+    expect(svc.submitAttempt).toHaveBeenCalledTimes(1)
+    expect(result.current.settled.marked).toBe(true)
+  })
+
   it('that was closed with fewer answers says so, and sends nothing', async () => {
     keepRun()
     fire.getDocFromServer.mockResolvedValue(onServer({ status: 'expired', bySection: [{}], score: { right: 1, total: 3, percent: 33 } }))
@@ -485,6 +512,37 @@ describe('an exam answered without internet', () => {
     keepRun()
     expect(await settleDeviceExams('u2')).toEqual([])
     expect(fire.getDocFromServer).not.toHaveBeenCalled()
+  })
+
+  it('stays on the phone when another child signs in half way', async () => {
+    const key = (paper) => `zedexams:paperQuizRun:${paper}:u1`
+    for (const paper of ['p1', 'p2']) {
+      window.localStorage.setItem(key(paper), JSON.stringify({
+        attemptId: `a-${paper}`, mode: 'exam', answers: { q1: 0 }, savedAtMs: Date.now() - 5 * MIN, expiresAtMs: Date.now() - MIN, clockOffsetMs: 0,
+      }))
+    }
+    fire.getDocFromServer.mockResolvedValue(onServer({ answers: {} }))
+    svc.submitAttempt.mockImplementation(async () => { signedIn.currentUser = { uid: 'u2' }; return marked })
+    await settleDeviceExams('u1')
+    expect(svc.submitAttempt).toHaveBeenCalledTimes(1)
+    expect(['p1', 'p2'].filter((paper) => window.localStorage.getItem(key(paper)))).toHaveLength(1)
+
+    // Refused because the account changed while the call was on its way.
+    signedIn.currentUser = { uid: 'u1' }
+    svc.submitAttempt.mockResolvedValue({ ok: false, reason: 'needs_full_paper' })
+    await settleDeviceExams('u1')
+    expect(svc.submitAttempt).toHaveBeenCalledTimes(2)
+    expect(['p1', 'p2'].filter((paper) => window.localStorage.getItem(key(paper)))).toHaveLength(1)
+  })
+
+  it('says the time is up, on the first try, when the clock ran out without internet', async () => {
+    const hook = await startHook('exam', served())
+    act(() => { hook.result.current.choose({ question: QUESTIONS[0], index: 1 }) })
+    svc.submitAttempt.mockResolvedValue({ ok: false, reason: 'offline' })
+    // The clock on screen shows 0:00 up to a second before the exam's own end.
+    vi.setSystemTime(Date.now() + 3_600_000 - 400)
+    await act(async () => { await hook.result.current.submit({ questions: QUESTIONS }) })
+    expect(hook.result.current.submitError).toMatch(/^Time is up, but there is no internet/)
   })
 
   it('takes no answer after the time is over', async () => {

@@ -78,6 +78,9 @@ const START_ERROR = {
 /** The same, when it is an exam already under way that this phone holds answers for. */
 const CARRY_ON_OFFLINE = 'No internet. Your answers are safe on this phone. Connect to carry on.'
 
+/** That exam's time is over, so it can only be handed in. The cover says how many answers wait. */
+const HAND_IN_FIRST_OFFLINE = 'No internet. Connect first, so we can hand in your last exam. Then you can start again.'
+
 /** An exam's end time and clock error, kept with its answers so the phone knows by itself when time is over. */
 const examClockOf = (record, clockOffsetMs) => (record?.expiresAtMs
   ? { expiresAtMs: record.expiresAtMs, clockOffsetMs }
@@ -284,7 +287,7 @@ export function usePaperQuizAttempt({ paperId, uid, user = null }) {
       if (!res.ok) {
         if (exam) {
           const mine = deviceExam(readRun(paperId, uid, QUIZ_MODE.EXAM))
-          setStartError((mine && res.reason === QUIZ_CALL.OFFLINE && CARRY_ON_OFFLINE)
+          setStartError((mine && res.reason === QUIZ_CALL.OFFLINE && (mine.over ? HAND_IN_FIRST_OFFLINE : CARRY_ON_OFFLINE))
             || START_ERROR[res.reason] || START_ERROR[QUIZ_CALL.FAILED])
           return { ok: false, reason: res.reason }
         }
@@ -472,7 +475,8 @@ export function usePaperQuizAttempt({ paperId, uid, user = null }) {
           // Shown on the exam screen with a Try again, which submits again:
           // the answers stay on screen and on the device, and nothing ends the
           // attempt but a hand-in that is marked.
-          const over = examTimeOver({ expiresAtMs: record.expiresAtMs, clockOffsetMs })
+          // The clock on screen rounds down, so it hands in up to a second early.
+          const over = examTimeOver({ expiresAtMs: record.expiresAtMs - 1000, clockOffsetMs })
           setSubmitError((over && res.reason === QUIZ_CALL.OFFLINE && TIME_UP_OFFLINE)
             || SUBMIT_ERROR[res.reason] || SUBMIT_ERROR[QUIZ_CALL.FAILED])
           return { ok: false, reason: res.reason }

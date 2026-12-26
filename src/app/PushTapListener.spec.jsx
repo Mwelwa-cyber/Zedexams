@@ -3,7 +3,7 @@
  * has settled, for the right person, with Home behind it.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 
 const h = vi.hoisted(() => ({ auth: {}, tap: null, listeners: 0, retained: null }))
@@ -22,6 +22,7 @@ vi.mock('../utils/runtime', () => ({
 }))
 
 import NotificationLinkListener from './NotificationLinkListener'
+import { useActivity } from '../services/entitlements/activity'
 
 const signedIn = { currentUser: { uid: 'u1' }, userProfile: { role: 'learner' }, loading: false, authReady: true }
 const starting = { currentUser: null, userProfile: null, loading: true, authReady: false }
@@ -32,12 +33,14 @@ function Where() {
   back = () => navigate(-1)
   return <p data-testid="at">{pathname}{search}</p>
 }
+const Quiz = () => { useActivity('quiz_active'); return null }
 const app = (start) => (
   <MemoryRouter initialEntries={[start]}>
     <NotificationLinkListener />
     <Where />
     <Routes>
       <Route path="/" element={h.auth.currentUser ? <Navigate to="/dashboard" replace /> : null} />
+      <Route path="/take-quiz" element={<Quiz />} />
       <Route path="*" element={null} />
     </Routes>
   </MemoryRouter>
@@ -70,6 +73,18 @@ describe('a tapped push in the app', () => {
     act(() => h.tap(message('/my-subscription')))
     await waitFor(() => expect(at()).toBe('/my-subscription'))
     expect(h.listeners).toBe(1)
+  })
+
+  it('asks in the middle of a quiz, so its answers are not lost', async () => {
+    render(app('/take-quiz'))
+    await waitFor(() => expect(h.listeners).toBe(1))
+    await act(async () => h.tap(message('https://zedexams.com/games/bee')))
+    expect(at()).toBe('/take-quiz')
+    fireEvent.click(await screen.findByRole('button', { name: 'Stay here' }))
+    expect(at()).toBe('/take-quiz')
+    await act(async () => h.tap(message('/games/bee')))
+    fireEvent.click(screen.getByRole('button', { name: 'Open the page' }))
+    expect(at()).toBe('/games/bee')
   })
 
   it.each([

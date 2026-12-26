@@ -240,7 +240,7 @@ export default function NotificationCenter({
   // squashed into the 80px nav strip and look like the bell does nothing.
   return createPortal(
     <div
-      className={`fixed inset-0 z-[120] flex justify-end sm:p-4 ${className}`}
+      className={`fixed inset-0 z-[120] flex justify-end pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] sm:py-4 sm:pl-4 sm:pr-[calc(16px+env(safe-area-inset-right,0px))] ${className}`}
       role="dialog"
       aria-modal="true"
       aria-label="Notifications"

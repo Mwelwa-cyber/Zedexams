@@ -12,29 +12,23 @@
  *
  * Headless. A no-op on the web and on an APK without the widget.
  */
-import { useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { isNativePlatform } from '../utils/runtime'
 import { clearStudyWidget, onWidgetOpen, takeWidgetLaunchRoute } from '../utils/studyWidgetBridge'
 import { clearQuizWidget } from '../utils/quizWidgetBridge'
 import { inAppLink } from '../shared/utils/appLink'
+import { openFromTap } from '../shared/utils/outsideTap'
 
 export default function StudyWidgetLink() {
-  const navigate = useNavigate()
   const { currentUser, loading, authReady } = useAuth()
-  // The phone gives the page of a tap once. `navigate` changes with every page
-  // change, and the start screen changes page while the answer is on its way,
-  // so listening runs once and reads the newest `navigate` from here.
-  const navigateRef = useRef(navigate)
-  useEffect(() => { navigateRef.current = navigate })
-
+  // The phone gives the page of a tap once, so listening runs once.
   useEffect(() => {
     if (!isNativePlatform()) return undefined
     let alive = true
     const go = (route) => {
       if (!alive || !route) return
-      navigateRef.current(inAppLink(route) || '/dashboard')
+      openFromTap(inAppLink(route) || '/dashboard')
     }
     takeWidgetLaunchRoute().then(go).catch(() => {})
     const stop = onWidgetOpen(go)

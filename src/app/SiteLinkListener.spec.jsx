@@ -118,7 +118,7 @@ describe('a tapped link to our website', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(at()).toBe(page)
     await tap('https://zedexams.com/papers')
-    fireEvent.click(screen.getByRole('button', { name: 'Open the link' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open the page' }))
     expect(at()).toBe('/papers')
     expect(screen.queryByRole('alertdialog')).toBeNull()
   })
@@ -129,7 +129,7 @@ describe('a tapped link to our website', () => {
     sheet.setAttribute('aria-modal', 'true')
     await tap('https://zedexams.com/papers')
     expect(at()).toBe('/notes')
-    expect(screen.getByRole('alertdialog')).toHaveTextContent('Open the link now?')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Open the new page now?')
     sheet.remove()
   })
 

@@ -6,7 +6,8 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, act } from '@testing-library/react'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { useEffect } from 'react'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 const LEARNER_AUTH = { currentUser: { uid: 'u1' }, userProfile: { grade: '7' }, isLearner: true, authReady: true, loading: false }
@@ -37,6 +38,7 @@ vi.mock('../../../utils/runtime.js', () => ({
 import SlotReminders from './SlotReminders'
 import { interruptionBudget } from '../../../services/entitlements/interruptionBudget'
 import { resetPhoneRingForTests } from '../lib/phoneRing'
+import { onTapToOpen } from '../../../shared/utils/outsideTap'
 import { announceTimetableChange, writeReminderPrefs } from '../lib/reminderPrefs'
 import { saveStudyWidget } from '../../../utils/studyWidgetBridge'
 
@@ -53,10 +55,18 @@ function fakePlugin() {
   }
 }
 
+// The app's own opener asks first in the middle of a quiz (src/app/OutsideTapOpener.jsx).
+function Opener() {
+  const navigate = useNavigate()
+  useEffect(() => onTapToOpen(navigate), [navigate])
+  return null
+}
+
 function mount() {
   return render(
     <MemoryRouter initialEntries={['/dashboard']}>
       <SlotReminders />
+      <Opener />
       <Routes>
         <Route path="/dashboard" element={<p>Home</p>} />
         <Route path="/focus" element={<p>Focus page</p>} />

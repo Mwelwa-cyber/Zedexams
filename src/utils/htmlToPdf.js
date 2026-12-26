@@ -126,8 +126,8 @@ export function fitContainedImages(doc) {
  *   atomic — [{top, bottom}] blocks to keep whole (each fits on one page).
  *   lines  — [{top, bottom}] of every line of text and every picture.
  *   forced — [y] where the layout asked for a new page.
- *   tables — [{headTop, headBottom, bottom}] tables whose heading row is drawn
- *            again when they run on to another page.
+ *   tables — [{headTop, headBottom, left, right, bottom}] tables whose heading
+ *            row is drawn again when they run on to another page.
  *   contentBottom — where the last visible thing ends (0 when unknown).
  * Best-effort: on any failure everything is empty and the pages are cut at a
  * fixed height.
@@ -179,7 +179,13 @@ function collectBreakGeometry(idoc, scale, pageHeightPx, { keepWithNext = false 
         const firstRow = table && table.tBodies[0] && table.tBodies[0].rows[0]
         const rowBottom = firstRow ? box(firstRow.getBoundingClientRect()).bottom : b.bottom
         keep.push({ el, top: b.top, bottom: rowBottom })
-        if (table) tables.push({ headTop: b.top, headBottom: b.bottom, bottom: box(table.getBoundingClientRect()).bottom })
+        if (table) {
+          const t = table.getBoundingClientRect()
+          tables.push({
+            headTop: b.top, headBottom: b.bottom, bottom: toY(t.bottom),
+            left: Math.floor((t.left - 1) * scale), right: Math.ceil((t.right + 1) * scale),
+          })
+        }
       }
     }
     for (const l of lines) contentBottom = Math.max(contentBottom, l.bottom + scale)
@@ -322,7 +328,10 @@ export function chooseSliceBottom({ sliceTop, limit, canvasHeight, atomic = [], 
  * keeps that), a table that runs on gets its heading row again, and nothing is
  * printed after the last visible thing — so there is no blank last page.
  *
- * @returns {Array<{top, bottom, offset, head: null|{top, bottom}}>}
+ * Two tables can stand side by side: only one that still has rows gets its
+ * heading, so `across` holds the left and right edge of each.
+ *
+ * @returns {Array<{top, bottom, offset, head: null|{top, bottom, across: Array<{left, right}>}}>}
  */
 export function planPdfPages({
   canvasHeight, pageHeightPx, margin = 0, contentBottom = 0,
@@ -342,9 +351,15 @@ export function planPdfPages({
       offset = gap < margin / 2 ? margin - gap : 0
     } else if (!first) {
       offset = margin
-      const table = tables.find((t) => t.headBottom <= y && y < t.bottom - 2)
+      const running = tables.filter((t) => t.headBottom <= y && y < t.bottom - 2)
+      const table = running[0]
       if (table && table.headBottom - table.headTop < pageHeightPx * 0.3) {
-        head = { top: table.headTop, bottom: table.headBottom }
+        const beside = running.filter((t) => t.headTop < table.headBottom && t.headBottom > table.headTop)
+        head = {
+          top: table.headTop,
+          bottom: Math.max(...beside.map((t) => t.headBottom)),
+          across: beside.map(({ left = 0, right = Infinity }) => ({ left, right })),
+        }
       }
     }
     const paperEnd = y + pageHeightPx - offset - (head ? head.bottom - head.top : 0)
@@ -493,6 +508,7 @@ export async function htmlToPdfBlob(source, { scale = 2, onImageFailures, orient
     const runs = planPdfRuns(pages)
 
     restoreHost = keepBaselineProbeInline(document)
+    const headKey = (head) => JSON.stringify(head)
     const heads = new Map() // a table's heading row, for pages drawn in a later run
     let drawn = 0
     for (const run of runs) {
@@ -515,12 +531,19 @@ export async function htmlToPdfBlob(source, { scale = 2, onImageFailures, orient
       }
 
       for (const { head } of pages) {
-        if (!head || heads.has(head.top) || head.top < from || head.bottom > run.bottom) continue
+        if (!head || heads.has(headKey(head)) || head.top < from || head.bottom > run.bottom) continue
         const strip = document.createElement('canvas')
         strip.width = canvas.width
         strip.height = head.bottom - head.top
-        strip.getContext('2d').drawImage(canvas, 0, from - head.top)
-        heads.set(head.top, strip)
+        const ink = strip.getContext('2d')
+        ink.fillStyle = '#ffffff'
+        ink.fillRect(0, 0, strip.width, strip.height)
+        for (const { left: l, right: r } of head.across) {
+          const x = Math.max(0, l)
+          const w = Math.min(canvas.width, r) - x
+          if (w > 0) ink.drawImage(canvas, x, head.top - from, w, strip.height, x, 0, w, strip.height)
+        }
+        heads.set(headKey(head), strip)
       }
 
       for (const page of run.pages) {
@@ -535,7 +558,7 @@ export async function htmlToPdfBlob(source, { scale = 2, onImageFailures, orient
         if (height > 0) {
           ctx.drawImage(canvas, 0, page.top - from, canvas.width, height, 0, page.offset + headH, canvas.width, height)
         }
-        const strip = page.head && heads.get(page.head.top)
+        const strip = page.head && heads.get(headKey(page.head))
         if (strip) ctx.drawImage(strip, 0, page.offset)
         if (drawn > 0) pdf.addPage()
         drawn += 1

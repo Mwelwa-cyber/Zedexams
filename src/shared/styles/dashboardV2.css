@@ -3947,7 +3947,7 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .cl-addbar {
   display: flex;
   flex-direction: column;
   padding: calc(14px + env(safe-area-inset-top, 0px)) 14px
-    calc(14px + env(safe-area-inset-bottom, 0px));
+    calc(14px + env(safe-area-inset-bottom, 0px)) calc(14px + env(safe-area-inset-left, 0px));
   background: linear-gradient(180deg, var(--sidebar-navy) 0%, var(--sidebar-teal) 100%);
   color: rgba(255, 255, 255, 0.78);
   box-shadow: 12px 0 40px rgba(0, 0, 0, 0.4);
@@ -4085,8 +4085,8 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .cl-addbar {
 @media (max-width: 767px) and (max-height: 480px) and (orientation: landscape) {
   .tdv2m-header {
     min-height: 48px;
-    padding-top: calc(2px + env(safe-area-inset-top, 0px));
-    padding-bottom: 2px;
+    /* The phone's buttons or its camera hole can be at the sides now. */
+    padding: calc(2px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) 2px calc(16px + env(safe-area-inset-left, 0px));
   }
   .tdv2m-dockbar { display: none; }
   html[data-teacher-mobile-header] { --teacher-dock-h: 0px !important; }

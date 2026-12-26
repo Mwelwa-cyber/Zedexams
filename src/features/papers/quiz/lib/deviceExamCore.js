@@ -59,15 +59,24 @@ export function runningWithDevice(row, run, { offline = false, nowMs = Date.now(
  *
  *   hand-in   time is over and the server has not closed it: hand it in
  *   save      still running: send the answers and leave the clock alone
+ *   check     the phone cannot tell. It was measured slow at Start and may have
+ *             been put right since, so handing in could end a running exam.
+ *             Send the answers and ask the server what time it is.
  *   closed    already marked. `lost` answers reached it too late to count.
  *             Nothing can add them, or anybody could add answers after the end.
  *   forget    ended by the learner with no score
  *
  * With no `attempt` (it could not be read) the phone's own copy decides.
+ * `serverNowMs` is the server's time when it is known: then nothing is guessed.
  */
-export function planDeviceExam({ run, attempt, nowMs = Date.now() }) {
-  if (!attempt) return { action: examTimeOver(run, nowMs) ? 'hand-in' : 'save', send: cleanAnswers(run?.answers) }
+export function planDeviceExam({ run, attempt, nowMs = Date.now(), serverNowMs = null }) {
   const clockOffsetMs = Number(run?.clockOffsetMs) || 0
+  const next = (expiresAtMs) => {
+    if (serverNowMs) return examTimeOver({ expiresAtMs }, serverNowMs) ? 'hand-in' : 'save'
+    if (!examTimeOver({ expiresAtMs, clockOffsetMs }, nowMs)) return 'save'
+    return examTimeOver({ expiresAtMs }, nowMs) ? 'hand-in' : 'check'
+  }
+  if (!attempt) return { action: next(run?.expiresAtMs), send: cleanAnswers(run?.answers) }
   const { toPatch: send } = mergeResumedAnswers({
     serverAnswers: attempt.answers,
     serverUpdatedAtMs: attempt.updatedAtMs,
@@ -76,10 +85,7 @@ export function planDeviceExam({ run, attempt, nowMs = Date.now() }) {
     mode: 'exam',
     clockOffsetMs,
   })
-  if (attempt.status === 'in_progress') {
-    const over = examTimeOver({ expiresAtMs: attempt.expiresAtMs, clockOffsetMs }, nowMs)
-    return { action: over ? 'hand-in' : 'save', send }
-  }
+  if (attempt.status === 'in_progress') return { action: next(attempt.expiresAtMs), send }
   if (attempt.status === 'submitted' || attempt.status === 'expired') {
     return { action: 'closed', send: {}, lost: Object.keys(send).length }
   }

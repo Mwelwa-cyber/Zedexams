@@ -5,6 +5,7 @@ import Button from '../../../shared/components/Button'
 import ContactDialog from '../components/ContactDialog'
 import LegalLayout from '../components/LegalLayout'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { isNativePlatform } from '../../../utils/runtime'
 
 const CONTACT_EMAIL = 'support@zedexams.com'
 const CONTACT_EMAIL_HREF = `mailto:${CONTACT_EMAIL}`
@@ -122,15 +123,22 @@ export default function ChildSafety() {
           <li>
             <strong>A parent or guardian must approve a learner account.</strong> When
             someone under 18 signs up we ask for a parent or guardian's contact and
-            send them a link. A parent can also approve by paying: on the website a
-            learner pays with a parent's mobile money number, and the parent confirming that
-            payment on their own phone is recorded as the guardian's approval,
-            together with the payment reference and the last four digits of the
-            number. In the Android app, Google Play handles the payment.
+            send them a link. {isNativePlatform() ? (
+              <>A parent can also approve by paying: in this app Google Play takes the
+              payment, and a payment that goes through is recorded as the guardian's
+              approval, together with the payment reference. Google Play decides who must
+              confirm a payment, so set that in the phone's own Google Play settings.</>
+            ) : (
+              <>A parent can also approve by paying: on this website a learner pays with a
+              parent's mobile money number, and the parent confirming that payment on their
+              own phone is recorded as the guardian's approval, together with the payment
+              reference and the last four digits of the number. A learner can start a mobile
+              money payment, but nothing is charged unless the parent approves the prompt on
+              their phone.</>
+            )}{' '}
             Until a guardian approves — by link or by payment — the account
-            cannot appear on a leaderboard. A learner can start a payment, but nothing is charged
-            unless the parent approves the prompt on their phone, and a payment
-            never overrides a guardian who has declined.
+            cannot appear on a leaderboard. A payment never overrides a guardian who
+            has declined.
           </li>
           <li>
             <strong>A guardian sees what a child is working on, not what they

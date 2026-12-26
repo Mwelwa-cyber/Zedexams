@@ -155,6 +155,15 @@ check(
   check(table[0].head === null && table.slice(1).every((p) => p.head && p.head.top === 60), 'its heading row is drawn again on every later page')
   check(table[0].offset === 0 && table.slice(1).every((p) => p.offset === 50), 'later pages start a margin below the paper edge')
   check(table.every((p) => p.top === 0 || rows.some((r) => r.top === p.top)), 'every page starts at the top of a row')
+  // Two tables side by side, and the left one is finished: only the one that runs on.
+  const beside = planPdfPages({
+    canvasHeight: 2000, pageHeightPx: PAGE, margin: 40, contentBottom: 1900,
+    tables: [
+      { headTop: 60, headBottom: 100, bottom: 500, left: 0, right: 300 },
+      { headTop: 60, headBottom: 100, bottom: 1900, left: 340, right: 700 },
+    ],
+  })
+  check(beside.length > 1 && beside.slice(1).every((p) => p.head && JSON.stringify(p.head.across) === '[{"left":340,"right":700}]'), 'a finished table beside it does not get its heading again')
   check(table.every((p) => p.offset + (p.head ? 40 : 0) + (p.bottom - p.top) <= PAGE), 'nothing is placed past the foot of the page')
   check(table[table.length - 1].bottom === 1900 && table.every((p, i) => i === 0 || p.top === table[i - 1].bottom), 'no row is dropped or repeated')
 

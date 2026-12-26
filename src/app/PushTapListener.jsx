@@ -16,20 +16,18 @@
  *
  * Headless.
  */
-import { useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { onPushTapped } from '../services/notifications/pushTap'
 import { inAppLink, tapIsFor } from '../shared/utils/appLink'
+import { openFromTap } from '../shared/utils/outsideTap'
 import { getRoleLandingPath } from '../utils/navigation'
 
 export default function PushTapListener() {
-  const navigate = useNavigate()
-  const { pathname, search } = useLocation()
+  const { pathname } = useLocation()
   const { currentUser, userProfile, loading, authReady } = useAuth()
   const [tap, setTap] = useState(null)
-  const here = useRef('')
-  here.current = `${pathname}${search}`
 
   useEffect(() => onPushTapped(setTap), [])
 
@@ -43,9 +41,8 @@ export default function PushTapListener() {
     setTap(null)
     if (!tapIsFor(tap.uid, uid)) return
     const link = inAppLink(tap.link)
-    const to = link === '/' ? getRoleLandingPath(userProfile) : link
-    if (to && to !== here.current) navigate(to)
-  }, [tap, settled, uid, userProfile, pathname, navigate])
+    openFromTap(link === '/' ? getRoleLandingPath(userProfile) : link)
+  }, [tap, settled, uid, userProfile, pathname])
 
   return null
 }
