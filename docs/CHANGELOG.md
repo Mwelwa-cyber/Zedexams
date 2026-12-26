@@ -5,6 +5,14 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-26
+
+### Changed
+
+- Teacher side: Books & Guides, coming soon; Grade 7 notes, quizzes and guides off the teacher side (#3407)
+- Android app: fixes from the full check, and the owner's five choices (#3406)
+- Home page: say what the Free teacher plan really gives (#3401)
+
 ## 2026-12-25
 
 ### Changed
