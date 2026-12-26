@@ -83,21 +83,26 @@ export const LEARNER_GRADES = Object.freeze([7])
 export const isLearnerGrade = (grade) => LEARNER_GRADES.includes(Number(grade))
 
 /**
- * TEACHER_ONLY_NOTE_GRADES — grades whose study notes are written for the NEW
- * curriculum (Zambia's competence-based curriculum, CBC) and are shown on the
- * TEACHER side only, because learner work for the grade has not started.
+ * HIDDEN_NOTE_GRADES — grades whose study notes are written (for the NEW
+ * curriculum, Zambia's competence-based curriculum, CBC) and kept with the
+ * learner notes, but hidden for now: the owner's choice on 2026-12-26, because
+ * learner work for the grade has not started. Teachers do not see them either.
  *
- * This opens nothing on the learner side (that is `LEARNER_GRADES`). It only
- * means
- *   - the teacher Notes & Guides page lists the grade, and
+ *   - no learner screen lists the grade (that is `LEARNER_GRADES`);
+ *   - the note reader does not open such a note from a direct link, except for
+ *     an admin (LearnerNoteRead.jsx);
  *   - the admin import files each note's end quiz with no `quizType`, so the
  *     quiz stays out of the learner quiz library and learner search (both
- *     list `quizType == 'practice'` only) while teachers can still open it.
+ *     list `quizType == 'practice'` only).
+ *
+ * To switch a grade's notes on, take it out of this list and open the grade in
+ * `LEARNER_GRADES`. A quiz imported while the grade was hidden still needs its
+ * `quizType` set to 'practice' to join the quiz library.
  */
-export const TEACHER_ONLY_NOTE_GRADES = Object.freeze([4])
+export const HIDDEN_NOTE_GRADES = Object.freeze([4])
 
-/** Are this grade's notes for teachers only (not yet on the learner side)? */
-export const isTeacherOnlyNoteGrade = (grade) => TEACHER_ONLY_NOTE_GRADES.includes(Number(grade))
+/** Are this grade's notes hidden from learners and teachers for now? */
+export const isHiddenNoteGrade = (grade) => HIDDEN_NOTE_GRADES.includes(Number(grade))
 
 /**
  * Every grade a learner account may carry: the catalogue, plus the grades the

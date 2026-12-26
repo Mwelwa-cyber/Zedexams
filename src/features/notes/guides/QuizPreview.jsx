@@ -3,7 +3,7 @@
  * buttons, no timer, and nothing saved.
  *
  * TeacherQuizTools loads this file when the teacher presses the button; it
- * brings the question renderer with it, which nothing else on Notes & Guides
+ * brings the question renderer with it, which nothing else on Books & Guides
  * needs. Escape (and so the Android back button) closes it.
  */
 import { useRef, useState } from 'react'

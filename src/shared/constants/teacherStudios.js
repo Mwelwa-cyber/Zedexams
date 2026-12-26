@@ -164,12 +164,13 @@ export const TEACHER_STUDIOS = [
 
   // ── Teaching Materials ───────────────────────────────────────────────
   {
-    // Not a generator: the ready-made Grade 7 learner notes with a Teacher's
-    // Guide for each topic (/teacher/notes-guides). Added to the tools list
-    // in 2026-12 when Notes Studio left it.
+    // Not a generator: the ready-made Teacher's Guides, with each topic's quiz
+    // to print (/teacher/notes-guides). Added to the tools list in 2026-12 when
+    // Notes Studio left it; called Notes & Guides until the learner notes went
+    // to the learner side only. "notes" stays a search word for that reason.
     id: 'notes-guides',
-    title: 'Notes & Guides',
-    description: 'Ready learner notes with a teacher’s guide for each topic.',
+    title: 'Books & Guides',
+    description: 'Ready teacher’s guides, with quizzes to print.',
     route: '/teacher/notes-guides',
     savedWorkTo: null,
     category: 'materials',
@@ -179,7 +180,7 @@ export const TEACHER_STUDIOS = [
     countKey: null,
     badge: 'new',
     permission: 'teacher',
-    keywords: ['notes', 'guides', 'teacher guide', 'learner notes', 'topics'],
+    keywords: ['books', 'guides', 'teacher guide', 'notes', 'topics', 'quiz'],
   },
   {
     // The past-paper archive everyone has (/papers), not a studio.

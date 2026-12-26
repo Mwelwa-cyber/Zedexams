@@ -367,8 +367,8 @@ export const TEACHER_ROUTES = [
   redirect('/teacher/question-bank', <LegacyQuestionBankRedirect />),
 
   // ── Syllabi, curriculum, calendar ─────────────────────────────────
-  // Learner notes beside a Teacher's Guide for each topic. Read-only and
-  // ungated, like the curriculum reference.
+  // Books & Guides: a Teacher's Guide for each topic, and its quiz to print.
+  // The learner notes are on the learner side only. Read-only and ungated, like the curriculum reference.
   page('/teacher/notes-guides', <TeacherNotesGuides />),
   page('/teacher/syllabi', <SyllabiLibrary />),
   page('/teacher/calendar', <SchoolCalendar />),

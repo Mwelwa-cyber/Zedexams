@@ -107,7 +107,7 @@ export function SeedImportPanel({ open, onClose }) {
               {!result && (
                 <p className="text-sm text-neutral-700 leading-relaxed">
                   {summary
-                    ? <>This creates <strong>{summary.notes} study notes</strong> + <strong>{summary.quizzes} practice quizzes</strong> ({summary.questions} questions), published for Grade&nbsp;7, plus the Grade&nbsp;4 new-curriculum notes for <strong>teachers only</strong> (learners don't see them yet). Notes already imported are <strong>skipped</strong>, so it's safe to run again.{summary.oldNotes ? <> The {summary.oldNotes} old-style notes are <strong>left as they are</strong>, so notes you took offline stay offline.</> : ''} A note or quiz you unpublish stays unpublished, and a note you delete stays deleted.</>
+                    ? <>This creates <strong>{summary.notes} study notes</strong> + <strong>{summary.quizzes} practice quizzes</strong> ({summary.questions} questions), published for Grade&nbsp;7, plus the Grade&nbsp;4 new-curriculum notes, <strong>hidden for now</strong> (only admins can open them). Notes already imported are <strong>skipped</strong>, so it's safe to run again.{summary.oldNotes ? <> The {summary.oldNotes} old-style notes are <strong>left as they are</strong>, so notes you took offline stay offline.</> : ''} A note or quiz you unpublish stays unpublished, and a note you delete stays deleted.</>
                     : 'Loading…'}
                 </p>
               )}

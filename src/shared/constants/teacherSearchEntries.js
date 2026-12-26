@@ -53,7 +53,7 @@ const ACTIONS = [
 export const REMOVED_TOOL_ENTRIES = [
   { id: 'was-homework', tool: 'homework', label: 'Homework', to: '/teacher/assessment-papers/new', detail: 'No longer a tool. Set the questions in Assessments.' },
   { id: 'was-worksheet', tool: 'worksheet', label: 'Worksheets', to: '/teacher/assessment-papers/new', detail: 'No longer a tool. Set the questions in Assessments.', keywords: ['exercise', 'practice'] },
-  { id: 'was-notes', tool: 'notes', label: 'Teacher Notes', to: '/teacher/notes-guides', detail: 'No longer a tool. Ready notes are in Notes & Guides.', keywords: ['notes studio'] },
+  { id: 'was-notes', tool: 'notes', label: 'Teacher Notes', to: '/teacher/notes-guides', detail: 'No longer a tool. Teacher\'s Guides are in Books & Guides.', keywords: ['notes studio'] },
   { id: 'was-flashcards', tool: 'flashcards', label: 'Flashcards', to: '/teacher/library', detail: 'No longer a tool. Yours are in My Library.', keywords: ['cards'] },
   { id: 'was-rubric', tool: 'rubric', label: 'Rubrics', to: '/teacher/library', detail: 'No longer a tool. Yours are in My Library.', keywords: ['rubric'] },
 ]

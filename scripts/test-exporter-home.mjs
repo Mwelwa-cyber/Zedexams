@@ -106,7 +106,7 @@ const RELOCATED = [
   // which keeps jsPDF out of two declared light pages.
   'lessonPlanToDocx.js', 'lessonPlanToPdf.js',
   // Born here: the teacher's printable note quiz + separate answer key
-  // (features/notes, Notes & Guides).
+  // (features/notes, Books & Guides).
   'noteQuizToPdf.js',
   // Born here: the class register's results analysis for one test (features/register).
   'resultsAnalysisToDocx.js',

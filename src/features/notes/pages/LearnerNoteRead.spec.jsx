@@ -50,6 +50,7 @@ vi.mock('../hooks/useNoteResume', async () => {
 // Paid by default; individual tests flip it to exercise the free preview.
 // One flag opens the whole note, its end quiz, quizzes and exams alike.
 let mockFullAccess = true
+let mockIsAdmin = false
 // planState.unlocked stays true for the grace days after a plan ends. The
 // note no longer reads it: a test sets it true with mockFullAccess false to
 // prove an ended plan still locks the note.
@@ -75,7 +76,7 @@ let mockSubjectNotes = []
 let mockCompleted = new Set()
 const nextSubjectNote = vi.fn()
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'learner-1' }, canAccessFullContent: mockFullAccess }),
+  useAuth: () => ({ currentUser: { uid: 'learner-1' }, canAccessFullContent: mockFullAccess, isAdmin: mockIsAdmin }),
 }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
 vi.mock('../lib/firestore', () => ({
@@ -103,6 +104,28 @@ function renderAt(path) {
 const trackedNote = () => recordProgress.mock.calls.at(-1)?.[0]
 /** The paced-reading state passed with it: sections reached / total. */
 const trackedPaced = () => recordProgress.mock.calls.at(-1)?.[1]?.paced
+
+describe('LearnerNoteRead — a hidden grade (HIDDEN_NOTE_GRADES)', () => {
+  beforeEach(() => {
+    recordProgress.mockClear()
+    mockNoteState = { note: { ...NOTE, grade: '4' }, loading: false, error: null }
+  })
+  afterEach(() => { mockNoteState = null; mockIsAdmin = false })
+
+  it('is not found from a direct link, and records nothing', () => {
+    renderAt('/notes/note-1')
+    expect(screen.getByRole('heading', { name: 'Note not found' })).toBeTruthy()
+    expect(screen.queryByText(NOTE.title)).toBeNull()
+    expect(trackedNote()).toBeNull()
+  })
+
+  it('still opens for an admin', () => {
+    mockIsAdmin = true
+    renderAt('/notes/note-1')
+    expect(screen.queryByRole('heading', { name: 'Note not found' })).toBeNull()
+    expect(screen.getAllByText(NOTE.title).length).toBeGreaterThan(0)
+  })
+})
 
 describe('LearnerNoteRead — load failure vs a removed note', () => {
   afterEach(() => { mockNoteState = null })

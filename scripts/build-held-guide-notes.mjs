@@ -4,7 +4,7 @@
  * notes that a HELD Teacher's Guide goes with (teacherGuides.js HELD_KEYS).
  *
  * Those notes are not in the reader format, so the admin import skips them
- * and no learner can open them. The teacher Notes & Guides page still shows
+ * and no learner can open them. The teacher Books & Guides page still shows
  * their guides, with this first version of the note beside each one. The
  * page cannot load the whole bundle for that (about 1.4 MB), so it loads this
  * small copy instead, and only on the Grade 7 view.

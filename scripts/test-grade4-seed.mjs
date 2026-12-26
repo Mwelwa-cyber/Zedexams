@@ -11,7 +11,7 @@
  *   - every [[tap word]] has a glossary entry, and every picture exists;
  *   - no title is shared with the Grade 7 bundle (banks are keyed by title,
  *     and the importer walks both bundles as one);
- *   - Grade 4 notes are for teachers only: Grade 4 stays closed to learners.
+ *   - Grade 4 notes are hidden for now: Grade 4 stays closed to learners.
  *
  * Run: npm run test:grade4-seed  (also via npm run test:all)
  */
@@ -20,7 +20,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isReaderNote } from '../src/features/notes/reader/readerCore.js'
-import { isTeacherOnlyNoteGrade, isLearnerGrade } from '../src/config/curriculum.js'
+import { isHiddenNoteGrade, isLearnerGrade } from '../src/config/curriculum.js'
 
 const { studyBlocksWriteSchema } = await import('../src/features/notes/lib/studySchema.js')
 const { rowToQuestion } = await import('../src/utils/csvQuizImport.js')
@@ -111,10 +111,10 @@ test('no seed key or title is shared with the Grade 7 bundle', () => {
   }
 })
 
-test('Grade 4 notes are for teachers only, and Grade 4 stays closed to learners', () => {
-  assert(isTeacherOnlyNoteGrade('4') && isTeacherOnlyNoteGrade(4), 'Grade 4 should be a teacher-only notes grade')
-  assert(!isTeacherOnlyNoteGrade('7'), 'Grade 7 notes stay on the learner side')
-  assert(!isLearnerGrade(4), 'listing Grade 4 notes for teachers must not open Grade 4 to learners')
+test('Grade 4 notes are hidden, and Grade 4 stays closed to learners', () => {
+  assert(isHiddenNoteGrade('4') && isHiddenNoteGrade(4), 'Grade 4 should be a hidden notes grade')
+  assert(!isHiddenNoteGrade('7'), 'Grade 7 notes stay on the learner side')
+  assert(!isLearnerGrade(4), 'Grade 4 notes stay hidden until Grade 4 opens to learners')
   for (const n of bundle.notes) assert(String(n.grade) === '4', `${n.seedKey} should be Grade 4`)
 })
 

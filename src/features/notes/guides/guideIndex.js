@@ -1,7 +1,7 @@
 /**
  * Which file each Teacher's Guide is in, and which guides are held.
  *
- * The guides are about 900 KB of text. The Notes & Guides page only needs to
+ * The guides are about 900 KB of text. The Books & Guides page only needs to
  * know WHICH notes have a guide to draw its topic list, so it reads this
  * small index and loads one data file when a topic is opened.
  *
@@ -10,7 +10,7 @@
 
 /**
  * Guides written for notes that are not in the reader format yet. Learners
- * cannot open those notes (the import skips them), so the Notes & Guides page
+ * cannot open those notes (the import skips them), so the Books & Guides page
  * lists each as a teacher-only topic, with the bundle's first version of the
  * note from data/heldNotes.json (npm run sync:held-guide-notes). They are
  * checked for shape and quiz answers by guideCore.spec.js, and leave this

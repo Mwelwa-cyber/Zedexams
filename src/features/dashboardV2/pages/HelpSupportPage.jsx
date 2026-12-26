@@ -99,8 +99,8 @@ const FAQS = [
   },
   {
     id: 'notes-guides',
-    q: 'Where can I see the notes my learners read?',
-    a: 'Open Notes & Guides (sidebar → Manage → Notes & Guides). Each topic shows the learner notes and, where one is written, a Teacher\'s Guide for that lesson.',
+    q: 'Where are the Teacher\'s Guides?',
+    a: 'Open Books & Guides (sidebar → Manage → Books & Guides). Pick a topic for its Teacher\'s Guide, where one is written, and its quiz to print. Learners read the notes in their own accounts.',
   },
 ]
 

@@ -107,7 +107,7 @@ describe('MobileDashboardView (via preview page)', () => {
     for (const gone of [/Worksheets/, /Flashcards/, /Notes Studio/, /Homework/, /Visual Studio/]) {
       expect(within(tools).queryByRole('link', { name: gone })).toBeNull()
     }
-    expect(within(tools).getByRole('link', { name: /Notes & Guides/ })).toHaveAttribute('href', '/teacher/notes-guides')
+    expect(within(tools).getByRole('link', { name: /Books & Guides/ })).toHaveAttribute('href', '/teacher/notes-guides')
     // The old hero, recently-used row and shortcut card are gone.
     expect(screen.queryByText('Recently Used')).not.toBeInTheDocument()
     expect(screen.queryByText('Explore all studios and resources')).not.toBeInTheDocument()
@@ -204,7 +204,7 @@ describe('MobileDashboardView (via preview page)', () => {
 
     // Search narrows the grid
     await user.type(within(toolsScreen).getByLabelText('Search teacher tools'), 'guide')
-    expect(within(toolsScreen).getByRole('link', { name: /Notes & Guides/ })).toBeInTheDocument()
+    expect(within(toolsScreen).getByRole('link', { name: /Books & Guides/ })).toBeInTheDocument()
     expect(within(toolsScreen).queryByRole('link', { name: /Class Register/ })).not.toBeInTheDocument()
 
     // Search must not be a back door into a studio the grid has hidden.

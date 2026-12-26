@@ -1,6 +1,6 @@
 /**
- * TeacherGuideView — one Teacher's Guide, as shown on the Teacher's Guide tab
- * of /teacher/notes-guides.
+ * TeacherGuideView — one Teacher's Guide, as shown on /teacher/notes-guides
+ * (Books & Guides).
  *
  * Layout, top to bottom: what learners can do by the end and the big ideas;
  * a plan for each period (chosen with the Period chips, plus an All answers
@@ -8,14 +8,15 @@
  * beside the plan on a wide screen and after it on a phone, so a teacher in
  * class meets the lesson first.
  *
- * `paper` is the page picked on Notes & Guides (plain, lines or squares,
+ * `paper` is the page picked on Books & Guides (plain, lines or squares,
  * the learner reader's ids). On lines and squares the guide's cards become
  * exercise-book sheets and each line of their text sits on a rule
  * (teacherGuides.css, `.tng-guide[data-paper]`); plain is the page as it was.
  *
- * `learnerReady` is false for a held guide (guideIndex.js HELD_KEYS):
- * its note is not open to learners yet, so the note button names the first
- * version of the note and the quiz line does not offer a quiz learners have.
+ * Learner notes are read on the learner side only, so a guide has no button to
+ * its note. `learnerReady` is false for a held guide (guideIndex.js HELD_KEYS):
+ * its note is not open to learners yet, so there is a button to the first
+ * version of the note, and the quiz line does not offer a quiz learners have.
  *
  * Read-only: the guide is handed in by the page and nothing is written.
  */
@@ -236,9 +237,9 @@ export default function TeacherGuideView({ guide, endQuiz = null, onOpenNote, pa
 
         <div className="tng-card flex flex-col gap-2.5 p-5">
           <h2 className="text-base font-bold">On ZedExams</h2>
-          <button type="button" className="tng-btn" onClick={onOpenNote}>
-            {learnerReady ? 'Read the learner note' : 'Read the first version of the note'}
-          </button>
+          {!learnerReady ? (
+            <button type="button" className="tng-btn" onClick={onOpenNote}>Read the first version of the note</button>
+          ) : null}
           <Link
             to={lessonPlanLink({
               grade: guide.grade, subject: guide.subject, topic: guide.title.replace(/^\d+(\.\d+)*\s+/, ''), curriculum,
