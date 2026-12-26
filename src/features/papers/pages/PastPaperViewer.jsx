@@ -7,6 +7,9 @@
  * learner-friendly message instead of the browser's broken-image icon
  * (which would otherwise render the alt text and a missing-asset glyph,
  * e.g. "Grade 7 mathematics past paper 2023 — page 4").
+ *
+ * A teacher (`readsPapersOnly`, owner, 2026-12-26) gets the paper with its
+ * tools and its facts, and no quiz, timed practice or progress.
  */
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -36,11 +39,12 @@ import {
   removePaperOffline,
   sourcePaths,
 } from '../lib/paperOfflineStore'
-import { practiseInstead, quizPath, siblingPapers } from '../lib/paperNav'
+import { practiseInstead, quizPath, siblingPapers, viewPath } from '../lib/paperNav'
 import { findOutIfGone, insteadLabel } from '../lib/paperGone'
 import { RUN_MODE, carryOnHref, carryOnModeFromSearch } from '../lib/carryOnCore'
 import { devicePracticeRows } from '../quiz/lib/deviceRuns'
 import { joinLink } from '../../../utils/returnTo'
+import { readsPapersOnly } from '../../../shared/utils/papersOnly'
 import { siteOrigin } from '../../../utils/runtime'
 import { isOfficialSource, paperNumberLabel, paperSourceLabel } from '../../../config/paperSources'
 import { PaperSourceBadge } from '../components/PaperTitle'
@@ -105,7 +109,8 @@ function PaperTopRow({ back }) {
 }
 
 function PaperViewer({ paperId }) {
-  const { currentUser, isAdmin } = useAuth()
+  const { currentUser, isAdmin, isTeacher } = useAuth()
+  const papersOnly = readsPapersOnly({ isTeacher, isAdmin })
   const { dataSaver } = useDataSaver()
   const navigate = useNavigate()
   const goToPapers = useGoUp('/papers')
@@ -519,7 +524,7 @@ function PaperViewer({ paperId }) {
 
   // This learner's timed-practice attempts on this paper (progress panel).
   useEffect(() => {
-    if (!currentUser || !paperId) { setAttempts([]); return }
+    if (!currentUser || !paperId || papersOnly) { setAttempts([]); return }
     let cancelled = false
     listMyPaperAttempts(currentUser.uid, { limit: 60 })
       .then((rows) => {
@@ -528,20 +533,20 @@ function PaperViewer({ paperId }) {
       })
       .catch(() => {})
     return () => { cancelled = true }
-  }, [currentUser, paperId])
+  }, [currentUser, paperId, papersOnly])
 
   // This learner's finished exams on this paper's quiz: how many and the best.
   // The same record the quiz cover's best-score card reads.
   const [quizRecord, setQuizRecord] = useState(null)
   useEffect(() => {
     setQuizRecord(null)
-    if (!currentUser || !paperId) return undefined
+    if (!currentUser || !paperId || papersOnly) return undefined
     let cancelled = false
     listPaperAttempts(currentUser.uid, paperId)
       .then((rows) => { if (!cancelled) setQuizRecord(summarizeAttempts(rows)) })
       .catch(() => {})
     return () => { cancelled = true }
-  }, [currentUser, paperId])
+  }, [currentUser, paperId, papersOnly])
 
   // No quiz on this paper: the newest one in the same subject that has one.
   const quizMissing = Boolean(paper) && [PAPER_QUIZ_STATE.PENDING, PAPER_QUIZ_STATE.OFF].includes(
@@ -549,13 +554,13 @@ function PaperViewer({ paperId }) {
   )
   const [instead, setInstead] = useState(null)
   useEffect(() => {
-    if (!quizMissing) return undefined
+    if (!quizMissing || papersOnly) return undefined
     let cancelled = false
     loadPublishedPapers()
       .then((rows) => { if (!cancelled) setInstead(practiseInstead(rows, paper)) })
       .catch(() => {})
     return () => { cancelled = true }
-  }, [quizMissing, paper])
+  }, [quizMissing, papersOnly, paper])
 
   const handleShare = useCallback(async () => {
     // siteOrigin(): in the Android app the address bar is https://localhost.
@@ -619,8 +624,8 @@ function PaperViewer({ paperId }) {
                   See all past papers
                 </button>
                 {notFound && goneInstead && (
-                  <Link to={quizPath(goneInstead.id)} className="lhx-btn lhx-btn-second lhx-btn-block">
-                    {insteadLabel(goneInstead, subjectMeta(goneInstead.subject).fullLabel)}
+                  <Link to={papersOnly ? viewPath(goneInstead) : quizPath(goneInstead.id)} className="lhx-btn lhx-btn-second lhx-btn-block">
+                    {insteadLabel(goneInstead, subjectMeta(goneInstead.subject).fullLabel, papersOnly ? 'Open' : undefined)}
                   </Link>
                 )}
               </div>
@@ -639,9 +644,9 @@ function PaperViewer({ paperId }) {
   // live paper can carry the id of a quiz marked 'pending' (see
   // pastPaperQuizStatus.js)? And can THIS visitor open it — the quiz may be
   // switched off while it is checked (lib/paperQuizReady.js)? The start
-  // button exists only when both are yes.
+  // button exists only when both are yes, and never for a teacher.
   const quizState = resolvePaperQuizState({ attached: paperQuizIsAttached(paper), check: quizCheck })
-  const quizReady = mayStartPaperQuiz(quizState)
+  const quizReady = !papersOnly && mayStartPaperQuiz(quizState)
   const timedExamAvailable = Boolean(currentUser)
   const answersAvailable = Boolean(markSchemeSource)
 
@@ -796,17 +801,19 @@ function PaperViewer({ paperId }) {
             the page's one start button is on screen when it opens — not
             below every page of the paper, and not a floating button over
             it. Desktop has the same card at the top of the sticky rail. */}
-        <div className="lg:hidden mb-4">
-          <PaperQuizPanel
-            paper={paper}
-            paperId={paperId}
-            quizState={quizState}
-            quizCheck={quizCheck}
-            onRetryCheck={retryQuizCheck}
-            carryOnMode={carryOnMode}
-            instead={instead}
-          />
-        </div>
+        {!papersOnly && (
+          <div className="lg:hidden mb-4">
+            <PaperQuizPanel
+              paper={paper}
+              paperId={paperId}
+              quizState={quizState}
+              quizCheck={quizCheck}
+              onRetryCheck={retryQuizCheck}
+              carryOnMode={carryOnMode}
+              instead={instead}
+            />
+          </div>
+        )}
 
         {downloadError && (
           <p role="alert" className="text-sm font-bold text-[var(--danger-fg)] mb-3">
@@ -962,6 +969,7 @@ function PaperViewer({ paperId }) {
             <PaperPanels
               paper={paper}
               paperId={paperId}
+              papersOnly={papersOnly}
               quizState={quizState}
               quizCheck={quizCheck}
               onRetryCheck={retryQuizCheck}
@@ -985,6 +993,7 @@ function PaperViewer({ paperId }) {
             paper={paper}
             paperId={paperId}
             showQuiz={false}
+            papersOnly={papersOnly}
             quizState={quizState}
             quizCheck={quizCheck}
             subjectLabel={subjectLabel}

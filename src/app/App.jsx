@@ -18,6 +18,7 @@ import { TEACHER_NOT_FOUND_ROUTE, TEACHER_ROUTES } from './routes/teacherRoutes'
 import lazyWithPreload from './routes/lazyWithPreload'
 import AdminMfaGate from './guards/AdminMfaGate'
 import LearnerOnlyRoute from './guards/LearnerOnlyRoute'
+import PapersOnlyForTeachers from './guards/PapersOnlyForTeachers'
 import LearnerSetupGate from './guards/LearnerSetupGate'
 import MissingProfileRecovery from './guards/MissingProfileRecovery'
 import Navbar from '../components/layout/Navbar'
@@ -866,7 +867,7 @@ export default function App() {
             <Route path="/papers/leaderboard" element={<PapersLeaderboard />} />
             {/* Topic quizzes' list sits in the shell like the hub; the quiz
                 itself is a runner, so it stays outside with the others. */}
-            <Route path="/topics"          element={<TopicQuizHubPage />} />
+            <Route path="/topics"          element={<PapersOnlyForTeachers><TopicQuizHubPage /></PapersOnlyForTeachers>} />
             {/* My attempts (Z-Study, 2026-12-20): quiz results and timed
                 practice for the signed-in account, in the shell beside the
                 Papers tab it is reached from. */}
@@ -881,7 +882,7 @@ export default function App() {
           <Route path="/papers/:paperId/:slug" element={<PastPaperViewer />} />
           {/* Audit A2 PR 3 — timed practice runner. Auth-gated inside
               the component so the redirect carries the original target. */}
-          <Route path="/papers/:paperId/practice" element={<PastPaperPractice />} />
+          <Route path="/papers/:paperId/practice" element={<PapersOnlyForTeachers><PastPaperPractice /></PapersOnlyForTeachers>} />
           {/* Past-paper quiz — the cover, both modes, and the results, behind
               ONE route. Three screens rather than three paths on purpose: a
               route change is a back button away from ending an attempt, and
@@ -889,10 +890,10 @@ export default function App() {
               to punish. Public — an anonymous visitor gets practice bounded by
               the paper's free set; exam mode needs an account and the whole
               paper, and the cover says so rather than hiding the card. */}
-          <Route path="/papers/:paperId/quiz"     element={<PaperQuizPage />} />
+          <Route path="/papers/:paperId/quiz"     element={<PapersOnlyForTeachers><PaperQuizPage /></PapersOnlyForTeachers>} />
           {/* Topic quiz — public like the paper quiz, practice only, the free
               set respected for learners without premium. */}
-          <Route path="/topics/:grade/:subject/:topic" element={<TopicQuizPage />} />
+          <Route path="/topics/:grade/:subject/:topic" element={<PapersOnlyForTeachers><TopicQuizPage /></PapersOnlyForTeachers>} />
           {/* Audit C5 — SEO blog. Public, indexable. */}
           <Route path="/blog"              element={<BlogIndex />} />
           <Route path="/blog/:slug"        element={<BlogPost />} />

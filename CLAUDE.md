@@ -1878,6 +1878,14 @@ in-progress `paperQuizAttempts`, `practiceProgress`), folded by
 A signed-out visitor makes no such read: their pills and Carry on come from this
 phone (`quiz/lib/deviceRuns.js`).
 
+**A teacher gets the papers without the quiz (2026-12-26, the owner's word).**
+`readsPapersOnly` (`shared/utils/papersOnly.js`; an admin is not one) is the one
+answer: the list shows the paper's facts and Open, the paper page drops the quiz
+card, timed practice and progress, and `app/guards/PapersOnlyForTeachers.jsx`
+sends a teacher from `/papers/:id/quiz`, `/papers/:id/practice` and `/topics` to
+the paper or the list. Learners, visitors and admins are unchanged; nothing is
+deleted.
+
 **Cover pictures on the computer cards (2026-12-20).** On a computer, a paper
 card shows the top of that paper's own front page in place of its coloured
 band, with no year on it (the year heading above says it); the phone list is

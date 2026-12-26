@@ -15,7 +15,7 @@
  * is exercised.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { resolvePaperUrl } from '../../../utils/pastPapers'
 
@@ -301,6 +301,50 @@ describe('PastPaperViewer — optional quiz (quizStatus)', () => {
     expect(await findHeader()).toBeInTheDocument()
     expect(screen.getAllByText(/Quiz coming soon/i).length).toBeGreaterThan(0)
     expect(quizLinks()).toHaveLength(0)
+  })
+})
+
+describe('PastPaperViewer — a teacher reads the paper without the quiz (2026-12-26)', () => {
+  const quizLinks = () => [...document.querySelectorAll('a')].map((a) => a.getAttribute('href'))
+    .filter((h) => /\/quiz|\/practice/.test(h || ''))
+
+  it('has the paper, its tools and its facts, and no quiz, timed practice or progress', async () => {
+    mockAuth = { currentUser: { uid: 't1' }, isAdmin: false, isTeacher: true }
+    mockGetPaper.mockResolvedValue(publishedPaper({ quizId: 'q1', quizStatus: 'attached', assets: [{ path: 'papers/paper-1/page-1.jpg', contentType: 'image/jpeg' }] }))
+    renderViewer()
+    await findHeader()
+    await waitFor(() => expect(mockCheckPaperQuiz).toHaveBeenCalled())
+    await act(async () => {})
+    expect(quizLinks()).toEqual([])
+    expect(document.body.textContent).not.toMatch(/quiz|timed practice|your progress/i)
+    expect(screen.getAllByText('Paper information').length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: /Full screen/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Save offline/ })).toBeInTheDocument()
+  })
+
+  it('says nothing about a quiz on a paper that has none either', async () => {
+    mockAuth = { currentUser: { uid: 't1' }, isAdmin: false, isTeacher: true }
+    mockGetPaper.mockResolvedValue(publishedPaper({ quizStatus: 'pending' }))
+    renderViewer()
+    await findHeader()
+    expect(document.body.textContent).not.toMatch(/quiz/i)
+  })
+
+  it('offers a teacher another paper to open, not its quiz, when this one is gone', async () => {
+    mockAuth = { currentUser: { uid: 't1' }, isAdmin: false, isTeacher: true }
+    mockGetPaper.mockResolvedValue(null)
+    mockArchive.mockResolvedValueOnce([{ id: 'p9', grade: 7, subject: 'mathematics', year: 2025, quizId: 'q9' }])
+    renderViewer()
+    expect(await screen.findByRole('link', { name: /^Open Grade 7 .* 2025$/ })).toHaveAttribute('href', '/papers/p9')
+  })
+
+  it('leaves an admin, who is a teacher too, the quiz to check', async () => {
+    mockAuth = { currentUser: { uid: 'a1' }, isAdmin: true, isTeacher: true }
+    mockGetPaper.mockResolvedValue(publishedPaper({ quizId: 'q1', quizStatus: 'attached' }))
+    renderViewer()
+    await findHeader()
+    await waitFor(() => expect(quizLinks().some((h) => h.endsWith('/quiz'))).toBe(true))
+    expect(screen.getAllByText('Your progress').length).toBeGreaterThan(0)
   })
 })
 
