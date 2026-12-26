@@ -422,7 +422,7 @@ export default defineConfig(async ({ mode }) => {
             // view so re-opening a study note works offline, and all at once when
             // the note is saved for offline (features/notes/lib/notePictures.js
             // writes to this same cache). The room is for a whole grade: Grade 7
-            // has 467 pictures, and with room for 60 the first notes saved lost
+            // has more than 1,100 pictures, and with room for 60 the first notes saved lost
             // theirs to the later ones. Phones that kept the full-size ones keep
             // them beside the small ones. The age covers a term and its holiday.
             {
@@ -430,7 +430,7 @@ export default defineConfig(async ({ mode }) => {
               handler: 'CacheFirst',
               options: {
                 cacheName: 'note-diagrams',
-                expiration: { maxEntries: 1100, maxAgeSeconds: 60 * 60 * 24 * 120 },
+                expiration: { maxEntries: 1400, maxAgeSeconds: 60 * 60 * 24 * 120 },
                 cacheableResponse: { statuses: [0, 200] },
               },
             },
