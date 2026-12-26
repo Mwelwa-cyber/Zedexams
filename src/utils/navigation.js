@@ -1,5 +1,5 @@
 import { hasLearnerPortalAccess } from '../engines/payment-engine/subscriptionConfig.js'
-import { isLearnerRole } from './permissions.js'
+import { isLearnerRole, isSuperAdmin } from './permissions.js'
 import { crossesPortals } from './portalRedirects.js'
 
 export function getRoleLandingPath(profileOrFlags, fallback = '/dashboard') {
@@ -229,4 +229,17 @@ export function canOpenLearnerRoutes(profileOrFlags) {
   if (isAdmin || isLearner) return true
   if (profile?.isTeacher || role === 'teacher') return false
   return hasLearnerPortalAccess(profile)
+}
+
+/**
+ * Does this account have the learner's own Profile and Settings to open?
+ *
+ * Narrower than `canOpenLearnerRoutes`, on purpose. `/profile` and `/settings`
+ * are open to every signed-in account, but only a learner, or an admin in
+ * Learner view, gets the learner app there: a teacher and a grown-up are taken
+ * to screens of their own, and a visitor meets the sign-in page. So the learner
+ * menu names the two only for the first pair. A profile still loading is a no.
+ */
+export function hasLearnerAccountPages(profile) {
+  return Boolean(profile) && (isLearnerRole(profile) || isSuperAdmin(profile))
 }

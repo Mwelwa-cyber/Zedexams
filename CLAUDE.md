@@ -1537,7 +1537,10 @@ colour). On a computer the sidebar adds, under the tabs, the learner's grade
 and a Terms list (`LearnerSidebarTerms.jsx`): Term 1–3, closed until tapped,
 "Now" on the term school is in, each opening to the grade's subjects with
 their pictures (`lib/subjectPictures.js`, shared with Home), linking
-`/subjects/:id?term=N`. The top bar's Night toggle, Alerts and avatar sit in
+`/subjects/:id?term=N`. Profile and Settings sit at the foot of that sidebar
+(`LearnerSidebarAccount.jsx`), computer only, and stay there when an open term
+makes it scroll; they are not tabs, and only a learner or an admin in Learner
+view gets them (`hasLearnerAccountPages` in `utils/navigation.js`). The top bar's Night toggle, Alerts and avatar sit in
 one rounded group. Styles: `shared/styles/zStudyChrome.css`, loaded by
 `LearnerShell` after `learnerTheme.css` and scoped one class deeper.
 
