@@ -38,7 +38,7 @@ const STUDIOS = [
   ['/teacher/sba', 'SBA'],
   ['/teacher/register', 'Class Register'],
   ['/teacher/attendance', 'Attendance'],
-  ['/teacher/notes-guides', 'Notes & Guides'],
+  ['/teacher/notes-guides', 'Books & Guides'],
   ['/teacher/library', 'My Library'],
   ['/teacher/visual-studio', 'Visual Studio'],
   ['/teacher/templates', 'Templates'],

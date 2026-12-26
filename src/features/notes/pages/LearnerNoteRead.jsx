@@ -16,7 +16,7 @@ import { Link, useParams, Navigate, useSearchParams } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import { useOfflineNote } from '../hooks/useOfflineNote'
 import { useRecordNoteProgress } from '../hooks/useRecordNoteProgress'
-import { NOTE_FORMAT } from '../../../config/curriculum'
+import { NOTE_FORMAT, isHiddenNoteGrade } from '../../../config/curriculum'
 import ReaderEngine from '../reader/ReaderEngine'
 import { assignRevealSteps, isReaderNote } from '../reader/readerCore'
 import { readingForNote, wordClipFor } from '../reader/noteReadings'
@@ -72,7 +72,7 @@ export function LearnerNoteRead() {
 function NoteRead({ id }) {
   const back = useBackTo('/notes')
   const [searchParams, setSearchParams] = useSearchParams()
-  const { note, loading, error } = useOfflineNote(id)
+  const { note: found, loading, error } = useOfflineNote(id)
   // ONE check opens the whole note, its end quiz, the quizzes and the exams:
   // AuthContext's canAccessFullContent (hasPremiumAccess). The quiz runner
   // opens a note's quiz only for this flag, and the Firestore rules hold its
@@ -84,7 +84,10 @@ function NoteRead({ id }) {
   // limit on quizzes and a locked exam, yet still read every note in full,
   // the ones saved for offline included. Reading the same flag as the quizzes
   // means a note locks the moment the quizzes do, online or offline.
-  const { canAccessFullContent, userProfile } = useAuth()
+  const { canAccessFullContent, userProfile, isAdmin } = useAuth()
+  // A hidden grade's note (HIDDEN_NOTE_GRADES) reads as not found, a copy saved
+  // on this device included, and records nothing. An admin can still open it.
+  const note = found && isHiddenNoteGrade(found.grade) && !isAdmin ? null : found
   const fullAccess = Boolean(canAccessFullContent)
   const quizOpen = fullAccess
   const { requestUnlock } = useUnlockFlow()

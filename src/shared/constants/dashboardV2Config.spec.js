@@ -32,7 +32,7 @@ const CANONICAL_MENU = [
   ['root', null, ['Dashboard']],
   ['create', 'Create', ['Lesson Plans', 'Schemes of Work', 'Weekly Forecast', 'Record of Work']],
   ['manage', 'Manage', [
-    'My Library', 'Assessments', 'Notes & Guides', 'Past Papers', 'Zedphonics', 'Class List', 'Class Register',
+    'My Library', 'Assessments', 'Books & Guides', 'Past Papers', 'Zedphonics', 'Class List', 'Class Register',
     'Syllabi Studio', 'Curriculum', 'School Calendar',
   ]],
   ['settings', 'Settings', ['Subscription', 'Profile', 'Settings', 'Help & Support']],

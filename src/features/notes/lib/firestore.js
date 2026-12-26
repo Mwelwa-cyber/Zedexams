@@ -161,8 +161,8 @@ export function subscribeNotesList({ grade }, onChange, onUnusable) {
 
 /**
  * One-shot fetch of a grade's published notes, words included — used by the
- * teacher Notes & Guides page, which shows the notes. A page that only names
- * them wants `fetchLearnerNotesList`. Bounded by `limit` (default 200).
+ * teacher Books & Guides page, which needs each note's blocks to tell a reader
+ * note. A page that only names notes wants `fetchLearnerNotesList`. Bounded by `limit` (default 200).
  */
 export async function fetchLearnerNotes({ grade, limit = 200, throwOnError = false } = {}) {
   if (!grade) return []

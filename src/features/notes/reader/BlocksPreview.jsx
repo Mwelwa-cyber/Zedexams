@@ -24,8 +24,8 @@
  *     than opening a second copy of ReaderEngine's WordSheet.
  *
  * `renderQuiz` (optional) replaces the quiz block's "Take the quiz" button.
- * The teacher Notes & Guides page passes one, because teachers print the
- * quiz and its answer key rather than sit the timed learner quiz. Without
+ * The teacher Books & Guides page passes one that draws nothing, because a held
+ * note has no quiz on ZedExams. Without
  * it the block renders exactly as learners see it.
  *
  * `paper` (optional) lays the note on the learner reader's own exercise-book

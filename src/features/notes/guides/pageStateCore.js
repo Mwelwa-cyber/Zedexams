@@ -1,5 +1,5 @@
 /**
- * Where Notes & Guides opens, and what its address says. Pure.
+ * Where Books & Guides opens, and what its address says. Pure.
  *
  * The address holds what the teacher picked:
  *   /teacher/notes-guides?grade=7&subject=English&topic=<note id>&tab=notes

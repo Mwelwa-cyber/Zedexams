@@ -12,7 +12,7 @@ ok('assessment studio edit page', studioNameForPath('/teacher/assessment-papers/
 ok('SBA tracker beats SBA task (longest prefix)', studioNameForPath('/teacher/generate/sba-tracker') === 'SBA Mark Tracker')
 ok('SBA task studio', studioNameForPath('/teacher/generate/sba') === 'SBA Task Studio')
 ok('register tab', studioNameForPath('/teacher/register/c1/reports') === 'Class Register')
-ok('notes and guides', studioNameForPath('/teacher/notes-guides') === 'Notes & Guides')
+ok('books and guides', studioNameForPath('/teacher/notes-guides') === 'Books & Guides')
 ok('dashboard has no studio', studioNameForPath('/teacher') === null)
 ok('help page has no studio', studioNameForPath('/teacher/help') === null)
 ok('a look-alike prefix is not a studio', studioNameForPath('/teacher/registers-old') === null)

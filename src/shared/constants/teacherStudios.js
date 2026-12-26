@@ -164,12 +164,14 @@ export const TEACHER_STUDIOS = [
 
   // ── Teaching Materials ───────────────────────────────────────────────
   {
-    // Not a generator: the ready-made Grade 7 learner notes with a Teacher's
-    // Guide for each topic (/teacher/notes-guides). Added to the tools list
-    // in 2026-12 when Notes Studio left it.
+    // Not a generator: where ZedExams' own books and their teacher's guides
+    // will open (/teacher/notes-guides). It says "coming soon" to teachers
+    // until the first book is in. Added to the tools list in 2026-12 when
+    // Notes Studio left it; called Notes & Guides until the learner notes went
+    // to the learner side only.
     id: 'notes-guides',
-    title: 'Notes & Guides',
-    description: 'Ready learner notes with a teacher’s guide for each topic.',
+    title: 'Books & Guides',
+    description: 'Books and guides for your lessons, coming soon.',
     route: '/teacher/notes-guides',
     savedWorkTo: null,
     category: 'materials',
@@ -177,9 +179,9 @@ export const TEACHER_STUDIOS = [
     image: imgNotes,
     tint: 'teal',
     countKey: null,
-    badge: 'new',
+    badge: null,
     permission: 'teacher',
-    keywords: ['notes', 'guides', 'teacher guide', 'learner notes', 'topics'],
+    keywords: ['books', 'guides', 'teacher guide'],
   },
   {
     // The past-paper archive everyone has (/papers), not a studio.

@@ -1,6 +1,6 @@
 /**
- * TeacherGuideView — one Teacher's Guide, as shown on the Teacher's Guide tab
- * of /teacher/notes-guides.
+ * TeacherGuideView — one Teacher's Guide, as shown on /teacher/notes-guides
+ * (Books & Guides), where only admins see the guides since 2026-12-26.
  *
  * Layout, top to bottom: what learners can do by the end and the big ideas;
  * a plan for each period (chosen with the Period chips, plus an All answers
@@ -8,14 +8,17 @@
  * beside the plan on a wide screen and after it on a phone, so a teacher in
  * class meets the lesson first.
  *
- * `paper` is the page picked on Notes & Guides (plain, lines or squares,
+ * `paper` is the page picked on Books & Guides (plain, lines or squares,
  * the learner reader's ids). On lines and squares the guide's cards become
  * exercise-book sheets and each line of their text sits on a rule
  * (teacherGuides.css, `.tng-guide[data-paper]`); plain is the page as it was.
  *
- * `learnerReady` is false for a held guide (guideIndex.js HELD_KEYS):
- * its note is not open to learners yet, so the note button names the first
- * version of the note and the quiz line does not offer a quiz learners have.
+ * Learner notes and their quizzes are on the learner side only, so a guide has
+ * no button to either; it keeps its own list of the quiz's answers.
+ * `learnerReady` is false for a held guide (guideIndex.js HELD_KEYS): its note
+ * is not open to learners yet, so the quiz line does not offer a quiz learners
+ * have. `onOpenNote` is given on a held guide only, and adds a button to the
+ * first version of the note.
  *
  * Read-only: the guide is handed in by the page and nothing is written.
  */
@@ -23,7 +26,6 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { lessonPlanLink } from '../../../shared/utils/lessonPlanLink'
 import { guideTiming } from './guideCore'
-import TeacherQuizTools from './TeacherQuizTools'
 
 function Lines({ items, className }) {
   return (
@@ -149,7 +151,7 @@ function Answers({ answers }) {
 
 const PAPERS = ['plain', 'lines', 'squares']
 
-export default function TeacherGuideView({ guide, endQuiz = null, onOpenNote, paper = 'plain', learnerReady = true, curriculum = '' }) {
+export default function TeacherGuideView({ guide, onOpenNote = null, paper = 'plain', learnerReady = true, curriculum = '' }) {
   const [view, setView] = useState(0) // a period index, or 'answers'
   const { periods, minutes } = guideTiming(guide)
   const plan = guide?.periods || []
@@ -236,9 +238,9 @@ export default function TeacherGuideView({ guide, endQuiz = null, onOpenNote, pa
 
         <div className="tng-card flex flex-col gap-2.5 p-5">
           <h2 className="text-base font-bold">On ZedExams</h2>
-          <button type="button" className="tng-btn" onClick={onOpenNote}>
-            {learnerReady ? 'Read the learner note' : 'Read the first version of the note'}
-          </button>
+          {onOpenNote ? (
+            <button type="button" className="tng-btn" onClick={onOpenNote}>Read the first version of the note</button>
+          ) : null}
           <Link
             to={lessonPlanLink({
               grade: guide.grade, subject: guide.subject, topic: guide.title.replace(/^\d+(\.\d+)*\s+/, ''), curriculum,
@@ -249,12 +251,10 @@ export default function TeacherGuideView({ guide, endQuiz = null, onOpenNote, pa
           </Link>
           <p className="tng-muted text-[13px]">
             {learnerReady
-              ? `The practice quiz has ${quizCount} questions. Its answers are under All answers.`
+              ? `Learners have a practice quiz of ${quizCount} questions on this topic. Its answers are under All answers.`
               : `Learners can't take this topic's practice quiz on ZedExams yet. Its ${quizCount} answers are under All answers.`}
           </p>
         </div>
-
-        {endQuiz?.quizId ? <TeacherQuizTools quizId={endQuiz.quizId} quizTitle={endQuiz.quizTitle} /> : null}
       </aside>
     </div>
   )

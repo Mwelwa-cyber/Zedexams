@@ -51,7 +51,7 @@ const lessonIcon = () => screen.getByLabelText(/^Lesson Plans.*Open studio$/)
 describe('registry integrity', () => {
   it('has 21 unique studios across the four categories with real routes', () => {
     // 21 until Rubric Studio was retired and the Question Bank stopped being a
-    // destination of its own (both 2026-08); Notes & Guides joined in 2026-12,
+    // destination of its own (both 2026-08); Books & Guides joined in 2026-12,
     // and Past Papers, whose page is the public archive.
     // Worksheets, Notes, Homework and Flashcards are still here: they were
     // taken off the teacher tools, and the launcher filters them at render —
@@ -97,9 +97,11 @@ describe('TeacherAppLauncher', () => {
 
   it('shows a live saved-count badge and a static New badge', () => {
     renderLauncher({ savedCounts: { lesson_plan: 4, assessment: 2 } })
-    // 4 saved on Lesson Plans (dynamic), New on Notes & Guides (static)
+    // 4 saved on Lesson Plans (dynamic), New on Class List (static)
     expect(screen.getByText('4 saved')).toBeInTheDocument()
-    expect(within(screen.getByLabelText(/^Notes & Guides/)).getByText('New')).toBeInTheDocument()
+    expect(within(screen.getByLabelText(/^Class List/)).getByText('New')).toBeInTheDocument()
+    // Nothing to open there yet, so it is not called new.
+    expect(within(screen.getByLabelText(/^Books & Guides/)).queryByText('New')).not.toBeInTheDocument()
     // a live count overrides the static New on Assessments
     expect(screen.getByLabelText(/^Assessments, 2 saved/)).toBeInTheDocument()
   })

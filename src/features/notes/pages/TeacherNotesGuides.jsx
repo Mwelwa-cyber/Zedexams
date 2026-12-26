@@ -1,45 +1,41 @@
 /**
- * TeacherNotesGuides — /teacher/notes-guides ("Notes & Guides" in the
- * teacher sidebar).
+ * TeacherNotesGuides — /teacher/notes-guides ("Books & Guides" in the teacher
+ * sidebar; it was "Notes & Guides" until 2026-12, and the address and the
+ * file keep the old name so saved links work).
  *
- * Teachers pick a topic and see two tabs:
- *   • Learner Notes — the published learner note, exactly as learners get
- *     it (BlocksPreview renders through the learner reader's ReaderBlock);
- *   • Teacher's Guide — the guide written for that note (guides/), or a
- *     plain "guide coming" line where none is written yet.
+ * TEACHERS see one line: books and guides are coming soon (the owner's choice,
+ * 2026-12-26). ZedExams' own books, and teacher's guides that go with them,
+ * will open here. Until then this page reads nothing for a teacher and names no
+ * date.
  *
- * Both tabs follow the Page picker (Plain / Lines / Squares), which starts
- * on Lines like the learner reader.
+ * ADMINS keep what was here before, GuidesForAdmins below: the Teacher's Guides
+ * written for the learners' Grade 7 notes, topic by topic. Nothing was deleted
+ * when they came off the teacher's side, and this page is where they can still
+ * be read. The learner notes themselves, and their practice quizzes, are on the
+ * learner side; the quiz PDFs and preview (guides/TeacherQuizTools) are no
+ * longer drawn. An old link with tab=notes opens the guide, and notes of a
+ * HIDDEN_NOTE_GRADES grade are not listed.
  *
- * The note's practice quiz is NOT offered as the learner's timed quiz here.
- * Teachers get TeacherQuizTools instead: the quiz and a separate answer key
- * as printable PDFs, plus an untimed "try it as a learner" preview.
+ * Guides written for notes that are not in the reader format yet (HELD_KEYS)
+ * are listed too, built from the bundle's first version of the note
+ * (guides/data/heldNotes.json, loaded only for a grade that has one). No
+ * learner can open those notes, so such a topic has two tabs, Teacher's Guide
+ * and Note: it is the only place those first versions can be read.
  *
- * Teachers cannot open the learner reader at /notes (LearnerOnlyRoute), so
- * this page is how they read the notes their learners use. It reads the
- * same published notes the learner hub lists — reader-format notes for the
- * learner grades — and writes nothing.
- *
- * Guides written for notes that are not in the reader format yet (HELD_GUIDES)
- * are listed too, as teacher-only topics built from the bundle's first
- * version of the note (guides/data/heldNotes.json, loaded only for a grade
- * that has one). Learners cannot open those notes, and both tabs say so.
+ * The guide and a held note follow the Page picker (Plain / Lines / Squares),
+ * which starts on Lines like the learner reader.
  *
  * The address holds what was picked (guides/pageStateCore.js): opening a topic
  * adds one step to the browser's history, changing a filter replaces it, so
  * Back, refresh and a shared link all work. With nothing in the address the
  * page opens on the last place used on this device, else on the teacher's
- * first class that has notes. The guides themselves load one file at a time,
- * when a topic is opened (guides/guideIndex.js).
- *
- * Lives in the notes feature rather than its own because the Learner Notes
- * tab IS the notes feature's reader; a separate feature would have to reach
- * into this one's internals for it.
+ * first class that has guides. The guides themselves load one file at a time,
+ * when a topic is opened (guides/guideIndex.js). It writes nothing.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import { LEARNER_GRADES, TEACHER_ONLY_NOTE_GRADES, isTeacherOnlyNoteGrade } from '../../../config/curriculum'
+import { LEARNER_GRADES } from '../../../config/curriculum'
 import { useAuth } from '../../../contexts/AuthContext'
 import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 import { printLabel, printSavesPdf } from '../../../utils/printDocument'
@@ -50,8 +46,6 @@ import BlocksPreview from '../reader/BlocksPreview'
 import { READING_PAGES } from '../reader/readingPrefsCore'
 import { useReadingPrefs } from '../reader/useReadingPrefs'
 import TeacherGuideView from '../guides/TeacherGuideView'
-import TeacherQuizTools from '../guides/TeacherQuizTools'
-import { endQuizOf } from '../lib/readingResume'
 import { groupNotesBySubject, withHeldTopics } from '../guides/guideCore'
 import { gradeHasHeldGuides, guideKeyForTopic } from '../guides/guideIndex'
 import { printGuide } from '../guides/guidePrint'
@@ -64,11 +58,9 @@ import { DARK_TEACHER_THEME_IDS } from '../../../contexts/teacherThemeCore'
 import { useTeacherThemeValue } from '../../../contexts/teacherThemeStore'
 import '../guides/teacherGuides.css'
 
-// The learner grades plus the new-curriculum grades whose notes are for
-// teachers only (TEACHER_ONLY_NOTE_GRADES), lowest first. The page opens on the
-// highest learner grade.
-const GRADES = [...new Set([...TEACHER_ONLY_NOTE_GRADES, ...LEARNER_GRADES])].sort((a, b) => a - b).map(String)
-const DEFAULT_GRADE = String(LEARNER_GRADES[LEARNER_GRADES.length - 1] || 7)
+// The page opens on the highest grade.
+const GRADES = [...LEARNER_GRADES].sort((a, b) => a - b).map(String)
+const DEFAULT_GRADE = GRADES[GRADES.length - 1] || '7'
 // How long the page waits for the teacher's classes before opening anyway.
 const PROFILE_WAIT_MS = 2500
 
@@ -76,7 +68,7 @@ const loadHeldNotes = () => import('../guides/data/heldNotes.json')
   .then((m) => m.default || [])
   .catch(() => [])
 
-const NOT_FOR_LEARNERS = 'Learners can\'t open this note in ZedExams yet. It is still in its first, shorter form, so their notes list leaves it out. You can teach from the guide, and the first version of the note is under Learner Notes.'
+const NOT_FOR_LEARNERS = 'Learners can\'t open this note in ZedExams yet. It is still in its first, shorter form, which is on the Note tab.'
 
 // "1.1 Conversation and Polite Requests" → ['1.1', 'Conversation and …'].
 // A title with no leading section number keeps its whole text.
@@ -111,7 +103,7 @@ function TopicList({ notes, selectedId, onPick }) {
   )
 }
 
-// Plain / Lines / Squares for both tabs. It is the learner reader's own
+// Plain / Lines / Squares for the guide and a held note. It is the learner reader's own
 // page setting (useReadingPrefs, kept on this device), so it starts on
 // Lines like the learner reader, and a choice made here is also the page
 // the learner reader opens on, on this device.
@@ -132,7 +124,24 @@ function PaperPicker({ value, onPick }) {
   )
 }
 
+function ComingSoon() {
+  return (
+    <div className="tng">
+      <SeoHelmet title="Books & Guides" path="/teacher/notes-guides" noIndex />
+      <h1 className="tng-title text-3xl">Books &amp; Guides</h1>
+      <div className="tng-card mt-5 p-6">
+        <p className="font-bold">Books and guides for your lessons are coming soon.</p>
+      </div>
+    </div>
+  )
+}
+
 export default function TeacherNotesGuides() {
+  const { isAdmin } = useAuth()
+  return isAdmin ? <GuidesForAdmins /> : <ComingSoon />
+}
+
+function GuidesForAdmins() {
   const { currentUser, userProfile, isAdmin } = useAuth()
   const uid = currentUser?.uid || ''
   const { assignments, loading: profileLoading, schoolName } = useTeachingProfile()
@@ -190,7 +199,7 @@ export default function TeacherNotesGuides() {
     [state, grade, assignments],
   )
   const lastHere = last?.grade === grade ? last : null
-  // Unless a subject or topic was picked, open on what learners can read.
+  // Unless a subject or topic was picked, open on a topic learners have.
   const forLearners = (n) => n.learnerReady !== false
   const group = groups.find((g) => asked.topic && g.notes.some((n) => n.id === asked.topic))
     || groups.find((g) => g.subject === (asked.subject || lastHere?.subject))
@@ -211,8 +220,9 @@ export default function TeacherNotesGuides() {
   const showTopic = !!opened
   const guideKey = guideKeyForTopic(selected)
   const learnerReady = !selected || forLearners(selected)
-  const endQuiz = useMemo(() => endQuizOf(selected?.blocks), [selected])
-  const activeTab = guideKey ? asked.tab : 'notes'
+  // Only a held topic has a note to show here.
+  const hasNoteTab = !learnerReady
+  const activeTab = hasNoteTab ? asked.tab : 'guide'
   const { guide, status: guideStatus, retry: retryGuide } = useGuide(
     guideKey, activeTab === 'guide' && (wide || showTopic),
   )
@@ -286,25 +296,21 @@ export default function TeacherNotesGuides() {
     }
   }
 
-  const teachersOnly = !!grade && isTeacherOnlyNoteGrade(grade)
-
   return (
     <div className="tng">
-      <SeoHelmet title="Notes & Guides" path="/teacher/notes-guides" noIndex />
+      <SeoHelmet title="Books & Guides" path="/teacher/notes-guides" noIndex />
 
       <header className={`mb-5 ${showTopic ? 'hidden lg:block' : ''}`}>
-        <h1 className="tng-title text-3xl">Notes &amp; Guides</h1>
+        <h1 className="tng-title text-3xl">Books &amp; Guides</h1>
         <p className="tng-muted mt-1">
-          {teachersOnly
-            ? `The new curriculum notes for Grade ${grade}.`
-            : 'The notes your learners read, with a Teacher\'s Guide for each topic.'}
+          The Teacher's Guides for the learners' notes. Only admins see them here: teachers see that books and guides are coming soon.
         </p>
       </header>
 
       <div className={`mb-4 flex-wrap gap-2 ${showTopic ? 'hidden lg:flex' : 'flex'}`} role="group" aria-label="Grade and subject">
         {GRADES.map((g) => (
           <button key={g} type="button" className="tng-chip" aria-pressed={g === grade} onClick={() => pickGrade(g)}>
-            Grade {g}{isTeacherOnlyNoteGrade(g) ? ' · New curriculum' : ''}
+            Grade {g}
           </button>
         ))}
         {groups.map((g) => (
@@ -314,27 +320,19 @@ export default function TeacherNotesGuides() {
         ))}
       </div>
 
-      {teachersOnly ? (
-        <p className="tng-box tng-box-warn mb-4 font-semibold">
-          For teachers only for now. Learners cannot open Grade {grade} notes yet.
-        </p>
-      ) : null}
-
       {status === 'error' ? (
         <div className="tng-card mb-5 p-6" role="alert">
-          <p className="font-bold">Notes could not load. Check your connection.</p>
+          <p className="font-bold">The topics could not load. Check your connection.</p>
           <button type="button" className="tng-btn mt-3" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
         </div>
       ) : null}
 
       {status === 'loading' ? (
-        <div className="tng-card tng-muted p-6" aria-busy="true">Loading the notes…</div>
+        <div className="tng-card tng-muted p-6" aria-busy="true">Loading the topics…</div>
       ) : !topics.length ? (status === 'error' ? null : (
         <div className="tng-card p-6">
-          <p className="font-bold">No notes for Grade {grade} yet.</p>
-          <p className="tng-muted mt-1">
-            {teachersOnly ? 'Notes show here once they are ready.' : 'Notes show here once they are published for learners.'}
-          </p>
+          <p className="font-bold">No topics for Grade {grade} yet.</p>
+          <p className="tng-muted mt-1">A topic shows here once its note is published for learners.</p>
         </div>
       )) : (
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
@@ -360,33 +358,36 @@ export default function TeacherNotesGuides() {
                   <div className="tng-muted text-sm">Grade {selected.grade} · {selected.subject}</div>
                   <h2 ref={headingRef} tabIndex={-1} className="tng-title tng-topic-title text-2xl">{selected.title}</h2>
                 </div>
-                <div role="tablist" aria-label="Notes or guide" className="tng-tabs">
-                  <button type="button" role="tab" className="tng-tab" aria-selected={activeTab === 'notes'} onClick={() => pickTab('notes')}>
-                    Learner Notes
-                  </button>
-                  <button
-                    type="button" role="tab" className="tng-tab" disabled={!guideKey}
-                    aria-selected={activeTab === 'guide'} onClick={() => pickTab('guide')}
-                  >
-                    Teacher's Guide
-                  </button>
-                </div>
+                {hasNoteTab ? (
+                  <div role="tablist" aria-label="Guide or note" className="tng-tabs">
+                    <button type="button" role="tab" className="tng-tab" aria-selected={activeTab === 'guide'} onClick={() => pickTab('guide')}>
+                      Teacher's Guide
+                    </button>
+                    <button type="button" role="tab" className="tng-tab" aria-selected={activeTab === 'notes'} onClick={() => pickTab('notes')}>
+                      Note
+                    </button>
+                  </div>
+                ) : null}
               </div>
 
               {!learnerReady ? (
                 <div className="tng-box tng-box-warn mb-4" role="note">{NOT_FOR_LEARNERS}</div>
               ) : null}
 
-              <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
-                {activeTab === 'guide' ? (
-                  <button type="button" className="tng-btn" disabled={!guide || saving} onClick={onPrint}>{saving ? 'Saving…' : printLabel('Print the guide')}</button>
-                ) : null}
-                <PaperPicker value={page} onPick={(p) => setReadingPrefs({ page: p })} />
-              </div>
+              {guideKey ? (
+                <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+                  {activeTab === 'guide' ? (
+                    <button type="button" className="tng-btn" disabled={!guide || saving} onClick={onPrint}>{saving ? 'Saving…' : printLabel('Print the guide')}</button>
+                  ) : null}
+                  <PaperPicker value={page} onPick={(p) => setReadingPrefs({ page: p })} />
+                </div>
+              ) : null}
               {printError ? <p role="alert" className="mb-4 font-semibold">{printError}</p> : null}
 
-              <div role="tabpanel">
-                {activeTab === 'guide' && guideStatus === 'error' ? (
+              <div role={hasNoteTab ? 'tabpanel' : undefined}>
+                {!guideKey ? (
+                  <div className="tng-box tng-box-warn mb-4">The Teacher's Guide for this topic is coming.</div>
+                ) : activeTab === 'guide' && guideStatus === 'error' ? (
                   <div className="tng-card p-6" role="alert">
                     <p className="font-bold">The Teacher's Guide could not open. Check your connection.</p>
                     <button type="button" className="tng-btn mt-3" onClick={retryGuide}>Try again</button>
@@ -395,30 +396,21 @@ export default function TeacherNotesGuides() {
                   <div className="tng-card tng-muted p-6" aria-busy="true">Opening the Teacher's Guide…</div>
                 ) : activeTab === 'guide' ? (
                   <TeacherGuideView
-                    key={selected.id} guide={guide} endQuiz={endQuiz} paper={page}
+                    key={selected.id} guide={guide} paper={page}
                     learnerReady={learnerReady}
-                    curriculum={teachersOnly ? 'cbc' : 'previous'}
-                    onOpenNote={() => pickTab('notes')}
+                    curriculum="previous"
+                    onOpenNote={hasNoteTab ? () => pickTab('notes') : null}
                   />
                 ) : (
-                  <>
-                    {!guideKey ? (
-                      <div className="tng-box tng-box-warn mb-4">
-                        The Teacher's Guide for this topic is coming. {teachersOnly ? 'The note is below.' : 'The learner note is below.'}
-                      </div>
-                    ) : null}
-                    {/* Plain has no sheet of its own, so it sits in a card. */}
-                    <div className={page === 'plain' ? 'tng-note tng-card overflow-hidden p-4' : 'tng-note'}>
-                      <BlocksPreview
-                        blocks={selected.blocks}
-                        paper={page}
-                        tone={nightWorkspace ? 'auto' : 'day'}
-                        renderQuiz={(block) => (
-                          block.quizId ? <TeacherQuizTools quizId={block.quizId} quizTitle={block.quizTitle} /> : null
-                        )}
-                      />
-                    </div>
-                  </>
+                  /* Plain has no sheet of its own, so it sits in a card. */
+                  <div className={page === 'plain' ? 'tng-note tng-card overflow-hidden p-4' : 'tng-note'}>
+                    <BlocksPreview
+                      blocks={selected.blocks}
+                      paper={page}
+                      tone={nightWorkspace ? 'auto' : 'day'}
+                      renderQuiz={() => null}
+                    />
+                  </div>
                 )}
               </div>
             </section>

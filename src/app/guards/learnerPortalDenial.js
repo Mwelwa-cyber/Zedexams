@@ -80,11 +80,11 @@ export const LEARNER_PORTAL_DENIALS = Object.freeze({
 /**
  * Learner pages that have a teacher page of the same kind. A teacher who opens
  * one (an old link, a guessed address) is sent to their own page; every other
- * learner page keeps the card above.
+ * learner page keeps the card above. /notes is not here: the learners' notes
+ * have no teacher page since 2026-12-26.
  */
 const TEACHER_TWINS = Object.freeze([
   ['/school-calendar', '/teacher/calendar'],
-  ['/notes', '/teacher/notes-guides'],
   ['/notifications', '/teacher'],
 ])
 
