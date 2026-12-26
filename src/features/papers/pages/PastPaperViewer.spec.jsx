@@ -343,7 +343,7 @@ describe('PastPaperViewer — a teacher reads the paper without the quiz (2026-1
     expect(await screen.findByRole('link', { name: /^Open Grade 7 .* 2025$/ })).toHaveAttribute('href', '/papers/p9')
   })
 
-  it('has the marking key in the quiz\'s place, and says which explanations nobody has checked', async () => {
+  it('has the marking key in the quiz\'s place, with the answers and no explanations yet', async () => {
     mockAuth = { currentUser: { uid: 't1' }, isAdmin: false, isTeacher: true }
     mockGetPaper.mockResolvedValue(publishedPaper({ quizId: 'q1', quizStatus: 'attached' }))
     const q = (id, order, over) => ({ id, order, text: `Question words ${order}`, options: ['Book', 'Cup', 'Needle', 'Ruler'], correctAnswer: 2, ...over })
@@ -359,9 +359,9 @@ describe('PastPaperViewer — a teacher reads the paper without the quiz (2026-1
     const rows = await screen.findAllByRole('listitem')
     expect(mockLoadQuiz).toHaveBeenCalledWith('q1')
     expect(rows).toHaveLength(3)
-    expect(rows[0]).toHaveTextContent(/C Needle.*smallest area/)
-    expect(rows[0]).not.toHaveTextContent('Not checked yet')
-    expect(rows[1]).toHaveTextContent(/A saved note\..*Not checked yet/)
+    expect(rows[0]).toHaveTextContent(/C Needle$/)
+    expect(rows[1]).toHaveTextContent(/C Needle$/)
+    expect(document.body.textContent).not.toMatch(/smallest area|A saved note/)
     expect(rows[2]).toHaveTextContent('No answer recorded yet')
   })
 

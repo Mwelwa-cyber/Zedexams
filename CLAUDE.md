@@ -1886,7 +1886,8 @@ sends a teacher from `/papers/:id/quiz`, `/papers/:id/practice` and `/topics` to
 the paper or the list. In the quiz's place a teacher (and an admin) gets a
 **Marking key** tab on the paper (`components/viewer/MarkingKeyPanel.jsx`, rules
 in `lib/markingKeyCore.js`, `test:marking-key`), built from the quiz's own
-questions; an explanation nobody approved is marked "Not checked yet". Learners, visitors and admins are unchanged; nothing is
+questions, answers only until `SHOW_KEY_EXPLANATIONS` is turned on (then one
+nobody approved is marked "Not checked yet"). Learners, visitors and admins are unchanged; nothing is
 deleted.
 
 **Cover pictures on the computer cards (2026-12-20).** On a computer, a paper

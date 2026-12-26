@@ -25,5 +25,9 @@ assert.equal(keyExplanation(q({ why: 'Small area.', explanationStatus: 'ai_draft
 assert.deepEqual(keyExplanation(q({ explanation: '<p>The answer is **Needle**.</p>' })), { text: 'The answer is Needle.', checked: false })
 assert.equal(keyExplanation(q({ explanation: '<p>Tests knowledge of pressure.</p>' })), null, 'says what it tests, explains nothing')
 assert.equal(keyExplanation(q({ explanation: '<p></p>' })), null)
+// Answers only for now, even an approved explanation; the switch brings them back.
+const told = q({ why: 'Small area.', explanationStatus: 'approved' })
+assert.equal(buildMarkingKey([told])[0].explanation, null)
+assert.equal(buildMarkingKey([told], { explanations: true })[0].explanation.text, 'Small area.')
 assert.deepEqual(buildMarkingKey(null), [])
 console.log('marking key: ok')

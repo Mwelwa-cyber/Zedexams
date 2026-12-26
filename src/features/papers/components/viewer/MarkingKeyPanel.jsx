@@ -1,7 +1,7 @@
 /**
  * The paper's marking key, for teachers only (2026-12-26): each question's
- * right answer and, where there is one, a short explanation. It is a tab on the
- * paper's page, drawn only for a teacher or an admin, so there is no address a
+ * right answer. Explanations are off until SHOW_KEY_EXPLANATIONS
+ * (lib/markingKeyCore.js) turns them on. It is a tab on the paper's page, drawn only for a teacher or an admin, so there is no address a
  * learner could open. Loaded when the tab is first pressed.
  *
  * It reads the quiz's questions, which the learner's quiz reads too (a practice
