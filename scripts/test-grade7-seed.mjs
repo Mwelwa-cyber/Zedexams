@@ -361,8 +361,9 @@ for (const [key, title] of [
       }
       for (const q of b.asks || []) assert(calcLayout(b.look, b.start).keys.includes(q.key), `${b.id}: no ${q.key} key to tap`)
     }
-    // An app that has not updated drops the live calculator, so plain steps or a picture must stand in for it.
-    assert(labs.some((b) => b.replaces?.length > 0), 'nothing for older apps to show in place of the calculator')
+    assert(labs.length > 0, 'expected a calculator to press')
+    // An app that has not updated drops the live calculator, so plain steps or a picture must stand in for every one.
+    for (const b of labs) assert(b.replaces?.length > 0, `${b.id}: nothing for older apps to show in place of the calculator`)
     const pictures = n.blocks.flatMap((b) => [b.url, ...(b.type === 'tapexplore' ? b.items.map((i) => i.url) : [])]).filter(Boolean)
     for (const u of pictures) assert(existsSync(join(REPO, 'public', u)), `missing picture ${u}`)
     const after = types.slice(types.lastIndexOf('heading') + 1)
@@ -397,9 +398,9 @@ for (const [key, title] of [
       assert(SOLID_KEYS.includes(b.solid), `${b.id} names an unknown solid "${b.solid}"`)
       for (const o of b.options || []) assert(SOLID_KEYS.includes(o.solid), `${b.id} offers an unknown solid "${o.solid}"`)
       for (const r of b.replaces || []) assert(ids.includes(r), `${b.id} replaces missing block ${r}`)
+      // An app that has not updated drops the drawing explorer, so a still picture must stand in for every one.
+      assert(b.replaces?.length > 0, `${b.id} has no still picture or step block for older apps`)
     }
-    // An app that has not updated drops the drawing explorer, so a still picture must stand in for it.
-    assert(n.blocks.some((b) => b.type === 'viewslab' && b.replaces.length > 0), 'no still picture for older apps')
     const pictures = n.blocks.flatMap((b) => [b.url, ...(b.type === 'tapexplore' ? b.items.map((i) => i.url) : [])]).filter(Boolean)
     for (const u of pictures) assert(existsSync(join(REPO, 'public', u)), `missing picture ${u}`)
     for (const b of n.blocks.filter((x) => x.type === 'tapexplore')) {

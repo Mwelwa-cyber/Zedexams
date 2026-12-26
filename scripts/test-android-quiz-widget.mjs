@@ -179,4 +179,11 @@ await test('an old tap is not followed again when the app is reopened from Recen
   assert.match(main, /removeExtra\(StudyReminderScheduler\.EXTRA_PATH\)/)
 })
 
+await test('the small widget colours the verdict\u2019s words, never the view', () => {
+  // A view keeps its colour, so the next question's title stayed green or red.
+  const java = read(`${JAVA}QuizWidgets.java`)
+  assert.match(java, /verdict\.setSpan\(new ForegroundColorSpan/)
+  assert.doesNotMatch(java, /setTextColor\(R\.id\.zqs_title/)
+})
+
 console.log(`\nandroid question of the day widget: ${passed} passed`)

@@ -20,6 +20,7 @@ import useIsMobile from '../../../shared/hooks/useIsMobile'
 import useSidebarCollapsed from '../hooks/useSidebarCollapsed'
 import useRecordStudioVisit from '../hooks/useRecordStudioVisit'
 import useLoginSessionRecorder from '../hooks/useLoginSessionRecorder'
+import { choseToSignOut, signInPage } from '../../../shared/utils/signedOutPage'
 import '../../../shared/styles/dashboardV2.css'
 
 // Its code and its lists are fetched only when a teacher searches.
@@ -211,6 +212,7 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
     setLogoutOpen(false)
     setLogoutFailed(false)
     try {
+      choseToSignOut()
       await logout()
     } catch {
       // A failed sign-out must not send the teacher to /login while still
@@ -220,7 +222,7 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
       setLogoutFailed(true)
       return
     }
-    navigate('/login')
+    navigate(signInPage())
   }
 
   return (

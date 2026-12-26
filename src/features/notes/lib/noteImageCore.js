@@ -22,6 +22,8 @@
 //
 // Pure and DOM-free so node can test it (npm run test:note-image-core).
 
+import { smallNotePicture } from '../../../shared/utils/smallNotePicture.js'
+
 export const BUNDLED_NOTE_PREFIX = '/notes/'
 
 function originVariants(origin) {
@@ -32,11 +34,8 @@ function originVariants(origin) {
   return [`${m[1]}${m[3]}`, `${m[1]}www.${m[3]}`]
 }
 
-/**
- * The bundled "/notes/<file>" path for `url`, or null when the picture is not
- * one of the committed note pictures (a Storage upload, a data: preview, …).
- */
-export function bundledNotePath(url, origin) {
+/** "/notes/<file>" for `url` exactly as it is written, or null. */
+function writtenNotePath(url, origin) {
   if (typeof url !== 'string') return null
   const u = url.trim()
   if (u.startsWith(BUNDLED_NOTE_PREFIX)) return u
@@ -47,8 +46,17 @@ export function bundledNotePath(url, origin) {
 }
 
 /**
+ * The bundled "/notes/<file>" path to load for `url` (the small copy of a
+ * picture, see smallNotePicture.js), or null when the picture is not
+ * one of the committed note pictures (a Storage upload, a data: preview, …).
+ */
+export function bundledNotePath(url, origin) {
+  return smallNotePicture(writtenNotePath(url, origin))
+}
+
+/**
  * { src, fallback } for a note picture.
- *   website: the bundled path, no fallback (Hosting always has it).
+ *   website: the small copy, falling back to the picture as it was written.
  *   app:     the bundled path, falling back to the live site when the app
  *            build is older than the picture.
  * Anything that is not a committed note picture is returned untouched.
@@ -56,7 +64,10 @@ export function bundledNotePath(url, origin) {
 export function noteImageSources(url, { native = false, origin } = {}) {
   const path = bundledNotePath(url, origin)
   if (!path) return { src: url, fallback: null }
-  if (!native) return { src: path, fallback: null }
+  if (!native) {
+    const written = writtenNotePath(url, origin)
+    return { src: path, fallback: written === path ? null : written }
+  }
   const [site] = originVariants(origin)
   return { src: path, fallback: site ? `${site}${path}` : null }
 }

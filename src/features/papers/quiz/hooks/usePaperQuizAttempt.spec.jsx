@@ -21,6 +21,9 @@ const svc = vi.hoisted(() => ({
   savePracticeProgress: vi.fn(() => Promise.resolve({ ok: true })),
 }))
 
+const fire = vi.hoisted(() => ({ getDocFromServer: vi.fn() }))
+vi.mock('../../../../firebase/config', () => ({ db: {} }))
+vi.mock('firebase/firestore', () => ({ doc: (_db, col, id) => `${col}/${id}`, ...fire }))
 vi.mock('../services/paperQuizService', () => ({
   ...svc,
   QUIZ_CALL: {
@@ -31,6 +34,10 @@ vi.mock('../services/paperQuizService', () => ({
 vi.mock('../../../../utils/visitorId', () => ({ resolveVisitorId: (uid) => uid || 'anon' }))
 
 import { usePaperQuizAttempt } from './usePaperQuizAttempt'
+import { settleDeviceExams } from '../services/deviceExam'
+import { resetPaperExamMarked, subscribePaperExamMarked } from '../../../../shared/utils/paperExamMarked'
+
+const goOnline = (value) => Object.defineProperty(navigator, 'onLine', { value, configurable: true })
 
 const QUESTIONS = [
   { id: 'q1', options: ['a', 'b'], correctAnswer: 'A' },
@@ -66,6 +73,10 @@ async function startHook(mode, response) {
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   Object.values(svc).forEach((fn) => fn.mockClear())
+  fire.getDocFromServer.mockReset()
+  fire.getDocFromServer.mockRejectedValue(Object.assign(new Error('offline'), { code: 'unavailable' }))
+  resetPaperExamMarked()
+  goOnline(true)
   window.localStorage.clear()
 })
 afterEach(() => { vi.useRealTimers() })
@@ -394,5 +405,103 @@ describe('a visitor practising without an account', () => {
     const { result } = visit({ paperId: 'p1', uid: 'old', user })
     expect(result.current.practicePlace({ questions: QUESTIONS, freeSet: null, unlocked: false })).toBeNull()
     expect(localStorage.getItem(VISITOR_KEY)).not.toBeNull()
+  })
+})
+
+describe('an exam answered without internet', () => {
+  const MIN = 60_000
+  const onServer = (over) => ({
+    data: () => ({ mode: 'exam', status: 'in_progress', answers: { q1: 0 }, expiresAtMs: Date.now() - MIN, ...over }),
+  })
+  const keepRun = (over) => window.localStorage.setItem(LOCAL_KEY, JSON.stringify({
+    attemptId: 'a1', mode: 'exam', answers: { q1: 0, q2: 1, q3: 0 }, savedAtMs: Date.now() - 5 * MIN,
+    expiresAtMs: Date.now() - MIN, clockOffsetMs: 0, ...over,
+  }))
+  const marked = { ok: true, data: { status: 'expired', bySection: [{}], score: { right: 3, total: 3, percent: 100 } } }
+  const open = async () => {
+    const hook = renderHook(() => usePaperQuizAttempt({ paperId: 'p1', uid: 'u1' }))
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    return hook
+  }
+
+  it('is handed in with every answer when the paper opens, and counted once', async () => {
+    keepRun()
+    const counted = []
+    subscribePaperExamMarked((e) => counted.push(e))
+    fire.getDocFromServer.mockResolvedValue(onServer())
+    svc.submitAttempt.mockResolvedValue(marked)
+    const { result } = await open()
+    expect(svc.submitAttempt).toHaveBeenCalledWith({ attemptId: 'a1', answers: { q2: 1, q3: 0 } })
+    expect(result.current.settled).toEqual({ marked: true, words: 'Your exam time ran out. We handed in your 3 answers. You got 3 of 3.' })
+    expect(window.localStorage.getItem(LOCAL_KEY)).toBeNull()
+    expect(counted).toHaveLength(1)
+  })
+
+  it('waits for the internet, and Start does not open a new exam in front of it', async () => {
+    goOnline(false)
+    keepRun()
+    const { result } = await open()
+    expect(result.current.settled.words).toMatch(/Your 3 answers are safe on this phone/)
+    await act(async () => { await result.current.start({ mode: 'exam', questions: QUESTIONS, unlocked: true }) })
+    expect(svc.startAttempt).not.toHaveBeenCalled()
+    expect(result.current.startError).toMatch(/safe on this phone/)
+
+    goOnline(true)
+    fire.getDocFromServer.mockResolvedValue(onServer())
+    svc.submitAttempt.mockResolvedValue(marked)
+    let out
+    await act(async () => { out = await result.current.start({ mode: 'exam', questions: QUESTIONS, unlocked: true }) })
+    expect(svc.submitAttempt).toHaveBeenCalledTimes(1)
+    // Their old exam was marked: no new clock is started on them by surprise.
+    expect(out).toEqual({ ok: false, marked: true })
+    expect(svc.startAttempt).not.toHaveBeenCalled()
+  })
+
+  it('keeps the answers when the hand-in does not get through', async () => {
+    keepRun()
+    fire.getDocFromServer.mockResolvedValue(onServer())
+    svc.submitAttempt.mockResolvedValue({ ok: false, reason: 'offline' })
+    await open()
+    expect(JSON.parse(window.localStorage.getItem(LOCAL_KEY)).answers).toEqual({ q1: 0, q2: 1, q3: 0 })
+  })
+
+  it('that is still running is not handed in: only its answers go', async () => {
+    keepRun({ expiresAtMs: Date.now() + 30 * MIN })
+    fire.getDocFromServer.mockResolvedValue(onServer({ expiresAtMs: Date.now() + 30 * MIN }))
+    await open()
+    expect(svc.submitAttempt).not.toHaveBeenCalled()
+    expect(svc.patchAttempt).toHaveBeenCalledWith({ attemptId: 'a1', answers: { q2: 1, q3: 0 } })
+  })
+
+  it('that was closed with fewer answers says so, and sends nothing', async () => {
+    keepRun()
+    fire.getDocFromServer.mockResolvedValue(onServer({ status: 'expired', bySection: [{}], score: { right: 1, total: 3, percent: 33 } }))
+    const { result } = await open()
+    expect(svc.submitAttempt).not.toHaveBeenCalled()
+    expect(result.current.settled.words).toMatch(/before 2 answers on this phone reached us, so they were not counted. You got 1 of 3/)
+  })
+
+  it('belongs to one child: another one signed in here sends nothing', async () => {
+    keepRun()
+    expect(await settleDeviceExams('u2')).toEqual([])
+    expect(fire.getDocFromServer).not.toHaveBeenCalled()
+  })
+
+  it('takes no answer after the time is over', async () => {
+    const hook = await startHook('exam', served())
+    act(() => { hook.result.current.choose({ question: QUESTIONS[0], index: 1 }) })
+    vi.setSystemTime(Date.now() + 2 * 3_600_000)
+    act(() => { hook.result.current.choose({ question: QUESTIONS[1], index: 1 }) })
+    expect(hook.result.current.answers).toEqual({ q1: 1 })
+  })
+
+  it('sends the taps that did not get through as soon as the internet is back', async () => {
+    const hook = await startHook('exam', served())
+    svc.patchAttempt.mockResolvedValueOnce({ ok: false, reason: 'offline' })
+    act(() => { hook.result.current.choose({ question: QUESTIONS[0], index: 1 }) })
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
+    svc.patchAttempt.mockClear()
+    await act(async () => { window.dispatchEvent(new Event('online')) })
+    expect(svc.patchAttempt).toHaveBeenCalledWith({ attemptId: 'a1', answers: { q1: 1 }, flags: undefined })
   })
 })

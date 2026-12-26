@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app from '../../../firebase/config'
 import { serializeQuizSections } from '../../../utils/quizSections.js'
 import { extractRichTextPlain } from '../../../utils/quizRichText.js'
 import { serverMessage } from '../../../shared/utils/serverMessage.js'
+import { useStudioDialog } from '../../../shared/hooks/useStudioDialog.js'
 
 const functions = getFunctions(app, 'us-central1')
 const verifyQuizCallable = httpsCallable(functions, 'verifyQuiz', {
@@ -223,6 +224,9 @@ export default function QuizVerifyModal({
     return () => { cancelled = true }
   }, [open, payload])
 
+  const panelRef = useRef(null)
+  useStudioDialog(panelRef, { open: Boolean(open), onEscape: onClose })
+
   if (!open) return null
 
   const blockers = Array.isArray(result?.blockers) ? result.blockers : []
@@ -239,7 +243,7 @@ export default function QuizVerifyModal({
   const canPublish = !loading
 
   return (
-    <div className="fixed inset-0 z-50 !m-0 flex items-center justify-center bg-black/50 p-2 sm:p-4">
+    <div ref={panelRef} role="dialog" aria-modal="true" aria-label={words.title} tabIndex={-1} className="fixed inset-0 z-50 !m-0 flex items-center justify-center bg-black/50 p-2 sm:p-4">
       <div className="theme-card theme-border w-full max-w-2xl overflow-hidden rounded-3xl border-2 shadow-elev-md">
         <div className="theme-accent-fill theme-on-accent flex items-center justify-between gap-2 px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-2">

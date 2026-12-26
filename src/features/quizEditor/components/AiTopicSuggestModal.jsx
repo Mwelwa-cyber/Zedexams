@@ -17,7 +17,7 @@
  *   suggest    — optional override of the server call (tests)
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { getRichPlainText } from '../../../editor/RichContent.jsx'
 import { aiSuggestQuestionTopics } from '../../../utils/aiAssistant'
 import {
@@ -27,6 +27,7 @@ import {
   knownTopicsFrom,
 } from '../lib/topicSuggest.js'
 import { serverMessage } from '../../../shared/utils/serverMessage.js'
+import { useStudioDialog } from '../../../shared/hooks/useStudioDialog.js'
 
 export default function AiTopicSuggestModal({
   items,
@@ -40,6 +41,8 @@ export default function AiTopicSuggestModal({
   const [phase, setPhase] = useState('loading') // loading | review | error
   const [error, setError] = useState('')
   const [rows, setRows] = useState([])
+  const panelRef = useRef(null)
+  useStudioDialog(panelRef, { open: true, onEscape: onClose })
 
   const knownTopics = useMemo(() => knownTopicsFrom(allQuestions), [allQuestions])
   const itemsWithPreview = useMemo(() => (Array.isArray(items) ? items : []).map(item => ({
@@ -90,6 +93,8 @@ export default function AiTopicSuggestModal({
 
   return (
     <div
+      ref={panelRef}
+      tabIndex={-1}
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
       role="dialog"
       aria-modal="true"

@@ -12,7 +12,11 @@ import { PdfPageStream } from './lazyOverlays'
 
 /** A copy saved with "Save offline" first (no network), else the live address. */
 async function answerFileUrl(paperId, path) {
-  return (await getPaperFileUrl(paperId, path)) || resolvePaperUrl(path)
+  const saved = await getPaperFileUrl(paperId, path)
+  if (saved) return saved
+  // Storage would go on trying for minutes with no internet.
+  if (navigator.onLine === false) throw new Error('not saved on this phone')
+  return resolvePaperUrl(path)
 }
 
 /**
@@ -48,7 +52,7 @@ function AnswersPanel({ source, paperId, offlineVersion = 0, paperTitle }) {
         if (source.kind === 'pdf') {
           const savedCopy = await getPaperFileUrl(paperId, source.path)
           if (!savedCopy) await whenAppCheckReady()
-          const u = savedCopy || await resolvePaperUrl(source.path)
+          const u = savedCopy || await answerFileUrl(paperId, source.path)
           if (!cancelled) setUrl(u)
         } else {
           // '' marks a page whose address could not be had: it stays in the

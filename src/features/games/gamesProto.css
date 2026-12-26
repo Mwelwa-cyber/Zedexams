@@ -550,7 +550,7 @@
 .lhx-path-dot.is-done { background: var(--lhx-yellow); }
 .lhx-path-dot.is-current { background: var(--lhx-action); }
 .lhx-path-dot.is-locked { background: var(--lhx-track); box-shadow: inset 0 0 0 1px var(--lhx-faint); }
-.lhx-path-next { position: sticky; bottom: 12px; z-index: 5; margin-top: 14px; }
+.lhx-path-next { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 5; margin-top: 14px; }
 @media (min-width: 1000px) {
   .lhx-path-next { position: static; padding-bottom: 8px; }
   .lhx-path-next .lhx-btn { max-width: 360px; margin: 0 auto; }

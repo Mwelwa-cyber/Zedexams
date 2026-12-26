@@ -23,6 +23,7 @@ import ProfileAvatar, { hasProfilePicture } from '../../shared/components/Profil
 import { NotificationBell } from '../../features/notifications'
 import MobileBottomNav from '../../shared/components/MobileBottomNav'
 import useHideOnScroll from '../../hooks/useHideOnScroll'
+import { choseToSignOut, signInPage } from '../../shared/utils/signedOutPage'
 
 export default function Navbar() {
   const { userProfile, logout, isAdmin, isTeacher } = useAuth()
@@ -81,8 +82,9 @@ export default function Navbar() {
   const learnerRoutesOpen = !userProfile || canOpenLearnerRoutes(userProfile)
 
   async function handleLogout() {
+    choseToSignOut()
     await logout()
-    navigate('/login')
+    navigate(signInPage())
   }
 
   const initials = (userProfile?.displayName || 'U')

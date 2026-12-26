@@ -35,10 +35,12 @@ import { resolveActiveTerm, calendarTermInputs, normalizeTerm, firstNameOf } fro
 import { readJson, preferredTermKey } from '../lib/learnerLocal'
 import ProfileAvatar from '../../../shared/components/ProfileAvatar'
 import StickerArt, { wonFirst } from '../../../shared/components/StickerArt'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerShell from '../components/LearnerShell'
 import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import { choseToSignOut, signInPage } from '../../../shared/utils/signedOutPage'
 import '../learnerProfile.css'
 
 export default function LearnerProfilePage() {
@@ -91,9 +93,13 @@ export default function LearnerProfilePage() {
 
   const firstName = firstNameOf(userProfile?.displayName)
 
+  const [askSignOut, setAskSignOut] = useState(false)
   async function handleSignOut() {
+    setAskSignOut(false)
+    choseToSignOut()
     try { await logout() } catch { /* signed out anyway */ }
-    navigate('/login')
+    // In place of this page: it is closed now, so Back must not lead to it.
+    navigate(signInPage(), { replace: true })
   }
 
   return (
@@ -194,12 +200,22 @@ export default function LearnerProfilePage() {
 
           {/* Settings is the cog at the top of this page. */}
           <div className="lhx-prof-out">
-            <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-block" onClick={handleSignOut}>
+            <button type="button" className="lhx-btn lhx-btn-quiet lhx-btn-block" onClick={() => setAskSignOut(true)}>
               Sign out
             </button>
           </div>
         </div>
       </div>
+      <ConfirmDialog
+        open={askSignOut}
+        emphasis="cancel"
+        title="Sign out of ZedExams?"
+        message="You will need to sign in again to come back."
+        cancelLabel="Stay signed in"
+        confirmLabel="Sign out"
+        onCancel={() => setAskSignOut(false)}
+        onConfirm={handleSignOut}
+      />
     </LearnerShell>
   )
 }

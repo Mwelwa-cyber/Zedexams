@@ -24,6 +24,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadPdfjs } from '../../utils/pdfjsLoader'
 import { friendlyMessage } from '../../utils/friendlyErrors'
+import { isNativePlatform } from '../../utils/runtime'
 
 async function fetchPdfBuffer(url, { retries = 1 } = {}) {
   let lastErr
@@ -42,6 +43,8 @@ async function fetchPdfBuffer(url, { retries = 1 } = {}) {
 
 export default function PdfScrollViewer({ url, title }) {
   const containerRef = useRef(null)
+  // The Android app has no tabs: another window there is one nobody can leave.
+  const outside = url && !isNativePlatform()
   const [pdf, setPdf] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -170,7 +173,7 @@ export default function PdfScrollViewer({ url, title }) {
     return (
       <div role="alert" className="py-12 text-center space-y-3">
         <p className="text-rose-700 font-bold text-sm">{error}</p>
-        {url && (
+        {outside && (
           <a
             href={url}
             target="_blank"

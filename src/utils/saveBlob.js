@@ -143,3 +143,24 @@ export async function saveBlob(blob, filename) {
   anchorDownload(url, name)
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+
+/**
+ * Save a small file (a CSV, a picture, a settings file) straight from the page:
+ * on the website by a link click, never through the upload that saveBlob makes
+ * on a phone's browser, so a list of names or passwords stays on the device.
+ * The Android app ignores link clicks, so there it is saveBlob.
+ */
+export async function saveFileHere(blob, filename) {
+  if (isNativePlatform()) {
+    await saveBlob(blob, filename)
+    return
+  }
+  const url = URL.createObjectURL(blob)
+  anchorDownload(url, filename)
+  // Released a moment later: some browsers start reading after the click returns.
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** The same for text made on the page. `type` is the file's MIME type. */
+export const saveTextHere = (text, filename, type = 'text/csv;charset=utf-8') =>
+  saveFileHere(new Blob([text], { type }), filename)

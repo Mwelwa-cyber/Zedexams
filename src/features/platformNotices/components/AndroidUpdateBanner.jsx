@@ -1,83 +1,78 @@
 /**
- * AndroidUpdateBanner — Capacitor-only "a newer APK exists" strip.
+ * AndroidUpdateBanner — tells an old Android app that a newer one is out.
  *
- * The web app auto-deploys but the Android APK only changes when a new
- * build is installed, so native users silently fall behind (stale
- * content, missing features — the classic "new content not showing in
- * the app" report). After building an APK, the admin sets the build
- * number gradle prints (versionCode, derived from the git commit count)
- * plus a download URL in /admin → Platform settings; every older
- * install then sees this banner.
+ * The website updates by itself; the app changes only when Google Play installs
+ * a new version. An admin sets two numbers in /admin/settings, Android app:
  *
- * Web builds render null immediately — the Capacitor App plugin is only
- * imported once we know we're native.
+ *   Latest build                 an older app shows a yellow strip. "Not now"
+ *                                puts it away for a week.
+ *   Oldest version still allowed an app older than this shows MustUpdatePage
+ *                                and nothing else. Empty (0) stops nobody.
+ *
+ * The page never shows on the website, to an admin, with no internet, in the
+ * middle of a quiz or an exam, or when the settings could not be read. Rules:
+ * lib/androidUpdateCore.js.
  */
-
-import { useEffect, useState } from 'react'
-import { isNativePlatform } from '../../../utils/runtime'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import useInstalledApp from '../../../utils/installedApp'
+import { useAuth } from '../../../contexts/AuthContext'
 import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
+import { activeContexts } from '../../../services/entitlements/activity'
+import { playStoreUrl, stripAwayRecord, stripIsAway, updateNeeded } from '../lib/androidUpdateCore.js'
 
+const MustUpdatePage = lazy(() => import('./MustUpdatePage'))
 const DISMISS_KEY = 'examprep:androidUpdateDismissed'
 
 export default function AndroidUpdateBanner() {
-  const { settings } = usePlatformSettings()
-  const [installedBuild, setInstalledBuild] = useState(null)
-  const [dismissedFor, setDismissedFor] = useState(() => {
+  const { settings, loaded, live } = usePlatformSettings()
+  const app = useInstalledApp()
+  const { isAdmin, authReady } = useAuth()
+  const location = useLocation()
+  const [blocked, setBlocked] = useState(false)
+  const [away, setAway] = useState(() => {
     try { return localStorage.getItem(DISMISS_KEY) || '' } catch { return '' }
   })
 
-  const latestBuild = Number(settings.androidLatestBuild || 0)
+  const latest = Number(settings.androidLatestBuild || 0)
 
+  const need = updateNeeded({ installed: app?.build, latest, oldestAllowed: settings.androidMinBuild })
+  const must = need === 'must' && loaded && live && authReady && !isAdmin
+
+  // Asked again on each page move, a moment after the page behind has said
+  // whether a quiz or an exam is going on.
   useEffect(() => {
-    if (!isNativePlatform() || !latestBuild) return undefined
-    let cancelled = false
-    import('@capacitor/app')
-      .then(({ App }) => App.getInfo())
-      .then((info) => {
-        if (!cancelled) setInstalledBuild(Number(info?.build) || null)
-      })
-      .catch(() => { /* plugin unavailable — never block the app over a nudge */ })
-    return () => { cancelled = true }
-  }, [latestBuild])
+    if (!must) { setBlocked(false); return undefined }
+    const timer = setTimeout(() => setBlocked(navigator.onLine !== false && activeContexts().length === 0), 300)
+    return () => clearTimeout(timer)
+  }, [must, location.key])
 
-  if (!isNativePlatform()) return null
-  if (!latestBuild || !installedBuild || installedBuild >= latestBuild) return null
-  if (dismissedFor === String(latestBuild)) return null
+  if (!need) return null
+  const link = playStoreUrl(settings.androidApkUrl)
+  if (blocked) return <Suspense fallback={null}><MustUpdatePage link={link} /></Suspense>
+  if (stripIsAway(away, latest, Date.now())) return null
 
   function dismiss() {
-    try { localStorage.setItem(DISMISS_KEY, String(latestBuild)) } catch { /* ignore */ }
-    setDismissedFor(String(latestBuild))
+    const record = stripAwayRecord(latest, Date.now())
+    try { localStorage.setItem(DISMISS_KEY, record) } catch { /* ignore */ }
+    setAway(record)
   }
 
   return (
     <div
-      className="w-full px-4 py-2 text-sm font-bold flex items-center justify-between gap-3"
+      className="w-full px-4 py-1 text-sm font-bold flex flex-wrap items-center justify-between gap-x-3"
       style={{ background: '#fde68a', color: '#78350f' }}
     >
-      <div className="flex-1 min-w-0">
-        <span className="font-black">Update available</span>
-        <span className="ml-2 opacity-90">
-          {settings.androidUpdateMessage || 'A newer ZedExams app is out — new features and fixed content.'}
-        </span>
-        {settings.androidApkUrl && (
-          <a
-            href={settings.androidApkUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ml-2 underline font-black"
-          >
-            Get the update
-          </a>
-        )}
-      </div>
-      <button
-        type="button"
-        onClick={dismiss}
-        className="text-xs underline opacity-70 hover:opacity-100"
-        aria-label="Dismiss update notice"
-      >
-        Dismiss
-      </button>
+      <p className="flex-1 min-w-[180px] py-1">
+        <span className="font-black">Update available.</span>{' '}
+        {settings.androidUpdateMessage || 'A newer ZedExams app is on Google Play.'}
+      </p>
+      <span className="-mx-2 flex items-center gap-1">
+        <a href={link} target="_blank" rel="noopener noreferrer" className="min-h-[44px] inline-flex items-center px-2 underline font-black">
+          Get the update
+        </a>
+        <button type="button" onClick={dismiss} className="min-h-[44px] px-2 underline">Not now</button>
+      </span>
     </div>
   )
 }

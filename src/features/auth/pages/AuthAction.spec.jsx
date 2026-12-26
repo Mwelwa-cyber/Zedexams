@@ -1,5 +1,5 @@
 /** /auth/action: the links in our emails, first use and used again. */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
@@ -79,5 +79,27 @@ describe('AuthAction', () => {
     await waitFor(() => expect(h.confirm).toHaveBeenCalledWith(h.auth, 'c', 'newpass1'))
     fireEvent.click(await screen.findByRole('button', { name: 'Continue to sign in' }))
     expect(screen.getByTestId('at')).toHaveTextContent('/login a@b.zm')
+  })
+
+  describe('leads people who use the Android app back to it', () => {
+    const agent = (ua) => vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(ua)
+    afterEach(() => vi.restoreAllMocks())
+
+    it('after confirming an email', async () => {
+      agent('Mozilla/5.0 (Linux; Android 10; K) Chrome/120 Mobile')
+      h.apply.mockResolvedValue()
+      h.check.mockResolvedValue({ data: { email: 'a@b.zm' } })
+      open('verifyEmail')
+      expect(await screen.findByText(/^Do you use the ZedExams app\? Go back to it\./)).toBeInTheDocument()
+    })
+
+    it('not on another phone or a computer', async () => {
+      agent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)')
+      h.apply.mockResolvedValue()
+      h.check.mockResolvedValue({ data: { email: 'a@b.zm' } })
+      open('verifyEmail')
+      await screen.findByRole('heading', { name: 'Email verified' })
+      expect(screen.queryByText(/ZedExams app/)).toBeNull()
+    })
   })
 })

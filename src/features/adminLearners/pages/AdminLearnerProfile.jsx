@@ -14,6 +14,7 @@ import Icon from '../../../shared/components/Icon'
 import Skeleton from '../../../shared/components/Skeleton'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { csvCell } from '../../../utils/csvCell'
+import { saveTextHere } from '../../../utils/saveBlob'
 import ContentLoadError from '../../../shared/components/ContentLoadError'
 
 function pctColor(p) {
@@ -224,13 +225,7 @@ export default function AdminLearnerProfile() {
     if (!rows.length) return
     const headers = Object.keys(rows[0])
     const csv = [headers.join(','), ...rows.map(r => headers.map(h => csvCell(r[h])).join(','))].join('\n')
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `learner-${learnerId}-tests.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    saveTextHere(csv, `learner-${learnerId}-tests.csv`)
   }
 
   if (loading) {

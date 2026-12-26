@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import LegalLayout from '../components/LegalLayout'
+import PlayPlanNotice from '../../../shared/components/PlayPlanNotice'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { apiUrl } from '../../../utils/runtime'
 import { focusFirstError, hasErrors, validateFields } from '../../../utils/formValidation'
@@ -276,6 +277,11 @@ export default function DeleteAccountRequest() {
             with the subject "Account deletion request".
           </p>
         </section>
+
+        <PlayPlanNotice
+          className="theme-card border theme-border rounded-radius-md p-4 text-sm theme-text-muted"
+          linkClassName="mt-1 inline-flex min-h-[44px] items-center underline theme-accent-text font-bold"
+        />
 
         <section>
           <h2 className="font-display font-black text-lg mb-2">What gets deleted</h2>

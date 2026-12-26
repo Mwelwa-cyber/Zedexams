@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cleanDiagramSource, isDiagramCleanSupported } from '../../../utils/diagramClean.js'
+import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
 
 const ORANGE = '#d97757'
 const TEAL = '#0e2a32'
@@ -190,12 +191,16 @@ export default function DiagramScanner({
   }, [onSaveToBank, buildPayload, onClose])
 
   const previewSrc = supported ? result?.dataUrl : originalDataUrl
+  const panelRef = useRef(null)
+  useStudioDialog(panelRef, { open: true, onEscape: onClose })
 
   return (
     <div
+      ref={panelRef}
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      tabIndex={-1}
       style={{
         position: 'fixed', inset: 0, zIndex: 93,
         background: 'rgba(14, 42, 50, 0.55)',

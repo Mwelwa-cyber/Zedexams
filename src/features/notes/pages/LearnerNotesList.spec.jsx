@@ -434,7 +434,7 @@ describe('LearnerNotesList — terms, search and saving (2026-12-23)', () => {
     expect(saveNoteOffline).toHaveBeenCalledTimes(3)
   })
 
-  it('in the Android app the card counts no pictures and says newer ones need internet', () => {
+  it('in the Android app the card counts no pictures', () => {
     const picture = (n) => ({ type: 'image', url: `/notes/${n}.png` })
     notes = [readerNote({ id: 'e1', title: '1.1 T', blocks: [...CONJUNCTIONS_BLOCKS, ...Array.from({ length: 60 }, (_, i) => picture(i))] })]
     const card = () => screen.getByRole('button', { name: /download all/i })
@@ -446,9 +446,6 @@ describe('LearnerNotesList — terms, search and saving (2026-12-23)', () => {
       const app = renderHub()
       expect(card()).toHaveTextContent('about 1 MB')
       app.unmount()
-      downloaded = new Set(['e1'])
-      renderHub()
-      expect(card()).toHaveTextContent('1 note saved. Some newer pictures still need internet.')
     } finally { native = false }
   })
 

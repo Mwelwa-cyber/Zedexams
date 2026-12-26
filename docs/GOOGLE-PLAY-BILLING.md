@@ -10,7 +10,7 @@ account is premium regardless of where it paid.
 ## How it fits together
 
 ```
-Android app (@capgo/native-purchases, Play Billing 7.x)
+Android app (@capgo/native-purchases, Play Billing 9.1.0)
   purchase / restore-on-open
     → purchaseToken → callable verifyGooglePlayPurchase (us-central1)
         → Google Play Developer API (purchases.subscriptionsv2.get)
@@ -220,11 +220,7 @@ and the native blocks in `PaywallHost.spec.jsx` / `MySubscriptionPage.spec.jsx`
 The parent rail adds `test:google-play-guardian` (beneficiary + one-time
 passes + the cross-rail refusal), `test:google-play-rtdn`,
 `test:guardian-billing-auth`, `test:cross-rail`,
-`test:shared-billing-neutral` and `test:play-steering-copy`, plus
-`ParentPlayCheckout.spec.jsx`, `ParentPlanStatus.spec.jsx` and
-`ParentPlan.rails.spec.jsx` — the last of which asserts over the WHOLE
-rendered page that no ZMW literal and no mobile-money copy reaches the
-Android build.
+`test:shared-billing-neutral` and `test:play-steering-copy`.
 
 ## Real-time Developer Notifications (owner runbook)
 
@@ -301,13 +297,13 @@ harmless), and the handler **never throws** for a message it merely
 cannot act on (a permanently-failing message would be redelivered forever
 and build a backlog in front of the renewals behind it).
 
-## The parent rail (web = Lenco, Android = Play)
+## Paying for a linked child (`beneficiaryUid`)
 
-A guardian buys for a linked child on `/family/plan`. Which rail takes the
-payment is the `isNativePlatform()` seam, the same one `UpgradeModal`
-uses; everything else about the purchase is identical, including that the
-money credits the CHILD (`beneficiaryUid`) and cascades to every other
-approved-linked learner.
+The parent app and its `/family/plan` page are gone (2026-10): no Google
+Play purchase names a child any more. The server still accepts a
+`beneficiaryUid`, because restores and renewals of purchases made then depend
+on it, and these are its rules. The money credits the CHILD and cascades to
+every other approved-linked learner.
 
 - **Authorisation is one module, both rails.**
   `functions/guardianBillingAuth.js` reads `parentLinks` server-side and is
@@ -366,5 +362,12 @@ the app; setting them is harmless but buys the buyer nothing until they pay.
 - **Till ignores `google_play` payments** by design (provider guard); a
   stranded pending Play doc self-heals on the next verify/restore of the
   same token+expiry.
-- Play `payments` docs store the **ZMW list price for dashboards only** —
-  Google is authoritative on money actually collected.
+- Play `payments` docs store the **ZMW list price for dashboards only** and
+  carry `amountIsListPrice`. Google is authoritative on money actually
+  collected, so the buyer's own payment and invoice lists print "Google Play"
+  instead of an amount.
+- **What the billing plugin says when something goes wrong**
+  (`@capgo/native-purchases`): a failed `purchaseProduct` carries the reason in
+  `err.code` (the message is always "Purchase is not purchased"); a failed
+  billing connection is reported the other way round; and an empty product list
+  rejects with "Product not found", also when the phone has no internet.

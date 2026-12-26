@@ -11,6 +11,8 @@
 const assert = require("node:assert");
 const {
   COMPANY_NAME,
+  amountText,
+  paymentMethodText,
   fmtMoney,
   fmtDate,
   shortInvoiceNumber,
@@ -39,6 +41,22 @@ ok("null amount falls back to 0.00", fmtMoney(null, "ZMW") === "ZMW 0.00");
 ok("non-numeric amount falls back to 0.00", fmtMoney("abc", "ZMW") === "ZMW 0.00");
 ok("currency code is printed verbatim", fmtMoney(5, "USD") === "USD 5.00");
 ok("negative amounts keep their sign (refund-shaped input)", fmtMoney(-10, "ZMW") === "ZMW -10.00");
+
+// ── A Google Play payment: Google set the price, so none of ours is printed ──
+{
+  const play = {provider: "google_play", amount: 50, currency: "ZMW"};
+  const plan = {name: "Monthly", durationDays: 30};
+  ok("a Play payment names Google Play and no amount",
+      amountText(play) === "Paid through Google Play. See your Google Play receipt." && paymentMethodText(play) === "Google Play");
+  ok("a mobile-money payment is as it was",
+      amountText({provider: "lenco", amount: 50, currency: "ZMW"}) === "ZMW 50.00" &&
+      paymentMethodText({provider: "lenco"}) === "lenco" && paymentMethodText({}) === "MTN MoMo");
+  const first = buildReceiptEmailContent({user: {}, plan, payment: play, number: "N1"});
+  const again = buildResendReceiptEmailContent({user: {}, invoice: {number: "N1", ...play}});
+  for (const body of [first.text, first.html, again.text, again.html]) {
+    ok("the receipt email prints no amount of ours", !/50|ZMW/.test(body) && /Google Play receipt/.test(body));
+  }
+}
 
 // ── fmtDate ─────────────────────────────────────────────────────────────────
 ok("falsy date renders empty string", fmtDate(null) === "" && fmtDate(undefined) === "" && fmtDate(0) === "");

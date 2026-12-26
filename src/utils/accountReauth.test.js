@@ -146,6 +146,10 @@ import {
   )
   // A second step cannot be answered in this form, so "try again" alone would loop.
   assert.match(deletionErrorMessage({code: 'auth/multi-factor-auth-required'}), /sign in again with your code/)
+  // The Android app's own Google sheet: none of the three is "try again" alone.
+  assert.match(deletionErrorMessage({code: 'auth/google-offline'}), /internet/i)
+  assert.match(deletionErrorMessage({code: 'auth/google-no-account'}), /Google account/)
+  assert.match(deletionErrorMessage({code: 'auth/google-failed'}), /on this phone/)
   console.log('✓ deletionErrorMessage')
 })()
 

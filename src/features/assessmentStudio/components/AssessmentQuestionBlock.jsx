@@ -1181,7 +1181,7 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
           <select
             value={question.partId || ''}
             onChange={e => onAssignSectionToPart(section.id, e.target.value)}
-            style={{ padding: '3px 8px', border: '1px solid var(--sv-border)', borderRadius: 'var(--sv-r-sm)', background: 'var(--sv-tinted)', fontSize: 11.5, color: 'var(--sv-muted)' }}
+            style={{ maxWidth: '100%', padding: '3px 8px', border: '1px solid var(--sv-border)', borderRadius: 'var(--sv-r-sm)', background: 'var(--sv-tinted)', fontSize: 11.5, color: 'var(--sv-muted)' }}
           >
             <option value="">No section</option>
             {parts.map(p => <option key={p.id} value={p.id}>{p.title || 'Untitled'}</option>)}

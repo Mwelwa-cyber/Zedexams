@@ -419,6 +419,9 @@ function MathModal({ open, onClose, onInsert, initialLatex = '', mode = 'insert'
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={mode === 'edit' ? 'Edit math' : 'Insert math'}
       className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm animate-fade-in"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}
     >

@@ -9,6 +9,7 @@ const DEFAULTS = {
   featureFlags: {},
   // Android in-app update nudge — see AndroidUpdateBanner.jsx.
   androidLatestBuild: 0,
+  androidMinBuild: 0,
   androidApkUrl: '',
   androidUpdateMessage: '',
 }

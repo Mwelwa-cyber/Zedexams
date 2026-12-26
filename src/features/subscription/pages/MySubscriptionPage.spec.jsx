@@ -113,7 +113,7 @@ describe('Pro → Max upsell', () => {
   })
 })
 
-describe('Manage Google Play Subscription button', () => {
+describe('Open Google Play subscriptions button', () => {
   const playProfile = {
     subscriptionProvider: 'google_play',
     googlePlayProductId: 'learner_premium_monthly',
@@ -124,7 +124,7 @@ describe('Manage Google Play Subscription button', () => {
     useAuth.mockReturnValue({ userProfile: playProfile })
     setView({ expiry: new Date('2026-08-01T00:00:00Z'), daysLeft: 29 })
     render(<MySubscriptionPage />)
-    expect(screen.getByRole('button', { name: 'Manage Google Play Subscription' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open Google Play subscriptions' })).toBeInTheDocument()
   })
 
   it('hidden on the web even for a Play-billed subscription', () => {
@@ -132,7 +132,7 @@ describe('Manage Google Play Subscription button', () => {
     useAuth.mockReturnValue({ userProfile: playProfile })
     setView({ expiry: new Date('2026-08-01T00:00:00Z'), daysLeft: 29 })
     render(<MySubscriptionPage />)
-    expect(screen.queryByRole('button', { name: 'Manage Google Play Subscription' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Open Google Play subscriptions' })).not.toBeInTheDocument()
   })
 
   it('hidden on Android for a web (Lenco) subscription — never steer web billing to Play', () => {
@@ -140,7 +140,7 @@ describe('Manage Google Play Subscription button', () => {
     useAuth.mockReturnValue({ userProfile: { subscriptionProvider: 'lenco' } })
     setView({ expiry: new Date('2026-08-01T00:00:00Z'), daysLeft: 29 })
     render(<MySubscriptionPage />)
-    expect(screen.queryByRole('button', { name: 'Manage Google Play Subscription' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Open Google Play subscriptions' })).not.toBeInTheDocument()
   })
 
   it('hidden for a null/absent provider (fresh signups, manual grants)', () => {
@@ -148,7 +148,7 @@ describe('Manage Google Play Subscription button', () => {
     useAuth.mockReturnValue({ userProfile: {} })
     setView({})
     render(<MySubscriptionPage />)
-    expect(screen.queryByRole('button', { name: 'Manage Google Play Subscription' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Open Google Play subscriptions' })).not.toBeInTheDocument()
   })
 })
 

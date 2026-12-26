@@ -3911,6 +3911,70 @@ Web uses reCAPTCHA Enterprise (via `ReCaptchaEnterpriseProvider`, silent unless 
 
 **Init is deferred off the cold-start path for a signed-out visitor ONLY.** A device carrying the `auth:hasSession` hint initialises synchronously at module load, because App Check is enforced on Auth and the SDK's boot check would otherwise go out unattested and sign the user out — see "The SDK deletes a working session at boot" above before making that deferral unconditional again.
 
+### Android app: rules (2026-12-24)
+
+- **Taps from outside the page** (push, reminder, widget) go through `inAppLink` /
+  `tapIsFor` (`src/shared/utils/appLink.js`; Java twins `StudyReminderScheduler.isSafeLink`,
+  `StudyWidgets.safeRoute`). A push carries `data.uid` and a reminder its owner, so a tap
+  meant for another account on a shared phone opens nothing.
+- **An older installed app meets newer site code and servers.** Check a new native method
+  with `nativePlugin` before calling it, and keep the old field beside a new one.
+- What the phone allows: `src/hooks/usePushStatus.js` and
+  `services/notifications/phoneNotifications.js`. Channels: `zx_push_v1` (server pushes, the
+  manifest names it; the server does not yet, older installs lack it), `zx_focus_v1`, and
+  the study reminders' own. The Focus alarm is set only by `useFocusAlarm`.
+- The study widget's last snapshot is on the device; between visits to Home change it
+  with `patchStudyWidget`. In a plugin read ms with `call.getData().optLong`.
+- **Clock and phone buttons**: `.lhx-page` leaves the top room through `--lhx-safe-top`;
+  app-wide strips go inside `.app-notices` (z-index 46; a full-screen page sits at 47); a
+  window on the bottom edge puts `sheet-safe` on its panel. All 0 on the website
+  (`test:app-insets`). Every window needs `role="dialog"`, `aria-modal="true"` and Escape
+  (`useStudioDialog` in `src/shared/hooks`), or the phone's Back skips it (`test:overlay-back`).
+- **Nothing in the app opens a new tab or a print window.** Printing goes through
+  `src/utils/printDocument.js` (the site prints, the app saves a PDF, `printLabel()` names the
+  button), files through `src/utils/saveBlob.js`; `test:pdf-export-window` holds it.
+- **Payment words**: a file under `src/` that names Lenco, mobile money, a network or a
+  Kwacha price hides it with `isNativePlatform()` and is on the ALLOWED list of
+  `scripts/test-play-steering-copy.mjs`. Read Google Play errors only with
+  `playBillingErrors.js`; only USER_CANCELED means not charged. While a plan runs the app
+  sells nothing. Deleting an account does not cancel a Google Play plan.
+- **Exam answers given offline** are settled by `papers/quiz/services/deviceExam.js`
+  (`lib/deviceExamCore.js`) before anything starts on that paper, at app open and on `online`;
+  the hand-in carries the answers. `recordLearning` waits in `utils/learningOutbox.js`.
+- In the app `firebase/config.js` uses the single-tab cache; the website the multi-tab one.
+- **Oldest browser is Chrome 80** in `cssBuildTarget.mjs`, `public/boot.js`,
+  `capacitor.config.json` and `public/app-cannot-start.html` (`test:boot-watchdog`). Missing
+  functions come from `utils/browserStandIns.js`.
+- `scripts/lib/leftOutOfApp.mjs` lists what the app leaves out: take the Zedphonics pictures
+  off it when Zedphonics opens to learners.
+- **Note pictures**: every png/jpg in `public/notes` needs its small `.webp` copy
+  (`python3 scripts/make-small-note-pictures.py`, `test:note-small-pictures`); a changed picture
+  gets a new name. Every `calclab` and `viewslab` card names still blocks in `replaces`.
+- `src/app/LastPage.jsx` reopens a page under 30 minutes old only after a tap on the app's icon.
+- After a Play release update `android/last-play-release.json`, the version name in
+  `build.gradle` and "Latest build" in admin settings. `androidMinBuild` (0 = nobody) shows
+  the must-update page, never to an admin. `android-pr-build.yml` must not become a required check.
+- **Opening** (owner, 24 Dec 2026): the whole animation and its sound play once, on the first
+  open after installing (flag in `MainActivity`, asked through `window.ZedOpening`). Every
+  other start leaves when `src/app/firstPageDrawn.js` sees a drawn page, so a new full-page
+  loader needs `aria-busy="true"` from its first frame.
+- **`/` for a signed-out person in the app is `AppWelcome`**, never the website's home page: no
+  prices, fits 320x568. A Sign out button calls `choseToSignOut()` before `logout()` and goes
+  to `signInPage()` (`shared/utils/signedOutPage.js`).
+- **Learners are asked once for notifications**, after two Lusaka days of study and never
+  while guardian approval is missing (`learnerHome/lib/askAlertsCore.js`, `test:ask-alerts`). Its
+  lines must stay true to what `functions/` sends. A pop-up that is due calls
+  `holdPopupTurn(name)` (`shared/utils/popupsWaiting.js`) so the question lets it go first.
+- **zedexams.com links open in the app only for the paths listed in `AndroidManifest.xml`**
+  (`src/app/SiteLinkListener.jsx`, `test:app-links`); sign-in, email, guardian and selling pages
+  stay in the browser. Never add a file, rewrite or redirect for
+  `/.well-known/assetlinks.json`: Firebase Hosting makes it. To open our own page in the browser
+  from the app use `openInBrowser`.
+- **A production release goes to 20% of people first**, crashes are looked at after a day,
+  then everyone (`docs/ANDROID-RELEASE.md`, `test:play-rollout`).
+- `AuthContext` fetches a new token when the account is confirmed but the token is not,
+  or the server refuses the learner for an hour.
+
 ### Capacitor wrapper caveats
 
 - Google sign-in popups don't work in Android WebView — use `signInWithRedirect` or `@capacitor-firebase/authentication`.

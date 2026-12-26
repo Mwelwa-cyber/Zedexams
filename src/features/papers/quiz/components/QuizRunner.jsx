@@ -157,6 +157,16 @@ export default function QuizRunner({
     lastSubmitReason.current = reason
     onSubmit({ reason })
   }, [onSubmit])
+  // The time ran out and the paper could not be handed in: it waits for the
+  // internet, and nothing on it can be changed.
+  const [timeUp, setTimeUp] = useState(false)
+  const waitingToHandIn = timeUp && Boolean(submitError)
+  useEffect(() => {
+    if (!waitingToHandIn) return undefined
+    const send = () => submitFor('timeup')
+    window.addEventListener('online', send)
+    return () => window.removeEventListener('online', send)
+  }, [waitingToHandIn, submitFor])
 
   const exam = isExam(mode)
   const total = questions.length
@@ -250,7 +260,7 @@ export default function QuizRunner({
   useEffect(() => { if (marking) setSheet((open) => (open === 'submit' ? open : null)) }, [marking])
 
   const handleChoose = useCallback((index) => {
-    if (!question || marking) return
+    if (!question || marking || timeUp) return
     if (isRevealed) return
     const wasCorrect = onChoose(question, index)
     // An exam shows no verdict, so the tap only says the answer was taken.
@@ -277,7 +287,7 @@ export default function QuizRunner({
       setShakingIndex(index)
       setTimeout(() => setShakingIndex(null), 480)
     }
-  }, [question, isRevealed, marking, onChoose, exam, playRight, playWrong, playCue, streak])
+  }, [question, isRevealed, marking, timeUp, onChoose, exam, playRight, playWrong, playCue, streak])
 
   // The A / B / C / D keys, for a learner on a laptop: the same press as a tap
   // on that answer. Enter is left alone, because it presses whatever button is
@@ -312,15 +322,17 @@ export default function QuizRunner({
   }, [chosen, goTo, playCue])
 
   const handleExit = useCallback(() => {
-    if (exam) setSheet('exit')
+    // With the time over there is no exam left to stay in or to end.
+    if (waitingToHandIn) onLeaveForNow()
+    else if (exam) setSheet('exit')
     else onExit()
-  }, [exam, onExit])
+  }, [exam, onExit, waitingToHandIn, onLeaveForNow])
 
   // Back in an exam, the phone's or the browser's, opens the exit sheet rather
   // than leaving: the same question the on-screen arrow asks. An open sheet
   // takes the press first (backHandlerCore.js). Practice has nothing to lose,
   // so its back is left alone.
-  useBackHandler(exam && sheet === null, () => { if (!marking) setSheet('exit') }, { web: true })
+  useBackHandler(exam && sheet === null, () => { if (!marking) handleExit() }, { web: true })
 
   // The pop-up stays, showing it is working, until the exam is really closed.
   const endExam = async (what, how) => {
@@ -352,7 +364,7 @@ export default function QuizRunner({
               <ExamClock
                 expiresAtMs={attempt.expiresAtMs}
                 offsetMs={clockOffsetMs}
-                onExpire={() => submitFor('timeup')}
+                onExpire={() => { setTimeUp(true); submitFor('timeup') }}
                 marking={marking}
               />
             ) : (

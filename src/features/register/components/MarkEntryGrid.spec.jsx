@@ -315,4 +315,18 @@ describe('MarkEntryGrid', () => {
     expect(box).toHaveValue('44')
     await waitFor(() => expect(box).toHaveFocus())
   })
+
+  it('one learner at a time: Enter goes to the next box, then to the next learner', async () => {
+    show({ columns: [{ key: 'a', label: 'Maths', max: 40 }, { key: 'q', label: '3', max: 2 }, { key: 'b', label: 'English', max: 60 }] })
+    fireEvent.click(screen.getByRole('tab', { name: 'One learner' }))
+    const boxes = () => screen.getAllByRole('textbox')
+    const first = boxes()[0].getAttribute('aria-label')
+    boxes()[0].focus()
+    fireEvent.keyDown(boxes()[0], { key: 'Enter' })
+    expect(boxes()[1]).toHaveFocus()
+    fireEvent.keyDown(boxes()[1], { key: 'Enter' })
+    await waitFor(() => expect(boxes()[0]).toHaveFocus())
+    expect(boxes()[0].getAttribute('aria-label')).not.toBe(first)
+    expect(boxes()[0]).toHaveAttribute('enterkeyhint', 'next')
+  })
 })

@@ -33,6 +33,7 @@ import '../gamesProto.css'
 import './spelling.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { gameStudyLink } from '../lib/gameStudyLinks'
 import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
@@ -413,6 +414,11 @@ export default function WordBuilderGame({ game }) {
     setScreen('map')
   }
 
+  // The phone's Back does what each screen's own way out does: to the map.
+  // The start sheet over the map is a dialog and closes by itself.
+  const toMap = () => { setResults(null); setActive(null); setScreen('map') }
+  useBackHandler(['tricky', 'round', 'results'].includes(screen), screen === 'round' ? leaveRound : toMap)
+
   /* ── screens ─────────────────────────────────────────────────────── */
   if (screen === 'loading') {
     // `lhx-bare` here as well as on the main return: this engine is
@@ -513,7 +519,7 @@ export default function WordBuilderGame({ game }) {
             study={currentUser ? gameStudyLink(game) : null}
             askToSignIn={!currentUser}
             saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
-            onMap={() => { setResults(null); setActive(null); setScreen('map') }}
+            onMap={toMap}
             onNext={() => { setResults(null); setActive(null); openStage(Number(results.stage) + 1) }}
             onReplay={() => {
               emit('stage_replayed', { stage: results.stage })

@@ -24,9 +24,10 @@ export default function LearningMomentToasts() {
   useEffect(() => subscribeLearningMoments((moment) => {
     toast.success(moment.text, { duration: DURATION[moment.tone] ?? 4000 })
   }), [toast])
-  useEffect(() => subscribePaperExamMarked(({ uid, attemptId, percentage }) => {
+  useEffect(() => subscribePaperExamMarked(({ uid, attemptId, percentage, at }) => {
+    // `at`: an exam handed in once the internet is back counts on its own day.
     import('../../utils/learningDay')
-      .then(({ recordLearning }) => recordLearning({ kind: 'paper', id: attemptId, percentage, uid }))
+      .then(({ recordLearning }) => recordLearning({ kind: 'paper', id: attemptId, percentage, uid, ...(at ? { now: new Date(at) } : {}) }))
       .catch((err) => { console.warn('paper exam not counted', err?.message || err) })
   }), [])
   return null

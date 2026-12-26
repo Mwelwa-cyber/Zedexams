@@ -52,13 +52,23 @@
     return;
   }
 
+  // The whole animation plays only the first time the app is opened after
+  // installing (owner, 24 Dec 2026). The phone keeps that note and plays the
+  // opening sound by the same answer (MainActivity, AppLaunchPlugin). Every
+  // other start shows the finished logo, still, and leaves with the first page.
+  var full = false;
+  try { full = window.ZedOpening.takeFull() === true; } catch (e) { /* no answer: short */ }
+  if (!full) splash.classList.add('zx-short');
+
   splash.hidden = false;             // App: show before first paint
+  // The phone's own opening screen can lift now: this one is behind it.
+  try { window.ZedOpening.drawn(); } catch (e) { /* it lifts by itself */ }
   var t0 = Date.now();
-  var MIN_SHOW = 2600;               // let the animation complete
+  var MIN_SHOW = full ? 2600 : 0;    // 2600: let the animation complete
   var done = false;
 
   // ambient drifting specks
-  (function () {
+  if (full) (function () {
     var host = document.getElementById('zx-specks');
     var colors = ['rgba(96,165,250,0.8)', 'rgba(238,244,255,0.7)', 'rgba(253,186,116,0.8)'];
     for (var i = 0; i < 16; i++) {
@@ -82,7 +92,7 @@
     var wait = Math.max(0, MIN_SHOW - (Date.now() - t0));
     setTimeout(function () {
       splash.classList.add('zx-exit');
-      setTimeout(function () { splash.remove(); style.remove(); }, 650);
+      setTimeout(function () { splash.remove(); style.remove(); }, full ? 650 : 200);
     }, wait);
   }
 

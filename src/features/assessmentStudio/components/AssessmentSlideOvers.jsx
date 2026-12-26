@@ -45,7 +45,7 @@ import { sectionPartId } from '../lib/sectionPart.js'
 import AiReviewPanel from './AiReviewPanel'
 import StudioSlide from './StudioSlide'
 import { assessServerExportSupport } from '../../../utils/serverExportSupport'
-import { isNativePlatform } from '../../../utils/runtime'
+import { printLabel, printSavesPdf } from '../../../utils/printDocument'
 import { CurriculumPicker } from '../../../shared/components/CurriculumPicker'
 import '../../../shared/styles/lessonStudio.css'
 
@@ -62,6 +62,7 @@ export function PaperRenderView({
   questions = null,
 }) {
   const isKey = mode === 'scheme'
+  const savesPdf = printSavesPdf()
   // The document's resolved layout tokens, when the caller passes the canonical
   // document. A caller that has not been migrated yet gets the A4 defaults, so
   // the paginated preview still draws real sheets rather than falling back to
@@ -140,9 +141,18 @@ export function PaperRenderView({
               <Icon name={exporting ? 'spinner' : 'download'} size={15} spin={exporting} /> Download PDF
             </button>
           )}
-          <button className="sv-btn sv-btn-outline" onClick={() => onExport('print')} disabled={printBlocked} title={printTitle || "Use your browser's Print dialog — pick “Save as PDF” there if you need a PDF"}>
-            <Icon name="print" size={15} /> Print / Save as PDF
-          </button>
+          {/* The Android app cannot print: there this saves the PDF, so beside a
+              working "Download PDF" it would be the same button twice. */}
+          {!savesPdf && (
+            <button className="sv-btn sv-btn-outline" onClick={() => onExport('print')} disabled={printBlocked} title={printTitle || "Use your browser's Print dialog — pick “Save as PDF” there if you need a PDF"}>
+              <Icon name="print" size={15} /> Print / Save as PDF
+            </button>
+          )}
+          {savesPdf && (isKey || !pdfFile) && (
+            <button className="sv-btn sv-btn-outline" onClick={() => onExport('print')} disabled={exporting || printBlocked} title={printTitle}>
+              <Icon name={exporting ? 'spinner' : 'download'} size={15} spin={exporting} /> {printLabel()}
+            </button>
+          )}
           {onExportAnswerSheet && (
             <button
               className="sv-btn sv-btn-outline"
@@ -165,7 +175,7 @@ export function PaperRenderView({
           )}
           {showSave && (
             <button className="sv-btn sv-btn-primary sv-export-save" onClick={onSave} disabled={saving}>
-              <Icon name={saving ? 'spinner' : 'save'} size={15} spin={saving} /> {saving ? 'Saving…' : `Save · ${assessment.totalMarks || 0} marks`}
+              <Icon name={saving ? 'spinner' : 'save'} size={15} spin={saving} /> {saving ? 'Saving…' : `Save · ${assessment.totalMarks || 0} ${assessment.totalMarks === 1 ? 'mark' : 'marks'}`}
             </button>
           )}
           <button className={`sv-btn sv-btn-outline ${showSave ? '' : 'sv-export-save'}`} onClick={() => changeView('builder')}>
@@ -173,7 +183,7 @@ export function PaperRenderView({
           </button>
         </div>
 
-        {!isKey && !pdfFile && !isNativePlatform() && (
+        {!isKey && !pdfFile && !savesPdf && (
           <p className="sv-export-hint">
             For a PDF, press “Print / Save as PDF” and choose “Save as PDF” as the printer.
           </p>

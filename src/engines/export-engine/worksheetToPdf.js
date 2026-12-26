@@ -9,6 +9,7 @@
  * the main bundle. Falls back to window.print() if the real-PDF path fails.
  */
 import { downloadHtmlAsPdf } from '../../utils/htmlToPdf.js'
+import { printHtml } from '../../utils/printDocument.js'
 import { injectHtmlWatermark, WATERMARK_TEXT } from '../../utils/exportWatermark.js'
 import { markupToHtml, TOOL_NOTATION_CSS } from '../../utils/toolNotationRender.js'
 
@@ -260,13 +261,5 @@ export async function downloadWorksheetPdf(
 
 export function printWorksheetAsPdf(worksheet, { mode = 'worksheet', attribution = false } = {}) {
   if (!worksheet) throw new Error('No worksheet to export.')
-  const win = window.open('', '_blank', 'width=900,height=1100')
-  if (!win) throw new Error('Your browser blocked the print window. Please allow pop-ups and try again.')
-  const html = withWatermark(buildHtml(worksheet, mode), attribution)
-  win.document.open()
-  win.document.write(html)
-  win.document.close()
-  const ready = () => { try { win.focus(); win.print() } catch { /* leave for manual print */ } }
-  if (win.document.readyState === 'complete') setTimeout(ready, 120)
-  else win.addEventListener('load', () => setTimeout(ready, 120))
+  return printHtml(withWatermark(buildHtml(worksheet, mode), attribution), { filename: 'worksheet.pdf' })
 }

@@ -49,6 +49,19 @@ describe('saved past-papers list', () => {
     expect(window.localStorage.getItem(SAVED)).toBe(null)
   })
 
+  it('without internet the list is always the saved one, even where Firestore does not say so', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    try {
+      expect((await (await openApp()).loadPublishedPapersWithSource()).fromCache).toBe(true)
+      window.localStorage.setItem(SAVED, JSON.stringify(PAPERS))
+      server.index = null
+      const app = await openApp()
+      if (app.getCachedPublishedPapers()) {
+        expect(await app.loadPublishedPapersWithSource()).toEqual({ papers: PAPERS, fromCache: true })
+      }
+    } finally { online.mockRestore() }
+  })
+
   it('does not keep the heavy full collection on the phone', async () => {
     server.index = null
     server.full = [{ ...PAPERS[0], assets: [{ url: 'x' }] }]

@@ -6,12 +6,14 @@
  * count for today, the study history row and the streak — see
  * lib/focusEffects.js), and shows a small pill with the time left that opens
  * the Focus room. On /focus itself the page shows the clock, so the pill
- * hides. The timer is the signed-in account's own. Nothing shows, and nothing is settled, for a signed-out visitor.
+ * hides. The timer is the signed-in account's own. Nothing shows, and nothing
+ * is settled, for a signed-out visitor.
  */
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import useFocusTimer from '../hooks/useFocusTimer.js'
+import useFocusAlarm from '../hooks/useFocusAlarm.js'
 import { CUE_TEXT, clockLabel, formatClock } from '../lib/focusRoomCore.js'
 import { CUE_EVENT } from '../lib/focusTimerStore.js'
 import './focusTimerHost.css'
@@ -40,6 +42,8 @@ export default function FocusTimerHost() {
   // After the cue listener: effects run in order, and the timer's first
   // effect may settle a phase that ended while the app was closed.
   const timer = useFocusTimer({ uid: currentUser?.uid || null, enabled: signedIn })
+  // Android app: the phone rings at the end if ZedExams is not on screen.
+  useFocusAlarm(currentUser?.uid || null, timer)
 
   if (!signedIn || onFocus) return null
   const showPill = timer.running

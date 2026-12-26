@@ -2,7 +2,7 @@
  * SlotReminders in the Android app: the phone's own ringing reminders follow
  * the timetable and the learner's choice. Ringing on → the list is handed to
  * the phone; ringing off → it is taken off; a tap on a ringing reminder opens
- * that subject. On the website nothing is handed over.
+ * its topic or subject, for the learner it belongs to. On the website nothing is handed over.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, act } from '@testing-library/react'
@@ -15,11 +15,12 @@ vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => auth.value,
 }))
 let slotTopic = ''
+let slotRead = null
 vi.mock('../lib/studyTimetableService', () => ({
-  loadStudyTimetable: () => Promise.resolve({
+  loadStudyTimetable: () => (slotRead ? slotRead() : Promise.resolve({
     slots: [{ id: 's1', subject: 'mathematics', topic: slotTopic, start: 960, len: 45, days: [0, 3] }],
     busy: [],
-  }),
+  })),
 }))
 const readNotes = vi.fn(() => Promise.resolve([{ id: 'n1', title: '2.1 Decimals', subject: 'Mathematics' }]))
 vi.mock('../../../utils/topicQuizCatalog.js', () => ({
@@ -30,12 +31,14 @@ vi.mock('../../../utils/topicQuizCatalog.js', () => ({
 const runtime = { native: true, plugin: null }
 vi.mock('../../../utils/runtime.js', () => ({
   isNativePlatform: () => runtime.native,
-  nativePlugin: (name) => (runtime.native && name === 'ZedStudyReminders' ? runtime.plugin : null),
+  nativePlugin: (name) => (runtime.native ? { ZedStudyReminders: runtime.plugin, ZedStudyWidget: runtime.widget }[name] || null : null),
 }))
 
 import SlotReminders from './SlotReminders'
 import { interruptionBudget } from '../../../services/entitlements/interruptionBudget'
 import { resetPhoneRingForTests } from '../lib/phoneRing'
+import { announceTimetableChange, writeReminderPrefs } from '../lib/reminderPrefs'
+import { saveStudyWidget } from '../../../utils/studyWidgetBridge'
 
 // Thursday 17 December 2026, 10:00 in Lusaka: no slot is due.
 vi.useFakeTimers({ toFake: ['Date'] })
@@ -56,6 +59,8 @@ function mount() {
       <SlotReminders />
       <Routes>
         <Route path="/dashboard" element={<p>Home</p>} />
+        <Route path="/focus" element={<p>Focus page</p>} />
+        <Route path="/study-topic" element={<p>Topic page</p>} />
         <Route path="/subjects/:id" element={<p>Subject page</p>} />
       </Routes>
     </MemoryRouter>,
@@ -64,6 +69,7 @@ function mount() {
 
 beforeEach(() => {
   auth.value = LEARNER_AUTH
+  slotRead = null
   window.localStorage.clear()
   resetPhoneRingForTests()
   tapListener = null
@@ -110,6 +116,83 @@ describe('SlotReminders › phone ringing', () => {
     await waitFor(() => expect(tapListener).toBeTypeOf('function'))
     act(() => tapListener({ path: '/admin' }))
     expect(screen.getByText('Home')).toBeInTheDocument()
+  })
+
+  it('sends the topic page in its own field, once, and says whose reminders they are', async () => {
+    slotTopic = 'Unit 2: Decimals'
+    window.localStorage.setItem('zs:tt:reminders', JSON.stringify({ on: true, ring: true }))
+    mount()
+    await waitFor(() => expect(runtime.plugin.setReminders).toHaveBeenCalled())
+    const { reminders, owner } = runtime.plugin.setReminders.mock.calls[0][0]
+    expect(owner).toBe('u1')
+    expect(reminders[0]).toMatchObject({ path: '/subjects/mathematics', link: '/study-topic?subject=mathematics&topic=decimals' })
+    act(() => tapListener({ path: reminders[0].link, owner }))
+    expect(await screen.findByText('Topic page')).toBeInTheDocument()
+    expect(runtime.plugin.setReminders).toHaveBeenCalledTimes(1)
+    slotTopic = ''
+  })
+
+  it('opens nothing for another learner’s reminder on a shared phone', async () => {
+    mount()
+    await waitFor(() => expect(tapListener).toBeTypeOf('function'))
+    act(() => tapListener({ path: '/subjects/mathematics', owner: 'u2' }))
+    expect(screen.getByText('Home')).toBeInTheDocument()
+  })
+
+  it('opens the Focus room from its alarm', async () => {
+    mount()
+    await waitFor(() => expect(tapListener).toBeTypeOf('function'))
+    act(() => tapListener({ path: '/focus', owner: 'u1' }))
+    expect(await screen.findByText('Focus page')).toBeInTheDocument()
+  })
+
+  it('does not show the card again for a reminder answered on the phone', async () => {
+    vi.setSystemTime(new Date('2026-12-17T16:01:00+02:00'))
+    try {
+      mount()
+      await waitFor(() => expect(tapListener).toBeTypeOf('function'))
+      // A cold start: the tap comes before the timetable has been read.
+      act(() => tapListener({ path: '/subjects/mathematics', owner: 'u1' }))
+      await waitFor(() => expect(window.localStorage.getItem('zs:tt:fired')).toMatch(/s1/))
+      expect(screen.queryByRole('link', { name: 'Open' })).toBeNull()
+    } finally { vi.setSystemTime(new Date('2026-12-17T10:00:00+02:00')) }
+  })
+
+  it('never hands one learner’s times over as another’s', async () => {
+    window.localStorage.setItem('zs:tt:reminders', JSON.stringify({ on: true, ring: true }))
+    const view = mount()
+    await waitFor(() => expect(runtime.plugin.setReminders).toHaveBeenCalledTimes(1))
+    let answer
+    slotRead = () => new Promise((resolve) => { answer = resolve })
+    auth.value = { ...LEARNER_AUTH, currentUser: { uid: 'u2' } }
+    view.rerender(<MemoryRouter initialEntries={['/dashboard']}><SlotReminders /></MemoryRouter>)
+    await act(async () => { await Promise.resolve() })
+    expect(runtime.plugin.setReminders).toHaveBeenCalledTimes(1)
+    await act(async () => { answer({ slots: [{ id: 's9', subject: 'english', topic: '', start: 600, len: 30, days: [1] }], busy: [] }) })
+    await waitFor(() => expect(runtime.plugin.setReminders).toHaveBeenCalledTimes(2))
+    const second = runtime.plugin.setReminders.mock.calls[1][0]
+    expect([second.owner, second.reminders.map((r) => r.key)]).toEqual(['u2', ['s9:1']])
+  })
+
+  it('takes a saved timetable, and a changed choice, without reading it back', async () => {
+    mount()
+    await waitFor(() => expect(runtime.plugin.clearReminders).toHaveBeenCalled())
+    slotRead = vi.fn(() => new Promise(() => {})) // a network that never answers
+    act(() => announceTimetableChange({ uid: 'u1', timetable: { slots: [{ id: 's7', subject: 'english', topic: '', start: 600, len: 30, days: [1] }], busy: [] } }))
+    act(() => { writeReminderPrefs({ on: true, ring: true }) })
+    await waitFor(() => expect(runtime.plugin.setReminders).toHaveBeenCalledTimes(1))
+    expect(runtime.plugin.setReminders.mock.calls[0][0].reminders.map((r) => r.key)).toEqual(['s7:1'])
+    expect(slotRead).not.toHaveBeenCalled()
+  })
+
+  it('tells the home screen widget about a changed timetable', async () => {
+    runtime.widget = { save: vi.fn(async () => {}) }
+    await saveStudyWidget({ v: 1, streak: 3, plan: [], slots: [] }, 'u1')
+    mount()
+    await waitFor(() => expect(runtime.widget.save).toHaveBeenCalledTimes(2))
+    const sent = JSON.parse(runtime.widget.save.mock.calls[1][0].data)
+    expect(sent).toMatchObject({ streak: 3, slots: [{ subject: 'Mathematics', start: 960, len: 45, days: [0, 3] }] })
+    runtime.widget = null
   })
 
   it('hands nothing over on the website', async () => {

@@ -659,12 +659,15 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
 
   // ── derived views ──────────────────────────────────────────────
   // Displayed records for the selected day = server state + pending overlay.
+  // "Server state" is the last save it answered when that is newer than the
+  // live copy: if the internet goes before the live copy arrives, saved marks
+  // must not turn back to "Not marked".
   const displayedRecords = useMemo(() => {
     void mutation // outbox changed
-    const server = selectedDayDoc === undefined ? {} : plainRecords(selectedDayDoc?.records)
+    const server = selectedDayDoc === undefined ? {} : serverRecordsFor(selectedDate)
     const pending = outboxRef.current.get(selectedDate)?.changes || {}
     return { ...server, ...pending }
-  }, [selectedDayDoc, selectedDate, mutation])
+  }, [selectedDayDoc, selectedDate, mutation, serverRecordsFor])
   useEffect(() => { displayedRecordsRef.current = displayedRecords }, [displayedRecords])
 
   // Day list with records attached (server + pending overlays) — the exact
@@ -673,7 +676,11 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
     void mutation
     const byDate = new Map((termDayDocs || []).map((d) => [d.date, d]))
     return days.map((day) => {
-      const server = plainRecords(byDate.get(day.date)?.records)
+      const acked = ackedRef.current.get(day.date)
+      const live = byDate.get(day.date)
+      const server = acked && acked.version > (Number(live?.version) || 0)
+        ? acked.records
+        : plainRecords(live?.records)
       const pending = outboxRef.current.get(day.date)?.changes
       const records = day.date === selectedDate
         ? displayedRecords

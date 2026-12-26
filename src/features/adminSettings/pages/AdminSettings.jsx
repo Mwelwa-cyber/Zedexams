@@ -30,6 +30,7 @@ import ContentLoadError from '../../../shared/components/ContentLoadError'
 import LeaveGuard from '../../../shared/components/LeaveGuard'
 import { useToast } from '../../../shared/components/Toast'
 import { isTopAdmin } from '../../../utils/permissions'
+import { saveTextHere } from '../../../utils/saveBlob'
 import { auditLine } from '../../../shared/utils/auditWords'
 import {
   AlertCircle,
@@ -243,13 +244,7 @@ export default function AdminSettings() {
       exportedAt: new Date().toISOString(),
       exportedBy: currentUser?.email || null,
     })
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'zedexams-platform-config.json'
-    a.click()
-    URL.revokeObjectURL(url)
+    saveTextHere(JSON.stringify(payload, null, 2), 'zedexams-platform-config.json', 'application/json')
   }
 
   function handleImportFile(e) {

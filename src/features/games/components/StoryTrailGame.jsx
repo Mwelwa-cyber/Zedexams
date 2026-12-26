@@ -38,6 +38,7 @@ import './spelling.css'
 import './storyTrail.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { gameStudyLink } from '../lib/gameStudyLinks'
 import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
@@ -383,6 +384,9 @@ export default function StoryTrailGame({ game }) {
   // on a shared device: the trail on screen is always the signed-in learner's.
   useEffect(() => { setProgress(loadProgress(game?.id, uid, stages.length)) }, [game?.id, uid, stages.length])
   const [screen, setScreen] = useState('map')
+  // The phone's Back goes to the map too, as each screen's own way out does.
+  // A round with something to lose asks first (its own handler is newer).
+  useBackHandler(screen !== 'map', () => setScreen('map'))
   const [stage, setStage] = useState(null)
   // 'stage' (first play), 'replay' (a cleared stage) or 'review' (Second look).
   const [mode, setMode] = useState('stage')

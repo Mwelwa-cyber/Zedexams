@@ -32,8 +32,10 @@ import AnalyticsConsentToggle  from '../../../components/ui/AnalyticsConsentTogg
 import ReferralCard            from '../components/ReferralCard'
 import Button                  from '../../../shared/components/Button'
 import Icon                    from '../../../shared/components/Icon'
+import ConfirmDialog           from '../../../shared/components/ConfirmDialog'
 import SeoHelmet               from '../../../shared/components/SeoHelmet'
 import { CalendarDays, CheckCircleIcon, LockClosedIcon, LogOut, PencilLine, Sparkles, TrophyIcon } from '../../../shared/components/icons'
+import { choseToSignOut, signInPage } from '../../../shared/utils/signedOutPage'
 
 // Single shared callable instance for the cancel/reactivate flow.
 // Defined at module scope so a re-render of ProfilePage doesn't churn
@@ -160,9 +162,13 @@ export default function ProfilePage() {
     } finally { setSaving(false) }
   }
 
+  const [askSignOut, setAskSignOut] = useState(false)
   async function handleLogout() {
+    setAskSignOut(false)
+    choseToSignOut()
     await logout()
-    navigate('/login')
+    // In place of this page: it is closed now, so Back must not lead to it.
+    navigate(signInPage(), { replace: true })
   }
 
   // Audit D4 — self-serve cancellation toggle.
@@ -499,7 +505,7 @@ export default function ProfilePage() {
           <h2 className="font-black theme-text text-base mb-3">Account</h2>
           <div className="space-y-1">
             <button
-              onClick={handleLogout}
+              onClick={() => setAskSignOut(true)}
               className="w-full text-left flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold text-red-500 hover:bg-red-50 transition-colors min-h-0 bg-transparent shadow-none"
             >
               <Icon as={LogOut} size="sm" strokeWidth={2.1} /> Sign Out
@@ -515,6 +521,16 @@ export default function ProfilePage() {
           onClose={() => setShowUpgrade(false)}
         />
       )}
+      <ConfirmDialog
+        open={askSignOut}
+        emphasis="cancel"
+        title="Sign out of ZedExams?"
+        message="You will need to sign in again to come back."
+        cancelLabel="Stay signed in"
+        confirmLabel="Sign out"
+        onCancel={() => setAskSignOut(false)}
+        onConfirm={handleLogout}
+      />
     </div>
   )
 }

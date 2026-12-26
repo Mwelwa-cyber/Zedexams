@@ -12,6 +12,7 @@ import { getRoleLandingPath } from '../../utils/navigation'
 import { capture } from '../../utils/analytics'
 import { reportClientError } from '../../utils/clientErrorReporting'
 import { resolveRouteNotFoundSeverity, SEVERITY } from '../../utils/routeNotFoundSeverity'
+import NewerPageNote from '../../shared/components/NewerPageNote'
 import SeoHelmet from '../../shared/components/SeoHelmet'
 import '../../shared/styles/learnerPalette.css'
 
@@ -105,6 +106,7 @@ export default function NotFound() {
         >
           {homeLabel}
         </Link>
+        <div className="theme-text"><NewerPageNote /></div>
         {isVisitor && (
           <nav aria-label="Other pages" className="mt-5 flex flex-wrap justify-center gap-x-5 text-sm">
             {VISITOR_LINKS.map(([to, label]) => (

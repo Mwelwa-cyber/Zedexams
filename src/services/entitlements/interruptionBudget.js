@@ -84,10 +84,13 @@ export const LIMITS = Object.freeze({
  * "answered", so "Your subscription has expired" stayed hidden for the first
  * week and then came once a week (2026-12-23).
  *
+ * 'ask-alerts' (learnerHome's AskAlertsSheet) sells nothing: it asks a learner
+ * once, ever, on this phone whether it may show their reminders.
+ *
  * They still never open during a blocked activity, in the first seconds, for a
  * new account, or within `ownCadenceQuietMs` of anything being closed.
  */
-export const OWN_CADENCE_SURFACES = Object.freeze(['plan-ending'])
+export const OWN_CADENCE_SURFACES = Object.freeze(['plan-ending', 'ask-alerts'])
 
 /**
  * Contexts in which nothing may interrupt. These are activities, not routes:

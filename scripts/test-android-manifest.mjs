@@ -131,4 +131,33 @@ test('no ad SDK is on the Android dependency list', () => {
   }
 })
 
+test('"Take a photo" can find a camera, and no phone is shut out for lacking one', () => {
+  assert.match(
+    manifest, /<queries>[\s\S]*android\.media\.action\.IMAGE_CAPTURE[\s\S]*<\/queries>/,
+    'without <queries> for IMAGE_CAPTURE, Android 11 and later say there is no camera app and only the gallery opens',
+  )
+  assert.match(manifest, /<uses-permission android:name="android\.permission\.CAMERA" \/>/, 'the paper studio\'s live camera needs CAMERA')
+  for (const part of ['camera', 'camera.autofocus']) {
+    assert.ok(
+      manifest.includes(`<uses-feature android:name="android.hardware.${part}" android:required="false" />`),
+      `CAMERA makes Google Play require android.hardware.${part} unless it is marked not required`,
+    )
+  }
+})
+
+test('a push shows our white icon, our orange and our own channel', () => {
+  const meta = (name) => (manifest.match(new RegExp(`<meta-data\\s+android:name="com\\.google\\.firebase\\.messaging\\.${name}"\\s+android:(?:resource|value)="([^"]+)"`)) || [])[1]
+  const res = (path) => readFileSync(join(ROOT, 'android', 'app', 'src', 'main', 'res', path), 'utf8')
+  const icon = meta('default_notification_icon') || ''
+  assert.match(icon, /^@drawable\/ic_stat_/, 'a launcher icon is drawn as a white square in the status bar')
+  assert.match(res(`drawable/${icon.split('/')[1]}.xml`), /<vector/)
+  const colour = (meta('default_notification_color') || '').replace('@color/', '')
+  assert.ok(colour && res('values/colors.xml').includes(`name="${colour}"`), 'the colour must exist')
+  const scheduler = readFileSync(join(ROOT, 'android/app/src/main/java/com/zedexams/android/StudyReminderScheduler.java'), 'utf8')
+  assert.equal(
+    meta('default_notification_channel_id'), (scheduler.match(/PUSH_CHANNEL_ID = "([^"]+)"/) || [])[1],
+    'the channel named here must be the one the app makes, or Firebase makes "Miscellaneous"',
+  )
+})
+
 console.log(`\nandroid manifest: ${passed} passed`)

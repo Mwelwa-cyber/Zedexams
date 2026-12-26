@@ -16,7 +16,9 @@ import org.json.JSONObject;
  * changed (another slot now sits at that index) does nothing. Not exported:
  * only this app's own AlarmManager PendingIntent reaches it.
  *
- * ACTION_STOP is the Android 7 alarm that ends a ring nobody answered.
+ * ACTION_STOP ends a ring: the notification's Stop button, and on Android 7
+ * the alarm for a ring nobody answered. ACTION_FOCUS is the end of a Focus room
+ * phase (StudyReminderFocus).
  */
 public class StudyReminderReceiver extends BroadcastReceiver {
     @Override
@@ -24,6 +26,10 @@ public class StudyReminderReceiver extends BroadcastReceiver {
         if (intent != null && StudyReminderScheduler.ACTION_STOP.equals(intent.getAction())) {
             StudyReminderScheduler.stopRing(context.getApplicationContext(),
                     intent.getIntExtra(StudyReminderScheduler.EXTRA_INDEX, -1));
+            return;
+        }
+        if (intent != null && StudyReminderFocus.ACTION_FOCUS.equals(intent.getAction())) {
+            StudyReminderFocus.ring(context.getApplicationContext(), intent);
             return;
         }
         if (intent == null || !StudyReminderScheduler.ACTION_RING.equals(intent.getAction())) return;

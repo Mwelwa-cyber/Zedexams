@@ -27,6 +27,7 @@ import { isWithinVerificationGrace } from '../utils/verification'
 import { isNativePlatform } from '../utils/runtime'
 import PageLoader from '../shared/components/PageLoader'
 import FullScreenLoader from '../shared/components/FullScreenLoader'
+import { whenFirstPageDrawn } from './firstPageDrawn'
 import { OfflineIndicator } from '../offline'
 import UpdatePrompt from '../shared/components/UpdatePrompt'
 import LearningMomentToasts from '../shared/components/LearningMomentToasts'
@@ -237,6 +238,7 @@ function leftOut() {
 // lazyWithPreload so main.jsx can fetch the home page before React's first
 // render (see preloadHomePage below).
 const Marketing = lazyWithPreload(() => import('../features/marketing/pages/Marketing'))
+const AppWelcome = lazy(() => import('../features/marketing/pages/AppWelcome'))
 
 /**
  * Download the home page's chunk ahead of the first render. main.jsx waits for
@@ -470,11 +472,11 @@ const EditQuiz = lazy(() => import('../features/quizEditor/pages/EditQuizV2'))
 // conditions under which RootRedirect/ProtectedRoute stop rendering
 // FullScreenLoader: auth restore finished, and — for a signed-in user — the
 // profile round-trip resolved one way or the other (profileIssue renders
-// MissingProfileRecovery, which IS a decided screen). The double
-// requestAnimationFrame lets the decided screen commit AND paint before the
-// splash starts its exit fade, so it reveals a finished screen. The splash's
-// own 2.6s minimum and 10s failsafe bound both ends; on the website this is
-// a no-op because the splash controller already removed itself.
+// MissingProfileRecovery, which IS a decided screen). From there
+// firstPageDrawn.js looks for the page itself, so the splash reveals a finished
+// screen. Its own 10s failsafe bounds the end, and its 2.6s minimum holds only
+// for the whole animation, on the first start after installing; on the website
+// this is a no-op because the splash controller already removed itself.
 function SplashDismissal() {
   const { currentUser, userProfile, loading, authReady, profileIssue } = useAuth()
   // `authReady` joins the condition for the same reason the guards now gate on
@@ -482,17 +484,16 @@ function SplashDismissal() {
   // answering, and lifting the splash onto a screen that is about to redirect
   // is the launch-order bug this component exists to avoid.
   const settled = authReady && !loading && (!currentUser || !!userProfile || !!profileIssue)
+  // "/" only sends a signed-in person on to their own Home.
+  const signedIn = !!currentUser && !profileIssue
   useEffect(() => {
-    if (!settled) return undefined
-    let raf2 = null
-    const raf1 = requestAnimationFrame(() => {
-      raf2 = requestAnimationFrame(() => { window.ZedSplash?.hide?.() })
+    if (!settled || !window.ZedSplash) return undefined
+    return whenFirstPageDrawn({
+      main: () => document.getElementById('main'),
+      moving: () => signedIn && window.location.pathname === '/',
+      lift: () => { window.ZedSplash?.hide?.() },
     })
-    return () => {
-      cancelAnimationFrame(raf1)
-      if (raf2 !== null) cancelAnimationFrame(raf2)
-    }
-  }, [settled])
+  }, [settled, signedIn])
   return null
 }
 
@@ -532,7 +533,9 @@ function RootRedirect() {
     return <FullScreenLoader label={hinted ? 'Welcome back…' : undefined} />
   }
   if (loading && !currentUser && hasAuthSessionHint()) return <FullScreenLoader label="Welcome back…" />
-  if (!currentUser) return <Marketing />
+  // The app has a short welcome screen of its own: somebody who installed it
+  // does not need the website's long home page.
+  if (!currentUser) return isNativePlatform() ? <AppWelcome /> : <Marketing />
   if (profileIssue) return <MissingProfileRecovery />
   if (!userProfile) return <FullScreenLoader label="Loading your workspace…" />
   // Unverified email/password account (outside any migration grace window):
@@ -687,9 +690,12 @@ export default function App() {
           some routes (e.g. PublicShareView) render their own <main>, and
           the spec only allows one main landmark per document. */}
       <a href="#main" className="skip-link">Skip to main content</a>
+      {/* The app-wide strips. `.app-notices` (index.css) keeps the first one
+          clear of the phone's clock in the Android app, so a new strip goes
+          in here and does not handle that itself. */}
+      <div className="app-notices">
       {/* Maintenance / announcement banners — driven by settings/global +
-          announcements collection. Stay above the offline banner so they
-          don't get hidden under the network indicator. */}
+          announcements collection. */}
       <MaintenanceBanner />
       <AnnouncementBanner />
       <AndroidUpdateBanner />
@@ -699,6 +705,7 @@ export default function App() {
           learner plan is a once-a-day pop-up (PlanEndingPopup) instead. The
           3-day grace ribbon that sat under it is gone with the grace window. */}
       <SubscriptionStatusBanner />
+      </div>
       {/* The ONE offline notice: a small pill in the bottom corner for offline
           and the sync states (syncing / updating / waiting to sync / saved
           offline). Hidden when fully online + synced. It replaced a bar across

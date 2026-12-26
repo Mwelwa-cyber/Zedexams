@@ -22,6 +22,7 @@ import { readFileSync } from 'node:fs'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, act, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { handleBackPress } from '../../../shared/utils/backHandlerCore'
 
 const auth = vi.hoisted(() => ({ currentUser: { uid: 'learner-1', displayName: 'Chanda' } }))
 vi.mock('../../../contexts/AuthContext', () => ({
@@ -165,6 +166,14 @@ describe('NumberTargetGame', () => {
     expect(document.querySelectorAll('.lhx-nt-tile')).toHaveLength(16)
     expect(screen.getByText('Target 1 of 8')).toBeInTheDocument()
     expect(screen.getByText('your best: 0')).toBeInTheDocument()
+  })
+
+  it('the phone\'s Back leaves the round for the path, not the game', () => {
+    renderGame()
+    startLevel('Start level 1')
+    act(() => { expect(handleBackPress()).toBe(true) })
+    expect(screen.getByText('LEVELS DONE')).toBeInTheDocument()
+    expect(handleBackPress()).toBe(false)
   })
 
   it('✕ leaves the round back to the path without saving anything', () => {

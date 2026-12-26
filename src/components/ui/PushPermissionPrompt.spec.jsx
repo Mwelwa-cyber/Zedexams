@@ -4,12 +4,14 @@
  * the settings panels / requestPushPermission's 'error' contract).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import PushPermissionPrompt from './PushPermissionPrompt'
 
 const h = vi.hoisted(() => ({
-  isPushSupported: vi.fn(() => true),
-  pushPermission: vi.fn(() => 'default'),
+  // Promises, as the real module answers: compared as plain values they hid the
+  // card for everybody.
+  isPushSupported: vi.fn(async () => true),
+  pushPermission: vi.fn(async () => 'default'),
   requestPushPermission: vi.fn(async () => 'granted'),
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
   currentUser: { uid: 'u1' },
@@ -21,12 +23,13 @@ vi.mock('../../services/notifications/fcm', () => ({
   isPushSupported: () => h.isPushSupported(),
   pushPermission: () => h.pushPermission(),
   requestPushPermission: (...args) => h.requestPushPermission(...args),
+  refreshTokenIfGranted: vi.fn(),
 }))
 
 describe('PushPermissionPrompt', () => {
   beforeEach(() => {
-    h.isPushSupported.mockReturnValue(true)
-    h.pushPermission.mockReturnValue('default')
+    h.isPushSupported.mockResolvedValue(true)
+    h.pushPermission.mockReset().mockResolvedValue('default')
     h.requestPushPermission.mockReset().mockResolvedValue('granted')
     h.toast.success.mockReset()
     h.toast.error.mockReset()
@@ -42,7 +45,8 @@ describe('PushPermissionPrompt', () => {
 
   it('hides the learner prompt below a 1-day streak', async () => {
     const { container } = render(<PushPermissionPrompt variant="learner" streak={0} />)
-    await waitFor(() => expect(container.firstChild).toBeNull())
+    await act(async () => {})
+    expect(container.firstChild).toBeNull()
   })
 
   it('shows the learner prompt at streak ≥ 1 (newer learners get asked)', async () => {
@@ -51,15 +55,19 @@ describe('PushPermissionPrompt', () => {
   })
 
   it('hides when permission was already decided', async () => {
-    h.pushPermission.mockReturnValue('granted')
+    h.pushPermission.mockResolvedValue('granted')
     const { container } = render(<PushPermissionPrompt variant="teacher" />)
-    await waitFor(() => expect(container.firstChild).toBeNull())
+    await act(async () => {})
+    expect(h.pushPermission).toHaveBeenCalled()
+    expect(container.firstChild).toBeNull()
   })
 
   it('hides when push is unsupported', async () => {
-    h.isPushSupported.mockReturnValue(false)
+    h.isPushSupported.mockResolvedValue(false)
     const { container } = render(<PushPermissionPrompt variant="teacher" />)
-    await waitFor(() => expect(container.firstChild).toBeNull())
+    await act(async () => {})
+    expect(h.pushPermission).toHaveBeenCalled()
+    expect(container.firstChild).toBeNull()
   })
 
   it('reports success only when a token mints (granted)', async () => {

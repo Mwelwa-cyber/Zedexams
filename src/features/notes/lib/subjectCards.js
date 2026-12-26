@@ -10,6 +10,7 @@
 //
 // Pure: no DOM, no React, no Firebase.
 
+import { PHONE_FULL } from '../../../shared/utils/deviceSpace.js'
 import { termProgress } from './topicList.js'
 import { SUBJECTS, normalizeSubject } from '../../../config/curriculum.js'
 
@@ -113,13 +114,11 @@ export function subjectCompleted(rows, progressById = {}) {
  * {@link offlineMegabytes}). After a run that could not save everything
  * (`failed`) it says so, instead of quietly counting what did arrive.
  *
- * `picturesInApp` is the Android app: it shows the pictures that came with the
- * installed build and gets newer ones from the site, so with every note saved
- * it must not promise every picture (lib/notePictures.js).
+ * `phoneFull`: the last run stopped because the phone has no room.
  *
- * @param {{saved:number, total:number, saving: null|{done:number,total:number}, failed?:number, megabytes?:number, picturesInApp?:boolean}} s
+ * @param {{saved:number, total:number, saving: null|{done:number,total:number}, failed?:number, megabytes?:number, phoneFull?:boolean}} s
  */
-export function offlineSummary({ saved = 0, total = 0, saving = null, failed = 0, megabytes = 0, picturesInApp = false } = {}) {
+export function offlineSummary({ saved = 0, total = 0, saving = null, failed = 0, megabytes = 0, phoneFull = false } = {}) {
   if (saving) {
     const fill = saving.total > 0 ? saving.done / saving.total : 0
     return { line: `Saving ${saving.done} of ${saving.total} notes…`, fill, busy: true, complete: false }
@@ -127,16 +126,14 @@ export function offlineSummary({ saved = 0, total = 0, saving = null, failed = 0
   const have = Math.min(saved, total)
   if (failed > 0 && have < total) {
     return {
-      line: `${have} of ${total} notes saved. The rest did not save. Check your internet and tap to try again.`,
+      line: `${have} of ${total} notes saved. ${phoneFull ? PHONE_FULL : 'The rest did not save. Check your internet and tap to try again.'}`,
       fill: total > 0 ? have / total : 0, busy: false, complete: false,
     }
   }
   const size = megabytes > 0 ? ` · about ${megabytes} MB ${have > 0 ? 'left' : ''}`.trimEnd() : ''
   if (total > 0 && have >= total) {
     return {
-      line: picturesInApp
-        ? `${total === 1 ? '1 note' : `All ${total} notes`} saved. Some newer pictures still need internet.`
-        : `Available offline · all ${total} ${total === 1 ? 'note' : 'notes'}`,
+      line: `Available offline · all ${total} ${total === 1 ? 'note' : 'notes'}`,
       fill: 1, busy: false, complete: true,
     }
   }
@@ -156,7 +153,7 @@ const NOTE_KB = 15
 
 /** About how many megabytes saving these rows will use, or 0 when the rows do
  * not say how many pictures they have. Rounded up, never less than 1. The
- * Android app fetches only the words (`withPictures: false`). */
+ * Android app carries most pictures already (`withPictures: false`). */
 export function offlineMegabytes(rows, { withPictures = true } = {}) {
   const list = (Array.isArray(rows) ? rows : []).filter((r) => Number.isFinite(r?.pictures))
   if (list.length === 0) return 0

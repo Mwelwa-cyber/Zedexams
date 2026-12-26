@@ -17,7 +17,11 @@ import { readJson, writeJson } from '../../../shared/utils/safeStorage.js'
 
 export const REMINDER_PREFS_KEY = 'zs:tt:reminders'
 export const FIRED_KEY = 'zs:tt:fired'
-/** Fired on this window when the learner changes their timetable or reminders. */
+/**
+ * Fired on this window when the learner changes their timetable or reminders.
+ * Its detail is `{ uid, timetable }` as a save starts, `{ prefs: true }` for the
+ * reminder choices, or null: read the timetable again.
+ */
 export const TIMETABLE_CHANGE_EVENT = 'zs:timetable-change'
 
 export function normalizePrefs(raw) {
@@ -31,7 +35,7 @@ export function readReminderPrefs() {
 export function writeReminderPrefs(prefs) {
   const next = normalizePrefs(prefs)
   writeJson(REMINDER_PREFS_KEY, next)
-  announceTimetableChange()
+  announceTimetableChange({ prefs: true })
   return next
 }
 
@@ -51,7 +55,7 @@ export function markFired(dayKey, key) {
   return keys
 }
 
-export function announceTimetableChange() {
+export function announceTimetableChange(detail = null) {
   if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return
-  try { window.dispatchEvent(new CustomEvent(TIMETABLE_CHANGE_EVENT)) } catch { /* old browser */ }
+  try { window.dispatchEvent(new CustomEvent(TIMETABLE_CHANGE_EVENT, { detail })) } catch { /* old browser */ }
 }

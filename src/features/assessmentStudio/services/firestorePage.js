@@ -23,6 +23,7 @@
 import {
   collection, collectionGroup, query, orderBy, limit, startAfter, getDocs, documentId,
 } from 'firebase/firestore'
+import { seenOrThrow } from '../../../shared/utils/liveRead.js'
 import { overfetchLimit, splitOverfetch } from '../../../utils/pagination/cursors.js'
 
 /**
@@ -69,7 +70,8 @@ export function createFirestorePageFetcher(spec) {
     if (cursor) parts.push(startAfter(cursor))
     parts.push(limit(overfetchLimit(pageSize)))
 
-    const snap = await getDocs(query(colRef, ...parts))
+    // Offline with nothing kept is a failed page, never "you have none".
+    const snap = seenOrThrow(await getDocs(query(colRef, ...parts)))
     const docs = snap.docs
     const { items: pageDocs, hasNextPage } = splitOverfetch(docs, pageSize)
 

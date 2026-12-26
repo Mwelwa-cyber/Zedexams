@@ -15,7 +15,7 @@
  * Plain `node` assertion script (see CLAUDE.md "Two test suites").
  */
 
-import { chooseSliceBottom, planPdfPages } from '../src/utils/htmlToPdf.js'
+import { chooseSliceBottom, planPdfPages, planPdfRuns, readPageRule } from '../src/utils/htmlToPdf.js'
 
 let failures = 0
 function check(cond, msg) {
@@ -166,6 +166,30 @@ check(
   check(months.length === 2 && months[1].top === 950 && months[1].offset === 0, 'a section with its own space keeps its layout')
   const tight = planPdfPages({ ...base, canvasHeight: 1200, contentBottom: 1190, forced: [600], lines: [{ top: 10, bottom: 30 }, { top: 605, bottom: 640 }] })
   check(tight[1].offset === 45, 'a section with no space of its own is moved down to the margin')
+}
+
+// ── A document that leaves its margins to @page (the assessment paper) ──────
+{
+  const paper = readPageRule(`<style>
+    @page { size: A5 landscape; margin: 14mm 12mm 18mm;
+      @top-right { content: "Page " counter(page) " of " counter(pages); } }
+    @page :first { @top-right { content: none; } }
+    @page wide { margin: 1mm; }
+  </style>`)
+  check(paper.format === 'a5' && paper.orientation === 'landscape', 'the paper size and direction come from @page')
+  check(JSON.stringify(paper.margins) === '{"top":14,"right":12,"bottom":18,"left":12}', 'the margins come from @page')
+  check(paper.numbered && !paper.firstNumbered, 'pages are numbered, but not a cover page')
+  const plain = readPageRule('<style>@page{margin:12mm}</style>')
+  check(plain.format === 'a4' && plain.margins.left === 12 && !plain.numbered, 'a plain rule reads as A4 with one margin all round')
+}
+
+// ── A long document is drawn in parts a cheap phone can hold ────────────────
+{
+  const pages = Array.from({ length: 14 }, (_, i) => ({ top: i * 2200, bottom: (i + 1) * 2200 }))
+  const runs = planPdfRuns(pages)
+  check(runs.length === 3 && runs.every((r) => r.bottom - r.top <= 13500), 'fourteen pages are drawn in three parts')
+  check(runs.flatMap((r) => r.pages).length === 14 && runs.every((r, i) => !i || r.top === runs[i - 1].bottom), 'no page is lost or drawn twice')
+  check(planPdfRuns(pages.slice(0, 6)).length === 1, 'six pages are one picture, as before')
 }
 
 if (failures) {

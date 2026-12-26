@@ -4,16 +4,24 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { isPendingLearnerGrade } from '../../../config/curriculum'
 import { LEARNER_BENEFITS, LEARNER_PAPER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
-import { resolveSubscriptionStatus } from '../../../engines/payment-engine/subscriptionStatus'
-import { resolveNativePlanIds } from '../../../utils/playBillingCatalog'
+import { renewsByItself, resolveSubscriptionStatus, runningPlanNote } from '../../../engines/payment-engine/subscriptionStatus'
+import { playChargeEvery, resolveNativePlanIds } from '../../../utils/playBillingCatalog'
 import {
-  classifyPurchaseError,
   fetchPlayProducts,
   openPlaySubscriptionManagement,
   purchasePlayProduct,
-  restorePlayPurchases,
+  restorePlayPlan,
   verifyPlayPurchases,
 } from '../../../utils/playBilling'
+import {
+  LOAD_MESSAGES,
+  NOT_SURE_MESSAGE,
+  PENDING_MESSAGE,
+  classifyPurchaseError,
+  describePlayResult,
+} from '../../../utils/playBillingErrors'
+import { noteUnsettledPlayPurchase } from '../../../utils/playBillingRestore'
+import { NO_PLAN_FOUND, COULD_NOT_CHECK } from '../lib/restoreWords'
 import { getUpgradeQuote } from '../../../utils/lenco'
 import { capture } from '../../../utils/analytics'
 import { checkoutRefusalMessage } from '../lib/checkoutRefusal'
@@ -59,6 +67,9 @@ const PLAN_BORDER = {
   max_monthly: 'border-blue-500 soft-tint-blue',
   max_yearly: 'border-blue-500 soft-tint-blue',
 }
+// Prices and savings of the website ("Save ~17% vs paying monthly"). Google
+// Play has its own prices, so here they may not be true.
+const OUR_PRICE_CLAIM = /K\d|%|\bvs\b/
 const FALLBACK_BORDER = 'border-orange-400 soft-tint-orange'
 
 function formatExpiry(value) {
@@ -85,7 +96,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
     defaultPlanId && nativePlanIds.includes(defaultPlanId) ? defaultPlanId : null
   )
   const [notice, setNotice] = useState('')
-  const [error, setError] = useState(null) // { kind: 'load'|'purchase'|'verify'|'wrong_user'|'refused', message }
+  const [error, setError] = useState(null) // { kind: 'load'|'purchase'|'unsure'|'verify'|'refused', message }
 
   // The purchase we still owe the backend a verification for. Retry re-sends
   // THIS token — it never re-launches the purchase sheet.
@@ -103,7 +114,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
       const items = await fetchPlayProducts(nativePlanIds)
       if (!mountedRef.current) return
       if (!items.length) {
-        setError({ kind: 'load', message: 'Subscriptions are not available right now. Please try again shortly.' })
+        setError({ kind: 'load', message: LOAD_MESSAGES.prices })
         setPhase('error')
         return
       }
@@ -114,20 +125,25 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
           : items[0]?.planId || null
       ))
       setPhase('plans')
-    } catch {
+    } catch (err) {
       if (!mountedRef.current) return
-      setError({ kind: 'load', message: 'Could not load subscriptions from Google Play. Check your connection and try again.' })
+      setError({ kind: 'load', message: LOAD_MESSAGES[err?.playReason] || LOAD_MESSAGES.prices })
       setPhase('error')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nativePlanIds.join(',')])
 
+  // A plan that opens while the window is up (a restore in the background, a
+  // slow payment that finished) ends the selling: a second one is charged too.
+  const refused = error?.kind === 'refused'
   useEffect(() => {
     if (!alreadyActive) loadProducts()
+    else setPhase((p) => (p === 'loading' || p === 'plans' || (p === 'error' && !refused) ? 'managed' : p))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [alreadyActive, loadProducts])
 
   const busy = phase === 'purchasing' || phase === 'verifying' || phase === 'restoring'
-  const { dialogProps, leavePrompt } = useCheckoutDialog({
+  const { dialogProps, leavePrompt, requestClose } = useCheckoutDialog({
     label: copy.title,
     onClose,
     inProgress: phase === 'purchasing' || phase === 'verifying',
@@ -150,46 +166,20 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
         capture('play_purchase_succeeded', { planId: result.planId || selectedPlanId })
         return
       }
-      // wrong_user: token already granted to another account (replay guard).
-      // account_mismatch: the purchase was stamped with a different account's
-      // id (issue #1596 enforcement). Both mean "not this account" — same UX.
-      if (result.status === 'wrong_user' || result.status === 'account_mismatch') {
-        setError({
-          kind: 'wrong_user',
-          message: 'This purchase is linked to a different ZedExams account. Sign in with the account that made it, or contact support.',
-        })
+      const answer = describePlayResult(result)
+      // Asking again cannot change these, so they offer no retry.
+      if (answer.kind === 'other_account' || answer.kind === 'refused') {
+        setError({ kind: 'refused', message: answer.message })
         setPhase('error')
+        capture('play_purchase_refused', { planId: selectedPlanId, stage: 'verify', reason: answer.reason || result.status })
         return
       }
-      // consent_denied: the account's guardian has declined, so the server
-      // refused the grant. Google has already taken the money, but the
-      // purchase was left unacknowledged and is refunded automatically — say
-      // so, and do not offer a retry that can never succeed.
-      if (result.status === 'consent_denied') {
-        setError({
-          kind: 'refused',
-          message: `${result.message || 'This account cannot make purchases right now.'} If you were charged, Google Play refunds it automatically within 3 days.`,
-        })
-        setPhase('error')
-        capture('play_purchase_refused', { planId: selectedPlanId, stage: 'verify', reason: result.reason || '' })
-        return
-      }
-      // cross_rail_conflict: a plan bought on the website is still running, so
-      // the server did not add this one. Retrying cannot change that, and the
-      // server's message says what happens to the money.
-      if (result.status === 'cross_rail_conflict') {
-        setError({
-          kind: 'refused',
-          message: result.message || 'You already have a plan paid for on the ZedExams website. Please contact support about this payment.',
-        })
-        setPhase('error')
-        capture('play_purchase_refused', { planId: selectedPlanId, stage: 'verify', reason: result.reason || 'cross_rail_conflict' })
-        return
-      }
+      noteUnsettledPlayPurchase()
       setError({ kind: 'verify', message: '' })
       setPhase('error')
       capture('play_verify_failed', { planId: selectedPlanId, status: result.status || 'unknown' })
     } catch (err) {
+      noteUnsettledPlayPurchase()
       if (!mountedRef.current) return
       // failed-precondition = the server said OUR config is broken (bad SA
       // secret / Play Console linkage) — retrying can't succeed until an
@@ -217,8 +207,9 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
 
   async function handleBuy() {
     if (!selectedPlanId || busy) return
-    setNotice('')
     setError(null)
+    if (navigator.onLine === false) { setNotice(LOAD_MESSAGES.offline); return }
+    setNotice('')
     setPhase('purchasing')
     capture('play_purchase_initiated', { planId: selectedPlanId })
     // Ask the server BEFORE Google's sheet opens. Once the sheet is confirmed
@@ -243,57 +234,62 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
       purchaseRef.current = purchase
       await runVerify('purchase')
     } catch (err) {
-      if (!mountedRef.current) return
       const kind = classifyPurchaseError(err)
-      if (kind === 'not-completed') {
-        // Covers user-cancel AND already-owned (the plugin can't tell them
-        // apart) — hence the restore hint instead of an error screen.
+      if (kind === 'pending' || kind === 'unsure') noteUnsettledPlayPurchase()
+      if (!mountedRef.current) return
+      if (kind === 'cancelled') {
+        // The buyer closed Google's window. They know; no message.
         setPhase('plans')
-        setNotice('The purchase didn’t complete — you have not been charged. Already subscribed on this Google account? Tap "Restore purchases".')
         capture('play_purchase_cancelled', { planId: selectedPlanId })
+        return
+      }
+      capture('play_purchase_failed', { planId: selectedPlanId, kind, code: String(err?.code || '').slice(0, 80) })
+      if (kind === 'owned') {
+        await handleRestore()
       } else if (kind === 'pending') {
         setPhase('plans')
-        setNotice('Google Play is still processing your payment. Your access unlocks automatically once it completes — no need to buy again.')
+        setNotice(PENDING_MESSAGE)
+      } else if (kind === 'unsure') {
+        setError({ kind: 'unsure', message: NOT_SURE_MESSAGE })
+        setPhase('error')
       } else {
         setError({
           kind: 'purchase',
           message: kind === 'unavailable'
-            ? 'Google Play billing isn’t available on this device. Make sure the Play Store is installed and signed in.'
-            : 'The purchase could not be started. Please try again.',
+            ? LOAD_MESSAGES.no_play
+            : 'Google Play could not open this plan. Try again, or choose another plan.',
         })
         setPhase('error')
       }
     }
   }
 
+  // "Restore my plan", and "Check my payment" when we are not sure how a
+  // payment ended.
   async function handleRestore() {
     if (busy) return
+    const checkingPayment = error?.kind === 'unsure'
     setNotice('')
     setError(null)
     setPhase('restoring')
-    try {
-      const purchases = await restorePlayPurchases()
-      if (!mountedRef.current) return
-      if (!purchases.length) {
-        setPhase('plans')
-        setNotice('No previous purchases were found on this Google account.')
-        return
-      }
-      const data = await verifyPlayPurchases({ purchases, source: 'restore' })
-      if (!mountedRef.current) return
-      const active = (data?.results || []).find((r) => r.status === 'active')
-      if (active) {
-        purchaseRef.current = { productId: active.productId, expiryTime: active.expiryTime, planId: active.planId }
-        setPhase('success')
-        capture('play_restore_succeeded', { planId: active.planId })
-      } else {
-        setPhase('plans')
-        setNotice('No active subscription found to restore on this Google account.')
-      }
-    } catch {
-      if (!mountedRef.current) return
+    const answer = await restorePlayPlan()
+    if (!mountedRef.current) return
+    if (answer.kind === 'active') {
+      const { productId, expiryTime, planId } = answer.result
+      purchaseRef.current = { productId, expiryTime, planId }
+      setPhase('success')
+      capture('play_restore_succeeded', { planId })
+    } else if (answer.kind === 'other_account' || answer.kind === 'refused') {
+      setError({ kind: 'refused', message: answer.message })
+      setPhase('error')
+    } else if (answer.kind === 'failed' && checkingPayment) {
+      setError({ kind: 'unsure', message: `${answer.message || COULD_NOT_CHECK} Do not buy again yet.` })
+      setPhase('error')
+    } else {
       setPhase('plans')
-      setNotice('Could not restore purchases. Please try again.')
+      setNotice(answer.kind === 'none'
+        ? checkingPayment ? 'Google Play shows no payment for a plan on this Google account. You can try again.' : NO_PLAN_FOUND
+        : answer.message || COULD_NOT_CHECK)
     }
   }
 
@@ -301,6 +297,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
     if (!error) return
     if (error.kind === 'verify') runVerify('purchase')
     else if (error.kind === 'load') loadProducts()
+    else if (error.kind === 'unsure') handleRestore()
     else if (error.kind === 'purchase') { setError(null); setPhase('plans') }
     else onClose()
   }
@@ -319,7 +316,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
         <div className="ck-head bg-gradient-to-r from-yellow-400 to-orange-400 p-5 text-center relative shrink-0">
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Close upgrade dialog"
             style={{ position: 'absolute' }}
             className="absolute top-1.5 right-1.5 inline-flex h-11 w-11 items-center justify-center rounded-full text-white/80 hover:text-white p-0 bg-transparent shadow-none"
@@ -329,8 +326,10 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
           <div className="ck-emblem mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20 text-white">
             <Icon as={Sparkles} size="lg" strokeWidth={2.1} />
           </div>
-          <h2 className="text-2xl font-black text-white">{copy.title}</h2>
-          <p className="text-white/90 text-sm mt-1">{papersOnly ? 'Open every past paper quiz in full' : copy.subtitle}</p>
+          <h2 className="text-2xl font-black text-white">{phase === 'managed' ? 'Your plan' : copy.title}</h2>
+          {phase !== 'managed' && (
+            <p className="text-white/90 text-sm mt-1">{papersOnly ? 'Open every past paper quiz in full' : copy.subtitle}</p>
+          )}
         </div>
 
         <div className="p-5 overflow-y-auto flex-1">
@@ -344,15 +343,9 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
                 You&rsquo;re on {subStatus.planLabel}
               </h3>
               <p className="text-sm text-gray-600 mt-2">
-                {userProfile?.subscriptionProvider === 'google_play'
-                  // false only once the buyer cancelled in Play (null = Play
-                  // has not said, which keeps the default wording).
-                  ? userProfile?.googlePlayAutoRenewing === false
-                    ? `You cancelled this in Google Play, so it won’t renew${formatExpiry(subStatus.expiry) ? ` — you keep full access until ${formatExpiry(subStatus.expiry)}` : ''}.`
-                    : `Your subscription renews through Google Play${formatExpiry(subStatus.expiry) ? ` — current period ends ${formatExpiry(subStatus.expiry)}` : ''}.`
-                  : `Your current plan was purchased on zedexams.com and stays active${formatExpiry(subStatus.expiry) ? ` until ${formatExpiry(subStatus.expiry)}` : ''}. To change or renew it, visit zedexams.com in a browser.`}
+                {runningPlanNote(userProfile, formatExpiry(subStatus.expiry))}
               </p>
-              {userProfile?.subscriptionProvider === 'google_play' && (
+              {(userProfile?.subscriptionProvider === 'google_play' || renewsByItself(userProfile)) && (
                 <Button
                   variant="secondary"
                   size="lg"
@@ -360,7 +353,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
                   className="mt-5"
                   onClick={() => openPlaySubscriptionManagement(userProfile?.googlePlayProductId)}
                 >
-                  Manage Google Play Subscription
+                  Open Google Play subscriptions
                 </Button>
               )}
               <Button variant="primary" size="lg" fullWidth className="mt-3" onClick={onClose}>
@@ -373,7 +366,7 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
           {phase === 'loading' && (
             <div className="text-center py-8">
               <Icon as={Loader2} size="lg" className="mx-auto animate-spin text-[#B8860B]" />
-              <p className="text-sm text-gray-600 mt-3">Loading subscriptions from Google Play…</p>
+              <p className="text-sm text-gray-600 mt-3">Getting the prices from Google Play…</p>
             </div>
           )}
 
@@ -385,33 +378,25 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
                   {notice}
                 </div>
               )}
-              {portal !== 'teacher' && portal !== 'maxUpgrade' && (
-                <section className="mb-4" aria-label="What Premium adds">
-                  <p className="mb-2 text-sm font-black text-gray-900">Every plan opens</p>
-                  <BenefitChecklist items={papersOnly ? LEARNER_PAPER_BENEFITS : LEARNER_BENEFITS} />
-                </section>
-              )}
-              <div className="grid gap-3 mb-4">
+              <div className="grid grid-cols-1 gap-3 mb-4">
                 {products.map((product) => {
                   const item = PLANS[product.planId]
                   if (!item) return null
                   const active = selectedPlanId === product.planId
                   const activeBorder = PLAN_BORDER[product.planId] || FALLBACK_BORDER
-                  const features = (item.features || []).filter((f) => !/K\d/.test(f))
+                  const features = (item.features || []).filter((f) => !OUR_PRICE_CLAIM.test(f))
                   return (
                     <button
                       key={product.planId}
                       onClick={() => setSelectedPlanId(product.planId)}
                       className={`ck-plan w-full text-left p-4 rounded-2xl border-2 border-solid transition-all min-h-0 ${active ? 'is-on ' + activeBorder + ' ring-2 ring-offset-1 ring-current' : 'border-gray-200 hover:border-gray-300'}`}
                     >
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <span className="font-black text-gray-800 text-lg">{item.badge} {item.name}</span>
-                          <span className="ml-2 text-gray-500 text-sm">{item.tagline}</span>
-                        </div>
-                        <div className="text-right">
-                          <div className="font-black text-xl text-gray-800">{product.priceString}</div>
-                          <div className="text-xs text-gray-500">via Google Play</div>
+                      <span className="block font-black text-gray-800 text-lg">{item.badge} {item.name}</span>
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="min-w-0 pt-1 text-gray-500 text-sm">{OUR_PRICE_CLAIM.test(item.tagline) ? '' : item.tagline}</span>
+                        <div className="shrink-0 text-right">
+                          <div className="whitespace-nowrap font-black text-lg text-gray-800">{product.priceString}</div>
+                          <div className="text-sm text-gray-600">{playChargeEvery(product.planId)}</div>
                         </div>
                       </div>
                       {features.length > 0 && (
@@ -428,6 +413,12 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
                   )
                 })}
               </div>
+              {selectedProduct && (
+                <p className="mb-3 text-center text-base text-gray-700">
+                  <span className="whitespace-nowrap font-bold">{selectedProduct.priceString} {playChargeEvery(selectedPlanId)}.</span>{' '}
+                  Renews by itself. Cancel any time in Google Play.
+                </p>
+              )}
               <Button
                 variant="primary"
                 size="lg"
@@ -435,17 +426,21 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
                 disabled={!selectedProduct}
                 onClick={handleBuy}
               >
-                {selectedProduct
-                  ? `Subscribe with Google Play · ${selectedProduct.priceString}`
-                  : 'Select a Plan'}
+                {selectedProduct ? 'Subscribe with Google Play' : 'Choose a plan'}
               </Button>
               <button
                 type="button"
                 onClick={handleRestore}
                 className="ck-link mt-2 min-h-[44px] w-full text-center text-sm font-bold text-[#855F00] bg-transparent shadow-none"
               >
-                Restore purchases
+                Restore my plan
               </button>
+              {portal !== 'teacher' && portal !== 'maxUpgrade' && (
+                <section className="mt-3" aria-label="What Premium adds">
+                  <p className="mb-2 text-sm font-black text-gray-900">Every plan opens</p>
+                  <BenefitChecklist items={papersOnly ? LEARNER_PAPER_BENEFITS : LEARNER_BENEFITS} />
+                </section>
+              )}
             </>
           )}
 
@@ -476,14 +471,14 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
               <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600">
                 <Icon as={Check} size="lg" strokeWidth={2.6} />
               </div>
-              <h3 className="text-xl font-black text-gray-800">Subscription active 🎉</h3>
+              <h3 className="text-xl font-black text-gray-800">Your plan is open</h3>
               <p className="text-sm text-gray-600 mt-1">
-                {successPlan ? `Your ${successPlan.name} plan is active` : 'Your plan is active'}
-                {successExpiry ? ` — current period ends ${successExpiry}` : ''}.
-                A receipt is on its way to your email.
+                {successPlan ? `Your ${successPlan.name} plan is open` : 'Everything in your plan is open'}
+                {successExpiry ? ` until ${successExpiry}` : ''}.
+                Google Play emails you the receipt.
               </p>
               <Button variant="primary" size="lg" fullWidth className="mt-5" onClick={onClose}>
-                Start learning
+                Continue
               </Button>
             </div>
           )}
@@ -498,24 +493,28 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
                 {error?.kind === 'verify'
                   ? (error?.config ? 'Payment received — we’re on it' : 'Payment received — verification pending')
                   : error?.kind === 'refused'
-                    ? 'We can’t complete this purchase'
-                    : 'Something went wrong'}
+                    ? 'We can’t open this plan'
+                    : error?.kind === 'unsure'
+                      ? 'We are not sure about this payment'
+                      : error?.kind === 'load'
+                        ? 'We can’t show the plans'
+                        : 'Something went wrong'}
               </h3>
               <p className="text-sm text-gray-600 mt-1">
                 {error?.kind === 'verify'
                   ? (error?.config
                     ? 'Google Play confirmed your payment, but a problem on our side is stopping us from confirming it. Our team has been alerted automatically. You won’t be charged twice — your access unlocks on its own once this is fixed, and if we can’t confirm within 3 days Google refunds you automatically.'
-                    : 'Google Play confirmed your payment but we couldn’t verify it with our server. Tap retry — you won’t be charged again. It also completes automatically next time you open the app.')
+                    : 'Google Play confirmed your payment but we couldn’t verify it with our server. Tap “Check my payment”. You won’t be charged again. It also completes automatically next time you open the app.')
                   : (error?.message || 'Please try again.')}
               </p>
-              {error?.kind !== 'wrong_user' && error?.kind !== 'refused' && (
+              {error?.kind !== 'refused' && (
                 <Button variant="primary" size="lg" fullWidth className="mt-5" onClick={handleErrorAction}>
-                  {error?.kind === 'verify' ? 'Retry verification' : 'Try again'}
+                  {error?.kind === 'verify' || error?.kind === 'unsure' ? 'Check my payment' : 'Try again'}
                 </Button>
               )}
               <Button
-                variant={error?.kind === 'wrong_user' || error?.kind === 'refused' ? 'primary' : 'ghost'}
-                size={error?.kind === 'wrong_user' || error?.kind === 'refused' ? 'lg' : 'sm'}
+                variant={error?.kind === 'refused' ? 'primary' : 'ghost'}
+                size={error?.kind === 'refused' ? 'lg' : 'sm'}
                 fullWidth
                 className="mt-3"
                 onClick={onClose}
@@ -523,12 +522,6 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
                 Close
               </Button>
             </div>
-          )}
-
-          {phase !== 'managed' && (
-            <p className="text-center text-[11px] text-gray-400 mt-4">
-              Billed securely through Google Play · manage or cancel anytime in the Play Store
-            </p>
           )}
         </div>
       </div>

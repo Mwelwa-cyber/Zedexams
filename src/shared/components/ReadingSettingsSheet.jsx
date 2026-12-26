@@ -136,7 +136,7 @@ export default function ReadingSettingsSheet({ open, onClose, prefs, setPref, re
         role="dialog"
         aria-modal="true"
         aria-labelledby="reading-settings-title"
-        className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl motion-safe:animate-slide-up sm:max-h-[88vh] sm:rounded-3xl"
+        className="sheet-safe relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl motion-safe:animate-slide-up sm:max-h-[88vh] sm:rounded-3xl"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">

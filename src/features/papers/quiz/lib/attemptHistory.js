@@ -70,8 +70,8 @@ export function runningExam(rows, nowMs = Date.now()) {
     .filter((a) => a?.status === 'in_progress' && a.mode !== 'practice' && Number(a.expiresAtMs) > nowMs)
   const a = newestFirst(live, 1)[0]
   if (!a) return null
-  const answered = a.answers && typeof a.answers === 'object' ? Object.keys(a.answers).length : 0
-  return { id: a.id || null, expiresAtMs: Number(a.expiresAtMs), answered }
+  const answeredIds = a.answers && typeof a.answers === 'object' ? Object.keys(a.answers) : []
+  return { id: a.id || null, expiresAtMs: Number(a.expiresAtMs), answered: answeredIds.length, answeredIds }
 }
 
 /**

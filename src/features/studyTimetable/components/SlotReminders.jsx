@@ -29,9 +29,10 @@
  * and taken off the phone when ringing or reminders are switched off or the
  * learner signs out. While the phone rings, the card still shows here but the
  * page's own chime stays quiet, so the learner never hears two sounds. A tap
- * on the ringing reminder opens that subject (installed apps accept only a
- * plain path there, so it cannot name the topic). None of this runs on the
- * website: there is no phone plugin there.
+ * on the ringing reminder opens the slot's topic, else its subject, and counts
+ * as having seen it, so the card does not show too. The list names its owner,
+ * and a tap on another learner's reminder on a shared phone opens nothing.
+ * None of this runs on the website: there is no phone plugin there.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -45,6 +46,10 @@ import { loadStudyTimetable } from '../lib/studyTimetableService'
 import { loadSlotTopics, slotPath } from '../lib/slotTopics'
 import { TIMETABLE_CHANGE_EVENT, markFired, readFired, readReminderPrefs } from '../lib/reminderPrefs'
 import { phoneReminderList } from '../lib/phoneReminders'
+import { clearPhoneFocusAlarm } from '../../../services/notifications/phoneNotifications'
+import { patchStudyWidget } from '../../../utils/studyWidgetBridge'
+import { widgetSlots } from '../../../utils/studyWidgetPatch.js'
+import { tapIsFor } from '../../../shared/utils/appLink'
 import { clearPhoneReminders, onPhoneReminderTap, phoneRingAvailable, syncPhoneReminders } from '../lib/phoneRing'
 import '../slotReminders.css'
 
@@ -97,21 +102,32 @@ export default function SlotReminders() {
   // app was closed or the timetable read failed before they were set again.
   const settledOff = Boolean(authReady && !loading && !currentUser)
     || Boolean(currentUser && userProfile && !isLearner)
-  const [timetable, setTimetable] = useState(null)
-  const [topicSubjects, setTopicSubjects] = useState([])
+  // Kept with its owner: until the next learner's own timetable has been read,
+  // there is none, never the last learner's.
+  const [read, setRead] = useState(null) // { uid, timetable }
+  const timetable = active && read?.uid === uid ? read.timetable : null
+  const [prefsTurn, setPrefsTurn] = useState(0) // the reminder choices changed
+  const [topicSubjects, setTopicSubjects] = useState(null) // null until read, or known to fail
+  const tapped = useRef(null) // when the phone's own reminder was tapped
   const [card, setCard] = useState(null) // { text, slot, key }
   const cardTimer = useRef(null)
   const heldRef = useRef(null) // a card waiting for a quiz to end
 
   const load = useCallback(() => {
-    if (!active) { setTimetable(null); return }
-    loadStudyTimetable(uid).then(setTimetable).catch(() => {})
+    if (!active) { setRead(null); return }
+    loadStudyTimetable(uid).then((t) => setRead({ uid, timetable: t })).catch(() => {})
   }, [active, uid])
 
   useEffect(() => {
     load()
     if (!active || typeof window === 'undefined') return undefined
-    const onChange = () => load()
+    const onChange = ({ detail }) => {
+      if (detail?.prefs) setPrefsTurn((n) => n + 1)
+      // A save hands its timetable over: the learner may close the app before
+      // it could be read back on a slow network.
+      else if (detail?.uid === uid) setRead(detail)
+      else load()
+    }
     const onVisible = () => { if (document.visibilityState === 'visible') load() }
     window.addEventListener(TIMETABLE_CHANGE_EVENT, onChange)
     document.addEventListener('visibilitychange', onVisible)
@@ -119,16 +135,18 @@ export default function SlotReminders() {
       window.removeEventListener(TIMETABLE_CHANGE_EVENT, onChange)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [active, load])
+  }, [active, uid, load])
 
   useEffect(() => () => clearTimeout(cardTimer.current), [])
+  // Another account on this phone: nothing of the last one's stays.
+  useEffect(() => () => { setCard(null); heldRef.current = null; tapped.current = null }, [uid])
 
   // Only a slot with a topic needs the topic list, so nobody else reads it.
   const hasTopic = Boolean(active && timetable?.slots?.some((s) => s.topic))
   useEffect(() => {
     if (!hasTopic) return undefined
     let live = true
-    loadSlotTopics(grade).then((t) => { if (live) setTopicSubjects(t) }).catch(() => {})
+    loadSlotTopics(grade).then((t) => { if (live) setTopicSubjects(t) }).catch(() => { if (live) setTopicSubjects([]) })
     return () => { live = false }
   }, [hasTopic, grade])
 
@@ -136,21 +154,47 @@ export default function SlotReminders() {
   // timetable and the learner's choice. A no-op on the website.
   useEffect(() => {
     if (!phoneRingAvailable()) return
-    if (!active) { if (settledOff) clearPhoneReminders(); return }
+    if (!active) {
+      if (settledOff) clearPhoneReminders()
+      if (settledOff && !currentUser) clearPhoneFocusAlarm()
+      return
+    }
     if (!timetable) return
     const prefs = readReminderPrefs()
     if (!prefs.on || !prefs.ring) { clearPhoneReminders(); return }
+    if (hasTopic && !topicSubjects) return // sent once, with its topics
     const subjects = getGradeSubjects(grade)
     const labelOf = (id) => subjects.find((s) => s.id === id)?.label || id
-    syncPhoneReminders(phoneReminderList(timetable, labelOf))
-  }, [active, settledOff, timetable, grade])
+    const linkOf = (slot) => slotPath(slot, { topicSubjects: topicSubjects || [], subjectLabel: labelOf(slot.subject) })
+    syncPhoneReminders(phoneReminderList(timetable, labelOf, linkOf), uid)
+  }, [active, settledOff, currentUser, uid, timetable, prefsTurn, hasTopic, topicSubjects, grade])
 
-  // Android app: a tap on a ringing reminder opens that subject.
+  // Android app: the next reminder widget follows a changed timetable.
+  useEffect(() => {
+    if (!active || !timetable) return
+    const subjects = getGradeSubjects(grade)
+    const slots = widgetSlots(timetable, (id) => subjects.find((s) => s.id === id)?.label || id)
+    patchStudyWidget(uid, (last) => ({ ...last, slots }))
+  }, [active, uid, timetable, grade])
+
+  // Android app: a tap on a ringing reminder opens its topic or subject.
+  // `navigate` changes with every page, so the listener reads it from here.
   const navigate = useNavigate()
+  const navigateRef = useRef(navigate)
+  useEffect(() => { navigateRef.current = navigate })
   useEffect(() => {
     if (!active) return undefined
-    return onPhoneReminderTap((path) => navigate(path))
-  }, [active, navigate])
+    return onPhoneReminderTap(({ path, owner }) => {
+      if (!tapIsFor(owner, uid)) return
+      if (path !== '/focus') { // the Focus room's alarm comes this way too
+        const p = lusakaParts(new Date())
+        tapped.current = { dayKey: lusakaDayString(new Date()), minutes: p.hour * 60 + p.minute }
+        heldRef.current = null
+        setCard(null)
+      }
+      navigateRef.current(path)
+    })
+  }, [active, uid])
 
   useEffect(() => {
     if (!active || !timetable || timetable.slots.length === 0) return undefined
@@ -177,9 +221,11 @@ export default function SlotReminders() {
       const p = lusakaParts(now)
       const dayKey = lusakaDayString(now)
       const due = dueReminders(timetable, { day: p.weekday - 1, minutes: p.hour * 60 + p.minute, dayKey }, readFired(dayKey))
-      if (due.length === 0) return
-      const slot = due[0]
       for (const s of due) markFired(dayKey, reminderKey(dayKey, s))
+      // Already answered on the phone's own reminder: no card as well.
+      const answered = tapped.current?.dayKey === dayKey ? tapped.current.minutes : -1
+      const slot = due.find((s) => s.start > answered)
+      if (!slot) return
       const text = reminderText(slot, labelOf(slot.subject))
       const next = { text, slot, key: reminderKey(dayKey, slot) }
       if (busy && !hidden) { heldRef.current = { card: next, at: Date.now() }; return }
@@ -196,7 +242,7 @@ export default function SlotReminders() {
   if (!active || !card) return null
   // Opens the slot's topic when it has a note or a quiz, else its subject.
   const subjectLabel = getGradeSubjects(grade).find((s) => s.id === card.slot.subject)?.label
-  const to = slotPath(card.slot, { topicSubjects, subjectLabel })
+  const to = slotPath(card.slot, { topicSubjects: topicSubjects || [], subjectLabel })
   return (
     <div className="zs-rem" role="status" aria-live="polite">
       <span className="zs-rem-txt">{card.text}</span>

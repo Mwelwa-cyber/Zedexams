@@ -63,6 +63,14 @@ test('a visitor with no hint gets the home page while auth resolves (web)', () =
 })
 
 console.log('\nHome page chunk')
+test('the Android app shows its own welcome screen, and downloads nothing of the home page', () => {
+  assert(/if \(!currentUser\) return isNativePlatform\(\) \? <AppWelcome \/> : <Marketing \/>/.test(appCode),
+    'a signed-out person in the app must get <AppWelcome />, never <Marketing />')
+  assert(/const AppWelcome = lazy\(/.test(appCode), 'AppWelcome must stay out of the entry bundle')
+  const boot = readFileSync(join(ROOT, 'public', 'boot.js'), 'utf8')
+  assert(/!\(app && app\.isNativePlatform && app\.isNativePlatform\(\)\)\s*&& !document\.getElementById\('zed-hero-preload'\)/.test(boot),
+    'boot.js must not preload the home page photo in the app')
+})
 test('Marketing is preloadable and preloadHomePage is exported', () => {
   assert(/const Marketing = lazyWithPreload\(\s*\(\)\s*=>\s*import\(['"]\.\.\/features\/marketing\/pages\/Marketing['"]\)\s*\)/.test(appCode),
     'Marketing must be declared with lazyWithPreload so main.jsx can fetch it before the first render')

@@ -19,6 +19,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '../../firebase/config'
 import { getDocsPreferCache } from './fastRead.js'
+import { seenOrThrow } from '../../shared/utils/liveRead.js'
 import { deleteQuizWithQuestions } from '../../utils/deleteQuizWithQuestions.js'
 import { isAssessmentDeleted } from '../../utils/assessmentDeletion.js'
 import { coerceQuestion } from '../../editor/schema/question.js'
@@ -201,12 +202,12 @@ export async function getMyLessons(uid, limitCount = TEACHER_QUERY_LIMIT, { thro
 
 export async function getMyAssessments(uid, limitCount = TEACHER_QUERY_LIMIT) {
   try {
-    const snap = await getDocs(query(
+    const snap = seenOrThrow(await getDocs(query(
       collection(db, 'assessments'),
       where('createdBy', '==', uid),
       orderBy('createdAt', 'desc'),
       limit(limitCount),
-    ))
+    )))
     // Exclude any paper tombstoned this session — Firestore's offline cache
     // can briefly still return a just-deleted doc; the registry filter stops
     // it resurfacing in the studio's recent-papers list (and anywhere else

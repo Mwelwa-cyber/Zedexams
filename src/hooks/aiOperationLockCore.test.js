@@ -7,7 +7,7 @@
 
 import assert from 'node:assert/strict'
 import {
-  isTerminalServerRefusal,
+  isLostConnection, isTerminalServerRefusal,
   followProcessing,
   stableFingerprint,
   resolveIdempotencyKey,
@@ -87,6 +87,16 @@ ok('a refused key is dropped, however the studio wrapped the error',
 for (const code of ['functions/deadline-exceeded', 'functions/resource-exhausted', 'functions/unavailable', 'client-timeout', undefined]) {
   ok(`${code} keeps the key`, !isTerminalServerRefusal({response: {code}}))
 }
+
+// ── isLostConnection ─────────────────────────────────────────────────────
+ok('a bare SDK code word means no answer came back',
+    isLostConnection({code: 'functions/internal', message: 'internal'}) &&
+    isLostConnection({code: 'functions/internal', message: 'internal [500]'}) &&
+    isLostConnection({code: 'functions/deadline-exceeded', message: 'deadline-exceeded'}))
+ok('a sentence from the server, or any other refusal, is an answer',
+    !isLostConnection({code: 'functions/internal', message: 'The plan could not be read.'}) &&
+    !isLostConnection({code: 'functions/failed-precondition', message: 'failed-precondition'}) &&
+    !isLostConnection(new Error('x')))
 
 // ── followProcessing ─────────────────────────────────────────────────────
 {

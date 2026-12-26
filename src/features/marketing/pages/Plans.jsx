@@ -21,9 +21,11 @@ import { isPendingLearnerGrade } from '../../../config/curriculum'
 // numbers again (they did: 8 on the card, 2 in the table, 8 enforced).
 import { PLAN_LIMITS, DAILY_LIMITS, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
 import { LEARNER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
+import { resolveSubscriptionStatus, runningPlanNote } from '../../../engines/payment-engine/subscriptionStatus'
 import { LEARNER_TRIAL_DAYS } from '../../../services/entitlements/learnerTrial'
 import { isNativePlatform } from '../../../utils/runtime'
 import { clearSignupPlan, rememberSignupPlan } from '../../../utils/signupPlan'
+import usePlayPrices from '../lib/usePlayPrices'
 
 const UpgradeModal = lazy(() => import('../../subscription').then(m => ({ default: m.UpgradeModal })))
 
@@ -139,19 +141,24 @@ function Section({ children, className = '', innerRef, id }) {
   )
 }
 
-function Price({ planKey, billing, onDark, native }) {
+// Android: Google Play sets the price, so only Google's own words are printed.
+function PlayPrice({ playPrice }) {
+  if (!playPrice) return <div className="mb-1.5 text-base font-bold">See the price in Google Play</div>
+  return (
+    <div className="mb-1.5 flex flex-wrap items-baseline gap-x-1.5">
+      <span className="whitespace-nowrap font-display font-black text-3xl tracking-tight leading-none">{playPrice.price}</span>
+      <span className="text-sm">{playPrice.every}</span>
+    </div>
+  )
+}
+
+function Price({ planKey, billing, onDark, native, playPrice }) {
   const value = PLAN_PRICES[planKey][billing]
   const muted = onDark ? 'text-white/70' : 'theme-text-muted'
-  // Android: ZMW web prices stay off-screen — Google Play's purchase sheet
-  // shows the authoritative localized price for the paid tiers.
   if (native) {
-    return (
-      <div className="flex items-baseline gap-1.5 mb-1.5">
-        <span className="font-display font-black text-3xl tracking-tight leading-none">
-          {value > 0 ? 'Via Google Play' : 'Free'}
-        </span>
-      </div>
-    )
+    return value > 0
+      ? <PlayPrice playPrice={playPrice} />
+      : <div className="mb-1.5 font-display font-black text-3xl tracking-tight leading-none">Free</div>
   }
   return (
     <div className="flex items-baseline gap-1.5 mb-1.5">
@@ -212,9 +219,9 @@ function GroupRow({ children }) {
 // A studio is on the Free plan only when the catalogue gives it an allowance.
 const freeStudio = (tool) => (PLAN_LIMITS.free[tool] > 0 ? true : null)
 
-function PlanCard({ plan, billing, popular = false, onCta, native }) {
-  // Native: the "Or K590 / year" style notes carry ZMW literals.
-  const note = native ? String(plan.note || '').replace(/Or K[\d,]+ \/ year/, 'Yearly plan available') : plan.note
+function PlanCard({ plan, billing, popular = false, onCta, native, playPrice }) {
+  // Native: the "Or K590 / year, two months free" notes are about our prices.
+  const note = native && plan.key !== 'free' ? 'You can also pay by the year.' : plan.note
   return (
     <Card
       variant={popular ? 'hero' : 'elevated'}
@@ -234,9 +241,9 @@ function PlanCard({ plan, billing, popular = false, onCta, native }) {
       >{plan.mascot}</div>
       <div className="font-display font-black text-2xl mt-4">{plan.name}</div>
       <div className={`text-sm mt-1 mb-5 ${popular ? 'text-white/70' : 'theme-text-muted'}`}>{plan.meta}</div>
-      <Price planKey={plan.key} billing={billing} onDark={popular} native={native} />
+      <Price planKey={plan.key} billing={billing} onDark={popular} native={native} playPrice={playPrice} />
       <div className={`text-xs mb-6 min-h-[18px] ${popular ? 'text-white/70' : 'theme-text-muted'}`}>{note}</div>
-      <Button
+      {onCta && <Button
         variant={popular ? 'primary' : 'secondary'}
         size="lg"
         fullWidth
@@ -244,7 +251,7 @@ function PlanCard({ plan, billing, popular = false, onCta, native }) {
         className={popular ? '!bg-[color:var(--hero-cta-bg)] !text-[color:var(--hero-cta-text)] hover:!bg-[color:var(--hero-cta-bg)]' : ''}
       >
         {plan.cta}
-      </Button>
+      </Button>}
       <div
         className={`mt-6 pt-6 border-t border-dashed flex flex-col gap-3 ${
           popular ? 'border-white/20' : 'theme-border'
@@ -311,7 +318,7 @@ const LEARNER_RUNGS = [
   { ladderId: 'month', mascot: '\u2b50', meta: 'For keeping the habit', popular: true },
 ]
 
-function LearnerPlanCard({ rung, onCta, native, forLearnersOnly }) {
+function LearnerPlanCard({ rung, onCta, native, playPrice, forLearnersOnly }) {
   const plan = getPlan(rung.ladderId)
   // A rung the ladder no longer offers renders nothing rather than a card with
   // a blank price — the ladder is allowed to change without this page breaking.
@@ -337,12 +344,9 @@ function LearnerPlanCard({ rung, onCta, native, forLearnersOnly }) {
       <div className={`text-sm mt-1 mb-5 ${rung.popular ? 'text-white/70' : 'theme-text-muted'}`}>{rung.meta}</div>
       {/* Android: the ZMW figure stays off-screen for the same reason it does
           on the teacher cards — the learner rungs are real Play products
-          (learner_premium_weekly / _monthly), so Play's sheet shows the
-          authoritative localized price. */}
+          (learner_premium_weekly / _monthly), so Google Play's price is shown. */}
       {native ? (
-        <div className="flex items-baseline gap-1.5 mb-1.5">
-          <span className="font-display font-black text-3xl tracking-tight leading-none">Via Google Play</span>
-        </div>
+        <PlayPrice playPrice={playPrice} />
       ) : (
         <div className="flex items-baseline gap-1.5 mb-1.5">
           <span className={`text-base font-bold ${rung.popular ? 'text-white/70' : 'theme-text-muted'}`}>K</span>
@@ -357,7 +361,7 @@ function LearnerPlanCard({ rung, onCta, native, forLearnersOnly }) {
         <p className={`text-sm font-bold ${rung.popular ? 'text-white/85' : 'theme-text-muted'}`}>
           Learners buy this from their own account.
         </p>
-      ) : <Button
+      ) : onCta && <Button
         variant={rung.popular ? 'primary' : 'secondary'}
         size="lg"
         fullWidth
@@ -389,6 +393,14 @@ export default function Plans() {
   const native = isNativePlatform()
 
   const learnerRungs = LEARNER_RUNGS.filter((rung) => !(native && getPlan(rung.ladderId)?.webOnly))
+
+  // In the app a running plan cannot be changed for another: Google Play would
+  // charge both. So the page says what they have and offers no button to buy.
+  const plan = resolveSubscriptionStatus(userProfile)
+  const running = native && currentUser && plan.isPro && plan.planType !== 'admin' ? plan : null
+  const runningUntil = running?.expiry?.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  const cta = (fn) => (running ? null : fn)
+  const playBilling = billing === 'annual' ? 'yearly' : 'monthly'
 
   function handleFreeCta() {
     if (!currentUser) clearSignupPlan() // they looked at a paid plan, then chose free
@@ -447,6 +459,11 @@ export default function Plans() {
   const closedGrade = !showTeacherPlans && isPendingLearnerGrade(userProfile?.grade)
     ? Number(userProfile.grade)
     : null
+
+  const playPrices = usePlayPrices([
+    ...(showTeacherPlans ? ['pro_monthly', 'pro_yearly', 'max_monthly', 'max_yearly'] : []),
+    ...(closedGrade ? [] : ['weekly', 'monthly']),
+  ])
 
   const learnerFaq = native ? LEARNER_FAQ_NATIVE : LEARNER_FAQ
   const teacherFaq = native ? FAQ_NATIVE : FAQ
@@ -511,6 +528,15 @@ export default function Plans() {
           </Card>
         </Section>
 
+        {running && (
+          <Section className="pb-8">
+            <Card variant="flat" size="md">
+              <h2 className="font-display text-xl font-black">Your plan: {running.planLabel}</h2>
+              <p className="mt-1 text-base theme-text-muted">{runningPlanNote(userProfile, runningUntil)}</p>
+            </Card>
+          </Section>
+        )}
+
         {/* Billing toggle: teacher tiers only, so only where they are shown */}
         {showTeacherPlans && <Section innerRef={teacherRef} className="flex justify-center pb-8 scroll-mt-24">
           <div className="inline-flex flex-wrap justify-center gap-1 rounded-[28px] theme-card border theme-border p-1.5 shadow-elev-sm" role="group" aria-label="Billing period">
@@ -531,11 +557,12 @@ export default function Plans() {
               }`}
             >
               Annual
-              <span
+              {/* Our own saving; Google Play's prices are its own. */}
+              {!native && <span
                 className={`text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded font-black ${
                   billing === 'annual' ? 'bg-white/20 text-white' : 'bg-[color:var(--accent-bg)] theme-accent-text'
                 }`}
-              >Save 17%</span>
+              >Save 17%</span>}
             </button>
           </div>
         </Section>}
@@ -550,8 +577,9 @@ export default function Plans() {
                   plan={plan}
                   billing={billing}
                   popular={plan.popular}
-                  onCta={ctaFor(plan.key)}
+                  onCta={cta(ctaFor(plan.key))}
                   native={native}
+                  playPrice={playPrices[`${plan.key}_${playBilling}`]}
                 />
               ))}
             </div>
@@ -585,8 +613,9 @@ export default function Plans() {
               <LearnerPlanCard
                 key={rung.ladderId}
                 rung={rung}
-                onCta={() => handleLearnerCta(rung)}
+                onCta={cta(() => handleLearnerCta(rung))}
                 native={native}
+                playPrice={playPrices[getPlan(rung.ladderId)?.checkoutPlanId]}
                 forLearnersOnly={!!currentUser && isTeacher}
               />
             ))}

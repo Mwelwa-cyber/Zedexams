@@ -107,7 +107,11 @@ export async function downloadForOffline({ type, id, version = null, fetcher }) 
   if (data == null) throw new Error('Nothing to save for offline')
   const base = cached?.entry || newEntry({ type, id, version, size: approxSize(data) })
   const stored = await putContent({ ...base, pinned: true, version: version == null ? base.version : String(version) }, data)
-  if (stored?.ok === false) throw new Error(`Could not save for offline: ${stored.reason || 'write failed'}`)
+  if (stored?.ok === false) {
+    const err = new Error(`Could not save for offline: ${stored.reason || 'write failed'}`)
+    if (stored.full) err.name = 'QuotaExceededError'
+    throw err
+  }
   return data
 }
 

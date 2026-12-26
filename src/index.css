@@ -16,6 +16,40 @@ body {
 }
 
 .safe-top { padding-top: env(safe-area-inset-top, 0); }
+
+/* The app-wide strips above every page (maintenance, announcements, an app
+ * update, the teacher plan). In the Android app the first one's colour goes up
+ * behind the clock and its words start below it. The page underneath leaves
+ * the same room at its own top, so the box is pulled over that room: no empty
+ * gap, and a bar that sticks to the top still clears the clock once the strip
+ * has scrolled away. Where the workspace header is fixed above the strips (the
+ * teacher and admin phone header) the room is already taken.
+ * All of it is 0 on the website. */
+.app-notices { position: relative; z-index: 46; --notice-top: env(safe-area-inset-top, 0px); }
+html[data-teacher-mobile-header] .app-notices { --notice-top: 0px; }
+.app-notices:not(:empty) { margin-bottom: calc(-1 * var(--notice-top)); }
+.app-notices > :first-child { border-top: var(--notice-top) solid transparent; }
+
+/* Toasts stand on the bottom menu while one is on screen (the learner bar or
+ * the teacher dock), and above the phone's own buttons in the Android app. */
+.pointer-events-none.zx-toaster { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 999px) {
+  .pointer-events-none.zx-toaster {
+    padding-bottom: calc(16px + var(--teacher-dock-h, var(--lhx-bar-h, 0px)) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* One offline line at a time: see OfflineIndicator. */
+html[data-own-offline-note] .zx-offline-note { display: none; }
+
+/* A window that sits on the bottom edge of a phone: room under its last
+ * button for the phone's own buttons (Android app). It is a strip after the
+ * content, so the window keeps its own padding. From 640px these windows are
+ * centred. Put it on the scrolling panel, or on the last row of a panel that
+ * does not scroll. 0 on the website. */
+@media (max-width: 639px) {
+  .sheet-safe::after { content: ''; display: block; flex-shrink: 0; height: env(safe-area-inset-bottom, 0px); }
+}
 /* .safe-area-bottom is defined further down (existing helper). */
 
 /* ── Theme CSS custom properties ──────────────────────────── */

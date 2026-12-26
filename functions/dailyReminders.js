@@ -23,7 +23,7 @@ const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {getMessaging} = require("firebase-admin/messaging");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {isPrunableToken, pruneDeadTokensByUid} = require("./notifications/sendPushToUser");
-const {shouldSendPush} = require("./notifications/notificationPrefsCore");
+const {DAILY_STREAK_PUSH, buildFcmPayload, shouldSendPush} = require("./notifications/notificationPrefsCore");
 
 const REMINDER_OPTS = {
   maxInstances: 1,
@@ -118,32 +118,7 @@ const dailyStreakReminders = onSchedule(REMINDER_OPTS, async () => {
     const slice = pairs.slice(i, i + BATCH);
     const message = {
       tokens: slice.map((p) => p.token),
-      notification: {
-        title: "Pako misses you 👋",
-        body: "Take today's quiz to keep your streak alive!",
-      },
-      webpush: {
-        fcmOptions: {
-          // Open the dashboard when the learner taps the notification.
-          link: "https://zedexams.com/dashboard",
-        },
-        notification: {
-          icon: "/zedexams-logo.png?v=4",
-          badge: "/zedexams-logo.png?v=4",
-          // Collapse onto the previous streak nudge instead of stacking a fresh
-          // one every day — un-collapsed piles read as spam to Chrome. Matches
-          // buildFcmPayload()'s tag scheme for the type "daily_streak".
-          tag: "zedexams-daily_streak",
-        },
-      },
-      android: {
-        priority: "high",
-        collapseKey: "zedexams-daily_streak",
-      },
-      data: {
-        link: "https://zedexams.com/dashboard",
-        tag: "zedexams-daily_streak",
-      },
+      ...buildFcmPayload(DAILY_STREAK_PUSH),
     };
 
     let response;

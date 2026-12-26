@@ -23,6 +23,7 @@ vi.mock('../../../utils/runtime', () => ({ isNativePlatform: () => mockNative })
 
 import { interruptionBudget } from '../../../services/entitlements'
 import { OWN_CADENCE_SURFACES } from '../../../services/entitlements/interruptionBudget'
+import { popupIsWaiting } from '../../../shared/utils/popupsWaiting'
 import PlanEndingPopup, { SURFACE } from './PlanEndingPopup'
 import { SHOWN_KEY, STEP, TRIAL_ENDED_DAYS, calendarDaysBetween, planEndingCopy, resolvePlanEnding } from '../lib/planEndingReminder'
 
@@ -103,6 +104,22 @@ describe('an ended learner plan — the pop-up in place of the top strips (2026-
   it('a Day pass is told it has ended too, though never warned ahead', () => {
     expect(resolvePlanEnding(learner({ subscriptionPlan: 'day_pass', subscriptionExpiry: at(-1) }), { now: NOW }).step).toBe(STEP.ENDED)
     expect(resolvePlanEnding(learner({ subscriptionPlan: 'day_pass', subscriptionExpiry: at(0) }), { now: NOW })).toBeNull()
+  })
+
+  it('says it is next while it is due, so Home asks nothing first', async () => {
+    mockProfile = learner({ subscriptionExpiry: new Date(Date.now() - 2 * DAY) })
+    interruptionBudget.__reset({ appOpenAt: Date.now() }) // the first ten seconds
+    const first = renderAt()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(popupIsWaiting()).toBe(true)
+    first.unmount()
+    expect(popupIsWaiting()).toBe(false)
+    interruptionBudget.__reset({ appOpenAt: Date.now() - 60_000 })
+    settleBudget()
+    renderAt()
+    expect(popupIsWaiting()).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Not now' }))
+    expect(popupIsWaiting()).toBe(false)
   })
 
   it('not for a child whose guardian pays', () => {

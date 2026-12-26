@@ -39279,6 +39279,58 @@
           ]
         },
         {
+          "id": "cl3t",
+          "type": "table",
+          "headers": [
+            "You want to",
+            "Press this key"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "divide",
+                "/"
+              ]
+            },
+            {
+              "cells": [
+                "multiply",
+                "*"
+              ]
+            },
+            {
+              "cells": [
+                "clear only the last number",
+                "CE"
+              ]
+            },
+            {
+              "cells": [
+                "show the number in memory",
+                "MR"
+              ]
+            },
+            {
+              "cells": [
+                "work out a percentage",
+                "%"
+              ]
+            },
+            {
+              "cells": [
+                "empty the memory",
+                "MC"
+              ]
+            },
+            {
+              "cells": [
+                "change 5 into −5",
+                "±"
+              ]
+            }
+          ]
+        },
+        {
           "id": "cl3",
           "type": "calclab",
           "mode": "keys",
@@ -39324,7 +39376,9 @@
               "yes": "✓ Correct! ± changes positive to negative."
             }
           ],
-          "replaces": []
+          "replaces": [
+            "cl3t"
+          ]
         },
         {
           "id": "h9",
@@ -41014,7 +41068,7 @@
         {
           "id": "ti1",
           "type": "tryit",
-          "q": "Use the calculator above. What is 87 + 23 + 44 + 61 + 93?",
+          "q": "Use a calculator. What is 87 + 23 + 44 + 61 + 93?",
           "number": {
             "value": 308,
             "unit": ""
@@ -41538,6 +41592,31 @@
           "text": "Type 2 + 3 * 4 = on the **standard** calculator. It shows **20**. It does each step as soon as you press the next sign: 2 + 3 = 5, then 5 × 4 = 20. In mathematics we multiply first, so the right answer is 2 + 12 = **14**. The **scientific** calculator shows 14."
         },
         {
+          "id": "cl5t",
+          "type": "table",
+          "headers": [
+            "You press",
+            "Standard shows",
+            "Scientific shows"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "2 + 3 * 4 =",
+                "20",
+                "14"
+              ]
+            },
+            {
+              "cells": [
+                "3 * 4 + 2 =",
+                "14",
+                "14"
+              ]
+            }
+          ]
+        },
+        {
           "id": "cl5",
           "type": "calclab",
           "mode": "use",
@@ -41582,7 +41661,9 @@
               "yes": "✓ Now it shows 14. The scientific calculator multiplies first."
             }
           ],
-          "replaces": []
+          "replaces": [
+            "cl5t"
+          ]
         },
         {
           "id": "h10",
@@ -41593,7 +41674,7 @@
         {
           "id": "p11",
           "type": "paragraph",
-          "text": "Work these out on the calculator below. Then tap each card to check."
+          "text": "Work these out on a calculator. Then tap each card to check."
         },
         {
           "id": "tb2",
@@ -41640,6 +41721,28 @@
           ]
         },
         {
+          "id": "cl6f",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Take a calculator",
+              "note": "a pocket one, or the one on a phone or a computer"
+            },
+            {
+              "text": "Press the first number, the sign, then the next number",
+              "note": "7 7 5, then ÷, then 2 5"
+            },
+            {
+              "text": "Press =",
+              "note": "it shows 31, so 775 ÷ 25 = 31"
+            },
+            {
+              "text": "Check your other answers",
+              "note": "tap the cards below"
+            }
+          ]
+        },
+        {
           "id": "cl6",
           "type": "calclab",
           "mode": "use",
@@ -41648,7 +41751,9 @@
           "title": "Your calculator",
           "lead": "Use it for any sum you like.",
           "end": "",
-          "replaces": []
+          "replaces": [
+            "cl6f"
+          ]
         },
         {
           "id": "qc1",
@@ -42295,6 +42400,45 @@
           "correctNote": "✓ Correct! The small 3 in front of the root sign means cube root."
         },
         {
+          "id": "cl3t",
+          "type": "table",
+          "headers": [
+            "You want",
+            "Press",
+            "Answer"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "9 × 9",
+                "9, then **x²**",
+                "81"
+              ]
+            },
+            {
+              "cells": [
+                "the number that gives 81 when it is multiplied by itself",
+                "8 1, then **√**",
+                "9"
+              ]
+            },
+            {
+              "cells": [
+                "6 × 6 × 6",
+                "6, then **x³**",
+                "216"
+              ]
+            },
+            {
+              "cells": [
+                "the side of a cube made from 216 small cubes",
+                "2 1 6, then **³√x**",
+                "6"
+              ]
+            }
+          ]
+        },
+        {
           "id": "cl3",
           "type": "calclab",
           "mode": "keys",
@@ -42325,7 +42469,9 @@
               "yes": "✓ Correct! The cube root of 216 is 6."
             }
           ],
-          "replaces": []
+          "replaces": [
+            "cl3t"
+          ]
         },
         {
           "id": "h6",
@@ -42402,6 +42548,24 @@
           ]
         },
         {
+          "id": "cl4f",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Two classes have 32 and 29 learners. Each learner gets 4 books.",
+              "note": "the sum is (32 + 29) × 4"
+            },
+            {
+              "text": "Press ( 3 2 + 2 9 )",
+              "note": "it shows 61 learners"
+            },
+            {
+              "text": "Press * 4 =",
+              "note": "it shows 244 books"
+            }
+          ]
+        },
+        {
           "id": "cl4",
           "type": "calclab",
           "mode": "use",
@@ -42430,7 +42594,9 @@
               "yes": "✓ Correct! 61 learners × 4 books = 244 books."
             }
           ],
-          "replaces": []
+          "replaces": [
+            "cl4f"
+          ]
         },
         {
           "id": "h8",
@@ -45244,6 +45410,13 @@
           "size": "small"
         },
         {
+          "id": "vl2i",
+          "type": "image",
+          "url": "/notes/g7-tech-1-2-box-turned.webp",
+          "caption": "The same box from another side. Now arrow F points at the right-hand face, so that face is the front.",
+          "size": "small"
+        },
+        {
           "id": "vl2",
           "type": "viewslab",
           "mode": "faces",
@@ -45263,7 +45436,9 @@
               "yes": "✓ Correct! Arrow **E** points at the left-hand face."
             }
           ],
-          "replaces": []
+          "replaces": [
+            "vl2i"
+          ]
         },
         {
           "id": "mk2",
@@ -45473,6 +45648,13 @@
           "text": "A box shows one face in each view. Other solids have steps, so you may see **two or more faces** in one view."
         },
         {
+          "id": "vl3i",
+          "type": "image",
+          "url": "/notes/g7-tech-1-2-l-faces.webp",
+          "caption": "The L-shaped block. From F you see one face. From E you see two, and from P you see two.",
+          "size": "small"
+        },
+        {
           "id": "vl3",
           "type": "viewslab",
           "mode": "faces",
@@ -45499,7 +45681,9 @@
               "every": true
             }
           ],
-          "replaces": []
+          "replaces": [
+            "vl3i"
+          ]
         },
         {
           "id": "img6",
@@ -46013,6 +46197,37 @@
           "correct": "The front is where arrow **F** points. If there is no arrow and you must draw the views, start with the face that shows the most about the shape."
         },
         {
+          "id": "vl2i",
+          "type": "image",
+          "url": "/notes/g7-tech-1-3-spot-steps.webp",
+          "caption": "The steps, and four drawings: A, B, C and D",
+          "size": "small"
+        },
+        {
+          "id": "vl2p",
+          "type": "practice",
+          "q": "Look at the steps from arrow **F**. Which drawing is the front view?",
+          "options": [
+            {
+              "text": "A",
+              "correct": false
+            },
+            {
+              "text": "B",
+              "correct": true
+            },
+            {
+              "text": "C",
+              "correct": false
+            },
+            {
+              "text": "D",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! From the front you see three steps, one above the other."
+        },
+        {
           "id": "vl2",
           "type": "viewslab",
           "mode": "spot",
@@ -46047,7 +46262,10 @@
             }
           ],
           "correctNote": "✓ Correct! From the front you see three steps, one above the other.",
-          "replaces": []
+          "replaces": [
+            "vl2i",
+            "vl2p"
+          ]
         },
         {
           "id": "h3",
@@ -46093,6 +46311,37 @@
           "correctNote": "✓ Correct! Three lines make four parts: arm, upright, arm, upright."
         },
         {
+          "id": "vl3i",
+          "type": "image",
+          "url": "/notes/g7-tech-1-3-spot-l.webp",
+          "caption": "The L-shaped block, and four drawings: A, B, C and D",
+          "size": "small"
+        },
+        {
+          "id": "vl3p",
+          "type": "practice",
+          "q": "Look at the L-shaped block from arrow **E**. Which drawing is the end view?",
+          "options": [
+            {
+              "text": "A",
+              "correct": false
+            },
+            {
+              "text": "B",
+              "correct": false
+            },
+            {
+              "text": "C",
+              "correct": true
+            },
+            {
+              "text": "D",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A rectangle with one level line, where the block steps back."
+        },
+        {
           "id": "vl3",
           "type": "viewslab",
           "mode": "spot",
@@ -46127,7 +46376,10 @@
             }
           ],
           "correctNote": "✓ Correct! A rectangle with one level line, where the block steps back.",
-          "replaces": []
+          "replaces": [
+            "vl3i",
+            "vl3p"
+          ]
         },
         {
           "id": "h4",
@@ -46737,6 +46989,13 @@
           ]
         },
         {
+          "id": "vl2i",
+          "type": "image",
+          "url": "/notes/g7-tech-1-4-steps-lines.webp",
+          "caption": "The steps in third angle. Follow one line from the plan to the 45° line, then down to the end view.",
+          "size": "small"
+        },
+        {
           "id": "vl2",
           "type": "viewslab",
           "mode": "angle",
@@ -46744,7 +47003,9 @@
           "title": "Find the lines that join the views",
           "lead": "Tap **Show projection lines**. Follow one line from the plan to the 45° line and on to the end view.",
           "angle": "third",
-          "replaces": []
+          "replaces": [
+            "vl2i"
+          ]
         },
         {
           "id": "mk1",
@@ -47289,7 +47550,7 @@
         {
           "id": "p2",
           "type": "paragraph",
-          "text": "Our solid is the L-shaped block. It is 60 mm long, 30 mm wide and 40 mm high. Draw each step on paper before you tap Next."
+          "text": "Our solid is the L-shaped block. It is 60 mm long, 30 mm wide and 40 mm high. Draw each step on paper before you go on."
         },
         {
           "id": "img1",
@@ -47454,6 +47715,37 @@
           "correct": "It starts exactly at the **corner** of the front view that is nearest to the empty space."
         },
         {
+          "id": "vl3i",
+          "type": "image",
+          "url": "/notes/g7-tech-1-5-spot-f.webp",
+          "caption": "The F-shaped block, and four drawings: A, B, C and D",
+          "size": "small"
+        },
+        {
+          "id": "vl3p",
+          "type": "practice",
+          "q": "Look at the F-shaped block from arrow **E**. Which end view gets full marks?",
+          "options": [
+            {
+              "text": "A",
+              "correct": false
+            },
+            {
+              "text": "B",
+              "correct": false
+            },
+            {
+              "text": "C",
+              "correct": true
+            },
+            {
+              "text": "D",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A narrow rectangle with three lines across it. Many learners forget these lines."
+        },
+        {
           "id": "vl3",
           "type": "viewslab",
           "mode": "spot",
@@ -47488,7 +47780,10 @@
             }
           ],
           "correctNote": "✓ Correct! A narrow rectangle with three lines across it. Many learners forget these lines.",
-          "replaces": []
+          "replaces": [
+            "vl3i",
+            "vl3p"
+          ]
         },
         {
           "id": "h5",
@@ -47499,7 +47794,7 @@
         {
           "id": "p4",
           "type": "paragraph",
-          "text": "Draw each solid on paper first. Then open the answer and mark your own work. Be honest!"
+          "text": "Draw each solid on paper first. Then look at the answer and mark your own work. Be honest!"
         },
         {
           "id": "img3",
@@ -47507,6 +47802,13 @@
           "url": "/notes/g7-tech-1-5-practice.png",
           "caption": "Two solids to draw: A, the F-shaped block, and B, the steps",
           "size": "small"
+        },
+        {
+          "id": "vl4q",
+          "type": "quickcheck",
+          "level": "Practice",
+          "q": "**A. The F-shaped block.** Draw it in **third angle**. The gap between the two arms is 12 mm, and it is 14 mm from the lower arm to the ground.",
+          "a": "Check the end view: it has **three** lines across it. Check the plan: one **dashed** line, because the upright part is hidden under the top arm."
         },
         {
           "id": "vl4",
@@ -47519,8 +47821,17 @@
           "ask": "Draw it in **third angle**. The gap between the two arms is 12 mm, and it is 14 mm from the lower arm to the ground.",
           "correctNote": "Check the end view: it has **three** lines across it. Check the plan: one **dashed** line, because the upright part is hidden under the top arm.",
           "replaces": [
-            "img3"
+            "img3",
+            "vl4q",
+            "vl4i"
           ]
+        },
+        {
+          "id": "vl5q",
+          "type": "quickcheck",
+          "level": "Practice",
+          "q": "**B. The steps.** Draw it in **first angle**. Each step is 15 mm high and 20 mm deep.",
+          "a": "The front view has two level lines inside it. So does the plan. Only the end view shows the zigzag."
         },
         {
           "id": "vl5",
@@ -47532,7 +47843,24 @@
           "angle": "first",
           "ask": "Draw it in **first angle**. Each step is 15 mm high and 20 mm deep.",
           "correctNote": "The front view has two level lines inside it. So does the plan. Only the end view shows the zigzag.",
-          "replaces": []
+          "replaces": [
+            "vl5q",
+            "vl5i"
+          ]
+        },
+        {
+          "id": "vl6i",
+          "type": "image",
+          "url": "/notes/g7-tech-1-5-slope.webp",
+          "caption": "C. A challenge: a block with a sloping cut under it and a round hole",
+          "size": "small"
+        },
+        {
+          "id": "vl6q",
+          "type": "quickcheck",
+          "level": "Practice",
+          "q": "**C. A challenge.** Draw it in **third angle**. The cut under the block is 12 mm high. Its slopes begin 10 mm in from each end. The round hole is 8 mm across, in the middle of the top.",
+          "a": "In the plan, the two dashed lines are 10 mm in from each end. In the end view, the level dashed line is 12 mm up."
         },
         {
           "id": "vl6",
@@ -47544,7 +47872,11 @@
           "angle": "third",
           "ask": "Draw it in **third angle**. The cut under the block is 12 mm high. Its slopes begin 10 mm in from each end. The round hole is 8 mm across, in the middle of the top.",
           "correctNote": "In the plan, the two dashed lines are 10 mm in from each end. In the end view, the level dashed line is 12 mm up.",
-          "replaces": []
+          "replaces": [
+            "vl6i",
+            "vl6q",
+            "vl6a"
+          ]
         },
         {
           "id": "h6",
@@ -47602,6 +47934,27 @@
           "type": "heading",
           "level": 2,
           "text": "Mark your own drawing ✔️"
+        },
+        {
+          "id": "vl4i",
+          "type": "image",
+          "url": "/notes/g7-tech-1-5-f-third.webp",
+          "caption": "Answer to A: the F-shaped block in third angle",
+          "size": "small"
+        },
+        {
+          "id": "vl5i",
+          "type": "image",
+          "url": "/notes/g7-tech-1-5-steps-first.webp",
+          "caption": "Answer to B: the steps in first angle",
+          "size": "small"
+        },
+        {
+          "id": "vl6a",
+          "type": "image",
+          "url": "/notes/g7-tech-1-5-slope-third.webp",
+          "caption": "Answer to C: the block in third angle",
+          "size": "small"
         },
         {
           "id": "tb2",
@@ -48188,7 +48541,7 @@
         {
           "id": "p3",
           "type": "paragraph",
-          "text": "The steps are the same as for a block. Do each one on paper at 1 : 100, then tap Next."
+          "text": "The steps are the same as for a block. Do each one on paper at 1 : 100, then go on."
         },
         {
           "id": "img3",
@@ -48346,6 +48699,13 @@
           "text": "Many small houses have a roof with only **one** slope. One wall is high and the opposite wall is low. Now the front elevation shows the slope, and the end elevation shows a rectangle of roof."
         },
         {
+          "id": "vl3i",
+          "type": "image",
+          "url": "/notes/g7-tech-1-6-one-slope.webp",
+          "caption": "A house with a one-slope roof. From F you see the slope. From E the roof looks like a rectangle.",
+          "size": "small"
+        },
+        {
           "id": "vl3",
           "type": "viewslab",
           "mode": "explore",
@@ -48353,7 +48713,9 @@
           "title": "Turn the one-slope house",
           "lead": "It is 8 m long and 5 m wide. The high wall is 3.5 m and the low wall is 2.5 m.",
           "ask": "Tap **F** and **E**. In which view do you see that the roof slopes?",
-          "replaces": []
+          "replaces": [
+            "vl3i"
+          ]
         },
         {
           "id": "img5",
@@ -48383,6 +48745,20 @@
           "text": "Exam practice 📝"
         },
         {
+          "id": "vl5i",
+          "type": "image",
+          "url": "/notes/g7-tech-1-6-practice-house.webp",
+          "caption": "A house to draw: 7 m long, 6.5 m wide and 4 m high",
+          "size": "small"
+        },
+        {
+          "id": "vl5q",
+          "type": "quickcheck",
+          "level": "Practice",
+          "q": "Draw this house in **third angle orthographic projection** at 1 : 100. Length 7 m, width 6.5 m, height to the top of the roof 4 m, walls 2.6 m high. The roof hangs over by 0.5 m. **No hidden detail is needed.**",
+          "a": "On paper: 70 mm long, 65 mm wide and 40 mm high. The question said no hidden detail, so the plan has no dashed walls."
+        },
+        {
           "id": "vl5",
           "type": "viewslab",
           "mode": "reveal",
@@ -48392,7 +48768,11 @@
           "angle": "third",
           "ask": "Draw this house in **third angle orthographic projection** at 1 : 100. Length 7 m, width 6.5 m, height to the top of the roof 4 m, walls 2.6 m high. The roof hangs over by 0.5 m. **No hidden detail is needed.**",
           "correctNote": "On paper: 70 mm long, 65 mm wide and 40 mm high. The question said no hidden detail, so the plan has no dashed walls.",
-          "replaces": []
+          "replaces": [
+            "vl5i",
+            "vl5q",
+            "vl5a"
+          ]
         },
         {
           "id": "qc1",
@@ -48511,6 +48891,13 @@
           "type": "heading",
           "level": 2,
           "text": "Check yourself ✅"
+        },
+        {
+          "id": "vl5a",
+          "type": "image",
+          "url": "/notes/g7-tech-1-6-practice-house-third.webp",
+          "caption": "Answer to the exam practice: the house in third angle",
+          "size": "small"
         },
         {
           "id": "sc1",

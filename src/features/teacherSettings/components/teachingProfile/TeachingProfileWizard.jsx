@@ -21,6 +21,7 @@ import {
   curriculumTypeLabel,
 } from '../../../../utils/teachingProfileCore'
 import { NATIONAL_CALENDAR_NAME } from '../../../../utils/calendarResolver'
+import { isNativePlatform } from '../../../../utils/runtime'
 
 // Lazy so the feedback surface (and its Firebase import) only loads if a
 // teacher actually opens "Report a problem" from step 3.
@@ -382,9 +383,12 @@ function StepCurrentPeriod({ context, academicYear, onReport }) {
         progresses — you don’t need to enter it by hand.
       </p>
       <div className="tset-tp-wizard__incorrect">
-        <p className="tset-tp-wizard__hint">Is this teaching period incorrect? Open the School Calendar to review the dates or report the issue.</p>
+        <p className="tset-tp-wizard__hint">Is this teaching period incorrect? {isNativePlatform() ? 'Tell us and we will check it.' : 'Open the School Calendar to review the dates or report the issue.'}</p>
         <div className="tset-tp-cal__actions">
-          <Link to="/teacher/calendar" target="_blank" rel="noopener noreferrer" className="tset-btn tset-btn--ghost tset-btn--sm">View School Calendar</Link>
+          {/* The app has no second tab: there it would throw these answers away. */}
+          {!isNativePlatform() && (
+            <Link to="/teacher/calendar" target="_blank" rel="noopener noreferrer" className="tset-btn tset-btn--ghost tset-btn--sm">View School Calendar</Link>
+          )}
           <button type="button" className="tset-btn tset-btn--ghost tset-btn--sm" onClick={onReport}>Report a problem</button>
         </div>
       </div>

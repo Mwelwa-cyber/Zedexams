@@ -5,6 +5,7 @@ import { auth, assertAuthAttested, warmAuthAttestation } from '../../../firebase
 import { getRoleLandingPath } from '../../../utils/navigation'
 import { joinLink, rememberReturnTo, returnPathFromSearch } from '../../../utils/returnTo'
 import { captureReferralFromUrl } from '../../../utils/referrals'
+import { isNativePlatform } from '../../../utils/runtime'
 import { friendlyAuthMessage } from '../../../utils/friendlyErrors'
 import { assessAction, shouldBlock } from '../../../utils/recaptcha'
 import { validateFields, hasErrors, focusFirstError } from '../../../utils/formValidation'
@@ -145,7 +146,7 @@ function goToEmailCheck(navigate, sendFailed) {
 export default function Register() {
   const {
     register, loginWithGoogle, finishGoogleSignUp, ensureUserProfile, logout,
-    authReady, currentUser, userProfile, profileIssue,
+    authReady, currentUser, userProfile, profileIssue, refreshProfile,
   } = useAuth()
   const navigate     = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -213,7 +214,10 @@ export default function Register() {
   const [showPw, setShowPw]           = useState(false)
   const [loading, setLoading]         = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
-  const [error, setError]             = useState('')
+  const [error, setErrorText]         = useState('')
+  // Which button the message is about, so it shows beside that one.
+  const [errorAt, setErrorAt]         = useState('form')
+  const setError = (text, at = 'form') => { setErrorText(text); setErrorAt(at) }
   // The email they typed already has an account: the way in, not an error.
   const [emailTaken, setEmailTaken]   = useState(false)
   // Per-field validation messages, keyed by field name. Drives the inline
@@ -399,7 +403,7 @@ export default function Register() {
       if (err.code === 'auth/cancelled-popup-request') return
       if (err.code === 'permission-denied' && turnedAway()) return
       console.error('[Google sign-up]', err?.code, err?.message)
-      setError(friendlyAuthMessage(err.code, { flow: 'signup', online: navigator.onLine, fallback: 'Google sign-in failed. Please try again.' }))
+      setError(friendlyAuthMessage(err.code, { flow: 'signup', online: navigator.onLine, fallback: 'Google sign-in failed. Please try again.' }), 'google')
     } finally { setGoogleLoading(false) }
   }
 
@@ -695,9 +699,9 @@ export default function Register() {
               data-testid="parent-hint"
             >
               <strong className="font-bold text-[#1A1F2E]">Are you a parent?</strong>{' '}
-              You do not need an account. Your child signs up, we email you to
-              say okay, and you pay for their plan with your own mobile money
-              number.
+              {isNativePlatform()
+                ? 'You do not need an account. Your child signs up, and we email you to say okay.'
+                : 'You do not need an account. Your child signs up, we email you to say okay, and you pay for their plan with your own mobile money number.'}
             </p>
           </>
         )}
@@ -740,6 +744,8 @@ export default function Register() {
                 guardianContact, guardianChannel: channel,
               }))}
               onSkip={finishSignup}
+              approved={userProfile?.guardian?.consentStatus === 'granted'}
+              onCheckApproval={refreshProfile}
             />
           )
         )}
@@ -826,6 +832,7 @@ export default function Register() {
             disabled={loading}
             label={isTeacher ? 'Sign up with Google as a teacher' : 'Sign up with Google'}
           />
+          {error && errorAt === 'google' && <div className="mt-2">{errorBox}</div>}
           <p className="text-[13px] text-[color:var(--text-muted)] mt-2 leading-[1.45]">
             {isTeacher
               ? "You'll add your school, subjects and province in Settings after you sign up."
@@ -919,7 +926,7 @@ export default function Register() {
             <p className="text-[11px] text-[color:var(--text-muted)] mt-0.5">Tap the eye to check what you typed.</p>
           </div>
 
-          {error && errorBox}
+          {error && errorAt === 'form' && errorBox}
           {emailTaken && (
             <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">
               <p className="text-[14px] font-semibold mb-2">

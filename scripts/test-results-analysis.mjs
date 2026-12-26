@@ -269,7 +269,7 @@ await test('printing opens the dialog from the page that made the report', async
   const win = { document: { open() {}, write() {}, close() {} }, focus() {}, print() { printed += 1 } }
   globalThis.window = { open: () => win }
   try {
-    assert(printResultsAnalysis(a, {}) === true, 'the window opened')
+    assert(printResultsAnalysis(a, {}) === win, 'the window opened')
     await new Promise((resolve) => setTimeout(resolve, 600))
     assert(printed === 1, `expected one print dialog, got ${printed}`)
   } finally {

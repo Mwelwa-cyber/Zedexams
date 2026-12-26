@@ -1453,6 +1453,18 @@ describe('AuthProvider — a new person who signs in with Google', () => {
   })
 })
 
+describe('AuthProvider — an email confirmed while the app was closed', () => {
+  it.each([[false, 1], [true, 0]])('token says %s: asks for a new one %i times', async (inToken, times) => {
+    render(<AuthProvider><span /></AuthProvider>)
+    const user = {
+      uid: 'u1', emailVerified: true, getIdToken: vi.fn(() => Promise.resolve('t')),
+      getIdTokenResult: vi.fn(() => Promise.resolve({ claims: { email_verified: inToken } })),
+    }
+    await act(async () => { h.onAuthCb.current(user) })
+    expect(user.getIdToken.mock.calls.filter(([force]) => force === true)).toHaveLength(times)
+  })
+})
+
 describe('AuthProvider — why an account was signed out', () => {
   let api
   function ApiProbe() { api = useAuth(); return null }

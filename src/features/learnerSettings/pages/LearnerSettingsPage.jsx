@@ -12,7 +12,6 @@
 //   Sound & effects     → the quiz and game mutes on this device (utils/allSounds)
 //   Push notifications  → notificationPrefs.channels.push
 //   Study reminders     → notificationPrefs.categories.learning
-//   Exam reminders      → notificationPrefs.categories.assessments
 //   App news            → notificationPrefs.categories.announcements
 //   Quiet hours         → notificationPrefs.quietHours.enabled
 //
@@ -36,7 +35,10 @@ import '../../../shared/styles/learnerTheme.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useTheme } from '../../../contexts/ThemeContext'
 import { normalizeNotificationPrefs } from '../../../engines/notification-engine/notificationPrefs'
-import { pushPermission, requestPushPermission } from '../../../services/notifications/fcm'
+import { requestPushPermission } from '../../../services/notifications/fcm'
+import { canOpenPhoneSettings, openPhoneNotificationSettings } from '../../../services/notifications/phoneNotifications'
+import usePushStatus from '../../../hooks/usePushStatus'
+import useInstalledApp from '../../../utils/installedApp'
 import useAllSounds from '../lib/useAllSounds'
 import { guardianRow, planRowValue } from '../lib/settingsRows'
 import SettingsGroup from '../components/SettingsGroup'
@@ -81,7 +83,7 @@ function Switch({ checked, onChange, label, disabled = false }) {
   )
 }
 
-function ToggleRow({ icon, title, desc, checked, onChange, disabled, note }) {
+function ToggleRow({ icon, title, desc, checked, onChange, disabled, note, action }) {
   return (
     <div className="lhx-set-row">
       <span className="lhx-set-ic" aria-hidden="true">{icon}</span>
@@ -89,18 +91,19 @@ function ToggleRow({ icon, title, desc, checked, onChange, disabled, note }) {
         <span className="lhx-set-title" style={{ display: 'block' }}>{title}</span>
         {desc && <span className="lhx-set-desc" style={{ display: 'block' }}>{desc}</span>}
         <span className="lhx-set-note" role="status">{note}</span>
+        {action}
       </span>
       <Switch checked={checked} onChange={onChange} label={title} disabled={disabled} />
     </div>
   )
 }
 
-function LinkRow({ icon, title, desc, value, onClick, href, danger = false }) {
+function LinkRow({ icon, title, desc, value, onClick, href, danger = false, className = '' }) {
   const Tag = href ? 'a' : 'button'
   return (
     <Tag
       {...(href ? { href } : { type: 'button', onClick })}
-      className={`lhx-set-row ${danger ? 'lhx-set-danger' : ''}`}
+      className={`lhx-set-row ${danger ? 'lhx-set-danger' : ''} ${className}`}
     >
       <span className="lhx-set-ic" aria-hidden="true">{icon}</span>
       <span className="lhx-set-txt">
@@ -164,7 +167,10 @@ export default function LearnerSettingsPage() {
   const plan = useMemo(() => planRowValue(userProfile), [userProfile])
 
   const night = theme === 'midnight'
-  const version = import.meta.env?.VITE_APP_VERSION || null
+  const installed = useInstalledApp()
+  const version = installed
+    ? `${installed.version}${installed.build ? ` (${installed.build})` : ''}`
+    : (!isNativePlatform() && import.meta.env?.VITE_APP_VERSION) || null
 
   // What went wrong with a switch, said under that switch: { row, text }.
   const [problem, setProblem] = useState(null)
@@ -194,30 +200,25 @@ export default function LearnerSettingsPage() {
 
   // A push channel that is "on" with no FCM token on this device has nowhere
   // to deliver, so turning it on asks the OS for permission and registers the
-  // token; anything short of 'granted' puts the switch back off.
-  const [permission, setPermission] = useState(null)
+  // token. Nothing is saved until the device says yes: a refusal here must not
+  // stop the alerts on the learner's other phone. (panels/NotificationsPanel.jsx
+  // has the same switch.)
+  const { permission, setStatus, recheck } = usePushStatus(currentUser?.uid)
   const [asking, setAsking] = useState(false)
-  useEffect(() => {
-    let stale = false
-    const read = async () => { try { return await pushPermission() } catch { return null } }
-    read().then((answer) => { if (!stale) setPermission(answer) })
-    return () => { stale = true }
-  }, [])
   const setPush = async (on) => {
-    const before = notif.channels.push
-    setNotif({ channels: { ...notif.channels, push: on } }, 'push')
-    if (!on) return
+    setProblem(null)
+    if (!on) { setNotif({ channels: { ...notif.channels, push: false } }, 'push'); return }
     setAsking(true) // the switch moves at the tap; the device's answer settles it
-    let result = null
-    try { result = await requestPushPermission(currentUser?.uid) } catch { result = null }
-    setPermission(result || 'error')
+    const result = await requestPushPermission(currentUser?.uid).catch(() => 'error')
+    const now = await recheck()
+    // Allowed but not connected ('error') is off on this device too.
+    if (result !== 'granted') setStatus({ ...now, permission: result || 'error' })
     setAsking(false)
-    if (result !== 'granted') {
-      // This device said no; the choice stays as it was, or the alerts on the
-      // learner's other phone would stop too. They may also have changed another
-      // switch while the prompt was open.
-      const now = notifRef.current
-      save({ notificationPrefs: { ...now, channels: { ...now.channels, push: before } } }, 'push')
+    if (result === 'granted') {
+      // The newest choices: another switch may have moved while the prompt was open.
+      const saved = notifRef.current
+      if (!saved.channels.push) save({ notificationPrefs: { ...saved, channels: { ...saved.channels, push: true } } }, 'push')
+    } else {
       setProblem({ row: 'push', text: pushProblem(result, { native: isNativePlatform() }) })
     }
   }
@@ -245,6 +246,8 @@ export default function LearnerSettingsPage() {
           onClick={() => navigate('/settings/background')}
         />
         <LinkRow
+          // It colours the side menu, which starts at 1000px.
+          className="lhx-set-wide"
           icon="🎨" title="Menu colour" value={menuColourName(menuColour)}
           onClick={() => navigate('/settings/menu-colour')}
         />
@@ -255,16 +258,14 @@ export default function LearnerSettingsPage() {
           icon="📲" title="Push notifications"
           checked={asking || pushShownOn(notif.channels.push, permission)}
           onChange={setPush} note={noteFor('push')}
+          action={permission === 'denied' && canOpenPhoneSettings() && (
+            <button type="button" className="lhx-btn lhx-btn-second lhx-btn-sm mt-2" onClick={openPhoneNotificationSettings}>Open phone settings</button>
+          )}
         />
         <ToggleRow
           icon="⏰" title="Study reminders" desc="Daily practice and your streak"
           checked={notif.categories.learning}
           onChange={(on) => setCategory('learning', on)} note={noteFor('learning')}
-        />
-        <ToggleRow
-          icon="📅" title="Exam reminders"
-          checked={notif.categories.assessments}
-          onChange={(on) => setCategory('assessments', on)} note={noteFor('assessments')}
         />
         <ToggleRow
           icon="📣" title="App news"

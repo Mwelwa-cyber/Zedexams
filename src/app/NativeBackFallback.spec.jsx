@@ -9,11 +9,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-dom'
 
-const { exitApp, toastInfo } = vi.hoisted(() => ({
-  exitApp: vi.fn(() => Promise.resolve()),
+const { minimizeApp, toastInfo } = vi.hoisted(() => ({
+  minimizeApp: vi.fn(() => Promise.resolve()),
   toastInfo: vi.fn(),
 }))
-vi.mock('@capacitor/app', () => ({ App: { exitApp } }))
+vi.mock('@capacitor/app', () => ({ App: { minimizeApp } }))
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ authReady: true, currentUser: null }) }))
 vi.mock('../shared/components/Toast', () => ({ useToast: () => ({ info: toastInfo }) }))
 
 import NativeBackFallback from './NativeBackFallback'
@@ -69,7 +70,7 @@ function open(path) {
 
 beforeEach(() => {
   vi.useRealTimers()
-  exitApp.mockClear()
+  minimizeApp.mockClear()
   toastInfo.mockClear()
   document.title = ''
   __resetBackHandlers()
@@ -92,10 +93,10 @@ describe('Android back with nothing behind the page', () => {
     expect(await pressBack()).toBe(true)
     expect(where()).toBe('/dashboard')
     expect(toastInfo).toHaveBeenCalledWith('Press back again to exit', { duration: EXIT_CONFIRM_WINDOW_MS })
-    expect(exitApp).not.toHaveBeenCalled()
+    expect(minimizeApp).not.toHaveBeenCalled()
 
     expect(await pressBack()).toBe(true)
-    expect(exitApp).toHaveBeenCalledTimes(1)
+    expect(minimizeApp).toHaveBeenCalledTimes(1)
   })
 
   it('a second press that comes too late only warns again', async () => {
@@ -106,7 +107,7 @@ describe('Android back with nothing behind the page', () => {
     now.mockReturnValue(1_000 + EXIT_CONFIRM_WINDOW_MS + 1)
     await pressBack()
     expect(toastInfo).toHaveBeenCalledTimes(2)
-    expect(exitApp).not.toHaveBeenCalled()
+    expect(minimizeApp).not.toHaveBeenCalled()
     now.mockRestore()
   })
 
@@ -125,6 +126,6 @@ describe('Android back with nothing behind the page', () => {
     expect(await pressBack()).toBe(true)
     expect(document.title).toBe('asked-to-leave')
     expect(toastInfo).not.toHaveBeenCalled()
-    expect(exitApp).not.toHaveBeenCalled()
+    expect(minimizeApp).not.toHaveBeenCalled()
   })
 })

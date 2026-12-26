@@ -9,7 +9,8 @@ import android.util.Log;
 
 /**
  * Plays the short ZedExams opening sound (res/raw/zx_opening_sound.ogg, about
- * 1.6 s) once, alongside the launch logo.
+ * 1.6 s) with the whole opening animation, which is shown only the first time
+ * the app is opened after installing (MainActivity). Every later start is silent.
  *
  * Learners open the app in class, so the sound stays quiet unless the phone is
  * plainly set to make noise: ringer on normal (not silent or vibrate), Do Not

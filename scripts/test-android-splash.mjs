@@ -100,7 +100,39 @@ check('uses sessionStorage zx_twa flag', controller.includes("sessionStorage.get
 check('detects the Capacitor shell (the real Android app is Capacitor, not a TWA)', /isNativePlatform/.test(controller))
 check('keeps the TWA signals (android-app:// referrer + ?twa=1)', controller.includes('android-app://') && controller.includes("'twa'"))
 check('removes splash AND style on the website path', /splash\.remove\(\);\s*\n?\s*style\.remove\(\);\s*\n?\s*return;/.test(controller))
-check('minimum show time is 2600ms', /MIN_SHOW\s*=\s*2600/.test(controller))
+// The whole animation (2600 ms) plays once, the first time the app is opened after
+// installing. Every other start leaves as soon as the page is there: the owner's
+// decision of 24 Dec 2026, because it held people about 3 seconds every time.
+check('the 2600ms minimum is for the whole animation only', /MIN_SHOW\s*=\s*full\s*\?\s*2600\s*:\s*0;/.test(controller))
+// Run the controller itself, with a phone that answers `full`, or cannot answer.
+function openApp({ full, native = true }) {
+  const classes = new Set()
+  const timers = []
+  const said = []
+  const node = () => ({ style: { setProperty() {} }, appendChild() { said.push('speck') } })
+  const splash = { hidden: true, gone: false, remove() { this.gone = true }, classList: { add: (c) => classes.add(c) } }
+  const window = { location: { search: '' }, Capacitor: { isNativePlatform: () => native } }
+  if (full !== undefined) window.ZedOpening = { takeFull: () => full, drawn: () => said.push(`drawn:${splash.hidden}`) }
+  const document = {
+    referrer: '', createElement: node,
+    getElementById: (id) => (id === 'zx-splash' ? splash : id === 'zx-splash-style' ? { remove() {} } : node()),
+  }
+  const session = { getItem: () => null, setItem() {} }
+  new Function('window', 'document', 'sessionStorage', 'setTimeout', controller)(window, document, session, (fn, ms) => timers.push([fn, ms]))
+  timers.length = 0 // the failsafe
+  window.ZedSplash?.hide()
+  const wait = timers[0]?.[1]
+  timers.shift()?.[0]()
+  return { classes, wait, leaving: timers[0]?.[1], specks: said.filter((s) => s === 'speck').length, said, splash, window }
+}
+const first = openApp({ full: true })
+check('first start: the whole animation', first.wait > 2500 && !first.classes.has('zx-short') && first.specks > 0)
+const later = openApp({ full: false })
+check('later starts: the still logo, no minimum, gone in 200ms', later.wait === 0 && later.classes.has('zx-short') && later.specks === 0 && later.leaving <= 200)
+check('an app that cannot say opens the short way', openApp({}).wait === 0)
+check("the phone's own opening screen is told only once this one shows", later.said[0] === 'drawn:false')
+check('nothing on the website', openApp({ native: false }).splash.gone && !openApp({ native: false }).window.ZedSplash)
+check('the still logo has no animation but the waiting dots', /#zx-splash\.zx-short \* \{ animation: none; \}/.test(splashStyle))
 check('10s failsafe hide', /setTimeout\(hide,\s*10000\)/.test(controller))
 check('exposes window.ZedSplash.hide', /window\.ZedSplash\s*=\s*\{\s*hide:\s*hide\s*\}/.test(controller))
 
@@ -115,6 +147,7 @@ check(
   dismissal.includes('useAuth()') && dismissal.includes('window.ZedSplash?.hide?.()') &&
     /settled/.test(dismissal) && /loading/.test(dismissal) && /userProfile/.test(dismissal)
 )
+check('it waits for the page itself, not only for sign-in', dismissal.includes('whenFirstPageDrawn('))
 check('SplashDismissal is mounted in the App tree', appJsx.includes('<SplashDismissal />'))
 check(
   'no bare-mount hide effect in App()',

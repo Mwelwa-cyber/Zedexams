@@ -72,6 +72,7 @@ import ErrorState from '../../../shared/components/ErrorState'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import useBackHandler, { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
 import { useBackTo } from '../../../shared/hooks/useGoBack'
+import { smallNotePicture } from '../../../shared/utils/smallNotePicture'
 import { friendlyTemplate, toFriendlyError } from '../../../utils/friendlyErrors'
 import { ReportMistakeButton } from '../../questionReports'
 
@@ -487,7 +488,8 @@ export default function QuizRunnerV2() {
     const loaders = urls.map((url) => {
       const img = new Image()
       img.decoding = 'async'
-      img.src = url
+      // The copy that ZoomableImage will ask for.
+      img.src = smallNotePicture(url)
       return img
     })
     return () => { loaders.forEach((img) => { img.src = '' }) }

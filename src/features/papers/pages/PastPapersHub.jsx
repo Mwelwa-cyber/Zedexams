@@ -72,6 +72,8 @@ import {
   getCachedPublishedPapers,
   loadPublishedPapersWithSource,
 } from '../../../utils/pastPapers'
+import { savedPaperIds } from '../lib/paperOfflineStore'
+import { useNetworkStatus } from '../../../hooks/useNetworkStatus'
 import { listMyPaperRecord } from '../quiz/services/paperQuizHistory'
 import { devicePracticeRows, withDeviceRuns } from '../quiz/lib/deviceRuns'
 import { takeVisitorWork } from '../../../shared/utils/visitorWork'
@@ -103,6 +105,7 @@ import '../zStudyPapersBoard.css'
 // The key lives in ../lib/paperStorageKeys because the viewer writes the same
 // list and learner home reads it.
 const RECENT_KEY = RECENT_PAPERS_KEY
+const NONE = new Set()
 
 // The subject order the chips and rows follow: the curriculum's own.
 const SUBJECT_ORDER = PAPER_SUBJECTS.map((s) => s.id)
@@ -173,11 +176,16 @@ function CardAction({ card, onOpen }) {
   )
 }
 
+// Without internet: this one opens.
+function OnPhone() {
+  return <span className="zs-pp-st is-best">Saved on this phone</span>
+}
+
 // Look A, a phone: one row per paper. The name opens the paper (and, through
 // its stretched hit area, so does the rest of the row); the button acts. To a
 // screen reader the name carries the source too ("Mathematics 2025, ECZ"):
 // an ECZ and a PRISCA paper of one subject and year look alike otherwise.
-function PaperRow({ card, onOpen }) {
+function PaperRow({ card, onOpen, onPhone = false }) {
   return (
     <li className="zs-pp-row">
       <SubjectIcon subject={card.subject} />
@@ -189,6 +197,7 @@ function PaperRow({ card, onOpen }) {
           <SourceBadge source={card.source} />
           <span>{card.detail}</span>
         </span>
+        {onPhone && <OnPhone />}
         {card.text && card.kind !== CARD_KIND.NEW ? <span className={`zs-pp-st is-${card.kind}`}>{card.text}</span> : null}
       </span>
       <CardAction card={card} onOpen={onOpen} />
@@ -205,7 +214,7 @@ function PaperRow({ card, onOpen }) {
 // year"); the year heading above the covers still says it. A thin stripe of
 // the subject's colour stays under the picture. Signed out, or if the picture
 // will not load, the band is drawn as before. The phone list is unchanged.
-function PaperCover({ card, onOpen, showCover = false }) {
+function PaperCover({ card, onOpen, showCover = false, onPhone = false }) {
   const { Icon, tile } = subjectMeta(card.subject)
   const [broken, setBroken] = useState(false)
   const picture = showCover && card.coverUrl && !broken
@@ -240,6 +249,7 @@ function PaperCover({ card, onOpen, showCover = false }) {
           {card.subjectName}
         </Link>
         <span className="zs-pp-cover-meta">{card.detail}</span>
+        {onPhone && <OnPhone />}
         {card.text ? (
           <>
             {card.percent != null && (
@@ -321,6 +331,15 @@ export default function PastPapersHub() {
     setQuery(urlQuery)
   }, [urlQuery])
   const savedIds = useMemo(() => new Set(readArray(PAPER_BOOKMARKS_KEY)), [])
+
+  const online = useNetworkStatus()
+  const [onPhone, setOnPhone] = useState(NONE)
+  useEffect(() => {
+    if (online) { setOnPhone(NONE); return undefined }
+    let cancelled = false
+    savedPaperIds().then((ids) => { if (!cancelled) setOnPhone(ids) })
+    return () => { cancelled = true }
+  }, [online])
 
   useEffect(() => {
     let cancelled = false
@@ -649,11 +668,11 @@ export default function PastPapersHub() {
                     </div>
                     {computer ? (
                       <ul className="zs-pp-covers">
-                        {cards.map((c) => <PaperCover key={c.id} card={c} onOpen={recordOpen} showCover={Boolean(currentUser)} />)}
+                        {cards.map((c) => <PaperCover key={c.id} card={c} onOpen={recordOpen} showCover={Boolean(currentUser)} onPhone={onPhone.has(c.id)} />)}
                       </ul>
                     ) : (
                       <ul className="zs-pp-rows">
-                        {cards.map((c) => <PaperRow key={c.id} card={c} onOpen={recordOpen} />)}
+                        {cards.map((c) => <PaperRow key={c.id} card={c} onOpen={recordOpen} onPhone={onPhone.has(c.id)} />)}
                       </ul>
                     )}
                   </section>

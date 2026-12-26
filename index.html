@@ -375,6 +375,19 @@
         to { opacity: 0; transform: scale(1.06); visibility: hidden; }
       }
 
+      /* Every start but the first after installing: the finished logo, still
+         (public/zx-splash.js). The dots join only when the phone needs a while. */
+      #zx-splash.zx-short * { animation: none; }
+      .zx-short .zx-glow, .zx-short .zx-cap, .zx-short .zx-tagline { opacity: 1; }
+      .zx-short .zx-sweep { stroke-dashoffset: 0; }
+      .zx-short .zx-head, .zx-short .zx-zed { transform: none; }
+      .zx-short .zx-wordmark span { opacity: 1; transform: none; }
+      #zx-splash.zx-short .zx-loader { animation: zxFadeUp 0.4s ease-out 1.2s forwards; }
+      #zx-splash.zx-short .zx-loader i { animation: zxDotPulse 1.2s ease-in-out calc(var(--i) * 0.18s) infinite; }
+      #zx-splash.zx-exit { pointer-events: none; }
+      #zx-splash.zx-short.zx-exit { animation: zxShortExit 0.16s linear forwards; }
+      @keyframes zxShortExit { to { opacity: 0; } }
+
       @media (prefers-reduced-motion: reduce) {
         #zx-splash *, #zx-splash *::before, #zx-splash *::after {
           animation-duration: 0.01ms !important;

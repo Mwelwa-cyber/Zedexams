@@ -18,11 +18,16 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import QuestionBankBrowser, { EMPTY_BANK_FILTERS } from './QuestionBankBrowser'
+import useBackHandler from '../../../shared/hooks/useBackHandler'
 
 export default function QuestionBankPanel({
   open, onClose, uid, context = {}, inPaper = null, onUse, busyUseId = '',
 }) {
   const { grade = '', subject = '', topic = '' } = context
+
+  // The phone's Back closes the bank, not the paper. A page handler, so a window
+  // opened from the bank (where to put a question, a preview) is asked first.
+  useBackHandler(open, onClose)
 
   // The paper's grade/subject/topic seed the filters — and re-seed whenever the
   // panel is reopened against a different paper context. A key remount is the

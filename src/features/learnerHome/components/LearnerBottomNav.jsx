@@ -20,7 +20,7 @@
  * drawn for teachers and guardians too; `resolveLearnerTabs` is what stops
  * it offering them a tab the app would then refuse.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import LearnerNavIcon from './LearnerNavIcon'
@@ -78,6 +78,14 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen, visitor 
   const onOtherTabRoot = hasHomeTab && location.pathname !== homeTo
     && tabPaths.includes(location.pathname)
   useEffect(() => (onOtherTabRoot ? declarePageParent(homeTo) : undefined), [onOtherTabRoot, homeTo])
+  // The room the bar takes at the foot of a phone, for fixed things outside
+  // this tree (the toasts, `.zx-toaster` in index.css). `--lhx-nav-h` cannot
+  // say it: that one is set on every page, with or without a bar.
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    root.style.setProperty('--lhx-bar-h', hidden ? '0px' : '76px')
+    return () => { root.style.removeProperty('--lhx-bar-h') }
+  }, [hidden])
   const actionFor = (to) => {
     const idx = readHistoryIdx()
     // A visitor's Home and sign-in pages are outside this menu, so they are a

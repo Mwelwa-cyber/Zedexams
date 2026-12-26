@@ -49,6 +49,7 @@ import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { gameStudyLink } from '../lib/gameStudyLinks'
 import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
@@ -954,6 +955,8 @@ export default function FractionLadderGame({ game }) {
   const { currentUser } = useAuth()
   const uid = currentUser?.uid || null
   const [screen, setScreen] = useState('ladder')
+  // The phone's Back goes up one step, as each screen's own way out does.
+  useBackHandler(screen !== 'ladder', () => setScreen(screen === 'stage' || screen === 'done' ? 'level' : 'ladder'))
   const [levelId, setLevelId] = useState(null)
   const [stageNumber, setStageNumber] = useState(1)
   const [outcome, setOutcome] = useState(null)

@@ -21,6 +21,7 @@ import Icon from '../../../shared/components/Icon'
 import ErrorBoundary from '../../../shared/components/ErrorBoundary'
 import useIsMobile from '../../../shared/hooks/useIsMobile'
 import { confirmShellNavigation } from '../../../shared/utils/shellNavGuardCore'
+import { isNativePlatform } from '../../../utils/runtime'
 import { AdminBadgesContext, useAdminBadgeCounts } from '../lib/adminBadges'
 import { navCount, navUrgent } from '../lib/navBadge'
 import CommandPalette from '../components/CommandPalette'
@@ -28,6 +29,7 @@ import AdminSectionTabs, { SECTION_TABS_SPACE, showsSectionTabs } from '../compo
 import AdminThemePicker from '../components/AdminThemePicker'
 import NavBadge from '../components/NavBadge'
 import AdminNotificationBell, { AdminNotificationCenter } from '../components/AdminNotificationBell'
+import { choseToSignOut, signInPage } from '../../../shared/utils/signedOutPage'
 // The admin shell is drawn with the teacher shell's own stylesheet — sidebar,
 // drawer and mobile header are the SAME classes, so the two cannot drift.
 import '../../../shared/styles/dashboardV2.css'
@@ -131,8 +133,9 @@ export default function AdminLayout({ children }) {
   // buttons, so they ask it themselves.
   const handleLogout = useCallback(async () => {
     if (!confirmShellNavigation()) return
+    choseToSignOut()
     await logout()
-    navigate('/login')
+    navigate(signInPage())
   }, [logout, navigate])
   const openFromMenu = (to) => {
     setMenuOpen(false)
@@ -243,7 +246,8 @@ export default function AdminLayout({ children }) {
         <span className="tdv2-nav-text">{item.label}</span>
       </>
     )
-    if (item.external) {
+    // The Android app has no tabs: there it is a page like the others.
+    if (item.external && !isNativePlatform()) {
       // External preview links open in a new tab so admins keep their admin
       // context. Plain <a>: an external page is not a route.
       return (

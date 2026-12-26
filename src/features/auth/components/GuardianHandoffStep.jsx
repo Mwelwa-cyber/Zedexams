@@ -1,4 +1,5 @@
 import Button from '../../../shared/components/Button'
+import { AUTH_TEXT_LINK } from './AuthShell'
 
 /**
  * Pass the phone to your grown-up — the same-device route.
@@ -21,6 +22,9 @@ import Button from '../../../shared/components/Button'
  *
  * The child is shown what the adult is about to be told, so handing over the
  * phone is not handing over a surprise.
+ *
+ * In the Android app the consent page opens in the phone's browser, not here.
+ * `pageOpen` says so, and `approved` shows the answer once the learner is back.
  */
 export default function GuardianHandoffStep({
   childName,
@@ -28,8 +32,46 @@ export default function GuardianHandoffStep({
   error,
   onContinue,
   onSendInstead,
+  pageOpen = false,
+  approved = false,
+  onDone,
+  doneLabel,
 }) {
   const name = childName || 'Your learner'
+
+  if (approved) {
+    return (
+      <div className="space-y-3.5" role="status">
+        <h2 className="font-display font-black text-[18px] text-[#1A1F2E]">Your grown-up said yes</h2>
+        <p className="text-[13px] text-[#6B6560] leading-[1.55]">Your account is approved.</p>
+        <Button type="button" variant="primary" size="lg" fullWidth onClick={onDone}>{doneLabel}</Button>
+      </div>
+    )
+  }
+
+  if (pageOpen) {
+    return (
+      <div className="space-y-3.5">
+        <div role="status">
+          <h2 className="font-display font-black text-[18px] text-[#1A1F2E]">
+            The approval page is open in your browser
+          </h2>
+          <p className="text-[13px] text-[#6B6560] mt-1 leading-[1.55]">
+            Come back here when it is done.
+          </p>
+        </div>
+        {error && <p role="alert" className="text-red-600 text-[11.5px]">{error}</p>}
+        <Button type="button" variant="primary" size="lg" fullWidth disabled={busy} onClick={onContinue}>
+          {busy ? 'Opening…' : 'Open the page again'}
+        </Button>
+        {onDone && (
+          <button type="button" onClick={onDone} className={`${AUTH_TEXT_LINK} w-full justify-center text-[14px] text-[#6B6560]`}>
+            I&apos;ll do this later
+          </button>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-3.5">

@@ -25,7 +25,8 @@
 // both calling the provider; see reserveAiOperation's tx.create() race.
 
 import {useCallback, useEffect, useRef, useState} from 'react'
-import {resolveIdempotencyKey, buildPendingRecord, followProcessing, isTerminalServerRefusal, storageKeyFor} from './aiOperationLockCore.js'
+import {isNativePlatform} from '../utils/runtime'
+import {APP_RECORD_MAX_AGE_MS, resolveIdempotencyKey, buildPendingRecord, followProcessing, isTerminalServerRefusal, storageKeyFor} from './aiOperationLockCore.js'
 
 // Module-level (not per-hook-instance) so the SAME lockKey is coordinated
 // across every mounted component in this tab — not just repeated clicks on
@@ -49,19 +50,28 @@ function getChannel() {
   return sharedChannel
 }
 
-function readPersisted(lockKey) {
+// The website keeps the key for the visit. The Android app keeps it on the
+// phone, per account: Android closes an app in the background to free memory,
+// and with it went the key, so the same document was made and counted again.
+async function appStorageKey(lockKey) {
+  const {auth} = await import('../firebase/config')
+  return storageKeyFor(lockKey, auth.currentUser?.uid || 'nobody')
+}
+const store = () => (isNativePlatform() ? localStorage : sessionStorage)
+
+function readPersisted(storageKey) {
   try {
-    const raw = sessionStorage.getItem(storageKeyFor(lockKey))
+    const raw = store().getItem(storageKey)
     return raw ? JSON.parse(raw) : null
   } catch {
     return null
   }
 }
 
-function writePersisted(lockKey, record) {
+function writePersisted(storageKey, record) {
   try {
-    if (record) sessionStorage.setItem(storageKeyFor(lockKey), JSON.stringify(record))
-    else sessionStorage.removeItem(storageKeyFor(lockKey))
+    if (record) store().setItem(storageKey, JSON.stringify(record))
+    else store().removeItem(storageKey)
   } catch {
     // Storage unavailable (private mode / quota) — the in-memory lock still
     // protects this tab; only cross-refresh resume is lost.
@@ -127,11 +137,16 @@ export function useAiOperationLock(lockKey) {
     getChannel()?.postMessage({type: 'started', lockKey, ts: Date.now()})
 
     let idempotencyKey
+    let storageKey = storageKeyFor(lockKey)
     try {
-      const persisted = readPersisted(lockKey)
-      const {key: resumedKey} = resolveIdempotencyKey({persisted, fingerprint, now: Date.now()})
+      if (isNativePlatform()) storageKey = await appStorageKey(lockKey)
+      const persisted = readPersisted(storageKey)
+      const {key: resumedKey} = resolveIdempotencyKey({
+        persisted, fingerprint, now: Date.now(),
+        ...(isNativePlatform() ? {maxAgeMs: APP_RECORD_MAX_AGE_MS} : {}),
+      })
       idempotencyKey = resumedKey || randomUuid()
-      writePersisted(lockKey, buildPendingRecord({key: idempotencyKey, fingerprint, now: Date.now()}))
+      writePersisted(storageKey, buildPendingRecord({key: idempotencyKey, fingerprint, now: Date.now()}))
 
       const data = await followProcessing({
         first: await action(idempotencyKey),
@@ -139,7 +154,7 @@ export function useAiOperationLock(lockKey) {
       })
       // Done — a future click under this lockKey is a new logical request,
       // so it must mint a fresh key rather than resume this one.
-      writePersisted(lockKey, null)
+      writePersisted(storageKey, null)
       return {ok: true, data, idempotencyKey}
     } catch (error) {
       // Deliberately DO NOT clear the persisted pending record here: the
@@ -150,7 +165,7 @@ export function useAiOperationLock(lockKey) {
       // instead of billing twice (§14). The one exception is a definite
       // refusal by the server: resending that key gets the same refusal back
       // for as long as the record lives.
-      if (isTerminalServerRefusal(error)) writePersisted(lockKey, null)
+      if (isTerminalServerRefusal(error)) writePersisted(storageKey, null)
       return {ok: false, reason: 'error', error, idempotencyKey}
     } finally {
       // eslint-disable-next-line require-atomic-updates -- plain assignment after the preceding await, not a read-modify-write; nothing else can flip this ref between the check and this line.
@@ -161,7 +176,9 @@ export function useAiOperationLock(lockKey) {
     }
   }, [lockKey])
 
-  const clear = useCallback(() => writePersisted(lockKey, null), [lockKey])
+  const clear = useCallback(async () => {
+    writePersisted(isNativePlatform() ? await appStorageKey(lockKey) : storageKeyFor(lockKey), null)
+  }, [lockKey])
 
   return {run, isRunning, otherTabRunning, clear}
 }

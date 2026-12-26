@@ -194,6 +194,18 @@ export default function ClassListWorkspace({
   }
   const toast = useToast()
   const isMobile = useIsMobile()
+  const filtersTop = useRef(null)
+  const [pastFilters, setPastFilters] = useState(false)
+  useEffect(() => {
+    if (!isMobile || typeof IntersectionObserver === 'undefined') return undefined
+    const seen = new IntersectionObserver(([mark]) => {
+      setPastFilters(!mark.isIntersecting)
+      // Everything below the top edge counts as seen, so one fast swipe from
+      // above the filters to far below them is still noticed.
+    }, { rootMargin: '0px 0px 1000000px 0px' })
+    seen.observe(filtersTop.current)
+    return () => seen.disconnect()
+  }, [isMobile])
 
   const [roster, setRoster] = useState([])
   const [loading, setLoading] = useState(true)
@@ -477,6 +489,12 @@ export default function ClassListWorkspace({
       {/* ── the ways in ── */}
       {isMobile ? (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          {!loading && !loadError && (
+            <Button type="button" onClick={openAdd} className="w-full justify-center min-h-[48px]"
+              leadingIcon={<Plus size={18} aria-hidden="true" />}>
+              Add learner
+            </Button>
+          )}
           {syncedPill}
           <Link to={`/teacher/register/${classId}/attendance`} className="theme-accent-text text-[13px] font-black underline min-h-[44px] inline-flex items-center">
             Open the register
@@ -503,7 +521,8 @@ export default function ClassListWorkspace({
       )}
 
       {/* ── search, quick filters, more filters ── */}
-      <div className="space-y-2 sticky top-0 z-20 theme-bg-subtle -mx-1 px-1 py-2 rounded-radius-sm">
+      <span ref={filtersTop} aria-hidden="true" className="block h-px" />
+      <div className="space-y-2 sticky top-[env(safe-area-inset-top,0px)] z-20 theme-bg-subtle -mx-1 px-1 py-2 rounded-radius-sm">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[220px]">
             <Search size={16} aria-hidden="true"
@@ -768,8 +787,9 @@ export default function ClassListWorkspace({
         </div>
       )}
 
-      {/* ── phone: the one button a teacher needs most, always in reach ── */}
-      {isMobile && !loading && !loadError && (
+      {/* ── phone: Add learner again, once the button at the top has scrolled
+          away. Before that it would only cover the filters. ── */}
+      {isMobile && !loading && !loadError && pastFilters && (
         <div className="cl-addbar">
           <Button type="button" onClick={openAdd} className="w-full justify-center min-h-[54px] text-base"
             leadingIcon={<Plus size={18} aria-hidden="true" />}>

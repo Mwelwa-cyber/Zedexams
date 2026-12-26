@@ -6,13 +6,24 @@
  * before it focuses this tab. Answering is what stops it opening a second tab,
  * so a message past its deadline is ignored: the new tab is already open.
  *
- * Headless. Web only: the Android app has no service worker, and its taps go
- * through services/notifications/nativePush.js.
+ * The Android app has no service worker: there PushTapListener takes the tap from
+ * the phone, and SiteLinkListener a tapped link to zedexams.com.
  */
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { isNativePlatform } from '../utils/runtime'
+
+// The website never downloads them.
+const PushTapListener = lazy(() => import('./PushTapListener'))
+const SiteLinkListener = lazy(() => import('./SiteLinkListener'))
 
 export default function NotificationLinkListener() {
+  return isNativePlatform()
+    ? <Suspense fallback={null}><PushTapListener /><SiteLinkListener /></Suspense>
+    : <WebPushListener />
+}
+
+function WebPushListener() {
   const navigate = useNavigate()
 
   useEffect(() => {

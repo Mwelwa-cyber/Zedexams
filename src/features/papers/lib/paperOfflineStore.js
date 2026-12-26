@@ -22,6 +22,7 @@
 
 const CACHE_NAME = 'zedexams-papers-offline'
 const PREFIX = '/__offline-papers/'
+const TITLE_HEADER = 'X-Paper-Title'
 
 export function offlineSaveSupported() {
   return typeof caches !== 'undefined' && typeof caches.open === 'function'
@@ -35,13 +36,19 @@ function prefixFor(paperId) {
   return `${PREFIX}${encodeURIComponent(paperId)}/`
 }
 
-/** Save one file (a Blob) for a paper. */
-export async function putPaperFile(paperId, path, blob) {
+/** Save one file (a Blob) for a paper, and the paper's name with it. Throws when the phone is full. */
+export async function putPaperFile(paperId, path, blob, { title = '' } = {}) {
   if (!offlineSaveSupported() || !paperId || !path || !blob) return false
   const cache = await caches.open(CACHE_NAME)
   await cache.put(
     keyFor(paperId, path),
-    new Response(blob, { headers: { 'Content-Type': blob.type || 'application/octet-stream' } }),
+    new Response(blob, {
+      headers: {
+        'Content-Type': blob.type || 'application/octet-stream',
+        // Encoded: a header takes plain letters only.
+        [TITLE_HEADER]: encodeURIComponent(title),
+      },
+    }),
   )
   return true
 }
@@ -62,17 +69,44 @@ export async function getPaperFileUrl(paperId, path) {
   }
 }
 
-/** Whether anything is saved for this paper. */
-export async function isPaperSavedOffline(paperId) {
-  if (!offlineSaveSupported() || !paperId) return false
+/** The ids of every paper on this device. Reads names only, never the files. */
+export async function savedPaperIds() {
+  if (!offlineSaveSupported()) return new Set()
   try {
     const cache = await caches.open(CACHE_NAME)
-    const prefix = prefixFor(paperId)
-    const keys = await cache.keys()
-    return keys.some((req) => new URL(req.url).pathname.startsWith(prefix))
+    return new Set((await cache.keys()).map(paperIdOf).filter(Boolean))
   } catch {
-    return false
+    return new Set()
   }
+}
+
+function paperIdOf(req) {
+  const { pathname } = new URL(req.url)
+  return pathname.startsWith(PREFIX) ? decodeURIComponent(pathname.slice(PREFIX.length).split('/')[0]) : null
+}
+
+/** Whether anything is saved for this paper. */
+export async function isPaperSavedOffline(paperId) {
+  return Boolean(paperId) && (await savedPaperIds()).has(paperId)
+}
+
+/** Every saved paper: `{ id, title, size }`. `title` is '' for one saved before names were kept. */
+export async function listSavedPapers() {
+  if (!offlineSaveSupported()) return []
+  const found = new Map()
+  try {
+    const cache = await caches.open(CACHE_NAME)
+    for (const req of await cache.keys()) {
+      const id = paperIdOf(req)
+      const hit = id && await cache.match(req)
+      if (!hit) continue
+      const paper = found.get(id) || { id, title: '', size: 0 }
+      paper.title = paper.title || decodeURIComponent(hit.headers?.get(TITLE_HEADER) || '')
+      paper.size += (await hit.blob()).size || 0
+      found.set(id, paper)
+    }
+  } catch { /* what was found so far */ }
+  return [...found.values()]
 }
 
 /** Remove everything saved for this paper. */

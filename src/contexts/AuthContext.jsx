@@ -14,7 +14,7 @@ import {
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import { doc, setDoc, getDoc, getDocFromServer, updateDoc, deleteField, serverTimestamp, onSnapshot } from 'firebase/firestore'
 import app, { auth, db, googleProvider, authPersistenceReady, ensureAuthAttestation } from '../firebase/config'
-import { isNativePlatform } from '../utils/runtime'
+import { isNativePlatform, siteOrigin } from '../utils/runtime'
 import { getNativeGoogleCredential } from '../utils/nativeGoogleCredential'
 import { retryOnNetworkError } from '../utils/authRetry'
 import { ROLES, hasPremiumAccess, hasLearnerPortalAccess } from '../engines/payment-engine/subscriptionConfig'
@@ -592,7 +592,9 @@ export function AuthProvider({ children }) {
   // (see passwordResetFallback.js), so the second path cannot be used to
   // mine the user base behind the first path's back.
   const resetPassword = useCallback(async (email) => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://zedexams.com'
+    // In the Android app the page's own address is https://localhost, which is
+    // no address at all in the email.
+    const origin = siteOrigin()
     try {
       return await sendPasswordResetEmailCallable({ email, continueUrl: origin })
     } catch (primaryError) {
@@ -1450,6 +1452,14 @@ export function AuthProvider({ children }) {
         // start routes straight to the loader → dashboard instead of
         // flashing the marketing page (see AUTH_HINT_KEY).
         setAuthSessionHint(true)
+        // They confirmed their email in another app and then opened this one.
+        // The account knows, but the token kept here was made before, and the
+        // server goes by the token: it would refuse them for up to an hour.
+        if (user.emailVerified) {
+          user.getIdTokenResult?.()
+            .then(({ claims }) => (claims?.email_verified === false ? user.getIdToken(true) : null))
+            .catch(() => null)
+        }
         // No role yet — the profile read hasn't returned. Deliberately
         // called without one so error-replay stays off until the profile
         // listener above re-calls this with the role it resolved.

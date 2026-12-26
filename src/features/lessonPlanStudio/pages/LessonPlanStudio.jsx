@@ -99,7 +99,9 @@ import { LESSON_PLAN_STUDIO_PATH } from '../../../shared/utils/lessonPlanLink'
 import { useDraftManager } from '../../../hooks/draft/useDraftManager'
 import { lessonPlanInputDescriptor } from '../../../hooks/draft/descriptors/index'
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
-import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
+import { isLostConnection, stableFingerprint } from '../../../hooks/aiOperationLockCore'
+import { serverMessage } from '../../../shared/utils/serverMessage'
+import useAppReturn from '../../../shared/hooks/useAppReturn'
 import { applyLessonPlanRestore } from '../../../hooks/draft/restoreLessonPlan'
 import { planWithSavedHeader } from '../../../utils/lessonPlanHeader'
 import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
@@ -459,6 +461,7 @@ export default function LessonPlanStudio() {
   // in useStudioState so they can gate the Generate button; generationError
   // is purely UI state for the error panel.
   const [generationError, setGenerationError] = useState(null)
+  const [failedRun, setFailedRun] = useState(null) // { args, lost } of the run that failed
   const [lastPlanJson, setLastPlanJson] = useState(null)
   const [lastMeta, setLastMeta] = useState(null)
   // The class, subject, topic and curriculum of the plan ON SCREEN. The form may
@@ -1256,7 +1259,9 @@ export default function LessonPlanStudio() {
     // upgrade paywall immediately and do NOT flip into the "Generating…" state.
     // The server meter enforces the same cap as a backstop. Admins / an
     // unloaded meter fall through (ensureCanGenerate returns true).
-    if (!gateRef.current('lesson_plan')) return
+    // Not when asking for a plan the internet lost: that one is already counted,
+    // and it may have been the last of the month.
+    if (!opts.recheck && !gateRef.current('lesson_plan')) return
 
     // What the teacher's inputs looked like when THIS run started — guards the
     // post-save draft.clear() against wiping edits made during the run.
@@ -1285,6 +1290,7 @@ export default function LessonPlanStudio() {
     inFlightRef.current = { run, key: runKey, meta: null }
     const onScreen = () => run === runRef.current
     setRunNotice(null)
+    setFailedRun(null)
     // Hand the page over to the canvas so the teacher watches the plan being
     // written; "Back to form" returns to the wizard at any time.
     setStudioView('canvas')
@@ -1832,14 +1838,34 @@ export default function LessonPlanStudio() {
         current.setGenerationStatus('idle')
         return
       }
-      const msg = err instanceof Error ? err.message : String(err)
-      setGenerationError(msg)
+      setGenerationError(serverMessage(err) || null)
+      setFailedRun({ args: [lessonIndex, opts], lost: isLostConnection(err) })
       current.setGenerationStatus('error')
     } finally {
       if (inFlightRef.current?.run === run) inFlightRef.current = null
       releaseCriticalWork()
     }
   }, [uid, runGenerateLocked, attachIllustration, adoptCreated, adoptSaved, showPlanAddress]) // uid for Firestore writes; the rest are stable useCallbacks
+
+  // The same choices give the same request key, so this fetches a plan the
+  // server has finished and never pays for a second one.
+  const retryRun = useCallback((automatic = false) => {
+    if (!failedRun) return
+    const [lessonIndex, opts] = failedRun.args
+    handleGenerate(lessonIndex, { ...opts, recheck: failedRun.lost, automatic: automatic === true })
+  }, [failedRun, handleGenerate])
+  // After a lost connection the studio asks again by itself: once straight away
+  // when there is internet, then each time it, or the teacher, comes back.
+  // Only while the plan's page is showing: in the form the choices may change.
+  const checksItself = Boolean(failedRun?.lost) && studioView === 'canvas'
+  useAppReturn(checksItself, () => retryRun(true))
+  useEffect(() => {
+    if (!checksItself) return undefined
+    const again = () => retryRun(true)
+    window.addEventListener('online', again)
+    const soon = navigator.onLine === false || failedRun.args[1].automatic ? null : setTimeout(again, 2000)
+    return () => { window.removeEventListener('online', again); clearTimeout(soon) }
+  }, [checksItself, failedRun, retryRun])
 
   // "Stop waiting": back to the form. The plan carries on being written and is
   // saved when it is ready — it was already counted, so it must not be lost.
@@ -2245,6 +2271,7 @@ export default function LessonPlanStudio() {
     if (studioState.generationStatus === 'done') showPlanAddress(library.savedId)
   }
   const backToForm = () => {
+    setFailedRun(null) // the choices may change in the form
     setStudioView('form')
     if (lessonPlanId) {
       editLoadedRef.current = null
@@ -2471,6 +2498,8 @@ export default function LessonPlanStudio() {
             generatedPlan={studioState.generatedPlan}
             generationStatus={studioState.generationStatus}
             generationError={generationError}
+            planMayBeReady={Boolean(failedRun?.lost)}
+            onRetry={failedRun ? retryRun : undefined}
             onStop={handleStopWaiting}
             onExportWord={handleExportWord}
             onBeforePrint={allowDownload}

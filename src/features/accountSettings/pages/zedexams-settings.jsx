@@ -20,10 +20,14 @@ import SeoHelmet from '../../../shared/components/SeoHelmet';
 import LanguageToggle from '../../../shared/components/LanguageToggle';
 import { CAN_CHOOSE_LANGUAGE } from '../../../i18n';
 import PasswordResetConfirm from '../../../shared/components/PasswordResetConfirm';
+import PlayPlanNotice from '../../../shared/components/PlayPlanNotice';
 import { GuardianLinkPanel } from '../../parentPortal';
 import { AdminThemePicker } from '../../adminShell';
 import { getEnrolledFactors } from '../../../services/adminMfa';
-import { isPushSupported, pushPermission, requestPushPermission } from '../../../services/notifications/fcm';
+import { requestPushPermission } from '../../../services/notifications/fcm';
+import { canOpenPhoneSettings, openPhoneNotificationSettings } from '../../../services/notifications/phoneNotifications';
+import usePushStatus from '../../../hooks/usePushStatus';
+import { isNativePlatform } from '../../../utils/runtime';
 import {
   LEGACY_TAB_PARAM,
   SECTION_PARAM,
@@ -925,7 +929,7 @@ function LearnerSecurityPanel({ pushToast, role }) {
 }
 
 function DeleteAccountPanel({ pushToast }) {
-  const { currentUser } = useAuth();
+  const { currentUser, userProfile } = useAuth();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
   const [confirmText, setConfirmText] = useState('');
@@ -980,6 +984,11 @@ function DeleteAccountPanel({ pushToast }) {
           If you only want to stop paying, you can cancel your subscription
           instead and keep your account.
         </div>
+        <PlayPlanNotice
+          profile={userProfile || null}
+          className="mt-3 text-sm"
+          linkClassName="inline-flex min-h-[44px] items-center font-bold underline"
+        />
       </div>
 
       {!confirming ? (
@@ -1050,7 +1059,8 @@ function NotificationsPanel({ pushToast, role }) {
   const { currentUser, userProfile, updateProfileFields } = useAuth();
   const [prefs, setPrefs] = useState(() => normalizeNotificationPrefs(userProfile?.notificationPrefs));
   const [saving, setSaving] = useState(false);
-  const [pushState, setPushState] = useState(() => pushPermission());
+  const { supported: pushSupported, permission: pushState, recheck: recheckPush } = usePushStatus(currentUser?.uid);
+  const native = isNativePlatform();
 
   useEffect(() => {
     setPrefs(normalizeNotificationPrefs(userProfile?.notificationPrefs));
@@ -1093,9 +1103,9 @@ function NotificationsPanel({ pushToast, role }) {
   const enablePush = async () => {
     if (!currentUser?.uid) return;
     const result = await requestPushPermission(currentUser.uid);
-    setPushState(result);
+    await recheckPush();
     if (result === 'granted') pushToast('success', 'Push notifications enabled on this device.');
-    else if (result === 'denied') pushToast('error', 'Push is blocked. Allow notifications in your browser settings.');
+    else if (result === 'denied') pushToast('error', `Push is blocked. Allow notifications in your ${native ? 'phone' : 'browser'} settings.`);
     // 'error' = permission granted but no FCM token could be minted (e.g. web
     // push not configured for this deploy). Permission wasn't the blocker.
     else if (result === 'error') pushToast('error', "Couldn't enable push on this device right now. Please try again later.");
@@ -1103,7 +1113,9 @@ function NotificationsPanel({ pushToast, role }) {
 
   const muteActive = prefs.muteUntil && prefs.muteUntil > Date.now();
   const pushNeedsEnable =
-    isPushSupported() && prefs.channels.push && pushState !== 'granted';
+    pushSupported === true && prefs.channels.push && pushState !== 'granted';
+  // Turned off in the phone's settings: asking again shows nothing there.
+  const openPhone = pushState === 'denied' && canOpenPhoneSettings();
 
   return (
     <>
@@ -1131,8 +1143,9 @@ function NotificationsPanel({ pushToast, role }) {
         />
         {pushNeedsEnable && (
           <div style={{ marginTop: 8 }}>
-            <Button variant="ghost" onClick={enablePush}>
-              {pushState === 'denied' ? 'Push blocked in browser' : 'Enable push on this device'}
+            <Button variant="ghost" onClick={openPhone ? openPhoneNotificationSettings : enablePush}>
+              {openPhone ? 'Turned off on this phone. Open phone settings'
+                : pushState === 'denied' ? `Push blocked in ${native ? 'phone settings' : 'browser'}` : 'Enable push on this device'}
             </Button>
           </div>
         )}

@@ -15,6 +15,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import SupportLinks from '../../shared/components/SupportLinks'
 import { joinLink } from '../../utils/returnTo'
 import { attestationDegraded } from '../../firebase/appCheckResilient'
+import { choseToSignOut } from '../../shared/utils/signedOutPage'
 
 // After this many failed repairs, stop suggesting the same button on its own
 // and surface a human channel too. A device that genuinely can't attest (see
@@ -64,6 +65,7 @@ export default function MissingProfileRecovery() {
   async function handleSignOut() {
     setWorking(true)
     try {
+      choseToSignOut()
       await logout()
     } finally {
       setWorking(false)

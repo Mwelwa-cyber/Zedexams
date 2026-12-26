@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import CaptureClassListFlow from './CaptureClassListFlow'
+import { handleBackPress } from '../../../shared/utils/backHandlerCore'
 
 const api = vi.hoisted(() => ({
   preparePageImage: vi.fn(), pdfToPageImages: vi.fn(), extractClassListPages: vi.fn(),
@@ -78,5 +79,18 @@ describe('CaptureClassListFlow', () => {
     show({ initialFiles: [new File(['x'], 'list.pdf', { type: '' })] })
     await userEvent.click(await screen.findByRole('button', { name: 'Rotate page 1' }))
     expect(api.preparePageImage).toHaveBeenCalledWith(rendered.blob, { rotation: 90, enhance: false })
+  })
+
+  it("the phone's Back closes the page view first, then asks before losing the pages", async () => {
+    const { onCancel } = show({ initialPages: [page(1)] })
+    const back = () => act(() => { expect(handleBackPress()).toBe(true) })
+    await userEvent.click(screen.getByRole('button', { name: /^(view|open|look at) page 1/i }))
+    expect(screen.getByRole('dialog', { name: 'Page 1' })).toBeInTheDocument()
+    back()
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Page 1' })).toBeNull())
+    back()
+    expect(onCancel).not.toHaveBeenCalled()
+    await userEvent.click(await screen.findByRole('button', { name: 'Leave' }))
+    expect(onCancel).toHaveBeenCalled()
   })
 })

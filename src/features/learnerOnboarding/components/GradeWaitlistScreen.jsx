@@ -29,6 +29,7 @@ import Icon from '../../../shared/components/Icon'
 import { BookOpen, ChevronRight, Clock, FileText, LogOut } from '../../../shared/components/icons'
 import { LEARNER_GRADES } from '../../../config/curriculum'
 import '../../../shared/styles/learnerPalette.css'
+import { choseToSignOut } from '../../../shared/utils/signedOutPage'
 
 /** "Grade 7" / "Grade 4 and Grade 5" / "Grades 4, 5 and 7" — for the copy. */
 function liveGradeList() {
@@ -114,7 +115,7 @@ export default function GradeWaitlistScreen() {
           cancelLabel="Stay signed in"
           confirmLabel="Sign out"
           onCancel={() => setAskSignOut(false)}
-          onConfirm={() => { setAskSignOut(false); logout() }}
+          onConfirm={() => { setAskSignOut(false); choseToSignOut(); logout() }}
         />
       </div>
     </div>

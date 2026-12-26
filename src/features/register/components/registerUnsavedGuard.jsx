@@ -59,7 +59,7 @@ export function useRegisterUnsavedGuard(confirmFn) {
   // The disposer clears it when the register detail view unmounts.
   useEffect(() => setActiveShellNavGuard(confirmDiscardIfDirty), [confirmDiscardIfDirty])
 
-  const contextValue = useMemo(() => ({ setDirty }), [setDirty])
+  const contextValue = useMemo(() => ({ setDirty, confirmDiscardIfDirty }), [setDirty, confirmDiscardIfDirty])
 
   return useMemo(
     () => ({ confirmDiscardIfDirty, contextValue }),
@@ -74,6 +74,12 @@ export function RegisterUnsavedGuardProvider({ value, children }) {
       {children}
     </RegisterUnsavedGuardContext.Provider>
   )
+}
+
+/** For a child that takes the Back button: may what is open be closed? */
+export function useConfirmDiscard() {
+  const ctx = useContext(RegisterUnsavedGuardContext)
+  return () => ctx?.confirmDiscardIfDirty() ?? true
 }
 
 /**

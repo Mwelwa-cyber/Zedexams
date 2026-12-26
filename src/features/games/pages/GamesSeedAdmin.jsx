@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { GAMES_SEED } from '../../../data/gamesSeed'
 import {
   deleteGameForever,
@@ -37,6 +37,7 @@ import ActionMenu from '../../../shared/components/ActionMenu'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import ContentLoadError from '../../../shared/components/ContentLoadError'
 import { useToast } from '../../../shared/components/Toast'
+import { isNativePlatform } from '../../../utils/runtime'
 
 /**
  * Admin → /admin/games-seed — the games management screen.
@@ -103,6 +104,7 @@ const STATUS_FILTERS = [
 const BTN = 'min-h-[44px] px-3 py-2 rounded-xl font-bold text-sm border theme-border theme-text hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed'
 
 export default function GamesSeedAdmin() {
+  const navigate = useNavigate()
   const toast = useToast()
   const [existing, setExisting] = useState(null)   // id -> live doc summary | null while loading/failed
   const [tombstones, setTombstones] = useState(null) // id -> deletion record | null
@@ -639,7 +641,9 @@ export default function GamesSeedAdmin() {
                   items={[
                     row.status === STATUS.LIVE && {
                       label: 'Preview as a learner',
-                      onSelect: () => window.open(`/games/play/${row.id}`, '_blank', 'noopener'),
+                      onSelect: () => (isNativePlatform()
+                        ? navigate(`/games/play/${row.id}`)
+                        : window.open(`/games/play/${row.id}`, '_blank', 'noopener')),
                     },
                     row.status === STATUS.LIVE && {
                       label: 'Turn off',

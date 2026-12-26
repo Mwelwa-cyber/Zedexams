@@ -52,4 +52,14 @@ test('the signature changes when a time or text changes, not otherwise', () => {
   assert.equal(phoneReminderSignature(null), '')
 })
 
+test('a slot with a topic page sends it beside the plain subject page', () => {
+  const topic = '/study-topic?subject=mathematics&topic=fractions'
+  const linkOf = (slot) => (slot.topic ? topic : `/subjects/${slot.subject}`)
+  const list = phoneReminderList({ slots: [english, maths] }, labelOf, linkOf)
+  assert.deepEqual(list.map((r) => [r.path, r.link]), [
+    ['/subjects/mathematics', topic], ['/subjects/english', undefined], ['/subjects/mathematics', topic],
+  ])
+  assert.notEqual(phoneReminderSignature(list), phoneReminderSignature(phoneReminderList({ slots: [english, maths] }, labelOf)))
+})
+
 console.log(`study-timetable-phone-reminders: ${passed} tests passed`)

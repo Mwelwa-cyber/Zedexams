@@ -76,8 +76,8 @@ export function yearsLine(years) {
   const list = [...(years || [])].sort((a, b) => a - b)
   if (!list.length) return ''
   if (list.length === 1) return `We have ${list[0]}.`
-  if (list.length > 4) return `We have papers from ${list[0]} to ${list.at(-1)}.`
-  return `We have ${list.slice(0, -1).join(', ')} and ${list.at(-1)}.`
+  if (list.length > 4) return `We have papers from ${list[0]} to ${list[list.length - 1]}.`
+  return `We have ${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}.`
 }
 
 /** "18 papers · Grade 7 · newest first", the line above the list. */
