@@ -17,6 +17,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { handleBackPress } from '../../../shared/utils/backHandlerCore'
 
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({
@@ -234,6 +235,14 @@ describe('Spelling — the ladder', () => {
 })
 
 describe('Spelling — the round', () => {
+  it('the phone\'s Back leaves the round for the map, not the game', async () => {
+    await startFirstStage()
+    act(() => { expect(handleBackPress()).toBe(true) })
+    expect(document.querySelector('.lhx-sp-sentence')).toBeNull()
+    expect(document.querySelector('.lhx-sp-nextup')).toBeTruthy()
+    expect(handleBackPress()).toBe(false)
+  })
+
   it('shows the sentence with the word hidden, and one slot per letter', async () => {
     await startFirstStage()
     const sentence = document.querySelector('.lhx-sp-sentence')

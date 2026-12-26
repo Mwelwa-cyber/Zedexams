@@ -29,6 +29,7 @@ vi.mock('../../../utils/runtime', () => ({ isNativePlatform: () => false }))
 
 import { TIER, interruptionBudget, unlockSheet } from '../../../services/entitlements'
 import { WIN, publishLearnerWin, resetLearnerWins } from '../../../shared/utils/learnerWins'
+import { popupIsWaiting } from '../../../shared/utils/popupsWaiting'
 import { SHOWN_KEY, markShown, resolvePlanEnding } from '../lib/planEndingReminder'
 import WinUpgradeHost from './WinUpgradeHost'
 
@@ -74,6 +75,20 @@ describe('after a win', () => {
     expect(popup()).toBeInTheDocument()
     expect(screen.getByRole('heading')).toHaveTextContent('You finished a quiz!')
     expect(capture).toHaveBeenCalledWith('paywall_shown', expect.objectContaining({ trigger: 'quiz_completed', gate: 'AFTER_WIN' }))
+  })
+
+  it('says it is next while it waits, so Home asks nothing first', () => {
+    mount()
+    expect(popupIsWaiting()).toBe(false)
+    win()
+    visit('/dashboard')
+    expect(popup()).toBeNull()
+    expect(popupIsWaiting()).toBe(true)
+    wait(12_000)
+    expect(popup()).toBeInTheDocument()
+    expect(popupIsWaiting()).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Maybe later' }))
+    expect(popupIsWaiting()).toBe(false)
   })
 
   it('names the streak', () => {

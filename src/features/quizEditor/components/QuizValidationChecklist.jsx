@@ -53,7 +53,7 @@ export default function QuizValidationChecklist({
       aria-label="Pre-publish checklist"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="w-full max-w-lg rounded-t-2xl bg-white shadow-xl sm:rounded-2xl">
+      <div className="sheet-safe w-full max-w-lg rounded-t-2xl bg-white shadow-xl sm:rounded-2xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3">
           <div>
             <h3 className="text-base font-black text-slate-900">Pre-publish checklist</h3>

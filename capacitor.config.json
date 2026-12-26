@@ -3,10 +3,12 @@
   "appName": "ZedExams",
   "webDir": "dist",
   "android": {
-    "allowMixedContent": false
+    "allowMixedContent": false,
+    "minWebViewVersion": 80
   },
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "errorPath": "app-cannot-start.html"
   },
   "plugins": {
     "SafeArea": {},

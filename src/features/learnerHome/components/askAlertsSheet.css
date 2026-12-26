@@ -1,0 +1,6 @@
+/* AskAlertsSheet: the words inside the shared learner sheet. */
+.zs-ask-p { margin: 0; color: var(--lhx-ink); }
+.zs-ask-list { margin: 10px 0 14px; padding: 0 0 0 20px; list-style: disc; color: var(--lhx-ink); }
+.zs-ask-list li + li { margin-top: 8px; }
+.zs-ask-list li::marker { color: var(--lhx-muted); }
+.zs-ask-small { font-size: 14px; color: var(--lhx-muted); }

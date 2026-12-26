@@ -11,7 +11,7 @@
  *   1. Open a new window (blocked-popup safe — must be called from a
  *      click handler directly).
  *   2. Write a standalone HTML document with print-friendly CSS.
- *   3. Poll until the window loads, then call `window.print()`.
+ *   3. Once the window has loaded, open its print dialog (printDocument.js).
  *   4. User picks "Save as PDF" in the system print dialog.
  *
  * Tested on: Chrome/Edge (desktop + Android), Safari (desktop + iOS),
@@ -20,6 +20,7 @@
  */
 
 import { downloadHtmlAsPdf } from '../../utils/htmlToPdf.js'
+import { printHtml } from '../../utils/printDocument.js'
 import { injectHtmlWatermark, WATERMARK_TEXT } from '../../utils/exportWatermark.js'
 import { renderPlanHtml } from '../../shared/utils/renderPlanHtml.js'
 import { formatPlanDate } from '../../shared/utils/lessonPlanText.js'
@@ -51,34 +52,10 @@ export async function downloadLessonPlanPdf(
 
 export function printLessonPlanAsPdf(plan, titleForDocument = 'CBC Lesson Plan', { attribution = false, ...meta } = {}) {
   if (!plan) throw new Error('No lesson plan to export.')
-
-  // NOTE: must NOT pass `noopener`/`noreferrer` in the features string — when
-  // either is present `window.open` opens a blank window but returns `null`,
-  // severing the handle we need to write the document into. That is what made
-  // the "Download PDF" buttons across the app pop a blank white page.
-  const win = window.open('', '_blank', 'width=900,height=1100')
-  if (!win) {
-    throw new Error('Your browser blocked the print window. Please allow pop-ups and try again.')
-  }
-
-  const html = withWatermark(buildPrintableHtml(plan, titleForDocument, meta), attribution)
-  win.document.open()
-  win.document.write(html)
-  win.document.close()
-
-  // Some browsers need a tick before print() works against the injected doc.
-  // We wait for both the load event and a small safety delay, then trigger.
-  const ready = () => {
-    try {
-      win.focus()
-      win.print()
-    } catch {
-      // If print() throws (very rare), just leave the window so the user
-      // can print manually with Ctrl+P.
-    }
-  }
-  if (win.document.readyState === 'complete') setTimeout(ready, 120)
-  else win.addEventListener('load', () => setTimeout(ready, 120))
+  return printHtml(
+    withWatermark(buildPrintableHtml(plan, titleForDocument, meta), attribution),
+    { filename: 'lesson-plan.pdf' },
+  )
 }
 
 /* ────────────────────────────────────────────────────────────────────

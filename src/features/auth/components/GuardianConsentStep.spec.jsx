@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 /**
@@ -33,6 +33,16 @@ vi.mock('../../../utils/ageGateService', () => ({
   startSameDeviceConsent: (...a) => mockSameDevice(...a),
   recordAgeGateAttempt: vi.fn(),
   getDeviceId: () => 'device-test',
+}))
+
+const mockNative = vi.fn(() => false)
+let appListener = null
+vi.mock('../../../utils/runtime', async (orig) => ({
+  ...(await orig()),
+  isNativePlatform: () => mockNative(),
+  nativePlugin: () => (mockNative()
+    ? { addListener: (_event, fn) => { appListener = fn; return Promise.resolve({ remove: () => { if (appListener === fn) appListener = null } }) } }
+    : null),
 }))
 
 import GuardianConsentStep from './GuardianConsentStep'
@@ -232,6 +242,44 @@ describe('GuardianConsentStep — the grown-up in the room', () => {
     await waitFor(() => screen.getByRole('button', { name: /not here — send a message/i }))
     fireEvent.click(screen.getByRole('button', { name: /not here — send a message/i }))
     expect(screen.getByLabelText(/their email address/i)).toBeInTheDocument()
+  })
+})
+
+// In the app the approval page opens in the phone's browser, and this screen
+// stays behind it.
+describe('GuardianConsentStep — the grown-up in the room, in the Android app', () => {
+  const openPage = async (props) => {
+    Object.defineProperty(window, 'location', {
+      value: { ...window.location, assign: vi.fn() }, writable: true, configurable: true,
+    })
+    const view = render(<GuardianConsentStep onSent={onSent} onSkip={onSkip} childName="Lydia" {...props} />)
+    fireEvent.click(screen.getByText(/is your grown-up here right now/i))
+    fireEvent.click(await screen.findByRole('button', { name: /i'm the grown-up/i }))
+    await screen.findByRole('heading', { name: /approval page is open in your browser/i })
+    return view
+  }
+  beforeEach(() => mockNative.mockReturnValue(true))
+  afterEach(() => mockNative.mockReturnValue(false))
+
+  it('is not stuck: the page can be opened again, or left for later', async () => {
+    await openPage()
+    expect(screen.getByText(/come back here when it is done/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /open the page again/i }))
+    await waitFor(() => expect(window.location.assign).toHaveBeenCalledTimes(2))
+    fireEvent.click(await screen.findByRole('button', { name: /do this later/i }))
+    expect(onSkip).toHaveBeenCalled()
+  })
+
+  it('reads the account again on the way back, and says yes when it is yes', async () => {
+    const onCheckApproval = vi.fn().mockResolvedValue()
+    const { rerender } = await openPage({ onCheckApproval })
+    await waitFor(() => expect(appListener).toBeTypeOf('function'))
+    appListener({ isActive: true })
+    expect(onCheckApproval).toHaveBeenCalledTimes(1)
+    rerender(<GuardianConsentStep onSent={onSent} onSkip={onSkip} childName="Lydia" approved onCheckApproval={onCheckApproval} />)
+    expect(screen.getByRole('heading', { name: /your grown-up said yes/i })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /start learning/i }))
+    expect(onSkip).toHaveBeenCalled()
   })
 })
 

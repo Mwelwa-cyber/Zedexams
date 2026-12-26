@@ -6,7 +6,8 @@
  * where push is blocked never said so.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { act, render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 
 const updateProfileFields = vi.fn().mockResolvedValue(undefined)
 vi.mock('../../../contexts/AuthContext', () => ({
@@ -19,18 +20,27 @@ vi.mock('../../../contexts/AuthContext', () => ({
 const isPushSupported = vi.fn()
 const pushPermission = vi.fn()
 const requestPushPermission = vi.fn()
+const refreshTokenIfGranted = vi.fn()
 vi.mock('../../../services/notifications/fcm', () => ({
   isPushSupported: () => isPushSupported(),
   pushPermission: () => pushPermission(),
   requestPushPermission: (...a) => requestPushPermission(...a),
+  refreshTokenIfGranted: (...a) => refreshTokenIfGranted(...a),
 }))
+const app = vi.hoisted(() => ({ native: false, plugins: {} }))
+vi.mock('../../../utils/runtime', async (real) => ({
+  ...(await real()),
+  isNativePlatform: () => app.native,
+  nativePlugin: (name) => app.plugins[name] || null,
+}))
+vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 
 import NotificationsPanel from './NotificationsPanel'
 import { SettingsSaveProvider } from '../components/SaveContext'
 
 const section = { id: 'notifications', label: 'Notifications', icon: () => null, tone: 'orange' }
 const renderPanel = () => render(
-  <SettingsSaveProvider><NotificationsPanel section={section} /></SettingsSaveProvider>,
+  <MemoryRouter><SettingsSaveProvider><NotificationsPanel section={section} /></SettingsSaveProvider></MemoryRouter>,
 )
 const pushSwitch = () => screen.getByRole('switch', { name: /Push notifications/ })
 
@@ -38,6 +48,11 @@ beforeEach(() => {
   isPushSupported.mockResolvedValue(true)
   pushPermission.mockResolvedValue('default')
   requestPushPermission.mockReset()
+  refreshTokenIfGranted.mockReset()
+  updateProfileFields.mockClear()
+  app.native = false
+  app.plugins = {}
+  localStorage.clear()
 })
 
 describe('NotificationsPanel push row', () => {
@@ -63,5 +78,53 @@ describe('NotificationsPanel push row', () => {
     expect(pushSwitch()).toHaveAttribute('aria-checked', 'true')
     expect(await screen.findByText(/Blocked. Allow notifications/)).toBeInTheDocument()
     expect(pushSwitch()).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it('saves nothing when the phone says no, so it never reads as saved', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      renderPanel()
+      await waitFor(() => expect(pushSwitch()).toBeEnabled())
+      requestPushPermission.mockResolvedValue('denied')
+      fireEvent.click(pushSwitch())
+      await waitFor(() => expect(pushSwitch()).toHaveAttribute('aria-checked', 'false'))
+      await act(() => vi.advanceTimersByTimeAsync(2000))
+      expect(updateProfileFields).not.toHaveBeenCalled()
+
+      requestPushPermission.mockResolvedValue('granted')
+      pushPermission.mockResolvedValue('granted')
+      fireEvent.click(pushSwitch())
+      await act(() => vi.advanceTimersByTimeAsync(2000))
+      expect(updateProfileFields.mock.calls[0][0].notificationPrefs.channels.push).toBe(true)
+    } finally { vi.useRealTimers() }
+  })
+
+  it('in the app: a way to the phone settings, and the row turns on by itself afterwards', async () => {
+    const openNotificationSettings = vi.fn().mockResolvedValue({})
+    app.native = true
+    app.plugins = { ZedStudyReminders: { openNotificationSettings } }
+    pushPermission.mockResolvedValue('denied')
+    renderPanel()
+    expect(await screen.findByText('Turned off in your phone settings.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Open phone settings' }))
+    expect(openNotificationSettings).toHaveBeenCalled()
+
+    pushPermission.mockResolvedValue('granted')
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Open phone settings' })).toBeNull())
+    expect(refreshTokenIfGranted).toHaveBeenCalledWith('u1')
+  })
+
+  it('names the ringing timetable only while this phone rings it', async () => {
+    app.native = true
+    app.plugins = { ZedStudyReminders: {} }
+    localStorage.setItem('zs:tt:reminders', JSON.stringify({ on: true, ring: true }))
+    const { unmount } = renderPanel()
+    expect(await screen.findByRole('button', { name: /My timetable rings on this phone/ })).toBeInTheDocument()
+    unmount()
+    localStorage.setItem('zs:tt:reminders', JSON.stringify({ on: false, ring: true }))
+    renderPanel()
+    await waitFor(() => expect(pushSwitch()).toBeEnabled())
+    expect(screen.queryByText(/My timetable rings/)).toBeNull()
   })
 })

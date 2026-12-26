@@ -225,6 +225,8 @@
   position: fixed;
   inset: 0;
   z-index: 500;
+  /* Clear of the clock and the phone's own buttons in the app. */
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   border-radius: 0;
 }
 

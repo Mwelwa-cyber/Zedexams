@@ -17,7 +17,7 @@ describe('hands-on cards', () => {
   it('shows a job one picture at a time, and back again', () => {
     card({ mode: 'steps', title: 'A joint', frames: [{ url: '/notes/a.jpg', alt: 'A line', say: '**Mark** the wood.' }, { url: '/notes/b.jpg', alt: 'A saw', say: 'Cut it.' }] })
     expect(screen.getByText('STEP 1 OF 2')).toBeTruthy()
-    expect(screen.getByRole('img', { name: 'A line' }).getAttribute('src')).toBe('/notes/a.jpg')
+    expect(screen.getByRole('img', { name: 'A line' }).getAttribute('src')).toBe('/notes/a.webp')
     expect(screen.getByRole('button', { name: '← Back' }).disabled).toBe(true)
     tap('Next step →')
     expect(screen.getByRole('status').textContent).toBe('Cut it.')

@@ -389,6 +389,10 @@ export function friendlyAuthMessage(code, opts = {}) {
     'auth/operation-not-supported-in-this-environment': `Google ${noun} isn’t available in this app build. Please update the app from the Play Store, or ${verb} with your email and password.`,
     'auth/google-no-id-token': `Google ${noun} could not be completed. Please update the app, or ${verb} with your email and password.`,
     'auth/google-developer-error': `Google ${noun} isn’t set up for this app version yet. Please ${verb} with your email and password for now.`,
+    // The Android app's own Google sheet (nativeGoogleCredential.js).
+    'auth/google-offline': 'No internet. Connect, then tap the Google button again.',
+    'auth/google-no-account': `There is no Google account on this phone. Add one in the phone’s settings, or ${verb} with your email and password.`,
+    'auth/google-failed': `Google ${noun} does not work on this phone. Please ${verb} with your email and password.`,
   }
   const fallback =
     opts.fallback ||

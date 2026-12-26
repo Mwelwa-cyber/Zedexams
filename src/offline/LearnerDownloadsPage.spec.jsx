@@ -14,15 +14,22 @@ const store = { entries: [], payloads: {} }
 vi.mock('./offlineStore.js', () => ({
   listEntries: vi.fn(async () => store.entries),
   getContent: vi.fn(async (type, id) => ({ payload: store.payloads[`${type}:${id}`] ?? null })),
-  getMeta: vi.fn(async () => store.lastSyncAt ?? null),
   clearUnpinned: vi.fn(async () => { if (!store.stuck) store.entries = store.entries.filter((e) => e.pinned) }),
   clearPinned: vi.fn(async () => { store.entries = store.entries.map((e) => ({ ...e, pinned: false })) }),
 }))
 const unpin = vi.fn(async (type, id) => {
   store.entries = store.entries.map((e) => (e.type === type && e.id === id ? { ...e, pinned: false } : e))
 })
-vi.mock('./contentCache.js', () => ({ unpin: (...a) => unpin(...a), runMaintenance: vi.fn(async () => {}) }))
-vi.mock('./OfflineContext.jsx', () => ({ useOffline: () => ({ refresh: async () => { if (!store.stuck) store.lastSyncAt = Date.now() }, pending: 0, online: true }) }))
+vi.mock('./contentCache.js', () => ({ unpin: (...a) => unpin(...a) }))
+vi.mock('../features/papers', () => ({
+  listSavedPapers: async () => store.papers,
+  removePaperOffline: async (id) => { store.papers = store.papers.filter((p) => p.id !== id) },
+}))
+vi.mock('../features/notes', () => ({
+  listSavedReadings: async () => store.readings,
+  forgetReading: async (r) => { store.readings = store.readings.filter((x) => x.audioPath !== r.audioPath) },
+}))
+vi.mock('../utils/pastPapers', () => ({ getCachedPublishedPapers: () => [{ id: 'old', title: 'Grade 7 Science 2019' }] }))
 
 import LearnerDownloadsPage, { savedItemTitle, storageBarParts } from './LearnerDownloadsPage'
 
@@ -38,7 +45,8 @@ beforeEach(() => {
   unpin.mockClear()
   store.entries = []
   store.payloads = {}
-  store.lastSyncAt = null
+  store.papers = []
+  store.readings = []
   store.stuck = false
 })
 
@@ -83,16 +91,30 @@ describe('LearnerDownloadsPage', () => {
     store.stuck = true
     fireEvent.click(clear)
     expect(await screen.findByText('That did not work. Try again.')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Sync now' }))
-    expect(await screen.findByText(/Not everything is synced yet/)).toBeTruthy()
-
     store.stuck = false
     await waitFor(() => expect(clear).toBeEnabled())
     fireEvent.click(clear)
     expect(await screen.findByText(/^Cleared 4/)).toBeTruthy()
     // Nothing left to clear: the button is switched off.
     expect(clear).toBeDisabled()
-    fireEvent.click(screen.getByRole('button', { name: 'Sync now' }))
-    expect(await screen.findByText('Everything is synced.')).toBeTruthy()
+  })
+
+  it('lists papers and recordings too, opens them, and Remove all clears everything', async () => {
+    store.entries = [{ key: 'note:n1', type: 'note', id: 'n1', size: 1024, pinned: true }]
+    store.payloads['note:n1'] = { title: 'Fruits' }
+    store.papers = [{ id: 'm25', title: 'Grade 7 Mathematics 2025', size: 2048 }, { id: 'old', title: '', size: 1024 }]
+    store.readings = [{ audioPath: 'note-audio/a.mp3', wordsPath: 'note-audio/a.words.json', title: 'The Flower', size: 1024 }]
+    mount()
+    expect(await screen.findByRole('link', { name: 'Fruits' })).toHaveAttribute('href', '/notes/n1')
+    expect(screen.getByRole('link', { name: 'Grade 7 Mathematics 2025' })).toHaveAttribute('href', '/papers/m25')
+    expect(screen.getByRole('link', { name: 'Grade 7 Science 2019' })).toBeTruthy()
+    expect(screen.getByText('The Flower (Listen)')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Grade 7 Mathematics 2025' }))
+    expect(await screen.findByText('Removed Grade 7 Mathematics 2025.')).toBeTruthy()
+    expect(store.papers).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove all downloads' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove all' }))
+    expect(await screen.findByText(/Nothing downloaded yet/)).toBeTruthy()
+    expect([store.papers, store.readings]).toEqual([[], []])
   })
 })

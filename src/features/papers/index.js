@@ -10,7 +10,9 @@
  * **The pages are not exported.** All five are reached only by
  * `lazy(() => import(…))` in App.jsx under the route-mount exception.
  *
- * What IS exported is one component, because two screens outside this feature
+ * What IS exported: the saved papers (for the downloads page), handing in
+ * exams this phone still holds (at app start), and one component, because two
+ * screens outside this feature
  * genuinely compose with it: `AdminPastPapers` and `PastPaperStudio` both draw
  * a paper's provenance badge. `PaperTitle` is 93 lines of presentation with no
  * Firestore, no curriculum rule and no heavy dependency, so a consumer that
@@ -128,3 +130,8 @@
  */
 
 export { default as PaperTitle, PaperSourceBadge } from './components/PaperTitle'
+
+export { listSavedPapers, removePaperOffline } from './lib/paperOfflineStore'
+
+/** Hand in the exams this phone still holds for a learner. Loaded only when there is one. */
+export const settleDeviceExams = (uid) => import('./quiz/services/deviceExam').then((m) => m.settleDeviceExams(uid))

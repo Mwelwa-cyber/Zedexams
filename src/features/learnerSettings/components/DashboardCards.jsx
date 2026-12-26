@@ -184,7 +184,6 @@ export function ProgressCard({ onOpen }) {
 // switch here changed nothing. Only categories with a sender behind them stay.
 const NOTIF_ROWS = [
   { key: 'learning', label: 'Study reminders' },
-  { key: 'assessments', label: 'Exam reminders' },
   { key: 'announcements', label: 'App news' },
 ]
 export function NotificationsCard({ onOpen }) {

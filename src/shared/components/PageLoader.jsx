@@ -22,6 +22,9 @@ export default function PageLoader() {
   const showWords = useDelayedFlag(true, { delay: PAGE_LOADER_WORDS_MS })
   return (
     <>
+      {/* Seen by nobody, and there from the first moment: the Android app's
+          opening screen waits for the page behind it (src/app/firstPageDrawn.js). */}
+      <span hidden aria-busy="true" />
       <TopLine fixed label="Loading page" />
       {showWords && (
         <div

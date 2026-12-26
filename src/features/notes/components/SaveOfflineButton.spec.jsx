@@ -19,9 +19,10 @@ vi.mock('../../../offline/offlineStore.js', () => ({
 vi.mock('../hooks/useOfflineNote', () => ({ fetchNoteForCache: vi.fn(async () => ({ id: 'n1', blocks: [] })) }))
 vi.mock('../../../utils/clientErrorReporting', () => ({ reportClientError: vi.fn() }))
 vi.mock('../../../shared/components/icons', () => ({
-  Download: () => null, Check: () => null, Loader2: () => null, Trash2: () => null,
+  Download: () => null, Check: () => null, Loader2: () => null, Trash2: () => null, AlertTriangle: () => null,
 }))
 
+import { MemoryRouter } from 'react-router-dom'
 import { SaveOfflineButton } from './SaveOfflineButton'
 
 const studyNote = { id: 'n1', noteFormat: 'study' }
@@ -60,11 +61,25 @@ describe('SaveOfflineButton', () => {
     expect(mockDownloadForOffline).toHaveBeenCalledTimes(2)
   })
 
+  it('says the phone is full, and leads to the downloads', async () => {
+    mockDownloadForOffline.mockRejectedValueOnce(Object.assign(new Error('x'), { name: 'QuotaExceededError' }))
+    render(<MemoryRouter><SaveOfflineButton note={studyNote} /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: /Save for offline/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Your phone is full/)
+    expect(screen.getByRole('link', { name: 'See your downloads' })).toHaveAttribute('href', '/offline')
+  })
+
   it('shows the Saved state when the note is already pinned, and can remove it', async () => {
     mockGetContent.mockResolvedValue({ entry: { pinned: true } })
     render(<SaveOfflineButton note={studyNote} />)
     const savedBtn = await screen.findByRole('button', { name: /Saved offline/i })
     fireEvent.click(savedBtn)
+    // Staying is the bright button; nothing goes until they say so.
+    expect(mockUnpin).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    fireEvent.click(savedBtn)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     await waitFor(() => expect(mockUnpin).toHaveBeenCalledWith('note', 'n1'))
     expect(await screen.findByRole('button', { name: /Save for offline/i })).toBeInTheDocument()
   })

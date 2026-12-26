@@ -453,10 +453,23 @@
  * scrolled clear of BOTH. Keep this in step with `.lhx-zed-fab`'s `bottom`
  * in askZed.css and its height — they are the two halves of one sum.
  */
+/*
+ * The top of it is the phone's. In the Android app the page runs under the
+ * clock, so the column starts below it, and a strip in the page's own colour
+ * stays behind the clock while the page is scrolled. `--lhx-safe-top` is 0 on
+ * the website, and is set to 0 wherever something above the column has already
+ * left the room (the note bar, a preview inside another page).
+ */
+:root { --lhx-safe-top: env(safe-area-inset-top, 0px); }
+.lhx-note-top ~ .lhx-page, .lhx-preview, .lhx-sp-admin { --lhx-safe-top: 0px; }
+.lhx-page::before {
+  content: ''; position: fixed; top: 0; left: 0; right: 0; z-index: 44;
+  height: var(--lhx-safe-top); background: var(--lhx-bg);
+}
 .lhx-page {
   max-width: 480px;
   margin: 0 auto;
-  padding: 12px var(--lhx-page-pad) calc(var(--lhx-nav-h) + 62px + env(safe-area-inset-bottom, 0px));
+  padding: calc(12px + var(--lhx-safe-top)) var(--lhx-page-pad) calc(var(--lhx-nav-h) + 62px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -481,7 +494,7 @@
   /* No bottom bar at this width — but the Ask Zed pill still floats over
      the page column (right: 24, bottom: 24), so the foot still reserves
      it: 44px pill + 24px offset + 16px air. */
-  .lhx-page { max-width: 780px; padding-top: 22px; padding-bottom: 84px; }
+  .lhx-page { max-width: 780px; padding-top: calc(22px + var(--lhx-safe-top)); padding-bottom: 84px; }
   .lhx-cols { display: block; columns: 2; column-gap: 24px; }
   .lhx-colitem { break-inside: avoid; margin-bottom: 20px; }
   /* The mockup's desktop reflow: subjects two-up. Explore is NOT
@@ -672,18 +685,23 @@
  */
 .lhx-topbar {
   position: sticky;
-  top: 0;
+  top: var(--lhx-safe-top);
   z-index: 45;
   /* Full-bleed across the page column's 18px gutter, and -8px at the foot
      so the greeting sits the same 12px below the bar it did when the two
      shared a flex container (the page column's own gap is 20px). */
   margin: -12px -18px -8px;
-  padding: calc(env(safe-area-inset-top, 0px) + 12px) 18px 12px;
+  padding: 12px 18px;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   background: var(--lhx-glass-solid);
   border-bottom: 1px solid var(--lhx-glass-hairline);
   transition: transform 0.28s ease, opacity 0.28s ease;
   will-change: transform;
+}
+/* First on the page, the bar's own colour goes up behind the clock. */
+.lhx-page > .lhx-header:first-child .lhx-topbar::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 100%;
+  height: var(--lhx-safe-top); background: inherit;
 }
 .lhx-topbar.lhx-topbar-hidden {
   transform: translateY(-115%);

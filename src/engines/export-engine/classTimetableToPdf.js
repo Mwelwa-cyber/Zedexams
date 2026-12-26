@@ -22,6 +22,7 @@
  * rendering fails.
  */
 import { downloadHtmlAsPdf } from '../../utils/htmlToPdf.js'
+import { printHtml } from '../../utils/printDocument.js'
 import { injectHtmlWatermark, WATERMARK_TEXT } from '../../utils/exportWatermark.js'
 import {
   buildTimetableGridModel,
@@ -70,21 +71,10 @@ export async function downloadClassTimetablePdf(
 
 export function printClassTimetableAsPdf(timetable, { attribution = false, paper = 'A4', template } = {}) {
   if (!timetable) throw new Error('No timetable to export.')
-  // Must NOT pass `noopener`/`noreferrer` here — either one makes window.open
-  // return `null` (blank white page bug). We need the handle to write the doc.
-  const win = window.open('', '_blank', 'width=1100,height=850')
-  if (!win) {
-    throw new Error('Your browser blocked the print window. Please allow pop-ups and try again.')
-  }
-  const html = withWatermark(buildPrintableHtml(timetable, attribution, paper, { template }), attribution)
-  win.document.open()
-  win.document.write(html)
-  win.document.close()
-  const ready = () => {
-    try { win.focus(); win.print() } catch { /* user can Ctrl+P manually */ }
-  }
-  if (win.document.readyState === 'complete') setTimeout(ready, 120)
-  else win.addEventListener('load', () => setTimeout(ready, 120))
+  return printHtml(
+    withWatermark(buildPrintableHtml(timetable, attribution, paper, { template }), attribution),
+    { filename: 'class-timetable.pdf', size: { width: 1100, height: 850 }, pdf: { orientation: 'landscape' } },
+  )
 }
 
 function headCellLabel(model, p) {

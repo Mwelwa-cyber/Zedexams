@@ -187,7 +187,7 @@ export default function ContactDialog({
 
       <div
         ref={panelRef}
-        className="relative theme-card border theme-border rounded-t-3xl sm:rounded-3xl shadow-elev-xl w-full sm:max-w-lg max-h-[92vh] overflow-y-auto"
+        className="sheet-safe relative theme-card border theme-border rounded-t-3xl sm:rounded-3xl shadow-elev-xl w-full sm:max-w-lg max-h-[92vh] overflow-y-auto"
       >
         <div className="flex items-start justify-between px-6 pt-6 pb-2">
           <div>

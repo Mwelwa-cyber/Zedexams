@@ -1,9 +1,11 @@
 package com.zedexams.android;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
@@ -13,6 +15,7 @@ import android.util.Base64;
 import android.widget.Toast;
 
 import androidx.annotation.RequiresApi;
+import androidx.core.content.FileProvider;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -83,7 +86,8 @@ public class DownloadsPlugin extends Plugin {
      * Save base64 bytes into the public Downloads folder.
      *
      * @param call filename (required), data (required, base64, no data: prefix),
-     *             mimeType (optional — guessed from the extension when absent).
+     *             mimeType (optional — guessed from the extension when absent),
+     *             quiet (optional — true when the page shows its own message).
      *             Resolves {uri, filename}; rejects with a code the JS side logs.
      */
     @PluginMethod
@@ -151,10 +155,53 @@ public class DownloadsPlugin extends Plugin {
             ret.put("filename", filename);
             // Nothing on screen changes when a file lands in Downloads, so say
             // so — this is the app's equivalent of the browser's download chip.
-            toastSaved(filename);
+            // The page asks for quiet when it says it itself, with Open and Share.
+            if (!Boolean.TRUE.equals(call.getBoolean("quiet"))) toastSaved(filename);
             call.resolve(ret);
         } catch (Exception e) {
             call.reject("SAVE_FAILED: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Open a file saved above in the phone's own app for it.
+     *
+     * @param call uri (as saveToDownloads returned it), mimeType (optional).
+     *             Rejects NOT_A_DOWNLOAD for anything else, and NO_APP when
+     *             nothing on the phone opens such a file.
+     */
+    @PluginMethod
+    public void openFile(PluginCall call) {
+        String raw = call.getString("uri");
+        Uri uri = raw == null ? null : Uri.parse(raw);
+        String mimeType = call.getString("mimeType");
+        try {
+            if (uri != null && "file".equals(uri.getScheme()) && uri.getPath() != null) {
+                // Android 9 and below. Another app may only be handed a content address.
+                File file = new File(uri.getPath()).getCanonicalFile();
+                File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getCanonicalFile();
+                if (!dir.equals(file.getParentFile())) {
+                    call.reject("NOT_A_DOWNLOAD");
+                    return;
+                }
+                if (mimeType == null || mimeType.trim().isEmpty()) mimeType = guessMimeType(file.getName());
+                uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
+            } else if (uri == null || !"content".equals(uri.getScheme()) || !MediaStore.AUTHORITY.equals(uri.getAuthority())) {
+                call.reject("NOT_A_DOWNLOAD");
+                return;
+            }
+            if (mimeType == null || mimeType.trim().isEmpty()) {
+                mimeType = getContext().getContentResolver().getType(uri);
+            }
+            Intent view = new Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, mimeType)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getActivity().startActivity(view);
+            call.resolve();
+        } catch (ActivityNotFoundException e) {
+            call.reject("NO_APP");
+        } catch (Exception e) {
+            call.reject("OPEN_FAILED: " + e.getMessage(), e);
         }
     }
 

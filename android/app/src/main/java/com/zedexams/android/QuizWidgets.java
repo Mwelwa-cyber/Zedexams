@@ -9,8 +9,11 @@ import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.Layout;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.StaticLayout;
 import android.text.TextPaint;
+import android.text.style.ForegroundColorSpan;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.View;
@@ -812,8 +815,13 @@ final class QuizWidgets {
             r.setTextViewText(R.id.zqs_button, "Show answers");
             r.setOnClickPendingIntent(R.id.zqs_button, broadcast(context, SMALL, ACTION_SHOW, 61, null, -1));
         } else if (v.mode == M_VERDICT) {
-            r.setTextViewText(R.id.zqs_title, v.right ? "✓ Correct!" : "✗ Not quite");
-            r.setTextColor(R.id.zqs_title, context.getColor(v.right ? R.color.zed_quiz_right_line : R.color.zed_quiz_wrong_line));
+            // The colour is on the words, not the view: a view keeps its colour,
+            // so the next question's title stayed green or red.
+            SpannableString verdict = new SpannableString(v.right ? "✓ Correct!" : "✗ Not quite");
+            verdict.setSpan(new ForegroundColorSpan(
+                    context.getColor(v.right ? R.color.zed_quiz_right_line : R.color.zed_quiz_wrong_line)),
+                    0, verdict.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            r.setTextViewText(R.id.zqs_title, verdict);
             r.setTextViewText(R.id.zqs_question, v.result.replaceFirst("^[✓✗] ", ""));
             r.setTextViewText(R.id.zqs_button, v.nextLabel);
             r.setOnClickPendingIntent(R.id.zqs_button, broadcast(context, SMALL, ACTION_NEXT, 62, null, -1));

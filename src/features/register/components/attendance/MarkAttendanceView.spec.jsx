@@ -138,6 +138,20 @@ describe('MarkAttendanceView — exception-first marking', () => {
     expect(hook.markAllPresent).toHaveBeenCalledTimes(1)
   })
 
+  it('on a phone the app\'s own offline note stays away while the save line shows', () => {
+    const own = () => 'ownOfflineNote' in document.documentElement.dataset
+    viewport.mobile = true
+    const { unmount } = render(<MarkAttendanceView registerHook={makeHook({ saveState: 'offline' })} canMark={CAN_MARK} />)
+    expect(own()).toBe(true)
+    unmount()
+    expect(own()).toBe(false)
+    // Nothing changed yet: no save line, so the note is the only one to say it.
+    const quiet = render(<MarkAttendanceView registerHook={makeHook({ saveState: 'saved', canUndo: false, savedAt: null })} canMark={CAN_MARK} />)
+    expect(own()).toBe(false)
+    quiet.unmount()
+    viewport.mobile = false
+  })
+
   it('lets a single learner be changed afterwards without touching the rest', async () => {
     const hook = makeHook({
       displayedRecords: { l1: { status: 'present' }, l2: { status: 'present' }, l3: { status: 'present' } },

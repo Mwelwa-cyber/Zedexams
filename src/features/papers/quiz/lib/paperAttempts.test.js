@@ -82,7 +82,7 @@ test('a paper that names no parts has no weakest part', () => {
 
 test('a running exam is the newest one whose clock has time left', () => {
   const run = { id: 'r', mode: 'exam', status: 'in_progress', startedAtMs: 5, expiresAtMs: 2_000, answers: { a: 1, b: 0 } }
-  assert.deepEqual(runningExam([run], 1_000), { id: 'r', expiresAtMs: 2_000, answered: 2 })
+  assert.deepEqual(runningExam([run], 1_000), { id: 'r', expiresAtMs: 2_000, answered: 2, answeredIds: ['a', 'b'] })
   assert.equal(runningExam([run], 2_000), null, 'the clock has run out')
   assert.equal(runningExam([{ ...run, mode: 'practice' }], 1_000), null)
   assert.equal(runningExam([{ ...run, status: 'submitted' }], 1_000), null)

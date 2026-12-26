@@ -44,3 +44,7 @@
 
 /* The reader footer's save-offline chip. */
 .lhx .notes-offline-chip .is-saved { color: var(--lhx-green-dark); }
+
+/* Under the Save button when the phone has no room. */
+.notes-offline-full { margin: 6px 0 0; font-size: 14px; font-weight: 700; line-height: 1.4; color: var(--lhx-red-ink, #b42318); }
+.notes-offline-full a { color: inherit; text-decoration: underline; }

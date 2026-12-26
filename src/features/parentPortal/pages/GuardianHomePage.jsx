@@ -18,12 +18,14 @@ import '../../../shared/styles/learnerTheme.css'
 import '../styles/parentApp.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import SupportLinks from '../../../shared/components/SupportLinks'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { reportClientError } from '../../../utils/clientErrorReporting'
 import { listMyLinks, withdrawGuardianConsent } from '../services/guardianActions'
 import {
   CHILDLINE, canWithdraw, linkState, linkStateLabel, withdrawalMessage,
 } from '../lib/guardianActionsView'
+import { choseToSignOut } from '../../../shared/utils/signedOutPage'
 
 export default function GuardianHomePage() {
   const { currentUser, logout } = useAuth()
@@ -82,6 +84,10 @@ export default function GuardianHomePage() {
         <p className="pax-greet-sub">
           You no longer need an account to follow your child&rsquo;s results or pay for a plan.
           This is where you can withdraw your consent if you want to.
+        </p>
+        <p className="pax-greet-sub">
+          Your child uses ZedExams with their own account. If you came here by mistake, sign out below
+          and sign in with your child&rsquo;s account.
         </p>
 
         {notice && (
@@ -143,6 +149,7 @@ export default function GuardianHomePage() {
         <p className="pax-note" style={{ marginTop: 16 }}>
           If a child is in danger, {CHILDLINE.name} is {CHILDLINE.number}, free from any network.
         </p>
+        <SupportLinks className="mt-3" />
         <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" style={{ marginTop: 12 }} onClick={() => setAskSignOut(true)}>
           Sign out
         </button>
@@ -154,7 +161,7 @@ export default function GuardianHomePage() {
           cancelLabel="Stay signed in"
           confirmLabel="Sign out"
           onCancel={() => setAskSignOut(false)}
-          onConfirm={() => { setAskSignOut(false); logout() }}
+          onConfirm={() => { setAskSignOut(false); choseToSignOut(); logout() }}
         />
         <div style={{ height: 20 }} />
       </div>

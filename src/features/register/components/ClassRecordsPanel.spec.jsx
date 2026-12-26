@@ -1,6 +1,6 @@
 /** The list of marking records: true figures, room for the title, Delete out of the way. */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 const store = vi.hoisted(() => ({ records: [] }))
@@ -21,6 +21,8 @@ vi.mock('../../../shared/components/Toast', () => {
 })
 
 import ClassRecordsPanel from './ClassRecordsPanel'
+import { RegisterUnsavedGuardProvider, useRegisterUnsavedGuard } from './registerUnsavedGuard'
+import { handleBackPress } from '../../../shared/utils/backHandlerCore'
 
 const LONG = 'End of Term Three Creative and Technology Studies Examination'
 const rec = (over = {}) => ({
@@ -61,6 +63,32 @@ describe('ClassRecordsPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(deleteRecord).toHaveBeenCalledWith('c1', 'r1')
     expect(localStorage.getItem('zedexams:mark-draft:t1:c1:r1')).toBeNull()
+  })
+
+  it('Back closes the analysis, then the mark list, and asks about marks not saved', async () => {
+    const ask = vi.fn(() => false)
+    function Page() {
+      const guard = useRegisterUnsavedGuard(ask)
+      return (
+        <RegisterUnsavedGuardProvider value={guard.contextValue}>
+          <ClassRecordsPanel register={{ id: 'c1', term: 'Term 3', year: 2026 }} type="assessment" renderCreate={() => null} />
+        </RegisterUnsavedGuardProvider>
+      )
+    }
+    const back = () => { let took; act(() => { took = handleBackPress() }); return took }
+    render(<Page />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Analysis' }))
+    expect(back()).toBe(true)
+    await userEvent.click(await screen.findByRole('button', { name: 'Enter marks' }))
+    const box = await screen.findByLabelText('Score mark for Mary Banda')
+    fireEvent.change(box, { target: { value: '41' } })
+    expect(back()).toBe(true)
+    expect(ask).toHaveBeenCalled()
+    expect(box).toBeInTheDocument()
+    ask.mockReturnValue(true)
+    expect(back()).toBe(true)
+    expect(await screen.findByRole('button', { name: 'Enter marks' })).toBeInTheDocument()
+    expect(back()).toBe(false)
   })
 
   it.each([['assessment', 'Back to assessment results'], ['sba', 'Back to SBA'], ['mark_schedule', 'Back to mark schedules']])(

@@ -14,6 +14,7 @@ import {
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
+  persistentSingleTabManager,
 } from 'firebase/firestore'
 import { getMessaging, isSupported } from 'firebase/messaging'
 import { getStorage } from 'firebase/storage'
@@ -85,8 +86,19 @@ export const auth    = getAuth(app)
 // fighting over a "primary" tab. Unsupported environments (Safari < 15,
 // private mode, quota-exceeded) degrade to memory cache automatically —
 // no try/catch needed.
+//
+// The Android app has one window and never a second tab, so it takes the
+// single-tab manager. The multi-tab one leaves each window's online state in
+// localStorage, and a phone that closes the app gives it no time to tidy up:
+// opened again with internet, it believed the closed window's "offline" and
+// read nothing from the server. `forceOwnership`: the copy a closed app left
+// behind must not lock the next start out of its own saved data.
 export const db = initializeFirestore(app, {
-  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+  localCache: persistentLocalCache({
+    tabManager: isNativePlatform()
+      ? persistentSingleTabManager({ forceOwnership: true })
+      : persistentMultipleTabManager(),
+  }),
 })
 export const storage = getStorage(app)
 

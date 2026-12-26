@@ -20,10 +20,17 @@ vi.mock('../services/studyHistoryService.js', () => ({
 const playCue = vi.fn()
 vi.mock('../lib/focusSounds.js', () => ({ playCue: (...a) => playCue(...a), unlockSound: vi.fn() }))
 
+// The Android app's phone plugin; null on the website and in an older app.
+const runtime = vi.hoisted(() => ({ plugin: null }))
+vi.mock('../../../utils/runtime', () => ({
+  isNativePlatform: () => Boolean(runtime.plugin),
+  nativePlugin: (name) => (name === 'ZedStudyReminders' ? runtime.plugin : null),
+}))
+
 import FocusTimerHost from './FocusTimerHost'
-import { initialTimer, startTimer } from '../lib/focusRoomCore.js'
-import { readTimer, writeTimer } from '../lib/focusTimerStore.js'
-import { readSessions } from '../lib/focusEffects.js'
+import { initialTimer, pauseTimer, startTimer } from '../lib/focusRoomCore.js'
+import { readTimer, updateTimer, writeTimer } from '../lib/focusTimerStore.js'
+import { readSessions, saveSound } from '../lib/focusEffects.js'
 
 function mount(path = '/notes/n1') {
   return render(<MemoryRouter initialEntries={[path]}><FocusTimerHost /></MemoryRouter>)
@@ -39,6 +46,7 @@ beforeEach(() => {
   window.localStorage.clear()
   mockAuth.currentUser = { uid: 'learner-1' }
   playCue.mockClear()
+  runtime.plugin = null
   recordLearning.mockClear()
   saveStudySession.mockClear()
 })
@@ -126,5 +134,79 @@ describe('FocusTimerHost', () => {
     act(() => { vi.advanceTimersByTime(25 * 60_000 + 500) })
     expect(saveStudySession).toHaveBeenCalledTimes(1)
     expect(recordLearning).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('FocusTimerHost › the phone rings (Android app)', () => {
+  const show = (state) => {
+    Object.defineProperty(document, 'visibilityState', { value: state, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+  const phone = (status = { set: true, notifications: 'granted' }) => ({
+    setFocusAlarm: vi.fn(async () => status),
+    clearFocusAlarm: vi.fn(async () => {}),
+  })
+  afterEach(() => { Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }) })
+  const END = new Date('2026-12-19T16:25:00+02:00').getTime()
+
+  it('holds one alarm for the end of the phase, and takes it away on pause', async () => {
+    runtime.plugin = phone()
+    startStudy(25, 'learner-1')
+    await act(async () => { mount() })
+    expect(runtime.plugin.setFocusAlarm).toHaveBeenCalledWith({ at: END, text: 'Break time. Stand up and stretch.', owner: 'learner-1' })
+    runtime.plugin.clearFocusAlarm.mockClear()
+    await act(async () => { updateTimer((s) => pauseTimer(s, Date.now()), 'learner-1') })
+    expect(runtime.plugin.clearFocusAlarm).toHaveBeenCalled()
+  })
+
+  it('leaves the ring to the phone when the app is not on screen, and tidies up on the way back', async () => {
+    runtime.plugin = phone()
+    startStudy(25, 'learner-1')
+    await act(async () => { mount() })
+    runtime.plugin.clearFocusAlarm.mockClear()
+    act(() => show('hidden'))
+    await act(async () => { vi.advanceTimersByTime(25 * 60_000 + 500) })
+    expect(playCue).not.toHaveBeenCalled()
+    expect(runtime.plugin.clearFocusAlarm).not.toHaveBeenCalled()
+    expect(saveStudySession).toHaveBeenCalledTimes(1)
+    await act(async () => { show('visible') })
+    expect(runtime.plugin.clearFocusAlarm).toHaveBeenCalled()
+  })
+
+  it('still tries its own sound in the background when the phone may not ring', async () => {
+    runtime.plugin = phone({ set: true, notifications: 'denied' })
+    startStudy(25, 'learner-1')
+    await act(async () => { mount() })
+    act(() => show('hidden'))
+    await act(async () => { vi.advanceTimersByTime(25 * 60_000 + 500) })
+    expect(playCue).toHaveBeenCalledWith('break', 0)
+  })
+
+  it('sets no alarm with the sound cues off, and takes it away when they are switched off', async () => {
+    runtime.plugin = phone()
+    startStudy(25, 'learner-1')
+    await act(async () => { mount() })
+    runtime.plugin.clearFocusAlarm.mockClear()
+    await act(async () => { saveSound({ on: false, tone: 0 }) })
+    expect(runtime.plugin.clearFocusAlarm).toHaveBeenCalled()
+    expect(runtime.plugin.setFocusAlarm).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes the alarm away when the learner signs out', async () => {
+    runtime.plugin = phone()
+    startStudy(25, 'learner-1')
+    let view
+    await act(async () => { view = mount() })
+    runtime.plugin.clearFocusAlarm.mockClear()
+    view.unmount()
+    expect(runtime.plugin.clearFocusAlarm).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks nothing of an older app without the alarm', async () => {
+    runtime.plugin = { getStatus: vi.fn() }
+    startStudy(25, 'learner-1')
+    await act(async () => { mount() })
+    act(() => { vi.advanceTimersByTime(25 * 60_000 + 500) })
+    expect(playCue).toHaveBeenCalledWith('break', 0)
   })
 })

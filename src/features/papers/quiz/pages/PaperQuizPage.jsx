@@ -64,6 +64,8 @@ import { PAPER_BOOKMARKS_KEY } from '../../lib/paperStorageKeys'
 import { QUIZ_MODE, isExam, modeFeatures } from '../lib/quizModes'
 import { explanationCoverage } from '../lib/coaching'
 import { countsForHistory } from '../lib/attemptHistory'
+import { runningWithDevice } from '../lib/deviceExamCore'
+import { readRun } from '../lib/deviceRuns'
 import { answersModeFromSearch, answersPath, newestResult, reviewFromAttempt, reviewFromPractice } from '../lib/pastAnswers'
 import { weakTopicLinks } from '../lib/weakTopicLinks'
 import { resolveExamSpec } from '../../../../utils/paperExamSpec'
@@ -251,7 +253,12 @@ export default function PaperQuizPage() {
       .catch(() => { /* the button then reads Start practising, which still carries on */ })
     if (!abandonWaiting()) {
       getRunningExam(uid, paperId)
-        .then((run) => { if (!cancelled) { setNow(Date.now()); setRunningExam(run) } })
+        .then((row) => {
+          if (cancelled) return
+          const offline = navigator.onLine === false
+          setNow(Date.now())
+          setRunningExam(runningWithDevice(row, readRun(paperId, uid, QUIZ_MODE.EXAM), { offline }))
+        })
         .catch(() => {})
     }
     // `listPaperAttempts` already swallows its own failures and resolves to
@@ -272,6 +279,19 @@ export default function PaperQuizPage() {
     const t = setInterval(() => setNow(Date.now()), 15_000)
     return () => clearInterval(t)
   }, [runningExam, onCover])
+
+  // It ran out while they looked at the cover: hand in what this phone holds.
+  const { settled, settleExam } = attempt
+  const ranOut = onCover && Boolean(runningExam) && now >= runningExam.expiresAtMs
+  useEffect(() => {
+    if (!ranOut) return
+    setRunningExam(null)
+    settleExam().catch(() => {})
+  }, [ranOut, settleExam])
+  // An exam handed in just now belongs in the best score below.
+  useEffect(() => {
+    if (settled?.marked) { setRunningExam(null); setHistoryVersion((v) => v + 1) }
+  }, [settled])
 
   useEffect(() => { setBookmarked(readBookmarks().has(paperId)) }, [paperId])
 
@@ -718,7 +738,7 @@ export default function PaperQuizPage() {
         foundPractice={foundPractice}
         onKeepFound={() => { claimVisitorWork(paperId, uid); setKept((n) => n + 1) }}
         onOpenPracticeAnswers={() => navigate(answersPath(paperId, QUIZ_MODE.PRACTICE))}
-        notice={notice}
+        notice={notice || settled?.words || ''}
         practiceFeatures={practiceFeatures}
         examAccess={examAccess}
         mode={mode}

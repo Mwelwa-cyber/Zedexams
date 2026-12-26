@@ -174,12 +174,13 @@ vi.mock('../components/wizard/LessonPlanWizard', () => ({
 }))
 
 vi.mock('../components/StudioCanvas', () => ({
-  StudioCanvas: ({ generatedPlan, generationStatus, generationError, lessonContext, onSaveToLibrary, onSaveCopy, onStop, onViewLibrary, saveStatus, saveDirty, hasSavedCopy, planJson, onPlanChange, planDetails, onDetailsChange, documentName, footer, saveNote }) => (
+  StudioCanvas: ({ generatedPlan, generationStatus, generationError, planMayBeReady, onRetry, lessonContext, onSaveToLibrary, onSaveCopy, onStop, onViewLibrary, saveStatus, saveDirty, hasSavedCopy, planJson, onPlanChange, planDetails, onDetailsChange, documentName, footer, saveNote }) => (
     <div data-testid="studio-canvas">
       {saveNote}
       <span data-testid="canvas-status">{generationStatus}</span>
       <span data-testid="canvas-plan">{generatedPlan ?? ''}</span>
-      <span data-testid="canvas-error">{generationError ?? ''}</span>
+      <span data-testid="canvas-error">{planMayBeReady ? 'may be ready' : generationError ?? ''}</span>
+      {onRetry && <button data-testid="canvas-retry" onClick={onRetry}>Retry</button>}
       <span data-testid="canvas-subject">{lessonContext?.subject}</span>
       <span data-testid="canvas-save-status">{saveStatus}{saveDirty ? ' dirty' : ''}{hasSavedCopy ? ' kept' : ''}</span>
       <span data-testid="canvas-name">{documentName}</span>
@@ -548,6 +549,39 @@ describe('LessonPlanStudio — generate flow (error path)', () => {
       expect(screen.getByTestId('canvas-status')).toHaveTextContent('error')
     })
     expect(screen.getByTestId('canvas-error')).toHaveTextContent('Network timeout')
+  })
+
+  const lost = () => Object.assign(new Error('internal'), { code: 'functions/internal' })
+  const answer = { data: { text: '{"topic":"Test","stages":[]}' } }
+
+  it('after a lost connection, asks again by itself when the internet is back', async () => {
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    try {
+      innerCallable.mockRejectedValueOnce(lost()).mockResolvedValue(answer)
+      renderStudioWithGeneration()
+      fireEvent.click(screen.getByTestId('trigger-generate'))
+      await waitFor(() => expect(screen.getByTestId('canvas-error')).toHaveTextContent('may be ready'))
+      expect(innerCallable).toHaveBeenCalledTimes(1)
+      act(() => { window.dispatchEvent(new Event('online')) })
+      await waitFor(() => expect(screen.getByTestId('canvas-status')).toHaveTextContent('done'))
+      expect(innerCallable).toHaveBeenCalledTimes(2)
+    } finally { onLine.mockRestore() }
+  })
+
+  it('checks a lost plan even when the month is used up: it was already counted', async () => {
+    const { useGenerationGate } = await import('../../../hooks/useGenerationGate')
+    innerCallable.mockRejectedValueOnce(lost()).mockResolvedValue(answer)
+    const ensureCanGenerate = vi.fn(() => true)
+    vi.mocked(useGenerationGate).mockReturnValue({ ensureCanGenerate, usage: null })
+    try {
+      renderStudioWithGeneration()
+      fireEvent.click(screen.getByTestId('trigger-generate'))
+      await waitFor(() => expect(screen.getByTestId('canvas-error')).toHaveTextContent('may be ready'))
+      ensureCanGenerate.mockReturnValue(false)
+      fireEvent.click(screen.getByTestId('canvas-retry'))
+      await waitFor(() => expect(screen.getByTestId('canvas-status')).toHaveTextContent('done'))
+      expect(innerCallable).toHaveBeenCalledTimes(2)
+    } finally { vi.mocked(useGenerationGate).mockReturnValue({ ensureCanGenerate: vi.fn(() => true), usage: null }) }
   })
 })
 

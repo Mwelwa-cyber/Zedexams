@@ -24,9 +24,9 @@ import '../learnerSubscription.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useSubscriptionReminder } from '../../../hooks/useSubscriptionReminder'
 import { LEARNER_PAPER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
-import { upgradePortal, SUB_STATUS } from '../../../engines/payment-engine/subscriptionStatus'
+import { renewsByItself, upgradePortal, SUB_STATUS } from '../../../engines/payment-engine/subscriptionStatus'
 import { isPendingLearnerGrade } from '../../../config/curriculum'
-import { isNativePlatform } from '../../../utils/runtime'
+import NativePlanTools from '../components/NativePlanTools'
 import UpgradeModal from '../components/UpgradeModal'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
@@ -41,17 +41,19 @@ function formatDate(value) {
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-/** The line under the plan name: when it ends, or what the learner can do. */
-export function planWhenLine({ hasAccess, status, expiryLabel, daysLeft, gradeClosed = false }) {
+/** The line under the plan name: when it ends or renews, or what the learner can do. */
+export function planWhenLine({ hasAccess, status, expiryLabel, daysLeft, renews = false, gradeClosed = false }) {
   if (hasAccess && expiryLabel) {
     const left = daysLeft != null ? ` · ${daysLeft} day${daysLeft === 1 ? '' : 's'} left` : ''
-    return `Ends ${expiryLabel}${left}`
+    return `${renews ? 'Renews on' : 'Ends on'} ${expiryLabel}${left}`
   }
   if (hasAccess) return 'No end date'
   if (status === SUB_STATUS.EXPIRED && gradeClosed) return 'Your plan has ended. You are on the free plan'
   if (status === SUB_STATUS.EXPIRED) return 'Your plan has ended. Renew to open everything again.'
   return 'You are on the free plan'
 }
+
+const SecondButton = (props) => <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" {...props} />
 
 export default function LearnerSubscriptionPage() {
   const { userProfile } = useAuth()
@@ -79,7 +81,7 @@ export default function LearnerSubscriptionPage() {
         <section className="zs-sub-plan" aria-label="Current plan">
           <p className="zs-sub-kicker">Current plan</p>
           <p className="zs-sub-name">{planLabel || 'Free'}</p>
-          <p className="zs-sub-when">{planWhenLine({ hasAccess, status, expiryLabel, daysLeft, gradeClosed })}</p>
+          <p className="zs-sub-when">{planWhenLine({ hasAccess, status, expiryLabel, daysLeft, renews: isPro && renewsByItself(userProfile), gradeClosed })}</p>
         </section>
 
         <dl className="zs-sub-facts">
@@ -116,17 +118,7 @@ export default function LearnerSubscriptionPage() {
               {ctaLabel}
             </button>
           )}
-          {isNativePlatform() && userProfile?.subscriptionProvider === 'google_play' && (
-            <button
-              type="button"
-              className="lhx-btn lhx-btn-second lhx-btn-block"
-              onClick={() =>
-                import('../../../utils/playBilling').then((m) =>
-                  m.openPlaySubscriptionManagement(userProfile?.googlePlayProductId))}
-            >
-              Manage Google Play subscription
-            </button>
-          )}
+          <NativePlanTools profile={userProfile} isPro={isPro} until={expiryLabel} Btn={SecondButton} textClass="zs-sub-note" />
         </div>
       </div>
 

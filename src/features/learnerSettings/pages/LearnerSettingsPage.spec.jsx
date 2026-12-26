@@ -27,9 +27,18 @@ vi.mock('../../../contexts/ThemeContext', () => ({
 const requestPushPermission = vi.fn()
 let mockPermission = 'granted'
 vi.mock('../../../services/notifications/fcm', () => ({
+  isPushSupported: () => Promise.resolve(true),
+  refreshTokenIfGranted: vi.fn(),
   pushPermission: () => Promise.resolve(mockPermission),
   requestPushPermission: (...a) => requestPushPermission(...a),
 }))
+
+const phone = vi.hoisted(() => ({ canOpen: false, open: vi.fn(), app: null }))
+vi.mock('../../../services/notifications/phoneNotifications', () => ({
+  canOpenPhoneSettings: () => phone.canOpen,
+  openPhoneNotificationSettings: phone.open,
+}))
+vi.mock('../../../utils/installedApp', () => ({ default: () => phone.app }))
 
 import LearnerSettingsPage from './LearnerSettingsPage'
 
@@ -132,11 +141,26 @@ describe('LearnerSettingsPage (prototype-v6)', () => {
     )
 
     updateProfileFields.mockClear()
-    fireEvent.click(screen.getByLabelText('Exam reminders'))
+    fireEvent.click(screen.getByLabelText('App news'))
     const patch = updateProfileFields.mock.calls[0][0].notificationPrefs
-    expect(patch.categories.assessments).toBe(false)
+    expect(patch.categories.announcements).toBe(false)
     // Untouched categories survive the write.
     expect(patch.categories.learning).toBe(true)
+  })
+
+  it('has no Exam reminders switch (nothing sends them), and keeps what was once chosen', () => {
+    mockProfile = { ...mockProfile, notificationPrefs: { categories: { assessments: false } } }
+    renderSettings()
+    expect(screen.queryByText('Exam reminders')).toBeNull()
+    fireEvent.click(screen.getByLabelText('App news'))
+    expect(updateProfileFields.mock.calls[0][0].notificationPrefs.categories.assessments).toBe(false)
+  })
+
+  it('in the app names the installed version', () => {
+    phone.app = { version: '1.6.0', build: 42 }
+    renderSettings()
+    expect(screen.getByText(/ZedExams · v1\.6\.0 \(42\)/)).toBeInTheDocument()
+    phone.app = null
   })
 
   it('turning Push ON asks for OS permission and puts the switch back if refused', async () => {
@@ -145,11 +169,21 @@ describe('LearnerSettingsPage (prototype-v6)', () => {
     renderSettings()
     fireEvent.click(screen.getByLabelText('Push notifications'))
     expect(requestPushPermission).toHaveBeenCalledWith('u1')
-    await vi.waitFor(() => expect(updateProfileFields).toHaveBeenCalledTimes(2))
-    expect(updateProfileFields.mock.calls[0][0].notificationPrefs.channels.push).toBe(true)
-    expect(updateProfileFields.mock.calls[1][0].notificationPrefs.channels.push).toBe(false)
     // The switch went back by itself, so the row says why.
-    expect(screen.getByText(/browser is blocking alerts/)).toBeInTheDocument()
+    expect(await screen.findByText(/browser is blocking alerts/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Push notifications')).toHaveAttribute('aria-checked', 'false')
+    expect(updateProfileFields).not.toHaveBeenCalled()
+    // A browser has no phone settings to open.
+    expect(screen.queryByText('Open phone settings')).toBeNull()
+  })
+
+  it('when the phone blocks alerts, one tap opens its settings', async () => {
+    phone.canOpen = true
+    mockPermission = 'denied'
+    renderSettings()
+    fireEvent.click(await screen.findByText('Open phone settings'))
+    expect(phone.open).toHaveBeenCalled()
+    phone.canOpen = false
   })
 
   it('says under the switch that a change did not save', async () => {
@@ -169,8 +203,8 @@ describe('LearnerSettingsPage (prototype-v6)', () => {
     fireEvent.click(push)
     await vi.waitFor(() => expect(requestPushPermission).toHaveBeenCalledWith('u1'))
     // Saying no here must not stop the alerts on the learner's own phone.
-    await vi.waitFor(() => expect(updateProfileFields).toHaveBeenCalledTimes(2))
-    expect(updateProfileFields.mock.calls[1][0].notificationPrefs.channels.push).toBe(true)
+    await screen.findByText(/Alerts are still off/)
+    expect(updateProfileFields).not.toHaveBeenCalled()
     await vi.waitFor(() => expect(push).toHaveAttribute('aria-checked', 'false'))
   })
 
@@ -184,7 +218,7 @@ describe('LearnerSettingsPage (prototype-v6)', () => {
       await vi.waitFor(() => expect(push).toHaveAttribute('aria-checked', 'false'))
       fireEvent.click(push)
       expect(await screen.findByText(words)).toBeInTheDocument()
-      expect(updateProfileFields.mock.calls.at(-1)[0].notificationPrefs.channels.push).toBe(true)
+      expect(updateProfileFields).not.toHaveBeenCalled()
       expect(push).toHaveAttribute('aria-checked', 'false')
       unmount()
     }
@@ -195,22 +229,22 @@ describe('LearnerSettingsPage (prototype-v6)', () => {
     requestPushPermission.mockResolvedValueOnce('granted')
     renderSettings()
     fireEvent.click(screen.getByLabelText('Push notifications'))
-    await vi.waitFor(() => expect(requestPushPermission).toHaveBeenCalled())
-    await Promise.resolve()
-    expect(updateProfileFields).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(updateProfileFields).toHaveBeenCalledTimes(1))
+    expect(updateProfileFields.mock.calls[0][0].notificationPrefs.channels.push).toBe(true)
+    expect(screen.getByLabelText('Push notifications')).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('a refused push does not undo another switch changed while the prompt was open', async () => {
+  it('an allowed push does not undo another switch changed while the prompt was open', async () => {
     mockProfile = { ...mockProfile, notificationPrefs: { channels: { push: false } } }
     let answer
     requestPushPermission.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
     renderSettings()
     fireEvent.click(screen.getByLabelText('Push notifications'))
     fireEvent.click(screen.getByLabelText('App news'))
-    answer('denied')
-    await vi.waitFor(() => expect(updateProfileFields).toHaveBeenCalledTimes(3))
-    const last = updateProfileFields.mock.calls[2][0].notificationPrefs
-    expect(last.channels.push).toBe(false)
+    answer('granted')
+    await vi.waitFor(() => expect(updateProfileFields).toHaveBeenCalledTimes(2))
+    const last = updateProfileFields.mock.calls[1][0].notificationPrefs
+    expect(last.channels.push).toBe(true)
     expect(last.categories.announcements).toBe(false)
   })
 

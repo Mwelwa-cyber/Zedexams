@@ -574,6 +574,14 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
   const prevDate = selectedDate ? nearestMarkableDate(days, selectedDate, -1) : null
   const nextDate = selectedDate ? nearestMarkableDate(days, selectedDate, +1) : null
   const saveCopy = SAVE_STATE_COPY[saveState]
+  // The save line says when a mark is kept on this device, so the app's own
+  // offline note (OfflineIndicator), which lay on top of it, stays away.
+  const showSaveLine = !(isMobile && saveState === 'saved' && !canUndo && !savedAt)
+  useEffect(() => {
+    if (!isMobile || !showSaveLine) return undefined
+    document.documentElement.dataset.ownOfflineNote = ''
+    return () => { delete document.documentElement.dataset.ownOfflineNote }
+  }, [isMobile, showSaveLine])
 
   // What the marks so far say about earlier days and about who is away.
   const unfinished = useMemo(
@@ -914,7 +922,7 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
           site's bottom dock (.reg-savebar in dashboardV2.css), so Undo is in
           reach without scrolling to the end of a long class. It appears with
           the first change: until then it would only cover a learner. ── */}
-      {!(isMobile && saveState === 'saved' && !canUndo && !savedAt) && (
+      {showSaveLine && (
       <div className={`flex items-center gap-x-3 gap-y-2 ${
         isMobile ? 'reg-savebar theme-card border theme-border rounded-radius-md px-3 py-1' : 'flex-wrap py-1'
       }`}>

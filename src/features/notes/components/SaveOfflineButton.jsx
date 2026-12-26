@@ -7,12 +7,15 @@
 // option at all and the label "Save offline" only ever did a file download.
 
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Download, Check, Trash2 } from '../../../shared/components/icons'
 import { unpin } from '../../../offline/contentCache.js'
 import { getContent } from '../../../offline/offlineStore.js'
 import { saveNoteOffline } from '../lib/saveNoteOffline'
 import { isPinnableNote } from '../lib/noteCache'
 import { reportClientError } from '../../../utils/clientErrorReporting'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import { DOWNLOADS_PATH, PHONE_FULL, isPhoneFull } from '../../../shared/utils/deviceSpace'
 import '../styles/notesWelcome.css'
 
 export function SaveOfflineButton({ note }) {
@@ -23,6 +26,8 @@ export function SaveOfflineButton({ note }) {
   // The last save failed: the chip says so, instead of quietly going back to
   // "Save for offline" as if nothing had been tried.
   const [failed, setFailed] = useState(false)
+  const [full, setFull] = useState(false)
+  const [askRemove, setAskRemove] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -40,11 +45,13 @@ export function SaveOfflineButton({ note }) {
     if (busy) return
     setBusy(true)
     setFailed(false)
+    setFull(false)
     try {
       await saveNoteOffline(id)
       setSaved(true)
     } catch (err) {
       setFailed(true)
+      setFull(isPhoneFull(err))
       reportClientError(err, 'notes.saveOffline')
     } finally {
       setBusy(false)
@@ -52,6 +59,7 @@ export function SaveOfflineButton({ note }) {
   }
 
   async function remove() {
+    setAskRemove(false)
     if (busy) return
     setBusy(true)
     try {
@@ -69,9 +77,20 @@ export function SaveOfflineButton({ note }) {
 
   if (saved) {
     return (
+      <>
+      <ConfirmDialog
+        open={askRemove}
+        title="Remove this from your phone?"
+        message="You will need the internet to save it again."
+        confirmLabel="Remove"
+        cancelLabel="Keep it"
+        emphasis="cancel"
+        onConfirm={remove}
+        onCancel={() => setAskRemove(false)}
+      />
       <button
         type="button"
-        onClick={remove}
+        onClick={() => setAskRemove(true)}
         disabled={busy}
         className="lhx-btn lhx-btn-quiet lhx-btn-sm notes-offline-chip"
         title="Saved on this device for offline reading — tap to remove"
@@ -80,10 +99,12 @@ export function SaveOfflineButton({ note }) {
         Saved offline
         <Trash2 size={13} className="opacity-60" />
       </button>
+      </>
     )
   }
 
   return (
+    <>
     <button
       type="button"
       onClick={save}
@@ -97,5 +118,9 @@ export function SaveOfflineButton({ note }) {
       {busy ? <span className="zx-spin" aria-hidden="true" /> : <Download size={14} />}
       {failed && !busy ? 'Couldn’t save. Try again' : 'Save for offline'}
     </button>
+    {full && !busy && (
+      <p className="notes-offline-full" role="alert">{PHONE_FULL} <Link to={DOWNLOADS_PATH}>See your downloads</Link></p>
+    )}
+    </>
   )
 }

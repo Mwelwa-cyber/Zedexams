@@ -288,9 +288,15 @@ export function MobileHeader({ drawerOpen, onOpenMenu }) {
   useLayoutEffect(() => {
     const root = document.documentElement
     root.dataset.teacherMobileHeader = offscreen ? 'hidden' : 'shown'
-    const height = headerRef.current?.offsetHeight
-    if (height) root.style.setProperty('--teacher-mobile-header-h', `${height}px`)
+    const measure = () => {
+      const height = headerRef.current?.offsetHeight
+      if (height) root.style.setProperty('--teacher-mobile-header-h', `${height}px`)
+    }
+    measure()
+    // Turning the phone sideways makes the header thinner (dashboardV2.css).
+    window.addEventListener('resize', measure)
     return () => {
+      window.removeEventListener('resize', measure)
       delete root.dataset.teacherMobileHeader
       root.style.removeProperty('--teacher-mobile-header-h')
     }

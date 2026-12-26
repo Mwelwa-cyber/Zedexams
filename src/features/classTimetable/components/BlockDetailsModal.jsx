@@ -17,7 +17,8 @@
  * conflict ids and personal-timetable links stay stable.
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
 import { SHARED_FACILITIES } from '../lib/timetableConflictEngine'
 import { assignmentLabel } from '../../../utils/teachingProfileCore'
 
@@ -60,6 +61,9 @@ export default function BlockDetailsModal({
       setRoomText('')
     }
   }, [open, block])
+
+  const panelRef = useRef(null)
+  useStudioDialog(panelRef, { open: Boolean(open && block), onEscape: () => onClose?.() })
 
   if (!open || !block) return null
 
@@ -105,11 +109,11 @@ export default function BlockDetailsModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-      role="dialog" aria-modal="true" aria-label={`Details for ${block.label}`}>
+    <div ref={panelRef} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      role="dialog" aria-modal="true" aria-label={`Details for ${block.label}`} tabIndex={-1}>
       <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden="true" />
       <form onSubmit={submit}
-        className="relative w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl p-5 space-y-4 shadow-xl">
+        className="sheet-safe relative w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl p-5 space-y-4 shadow-xl">
         <div>
           <h3 className="text-base font-black">{block.label}</h3>
           <p className="text-xs" style={{ color: 'var(--zt-text-muted)' }}>

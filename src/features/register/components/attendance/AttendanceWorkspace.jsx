@@ -10,7 +10,7 @@
  * Attendance tab of a Class Register.
  */
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../../../contexts/AuthContext'
 import useClassRegister from '../../hooks/useClassRegister'
@@ -32,6 +32,7 @@ import Button from '../../../../shared/components/Button'
 import Chip from '../../../../shared/components/Chip'
 import ConfirmDialog from '../../../../shared/components/ConfirmDialog'
 import Skeleton from '../../../../shared/components/Skeleton'
+import { useStudioDialog } from '../../../../shared/hooks/useStudioDialog'
 import { LoadFailed, StillLoading } from '../LoadState'
 import MarkAttendanceView from './MarkAttendanceView'
 import AttendanceGridView from './AttendanceGridView'
@@ -97,6 +98,9 @@ function Workspace({ register, termSelection, onRetry }) {
   const [reopenOpen, setReopenOpen] = useState(false)
   const [reopenReason, setReopenReason] = useState('')
   const [stateBusy, setStateBusy] = useState(false)
+  const reopenRef = useRef(null)
+  const closeReopen = () => { setReopenOpen(false); setReopenReason('') }
+  useStudioDialog(reopenRef, { open: reopenOpen, onEscape: () => { if (!stateBusy) closeReopen() } })
   const [customDates, setCustomDates] = useState({ start: '', end: '' })
 
   const registerHook = useClassRegister({
@@ -285,7 +289,7 @@ function Workspace({ register, termSelection, onRetry }) {
             {registerHook.rosterLoaded && (
               <Link
                 to={`/teacher/register/${register.id}/class-list`}
-                className="zx-chip zx-chip--green"
+                className="zx-chip zx-chip--green relative max-sm:after:absolute max-sm:after:-inset-y-3 max-sm:after:inset-x-0 max-sm:after:content-['']"
               >
                 ✓ {inClass} learner{inClass === 1 ? '' : 's'} from Class List
               </Link>
@@ -418,7 +422,7 @@ function Workspace({ register, termSelection, onRetry }) {
       />
 
       {reopenOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" role="dialog" aria-modal="true" aria-label="Reopen register">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" ref={reopenRef} role="dialog" aria-modal="true" aria-label="Reopen register" tabIndex={-1}>
           <div className="theme-card border theme-border rounded-radius-md w-full max-w-md p-4 space-y-3">
             <h2 className="theme-text font-black text-lg">Reopen locked register</h2>
             <p className="theme-text-muted text-sm">A reason is required and will be recorded in the audit trail.</p>
@@ -426,7 +430,7 @@ function Workspace({ register, termSelection, onRetry }) {
               placeholder="Reason for reopening…"
               className="w-full rounded-radius-md border theme-border theme-card theme-text px-2.5 py-2 text-sm" />
             <div className="flex justify-end gap-2">
-              <Button type="button" size="sm" variant="ghost" onClick={() => { setReopenOpen(false); setReopenReason('') }}>Cancel</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={closeReopen}>Cancel</Button>
               <Button type="button" size="sm" loading={stateBusy} disabled={!reopenReason.trim()}
                 onClick={() => moveState('reopened', reopenReason)}>
                 Reopen register

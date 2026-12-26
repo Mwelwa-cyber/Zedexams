@@ -26,6 +26,8 @@ public class StudyReminderRestoreReceiver extends BroadcastReceiver {
             case Intent.ACTION_TIMEZONE_CHANGED:
             case "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED":
                 try {
+                    // Before the first push after an update, not only once the app is opened.
+                    StudyReminderScheduler.ensurePushChannel(context.getApplicationContext());
                     StudyReminderScheduler.restoreAll(context);
                 } catch (Throwable t) {
                     Log.w(StudyReminderScheduler.TAG, "Could not restore study reminders", t);

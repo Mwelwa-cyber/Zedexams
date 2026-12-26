@@ -36,7 +36,11 @@ vi.mock('../../components/ui/VerifyEmailBanner', () => ({
   default: () => <div data-testid="verify-banner" />,
 }))
 
+vi.mock('../../utils/runtime.js', async (original) => ({ ...(await original()), isNativePlatform: vi.fn(() => false) }))
+
 import { useAuth } from '../../contexts/AuthContext'
+import { choseToSignOut, welcomeShown } from '../../shared/utils/signedOutPage'
+import { isNativePlatform } from '../../utils/runtime.js'
 import ProtectedRoute from './ProtectedRoute'
 
 function LoginProbe() {
@@ -53,6 +57,7 @@ function renderGuard(ui, { path = '/teacher/quiz-studio' } = {}) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
+        <Route path="/" element={<div data-testid="welcome" />} />
         <Route path="/login" element={<LoginProbe />} />
         <Route path="/verify-email" element={<VerifyEmailProbe />} />
         <Route path="/dashboard" element={<div data-testid="learner-landing" />} />
@@ -64,6 +69,7 @@ function renderGuard(ui, { path = '/teacher/quiz-studio' } = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  isNativePlatform.mockReturnValue(false)
 })
 
 describe('ProtectedRoute', () => {
@@ -125,6 +131,28 @@ describe('ProtectedRoute', () => {
 
     const login = screen.getByTestId('login-page')
     expect(JSON.parse(login.textContent).from.pathname).toBe('/teacher/quiz-studio')
+  })
+
+  it('in the app, somebody who tapped Sign out lands on the welcome screen, once', () => {
+    isNativePlatform.mockReturnValue(true)
+    useAuth.mockReturnValue({ currentUser: null, userProfile: null, loading: false, authReady: true, profileIssue: null })
+    const page = <ProtectedRoute><div data-testid="page" /></ProtectedRoute>
+
+    choseToSignOut()
+    const { unmount } = renderGuard(page)
+    expect(screen.getByTestId('welcome')).toBeInTheDocument()
+    unmount()
+
+    welcomeShown()
+    renderGuard(page)
+    expect(screen.getByTestId('login-page')).toBeInTheDocument()
+  })
+
+  it('on the website they land on the sign-in page', () => {
+    useAuth.mockReturnValue({ currentUser: null, userProfile: null, loading: false, authReady: true, profileIssue: null })
+    choseToSignOut()
+    renderGuard(<ProtectedRoute><div data-testid="page" /></ProtectedRoute>)
+    expect(screen.getByTestId('login-page')).toBeInTheDocument()
   })
 
   it('renders the profile-recovery screen in place on a transient profile failure — URL preserved, no redirect', () => {

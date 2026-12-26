@@ -161,15 +161,3 @@ export async function bakeVisual({ imageUrl, objects = [], version = 'teacher' }
   })
   return { blob, width: w, height: h }
 }
-
-/** Trigger a browser download of a Blob. */
-export function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename || 'visual.png'
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}

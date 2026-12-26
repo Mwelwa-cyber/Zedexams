@@ -40,6 +40,7 @@ import { Clock, X } from '../../../shared/components/icons'
 import { TIER, interruptionBudget } from '../../../services/entitlements'
 import { paywall } from '../../../engines/payment-engine/paywall'
 import { isReminderSuppressedPath } from '../../../shared/utils/reminderVisibility'
+import { holdPopupTurn } from '../../../shared/utils/popupsWaiting'
 import { isNativePlatform } from '../../../utils/runtime'
 import { capture } from '../../../utils/analytics'
 import { STEP, localDayKey, markShown, opensOn, planEndingCopy, resolvePlanEnding, wasShown } from '../lib/planEndingReminder'
@@ -102,6 +103,10 @@ export default function PlanEndingPopup() {
     return () => { cancelled = true; clearInterval(timer) }
   }, [eligible, open, reminder])
 
+  // Due, or on screen: Home's question about reminders waits for it.
+  const due = eligible || open
+  useEffect(() => (due ? holdPopupTurn(SURFACE) : undefined), [due])
+
   function finish() {
     markShown(reminder.key)
     setDoneKey(reminder.key)
@@ -160,27 +165,31 @@ export default function PlanEndingPopup() {
         <p className="mt-1 text-sm font-bold theme-text-muted">{copy.dateLine}</p>
         <p className="mt-3 text-sm leading-relaxed theme-text">{copy.body}</p>
 
-        <div className="mt-4 flex items-center justify-between rounded-xl border theme-border px-4 py-3 text-left">
-          <span className="text-sm font-black theme-text">{copy.planName}</span>
-          {copy.price && <span className="text-sm font-black theme-text">{copy.price}</span>}
-        </div>
+        {copy.planName && (
+          <div className="mt-4 flex items-center justify-between rounded-xl border theme-border px-4 py-3 text-left">
+            <span className="text-sm font-black theme-text">{copy.planName}</span>
+            {copy.price && <span className="text-sm font-black theme-text">{copy.price}</span>}
+          </div>
+        )}
 
         <button
           type="button"
-          onClick={handleRenew}
+          onClick={copy.secondary ? handleRenew : handleLater}
           className={reminder.audience === 'teacher'
             ? 'mt-5 min-h-[48px] w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-black text-white'
             : 'lhx-btn lhx-btn-primary lhx-btn-block mt-5'}
         >
           {copy.primary}
         </button>
-        <button
-          type="button"
-          onClick={handleLater}
-          className="mt-1 min-h-[44px] w-full bg-transparent px-4 py-2 text-sm font-bold theme-text-muted shadow-none"
-        >
-          {copy.secondary}
-        </button>
+        {copy.secondary && (
+          <button
+            type="button"
+            onClick={handleLater}
+            className="mt-1 min-h-[44px] w-full bg-transparent px-4 py-2 text-sm font-bold theme-text-muted shadow-none"
+          >
+            {copy.secondary}
+          </button>
+        )}
       </div>
     </div>
   )

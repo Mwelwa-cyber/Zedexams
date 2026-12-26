@@ -50,6 +50,7 @@ import {
 import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 import useBackHandler from '../../../shared/hooks/useBackHandler.js'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import PlayPlanNotice from '../../../shared/components/PlayPlanNotice'
 import { isAdminRole } from '../../../utils/permissions'
 import '../settingsGroup.css'
 
@@ -208,6 +209,13 @@ export default function DeleteAccountPage() {
   ]
 
   const sender = { name: userProfile?.displayName, email: currentUser?.email, role: 'learner' }
+  const playNotice = (
+    <PlayPlanNotice
+      profile={userProfile || null}
+      className="lhx-del-list lhx-del-list--warn"
+      linkClassName="lhx-btn lhx-btn-second lhx-btn-block"
+    />
+  )
   const goToStep = (next) => {
     setStep(next)
     window.scrollTo?.({ top: 0 })
@@ -227,6 +235,7 @@ export default function DeleteAccountPage() {
           onWithdraw={withdraw}
           onTellUs={tellUs}
         />
+        {playNotice}
         {error && <p className="lhx-av-error" role="alert">{error}</p>}
         {toast && <p className="lhx-av-toast" role="status">✓ {toast}</p>}
         <ContactDialog open={!!contact} source={contact || 'learner-delete'} onClose={() => setContact(null)} sender={sender} title="Tell us what is wrong" messagePlaceholder="Write what you want us to know." />
@@ -297,6 +306,7 @@ export default function DeleteAccountPage() {
         <>
           <List tone="gone" title="Deleted" items={deleted} />
           <List tone="kept" title="Kept" items={KEPT} />
+          {playNotice}
 
           <div className="lhx-del-list lhx-del-list--warn">
             <b>You get {meta.graceDays} days to change your mind</b>

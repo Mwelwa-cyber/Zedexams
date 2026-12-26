@@ -36,6 +36,7 @@
  */
 
 import { nativePlugin } from './runtime.js'
+import { announceSavedFile, savedFileIsShown } from './savedFile.js'
 
 /** Read a Blob as raw base64 (no `data:...;base64,` prefix). */
 export function blobToBase64(blob) {
@@ -70,15 +71,34 @@ async function saveToPublicDownloads(blob, filename) {
     // The plugin guesses from the extension when this is blank; a Blob built by
     // an exporter always carries the right type, so prefer it when present.
     mimeType: blob.type || '',
+    // Our own message offers Open and Share, so the phone's need not show too.
+    // An app without `quiet` shows both.
+    quiet: savedFileIsShown(),
   })
-  return (result && result.uri) || ''
+  const uri = (result && result.uri) || ''
+  announceSavedFile({ uri, filename: (result && result.filename) || filename, mimeType: blob.type || '', blob })
+  return uri
+}
+
+/** Can this app open a saved file by itself? Apps up to 1.6.0 cannot. */
+export function canOpenSavedFile() {
+  return typeof nativePlugin('ZedDownloads')?.openFile === 'function'
 }
 
 /**
- * Legacy route: write to app-private cache and open the share sheet so the user
- * can push the file into Word / Drive / Files by hand.
+ * Open a file just saved to Downloads in the phone's own app for it.
+ * @throws when no app on the phone opens such a file.
+ */
+export async function openSavedFile({ uri, mimeType }) {
+  await nativePlugin('ZedDownloads').openFile({ uri, mimeType })
+}
+
+/**
+ * Write to app-private cache and open the share sheet so the user can push the
+ * file into WhatsApp / Word / Drive by hand.
  *
- * Kept ONLY as the fallback for the two cases named at the top of this file.
+ * For the Share button on the "Saved to Downloads" message, and the fallback
+ * for the two cases named at the top of this file.
  * Resolves `true` on success; throws so `saveBlob` can fall back again.
  */
 export async function shareBlobNative(blob, filename) {

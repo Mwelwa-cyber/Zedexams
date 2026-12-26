@@ -2,7 +2,7 @@
 // node-tested in scripts/test-gamification-core.mjs; this covers the wrapper:
 // one transaction on the learner's own document, the message it publishes,
 // never a throw, nothing when signed out.
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({ auth: { currentUser: { uid: 'u1' } }, stored: null, sets: [], fail: false }))
 
@@ -20,7 +20,14 @@ vi.mock('firebase/firestore', () => ({
   },
 }))
 
-import { recordLearning, learningKey } from './learningDay'
+const phone = vi.hoisted(() => ({ widget: null }))
+vi.mock('./runtime', () => ({
+  isNativePlatform: () => Boolean(phone.widget),
+  nativePlugin: (name) => (name === 'ZedStudyWidget' ? phone.widget : null),
+}))
+
+import { recordLearning, learningKey, sendWaitingLearning } from './learningDay'
+import { clearStudyWidget, saveStudyWidget } from './studyWidgetBridge'
 import { resetLearningMoments, subscribeLearningMoments } from '../shared/utils/learningMoments'
 import { resetLearnerWins, subscribeLearnerWins } from '../shared/utils/learnerWins'
 
@@ -122,5 +129,79 @@ describe('recordLearning', () => {
     h.fail = true
     await expect(recordLearning({ kind: 'note', id: 'n1', now: at('2026-12-13') })).resolves.toMatchObject({ ok: false, skipped: 'failed' })
     expect(said).toHaveLength(0)
+  })
+})
+
+describe('without internet', () => {
+  const online = (value) => Object.defineProperty(navigator, 'onLine', { value, configurable: true })
+  beforeEach(() => { window.localStorage.clear(); online(true) })
+
+  it('keeps the activity and counts it later, on the day it was done', async () => {
+    h.stored = { currentStreak: 2, longestStreak: 2, lastActivityDate: '2026-12-11', xp: 10 }
+    vi.useFakeTimers({ now: at('2026-12-14') })
+    h.fail = true
+    await recordLearning({ kind: 'quiz', id: 'q1', percentage: 92, now: at('2026-12-12') })
+    await recordLearning({ kind: 'note', id: 'n1', now: at('2026-12-13') })
+    expect(said).toEqual([])
+    h.fail = false
+    await sendWaitingLearning()
+    expect(h.stored).toMatchObject({ currentStreak: 4, lastActivityDate: '2026-12-13' })
+    expect(said).toHaveLength(1)
+    expect(said[0].text).toMatch(/without internet is counted. \+75 XP/)
+    // Sent once: nothing is left to send.
+    const writes = h.sets.length
+    await sendWaitingLearning()
+    expect(h.sets).toHaveLength(writes)
+    vi.useRealTimers()
+  })
+
+  it('counts older days before today, so today does not close the streak in front of them', async () => {
+    h.stored = { currentStreak: 2, longestStreak: 2, lastActivityDate: '2026-12-11', xp: 10 }
+    vi.useFakeTimers({ now: at('2026-12-13') })
+    h.fail = true
+    await recordLearning({ kind: 'note', id: 'n1', now: at('2026-12-12') })
+    h.fail = false
+    await recordLearning({ kind: 'note', id: 'n2', now: at('2026-12-13') })
+    expect(h.stored.currentStreak).toBe(4)
+    vi.useRealTimers()
+  })
+
+  it('does not count one child’s work for another on the same phone', async () => {
+    h.fail = true
+    await recordLearning({ kind: 'note', id: 'n1' })
+    h.fail = false
+    h.auth.currentUser = { uid: 'u2' }
+    await sendWaitingLearning()
+    expect(h.sets).toEqual([])
+  })
+})
+
+describe('the home screen widget (Android app)', () => {
+  const HOME = {
+    v: 1, signedIn: true, dayKey: '2026-12-16', weekStart: '2026-12-14', streak: 4, weekDays: 2,
+    plan: [{ key: 'note', done: false }, { key: 'quiz', done: false }, { key: 'paper', done: false }], exam: null, slots: [],
+  }
+  const lastSent = () => JSON.parse(phone.widget.save.mock.calls.at(-1)[0].data)
+  beforeEach(() => {
+    window.localStorage.clear()
+    phone.widget = { save: vi.fn(async () => {}), clear: vi.fn(async () => {}) }
+    h.stored = { currentStreak: 4, longestStreak: 4, lastActivityDate: '2026-12-15' }
+  })
+  afterEach(() => { phone.widget = null })
+
+  it('ticks the plan row and moves the streak without Home being opened', async () => {
+    await saveStudyWidget(HOME, 'u1')
+    await recordLearning({ kind: 'quiz', id: 'q1', percentage: 80, now: at('2026-12-16') })
+    await vi.waitFor(() => expect(phone.widget.save).toHaveBeenCalledTimes(2))
+    expect(lastSent()).toMatchObject({ streak: 5, weekDays: 3, plan: [{ done: false }, { key: 'quiz', done: true }, { done: false }] })
+  })
+
+  it('never touches another learner’s widget, or one that was emptied', async () => {
+    await saveStudyWidget(HOME, 'u2')
+    await recordLearning({ kind: 'quiz', id: 'q1', now: at('2026-12-16') })
+    await clearStudyWidget()
+    await recordLearning({ kind: 'note', id: 'n1', now: at('2026-12-16') })
+    await new Promise((r) => { setTimeout(r, 20) })
+    expect(phone.widget.save).toHaveBeenCalledTimes(1)
   })
 })

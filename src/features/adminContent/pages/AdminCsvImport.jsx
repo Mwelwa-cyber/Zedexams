@@ -33,6 +33,7 @@ import Icon from '../../../shared/components/Icon'
 import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
 import { useToast } from '../../../shared/components/Toast'
 import LeaveGuard from '../../../shared/components/LeaveGuard'
+import { saveTextHere } from '../../../utils/saveBlob'
 import { gradesForFeature, gradeNumberOf } from '../../../config/canonicalEducation'
 import { LEARNER_GRADES } from '../../../config/curriculum'
 
@@ -112,16 +113,7 @@ export default function AdminCsvImport() {
 
   // ── Template download ──────────────────────────────────────
   function handleDownloadTemplate() {
-    const csv = buildCsvTemplate()
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.setAttribute('download', 'zedexams-quiz-template.csv')
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
+    saveTextHere(buildCsvTemplate(), 'zedexams-quiz-template.csv')
   }
 
   // ── File upload ────────────────────────────────────────────

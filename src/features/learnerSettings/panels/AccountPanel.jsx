@@ -12,6 +12,7 @@ import { deleteMyAccount, pickReauthMethod } from '../../../utils/accountService
 import { canSubmitDeletion, deletionErrorMessage } from '../../../utils/accountReauth'
 import { InvoicesCard, PaymentHistoryCard } from '../../learnerDashboard'
 import { platformMayShowPrice } from '../../../services/entitlements/platformPrice'
+import PlayPlanNotice from '../../../shared/components/PlayPlanNotice'
 import { Panel, Section, Btn, Note, Field, TextInput } from '../components/ui'
 import { isNativePlatform } from '../../../utils/runtime'
 import { saveBlob } from '../../../utils/saveBlob'
@@ -144,6 +145,7 @@ export function AccountBody({ pushToast }) {
           Deleting removes your profile, results, saved content and class memberships tied to{' '}
           <strong>{currentUser?.email || 'your account'}</strong>. You'll be signed out immediately.
         </Note>
+        <PlayPlanNotice profile={userProfile || null} className="mt-3 text-sm" linkClassName="inline-flex min-h-[44px] items-center font-bold underline" />
         {!confirming ? (
           <div style={{ marginTop: 14 }}>
             <Btn variant="danger" onClick={() => setConfirming(true)}>Delete my account</Btn>

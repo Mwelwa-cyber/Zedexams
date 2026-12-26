@@ -160,6 +160,11 @@ describe('LearnerProfilePage (prototype-v6)', () => {
 
     renderProfile()
     fireEvent.click(screen.getByRole('button', { name: /sign out/i }))
+    // Asked first, and staying is one tap.
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Stay signed in' }))
+    expect(logout).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /sign out/i }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sign out' }))
     await waitFor(() => expect(screen.getByText('LOGIN ROUTE')).toBeInTheDocument())
     expect(logout).toHaveBeenCalled()
   })

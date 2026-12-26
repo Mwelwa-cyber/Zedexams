@@ -53,7 +53,9 @@ export default function LearnerLoading({ shape = 'cards', label = 'Loading…', 
     const id = setTimeout(() => setSlow(true), SLOW_MS)
     return () => clearTimeout(id)
   }, [tries])
-  if (!show) return null
+  // Nothing to see on a quick load, but there from the first moment: the app's
+  // opening screen waits for the page behind it (src/app/firstPageDrawn.js).
+  if (!show) return <span hidden aria-busy="true" />
   const Shape = SHAPES[shape] || SHAPES.cards
   return (
     <div className={`lhx-stack lhx-loading ${className}`.trim()} aria-busy="true">

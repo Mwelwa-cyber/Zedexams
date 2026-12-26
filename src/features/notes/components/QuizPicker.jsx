@@ -53,7 +53,7 @@ export function QuizPicker({ open, grade, subject, currentQuizId, onPick, onClos
   return (
     <div role="dialog" aria-modal="true" aria-label="Link a practice quiz" className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center">
       <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-      <div className="relative w-full sm:max-w-lg max-h-[90vh] bg-white border border-neutral-200 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+      <div className="sheet-safe relative w-full sm:max-w-lg max-h-[90vh] bg-white border border-neutral-200 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col">
         <header className="p-4 border-b border-neutral-100 flex items-center justify-between gap-2">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">Practice quiz</p>

@@ -105,8 +105,8 @@ export function guideFileName(title) {
   return `${base || 'guide'}-teachers-guide.pdf`
 }
 
-/** Opens the print dialog. Call it straight from the press, or it is blocked. */
-export const printGuide = (guide, opts) => exporter.print(guide, opts)
-
-/** Saves the same document as a PDF, for the Android app, which cannot print a page. */
-export const saveGuidePdf = (guide, opts) => exporter.download(guide, guideFileName(guide?.title), opts)
+/**
+ * Opens the print dialog; the Android app, which cannot print, saves a PDF.
+ * Call it straight from the press, or the window is blocked, and await it.
+ */
+export const printGuide = (guide, opts) => exporter.print(guide, { ...opts, filename: guideFileName(guide?.title) })

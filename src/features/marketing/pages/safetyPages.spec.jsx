@@ -16,6 +16,8 @@ vi.mock('firebase/firestore', () => ({
 }))
 vi.mock('../../../firebase/config', () => ({ db: {} }))
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => auth }))
+const phone = vi.hoisted(() => ({ native: false }))
+vi.mock('../../../utils/runtime', async (original) => ({ ...(await original()), isNativePlatform: () => phone.native }))
 vi.mock('../../../utils/connectionProbe', () => ({ probeConnection: async () => 'ok' }))
 
 import ChildSafety from './ChildSafety'
@@ -30,6 +32,7 @@ beforeEach(() => {
   addDoc.mockClear()
   auth = { currentUser: null, userProfile: null }
   statusDoc = null
+  phone.native = false
 })
 
 describe('/child-safety', () => {
@@ -54,6 +57,18 @@ describe('/child-safety', () => {
     show(<ChildSafety />)
     fireEvent.click(screen.getByRole('button', { name: 'Report a safety concern' }))
     expect(screen.queryByLabelText('Your name')).toBeNull()
+  })
+
+  it('says how a payment approves an account, for the way this place takes payments', () => {
+    const { unmount } = show(<ChildSafety />)
+    expect(text()).toMatch(/nothing is charged unless the parent approves the prompt on their phone/)
+    expect(text()).not.toMatch(/Google Play/)
+    unmount()
+    phone.native = true
+    show(<ChildSafety />)
+    expect(text()).toMatch(/in this app Google Play takes the payment/)
+    expect(text()).not.toMatch(/mobile money|prompt on their phone|last four digits/i)
+    expect(text()).toMatch(/A payment never overrides a guardian who has declined/)
   })
 
   it('says a person, not an AI, answers on WhatsApp', () => {

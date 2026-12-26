@@ -26,6 +26,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { resolveNotePreview } from '../lib/notePreview'
 import NoteContinueLock from '../components/NoteContinueLock'
 import { coerceStudyBlocks } from '../lib/studySchema'
+import { DOWNLOADS_PATH } from '../../../shared/utils/deviceSpace'
 import { SaveOfflineButton } from '../components/SaveOfflineButton'
 import { useNextNote } from '../hooks/useNextNote'
 import { readLearnStep } from '../lib/learnStep'
@@ -163,7 +164,11 @@ function NoteRead({ id }) {
   const unlockQuiz = useCallback(() => {
     requestUnlock('FULL_ACCESS', { screen: 'note-reader', noteId: id })
   }, [requestUnlock, id])
-  const reading = useMemo(() => readingForNote(note, { native: isNativePlatform(), origin: SITE_ORIGIN }), [note])
+  // With the note's name, so the downloads page can say whose reading it is.
+  const reading = useMemo(() => {
+    const found = readingForNote(note, { native: isNativePlatform(), origin: SITE_ORIGIN })
+    return found && { ...found, title: note.title || '' }
+  }, [note])
   // Listen is part of the paid note, on every note: a learner without full
   // access keeps the button and gets the plan sheet when they press it. The
   // recording itself sits in locked Storage (noteAudioStore).
@@ -230,6 +235,7 @@ function NoteRead({ id }) {
             <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => window.location.reload()}>
               Try again
             </button>
+            <Link to={DOWNLOADS_PATH} className="lhx-btn lhx-btn-second lhx-btn-block">See saved notes</Link>
           </div>
         </div>
       </NoteShell>

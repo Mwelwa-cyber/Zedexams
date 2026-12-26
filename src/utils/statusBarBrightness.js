@@ -19,6 +19,18 @@
 // Anything in [LO, HI] keeps the previous decision.
 export const STATUS_BAR_HYSTERESIS = Object.freeze({ lo: 0.42, hi: 0.6 })
 
+// From this WebView on, the SafeArea plugin lets the page run behind the system
+// bars. Below it the page stops short of them and the navy window shows there.
+// The same number as WEBVIEW_VERSION_WITH_SAFE_AREA_CORE_FIX in that plugin
+// (test:statusbar compares them).
+export const EDGE_TO_EDGE_WEBVIEW = 140
+
+/** True when nothing of the page is behind the bars, only the navy window. */
+export function pageStopsBelowBars(userAgent) {
+  const major = Number(/Chrome\/(\d+)/.exec(userAgent || '')?.[1])
+  return major > 0 && major < EDGE_TO_EDGE_WEBVIEW
+}
+
 /**
  * Parse a CSS colour string into {r,g,b,a} (0–255 channels, 0–1 alpha), or
  * null if it isn't an opaque-enough colour we can reason about. Handles the

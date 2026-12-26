@@ -27,6 +27,7 @@ import { TimetableWeekGrid, TimetableListView } from '../components/timetable/Ti
 import PeriodEditorModal from '../components/timetable/PeriodEditorModal'
 import ImportClassTimetableModal from '../components/timetable/ImportClassTimetableModal'
 import useIsMobile from '../../../shared/hooks/useIsMobile'
+import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
 import { blockTitle, openingDay, readTimetableView, rememberTimetableView } from '../lib/timetableView'
 
 const COVERAGE_STATUS_LABELS = {
@@ -61,6 +62,8 @@ export default function TimetablePanel() {
   const [doc, setDoc] = useState(null) // null → follow `source` until edited
   const [editorBlock, setEditorBlock] = useState(null) // block | 'new' | null
   const [linkedDetail, setLinkedDetail] = useState(null)
+  const linkedRef = useRef(null)
+  useStudioDialog(linkedRef, { open: Boolean(linkedDetail), onEscape: () => setLinkedDetail(null) })
   const [importOpen, setImportOpen] = useState(false)
   const [syncMessages, setSyncMessages] = useState([])
   const [syncing, setSyncing] = useState(false)
@@ -498,7 +501,7 @@ export default function TimetablePanel() {
       {linkedDetail && (
         <div className="tset-tp-modal__overlay" role="presentation"
           onMouseDown={(e) => { if (e.target === e.currentTarget) setLinkedDetail(null) }}>
-          <div className="tset-tp-modal" role="dialog" aria-modal="true" aria-label="Linked period details">
+          <div ref={linkedRef} className="tset-tp-modal" role="dialog" aria-modal="true" aria-label="Linked period details" tabIndex={-1}>
             <header className="tset-tp-modal__head">
               <h2 className="tset-section__title">Linked from Class Timetable</h2>
               <button type="button" className="tset-tp-iconbtn" onClick={() => setLinkedDetail(null)} aria-label="Close">✕</button>

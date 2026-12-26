@@ -76,6 +76,7 @@ const FIELD_TYPES = new Set(['text', 'email', 'url', 'number', 'textarea', 'togg
     aiMonthlyBudgetUsd: 'src/features/adminSettings/lib/settingsCore.js',
     aiCostAlertsEnabled: 'src/features/adminSettings/lib/settingsCore.js',
     androidLatestBuild: 'src/features/platformNotices/components/AndroidUpdateBanner.jsx',
+    androidMinBuild: 'src/features/platformNotices/components/AndroidUpdateBanner.jsx',
     androidApkUrl: 'src/features/platformNotices/components/AndroidUpdateBanner.jsx',
     androidUpdateMessage: 'src/features/platformNotices/components/AndroidUpdateBanner.jsx',
     'featureFlags.universalDrafts': 'src/hooks/draft/useStudioInputDraft.js',

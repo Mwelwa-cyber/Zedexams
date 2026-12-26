@@ -179,6 +179,8 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
   const [progress, setProgress] = useState(0)
   const [words, setWords] = useState(null)
   const [notice, setNotice] = useState('')
+  // It plays for this visit, but the phone was too full to keep it.
+  const [noRoom, setNoRoom] = useState(false)
   // "Read from here" pressed on a word before the reading is on the device:
   // { el, label }. The press downloads it, a bar says so, and its ▶ then
   // reads from that word. Without this the download ran out of sight, and
@@ -217,6 +219,7 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
       setNotice('')
     }
     setDl('none')
+    setNoRoom(false)
     setWaiting(null)
     if (!reading) return undefined
     if (!reading.audioPath) {
@@ -254,6 +257,7 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
         if (no !== readingNoRef.current) { revoke(s); return }
         srcRef.current = s
         setDl('ready')
+        setNoRoom(Boolean(s.noRoom))
       })
       .catch(() => { if (no === readingNoRef.current) setDl('failed') })
   }
@@ -606,7 +610,7 @@ export default function ReadAlong({ reading: given, getRoots, onMissing, onLeave
             ) : (
               <>
                 <b>{resumeLabel ? 'Carry on listening' : `Listen with ${reading.voice || 'the reading'}`}</b>
-                {resumeLabel ? <small>From: {resumeLabel}</small> : sub && <small>{sub}</small>}
+                {noRoom ? <small>Ready to play, but there was no space to keep it.</small> : resumeLabel ? <small>From: {resumeLabel}</small> : sub && <small>{sub}</small>}
               </>
             )}
           </span>

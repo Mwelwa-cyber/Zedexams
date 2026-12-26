@@ -24,6 +24,8 @@ import {
 } from '../../lib/attendanceExportService'
 import { useAuth } from '../../../../contexts/AuthContext'
 import { requireTeacherDownload } from '../../../../engines/payment-engine/teacherDownloads'
+import { printLabel, printSavesPdf } from '../../../../utils/printDocument'
+import { exportFileName } from '../../lib/registerExportNames'
 import { useToast } from '../../../../shared/components/Toast'
 import Button from '../../../../shared/components/Button'
 
@@ -46,6 +48,7 @@ export default function RegisterPaperPreview({
   const [open, setOpen] = useState(loadOpen)
   const [doc, setDoc] = useState('register')
   const [zoom, setZoom] = useState('fit') // 'fit' | 'actual'
+  const [saving, setSaving] = useState(false)
 
   const { model } = useRegisterExportModel({
     registerHook, register, uid, teacherName, policy, enabled: open, fallbackSchoolName,
@@ -130,14 +133,22 @@ export default function RegisterPaperPreview({
   }
   useEffect(() => { measureSheet() }, [sheet])
 
-  function print() {
-    if (!model) return
+  async function print() {
+    if (!model || saving) return
     // The same lock as Print & Export: looking is free, printing is not.
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'register' })) return
+    setSaving(printSavesPdf())
     try {
-      printAttendanceHtml(doc === 'summary' ? buildTermSummaryHtml(model) : buildOfficialRegisterHtml(model))
+      const summary = doc === 'summary'
+      const dates = summary ? [model.termLabel, model.academicYear].filter(Boolean).join(' ') : sheet?.label
+      await printAttendanceHtml(
+        summary ? buildTermSummaryHtml(model) : buildOfficialRegisterHtml(model),
+        exportFileName(`${register?.className || 'Class'} ${summary ? 'Term summary' : 'Register'}, ${dates || 'Term'}`, 'pdf'),
+      )
     } catch (err) {
       toast.error(err.message || 'Could not open the print window.')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -169,8 +180,8 @@ export default function RegisterPaperPreview({
               className="theme-text-muted text-xs font-black underline">
               {zoom === 'fit' ? 'Actual size' : 'Fit width'}
             </button>
-            <Button type="button" size="sm" variant="secondary" onClick={print} disabled={!model}>
-              Print
+            <Button type="button" size="sm" variant="secondary" onClick={print} loading={saving} disabled={!model}>
+              {printLabel()}
             </Button>
           </div>
         )}

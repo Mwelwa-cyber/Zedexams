@@ -4,7 +4,7 @@ import { useSubscriptionReminder } from '../../../hooks/useSubscriptionReminder'
 import { useTeacherUsage } from '../../../hooks/useTeacherUsage'
 import { resolveTeacherPlan, PLAN_LABELS, DAILY_LIMITS } from '../../../engines/payment-engine/teacherPlans'
 import { PLAN_PRICES } from '../../../config/teacherPlanPricing'
-import { upgradePortal } from '../../../engines/payment-engine/subscriptionStatus'
+import { renewsByItself, runningPlanNote, upgradePortal } from '../../../engines/payment-engine/subscriptionStatus'
 import { isNativePlatform } from '../../../utils/runtime'
 import { UpgradeModal } from '../../subscription'
 import { InvoicesCard, PaymentHistoryCard } from '../../learnerDashboard'
@@ -22,7 +22,7 @@ function formatDate(value) {
 // cards; the modal is the same Lenco checkout every other surface uses.
 export default function SubscriptionPanel() {
   const { userProfile, currentUser } = useAuth()
-  const { audience, expiry, daysLeft } = useSubscriptionReminder()
+  const { audience, expiry, daysLeft, isPro } = useSubscriptionReminder()
   const usage = useTeacherUsage(currentUser?.uid)
   const [showUpgrade, setShowUpgrade] = useState(false)
 
@@ -32,6 +32,9 @@ export default function SubscriptionPanel() {
   // Android: no ZMW price literals (Google Play shows its own price) and a
   // direct link to Play subscription management for Play-billed plans.
   const native = isNativePlatform()
+  // Google Play would charge a second plan on top of the one that is running,
+  // so while one runs the app says when it can be changed instead of selling.
+  const running = native && isPro
   const expiryLabel = formatDate(expiry)
   const portal = upgradePortal(audience)
   const data = usage?.data
@@ -50,18 +53,21 @@ export default function SubscriptionPanel() {
         </div>
         {expiryLabel && (
           <div className="tset-usage-row">
-            <p className="tset-usage-row__label">Renews / expires</p>
+            <p className="tset-usage-row__label">{!native ? 'Renews / expires' : renewsByItself(userProfile) ? 'Renews on' : 'Ends on'}</p>
             <p className="tset-usage-row__value" style={{ fontSize: 13 }}>
               {expiryLabel}
               {Number.isFinite(daysLeft) && daysLeft >= 0 && <small> · {daysLeft} days left</small>}
             </p>
           </div>
         )}
+        {running && <p className="tset-section__hint" style={{ margin: '12px 0 0' }}>{runningPlanNote(userProfile, expiryLabel)}</p>}
         <div style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button type="button" className="tset-btn" onClick={() => setShowUpgrade(true)}>
-            {plan === 'free' ? 'Upgrade' : plan === 'pro' ? 'Upgrade to Max' : 'Manage plan'}
-          </button>
-          {native && userProfile?.subscriptionProvider === 'google_play' && (
+          {!running && (
+            <button type="button" className="tset-btn" onClick={() => setShowUpgrade(true)}>
+              {plan === 'free' ? 'Upgrade' : plan === 'pro' ? 'Upgrade to Max' : 'Manage plan'}
+            </button>
+          )}
+          {native && (userProfile?.subscriptionProvider === 'google_play' || renewsByItself(userProfile)) && (
             <button
               type="button"
               className="tset-btn"
@@ -69,7 +75,7 @@ export default function SubscriptionPanel() {
                 import('../../../utils/playBilling').then((m) =>
                   m.openPlaySubscriptionManagement(userProfile?.googlePlayProductId))}
             >
-              Manage Google Play Subscription
+              Open Google Play subscriptions
             </button>
           )}
         </div>

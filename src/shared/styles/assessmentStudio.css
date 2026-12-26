@@ -112,8 +112,10 @@
    StudioTopStack). `--sv-stack-top` is where it pins: the very top, or just
    under the website's phone header while that header is on screen — the header
    publishes `data-teacher-mobile-header` on <html> and slides away on
-   scroll-down, and a bar pinned at 0 would be covered each time it returned. */
-.studio-v2 { --sv-stack-top: 0px; }
+   scroll-down, and a bar pinned at 0 would be covered each time it returned.
+   The very top is below the clock in the Android app, with a strip of the
+   studio's own colour behind the clock (0 on the website). */
+.studio-v2 { --sv-stack-top: env(safe-area-inset-top, 0px); }
 html[data-teacher-mobile-header='shown'] .studio-v2 {
   --sv-stack-top: var(--teacher-mobile-header-h, 65px);
 }
@@ -122,6 +124,10 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   top: var(--sv-stack-top);
   z-index: 50;
   transition: top 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.studio-v2 .sv-top-stack::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 100%;
+  height: env(safe-area-inset-top, 0px); background: var(--sv-canvas);
 }
 .studio-v2 .sv-top-stack .sv-app-bar { position: static; }
 @media (prefers-reduced-motion: reduce) {
@@ -803,6 +809,11 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   transition: all 0.15s;
   background: transparent;
 }
+/* On a phone each button is as big as a thumb, and Delete stands apart. */
+@media (max-width: 640px) {
+  .studio-v2 .sv-block-head .sv-tool { width: 44px; height: 44px; }
+  .studio-v2 .sv-block-head .sv-tool.danger { margin-left: var(--sv-s4); }
+}
 .studio-v2 .sv-block-head .sv-tool:hover {
   background: var(--sv-canvas);
   color: var(--sv-ink);
@@ -900,6 +911,7 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   background: linear-gradient(90deg, transparent, var(--sv-border-strong), transparent);
 }
 .studio-v2 .sv-add-here .sv-plus {
+  position: relative;
   width: 26px;
   height: 26px;
   border-radius: 50%;
@@ -911,6 +923,12 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   color: var(--sv-muted);
   cursor: pointer;
   transition: all 0.15s;
+}
+/* The circle stays small; the place a finger can touch is 44px. */
+.studio-v2 .sv-add-here .sv-plus::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
 }
 .studio-v2 .sv-add-here .sv-plus:hover {
   background: var(--sv-ink);
@@ -1772,6 +1790,14 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   gap: var(--sv-s2);
   flex-shrink: 0;
   background: var(--sv-tinted);
+}
+/* The last thing in the panel clears the phone's own buttons. */
+.studio-v2 .sv-slideover-foot { padding-bottom: calc(var(--sv-s3) + env(safe-area-inset-bottom, 0px)); }
+.studio-v2 .sv-slideover-body:last-child { padding-bottom: calc(var(--sv-s4) + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 769px) {
+  /* From here the panel is as tall as the screen, so its title is under the
+     clock in the Android app. On a phone it is a sheet that starts lower. */
+  .studio-v2 .sv-slideover-head { padding-top: calc(var(--sv-s4) + env(safe-area-inset-top, 0px)); }
 }
 
 .studio-v2 .sv-block-cat {
@@ -2835,7 +2861,7 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
 .studio-v2 .sv-autodiagram-toast {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 96;
   background: var(--sv-ink);
@@ -3862,7 +3888,7 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   padding: var(--sv-s3) var(--sv-s4);
   flex-shrink: 0;
 }
-.studio-v2 .sv-drawer-head { border-bottom: 1px solid var(--sv-border); }
+.studio-v2 .sv-drawer-head { border-bottom: 1px solid var(--sv-border); padding-top: calc(env(safe-area-inset-top, 0px) + var(--sv-s3)); }
 .studio-v2 .sv-drawer-head strong { flex: 1; font-size: 15px; }
 .studio-v2 .sv-drawer-foot {
   border-top: 1px solid var(--sv-border);

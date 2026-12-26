@@ -48,6 +48,7 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import LearnerLoading from '../../../shared/components/LearnerLoading'
 import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { useLearnerFirestore } from '../../../hooks/useLearnerFirestore'
 import { lusakaDayString, lusakaParts, shiftDayKey } from '../../../shared/utils/lusakaWeek.js'
 import { getGradeSubjects, getTopics } from '../../../config/curriculum'
@@ -64,9 +65,10 @@ import { subjectScores } from '../lib/subjectScores'
 import { topicsOfSubject } from '../../../shared/utils/notesTopics.js'
 import { topicKey } from '../../../shared/utils/topicQuizLinks.js'
 import { readReminderPrefs, writeReminderPrefs } from '../lib/reminderPrefs'
+import { phoneAllowsRing, phoneRingAvailable, takeRingOffer, turnOnRinging } from '../lib/phoneRing'
 import {
-  askPhoneNotifications, openOnTimeSettings, openPhoneNotificationSettings, phoneRingAvailable, phoneRingStatus,
-} from '../lib/phoneRing'
+  canOpenPhoneSettings, openOnTimeSettings, openPhoneNotificationSettings, phoneStatus,
+} from '../../../services/notifications/phoneNotifications'
 import { isNativePlatform } from '../../../utils/runtime.js'
 
 const STEP = 15
@@ -282,6 +284,7 @@ function SlotEditor({ draft, day, isNew, subjects, grade, topicSubjects, timetab
 
 function BusyCard({ timetable, onOpen, onAdd, onRemove }) {
   const [adding, setAdding] = useState(false)
+  useBackHandler(adding, () => setAdding(false))
   const [draft, setDraft] = useState({ kind: 'chores', start: 19 * 60, end: 20 * 60, days: [0, 1, 2, 3, 4] })
   const full = timetable.busy.length >= MAX_BUSY
   const problem = draft.end <= draft.start
@@ -348,7 +351,11 @@ function RemindersCard() {
   // Android app with the phone-ringing plugin; false on the website.
   const canRing = native && phoneRingAvailable()
   const [ringStatus, setRingStatus] = useState(null)
-  const [blocked, setBlocked] = useState(false)
+  const [refused, setRefused] = useState(false)
+  // The phone can stop it after it was turned on. The choice is kept, and it
+  // rings again once the phone allows it.
+  const stopped = prefs.ring && phoneAllowsRing(ringStatus) === false
+  const ringing = prefs.ring && !stopped
 
   const save = (next) => setPrefs(writeReminderPrefs(next))
 
@@ -357,7 +364,11 @@ function RemindersCard() {
   useEffect(() => {
     if (!canRing) return undefined
     let live = true
-    const read = () => phoneRingStatus().then((s) => { if (live) setRingStatus(s) })
+    const read = () => phoneStatus().then((s) => {
+      if (!live) return
+      setRingStatus(s)
+      if (phoneAllowsRing(s)) setRefused(false)
+    })
     read()
     const onVisible = () => { if (document.visibilityState === 'visible') read() }
     document.addEventListener('visibilitychange', onVisible)
@@ -366,22 +377,12 @@ function RemindersCard() {
 
   const toggleRing = async () => {
     setNote('')
-    setBlocked(false)
-    if (prefs.ring) { save({ ...prefs, ring: false }); return }
-    let status = await phoneRingStatus()
-    if (status && status.notifications !== 'granted') status = await askPhoneNotifications()
+    setRefused(false)
+    if (ringing) { save({ ...prefs, ring: false }); return }
+    const { on, status } = await turnOnRinging()
     setRingStatus(status)
-    if (status && status.notifications === 'granted') {
-      save({ ...prefs, on: true, ring: true })
-      // Without "Alarms & reminders" (off by default for new installs on
-      // Android 14) Android may hold a reminder back by up to an hour. The
-      // learner has just asked for ringing, so take them to that one switch
-      // now rather than leave it to a row they may not read.
-      if (status.onTimeSetting && status.onTime === false) openOnTimeSettings()
-    } else {
-      setNote('Notifications are turned off for ZedExams on this phone. Turn them on in the phone’s settings, then try again.')
-      setBlocked(true)
-    }
+    setPrefs(readReminderPrefs())
+    setRefused(!on)
   }
 
   const toggleNotify = async () => {
@@ -428,16 +429,16 @@ function RemindersCard() {
             <button
               type="button"
               role="switch"
-              aria-checked={prefs.ring}
+              aria-checked={ringing}
               aria-label="Ring on this phone"
               className="zs-tt-switch"
               onClick={toggleRing}
             >
-              <span className="zs-tt-switch-word">{prefs.ring ? 'On' : 'Off'}</span>
+              <span className="zs-tt-switch-word">{ringing ? 'On' : 'Off'}</span>
               <span className="zs-tt-switch-track" aria-hidden="true"><i /></span>
             </button>
           </div>
-          {prefs.ring && ringStatus?.onTimeSetting && ringStatus.onTime === false && (
+          {ringing && ringStatus?.onTimeSetting && ringStatus.onTime === false && (
             <div className="zs-tt-rem-row">
               <span className="zs-tt-rem-label">
                 To ring right on time, allow “Alarms &amp; reminders” for ZedExams. Without it, Android can hold a reminder back by up to an hour.
@@ -445,7 +446,7 @@ function RemindersCard() {
               <button type="button" className="lhx-btn lhx-btn-sm lhx-btn-second" onClick={() => openOnTimeSettings()}>Allow</button>
             </div>
           )}
-          {prefs.ring && (
+          {ringing && (
             <p className="zs-tt-cap">Silent mode and Do Not Disturb can still keep it quiet.</p>
           )}
         </>
@@ -467,10 +468,48 @@ function RemindersCard() {
         </div>
       )}
       {note && <p className="zs-tt-clash" role="status">{note}</p>}
-      {blocked && (
-        <button type="button" className="lhx-btn lhx-btn-second zs-tt-rem-open" onClick={() => openPhoneNotificationSettings()}>Open phone settings</button>
+      {prefs.on && canRing && (refused || stopped) && (
+        <RingBlocked after={stopped ? 'and it rings again' : 'then try again'} />
       )}
     </section>
+  )
+}
+
+/** The phone does not let ZedExams ring, and the way to change that. */
+function RingBlocked({ after }) {
+  return (
+    <>
+      <p className="zs-tt-clash" role="status">
+        Notifications are turned off for ZedExams on this phone. Turn them on in the phone’s settings, {after}.
+      </p>
+      {canOpenPhoneSettings() && (
+        <button type="button" className="lhx-btn lhx-btn-second zs-tt-rem-open" onClick={() => openPhoneNotificationSettings()}>Open phone settings</button>
+      )}
+    </>
+  )
+}
+
+/**
+ * Android app: once, under the day of the first study time saved. Without it a
+ * learner makes a timetable and never learns that this phone could ring.
+ */
+function RingOffer({ onDone }) {
+  const [refused, setRefused] = useState(false)
+  const accept = async () => {
+    const { on } = await turnOnRinging()
+    if (on) onDone()
+    else setRefused(true)
+  }
+  return (
+    <div className="zs-tt-ask" role="group" aria-labelledby="zs-tt-ring-q">
+      <p id="zs-tt-ring-q" className="zs-tt-ask-q">Ring this phone when it is time to study?</p>
+      <p className="zs-tt-cap">It rings even when ZedExams is closed, until you tap it.</p>
+      {refused && <RingBlocked after="then try again" />}
+      <div className="zs-tt-actions">
+        <button type="button" className="lhx-btn lhx-btn-primary" onClick={accept}>Turn on ringing</button>
+        <button type="button" className="lhx-btn lhx-btn-second" onClick={onDone}>Not now</button>
+      </div>
+    </div>
   )
 }
 
@@ -579,8 +618,9 @@ export default function StudyTimetablePage() {
 
   // `done`: what to call the change once made ("Slot deleted"); a change with
   // one can be undone.
-  const persist = (next, { done = '' } = {}) => {
+  const persist = (next, { done = '', day = null } = {}) => {
     const before = timetable
+    if (day != null && before.slots.length === 0 && next.slots.length > 0 && takeRingOffer()) setRingOffer(day)
     const turn = lastSave.current + 1
     lastSave.current = turn
     const show = (state, extra) => {
@@ -611,6 +651,8 @@ export default function StudyTimetablePage() {
         show('error', { undo: null, retry: () => persistRef.current(next, { done }) })
       })
   }
+  // The day whose saved slot brought up the offer to ring, or null.
+  const [ringOffer, setRingOffer] = useState(null)
   const persistRef = useRef(persist)
   useEffect(() => { persistRef.current = persist })
 
@@ -676,6 +718,8 @@ export default function StudyTimetablePage() {
     setEditing(null)
     setTimeout(() => card?.scrollIntoView?.({ block: 'nearest' }), 0)
   }
+  // The phone's Back closes the open form first, not the page.
+  useBackHandler(Boolean(editing), closeEditor)
 
   const toTop = () => window.scrollTo?.({ top: 0, behavior: 'auto' })
 
@@ -705,7 +749,7 @@ export default function StudyTimetablePage() {
   // saved slot, an Undo, a refused save), or a form opened to make one, drops it.
   useEffect(dropWeek, [timetable, editing])
   const acceptWeek = () => {
-    persist(offer.timetable, { done: 'Your week is ready' })
+    persist(offer.timetable, { done: 'Your week is ready', day: todayIndex })
     closeOffer(false)
     openDay(todayIndex)
     const card = dayRefs.current[todayIndex]
@@ -729,7 +773,7 @@ export default function StudyTimetablePage() {
       grade={grade}
       timetable={timetable}
       onCancel={closeEditor}
-      onSave={(slot) => { persist(withSlot(timetable, slot)); closeEditor() }}
+      onSave={(slot) => { persist(withSlot(timetable, slot), { day: editing.day }); closeEditor() }}
       onDelete={({ day }) => {
         const { id } = editing.draft
         persist(day === undefined ? withoutSlot(timetable, id) : withoutSlotDay(timetable, id, day), { done: 'Slot deleted' })
@@ -857,6 +901,7 @@ export default function StudyTimetablePage() {
                       )}
                     </div>
                   )}
+                  {ringOffer === i && !offer && <RingOffer onDone={() => setRingOffer(null)} />}
                 </section>
               )
             })}
@@ -870,7 +915,7 @@ export default function StudyTimetablePage() {
                 onAdd={(b) => persist(withBusy(timetable, b))}
                 onRemove={(id) => persist(withoutBusy(timetable, id), { done: 'Busy time removed' })}
               />
-              <RemindersCard />
+              <RemindersCard key={ringOffer == null ? 'reminders' : 'offered'} />
             </>
           )}
         </>
