@@ -367,8 +367,8 @@ export const TEACHER_ROUTES = [
   redirect('/teacher/question-bank', <LegacyQuestionBankRedirect />),
 
   // ── Syllabi, curriculum, calendar ─────────────────────────────────
-  // Books & Guides: a Teacher's Guide for each topic, and its quiz to print.
-  // The learner notes are on the learner side only. Read-only and ungated, like the curriculum reference.
+  // Books & Guides: "coming soon" for teachers until ZedExams' own books are in;
+  // admins still read the Grade 7 Teacher's Guides here. Read-only and ungated.
   page('/teacher/notes-guides', <TeacherNotesGuides />),
   page('/teacher/syllabi', <SyllabiLibrary />),
   page('/teacher/calendar', <SchoolCalendar />),

@@ -99,8 +99,8 @@ const FAQS = [
   },
   {
     id: 'notes-guides',
-    q: 'Where are the Teacher\'s Guides?',
-    a: 'Open Books & Guides (sidebar → Manage → Books & Guides). Pick a topic for its Teacher\'s Guide, where one is written, and its quiz to print. Learners read the notes in their own accounts.',
+    q: 'What is in Books & Guides?',
+    a: 'Books and guides for your lessons are coming soon, and they will open from there (sidebar → Manage → Books & Guides). Learners read their notes and take the quizzes in their own accounts.',
   },
 ]
 

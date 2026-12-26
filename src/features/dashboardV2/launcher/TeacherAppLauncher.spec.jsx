@@ -97,9 +97,11 @@ describe('TeacherAppLauncher', () => {
 
   it('shows a live saved-count badge and a static New badge', () => {
     renderLauncher({ savedCounts: { lesson_plan: 4, assessment: 2 } })
-    // 4 saved on Lesson Plans (dynamic), New on Books & Guides (static)
+    // 4 saved on Lesson Plans (dynamic), New on Class List (static)
     expect(screen.getByText('4 saved')).toBeInTheDocument()
-    expect(within(screen.getByLabelText(/^Books & Guides/)).getByText('New')).toBeInTheDocument()
+    expect(within(screen.getByLabelText(/^Class List/)).getByText('New')).toBeInTheDocument()
+    // Nothing to open there yet, so it is not called new.
+    expect(within(screen.getByLabelText(/^Books & Guides/)).queryByText('New')).not.toBeInTheDocument()
     // a live count overrides the static New on Assessments
     expect(screen.getByLabelText(/^Assessments, 2 saved/)).toBeInTheDocument()
   })

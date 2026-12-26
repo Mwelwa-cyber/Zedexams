@@ -1,17 +1,21 @@
 /**
- * /teacher/notes-guides — Books & Guides: a Teacher's Guide for each topic.
+ * /teacher/notes-guides — Books & Guides.
  *
- * Pinned here:
- *   • a topic opens on its Teacher's Guide, and the learner note is nowhere on
- *     the page: no tab, no button, and an old tab=notes link opens the guide;
- *   • a topic with no guide yet says so, and keeps its quiz to print;
+ * Pinned here, for a teacher:
+ *   • one line says books and guides are coming soon, whatever the address
+ *     asks for: no guide, no note, no quiz, and nothing is read.
+ *
+ * And for an admin, who still reads the Teacher's Guides of the learners' notes:
+ *   • a topic opens on its Teacher's Guide, and a published learner note is
+ *     nowhere on the page: no tab, no button, and an old tab=notes link opens
+ *     the guide;
+ *   • a topic with no guide yet says so;
  *   • only reader-format notes give a topic (the learner hub's rule), in topic
  *     order, plus a teacher-only topic for each held guide, whose note no
- *     learner can open: that one note still has a tab;
+ *     learner can open and which has a tab for it;
  *   • a hidden grade (HIDDEN_NOTE_GRADES) is not listed, whatever the address,
  *     the last visit or the teacher's classes say;
- *   • the topic's practice quiz is offered to teachers as printable PDFs
- *     (TeacherQuizTools), never as the learner's timed "Take the quiz" link;
+ *   • the topic's practice quiz is the learners': no PDFs, no preview, no link;
  *   • the Page picker (Plain / Lines / Squares) starts on Lines and sets the
  *     paper of the guide and of a held note, through the learner reader's own
  *     page setting;
@@ -31,13 +35,10 @@ vi.mock('../lib/firestore', () => ({
   fetchLearnerNotes: vi.fn(async () => notes),
 }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
-vi.mock('../../../hooks/useFirestore', () => ({
-  useFirestore: () => ({ getQuizById: vi.fn(async () => null), getQuestions: vi.fn(async () => []) }),
-}))
-vi.mock('../../../utils/teacherLibraryService', () => ({ isFreePlanTeacher: () => false }))
 let userProfile
+let isAdmin = true
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'teacher1' }, userProfile, isAdmin: false }),
+  useAuth: () => ({ currentUser: { uid: 'teacher1' }, userProfile, isAdmin }),
 }))
 let teachingProfile
 vi.mock('../../teacherSettings', () => ({ useTeachingProfile: () => teachingProfile }))
@@ -62,6 +63,14 @@ const withQuiz = (doc) => ({
   blocks: doc.blocks.map((b) => (b.type === 'quiz' ? { ...b, quizId: 'quiz-democracy', quizTitle: 'Democracy Quiz' } : b)),
 })
 
+// Neither the teacher's quiz PDFs and preview nor the learner's quiz link.
+const expectNoQuiz = () => {
+  expect(screen.queryByTestId('teacher-quiz-tools')).toBeNull()
+  expect(screen.queryByText('Democracy Quiz')).toBeNull()
+  expect(screen.queryByRole('button', { name: /quiz|answer key|try it as a learner/i })).toBeNull()
+  expect(screen.queryByRole('link', { name: /Take the/ })).toBeNull()
+}
+
 let where
 function Where() {
   const { pathname, search } = useLocation()
@@ -85,13 +94,35 @@ describe('TeacherNotesGuides', () => {
     window.scrollTo = vi.fn()
     phone(false)
     loadFails = false
+    isAdmin = true
     paywallShow.mockClear()
-    userProfile = { role: 'teacher', school: 'Kabulonga Primary' }
+    userProfile = { role: 'admin', school: 'Kabulonga Primary' }
     teachingProfile = { loading: false, assignments: [], schoolName: 'Kabulonga Primary' }
     notes = [
       asDoc('g7sci_ss_1_1', 'democracy'),
       { id: 'flat', title: '0.1 Old flat note', subject: 'Social Studies', grade: '7', blocks: [{ type: 'paragraph', text: 'old' }] },
     ]
+  })
+
+  it.each([
+    '/teacher/notes-guides',
+    '/teacher/notes-guides?grade=7&topic=democracy',
+    '/teacher/notes-guides?grade=7&subject=Integrated+Science&topic=held:g7sci_n_5_3&tab=notes',
+  ])('tells a teacher only that books and guides are coming soon, at %s', async (url) => {
+    isAdmin = false
+    userProfile = { role: 'teacher', teacherPlan: 'pro' }
+    notes = [withQuiz(asDoc('g7sci_ss_1_1', 'democracy'))]
+    fetchLearnerNotes.mockClear()
+    renderPage(url)
+    expect(screen.getByRole('heading', { name: 'Books & Guides' })).toBeTruthy()
+    expect(screen.getByText('Books and guides for your lessons are coming soon.')).toBeTruthy()
+    await Promise.resolve()
+    expect(fetchLearnerNotes).not.toHaveBeenCalled()
+    expect(screen.queryByRole('navigation', { name: 'Topics' })).toBeNull()
+    expect(screen.queryByTestId('guide-paper')).toBeNull()
+    expect(screen.queryByTestId('note-paper')).toBeNull()
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
+    expectNoQuiz()
   })
 
   it('opens a topic that has a guide on the Teacher\'s Guide', async () => {
@@ -160,33 +191,35 @@ describe('TeacherNotesGuides', () => {
     fireEvent.click(within(nav).getByRole('button', { name: /^5\.3 Lightning, with Teacher's Guide, not open to learners yet$/ }))
     expect(await screen.findByRole('heading', { name: '5.3 Lightning' })).toBeTruthy()
     expect(screen.getByRole('note').textContent).toMatch(/Learners can't open this note/)
-    expect(screen.getByRole('tab', { name: 'Teacher\'s Guide' }).getAttribute('aria-selected')).toBe('true')
-    expect(await screen.findByRole('button', { name: 'Read the first version of the note' })).toBeTruthy()
-    // The first version of the note, from the bundle, with no quiz button.
-    fireEvent.click(screen.getByRole('tab', { name: 'Note' }))
-    expect(screen.getAllByText(/lightning arrester/i).length).toBeGreaterThan(0)
-    expect(screen.queryByRole('button', { name: 'Download quiz (PDF)' })).toBeNull()
-    expect(screen.queryByRole('link', { name: /Take the/ })).toBeNull()
+    expect(await screen.findByText('Lesson plan, period by period')).toBeTruthy()
+    expectNoQuiz()
   })
 
-  it('says the guide is coming when a topic has none, and keeps its quiz but not its note', async () => {
+  it('opens a held note from its address, and goes back to its guide', async () => {
+    renderPage('/teacher/notes-guides?grade=7&subject=Integrated+Science&topic=held:g7sci_n_5_3&tab=notes')
+    // The first version of the note, from the bundle, with no quiz button.
+    expect((await screen.findByTestId('note-paper')).textContent).toMatch(/lightning arrester/i)
+    expect(screen.getByRole('tab', { name: 'Note' }).getAttribute('aria-selected')).toBe('true')
+    expectNoQuiz()
+    fireEvent.click(screen.getByRole('tab', { name: 'Teacher\'s Guide' }))
+    expect(await screen.findByRole('button', { name: 'Read the first version of the note' })).toBeTruthy()
+  })
+
+  it('says the guide is coming when a topic has none, and shows no note or quiz', async () => {
     notes = [withQuiz(asUnguidedDoc('g7sci_ss_1_1', 'democracy'))]
     renderPage()
     expect(await screen.findByText(/Teacher's Guide for this topic is coming/)).toBeTruthy()
     expect(screen.queryByText('Lesson plan, period by period')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Download quiz (PDF)' })).toBeTruthy()
+    expectNoQuiz()
     expect(screen.queryByText(/Two types of democracy/)).toBeNull()
     expect(screen.queryByRole('button', { name: 'Print the guide' })).toBeNull()
   })
 
-  it('gives teachers printable quiz PDFs instead of the timed quiz link', async () => {
+  it('offers no quiz beside a guide: the notes\' quizzes are the learners\'', async () => {
     notes = [withQuiz(asDoc('g7sci_ss_1_1', 'democracy'))]
     renderPage()
     await screen.findByText('Rule by the people')
-    expect(screen.getByRole('button', { name: 'Download quiz (PDF)' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Download answer key (PDF)' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Try it as a learner' })).toBeTruthy()
-    expect(screen.queryByRole('link', { name: /Take the/ })).toBeNull()
+    expectNoQuiz()
   })
 
   it('starts on lined paper, like the learner reader', async () => {
@@ -303,25 +336,16 @@ describe('TeacherNotesGuides', () => {
     expect(await screen.findByText('Rule by the people')).toBeTruthy()
   })
 
-  it('prints the guide with the school name, on a plan that has downloads', async () => {
+  it('prints the guide with the school name', async () => {
     const written = []
     const win = { document: { open() {}, write: (h) => written.push(h), close() {}, readyState: 'loading' }, addEventListener() {} }
     window.open = vi.fn(() => win)
-    userProfile = { role: 'teacher', teacherPlan: 'pro' }
-    const first = renderPage()
+    renderPage()
     await screen.findByText('Rule by the people')
     fireEvent.click(screen.getByRole('button', { name: 'Print the guide' }))
     expect(written.join('')).toContain('Kabulonga Primary')
     expect(written.join('')).toContain('Rule by the people')
-    first.unmount()
-
-    window.open.mockClear()
-    userProfile = { role: 'teacher' }
-    renderPage()
-    await screen.findByText('Rule by the people')
-    fireEvent.click(screen.getByRole('button', { name: 'Print the guide' }))
-    expect(window.open).not.toHaveBeenCalled()
-    expect(paywallShow).toHaveBeenCalledWith('download-locked', expect.objectContaining({ tool: 'teacher_guide' }))
+    expect(paywallShow).not.toHaveBeenCalled()
   })
 
   it('makes a lesson plan with the topic filled in', async () => {

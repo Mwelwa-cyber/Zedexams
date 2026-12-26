@@ -1,5 +1,9 @@
 /**
- * TeacherQuizTools — what a teacher gets for a note's practice quiz on
+ * NOT SHOWN ANYWHERE since 2026-12-26: the owner took the notes' quizzes off
+ * the teacher's side with the notes. Kept, not deleted, in case it is wanted
+ * again.
+ *
+ * TeacherQuizTools — what a teacher got for a note's practice quiz on
  * /teacher/notes-guides, in place of the learner's "Take the quiz" button.
  *
  * Learners sit the quiz in the timed quiz runner. Teachers use it in class,

@@ -75,8 +75,6 @@ describe('LearnerOnlyRoute', () => {
 
   it.each([
     ['/school-calendar', '/teacher/calendar'],
-    ['/notes', '/teacher/notes-guides'],
-    ['/notes/FEBUorwhAV471eyS9WdB', '/teacher/notes-guides'],
     ['/notifications', '/teacher'],
   ])('sends a teacher at %s to %s', (from, to) => {
     setAuth({ userProfile: { role: 'teacher' }, isTeacher: true })
@@ -92,6 +90,14 @@ describe('LearnerOnlyRoute', () => {
     )
     expect(screen.getByTestId('where')).toHaveTextContent(to)
     expect(screen.queryByText(CHILD)).not.toBeInTheDocument()
+  })
+
+  it('keeps a teacher who opens a learner note on the card: notes have no teacher page', () => {
+    setAuth({ userProfile: { role: 'teacher' }, isTeacher: true })
+    renderGuard('/notes')
+    expect(screen.getByTestId('where')).toHaveTextContent('/notes')
+    expect(screen.queryByText(CHILD)).not.toBeInTheDocument()
+    expect(screen.getByText(/teacher accounts stay in the teacher portal/i)).toBeInTheDocument()
   })
 
   it('leaves a learner on the learner page', () => {

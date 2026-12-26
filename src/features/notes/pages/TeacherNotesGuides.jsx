@@ -3,26 +3,24 @@
  * sidebar; it was "Notes & Guides" until 2026-12, and the address and the
  * file keep the old name so saved links work).
  *
- * Teachers pick a topic and read its Teacher's Guide (guides/), or a plain
- * "guide coming" line where none is written yet. No book is here yet, so
- * nothing on the page promises one.
+ * TEACHERS see one line: books and guides are coming soon (the owner's choice,
+ * 2026-12-26). ZedExams' own books, and teacher's guides that go with them,
+ * will open here. Until then this page reads nothing for a teacher and names no
+ * date.
  *
- * The learner notes are on the learner side only (the owner's choice,
- * 2026-12-26). This page still reads the published notes of the learner
- * grades, for the topic list and each topic's practice quiz, but it never
- * shows one, and an old link with tab=notes opens the guide. Notes of a
- * HIDDEN_NOTE_GRADES grade are not listed at all.
+ * ADMINS keep what was here before, GuidesForAdmins below: the Teacher's Guides
+ * written for the learners' Grade 7 notes, topic by topic. Nothing was deleted
+ * when they came off the teacher's side, and this page is where they can still
+ * be read. The learner notes themselves, and their practice quizzes, are on the
+ * learner side; the quiz PDFs and preview (guides/TeacherQuizTools) are no
+ * longer drawn. An old link with tab=notes opens the guide, and notes of a
+ * HIDDEN_NOTE_GRADES grade are not listed.
  *
- * A topic's practice quiz is NOT offered as the learner's timed quiz here.
- * Teachers get TeacherQuizTools instead: the quiz and a separate answer key
- * as printable PDFs, plus an untimed "try it as a learner" preview. A topic
- * with no guide yet keeps its quiz.
- *
- * The one note a teacher can still open is a HELD one: a guide written for a
- * note that is not in the reader format yet (HELD_KEYS). No learner can open
- * that note, so the learner side does not have it. Its topic is built from the
- * bundle's first version of the note (guides/data/heldNotes.json, loaded only
- * for a grade that has one) and has two tabs, Teacher's Guide and Note.
+ * Guides written for notes that are not in the reader format yet (HELD_KEYS)
+ * are listed too, built from the bundle's first version of the note
+ * (guides/data/heldNotes.json, loaded only for a grade that has one). No
+ * learner can open those notes, so such a topic has two tabs, Teacher's Guide
+ * and Note: it is the only place those first versions can be read.
  *
  * The guide and a held note follow the Page picker (Plain / Lines / Squares),
  * which starts on Lines like the learner reader.
@@ -48,8 +46,6 @@ import BlocksPreview from '../reader/BlocksPreview'
 import { READING_PAGES } from '../reader/readingPrefsCore'
 import { useReadingPrefs } from '../reader/useReadingPrefs'
 import TeacherGuideView from '../guides/TeacherGuideView'
-import TeacherQuizTools from '../guides/TeacherQuizTools'
-import { endQuizOf } from '../lib/readingResume'
 import { groupNotesBySubject, withHeldTopics } from '../guides/guideCore'
 import { gradeHasHeldGuides, guideKeyForTopic } from '../guides/guideIndex'
 import { printGuide, saveGuidePdf } from '../guides/guidePrint'
@@ -72,7 +68,7 @@ const loadHeldNotes = () => import('../guides/data/heldNotes.json')
   .then((m) => m.default || [])
   .catch(() => [])
 
-const NOT_FOR_LEARNERS = 'Learners can\'t open this note in ZedExams yet. It is still in its first, shorter form, so their notes list leaves it out. You can teach from the guide, and the first version of the note is on the Note tab.'
+const NOT_FOR_LEARNERS = 'Learners can\'t open this note in ZedExams yet. It is still in its first, shorter form, which is on the Note tab.'
 
 // "1.1 Conversation and Polite Requests" → ['1.1', 'Conversation and …'].
 // A title with no leading section number keeps its whole text.
@@ -128,7 +124,24 @@ function PaperPicker({ value, onPick }) {
   )
 }
 
+function ComingSoon() {
+  return (
+    <div className="tng">
+      <SeoHelmet title="Books & Guides" path="/teacher/notes-guides" noIndex />
+      <h1 className="tng-title text-3xl">Books &amp; Guides</h1>
+      <div className="tng-card mt-5 p-6">
+        <p className="font-bold">Books and guides for your lessons are coming soon.</p>
+      </div>
+    </div>
+  )
+}
+
 export default function TeacherNotesGuides() {
+  const { isAdmin } = useAuth()
+  return isAdmin ? <GuidesForAdmins /> : <ComingSoon />
+}
+
+function GuidesForAdmins() {
   const { currentUser, userProfile, isAdmin } = useAuth()
   const uid = currentUser?.uid || ''
   const { assignments, loading: profileLoading, schoolName } = useTeachingProfile()
@@ -206,9 +219,9 @@ export default function TeacherNotesGuides() {
   const showTopic = !!opened
   const guideKey = guideKeyForTopic(selected)
   const learnerReady = !selected || forLearners(selected)
-  const endQuiz = useMemo(() => endQuizOf(selected?.blocks), [selected])
   // Only a held topic has a note to show here.
-  const activeTab = learnerReady ? 'guide' : asked.tab
+  const hasNoteTab = !learnerReady
+  const activeTab = hasNoteTab ? asked.tab : 'guide'
   const { guide, status: guideStatus, retry: retryGuide } = useGuide(
     guideKey, activeTab === 'guide' && (wide || showTopic),
   )
@@ -288,7 +301,7 @@ export default function TeacherNotesGuides() {
       <header className={`mb-5 ${showTopic ? 'hidden lg:block' : ''}`}>
         <h1 className="tng-title text-3xl">Books &amp; Guides</h1>
         <p className="tng-muted mt-1">
-          Teacher's Guides for your lessons, and quizzes to print for your class.
+          The Teacher's Guides for the learners' notes. Only admins see them here: teachers see that books and guides are coming soon.
         </p>
       </header>
 
@@ -343,7 +356,7 @@ export default function TeacherNotesGuides() {
                   <div className="tng-muted text-sm">Grade {selected.grade} · {selected.subject}</div>
                   <h2 ref={headingRef} tabIndex={-1} className="tng-title tng-topic-title text-2xl">{selected.title}</h2>
                 </div>
-                {!learnerReady ? (
+                {hasNoteTab ? (
                   <div role="tablist" aria-label="Guide or note" className="tng-tabs">
                     <button type="button" role="tab" className="tng-tab" aria-selected={activeTab === 'guide'} onClick={() => pickTab('guide')}>
                       Teacher's Guide
@@ -369,12 +382,9 @@ export default function TeacherNotesGuides() {
               ) : null}
               {printError ? <p role="alert" className="mb-4 font-semibold">{printError}</p> : null}
 
-              <div role={learnerReady ? undefined : 'tabpanel'}>
+              <div role={hasNoteTab ? 'tabpanel' : undefined}>
                 {!guideKey ? (
-                  <>
-                    <div className="tng-box tng-box-warn mb-4">The Teacher's Guide for this topic is coming.</div>
-                    {endQuiz?.quizId ? <TeacherQuizTools key={endQuiz.quizId} quizId={endQuiz.quizId} quizTitle={endQuiz.quizTitle} /> : null}
-                  </>
+                  <div className="tng-box tng-box-warn mb-4">The Teacher's Guide for this topic is coming.</div>
                 ) : activeTab === 'guide' && guideStatus === 'error' ? (
                   <div className="tng-card p-6" role="alert">
                     <p className="font-bold">The Teacher's Guide could not open. Check your connection.</p>
@@ -384,10 +394,10 @@ export default function TeacherNotesGuides() {
                   <div className="tng-card tng-muted p-6" aria-busy="true">Opening the Teacher's Guide…</div>
                 ) : activeTab === 'guide' ? (
                   <TeacherGuideView
-                    key={selected.id} guide={guide} endQuiz={endQuiz} paper={page}
+                    key={selected.id} guide={guide} paper={page}
                     learnerReady={learnerReady}
                     curriculum="previous"
-                    onOpenNote={() => pickTab('notes')}
+                    onOpenNote={hasNoteTab ? () => pickTab('notes') : null}
                   />
                 ) : (
                   /* Plain has no sheet of its own, so it sits in a card. */
