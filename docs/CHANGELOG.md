@@ -5,6 +5,22 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-25
+
+### Changed
+
+- Zedphonics: the phonics notes for every teacher (#3403)
+- Zedphonics: a page for every teacher with the alphabet, the worksheets and the guide (#3402)
+- Notes: an old Android app can no longer put its old notes back (#3400)
+- Public pages: easier joining, child safety, and the owner's four decisions (#3399)
+- Learner side: less crowded screens (#3398)
+- Admin side: clearer pages, safer money and publishing, super admin rules (#3397)
+- Learner side: calmer colours (white, grey, one orange) (#3396)
+- Teacher side, part 2: class register, marks, timetables and test papers (#3395)
+- Learner side: one back rule, clear buttons, simpler Home, quizzes, notes and results (#3394)
+- Teacher side, part 1: safe saving, clean PDFs, search, library, plans and settings (#3393)
+- Take the Grade 7 pack off sale: /grade-7 sells Monthly at K50 (#3392)
+
 ## 2026-12-24
 
 ### Changed
