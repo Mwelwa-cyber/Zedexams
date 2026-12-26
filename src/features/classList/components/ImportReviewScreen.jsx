@@ -21,7 +21,7 @@
  * file is the screen.
  */
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   buildImportReview, applyRowEdit, isRowRemoved,
   planImport, importConfirmationText, REVIEW_FILTERS,
@@ -32,6 +32,8 @@ import {
 import { reviewReasonText } from '../../../utils/learnerStatus'
 import { GENDERS } from '../../../utils/rosterImport'
 import Button from '../../../shared/components/Button'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
 import ResponsiveModal from '../../../shared/components/ResponsiveModal'
 import {
   AlertTriangle, Camera, CheckCircle2, ChevronDown, Info, Trash2, X,
@@ -267,16 +269,22 @@ export default function ImportReviewScreen({
     if (page) setSourcePage({ page, row })
   }
 
+  // Nothing is saved until the button at the bottom, so leaving asks first.
+  const [leaving, setLeaving] = useState(false)
+  const leave = () => { if (saving) return; if (rows.length) setLeaving(true); else onCancel() }
+  const panelRef = useRef(null)
+  useStudioDialog(panelRef, { open: true, onEscape: leave })
+
   const nothingToDo = plan.summary.added === 0 && plan.summary.merged === 0
 
   return (
     // Above the workspace's own header and bottom menu. No margin: the class
     // page spaces its sections, and that pushed this screen down from the top.
-    <div className="fixed inset-0 z-[80] theme-bg flex flex-col" style={{ margin: 0 }} role="dialog" aria-modal="true"
-      aria-label="Review the learners before adding them">
-      <header className="px-4 py-3 border-b theme-border theme-card shrink-0">
+    <div ref={panelRef} className="fixed inset-0 z-[80] theme-bg flex flex-col" style={{ margin: 0 }} role="dialog" aria-modal="true"
+      aria-label="Review the learners before adding them" tabIndex={-1}>
+      <header className="px-4 pb-3 pt-[calc(12px+env(safe-area-inset-top,0px))] border-b theme-border theme-card shrink-0">
         <div className="flex items-center gap-2">
-          <button type="button" onClick={onCancel} aria-label="Cancel this import"
+          <button type="button" onClick={leave} aria-label="Cancel this import"
             className="w-11 h-11 grid place-items-center rounded-radius-sm theme-text-muted">
             <X size={20} aria-hidden="true" />
           </button>
@@ -394,7 +402,7 @@ export default function ImportReviewScreen({
                 ? `Add ${plan.summary.added} learner${plan.summary.added === 1 ? '' : 's'} to ${className}`
                 : `Merge ${plan.summary.merged} record${plan.summary.merged === 1 ? '' : 's'}`}
           </Button>
-          <Button type="button" variant="ghost" onClick={onCancel} className="min-h-[48px]">Cancel</Button>
+          <Button type="button" variant="ghost" onClick={leave} className="min-h-[48px]">Cancel</Button>
           <p className="theme-text-muted text-xs w-full sm:w-auto sm:ml-auto">
             {importConfirmationText(plan, className)}
           </p>
@@ -414,6 +422,17 @@ export default function ImportReviewScreen({
             className="w-full mt-3 rounded-radius-sm border theme-border" />
         </ResponsiveModal>
       )}
+
+      <ConfirmDialog
+        open={leaving}
+        emphasis="cancel"
+        title="Leave and lose this list?"
+        message="These learners are not on your class list yet."
+        confirmLabel="Leave"
+        cancelLabel="Keep checking"
+        onConfirm={onCancel}
+        onCancel={() => setLeaving(false)}
+      />
     </div>
   )
 }

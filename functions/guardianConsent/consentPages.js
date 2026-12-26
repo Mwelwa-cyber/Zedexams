@@ -121,9 +121,13 @@ ${body}
 
 const HOME_URL = "https://zedexams.com/";
 
-/** The way on. On the child's own phone, the next thing is to hand it back. */
+/**
+ * The way on. On the child's own phone, the next thing is to hand it back. The
+ * Android app opened this page in the phone's browser and is waiting behind it.
+ */
 function nextButton(sameDevice) {
-  return `<a class="next" href="${HOME_URL}">${sameDevice ?
+  const app = sameDevice ? `<p><strong>Using the ${esc(APP_NAME)} app? Go back to the app now.</strong></p>` : "";
+  return `${app}<a class="next" href="${HOME_URL}">${sameDevice ?
     "Give the phone back and carry on" : `Go to ${esc(APP_NAME)}`}</a>`;
 }
 

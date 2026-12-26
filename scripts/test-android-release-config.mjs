@@ -339,6 +339,29 @@ test('en-US release notes are within Play\'s 500-char limit', () => {
   )
 })
 
+// ── Version of a build made by hand, and the pull request build ─
+
+console.log('\nversions + pull request build')
+
+test('a build with no version given is not older than the app on Google Play', () => {
+  const last = JSON.parse(readFileSync(join(ROOT, 'android', 'last-play-release.json'), 'utf8'))
+  const name = /hardcodedVersionName = "(\d+\.\d+\.\d+)"/.exec(gradle)?.[1]
+  assert(name, 'hardcodedVersionName must be x.y.z')
+  assert(
+    name.localeCompare(last.versionName, 'en', { numeric: true }) >= 0,
+    `build.gradle falls back to ${name}, but ${last.versionName} is on Google Play`
+  )
+  assert(/^[0-9a-f]{40}$/.test(last.commit) && Number.isInteger(last.versionCode), 'last-play-release.json needs the full commit and the version code')
+  assert(/'log', '-1', '--format=%ct'[\s\S]*intdiv\(60\)/.test(gradle), 'the version code without ZED_VERSION_CODE must follow the workflows: minutes of the last commit')
+  assert(/println "WARNING: ZED_VERSION_CODE or ZED_VERSION_NAME is not set/.test(gradle), 'a build with a stand-in version must say so')
+})
+
+test('the pull request build uses no secret and only reads the repository', () => {
+  const workflow = readFileSync(join(ROOT, '.github', 'workflows', 'android-pr-build.yml'), 'utf8')
+  assert(!/\$\{\{\s*secrets/.test(workflow), 'it runs code from the pull request: no secrets')
+  assert(!/pull_request_target|:\s*write\b/.test(workflow), 'read access only')
+})
+
 // ── Report ──────────────────────────────────────────────────────
 
 console.log('')

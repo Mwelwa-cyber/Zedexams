@@ -11,6 +11,38 @@ import { GoogleAuthProvider } from 'firebase/auth'
 //
 // Shared by sign-in (AuthContext) and by the re-authentication step before an
 // account is deleted (accountService), where a popup cannot work either.
+const CANCELLED = 'auth/cancelled-popup-request'
+const DEVELOPER = 'auth/google-developer-error'
+const OFFLINE = 'auth/google-offline'
+// These mean the same whichever sheet Google shows, so there is no second try.
+const SURE = [CANCELLED, DEVELOPER, OFFLINE]
+
+/**
+ * What went wrong, from the words alone: for these errors the plugin sends no
+ * code (FirebaseAuthenticationHelper.createErrorCode). The older sheet writes
+ * the Play Services number in front ("12501: ", "7: "). Words for each code are
+ * in friendlyErrors.js.
+ */
+function googleErrorCode(err) {
+  const msg = String(err?.message || err || '')
+  const number = err?.code || /^\s*(\d+):/.exec(msg)?.[1]
+  // Closed by the person: they know, so Login and Register say nothing.
+  if (number === '12501' || /cancel/i.test(msg)) return CANCELLED
+  // The signing key's fingerprint is not registered against the Android OAuth
+  // client in Firebase, or google-services.json is stale.
+  if (number === '10' || /developer (error|console)/i.test(msg)) return DEVELOPER
+  if (number === '7' || /network|timed? ?out/i.test(msg)) return OFFLINE
+  if (number === '4' || /no credentials? available|no provider|cannot find a matching credential/i.test(msg)) return 'auth/google-no-account'
+  return 'auth/google-failed'
+}
+
+function coded(code, message) {
+  const err = new Error(message)
+  err.code = code
+  return err
+}
+const readable = (err) => coded(googleErrorCode(err), String(err?.message || err || 'Google sign-in failed.'))
+
 export async function getNativeGoogleCredential() {
   const { Capacitor } = await import('@capacitor/core').catch(() => ({}))
   const FirebaseAuthentication = Capacitor?.Plugins?.FirebaseAuthentication || null
@@ -21,30 +53,20 @@ export async function getNativeGoogleCredential() {
     err.code = 'auth/operation-not-supported-in-this-environment'
     throw err
   }
+  // Ask before Google does: with no internet its own answer names no reason.
+  if (navigator.onLine === false) throw coded(OFFLINE, 'No internet.')
   let result
   try {
     result = await FirebaseAuthentication.signInWithGoogle()
-  } catch (err) {
-    // Normalise a user-cancelled native sheet (Google code 12501 / "canceled"
-    // message) to the same code the popup flow uses, so Login/Register treat
-    // it as a silent no-op rather than a "sign-in failed" error.
-    const msg = String(err?.message || err || '')
-    if (err?.code === '12501' || /cancel/i.test(msg)) {
-      const cancelled = new Error('Google sign-in was cancelled.')
-      cancelled.code = 'auth/cancelled-popup-request'
-      throw cancelled
+  } catch (first) {
+    if (SURE.includes(googleErrorCode(first))) throw readable(first)
+    // The plugin's default is Android's newer account sheet, which some phones
+    // do not have or cannot open. The older Google sheet is still in it.
+    try {
+      result = await FirebaseAuthentication.signInWithGoogle({ useCredentialManager: false })
+    } catch (second) {
+      throw readable(second)
     }
-    // Google Play Services code 10 (DEVELOPER_ERROR) / "developer error" means
-    // the signing key's SHA-1/SHA-256 fingerprint isn't registered against the
-    // Android OAuth client in Firebase, or google-services.json is stale.
-    // Give it a dedicated code so the UI shows an actionable message instead of
-    // a raw native string.
-    if (err?.code === '10' || /developer error/i.test(msg)) {
-      const devErr = new Error('Google sign-in is misconfigured for this build.')
-      devErr.code = 'auth/google-developer-error'
-      throw devErr
-    }
-    throw err
   }
   const idToken = result?.credential?.idToken
   if (!idToken) {

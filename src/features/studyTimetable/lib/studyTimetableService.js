@@ -21,6 +21,6 @@ export async function saveStudyTimetable(uid, timetable) {
   // Home's Today's plan and the reminder watcher re-read on this. Said at once
   // as well as when the server has it: with no internet the write waits on the
   // phone, and the reminders must follow the change without it.
-  announceTimetableChange()
+  announceTimetableChange({ uid, timetable: normalizeTimetable(timetable) })
   try { await write } finally { announceTimetableChange() }
 }

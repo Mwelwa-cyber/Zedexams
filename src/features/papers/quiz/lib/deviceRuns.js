@@ -46,6 +46,15 @@ export function clearRun(paperId, uid, mode) {
   removeKey(runKey(paperId, uid, mode))
 }
 
+/** The papers this phone holds an exam run for, for one learner. */
+export function examRunsOf(uid) {
+  try {
+    return entries(PAPER_RUN_PREFIX, `:${resolveVisitorId(uid)}`)
+      .filter(([, run]) => run?.attemptId && run.mode !== QUIZ_MODE.PRACTICE)
+      .map(([paperId]) => paperId)
+  } catch { return [] }
+}
+
 /** Move a practice run saved under the shared key to its own. */
 export function splitOldRun(paperId, uid) {
   if (readRun(paperId, uid, QUIZ_MODE.EXAM)?.mode !== QUIZ_MODE.PRACTICE) return

@@ -200,7 +200,10 @@
     //     only competes with the app code (PageSpeed, Dec 2026). The srcset
     //     and sizes match the desktop <img> in Marketing.jsx so the browser
     //     reuses this download instead of fetching a second size.
-    if (location.pathname === '/' && !document.getElementById('zed-hero-preload')
+    //     Not in the Android app: there "/" is a small welcome screen.
+    var app = window.Capacitor;
+    if (location.pathname === '/' && !(app && app.isNativePlatform && app.isNativePlatform())
+        && !document.getElementById('zed-hero-preload')
         && window.matchMedia && window.matchMedia('(min-width: 1024px)').matches) {
       var heroLink = document.createElement('link');
       heroLink.id = 'zed-hero-preload';
@@ -268,9 +271,19 @@
       Promise.all(jobs).then(done, done);
     } catch (e) { done(); }
   };
+  // Below this Chrome the app's code cannot even be read, so Reload is no help.
+  // Same number as scripts/lib/cssBuildTarget.mjs and android.minWebViewVersion
+  // in capacitor.config.json (test:boot-watchdog holds the three together).
+  var OLDEST_CHROME = 80;
+  var chrome = /Chrome\/(\d+)/.exec(navigator.userAgent);
+  var oldChrome = !!chrome && Number(chrome[1]) < OLDEST_CHROME;
+  // Inside an Android app the pages are drawn by a separate free app.
+  var viewer = /; wv\)/.test(navigator.userAgent) ? 'Android System WebView' : 'Chrome';
   function showFallback() {
     if (shown || appMounted()) return;
     shown = true;
+    // The app's opening screen would cover the message for up to ten seconds.
+    if (window.ZedSplash) window.ZedSplash.hide();
     var root = document.getElementById('root');
     if (!root) return;
     if (hasPrerenderedPage(root)) showNotice(root);
@@ -289,7 +302,8 @@
     bar.setAttribute('role', 'alert');
     bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;padding:0.9rem 1rem;background:#FDF6EC;border-top:1px solid #CBD5E1;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1A1F2E;text-align:center;';
     bar.innerHTML =
-      '<p style="margin:0 0 0.6rem;font-weight:700;">We could not finish loading ZedExams</p>' +
+      '<p style="margin:0 0 0.6rem;font-weight:700;">We could not finish loading ZedExams' +
+        (oldChrome ? '. Update ' + viewer + ' in the Play Store, then open ZedExams again.' : '') + '</p>' +
       '<button type="button" id="zed-fallback-reload" style="cursor:pointer;border:0;border-radius:0.625rem;padding:0.7rem 1.25rem;margin:0 0.375rem;font-weight:700;font-size:0.95rem;color:#fff;background:#B95C3A;">Reload</button>' +
       '<button type="button" id="zed-fallback-clear" style="cursor:pointer;border:1px solid #CBD5E1;border-radius:0.625rem;padding:0.7rem 1.25rem;margin:0 0.375rem;font-weight:700;font-size:0.95rem;color:#1A1F2E;background:#fff;">Clear cache &amp; reload</button>';
     root.appendChild(bar);
@@ -299,7 +313,9 @@
       '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;background:#FDF6EC;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1A1F2E;text-align:center;">' +
         '<div style="max-width:480px;">' +
           '<h1 style="font-size:1.5rem;font-weight:800;margin:0 0 0.5rem;">We could not finish loading ZedExams</h1>' +
-          '<p style="margin:0 0 1.25rem;line-height:1.5;color:#4B6280;">This is usually a temporary loading or cached-version problem. Reloading the page fixes it most of the time.</p>' +
+          '<p style="margin:0 0 1.25rem;line-height:1.5;color:#4B6280;">' + (oldChrome
+            ? viewer + ' on this phone is too old for ZedExams. Update ' + viewer + ' in the Play Store (it is free), then open ZedExams again.'
+            : 'This is usually a temporary loading or cached-version problem. Reloading the page fixes it most of the time.') + '</p>' +
           '<div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;margin-bottom:1.25rem;">' +
             '<button type="button" id="zed-fallback-reload" style="cursor:pointer;border:0;border-radius:0.625rem;padding:0.7rem 1.25rem;font-weight:700;font-size:0.95rem;color:#fff;background:#B95C3A;">Reload</button>' +
             '<button type="button" id="zed-fallback-clear" style="cursor:pointer;border:1px solid #CBD5E1;border-radius:0.625rem;padding:0.7rem 1.25rem;font-weight:700;font-size:0.95rem;color:#1A1F2E;background:#fff;">Clear cache &amp; reload</button>' +

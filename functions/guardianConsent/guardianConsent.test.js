@@ -214,7 +214,11 @@ async function test(name, fn) {
   });
 
   await test("the pages after a decision have a way on", () => {
-    assert.ok(/Give the phone back and carry on/.test(renderApprovedPage({childName: "Chola", sameDevice: true})));
+    const onTheirPhone = renderApprovedPage({childName: "Chola", sameDevice: true});
+    assert.ok(/Give the phone back and carry on/.test(onTheirPhone));
+    // The app opened this page in the browser and waits behind it.
+    assert.ok(/Go back to the app now/.test(onTheirPhone));
+    assert.ok(!/Go back to the app/.test(renderApprovedPage({childName: "Chola"})));
     assert.ok(/Go to ZedExams/.test(renderApprovedPage({childName: "Chola"})));
     for (const html of [renderDeclinedPage(), renderOutcomePage("used"), renderOutcomePage("declined_earlier")]) {
       assert.ok(/class="next" href="https:\/\/zedexams\.com\/">Go to ZedExams/.test(html));

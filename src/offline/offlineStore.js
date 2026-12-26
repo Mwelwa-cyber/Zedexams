@@ -24,6 +24,7 @@ import {
   encodePayload,
   decodePayload,
 } from './offlineSecurity.js'
+import { isPhoneFull } from '../shared/utils/deviceSpace.js'
 import { cacheKey } from './contentCacheCore.js'
 
 const DB_NAME = 'zedexams-offline'
@@ -138,7 +139,7 @@ function newInstallId() {
  * stripped then encoded before storage.
  * @param {object} entry contentCacheCore metadata (must carry key/type/id)
  * @param {*} payload the JSON-safe content body
- * @returns {Promise<{ ok: boolean, reason?: string }>}
+ * @returns {Promise<{ ok: boolean, reason?: string, full?: boolean }>} `full`: the phone has no room
  */
 export async function putContent(entry, payload) {
   const gate = assertCacheable({ type: entry.type, key: entry.key })
@@ -152,7 +153,7 @@ export async function putContent(entry, payload) {
     db.close()
     return { ok: true }
   } catch (err) {
-    return { ok: false, reason: err?.message || 'write failed' }
+    return { ok: false, reason: err?.message || 'write failed', full: isPhoneFull(err) }
   }
 }
 

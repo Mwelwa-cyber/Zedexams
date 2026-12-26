@@ -122,7 +122,7 @@ export default function FeedbackDialog({ open, onClose, source = 'dashboard' }) 
         className="absolute inset-0 bg-black/50 backdrop-blur-sm"
       />
 
-      <div className="relative theme-card border theme-border rounded-t-3xl sm:rounded-3xl shadow-elev-xl w-full sm:max-w-lg max-h-[92vh] overflow-y-auto">
+      <div className="sheet-safe relative theme-card border theme-border rounded-t-3xl sm:rounded-3xl shadow-elev-xl w-full sm:max-w-lg max-h-[92vh] overflow-y-auto">
         <div className="flex items-start justify-between px-6 pt-6 pb-2">
           <div>
             <h2 id="feedback-dialog-title" className="font-display font-black text-2xl theme-text">

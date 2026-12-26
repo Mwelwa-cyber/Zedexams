@@ -14,11 +14,13 @@ import FieldRow from '../components/fields/FieldRow'
 import LoginActivitySections from '../components/LoginActivitySections'
 import Icon from '../../../shared/components/Icon'
 import PasswordResetConfirm from '../../../shared/components/PasswordResetConfirm'
+import PlayPlanNotice from '../../../shared/components/PlayPlanNotice'
 import {
   ShieldCheck,
   Lock,
   Mail,
 } from '../../../shared/components/icons'
+import { choseToSignOut } from '../../../shared/utils/signedOutPage'
 
 // Real security features only; everything the platform can't honestly do yet
 // (2FA, backup codes) sits in a muted "Coming soon" cluster instead of
@@ -160,7 +162,7 @@ function ChangePasswordCard() {
 }
 
 export default function SecurityPanel() {
-  const { currentUser, resetPassword, logout } = useAuth()
+  const { currentUser, userProfile, resetPassword, logout } = useAuth()
   const [resetSent, setResetSent] = useState(false)
   const [resetSending, setResetSending] = useState(false)
   const [resetError, setResetError] = useState('')
@@ -214,6 +216,7 @@ export default function SecurityPanel() {
     setDeleteError('')
     try {
       await deleteMyAccount({ password: deletePassword })
+      choseToSignOut()
       await logout()
     } catch (err) {
       console.error('Account deletion failed:', err)
@@ -285,6 +288,11 @@ export default function SecurityPanel() {
           Deleting your account removes everything in it for good: your documents and
           pictures, and your class lists with their marks and attendance.
         </p>
+        <PlayPlanNotice
+          profile={userProfile || null}
+          className="tset-delete-note"
+          linkClassName="tset-btn tset-btn--ghost tset-btn--sm"
+        />
         {deleteError && (
           <p className="tset-help" style={{ color: '#b91c1c', fontWeight: 700 }}>{deleteError}</p>
         )}

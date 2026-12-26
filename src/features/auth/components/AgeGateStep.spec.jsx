@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 /**
@@ -354,4 +354,33 @@ it('a locked answer says so, and how to put a wrong one right', () => {
   expect(screen.getByRole('heading', { name: 'You already told us this today' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /message us on whatsapp/i })).toHaveAttribute('href', 'https://wa.me/260977740465')
   expect(screen.queryByText(/when were you born/i)).toBeNull()
+})
+
+describe('AgeGateStep on a phone', () => {
+  const phone = (coarse) => vi.stubGlobal('matchMedia', (query) => ({ matches: coarse && query === '(pointer: coarse)' }))
+  afterEach(() => { vi.unstubAllGlobals() })
+  /** The year goes in last, with the caret in its box. */
+  const typeInOrder = () => {
+    typeDob({ day: 14, month: '03', year: '' })
+    field('year').focus()
+    fireEvent.change(field('year'), { target: { value: String(THIS_YEAR - 12) } })
+  }
+
+  it('the full year closes the keyboard, so the age line and Continue are seen', async () => {
+    phone(true)
+    const scrolled = vi.fn()
+    window.HTMLElement.prototype.scrollIntoView = function scroll() { scrolled(this.textContent) }
+    setup()
+    typeInOrder()
+    expect(field('year')).not.toHaveFocus()
+    await waitFor(() => expect(scrolled).toHaveBeenCalledWith('Continue'))
+    delete window.HTMLElement.prototype.scrollIntoView
+  })
+
+  it('a computer keeps the caret, so Enter still goes on', () => {
+    phone(false)
+    setup()
+    typeInOrder()
+    expect(field('year')).toHaveFocus()
+  })
 })

@@ -101,6 +101,8 @@ function buildAdminNotification(kind, data = {}) {
         icon: "megaphone",
         action: { label: "Open reports", url: "/admin/reports" },
         dedupeKey: d.messageId ? `admin-contact-${d.messageId}` : null,
+        // Never pushed out of the phone's tray by the next ordinary message.
+        ...(isChildSafety ? { tag: `child-safety-${d.messageId || "report"}` } : {}),
       };
     }
     case "email_drafts_waiting": {
@@ -179,6 +181,7 @@ async function notifyAdmins(kind, data = {}, opts = {}) {
           icon: payload.icon,
           action: payload.action,
           dedupeKey: payload.dedupeKey,
+          tag: payload.tag,
           source: `admin:${kind}`,
         }),
       ),

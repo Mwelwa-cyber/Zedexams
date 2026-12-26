@@ -83,6 +83,21 @@ describe('the page picture loading', () => {
   })
 })
 
+describe('a page picture that does not load', () => {
+  it('says so instead of loading for ever, and tries again on a tap or when the internet is back', () => {
+    const { container } = render(<TickPageQuestion question={question()} onChoose={() => {}} />)
+    const picture = () => container.querySelector('.pq-tick-page img')
+    fireEvent.error(picture())
+    expect(screen.getByRole('alert')).toHaveTextContent('The page did not load. Check your internet.')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(picture()).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.error(picture())
+    fireEvent(window, new Event('online'))
+    expect(picture()).toBeTruthy()
+  })
+})
+
 describe('the page is drawn once', () => {
   it('a tick question that also carries the fallback figure shows ONE page, not two', () => {
     const q = { ...question(), imageUrl: 'https://example.com/p4.jpg' }

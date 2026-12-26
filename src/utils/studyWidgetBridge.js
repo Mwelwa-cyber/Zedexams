@@ -7,16 +7,21 @@
  * widget existed: the widget is a nice extra, never something a page waits on.
  */
 import { nativePlugin } from './runtime'
+import { readJson, removeKey, writeJson } from '../shared/utils/safeStorage.js'
 
 export const STUDY_WIDGET_PLUGIN = 'ZedStudyWidget'
 
 const plugin = () => nativePlugin(STUDY_WIDGET_PLUGIN)
 
+// The last snapshot, with its account beside it (never inside it).
+const LAST_KEY = 'zedexams:study-widget'
+
 /** Hand the widget a fresh snapshot (studyWidgetSnapshot.buildWidgetSnapshot). */
-export async function saveStudyWidget(snapshot) {
+export async function saveStudyWidget(snapshot, uid) {
   const p = plugin()
   if (!p || typeof p.save !== 'function') return false
   try {
+    writeJson(LAST_KEY, { uid, snapshot })
     await p.save({ data: JSON.stringify(snapshot) })
     return true
   } catch {
@@ -24,8 +29,22 @@ export async function saveStudyWidget(snapshot) {
   }
 }
 
-/** Wipe the widget back to "Sign in" (on sign-out). */
+/**
+ * Change part of `uid`'s last snapshot and send it again. Nothing happens when
+ * this phone holds none of theirs, or when nothing changed.
+ */
+export async function patchStudyWidget(uid, change) {
+  if (!uid || !plugin()) return false
+  const last = readJson(LAST_KEY, null)
+  if (last?.uid !== uid || !last.snapshot) return false
+  const next = change(last.snapshot)
+  if (JSON.stringify(next) === JSON.stringify(last.snapshot)) return false
+  return saveStudyWidget(next, uid)
+}
+
+/** Empty the widget (on sign-out). */
 export async function clearStudyWidget() {
+  removeKey(LAST_KEY)
   const p = plugin()
   if (!p || typeof p.clear !== 'function') return false
   try {

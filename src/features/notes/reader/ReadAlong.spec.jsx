@@ -180,6 +180,15 @@ describe('Listen is part of the paid note', () => {
     expect(playSpy).toHaveBeenCalledTimes(1)
   })
 
+  it('says so when the phone was too full to keep it, and still plays it', async () => {
+    downloadReading.mockImplementation(() => Promise.resolve({ audio: 'blob:a', words: TIMINGS, noRoom: true }))
+    renderEngine({ reading: LOCKED_READING })
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    expect(screen.getByTestId('listen-btn')).toHaveTextContent('there was no space to keep it')
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    expect(playSpy).toHaveBeenCalledTimes(1)
+  })
+
   it('a failed download says so, and a press tries again', async () => {
     downloadReading.mockImplementationOnce(() => Promise.reject(new Error('offline')))
     renderEngine({ reading: LOCKED_READING })

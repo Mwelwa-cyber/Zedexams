@@ -46,7 +46,8 @@ vi.mock('firebase/auth', () => ({
 vi.mock('firebase/firestore', () => ({
   initializeFirestore: vi.fn(() => ({ __db: true })),
   persistentLocalCache: vi.fn(() => ({})),
-  persistentMultipleTabManager: vi.fn(() => ({})),
+  persistentMultipleTabManager: vi.fn(() => ({ kind: 'many tabs' })),
+  persistentSingleTabManager: vi.fn((s) => ({ kind: 'one tab', ...s })),
 }))
 vi.mock('firebase/messaging', () => ({ getMessaging: vi.fn(() => ({})) }))
 vi.mock('firebase/performance', () => ({ getPerformance: vi.fn(() => ({})) }))
@@ -98,6 +99,15 @@ describe('Native App Check bridge (firebase/config.js)', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     delete window.requestIdleCallback
+  })
+
+  it('gives Firestore the phone’s store as one tab that takes it back after a crash', async () => {
+    await loadConfigAndRunDeferredInit()
+    const { persistentLocalCache } = await import('firebase/firestore')
+    // Two starts of the app after a kill used to lose the saved copy for a while.
+    expect(persistentLocalCache).toHaveBeenLastCalledWith(expect.objectContaining({
+      tabManager: { kind: 'one tab', forceOwnership: true },
+    }))
   })
 
   it('initialises the JS SDK with a CustomProvider bridging the native plugin', async () => {

@@ -32,6 +32,7 @@ import {
   registerMatrixRows,
   termSummaryRows,
 } from '../../lib/attendanceExportService'
+import { printSavesPdf } from '../../../../utils/printDocument'
 import { defaultExportMonthKey, exportDatesLabel, exportFileName } from '../../lib/registerExportNames'
 import { groupDaysByMonth } from '../../../../utils/attendanceCalendarResolver'
 import { formatPercent } from '../../../../utils/attendanceCalculator'
@@ -272,20 +273,23 @@ export default function RegisterPrintView({ registerHook, register, uid, teacher
                 Word file
               </Button>
             )}
-            <Button type="button" variant="secondary" className="flex-1 justify-center min-h-[44px]"
-              loading={busy === 'print'} disabled={blocked} onClick={() => run('print', print)}>
-              Print
-            </Button>
+            {/* The Android app cannot print; its Download PDF is the same sheet. */}
+            {!printSavesPdf() && (
+              <Button type="button" variant="secondary" className="flex-1 justify-center min-h-[44px]"
+                loading={busy === 'print'} disabled={blocked} onClick={() => run('print', print)}>
+                Print
+              </Button>
+            )}
           </div>
           {hasSheets && (
             <div className="flex items-center gap-1">
               <span className="theme-text-muted text-xs font-bold mr-1">Also as</span>
-              <Button type="button" size="sm" variant="ghost"
+              <Button type="button" size="sm" variant="ghost" className="max-sm:min-h-[44px]"
                 loading={busy === 'xlsx'} disabled={blocked}
                 onClick={() => run('xlsx', () => downloadAttendanceXlsx(rows(), fileName('xlsx'), doc === 'month' ? 'Register' : 'Summary'))}>
                 Excel
               </Button>
-              <Button type="button" size="sm" variant="ghost"
+              <Button type="button" size="sm" variant="ghost" className="max-sm:min-h-[44px]"
                 loading={busy === 'csv'} disabled={blocked}
                 onClick={() => run('csv', () => downloadAttendanceCsv(rows(), fileName('csv')))}>
                 CSV

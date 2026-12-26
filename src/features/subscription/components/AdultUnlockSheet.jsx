@@ -152,10 +152,14 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose, onChecko
         <p className="mt-1 text-sm leading-relaxed theme-text-muted">{copy.body}</p>
       )}
 
-      {guardianPays && !native && (
+      {guardianPays && (
         <p className="lp-note mt-2 rounded-xl px-3 py-2 text-[13px] font-semibold leading-snug">
-          A parent pays for this with their MTN, Airtel or Zamtel number. You will
-          enter it on the next screen, so ask them first.
+          {native ? 'Ask your parent or guardian to help you.' : (
+            <>
+              A parent pays for this with their MTN, Airtel or Zamtel number. You will
+              enter it on the next screen, so ask them first.
+            </>
+          )}
         </p>
       )}
 

@@ -84,7 +84,7 @@ export default function BulkGrantTrialsPanel() {
       setNamesBlob(linesLeft(namesBlob, fresh))
       if (done.ok) {
         setSaved(false)
-        try { downloadCredentialsCsv(next) } catch { /* the buttons below still work */ }
+        try { await downloadCredentialsCsv(next) } catch { /* the buttons below still work */ }
         toast.success(`${accounts(done.ok)} ready. The passwords were downloaded to this device.`)
       }
       if (done.err) toast.error(`${done.err} could not be made. They are still in the box.`)

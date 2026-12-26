@@ -258,7 +258,7 @@ export default function NotificationCenter({
         className="relative flex h-full w-full flex-col overflow-hidden theme-card shadow-elev-xl animate-slide-up outline-none sm:h-auto sm:max-h-[80vh] sm:w-[26rem] sm:rounded-2xl sm:border theme-border"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b theme-border px-4 py-3">
+        <div className="flex items-center justify-between border-b theme-border px-4 pb-3 pt-[calc(12px+env(safe-area-inset-top,0px))] sm:pt-3">
           <div className="flex items-center gap-2">
             <Icon as={Bell} size="sm" className="theme-text" />
             <h2 className="text-base font-black theme-text">Notifications</h2>

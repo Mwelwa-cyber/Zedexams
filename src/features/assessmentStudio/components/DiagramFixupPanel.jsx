@@ -5,7 +5,8 @@
 // brief (line art by default). Opens automatically when the automatic pass
 // can't finish (hit the cap or errored); reachable any time from the AI panel.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
 import { searchActivePictures, warmPictureUrls } from '../../../utils/pictureBankService'
 import { rankPicturesForBrief } from '../lib/diagramMatch'
 import { generateDiagram } from '../../../utils/generateDiagram'
@@ -31,6 +32,9 @@ export default function DiagramFixupPanel({ sections, subject, questionNumbers, 
   const [batchRunning, setBatchRunning] = useState(false)
   const [errors, setErrors] = useState({}) // jobKey -> message
   const [provider, setProvider] = useState('recraft')
+  const panelRef = useRef(null)
+  // Like the × button: held while a run is making pictures.
+  useStudioDialog(panelRef, { open: true, onEscape: () => { if (!batchRunning) onClose() } })
 
   const entries = useMemo(() => collectDiagramJobs(sections)
     .map((job) => ({ job, section: sections[job.sectionIndex] }))
@@ -121,6 +125,11 @@ export default function DiagramFixupPanel({ sections, subject, questionNumbers, 
           padding: 16,
         }}
         onClick={(e) => e.stopPropagation()}
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Diagrams needed"
+        tabIndex={-1}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
           <div>

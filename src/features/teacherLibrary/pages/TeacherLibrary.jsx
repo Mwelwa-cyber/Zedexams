@@ -707,6 +707,13 @@ function FilterChip({ label, active, onClick }) {
 function CreateMenu() {
   const [open, setOpen] = useState(false)
   const options = creatableStudios()
+  // Escape closes it, and so does the phone's Back button.
+  useEffect(() => {
+    if (!open) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
   return (
     <div className="relative flex-shrink-0">
       <button

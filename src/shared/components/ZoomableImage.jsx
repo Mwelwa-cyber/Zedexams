@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useBackClosesPopup } from '../hooks/useBackHandler'
+import { smallNotePicture } from '../utils/smallNotePicture'
 
 // Wraps an <img> with a click-to-zoom lightbox. Used for question and passage
 // illustrations where students need to read fine details (maps, diagrams).
@@ -17,16 +18,24 @@ import { useBackClosesPopup } from '../hooks/useBackHandler'
 //                  priority instead of `loading="lazy"`. Lazy-loading the
 //                  primary on-screen illustration just delays the very
 //                  content the learner is waiting on.
-export default function ZoomableImage({ src, alt, className = '', wrapperClassName = '', fallbackText = '', priority = false }) {
+export default function ZoomableImage({ src: written, alt, className = '', wrapperClassName = '', fallbackText = '', priority = false }) {
   const [open, setOpen] = useState(false)
   const [failed, setFailed] = useState(false)
+  // A note picture is asked for at its small copy first, then as it was written.
+  const [noSmall, setNoSmall] = useState(null)
+  const src = noSmall === written ? written : smallNotePicture(written)
+  const onImageError = () => {
+    if (src !== written) { setNoSmall(written); return }
+    setFailed(true)
+    setOpen(false)
+  }
   useBackClosesPopup(open)
 
   // Reset the failure state when the src changes so a corrected URL gets a
   // fresh load attempt instead of staying stuck on the placeholder.
   useEffect(() => {
     setFailed(false)
-  }, [src])
+  }, [written])
 
   useEffect(() => {
     if (!open) return
@@ -75,7 +84,7 @@ export default function ZoomableImage({ src, alt, className = '', wrapperClassNa
           loading={priority ? 'eager' : 'lazy'}
           fetchPriority={priority ? 'high' : 'auto'}
           decoding="async"
-          onError={() => setFailed(true)}
+          onError={onImageError}
         />
       </button>
 
@@ -102,10 +111,7 @@ export default function ZoomableImage({ src, alt, className = '', wrapperClassNa
             src={src}
             alt={alt}
             onClick={event => event.stopPropagation()}
-            onError={() => {
-              setFailed(true)
-              setOpen(false)
-            }}
+            onError={onImageError}
             className="max-h-[92vh] max-w-[92vw] cursor-zoom-out object-contain"
           />
         </div>

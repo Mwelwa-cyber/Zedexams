@@ -11,6 +11,7 @@ import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import AuthShell, { AUTH_TEXT_LINK } from '../components/AuthShell'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import FullScreenLoader from '../../../shared/components/FullScreenLoader'
+import { choseToSignOut, signInPage } from '../../../shared/utils/signedOutPage'
 
 // Silent focus/visibility re-checks are throttled so switching tabs
 // repeatedly doesn't hammer the Auth server.
@@ -177,8 +178,9 @@ export default function VerifyEmail() {
   }
 
   async function handleSignOut() {
+    choseToSignOut()
     await logout()
-    navigate('/login', { replace: true })
+    navigate(signInPage(), { replace: true })
   }
 
   const busy = checking || resending

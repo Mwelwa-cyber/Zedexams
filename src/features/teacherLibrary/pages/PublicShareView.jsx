@@ -20,6 +20,7 @@ import Logo from '../../../shared/components/Logo'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { paperWithHeader } from '../lib/savedPaper'
 import { withoutPupilNames } from '../../../utils/sharePrivacy'
+import { siteOrigin } from '../../../utils/runtime'
 
 const TOOL_LABEL = {
   lesson_plan:       'Lesson plan',
@@ -149,7 +150,7 @@ export default function PublicShareView() {
                   link push it onward to a colleague with one tap. The link
                   itself stays the same (signed token, no auth needed). */}
               <a
-                href={`https://wa.me/?text=${encodeURIComponent(`${share.title || 'Teacher resource'} — ${typeof window !== 'undefined' ? window.location.href : 'https://zedexams.com'}`)}`}
+                href={`https://wa.me/?text=${encodeURIComponent(`${share.title || 'Teacher resource'} — ${siteOrigin()}/share/${token}`)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-full bg-green-500 hover:bg-green-600 px-3 py-1.5 text-xs font-bold text-white transition-colors"

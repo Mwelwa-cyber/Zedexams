@@ -4,8 +4,9 @@ name: Android Debug APK
 #
 # Why this exists (vs the two release workflows):
 #   • android-release.yml      → SIGNED release APK → Firebase App Distribution
-#   • android-play-release.yml → SIGNED release AAB  → Google Play
-#   Both need the release keystore + Play secrets and only fire on v*.*.* tags.
+#   • android-play-release.yml → SIGNED release AAB  → Google Play (run by hand)
+#   • android-pr-build.yml     → only checks that a pull request still compiles
+#   The first two need the release keystore and the Play secrets.
 #
 # THIS workflow needs NO secrets to produce a working APK: the Gradle `debug`
 # build type self-signs with the standard Android debug key, so the output is
@@ -49,9 +50,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
         with:
-          # Full history so android/app/build.gradle can derive versionCode
-          # from `git rev-list --count HEAD`.
-          fetch-depth: 0
+          # build.gradle takes the version code from the last commit's time,
+          # so one commit is enough.
+          fetch-depth: 1
 
       - name: Set up Node.js
         uses: actions/setup-node@v7

@@ -3,6 +3,10 @@ import {StrictMode} from 'react'
 import {renderHook, act} from '@testing-library/react'
 import {useAiOperationLock} from './useAiOperationLock.js'
 
+const phone = vi.hoisted(() => ({app: false, uid: 't1'}))
+vi.mock('../utils/runtime', () => ({isNativePlatform: () => phone.app}))
+vi.mock('../firebase/config', () => ({auth: {get currentUser() { return {uid: phone.uid} }}}))
+
 // useAiOperationLock is the shared double-click/rapid-tap/rerender guard in
 // front of every AI "Generate" button (see file header for the full
 // rationale). This spec drives it exactly like a real click handler would —
@@ -219,6 +223,32 @@ describe('useAiOperationLock', () => {
     })
 
     expect(secondKey).toBe(firstKey)
+  })
+
+  it('in the app, finds the request again after Android closed the app, for that account only', async () => {
+    const key = uniqueKey('app-closed')
+    const {result} = renderHook(() => useAiOperationLock(key))
+    const keys = []
+    const lost = async (k) => { keys.push(k); throw new Error('gone') }
+    const press = () => act(async () => { await result.current.run({fingerprint: 'fp', action: lost}) })
+    phone.app = true
+    try {
+      await press()
+      sessionStorage.clear() // Android closed the app
+      await press()
+      expect(keys[1]).toBe(keys[0])
+      phone.uid = 't2' // somebody else on the same phone
+      await press()
+      expect(keys[2]).not.toBe(keys[0])
+      phone.uid = 't1' // and the first teacher the next day
+      vi.useFakeTimers({now: Date.now() + 61 * 60 * 1000})
+      await press()
+      expect(keys[3]).not.toBe(keys[0])
+    } finally {
+      vi.useRealTimers()
+      Object.assign(phone, {app: false, uid: 't1'})
+      localStorage.clear()
+    }
   })
 
   it('mints a fresh idempotency key for a genuinely new request (different fingerprint)', async () => {

@@ -32,6 +32,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { JSDOM } from 'jsdom'
+import { CSS_BUILD_TARGET } from './lib/cssBuildTarget.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
@@ -81,7 +82,7 @@ test('watchdog reads the shared mount flag', () => {
 })
 
 // Run the shipped boot.js against a #root and fail the app's script.
-function bootWith({ rootHtml, mounted = false, target = 'script' }) {
+function bootWith({ rootHtml, mounted = false, target = 'script', userAgent = '', splash = null }) {
   const dom = new JSDOM(
     `<!doctype html><html><body><div id="root">${rootHtml}</div><script src="/x.js"></script><img src="/x.png"></body></html>`,
     { url: 'https://zedexams.com/', runScripts: 'outside-only' },
@@ -89,6 +90,8 @@ function bootWith({ rootHtml, mounted = false, target = 'script' }) {
   const { window } = dom
   window.setTimeout = (fn) => { fn(); return 0 }
   if (mounted) window.__ZED_APP_MOUNTED__ = true
+  if (userAgent) Object.defineProperty(window.navigator, 'userAgent', { value: userAgent })
+  if (splash) window.ZedSplash = splash
   window.eval(bootJs)
   window.document.querySelector(target).dispatchEvent(new window.Event('error'))
   return window.document.getElementById('root')
@@ -109,6 +112,52 @@ test('a failed script over a prerendered page adds the recovery bar and keeps th
   assert(root.querySelector('.marketing-page'), 'the readable page must stay')
   assert(root.querySelector('#zed-fallback-reload') && root.querySelector('#zed-fallback-clear'),
     'the bar must offer Reload and Clear cache')
+})
+
+const androidApp = (chrome) => `Mozilla/5.0 (Linux; Android 8.1.0; TECNO F1; wv) AppleWebKit/537.36 Version/4.0 Chrome/${chrome}.0.3987.99 Mobile Safari/537.36`
+
+test('a phone whose WebView is too old is told what to update', () => {
+  for (const rootHtml of [SKELETON, HOME]) {
+    const text = bootWith({ rootHtml, userAgent: androidApp(74) }).textContent
+    assert(text.includes('Update Android System WebView in the Play Store'), `not told: ${text}`)
+  }
+  assert(bootWith({ rootHtml: SKELETON, userAgent: androidApp(74).replace('; wv', '') }).textContent.includes('Update Chrome in the Play Store'), 'an old browser is told to update Chrome')
+  assert(!bootWith({ rootHtml: SKELETON, userAgent: androidApp(80) }).textContent.includes('Play Store'), 'a WebView that is new enough gets the ordinary card')
+})
+
+test('the message is not left behind the opening screen of the app', () => {
+  let hidden = 0
+  bootWith({ rootHtml: SKELETON, splash: { hide: () => { hidden += 1 } } })
+  assert(hidden === 1, 'the splash must be put away')
+})
+
+test('one oldest WebView: the build, boot.js, the app shell and its own page', () => {
+  const oldest = Number(CSS_BUILD_TARGET.find((t) => t.startsWith('chrome')).slice(6))
+  const capacitor = JSON.parse(readFileSync(join(ROOT, 'capacitor.config.json'), 'utf8'))
+  assert(bootJs.includes(`OLDEST_CHROME = ${oldest};`), 'boot.js')
+  assert(capacitor.android.minWebViewVersion === oldest, 'capacitor.config.json android.minWebViewVersion')
+  const page = readFileSync(join(ROOT, 'public', capacitor.server.errorPath), 'utf8')
+  assert(page.includes(`< ${oldest})`), capacitor.server.errorPath)
+})
+
+test('the page the app shows when it cannot start: right words, one try only, nothing modern in it', () => {
+  const page = readFileSync(join(ROOT, 'public', 'app-cannot-start.html'), 'utf8')
+  const script = /<script>([\s\S]*)<\/script>/.exec(page)[1]
+  assert(!/=>|\b(let|const|class|async)\b|`|\?\./.test(script), 'ES5 only: this page is for WebViews that cannot read more')
+  assert(!/<(script|link|img)[^>]*(src|href)=/.test(page), 'no other file')
+  const open = (userAgent, tried) => {
+    const dom = new JSDOM(page.replace(/<script>[\s\S]*<\/script>/, ''), { url: 'https://localhost/app-cannot-start.html', runScripts: 'outside-only' })
+    if (tried) dom.window.sessionStorage.setItem('zx_start_tried', '1')
+    Object.defineProperty(dom.window.navigator, 'userAgent', { value: userAgent })
+    const went = []
+    dom.window.eval(`(function (location) {${script}})`)({ replace: (to) => went.push(to) })
+    const seen = (id) => dom.window.document.getElementById(id).style.display !== 'none'
+    return { went, old: seen('old'), failed: seen('failed') }
+  }
+  const same = (got, want) => assert(JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got))
+  same(open(androidApp(74)), { went: [], old: true, failed: false })
+  same(open(androidApp(120)), { went: ['/'], old: true, failed: false })
+  same(open(androidApp(120), true), { went: [], old: false, failed: true })
 })
 
 test('no recovery screen once the app has mounted, or for a missing picture', () => {

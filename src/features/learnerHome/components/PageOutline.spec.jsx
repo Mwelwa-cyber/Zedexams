@@ -10,7 +10,7 @@ describe('PageOutline', () => {
   it('shows nothing when the page arrives quickly', () => {
     const { container } = render(<PageOutline />)
     act(() => vi.advanceTimersByTime(199))
-    expect(container).toBeEmptyDOMElement()
+    expect(container.querySelector(':not([hidden])')).toBeNull()
   })
 
   it('says it is loading, with the shape of the page, when it does not', () => {

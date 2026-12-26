@@ -15,6 +15,7 @@ import { SAMPLE_QUICK_NOTES, SAMPLE_RESPIRATORY_LESSON } from '../lib/sampleLess
 import { GRADE4_CONTRACTIONS_LESSON, GRADE4_CONTRACTIONS_QUICK_NOTES } from '../lib/grade4ContractionsLesson'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
+import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
 import {
   CREATION_MODES,
   LESSON_GRADES,
@@ -481,6 +482,8 @@ function SlideStrip({ slides, activeIndex, onSelect, onAdd, onMove, draggedIndex
 
 function PreviewModal({ lesson, slideIndex, onClose }) {
   const [index, setIndex] = useState(slideIndex)
+  const panelRef = useRef(null)
+  useStudioDialog(panelRef, { open: true, onEscape: onClose })
   const isPresentationMode = lesson.mode === 'pptx_viewer' || lesson.creationMode === 'pptx_viewer'
   const presentationSlides = (lesson.presentation?.slideImages || [])
     .slice()
@@ -490,7 +493,7 @@ function PreviewModal({ lesson, slideIndex, onClose }) {
   const slide = isPresentationMode ? presentationSlides[Math.min(index, Math.max(0, total - 1))] : slides[index]
 
   return (
-    <div className="fixed inset-0 z-50 bg-gray-950/80 p-4">
+    <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Lesson preview" tabIndex={-1} className="fixed inset-0 z-50 bg-gray-950/80 p-4">
       <div className="mx-auto flex h-full max-w-6xl flex-col gap-3">
         <div className="flex items-center justify-between rounded-2xl bg-white px-4 py-3">
           <div>

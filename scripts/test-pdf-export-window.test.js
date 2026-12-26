@@ -1,88 +1,91 @@
 /**
- * Regression guard for the "Download PDF shows a blank white page" bug.
+ * Every file and every printed page leaves the site through one of two doors:
  *
- * Every PDF/print export on the site opens a blank window and writes a
- * formatted HTML document into it, then calls `window.print()` so the user can
- * "Save as PDF". This only works if `window.open` hands back a live window
- * reference.
+ *   src/utils/printDocument.js  opens the print window (website) or saves a
+ *                               PDF (Android app, which cannot print and whose
+ *                               window.open('') writes over the app itself);
+ *   src/utils/saveBlob.js       clicks the download link (website) or writes
+ *                               into the phone's Downloads (the app ignores
+ *                               such a click, and nothing is saved).
  *
- * The trap: if the features string passed to `window.open` contains `noopener`
- * (or `noreferrer`, which implies it), the browser opens the window but returns
- * `null` — by design, to sever the opener relationship. The export code then
- * either throws "browser blocked the print window" or simply leaves the blank
- * tab sitting there as a white page. That is exactly what users saw across
- * lesson plans, assessments, timetables, etc.
+ * So no other file may open an empty window, call print() or click a download
+ * link. And the empty window must never be opened with `noopener` or
+ * `noreferrer`: the browser then opens it but returns null, and the teacher
+ * gets a blank white page.
  *
- * This test asserts that the blank-window PDF builders never reintroduce
- * `noopener`/`noreferrer` into their `window.open` calls.
- *
- * Plain `node` assertion script (see CLAUDE.md "Two test suites").
+ * Found by reading all of src/, not from a list: a list says nothing about the
+ * file somebody adds tomorrow. Plain `node` script.
  */
 
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { dirname, join, relative } from 'node:path'
 
-const __dirname = dirname(fileURLToPath(import.meta.url))
-const root = join(__dirname, '..')
-const SRC = join(root, 'src')
+const root = fileURLToPath(new URL('..', import.meta.url))
 
-// This guard used to name two files. That is how the bug came back: it was
-// written when the assessment exporter had no PDF path at all ("intentionally
-// absent here"), src/utils/assessmentToPdf.js was added later with the exact
-// features string the guard exists to forbid, and the list — being a list —
-// said nothing about a file nobody had thought to add to it. A hand-kept
-// inventory of the places a rule applies only ever covers the places that
-// existed when someone last remembered.
-//
-// So the rule is now enforced by DISCOVERY: every blank-window `window.open`
-// anywhere under src/ is checked, and a new exporter is covered on the day it
-// is written rather than on the day someone adds it here.
-function walk(dir) {
-  const out = []
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry)
-    if (statSync(full).isDirectory()) { out.push(...walk(full)); continue }
-    if (/\.(js|jsx)$/.test(entry) && !/\.(spec|test)\.(js|jsx)$/.test(entry)) out.push(full)
+const RULES = [
+  {
+    what: 'opens an empty window',
+    pattern: /window\.open\(\s*(''|""|``|\))/g,
+    allowed: ['src/utils/printDocument.js'],
+    use: 'printHtml or openPrintWindow (src/utils/printDocument.js)',
+  },
+  {
+    what: 'calls print()',
+    pattern: /\.print\(\)/g,
+    // StudioCanvas prints the page itself when the website's window is blocked.
+    allowed: ['src/utils/printDocument.js', 'src/features/lessonPlanStudio/components/StudioCanvas.jsx'],
+    use: 'printHtml (src/utils/printDocument.js)',
+  },
+  {
+    what: 'clicks a download link',
+    pattern: /\.download\s*=(?!=)|setAttribute\(\s*['"]download['"]/g,
+    // AccountPanel asks isNativePlatform first and uses saveBlob in the app.
+    allowed: ['src/utils/saveBlob.js', 'src/features/learnerSettings/panels/AccountPanel.jsx'],
+    use: 'saveBlob, saveFileHere or saveTextHere (src/utils/saveBlob.js)',
+  },
+]
+
+const stripComments = (code) => code
+  .replace(/\/\*[\s\S]*?\*\//g, ' ')
+  .replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1')
+
+export function strays(code, path) {
+  const text = stripComments(code)
+  return RULES.filter((rule) => !rule.allowed.includes(path) && text.match(rule.pattern))
+}
+
+const problems = []
+
+// The rules must be able to fail.
+for (const bad of ["window.open('', '_blank')", 'win.print()', "a.download = 'x.csv'", "a.setAttribute('download', 'x')"]) {
+  if (strays(bad, 'src/x.js').length !== 1) problems.push(`the rule no longer sees: ${bad}`)
+}
+for (const fine of ["window.open(url, '_blank')", '// win.print()', "if (a.download === 'x') b()"]) {
+  if (strays(fine, 'src/x.js').length) problems.push(`the rule wrongly refuses: ${fine}`)
+}
+
+let files = 0
+for (const entry of readdirSync(join(root, 'src'), { recursive: true, withFileTypes: true })) {
+  if (!entry.isFile() || !/\.jsx?$/.test(entry.name) || /\.(spec|test)\.jsx?$/.test(entry.name)) continue
+  const full = join(entry.parentPath || entry.path, entry.name)
+  const path = relative(root, full).replaceAll('\\', '/')
+  files += 1
+  for (const rule of strays(readFileSync(full, 'utf8'), path)) {
+    problems.push(`${path} ${rule.what}. The Android app cannot do that: use ${rule.use}.`)
   }
-  return out
+}
+if (files < 500) problems.push(`only ${files} files were read, so this guard is not looking at src/`)
+
+const door = readFileSync(join(root, 'src/utils/printDocument.js'), 'utf8')
+const opens = stripComments(door).match(/window\.open\(\s*''[^)]*\)/g) || []
+if (!opens.length) problems.push('src/utils/printDocument.js no longer opens the print window')
+if (opens.some((call) => /noopener|noreferrer/.test(call))) {
+  problems.push('src/utils/printDocument.js opens the print window with noopener/noreferrer, which returns null')
 }
 
-// Matches a window.open('', ...) call (single statement / call args) so we can
-// inspect only the blank-window opens — not the navigate-to-URL opens (which
-// SHOULD keep noopener for security).
-const BLANK_OPEN_RE = /window\.open\(\s*''\s*,[^)]*\)/g
-
-let failures = 0
-let checked = 0
-const filesWithOpens = []
-
-for (const file of walk(SRC)) {
-  const matches = readFileSync(file, 'utf8').match(BLANK_OPEN_RE) || []
-  if (matches.length === 0) continue
-  const rel = relative(root, file)
-  filesWithOpens.push(rel)
-  for (const call of matches) {
-    checked += 1
-    if (/noopener|noreferrer/.test(call)) {
-      console.error(`✗ ${rel}: blank-window open passes noopener/noreferrer (nulls the handle → blank white page):\n    ${call}`)
-      failures += 1
-    }
-  }
-}
-
-// A discovery-based guard that discovers nothing is a guard that passes for the
-// wrong reason. The exporters exist; finding none of them means the pattern
-// changed shape and this check stopped covering anything.
-if (checked === 0) {
-  console.error('✗ no window.open(\'\', ...) call found anywhere under src/ — the guard is no longer looking at the right thing.')
-  failures += 1
-}
-
-if (failures > 0) {
-  console.error(`\nPDF export window guard FAILED with ${failures} problem(s).`)
+if (problems.length) {
+  console.error(problems.map((p) => `✗ ${p}`).join('\n'))
   process.exit(1)
 }
-
-console.log(`✓ PDF export window guard passed (${checked} blank-window open call(s) across ${filesWithOpens.length} discovered file(s), none poisoned with noopener/noreferrer).`)
-console.log(`  covered: ${filesWithOpens.join(', ')}`)
+console.log(`✓ print and save doors: ${files} files read, none goes round them`)

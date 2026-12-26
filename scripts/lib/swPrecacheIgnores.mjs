@@ -52,6 +52,10 @@ export const PRECACHE_GLOB_IGNORES = [
   '**/zedexams-logo*.png',
   // The phone asks for these itself, once, when ZedExams is put on its home screen.
   '**/icons/*{512,180}.png',
+  // The Android app's own page for a phone that is too old; the site never opens it.
+  '**/app-cannot-start.html',
+  // The Android app's first screen when nobody is signed in; the site never shows it.
+  '**/AppWelcome-*.{js,css}',
   // Visit counting, loaded only after someone says yes to it.
   '**/posthog-vendor-*.js',
   // The old studio's scripts, which no page of the app loads. Its lesson.css

@@ -107,7 +107,7 @@
         ]
       },
       {
-        "source": "/notes/audio/**",
+        "source": "/notes/**",
         "headers": [
           { "key": "Access-Control-Allow-Origin", "value": "*" }
         ]

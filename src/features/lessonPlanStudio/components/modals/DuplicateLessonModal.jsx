@@ -1,3 +1,6 @@
+import { useRef } from 'react'
+import { useStudioDialog } from '../../../../shared/hooks/useStudioDialog'
+
 /**
  * DuplicateLessonModal — guards against accidentally creating a second copy of
  * a lesson that already exists for a subtopic (requirement #6). Shown when the
@@ -30,10 +33,14 @@ export function DuplicateLessonModal({
   onCreateNext,
   onCancel,
 }) {
+  const panelRef = useRef(null)
+  useStudioDialog(panelRef, { open, onEscape: onCancel })
   if (!open) return null
 
   return (
     <div
+      ref={panelRef}
+      tabIndex={-1}
       className="lps-game fixed inset-0 z-[60] flex items-center justify-center bg-black/40 px-4"
       role="dialog"
       aria-modal="true"

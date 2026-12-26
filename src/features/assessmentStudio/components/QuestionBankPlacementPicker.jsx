@@ -16,9 +16,10 @@
  * question needs. It never falls back to "somewhere".
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { extractRichTextPlain } from '../../../utils/quizRichText'
 import { placementTypeLabel } from '../lib/questionBankPlacement'
+import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
 
 function plain(value) {
   try { return extractRichTextPlain(value) } catch { return String(value || '') }
@@ -36,6 +37,8 @@ export default function QuestionBankPlacementPicker({
   onCancel,
 }) {
   const [chosenId, setChosenId] = useState(null)
+  const panelRef = useRef(null)
+  useStudioDialog(panelRef, { open: Boolean(open && plan), onEscape: onCancel })
 
   // Re-arm on every opening: the default is the end of the matching section,
   // and a choice left over from the last question would be a position picked
@@ -61,9 +64,12 @@ export default function QuestionBankPlacementPicker({
   return (
     <div className="fixed inset-0 z-[70] bg-black/40 flex items-end sm:items-center justify-center sm:p-4">
       <div
-        className="theme-card bg-white w-full sm:max-w-lg max-h-[88vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-5 space-y-3"
+        className="sheet-safe theme-card bg-white w-full sm:max-w-lg max-h-[88vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-5 space-y-3"
+        ref={panelRef}
         role="dialog"
+        aria-modal="true"
         aria-label="Choose where this question goes"
+        tabIndex={-1}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

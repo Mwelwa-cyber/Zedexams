@@ -17,13 +17,22 @@ const AUDIENCE_BY_ROLE = {
 /** Joining and setting up: the notice waits, and still shows on Home later. */
 const QUIET_PATHS = /^\/(?:register|verify-email|auth\/action|setup)(?:\/|$)/
 
+/**
+ * Which notices this person has closed, on the device for good. It was the
+ * tab's own storage, which the Android app starts empty every time it opens,
+ * so a closed notice came back each day.
+ */
+const DISMISSED_KEY = 'zedAnnouncementsDismissed'
+
+function readDismissed() {
+  try { return JSON.parse(localStorage.getItem(DISMISSED_KEY) || '{}') || {} } catch { return {} }
+}
+
 export default function AnnouncementBanner() {
   const { pathname } = useLocation()
   const { userProfile } = useAuth()
   const [items, setItems] = useState([])
-  const [dismissed, setDismissed] = useState(() => {
-    try { return JSON.parse(sessionStorage.getItem('zedAnnouncementsDismissed') || '{}') } catch { return {} }
-  })
+  const [dismissed, setDismissed] = useState(readDismissed)
 
   useEffect(() => {
     // Listen to all active announcements — Firestore rules allow public reads
@@ -40,7 +49,7 @@ export default function AnnouncementBanner() {
   function dismiss(id) {
     const next = { ...dismissed, [id]: true }
     setDismissed(next)
-    try { sessionStorage.setItem('zedAnnouncementsDismissed', JSON.stringify(next)) } catch { /* noop */ }
+    try { localStorage.setItem(DISMISSED_KEY, JSON.stringify(next)) } catch { /* noop */ }
   }
 
   const audience = userProfile?.role ? AUDIENCE_BY_ROLE[userProfile.role] || ['all'] : ['all']
@@ -50,11 +59,7 @@ export default function AnnouncementBanner() {
 
   if (visible.length === 0 || QUIET_PATHS.test(pathname)) return null
 
-  return (
-    <div className="w-full">
-      {visible.slice(0, 2).map(it => (
-        <AnnouncementBar key={it.id} item={it} onDismiss={() => dismiss(it.id)} />
-      ))}
-    </div>
-  )
+  return visible.slice(0, 2).map(it => (
+    <AnnouncementBar key={it.id} item={it} onDismiss={() => dismiss(it.id)} />
+  ))
 }

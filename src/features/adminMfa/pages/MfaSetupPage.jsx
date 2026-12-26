@@ -17,6 +17,7 @@ import {
 } from '../../../services/adminMfa'
 import { mfaErrorMessage } from '../../../utils/mfaErrors'
 import { friendlyAuthMessage } from '../../../utils/friendlyErrors'
+import { choseToSignOut, signInPage } from '../../../shared/utils/signedOutPage'
 
 /**
  * MfaSetupPage — mandatory authenticator-app (TOTP) enrolment for administrator
@@ -168,8 +169,9 @@ export default function MfaSetupPage() {
   }
 
   async function handleSignOut() {
+    choseToSignOut()
     try { await logout() } catch { /* already signed out */ }
-    navigate('/login', { replace: true })
+    navigate(signInPage(), { replace: true })
   }
 
   // Defensive: the route guard already blocks non-admins, but never render the

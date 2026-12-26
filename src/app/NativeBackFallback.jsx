@@ -18,16 +18,21 @@
  * It also keeps the log of which page is behind which, on the web too: every
  * back button reads it, and ScrollToTop writes it without the query.
  *
- * Headless. On the web the press above never reaches it.
+ * The app's other start-up helpers sit here too: the last page kept across a
+ * restart (LastPage.jsx) and the "Saved to Downloads" message (SavedFileNote.jsx).
+ *
+ * On the web the press above never reaches it.
  */
 import { useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { App as CapacitorApp } from '@capacitor/app'
 import useBackHandler from '../shared/hooks/useBackHandler'
 import { useToast } from '../shared/components/Toast'
+import { leaveApp } from '../utils/leaveApp'
 import {
   EXIT_CONFIRM_WINDOW_MS, declaredPageParent, noHistoryBackAction, readHistoryIdx, recordHistoryEntry,
 } from '../shared/utils/navHistoryCore.js'
+import LastPage from './LastPage'
+import SavedFileNote from './SavedFileNote'
 
 export default function NativeBackFallback() {
   const navigate = useNavigate()
@@ -41,7 +46,9 @@ export default function NativeBackFallback() {
   useBackHandler(true, () => {
     const now = Date.now()
     const action = noHistoryBackAction({
-      idx: readHistoryIdx(),
+      // "/" is the welcome screen for somebody not signed in: Back leaves from
+      // there, also after signing out, never to a page that is closed now.
+      idx: location.pathname === '/' ? 0 : readHistoryIdx(),
       pathname: path,
       parent: declaredPageParent(),
       now,
@@ -54,10 +61,11 @@ export default function NativeBackFallback() {
       return true
     }
     if (action.type === 'exit') {
-      // Exit here rather than declining: the WebView can hold history from
+      // Leave here rather than declining: the WebView can hold history from
       // an earlier document (a sign-in redirect) that the shell would step
       // back INTO instead of leaving.
-      CapacitorApp.exitApp().catch(() => {})
+      lastExitPressAt.current = null
+      leaveApp()
       return true
     }
     lastExitPressAt.current = now
@@ -65,5 +73,10 @@ export default function NativeBackFallback() {
     return true
   })
 
-  return null
+  return (
+    <>
+      <LastPage />
+      <SavedFileNote />
+    </>
+  )
 }

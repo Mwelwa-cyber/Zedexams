@@ -3,8 +3,8 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { HomeView } from './AssessmentHomeView.jsx'
 
-const home = (recentPapers) => render(
-  <HomeView recentPapers={recentPapers} onNewPaper={vi.fn()} onOpenPaper={vi.fn()} onCreateWithAi={vi.fn()} onTemplate={vi.fn()} onLibrary={vi.fn()} />,
+const home = (recentPapers, more) => render(
+  <HomeView {...more} recentPapers={recentPapers} onNewPaper={vi.fn()} onOpenPaper={vi.fn()} onCreateWithAi={vi.fn()} onTemplate={vi.fn()} onLibrary={vi.fn()} />,
 )
 
 describe('HomeView', () => {
@@ -13,6 +13,13 @@ describe('HomeView', () => {
     expect(screen.getByText('20 questions · 40 marks · 60 min')).toBeInTheDocument()
     expect(screen.queryByText(/^ready$/i)).toBeNull()
     expect(screen.queryByText(/needs review/i)).toBeNull()
+  })
+
+  it('does not say there are no papers while they are still loading', () => {
+    home([], { recentLoading: true })
+    expect(screen.getByRole('status')).toHaveTextContent('Loading your papers…')
+    expect(screen.queryByText(/No papers yet/)).toBeNull()
+    expect(screen.queryByText('Recent papers')).toBeNull()
   })
 
   it('counts one as one, and an empty paper as empty', () => {

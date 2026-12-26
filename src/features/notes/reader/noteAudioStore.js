@@ -28,7 +28,11 @@
  * Storage SDK has no business in the reader's first paint.
  */
 
+import { isPhoneFull } from '../../../shared/utils/deviceSpace'
+
 const CACHE_NAME = 'zx-note-audio-v1'
+const TITLE_HEADER = 'X-Note-Title'
+const WORDS_HEADER = 'X-Words-Path'
 // Cache Storage keys must be http(s) requests; this host is never fetched.
 const KEY_BASE = 'https://note-audio.zedexams.invalid/'
 
@@ -74,7 +78,8 @@ async function fetchBlob(path) {
 
 /**
  * Downloads a reading from the locked Storage folder, keeps it on the device
- * when the browser allows, and resolves `{ audio, words }` as cachedReading does.
+ * when the browser allows, and resolves `{ audio, words }` as cachedReading does
+ * (with `noRoom: true` when the phone was too full to keep it).
  * Rejects when the account may not have it or the network fails.
  */
 export async function downloadReading(reading) {
@@ -85,18 +90,26 @@ export async function downloadReading(reading) {
   const words = await new Response(wb).json()
   const ab = await fetchBlob(reading.audioPath)
   const api = cacheApi()
+  let noRoom = false
   if (api) {
     try {
       const cache = await api.open(CACHE_NAME)
       await Promise.all([
         cache.put(keyFor(reading.wordsPath), new Response(wb, { headers: { 'Content-Type': 'application/json' } })),
-        cache.put(keyFor(reading.audioPath), new Response(ab, { headers: { 'Content-Type': 'audio/mpeg' } })),
+        cache.put(keyFor(reading.audioPath), new Response(ab, { headers: {
+          'Content-Type': 'audio/mpeg',
+          // For the downloads page. Encoded: a header takes plain letters only.
+          [TITLE_HEADER]: encodeURIComponent(reading.title || ''),
+          [WORDS_HEADER]: encodeURIComponent(reading.wordsPath),
+        } })),
       ])
-    } catch {
+    } catch (err) {
       /* full or private storage: it still plays now, just not offline */
+      noRoom = isPhoneFull(err)
+      await forgetReading(reading)
     }
   }
-  return { audio: objectUrl(ab), words }
+  return noRoom ? { audio: objectUrl(ab), words, noRoom } : { audio: objectUrl(ab), words }
 }
 
 /** Removes a downloaded reading from the device (a plan that has ended). */
@@ -110,4 +123,28 @@ export async function forgetReading(reading) {
   } catch {
     /* nothing kept */
   }
+}
+
+/** Every reading on this device: `{ audioPath, wordsPath, title, size }`. */
+export async function listSavedReadings() {
+  const api = cacheApi()
+  if (!api) return []
+  const out = []
+  try {
+    const cache = await api.open(CACHE_NAME)
+    for (const req of await cache.keys()) {
+      const url = typeof req === 'string' ? req : req.url
+      const hit = url.endsWith('.mp3') && await cache.match(req)
+      if (!hit) continue
+      const audioPath = url.slice(KEY_BASE.length)
+      out.push({
+        audioPath,
+        // One saved before this was kept with it: the two are named alike.
+        wordsPath: decodeURIComponent(hit.headers.get(WORDS_HEADER) || '') || audioPath.replace(/\.mp3$/, '.words.json'),
+        title: decodeURIComponent(hit.headers.get(TITLE_HEADER) || ''),
+        size: (await hit.blob()).size || 0,
+      })
+    }
+  } catch { /* what was found so far */ }
+  return out
 }

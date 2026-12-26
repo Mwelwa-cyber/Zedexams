@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useSubscriptionReminder } from '../../../hooks/useSubscriptionReminder'
-import { upgradePortal, SUB_STATUS } from '../../../engines/payment-engine/subscriptionStatus'
+import { renewsByItself, upgradePortal, SUB_STATUS } from '../../../engines/payment-engine/subscriptionStatus'
 import { isNativePlatform } from '../../../utils/runtime'
+import NativePlanTools from '../components/NativePlanTools'
 import UpgradeModal from '../components/UpgradeModal'
 import TeacherTrialOfferCard from '../components/TeacherTrialOfferCard'
 import TeacherPlanUsage from '../components/TeacherPlanUsage'
@@ -71,11 +72,6 @@ function teacherPlanFacts({ status, isPro, isTrial, expiry, daysLeft, profile })
   return trialEnd ? [{ label: 'Your free trial ended on', value: trialEnd }] : []
 }
 
-function renewsByItself(profile) {
-  return profile?.googlePlayAutoRenewing === true && profile?.cancelAtPeriodEnd !== true &&
-    (!profile?.subscriptionProvider || profile.subscriptionProvider === 'google_play')
-}
-
 function endedPlanName(profile) {
   return normalizeTeacherPlan(profile?.teacherPlan) === 'max' ? 'Max' : 'Pro'
 }
@@ -84,6 +80,8 @@ const TIER_PLAN_IDS = {
   pro: ['pro_monthly', 'pro_yearly'],
   max: ['max_monthly', 'max_yearly'],
 }
+
+const PlayButton = (props) => <div className="mt-4"><Button variant="secondary" size="lg" {...props} /></div>
 
 /**
  * My Subscription — every user's home for their plan, benefits, payment status,
@@ -128,7 +126,8 @@ export default function MySubscriptionPage({ inShell = false }) {
 
   // A teacher on Pro can step up to Max for bigger monthly and daily allowances.
   // (Max users and learners — whose tiers don't ladder this way — never see it.)
-  const canUpgradeToMax = audience === 'teacher' && isPro && planType === 'pro'
+  // Not in the Android app: Google Play would charge Max on top of Pro.
+  const canUpgradeToMax = audience === 'teacher' && isPro && planType === 'pro' && !isNativePlatform()
 
   const isTeacherView = audience === 'teacher'
   // A paid teacher plan is one payment, so it can be paid again before it ends;
@@ -272,22 +271,7 @@ export default function MySubscriptionPage({ inShell = false }) {
               </Button>
             </div>
           )}
-          {/* Android + Play-billed subscription: renewal/cancellation lives in
-              the Play Store, so link straight there. Web/manual grants keep the
-              in-app renew flow above. */}
-          {isNativePlatform() && userProfile?.subscriptionProvider === 'google_play' && (
-            <div className="mt-4">
-              <Button
-                variant="secondary"
-                size="lg"
-                onClick={() =>
-                  import('../../../utils/playBilling').then((m) =>
-                    m.openPlaySubscriptionManagement(userProfile?.googlePlayProductId))}
-              >
-                Manage Google Play Subscription
-              </Button>
-            </div>
-          )}
+          <NativePlanTools profile={userProfile} isPro={isPro} until={expiryLabel} Btn={PlayButton} textClass="mt-3 text-sm font-bold theme-text-muted empty:hidden" />
         </section>
 
         {isTeacherView && <TeacherPlanUsage />}

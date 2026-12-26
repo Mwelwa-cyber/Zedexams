@@ -126,7 +126,8 @@ export default function ChildSafety() {
             learner pays with a parent's mobile money number, and the parent confirming that
             payment on their own phone is recorded as the guardian's approval,
             together with the payment reference and the last four digits of the
-            number. Until a guardian approves — by link or by payment — the account
+            number. In the Android app, Google Play handles the payment.
+            Until a guardian approves — by link or by payment — the account
             cannot appear on a leaderboard. A learner can start a payment, but nothing is charged
             unless the parent approves the prompt on their phone, and a payment
             never overrides a guardian who has declined.

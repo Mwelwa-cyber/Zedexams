@@ -276,7 +276,7 @@ describe('the stage map on a computer', () => {
   })
 
   it('keeps Next up at the bottom of a phone screen, and a card in the column on a computer', () => {
-    has('.lhx .lhx-sp-nextup {\n  position: sticky; bottom: 12px; z-index: 5;')
+    has('.lhx .lhx-sp-nextup {\n  position: sticky; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 5;')
     const wide = css.slice(css.indexOf('@media (min-width: 1000px)'))
     expect(wide).toMatch(/\.lhx-sp-nextup \{\s*position: static;/)
   })

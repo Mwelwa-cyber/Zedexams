@@ -152,6 +152,10 @@ console.log('\nfriendlyErrors — friendlyAuthMessage')
 {
   // Known codes map to calm inline copy.
   eq('wrong-password inline', friendlyAuthMessage('auth/wrong-password'), 'Wrong password. Please try again.')
+  // The three answers of the Android app's own Google sheet.
+  ok('google offline says so', /^No internet/.test(friendlyAuthMessage('auth/google-offline')))
+  ok('no google account on the phone, sign in', /no Google account on this phone.*sign in with your email/i.test(friendlyAuthMessage('auth/google-no-account')))
+  ok('google broken on this phone, sign up', /does not work on this phone\. Please sign up with your email/i.test(friendlyAuthMessage('auth/google-failed', { flow: 'signup' })))
   eq('unmapped falls back (signin)', friendlyAuthMessage('auth/whatever'), 'Login failed. Please try again.')
   eq('unmapped falls back (signup)', friendlyAuthMessage('auth/whatever', { flow: 'signup' }), 'Registration failed. Please try again.')
   eq('custom fallback honoured', friendlyAuthMessage('auth/whatever', { fallback: 'Nope.' }), 'Nope.')

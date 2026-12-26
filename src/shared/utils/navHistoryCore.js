@@ -400,6 +400,9 @@ export function setPopGuard(onBlocked, idx = readHistoryIdx()) {
   return () => dropGuard(guard)
 }
 
+/** Is something on the page asking to be asked first (words not saved)? */
+export const hasPopGuard = () => popGuards.length > 0
+
 /** Call right before the app's own `navigate(-1)`, so no guard asks about it. */
 export function allowNextPop() { if (popGuards.length > 0) passNext = true }
 

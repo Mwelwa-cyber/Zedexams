@@ -24,6 +24,7 @@ import { PLAN_LIMITS, FREE_PREVIEW_LIMITS, TEACHER_TRIAL_DAYS } from '../../../e
 import { ContactDialog } from '../../marketing'
 import { FeedbackDialog } from '../../feedback'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { isNativePlatform } from '../../../utils/runtime'
 import { SUPPORT_GREETING, whatsAppHelpUrl } from '../../../shared/utils/whatsAppHelpCore.js'
 import TopHeader from '../components/TopHeader'
 import useIsMobile from '../../../shared/hooks/useIsMobile'
@@ -81,6 +82,8 @@ const FAQS = [
     id: 'pay',
     q: 'How do I upgrade or pay?',
     a: 'Go to Subscription in the sidebar. You pay in Kwacha with MTN, Airtel or Zamtel mobile money. On the Android app you can also subscribe through Google Play.',
+    // Google's rule for the app: no other way to pay is named inside it.
+    aNative: 'Go to Subscription in the menu and choose a plan. You pay through Google Play, and Google Play shows the price before you pay. The plan renews by itself. Cancel any time in Google Play.',
   },
   {
     id: 'teaching-profile',
@@ -123,7 +126,7 @@ function FaqItem({ item }) {
         {item.q}
       </button>
       {open ? (
-        <p className="tdv2-faq-a" id={`tdv2-faq-${item.id}`}>{item.a}</p>
+        <p className="tdv2-faq-a" id={`tdv2-faq-${item.id}`}>{(isNativePlatform() && item.aNative) || item.a}</p>
       ) : null}
     </div>
   )

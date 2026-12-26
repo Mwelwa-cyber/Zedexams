@@ -79,6 +79,7 @@ import { computeSubjectProgress, noteTermLookup } from '../lib/subjectProgressCo
 import { loadGradeMaterials } from '../lib/gradeMaterials'
 import { weakTopicPractice } from '../lib/weakTopicPractice'
 import { paperAttemptResults } from '../lib/paperResultsCore'
+import { studiedOnTwoDays } from '../lib/askAlertsCore'
 import { doneToday, otherStudyMarks, studyDaysThisWeek } from '../lib/zStudyHomeCore'
 import { mergeLiveOverSaved, savedHomeKey, savedHomeMarker, savedHomeUsable } from '../lib/savedHomeCore'
 import {
@@ -599,6 +600,8 @@ export default function useLearnerDashboard({ extras = false, savedFirst = false
         // True on the one day a missed day can still be forgiven: yesterday
         // was missed, today is not counted yet. Home says so (StreakSaveNote).
         streakAtRisk: displayStreak(stats, lusakaDayString(new Date())).usingForgiveness,
+        // Two different days of study: Home may ask once about reminders.
+        studiedTwoDays: studiedOnTwoDays(stats),
         xp: Number(stats?.xp) || 0,
         notesCount: notes.length,
         lessonsCount: slideLessons.length,

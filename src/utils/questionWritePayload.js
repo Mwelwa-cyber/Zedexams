@@ -116,7 +116,8 @@ const CLEARED_WHEN_NULL = ['answerKnown']
 export function clearedQuestionFields(q = {}) {
   return [
     ...CLEARED_WHEN_EMPTY.filter(key => (
-      Object.hasOwn(q, key) && q[key] !== undefined && !String(q[key] || '').trim()
+      // Not Object.hasOwn: a phone's browser from before 2022 has no such thing.
+      Object.prototype.hasOwnProperty.call(q, key) && q[key] !== undefined && !String(q[key] || '').trim()
     )),
     ...CLEARED_WHEN_NULL.filter(key => q[key] === null),
   ]

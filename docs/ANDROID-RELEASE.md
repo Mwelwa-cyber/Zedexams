@@ -5,8 +5,10 @@ assets from `dist/`. Every web change requires a fresh APK build +
 redistribution — there's no live-update path today (see the "Future
 options" section for hybrid models like Capacitor Live Updates).
 
-**Recommended path:** push a `v*.*.*` tag and let GitHub Actions build
-and distribute the APK for you. See "Releasing via CI" below.
+**The way that is used:** run the "Android Play Release (AAB)" workflow by hand,
+see "Releasing to Google Play" below. Pushing a `v*.*.*` tag also works for
+closed testing, but nobody has done it since v1.4.0, and the App Distribution
+workflow it starts as well failed the last times it ran.
 
 This doc also walks through the local-build flow for both debug (sideload
 to your own phone) and release (signed, Play Store / wider distribution).
@@ -34,15 +36,15 @@ Android **refuses to install an APK as an update unless `versionCode` is strictl
 `android/app/build.gradle` resolves both values in this order:
 
 1. **`ZED_VERSION_CODE` env var** (manual override, e.g. CI build number).
-2. **Git commit count** — `git rev-list --count HEAD`. Every commit produces a new monotonically-increasing number, so a fresh local debug build always installs cleanly without manual bumping.
-3. **Hardcoded `3`** — fallback for shallow clones / tarball builds.
+2. **The time of the last commit in minutes**, the same rule as both release workflows, so a test build is as new as the code it holds.
+3. **Hardcoded `3`** — where there is no git at all.
 
-`versionName` is the human-readable string shown in Play Store. Same env-var override (`ZED_VERSION_NAME`); falls back to `"1.1.1"`.
+`versionName` is the human-readable string shown in Play Store. Same env-var override (`ZED_VERSION_NAME`); falls back to the latest version on Google Play (`hardcodedVersionName`). When either variable is missing, Gradle prints a WARNING: such a build is for testing only.
 
 Gradle prints the resolved values at the start of every build:
 
 ```
-ZedExams Android — versionCode=42, versionName=1.1.1
+ZedExams Android — versionCode=29964733, versionName=1.6.0
 ```
 
 Verify before installing.
@@ -125,9 +127,8 @@ see the document under its real name.
   get the document out of the app at all.
 
 **Adding the Java file is not enough.** The plugin only reaches a device after
-`npx cap sync android` and a fresh build (`npm run android:apk:debug`), and no
-required CI check compiles the Android project — dispatch
-`android-debug-apk.yml` to verify a change here.
+`npx cap sync android` and a fresh build (`npm run android:apk:debug`). Dispatch
+`android-debug-apk.yml` for an app to try it in.
 
 Web and mobile-web downloads are the other half of the same fix and live in
 `src/utils/saveBlob.js`; `npm run test:android-downloads` pins both sides
@@ -191,22 +192,21 @@ a stack trace plus device metadata. That is consistent with the
 children's-privacy posture that keeps PostHog on `identify: false` for
 learners; do not add it without revisiting that policy.
 
-**Verifying it.** There is no Android SDK in the node CI job, so nothing on a
-pull request compiles this. `android-debug-apk.yml` runs on push to `main` for
-`android/**` paths, and can be dispatched against a branch from the Actions tab
-— do that before merging a change to these files, or the first signal is a red
-build on `main`. Reports land in Firebase Console → Crashlytics; the first one
+**Verifying it.** `android-pr-build.yml` compiles a pull request that touches
+`android/`, `capacitor.config.json` or `package.json` (not a required check: look
+at it), but without `google-services.json`, so without this plugin. To try the
+real thing, dispatch `android-debug-apk.yml` against the branch. Reports land in Firebase Console → Crashlytics; the first one
 appears only after a real crash on a device running a build that carries a
 valid `google-services.json`.
 
 ---
 
-## Releasing via CI (recommended)
+## An APK for testers (Firebase App Distribution)
 
 The `.github/workflows/android-release.yml` workflow builds a **signed
-release APK** and pushes it to Firebase App Distribution. It is the only
-supported way to ship the APK to testers — the older `beta/**` branch
-trigger has been retired.
+release APK** and pushes it to Firebase App Distribution. Its last two runs
+(v1.3.1 and v1.4.0) failed at that last step, so look at the run before you
+count on it. Real releases go through "Releasing to Google Play" below.
 
 ### Cutting a release
 
@@ -214,19 +214,18 @@ From a clean `main`:
 
 ```bash
 git checkout main && git pull
-git tag v1.1.2          # SemVer; must match the pattern v*.*.*
-git push origin v1.1.2
+git tag v1.6.1          # SemVer; must match the pattern v*.*.*
+git push origin v1.6.1
 ```
 
-That tag push triggers the workflow. About 8–12 minutes later the new
-APK lands in **Firebase App Distribution → testers**. Testers get an
+That tag push triggers this workflow AND a closed-testing release on Google
+Play (see below). About 8–12 minutes later the new APK lands in **Firebase App Distribution → testers**. Testers get an
 email and the in-app prompt.
 
 You can also trigger the workflow manually from **GitHub → Actions →
 Android Release (App Distribution) → Run workflow** if you need a
 hotfix build off the current `main` without bumping the tag. The
-manual dispatch uses `versionName` from `build.gradle`'s default
-(`1.1.1`) — prefer tagging.
+manual dispatch uses `versionName` from `build.gradle`'s default.
 
 ### One-time GitHub Actions secret setup
 
@@ -301,33 +300,105 @@ builds a signed AAB.
 
 **Two ways to run:**
 
-**A) Tag → auto-release to testers (the shortcut).** Push a SemVer tag; CI builds
-and publishes to the **internal** track as a **live** release, `versionName` from
-the tag — testers get it automatically:
+**A) A tag** publishes to the **alpha** track (closed testing) as a **live** release,
+`versionName` from the tag:
 
 ```bash
-git tag v1.1.2 && git push origin v1.1.2
+git tag v1.6.1 && git push origin v1.6.1
 ```
 
 (A tag also triggers `android-release.yml`'s Firebase App Distribution build, so
 both run. If you'd rather Play be the sole tester channel, drop the tag trigger
 from that workflow.)
 
-**B) Manual — GitHub → Actions → Android Play Release (AAB) → Run workflow.** Inputs:
-- `version_name` — e.g. `1.1.2` (blank = `build.gradle` default). `versionCode` is
-  always the git commit count and must be **strictly higher** than your last upload.
+**B) By hand (the way that is used) — GitHub → Actions → Android Play Release (AAB) → Run workflow.** Inputs:
+- `version_name` — e.g. `1.6.1`. Always fill it in: blank is the version already on Play.
+- `version_code` — blank = the commit's time in minutes, always higher than the last one.
+  Fill it in only to build the same commit again.
 - `upload_to_play` — **false** = just produce the downloadable `.aab`; **true** = publish.
-- `track` — `internal` / `alpha` / `beta` / `production`.
+- `track` — `internal` / `alpha` (closed testing, the default) / `beta` / `production`.
 - `release_status` — `draft` (upload only, you roll out) or `completed` (live to that track).
-- `user_fraction` — **production** staged rollout, e.g. `0.1` = 10% (blank = full;
-  when set, the release publishes as `inProgress`).
+- `user_fraction` — **production** only: how many people get it first. Blank = 20%;
+  `50` or `0.5` = 50%; `100` = everyone. Under 100% Play calls it a staged rollout
+  (`inProgress`). A blank `draft` stays a draft.
 
 **Ship to production:** Run workflow → `upload_to_play=true`, `track=production`,
-`release_status=completed` (add `user_fraction=0.1` for a staged 10% rollout).
+`release_status=completed`, `user_fraction` blank.
+
+### 20% first, then everyone
+
+The owner's rule (24 Dec 2026). A phone with a bad version cannot be repaired from
+here, so a new version never goes to everyone at once.
+
+1. Release to **20%** of people: the blank `user_fraction` does it.
+2. **After a day**, look at crashes for the new version only, beside the version
+   before it: Play Console → Android vitals → Crashes and ANRs, and Firebase
+   Console → Crashlytics. Read new Play reviews and WhatsApp messages too.
+3. Nothing new and bad: Play Console → Production → the release → **Update rollout**
+   → 100%. Do not run the workflow again for this: it would build another version.
+4. Something bad: **Halt rollout** there, fix it, and release a higher version, to
+   20% again. Halting does not take the app back from phones that have it.
+5. Set **Latest build** (below, "After each release") only once everyone can get
+   it, or 80% of people are told to update to a version Play does not offer them.
+
+A fix for an app that is broken for everybody may go to `100` at once.
 
 The signed AAB is always attached as the `app-release-aab-run<N>` artifact
 (30-day retention). The "Verify AAB signature" step prints the signer
 certificate — it must match **Play → App integrity → Upload key certificate**.
+
+### Links to zedexams.com that open in the app
+
+`AndroidManifest.xml` lists the pages a tapped link opens in the app; every other
+address stays in the browser (signing in, email links, guardian pages, anything
+that sells or pays). Paths can only be added: an old Android cannot leave one out.
+`test:app-links` holds the list to the real pages. A new page that people are sent
+links to needs its line there, and reaches phones only with the next release.
+
+- The phone checks `https://zedexams.com/.well-known/assetlinks.json` when the app
+  is installed or updated. Firebase Hosting makes that file from the SHA-256
+  fingerprints of the Android app in Firebase Console → Project settings. **Play's
+  App signing key** (Play Console → App integrity) must be one of them, or links
+  keep opening in the browser. Never add a file or a rewrite for that address.
+- Only `zedexams.com` is listed, not `www`: Android 11 and older open no link at
+  all when one listed host fails the check or redirects.
+- To see it on a phone: `adb shell pm get-app-links com.zedexams.android` should say
+  `verified`, and `adb shell am start -a android.intent.action.VIEW -d https://zedexams.com/papers`
+  should open the app. Play Console → Deep links shows the same.
+- A debug build signed with another key opens no links by itself.
+
+### Before each release: today's server against the app people have
+
+Rules, functions and notes reach installed apps at once, and nothing checks them
+against the app that is out. Twice that broke an old app (saving a paper, and old
+notes put back over new ones). So once, by hand, before a release:
+
+1. `android/last-play-release.json` holds the commit of the last Play release.
+   `git worktree add ../last-app <commit>`, then `npm ci` and `npm run build` there.
+2. Serve that build against today's rules, functions and notes (the emulators),
+   in a phone-sized window.
+3. Open Home, a note, a paper, a quiz; finish the quiz; as a teacher save a paper.
+   A page that will not open or save is a bug for the server side to keep the
+   old shape working, because those phones cannot be changed.
+
+### After each release
+
+- Write the new version, code and commit into `android/last-play-release.json`
+  and set `hardcodedVersionName` in `build.gradle` to it
+  (`test:android-release-config` fails if it is behind).
+- When everyone can get it: `/admin/settings` → Android app → **Latest build**. Older apps
+  then show the "Update available" strip. **Oldest version still allowed** is the
+  hard one: every app below it shows only "Please update ZedExams". Leave it at 0
+  unless an old app does harm. Apps up to 1.6.0 know only the strip.
+
+### Old build settings, for the next build tools
+
+The release log warns that `android.enableR8.fullMode`, `android.builtInKotlin`,
+`android.newDsl` and `android.r8.proguardAndroidTxt.disallowed`
+(`android/gradle.properties`) go away in Android Gradle plugin 10, and that the
+upload action's `track` becomes `tracks`. Nothing is broken today. When the build
+tools are next updated, take them out one at a time with a full release build
+after each, and not together with app fixes.
 
 ### Building the AAB locally instead
 

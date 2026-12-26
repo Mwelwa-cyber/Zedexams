@@ -12,10 +12,14 @@
 // IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_INPUT response, it can never bypass
 // the server check.
 
+import {serverMessage} from '../shared/utils/serverMessage.js'
+
 export const AI_OP_STORAGE_PREFIX = 'zedexams:ai-op:'
 
-export function storageKeyFor(lockKey) {
-  return `${AI_OP_STORAGE_PREFIX}${lockKey}`
+/** `uid` only where the record outlives the visit (the Android app), because
+ * the next person on that phone may be somebody else. */
+export function storageKeyFor(lockKey, uid = '') {
+  return `${AI_OP_STORAGE_PREFIX}${uid ? `${uid}:` : ''}${lockKey}`
 }
 
 // A generous ceiling so a genuinely abandoned pending record (tab left open
@@ -23,6 +27,10 @@ export function storageKeyFor(lockKey) {
 // any realistic retry/refresh/timeout window — expiring early here would
 // violate "never mint a new key merely because the client timed out".
 export const PENDING_RECORD_MAX_AGE_MS = 24 * 60 * 60 * 1000
+
+// In the Android app the record is on the phone itself, so it survives Android
+// closing the app during the wait. An hour is enough to come back to it.
+export const APP_RECORD_MAX_AGE_MS = 60 * 60 * 1000
 
 /** Stable (key-sorted) string form of an object, used only to compare
  * "is this the same logical request" — not a security boundary, so no
@@ -74,6 +82,17 @@ export function resolveIdempotencyKey({persisted, fingerprint, now, maxAgeMs = P
 export function isTerminalServerRefusal(error) {
   const code = String(error?.code || error?.response?.code || '')
   return code.replace(/^functions\//, '') === 'failed-precondition'
+}
+
+/**
+ * True when no answer came back at all: the internet dropped, the phone slept,
+ * or the wait ran out. The server may have finished the document, so asking
+ * again with the same key is the way to find out. The SDK gives such a failure
+ * a bare code word for a message; a sentence means the server did answer.
+ */
+export function isLostConnection(error) {
+  const code = String(error?.code || '').replace(/^functions\//, '')
+  return ['internal', 'unavailable', 'deadline-exceeded'].includes(code) && !serverMessage(error)
 }
 
 /** A studio call the server answered with "this exact request is still running".

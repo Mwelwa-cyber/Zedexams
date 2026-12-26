@@ -6,11 +6,11 @@ This Capacitor-based hybrid Android app ships a web app via WebView with minimal
 
 **Immediate Do's & Don'ts**:
 - ✅ Use Capacitor plugins for native features (e.g., `@capacitor/camera`, `@capacitor-community/*`)
-- ❌ Never write Java code; edit only TypeScript/Kotlin in Capacitor plugins
+- ✅ Java only where no Capacitor plugin does the job (the app's own plugins, widgets and reminders are in `app/src/main/java/com/zedexams/android/`). Nothing on a developer's machine without an Android SDK compiles it: `android-pr-build.yml` does, on the pull request
 - ✅ Update dependency versions in `variables.gradle` (single source of truth)
 - ❌ Never hand-edit `app/capacitor.build.gradle` or `capacitor.settings.gradle`
 - ✅ Run `./gradlew assembleDebug` (or `gradlew.bat` on Windows) for local builds
-- ✅ Always set `ZED_VERSION_CODE` for release builds (env var, not git history)
+- ✅ Release builds get `ZED_VERSION_CODE` and `ZED_VERSION_NAME` from the workflow; set both yourself only for a release build by hand
 
 **Most Common Tasks**:
 | Task | Action |
@@ -25,7 +25,7 @@ This Capacitor-based hybrid Android app ships a web app via WebView with minimal
 
 ## Architecture Overview
 
-**Capacitor Bridge Model**: The app is primarily JavaScript/web-based, running in an enhanced WebView with native Android bindings. `MainActivity.java` extends `BridgeActivity` — it installs a splash screen and delegates everything to the Capacitor framework. Do not add Java code; instead, use Capacitor plugins or TypeScript/JavaScript.
+**Capacitor Bridge Model**: The app is primarily JavaScript/web-based, running in an enhanced WebView with native Android bindings. `MainActivity.java` extends `BridgeActivity` — it registers the app's own plugins (downloads, study reminders, home screen widgets, how the app was opened, crash log, reCAPTCHA), holds the splash screen, and leaves the rest to Capacitor.
 
 **Multi-Module Gradle Project**:
 - `:app` — Main APK/AAB, UI theme, AndroidManifest.xml, resources (drawables, strings, styles)
@@ -41,10 +41,10 @@ This Capacitor-based hybrid Android app ships a web app via WebView with minimal
 
 **Version Code Strategy** (prevents "won't install newer version" Android failures):
 1. If `ZED_VERSION_CODE` env var set, use it (CI uses this)
-2. Otherwise, derive from git commit count: `git rev-list --count HEAD`
-3. Fallback to hardcoded `3` for shallow/tarball builds
+2. Otherwise the time of the last commit in minutes, the same rule as the release workflows
+3. Fallback to hardcoded `3` where there is no git
 
-Set `ZED_VERSION_CODE` in CI/CD; do not rely solely on git history for production builds.
+A build that uses 2 or 3 prints a WARNING: it is for testing, never for Google Play.
 
 **Release Signing** (all-or-nothing validation):
 Requires ALL four env vars, or unsigned APK is produced (Play Store rejects). Print warning on build.gradle read makes failure obvious:
@@ -116,7 +116,7 @@ Allows dot-files for modern web apps (`.well-known/`, `.htaccess`).
 
 **Release APK** (with signing):
 ```bash
-export ZED_VERSION_CODE=100 ZED_VERSION_NAME="1.1.1"
+export ZED_VERSION_CODE=$(( $(git log -1 --format=%ct) / 60 )) ZED_VERSION_NAME="1.6.1"
 export ZED_RELEASE_STORE_FILE=/path/to/keystore ZED_RELEASE_STORE_PASSWORD=pwd \
   ZED_RELEASE_KEY_ALIAS=alias ZED_RELEASE_KEY_PASSWORD=keypwd
 ./gradlew assembleRelease
@@ -139,7 +139,7 @@ Syncs web assets and regenerates Capacitor glue code.
 
 ## Project-Specific Conventions
 
-1. **No Custom Java Code** — Use Capacitor plugins instead. If feature requires native, check capcitor.dev first; contribute upstream if absent.
+1. **Java last** — use a Capacitor plugin if one exists. If not, a small `@CapacitorPlugin` class here, registered in `MainActivity`, looked up in JavaScript with `nativePlugin(name)` (`src/utils/runtime.js`) and with a fallback for an app that does not have it yet.
 
 2. **Theme Override Pattern** — Theme variants handle launch (with splash) vs. running UI:
    - `AppTheme.NoActionBarLaunch` (launch with splash)
@@ -154,7 +154,7 @@ Syncs web assets and regenerates Capacitor glue code.
 
 ## Troubleshooting & Common Gotchas
 
-- **"version code unchanged" error**: Check env var `ZED_VERSION_CODE` is set to higher number; git count fallback requires clean repo.
+- **"version code unchanged" error**: Check env var `ZED_VERSION_CODE` is set to a higher number, or commit first: the stand-in follows the last commit.
 - **Status-bar icons wrong on cold start**: the adaptive icon manager (`src/utils/statusBarManager.js`) commits its first decision on init; the bars themselves are transparent (edge-to-edge) and no background colour is ever set natively.
 - **Capacitor plugins not found after `capacitor.config.json` edit**: Run `capacitor sync android` to regenerate `capacitor.build.gradle` and `capacitor.settings.gradle`.
 - **"google-services.json not found" warning**: Normal if Firebase not enabled; plugin only applied if file exists and has content.
@@ -234,7 +234,7 @@ cd android
 - **Does it need OS access?** (camera, files, notifications, sensors)
   → Check https://capacitorjs.com/docs/plugins for existing plugin
   → If exists: `npm install @capacitor/X && npx capacitor sync android`
-  → If absent: Build custom plugin (or use Cordova bridge if available)
+  → If absent: a small app-local plugin, as `DownloadsPlugin.java` does
 
 - **Is it Android-specific?** (deep OS integration)
   → Contribute to Capacitor upstream or community plugin
@@ -281,7 +281,7 @@ Test structure exists (`app/src/test/`, `app/src/androidTest/`) but currently em
 | `gradle.properties` | JVM memory, parallel build flags | ✅ Yes |
 | `AndroidManifest.xml` | Permissions, activities, deep links | ✅ Yes (cautiously) |
 | `res/values/styles.xml` | App theme, StatusBar colors | ✅ Yes |
-| `MainActivity.java` | Entry point, splash screen | ❌ Minimal only |
+| `MainActivity.java` | Entry point, splash screen, own plugins | Small changes only |
 | `capacitor.config.json` | Web layer config (web/ dir in root) | ✅ Yes (then sync) |
 
 ## References

@@ -1169,7 +1169,7 @@ export default function LibraryItemDetail() {
                     onFocus={(e) => e.target.select()}
                     className="flex-1 min-w-[240px] px-3 py-2 rounded-lg border border-emerald-300 bg-white text-emerald-900 text-xs font-mono"
                   />
-                  <button onClick={() => copyShareUrl(s.url)} className="px-3 py-2 rounded-lg text-xs font-black text-white bg-emerald-600 hover:bg-emerald-700">
+                  <button onClick={() => copyShareUrl(s.url)} className="max-sm:min-h-[44px] px-3 py-2 rounded-lg text-xs font-black text-white bg-emerald-600 hover:bg-emerald-700">
                     Copy
                   </button>
                   {/* WhatsApp is how Zambian teachers actually pass documents
@@ -1178,14 +1178,14 @@ export default function LibraryItemDetail() {
                     href={`https://wa.me/?text=${encodeURIComponent(`${titleForGeneration(item)} — ${s.url}`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-black text-white bg-green-600 hover:bg-green-700"
+                    className="max-sm:min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-black text-white bg-green-600 hover:bg-green-700"
                   >
                     <span aria-hidden="true">💬</span> WhatsApp
                   </a>
                   <button
                     onClick={() => onRevokeShare(s.token)}
                     disabled={revokingToken === s.token}
-                    className="px-3 py-2 rounded-lg text-xs font-black text-rose-700 border-2 border-rose-200 bg-white hover:bg-rose-50 disabled:opacity-50"
+                    className="max-sm:min-h-[44px] px-3 py-2 rounded-lg text-xs font-black text-rose-700 border-2 border-rose-200 bg-white hover:bg-rose-50 disabled:opacity-50"
                   >
                     {revokingToken === s.token ? 'Revoking…' : 'Revoke'}
                   </button>
@@ -1632,7 +1632,7 @@ function formatIsoDate(iso) {
 function DocEditBar({ saving, onSave, onCancel, children }) {
   return (
     <div>
-      <div className="flex items-center justify-between gap-2 mb-4 flex-wrap sticky top-0 z-10 py-2" style={{ background: 'var(--surface, #fff)' }}>
+      <div className="flex items-center justify-between gap-2 mb-4 flex-wrap sticky top-[env(safe-area-inset-top,0px)] z-10 py-2" style={{ background: 'var(--surface, #fff)' }}>
         <p className="text-sm font-bold" style={{ color: 'var(--zt-text)' }}>
           ✏️ Editing — you're in control. Changes save to your library and future exports.
         </p>

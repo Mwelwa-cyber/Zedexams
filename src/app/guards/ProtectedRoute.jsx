@@ -6,6 +6,7 @@ import FullScreenLoader from '../../shared/components/FullScreenLoader'
 import SessionRestorationLoader from './SessionRestorationLoader'
 import MissingProfileRecovery from './MissingProfileRecovery'
 import VerifyEmailBanner from '../../components/ui/VerifyEmailBanner'
+import { signInPage } from '../../shared/utils/signedOutPage'
 
 const ROLE_LEVEL = { superAdmin: 4, admin: 3, teacher: 2, learner: 1, student: 1 }
 
@@ -34,7 +35,7 @@ export default function ProtectedRoute({ children, requiredRole }) {
   // up. Carry the requested URL so Login can send the user back to the page
   // they were on instead of the generic role landing page.
   if (!currentUser) {
-    return <Navigate to="/login" replace state={{ from: location }} />
+    return <Navigate to={signInPage()} replace state={{ from: location }} />
   }
   // Unverified email/password account. Backend (Firestore/Storage rules +
   // Cloud Functions) enforces the same token claim, so this redirect is UX,

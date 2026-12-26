@@ -8,7 +8,7 @@ import { formatCssVariableString, lessonPlanPrintCss } from '../../../utils/less
 import { useLessonPlanDocumentCss } from '../hooks/useLessonPlanDocumentCss'
 import { useStudioLessonCss } from '../hooks/useStudioLessonCss'
 import { resolveLessonFormat } from '../../../utils/lessonPlanFormat'
-import { isNativePlatform } from '../../../utils/runtime'
+import { printHtml, printSavesPdf } from '../../../utils/printDocument'
 import { cleanSubjectName } from '../../../shared/utils/subjectName'
 
 /**
@@ -18,7 +18,7 @@ import { cleanSubjectName } from '../../../shared/utils/subjectName'
  * (#view-plans > .doc-wrap > .doc), so the printed page / saved PDF matches the
  * on-screen preview exactly, and the lesson.css @media print rules (A4 size,
  * margins, chrome hidden) take effect. It carries no script: the window inherits
- * the site's content policy, which refuses inline ones (see printWhenLoaded).
+ * the site's content policy, which refuses inline ones (see printDocument.js).
  */
 function buildPrintableDocument(planHtml, format, name) {
   const fmt = resolveLessonFormat(format)
@@ -44,18 +44,6 @@ ${lessonPlanPrintCss(fmt, { includePageRule: true })}
 
 function escapeText(value) {
   return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
-/** Open the print dialog of a window we wrote, once its pictures have loaded. */
-function printWhenLoaded(win) {
-  const go = () => setTimeout(() => {
-    try { win.focus(); win.print() } catch { /* window closed */ }
-  }, 350)
-  if (win.document.readyState === 'loading' || win.document.readyState === 'interactive') {
-    win.addEventListener('load', go, { once: true })
-  } else {
-    go()
-  }
 }
 
 /** Saving, saved, waiting for the internet, or not saved: always one of them, in words. */
@@ -114,6 +102,8 @@ function SaveControl({ status, dirty, hasSavedCopy, error, onSave, onSaveCopy, o
  *   generatedPlan      — string | null  HTML string from the Cloud Function
  *   generationStatus   — 'idle' | 'loading' | 'done' | 'error'
  *   generationError    — string | null  shown in the error state
+ *   planMayBeReady     — the internet dropped while the plan was being written
+ *   onRetry            — sends the same request again; no button without it
  *
  * Note: lessonDetails and topicData are reserved for the lesson kit bar
  * (Task 13 — StudioShell) and are not consumed here yet.
@@ -122,6 +112,8 @@ export function StudioCanvas({
   generatedPlan,
   generationStatus,
   generationError,
+  planMayBeReady = false,
+  onRetry,
   onStop,
   onExportWord,
   // Called before Print / Save as PDF; returning false stops it (the
@@ -242,27 +234,12 @@ export function StudioCanvas({
     if (typeof onViewModeChange === 'function') onViewModeChange(mode)
   }
 
-  // The Android app has no print window: its WebView ignores window.print() and
-  // hands window.open() to nothing. There the same document is saved as a PDF
-  // file instead, which the phone can open, print or send.
-  const savesPdf = isNativePlatform()
+  // The Android app cannot print; there the same document is saved as a PDF
+  // file (printDocument.js), which the phone can open, print or send.
+  const savesPdf = printSavesPdf()
   const [pdfStatus, setPdfStatus] = useState('idle') // idle | saving | error
-  async function savePdf() {
-    if (pdfStatus === 'saving') return
-    setPdfStatus('saving')
-    try {
-      const { downloadHtmlAsPdf } = await import('../../../utils/htmlToPdf')
-      const saved = await downloadHtmlAsPdf(
-        buildPrintableDocument(generatedPlan, fmt, documentName),
-        `${documentName}.pdf`,
-      )
-      setPdfStatus(saved ? 'idle' : 'error')
-    } catch {
-      setPdfStatus('error')
-    }
-  }
 
-  function handlePrint() {
+  async function handlePrint() {
     // Print/Save-as-PDF must show ONLY the lesson plan, never the studio chrome.
     // A bare window.print() on this React studio printed the whole app, because
     // the print-isolation CSS in lesson.css is scoped to the OLD vanilla studio
@@ -274,13 +251,18 @@ export function StudioCanvas({
     // HTML and is kept in sync with edits, so this works in edit mode too.
     if (!generatedPlan) return
     if (typeof onBeforePrint === 'function' && onBeforePrint() === false) return
-    if (savesPdf) {
-      savePdf()
-      return
-    }
-    const printable = buildPrintableDocument(generatedPlan, fmt, documentName)
-    const win = window.open('', '_blank', 'width=900,height=1100')
-    if (!win) {
+    if (pdfStatus === 'saving') return
+    if (savesPdf) setPdfStatus('saving')
+    try {
+      await printHtml(buildPrintableDocument(generatedPlan, fmt, documentName), {
+        filename: `${documentName}.pdf`, delay: 350,
+      })
+      setPdfStatus('idle')
+    } catch {
+      if (savesPdf) {
+        setPdfStatus('error')
+        return
+      }
       // Pop-up blocked — fall back to the (chrome-isolated where possible) inline
       // print so the teacher still gets a dialog rather than nothing.
       if (isEditing) {
@@ -289,12 +271,7 @@ export function StudioCanvas({
       } else {
         window.print()
       }
-      return
     }
-    win.document.open()
-    win.document.write(printable)
-    win.document.close()
-    printWhenLoaded(win)
   }
 
   // A short "Subject • Grade · Topic" title for the document toolbar.
@@ -321,7 +298,7 @@ export function StudioCanvas({
     <div className="flex-1 min-w-0 flex flex-col md:overflow-hidden min-h-[60vh] md:min-h-0">
 
       {/* ── Topbar ────────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b border-[#e5ddd0] bg-[#F5EFE1]">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-2 max-sm:[&_button]:min-h-[44px] border-b border-[#e5ddd0] bg-[#F5EFE1]">
         {isDone && (
           <>
             {/* Preview / Edit segmented toggle */}
@@ -624,13 +601,24 @@ export function StudioCanvas({
                 <line x1="12" y1="16" x2="12.01" y2="16" />
               </svg>
             </div>
-            <p className="text-[15px] font-semibold text-[#3d3530] mb-1">
-              Something went wrong. Please try again.
+            <p role="alert" className="text-[15px] font-semibold text-[#3d3530] mb-1">
+              {planMayBeReady ? 'Your plan may be ready' : 'Something went wrong. Please try again.'}
             </p>
-            {generationError && (
-              <p className="text-[12px] text-[#9e8e7e] mt-1">
-                {generationError}
+            {(planMayBeReady || generationError) && (
+              <p className="text-[13px] text-[#6b6452] mt-1">
+                {planMayBeReady
+                  ? 'The internet stopped while we were waiting for it. Checking again does not use up another plan. It may also be in My Library.'
+                  : generationError}
               </p>
+            )}
+            {typeof onRetry === 'function' && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="lps-lift mt-5 min-h-[48px] rounded-xl px-6 text-[14px] font-bold text-white lps-brand-gradient lps-soft-shadow"
+              >
+                {planMayBeReady ? 'Check now' : 'Try again'}
+              </button>
             )}
           </div>
         )}

@@ -15,24 +15,30 @@ function test(name, fn) {
 
 console.log('\nnote image core')
 
-test('bundledNotePath accepts the bundled path and the full site address', () => {
-  assert.equal(bundledNotePath('/notes/a.jpg', ORIGIN), '/notes/a.jpg')
-  assert.equal(bundledNotePath('https://zedexams.com/notes/a.jpg', ORIGIN), '/notes/a.jpg')
-  assert.equal(bundledNotePath('https://www.zedexams.com/notes/a.jpg', ORIGIN), '/notes/a.jpg')
+test('bundledNotePath gives the small copy for the bundled path and the full site address', () => {
+  assert.equal(bundledNotePath('/notes/a.jpg', ORIGIN), '/notes/a.webp')
+  assert.equal(bundledNotePath('https://zedexams.com/notes/a.png', ORIGIN), '/notes/a.webp')
+  assert.equal(bundledNotePath('https://www.zedexams.com/notes/a.jpg', ORIGIN), '/notes/a.webp')
+  assert.equal(bundledNotePath('https://zedexams.com/notes/a.gif', ORIGIN), '/notes/a.gif')
+  assert.equal(bundledNotePath('https://zedexams.com/notes/audio/a/v1.mp3', ORIGIN), '/notes/audio/a/v1.mp3')
   assert.equal(bundledNotePath('https://firebasestorage.googleapis.com/v0/b/x/o/notes%2Fa.jpg', ORIGIN), null)
   assert.equal(bundledNotePath('https://evil.example/notes/a.jpg', ORIGIN), null)
   assert.equal(bundledNotePath('/images/a.jpg', ORIGIN), null)
   assert.equal(bundledNotePath(undefined, ORIGIN), null)
 })
 
-test('website loads its own copy with no fallback', () => {
-  assert.deepEqual(noteImageSources('/notes/a.jpg', { native: false, origin: ORIGIN }), { src: '/notes/a.jpg', fallback: null })
-  assert.deepEqual(noteImageSources('https://zedexams.com/notes/a.jpg', { native: false, origin: ORIGIN }), { src: '/notes/a.jpg', fallback: null })
+test('website loads the small copy, then the picture as written', () => {
+  assert.deepEqual(noteImageSources('/notes/a.jpg', { native: false, origin: ORIGIN }), { src: '/notes/a.webp', fallback: '/notes/a.jpg' })
+  assert.deepEqual(noteImageSources('https://zedexams.com/notes/a.jpg', { native: false, origin: ORIGIN }), { src: '/notes/a.webp', fallback: '/notes/a.jpg' })
+})
+
+test('a moving picture has no small copy, so nothing to fall back to on the website', () => {
+  assert.deepEqual(noteImageSources('/notes/a.gif', { native: false, origin: ORIGIN }), { src: '/notes/a.gif', fallback: null })
 })
 
 test('app tries the bundled copy, then the live site', () => {
-  assert.deepEqual(noteImageSources('/notes/a.jpg', { native: true, origin: ORIGIN }), { src: '/notes/a.jpg', fallback: 'https://zedexams.com/notes/a.jpg' })
-  assert.deepEqual(noteImageSources('https://www.zedexams.com/notes/a.jpg', { native: true, origin: ORIGIN }), { src: '/notes/a.jpg', fallback: 'https://zedexams.com/notes/a.jpg' })
+  assert.deepEqual(noteImageSources('/notes/a.jpg', { native: true, origin: ORIGIN }), { src: '/notes/a.webp', fallback: 'https://zedexams.com/notes/a.webp' })
+  assert.deepEqual(noteImageSources('https://www.zedexams.com/notes/a.jpg', { native: true, origin: ORIGIN }), { src: '/notes/a.webp', fallback: 'https://zedexams.com/notes/a.webp' })
 })
 
 test('other pictures pass through untouched', () => {

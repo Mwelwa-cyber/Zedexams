@@ -22,7 +22,7 @@
  * One view-model hook still feeds every card; sections own their
  * empty/loading states.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerHeader from '../components/LearnerHeader'
 import { ErrorState } from '../components/LearnerPrimitives'
@@ -40,6 +40,7 @@ import ZStudyGreeting from '../sections/ZStudyGreeting'
 import { TodayPlanCard, StudyTools } from '../sections/ZStudySections'
 import { buildTodayPlan, planNote, planProgress, overallPercent } from '../lib/zStudyHomeCore'
 import { capture } from '../../../utils/analytics'
+import { isNativePlatform } from '../../../utils/runtime'
 import { useAuth } from '../../../contexts/AuthContext'
 import { getGradeSubjects } from '../../../config/curriculum'
 import useTimetableToday from '../hooks/useTimetableToday'
@@ -48,6 +49,9 @@ import { ZedphonicsCard } from '../../zedphonics'
 import useStudyWidgetSync from '../hooks/useStudyWidgetSync'
 import useQuizWidgetKey from '../hooks/useQuizWidgetKey'
 import '../zStudyHome.css'
+
+// The Android app only: asks once, after two days of study, about reminders.
+const AskAlertsSheet = lazy(() => import('../components/AskAlertsSheet'))
 
 export default function LearnerHomePage() {
   // Home opens from the copy on this phone while the network is still answering.
@@ -104,6 +108,7 @@ export default function LearnerHomePage() {
   // The "Question of the day" widget's key, once the learner has placed it.
   useQuizWidgetKey(currentUser?.uid || null)
   useStudyWidgetSync({
+    uid: currentUser?.uid || null,
     ready: !loading && !error && Boolean(data) && data.streak != null && !saved,
     streak: data?.streak ?? 0,
     weekDays: data?.studyDaysThisWeek ?? 0,
@@ -168,6 +173,16 @@ export default function LearnerHomePage() {
           {/* Once, for a new account: one button to Today's Quiz. */}
           <WelcomeFirstWin />
         </>
+      )}
+      {isNativePlatform() && currentUser?.uid && (
+        <Suspense fallback={null}>
+          <AskAlertsSheet
+            key={currentUser.uid}
+            studiedTwoDays={Boolean(data?.studiedTwoDays)}
+            fresh={!loading && !error && Boolean(data) && !saved}
+            streakNote={Boolean(data?.streakAtRisk)}
+          />
+        </Suspense>
       )}
     </div>
   )

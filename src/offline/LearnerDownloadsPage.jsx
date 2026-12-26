@@ -7,31 +7,60 @@
  * Exams / Results list) in plain slate Tailwind. Teachers keep
  * OfflineLibraryPage inside the teacher shell; nothing about that arm changes.
  *
- * Same data and the same four actions as OfflineLibraryPage +
- * StorageSettingsPanel (offlineStore, contentCache, storageStatsCore), so the
- * two views cannot disagree about what is on the device. One thing is new: a
- * saved item shows its own title, read from the saved copy, where the old
- * page printed the raw document id.
+ * It lists everything a learner has saved, from the three places it is kept:
+ * notes (offlineStore), past papers (features/papers) and the Listen
+ * recordings (features/notes). A note or a paper opens from its row, and each
+ * shows its own title, never the raw document id.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import '../shared/styles/learnerTheme.css'
 import './learnerDownloads.css'
 import SeoHelmet from '../shared/components/SeoHelmet'
 import LearnerPageTop from '../shared/components/LearnerPageTop'
 import LearnerLoading from '../shared/components/LearnerLoading'
 import Icon from '../shared/components/Icon'
+import ConfirmDialog from '../shared/components/ConfirmDialog'
 import { Download, Trash2 } from '../shared/components/icons'
 import { useBackTo } from '../shared/hooks/useGoBack.js'
-import { useOffline } from './OfflineContext.jsx'
-import { listEntries, getContent, getMeta, clearUnpinned, clearPinned } from './offlineStore.js'
-import { unpin, runMaintenance } from './contentCache.js'
-import { summarizeStorage, formatBytes, formatRelativeTime } from './storageStatsCore.js'
+import { listSavedPapers, removePaperOffline } from '../features/papers'
+import { forgetReading, listSavedReadings } from '../features/notes'
+import { getCachedPublishedPapers } from '../utils/pastPapers'
+import { listEntries, getContent, clearUnpinned, clearPinned } from './offlineStore.js'
+import { unpin } from './contentCache.js'
+import { summarizeStorage, formatBytes } from './storageStatsCore.js'
 
 const KIND = {
   quiz: 'Quiz', test: 'Test', exam: 'Exam', 'exam-paper': 'Exam paper',
   lesson: 'Lesson', 'lesson-notes': 'Lesson notes', note: 'Note',
   worksheet: 'Worksheet', flashcards: 'Flashcards', 'past-paper': 'Past paper',
-  curriculum: 'Curriculum', image: 'Picture', diagram: 'Diagram',
+  curriculum: 'Curriculum', image: 'Picture', diagram: 'Diagram', reading: 'Recording',
+}
+
+/** Papers and recordings, in the shape the saved notes come in. */
+async function otherDownloads() {
+  const [papers, readings] = await Promise.all([listSavedPapers(), listSavedReadings()])
+  const known = papers.some((p) => !p.title) ? getCachedPublishedPapers() || [] : []
+  return [
+    ...papers.map((p) => ({
+      key: `past-paper:${p.id}`,
+      type: 'past-paper',
+      id: p.id,
+      size: p.size,
+      title: p.title || known.find((k) => k.id === p.id)?.title || 'Past paper',
+      to: `/papers/${p.id}`,
+      pinned: true,
+      remove: () => removePaperOffline(p.id),
+    })),
+    ...readings.map((r) => ({
+      key: `reading:${r.audioPath}`,
+      type: 'reading',
+      size: r.size,
+      title: r.title ? `${r.title} (Listen)` : 'Note recording',
+      pinned: true,
+      remove: () => forgetReading(r),
+    })),
+  ]
 }
 
 /** A readable name for a saved item, from its saved copy; never the raw id. */
@@ -52,72 +81,73 @@ export function storageBarParts(summary) {
   return { down: Math.max(0, Math.min(100, down)), cache }
 }
 
+const DID_NOT_WORK = 'That did not work. Try again.'
+
 export default function LearnerDownloadsPage() {
   const back = useBackTo('/settings')
-  const { refresh, pending, online } = useOffline()
   const [summary, setSummary] = useState(() => summarizeStorage([]))
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [askAll, setAskAll] = useState(false)
   // What the last button did, in words: { ok, text } or null.
   const [said, setSaid] = useState(null)
 
   const load = useCallback(async () => {
-    const [entries, lastSyncAt] = await Promise.all([listEntries(), getMeta('lastSyncAt')])
-    const now = summarizeStorage(entries, { lastSyncAt })
+    const [entries, others] = await Promise.all([listEntries(), otherDownloads()])
+    const now = summarizeStorage([...entries, ...others])
     setSummary(now)
     const pinned = entries.filter((e) => e.pinned)
     const named = await Promise.all(pinned.map(async (e) => {
       let payload = null
       try { payload = (await getContent(e.type, e.id))?.payload ?? null } catch { /* the title is a nicety */ }
-      return { ...e, title: savedItemTitle(payload, e.type) }
+      return {
+        ...e,
+        title: savedItemTitle(payload, e.type),
+        to: e.type === 'note' ? `/notes/${e.id}` : null,
+        remove: () => unpin(e.type, e.id),
+      }
     }))
-    setItems(named)
+    const all = [...named, ...others]
+    setItems(all)
     setLoading(false)
-    return { ...now, lastSyncAt, items: named }
+    return { ...now, items: all }
   }, [])
 
   useEffect(() => { load() }, [load])
 
-  const pendingRef = useRef(pending)
-  useEffect(() => { pendingRef.current = pending }, [pending])
-
   // The store's own functions never throw, so the words come from what is on
   // the device afterwards: `words(after)` returns them, or null if it failed.
-  const withBusy = useCallback(async (fn, words, failed = 'That did not work. Try again.') => {
+  const withBusy = useCallback(async (fn, words) => {
     setBusy(true)
     setSaid(null)
     try {
       await fn().catch(() => {})
       const text = words(await load())
-      setSaid(text ? { ok: true, text } : { ok: false, text: failed })
+      setSaid(text ? { ok: true, text } : { ok: false, text: DID_NOT_WORK })
     } catch {
-      setSaid({ ok: false, text: failed })
+      setSaid({ ok: false, text: DID_NOT_WORK })
     } finally {
       setBusy(false)
     }
   }, [load])
 
   const remove = (e) => withBusy(
-    () => unpin(e.type, e.id),
+    e.remove,
     (after) => (after.items.some((x) => x.key === e.key) ? null : `Removed ${e.title}.`),
   )
   const clearCache = () => withBusy(clearUnpinned, (after) => {
     const freed = (summary.cacheBytes || 0) - (after.cacheBytes || 0)
     return freed > 0 ? `Cleared ${formatBytes(freed)}.` : null
   })
-  const removeAll = () => withBusy(clearPinned, (after) => (after.items.length ? null : 'All downloads removed.'))
-  const syncNow = () => {
-    const startedAt = Date.now()
+  const removeAll = () => {
+    setAskAll(false)
     return withBusy(
-      async () => { await runMaintenance(); await refresh() },
-      (after) => (after.lastSyncAt >= startedAt && !pendingRef.current ? 'Everything is synced.' : null),
-      'Not everything is synced yet. Check your internet and try again.',
+      () => Promise.all([clearPinned(), ...items.filter((e) => e.type === 'past-paper' || e.type === 'reading').map((e) => e.remove())]),
+      (after) => (after.items.length ? null : 'All downloads removed.'),
     )
   }
-
   const bar = storageBarParts(summary)
-  const syncLine = online ? (pending ? `${pending} waiting to sync` : 'Up to date') : 'Offline'
 
   return (
     <>
@@ -142,8 +172,6 @@ export default function LearnerDownloadsPage() {
           <dl className="zs-dl-facts">
             <div className="zs-dl-fact"><dt>Downloads</dt><dd>{formatBytes(summary.downloadedBytes)}</dd></div>
             <div className="zs-dl-fact"><dt>Saved while reading</dt><dd>{formatBytes(summary.cacheBytes)}</dd></div>
-            <div className="zs-dl-fact"><dt>Last synced</dt><dd>{formatRelativeTime(summary.lastSyncAt)}</dd></div>
-            <div className="zs-dl-fact"><dt>Sync</dt><dd>{syncLine}</dd></div>
           </dl>
         </section>
 
@@ -152,14 +180,16 @@ export default function LearnerDownloadsPage() {
           {loading ? (
             <LearnerLoading shape="list" label="Looking on this device…" />
           ) : items.length === 0 ? (
-            <p className="zs-dl-empty">Nothing downloaded yet. Tap Save for offline on a note to keep it here.</p>
+            <p className="zs-dl-empty">Nothing downloaded yet. Tap Save on a note or a past paper to keep it here.</p>
           ) : (
             <ul className="zs-dl-list">
               {items.map((e) => (
                 <li key={e.key} className="zs-dl-item">
                   <span className="zs-dl-ic" aria-hidden="true"><Icon as={Download} size="sm" strokeWidth={2.2} /></span>
                   <div className="zs-dl-main">
-                    <p className="zs-dl-name">{e.title}</p>
+                    {e.to
+                      ? <Link to={e.to} className="zs-dl-name zs-dl-open">{e.title}</Link>
+                      : <p className="zs-dl-name">{e.title}</p>}
                     <p className="zs-dl-meta">{KIND[e.type] || 'Saved item'} · {formatBytes(e.size)}</p>
                   </div>
                   <button
@@ -178,16 +208,23 @@ export default function LearnerDownloadsPage() {
         </section>
 
         <div className="zs-dl-actions">
-          <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={syncNow} disabled={busy || !online}>
-            Sync now
-          </button>
           <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={clearCache} disabled={busy || !summary.cacheBytes}>
             Clear files saved while reading
           </button>
-          <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={removeAll} disabled={busy || items.length === 0}>
+          <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={() => setAskAll(true)} disabled={busy || items.length === 0}>
             Remove all downloads
           </button>
         </div>
+        <ConfirmDialog
+          open={askAll}
+          title="Remove all downloads?"
+          message="You will need the internet to save them again."
+          confirmLabel="Remove all"
+          cancelLabel="Keep them"
+          emphasis="cancel"
+          onConfirm={removeAll}
+          onCancel={() => setAskAll(false)}
+        />
         <p className={`zs-dl-said${said && !said.ok ? ' is-bad' : ''}`} role="status">{said?.text}</p>
 
         <p className="zs-dl-note">

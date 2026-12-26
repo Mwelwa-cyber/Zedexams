@@ -185,7 +185,10 @@ export function opensOn(reminder, pathname) {
   return String(pathname || '').replace(/\/+$/, '') === TEACHER_HOME
 }
 
-/** The words on the card, from the mock-up the owner approved. */
+/**
+ * The words on the card, from the mock-up the owner approved. No `secondary`
+ * means there is nothing to buy yet: the main button only closes it.
+ */
 export function planEndingCopy(reminder, { native = false } = {}) {
   if (!reminder) return null
   const { step, daysLeft, ended, expiry, planWord, audience, planName, priceZMW, trial } = reminder
@@ -235,6 +238,20 @@ export function planEndingCopy(reminder, { native = false } = {}) {
       : `Your ${planWord} plan ends in ${daysLeft} days`
 
   const dateLine = ended ? `Ended ${day} at ${time}` : `Ends ${day} at ${time}`
+
+  // Google Play cannot add days to a running plan: a second one is charged on
+  // top. So the app only says when it ends, and sells the next one after that.
+  if (native && !ended) {
+    return {
+      heading,
+      dateLine,
+      body: `You can get a new plan here after that. ${audience === 'teacher' ? 'Your saved work is' : 'Your results are'} safe.`,
+      planName: null,
+      price: null,
+      primary: 'OK',
+      secondary: null,
+    }
+  }
 
   const body = audience === 'teacher'
     ? 'Renew now to keep making schemes of work, lesson plans and tests.'

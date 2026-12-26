@@ -245,6 +245,15 @@ describe('StudioCanvas — error state', () => {
     expect(screen.getByText('Network timeout')).toBeInTheDocument()
   })
 
+  it('says a plan may be ready after a lost connection, and checks on a tap', () => {
+    const onRetry = vi.fn()
+    renderCanvas({ generationStatus: 'error', generationError: 'internal', planMayBeReady: true, onRetry })
+    expect(screen.getByRole('alert')).toHaveTextContent('Your plan may be ready')
+    expect(screen.queryByText('internal')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Check now' }))
+    expect(onRetry).toHaveBeenCalled()
+  })
+
   it('does NOT show the specific error text when generationError is null', () => {
     renderCanvas({ generationStatus: 'error', generationError: null })
     expect(screen.queryByText('Network timeout')).not.toBeInTheDocument()
@@ -347,7 +356,7 @@ describe('StudioCanvas — Print button', () => {
     })
 
     it('points to the Word file when the PDF fails', async () => {
-      mockSavePdf.mockResolvedValue(false)
+      mockSavePdf.mockRejectedValue(new Error('Could not create the PDF. Please try again.'))
       renderCanvas({ generationStatus: 'done', generatedPlan: '<p>plan</p>' })
       fireEvent.click(screen.getByRole('button', { name: /save pdf/i }))
       expect(await screen.findByRole('alert')).toHaveTextContent(/export word/i)

@@ -12,6 +12,7 @@
  * HTML string. Every value is escaped, because learner names and topics are
  * typed by teachers.
  */
+import { printHtml, printSavesPdf } from '../../../utils/printDocument.js'
 
 const PASS_NOTE = 'Pass is 50% and above. A question counts as failed when a learner scored less than half its marks.'
 
@@ -169,18 +170,16 @@ ${absent}
 }
 
 /**
- * Open the report in its own window and print it, so only the report reaches
- * the printer. Returns false when the browser blocked the window.
+ * Print the report on its own, so only the report reaches the printer. In the
+ * Android app it is saved as `filename` instead; await it. Throws when the
+ * browser blocked the window.
  */
-export function printResultsAnalysis(analysis, meta) {
-  if (typeof window === 'undefined') return false
-  const win = window.open('', '_blank', 'width=900,height=1100')
-  if (!win) return false
-  win.document.open()
-  win.document.write(buildResultsAnalysisPrintHtml(analysis, meta))
-  win.document.close()
-  // Printed from here, not by a script in the report: the new window inherits
-  // the site's content policy, which refuses inline scripts.
-  setTimeout(() => { try { win.focus(); win.print() } catch { /* window closed */ } }, 400)
-  return true
+export function printResultsAnalysis(analysis, meta, { filename = 'results-analysis.pdf' } = {}) {
+  const html = buildResultsAnalysisPrintHtml(analysis, meta)
+  return printHtml(
+    // In the file the last line sits at the foot of the page: in the text it
+    // took a second page to itself.
+    printSavesPdf() ? html.replace(/<footer>.*?<\/footer>/, '') : html,
+    { filename, delay: 400, pdf: { pageRule: true, footer: { center: 'Made with ZedExams' } } },
+  )
 }

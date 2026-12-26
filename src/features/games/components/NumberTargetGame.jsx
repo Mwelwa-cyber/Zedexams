@@ -45,6 +45,7 @@ import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { gameStudyLink } from '../lib/gameStudyLinks'
 import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
@@ -416,6 +417,9 @@ export default function NumberTargetGame({ game }) {
   const { currentUser } = useAuth()
   const uid = currentUser?.uid || null
   const [screen, setScreen] = useState('path')
+  // The phone's Back goes to the path too, as each screen's own way out does.
+  // A round with something to lose asks first (its own handler is newer).
+  useBackHandler(screen !== 'path', () => setScreen('path'))
   const [progress, setProgress] = useState(() => loadProgress(game?.id, uid, PEEK))
   // Auth can settle after the game mounts, and a learner can sign in or out
   // on a shared device: the path on screen is always the signed-in learner's.

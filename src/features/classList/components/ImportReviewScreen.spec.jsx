@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ImportReviewScreen from './ImportReviewScreen'
+import { handleBackPress } from '../../../shared/utils/backHandlerCore'
 import { savesForReview } from '../lib/importReviewGroups'
 
 const row = (over = {}) => ({ fullName: 'Alex Lobela', admissionNumber: 'ADM-1', gender: 'M', confidence: 1, ...over })
@@ -91,5 +92,16 @@ describe('ImportReviewScreen', () => {
     show({ proposed: [row({ importWarnings: ['Admission date "soon" could not be read'] })] })
     expect(screen.getByText('Admission date "soon" could not be read')).toBeInTheDocument()
     expect(screen.getByText(/could not be read for 1 learner\./)).toBeInTheDocument()
+  })
+
+  it("the phone's Back asks before the list is lost, and staying keeps it", async () => {
+    const onCancel = vi.fn()
+    show({ proposed: [row()], onCancel })
+    act(() => { expect(handleBackPress()).toBe(true) })
+    await userEvent.click(await screen.findByRole('button', { name: 'Keep checking' }))
+    expect(onCancel).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Leave' }))
+    expect(onCancel).toHaveBeenCalled()
   })
 })

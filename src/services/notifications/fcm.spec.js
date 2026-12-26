@@ -22,7 +22,7 @@ vi.mock('../../utils/runtime', () => ({ isNativePlatform: () => false }))
 vi.mock('../../utils/analytics', () => ({ capture: (...args) => h.captureMock(...args) }))
 vi.mock('./nativePush', () => ({
   isNativePushSupported: () => false,
-  nativePushPermissionSync: () => 'unsupported',
+  nativePushPermission: async () => 'unsupported',
   requestNativePushPermission: vi.fn(),
   refreshNativeTokenIfGranted: vi.fn(),
   clearNativePushUser: vi.fn(),

@@ -13,18 +13,24 @@
  * teacher's recent ones, or a new one started with this question in it.
  */
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import QuestionBankBrowser from './QuestionBankBrowser'
+import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
 
 function PaperChooser({ target, papers, onPick, onStartNew, onCancel }) {
+  const panelRef = useRef(null)
+  useStudioDialog(panelRef, { open: Boolean(target), onEscape: onCancel })
   if (!target) return null
   const recent = (papers || []).slice(0, 8)
   return (
     <div className="fixed inset-0 z-[70] bg-black/40 flex items-end sm:items-center justify-center sm:p-4">
       <div
-        className="theme-card bg-white w-full sm:max-w-md max-h-[85vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-5 space-y-3"
+        className="sheet-safe theme-card bg-white w-full sm:max-w-md max-h-[85vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-5 space-y-3"
+        ref={panelRef}
         role="dialog"
+        aria-modal="true"
         aria-label="Choose a paper"
+        tabIndex={-1}
       >
         <div className="flex items-start justify-between gap-3">
           <h2 className="text-lg font-black text-gray-800 m-0">Insert into…</h2>

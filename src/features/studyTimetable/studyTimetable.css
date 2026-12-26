@@ -154,6 +154,7 @@
 .lhx .zs-tt-actions .lhx-btn { flex: 1 1 auto; }
 
 .lhx .zs-tt-ask { margin-top: 14px; padding: 12px; border-radius: 14px; background: var(--zs-grey-wash); }
+.lhx .zs-tt-day > .zs-tt-ask { margin-bottom: 14px; }
 .lhx .zs-tt-ask-q { margin: 0; font-size: 14px; font-weight: 800; color: var(--lhx-ink); }
 .lhx .zs-tt-ask .zs-tt-actions { margin-top: 10px; }
 

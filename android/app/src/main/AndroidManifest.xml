@@ -31,6 +31,75 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Links to zedexams.com open here (src/app/SiteLinkListener.jsx).
+                 The phone checks https://zedexams.com/.well-known/assetlinks.json,
+                 which Firebase Hosting makes by itself, when the app is installed.
+                 Only the pages named here: an old Android cannot leave a page out,
+                 so everything else stays in the browser. That is on purpose for
+                 signing in, email links (/auth, /__/auth), /api, guardian pages
+                 (/consent, /guardian-unlock, /for-guardians, /parent, /family) and
+                 every page that sells or pays. path = that page only; pathPrefix =
+                 every address that starts so (watch for neighbours: /timetables/ and
+                 /teachers are not the app's). "" is zedexams.com with nothing after it.
+                 One host only: Android 11 and older open no link at all when one
+                 named host fails the check. Held by test:app-links. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="zedexams.com" />
+                <data android:path="" />
+                <data android:path="/" />
+                <data android:path="/dashboard" />
+                <data android:path="/my-papers" />
+                <data android:path="/take-quiz" />
+                <data android:path="/exams" />
+                <data android:path="/timetable" />
+                <data android:path="/timetable/pdf" />
+                <data android:path="/school-calendar" />
+                <data android:path="/progress" />
+                <data android:path="/study-plan" />
+                <data android:path="/study-timetable" />
+                <data android:path="/study-topic" />
+                <data android:path="/focus" />
+                <data android:path="/notifications" />
+                <data android:path="/zedphonics" />
+                <data android:path="/zedphonics/alphabet" />
+                <data android:path="/teacher" />
+                <data android:path="/teacher/register" />
+                <data android:pathPrefix="/papers" />
+                <data android:pathPrefix="/topics" />
+                <data android:pathPrefix="/notes" />
+                <data android:pathPrefix="/quiz" />
+                <data android:pathPrefix="/results/" />
+                <data android:pathPrefix="/exam-results/" />
+                <data android:pathPrefix="/daily" />
+                <data android:pathPrefix="/games" />
+                <data android:pathPrefix="/subjects/" />
+                <data android:pathPrefix="/lessons" />
+                <data android:pathPrefix="/share/" />
+                <data android:pathPrefix="/teacher/library" />
+                <data android:pathPrefix="/teacher/drafts" />
+                <data android:pathPrefix="/teacher/templates" />
+                <data android:pathPrefix="/teacher/assessment-papers" />
+                <data android:pathPrefix="/teacher/test-papers" />
+                <data android:pathPrefix="/teacher/exam-papers" />
+                <data android:pathPrefix="/teacher/assessments" />
+                <data android:pathPrefix="/teacher/question-bank" />
+                <data android:pathPrefix="/teacher/lesson-plans" />
+                <data android:pathPrefix="/teacher/lessons" />
+                <data android:pathPrefix="/teacher/generate/" />
+                <data android:pathPrefix="/teacher/sba" />
+                <data android:pathPrefix="/teacher/register/" />
+                <data android:pathPrefix="/teacher/attendance" />
+                <data android:pathPrefix="/teacher/notes-guides" />
+                <data android:pathPrefix="/teacher/syllabi" />
+                <data android:pathPrefix="/teacher/curriculum" />
+                <data android:pathPrefix="/teacher/calendar" />
+                <data android:pathPrefix="/teacher/help" />
+            </intent-filter>
+
         </activity>
 
         <provider
@@ -106,14 +175,21 @@
                 android:resource="@xml/zed_quiz_small_info" />
         </receiver>
 
-        <!-- FCM push notifications. The small icon Firebase uses when it renders
-             a `notification` message in the system tray while the app is
-             backgrounded/killed. Points at the launcher icon so the build never
-             references a missing drawable (a dedicated monochrome status icon
-             can be swapped in later). -->
+        <!-- FCM push notifications: how Firebase draws a `notification` message
+             while the app is in the background or closed. The icon must be the
+             white status-bar drawing: Android paints a launcher icon as a plain
+             white square. The channel is made by
+             StudyReminderScheduler.ensurePushChannel; without this line Firebase
+             makes its own, called "Miscellaneous". -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
-            android:resource="@mipmap/ic_launcher" />
+            android:resource="@drawable/ic_stat_study_reminder" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/zed_widget_button" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="zx_push_v1" />
 
         <!-- My timetable study reminders, set by the phone itself (see
              StudyReminderScheduler). The alarm receiver is private to the app;
@@ -136,9 +212,24 @@
         </receiver>
     </application>
 
+    <!-- "Take a photo" (teachers: question pictures, scanning a paper, a class
+         list or a timetable). Since Android 11 an app must say that it asks which
+         camera app there is, or the answer is "none" and only the gallery opens. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The live camera of the paper studio, asked for when a teacher opens it.
+         The hardware is optional, or Google Play would hide the app from phones
+         and tablets without a camera. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <!-- Android 13+ (API 33) requires this runtime permission before any
          notification is shown. The @capacitor-firebase/messaging plugin's
          requestPermissions() prompts for it; declaring it here is what makes

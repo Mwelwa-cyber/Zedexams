@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useToast } from '../../shared/components/Toast'
-import { isPushSupported, pushPermission, requestPushPermission } from '../../services/notifications/fcm'
+import { requestPushPermission } from '../../services/notifications/fcm'
+import usePushStatus from '../../hooks/usePushStatus'
+import { isNativePlatform } from '../../utils/runtime'
 import './PushPermissionPrompt.css'
 
 // Per-variant "already asked here" flag so dismissing on one surface doesn't
@@ -21,7 +23,7 @@ const COPY = {
     icon: '🔔',
     title: 'Want a friendly daily nudge?',
     body: (streak) =>
-      `Pako can remind you each day to keep your ${streak}-day streak alive. You can turn this off any time.`,
+      `Zed can remind you each day to keep your ${streak}-day streak alive. You can turn this off any time.`,
     accept: 'Yes, remind me',
   },
   teacher: {
@@ -67,26 +69,23 @@ export default function PushPermissionPrompt({ streak = 0, variant = 'learner' }
   const copy = COPY[variant] || COPY.learner
   const seenKey = SEEN_KEY[variant] || SEEN_KEY.learner
 
-  // `null` until the effect runs so the first paint matches the hidden case —
-  // avoids a flash of the card before localStorage is read.
-  const [shouldShow, setShouldShow] = useState(null)
+  const { supported, permission } = usePushStatus(currentUser?.uid)
   const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    if (!currentUser) { setShouldShow(false); return }
-    if (!isPushSupported()) { setShouldShow(false); return }
-    if (variant === 'learner' && streak < 1) { setShouldShow(false); return }
-    if (pushPermission() !== 'default') { setShouldShow(false); return }
-    let seen = null
-    try { seen = localStorage.getItem(seenKey) } catch { /* private mode */ }
-    setShouldShow(seen !== 'shown')
-  }, [currentUser, streak, variant, seenKey])
+  // Answered on this surface now, without waiting for storage.
+  const [answered, setAnswered] = useState(false)
+  let seen = false
+  try { seen = localStorage.getItem(seenKey) === 'shown' } catch { /* private mode */ }
+  // Hidden until the device has answered, so the card never flashes. While it
+  // is asking, the card stays put although the permission has already changed.
+  const shouldShow = Boolean(currentUser) && !answered && !seen
+    && (busy || (supported === true && permission === 'default'))
+    && (variant !== 'learner' || streak >= 1)
 
   if (!shouldShow) return null
 
   function markSeen() {
     try { localStorage.setItem(seenKey, 'shown') } catch { /* private mode */ }
-    setShouldShow(false)
+    setAnswered(true)
   }
 
   async function handleAccept() {
@@ -96,7 +95,7 @@ export default function PushPermissionPrompt({ streak = 0, variant = 'learner' }
       if (result === 'granted') {
         toast.success('Notifications enabled on this device.')
       } else if (result === 'denied') {
-        toast.error('Notifications were blocked. You can allow them in your device or browser settings.')
+        toast.error(`Notifications were blocked. You can allow them in your ${isNativePlatform() ? 'phone' : 'browser'} settings.`)
       } else {
         // 'error' (granted but no token) / 'unsupported' — permission wasn't the
         // blocker, so don't tell them to change settings.

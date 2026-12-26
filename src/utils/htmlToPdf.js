@@ -25,6 +25,39 @@ const A4_LANDSCAPE_WIDTH_PX = 1123
 // About 10mm at 96dpi: the white space kept where a document runs on to
 // another page.
 const PAGE_MARGIN_PX = 38
+// The tallest picture drawn in one go, in canvas pixels: six A4 pages at scale
+// 2, about 90 MB. A longer document is drawn in parts, because one picture of
+// it is more than a cheap phone's memory, or a browser's canvas, can hold.
+const MAX_CANVAS_HEIGHT = 13500
+
+const PX_PER_MM = 96 / 25.4
+const PT_PER_MM = 72 / 25.4
+const SHEETS_MM = { a4: [210, 297], a5: [148, 210], letter: [215.9, 279.4], legal: [215.9, 355.6] }
+
+/**
+ * Read the paper size and margins from a document's own `@page` rule. Pure.
+ *
+ * For documents that leave their margins to `@page` and keep rules in
+ * `@media print` (the assessment paper, the Table of Specifications, the
+ * results report): without it their PDF would touch the edge of the sheet.
+ *
+ * @returns {{format, orientation, margins: {top,right,bottom,left}, numbered, firstNumbered}}
+ *   margins in mm; `numbered` when the rule prints the page number.
+ */
+export function readPageRule(html) {
+  const text = String(html || '')
+  const rule = /@page\s*\{((?:[^{}]|\{[^{}]*\})*)\}/.exec(text)?.[1] || ''
+  const size = (/(?:^|[;\s])size\s*:\s*([^;}]+)/i.exec(rule)?.[1] || 'A4').trim().toLowerCase()
+  const nums = [...(/(?:^|[;\s])margin\s*:\s*([^;}]+)/i.exec(rule)?.[1] || '').matchAll(/([\d.]+)mm/g)].map((m) => Number(m[1]))
+  const [top = 10, right = top, bottom = top, left = right] = nums
+  return {
+    format: Object.keys(SHEETS_MM).find((name) => size.startsWith(name)) || 'a4',
+    orientation: /\blandscape\b/.test(size) ? 'landscape' : 'portrait',
+    margins: { top, right, bottom, left },
+    numbered: /counter\(page\)/.test(rule),
+    firstNumbered: !/@page\s*:first\s*\{\s*@top-right\s*\{\s*content\s*:\s*none/.test(text),
+  }
+}
 
 let _libsPromise = null
 function loadLibs() {
@@ -59,6 +92,31 @@ export function keepBaselineProbeInline(doc) {
 }
 
 /**
+ * html2canvas does not know `object-fit: contain`: it stretched every picture
+ * and school badge to fill its box. The same picture is given its own shape
+ * here, in the middle of the same box, so nothing else on the page moves.
+ */
+export function fitContainedImages(doc) {
+  for (const img of doc.images || []) {
+    const style = doc.defaultView.getComputedStyle(img)
+    if (style.objectFit !== 'contain' || !img.naturalWidth || !img.naturalHeight) continue
+    const pad = ['Top', 'Right', 'Bottom', 'Left'].map((side) => parseFloat(style[`padding${side}`]) || 0)
+    const width = img.clientWidth - pad[1] - pad[3]
+    const height = img.clientHeight - pad[0] - pad[2]
+    const fit = Math.min(width / img.naturalWidth, height / img.naturalHeight)
+    const spareX = width - img.naturalWidth * fit
+    const spareY = height - img.naturalHeight * fit
+    if (!(fit > 0) || (spareX < 1 && spareY < 1)) continue
+    Object.assign(img.style, {
+      boxSizing: 'content-box',
+      width: `${width - spareX}px`, height: `${height - spareY}px`,
+      maxWidth: 'none', maxHeight: 'none',
+      padding: pad.map((own, i) => `${own + (i % 2 ? spareX : spareY) / 2}px`).join(' '),
+    })
+  }
+}
+
+/**
  * html2canvas turns the whole document into one tall picture, which has no
  * idea where a question, a table row or a line of text begins or ends. We read
  * that from the live page here, in picture pixels, so the pages can be cut in
@@ -74,7 +132,7 @@ export function keepBaselineProbeInline(doc) {
  * Best-effort: on any failure everything is empty and the pages are cut at a
  * fixed height.
  */
-function collectBreakGeometry(idoc, scale, pageHeightPx) {
+function collectBreakGeometry(idoc, scale, pageHeightPx, { keepWithNext = false } = {}) {
   const empty = { atomic: [], lines: [], forced: [], tables: [], contentBottom: 0 }
   try {
     const win = idoc.defaultView
@@ -115,7 +173,7 @@ function collectBreakGeometry(idoc, scale, pageHeightPx) {
       const shortRow = tag === 'TR' && b.bottom - b.top < pageHeightPx * 0.25
       if (avoid || shortRow) keep.push({ el, ...b })
       // A heading is never left alone at the foot of a page.
-      if (/^H[1-6]$/.test(tag)) keep.push({ el, top: b.top, bottom: b.bottom + Math.round(28 * scale) })
+      if (/^H[1-6]$/.test(tag) || (keepWithNext && cs.breakAfter === 'avoid')) keep.push({ el, top: b.top, bottom: b.bottom + Math.round(28 * scale) })
       if (tag === 'THEAD') {
         const table = el.closest('table')
         const firstRow = table && table.tBodies[0] && table.tBodies[0].rows[0]
@@ -306,17 +364,75 @@ export function planPdfPages({
 }
 
 /**
+ * Split the pages into runs short enough to draw as one picture each. Pure.
+ * @returns {Array<{top, bottom, pages}>} canvas pixels; a short document is one run.
+ */
+export function planPdfRuns(pages, maxHeight = MAX_CANVAS_HEIGHT) {
+  const runs = []
+  for (const page of pages) {
+    const run = runs[runs.length - 1]
+    if (run && page.bottom - run.top <= maxHeight) {
+      run.pages.push(page)
+      run.bottom = page.bottom
+    } else {
+      runs.push({ top: page.top, bottom: page.bottom, pages: [page] })
+    }
+  }
+  return runs
+}
+
+/** The page number and the paper code, in the margins, where print puts them. */
+function drawPageFurniture(pdf, rule, footer) {
+  const total = pdf.getNumberOfPages()
+  const w = pdf.internal.pageSize.getWidth()
+  const h = pdf.internal.pageSize.getHeight()
+  const { margins } = rule
+  pdf.setFont('helvetica', 'normal')
+  pdf.setTextColor(85, 85, 85)
+  for (let n = 1; n <= total; n += 1) {
+    pdf.setPage(n)
+    if (rule.numbered && (n > 1 || rule.firstNumbered)) {
+      pdf.setFontSize(8.5)
+      pdf.text(`Page ${n} of ${total}`, w - margins.right * PT_PER_MM, (margins.top / 2) * PT_PER_MM, { align: 'right', baseline: 'middle' })
+    }
+    // 7mm up is the middle of the print footer's own line (paperPageGeometry).
+    const y = h - 7 * PT_PER_MM
+    if (footer?.center) {
+      pdf.setFontSize(9.5)
+      pdf.text(footer.center, w / 2, y, { align: 'center', baseline: 'middle' })
+    }
+    if (footer?.left) {
+      pdf.setFontSize(8.5)
+      pdf.text(footer.left, margins.left * PT_PER_MM, y + (footer.center ? 9 : 0), { baseline: 'middle' })
+    }
+  }
+}
+
+/**
  * Render an HTML document string to a PDF Blob. Throws on any failure so the
  * caller can fall back to printing.
+ *
+ * `pageRule: true` lays the document out as print would: sheet and margins from
+ * its `@page` rule, its `@media print` rules on, page numbers when the rule has
+ * them, and `footer` ({center, left}) at the foot of every page.
  */
-export async function htmlToPdfBlob(html, { scale = 2, onImageFailures, orientation = 'portrait' } = {}) {
+export async function htmlToPdfBlob(source, { scale = 2, onImageFailures, orientation: wanted = 'portrait', pageRule = false, footer } = {}) {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
     throw new Error('PDF generation requires a browser environment.')
   }
   const { html2canvas, jsPDF } = await loadLibs()
+  const rule = pageRule ? readPageRule(source) : null
+  const html = rule ? source.replace(/@media\s+print\b/g, '@media all') : source
+  const orientation = rule ? rule.orientation : wanted
   const landscape = orientation === 'landscape'
-  const pageWidthPx = landscape ? A4_LANDSCAPE_WIDTH_PX : A4_WIDTH_PX
-  const pageHeightCssPx = landscape ? A4_WIDTH_PX : A4_LANDSCAPE_WIDTH_PX
+  let pageWidthPx = landscape ? A4_LANDSCAPE_WIDTH_PX : A4_WIDTH_PX
+  let pageHeightCssPx = landscape ? A4_WIDTH_PX : A4_LANDSCAPE_WIDTH_PX
+  if (rule) {
+    const [short, long] = SHEETS_MM[rule.format]
+    const { top, right, bottom, left } = rule.margins
+    pageWidthPx = Math.round(((landscape ? long : short) - left - right) * PX_PER_MM)
+    pageHeightCssPx = Math.floor(((landscape ? short : long) - top - bottom) * PX_PER_MM)
+  }
 
   // A standalone iframe is the only container that honours the <style> in the
   // document's <head>; injecting the markup into a <div> would drop those rules
@@ -347,63 +463,89 @@ export async function htmlToPdfBlob(html, { scale = 2, onImageFailures, orientat
       }
     }
 
+    fitContainedImages(idoc)
+
     const target = idoc.body
     // The body, not the frame: the frame is a page tall even for a short
     // document, which used to add an empty page.
     const fullHeight = Math.max(Math.ceil(target.getBoundingClientRect().bottom), 1)
 
     // Read where blocks begin and end BEFORE rasterising: a picture cannot say.
-    const breaks = collectBreakGeometry(idoc, scale, Math.floor(pageHeightCssPx * scale))
+    const breaks = collectBreakGeometry(idoc, scale, Math.floor(pageHeightCssPx * scale), { keepWithNext: pageRule })
 
-    restoreHost = keepBaselineProbeInline(document)
-    const canvas = await html2canvas(target, {
-      scale,
-      useCORS: true,
-      backgroundColor: '#ffffff',
-      windowWidth: pageWidthPx,
-      windowHeight: pageHeightCssPx,
-      width: pageWidthPx,
-      height: fullHeight,
-      scrollX: 0,
-      scrollY: 0,
-    })
+    const pdf = new jsPDF({ unit: 'pt', format: rule ? rule.format : 'a4', orientation, compress: true })
+    // The part of the sheet the document fills: all of it, or inside `@page`'s margins.
+    const { top = 0, right = 0, bottom = 0, left = 0 } = rule ? rule.margins : {}
+    const areaW = pdf.internal.pageSize.getWidth() - (left + right) * PT_PER_MM
+    const areaH = pdf.internal.pageSize.getHeight() - (top + bottom) * PT_PER_MM
 
-    if (!canvas.width || !canvas.height) {
-      throw new Error('Rendered canvas was empty.')
-    }
-
-    const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation, compress: true })
-    const pageW = pdf.internal.pageSize.getWidth()
-    const pageH = pdf.internal.pageSize.getHeight()
-
-    // A slice placed on a page is `pageW` pt wide, so its height in pt is
-    // sliceHeightPx * pageW / canvas.width. Capping each slice at this many
-    // canvas pixels keeps it inside one A4 page.
-    const pageHeightPx = Math.max(1, Math.floor((pageH * canvas.width) / pageW))
+    // A slice placed on a page is `areaW` pt wide, so its height in pt is
+    // sliceHeightPx * areaW / canvasWidth. Capping each slice at this many
+    // canvas pixels keeps it inside one page.
+    const canvasWidth = pageWidthPx * scale
+    const pageHeightPx = Math.max(1, Math.floor((areaH * canvasWidth) / areaW))
     const pages = planPdfPages({
-      canvasHeight: canvas.height,
+      canvasHeight: fullHeight * scale,
       pageHeightPx,
-      margin: Math.round(PAGE_MARGIN_PX * scale),
+      margin: rule ? 0 : Math.round(PAGE_MARGIN_PX * scale),
       ...breaks,
     })
+    const runs = planPdfRuns(pages)
 
-    pages.forEach((page, index) => {
-      const headH = page.head ? page.head.bottom - page.head.top : 0
-      const sheet = document.createElement('canvas')
-      sheet.width = canvas.width
-      sheet.height = Math.min(pageHeightPx, page.offset + headH + (page.bottom - page.top))
-      const ctx = sheet.getContext('2d')
-      ctx.fillStyle = '#ffffff'
-      ctx.fillRect(0, 0, sheet.width, sheet.height)
-      const copy = (from, height, to) => {
-        if (height > 0) ctx.drawImage(canvas, 0, from, canvas.width, height, 0, to, canvas.width, height)
+    restoreHost = keepBaselineProbeInline(document)
+    const heads = new Map() // a table's heading row, for pages drawn in a later run
+    let drawn = 0
+    for (const run of runs) {
+      const whole = runs.length === 1
+      const from = whole ? 0 : Math.floor(run.top / scale) * scale
+      const canvas = await html2canvas(target, {
+        scale,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        windowWidth: pageWidthPx,
+        windowHeight: pageHeightCssPx,
+        width: pageWidthPx,
+        height: whole ? fullHeight : Math.ceil((run.bottom - from) / scale),
+        ...(whole ? {} : { y: from / scale }),
+        scrollX: 0,
+        scrollY: 0,
+      })
+      if (!canvas.width || !canvas.height) {
+        throw new Error('Rendered canvas was empty.')
       }
-      if (page.head) copy(page.head.top, headH, page.offset)
-      copy(page.top, page.bottom - page.top, page.offset + headH)
-      if (index > 0) pdf.addPage()
-      const placedH = (sheet.height * pageW) / canvas.width
-      pdf.addImage(sheet.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pageW, placedH, undefined, 'FAST')
-    })
+
+      for (const { head } of pages) {
+        if (!head || heads.has(head.top) || head.top < from || head.bottom > run.bottom) continue
+        const strip = document.createElement('canvas')
+        strip.width = canvas.width
+        strip.height = head.bottom - head.top
+        strip.getContext('2d').drawImage(canvas, 0, from - head.top)
+        heads.set(head.top, strip)
+      }
+
+      for (const page of run.pages) {
+        const headH = page.head ? page.head.bottom - page.head.top : 0
+        const sheet = document.createElement('canvas')
+        sheet.width = canvas.width
+        sheet.height = Math.min(pageHeightPx, page.offset + headH + (page.bottom - page.top))
+        const ctx = sheet.getContext('2d')
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(0, 0, sheet.width, sheet.height)
+        const height = page.bottom - page.top
+        if (height > 0) {
+          ctx.drawImage(canvas, 0, page.top - from, canvas.width, height, 0, page.offset + headH, canvas.width, height)
+        }
+        const strip = page.head && heads.get(page.head.top)
+        if (strip) ctx.drawImage(strip, 0, page.offset)
+        if (drawn > 0) pdf.addPage()
+        drawn += 1
+        const placedH = (sheet.height * areaW) / canvas.width
+        pdf.addImage(sheet.toDataURL('image/jpeg', 0.92), 'JPEG', left * PT_PER_MM, top * PT_PER_MM, areaW, placedH, undefined, 'FAST')
+        sheet.width = 0
+      }
+      canvas.width = 0 // give the memory back before the next part
+    }
+    if (rule) drawPageFurniture(pdf, rule, footer)
     return pdf.output('blob')
   } finally {
     restoreHost()
@@ -416,6 +558,7 @@ export async function htmlToPdfBlob(html, { scale = 2, onImageFailures, orientat
  * rendering, tainted canvas) runs `onFallback` — typically the studio's
  * window.print() path — so the export degrades instead of dying.
  *
+ * The other options are htmlToPdfBlob's (orientation, pageRule, footer).
  * `onImageFailures(count)` fires (best-effort) when `count` images in the
  * document failed to load before rasterising — the PDF still saves, but with
  * blank figure areas, so callers should surface a warning.
@@ -427,9 +570,9 @@ export async function htmlToPdfBlob(html, { scale = 2, onImageFailures, orientat
  * @returns {Promise<boolean>} true if a real PDF file was saved, false if the
  *   print fallback opened instead.
  */
-export async function downloadHtmlAsPdf(html, filename, { onFallback, onImageFailures, orientation } = {}) {
+export async function downloadHtmlAsPdf(html, filename, { onFallback, ...options } = {}) {
   try {
-    const blob = await htmlToPdfBlob(html, { onImageFailures, orientation })
+    const blob = await htmlToPdfBlob(html, options)
     await saveBlob(blob, filename)
     return true
   } catch (e) {

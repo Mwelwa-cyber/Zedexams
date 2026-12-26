@@ -177,7 +177,7 @@ export default function PaymentStatusTracker({
           Need help?{' '}
           <a className="font-semibold underline" href={`mailto:${SUPPORT_EMAIL}`}>Email support</a>
           {' or '}
-          <a className="font-semibold underline" href={SUPPORT_WHATSAPP_HREF} target="_blank" rel="noreferrer">WhatsApp us</a>.
+          <a className="font-semibold underline" href={SUPPORT_WHATSAPP_HREF} target="_blank" rel="noreferrer">WhatsApp us on 0977 740 465</a>.
         </p>
         <button
           type="button"

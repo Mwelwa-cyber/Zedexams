@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Icon from '../../../shared/components/Icon'
 import { Search, ChevronRight, X } from '../../../shared/components/icons'
 import { confirmShellNavigation } from '../../../shared/utils/shellNavGuardCore'
+import { isNativePlatform } from '../../../utils/runtime'
 import { flattenAdminCommands } from '../lib/adminNav'
 import { findPersonCommand, moveHighlight, searchAdminCommands } from '../lib/adminNavSearch'
 
@@ -70,8 +71,9 @@ export default function CommandPalette({ open, onClose, sections, badges = {}, f
     if (!cmd) return
     if (cmd.command) {
       onCommand?.(cmd.command)
-    } else if (cmd.external) {
+    } else if (cmd.external && !isNativePlatform()) {
       // External entries leave admin chrome — a new tab keeps the admin's place.
+      // The Android app has no tabs: there it opens in place, and Back returns.
       window.open(cmd.to, '_blank', 'noopener')
     } else {
       // Not a link, so the page's own unsaved-changes guard cannot see it.

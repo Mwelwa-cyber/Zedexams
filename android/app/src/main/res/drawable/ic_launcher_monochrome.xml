@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon as one shape: the Z, the ring and the cap. Android 13 and later
+     colours it to match the wallpaper when "Themed icons" is on; only the shape
+     counts, not the white. Everything sits inside the middle 66dp that no phone cuts off. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M54.9,31.0A25,25 0,1 0,78.3 50.0"
+        android:strokeColor="#FFFFFFFF" android:strokeWidth="4.5" android:strokeLineCap="round" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M40.4,44L59.4,44L58.4,50L48.6,62L58.4,62L57.4,68L38.2,68L39.2,62L49,50L39.4,50Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M71,30L82,35L71,40L60,35Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M65,39.4L71,42.2L77,39.4V43.2C77,45 74,46.2 71,46.2S65,45 65,43.2Z" />
+</vector>

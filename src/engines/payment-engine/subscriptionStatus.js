@@ -150,6 +150,29 @@ function resolveTeacherState(profile, now) {
   return { status: SUB_STATUS.FREE, planType: 'free', expiry: null }
 }
 
+/** Google Play will charge this plan again on its own. */
+export function renewsByItself(profile) {
+  return profile?.googlePlayAutoRenewing === true && profile?.cancelAtPeriodEnd !== true &&
+    (!profile?.subscriptionProvider || profile.subscriptionProvider === 'google_play')
+}
+
+/**
+ * What the Android app says about a plan that is still running, in place of a
+ * buy or upgrade button. Google Play here cannot swap one plan for another: a
+ * second one would be charged on top of the first. `until` is a ready date.
+ */
+export function runningPlanNote(profile, until) {
+  if (renewsByItself(profile)) {
+    return `It renews by itself${until ? ` on ${until}` : ''}. To change your plan, cancel this one in Google Play first. When it ends, you can choose another one here.`
+  }
+  if (profile?.subscriptionProvider === 'google_play' && profile?.googlePlayAutoRenewing === false) {
+    return `You cancelled this in Google Play, so it will not renew.${until ? ` It stays open until ${until}. You can get a new one here after that.` : ''}`
+  }
+  return until
+    ? `Your plan runs until ${until}. You can get a new one here after that.`
+    : 'Your plan is open now.'
+}
+
 function daysBetween(future, now) {
   if (!future) return null
   const diff = Math.ceil((future.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))

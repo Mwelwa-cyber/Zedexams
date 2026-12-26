@@ -72,7 +72,7 @@ const dailyPracticeReminders = onSchedule(
             body: "Complete today's quiz to keep your learning streak alive.",
             priority: "low",
             icon: "academic-cap",
-            action: {label: "Practise now", url: "/dashboard"},
+            action: {label: "Practise now", url: "/daily"},
             dedupeKey: `daily-practice-${today}`,
             sendPush: false, // dailyStreakReminders owns the push
             source: "daily-practice-reminder",

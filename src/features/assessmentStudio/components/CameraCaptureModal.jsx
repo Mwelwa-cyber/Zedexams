@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { enhanceImageFile, blobToFile, isBlurry } from '../../../utils/imageEnhance'
+import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
 
 const OVERLAY = {
   position: 'fixed', inset: 0, zIndex: 95,
@@ -55,6 +56,8 @@ function blobUrlOnly(url) {
 }
 
 export default function CameraCaptureModal({ onConfirm, onClose }) {
+  const panelRef = useRef(null)
+  useStudioDialog(panelRef, { open: true, onEscape: onClose })
   const videoRef = useRef(null)
   const streamRef = useRef(null)
   const fileInputRef = useRef(null)
@@ -198,7 +201,15 @@ export default function CameraCaptureModal({ onConfirm, onClose }) {
 
   return (
     <div style={OVERLAY} onClick={onClose}>
-      <div style={CARD} onClick={(e) => e.stopPropagation()}>
+      <div
+        style={CARD}
+        onClick={(e) => e.stopPropagation()}
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Take a photo"
+        tabIndex={-1}
+      >
         <div className="flex items-center justify-between gap-3 mb-2">
           <h3 style={{ fontWeight: 900, fontSize: 18, color: 'var(--zt-text)', margin: 0 }}>
             {stage === 'review' ? '✨ Review captured image' : '📷 Capture a diagram'}

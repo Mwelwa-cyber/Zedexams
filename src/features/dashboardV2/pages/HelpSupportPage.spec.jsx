@@ -18,6 +18,9 @@ vi.mock('../../feedback', () => ({
   FeedbackDialog: ({ open, source }) => (open ? <div role="dialog" aria-label={`feedback:${source}`} /> : null),
 }))
 
+const native = vi.hoisted(() => ({ on: false }))
+vi.mock('../../../utils/runtime', async (orig) => ({ ...(await orig()), isNativePlatform: () => native.on }))
+
 const logout = vi.fn().mockResolvedValue()
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({
@@ -112,5 +115,21 @@ describe('HelpSupportPage', () => {
     // (src/config/studioAvailability.js), so the answer must not offer them.
     expect(answer.textContent).not.toMatch(/worksheet|homework/i)
     expect(answer.textContent).toContain(`${TEACHER_TRIAL_DAYS}-day Pro trial`)
+  })
+
+  it('says how to pay: mobile money on the website, only Google Play in the app', async () => {
+    const { unmount } = renderPage()
+    await userEvent.click(screen.getByRole('button', { name: /pay/i }))
+    expect(screen.getByText(/MTN, Airtel or Zamtel mobile money/)).toBeInTheDocument()
+    unmount()
+    native.on = true
+    try {
+      renderPage()
+      await userEvent.click(screen.getByRole('button', { name: /pay/i }))
+      expect(screen.getByText(/You pay through Google Play/)).toBeInTheDocument()
+      expect(document.body.textContent).not.toMatch(/mobile money|Airtel|Zamtel|Kwacha/)
+    } finally {
+      native.on = false
+    }
   })
 })

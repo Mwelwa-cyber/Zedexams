@@ -120,8 +120,8 @@ import { classifyForLibrary, assessmentLibraryGrade } from '../../../utils/libra
 import { buildAssessmentName } from '../../../utils/downloadFilename'
 import { startBrandedDownload, prewarmExports } from '../../../utils/assessmentExportClient'
 import { assessServerExportSupport } from '../../../utils/serverExportSupport'
-import { isNativePlatform } from '../../../utils/runtime.js'
-import { printAssessmentAsPdf, openPrintWindow } from '../../../utils/assessmentToPdf'
+import { printAssessmentAsPdf } from '../../../utils/assessmentToPdf'
+import { openPrintWindow, PDF_SAVED, picturesMissing, printSavesPdf } from '../../../utils/printDocument'
 import { buildFooterCode, computeSmartWarnings } from '../../../utils/assessmentPaperLayout'
 import { buildAssessmentDocument } from '../../../utils/assessmentDocument'
 import { sanitizePaperStems } from '../lib/inlineOptionStem'
@@ -794,6 +794,9 @@ function AssessmentStudioPaper({ onAdopt }) {
   importedAssetsRef.current = importedAssets
   const [exporting, setExporting] = useState(false)
   const [recentPapers, setRecentPapers] = useState([])
+  const [recentFailed, setRecentFailed] = useState(false)
+  const [recentLoaded, setRecentLoaded] = useState(false)
+  const [recentAttempt, setRecentAttempt] = useState(0)
   // The teacher's saved School Profile (name / default duration + cover
   // instructions). Loaded once; used to pre-brand a fresh paper and to
   // backfill the header on AI-created papers.
@@ -1953,11 +1956,16 @@ function AssessmentStudioPaper({ onAdopt }) {
         // assessment type (tests and examinations alike), most-recent-first.
         const scoped = Array.isArray(list) ? list : []
         setRecentPapers(scoped.slice(0, 8))
+        setRecentFailed(false)
+        setRecentLoaded(true)
       })
-      .catch(err => { console.warn('Failed to load recent papers:', err) })
+      .catch(err => {
+        console.warn('Failed to load recent papers:', err)
+        if (!cancelled) setRecentFailed(true)
+      })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, currentUser?.uid])
+  }, [view, currentUser?.uid, recentAttempt])
 
   /* ------------ section + part mutators ------------ */
   function updateSection(sectionIndex, updater) {
@@ -3409,14 +3417,31 @@ function AssessmentStudioPaper({ onAdopt }) {
       : false
     const printsInBrowser = kind === 'print' || (kind === 'pdf' && mode === 'paper' && !serverFile)
     let printWin = null
-    if (printsInBrowser && mode !== 'answersheet') {
+    if (printsInBrowser && mode !== 'answersheet' && !printSavesPdf()) {
       printWin = openPrintWindow()
       if (!printWin) {
-        showToast(isNativePlatform()
-          ? 'The app cannot print this paper. Download it as Word, or open zedexams.com in your browser.'
-          : 'Your browser blocked the print window. Please allow pop-ups for this site and try again.', true)
+        showToast('Your browser blocked the print window. Please allow pop-ups for this site and try again.', true)
         return
       }
+    }
+    // The Android app cannot print: the same paper is made into a PDF and saved.
+    const saveAsPdf = async () => {
+      showToast('Making the PDF. This can take a minute.', false, 60000)
+      let lost = 0
+      await printAssessmentAsPdf(assessmentDoc, serializedPreview.questions, {
+        mode: mode === 'scheme' ? 'scheme' : 'paper',
+        attribution: isFreePlanTeacher({ userProfile, isAdmin }),
+        filename: buildAssessmentName({
+          title: assessmentDoc.title,
+          grade: assessmentDoc.grade,
+          subject: assessmentDoc.subject,
+          variant: mode === 'scheme' ? 'Marking Key' : undefined,
+          ext: 'pdf',
+        }),
+        onImageFailures: (n) => { lost = n },
+      })
+      if (lost) showToast(picturesMissing(lost), true, 8000)
+      else showToast(PDF_SAVED)
     }
     setExporting(true)
     try {
@@ -3453,21 +3478,23 @@ function AssessmentStudioPaper({ onAdopt }) {
         : (kind === 'docx' && mode === 'scheme') ? 'scheme-docx'
           : (kind === 'pdf' && mode === 'paper') ? 'paper-pdf'
             : null
-      const printPaperInNewWindow = () => {
+      const printPaperInNewWindow = async () => {
+        if (printSavesPdf()) {
+          await saveAsPdf()
+          return
+        }
         const win = openPrintWindow()
         if (win) {
           printAssessmentAsPdf(assessmentDoc, serializedPreview.questions, {
             mode: 'paper', win, attribution: isFreePlanTeacher({ userProfile, isAdmin }),
           })
         } else {
-          showToast(isNativePlatform()
-            ? 'Could not prepare the PDF. Download the paper as Word instead.'
-            : 'Could not prepare the PDF. Please allow pop-ups and use Print / Save as PDF.', true)
+          showToast('Could not prepare the PDF. Please allow pop-ups and use Print / Save as PDF.', true)
         }
       }
       // The server draws the SAVED paper, so only when that is this paper.
       if (serverExportType && serverFile && savedId && !savedCopyIsCurrent && kind === 'pdf') {
-        printPaperInNewWindow()
+        await printPaperInNewWindow()
         return
       }
       if (serverExportType && serverFile && savedId && savedCopyIsCurrent && mode !== 'answersheet') {
@@ -3488,7 +3515,7 @@ function AssessmentStudioPaper({ onAdopt }) {
           // path (it prints), so route a failed branded PDF to the print window.
           console.warn('Branded export unavailable, using in-app download', brandedErr)
           if (kind === 'pdf') {
-            printPaperInNewWindow()
+            await printPaperInNewWindow()
             return
           }
         }
@@ -3508,6 +3535,10 @@ function AssessmentStudioPaper({ onAdopt }) {
       // before loading it. (answersheet mode always builds a .docx — even on
       // a 'print' kind — matching prior behaviour.)
       if (printsInBrowser && mode !== 'answersheet') {
+        if (printSavesPdf()) {
+          await saveAsPdf()
+          return
+        }
         printAssessmentAsPdf(assessmentDoc, serializedPreview.questions, {
           mode: mode === 'scheme' ? 'scheme' : 'paper',
           win: printWin,
@@ -4237,6 +4268,9 @@ function AssessmentStudioPaper({ onAdopt }) {
       {view === 'home' && (
         <HomeView
           recentPapers={recentPapers}
+          recentFailed={recentFailed && recentPapers.length === 0}
+          recentLoading={!recentLoaded && !recentFailed}
+          onRetryRecent={() => { setRecentFailed(false); setRecentAttempt((n) => n + 1) }}
           eyebrow={cfg.eyebrow}
           onNewPaper={() => replaceOpenPaper(startBlankPaper)}
           onOpenPaper={(paperId) => leaveTo(`${cfg.routeBase}/${paperId}/edit`)}

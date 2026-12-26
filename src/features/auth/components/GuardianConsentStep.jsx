@@ -10,7 +10,9 @@ import {
   OFFERED_CONTACT_CHANNELS,
   normalizeGuardianContact,
 } from '../../../utils/guardianConsent'
+import useAppReturn from '../../../shared/hooks/useAppReturn'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
+import { isNativePlatform } from '../../../utils/runtime'
 import { AUTH_TEXT_LINK } from './AuthShell'
 import GuardianContactConfirm from './GuardianContactConfirm'
 import GuardianHandoffStep from './GuardianHandoffStep'
@@ -98,14 +100,22 @@ function failureMessage(err) {
  * @param {boolean} [props.emailCheckNext] An email sign-up: their own email is checked next.
  * @param {string} [props.childName]      Shown to the grown-up on the hand-off screen.
  * @param {string} [props.firstContact]   The email they gave before starting again.
+ * @param {boolean} [props.approved]      The account says a guardian approved it.
+ * @param {() => Promise} [props.onCheckApproval] Read the account again.
  */
-export default function GuardianConsentStep({ onSent, onSkip, childName, firstContact = '', emailCheckNext = false }) {
+export default function GuardianConsentStep({
+  onSent, onSkip, childName, firstContact = '', emailCheckNext = false, approved = false, onCheckApproval,
+}) {
   const [step, setStep] = useState(STEP.ASK)
   const [channel, setChannel] = useState(DEFAULT_CONTACT_CHANNEL)
   const [contact, setContact] = useState(firstContact)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirmation, setConfirmation] = useState(null)
+  // Android app: the consent page is open in the phone's browser, so this
+  // screen stays behind it and has to notice the answer by itself.
+  const [pageOpen, setPageOpen] = useState(false)
+  useAppReturn(pageOpen && !approved, () => { onCheckApproval?.()?.catch?.(() => {}) })
 
   // The phone's own Back returns to the first screen of this step, as the Back
   // drawn on the others does.
@@ -201,6 +211,11 @@ export default function GuardianConsentStep({ onSent, onSkip, childName, firstCo
       // server-rendered HTML that needs no JavaScript, which is the right
       // mechanism for a parent's decision on a low-end phone.
       window.location.assign(result.consentUrl)
+      // On the website this page is leaving, so its button stays busy.
+      if (isNativePlatform()) {
+        setPageOpen(true)
+        setBusy(false)
+      }
     } catch (err) {
       setError(failureMessage(err))
       setBusy(false)
@@ -213,6 +228,10 @@ export default function GuardianConsentStep({ onSent, onSkip, childName, firstCo
         childName={childName}
         busy={busy}
         error={error}
+        pageOpen={pageOpen}
+        approved={pageOpen && approved}
+        onDone={onSkip}
+        doneLabel={emailCheckNext ? 'Next: check your email' : 'Start learning'}
         onContinue={handOver}
         onSendInstead={() => { setError(''); setStep(STEP.ASK) }}
       />

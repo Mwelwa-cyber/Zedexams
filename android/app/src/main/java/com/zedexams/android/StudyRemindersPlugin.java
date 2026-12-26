@@ -18,22 +18,23 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
-import java.util.regex.Pattern;
-
 /**
  * The web layer's handle on the phone's own study reminders
- * (StudyReminderScheduler). Used only by My timetable
- * (src/features/studyTimetable/lib/phoneRing.js); the website never sees it.
+ * (StudyReminderScheduler) and the Focus room's alarm (StudyReminderFocus).
+ * Used by My timetable (src/features/studyTimetable/lib/phoneRing.js), the Focus
+ * room and the notification settings (src/services/notifications/
+ * phoneNotifications.js); the website never sees it.
  *
- *   setReminders({ reminders })  keep this list and set its alarms
+ *   setReminders({ reminders, owner })  keep this list and set its alarms
  *   clearReminders()             forget them all (switched off, signed out)
- *   getStatus()                  { notifications, onTime, onTimeSetting, count }
+ *   setFocusAlarm({ at, text, owner })  ring once at `at` (ms), clearFocusAlarm()
+ *   getStatus()                  { notifications, ringOn, focusOn, onTime, onTimeSetting, count }
  *   requestNotifications()       Android 13+ asks; older phones report the setting
  *   openOnTimeSettings()         the "Alarms & reminders" page for ZedExams (Android 12+)
  *   openNotificationSettings()   ZedExams' notification settings
  *
  * Tapping a reminder opens the app and fires the retained event
- * "reminderTapped" { path }, so the page can go to that subject even when the
+ * "reminderTapped" { path, owner }, so the page can go to that subject even when the
  * tap started the app (the listener is added after the web layer loads).
  */
 @CapacitorPlugin(
@@ -45,15 +46,28 @@ import java.util.regex.Pattern;
 public class StudyRemindersPlugin extends Plugin {
     static final String NOTIFICATIONS = "notifications";
 
-    // An app path such as /subjects/mathematics; nothing that could leave the app.
-    private static final Pattern SAFE_PATH = Pattern.compile("^/[a-z0-9][a-z0-9/_-]{0,80}$");
+    /** ZedExams is on screen now. False while it is closed. */
+    private static volatile boolean onScreen = false;
 
-    static boolean isSafePath(String path) {
-        return path != null && SAFE_PATH.matcher(path).matches() && !path.contains("//");
+    static boolean isOnScreen() {
+        return onScreen;
+    }
+
+    @Override
+    protected void handleOnResume() {
+        super.handleOnResume();
+        onScreen = true;
+    }
+
+    @Override
+    protected void handleOnPause() {
+        super.handleOnPause();
+        onScreen = false;
     }
 
     @Override
     public void load() {
+        StudyReminderScheduler.ensurePushChannel(getContext());
         if (getActivity() != null) takeTap(getActivity().getIntent());
     }
 
@@ -66,17 +80,20 @@ public class StudyRemindersPlugin extends Plugin {
     private void takeTap(Intent intent) {
         if (intent == null || !intent.hasExtra(StudyReminderScheduler.EXTRA_PATH)) return;
         String path = intent.getStringExtra(StudyReminderScheduler.EXTRA_PATH);
+        String owner = intent.getStringExtra(StudyReminderScheduler.EXTRA_OWNER);
         intent.removeExtra(StudyReminderScheduler.EXTRA_PATH);
-        if (!isSafePath(path)) return;
+        intent.removeExtra(StudyReminderScheduler.EXTRA_OWNER);
+        if (!StudyReminderScheduler.isSafeLink(path)) return;
         JSObject data = new JSObject();
         data.put("path", path);
+        if (owner != null) data.put("owner", owner);
         notifyListeners("reminderTapped", data, true);
     }
 
     @PluginMethod
     public void setReminders(PluginCall call) {
         JSArray list = call.getArray("reminders", new JSArray());
-        int set = StudyReminderScheduler.replaceAll(getContext(), list);
+        int set = StudyReminderScheduler.replaceAll(getContext(), list, call.getString("owner"));
         JSObject out = status();
         out.put("set", set);
         call.resolve(out);
@@ -86,6 +103,22 @@ public class StudyRemindersPlugin extends Plugin {
     public void clearReminders(PluginCall call) {
         StudyReminderScheduler.clearAll(getContext());
         call.resolve(status());
+    }
+
+    @PluginMethod
+    public void setFocusAlarm(PluginCall call) {
+        // Not call.getDouble: a time in ms arrives as a Long, which it does not read.
+        boolean set = StudyReminderFocus.set(getContext(), call.getData().optLong("at", 0L),
+                call.getString("text"), call.getString("owner"));
+        JSObject out = status();
+        out.put("set", set);
+        call.resolve(out);
+    }
+
+    @PluginMethod
+    public void clearFocusAlarm(PluginCall call) {
+        StudyReminderFocus.clear(getContext());
+        call.resolve();
     }
 
     @PluginMethod
@@ -148,6 +181,8 @@ public class StudyRemindersPlugin extends Plugin {
         Context context = getContext();
         JSObject out = new JSObject();
         out.put(NOTIFICATIONS, notificationState(context));
+        out.put("ringOn", StudyReminderScheduler.channelOn(context, StudyReminderScheduler.CHANNEL_ID));
+        out.put("focusOn", StudyReminderScheduler.channelOn(context, StudyReminderFocus.CHANNEL_ID));
         out.put("onTime", StudyReminderScheduler.canRingOnTime(context));
         out.put("onTimeSetting", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S);
         out.put("count", StudyReminderScheduler.count(context));

@@ -20,6 +20,8 @@ import { resolveFigureLabels, resolveAnswerKeyLabels } from './figureLabelLayout
 import { resolveImageWidthPercent } from './imageWidth.js'
 import { FOOTER_MM, FOOTER_RESERVE_MM } from '../config/paperPageGeometry.js'
 import { buildAssessmentDocument } from './assessmentDocument.js'
+import { printHtml, printSavesPdf } from './printDocument.js'
+import { injectHtmlWatermark } from './exportWatermark.js'
 import {
   HEADER_DESIGN_CSS, buildHeaderDesignTree, buildLearnerFieldsDesignTree,
   designDrawsLearnerFields, headerTreeToHtml,
@@ -79,40 +81,35 @@ function figurePlaceholderHtml(label) {
   return `<div class="q-diagram figure-missing">${caption}</div>`
 }
 
-// NOTE: must NOT pass `noopener`/`noreferrer` in the features string — when
-// either is present `window.open` opens the blank window but returns `null`,
-// severing the handle the document is written into. Every sibling exporter
-// (lessonPlanToPdf, classTimetableToPdf, worksheetToPdf, htmlPdfExport) carries
-// the same note, and scripts/test-pdf-export-window.test.js enforces it.
-export function openPrintWindow() {
-  return window.open('', '_blank', 'width=900,height=1100')
-}
-
-export function printAssessmentAsPdf(assessment, questions, { mode = 'paper', win: preWin = null, attribution = false } = {}) {
+/**
+ * Open the print dialog on the paper or its marking key. In the Android app,
+ * which cannot print, the same document is saved as `filename` instead; await
+ * the result there.
+ */
+export function printAssessmentAsPdf(assessment, questions, {
+  mode = 'paper', win = null, attribution = false, filename = 'assessment.pdf', onImageFailures,
+} = {}) {
   if (!assessment) throw new Error('No assessment to export.')
-
-  const win = preWin || window.open('', '_blank', 'width=900,height=1100')
-  if (!win) {
-    throw new Error('Your browser blocked the print window. Please allow pop-ups and try again.')
+  const list = questions || []
+  if (printSavesPdf()) {
+    // The parts print repeats on every sheet are drawn by the PDF maker, and
+    // the watermark is the tiled one every other PDF here carries.
+    const html = buildPrintableHtml(assessment, list, mode, { forFile: true })
+    return printHtml(attribution ? injectHtmlWatermark(html) : html, {
+      filename,
+      pdf: {
+        pageRule: true,
+        onImageFailures,
+        footer: {
+          center: buildAssessmentDocument(assessment, list, { mode }).blocks.find((b) => b.kind === 'footerCode')?.code || '',
+          left: attribution ? ATTRIBUTION_FOOTER_TEXT : '',
+        },
+      },
+    })
   }
-
-  const html = buildPrintableHtml(assessment, questions || [], mode, { attribution })
-  win.document.open()
-  win.document.write(html)
-  win.document.close()
-
-  const ready = async () => {
-    await picturesReady(win)
-    if (win.closed) return
-    try {
-      win.focus()
-      win.print()
-    } catch {
-      // User can hit Ctrl+P manually.
-    }
-  }
-  if (win.document.readyState === 'complete') setTimeout(ready, 200)
-  else win.addEventListener('load', () => setTimeout(ready, 200))
+  return printHtml(buildPrintableHtml(assessment, list, mode, { attribution }), {
+    win, delay: 200, before: picturesReady,
+  })
 }
 
 /** How long the print dialog waits for pictures on a slow connection. */
@@ -169,7 +166,12 @@ function attributionHtml() {
 <div class="attribution-footer">${escapeHtml(ATTRIBUTION_FOOTER_TEXT)}</div>`
 }
 
-export function buildPrintableHtml(assessment, questions, mode, { attribution = false } = {}) {
+/**
+ * `forFile` is the Android app's PDF: the margins keep the footer's strip free
+ * themselves (print does it with a repeating table foot), and the paper code is
+ * left out because the PDF maker writes it on every page.
+ */
+export function buildPrintableHtml(assessment, questions, mode, { attribution = false, forFile = false } = {}) {
   // The canonical document (§2): one resolution of the layout, the metadata and
   // the marks, shared with the studio preview and the Word export. The print
   // window renders its blocks and its layout tokens, so a page-setup change
@@ -193,14 +195,14 @@ export function buildPrintableHtml(assessment, questions, mode, { attribution = 
 <head>
   <meta charset="utf-8">
   <title>${escapeHtml(docTitle)}</title>
-  <style>${documentCss(layout, { hasCover })}${PRINT_CSS}${designCss}</style>
+  <style>${documentCss(layout, { hasCover, forFile })}${PRINT_CSS}${designCss}</style>
 </head>
 <body>
 ${attribution ? attributionHtml() : ''}
 <table class="paper-sheet"><tbody><tr><td>
 ${blocks.filter(isPaperBody).map((b, i) => withBlockIndex(renderBlock(b), i)).join('\n')}
 </td></tr></tbody><tfoot><tr><td class="footer-reserve"></td></tr></tfoot></table>
-${blocks.filter((b) => !isPaperBody(b)).map(renderBlock).join('\n')}
+${forFile ? '' : blocks.filter((b) => !isPaperBody(b)).map(renderBlock).join('\n')}
 </body>
 </html>`
 }
@@ -259,11 +261,15 @@ function isPaperBody(block) {
  * margins paperPageGeometry derives, 11.5pt Times at 1.45. That is what makes
  * this safe to land under the visual gate.
  */
-function documentCss(layout, { hasCover = false } = {}) {
+function documentCss(layout, { hasCover = false, forFile = false } = {}) {
   const t = layout.typography
+  const { top, right, left, bottom } = layout.margins
+  const margin = forFile
+    ? `${top}mm ${right}mm ${bottom + layout.content.footerReserveMm}mm ${left}mm`
+    : layout.margins.cssRule
   return `
 @page {
-  size: ${layout.page.cssSize}; margin: ${layout.margins.cssRule};
+  size: ${layout.page.cssSize}; margin: ${margin};
   /* In the TOP margin: the foot of the sheet belongs to the paper code, and its
      margin is too narrow for a home printer to reach. A browser that has no
      margin boxes (Safari, Firefox, Chrome before 131) skips this rule only. */

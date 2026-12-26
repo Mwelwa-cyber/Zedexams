@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import NewerPageNote from '../../shared/components/NewerPageNote'
 import SeoHelmet from '../../shared/components/SeoHelmet'
 import { capture } from '../../utils/analytics'
 
@@ -33,6 +34,7 @@ export default function TeacherNotFound() {
         <Link to="/teacher" className="inline-flex min-h-11 items-center rounded-xl px-5 text-sm font-bold" style={link}>Teacher home</Link>
         <Link to="/teacher/library" className="inline-flex min-h-11 items-center rounded-xl px-5 text-sm font-bold" style={link}>My Library</Link>
       </div>
+      <div style={{ color: 'var(--zt-text)' }}><NewerPageNote /></div>
     </div>
   )
 }

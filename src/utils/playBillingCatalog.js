@@ -102,6 +102,12 @@ export function planRenewsOnPlay(planId) {
   return Boolean(PLAY_SUBS[planId])
 }
 
+/** "every week" for a plan that Google Play charges again; '' for a pass. */
+export function playChargeEvery(planId) {
+  if (!planRenewsOnPlay(planId)) return ''
+  return { weekly: 'every week', yearly: 'every year' }[PLAY_SUBS[planId].basePlanId] || 'every month'
+}
+
 /**
  * Reduce a Lenco-era planIds list to the plans purchasable through Google
  * Play. When nothing survives (grade packs, top-up routing), fall back to the

@@ -112,7 +112,7 @@ export default function LockedFeatureModal() {
         onClick={() => lockedFeature.hide()}
         aria-hidden="true"
       />
-      <div ref={panelRef} className="relative w-full max-w-xs animate-scale-in overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl">
+      <div ref={panelRef} className="sheet-safe relative w-full max-w-xs animate-scale-in overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl">
         <button
           type="button"
           onClick={() => lockedFeature.hide()}

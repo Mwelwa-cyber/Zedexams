@@ -130,7 +130,7 @@ export default function GuardianUnlock() {
             </h1>
             <p className="pax-greet-sub">
               They want {describeFeature(link.feature)}
-              {Number.isFinite(link.priceZMW) ? ` · from K${link.priceZMW}` : ''}.
+              {!native && Number.isFinite(link.priceZMW) ? ` · from K${link.priceZMW}` : ''}.
             </p>
 
             {!paid && (
@@ -147,13 +147,10 @@ export default function GuardianUnlock() {
             )}
 
             {native ? (
-              // INSIDE the Android app nothing here names or offers any
-              // payment method: Play Billing is the only one allowed there.
-              // The family app that used to start the Play rail is gone, so
-              // this says where to go rather than linking to a screen that
-              // is not there.
+              // INSIDE the Android app nothing here names, offers or points at
+              // another way of paying: Play Billing is the only one allowed.
               <p className="lhx-set-desc" style={{ lineHeight: 1.5 }}>
-                Please open this link in your phone's web browser to continue.
+                {howToPay(native)}
               </p>
             ) : plan ? (
               // The web page needs NO account. The one-time token in the URL

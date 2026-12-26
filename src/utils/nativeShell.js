@@ -1,5 +1,7 @@
 import { App as CapacitorApp } from '@capacitor/app'
+import { leaveApp } from './leaveApp'
 import { isNativePlatform } from './runtime'
+import { takeLeftOutPicturesFromSite } from './sitePicture'
 import { initAdaptiveStatusBar } from './statusBarManager'
 import { handleBackPress } from '../shared/utils/backHandlerCore'
 
@@ -24,6 +26,7 @@ export function initNativeShell() {
   // subsumes the old theme-only icon flip — a theme switch shows up as a body
   // class mutation, which the manager re-samples.
   initAdaptiveStatusBar()
+  takeLeftOutPicturesFromSite()
 
   // Android hardware back button: rely on Capacitor's own canGoBack
   // signal (it tracks the WebView's history) — window.history.length is
@@ -39,7 +42,7 @@ export function initNativeShell() {
     if (canGoBack) {
       window.history.back()
     } else {
-      CapacitorApp.exitApp()
+      leaveApp()
     }
   }).catch(() => {})
 }

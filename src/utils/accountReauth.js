@@ -80,6 +80,12 @@ const REAUTH_MESSAGES = Object.freeze({
     'To delete your account, please sign out and sign in again, then try once more.',
   'auth/google-developer-error':
     'To delete your account, please sign out and sign in again, then try once more.',
+  // The Android app's own Google sheet (nativeGoogleCredential.js).
+  'auth/google-offline': 'No internet. Connect, then try again.',
+  'auth/google-no-account':
+    'There is no Google account on this phone. Add one in the phone’s settings, then try again.',
+  'auth/google-failed':
+    'Google sign-in does not work on this phone. Please contact support to delete your account.',
 })
 
 // Backend HttpsError reasons (details.reason we set on deleteMyAccount).

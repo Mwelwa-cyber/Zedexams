@@ -22,6 +22,7 @@ import { composeDocTitle, DOC_TITLE_MEDIUM } from '../lib/paperNaming'
 import { ASSESSMENT_TYPE_LABELS, TERMS } from '../lib/assessmentStudioMeta'
 import { assessmentCategory } from '../../../shared/utils/paperTaxonomy'
 import { useElementWidth } from '../../../hooks/useElementWidth'
+import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
 import Icon from './studioIcons'
 
 // The measurement hook now lives in src/hooks — the past-paper archive needs
@@ -90,6 +91,8 @@ export function PaperDetailsSheet({
   open, paper, onClose, onChange, onEditAll,
   assessmentTypes = [],
 }) {
+  const panelRef = useRef(null)
+  useStudioDialog(panelRef, { open, onEscape: onClose })
   if (!open) return null
   const full = composeDocTitle(paper, { width: 1400 })
   const tests = assessmentTypes.filter((t) => assessmentCategory(t) === 'test')
@@ -98,7 +101,7 @@ export function PaperDetailsSheet({
   return (
     <>
       <div className="sv-scrim open" onClick={onClose} />
-      <div className="sv-sheet" role="dialog" aria-modal="true" aria-label="Paper details">
+      <div ref={panelRef} className="sv-sheet" role="dialog" aria-modal="true" aria-label="Paper details" tabIndex={-1}>
         <div className="sv-sheet-grip" aria-hidden="true" />
         <div className="sv-sheet-head">
           <h2 className="sv-sheet-title">{full.line1}</h2>

@@ -25,6 +25,8 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
 import PaginationFooter from '../../../shared/components/PaginationFooter'
 import { useToast } from '../../../shared/components/Toast'
+import { openPrintWindow, PDF_SAVED, picturesMissing, printSavesPdf } from '../../../utils/printDocument'
+import ContentLoadError from '../../../shared/components/ContentLoadError'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import Chip from '../../../shared/components/Chip'
 import ActionMenu from '../../../shared/components/ActionMenu'
@@ -78,9 +80,10 @@ function AssessmentRow({ assessment, onDelete, onCopy, onExport, busy, routeBase
     // For PDF: open the window now, synchronously, while still in the direct
     // click handler. Browsers block window.open once we await async work, so
     // this cannot wait for the exporter, which loads when a paper is printed.
+    // The Android app has no print window; there the PDF is saved.
     let win = null
-    if (format === 'pdf') {
-      win = window.open('', '_blank', 'width=900,height=1100')
+    if (format === 'pdf' && !printSavesPdf()) {
+      win = openPrintWindow()
       if (!win) {
         toast.error('Your browser blocked the print window. Please allow pop-ups for this site and try again.')
         return
@@ -97,8 +100,10 @@ function AssessmentRow({ assessment, onDelete, onCopy, onExport, busy, routeBase
     }
   }
 
+  // The card lifts when touched, which kept its open menu under the next card's
+  // Download button. The menu holds the focus, so this card goes on top.
   return (
-    <div className="studio-card p-4">
+    <div className="studio-card focus-within:relative focus-within:z-10 p-4">
       <div className="flex flex-wrap items-start gap-3">
         {/* Subject icon tile — colour-coded so a subject keeps one identity
             across chips, tiles and palette pills. */}
@@ -270,10 +275,12 @@ export default function AssessmentList() {
   const {
     items: assessments,
     isInitialLoading,
+    isRefreshing,
     isLoadingNextPage,
     hasNextPage,
     error: pageError,
     loadNextPage,
+    refresh,
     removeItem,
   } = usePaginatedQuery({
     queryKey,
@@ -282,10 +289,7 @@ export default function AssessmentList() {
     enabled: Boolean(uid),
   })
 
-  const loading = isInitialLoading
-  const error = pageError && assessments.length === 0
-    ? (pageError.message || 'Failed to load assessments.')
-    : ''
+  const loading = isInitialLoading || (isRefreshing && assessments.length === 0)
 
   // View filters narrow the ALREADY-LOADED rows only — they never re-query or
   // split the `assessments` collection. Because a matching row could still be
@@ -504,7 +508,17 @@ export default function AssessmentList() {
         // popup (window.open was already called before the async fetch above).
         // Free-plan prints carry the same attribution as the Word export.
         const { printAssessmentAsPdf } = await import('../../../utils/assessmentToPdf')
-        printAssessmentAsPdf(assessment, questions, { mode, win, attribution })
+        if (!printSavesPdf()) {
+          printAssessmentAsPdf(assessment, questions, { mode, win, attribution })
+          return
+        }
+        toast.info('Making the PDF. This can take a minute.')
+        let lost = 0
+        await printAssessmentAsPdf(assessment, questions, {
+          mode, attribution, filename: assessmentFileName(assessment, variant, 'pdf'), onImageFailures: (n) => { lost = n },
+        })
+        if (lost) toast.error(picturesMissing(lost))
+        else toast.success(PDF_SAVED)
       }
     } catch (err) {
       try { win?.close() } catch { /* already gone */ }
@@ -545,13 +559,14 @@ export default function AssessmentList() {
         )}
       />
 
-      {error && (
-        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 mb-5">
-          {error}
-        </div>
-      )}
-
-      {assessments.length === 0 ? (
+      {assessments.length === 0 && pageError ? (
+        // Never "No papers yet": they could not be looked for.
+        <ContentLoadError
+          title="Couldn’t load your papers"
+          message="Check your internet connection, then try again."
+          onRetry={refresh}
+        />
+      ) : assessments.length === 0 ? (
         <div
           className="text-center py-12 rounded-2xl border-2 border-dashed"
           style={{ background: 'var(--zt-card)', borderColor: 'var(--zt-line)' }}

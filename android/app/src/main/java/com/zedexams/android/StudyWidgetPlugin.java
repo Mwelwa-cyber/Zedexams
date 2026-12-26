@@ -12,7 +12,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * Bridge between the web app and the home screen widgets ({@link StudyWidgets}).
  *
  *   save({ data })      store Home's snapshot (JSON text) and redraw the widgets
- *   clear()             forget it (sign-out): the widgets show "Sign in"
+ *   clear()             forget it (sign-out): the widgets show "Open ZedExams to see your plan"
  *   takeLaunchRoute()   the in-app path a widget tap launched the app with, once
  *   "widgetOpen" event  { route } when a widget tap brings the running app forward
  *

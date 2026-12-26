@@ -43,3 +43,5 @@
  */
 
 export { fetchLearnerNotesList as fetchLearnerNotes, fetchLearnerNotesForSubject } from './lib/firestore'
+
+export { forgetReading, listSavedReadings } from './reader/noteAudioStore'

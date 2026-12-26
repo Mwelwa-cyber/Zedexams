@@ -55,6 +55,8 @@ function sanitizeAction(action) {
  * @param {'low'|'medium'|'high'} [opts.priority]
  * @param {{label:string,url:string}} [opts.action]
  * @param {string} [opts.dedupeKey]      suppress identical notif within 24h
+ * @param {string} [opts.tag]            its own place in the phone's tray, so a
+ *                                       later push of the same type cannot replace it
  * @param {boolean} [opts.sendPush=true]
  * @param {string} [opts.source='system']
  * @param {number} [opts.expiresInDays=90]
@@ -79,6 +81,7 @@ async function createNotification(opts = {}) {
     priority = "medium",
     action,
     dedupeKey = null,
+    tag,
     sendPush = true,
     source = "system",
     expiresInDays = DEFAULT_EXPIRY_DAYS,
@@ -184,6 +187,8 @@ async function createNotification(opts = {}) {
           action: safeAction,
           category,
           type,
+          tag,
+          uid,
         });
         const res = await sendPushToUser({ messaging, db, uid, tokens, payload });
         pushed = res.sent > 0;

@@ -41,6 +41,9 @@ export const QUIZ_CALL = Object.freeze({
 
 /** Map a callable error onto a reason the runner has words for. */
 function reasonFor(err) {
+  // A call that never left the phone comes back as `internal`, the same code
+  // as a crash on the server, so the phone is asked.
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return QUIZ_CALL.OFFLINE
   const code = String(err?.code || '')
   if (code.endsWith('unauthenticated')) return QUIZ_CALL.UNAUTHENTICATED
   if (code.endsWith('permission-denied')) return QUIZ_CALL.NEEDS_FULL_PAPER

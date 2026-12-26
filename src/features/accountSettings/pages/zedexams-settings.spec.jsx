@@ -27,9 +27,10 @@ vi.mock('../../adminShell', () => ({ AdminThemePicker: () => <div data-testid="a
 vi.mock('../../../services/adminMfa', () => ({ getEnrolledFactors: () => [{ enrollmentTime: 'Thu, 03 Dec 2026 08:00:00 GMT' }] }))
 vi.mock('../../parentPortal', () => ({ GuardianLinkPanel: () => null }))
 vi.mock('../../../services/notifications/fcm', () => ({
-  isPushSupported: () => false,
-  pushPermission: () => 'default',
+  isPushSupported: async () => false,
+  pushPermission: async () => 'default',
   requestPushPermission: vi.fn(),
+  refreshTokenIfGranted: vi.fn(),
 }))
 vi.mock('../../../utils/schoolProfileService', () => ({
   getSchoolProfile: vi.fn(),

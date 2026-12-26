@@ -23,6 +23,7 @@ import {
   getConsent,
   setConsent,
 } from '../../utils/analyticsConsent'
+import { isNativePlatform } from '../../utils/runtime'
 
 /**
  * Bottom bars this banner must not cover, in the order it should not
@@ -33,16 +34,17 @@ import {
 const BOTTOM_BAR_SELECTOR = '.lhx-nav, nav[aria-label="Primary mobile navigation"]'
 
 export default function CookieConsentBanner() {
-  // Render decision: hidden until effect resolves so the banner
-  // doesn't flash on returning visits.
-  const [visible, setVisible] = useState(false)
   // How much room a bottom bar is taking, if one is mounted at all.
   const [barHeight, setBarHeight] = useState(0)
   const { pathname } = useLocation()
+  // Hidden until the effect resolves, so the banner doesn't flash on returning visits.
+  const [undecided, setUndecided] = useState(false)
+  // The Android app's welcome screen ("/") is one small screen this panel would
+  // cover, so there it asks on the next page. Nothing is counted before an answer.
+  const visible = undecided && !(pathname === '/' && isNativePlatform())
 
   useEffect(() => {
-    const decision = getConsent()
-    if (decision === null) setVisible(true)
+    if (getConsent() === null) setUndecided(true)
   }, [])
 
   /**
@@ -103,11 +105,11 @@ export default function CookieConsentBanner() {
 
   function handleAccept() {
     setConsent(CONSENT_ACCEPTED)
-    setVisible(false)
+    setUndecided(false)
   }
   function handleDecline() {
     setConsent(CONSENT_DECLINED)
-    setVisible(false)
+    setUndecided(false)
   }
 
   return (

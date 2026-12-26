@@ -51,10 +51,10 @@ describe('BlocksPreview', () => {
     draw()
     const seen = srcs()
     for (const src of [
-      '/notes/g7-sci-1-1-body.jpg',
-      '/notes/g7-sci-1-1-mouth.jpg',
-      '/notes/g7-sci-1-1-liver.jpg',
-      '/notes/g7-sci-1-1-label.jpg',
+      '/notes/g7-sci-1-1-body.webp',
+      '/notes/g7-sci-1-1-mouth.webp',
+      '/notes/g7-sci-1-1-liver.webp',
+      '/notes/g7-sci-1-1-label.webp',
     ]) {
       expect(seen, `missing ${src}`).toContain(src)
     }

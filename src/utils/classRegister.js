@@ -32,6 +32,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions'
 import app, { db } from '../firebase/config'
 import { getDocsPreferCache } from '../hooks/firestore/fastRead.js'
 import { capture } from './analytics'
+import { seenOrThrow } from '../shared/utils/liveRead.js'
 import {
   classRegisterWriteSchema,
   classRegisterUpdateSchema,
@@ -73,7 +74,8 @@ export async function listTeacherRegisters(teacherUid, { status = 'active', limi
   const snap = preferCache
     ? await getDocsPreferCache(q, { waitMs: CLASS_LIST_CACHE_WAIT_MS })
     : await getDocs(q)
-  return snap.docs.map((d) => ({ id: d.id, ...coerceClassRegister(d.data()) }))
+  // Nothing on this phone is not "no classes": throw, so the page says it could not look.
+  return seenOrThrow(snap).docs.map((d) => ({ id: d.id, ...coerceClassRegister(d.data()) }))
 }
 
 /**

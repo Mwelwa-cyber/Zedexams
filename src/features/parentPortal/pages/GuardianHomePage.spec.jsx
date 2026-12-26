@@ -42,6 +42,12 @@ beforeEach(() => {
 })
 
 describe('GuardianHomePage', () => {
+  it('tells someone who came by mistake what to do, and how to reach us', async () => {
+    renderPage()
+    expect(await screen.findByText(/Your child uses ZedExams with their own account/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'WhatsApp us' })).toHaveAttribute('href', expect.stringContaining('wa.me'))
+  })
+
   it('lists only the signed-in guardian\'s links', async () => {
     renderPage()
     expect(await screen.findByText('Mwila')).toBeInTheDocument()

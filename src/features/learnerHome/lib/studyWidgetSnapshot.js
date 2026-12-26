@@ -16,6 +16,9 @@
  *   - slots               My timetable's study times, for the next-reminder
  *                         widget
  *
+ * Between two visits to Home, utils/studyWidgetPatch changes the parts that
+ * changed: something finished, or the timetable.
+ *
  * Nothing in it identifies the learner: no name, uid or email. It sits in the
  * app's private storage on the phone and is cleared on sign-out.
  *
@@ -25,9 +28,8 @@ import { lusakaDayString, lusakaParts, shiftDayKey } from '../../../shared/utils
 import { listSessions } from '../../../utils/examTimetableLogic.js'
 import { getExamCountdownState, estimateNextExam } from './learnerHomeCore.js'
 import { examStartForGrade } from '../../../config/examDates.js'
-import { safeWidgetRoute } from '../../../utils/studyWidgetRoute.js'
-
-export { safeWidgetRoute }
+import { widgetSlots } from '../../../utils/studyWidgetPatch.js'
+import { safeWidgetLink, safeWidgetRoute } from '../../../utils/studyWidgetRoute.js'
 
 export const WIDGET_SNAPSHOT_VERSION = 1
 
@@ -52,18 +54,6 @@ export function widgetExam({ timetables = null, grade = null, now = Date.now() }
   const gradeNo = String(grade ?? '').match(/\d+/)?.[0] || null
   const estimate = gradeNo ? estimateNextExam(examStartForGrade(gradeNo), now) : null
   return estimate ? { atMs: estimate.date.getTime(), estimate: true } : null
-}
-
-/** My timetable's study slots, with subject names the widget can print. */
-export function widgetSlots(timetable, subjectLabel = (id) => id) {
-  const slots = Array.isArray(timetable?.slots) ? timetable.slots : []
-  return slots.slice(0, 40).map((s) => ({
-    subject: text(subjectLabel(s.subject) || s.subject, 40),
-    topic: text(s.topic, 60),
-    start: count(s.start),
-    len: count(s.len),
-    days: (Array.isArray(s.days) ? s.days : []).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6),
-  })).filter((s) => s.subject && s.len > 0 && s.days.length > 0)
 }
 
 /** The Monday (`YYYY-MM-DD`) of the Lusaka week `now` falls in. */
@@ -91,9 +81,9 @@ export function buildWidgetSnapshot({
       detail: text(row?.detail, 90),
       mins: count(row?.mins),
       done: Boolean(row?.done),
-      // A plain path is all the widget may open (studyWidgetRoute), so a link
-      // that names a topic opens its page without the topic.
+      // Installed apps open only a plain page; `link` also names the topic.
       to: safeWidgetRoute(typeof row?.to === 'string' ? row.to.split('?')[0] : row?.to),
+      ...safeWidgetLink(row?.to),
     })),
     exam: widgetExam({ timetables, grade, now: date.getTime() }),
     slots: widgetSlots(timetable, subjectLabel),

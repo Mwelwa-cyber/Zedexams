@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { CheckIcon, ShareIcon } from '@heroicons/react/24/solid'
+import { shareLink } from '../../../shared/utils/shareLink.js'
 import { siteOrigin } from '../../../utils/runtime.js'
 
 /**
  * One-tap share button for the game-finish screen.
  *
- * Uses the native Web Share API where available (mobile Safari/Chrome,
- * recent Android). Falls back to copy-to-clipboard with a small "Copied!"
- * tooltip on older browsers.
+ * Opens the share window of the app or the browser (shareLink). Where there is
+ * none the link is copied, with a small "Copied" message.
  */
 export default function ShareButton({ game, score, accuracy, bestStreak }) {
   const [copied, setCopied] = useState(false)
@@ -18,27 +18,12 @@ export default function ShareButton({ game, score, accuracy, bestStreak }) {
   const shareUrl = `${siteOrigin()}/games/play/${game.id}`
 
   async function handleShare() {
-    const payload = {
-      title: `ZedExams Games — ${game.title}`,
-      text: shareText,
-      url: shareUrl,
-    }
-    if (navigator.share) {
-      try {
-        await navigator.share(payload)
-        return
-      } catch (err) {
-        if (err?.name === 'AbortError') return
-        // fall through to clipboard
-      }
-    }
-    const toCopy = `${shareText}\n\n${shareUrl}`
-    try {
-      await navigator.clipboard.writeText(toCopy)
+    const done = await shareLink({ title: `ZedExams Games — ${game.title}`, text: shareText, url: shareUrl })
+    if (done === 'copied') {
       setCopied(true)
       setTimeout(() => setCopied(false), 2500)
-    } catch {
-      alert(toCopy)
+    } else if (done === 'failed') {
+      alert(`${shareText}\n\n${shareUrl}`)
     }
   }
 

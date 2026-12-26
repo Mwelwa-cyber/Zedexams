@@ -98,6 +98,19 @@ describe('Spelling Bee hub', () => {
     await waitFor(() => expect(svc.sent).toEqual([{ mode: 'friend', code: 'SK48A' }]))
   })
 
+  it('sends my code with the page to type it on, and nothing about me', async () => {
+    const writeText = vi.fn().mockResolvedValue()
+    vi.stubGlobal('navigator', { ...navigator, share: undefined, clipboard: { writeText } })
+    mount('/games/bee')
+    fireEvent.click(await screen.findByRole('button', { name: 'Send my code' }))
+    expect(await screen.findByText(/Copied/)).toBeTruthy()
+    const sent = writeText.mock.calls[0][0]
+    expect(sent).toContain('BH7K5')
+    expect(sent).toMatch(/\/games\/bee$/)
+    expect(sent).not.toContain('Brave Heron')
+    vi.unstubAllGlobals()
+  })
+
   it('"Any learner" sends without a code', async () => {
     mount('/games/bee')
     fireEvent.click(await screen.findByRole('radio', { name: /Any Grade 7 learner/ }))

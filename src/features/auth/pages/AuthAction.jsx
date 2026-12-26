@@ -13,6 +13,7 @@ import EyeButton from '../components/EyeButton'
 import Button from '../../../shared/components/Button'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { MIN_PASSWORD_LENGTH, passwordIssue } from '../../../utils/passwordPolicy'
+import { isNativePlatform } from '../../../utils/runtime'
 
 const FRIENDLY = {
   'auth/expired-action-code':  'This link is old and no longer works.',
@@ -27,6 +28,13 @@ const TEXT = 'text-center text-[15px] leading-relaxed text-[color:var(--text-mut
 
 function friendlyError(err, fallback) {
   return FRIENDLY[err?.code] ?? fallback
+}
+
+// Email links open in the browser, also for somebody who uses the Android app.
+const mayUseTheApp = () => !isNativePlatform() && /Android/i.test(navigator.userAgent || '')
+const BACK_TO_APP = {
+  verifyEmail: 'Do you use the ZedExams app? Go back to it. It will carry on by itself.',
+  resetPassword: 'Do you use the ZedExams app? Go back to it and sign in there with your new password.',
 }
 
 // Firebase restores a signed-in session a moment after the page opens. Never
@@ -252,6 +260,7 @@ export default function AuthAction() {
           >
             {auth.currentUser ? 'Continue' : 'Continue to sign in'}
           </Button>
+          {BACK_TO_APP[mode] && mayUseTheApp() && <p className={`${TEXT} mt-5`}>{BACK_TO_APP[mode]}</p>}
         </>
       )}
 

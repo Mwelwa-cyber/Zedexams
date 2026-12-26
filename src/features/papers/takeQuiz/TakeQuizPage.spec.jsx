@@ -55,6 +55,7 @@ vi.mock('../../learnerHome', () => ({
 
 import TakeQuizPage from './TakeQuizPage'
 import { tapClock } from '../../../shared/hooks/useTapGuard'
+import { handleBackPress } from '../../../shared/utils/backHandlerCore'
 
 const catalog = {
   grades: [{
@@ -203,6 +204,17 @@ describe('TakeQuizPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start quiz' }))
     expect(await screen.findByText('Question 1 of 5')).toBeInTheDocument()
   }
+
+  it('the phone\'s Back closes the text size menu, not the quiz', async () => {
+    mount()
+    fireEvent.click(await screen.findByRole('button', { name: /Fractions/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start quiz' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Text size/ }))
+    expect(screen.getByRole('group', { name: 'Text size for questions' })).toBeInTheDocument()
+    act(() => { expect(handleBackPress()).toBe(true) })
+    expect(screen.queryByRole('group', { name: 'Text size for questions' })).toBeNull()
+    expect(screen.getByText(/^Question 1 of/)).toBeInTheDocument()
+  })
 
   it('a double tap never answers a question or skips one', async () => {
     mount()
