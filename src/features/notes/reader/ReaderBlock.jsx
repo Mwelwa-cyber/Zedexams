@@ -19,6 +19,8 @@ import ViewsLab from './ViewsLab'
 import CalcLab from './CalcLab'
 import HandsOn from './HandsOn'
 import CircuitLab from './CircuitLab'
+import ColourLab from './ColourLab'
+import MusicLab from './MusicLab'
 import NoteImage from '../components/NoteImage'
 
 // Zed's poses (step 8, from the uploaded pack): the tip box gets the
@@ -429,6 +431,10 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, h
       return <HandsOn block={block} onWord={onWord} />
     case 'circuitlab':
       return <CircuitLab block={block} onWord={onWord} />
+    case 'colourlab':
+      return <ColourLab block={block} onWord={onWord} />
+    case 'musiclab':
+      return <MusicLab block={block} onWord={onWord} />
     case 'startend':
       return (
         <div className="lhx-startend">

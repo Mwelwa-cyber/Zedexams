@@ -1100,6 +1100,74 @@ body.lhx-listening .lhx-organ-sheet { padding-bottom: calc(110px + env(safe-area
 @keyframes lhx-cc-pulse { from { opacity: 0.45; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .lhx-cc-spin, .lhx-cc-ring, .lhx-cc-pulse { animation: none; } }
 
+/* The live colour card (ColourLab, `colourlab`). Paint keeps its own colours,
+   on white like the still pictures, in Midnight too. */
+.lhx-lab-hint { color: var(--lhx-coral-text); }
+.lhx-co-wheel { max-width: 340px; }
+.lhx-co-part { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lhx-co-line { animation: lhx-fadein 0.3s ease; }
+.lhx-co-key { margin: 0 0 6px; text-align: center; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx-co-chips { display: grid; gap: 8px; }
+.lhx-co-chips.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
+.lhx-co-chips.is-three button { flex-direction: column; justify-content: center; gap: 4px; padding: 6px 2px; font-size: 12.5px; text-align: center; }
+.lhx-co-chips.is-pots { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 12px; }
+.lhx-co-chips button {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; padding: 6px 10px; text-align: left;
+  border: 2px solid var(--lhx-line); border-radius: 13px; background: var(--lhx-card); color: var(--lhx-ink);
+  font-family: inherit; font-size: 13.5px; font-weight: 800; line-height: 1.2; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.lhx-co-chips button.is-on { border-color: var(--lhx-sel-line); background: var(--lhx-sel-fill); color: var(--lhx-sel-ink); }
+.lhx-co-chips button:focus-visible, .lhx-ml-key button:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
+.lhx-co-chips i, .lhx-co-adds i { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #2b2f3a; box-shadow: 0 0 0 1px #fff; }
+.lhx-co-chips.is-pots button { flex-direction: column; gap: 4px; padding: 8px 4px; text-align: center; }
+.lhx-co-chips.is-pots svg { display: block; width: 58px; height: auto; }
+.lhx-co-mix { display: flex; align-items: flex-start; justify-content: center; gap: 4px; padding: 12px 8px 10px; box-sizing: border-box; color: #1d2440; }
+.lhx-co-mix em { font-style: normal; font-size: 22px; font-weight: 900; line-height: 1; padding-top: 24px; }
+.lhx-co-paint { flex: 1 1 0; min-width: 0; max-width: 96px; text-align: center; font-size: 13px; line-height: 1.25; }
+.lhx-co-paint svg { animation: lhx-fadein 0.3s ease; }
+.lhx-co-paint b { display: block; margin-top: 4px; font-weight: 800; }
+.lhx-co-tone { padding: 12px; box-sizing: border-box; color: #1d2440; }
+.lhx-co-now { height: 92px; border: 2px solid #2b2f3a; border-radius: 12px; }
+.lhx-co-strip { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); margin-top: 22px; border: 2px solid #2b2f3a; }
+.lhx-co-strip i { position: relative; height: 40px; }
+.lhx-co-strip i + i { border-left: 2px solid #2b2f3a; }
+.lhx-co-strip i.is-on::before { content: ''; position: absolute; left: 50%; top: -16px; margin-left: -8px; border: 8px solid transparent; border-top: 11px solid #2b2f3a; border-bottom: 0; }
+.lhx-co-ends { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 5px; text-align: center; font-size: 13px; font-weight: 800; }
+.lhx-co-adds { justify-content: center; }
+.lhx-co-adds .lhx-btn { padding-inline: 4px; }
+.lhx-co-adds .lhx-btn-second { flex: 1 1 0; max-width: 180px; white-space: nowrap; }
+.lhx-co-adds .lhx-btn i { width: 18px; height: 18px; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .lhx-co-line, .lhx-co-paint svg { animation: none; } }
+
+/* The live music card (MusicLab, `musiclab`). Paper and keys stay white. */
+.lhx-ml-pic { max-width: 440px; color: #1d2440; }
+.lhx-ml-pic.is-long { max-width: 720px; }
+.lhx-ml-pic text { font-family: inherit; }
+.lhx-ml-tap { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .lhx-ml-tap:hover { fill: rgb(245 179 1 / 0.16); } }
+.lhx-ml-row { justify-content: center; }
+.lhx-ml-quiet { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: var(--lhx-coral-soft); color: var(--lhx-coral-text); font-size: 13.5px; font-weight: 800; line-height: 1.45; }
+.lhx-ml-keys { overflow-x: auto; margin: 0 0 4px; padding: 3px 0; }
+.lhx-ml-keys > div { display: flex; max-width: 440px; margin: 0 auto; border: 2px solid #2b2f3a; border-radius: 6px 6px 10px 10px; background: #2b2f3a; }
+.lhx-ml-key { position: relative; flex: 1 1 0; min-width: 0; }
+.lhx-ml-key + .lhx-ml-key { margin-left: 1.5px; }
+.lhx-ml-key button {
+  display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 148px; padding: 0 0 12px; border: 0;
+  border-radius: 0 0 8px 8px; background: #fff; color: #1d2440; font-family: inherit; font-size: 17px; font-weight: 900; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.lhx-ml-key button.is-on { background: #ffd45c; }
+.lhx-ml-key button:focus-visible { position: relative; z-index: 2; outline-offset: -4px; outline-color: #1c2230; }
+/* A black key is only a picture. It lies over the white ones, so a tap on it does nothing. */
+.lhx-ml-key > i { position: absolute; z-index: 3; top: 0; right: -0.75px; width: 58%; height: 84px; transform: translateX(50%); border-radius: 0 0 5px 5px; background: #1d2230; }
+.lhx-ml-tune { margin-bottom: 14px; }
+.lhx-ml-name { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 14.5px; line-height: 1.35; }
+.lhx-ml-name b { min-width: 0; font-weight: 900; }
+.lhx-ml-name .lhx-btn { flex: 0 0 auto; min-width: 96px; }
+.lhx-ml-tune .lhx-ml-pic { padding: 4px 1px; box-sizing: border-box; }
+.lhx-btn.lhx-ml-on { border-color: var(--lhx-sel-line); background: var(--lhx-sel-fill); color: var(--lhx-sel-ink); }
+.lhx-ml-now { margin-top: 8px; }
+
 /* ── Hands-on cards (HandsOn.jsx) ──────────────────────────────────
    Pictures keep white paper in Midnight too, because the drawings are ink
    on white. */
