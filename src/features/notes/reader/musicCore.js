@@ -295,7 +295,13 @@ export function layoutStaff(clef, notes, { x = 0, y = 0, w = 320, gap = 10, labe
       bottom = Math.max(bottom, wy + gap * 0.4)
     }
   })
-  if (end) out.push({ ...line(x + w, barTop, x + w, barEnd, INK, end === 'end' ? 2.4 : 1.8), bar: true })
+  // The end of a tune is a thin line and a thick line. Every other line of it ends in one thin bar line.
+  if (end === 'end' && time) {
+    const thick = Math.max(3.4, gap * 0.4)
+    const thinX = x + w - thick - gap * 0.45
+    out.push({ ...line(thinX, barTop, thinX, barEnd, INK, 1.8), bar: true })
+    out.push({ ...line(x + w - thick / 2, barTop, x + w - thick / 2, barEnd, INK, thick), bar: true })
+  } else if (end) out.push({ ...line(x + w, barTop, x + w, barEnd, INK, 1.8), bar: true })
   const top = Math.min(clef === 'treble' ? y - 1.3 * gap : y, ...ys.map((v) => v - gap * 0.6), ...all.filter((k) => !down[k] && stemmed(k)).map(tipOf))
   return { shapes: out, notes: pos.map((p, k) => ({ x: p.x, y: ys[k] })), top, bottom }
 }
