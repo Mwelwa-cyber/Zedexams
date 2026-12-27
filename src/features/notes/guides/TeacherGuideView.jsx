@@ -1,6 +1,6 @@
 /**
- * TeacherGuideView — one Teacher's Guide, as shown on /teacher/notes-guides
- * (Books & Guides), where only admins see the guides since 2026-12-26.
+ * TeacherGuideView — one Teacher's Guide, as shown on
+ * /admin/lessons/guides, where only admins see the guides.
  *
  * Layout, top to bottom: what learners can do by the end and the big ideas;
  * a plan for each period (chosen with the Period chips, plus an All answers
@@ -8,7 +8,7 @@
  * beside the plan on a wide screen and after it on a phone, so a teacher in
  * class meets the lesson first.
  *
- * `paper` is the page picked on Books & Guides (plain, lines or squares,
+ * `paper` is the page picked there (plain, lines or squares,
  * the learner reader's ids). On lines and squares the guide's cards become
  * exercise-book sheets and each line of their text sits on a rule
  * (teacherGuides.css, `.tng-guide[data-paper]`); plain is the page as it was.

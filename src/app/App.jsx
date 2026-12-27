@@ -189,6 +189,7 @@ const LessonPlayer    = lazy(() => import('../features/lessons/pages/LessonPlaye
 const AdminNotesList    = lazy(() => import('../features/notes/pages/AdminNotesList').then(m => ({ default: m.AdminNotesList })))
 const AdminNoteEditor   = lazy(() => import('../features/notes/pages/AdminNoteEditor').then(m => ({ default: m.AdminNoteEditor })))
 const AdminNoteImport   = lazy(() => import('../features/notes/pages/AdminNoteImport').then(m => ({ default: m.AdminNoteImport })))
+const AdminLessonGuides = lazy(() => import('../features/notes/pages/AdminLessonGuides'))
 const AdminVisualNotesGenerator = lazy(() => import('../features/notes/pages/AdminVisualNotesGenerator').then(m => ({ default: m.AdminVisualNotesGenerator })))
 
 // Notes Studio learner — /notes list + reader, gated by LearnerGate
@@ -1195,6 +1196,7 @@ export default function App() {
           <Route path="/admin/lessons"                  element={<AdminRoute><AdminNotesList /></AdminRoute>} />
           <Route path="/admin/lessons/new"              element={<AdminRoute><AdminNoteEditor /></AdminRoute>} />
           <Route path="/admin/lessons/import"           element={<AdminRoute><AdminNoteImport /></AdminRoute>} />
+          <Route path="/admin/lessons/guides"           element={<AdminRoute><AdminLessonGuides /></AdminRoute>} />
           <Route path="/admin/lessons/visual/new"       element={<AdminRoute><AdminVisualNotesGenerator /></AdminRoute>} />
           <Route path="/admin/lessons/:id/edit"         element={<AdminRoute><AdminNoteEditor /></AdminRoute>} />
           <Route path="/admin/quizzes/new"              element={<AdminRoute><CreateQuiz /></AdminRoute>} />

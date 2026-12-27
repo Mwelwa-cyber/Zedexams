@@ -1,5 +1,6 @@
 /*
- * Teacher Books & Guides (/teacher/notes-guides).
+ * The Teacher's Guides (/admin/lessons/guides), and the plain card and title
+ * of Books & Guides (/teacher/notes-guides).
  *
  * Colours come only from the teacher theme tokens (--zt-*, set per theme in
  * src/index.css), so the page follows all four themes, Night included. Tints
