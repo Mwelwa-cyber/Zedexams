@@ -81273,6 +81273,14 @@
               ]
             },
             {
+              "word": "rest",
+              "meaning": "A sign for silence in music",
+              "how": "You make no sound, but you keep counting.",
+              "examples": [
+                "Do not clap on the **rest**."
+              ]
+            },
+            {
               "word": "rhythm",
               "meaning": "The pattern of long and short sounds",
               "how": "You can clap a rhythm without singing.",
@@ -81588,7 +81596,19 @@
           "correctNote": "✓ Correct! In the bass clef it sits above the staff. In the treble clef it sits below."
         },
         {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "The letters go on outside the staff. A note that only touches the staff needs no short line. In the treble clef **D** hangs just under line 1, and **G** sits on top of line 5. In the bass clef **F** hangs just under line 1, and **B** sits on top of line 5."
+        },
+        {
           "id": "img7",
+          "type": "image",
+          "url": "/notes/g7-ea-3-2-outside.png",
+          "caption": "The red notes stand just outside the staff. Middle C is one step further away.",
+          "size": "small"
+        },
+        {
+          "id": "img8",
           "type": "image",
           "url": "/notes/g7-ea-3-2-words.png",
           "caption": "Notes can spell words. The first word is FACE. What is the second word? Look at the clef first.",
@@ -81625,12 +81645,12 @@
           "text": "Drawing a note: head and stem 🖊️"
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "Draw the [[note head]] first. It is an oval, and it leans a little. Then add the [[stem]]. The stem is as tall as about three and a half spaces of the staff."
         },
         {
-          "id": "img8",
+          "id": "img9",
           "type": "image",
           "url": "/notes/g7-ea-3-2-stems.png",
           "caption": "The stem rule. Look at the middle line.",
@@ -81745,12 +81765,12 @@
           "text": "How long does a note last? ⏱️"
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "The **place** of a note shows its pitch. The **shape** of a note shows how long it lasts. Tap your foot steadily. Each tap is one [[beat]]."
         },
         {
-          "id": "img9",
+          "id": "img10",
           "type": "image",
           "url": "/notes/g7-ea-3-2-values.png",
           "caption": "The longer the bar, the longer you hold the note.",
@@ -81825,7 +81845,7 @@
           ]
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "You say crotchet as “krotch-it”. Two quavers side by side are often joined with a thick line in place of their tails. The line is called a **beam**."
         },
@@ -81865,10 +81885,22 @@
           "correctNote": "✓ Correct! A minim has 2 beats. Each beat has room for 2 quavers. 2 × 2 = 4."
         },
         {
-          "id": "img10",
+          "id": "p11",
+          "type": "paragraph",
+          "text": "Music also has silence. A [[rest]] is a sign that says: be silent, but keep counting. A **crotchet rest** is silent for one beat. A **minim rest** is silent for two beats, and a **quaver rest** for half a beat. The beats of a rest count in the bar, just like the beats of a note."
+        },
+        {
+          "id": "img11",
+          "type": "image",
+          "url": "/notes/g7-ea-3-2-rests.png",
+          "caption": "Each rest is as long as the note with the same name. The minim rest is a small block that sits on line 3.",
+          "size": "small"
+        },
+        {
+          "id": "img12",
           "type": "image",
           "url": "/notes/g7-ea-3-2-claps.png",
-          "caption": "Four rhythms. Each one lasts four beats.",
+          "caption": "Five rhythms. Each one lasts four beats.",
           "size": "small"
         },
         {
@@ -81878,7 +81910,7 @@
           "clef": "treble",
           "title": "Clap with the notes",
           "lead": "Play each rhythm. Then clap it yourself while you tap your foot.",
-          "end": "All four rhythms last four beats. Only the pattern of long and short changes.",
+          "end": "All five rhythms last four beats. Only the pattern of long, short and silent changes.",
           "labels": "none",
           "asks": [],
           "tunes": [
@@ -81977,10 +82009,32 @@
                   "b": 1
                 }
               ]
+            },
+            {
+              "name": "With a crotchet rest",
+              "clef": "none",
+              "notes": [
+                {
+                  "n": "x",
+                  "b": 1
+                },
+                {
+                  "n": "r",
+                  "b": 1
+                },
+                {
+                  "n": "x",
+                  "b": 1
+                },
+                {
+                  "n": "x",
+                  "b": 1
+                }
+              ]
             }
           ],
           "replaces": [
-            "img10"
+            "img12"
           ]
         },
         {
@@ -81990,19 +82044,19 @@
           "text": "Bars and the time signature 📦"
         },
         {
-          "id": "p10",
+          "id": "p12",
           "type": "paragraph",
           "text": "Long music is hard to read. So we cut it into small boxes. Each box is a [[bar]]. The line between two bars is a **bar line**. A double line, one thin and one thick, marks the end."
         },
         {
-          "id": "img11",
+          "id": "img13",
           "type": "image",
           "url": "/notes/g7-ea-3-2-bars.png",
           "caption": "Count under the notes. The sign & means “and”. You say: one and two, three, four.",
           "size": "small"
         },
         {
-          "id": "p11",
+          "id": "p13",
           "type": "paragraph",
           "text": "The [[time signature]] stands after the clef. In **4 over 4**, the top 4 says: **four beats in each bar**. The bottom 4 says: **a crotchet lasts one beat**."
         },
@@ -82058,7 +82112,7 @@
               "yes": "Yes. 4 − 2 = 2."
             },
             {
-              "ask": "Lubinda adds a crotchet. What can fill the rest of the bar?",
+              "ask": "Lubinda adds a crotchet. What can fill the last empty beat?",
               "options": [
                 {
                   "text": "two quavers",
@@ -82082,7 +82136,7 @@
           ]
         },
         {
-          "id": "p12",
+          "id": "p14",
           "type": "paragraph",
           "text": "Three words belong together when we talk about [[rhythm]]. The **beat** is the steady pulse. The **metre** is the way the beats are grouped, for example in fours. The [[tempo]] is the speed. When you dance, your feet follow the rhythm."
         },
@@ -82132,7 +82186,7 @@
           "text": "Try it yourself: transcribe a tune 📝"
         },
         {
-          "id": "p13",
+          "id": "p15",
           "type": "paragraph",
           "text": "Choose a short tune that you know well. Clap it first. It must count in fours, and the first word must fall on beat 1. You need a pencil and your manuscript paper. In the sand, use stones for black heads and bottle tops for open heads."
         },
@@ -82144,7 +82198,7 @@
             "**Rule** a staff. Write the clef and 4 over 4.",
             "**Clap** the rhythm. Decide which sounds are long and which are short.",
             "**Listen** for up and down. Put each head on the right line or in the right space.",
-            "**Add** stems, tails and bar lines. Check that each bar has four beats.",
+            "**Add** stems, tails and bar lines. Where the tune is silent, write a rest. Check that each bar has four beats.",
             "**Sing** what you have written. Correct it where it sounds wrong."
           ]
         },
@@ -82175,6 +82229,10 @@
               "def": "the thin line on a note head"
             },
             {
+              "term": "Rest",
+              "def": "a sign for silence; you keep counting"
+            },
+            {
               "term": "Bar",
               "def": "a box of music with a fixed number of beats"
             },
@@ -82198,9 +82256,11 @@
           "items": [
             "Treble: lines E G B D F, spaces F A C E",
             "Bass: lines G B D F A, spaces A C E G",
+            "Just outside the staff: treble D below, G above. Bass F below, B above",
             "Below the middle line: stem up. Above it: stem down",
             "Semibreve 4, minim 2, crotchet 1, quaver ½, semiquaver ¼",
             "A dot adds half: dotted minim 3, dotted crotchet 1½",
+            "Rests are silent: minim rest 2, crotchet rest 1, quaver rest ½",
             "4 over 4: four crotchet beats in each bar"
           ]
         },
@@ -82212,6 +82272,7 @@
             "The same line has different names in the treble and the bass clef.",
             "Middle C is written on a ledger line, below the treble staff or above the bass staff.",
             "The place of a note shows its pitch. Its shape shows how long it lasts.",
+            "A rest is a sign for silence. Its beats count too.",
             "Bars divide the music. In 4 over 4 every bar has four crotchet beats.",
             "Rhythm is measured in beats, metre and tempo."
           ]
@@ -83144,13 +83205,18 @@
           "correctNote": "✓ Correct! The last doh has three dashes. It lasts four beats and fills bar 4."
         },
         {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Do you want to write down a song that you know? **Hum** it and write it in **sol-fa** first. Put in the colons, the dashes and the bar lines. For most people this is easier. Then translate it into staff notation."
+        },
+        {
           "id": "h6",
           "type": "heading",
           "level": 2,
           "text": "Back again: staff to sol-fa 🔄"
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "Now go the other way. Look at the **clef**, name the letters, then change them into sol-fa. The shape of the note tells you where to put a dash."
         },
@@ -83265,7 +83331,7 @@
           "text": "Try it yourself: a secret tune 🤫"
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "Work with a friend. You need pencils and two pieces of paper, or two places in the sand."
         },
@@ -85344,6 +85410,13 @@
           ]
         },
         {
+          "id": "n2",
+          "type": "note",
+          "lines": [
+            "Is the motif in the **bass clef**? Stay in the bass clef and name the notes first. Then extend the motif in the same four ways."
+          ]
+        },
+        {
           "id": "h5",
           "type": "heading",
           "level": 2,
@@ -86206,6 +86279,22 @@
               ]
             },
             {
+              "word": "backing",
+              "meaning": "The musicians or singers who support the main singer",
+              "how": "They play or sing behind the main singer.",
+              "examples": [
+                "The band gives the **backing**."
+              ]
+            },
+            {
+              "word": "backing beat",
+              "meaning": "The regular rhythm behind a song or a rap",
+              "how": "It helps everybody to stay together.",
+              "examples": [
+                "Rap in time with the **backing beat**."
+              ]
+            },
+            {
               "word": "contrast",
               "meaning": "A clear difference between two parts",
               "how": "Loud and soft, or fast and slow.",
@@ -86608,12 +86697,17 @@
         {
           "id": "p8",
           "type": "paragraph",
-          "text": "The [[hook]] is the short piece that stays in your head. It may be a few words or a few notes. Very often it is in the [[chorus]]."
+          "text": "The [[hook]] is the short piece that stays in your head. It may be a few words or a few notes. A hook is often a **motif**: a very short piece of a tune or a rhythm that comes back many times. You often hear the hook in the [[chorus]]."
         },
         {
           "id": "ki2",
           "type": "keyidea",
           "text": "A common form for a pop song: **verse, chorus, verse, chorus, bridge, chorus**."
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "How long is a pop song? Most pop songs are short, about **2 to 4 minutes**. One school book says two to three minutes. So a song of more than 10 minutes is not a usual pop song."
         },
         {
           "id": "img3",
@@ -86826,7 +86920,7 @@
           "text": "What makes the sound? 👂"
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "We hear a song as one sound. But if you listen well, you can hear its **elements**. Elements are the things that music is made of."
         },
@@ -86847,6 +86941,11 @@
             "**Harmony**: different notes that fit together and sound at the same time.",
             "**Tempo**: the speed. A lullaby is slow. Dance music is often fast."
           ]
+        },
+        {
+          "id": "p11",
+          "type": "paragraph",
+          "text": "In a pop band the main singer does not work alone. The musicians and singers who support the main singer are called the [[backing]]. They also make the [[backing beat]], the regular rhythm behind a song or a rap."
         },
         {
           "id": "pr5",
@@ -86879,7 +86978,7 @@
           "text": "Call and response 🗣️"
         },
         {
-          "id": "p10",
+          "id": "p12",
           "type": "paragraph",
           "text": "In **call and response** one leader sings a line, and the group answers. You hear it in village songs, in church and at football matches. You also hear it in kalindula, gospel and hip hop."
         },
@@ -87120,7 +87219,7 @@
           "text": "On the beat and off the beat 🥁"
         },
         {
-          "id": "p11",
+          "id": "p13",
           "type": "paragraph",
           "text": "Tap your foot and count: **1 and 2 and 3 and 4 and**. The numbers are the **beat**. The word “and” is **off the beat**. In reggae the guitar plays on each “and”. That is why reggae seems to lift you up."
         },
@@ -87282,7 +87381,7 @@
           "type": "numbers",
           "items": [
             "Work in a group of five or six. Stand in a circle.",
-            "Two learners keep the beat. They stamp a foot on 1 and 3 and clap on 2 and 4.",
+            "Two learners make the [[backing beat]]. They stamp a foot on 1 and 3 and clap on 2 and 4.",
             "One leader calls a question, such as “Who will help us plant a tree?” All the others answer.",
             "Say four short lines in rhyme over the beat. This is your rap verse.",
             "Do it in this order: response song, rap, response song.",
@@ -87333,6 +87432,18 @@
             {
               "term": "Hook",
               "def": "the catchy piece that you remember"
+            },
+            {
+              "term": "Motif",
+              "def": "a very short piece of a tune or a rhythm that comes back"
+            },
+            {
+              "term": "Backing",
+              "def": "the musicians or singers who support the main singer"
+            },
+            {
+              "term": "Backing beat",
+              "def": "the regular rhythm behind a song or a rap"
             },
             {
               "term": "Contrast",
@@ -87553,6 +87664,14 @@
               "how": "We strike drums and xylophones.",
               "examples": [
                 "**Strike** the drum in the middle."
+              ]
+            },
+            {
+              "word": "percussion",
+              "meaning": "Instruments that you strike or shake",
+              "how": "Drums, cymbals, triangles, xylophones and rattles.",
+              "examples": [
+                "She plays **percussion** in the band."
               ]
             },
             {
@@ -87784,6 +87903,11 @@
           ]
         },
         {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Drums, cymbals, triangles, xylophones and rattles have one name together: [[percussion]]. You strike them or shake them. A drum kit is percussion too."
+        },
+        {
           "id": "pr1",
           "type": "practice",
           "q": "What must every instrument do to make a sound?",
@@ -87814,7 +87938,7 @@
           "text": "Instruments of Zambia 🪘"
         },
         {
-          "id": "p3",
+          "id": "p4",
           "type": "paragraph",
           "text": "Every part of Zambia has its own instruments. The same instrument may have another name in the next language. Ask at home what your people call it."
         },
@@ -87843,7 +87967,7 @@
               "name": "Kalimba or kankobela (thumb piano)",
               "url": "/notes/g7-ea-4-2-kankobela.png",
               "role": "Pluck the metal keys with your two thumbs.",
-              "parts": "It has many names. The Tonga say kankobela. The Lozi say kangombio. In parts of Central Province it is kankobele. Players hold it in or over a gourd, so that it sounds louder."
+              "parts": "It has many names. The Tonga say kankobela. The Lozi say kangombio. In parts of Central Province it is kankobele. Books also call it mbira or finger piano. Players hold it in or over a gourd, so that it sounds louder."
             },
             {
               "key": "babatoni",
@@ -88068,7 +88192,7 @@
           ]
         },
         {
-          "id": "p4",
+          "id": "p5",
           "type": "paragraph",
           "text": "An electric guitar or a keyboard sends a very weak signal. An [[amplifier]] makes it strong, and a **speaker** turns it into sound that you can hear."
         },
@@ -88135,7 +88259,7 @@
           "text": "The guitar 🎸"
         },
         {
-          "id": "p5",
+          "id": "p6",
           "type": "paragraph",
           "text": "The guitar is one of the best-known instruments in pop music. Learn its parts."
         },
@@ -88231,12 +88355,12 @@
           ]
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "**How to hold it.** Sit up straight. Lay the body of the guitar on your thigh. If you are right-handed, your right hand strums over the sound hole. Your left hand presses the strings on the neck. Many left-handed players do it the other way round."
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "A [[chord]] is three or more notes together. You press some strings and strum. The picture shows the neck standing up, as if you look at it from the front."
         },
@@ -88259,7 +88383,7 @@
           ]
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "No guitar at home? Draw the six strings and the frets on a flat stick. Practise the finger places on it."
         },
@@ -88345,7 +88469,7 @@
           "size": "small"
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "Strike the **middle** with a flat hand and let the hand jump up again. You hear a low **DUM**. Strike near the **edge** with your fingers. You hear a sharp **ka**. A drummer talks with these two sounds."
         },
@@ -88569,7 +88693,7 @@
           "text": "Make your own instrument 🛠️"
         },
         {
-          "id": "p10",
+          "id": "p11",
           "type": "paragraph",
           "text": "Use clean things that nobody needs any more. Ask an adult to cut the tin and to hammer the sharp edges flat."
         },
@@ -88625,7 +88749,7 @@
           ]
         },
         {
-          "id": "p11",
+          "id": "p12",
           "type": "paragraph",
           "text": "Keep rubber bands away from your eyes and from small children."
         },
@@ -88657,7 +88781,7 @@
           ]
         },
         {
-          "id": "p12",
+          "id": "p13",
           "type": "paragraph",
           "text": "**Try it yourself: a shaker band.**"
         },
@@ -88693,6 +88817,10 @@
             {
               "term": "Strike",
               "def": "to hit with a hand, a stick or a mallet"
+            },
+            {
+              "term": "Percussion",
+              "def": "instruments that you strike or shake, such as drums and rattles"
             },
             {
               "term": "Vibrate",
@@ -88933,6 +89061,22 @@
               ]
             },
             {
+              "word": "motif",
+              "meaning": "A very short piece of a tune or a rhythm",
+              "how": "It comes back many times in the song.",
+              "examples": [
+                "The **motif** has only four notes."
+              ]
+            },
+            {
+              "word": "variation",
+              "meaning": "A changed form of a tune or a rhythm",
+              "how": "You can still hear the first idea in it.",
+              "examples": [
+                "This line is a **variation** of the chorus."
+              ]
+            },
+            {
               "word": "groove",
               "meaning": "Beat and rhythm together, so that the body wants to move",
               "how": "A good groove makes people dance.",
@@ -88972,6 +89116,7 @@
           "items": [
             "Choose a theme and write lyrics for a verse and a chorus.",
             "Find the rhythm of the words and make a melody that fits.",
+            "Make your own version of a song that you know.",
             "Add a groove and contrast to a song.",
             "Practise and perform your own song in a group."
           ]
@@ -89250,7 +89395,7 @@
           "id": "mk1",
           "type": "mistake",
           "wrong": "I take the tune and the words of a famous song and say that I composed it.",
-          "correct": "A song **belongs** to the person who made it. You may sing it for fun and learn from it. When you compose, make your **own** words and your **own** tune."
+          "correct": "A song **belongs** to the person who made it. You may sing it for fun and learn from it. You may also make your own version of it, if you say whose song it was. But only call a song your own when the words **and** the tune are your **own**."
         },
         {
           "id": "pr2",
@@ -90182,7 +90327,7 @@
         {
           "id": "p8",
           "type": "paragraph",
-          "text": "Are you stuck? Take a short motif of three or four notes. Repeat it, move it higher or lower, or change its ending."
+          "text": "Are you stuck? Take a short [[motif]] of three or four notes. Repeat it, move it higher or lower, or change its ending."
         },
         {
           "id": "pr3",
@@ -90212,10 +90357,284 @@
           "id": "h5",
           "type": "heading",
           "level": 2,
-          "text": "Add a groove 🕺"
+          "text": "Your own version of a song you know 🔁"
         },
         {
           "id": "p9",
+          "type": "paragraph",
+          "text": "There is another way to start. Take a song that you know and make your own version of it. Musicians all over the world do this. You keep the motif, so people can still hear the old song. You change the words, and you make a [[variation]] of the tune or the rhythm."
+        },
+        {
+          "id": "nm3",
+          "type": "numbers",
+          "items": [
+            "**Choose** a song that you know well. Hum it and clap it.",
+            "**Find the motif.** It is the short piece that comes back again and again.",
+            "**Change the words.** Give the song your own theme.",
+            "**Vary the tune or the rhythm.** Move the motif higher or lower, make some notes longer or shorter, or give it a new ending.",
+            "**Add your own beat** with a drum, a tin or your hands.",
+            "**Say whose song it was.** For example: “This is our version of a song by ...”"
+          ]
+        },
+        {
+          "id": "p10",
+          "type": "paragraph",
+          "text": "Here a class makes a version of our song “Under the net”. The new theme is clean hands."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "What changes",
+            "Words",
+            "Sol-fa"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Our song**",
+                "Under the net, under the net",
+                "| s.s : l : s : – | m.m : s : m : – |"
+              ]
+            },
+            {
+              "cells": [
+                "**1. New words, same tune**",
+                "Water and soap, water and soap",
+                "| s.s : l : s : – | m.m : s : m : – |"
+              ]
+            },
+            {
+              "cells": [
+                "**2. New words, tune lower**",
+                "Water and soap, water and soap",
+                "| m.m : f : m : – | d.d : m : d : – |"
+              ]
+            },
+            {
+              "cells": [
+                "**3. New words, new rhythm**",
+                "Water and soap, water and soap",
+                "| s : s.l : s : – | m : m.s : m : – |"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ms3",
+          "type": "musiclab",
+          "mode": "tune",
+          "clef": "treble",
+          "title": "One motif, three versions",
+          "lead": "Play our song first. Then play each version. What is the same? What has changed?",
+          "end": "You can still hear “Under the net” in every version. So the class says: “This is our version of Under the net.”",
+          "labels": "none",
+          "asks": [],
+          "tunes": [
+            {
+              "name": "Our song",
+              "clef": "treble",
+              "notes": [
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "Un-"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "der"
+                },
+                {
+                  "n": "A4",
+                  "b": 1,
+                  "w": "the"
+                },
+                {
+                  "n": "G4",
+                  "b": 2,
+                  "w": "net,"
+                },
+                {
+                  "n": "E4",
+                  "b": 0.5,
+                  "w": "un-"
+                },
+                {
+                  "n": "E4",
+                  "b": 0.5,
+                  "w": "der"
+                },
+                {
+                  "n": "G4",
+                  "b": 1,
+                  "w": "the"
+                },
+                {
+                  "n": "E4",
+                  "b": 2,
+                  "w": "net,"
+                }
+              ]
+            },
+            {
+              "name": "1. New words, same tune",
+              "clef": "treble",
+              "notes": [
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "Wa-"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "ter"
+                },
+                {
+                  "n": "A4",
+                  "b": 1,
+                  "w": "and"
+                },
+                {
+                  "n": "G4",
+                  "b": 2,
+                  "w": "soap,"
+                },
+                {
+                  "n": "E4",
+                  "b": 0.5,
+                  "w": "wa-"
+                },
+                {
+                  "n": "E4",
+                  "b": 0.5,
+                  "w": "ter"
+                },
+                {
+                  "n": "G4",
+                  "b": 1,
+                  "w": "and"
+                },
+                {
+                  "n": "E4",
+                  "b": 2,
+                  "w": "soap!"
+                }
+              ]
+            },
+            {
+              "name": "2. New words, tune lower",
+              "clef": "treble",
+              "notes": [
+                {
+                  "n": "E4",
+                  "b": 0.5,
+                  "w": "Wa-"
+                },
+                {
+                  "n": "E4",
+                  "b": 0.5,
+                  "w": "ter"
+                },
+                {
+                  "n": "F4",
+                  "b": 1,
+                  "w": "and"
+                },
+                {
+                  "n": "E4",
+                  "b": 2,
+                  "w": "soap,"
+                },
+                {
+                  "n": "C4",
+                  "b": 0.5,
+                  "w": "wa-"
+                },
+                {
+                  "n": "C4",
+                  "b": 0.5,
+                  "w": "ter"
+                },
+                {
+                  "n": "E4",
+                  "b": 1,
+                  "w": "and"
+                },
+                {
+                  "n": "C4",
+                  "b": 2,
+                  "w": "soap!"
+                }
+              ]
+            },
+            {
+              "name": "3. New words, new rhythm",
+              "clef": "treble",
+              "notes": [
+                {
+                  "n": "G4",
+                  "b": 1,
+                  "w": "Wa-"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "ter"
+                },
+                {
+                  "n": "A4",
+                  "b": 0.5,
+                  "w": "and"
+                },
+                {
+                  "n": "G4",
+                  "b": 2,
+                  "w": "soap,"
+                },
+                {
+                  "n": "E4",
+                  "b": 1,
+                  "w": "wa-"
+                },
+                {
+                  "n": "E4",
+                  "b": 0.5,
+                  "w": "ter"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "and"
+                },
+                {
+                  "n": "E4",
+                  "b": 2,
+                  "w": "soap!"
+                }
+              ]
+            }
+          ],
+          "replaces": [
+            "tb2"
+          ]
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "This is good practice for class. Always say whose song it was. For a traditional song, say which people sing it. If you want to sing your version at a big concert or put it on the internet, ask the maker of the song first."
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Add a groove 🕺"
+        },
+        {
+          "id": "p11",
           "type": "paragraph",
           "text": "**Groove** is beat and rhythm together. It makes people want to move. The easiest groove is your own body."
         },
@@ -90234,7 +90653,7 @@
           "size": "small"
         },
         {
-          "id": "ms3",
+          "id": "ms4",
           "type": "musiclab",
           "mode": "rhythm",
           "clef": "treble",
@@ -90406,23 +90825,23 @@
           ]
         },
         {
-          "id": "p10",
+          "id": "p12",
           "type": "paragraph",
           "text": "Then choose a style. A lullaby about the net can be slow and soft. The same words can also become kalindula, reggae or rap."
         },
         {
-          "id": "h6",
+          "id": "h7",
           "type": "heading",
           "level": 2,
           "text": "Make it interesting: contrast 🌗"
         },
         {
-          "id": "p11",
+          "id": "p13",
           "type": "paragraph",
           "text": "If nothing changes, the listener gets bored. If everything changes, the listener gets lost. So change **one** thing at a time."
         },
         {
-          "id": "tb2",
+          "id": "tb3",
           "type": "table",
           "headers": [
             "What you change",
@@ -90565,18 +90984,23 @@
           ]
         },
         {
-          "id": "h7",
+          "id": "h8",
           "type": "heading",
           "level": 2,
           "text": "Try it yourself: your own pop song 🎤"
         },
         {
-          "id": "p12",
+          "id": "p14",
           "type": "paragraph",
           "text": "Work in a group of four to six. You need paper, a pencil and your hands and feet. You can also write in the sand first."
         },
         {
-          "id": "nm3",
+          "id": "p15",
+          "type": "paragraph",
+          "text": "Your school books give more themes: **HIV and AIDS**, **child abuse**, **human rights** and **the right to be healthy**. Sing about them with respect and hope. For example: “We care for people living with HIV” or “Every child must be safe”."
+        },
+        {
+          "id": "nm4",
           "type": "numbers",
           "items": [
             "Choose a theme: our clean school, planting trees, road safety, children's rights, cholera or friendship.",
@@ -90590,12 +91014,12 @@
           ]
         },
         {
-          "id": "p13",
+          "id": "p16",
           "type": "paragraph",
           "text": "A teacher can mark a performance like this. Give **2, 3 or 4** marks for each line."
         },
         {
-          "id": "tb3",
+          "id": "tb4",
           "type": "table",
           "headers": [
             "What we look at",
@@ -90662,14 +91086,14 @@
           "correctNote": "✓ Correct! 3 + 4 + 2 + 3 + 4 = 16."
         },
         {
-          "id": "n1",
+          "id": "n2",
           "type": "note",
           "lines": [
             "A song about a hard theme can make somebody sad. If a person hurts you or a friend, tell an adult you trust. Children in Zambia can also phone **116** free of charge, day and night."
           ]
         },
         {
-          "id": "h8",
+          "id": "h9",
           "type": "heading",
           "level": 2,
           "text": "Words to know 📖"
@@ -90693,6 +91117,14 @@
             {
               "term": "Melody",
               "def": "the tune"
+            },
+            {
+              "term": "Motif",
+              "def": "a very short piece of a tune or a rhythm"
+            },
+            {
+              "term": "Variation",
+              "def": "a changed form of a tune or a rhythm"
             },
             {
               "term": "Groove",
@@ -90720,7 +91152,8 @@
             "The chorus is short and carries the main message",
             "Important words fit best on the strong beats: 1 and 3",
             "Contrast keeps a song interesting",
-            "Your own words, your own tune, and respect for everybody"
+            "Your own version: keep the motif, change the words, vary the tune, say whose song it was",
+            "Your own song: your own words, your own tune, and respect for everybody"
           ]
         },
         {
@@ -90730,13 +91163,14 @@
             "To compose is to make up new music. Start with a theme and brainstorm ideas.",
             "Lyrics are the words. The verses tell the story and the chorus gives the message.",
             "The rhythm comes from the words. The melody is the tune, and tune and melody mean the same.",
+            "You can make your own version of a song you know. Say whose song it was.",
             "Groove is beat and rhythm together.",
             "Make contrast with loud and soft, high and low, fast and slow, other singers or a bridge.",
             "Test your song, change weak parts, practise and perform."
           ]
         },
         {
-          "id": "h9",
+          "id": "h10",
           "type": "heading",
           "level": 2,
           "text": "Check yourself ✅"
@@ -108133,7 +108567,7 @@
           "The song has no chorus."
         ],
         "answer": 2,
-        "explanation": "Composing means making your own words and tune.",
+        "explanation": "Chanda may make a version of the song, but must say whose song it was.",
         "image": ""
       },
       {
