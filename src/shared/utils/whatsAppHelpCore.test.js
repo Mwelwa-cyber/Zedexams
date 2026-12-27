@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert/strict'
 import {
+  HELPER_WHATSAPP_NUMBER,
   showFloatingButtonFor,
   NUDGE_MIN_GAP_MS,
   NUDGE_QUIET_AFTER_CHAT_MS,
@@ -24,6 +25,7 @@ const DAY = 24 * 60 * 60 * 1000
 
 // ── link ──────────────────────────────────────────────────────────────
 assert.equal(SUPPORT_WHATSAPP_NUMBER, '260977740465')
+assert.equal(HELPER_WHATSAPP_NUMBER, '260973384005')
 assert.equal(
   whatsAppHelpUrl(),
   `https://wa.me/260977740465?text=${encodeURIComponent(SUPPORT_GREETING)}`,

@@ -60,4 +60,16 @@ describe('PublicFooter', () => {
     expect(onContact).toHaveBeenCalledOnce()
     expect(screen.queryByRole('link', { name: 'Create a free account' })).toBeNull()
   })
+
+  it.each([
+    ['a visitor', {}, {}, '260973384005'],
+    ['a teacher', signedIn('teacher'), {}, '260973384005'],
+    ['a learner', signedIn('learner'), {}, '260977740465'],
+    ['a safety or legal page', {}, { person: true }, '260977740465'],
+  ])('gives %s the right WhatsApp number', (_who, next, props, number) => {
+    show(<PublicFooter {...props} />, next)
+    const link = screen.getByRole('link', { name: /whatsapp/i })
+    expect(link).toHaveAttribute('href', `https://wa.me/${number}`)
+    expect(link.textContent.replace(/\D/g, '')).toBe(`0${number.slice(3)}`)
+  })
 })

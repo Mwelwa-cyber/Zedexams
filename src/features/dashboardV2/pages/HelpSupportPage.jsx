@@ -25,7 +25,7 @@ import { ContactDialog } from '../../marketing'
 import { FeedbackDialog } from '../../feedback'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { isNativePlatform } from '../../../utils/runtime'
-import { SUPPORT_GREETING, whatsAppHelpUrl } from '../../../shared/utils/whatsAppHelpCore.js'
+import { HELPER_WHATSAPP_NUMBER, SUPPORT_GREETING, whatsAppHelpUrl } from '../../../shared/utils/whatsAppHelpCore.js'
 import TopHeader from '../components/TopHeader'
 import useIsMobile from '../../../shared/hooks/useIsMobile'
 import ensureDashboardFonts from '../lib/dashboardFonts'
@@ -33,10 +33,10 @@ import '../../../shared/styles/dashboardV2.css'
 
 ensureDashboardFonts()
 
-// The support line, with a greeting already typed. Teachers have no floating
+// The number Bonga answers, with a greeting already typed. Teachers have no floating
 // WhatsApp button (that is for signed-out visitors only), so this card is
 // their way in and it comes first.
-const WHATSAPP_HREF = whatsAppHelpUrl(SUPPORT_GREETING)
+const WHATSAPP_HREF = whatsAppHelpUrl(SUPPORT_GREETING, HELPER_WHATSAPP_NUMBER)
 
 // What the contact window says for each card that opens it.
 const CONTACT_COPY = {
@@ -163,7 +163,7 @@ export default function HelpSupportPage() {
       id: 'whatsapp',
       icon: MessageCircle,
       title: 'Chat with us on WhatsApp',
-      hint: 'Got a question? Ask us on 0977 740 465.',
+      hint: 'Quick answers at any time on 0973\u00a0384\u00a0005. You can ask for a person there too.',
       href: WHATSAPP_HREF,
     },
     {

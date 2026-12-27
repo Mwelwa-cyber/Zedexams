@@ -60,7 +60,7 @@ describe('HelpSupportPage', () => {
     const whatsapp = screen.getByRole('link', { name: /Chat with us on WhatsApp/ })
     expect(whatsapp).toHaveAttribute(
       'href',
-      'https://wa.me/260977740465?text=Hi%20ZedExams%2C%20I%20have%20a%20question%3A%20',
+      'https://wa.me/260973384005?text=Hi%20ZedExams%2C%20I%20have%20a%20question%3A%20',
     )
     // Teachers have no floating button, so WhatsApp is the first channel.
     expect(screen.getAllByRole('link').concat(screen.getAllByRole('button'))
