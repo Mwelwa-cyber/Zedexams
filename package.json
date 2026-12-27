@@ -688,6 +688,7 @@
     "test:saved-papers-list": "node src/app/savedPapersList.test.js",
     "test:grade-notes": "node src/features/marketing/lib/gradeNotes.test.js",
     "test:paper-gone": "node src/features/papers/lib/paperGone.test.js",
+    "test:marking-key": "node src/features/papers/lib/markingKeyCore.test.js",
     "test:paper-device-runs": "node src/features/papers/quiz/lib/deviceRuns.test.js",
     "test:share-picture": "node src/shared/utils/sharePicture.test.js",
     "test:visitor-work": "node src/shared/utils/visitorWork.test.js",

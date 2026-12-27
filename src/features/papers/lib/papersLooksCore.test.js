@@ -227,6 +227,21 @@ test('carryOnRuns keeps one run per paper, the newest, and carryOnRun is the new
   assert.equal(carryOnRuns(null, null).size, 0)
 })
 
+test('a teacher\'s card is the paper alone: its facts and Open, whatever its quiz or record', () => {
+  const mine = { best: { m25: 80 }, practised: { m25: { answered: 50 } }, runs: new Map([['m25', { href: '/papers/m25/quiz', question: 3, total: 50 }]]) }
+  for (const paper of [M25, M25P]) {
+    const card = paperCard({ paper, label: 'Mathematics', showNumber: false }, { ...mine, papersOnly: true })
+    assert.deepEqual(card.action, { label: 'Open', href: card.readHref, primary: false })
+    assert.equal(card.text, '')
+    assert.equal(card.percent, null)
+    assert.doesNotMatch(JSON.stringify([card.detail, card.action]), /quiz/i)
+  }
+  assert.equal(cardDetail(M25, { papersOnly: true }), '50 questions · 60 min')
+  assert.equal(cardDetail({ quizStatus: 'pending' }, { papersOnly: true }), 'Question paper')
+  // Everyone else is told what they always were.
+  assert.equal(paperCard({ paper: M25, label: 'Mathematics' }, mine).action.label, 'Carry on')
+})
+
 test('last opened reads today, yesterday or a date, on a 24-hour clock', () => {
   const now = new Date(2026, 11, 20, 9, 30).getTime()
   assert.equal(lastOpenedText(new Date(2026, 11, 20, 7, 5).getTime(), now), 'today 07:05')
