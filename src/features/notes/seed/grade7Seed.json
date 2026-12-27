@@ -103991,7 +103991,7 @@
               "cells": [
                 "**Mooba**",
                 "Lenje, Central Province",
-                "social gatherings"
+                "social gatherings. It entertains people, and it is also a healing dance linked to the ancestors"
               ]
             }
           ]
@@ -104308,7 +104308,7 @@
           "id": "n2",
           "type": "note",
           "lines": [
-            "**Locking** (a sudden stop) and **popping** (small quick jerks of the muscles) belong to hip hop dancing today. They began at about the same time as breaking, but in California, on the other side of America."
+            "**Locking** (a sudden stop), **popping** (small quick jerks of the muscles) and **krumping** (strong, free moves with stamps, arm swings and chest pops) belong to hip hop dancing today. Locking and popping began at about the same time as breaking, but in California, on the other side of America. Krumping began there much later, in the early 2000s."
           ]
         },
         {
@@ -104397,7 +104397,7 @@
         {
           "id": "pr4",
           "type": "practice",
-          "q": "Breaking, popping and locking belong to which style?",
+          "q": "Breaking, krumping and popping belong to which style?",
           "options": [
             {
               "text": "ballet",
@@ -104692,8 +104692,8 @@
         {
           "id": "xm1",
           "type": "exam",
-          "q": "Learn three things together: dance, people, province. Nyau → Chewa → Eastern. Siyomboka → Lozi → Western. Makishi → Luvale → North-Western.",
-          "a": "Dances at initiation ceremonies? Siyemboka and Nkolola. Another name for Nyau? Gule Wamkulu, the great dance."
+          "q": "Learn three things together: dance, people, province. Which people and which province go with Nyau, Siyomboka and Makishi?",
+          "a": "Nyau (Gule Wamkulu) → Chewa → Eastern. Siyomboka → Lozi → Western. Makishi → Luvale → North-Western. If a test asks for dances at initiation ceremonies, write Siyemboka and Nkolola."
         }
       ]
     },
@@ -104900,7 +104900,7 @@
         {
           "id": "p2",
           "type": "paragraph",
-          "text": "The [[rhythm]] of a dance sits on top of a steady [[beat]]. In most songs the beats come in groups of four. One group is called a **bar**. Dancers usually count two bars together: 1, 2, 3, 4, 5, 6, 7, 8. Then they start again at 1. This is called an **eight count**."
+          "text": "The [[rhythm]] of a dance sits on top of a steady [[beat]]. In most songs the beats come in groups of four. One group is called a **bar**. Dancers usually count two bars together: 1, 2, 3, 4, 5, 6, 7, 8. Then they start again at 1. This is called an **eight count**. Some books say 8 beats in a bar. They mean this group of 8 counts."
         },
         {
           "id": "img1",
@@ -105505,7 +105505,7 @@
           "type": "handson",
           "mode": "steps",
           "title": "Learn the moonwalk",
-          "lead": "Tap Next. Follow the red foot and the blue foot. Wear socks on a smooth floor, or smooth shoes.",
+          "lead": "Tap Next. Follow the red foot and the blue foot. Wear smooth shoes, or socks on a smooth floor. Go slowly at first, because socks can slip. On rough ground, practise only the heel and toe swap.",
           "frames": [
             {
               "url": "/notes/g7-ea-8-2-moon1.png",
@@ -105825,8 +105825,8 @@
         {
           "id": "xm1",
           "type": "exam",
-          "q": "Remember the parts of a dance: steps, clap, space, sequence, timing and rhythm. Dancing follows the rhythm of the music.",
-          "a": "What is a dance sequence? A series of dance movements done in a particular order."
+          "q": "What is a dance sequence, and what are the parts of a dance?",
+          "a": "A dance sequence is a series of dance movements done in a particular order. The parts of a dance are steps, clap, space, sequence, timing and rhythm. Dancing follows the rhythm of the music."
         }
       ]
     },
@@ -106371,17 +106371,17 @@
           "frames": [
             {
               "url": "/notes/g7-ea-8-3-part1.png",
-              "alt": "Four dancers in a line clap their hands",
+              "alt": "Eight dancers in two lines clap their hands. The back line stands in the gaps of the front line",
               "say": "**Part A (1 to 8).** Start in two lines. Walk 4 steps forward on 1, 2, 3, 4. Clap on 5, 6, 7, 8."
             },
             {
               "url": "/notes/g7-ea-8-3-part2.png",
-              "alt": "Four dancers step wide to the side",
+              "alt": "Eight dancers in two lines step wide to the side",
               "say": "**Part B (1 to 8).** Step to the right, close and clap. Step to the left, close and clap. Do it twice."
             },
             {
               "url": "/notes/g7-ea-8-3-part3.png",
-              "alt": "Two dancers squat and two reach up",
+              "alt": "The front line squats and the back line reaches up",
               "say": "**Part C (1 to 8).** Front line: bend on 1 and 2, lift on 3 and 4, bend on 5 and 6, lift on 7 and 8. Back line: do the opposite. Lift first, then bend."
             },
             {
@@ -107066,8 +107066,8 @@
         {
           "id": "xm1",
           "type": "exam",
-          "q": "Do not mix up two words. Choreography is planning a dance. Calligraphy is beautiful handwriting.",
-          "a": "The plan of a dance or of a sequence of dance steps is called choreography."
+          "q": "What is the plan of a dance or of a sequence of dance steps called?",
+          "a": "It is called choreography. Do not mix it up with calligraphy, which is beautiful handwriting."
         }
       ]
     },
@@ -107099,7 +107099,7 @@
             },
             {
               "word": "treated net",
-              "meaning": "A mosquito net with a medicine that kills mosquitoes",
+              "meaning": "A mosquito net treated with an insecticide, a chemical that kills mosquitoes",
               "how": "Sleep under it every night, also in the dry season.",
               "examples": [
                 "The clinic gave us a **treated net**."
@@ -107361,7 +107361,7 @@
           "title": "Stop the mosquito",
           "lead": "Look at the bedroom in the evening. Tap the right thing.",
           "url": "/notes/g7-ea-8-4-net.png",
-          "alt": "A child sleeps in a bed under a hanging net. Two mosquitoes fly outside. The window has a screen.",
+          "alt": "A child sleeps in a bed under a hanging net. A mosquito flies outside the net. The window has a screen.",
           "spots": [
             {
               "name": "the net",
@@ -107379,7 +107379,7 @@
               "name": "a mosquito",
               "x": 0.69,
               "y": 0.36,
-              "hint": "The mosquitoes fly between the net and the window."
+              "hint": "The mosquito flies between the net and the window."
             },
             {
               "name": "the child",
@@ -107424,7 +107424,7 @@
           "id": "n1",
           "type": "note",
           "lines": [
-            "Since October 2025 clinics in Zambia give a malaria vaccine to babies and small children, free of charge. They still need a net."
+            "Since October 2025 clinics in most districts of Zambia give babies a malaria vaccine, free of charge. They still need a net."
           ]
         },
         {
@@ -107603,12 +107603,12 @@
         {
           "id": "p6",
           "type": "paragraph",
-          "text": "This is called [[drug abuse]]: using a drug in a way that harms you. Alcohol, cigarettes and drugs such as dagga or heroin can harm the brain, the liver, the heart and the lungs. A young brain is still growing, so it is hurt more easily. It is also hard to stop, because the body begins to want more."
+          "text": "To use a drug in a way that harms you is called [[drug abuse]]. Alcohol, cigarettes and drugs such as dagga or heroin can harm the brain, the liver, the heart and the lungs. A young brain is still growing, so it is hurt more easily. It is also hard to stop, because the body begins to want more."
         },
         {
           "id": "p7",
           "type": "paragraph",
-          "text": "A dance can show how to refuse. **Shake your head and say no** (2 counts). **Turn away** (2 counts). **Walk to your friends** (4 counts). In real life, then tell an adult whom you trust."
+          "text": "A dance can show how to refuse. **Shake your head and say no** (2 counts). **Turn away** (2 counts). **Walk to your friends** (4 counts). In real life, tell an adult you trust afterwards."
         },
         {
           "id": "n2",
@@ -107657,7 +107657,7 @@
             },
             {
               "text": "Make it short",
-              "note": "wet, rub, rinse, up high"
+              "note": "wet, rub with soap, rinse, up high"
             },
             {
               "text": "Find a move for each part",
@@ -107685,7 +107685,7 @@
           "type": "numbers",
           "items": [
             "**1, 2: Wet.** Hold out both hands as if water runs over them.",
-            "**3, 4: Rub.** Bend your knees and rub your hands: palms, backs, between the fingers.",
+            "**3, 4: Rub with soap.** Bend your knees. Rub your hands as if they are full of soap: palms, backs, between the fingers.",
             "**5, 6: Rinse.** Hold out your hands again and roll them.",
             "**7, 8: Up high.** Shake off the drops and lift your clean hands."
           ]
@@ -107705,7 +107705,7 @@
             {
               "url": "/notes/g7-ea-8-4-wash2.png",
               "alt": "A dancer rubs both hands together, with bubbles",
-              "say": "**3, 4: Rub.** Bend your knees and rub your hands: palms, backs, between the fingers."
+              "say": "**3, 4: Rub with soap.** Bend your knees. Rub your hands as if they are full of soap: palms, backs, between the fingers."
             },
             {
               "url": "/notes/g7-ea-8-4-wash3.png",
@@ -107764,12 +107764,12 @@
                 {
                   "n": "x",
                   "b": 0.5,
-                  "w": "and"
+                  "w": "with"
                 },
                 {
                   "n": "x",
                   "b": 1,
-                  "w": "rub"
+                  "w": "soap"
                 },
                 {
                   "n": "x",
@@ -107888,11 +107888,11 @@
           "id": "nm2",
           "type": "numbers",
           "items": [
-            "Mark a flat field about 15 paces by 15 paces. Take away stones. Warm up.",
-            "Choose 2 or 3 chasers. Each one is a **MYTH**. They tie a cloth round one arm. All the others are dodgers.",
+            "Mark a flat field about 15 paces by 15 paces for 12 to 15 players. A big class makes more fields or a bigger one. Take away stones. Warm up.",
+            "Choose 2 or 3 chasers. Each one is a **MYTH**. They tie a cloth round one arm or wear a paper sign: MYTH. All the others are dodgers.",
             "The myths run after the dodgers and **tag** them with a light touch on the shoulder or the back. No pushing and no pulling.",
-            "A tagged dodger stands still with one hand up. The myth says a false idea, for example: You get HIV from a hug!",
-            "The dodger answers with a **true fact**: No, a hug cannot give you HIV! Or with a kind act: I eat with all my friends! Then the dodger is **free** and runs on.",
+            "A tagged dodger stands still with one hand up. The myth says one false idea from the table below, for example: You get HIV from a hug!",
+            "The dodger answers with a **true fact**: No, a hug cannot give you HIV! Or with a kind act: I eat with all my friends! Not sure if the fact is right? Ask the teacher. Then the dodger is **free** and runs on, and the myth must chase somebody else.",
             "If a dodger does not know a fact, a friend may run up and help. Nobody is out of the game.",
             "After 2 minutes the teacher claps. Choose new myths and play again.",
             "At the end stand in a circle. Everybody says one true fact. Cool down."
@@ -108006,7 +108006,7 @@
             },
             {
               "term": "Treated net",
-              "def": "a net with medicine that kills mosquitoes"
+              "def": "a net treated with a chemical that kills mosquitoes"
             },
             {
               "term": "ORS",
@@ -108196,8 +108196,8 @@
         {
           "id": "xm1",
           "type": "exam",
-          "q": "Match each disease with its message. Malaria → net, test, treatment. Cholera → clean water, clean hands, ORS and the clinic. HIV → test, medicine, kindness.",
-          "a": "Are games a good way of teaching people about HIV and AIDS? Yes, true. People enjoy them and remember the message, as long as the facts are right."
+          "q": "True or false? Games are a good way of teaching people about HIV and AIDS.",
+          "a": "True. People enjoy games and remember the message, as long as the facts are right. Learn each disease with its message too. Malaria → net, test, treatment. Cholera → clean water, clean hands, ORS and the clinic. HIV → test, medicine, kindness."
         }
       ]
     },
@@ -108269,7 +108269,7 @@
             },
             {
               "word": "fibre",
-              "meaning": "A thin thread that comes from a plant or is made in a factory",
+              "meaning": "A thin thread that comes from a plant or an animal, or is made in a factory",
               "how": "Sisal and raffia are natural fibres. Nylon is made in a factory.",
               "examples": [
                 "Sisal **fibre** makes strong string."
@@ -108364,7 +108364,14 @@
             },
             {
               "cells": [
-                "plastic bags, wool, nylon string, thin wire",
+                "wool (from sheep)",
+                "natural",
+                "table mats, wall mats"
+              ]
+            },
+            {
+              "cells": [
+                "plastic bags, nylon string, thin wire",
                 "man-made",
                 "ropes, bags, table mats"
               ]
@@ -109417,7 +109424,7 @@
           "type": "quickcheck",
           "level": "Medium",
           "q": "Name two natural and two man-made materials for weaving.",
-          "a": "Natural: any two of reeds, grass, sisal, raffia, palm leaves, bark. Man-made: any two of plastic, nylon string, wire, factory wool."
+          "a": "Natural: any two of reeds, grass, sisal, raffia, palm leaves, bark, wool. Man-made: any two of plastic, nylon string, wire."
         },
         {
           "id": "qc3",
@@ -109780,7 +109787,7 @@
           "type": "numbers",
           "items": [
             "**Get the mould ready.** Turn a bowl upside down. Cover it with a plastic bag or rub on a little cooking oil. Now the paper will not stick to it.",
-            "**Tear and dip.** Tear newspaper into narrow strips, about 2 cm wide. Dip each strip until it is wet all through. Pull it between two fingers to take off extra paste.",
+            "**Tear and dip.** Tear newspaper into narrow strips, about 2 cm wide. Do not cut them, because a torn edge is thin and lies flat. Dip each strip until it is wet all through. Pull it between two fingers to take off extra paste.",
             "**Lay the strips.** Cover the whole mould. Each strip lies a little over the next one. Press out the air.",
             "**Build layers and dry.** Put on three or four layers. Leave the bowl in warm, dry air for one to three days.",
             "**Lift, trim and paint.** Lift the hard paper off the mould. Cut the edge straight with scissors. Paint it."
@@ -109801,7 +109808,7 @@
             {
               "url": "/notes/g7-ea-9-2-bowl2.png",
               "alt": "Torn newspaper strips and a bowl of paste",
-              "say": "**Tear and dip.** Tear newspaper into narrow strips, about 2 cm wide. Dip each strip until it is wet all through. Pull it between two fingers to take off extra paste."
+              "say": "**Tear and dip.** Tear newspaper into narrow strips, about 2 cm wide. Do not cut them, because a torn edge is thin and lies flat. Dip each strip until it is wet all through. Pull it between two fingers to take off extra paste."
             },
             {
               "url": "/notes/g7-ea-9-2-bowl3.png",
@@ -109849,8 +109856,7 @@
           "id": "nm3",
           "type": "numbers",
           "items": [
-            "Cover the mould with plastic or oil",
-            "Tear strips and mix the paste",
+            "Cover the mould, tear the strips and mix the paste",
             "Lay on a few layers of wet strips",
             "Leave it until it is quite dry",
             "Lift it off the mould",
@@ -109864,8 +109870,7 @@
           "title": "Put the jobs in order",
           "lead": "You want to make a papier mache bowl.",
           "steps": [
-            "Cover the mould with plastic or oil",
-            "Tear strips and mix the paste",
+            "Cover the mould, tear the strips and mix the paste",
             "Lay on a few layers of wet strips",
             "Leave it until it is quite dry",
             "Lift it off the mould",
@@ -110542,7 +110547,7 @@
             {
               "word": "appliqué",
               "meaning": "A cloth shape sewn or glued on top of another cloth",
-              "how": "Say: a-plee-kay.",
+              "how": "Say: a-PLEE-kay.",
               "examples": [
                 "The flower on the bag is **appliqué**."
               ]
@@ -110717,14 +110722,14 @@
           "id": "img1",
           "type": "image",
           "url": "/notes/g7-ea-9-3-edge.gif",
-          "caption": "How to make a cut edge safe. Look at the metal from the side. An adult does this job.",
+          "caption": "How to make a cut edge safe. Look at the metal from the side. After the bend it is turned over. An adult does this job.",
           "size": "small"
         },
         {
           "id": "n1",
           "type": "note",
           "lines": [
-            "A small cut? Wash your hands. Hold the cut under clean running water. Press it with a clean cloth until the blood stops. Then cover it. Tell an adult. Go to the clinic if the cut is deep, if the metal was rusty or dirty, or if the blood does not stop."
+            "A small cut? Wash your hands. Press the cut with a clean cloth until the blood stops. Then rinse it with clean running water, dry it and cover it. Tell an adult. Go to the clinic if the cut is deep, if the metal was rusty or dirty, or if the blood does not stop."
           ]
         },
         {
@@ -110859,7 +110864,7 @@
           "id": "img2",
           "type": "image",
           "url": "/notes/g7-ea-9-3-wire4.png",
-          "caption": "A learner drives the finished car with a long rod",
+          "caption": "A learner walks behind the small finished car and steers it with a long rod",
           "size": "small"
         },
         {
@@ -110896,7 +110901,7 @@
             },
             {
               "url": "/notes/g7-ea-9-3-wire4.png",
-              "alt": "A learner drives the finished car with a long rod",
+              "alt": "A learner walks behind the small finished car and steers it with a long rod",
               "say": "**Steering.** Join a long, strong wire to the front axle. Make a ring at the top. This is your steering wheel. Now walk and drive."
             }
           ],
@@ -111093,7 +111098,7 @@
           "id": "nm4",
           "type": "numbers",
           "items": [
-            "**Lump.** Squeeze many old bags into one tight, round lump. Add some cloth to make it bounce less hard.",
+            "**Lump.** Squeeze many old bags into one tight, round lump. Add some cloth to make it softer.",
             "**Cover.** Put the lump into one strong bag. Twist the top, fold it over and tie it.",
             "**String.** Wind string round the ball, first one way, then the other way. Pull it tight.",
             "**Net.** Tie a small knot at each crossing. Tuck in the ends. Play!"
@@ -111109,7 +111114,7 @@
             {
               "url": "/notes/g7-ea-9-3-ball1.png",
               "alt": "Small bags are squeezed into one lump",
-              "say": "**Lump.** Squeeze many old bags into one tight, round lump. Add some cloth to make it bounce less hard."
+              "say": "**Lump.** Squeeze many old bags into one tight, round lump. Add some cloth to make it softer."
             },
             {
               "url": "/notes/g7-ea-9-3-ball2.png",
@@ -111222,7 +111227,7 @@
           "type": "numbers",
           "items": [
             "**Cut.** Draw a fish on paper. This is your template. Pin it on two pieces of cloth and cut out **two** fish.",
-            "**Sew.** Put the two good sides together. Sew round the edge on the wrong side. Leave a gap as wide as three fingers.",
+            "**Sew.** Put the two good sides together. Sew round the edge on the wrong side. Do not sew across the narrow part, or you cannot fill the tail. Leave a gap as wide as three fingers.",
             "**Turn and fill.** Turn the fish the right way out through the gap. Fill it. Sew the gap closed. Sew on stripes. This is **appliqué**."
           ]
         },
@@ -111240,8 +111245,8 @@
             },
             {
               "url": "/notes/g7-ea-9-3-toy2.png",
-              "alt": "A line of stitches with a gap",
-              "say": "**Sew.** Put the two good sides together. Sew round the edge on the wrong side. Leave a gap as wide as three fingers."
+              "alt": "Stitches run round the whole fish, with a gap at the bottom. The way into the tail stays open.",
+              "say": "**Sew.** Put the two good sides together. Sew round the edge on the wrong side. Do not sew across the narrow part, or you cannot fill the tail. Leave a gap as wide as three fingers."
             },
             {
               "url": "/notes/g7-ea-9-3-toy3.png",
@@ -111604,7 +111609,7 @@
         {
           "id": "xm1",
           "type": "exam",
-          "q": "If the question asks for the tool that cuts and bends tin or wire, write: pliers. If it asks how to work safely, write: fold or tape sharp edges.",
+          "q": "If the question asks for the tool that bends, twists and cuts **wire**, write: pliers. An adult cuts **tin** with tin snips, which are strong metal scissors. If it asks how to work safely, write: fold or tape sharp edges.",
           "a": "Construction means building or making something. Give the material and the way it is joined, for example wire, twisted with pliers."
         }
       ]
@@ -111645,8 +111650,8 @@
             },
             {
               "word": "appliqué",
-              "meaning": "Pieces of cloth sewn onto a bigger piece of cloth to make a picture",
-              "how": "Say “ap-LEE-kay”. It comes from a French word that means to put on.",
+              "meaning": "Pieces of cloth sewn or glued onto a bigger piece of cloth to make a picture",
+              "how": "Say: a-PLEE-kay. It comes from a French word that means to put on.",
               "examples": [
                 "The bird on the cushion is **appliqué**."
               ]
@@ -111749,7 +111754,7 @@
               "key": "applique",
               "name": "Appliqué",
               "url": "/notes/g7-ea-9-4-applique.png",
-              "role": "Shapes cut from cloth are sewn onto a bigger cloth.",
+              "role": "Shapes cut from cloth are fixed onto a bigger cloth, most often with stitches.",
               "parts": "You find it on cushions, bags, flags and clothes. You can see the stitches near the edges."
             }
           ]
@@ -111788,7 +111793,7 @@
               "cells": [
                 "**Appliqué**",
                 "shapes of cloth",
-                "cloth is sewn onto cloth"
+                "cloth is sewn (or glued) onto cloth"
               ]
             }
           ]
@@ -111797,7 +111802,8 @@
           "id": "n1",
           "type": "note",
           "lines": [
-            "Collage and montage are close relatives. Both use pieces that you stick down. Ask yourself: is it made of **cut pictures** that give one new idea? Then call it a montage. Is it made of **different materials**, such as cloth, grass and seeds? Then call it a collage."
+            "Collage and montage are close relatives. Both use pieces that you stick down. Ask yourself: is it made of **cut pictures** that give one new idea? Then call it a montage. Is it made of **different materials**, such as cloth, grass and seeds? Then call it a collage.",
+            "One school book also says **montage** when bits of paper or small objects are put together to make one new image, for example a face. If a test question says so, choose montage."
           ]
         },
         {
@@ -111890,19 +111896,19 @@
           "q": "What is the difference between a mosaic and a collage?",
           "options": [
             {
-              "text": "a mosaic is always sewn on cloth",
-              "correct": false
-            },
-            {
-              "text": "a mosaic is made of small pieces placed side by side",
+              "text": "a mosaic has small pieces side by side",
               "correct": true
             },
             {
-              "text": "a mosaic must be made by a machine",
+              "text": "a mosaic is made of cut photographs",
               "correct": false
             },
             {
-              "text": "a mosaic uses only one colour",
+              "text": "a mosaic is made of one big piece",
+              "correct": false
+            },
+            {
+              "text": "a mosaic is painted and not glued",
               "correct": false
             }
           ],
@@ -111922,38 +111928,38 @@
         {
           "id": "p4",
           "type": "paragraph",
-          "text": "The oldest mosaic floors were made of **natural pebbles**, so the pieces did not all have the same size. Later, workers cut stone and glass into small, neat pieces."
+          "text": "The oldest mosaic floors were made of **natural pebbles**, so the pieces did not all have the same size. Later, workers cut stone and glass into small, neat pieces. One school book says that in early mosaics every piece had the same size and shape. That fits the later ones with cut pieces."
         },
         {
           "id": "img1",
           "type": "image",
           "url": "/notes/g7-ea-9-4-fill.gif",
-          "caption": "Watch the mosaic fill up: first the outline, then the main shape, and last the background.",
+          "caption": "Watch the mosaic grow: first draw the shape, then fill the fish, and last fill the background.",
           "size": "small"
         },
         {
           "id": "pr2",
           "type": "practice",
-          "q": "Which part of a mosaic do you fill last?",
+          "q": "Look at the fish mosaic. Which part is filled last?",
           "options": [
             {
               "text": "the background",
               "correct": true
             },
             {
+              "text": "the body",
+              "correct": false
+            },
+            {
               "text": "the eye",
               "correct": false
             },
             {
-              "text": "the main shape",
-              "correct": false
-            },
-            {
-              "text": "the outline",
+              "text": "the tail",
               "correct": false
             }
           ],
-          "correctNote": "✓ Correct! Start with the main shape. Then fill the space round it."
+          "correctNote": "✓ Correct! Start with the main shape, here the fish. Then fill the space round it."
         },
         {
           "id": "h3",
@@ -112010,7 +112016,7 @@
             "Cut strips about 1 cm wide. Cut the strips into small squares. Keep each colour in its own bottle top or lid.",
             "Put glue on a **small** part of the drawing only. Glue dries fast.",
             "Place the pieces one by one, close together. Leave a tiny gap. Do not let them overlap.",
-            "Follow the outline first and then fill the inside. Cut a piece smaller when it does not fit.",
+            "Go along the pencil line first and then fill the inside. Cut a piece smaller when it does not fit.",
             "Fill the background. Let the work dry flat."
           ]
         },
@@ -112031,7 +112037,7 @@
           "type": "handson",
           "mode": "order",
           "title": "Put the steps in order",
-          "lead": "Thandiwe makes a paper mosaic. What does she do first, second and third?",
+          "lead": "Thandiwe makes a paper mosaic. Put all six steps in order.",
           "steps": [
             "Draw a big, simple shape",
             "Cut paper into small squares and sort the colours",
@@ -112234,7 +112240,7 @@
             {
               "cells": [
                 "a bird",
-                "feathers found on the ground, washed eggshell"
+                "chicken feathers, washed eggshell"
               ]
             },
             {
@@ -112318,7 +112324,7 @@
               "correct": false
             }
           ],
-          "correctNote": "✓ Correct! Appliqué is sewn. Cloth glue can hold the shape in place while you sew."
+          "correctNote": "✓ Correct! Appliqué is usually sewn. Some people glue the cloth, but stitches hold better."
         },
         {
           "id": "h6",
@@ -112387,7 +112393,7 @@
             },
             {
               "term": "Appliqué",
-              "def": "cloth shapes sewn onto a bigger cloth"
+              "def": "cloth shapes sewn or glued onto a bigger cloth"
             },
             {
               "term": "Tessera",
@@ -112470,7 +112476,7 @@
         {
           "id": "sc2",
           "type": "sectioncheck",
-          "q": "Which one is sewn?",
+          "q": "Which one is usually sewn?",
           "options": [
             {
               "text": "collage",
@@ -112561,7 +112567,7 @@
           "id": "xm1",
           "type": "exam",
           "q": "“A picture made from small pieces of coloured material is called a ...” The key words are **small pieces**. The answer is mosaic.",
-          "a": "Small pieces side by side = mosaic. Different materials = collage. Cut photographs = montage. Cloth sewn on cloth = appliqué."
+          "a": "Small pieces side by side = mosaic. Different materials = collage. Cut pictures that make one new picture = montage. Cloth sewn on cloth = appliqué."
         }
       ]
     },
@@ -113223,7 +113229,7 @@
           "type": "handson",
           "mode": "order",
           "title": "Put the steps in order",
-          "lead": "Natasha repairs a broken spine. What does she do first, second and third?",
+          "lead": "Natasha repairs a broken spine. Put all five steps in order.",
           "steps": [
             "Clean off the old glue and dust",
             "Brush new glue on the back edge of the pages",
@@ -113266,8 +113272,8 @@
           "items": [
             "Lay the open book on the paper. Cut the paper so that about 5 cm is left on every side. Draw round the book.",
             "Take the book off. Fold in the top and the bottom edge along your lines. The paper is now as high as the book.",
-            "Put the book back. Fold the left and the right side over the covers. Slip each cover into its flap.",
-            "Close the book and press the [[crease]] at the spine. Write your name, class and subject on the front."
+            "Put the book back. Fold one side over and slip that cover into its flap. Now **close the book**. Then fold the other side over and slip in the second cover.",
+            "Press the [[crease]] at the spine while the book is **closed**. If you press it on an open book, the cover is too tight. Write your name, class and subject on the front."
           ]
         },
         {
@@ -113289,13 +113295,13 @@
             },
             {
               "url": "/notes/g7-ea-9-5-cover3.png",
-              "alt": "The sides are folded over the covers. They are flaps.",
-              "say": "Put the book back. Fold the left and the right side over the covers. Slip each cover into its flap."
+              "alt": "The left side is folded over the cover and makes a flap. The right side still lies flat, with an arrow that points inwards.",
+              "say": "Put the book back. Fold one side over and slip that cover into its flap. Now **close the book**. Then fold the other side over and slip in the second cover."
             },
             {
               "url": "/notes/g7-ea-9-5-cover4.png",
               "alt": "The covered book has a name label.",
-              "say": "Close the book and press the [[crease]] at the spine. Write your name, class and subject on the front."
+              "say": "Press the [[crease]] at the spine while the book is **closed**. If you press it on an open book, the cover is too tight. Write your name, class and subject on the front."
             }
           ],
           "correctNote": "",
@@ -113346,7 +113352,8 @@
             "Fold the six sheets **together** in the middle. Press the crease with a spoon. Fold the card in the same way and put it outside.",
             "Open the book. Mark three points on the fold: one in the middle and one near each end.",
             "Lay it on an old thick magazine. With an adult, make a hole at each point with a big needle or a thin nail.",
-            "Sew as the moving picture shows. Begin **inside**, at the middle hole.",
+            "Begin **inside**. Go **out** through the middle hole and leave a tail inside. Come **in** through the top hole. The moving picture shows the way.",
+            "Go past the middle hole and **out** through the bottom hole. Come **in** again through the middle hole. One end must lie on each side of the long stitch.",
             "Pull the thread tight along the fold, not upwards, or the paper tears.",
             "Tie the two ends over the long stitch. Cut them, but not too short."
           ]
@@ -113710,7 +113717,7 @@
         {
           "id": "p1",
           "type": "paragraph",
-          "text": "Carving is an old and living craft in Zambia. People carve stools, bowls, spoons, drums, walking sticks, masks and animals. Many of the crafts that visitors buy near Victoria Falls are wood carvings from villages such as Mukuni. Tourists like them because each one is different and made by hand."
+          "text": "Carving is an old and living craft in Zambia. People carve stools, bowls, spoons, drums, walking sticks, masks and animals. Many of the crafts that visitors buy near Victoria Falls are wood carvings from villages such as Mukuni. Tourists like them because each one is made by hand and is **unique**. Unique means the only one of its kind."
         },
         {
           "id": "th1",
@@ -114124,9 +114131,9 @@
             },
             {
               "name": "The hands",
-              "x": 0.167,
-              "y": 0.279,
-              "hint": "Both hands hold the chisel."
+              "x": 0.254,
+              "y": 0.33,
+              "hint": "Both hands hold the chisel, one behind the other."
             },
             {
               "name": "The cutting edge",
@@ -114283,7 +114290,7 @@
           "type": "handson",
           "mode": "order",
           "title": "Put the steps in order",
-          "lead": "What does a carver do first, second and third?",
+          "lead": "A carver makes a stool. Put all six steps in order.",
           "steps": [
             "Sketch the object on paper",
             "Mark the main parts on the wood",
@@ -114420,7 +114427,7 @@
           "id": "nm3",
           "type": "numbers",
           "items": [
-            "Draw a **simple** shape on the soap with a pencil or a pointed stick. Draw it on the back too.",
+            "Draw a **simple** shape on the soap with a pencil or a pointed stick. Draw it on the back too, with the head at the same end of the soap.",
             "Scrape away the corners with the edge of a spoon. Take off **thin** pieces, or the soap breaks.",
             "Round the edges. Scratch in the eye, the gills, the scales and the lines of the tail.",
             "Rub it with a wet finger until it is smooth. Let it dry. Use the pieces that came off to wash your hands."
@@ -114436,7 +114443,7 @@
             {
               "url": "/notes/g7-ea-9-6-soap1.png",
               "alt": "A fish drawn on a bar of soap.",
-              "say": "Draw a **simple** shape on the soap with a pencil or a pointed stick. Draw it on the back too."
+              "say": "Draw a **simple** shape on the soap with a pencil or a pointed stick. Draw it on the back too, with the head at the same end of the soap."
             },
             {
               "url": "/notes/g7-ea-9-6-soap2.png",
@@ -114463,7 +114470,7 @@
         {
           "id": "p11",
           "type": "paragraph",
-          "text": "No soap to spare? Carve a piece of cassava, a sweet potato, an old candle or a lump of dry clay in the same way."
+          "text": "No soap to spare? Carve an old candle or a lump of half-dry clay in the same way. Cassava and sweet potato are harder and need a small knife, so carve them only with an adult beside you. Do not eat raw cassava. It can make you ill."
         },
         {
           "id": "mk1",
@@ -114908,7 +114915,7 @@
         {
           "id": "p3",
           "type": "paragraph",
-          "text": "When you [[recycle]], you use old things again. There is less rubbish, you save money, and you protect trees and rivers. Take only fallen twigs, leaves and feathers. Do not break living trees."
+          "text": "When you [[recycle]], you use old things again. There is less rubbish, you save money, and you protect trees and rivers. Take only fallen twigs and leaves. Use feathers from chickens or ducks at home. Leave the feathers of wild birds, because the law protects many of these birds. Do not break living trees."
         },
         {
           "id": "pr1",
@@ -114980,7 +114987,7 @@
         {
           "id": "p5",
           "type": "paragraph",
-          "text": "An empty eggshell is called a **blown-out egg**. An adult washes the egg and makes a small hole in each end. Then air pushes the raw egg out through the lower hole into a dish. The egg from the dish is cooked well and eaten."
+          "text": "An empty eggshell is called a **blown-out egg**. An adult washes the egg and makes a small hole in each end. Then air pushes the raw egg out through the lower hole into a dish. The egg from the dish is cooked well and eaten on the same day."
         },
         {
           "id": "n1",
@@ -115071,7 +115078,7 @@
         {
           "id": "p7",
           "type": "paragraph",
-          "text": "**How to make the dye:** put two handfuls of the plant in a pot and cover it with water. An adult boils it gently for about 30 minutes. Pour the liquid through a cloth and add a spoon of vinegar, which helps the colour to stay on the shell. Let it cool. Lay a hard-boiled egg in it until you like the colour."
+          "text": "**How to make the dye:** put two handfuls of the plant in a pot and cover it with water. An adult boils it gently for about 30 minutes. Pour the liquid through a cloth and add a spoon of vinegar, which helps the colour to stay on the shell. Let it cool. Lay a hard-boiled egg in it until you like the colour. An **empty** shell floats and breaks easily. Paint it, or hold it gently under the cold dye with a spoon."
         },
         {
           "id": "pr3",
@@ -115114,10 +115121,10 @@
           "id": "nm1",
           "type": "numbers",
           "items": [
-            "Wash the raw egg and your hands. Lay dry onion skins on a piece of old cloth. Wet a small leaf from a food plant, such as a carrot, and lay it on the egg.",
+            "Wash the raw egg and your hands. Lay dry onion skins on a clean piece of old **white** cloth. Wet a small leaf from a food plant, such as a carrot, and lay it on the egg.",
             "Put more onion skins round the egg. Wrap the cloth round it firmly, so that the leaf cannot move. Tie it with string.",
             "An **adult** puts it in a pot. The water must cover it. Boil it gently for about 15 minutes. Now the egg is hard-boiled and coloured.",
-            "Let it cool in cold water. Take off the cloth and the leaf. Rub the shell with a drop of cooking oil to make it shine."
+            "Let it cool in clean water or on a plate. Take off the cloth and the leaf. Rub the shell with a drop of cooking oil to make it shine."
           ]
         },
         {
@@ -115129,8 +115136,8 @@
           "frames": [
             {
               "url": "/notes/g7-ea-9-7-egg1.png",
-              "alt": "A cloth with onion skins, and on them an egg with a small leaf.",
-              "say": "Wash the raw egg and your hands. Lay dry onion skins on a piece of old cloth. Wet a small leaf from a food plant, such as a carrot, and lay it on the egg."
+              "alt": "A clean white cloth with onion skins, and on them an egg with a small leaf.",
+              "say": "Wash the raw egg and your hands. Lay dry onion skins on a clean piece of old **white** cloth. Wet a small leaf from a food plant, such as a carrot, and lay it on the egg."
             },
             {
               "url": "/notes/g7-ea-9-7-egg2.png",
@@ -115145,7 +115152,7 @@
             {
               "url": "/notes/g7-ea-9-7-egg4.png",
               "alt": "An orange brown egg with a light leaf shape.",
-              "say": "Let it cool in cold water. Take off the cloth and the leaf. Rub the shell with a drop of cooking oil to make it shine."
+              "say": "Let it cool in clean water or on a plate. Take off the cloth and the leaf. Rub the shell with a drop of cooking oil to make it shine."
             }
           ],
           "correctNote": "",
@@ -115209,7 +115216,7 @@
           "id": "img3",
           "type": "image",
           "url": "/notes/g7-ea-9-7-twigstar.png",
-          "caption": "A star from five dry twigs. It hangs from the top point.",
+          "caption": "A star from five dry twigs. Follow one twig: it goes over one twig and under the next.",
           "size": "small"
         },
         {
@@ -115217,9 +115224,9 @@
           "type": "numbers",
           "items": [
             "Break or cut five dry twigs, all as long as a ruler.",
-            "Lay them on the ground as a star, like the picture. Each twig lies over one twig and under another.",
+            "Lay them on the ground as a star, like the picture. Where the twigs cross in the star, each twig goes over one twig and under another. This holds the star together.",
             "Tie the twigs at the five points. Wind the string round three times and knot it.",
-            "Hang seeds, feathers or paper beads in the middle.",
+            "Hang seeds, chicken feathers or paper beads in the middle.",
             "Tie a loop at the top point."
           ]
         },
@@ -115751,7 +115758,7 @@
             },
             {
               "word": "cost",
-              "meaning": "The money you spend to make one thing",
+              "meaning": "The money you spend to make something",
               "how": "Add up the materials, the transport and the other things you pay for.",
               "examples": [
                 "The **cost** of one basket is K35."
@@ -115905,7 +115912,7 @@
         {
           "id": "p4",
           "type": "paragraph",
-          "text": "Many Zambians earn money from art.."
+          "text": "Many Zambians earn money from art."
         },
         {
           "id": "te1",
@@ -115918,7 +115925,7 @@
               "name": "The carver",
               "url": "/notes/g7-ea-12-1-stool.png",
               "role": "Carves stools, masks and animals from wood.",
-              "parts": "The last step is sanding: rubbing the wood smooth. A smooth carving sells better."
+              "parts": "To finish the work, the carver sands it: rubs the wood smooth with sandpaper. Oil or varnish then protects it. A smooth carving sells better."
             },
             {
               "key": "weaver",
@@ -115966,7 +115973,7 @@
           "id": "mk1",
           "type": "mistake",
           "wrong": "The Freedom Statue was made by Zanco Mpundu Mutembo.",
-          "correct": "Mutembo is the freedom fighter it is said to **show**. The sculptor **James Butler** made it. The person in an artwork and the artist are often two different people."
+          "correct": "Mutembo is the freedom fighter it is said to **show**. The sculptor **James Butler** made it. The person in an artwork and the artist are often two different people. One school book says that the sculpture is **by** Mutembo. That is a mistake."
         },
         {
           "id": "pr2",
@@ -116102,14 +116109,14 @@
             },
             {
               "name": "the pattern of basket B",
-              "x": 0.745,
-              "y": 0.63,
+              "x": 0.81,
+              "y": 0.66,
               "hint": "Look at the red and blue shapes."
             },
             {
               "name": "the neat edge of basket B",
-              "x": 0.745,
-              "y": 0.475,
+              "x": 0.635,
+              "y": 0.488,
               "hint": "Look at the orange edge."
             }
           ],
@@ -116359,13 +116366,13 @@
             },
             {
               "name": "the dye",
-              "x": 0.37,
-              "y": 0.372,
+              "x": 0.238,
+              "y": 0.375,
               "hint": "Look for the word dye."
             },
             {
-              "name": "the baskets sold on 9 March",
-              "x": 0.37,
+              "name": "the three baskets sold on 9 March",
+              "x": 0.4,
               "y": 0.5,
               "hint": "Look at the third line."
             }
@@ -116382,12 +116389,12 @@
               "yes": "Yes. K30 + K25 + K45 = K100."
             },
             {
-              "q": "On which line did three baskets bring in money?",
+              "q": "Tap the words that show how K180 came in.",
               "spot": 3,
               "yes": "Yes. Three baskets at K60 each bring K180."
             },
             {
-              "q": "Which line shows something bought to colour the grass?",
+              "q": "Tap the word for something that was bought to colour the grass.",
               "spot": 2,
               "yes": "Yes. Dye is expenditure."
             }
@@ -116634,7 +116641,7 @@
           "id": "n3",
           "type": "note",
           "lines": [
-            "**Broken glass and broken plates.** Some artists make a **mosaic**, a picture from small pieces, with them. That is a job for a trained adult with thick gloves and eye protection. You can make a mosaic from seeds, small smooth stones, coloured paper, egg shells or bottle tops. Wash what you find. Never collect from a rubbish pit, and never pick up needles or batteries."
+            "**Broken glass and broken plates.** Some artists make a **mosaic**, a picture from small pieces, with them. That is a job for a trained adult with thick gloves and eye protection. You can make a mosaic from seeds, small smooth stones, coloured paper, washed shells of **boiled** eggs, or bottle tops. Wash what you find. Never collect from a rubbish pit, and never pick up needles or batteries."
           ]
         },
         {
@@ -116649,7 +116656,7 @@
           "type": "numbers",
           "items": [
             "**Draw.** Cut a piece of cardboard from an old box. Draw one big, simple shape.",
-            "**Paste the edge.** Put paste on the line. Flour and water cooked by an adult make a good paste. Press seeds on it, close together.",
+            "**Paste the edge.** Put paste on the line round the body. Flour and water cooked by an adult make a good paste. Press seeds on it, close together.",
             "**Fill.** Paste small pieces of dry leaf or coloured paper inside. Use a pattern of two or three colours.",
             "**Finish.** Add a neat border. Make two holes and tie a string. Let it dry flat for a day."
           ]
@@ -116668,8 +116675,8 @@
             },
             {
               "url": "/notes/g7-ea-12-1-fish2.png",
-              "alt": "Brown seeds are pasted along the outline of the fish",
-              "say": "**Paste the edge.** Put paste on the line. Flour and water cooked by an adult make a good paste. Press seeds on it, close together."
+              "alt": "Brown seeds are pasted along the line round the body of the fish",
+              "say": "**Paste the edge.** Put paste on the line round the body. Flour and water cooked by an adult make a good paste. Press seeds on it, close together."
             },
             {
               "url": "/notes/g7-ea-12-1-fish3.png",
@@ -116731,7 +116738,7 @@
             },
             {
               "term": "Cost",
-              "def": "the money you spend to make one thing"
+              "def": "the money you spend to make something"
             },
             {
               "term": "Selling price",
@@ -116899,7 +116906,7 @@
           "type": "quickcheck",
           "level": "Easy",
           "q": "Write down the names of three found materials that you can safely use in art.",
-          "a": "Any three of these: seeds, dry leaves, twigs, feathers, bottle tops, cardboard, old newspapers, clean plastic bags."
+          "a": "Any three of these: seeds, dry leaves, twigs, chicken feathers, bottle tops, cardboard, old newspapers, clean plastic bags."
         },
         {
           "id": "qc2",
@@ -135842,7 +135849,7 @@
           "to push out air bubbles"
         ],
         "answer": 3,
-        "explanation": "Air bubbles make weak places, and the pot can break in the fire.",
+        "explanation": "Air bubbles make bumps and weak places in the wall. Smooth clay is easier to shape.",
         "image": ""
       },
       {
@@ -136878,7 +136885,7 @@
         "image": ""
       },
       {
-        "q": "Bwalya's baskets are strong, but they have loose ends and nobody buys them. What should she improve?",
+        "q": "Bwalya's baskets are strong, but they have loose ends and nobody buys them. What should be better?",
         "options": [
           "the finishing",
           "the grass prices",
