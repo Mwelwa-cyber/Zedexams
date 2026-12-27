@@ -152,7 +152,7 @@ async function caught(promise) {
 
   // Under quota: a credit is never touched, the counter increments normally.
   reset();
-  store[userPath("u1")] = {teacherPlan: "free", generationCredits: 3};
+  store[userPath("u1")] = {teacherPlan: "pro", generationCredits: 3};
   const r1 = await assertAndIncrement("u1", "lesson_plan");
   ok("under quota increments the counter", r1.used === 1 && !r1.usedCredit);
   ok("under quota leaves credits untouched", store[userPath("u1")].generationCredits === 3);
@@ -160,25 +160,25 @@ async function caught(promise) {
 
   // Monthly cap hit, no credit → throws monthly-limit with structured reason.
   reset();
-  store[userPath("u2")] = {teacherPlan: "free"};
-  store[meterPath("u2")] = {counters: {lesson_plan: 2}}; // at the free cap
+  store[userPath("u2")] = {teacherPlan: "pro"};
+  store[meterPath("u2")] = {counters: {lesson_plan: 40}}; // at the Pro cap
   const e2 = await caught(assertAndIncrement("u2", "lesson_plan"));
   ok("monthly cap + no credit throws", e2 instanceof HttpsError);
   ok("monthly throw carries reason=monthly-limit", e2.details && e2.details.reason === "monthly-limit");
-  ok("monthly throw does not move the counter", store[meterPath("u2")].counters.lesson_plan === 2);
+  ok("monthly throw does not move the counter", store[meterPath("u2")].counters.lesson_plan === 40);
 
   // Monthly cap hit WITH a credit → spend one, allow, don't push counter past cap.
   reset();
-  store[userPath("u3")] = {teacherPlan: "free", generationCredits: 2};
-  store[meterPath("u3")] = {counters: {lesson_plan: 2}}; // at the free cap
+  store[userPath("u3")] = {teacherPlan: "pro", generationCredits: 2};
+  store[meterPath("u3")] = {counters: {lesson_plan: 40}}; // at the Pro cap
   const r3 = await assertAndIncrement("u3", "lesson_plan");
   ok("monthly cap + credit is allowed via credit", r3.usedCredit === true && r3.creditsRemaining === 1);
   ok("credit spend decrements the balance (2→1)", store[userPath("u3")].generationCredits === 1);
-  ok("credit spend does NOT push the counter past cap", store[meterPath("u3")].counters.lesson_plan === 2);
+  ok("credit spend does NOT push the counter past cap", store[meterPath("u3")].counters.lesson_plan === 40);
 
   // Max-only tool (exam_paper) at its taster cap, with a credit → still allowed.
   reset();
-  store[userPath("u4")] = {teacherPlan: "free", generationCredits: 1};
+  store[userPath("u4")] = {teacherPlan: "pro", generationCredits: 1};
   store[meterPath("u4")] = {counters: {exam_paper: 1}};
   const r4 = await assertAndIncrement("u4", "exam_paper");
   ok("credit covers a Max-only studio too", r4.usedCredit === true);
@@ -186,16 +186,16 @@ async function caught(promise) {
 
   // Daily cap hit (monthly fine) with a credit → credit covers the daily cap.
   reset();
-  store[userPath("u5")] = {teacherPlan: "free", generationCredits: 1};
-  store[meterPath("u5")] = {counters: {lesson_plan: 0}, daily: {date: yyyymmdd(), count: 2}};
+  store[userPath("u5")] = {teacherPlan: "pro", generationCredits: 1};
+  store[meterPath("u5")] = {counters: {lesson_plan: 0}, daily: {date: yyyymmdd(), count: 10}};
   const r5 = await assertAndIncrement("u5", "lesson_plan");
   ok("credit covers the daily cap", r5.usedCredit === true);
   ok("daily-capped credit spend decrements balance", store[userPath("u5")].generationCredits === 0);
 
   // Daily cap hit, no credit → throws with reason=daily-cap.
   reset();
-  store[userPath("u6")] = {teacherPlan: "free"};
-  store[meterPath("u6")] = {counters: {lesson_plan: 0}, daily: {date: yyyymmdd(), count: 2}};
+  store[userPath("u6")] = {teacherPlan: "pro"};
+  store[meterPath("u6")] = {counters: {lesson_plan: 0}, daily: {date: yyyymmdd(), count: 10}};
   const e6 = await caught(assertAndIncrement("u6", "lesson_plan"));
   ok("daily cap + no credit throws reason=daily-cap", e6 instanceof HttpsError && e6.details.reason === "daily-cap");
 
@@ -205,14 +205,14 @@ async function caught(promise) {
   // once told "Upgrade to continue" when Pro's scheme cap equalled Free's).
   console.log("\nusageMeter (limit messages)");
   ok("monthly throw names the limit and use",
-    /used 2 of your 2 lesson plans for this month on the Free plan/.test(e2.message));
+    /used 40 of your 40 lesson plans for this month on the Pro plan/.test(e2.message));
   ok("monthly throw says when it starts again", /starts again on 1 /.test(e2.message));
-  ok("Free monthly throw points at Pro (raises the cap)", e2.details.upgradeTo === "pro");
+  ok("Pro monthly throw points at Max (raises the cap)", e2.details.upgradeTo === "max");
   ok("monthly throw carries resetsAt", typeof e2.details.resetsAt === "string");
   ok("daily throw names today's use and the cap",
-    /made 2 of 2 with AI today on the Free plan/.test(e6.message));
+    /made 10 of 10 with AI today on the Pro plan/.test(e6.message));
   ok("daily throw says when it starts again", /The next day starts at 02:00\./.test(e6.message));
-  ok("Free daily throw points at Pro", e6.details.upgradeTo === "pro");
+  ok("Pro daily throw points at Max", e6.details.upgradeTo === "max");
 
   const periodEnd = new Date(Date.UTC(2027, 0, 1));
   const proScheme = quotaMessage({kind: "monthly", tool: "scheme_of_work", plan: "pro", used: 6, limit: 6, periodEnd});
@@ -228,10 +228,17 @@ async function caught(promise) {
   ok("Max teacher is not told to upgrade (daily)", maxDaily.upgradeTo === null && !/plan (allows|lets you)/.test(maxDaily.message));
   const trialDaily = quotaMessage({kind: "daily", tool: "worksheet", plan: "trial", used: 6, limit: 6, periodEnd});
   ok("a trial at the daily cap is pointed at Pro", trialDaily.upgradeTo === "pro" && /Pro plan lets you make 10 a day/.test(trialDaily.message));
-  const trialScheme = quotaMessage({kind: "monthly", tool: "scheme_of_work", plan: "trial", used: 1, limit: 1, periodEnd});
-  ok("a trial at its 1 scheme is pointed at Pro", trialScheme.upgradeTo === "pro" && /Trial plan.*Pro plan allows 6 a month/.test(trialScheme.message));
-  const freeNotes = quotaMessage({kind: "monthly", tool: "notes", plan: "free", used: 0, limit: 0, periodEnd});
-  ok("a tool not on the plan says so", /Teacher notes are not included in the Free plan/.test(freeNotes.message) && freeNotes.upgradeTo === "pro");
+  const starterScheme = quotaMessage({kind: "monthly", tool: "scheme_of_work", plan: "trial", used: 1, limit: 1, periodEnd, total: true});
+  ok("a used starter paper names it, promises no new month and points at Pro",
+    starterScheme.message === "You've made the scheme of work in your Free starter. Your saved work is safe. The Pro plan gives you 6 a month." &&
+    starterScheme.upgradeTo === "pro" && starterScheme.resetsAt === null);
+  const starterPlans = quotaMessage({kind: "monthly", tool: "lesson_plan", plan: "trial", used: 2, limit: 2, periodEnd, total: true});
+  ok("two used lesson plans read as two", /You've made the 2 lesson plans in your Free starter\./.test(starterPlans.message));
+  const starterNotes = quotaMessage({kind: "monthly", tool: "notes", plan: "trial", used: 0, limit: 0, periodEnd, total: true});
+  ok("a studio outside the starter says so", /Teacher notes are not part of the Free starter/.test(starterNotes.message));
+  const freePlan = quotaMessage({kind: "monthly", tool: "lesson_plan", plan: "free", used: 0, limit: 0, periodEnd});
+  ok("Free is told that making with AI needs a plan",
+    freePlan.message === "Making lesson plans with AI needs a plan. Your saved work is safe. The Pro plan gives you 40 a month.");
 
   // Super admins resolve to the Max tier and are never charged a credit for a
   // within-quota generation (they also skip the daily cap).
@@ -265,7 +272,7 @@ async function caught(promise) {
   // Scenario: within-quota generation (monthly counter incremented), then failure.
   // refundGeneration must roll back the counter so the teacher's quota is restored.
   reset();
-  store[userPath("r2")] = {teacherPlan: "free"};
+  store[userPath("r2")] = {teacherPlan: "pro"};
   store[meterPath("r2")] = {counters: {lesson_plan: 0}};
   const rr2 = await assertAndIncrement("r2", "lesson_plan");
   ok("refund/counter: counter incremented to 1", store[meterPath("r2")].counters.lesson_plan === 1);
@@ -287,6 +294,60 @@ async function caught(promise) {
   await refundGeneration(null, null, "exam_paper");
   await refundGeneration("r1", undefined, "exam_paper");
   ok("refundGeneration no-ops on null/missing args", true);
+
+  // ── The Free starter (2026-12-27): counted once, never by day or month ──
+  console.log("\nusageMeter (Free starter)");
+  const starterMeter = (uid) => `usageMeters/${uid}/periods/starter`;
+  reset();
+  store[userPath("s1")] = {teacherPlan: "trial", teacherTrialKind: "papers", teacherTrialEndsAt: null};
+  // Something made on Free earlier this month must not eat the starter.
+  store[meterPath("s1")] = {counters: {lesson_plan: 2}, daily: {date: yyyymmdd(), count: 2}};
+  const s1 = await assertAndIncrement("s1", "lesson_plan");
+  ok("a starter paper is counted on the starter's own meter", s1.used === 1 && s1.period === "starter" && store[starterMeter("s1")].counters.lesson_plan === 1);
+  ok("the month's meter is left alone", store[meterPath("s1")].counters.lesson_plan === 2);
+  await assertAndIncrement("s1", "lesson_plan");
+  const s1b = await caught(assertAndIncrement("s1", "lesson_plan"));
+  ok("a third lesson plan is refused, with no new month promised", s1b.details.reason === "monthly-limit" && s1b.details.total === true && s1b.details.resetsAt === null);
+  await assertAndIncrement("s1", "scheme_of_work");
+  ok("no end date while a paper is left", store[userPath("s1")].teacherTrialEndsAt === null);
+  const lastPaper = await assertAndIncrement("s1", "assessment");
+  const endMs = store[userPath("s1")].teacherTrialEndsAt.toDate().getTime();
+  ok("all four in one day: no daily cap stops a starter", lastPaper.used === 1);
+  ok("the last paper sets the end of the downloads, 7 days on", Math.abs(endMs - Date.now() - 7 * 86400000) < 60000);
+  await refundGeneration("s1", lastPaper, "assessment");
+  ok("a failed last paper is given back and the end is taken off", store[starterMeter("s1")].counters.assessment === 0 && store[userPath("s1")].teacherTrialEndsAt === null);
+  await assertAndIncrement("s1", "assessment");
+  ok("making it again sets the end again", Boolean(store[userPath("s1")].teacherTrialEndsAt));
+  const s1c = await caught(assertAndIncrement("s1", "worksheet"));
+  ok("other studios are closed in the starter", s1c instanceof HttpsError && /not part of the Free starter/.test(s1c.message));
+  store[userPath("s1")].teacherTrialEndsAt = {toDate: () => new Date(Date.now() - 1000)};
+  const s1d = await caught(assertAndIncrement("s1", "lesson_plan"));
+  ok("once it is over the teacher is on Free, which makes nothing", s1d.details.plan === "free" && s1d.details.limit === 0);
+  store[userPath("s1")].generationCredits = 1;
+  ok("a K25 top-up still works then", (await assertAndIncrement("s1", "lesson_plan")).usedCredit === true);
+  // Paying in the middle moves the teacher to the monthly meter at once.
+  store[userPath("s2")] = {teacherPlan: "pro", teacherTrialKind: "papers", teacherPlanExpiresAt: {toDate: () => new Date(Date.now() + 86400000)}};
+  store[starterMeter("s2")] = {counters: {lesson_plan: 2}};
+  const s2 = await assertAndIncrement("s2", "lesson_plan");
+  ok("a teacher who pays starts a full Pro month", s2.plan === "pro" && s2.limit === 40 && s2.used === 1);
+  // An old 3-day trial keeps its own allowance until its date.
+  store[userPath("s3")] = {teacherPlan: "trial", teacherTrialEndsAt: {toDate: () => new Date(Date.now() + 86400000)}};
+  const s3 = await assertAndIncrement("s3", "worksheet");
+  ok("an old 3-day trial keeps what it was promised", s3.limit === 4 && s3.period === yyyymm());
+  // Free, with no trial of any kind.
+  store[userPath("s4")] = {teacherPlan: "free"};
+  ok("Free makes nothing with AI", (await caught(assertAndIncrement("s4", "lesson_plan"))) instanceof HttpsError);
+
+  const starterDl = async (tool) => caught(assertCanDownloadTeacherFiles("s5", tool));
+  store[userPath("s5")] = {teacherPlan: "trial", teacherTrialKind: "papers", teacherTrialEndsAt: null};
+  for (const tool of ["lesson_plan", "scheme_of_work", "assessment"]) {
+    ok(`a starter may download a ${tool}`, (await starterDl(tool)) === null);
+  }
+  for (const tool of ["worksheet", "register", null, "constructor"]) {
+    ok(`a starter may not download: ${tool}`, (await starterDl(tool)) instanceof HttpsError);
+  }
+  ok("a starter reaches the metered paper maker", (await caught(assertPaidTeacherPlan("s5", undefined, {allowCredit: true}))) === null);
+  ok("a starter does not reach the unmetered AI tools", (await caught(assertPaidTeacherPlan("s5"))) instanceof HttpsError);
 
   // Word/PDF downloads (2026-12-21): trial, Pro and Max only; an ended plan
   // or trial, and Free, are refused with reason=download-locked.

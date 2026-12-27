@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
-import { resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
 import { isRouteLocked, isStudioLocked } from '../lib/planLocks'
 
 /**
@@ -10,9 +9,8 @@ import { isRouteLocked, isStudioLocked } from '../lib/planLocks'
  */
 export default function usePlanLocks() {
   const { userProfile } = useAuth() || {}
-  const plan = userProfile ? resolveTeacherPlan(userProfile) : null
   return useMemo(() => ({
-    routeLocked: (to) => isRouteLocked(to, plan),
-    studioLocked: (studio) => isStudioLocked(studio, plan),
-  }), [plan])
+    routeLocked: (to) => isRouteLocked(to, userProfile),
+    studioLocked: (studio) => isStudioLocked(studio, userProfile),
+  }), [userProfile])
 }

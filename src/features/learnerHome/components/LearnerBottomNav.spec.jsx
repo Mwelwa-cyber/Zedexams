@@ -48,7 +48,9 @@ function mount(path = '/papers') {
       <LearnerShell><div>PAGE</div></LearnerShell>
     </MemoryRouter>,
   )
-  return [...screen.getByLabelText('Learner navigation').querySelectorAll('a')]
+  // The tabs alone: a visitor's buttons, the Terms list and the account links
+  // are other parts of the same menu.
+  return [...screen.getByLabelText('Learner navigation').querySelectorAll('.lhx-nav-inner a')]
     // The accessible name is the tab's full name; on a renamed tab the phone
     // bar's short word is a second, aria-hidden span (see the test below).
     .map((a) => ({ label: a.getAttribute('aria-label'), to: a.getAttribute('href') }))
@@ -161,5 +163,50 @@ describe('the learner tab bar, by audience', () => {
     expect(room()).toBe('76px')
     unmount()
     expect(room()).toBe('')
+  })
+})
+
+describe('Profile and Settings at the foot of the computer sidebar', () => {
+  const accountLinks = () => [...document.querySelectorAll('.zs-side-account a')]
+    .map((a) => [a.textContent, a.getAttribute('href')])
+  const both = [['Profile', '/profile'], ['Settings', '/settings']]
+
+  it('offers both to a learner and to an admin in Learner view', () => {
+    for (const role of ['learner', 'student', 'admin', 'superAdmin']) {
+      signedInAs(role)
+      const { unmount } = render(<MemoryRouter initialEntries={['/papers']}><LearnerShell>x</LearnerShell></MemoryRouter>)
+      expect(accountLinks(), role).toEqual(both)
+      unmount()
+    }
+  })
+
+  it('offers neither where they would not open the learner app', () => {
+    const cases = [
+      ['a visitor', null, null],
+      ['a teacher', { uid: 'u1' }, { role: 'teacher' }],
+      ['a grown-up', { uid: 'u1' }, { role: 'parent' }],
+      ['a profile still loading', { uid: 'u1' }, null],
+    ]
+    for (const [who, user, profile] of cases) {
+      Object.assign(mockAuth, { currentUser: user, userProfile: profile, authReady: true })
+      const { unmount } = render(<MemoryRouter initialEntries={['/papers']}><LearnerShell>x</LearnerShell></MemoryRouter>)
+      expect(accountLinks(), who).toEqual([])
+      unmount()
+    }
+  })
+
+  it('lights the page it is on, and leaves Home lit for the phone bar only', () => {
+    signedInAs('learner')
+    for (const [path, name] of [['/profile', 'Profile'], ['/settings', 'Settings'], ['/settings/background', 'Settings']]) {
+      const { unmount } = render(<MemoryRouter initialEntries={[path]}><LearnerShell>x</LearnerShell></MemoryRouter>)
+      const lit = [...document.querySelectorAll('.zs-side-account .is-active')].map((a) => a.textContent)
+      expect(lit, path).toEqual([name])
+      expect(screen.getByRole('link', { name: 'Home' })).toHaveClass('is-owner', 'is-owner-phone')
+      unmount()
+    }
+    // A page the sidebar does not name still lights its tab everywhere.
+    render(<MemoryRouter initialEntries={['/notifications']}><LearnerShell>x</LearnerShell></MemoryRouter>)
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveClass('is-owner')
+    expect(screen.getByRole('link', { name: 'Home' })).not.toHaveClass('is-owner-phone')
   })
 })

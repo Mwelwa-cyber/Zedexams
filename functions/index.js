@@ -2983,8 +2983,8 @@ exports.resolveGuardianPayLink = onCall({
 exports.learnerAgeOnUserCreated =
   require('./guardianConsent/onUserCreated').learnerAgeOnUserCreated;
 
-// Grants the free TEACHER_TRIAL_DAYS (3-day) teacher trial once, on the creation of a `teacher`
-// role user doc — same onCreate pattern as learnerAgeOnUserCreated above
+// Offers the Free starter (a set number of papers, STARTER_PAPERS) once, on the creation of a
+// `teacher` role user doc; it starts on the teacher's tap — same onCreate pattern as learnerAgeOnUserCreated above
 // (and the reason the two live in separate files under functions/teacherTrial/
 // rather than one growing "onUserCreated" is that they answer unrelated
 // questions, age vs. plan). Only the handler body is extracted (Phase 5 /
@@ -2997,7 +2997,8 @@ exports.teacherTrialOnUserCreated = onDocumentCreated(
   require('./teacherTrial/onUserCreated').teacherTrialOnUserCreatedHandler,
 );
 
-// Daily reminder email before a teacher's free trial ends. us-central1, like
+// Emails after the last Free starter paper is made and on its last download day (and
+// before an old 3-day trial still running ends). us-central1, like
 // every scheduled function (Cloud Scheduler has no African region) — reuses
 // the emailSmtpUser/emailSmtpPassword secrets already declared above rather
 // than a second, separately-bound pair.
@@ -3028,10 +3029,10 @@ exports.planEndingReminderEmails = onSchedule({
 }, require('./notifications/planEndingEmails')
     .buildPlanEndingReminderEmailsHandler({emailSmtpUser, emailSmtpPassword}));
 
-// The OPTIONAL existing-teacher trial offer — "Start Free Trial" on the
-// dashboard card (functions/teacherTrial/existingTeacherOffer.js). Grants
-// the exact same trial as teacherTrialOnUserCreated above, on demand rather
-// than on signup, for accounts that never received one. The whole onCall
+// Starts the Free starter — "Start free" on the dashboard card
+// (functions/teacherTrial/existingTeacherOffer.js), for a teacher it was
+// offered to or whose old 3-day trial is over. The name is the old trial's
+// because installed Android apps still call it. The whole onCall
 // (including its options) is defined in the module, same shape as
 // requestGuardianUnlock below — no Firestore trigger involved, so it sits
 // outside the Phase 5 manifest's builder-stays-in-index.js rule for

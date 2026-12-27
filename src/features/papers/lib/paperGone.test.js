@@ -23,5 +23,6 @@ assert.equal(await findOutIfGone(refused, 'a', list), null, 'a paper still on th
 assert.equal(await findOutIfGone(refused, 'nope', async () => { throw refused }), null, 'nothing opens: not about this paper')
 assert.deepEqual(await findOutIfGone(null, 'nope', async () => { throw offline }), { instead: null })
 assert.equal(insteadLabel({ grade: 7, year: 2025 }, 'Mathematics'), 'Practise Grade 7 Mathematics 2025')
+assert.equal(insteadLabel({ grade: 7, year: 2025 }, 'Mathematics', 'Open'), 'Open Grade 7 Mathematics 2025', 'a teacher reads the paper')
 assert.equal(insteadLabel(null, 'x'), null)
 console.log('paper gone: ok')

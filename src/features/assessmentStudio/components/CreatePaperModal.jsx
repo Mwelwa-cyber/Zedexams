@@ -33,7 +33,7 @@ import {
 import { useAssessmentBand } from '../hooks/useAssessmentBand'
 import LiveGenerationCanvas from '../../../shared/components/LiveGenerationCanvas'
 import { capture } from '../../../utils/analytics'
-import { FREE_PREVIEW_LIMITS } from '../../../engines/payment-engine/teacherPlans'
+import { FREE_PREVIEW_LIMITS, STARTER_NAME, isStarterOffered } from '../../../engines/payment-engine/teacherPlans'
 import { canDownloadTeacherFiles, requirePaidTeacherAi } from '../../../engines/payment-engine/teacherDownloads'
 import { QUESTION_ACTIVITIES, isLimitedSupport } from '../../../config/questionActivities'
 import PaperPlanPanel from './PaperPlanPanel'
@@ -171,7 +171,14 @@ function ModeToggle({ value, onChange, pickLabel = 'From syllabus', writeLabel =
 // What the form says at the top about writing the paper, before anything is
 // filled in. Null when nothing stands in the way. `onAction` opens the pop-up
 // that the write button would have opened at the end.
-function writeNotice({ isFree, credits, usage, seePlans, seeLimit }) {
+function writeNotice({ isFree, starterOffered, credits, usage, seePlans, seeLimit }) {
+  if (isFree && starterOffered && !(credits > 0)) {
+    return {
+      text: `Your ${STARTER_NAME} includes a test written by Zed. Start it first, then come back here.`,
+      action: 'Start free',
+      onAction: seePlans,
+    }
+  }
   if (isFree) {
     return credits > 0
       ? {
@@ -188,13 +195,16 @@ function writeNotice({ isFree, credits, usage, seePlans, seeLimit }) {
   const feature = TOOL_TO_FEATURE.assessment
   const cap = Number(usage.caps?.[feature] ?? 0)
   const monthUsed = Number(usage.used?.[feature] ?? 0) >= cap
-  const dayUsed = Number(usage.today || 0) >= Number(usage.daily || 0)
+  // daily null: no daily limit (the Free starter).
+  const dayUsed = usage.daily != null && Number(usage.today || 0) >= Number(usage.daily)
   if (!monthUsed && !dayUsed) return null
   if (credits > 0) return { text: 'You have reached your limit. This paper will use your extra paper.' }
   return {
-    text: monthUsed
-      ? `You have used all ${cap} of this month’s papers written by Zed. You can still plan a paper here, or build one yourself.`
-      : 'You have reached today’s limit. You can plan the paper now and let Zed write it tomorrow.',
+    text: monthUsed && usage.total
+      ? `You have made the test paper${cap === 1 ? '' : 's'} in your ${STARTER_NAME}. You can still plan a paper here, or build one yourself.`
+      : monthUsed
+        ? `You have used all ${cap} of this month’s papers written by Zed. You can still plan a paper here, or build one yourself.`
+        : 'You have reached today’s limit. You can plan the paper now and let Zed write it tomorrow.',
     action: 'See your choices',
     onAction: seeLimit,
   }
@@ -232,7 +242,8 @@ export default function CreatePaperModal({
   const { ensureCanGenerate, usage } = useGenerationGate(currentUser?.uid)
   const notice = writeNotice({
     // Free, or a plan that has ended.
-    isFree: !canDownloadTeacherFiles({ userProfile, isAdmin }),
+    isFree: !canDownloadTeacherFiles({ userProfile, isAdmin, tool: 'assessment' }),
+    starterOffered: isStarterOffered(userProfile),
     credits: Number(userProfile?.generationCredits || 0),
     usage,
     seePlans: () => requirePaidTeacherAi({ userProfile, isAdmin, tool: 'assessment', allowCredit: true }),
@@ -741,7 +752,7 @@ export default function CreatePaperModal({
     const previous = requestRef.current
     const resuming = previous?.fingerprint === fingerprint
 
-    // The AI paper maker is for trial, Pro and Max teachers (2026-12-21); a
+    // The AI paper maker is for Free starter, Pro and Max teachers; a
     // Free teacher, or one whose plan ended, gets the upgrade pop-up and can
     // still build a paper by hand. A purchased top-up credit covers one paper.
     // The server applies the same rule.

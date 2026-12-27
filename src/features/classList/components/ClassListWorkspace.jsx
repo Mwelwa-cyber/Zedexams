@@ -186,7 +186,7 @@ export default function ClassListWorkspace({
   const classId = register.id
   const className = classDisplayName(register)
   const { currentUser, userProfile, isAdmin } = useAuth()
-  // Capture class list reads a photo with AI, which is for trial, Pro and Max
+  // Capture class list reads a photo with AI, which is for Pro and Max
   // teachers (2026-12-21); others get the upgrade pop-up. The server refuses too.
   const handleCapture = () => {
     if (!requirePaidTeacherAi({ userProfile, isAdmin, tool: 'class_list' })) return

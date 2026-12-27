@@ -4,12 +4,14 @@
  * phones, a floating rounded bar whose active tab is an orange pill with its
  * label; from 1000px it is the fixed left sidebar with the brand row and,
  * under the tabs, the learner's grade and its Terms list
- * (LearnerSidebarTerms). Styles: shared/styles/learnerTheme.css, then
+ * (LearnerSidebarTerms), then Profile and Settings at its foot
+ * (LearnerSidebarAccount). Styles: shared/styles/learnerTheme.css, then
  * shared/styles/zStudyChrome.css on top.
  *
  * Learn and Practice are deliberately absent (locked scope) — their
  * routes stay reachable until step 5 retires them, via Home's cards and
- * the profile sheet. Profile is NOT here — it opens from the avatar.
+ * the profile sheet. Profile is not a TAB: on a phone it opens from the
+ * avatar, and only the computer sidebar has the room to name it.
  *
  * The destinations themselves are NOT declared here: they come from
  * `shared/constants/learnerTabs.js`, which is the one place the learner
@@ -24,6 +26,7 @@ import { useEffect, useLayoutEffect, useState } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import LearnerNavIcon from './LearnerNavIcon'
+import LearnerSidebarAccount, { accountLinkFor } from './LearnerSidebarAccount'
 import LearnerSidebarTerms from './LearnerSidebarTerms'
 import { VisitorSideButtons } from './VisitorSignIn'
 import useHideOnScroll from '../../../hooks/useHideOnScroll'
@@ -36,7 +39,7 @@ import scrollPageToTop from '../lib/scrollPageToTop'
 /** A tapped tab stays lit this long if its page never comes. */
 const PRESSED_MS = 8000
 
-export default function LearnerBottomNav({ homePath, learnerRoutesOpen, visitor = false, grade = null, pickedSubjects }) {
+export default function LearnerBottomNav({ homePath, learnerRoutesOpen, visitor = false, grade = null, pickedSubjects, accountLinks = false }) {
   // LinkedIn-style auto-hide, in step with the topbar: the bar folds down
   // while the learner scrolls into the page and returns on the first
   // scroll up, and at the end of the page. Desktop's sidebar ignores the
@@ -70,6 +73,9 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen, visitor 
   // A teacher's or visitor's bar still lights Papers or Games.
   const owned = owningLearnerTab(location.pathname)
   const owner = tabs.some((tab) => tab.id === owned) && (learnerRoutesOpen !== false || owned !== 'home') ? owned : null
+  // Where the sidebar names the page itself (Profile, Settings), its tab stays
+  // lit on the phone bar only: the CSS drops `is-owner-phone` from 1000px.
+  const inSidebar = accountLinks && accountLinkFor(location.pathname) !== null
   // A tab opened with nothing behind it (a notification, a cold start) still
   // goes Home on Android back, then out — the same rule as when there is
   // history. Only where a Home tab is offered, and only on a tab's own root:
@@ -152,7 +158,7 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen, visitor 
               className={({ isActive }) => {
                 const lit = pressedTo ? pressedTo === tab.to : isActive
                 const owns = !lit && !pressedTo && owner === tab.id
-                return `lhx-nav-item ${lit ? 'is-active' : ''}${owns ? 'is-owner' : ''}`
+                return `lhx-nav-item ${lit ? 'is-active' : ''}${owns ? `is-owner${inSidebar ? ' is-owner-phone' : ''}` : ''}`
               }}
             >
               {/* react-router sets aria-current="page" on the active link */}
@@ -172,6 +178,9 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen, visitor 
           link to are learner-only. */}
       {visitor && <VisitorSideButtons />}
       {learnerRoutesOpen && grade && <LearnerSidebarTerms grade={grade} picked={pickedSubjects} />}
+      {accountLinks && (
+        <LearnerSidebarAccount pressedTo={pressedTo} onPress={(to) => setPressed({ to, key: location.key })} />
+      )}
     </nav>
   )
 }

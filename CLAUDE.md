@@ -801,8 +801,9 @@ story, then find each missing last word.
 - **Sounds, never letter names.** `lib/recordings.js` maps a sound's slot to its
   file in `public/sounds/zedphonics/`. The alphabet's sounds are in (2026-12, the
   owner's pick clip by clip from two made voices; `hooray.mp3` is there for the
-  games, not played yet); r is the owner's own recording, and
-  every later sound is still to do. A letter with no recording is silent and the screen says so;
+  games, not played yet); r is the owner's own recording. The digraphs, vowel
+  teams, r sounds and a few other spellings are in too (2026-12-27); the blends
+  and the word parts are still to do. A letter with no recording is silent and the screen says so;
   it must not fall back to the device voice, which reads "t" as "tee". The
   device voice reads whole words and instructions only.
 - **The birds are small, many, and fly like birds** (the owner's ask).
@@ -878,7 +879,7 @@ story, then find each missing last word.
   data in `sheets.js`, one layout per kind in `sheetDraw.js`, and the preview,
   PDF and print are the same SVG, made on the device, so no finished file sits
   at a public address. Saving and printing go through `requireTeacherDownload`
-  (trial, Pro, Max); looking is free, and the browser's own Print leaves the
+  (Pro, Max); looking is free, and the browser's own Print leaves the
   sheets blank. Pictures are our own black outlines (`pictures.js`); the words
   from the owner's Book 2 are for the sheets only, never the lessons.
 
@@ -1537,7 +1538,10 @@ colour). On a computer the sidebar adds, under the tabs, the learner's grade
 and a Terms list (`LearnerSidebarTerms.jsx`): Term 1–3, closed until tapped,
 "Now" on the term school is in, each opening to the grade's subjects with
 their pictures (`lib/subjectPictures.js`, shared with Home), linking
-`/subjects/:id?term=N`. The top bar's Night toggle, Alerts and avatar sit in
+`/subjects/:id?term=N`. Profile and Settings sit at the foot of that sidebar
+(`LearnerSidebarAccount.jsx`), computer only, and stay there when an open term
+makes it scroll; they are not tabs, and only a learner or an admin in Learner
+view gets them (`hasLearnerAccountPages` in `utils/navigation.js`). The top bar's Night toggle, Alerts and avatar sit in
 one rounded group. Styles: `shared/styles/zStudyChrome.css`, loaded by
 `LearnerShell` after `learnerTheme.css` and scoped one class deeper.
 
@@ -1729,6 +1733,11 @@ with the expectation proves nothing.
 - **A new staff feature folder** not named `admin…` or `teacher…` goes in
   `STAFF_SCREENS` (`swStaffFiles.mjs`), or every phone downloads it. In `App.jsx`, a
   staff part drawn on every page ends its import with `.catch(leftOut)`.
+- **The cookie box waits for the second page (owner, 26 Dec 2026).** On the website
+  `CookieConsentBanner` never shows on the first page of a visit, nor on sign-in,
+  payment, quiz and game screens; the rules and the page list are
+  `src/utils/cookieBoxCore.js` (`test:cookie-box`). A new screen of that kind goes on
+  its list. The Android app keeps its own timing.
 - Share pictures: `sharePictureFor` (`shared/utils/sharePicture.js`), 1200x630.
 - Site map dates of legal pages come from the page's own `lastUpdated`; run
   `npm run sitemap` after changing one. A `noindex` page stays out of the map.
@@ -1877,6 +1886,18 @@ in-progress `paperQuizAttempts`, `practiceProgress`), folded by
 `summarizeMyPapers` and labelled by `paperStatus`; a failed read shows "Not started".
 A signed-out visitor makes no such read: their pills and Carry on come from this
 phone (`quiz/lib/deviceRuns.js`).
+
+**A teacher gets the papers without the quiz (2026-12-26, the owner's word).**
+`readsPapersOnly` (`shared/utils/papersOnly.js`; an admin is not one) is the one
+answer: the list shows the paper's facts and Open, the paper page drops the quiz
+card, timed practice and progress, and `app/guards/PapersOnlyForTeachers.jsx`
+sends a teacher from `/papers/:id/quiz`, `/papers/:id/practice` and `/topics` to
+the paper or the list. In the quiz's place a teacher (and an admin) gets a
+**Marking key** tab on the paper (`components/viewer/MarkingKeyPanel.jsx`, rules
+in `lib/markingKeyCore.js`, `test:marking-key`), built from the quiz's own
+questions, answers only until `SHOW_KEY_EXPLANATIONS` is turned on (then one
+nobody approved is marked "Not checked yet"). Learners, visitors and admins are unchanged; nothing is
+deleted.
 
 **Cover pictures on the computer cards (2026-12-20).** On a computer, a paper
 card shows the top of that paper's own front page in place of its coloured
@@ -2071,10 +2092,15 @@ profile is more personal data for one saved tap.
 ### One gating service — `src/services/entitlements/`
 
 Every lock, quota, chip and unlock sheet reads from here, and nothing else may
-decide gating. The mount-time "Your Premium has ended" interstitial is **gone**
+decide gating. A new teacher's free taste is a **number of papers in total, not
+days** (`STARTER_PAPERS`, its own usage meter `periods/starter`), and the Free
+plan makes nothing with AI; both live in `functions/teacherTools/teacherPlans.js`
+and its client mirror, so change them there and never write "3-day trial" or
+"every month" for Free in a page. The mount-time "Your Premium has ended" interstitial is **gone**
 — deleted outright, not delayed or shrunk. The one exception is the owner's:
 `PlanEndingPopup` tells somebody whose plan ended, once a day (learners
-2026-12-21, teachers 2026-12-23; a teacher's ended free trial for 7 days). It
+2026-12-21, teachers 2026-12-23; a teacher's Free starter for 7 days after
+its downloads close). It
 keeps its own count (`OWN_CADENCE_SURFACES`), so the upsell cooldowns cannot hide
 it, and a teacher meets it only on `/teacher`. Nothing else may open on mount.
 

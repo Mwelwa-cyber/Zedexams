@@ -326,6 +326,16 @@ describe('a teacher on the free trial', () => {
     expect(planEndingCopy(r, { native: true }).price).toBeNull()
   })
 
+  it('the Free starter: silent while papers are left, then speaks of its downloads', () => {
+    const starter = (ends) => trialTeacher({ teacherTrialKind: 'papers', teacherTrialEndsAt: ends })
+    expect(resolvePlanEnding(starter(null), { now: NOW })).toBeNull()
+    const before = planEndingCopy(resolvePlanEnding(starter(at(1)), { now: NOW }))
+    expect(before.heading).toBe('Your free downloads close tomorrow')
+    const after = planEndingCopy(resolvePlanEnding(starter(at(-1)), { now: NOW }))
+    expect(after.heading).toBe('Your Free starter is finished')
+    for (const copy of [before, after]) expect(Object.values(copy).join(' ')).not.toMatch(/trial/i)
+  })
+
   it('a trial and a paid plan never share a "shown" mark', () => {
     const r = resolvePlanEnding(trialTeacher(), { now: NOW })
     expect(r.key.startsWith('trial:')).toBe(true)

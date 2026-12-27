@@ -14,7 +14,7 @@ import {
 } from '../../../utils/teacherLibraryService'
 import { getDocumentActions } from '../../../utils/documentActions'
 import { useToast } from '../../../shared/components/Toast'
-import { resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
+import { isOnStarter, resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
 import { isExamPaperType, assessmentEditPath } from '../../../shared/utils/paperTaxonomy'
 import {
   getTimeGreeting,
@@ -137,9 +137,9 @@ export default function TeacherDashboard() {
   // learner-style isPremium flag — otherwise a premium learner with no Pro
   // teacher plan would falsely read "Pro" while the meter still showed Free.
   const teacherPlan = resolveTeacherPlan(userProfile)
-  // Free teachers can only open the Lesson Plan studio; other tiles open a
+  // Free and Free starter teachers open some studios; other tiles open a
   // read-only sample, so they're badged "Sample" on the workspace grid.
-  const isFreePlan = teacherPlan === 'free'
+  const isFreePlan = teacherPlan === 'free' || isOnStarter(userProfile)
 
   const { data: usage, loading: usageLoading } = useTeacherUsage(currentUser?.uid)
 

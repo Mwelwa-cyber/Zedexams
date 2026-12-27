@@ -19,7 +19,8 @@ import { isPendingLearnerGrade } from '../../../config/curriculum'
 // The free lesson-plan allowance is read from the catalogue the server meters
 // against, so the card and the comparison table cannot print two different
 // numbers again (they did: 8 on the card, 2 in the table, 8 enforced).
-import { PLAN_LIMITS, DAILY_LIMITS, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
+import { PLAN_LIMITS, STARTER_DOWNLOAD_DAYS, STARTER_PAPERS } from '../../../engines/payment-engine/teacherPlans'
+import { FREE_TEACHER_PAPERS } from '../lib/freeTeacherPlan'
 import { LEARNER_BENEFITS } from '../../../engines/payment-engine/learnerBenefits'
 import { resolveSubscriptionStatus, runningPlanNote } from '../../../engines/payment-engine/subscriptionStatus'
 import { LEARNER_TRIAL_DAYS } from '../../../services/entitlements/learnerTrial'
@@ -43,8 +44,8 @@ const FAQ = [
     a: "There's nothing to cancel on the website: plans are paid in advance and don't renew by themselves. When your period ends you fall back to Free — your saved work stays.",
   },
   {
-    q: 'Is there a free trial?',
-    a: `Yes, two. Teachers can start a free ${TEACHER_TRIAL_DAYS}-day trial (one per school) with ${PLAN_LIMITS.trial.lesson_plan} lesson plans, ${PLAN_LIMITS.trial.scheme_of_work} scheme of work and ${PLAN_LIMITS.trial.assessment} assessment papers, up to ${DAILY_LIMITS.trial} a day. Learners who have never had a paid plan can start a free ${LEARNER_TRIAL_DAYS}-day trial that unlocks everything. A trial starts only when you tap Start free trial, costs nothing, and ends by itself: you go back to Free and keep what you made.`,
+    q: 'Can I try it free first?',
+    a: `Yes. Teachers can make ${FREE_TEACHER_PAPERS} with AI before paying, once per school. That is in total: no days are counted, and the downloads stay open until ${STARTER_DOWNLOAD_DAYS} days after the last one. Learners who have never had a paid plan can start a free ${LEARNER_TRIAL_DAYS}-day trial that unlocks everything. Either one starts only when you tap to start it, and nothing is charged. After it you go back to Free and keep what you made.`,
   },
   {
     q: 'Is there a school plan?',
@@ -216,8 +217,8 @@ function GroupRow({ children }) {
   )
 }
 
-// A studio is on the Free plan only when the catalogue gives it an allowance.
-const freeStudio = (tool) => (PLAN_LIMITS.free[tool] > 0 ? true : null)
+// A studio is in the Free column only when the free papers include it.
+const freeStudio = (tool) => (PLAN_LIMITS.trial[tool] > 0 ? true : null)
 
 function PlanCard({ plan, billing, popular = false, onCta, native, playPrice }) {
   // Native: the "Or K590 / year, two months free" notes are about our prices.
@@ -273,10 +274,11 @@ const PLANS = [
     key: 'free', name: 'Free', mascot: '🐢', meta: 'For trying things out',
     note: 'No card required.', cta: 'Start free',
     feats: [
-      <><strong>{PLAN_LIMITS.free.lesson_plan}</strong> lesson plans / month</>,
-      <><strong>{PLAN_LIMITS.free.scheme_of_work}</strong> scheme previews (2 weeks)</>,
-      'Build test papers by hand and preview them',
-      <>Up to <strong>2</strong> made with AI a day</>,
+      <><strong>{STARTER_PAPERS.lesson_plan}</strong> lesson plans, in total</>,
+      <><strong>{STARTER_PAPERS.scheme_of_work}</strong> scheme of work for a full term</>,
+      <><strong>{STARTER_PAPERS.assessment}</strong> test paper with its marking key</>,
+      'Word and PDF downloads of these',
+      'Write your own test papers and preview them',
       'Full syllabi access',
     ],
   },
@@ -646,12 +648,12 @@ export default function Plans() {
                   </tr>
                 </thead>
                 <tbody>
-                  <GroupRow>Made with AI each month</GroupRow>
-                  <Row label="Lesson plans" cells={[String(PLAN_LIMITS.free.lesson_plan), '40', 'Unlimited']} />
-                  <Row label="Schemes of work" cells={[`${PLAN_LIMITS.free.scheme_of_work} previews`, '6', 'Unlimited']} />
+                  <GroupRow>Made with AI (Pro and Max: each month)</GroupRow>
+                  <Row label="Lesson plans" cells={[`${STARTER_PAPERS.lesson_plan} in total`, '40', 'Unlimited']} />
+                  <Row label="Schemes of work" cells={[`${STARTER_PAPERS.scheme_of_work} in total`, '6', 'Unlimited']} />
 
-                  <GroupRow>Assessment papers / month</GroupRow>
-                  <Row label="Tests & examinations" cells={['By hand only', '3', 'Unlimited']} />
+                  <GroupRow>Assessment papers (Pro and Max: each month)</GroupRow>
+                  <Row label="Tests & examinations" cells={[`${STARTER_PAPERS.assessment} in total, or by hand`, '3', 'Unlimited']} />
 
                   <GroupRow>Other studios</GroupRow>
                   <Row label="Weekly Forecast" cells={[freeStudio('weekly_forecast'), true, true]} />
@@ -662,10 +664,10 @@ export default function Plans() {
                   <Row label="Class Register" cells={[true, true, true]} />
 
                   <GroupRow>Limits</GroupRow>
-                  <Row label="Made with AI in a day" cells={['2', '10', '30']} />
+                  <Row label="Made with AI in a day" cells={['Any day', '10', '30']} />
 
                   <GroupRow>Export</GroupRow>
-                  <Row label="Word and PDF downloads" cells={[null, true, true]} />
+                  <Row label="Word and PDF downloads" cells={['Free papers', true, true]} />
 
                   <GroupRow>Support</GroupRow>
                   <Row label="Help centre" cells={[true, true, true]} />
@@ -737,7 +739,7 @@ export default function Plans() {
               {!currentUser
                 ? 'The Free plan stays free. You only need an account.'
                 : showTeacherPlans
-                  ? 'The Free plan stays free. You can plan your first lesson in under a minute.'
+                  ? 'No days are counted on your free papers. You can plan your first lesson in under a minute.'
                   : closedGrade
                     ? 'The past papers are free to read.'
                     : 'Today’s Quiz, the start of every note and your scores stay free.'}

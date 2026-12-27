@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useTeacherUsage } from '../../../hooks/useTeacherUsage'
 import { getTimeGreeting } from '../../../utils/teacherDashboardIntel'
-import { resolveTeacherPlan, PLAN_LABELS } from '../../../engines/payment-engine/teacherPlans'
+import { livePlanLabel, resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
 import { teachingCounts } from '../../../utils/teacherDefaults'
 import { normalizeTeacherProfile } from '../../../utils/teacherSettingsCore'
 import { useTeachingProfile } from '../lib/useTeachingProfile'
@@ -43,7 +43,9 @@ export default function SettingsHero() {
   const firstName = displayName.split(' ')[0] || 'Teacher'
   const greeting = getTimeGreeting(Date.now(), firstName)
   const plan = resolveTeacherPlan(userProfile)
-  const planLabel = plan === 'free' ? 'Free plan' : `${PLAN_LABELS[plan] || 'Pro'} Teacher`
+  const planLabel = plan === 'free'
+    ? 'Free plan'
+    : plan === 'trial' ? livePlanLabel(userProfile) : `${livePlanLabel(userProfile)} Teacher`
   const profile = normalizeTeacherProfile(userProfile?.teacherProfile)
   const counts = teachingCounts(userProfile, assignments)
   const countOf = (n) => (teachingLoading || (teachingError && !n) ? '—' : n)

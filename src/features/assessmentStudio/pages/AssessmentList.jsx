@@ -443,7 +443,7 @@ export default function AssessmentList() {
   }
 
   async function handleExport(assessment, format, mode, win = null) {
-    // Word and PDF downloads are for trial, Pro and Max teachers. The row
+    // Word and PDF downloads are for Free starter, Pro and Max teachers. The row
     // opened the print window before calling here, so close it when locked.
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'assessment' })) {
       try { win?.close() } catch { /* already gone */ }

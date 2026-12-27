@@ -76,7 +76,7 @@ export default function ReportsTab({ register }) {
   }, [classId, attempt])
 
   async function run(record, kind) {
-    // Downloads are for trial, Pro and Max teachers (teacherDownloads.js).
+    // Downloads are for Pro and Max teachers (teacherDownloads.js).
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'register' })) return
     setBusyId(`${record.id}:${kind}`)
     try {

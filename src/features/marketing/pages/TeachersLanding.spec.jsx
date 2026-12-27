@@ -29,9 +29,9 @@ function show(role) {
 }
 
 describe('/teachers', () => {
-  it('marks the samples the Free plan does not open, and no others', async () => {
+  it('marks the samples the free papers do not include, and no others', async () => {
     show()
-    const tag = () => screen.queryByText('In the free trial, Pro and Max')
+    const tag = () => screen.queryByText('In Pro and Max')
     const marked = []
     for (const tab of screen.getAllByRole('tab')) {
       await userEvent.click(tab)

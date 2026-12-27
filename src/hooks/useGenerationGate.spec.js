@@ -89,11 +89,25 @@ describe('useGenerationGate', () => {
     )
   })
 
-  it('lets a Free teacher through a preview-funded studio under its cap', () => {
-    const { result } = mountGate({ teacherPlan: 'free' }, { counters: {} })
-    expect(result.current.ensureCanGenerate('worksheet')).toBe(true)
-    expect(result.current.ensureCanGenerate('homework')).toBe(true)
+  it('asks a Free teacher for a plan on every studio, and offers the starter if they can take it', () => {
+    const plain = mountGate({ role: 'teacher' }, { counters: {} })
+    expect(plain.result.current.ensureCanGenerate('lesson_plan')).toBe(false)
+    expect(paywall.show).toHaveBeenLastCalledWith('feature-locked', expect.objectContaining({ tool: 'lesson_plan', plan: 'free', starterOffered: false }))
+    const offered = mountGate({ role: 'teacher', teacherTrialOffer: { status: 'available' } }, { counters: {} })
+    expect(offered.result.current.ensureCanGenerate('lesson_plan')).toBe(false)
+    expect(paywall.show).toHaveBeenLastCalledWith('feature-locked', expect.objectContaining({ starterOffered: true }))
+  })
+
+  it('lets the Free starter make its papers with no daily limit, then stops each at its count', () => {
+    const starter = { role: 'teacher', teacherPlan: 'trial', teacherTrialKind: 'papers', teacherTrialEndsAt: null }
+    const { result } = mountGate(starter, { counters: { lesson_plan: 2 }, daily: { date: todayKey(), count: 50 } })
+    expect(result.current.ensureCanGenerate('scheme_of_work')).toBe(true)
+    expect(result.current.ensureCanGenerate('assessment')).toBe(true)
     expect(paywall.show).not.toHaveBeenCalled()
+    expect(result.current.ensureCanGenerate('lesson_plan')).toBe(false)
+    expect(paywall.show).toHaveBeenLastCalledWith('monthly-limit', expect.objectContaining({ plan: 'trial', total: true, used: 2, limit: 2, upgradeTo: 'pro', upgradeLimit: 40 }))
+    expect(result.current.ensureCanGenerate('worksheet')).toBe(false)
+    expect(paywall.show).toHaveBeenLastCalledWith('feature-locked', expect.objectContaining({ tool: 'worksheet' }))
   })
 
   it('lets a Free teacher make an AI test paper only with a top-up credit', () => {

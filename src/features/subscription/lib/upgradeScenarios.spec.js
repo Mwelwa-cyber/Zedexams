@@ -42,7 +42,7 @@ describe('resolveUpgradeScenario — contextual copy', () => {
   it('a locked studio is named with its capitals, and says what Free can still do', () => {
     const wf = resolveUpgradeScenario('feature-locked', { feature: 'Weekly forecasts', tool: 'weekly_forecast' })
     expect(wf.heading).toBe('Unlock weekly forecasts')
-    expect(wf.description).toMatch(/On the Free plan you can make 2 lesson plans and 2 short schemes of work a month, and write your own tests/)
+    expect(wf.description).toMatch(/On the Free plan you can open everything you already made/)
     expect(resolveUpgradeScenario('feature-locked', { feature: 'SBA tasks', tool: 'sba_task' }).heading).toBe('Unlock SBA tasks')
   })
 
@@ -194,6 +194,37 @@ describe('resolveUpgradeScenario — limit facts from the gate', () => {
     })
     expect(s.planTarget).toBe('pro')
     expect(s.description).toMatch(/The Pro plan lets you make 10 a day/)
+  })
+
+  it('the Free starter: says which papers are made, never a month, and what Pro gives', () => {
+    const ctx = {
+      feature: 'assessment papers', tool: 'assessment', plan: 'trial', planLabel: 'Free starter', total: true,
+      kind: 'monthly', used: 1, limit: 1, upgradeTo: 'pro', upgradeLimit: 3,
+    }
+    const s = resolveUpgradeScenario('monthly-limit', ctx)
+    expect(s.heading).toBe("You've made the 1 test paper in your Free starter")
+    expect(s.description).toBe('Your saved work is safe. Teacher Pro gives you 3 assessment papers a month, for K59 a month.')
+    expect(s.note).toMatch(/7 days after your last free paper/)
+    expect(s.tag).not.toMatch(/month/i)
+    expect(s.secondary?.action).toBe('topup')
+  })
+
+  it('offers the free papers, not a price, to a teacher who can still take them', () => {
+    const ctx = { feature: 'Lesson plans', tool: 'lesson_plan', plan: 'free', used: 0, limit: 0, starterOffered: true }
+    const s = resolveUpgradeScenario('feature-locked', ctx)
+    expect(s).toMatchObject({ primaryAction: 'starter', primaryLabel: 'Start free', planSummary: null, secondary: null })
+    expect(s.benefits).toEqual(['2 lesson plans', '1 scheme of work', '1 test paper'])
+    expect(JSON.stringify(s)).not.toMatch(/K\d/)
+    // Not for a studio the free papers do not include, nor once they are used.
+    expect(resolveUpgradeScenario('feature-locked', { ...ctx, tool: 'sba_task' }).planTarget).toBe('pro')
+    const used = resolveUpgradeScenario('feature-locked', { ...ctx, starterOffered: false })
+    expect(used.planTarget).toBe('pro')
+    expect(used.secondary?.action).toBe('topup')
+  })
+
+  it('a download the Free starter does not include says which ones it does', () => {
+    const s = resolveUpgradeScenario('download-locked', { feature: 'Downloads', tool: 'register', starter: true })
+    expect(s.description).toMatch(/lesson plans, schemes of work and test papers/)
   })
 
   it('a trial teacher at a limit hears what the trial included and what Pro gives, with the price', () => {

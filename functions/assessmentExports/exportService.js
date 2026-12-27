@@ -336,7 +336,7 @@ const requestAssessmentExport = onCall(
     // after the paper's own export gate (so an unfinished paper still says
     // why) and before anything is rendered or a ticket is minted. Lazy
     // require keeps the usage meter off this module's load path.
-    await require("../teacherTools/usageMeter").assertCanDownloadTeacherFiles(uid);
+    await require("../teacherTools/usageMeter").assertCanDownloadTeacherFiles(uid, "assessment");
     const bucket = getStorage().bucket();
     return ensureExport({db, bucket, uid, assessment, questions, typeCfg});
   },
@@ -358,7 +358,7 @@ const getAssessmentExportStatus = onCall(
     // after the paper's own export gate (so an unfinished paper still says
     // why) and before anything is rendered or a ticket is minted. Lazy
     // require keeps the usage meter off this module's load path.
-    await require("../teacherTools/usageMeter").assertCanDownloadTeacherFiles(uid);
+    await require("../teacherTools/usageMeter").assertCanDownloadTeacherFiles(uid, "assessment");
     if (!(await serverExportSupport(assessment, questions, typeCfg)).supported) {
       return {status: "failed", exportType: typeCfg.key, failureCode: UNSUPPORTED_CONTENT};
     }

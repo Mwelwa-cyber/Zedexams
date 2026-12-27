@@ -16,7 +16,7 @@ const h = vi.hoisted(() => ({
 vi.mock('../services/userSignIns', () => ({ fetchUserSignIns: (...a) => h.signIns(...a) }))
 vi.mock('../services/userRecord', () => ({
   loadUserPayments: (...a) => h.payments(...a),
-  loadUsageThisMonth: (...a) => h.usage(...a),
+  loadUsage: (...a) => h.usage(...a),
 }))
 vi.mock('../../../hooks/useTeacherUsage', () => ({
   TOOL_TO_FEATURE: { lesson_plan: 'plans', worksheet: 'worksheets' },

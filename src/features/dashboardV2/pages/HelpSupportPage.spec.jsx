@@ -103,18 +103,17 @@ describe('HelpSupportPage', () => {
     expect(screen.getByText(/mobile money/)).toBeInTheDocument()
   })
 
-  it('the Free-plan answer states the allowances the meter actually enforces', async () => {
-    const { PLAN_LIMITS, TEACHER_TRIAL_DAYS } = await import('../../../engines/payment-engine/teacherPlans')
+  it('the Free-plan answer states the free papers the meter actually counts', async () => {
+    const { STARTER_NAME, starterPapersText } = await import('../../../engines/payment-engine/teacherPlans')
     const user = userEvent.setup()
     renderPage()
     await user.click(screen.getByRole('button', { name: /What can I do on the Free plan\?/ }))
-    const answer = screen.getByText(/Every month the Free plan includes/)
-    expect(answer.textContent).toContain(`${PLAN_LIMITS.free.lesson_plan} lesson plans`)
-    expect(answer.textContent).toContain(`${PLAN_LIMITS.free.scheme_of_work} scheme of work previews`)
+    const answer = screen.getByText(/You start with the/)
+    expect(answer.textContent).toContain(`${STARTER_NAME}: ${starterPapersText()}`)
+    expect(answer.textContent).not.toMatch(/every month|trial/i)
     // Worksheets and Homework were removed from the teacher tools
     // (src/config/studioAvailability.js), so the answer must not offer them.
     expect(answer.textContent).not.toMatch(/worksheet|homework/i)
-    expect(answer.textContent).toContain(`${TEACHER_TRIAL_DAYS}-day Pro trial`)
   })
 
   it('says how to pay: mobile money on the website, only Google Play in the app', async () => {

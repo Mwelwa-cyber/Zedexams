@@ -22,6 +22,16 @@ describe('canDownloadTeacherFiles', () => {
     expect(can(null)).toBe(false)
   })
 
+  it('the Free starter downloads the papers it makes, and nothing else', () => {
+    const starter = { teacherPlan: 'trial', teacherTrialKind: 'papers', teacherTrialEndsAt: null }
+    const may = (tool, extra) => canDownloadTeacherFiles({ userProfile: { ...starter, ...extra }, tool })
+    for (const tool of ['lesson_plan', 'scheme_of_work', 'assessment']) {
+      expect(may(tool), tool).toBe(true)
+      expect(may(tool, { teacherTrialEndsAt: new Date(Date.now() + 86400000) }), tool).toBe(true)
+      expect(may(tool, { teacherTrialEndsAt: new Date(Date.now() - 86400000) }), tool).toBe(false)
+    }
+    for (const tool of ['register', 'mark_schedule', 'zedphonics_worksheet', 'constructor', null]) expect(may(tool), String(tool)).toBe(false)
+  })
   it('allows a trial until teacherTrialEndsAt, then refuses', () => {
     expect(can({ teacherPlan: 'trial', teacherTrialEndsAt: future })).toBe(true)
     expect(can({ teacherPlan: 'trial', teacherTrialEndsAt: past })).toBe(false)
@@ -75,6 +85,11 @@ describe('requirePaidTeacherAi', () => {
     expect(requirePaidTeacherAi({ userProfile: {} })).toBe(false)
     off()
     expect(shown[0].reason).toBe('ai-locked')
+  })
+  it('on the Free starter opens the paper maker, which is counted, not the uncounted tools', () => {
+    const userProfile = { role: 'teacher', teacherPlan: 'trial', teacherTrialKind: 'papers', teacherTrialEndsAt: null }
+    expect(requirePaidTeacherAi({ userProfile, allowCredit: true })).toBe(true)
+    expect(requirePaidTeacherAi({ userProfile, tool: 'class_list' })).toBe(false)
   })
   it('lets a top-up credit through only where the caller allows it', () => {
     const userProfile = { generationCredits: 1 }

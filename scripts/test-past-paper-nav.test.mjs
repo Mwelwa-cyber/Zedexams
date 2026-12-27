@@ -9,6 +9,7 @@
  * isolation and the /papers/:id/quiz link contract can't regress.
  */
 import { readdirSync, readFileSync } from 'node:fs'
+import { readsPapersOnly } from '../src/shared/utils/papersOnly.js'
 import {
   ANY,
   deriveYears,
@@ -281,5 +282,15 @@ assert(gradeInSearch('grade 12', ['7', '12']) === '12', 'a typed grade')
 assert(gradeInSearch('Maths Grade7 2024', ['7', '12']) === '7', 'a typed grade among other words')
 assert(gradeInSearch('grade 9', ['7', '12']) === null, 'a grade the archive does not have')
 assert(gradeInSearch('2012', ['7', '12']) === null, 'a year is not a grade')
+
+// ── A teacher reads the papers and takes no quiz (2026-12-26) ────────────
+assert(readsPapersOnly({ isTeacher: true }) === true, 'a teacher')
+assert(readsPapersOnly({ isTeacher: true, isAdmin: true }) === false, 'an admin keeps the quizzes to check them')
+assert(readsPapersOnly({ isTeacher: false }) === false, 'a learner')
+assert(readsPapersOnly() === false, 'a visitor, or an account still loading')
+const APP = readFileSync(new URL('../src/app/App.jsx', import.meta.url), 'utf8')
+for (const page of ['PaperQuizPage', 'PastPaperPractice', 'TopicQuizHubPage', 'TopicQuizPage']) {
+  assert(APP.includes(`<PapersOnlyForTeachers><${page} /></PapersOnlyForTeachers>`), `${page} sends a teacher to the paper`)
+}
 
 console.log(`\n✓ past-paper-nav: ${passed} assertions passed`)
