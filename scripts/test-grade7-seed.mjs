@@ -40,8 +40,8 @@ function itemToRow(it, topic) {
 
 console.log('\ngrade-7 seed bundle')
 
-test('123 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 32 Technology Studies + 18 Expressive Art), 122 quiz banks', () => {
-  assert(bundle.notes.length === 123, `notes=${bundle.notes.length}`)
+test('134 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 32 Technology Studies + 29 Expressive Art), 133 quiz banks', () => {
+  assert(bundle.notes.length === 134, `notes=${bundle.notes.length}`)
   const bySubject = bundle.notes.reduce((m, n) => ((m[n.subject] = (m[n.subject] || 0) + 1), m), {})
   assert(bySubject['Integrated Science'] === 17, `Integrated Science=${bySubject['Integrated Science']}`)
   assert(bySubject['Social Studies'] === 25, `Social Studies=${bySubject['Social Studies']}`)
@@ -59,8 +59,8 @@ test('123 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics + 3
   // Retrieving Information and two of 7.8 Entrepreneurship.
   assert(bySubject['Technology Studies'] === 32, `Technology Studies=${bySubject['Technology Studies']}`)
   // Grade 7 Expressive Arts, unit by unit in the order of the pupil's book.
-  assert(bySubject['Expressive Art'] === 18, `Expressive Art=${bySubject['Expressive Art']}`)
-  assert(Object.keys(bundle.quizzes).length === 122, `quizzes=${Object.keys(bundle.quizzes).length}`)
+  assert(bySubject['Expressive Art'] === 29, `Expressive Art=${bySubject['Expressive Art']}`)
+  assert(Object.keys(bundle.quizzes).length === 133, `quizzes=${Object.keys(bundle.quizzes).length}`)
 })
 
 test('every note has Firestore-safe study blocks (write schema)', () => {
@@ -70,7 +70,7 @@ test('every note has Firestore-safe study blocks (write schema)', () => {
   }
 })
 
-test('every quiz item converts cleanly — no dropped questions (1331 total)', () => {
+test('every quiz item converts cleanly — no dropped questions (1474 total)', () => {
   let total = 0
   for (const [key, items] of Object.entries(bundle.quizzes)) {
     for (const it of items) {
@@ -80,10 +80,10 @@ test('every quiz item converts cleanly — no dropped questions (1331 total)', (
       total++
     }
   }
-  assert(total === 1331, `expected 1331 questions, got ${total}`)
+  assert(total === 1474, `expected 1474 questions, got ${total}`)
 })
 
-test('each quiz-linked note references an existing quiz bank (122)', () => {
+test('each quiz-linked note references an existing quiz bank (133)', () => {
   let linked = 0
   for (const n of bundle.notes) {
     for (const b of n.blocks) {
@@ -93,7 +93,7 @@ test('each quiz-linked note references an existing quiz bank (122)', () => {
       }
     }
   }
-  assert(linked === 122, `expected 122 linked, got ${linked}`)
+  assert(linked === 133, `expected 133 linked, got ${linked}`)
 })
 
 test('Social Studies notes carry their diagrams (≥30 image blocks across ≥24 notes)', () => {
@@ -492,6 +492,17 @@ for (const [key, title] of [
   ['g7ea_n_4_2', '4.2 Playing Instruments'],
   ['g7ea_n_4_3', '4.3 Composing a Pop Song'],
   ['g7ea_n_4_4', '4.4 Music to Enhance Life'],
+  ['g7ea_n_5_1', '5.1 Tumbling'],
+  ['g7ea_n_5_2', '5.2 Stunts'],
+  ['g7ea_n_6_1', '6.1 Obstacle Courses'],
+  ['g7ea_n_6_2', '6.2 Developmental Activities'],
+  ['g7ea_n_6_3', '6.3 Circuit Training'],
+  ['g7ea_n_7_1', '7.1 Basketball'],
+  ['g7ea_n_7_2', '7.2 Soccer'],
+  ['g7ea_n_7_3', '7.3 Relay Races'],
+  ['g7ea_n_7_4', '7.4 Throwing the Discus'],
+  ['g7ea_n_7_5', '7.5 Orienteering and Outdoor Safety'],
+  ['g7ea_n_7_6', '7.6 Traditional Games'],
 ]) {
   test(`Expressive Arts ${title} is an interactive reader-format note with checks and a quiz`, () => {
     const n = bundle.notes.find((x) => x.seedKey === key)
