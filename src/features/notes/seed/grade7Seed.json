@@ -71427,7 +71427,7 @@
           "id": "th1",
           "type": "think",
           "lines": [
-            "You want to paint a sign that people can see from across the road. Which two colours would you put together?"
+            "You want people to notice your market stall from across the road. Which two colours would you put side by side?"
           ]
         },
         {
@@ -71817,6 +71817,13 @@
           "text": "Complementary colours are very different, so they give strong [[contrast]]. Side by side, each colour makes the other look **brighter**. That is why we call them **complementary**. Each one brings out the best in the other."
         },
         {
+          "id": "n2",
+          "type": "note",
+          "lines": [
+            "Some people are **colour-blind**. To many of them red and green look nearly alike. If you are not sure, use yellow and violet, or blue and orange. For **letters** on a sign, choose dark on light or light on dark."
+          ]
+        },
+        {
           "id": "img5",
           "type": "image",
           "url": "/notes/g7-ea-1-1-contrast.png",
@@ -71832,7 +71839,7 @@
           "id": "t1",
           "type": "tip",
           "lines": [
-            "In a picture, do not use the two colours in equal amounts. Let **one** colour be the main one. Use a little of its partner where you want people to look."
+            "In a picture, let **one** colour be the main one. Use only a little of its partner, where you want people to look. In a **pattern** you may use equal amounts."
           ]
         },
         {
@@ -71874,12 +71881,19 @@
         {
           "id": "p8",
           "type": "paragraph",
-          "text": "Be careful with your brush. Complementary colours are bright when they are **side by side**. When you **mix** the two paints, they spoil each other. You get a dull **brown** or **grey**."
+          "text": "Be careful with your brush. Complementary colours are bright when they are **side by side**. When you **mix** the two paints, they spoil each other. You get a dull **brown**, a **grey** or nearly **black**."
         },
         {
           "id": "p9",
           "type": "paragraph",
           "text": "Why? Red and green together hold all three primaries, because green is made from yellow and blue. Red, yellow and blue mixed together make a muddy colour. Real paints differ, so your brown may not look like your friend's brown."
+        },
+        {
+          "id": "n3",
+          "type": "note",
+          "lines": [
+            "One of our school books says that two complementary colours give **black or white**. White is true only for coloured **light**. With **paint** you never get white. You get brown, grey or nearly black."
+          ]
         },
         {
           "id": "t2",
@@ -71921,7 +71935,7 @@
         {
           "id": "p10",
           "type": "paragraph",
-          "text": "A simple pattern shows the power of complementary colours. Tap through the job. Then make your own with another pair."
+          "text": "A simple pattern shows the power of complementary colours. Tap through the steps. Then make your own with another pair."
         },
         {
           "id": "img6",
@@ -72043,7 +72057,7 @@
             "Complementary means opposite on the wheel",
             "Red and green, yellow and violet, blue and orange",
             "Side by side: bright, with strong contrast",
-            "Mixed together: dull brown or grey"
+            "Mixed together: dull brown, grey or nearly black"
           ]
         },
         {
@@ -72054,7 +72068,7 @@
             "Complementary colours stand opposite each other on the colour wheel.",
             "The main pairs are red and green, yellow and violet, blue and orange. Tertiary colours have partners too.",
             "Side by side, complementary colours make each other look brighter. Artists use them to make things stand out.",
-            "Complementary paints that are mixed become brown or grey."
+            "Complementary paints that are mixed become brown, grey or nearly black."
           ]
         },
         {
@@ -73511,7 +73525,7 @@
           "type": "numbers",
           "items": [
             "**Outline.** Draw a light oval for the head. Add two ears, the neck and the shoulders.",
-            "**Guide lines.** Draw one line down the middle and one line across, **halfway** down the head. That is the eye line. Then mark the nose and the mouth.",
+            "**Guide lines.** Draw one line down the middle and one line across, **halfway** down the head. That is the eye line. The bottom of the nose is **halfway** between the eye line and the chin. The mouth is a little below the nose.",
             "**Features.** Put the eyes, nose and mouth on the lines. The space between the eyes is about as wide as one eye.",
             "**Details.** Add the hair and the clothes. Shade the side away from the light. Rub out the guide lines."
           ]
@@ -73525,13 +73539,13 @@
           "frames": [
             {
               "url": "/notes/g7-ea-1-3-face1.png",
-              "alt": "A light oval for the head, with a neck and shoulders",
+              "alt": "A light oval for the head, with two ears, a neck and shoulders",
               "say": "**Outline.** Draw a light oval for the head. Add two ears, the neck and the shoulders."
             },
             {
               "url": "/notes/g7-ea-1-3-face2.png",
               "alt": "Dashed guide lines across the oval for the eyes, nose and mouth",
-              "say": "**Guide lines.** Draw one line down the middle and one line across, **halfway** down the head. That is the eye line. Then mark the nose and the mouth."
+              "say": "**Guide lines.** Draw one line down the middle and one line across, **halfway** down the head. That is the eye line. The bottom of the nose is **halfway** between the eye line and the chin. The mouth is a little below the nose."
             },
             {
               "url": "/notes/g7-ea-1-3-face3.png",
@@ -73662,8 +73676,8 @@
           "spots": [
             {
               "name": "the children",
-              "x": 0.274,
-              "y": 0.655,
+              "x": 0.158,
+              "y": 0.575,
               "hint": "The children stand on the brown ground at the bottom. They are the biggest."
             },
             {
@@ -73674,8 +73688,8 @@
             },
             {
               "name": "the hills",
-              "x": 0.49,
-              "y": 0.31,
+              "x": 0.42,
+              "y": 0.33,
               "hint": "The hills are behind the huts, below the sky."
             },
             {
@@ -73949,6 +73963,13 @@
                 "sky, clouds and sun"
               ]
             }
+          ]
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "Some books use only **two** parts: the foreground (in front) and the background (at the back). In those books the houses, crops, trees, hills and clouds all belong to the **background**."
           ]
         },
         {
@@ -74281,7 +74302,7 @@
             },
             {
               "word": "stippling",
-              "meaning": "Shading with many small dots",
+              "meaning": "Shading with many small dots or very short dashes",
               "how": "Dots close together look dark. Dots far apart look light.",
               "examples": [
                 "**Stippling** is slow but beautiful."
@@ -74337,7 +74358,7 @@
         {
           "id": "p3",
           "type": "paragraph",
-          "text": "A slow change from light to dark has its own name: [[tonal gradation]]. A round thing changes slowly. A box changes suddenly at its corners."
+          "text": "A slow change from light to dark has its own name: [[tonal gradation]]. A round thing changes slowly. A box changes suddenly at its corners. One of our school books uses the same words for “adding shading and tone to a drawing”."
         },
         {
           "id": "pr1",
@@ -74530,7 +74551,7 @@
               "key": "stipple",
               "name": "Stippling (dots)",
               "url": "/notes/g7-ea-1-4-stipple.png",
-              "role": "Many small dots.",
+              "role": "Many small dots, or very short dashes.",
               "parts": "For a darker tone, put the dots closer together. Exam papers may call it dot shading."
             },
             {
@@ -74719,7 +74740,7 @@
             {
               "cells": [
                 "**Materials**",
-                "what you work on, or use up",
+                "what you work **on**",
                 "paper, card, a flat piece of a box"
               ]
             },
@@ -74763,7 +74784,7 @@
           "items": [
             "Draw a circle. Decide where the light is. Put a small sun there to remind you.",
             "Mark the highlight very lightly, on the side near the sun. Leave this part white.",
-            "Draw light lines over the rest of the ball. Do not go over the bright part.",
+            "Draw light lines over the ball. Leave the highlight **and** the space round it white.",
             "Add lines in the other direction on the side away from the sun. Now you have light, medium and dark.",
             "Make the far edge darkest. Then draw the cast shadow on the ground, away from the sun. It must touch the ball."
           ]
@@ -74788,7 +74809,7 @@
             {
               "url": "/notes/g7-ea-1-4-sphere3.png",
               "alt": "Light lines over the ball, but not on the bright part",
-              "say": "Draw light lines over the rest of the ball. Do not go over the bright part."
+              "say": "Draw light lines over the ball. Leave the highlight **and** the space round it white."
             },
             {
               "url": "/notes/g7-ea-1-4-sphere4.png",
@@ -74811,7 +74832,7 @@
           "id": "t1",
           "type": "tip",
           "lines": [
-            "Do not draw a very thick black line round the ball. Real things have no black line round them. The change from light to dark shows the edge."
+            "Do not draw a very thick black line round the ball. Real things have no black line round them. The change from light to dark shows the edge. (Our pictures have a dark line only so that you can see them well on a phone. Draw yours lightly.)"
           ]
         },
         {
@@ -75009,7 +75030,7 @@
             },
             {
               "term": "Stippling",
-              "def": "shading with dots"
+              "def": "shading with dots or very short dashes"
             },
             {
               "term": "Smooth shading",
@@ -75334,7 +75355,7 @@
               "name": "Jumping",
               "url": "/notes/g7-ea-1-5-jump.jpg",
               "role": "Both feet are off the ground.",
-              "parts": "Leave a space between the feet and the ground."
+              "parts": "Look at the ground line. Leave a space between it and the feet. The shadow stays on the ground."
             }
           ]
         },
@@ -75391,7 +75412,7 @@
               "yes": "Yes. The space under the feet shows a jump."
             },
             {
-              "q": "Whose thighs lie flat, with bent knees?",
+              "q": "Whose thighs lie flat while both feet are on the ground?",
               "spot": 0,
               "yes": "Yes. This is a sitting posture."
             },
@@ -75634,7 +75655,7 @@
         {
           "id": "p5",
           "type": "paragraph",
-          "text": "Two more helps. The **hips** are about halfway down the body. When the arms hang down, the **fingers** reach the middle of the thighs. The thigh is the top part of the leg."
+          "text": "Two more helps. In an adult, the **hips** are about halfway down the body. In a small child they are lower than halfway, because the head is big and the legs are short. When the arms hang down, the **fingers** reach the middle of the thighs. The thigh is the top part of the leg."
         },
         {
           "id": "n1",
@@ -75794,7 +75815,7 @@
             },
             {
               "url": "/notes/g7-ea-1-5-step4.png",
-              "alt": "The outline of the footballer",
+              "alt": "One smooth line round the whole body, with no face, hair or clothes yet",
               "say": "**Outline.** Draw one smooth line round the ovals. Correct the shape. Look at a real person."
             },
             {
@@ -76140,7 +76161,7 @@
           "id": "xm1",
           "type": "exam",
           "q": "If you must draw an action figure, show your working. Leave a light stick figure and a few ovals that the examiner can see. Marks are often given for them.",
-          "a": "A useful shape for action figures: the oval. Posture means position. Draw what you see, not what you think you see."
+          "a": "A useful shape for action figures: the oval. Posture means position. Draw what you see, not what you think you see. Our school books start with the **stick figure**. If the line of action is not among the answers, the first thing to draw is the stick figure."
         }
       ]
     },
@@ -76191,7 +76212,7 @@
               "meaning": "Going straight up and down",
               "how": "A flag pole stands like this.",
               "examples": [
-                "Pull the line **vertical** with a ruler."
+                "Draw a **vertical** line with a ruler."
               ]
             },
             {
@@ -76212,7 +76233,7 @@
             },
             {
               "word": "mirror image",
-              "meaning": "The same shape turned round, as you see it in a mirror",
+              "meaning": "The same shape with left and right changed round, as you see it in a mirror",
               "how": "The left side becomes the right side.",
               "examples": [
                 "Your left hand is like the **mirror image** of your right hand."
@@ -76381,11 +76402,11 @@
           "q": "Which type of pattern can look as if it is moving?",
           "options": [
             {
-              "text": "a pattern with one motif only",
+              "text": "a horizontal pattern",
               "correct": false
             },
             {
-              "text": "a plain sheet of paper",
+              "text": "a mirrored pattern",
               "correct": false
             },
             {
@@ -76393,7 +76414,7 @@
               "correct": true
             },
             {
-              "text": "a single straight line",
+              "text": "a vertical pattern",
               "correct": false
             }
           ],
@@ -76667,14 +76688,14 @@
             },
             {
               "name": "the house",
-              "x": 0.754,
-              "y": 0.755,
+              "x": 0.65,
+              "y": 0.82,
               "hint": "This has a grass roof."
             }
           ],
           "asks": [
             {
-              "q": "Tonga women in Southern Province weave this from palm leaves. Tap it.",
+              "q": "Tonga women in Southern Province are famous for this craft. They weave with palm leaves. Tap the woven thing.",
               "spot": 1,
               "yes": "Yes, the basket. The rings of triangles are part of the weaving."
             },
@@ -76684,9 +76705,9 @@
               "yes": "Yes, the chitenge. The circles cover the whole cloth, and every second column is half a step lower."
             },
             {
-              "q": "Tap the thing with a zigzag line between two straight lines.",
+              "q": "A potter made this. It has a zigzag line between two straight lines. Tap it.",
               "spot": 2,
-              "yes": "Yes, the pot. The potter makes the lines while the clay is still soft."
+              "yes": "Yes, the pot. Its white lines are painted. Other potters press or cut lines into the clay while it is still soft."
             },
             {
               "q": "Tap the thing with a row of white triangles painted round its wall.",
@@ -76882,10 +76903,10 @@
           "id": "nm2",
           "type": "numbers",
           "items": [
-            "Choose one simple motif",
-            "Rule equal spaces on the paper",
+            "Choose a motif and rule equal spaces in pencil",
             "Draw the motif in every space",
-            "Colour the pattern"
+            "Paint the motifs",
+            "Rub out the pencil lines when the paint is dry"
           ]
         },
         {
@@ -76895,12 +76916,12 @@
           "title": "Put the steps in order",
           "lead": "Chanda wants to make a neat pattern on a book cover. Tap the steps in the right order.",
           "steps": [
-            "Choose one simple motif",
-            "Rule equal spaces on the paper",
+            "Choose a motif and rule equal spaces in pencil",
             "Draw the motif in every space",
-            "Colour the pattern"
+            "Paint the motifs",
+            "Rub out the pencil lines when the paint is dry"
           ],
-          "correctNote": "✓ Yes! Motif, spaces, repeat, colour. Equal spaces make a pattern look neat.",
+          "correctNote": "✓ Yes! Spaces, motifs, paint, clean up. Equal spaces make a pattern look neat.",
           "replaces": [
             "nm2"
           ]
@@ -77380,9 +77401,9 @@
           "type": "numbers",
           "items": [
             "**Draw.** Draw the pattern lightly with a pencil on clean white cotton cloth.",
-            "**Wax.** An adult paints hot wax over the lines. Learners stand back and watch.",
+            "**Wax.** An adult paints hot wax over the lines. The wax tin stands in a pan of hot water. Learners stand back and watch.",
             "**Dye.** When the wax is hard, the cloth goes into **cool** dye. Hot dye would melt the wax.",
-            "**Remove the wax.** When the cloth is dry, an adult puts it between sheets of old paper and irons it. The wax melts into the paper. Hot water can also melt the wax out.",
+            "**Remove the wax.** When the cloth is dry, an adult puts it between sheets of old paper and irons it. The wax melts into the paper. (The picture shows only the top sheet.) Hot water can also melt the wax out.",
             "**Finished.** The cloth is white where the wax was. Everywhere else it is blue."
           ]
         },
@@ -77400,8 +77421,8 @@
             },
             {
               "url": "/notes/g7-ea-2-2-batik2.png",
-              "alt": "An adult paints hot wax on cloth at a table. Two learners stand back behind a line",
-              "say": "**Wax.** An adult paints hot wax over the lines. Learners stand back and watch."
+              "alt": "An adult paints hot wax on cloth at a table. The wax tin stands in a pan of hot water. Two learners stand back behind a line",
+              "say": "**Wax.** An adult paints hot wax over the lines. The wax tin stands in a pan of hot water. Learners stand back and watch."
             },
             {
               "url": "/notes/g7-ea-2-2-batik3.png",
@@ -77411,7 +77432,7 @@
             {
               "url": "/notes/g7-ea-2-2-batik4.jpg",
               "alt": "An iron on paper over the cloth. The wax soaks into the paper",
-              "say": "**Remove the wax.** When the cloth is dry, an adult puts it between sheets of old paper and irons it. The wax melts into the paper. Hot water can also melt the wax out."
+              "say": "**Remove the wax.** When the cloth is dry, an adult puts it between sheets of old paper and irons it. The wax melts into the paper. (The picture shows only the top sheet.) Hot water can also melt the wax out."
             },
             {
               "url": "/notes/g7-ea-2-2-batik5.png",
@@ -77517,7 +77538,7 @@
             },
             {
               "key": "heat",
-              "label": "low heat",
+              "label": "hot plate",
               "x": 0.476,
               "y": 0.909
             },
@@ -77756,7 +77777,7 @@
           "id": "n2",
           "type": "note",
           "lines": [
-            "One textbook shows a blue cloth called **adire eleko** and says that it is made with wax. Museums that keep these cloths say the resist is a paste made from **cassava starch**. The idea is the same: the paste keeps the dye off."
+            "One textbook shows a blue cloth called **adire eleko** and says that it is made with wax. Museums that keep these cloths say the resist is a paste made from **cassava starch**. The idea is the same: the paste keeps the dye off. If an exam question says that this cloth is made with wax, the steps are also the same: put the resist on, dye the cloth, take the resist off."
           ]
         },
         {
@@ -78069,7 +78090,7 @@
         {
           "id": "xm1",
           "type": "exam",
-          "q": "“Explain the wax resist process” often gives four marks. Write four short points in the right order.",
+          "q": "“Explain the wax resist process” can give up to four marks. Write four short points in the right order.",
           "a": "Wax on the cloth → dye the cloth → the waxed parts do not absorb the dye → remove the wax and the pattern shows."
         }
       ]
@@ -78199,6 +78220,13 @@
           "id": "ki1",
           "type": "keyidea",
           "text": "Positive = the shape. Negative = the space around the shape."
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "Your school books say it in another way. **Positive space** is the part that is printed or has colour. **Negative space** is the part with **no colour**. For a dark motif on white paper both ways give the same answer. If a question talks about **colour**, use the way of the books."
+          ]
         },
         {
           "id": "pr1",
@@ -78491,9 +78519,8 @@
           "items": [
             "Rule equal blocks on the paper",
             "Draw the same motif in every block",
-            "Mark every second block with a dot",
-            "Colour the motif in the blocks with a dot",
-            "Colour the background in the other blocks"
+            "Colour the motif in every second block",
+            "Colour the background in the blocks that are left"
           ]
         },
         {
@@ -78505,11 +78532,10 @@
           "steps": [
             "Rule equal blocks on the paper",
             "Draw the same motif in every block",
-            "Mark every second block with a dot",
-            "Colour the motif in the blocks with a dot",
-            "Colour the background in the other blocks"
+            "Colour the motif in every second block",
+            "Colour the background in the blocks that are left"
           ],
-          "correctNote": "✓ Perfect! Blocks, motif, dots, motif colour, background colour.",
+          "correctNote": "✓ Perfect! Blocks, motif, motif colour, background colour.",
           "replaces": [
             "nm2"
           ]
@@ -78659,10 +78685,10 @@
           "type": "numbers",
           "items": [
             "**Prepare.** Draw a line down the centre of the dark paper. Do not cut the dark paper. Cut the light paper in half from top to bottom. You need only one half.",
-            "**Draw half a face.** Put the light half in front of you with the cut edge on the **right**. That edge is the middle of the face. Draw half the face, one eye, half a nose and half a mouth.",
+            "**Draw half a face.** Put the light half in front of you with the cut edge on the **right**. That edge is the middle of the face. Draw half the face, one eye, half a nose and half a mouth. You can add half a mark on the forehead.",
             "**Cut.** Keep the dark paper away while you cut. Cut the small parts out of the light paper. Then cut along the [[outline]] of the face. Keep every piece.",
             "**Glue the face part.** Put it on the **left** half of the dark paper. Its straight edge lies on the centre line. The dark paper shows through the eye.",
-            "**Turn the rest over.** Turn the outside part over like a page, across the centre line, and glue it on the **right**. Do the same with the eye, the nose and the mouth. Put each one straight across from its hole."
+            "**Turn the rest over.** Turn the outside part over like a page, across the centre line, and glue it on the **right**. Do the same with the eye, the nose, the mouth and the mark. Put each one straight across from its hole."
           ]
         },
         {
@@ -78680,7 +78706,7 @@
             {
               "url": "/notes/g7-ea-2-3-mask2.png",
               "alt": "Half a face drawn on the light half sheet, along its cut edge",
-              "say": "**Draw half a face.** Put the light half in front of you with the cut edge on the **right**. That edge is the middle of the face. Draw half the face, one eye, half a nose and half a mouth."
+              "say": "**Draw half a face.** Put the light half in front of you with the cut edge on the **right**. That edge is the middle of the face. Draw half the face, one eye, half a nose and half a mouth. You can add half a mark on the forehead."
             },
             {
               "url": "/notes/g7-ea-2-3-mask3.png",
@@ -78695,7 +78721,7 @@
             {
               "url": "/notes/g7-ea-2-3-mask5.png",
               "alt": "The finished mask. The left side has a light face with a dark eye, the right side has a dark face with a light eye",
-              "say": "**Turn the rest over.** Turn the outside part over like a page, across the centre line, and glue it on the **right**. Do the same with the eye, the nose and the mouth. Put each one straight across from its hole."
+              "say": "**Turn the rest over.** Turn the outside part over like a page, across the centre line, and glue it on the **right**. Do the same with the eye, the nose, the mouth and the mark. Put each one straight across from its hole."
             }
           ],
           "correctNote": "",
@@ -78760,7 +78786,7 @@
           ]
         },
         {
-          "id": "n1",
+          "id": "n2",
           "type": "note",
           "lines": [
             "**Work safely.** Cut away from your fingers. Pass scissors with the handle first. If you want to wear the mask, make a hole in it under each eye so that you can see where you walk."
@@ -78915,15 +78941,15 @@
           "remediation": {
             "explain": "The [[positive]] part is the shape or motif. The space round it is the negative part.",
             "example": "Hold up your hand. Your hand is positive. The space you see between your fingers is negative.",
-            "retryQ": "Try again: a white cup is drawn on a red page. Which part is negative?",
+            "retryQ": "Try again: a black cup is drawn on a white page. Which part is negative?",
             "retryOptions": [
               {
-                "text": "the red space",
-                "correct": true
+                "text": "the black cup",
+                "correct": false
               },
               {
-                "text": "the white cup",
-                "correct": false
+                "text": "the white space",
+                "correct": true
               }
             ],
             "retryHint": "Hint: which part is not the shape?"
@@ -79023,7 +79049,7 @@
           "id": "xm1",
           "type": "exam",
           "q": "If the question shows two blocks with the same motif, look at the colours. Have they changed places? Then write counter change. Is the shape turned round? Then write mirrored pattern.",
-          "a": "Counter change = positive and negative design = the two colours swap from block to block."
+          "a": "Counter change = positive and negative design = the two colours swap from block to block. One school book calls it “the reversal or mirror image of a design with its background”. That means the same: the design and its background swap colours."
         }
       ]
     },
@@ -79110,7 +79136,7 @@
             "Name mechanical aids that help you to print a pattern.",
             "Tell the positive section of a stamp from the negative section.",
             "Cut a stamp safely and print a neat pattern.",
-            "Explain why letters must be turned round on a stamp."
+            "Explain why letters must be cut back to front on a stamp."
           ]
         },
         {
@@ -79176,7 +79202,7 @@
         {
           "id": "p3",
           "type": "paragraph",
-          "text": "The syllabus calls them **mechanical aids**. You do not have to buy them. Look round the kitchen and the yard."
+          "text": "The syllabus calls them **mechanical aids**. You do not have to buy them. Look round the kitchen and the yard. In the pictures the prints are shown smaller. A real print is as big as its stamp."
         },
         {
           "id": "te1",
@@ -79341,7 +79367,7 @@
         {
           "id": "ki1",
           "type": "keyidea",
-          "text": "Raised part → takes paint → shows on the print = **positive section**. Cut away part → no paint → stays plain = **negative section**."
+          "text": "On a stamp: raised part → takes paint → shows on the print = **positive section**. Cut away part → no paint → stays plain = **negative section**."
         },
         {
           "id": "img2",
@@ -79645,13 +79671,13 @@
           "id": "img3",
           "type": "image",
           "url": "/notes/g7-ea-2-4-letters.png",
-          "caption": "Top: a correct F on the stamp prints wrongly. Bottom: the F on the stamp is turned round, so it prints correctly.",
+          "caption": "Top: a correct F on the stamp prints wrongly. Bottom: the F on the stamp is back to front, so it prints correctly.",
           "size": "small"
         },
         {
           "id": "p6",
           "type": "paragraph",
-          "text": "With a leaf or a star nobody sees the difference. With **letters** and **numbers** it is a problem. So cut them the wrong way round, like a mirror image. Write the word on thin paper with a soft pencil. Turn the paper over on the potato and rub the back. The letters are now turned round for you."
+          "text": "With a leaf or a star nobody sees the difference. With **letters** and **numbers** it is a problem. So cut them **back to front**, like a mirror image. Write the word on thin paper with a soft pencil. Turn the paper over on the potato and rub the back. The letters are now back to front for you."
         },
         {
           "id": "ki2",
@@ -79746,7 +79772,7 @@
               "hint": "The round part of R would be on the left."
             }
           ],
-          "correctNote": "✓ Great! Letters that are the same on both sides of the middle, such as A, M and T, are safe. The others must be turned round.",
+          "correctNote": "✓ Great! Letters that are the same on both sides of the middle, such as A, M and T, are safe. The others must be cut back to front.",
           "replaces": [
             "tb4"
           ]
@@ -79754,7 +79780,7 @@
         {
           "id": "pr6",
           "type": "practice",
-          "q": "Bwalya wants to print the letter E with a stamp. How must he cut it?",
+          "q": "Bwalya wants to print the letter F with a stamp. How must he cut it?",
           "options": [
             {
               "text": "a little bigger",
@@ -79853,7 +79879,7 @@
             },
             {
               "term": "Negative section",
-              "def": "the part that is cut away and stays plain"
+              "def": "the part that stays plain. On a stamp it is cut away"
             },
             {
               "term": "Mirror image",
@@ -79870,8 +79896,8 @@
           "type": "keypoints",
           "items": [
             "Printing aids: potato, leaf, bottle top, string on a block, stencil",
-            "Raised part = positive section = it prints",
-            "Cut away part = negative section = it stays plain",
+            "On a stamp: raised part = positive section = it prints",
+            "On a stamp: cut away part = negative section = it stays plain",
             "Dry the potato, test first, press straight down, lift straight up",
             "Letters on a stamp must be a mirror image",
             "Cut away from your body, with an adult near you"
@@ -79884,7 +79910,7 @@
             "Printing means pressing a shape with paint onto paper or cloth. Repeat it and you have a printed pattern.",
             "Mechanical aids such as stamps and stencils help you to repeat the same motif exactly.",
             "The positive section of a stamp is raised and prints. The negative section is cut away and does not print.",
-            "A stamp prints a mirror image, so letters must be cut the other way round.",
+            "A stamp prints a mirror image, so letters must be cut back to front.",
             "On cloth, wash the cloth first, use fabric paint and let it dry well."
           ]
         },
@@ -79966,7 +79992,7 @@
           "q": "You cut the letter P on a stamp in the normal way. How does the print look?",
           "options": [
             {
-              "text": "turned round, as in a mirror",
+              "text": "back to front, as in a mirror",
               "correct": true
             },
             {
@@ -79976,7 +80002,7 @@
           ],
           "remediation": {
             "explain": "A stamp turns left and right round. So a normal letter prints as its mirror image.",
-            "example": "Hold this word in front of a mirror. The letters look turned round there too.",
+            "example": "Hold this word in front of a mirror. The letters look back to front there too.",
             "retryQ": "Try again: which letter looks the same after printing?",
             "retryOptions": [
               {
@@ -80023,7 +80049,7 @@
           "id": "xm1",
           "type": "exam",
           "q": "“When stamping, the part that shows on the print is called the ... section.” Think of the paint. Where there is paint, it is **positive**. Where there is no paint, it is **negative**.",
-          "a": "Positive section: raised on the stamp, it prints. Negative section: cut away, it stays plain."
+          "a": "Positive section: it has paint and shows on the print. On a stamp it is the raised part. Negative section: it stays plain. On a stamp it is cut away. A stencil is different: paint goes through the cut-out holes, so the holes make the positive section."
         }
       ]
     },
@@ -80184,7 +80210,7 @@
           "id": "img2",
           "type": "image",
           "url": "/notes/g7-ea-3-1-hand.jpg",
-          "caption": "Carry a staff with you! Hold up your left hand with the palm towards you. The fingers are the lines and the gaps are the spaces.",
+          "caption": "Carry a staff with you! Hold your left hand in front of you with the palm towards you. Point the fingers to the right, so that the thumb is on top. The fingers are the lines and the gaps are the spaces.",
           "size": "small"
         },
         {
@@ -80338,7 +80364,7 @@
               "correct": false
             }
           ],
-          "correctNote": "✓ Correct! Pitch is only about high and low. The shape of the note shows how long it lasts. You learn that in the next note."
+          "correctNote": "✓ Correct! Pitch is only about high and low. The shape of the note shows how long it lasts. You learn that in the next lesson."
         },
         {
           "id": "mk1",
@@ -80697,7 +80723,8 @@
           "items": [
             "Make a round dot on line 4",
             "Curve up to the top line",
-            "Bend round to the right and sweep down to the left",
+            "Bend round to the right",
+            "Sweep down to the left",
             "Put one small dot above line 4 and one below it"
           ]
         },
@@ -80710,10 +80737,11 @@
           "steps": [
             "Make a round dot on line 4",
             "Curve up to the top line",
-            "Bend round to the right and sweep down to the left",
+            "Bend round to the right",
+            "Sweep down to the left",
             "Put one small dot above line 4 and one below it"
           ],
-          "correctNote": "✓ Yes! Dot, up, round and down, two small dots.",
+          "correctNote": "✓ Yes! Dot, up, round, down, two small dots.",
           "replaces": [
             "nm3"
           ]
@@ -80809,7 +80837,7 @@
           "id": "nm4",
           "type": "numbers",
           "items": [
-            "Draw five long parallel lines in the sand. Leave one foot between them.",
+            "Draw five long parallel lines in the sand. Leave the length of your own foot between them.",
             "Draw a big treble clef at the left end. Walk along it as you draw.",
             "One learner calls “Line 3!” or “Space 2!”. Another learner jumps there.",
             "Put a stone on each place. Sing higher when the next stone is higher, and lower when it is lower.",
@@ -81119,7 +81147,7 @@
         {
           "id": "p1",
           "type": "paragraph",
-          "text": "You can now rule a staff and draw a clef. The house is ready. In this note the people move in: the **notes**. To write down music that you hear is to [[transcribe]] it."
+          "text": "You can now rule a staff and draw a clef. The house is ready. In this lesson the people move in: the **notes**. To write down music that you hear is to [[transcribe]] it."
         },
         {
           "id": "th1",
@@ -81250,7 +81278,7 @@
               "yes": "Yes. G is on line 2, where the clef curls."
             },
             {
-              "q": "Tap the note in space 2: F, A, ...",
+              "q": "Tap the note in space 2. Remember: the spaces spell F A C E.",
               "want": "A4",
               "yes": "Yes. The spaces are F A C E, so space 2 is A."
             },
@@ -81335,7 +81363,7 @@
               "yes": "Yes. F is on line 4."
             },
             {
-              "q": "Tap the lowest line. Good Boys Do ...",
+              "q": "Tap the lowest line. It is the G of “Good”.",
               "want": "G2",
               "yes": "Yes. Line 1 is G in the bass clef."
             },
@@ -81643,7 +81671,7 @@
         {
           "id": "p9",
           "type": "paragraph",
-          "text": "You say crotchet as “kro-chet”. Two quavers side by side are often joined with a thick line in place of their tails. The line is called a **beam**."
+          "text": "You say crotchet as “krotch-it”. Two quavers side by side are often joined with a thick line in place of their tails. The line is called a **beam**."
         },
         {
           "id": "ki3",
@@ -81808,7 +81836,7 @@
         {
           "id": "p10",
           "type": "paragraph",
-          "text": "Long music is hard to read. So we cut it into small boxes. Each box is a [[bar]]. The line between two bars is a **bar line**. A double line marks the end."
+          "text": "Long music is hard to read. So we cut it into small boxes. Each box is a [[bar]]. The line between two bars is a **bar line**. A double line, one thin and one thick, marks the end."
         },
         {
           "id": "img11",
@@ -81950,7 +81978,7 @@
         {
           "id": "p13",
           "type": "paragraph",
-          "text": "Choose a short tune that you know well. You need a pencil and your manuscript paper. In the sand, use stones for black heads and bottle tops for open heads."
+          "text": "Choose a short tune that you know well. Clap it first. It must count in fours, and the first word must fall on beat 1. You need a pencil and your manuscript paper. In the sand, use stones for black heads and bottle tops for open heads."
         },
         {
           "id": "nm1",
@@ -82219,7 +82247,7 @@
             },
             {
               "word": "syllable",
-              "meaning": "One beat of a spoken word",
+              "meaning": "One part of a word that you say with one clap",
               "how": "Lu-sa-ka has three syllables. Doh, re and mi are syllables too.",
               "examples": [
                 "Write the first letter of each **syllable**."
@@ -82340,13 +82368,13 @@
         {
           "id": "p3",
           "type": "paragraph",
-          "text": "A [[scale]] is a ladder of sounds. In this note doh is always the note **C**. This is called the scale of **C**, or C major."
+          "text": "A [[scale]] is a ladder of sounds. In this lesson doh is always the note **C**. This is called the scale of **C**, or C major."
         },
         {
           "id": "img1",
           "type": "image",
           "url": "/notes/g7-ea-3-3-stairs.gif",
-          "caption": "Climb the ladder. Two steps are small: from mi to fa, and from ti to doh'.",
+          "caption": "Climb the stairs. Two steps are small: from mi to fa, and from ti to doh'.",
           "size": "small"
         },
         {
@@ -82591,8 +82619,8 @@
         {
           "id": "mk1",
           "type": "mistake",
-          "wrong": "After | l : t : | comes d, so I write the note below the staff.",
-          "correct": "After la and ti the tune goes **up** to the **high** doh. Write **d'** and put the note in space 3."
+          "wrong": "In | s : l : t : d' | the last note is doh, so I write it below the staff.",
+          "correct": "The small mark shows the **high** doh. Put it in space 3. Some books forget the mark and print only **d**. If the tune climbs up through la and ti, it is the high doh."
         },
         {
           "id": "nm1",
@@ -83819,7 +83847,7 @@
           "id": "img5",
           "type": "image",
           "url": "/notes/g7-ea-3-4-anthem.png",
-          "caption": "The tune in the treble clef. Notice the B just below middle C.",
+          "caption": "The tune in the treble clef. Notice the B: it hangs just under the short line of middle C.",
           "size": "small"
         },
         {
@@ -84471,7 +84499,7 @@
             },
             {
               "word": "syllable",
-              "meaning": "One beat of a spoken word",
+              "meaning": "One part of a word",
               "how": "Clap the word. Each clap is one syllable.",
               "examples": [
                 "Ki-twe has two **syllables**."
@@ -85560,7 +85588,7 @@
           "items": [
             "Use short, clear words.",
             "Give **one note** to each syllable at first.",
-            "Put the strong syllables on beat 1 and beat 3.",
+            "Try to put the important words on beat 1 or beat 3.",
             "Let the last word fall on **doh**. It sounds finished."
           ]
         },
@@ -86102,7 +86130,7 @@
         {
           "id": "p4",
           "type": "paragraph",
-          "text": "Between about 1500 and the 1800s, millions of Africans were taken from their homes by force. They were carried across the ocean in ships and sold as slaves in America and on the islands near it. This was a great wrong. They lost their homes and their freedom, but they kept their music in their hearts."
+          "text": "Between about 1500 and the 1800s, millions of Africans were taken from their homes by force. They were carried across the ocean in ships and sold as slaves in North and South America and on the Caribbean islands. This was a great wrong. They lost their homes and their freedom, but they kept their music in their hearts."
         },
         {
           "id": "img1",
@@ -86187,14 +86215,14 @@
               "key": "hiphop",
               "name": "Rap and hip hop",
               "url": "/notes/g7-ea-4-1-hiphop.png",
-              "role": "It began in New York, in the USA, in the 1970s. The words are spoken fast to a beat.",
+              "role": "It began in New York, in the USA, in the 1970s. The words are spoken in rhyme to a beat.",
               "parts": "Rap is the speaking in rhyme. Hip hop is the whole style with its music, dance and art. Slapdee, Chef 187 and Macky 2 are known for Zambian hip hop."
             },
             {
               "key": "jazz",
               "name": "Jazz",
               "url": "/notes/g7-ea-4-1-jazz.png",
-              "role": "It grew in New Orleans, in the USA, about 100 years ago.",
+              "role": "It grew in New Orleans, in the USA, more than 100 years ago.",
               "parts": "You often hear a saxophone and a trumpet. Players make up new tunes while they play."
             },
             {
@@ -86435,7 +86463,7 @@
           "id": "img3",
           "type": "image",
           "url": "/notes/g7-ea-4-1-place.png",
-          "caption": "The same song without names. Colours show which parts have the same tune.",
+          "caption": "The same song without names. The colours help you to find the verses and the choruses.",
           "size": "small"
         },
         {
@@ -86443,7 +86471,7 @@
           "type": "handson",
           "mode": "spot",
           "title": "Read the plan",
-          "lead": "The names are gone. Blocks of the same colour have the same tune. Tap the right block.",
+          "lead": "The names are gone. Blue blocks have the same tune. Orange blocks have the same tune. Tap the right block.",
           "url": "/notes/g7-ea-4-1-place.png",
           "alt": "Eight coloured blocks in a row: purple, blue, orange, blue, orange, green, orange, purple",
           "spots": [
@@ -87298,7 +87326,7 @@
           "type": "quickcheck",
           "level": "Easy",
           "q": "Give two styles of popular music that you can hear in Zambia.",
-          "a": "Any two of these: kalindula, Zamrock, reggae, rhythm and blues, hip hop, rap, gospel, rock, Afrobeats."
+          "a": "Any two of these: kalindula, Zamrock, reggae, rhythm and blues, hip hop, rap, gospel, jazz, rock, Afrobeats."
         },
         {
           "id": "qc2",
@@ -87652,7 +87680,7 @@
               "name": "Silimba or malimba (xylophone)",
               "url": "/notes/g7-ea-4-2-silimba.png",
               "role": "Strike the wooden keys with mallets.",
-              "parts": "The Lozi of Western Province play the silimba. Dry gourds hang under the keys and make the sound louder. Long keys are low. Short keys are high."
+              "parts": "The Lozi and the Nkoya of Western Province play the silimba. Dry gourds hang under the keys and make the sound louder. Long keys are low. Short keys are high."
             },
             {
               "key": "kankobela",
@@ -88942,32 +88970,32 @@
           "id": "ld1",
           "type": "labeldiagram",
           "url": "/notes/g7-ea-4-3-sheet.png",
-          "alt": "A song sheet with five parts and four empty boxes",
+          "alt": "A song sheet with six parts and four empty boxes. The last part is the chorus again.",
           "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check.",
           "items": [
             {
               "key": "v1",
               "label": "verse 1",
               "x": 0.127,
-              "y": 0.127
+              "y": 0.11
             },
             {
               "key": "ch",
               "label": "chorus",
               "x": 0.127,
-              "y": 0.306
+              "y": 0.265
             },
             {
               "key": "v2",
               "label": "verse 2",
               "x": 0.127,
-              "y": 0.486
+              "y": 0.42
             },
             {
               "key": "br",
               "label": "bridge",
               "x": 0.127,
-              "y": 0.844
+              "y": 0.73
             }
           ]
         },
@@ -89106,7 +89134,7 @@
         {
           "id": "ki1",
           "type": "keyidea",
-          "text": "Put the **strong** syllables on the **strong** beats: 1 and 3. Then the words are easy to sing."
+          "text": "Try to put the most important word of a line on a **strong** beat: 1 or 3. Then the words are easy to sing."
         },
         {
           "id": "ti1",
@@ -89297,7 +89325,7 @@
           "mode": "tune",
           "clef": "treble",
           "title": "Verse against chorus",
-          "lead": "Play the verse, then the chorus. Listen for the jump. Then sing with the whole song.",
+          "lead": "Play the verse, then the chorus. Listen for the jump. Then sing with the whole song. The rap has only one note there: speak it, do not sing it.",
           "end": "The song ends on doh. It sounds finished.",
           "labels": "none",
           "asks": [],
@@ -89490,7 +89518,7 @@
               ]
             },
             {
-              "name": "Verse 1, chorus, verse 2, chorus",
+              "name": "The whole song: verse 1, chorus, verse 2, chorus, rap, chorus",
               "clef": "treble",
               "notes": [
                 {
@@ -89767,6 +89795,151 @@
                   "n": "C4",
                   "b": 2,
                   "w": "you!"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "Un-"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "der"
+                },
+                {
+                  "n": "A4",
+                  "b": 1,
+                  "w": "the"
+                },
+                {
+                  "n": "G4",
+                  "b": 2,
+                  "w": "net,"
+                },
+                {
+                  "n": "E4",
+                  "b": 0.5,
+                  "w": "un-"
+                },
+                {
+                  "n": "E4",
+                  "b": 0.5,
+                  "w": "der"
+                },
+                {
+                  "n": "G4",
+                  "b": 1,
+                  "w": "the"
+                },
+                {
+                  "n": "E4",
+                  "b": 2,
+                  "w": "net,"
+                },
+                {
+                  "n": "F4",
+                  "b": 1,
+                  "w": "that"
+                },
+                {
+                  "n": "E4",
+                  "b": 1,
+                  "w": "is"
+                },
+                {
+                  "n": "D4",
+                  "b": 1,
+                  "w": "where"
+                },
+                {
+                  "n": "E4",
+                  "b": 1,
+                  "w": "I"
+                },
+                {
+                  "n": "E4",
+                  "b": 1,
+                  "w": "sleep"
+                },
+                {
+                  "n": "D4",
+                  "b": 1,
+                  "w": "to-"
+                },
+                {
+                  "n": "C4",
+                  "b": 2,
+                  "w": "night!"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "Check"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "it,"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "hang"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "it,"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "tuck"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "it,"
+                },
+                {
+                  "n": "G4",
+                  "b": 1,
+                  "w": "sleep!"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "Check"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "it,"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "hang"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "it,"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "tuck"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "it,"
+                },
+                {
+                  "n": "G4",
+                  "b": 1,
+                  "w": "sleep!"
                 },
                 {
                   "n": "G4",
@@ -90253,7 +90426,7 @@
             "Choose a theme: our clean school, planting trees, road safety, children's rights, cholera or friendship.",
             "Brainstorm for five minutes. Write down every idea.",
             "Write four lines for a verse and two short lines for a chorus. Try to rhyme.",
-            "Clap the words. Put the strong syllables on beats 1 and 3.",
+            "Clap the words. Try to put the important words on beat 1 or beat 3.",
             "Hum a tune for the chorus first. Then make a lower one for the verse.",
             "Add a groove with feet, hands, tins and shakers.",
             "Sing it through. Change one thing that is weak. Sing it again.",
@@ -90270,7 +90443,7 @@
           "type": "table",
           "headers": [
             "What we look at",
-            "Most marks"
+            "Highest mark"
           ],
           "rows": [
             {
@@ -90389,7 +90562,7 @@
           "items": [
             "Theme → ideas → lyrics → rhythm → melody → groove → change → perform",
             "The chorus is short and carries the main message",
-            "Strong syllables fall on beats 1 and 3",
+            "Important words fit best on the strong beats: 1 and 3",
             "Contrast keeps a song interesting",
             "Your own words, your own tune, and respect for everybody"
           ]
@@ -90682,7 +90855,7 @@
               "name": "It comforts",
               "url": "/notes/g7-ea-4-4-comfort.png",
               "role": "Soft music can make people calm when they are sad, afraid or tired.",
-              "parts": "A lullaby helps a baby to sleep. At funerals people sing together, and nobody feels alone."
+              "parts": "A lullaby helps a baby to sleep. At funerals people sing together, so that the family does not feel alone."
             },
             {
               "key": "message",
@@ -91140,8 +91313,8 @@
           "id": "nm1",
           "type": "numbers",
           "items": [
-            "Ask the head teacher for permission",
-            "Choose the good cause, the date and the place",
+            "Choose a good cause",
+            "Ask the head teacher for permission and agree on the date and the place",
             "Write down what everything will cost",
             "Practise, make posters and sell tickets",
             "Hold the concert",
@@ -91156,8 +91329,8 @@
           "title": "Before, during and after",
           "lead": "Tap the jobs in the right order.",
           "steps": [
-            "Ask the head teacher for permission",
-            "Choose the good cause, the date and the place",
+            "Choose a good cause",
+            "Ask the head teacher for permission and agree on the date and the place",
             "Write down what everything will cost",
             "Practise, make posters and sell tickets",
             "Hold the concert",
@@ -91221,7 +91394,7 @@
         {
           "id": "p9",
           "type": "paragraph",
-          "text": "**People must be safe too.** Hold the concert in the daytime, so that learners can walk home before dark. Keep the doors clear. Do not let too many people into one room. Keep cables dry and away from feet."
+          "text": "**People must be safe too.** Hold the concert in the daytime, so that learners can walk home before dark. Keep the doors clear. Do not let too many people into one room. Keep cables dry and away from feet. A generator must run outside, far from doors and windows, because its smoke can kill. Only an adult may fill it or start it."
         },
         {
           "id": "h6",
@@ -91309,13 +91482,6 @@
           "text": "**Profit = income − expenditure.** If the expenditure is bigger than the income, you make a **loss**."
         },
         {
-          "id": "img2",
-          "type": "image",
-          "url": "/notes/g7-ea-4-4-money.png",
-          "caption": "K1 500 came in. K450 went out. K1 050 is left for the water pump.",
-          "size": "small"
-        },
-        {
           "id": "ti1",
           "type": "tryit",
           "q": "What is the profit of “Voices for Water”, in kwacha?",
@@ -91339,6 +91505,13 @@
           ],
           "hint": "Income − expenditure = profit.",
           "correctNote": "✓ Correct! K1 500 − K450 = K1 050."
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-ea-4-4-money.png",
+          "caption": "K1 500 came in. K450 went out. K1 050 is left for the water pump.",
+          "size": "small"
         },
         {
           "id": "tb4",
@@ -91545,6 +91718,7 @@
           "type": "numbers",
           "items": [
             "Choose a good cause near you. Ask what the people really need.",
+            "Ask your teacher and the head teacher for permission.",
             "Share the jobs: singers, players, poster makers, ticket sellers, helpers at the door.",
             "Use instruments you made from tins, seeds and rubber. Expenditure: almost nothing!",
             "Write a plan with two lists: income and expenditure.",
@@ -92280,7 +92454,7 @@
         {
           "id": "p8",
           "type": "paragraph",
-          "text": "In a backward roll you start with your back to the mat. It is harder than the forward roll, because you must push your whole body over with your hands. Learn it **last**, and only with a teacher beside you."
+          "text": "In a backward roll you start with your back to the mat. It is harder than the forward roll, because you must push your whole body over with your hands. Learn it **after** the forward roll, and only with a teacher beside you."
         },
         {
           "id": "img6",
@@ -92843,7 +93017,7 @@
             {
               "word": "counter balance",
               "meaning": "A balance in which two people lean on each other or away from each other",
-              "how": "If one person lets go, both lose the balance.",
+              "how": "If one person lets go, both lose the balance. Some books say counter tension when the partners pull away from each other.",
               "examples": [
                 "In a **counter balance** you need your partner."
               ]
@@ -93286,14 +93460,14 @@
           "id": "img2",
           "type": "image",
           "url": "/notes/g7-ea-5-2-vault.gif",
-          "caption": "Run, jump off two feet, hands on top, legs apart, land softly. The teacher waits at the landing side.",
+          "caption": "Run, jump off two feet, hands on top, legs apart, land softly. The teacher stands so that you have room to land.",
           "size": "small"
         },
         {
           "id": "img3",
           "type": "image",
           "url": "/notes/g7-ea-5-2-vault4.png",
-          "caption": "She lands on a mat with bent knees and arms forward, next to the teacher",
+          "caption": "She lands on a mat with bent knees and arms forward. The teacher stands a step away",
           "size": "small"
         },
         {
@@ -93330,7 +93504,7 @@
             },
             {
               "url": "/notes/g7-ea-5-2-vault4.png",
-              "alt": "She lands on a mat with bent knees and arms forward, next to the teacher",
+              "alt": "She lands on a mat with bent knees and arms forward. The teacher stands a step away",
               "say": "**Landing.** Let go and bring the legs together. Land on **two feet** on the mat with **bent knees** and your **arms stretched out** for balance. Then stand up tall."
             }
           ],
@@ -93346,8 +93520,7 @@
           "items": [
             "Run up to the box",
             "Jump off two feet",
-            "Put both hands flat on top and push",
-            "Spread the legs wide over the box",
+            "Push with flat hands and spread the legs wide over the box",
             "Land on two feet with bent knees"
           ]
         },
@@ -93360,11 +93533,10 @@
           "steps": [
             "Run up to the box",
             "Jump off two feet",
-            "Put both hands flat on top and push",
-            "Spread the legs wide over the box",
+            "Push with flat hands and spread the legs wide over the box",
             "Land on two feet with bent knees"
           ],
-          "correctNote": "✓ Yes! Run, jump, push, spread, land.",
+          "correctNote": "✓ Yes! Run, jump, push and spread, land.",
           "replaces": [
             "nm3"
           ]
@@ -93444,7 +93616,7 @@
                 {
                   "text": "They kick up to the sky.",
                   "correct": false,
-                  "hint": "The hips stay low over the box."
+                  "hint": "In this vault the legs go out to the sides."
                 },
                 {
                   "text": "They spread wide apart.",
@@ -93494,7 +93666,7 @@
           "id": "img4",
           "type": "image",
           "url": "/notes/g7-ea-5-2-stands.png",
-          "caption": "The arms are straight in a handstand. A teacher holds the legs in both stunts.",
+          "caption": "The arms are straight in a handstand. In a headstand the hands lie in front of the face and the fingers point to the head. A teacher holds the legs in both stunts.",
           "size": "small"
         },
         {
@@ -93510,14 +93682,14 @@
               "cells": [
                 "What is on the mat",
                 "two hands",
-                "two hands and the front part of the top of the head"
+                "two hands and the front of the head, at the hairline"
               ]
             },
             {
               "cells": [
                 "What carries the weight",
                 "the hands and strong, straight arms",
-                "**mostly the hands and arms**, not the neck"
+                "**the hands and the head together**. Push hard with the hands, so that the neck carries as little as possible"
               ]
             },
             {
@@ -93900,7 +94072,7 @@
           "type": "quickcheck",
           "level": "Hard",
           "q": "Describe a vault over a box from the start to the end.",
-          "a": "1. Run up and look at the box. 2. Jump off two feet. 3. Put both hands flat on top of the box and push. 4. Spread the legs wide apart over the box. 5. Land on a mat on two feet, with bent knees and arms stretched out for balance. Then stand up. A teacher stands at the landing side."
+          "a": "1. Run up and look at the box. 2. Jump off two feet. 3. Push with both hands flat on top of the box and spread the legs wide apart. 4. Land on a mat on two feet, with bent knees and arms stretched out for balance. Then stand up. A teacher stands at the landing side."
         },
         {
           "id": "qz1",
@@ -93913,7 +94085,7 @@
           "id": "xm1",
           "type": "exam",
           "q": "If a picture shows a person who jumps over a box with the hands on top, write **vaulting** or **gymnastics**. It is not high jump.",
-          "a": "Vault: run, two-foot take-off, hands on the box, legs apart, land on two feet with bent knees. Dumb bells, javelins and balls are not gymnastics apparatus."
+          "a": "Vault: run, two-foot take-off, hands on the box, legs apart, land on two feet with bent knees. Dumb bells, javelins and the discus are not gymnastics apparatus."
         }
       ]
     },
@@ -94127,7 +94299,7 @@
               "name": "Through",
               "url": "/notes/g7-ea-6-1-through.png",
               "role": "Pass through the middle of a tyre or a box.",
-              "parts": "In daily life: a gap in a hedge. Put your hands through first."
+              "parts": "In daily life: a gap in a hedge. Put your hands through first. A friend holds a standing tyre, so that it cannot roll or fall."
             },
             {
               "key": "round",
@@ -94372,8 +94544,8 @@
           "type": "numbers",
           "items": [
             "**Run.** Start about 10 steps before the hurdle. Look ahead and do not slow down.",
-            "**Lift.** Lift the knee of your [[lead leg]] before you reach the hurdle.",
-            "**Over.** Push the lead leg over the bar. Stretch the **opposite arm** forward for balance.",
+            "**Lift.** Lift the knee of your [[lead leg]] before you reach the hurdle. At the same time stretch the **opposite arm** forward.",
+            "**Over.** Push the lead leg over the bar. Keep the opposite arm in front for balance.",
             "**Follow.** Bend the [[trail leg]]. Lift its knee out to the side, so that the foot does not hit the bar.",
             "**Land and run.** Land on the front part of your lead foot. Bring the trail knee forward and run on at once."
           ]
@@ -94392,13 +94564,13 @@
             },
             {
               "url": "/notes/g7-ea-6-1-h2.png",
-              "alt": "The knee of the front leg is lifted high",
-              "say": "**Lift.** Lift the knee of your [[lead leg]] before you reach the hurdle."
+              "alt": "The knee of the front leg is lifted high and the opposite arm goes forward",
+              "say": "**Lift.** Lift the knee of your [[lead leg]] before you reach the hurdle. At the same time stretch the **opposite arm** forward."
             },
             {
               "url": "/notes/g7-ea-6-1-h3.png",
               "alt": "The learner is above the hurdle with one leg in front and the opposite arm forward",
-              "say": "**Over.** Push the lead leg over the bar. Stretch the **opposite arm** forward for balance."
+              "say": "**Over.** Push the lead leg over the bar. Keep the opposite arm in front for balance."
             },
             {
               "url": "/notes/g7-ea-6-1-h4.png",
@@ -94455,8 +94627,7 @@
           "type": "numbers",
           "items": [
             "Run fast towards the hurdle",
-            "Lift the knee of the lead leg",
-            "Stretch the opposite arm forward",
+            "Lift the lead knee and stretch the opposite arm forward",
             "Bring the bent trail leg over, to the side",
             "Land on the lead foot and run on"
           ]
@@ -94469,8 +94640,7 @@
           "lead": "Tap what comes first, second and so on.",
           "steps": [
             "Run fast towards the hurdle",
-            "Lift the knee of the lead leg",
-            "Stretch the opposite arm forward",
+            "Lift the lead knee and stretch the opposite arm forward",
             "Bring the bent trail leg over, to the side",
             "Land on the lead foot and run on"
           ],
@@ -94552,6 +94722,12 @@
               "cells": [
                 "a rope and two poles",
                 "a rope to crawl under"
+              ]
+            },
+            {
+              "cells": [
+                "a big open box, or a tyre that a friend holds up",
+                "a tunnel to go through"
               ]
             },
             {
@@ -94640,10 +94816,10 @@
           "id": "nm3",
           "type": "numbers",
           "items": [
-            "**Cut** two squares of strong cloth, 15 cm on each side.",
+            "**Cut** two squares of strong cloth, 15 cm on each side. Ask an adult to help with the scissors and the needle.",
             "**Sew.** Put the good sides together, inside. Sew 1.5 cm from the edge with small stitches. Leave a hole.",
             "**Turn and fill.** Pull the bag through the hole so that the good side is outside. Fill it three quarters full.",
-            "**Close.** Fold the edges in and sew the hole shut. Pull hard to test it."
+            "**Close.** Fold the edges in and sew the hole shut. Pull hard to test it. Put the needle away safely."
           ]
         },
         {
@@ -94656,7 +94832,7 @@
             {
               "url": "/notes/g7-ea-6-1-bag1.png",
               "alt": "Two square pieces of cloth",
-              "say": "**Cut** two squares of strong cloth, 15 cm on each side."
+              "say": "**Cut** two squares of strong cloth, 15 cm on each side. Ask an adult to help with the scissors and the needle."
             },
             {
               "url": "/notes/g7-ea-6-1-bag2.png",
@@ -94671,7 +94847,7 @@
             {
               "url": "/notes/g7-ea-6-1-bag4.png",
               "alt": "The finished beanbag",
-              "say": "**Close.** Fold the edges in and sew the hole shut. Pull hard to test it."
+              "say": "**Close.** Fold the edges in and sew the hole shut. Pull hard to test it. Put the needle away safely."
             }
           ],
           "correctNote": "",
@@ -94887,7 +95063,7 @@
           "items": [
             "Be active for about 60 minutes every day",
             "Over, under, through, round, balance",
-            "Hurdles: lead leg → opposite arm → trail leg to the side → land → run",
+            "Hurdles: lead leg and opposite arm → trail leg to the side → land → run",
             "Three steps between two hurdles",
             "Low, loose hurdles. A clean, flat place. One way only"
           ]
@@ -95034,7 +95210,7 @@
           "type": "quickcheck",
           "level": "Hard",
           "q": "Explain how to go over a hurdle.",
-          "a": "Run towards it without slowing down. Lift the knee of the lead leg and push that leg over the bar. Stretch the opposite arm forward. Bend the trail leg and lift its knee out to the side. Land on the lead foot and run on."
+          "a": "Run towards it without slowing down. Lift the knee of the lead leg and stretch the opposite arm forward. Push the lead leg over the bar. Bend the trail leg and lift its knee out to the side. Land on the lead foot and run on."
         },
         {
           "id": "qz1",
@@ -95176,7 +95352,7 @@
           "id": "img2",
           "type": "image",
           "url": "/notes/g7-ea-6-2-cool.png",
-          "caption": "After exercise: stretches that you HOLD. The red arrows show where you feel the pull.",
+          "caption": "After exercise: stretches that you HOLD. The red arrows show where you feel the pull. In the calf stretch, keep the back leg straight and the back heel on the ground.",
           "size": "small"
         },
         {
@@ -95855,14 +96031,14 @@
             },
             {
               "name": "learner B",
-              "x": 0.52,
-              "y": 0.52,
+              "x": 0.55,
+              "y": 0.53,
               "hint": "Here the hips are too low."
             },
             {
               "name": "learner C",
               "x": 0.55,
-              "y": 0.85,
+              "y": 0.77,
               "hint": "Here the hips are too high."
             }
           ],
@@ -96846,7 +97022,7 @@
           "type": "guesssteps",
           "title": "Plan it with Lubinda",
           "lead": "Lubinda's group plans a circuit for football players. Help them.",
-          "end": "Four stations are ready. Each one trains another part. A circuit can be made for any sport in this way.",
+          "end": "Four stations are ready. After the shuttle run you go back to the step-ups, and both use the legs. So add one more station at the end, such as the plank. You can plan a circuit for any sport in this way.",
           "steps": [
             {
               "ask": "Station 1 is step-ups. What is a good station 2?",
@@ -97208,7 +97384,7 @@
             "Stop the exercise and sit or lie down in a cool, shady place.",
             "Loosen tight clothes. Drink small amounts of water. Put a cool, wet cloth on the skin.",
             "Tell the teacher. A friend stays with you.",
-            "If the learner faints, vomits, is confused or does not get better soon, an adult must get help from a clinic **at once**."
+            "If the learner faints, is confused, vomits or does not get better soon, an adult must get help from a clinic **at once**. Do **not** give a drink to a learner who has fainted or is confused. Keep cooling the skin with water while you wait."
           ]
         },
         {
@@ -97615,31 +97791,31 @@
               "key": "ring",
               "label": "ring",
               "x": 0.168,
-              "y": 0.092
+              "y": 0.085
             },
             {
               "key": "throw",
               "label": "free throw line",
               "x": 0.445,
-              "y": 0.092
+              "y": 0.085
             },
             {
               "key": "circle",
               "label": "centre circle",
               "x": 0.773,
-              "y": 0.092
+              "y": 0.085
             },
             {
               "key": "three",
               "label": "three-point line",
               "x": 0.268,
-              "y": 0.928
+              "y": 0.933
             },
             {
               "key": "side",
               "label": "side line",
               "x": 0.75,
-              "y": 0.928
+              "y": 0.933
             }
           ]
         },
@@ -97756,7 +97932,7 @@
               "name": "Two-hand overhead pass",
               "url": "/notes/g7-ea-7-1-overhead.png",
               "role": "Hold the ball above your head with both hands. Step and throw.",
-              "parts": "Use it to go over a defender."
+              "parts": "Use it to go over a defender who is short or holds the arms low."
             },
             {
               "key": "one",
@@ -97836,7 +98012,7 @@
             {
               "text": "Your friend is near, behind a defender with high hands.",
               "group": 0,
-              "hint": "Send the ball low, along the ground side."
+              "hint": "Send the ball low, under the arms, with one bounce."
             }
           ],
           "correctNote": "✓ Well done! Look where the space is. Then choose the pass.",
@@ -98088,7 +98264,7 @@
           "id": "n1",
           "type": "note",
           "lines": [
-            "One textbook says that you may not hit the ball out of a player's hands. In real basketball you may touch the **ball**. But it is easy to hit the arm, and that is a foul. So in class, block the space and do not strike at the hands."
+            "One textbook says that you may not hit the ball out of a player's hands. In real basketball you may touch the **ball**. But it is easy to hit the arm, and that is a foul. So in class, block the space and do not strike at the hands. If a school test asks, the textbook answer is: hitting the ball out of a player's hands is a foul, and the other team gets a free throw."
           ]
         },
         {
@@ -98130,7 +98306,7 @@
             {
               "cells": [
                 "**Holding**",
-                "you hold a player or the clothes",
+                "you hold a player or the player's clothes",
                 "foul"
               ]
             }
@@ -98163,7 +98339,7 @@
             },
             {
               "cells": [
-                "**Bwalya bounces the ball with both hands.**",
+                "**Bwalya keeps bouncing the ball with both hands.**",
                 "Violation"
               ]
             },
@@ -98203,7 +98379,7 @@
               "hint": "A player was touched."
             },
             {
-              "text": "Bwalya bounces the ball with both hands.",
+              "text": "Bwalya keeps bouncing the ball with both hands.",
               "group": 0,
               "hint": "This is a double dribble."
             },
@@ -98292,7 +98468,7 @@
               "yes": "Yes. GS is the goal shooter."
             },
             {
-              "q": "Who protects the ring of the team?",
+              "q": "Who protects the team's own ring?",
               "spot": 0,
               "yes": "Yes. GK is the goal keeper."
             }
@@ -98393,7 +98569,7 @@
             "Make a ring. Tie an old basket without a bottom, or a ring of bent wire, to a pole. Bend sharp wire ends away.",
             "Clear stones and glass from the ground. Then warm up. Run slowly for five minutes and swing your arms.",
             "Stand 3 metres from a partner. Do ten chest passes, ten bounce passes and ten overhead passes. A bag ball does not bounce well, so borrow a rubber ball for bounce passes, or throw it low.",
-            "Stand in a line. Run up, shoot, pick up the ball and pass it to the next learner. Count the baskets of your team.",
+            "Stand in a line. Bounce the ball as you run up. Stop, shoot, pick up the ball and pass it to the next learner. If your bag ball does not bounce, shoot from where you stand. Count the baskets of your team.",
             "Cool down. Walk and stretch slowly for five minutes."
           ]
         },
@@ -98739,7 +98915,7 @@
             {
               "cells": [
                 "**Goalkeeper** (goalie)",
-                "stops the ball from going into the goal. The only player who may use the hands, and only inside the penalty area, the big box in front of the goal"
+                "stops the ball from going into the goal. During play, the only player who may use the hands, and only inside the penalty area, the big box in front of the goal"
               ]
             },
             {
@@ -98810,7 +98986,7 @@
               "yes": "Yes. This is the goalkeeper."
             },
             {
-              "q": "Tap a player whose main job is to score.",
+              "q": "Tap the red player whose main job is to score.",
               "spot": 3,
               "yes": "Yes. The red players are the attackers."
             },
@@ -98869,7 +99045,7 @@
         {
           "id": "p4",
           "type": "paragraph",
-          "text": "Look again at the dotted lines on the field. They make **diamond** shapes. A diamond means that you always have somebody to pass to: one player in front, one behind, one on the left and one on the right. Players at the side line have a friend on one side only."
+          "text": "Look again at the dotted lines on the field. They make **diamond** shapes. A diamond means that you always have somebody to pass to: a player in front of you or behind you, and a player on your left or on your right. Players at the side line have a friend on one side only."
         },
         {
           "id": "n1",
@@ -98917,7 +99093,7 @@
           "id": "img2",
           "type": "image",
           "url": "/notes/g7-ea-7-2-dribble.gif",
-          "caption": "Dribble round tins, stones or cones. If the ball runs away from you, your touch is too hard.",
+          "caption": "Dribble round cones or plastic bottles. If the ball runs away from you, your touch is too hard.",
           "size": "small"
         },
         {
@@ -99011,14 +99187,14 @@
               "key": "trapf",
               "name": "Trapping with the foot",
               "url": "/notes/g7-ea-7-2-trapfoot.png",
-              "role": "Lift your foot a little, meet the ball, and pull the foot back softly.",
+              "role": "Turn your foot out. Lift it a little, meet the ball with the inside of the foot, and pull the foot back softly.",
               "parts": "It is like catching an egg. A stiff foot makes the ball jump away."
             },
             {
               "key": "trapc",
               "name": "Trapping with the chest",
               "url": "/notes/g7-ea-7-2-trapchest.png",
-              "role": "Open your arms. Lean back a little. Let the ball fall to your feet.",
+              "role": "Open your arms and keep them back. Lean back a little. Let the ball fall to your feet.",
               "parts": "Use this for a high ball. Do not touch the ball with your arms."
             },
             {
@@ -99077,7 +99253,7 @@
             {
               "text": "stopping a ball that rolls to you",
               "group": 0,
-              "hint": "Lift the foot and pull it back softly."
+              "hint": "Turn the foot out, meet the ball with the inside and pull the foot back softly."
             },
             {
               "text": "stopping a ball that flies at your upper body",
@@ -99182,7 +99358,7 @@
           "id": "img5",
           "type": "image",
           "url": "/notes/g7-ea-7-2-goal.png",
-          "caption": "Only ball D is a goal.",
+          "caption": "Four balls near the goal line, seen from above. Which one is a goal?",
           "size": "small"
         },
         {
@@ -99226,12 +99402,12 @@
               "yes": "Yes. The whole ball is over the line."
             },
             {
-              "q": "Which ball lies on the line, but is NOT a goal?",
+              "q": "Which ball has its middle on the line, but is still NOT a goal?",
               "spot": 2,
               "yes": "Yes. A part of the ball is still on the line."
             }
           ],
-          "correctNote": "✓ Correct! The whole ball must cross the whole line.",
+          "correctNote": "✓ Correct! Only ball D is a goal. The whole ball must cross the whole line.",
           "replaces": [
             "img5"
           ]
@@ -99247,9 +99423,9 @@
           "type": "bullets",
           "items": [
             "A match has two halves of 45 minutes. School matches are often shorter.",
-            "Only the goalkeeper may use hands or arms.",
+            "During play, only the goalkeeper may use hands or arms, and only inside the team's own penalty area. (A throw-in is taken with the hands.)",
             "If the ball goes out at the side, there is a **throw-in**: both hands, from behind the head, both feet on the ground.",
-            "Kicking, pushing or holding an [[opponent]] is a foul. The other team gets a free kick. In front of the goal it can be a **penalty kick**.",
+            "Kicking, pushing or holding an [[opponent]] is a foul. The other team gets a free kick. If a player does it inside the team's own penalty area, the other team gets a **penalty kick**.",
             "A **yellow card** is a warning. A **red card** means that the player must leave the field."
           ]
         },
@@ -99363,9 +99539,9 @@
           "id": "nm3",
           "type": "numbers",
           "items": [
-            "Make a ball. Roll plastic bags tightly into a round ball and tie it with string. Mark goals with two stones or sticks, 2 metres apart.",
+            "Make a ball. Roll plastic bags tightly into a round ball and tie it with string. Mark goals with two shirts or two plastic bottles with sand in them, 2 metres apart.",
             "Warm up. Run slowly round the field for five minutes.",
-            "Station 1, dribbling: go round five stones and back without touching them.",
+            "Station 1, dribbling: go round five plastic bottles or cones and back without touching them.",
             "Station 2, feinting: one attacks, one defends. Change after three tries.",
             "Station 3, pass and trap: stand 5 metres from your partner. Pass ten times with the inside of the foot.",
             "Station 4, shooting: take ten shots. Write down how many you score. Then be the goalkeeper and count how many you save.",
@@ -99404,11 +99580,11 @@
             },
             {
               "term": "Diamond",
-              "def": "having a team mate in front, behind, left and right to pass to"
+              "def": "having a team mate in front or behind, and on the left or right, to pass to"
             },
             {
               "term": "Goalkeeper",
-              "def": "the only player who may use the hands, in the penalty area"
+              "def": "during play, the only player who may use the hands, in the team's own penalty area"
             },
             {
               "term": "Fair play",
@@ -99465,7 +99641,7 @@
             }
           ],
           "remediation": {
-            "explain": "Only the goalkeeper may use the hands, and only in the penalty area near the goal.",
+            "explain": "During play, only the goalkeeper may use the hands, and only in the penalty area near the goal.",
             "example": "If a defender touches the ball with the hand on purpose, it is a foul.",
             "retryQ": "Try again: who catches the ball in front of the goal?",
             "retryOptions": [
@@ -99570,7 +99746,7 @@
           "type": "quickcheck",
           "level": "Hard",
           "q": "Explain the diamond formation and why it helps a team.",
-          "a": "Players stand so that lines between them make diamond shapes. The player with the ball has a team mate in front, behind, on the left and on the right. So there is always somebody to pass to, and the team keeps the ball."
+          "a": "Players stand so that lines between them make diamond shapes. The player with the ball has a team mate in front or behind, and on the left or on the right. So there is always somebody to pass to, and the team keeps the ball."
         },
         {
           "id": "qz1",
@@ -99694,7 +99870,7 @@
         {
           "id": "p2",
           "type": "paragraph",
-          "text": "There are two groups of events in [[athletics]]. **Track events** are races. **Field events** are jumps and throws. Races take place on a track that is shaped like an egg with straight sides. Once round the inside [[lane]] is **400 metres**. Runners always run with their left hand on the inside of the track."
+          "text": "There are two groups of events in [[athletics]]. **Track events** are races. **Field events** are jumps and throws. Races take place on a track with two straight sides and a bend at each end, like a long oval. Once round the inside [[lane]] is **400 metres**. Runners always run with their left hand on the inside of the track."
         },
         {
           "id": "img1",
@@ -99750,7 +99926,7 @@
               "yes": "Yes. The race ends at the finish line."
             },
             {
-              "q": "Where must the baton be passed?",
+              "q": "The baton must be passed in a take-over zone. Tap the one at the top left.",
               "spot": 1,
               "yes": "Yes. Only inside a take-over zone."
             },
@@ -99760,7 +99936,7 @@
               "yes": "Yes. The field is inside the track."
             },
             {
-              "q": "Tap a bend, the curved part of the track.",
+              "q": "Tap the bend on the right. It is a curved part of the track.",
               "spot": 3,
               "yes": "Yes. A track has two bends and two straights."
             }
@@ -100121,27 +100297,27 @@
           "id": "mk1",
           "type": "mistake",
           "wrong": "All relay runners are sprinters.",
-          "correct": "In the 4 × 100 m and 4 × 400 m they are **sprinters**. But 800 m is a **middle distance**, so the 4 × 800 m needs middle distance runners."
+          "correct": "In the 4 × 100 m and 4 × 400 m they are **sprinters**. But 800 m is a **middle distance**, so the 4 × 800 m needs middle distance runners. Some textbooks call every relay runner a sprinter. In a test, read “each sprinter” as “each runner”."
         },
         {
           "id": "pr2",
           "type": "practice",
-          "q": "In the 4 × 800 m relay, how many times does each runner go round a 400 m track?",
+          "q": "In the 4 × 800 m relay, how far does each runner go on a 400 m track?",
           "options": [
             {
-              "text": "four times",
+              "text": "four rounds",
               "correct": false
             },
             {
-              "text": "half a time",
+              "text": "half a round",
               "correct": false
             },
             {
-              "text": "once",
+              "text": "one round",
               "correct": false
             },
             {
-              "text": "twice",
+              "text": "two rounds",
               "correct": true
             }
           ],
@@ -100164,6 +100340,11 @@
           "url": "/notes/g7-ea-7-3-baton.gif",
           "caption": "In the 4 × 100 m the outgoing runner does not look back. The arm goes back with the palm up, and the baton comes down into the hand.",
           "size": "small"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "This is how to do it in the 4 × 100 m relay."
         },
         {
           "id": "nm3",
@@ -100191,7 +100372,7 @@
           "text": "The take-over zone 🟨"
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "The baton must change hands inside the [[take-over zone]]. What counts is the place of the **baton**, not the feet of the runners."
         },
@@ -100326,7 +100507,7 @@
           "type": "numbers",
           "items": [
             "Make a baton. Use a piece of bamboo, a maize stalk or a rolled exercise book cover. It must be smooth and about 30 cm long.",
-            "Pace out a track on the field. Mark the lanes and the take-over zones with ash, sand or stones.",
+            "Pace out a track on the field. Mark the lanes and the take-over zones with cold ash, with sand or with a line scratched in the ground.",
             "Warm up. Run slowly for five minutes. Swing your arms and lift your knees.",
             "Stand in a line of four, one arm's length apart. Pass the baton from the last to the first while you **stand**.",
             "Do it again while you **walk**, then while you **jog**, then while you **run**.",
@@ -100804,7 +100985,7 @@
           "type": "numbers",
           "items": [
             "Use the hand that you write with. Lay the hand flat on the discus.",
-            "Spread your fingers. Let the first joint of each finger bend over the edge.",
+            "Spread your fingers. Let the end joint of each finger (the one near the fingertip) bend over the edge.",
             "Lay the thumb flat on the side.",
             "Let the arm hang and swing it a little. If the discus stays, your [[grip]] is right."
           ]
@@ -100813,7 +100994,7 @@
           "id": "mk1",
           "type": "mistake",
           "wrong": "I hold the discus tightly in my fist, like a stone.",
-          "correct": "A tight fist stops the discus from **spinning**. Let it rest on the last joints of your fingers."
+          "correct": "A tight fist stops the discus from **spinning**. Let it rest on the end joints of your fingers."
         },
         {
           "id": "h3",
@@ -100970,20 +101151,20 @@
           "spots": [
             {
               "name": "the back half of the circle",
-              "x": 0.232,
-              "y": 0.503,
+              "x": 0.291,
+              "y": 0.5,
               "hint": "It is the half that is farther from the landing area."
             },
             {
               "name": "the front half of the circle",
-              "x": 0.309,
-              "y": 0.503,
+              "x": 0.436,
+              "y": 0.5,
               "hint": "It is the half next to the landing area."
             },
             {
               "name": "the landing area",
-              "x": 0.75,
-              "y": 0.467,
+              "x": 0.77,
+              "y": 0.6,
               "hint": "Look between the two white lines."
             },
             {
@@ -101053,7 +101234,7 @@
           "id": "n1",
           "type": "note",
           "lines": [
-            "One textbook picture shows a white board at the front of the discus circle, and another tells you not to step over “the board”. That board is used in **shot put**. A discus circle has no board."
+            "One textbook has a picture with a white board at the front of the discus circle. The other textbook tells you not to step over “the board”. That board is used in **shot put**. A discus circle has no board."
           ]
         },
         {
@@ -101282,7 +101463,7 @@
             "Warm up your whole body. Swing your arms in big circles and turn your hips.",
             "Do the throw five times **without** a discus. Close your eyes and see it in your mind. This is called **visualising**.",
             "Roll your sand discus along the ground off your first finger. Feel how it turns.",
-            "Draw a circle and two lines in the sand. Take turns to do a standing throw. The others wait behind.",
+            "Draw a circle and two lines in the sand. Take turns to do a standing throw when your teacher says so. The others wait well behind the thrower.",
             "Measure each throw with your steps. Try to beat your own distance, not only your friends.",
             "Cool down. Stretch your arms, shoulders and back."
           ]
@@ -101415,7 +101596,7 @@
             }
           ],
           "remediation": {
-            "explain": "Your fingers are spread, and the first joints bend over the edge. The thumb lies flat.",
+            "explain": "Your fingers are spread, and the end joints bend over the edge. The thumb lies flat.",
             "example": "Let the arm hang. The discus rests on the fingers.",
             "retryQ": "Try again: what happens if you squeeze it in your fist?",
             "retryOptions": [
@@ -101727,7 +101908,7 @@
               "yes": "Yes. Control 1 is at the bridge."
             },
             {
-              "q": "Control 2 is at the foot of something high. Tap it.",
+              "q": "Control 2 is at the foot of something high. Tap the high thing.",
               "spot": 4,
               "yes": "Yes. The brown rings show a hill."
             },
@@ -101890,7 +102071,7 @@
               "correct": true
             },
             {
-              "text": "north-west",
+              "text": "north",
               "correct": false
             },
             {
@@ -101949,7 +102130,7 @@
             {
               "cells": [
                 "**Police**",
-                "991 (999 is also used)"
+                "991 (999 is also used, for any emergency)"
               ]
             },
             {
@@ -101976,7 +102157,7 @@
           "id": "n2",
           "type": "note",
           "lines": [
-            "Outside the big towns it can take long before somebody answers or comes. So write down the phone number of the nearest **clinic**, the nearest **police post** and a trusted adult. Check the numbers again with your teacher each term, because numbers can change."
+            "Outside the big towns these numbers may not work, or it can take long before somebody comes. So write down the phone number of the nearest **clinic**, the nearest **police post** and a trusted adult. Check the numbers again with your teacher each term, because numbers can change."
           ]
         },
         {
@@ -102154,7 +102335,7 @@
             "**Keep calm and still.** Let the person lie down. Say, “Help is coming.” The person must not walk or run.",
             "**Take off** rings, bangles, tight shoes and tight clothes near the bite. The place may swell.",
             "**Keep the arm or leg still** with a **splint**. Tie it with strips of cloth, not tightly.",
-            "**Go fast to a health centre.** Adults carry the person or use a car or a bicycle. Only a health worker can give the medicine against venom."
+            "**Go fast to a health centre or hospital.** Adults carry the person or use a car or a bicycle. If you can, phone first and ask who has the medicine against venom. Only a health worker can give it."
           ]
         },
         {
@@ -102187,7 +102368,7 @@
             {
               "url": "/notes/g7-ea-7-5-snake5.png",
               "alt": "Two adults carry the person on a stretcher",
-              "say": "**Go fast to a health centre.** Adults carry the person or use a car or a bicycle. Only a health worker can give the medicine against venom."
+              "say": "**Go fast to a health centre or hospital.** Adults carry the person or use a car or a bicycle. If you can, phone first and ask who has the medicine against venom. Only a health worker can give it."
             }
           ],
           "correctNote": "",
@@ -102246,7 +102427,7 @@
           "id": "mk1",
           "type": "mistake",
           "wrong": "My uncle was bitten. We must first take him to somebody who cuts the bite and puts herbs on it.",
-          "correct": "That costs time and can harm him. Go **straight to the health centre**. The medicine against venom is only there."
+          "correct": "That costs time and can harm him. Go **straight to the health centre or hospital**. Only health workers have the medicine against venom. If the health centre has none, they send him on to a hospital that has it."
         },
         {
           "id": "pr3",
@@ -102455,14 +102636,14 @@
           "remediation": {
             "explain": "Moving the leg helps the venom to spread. A [[splint]] keeps it still.",
             "example": "Use a straight stick and strips of cloth. Do not tie them tightly.",
-            "retryQ": "Try again: where can the person get medicine against venom?",
+            "retryQ": "Try again: where must the person go for medicine against venom?",
             "retryOptions": [
               {
-                "text": "at a health centre",
+                "text": "to a health centre or hospital",
                 "correct": true
               },
               {
-                "text": "at the market",
+                "text": "to the market",
                 "correct": false
               }
             ],
@@ -102770,7 +102951,7 @@
           "type": "numbers",
           "items": [
             "Put two stones in each hole. Leave the hole at the right end of your inner row empty.",
-            "On your turn, pick up **all** the stones from one of your holes.",
+            "On your turn, choose one of your holes with two or more stones. Pick up **all** its stones. You may move a single stone only if you have no such hole.",
             "Go to the right along your outer row, and then to the left along your inner row. Drop **one** stone into each hole. Your two rows make a circle, so you can go round again.",
             "If the last stone falls into a hole that has stones, pick them all up and go on.",
             "If the last stone falls into an **empty** hole, your turn ends.",
@@ -102843,7 +103024,7 @@
         {
           "id": "p4",
           "type": "paragraph",
-          "text": "**Banyoka** means “snakes”. It is a race for two or more teams of at least six players."
+          "text": "**Banyoka** means “snakes”. It is a race for two or more teams of five or more players."
         },
         {
           "id": "img3",
@@ -103043,7 +103224,7 @@
         {
           "id": "p7",
           "type": "paragraph",
-          "text": "**Nchuba** is a game of throwing and catching stones. In some places it is called ichiyenga or ciato. Two to five players sit round a small hole."
+          "text": "**Nchuba** is a game of throwing and catching stones. Two to five players sit round a small hole. **Ichiyenga**, also called ciyenga or ciato, is a game of the same family. There you **scoop** small stones **out** of the hole while the big stone is in the air. Rules differ from place to place, so ask at home."
         },
         {
           "id": "img6",
@@ -103125,7 +103306,7 @@
             {
               "cells": [
                 "**Waida**",
-                "two players hold a long rubber or rope. The others jump in and out. The rope goes higher and higher"
+                "two players stand with a long rubber or rope stretched round their legs. The others jump in and out. The rope goes higher and higher"
               ]
             },
             {
@@ -103178,7 +103359,7 @@
             {
               "cells": [
                 "**Rules**",
-                "the last player looks backwards and gives directions",
+                "nobody may speak: the first player gives signs with the hands",
                 "chasers hop on one leg"
               ]
             },
@@ -103810,7 +103991,7 @@
               "cells": [
                 "**Mooba**",
                 "Lenje, Central Province",
-                "social gatherings"
+                "social gatherings. It entertains people, and it is also a healing dance linked to the ancestors"
               ]
             }
           ]
@@ -104127,7 +104308,7 @@
           "id": "n2",
           "type": "note",
           "lines": [
-            "**Locking** (a sudden stop) and **popping** (small quick jerks of the muscles) belong to hip hop dancing today. They began at about the same time as breaking, but in California, on the other side of America."
+            "**Locking** (a sudden stop), **popping** (small quick jerks of the muscles) and **krumping** (strong, free moves with stamps, arm swings and chest pops) belong to hip hop dancing today. Locking and popping began at about the same time as breaking, but in California, on the other side of America. Krumping began there much later, in the early 2000s."
           ]
         },
         {
@@ -104216,7 +104397,7 @@
         {
           "id": "pr4",
           "type": "practice",
-          "q": "Breaking, popping and locking belong to which style?",
+          "q": "Breaking, krumping and popping belong to which style?",
           "options": [
             {
               "text": "ballet",
@@ -104511,8 +104692,8 @@
         {
           "id": "xm1",
           "type": "exam",
-          "q": "Learn three things together: dance, people, province. Nyau → Chewa → Eastern. Siyomboka → Lozi → Western. Makishi → Luvale → North-Western.",
-          "a": "Dances at initiation ceremonies? Siyemboka and Nkolola. Another name for Nyau? Gule Wamkulu, the great dance."
+          "q": "Learn three things together: dance, people, province. Which people and which province go with Nyau, Siyomboka and Makishi?",
+          "a": "Nyau (Gule Wamkulu) → Chewa → Eastern. Siyomboka → Lozi → Western. Makishi → Luvale → North-Western. If a test asks for dances at initiation ceremonies, write Siyemboka and Nkolola."
         }
       ]
     },
@@ -104719,7 +104900,7 @@
         {
           "id": "p2",
           "type": "paragraph",
-          "text": "The [[rhythm]] of a dance sits on top of a steady [[beat]]. In most songs the beats come in groups of four. One group is called a **bar**. Dancers usually count two bars together: 1, 2, 3, 4, 5, 6, 7, 8. Then they start again at 1. This is called an **eight count**."
+          "text": "The [[rhythm]] of a dance sits on top of a steady [[beat]]. In most songs the beats come in groups of four. One group is called a **bar**. Dancers usually count two bars together: 1, 2, 3, 4, 5, 6, 7, 8. Then they start again at 1. This is called an **eight count**. Some books say 8 beats in a bar. They mean this group of 8 counts."
         },
         {
           "id": "img1",
@@ -105324,7 +105505,7 @@
           "type": "handson",
           "mode": "steps",
           "title": "Learn the moonwalk",
-          "lead": "Tap Next. Follow the red foot and the blue foot. Wear socks on a smooth floor, or smooth shoes.",
+          "lead": "Tap Next. Follow the red foot and the blue foot. Wear smooth shoes, or socks on a smooth floor. Go slowly at first, because socks can slip. On rough ground, practise only the heel and toe swap.",
           "frames": [
             {
               "url": "/notes/g7-ea-8-2-moon1.png",
@@ -105644,8 +105825,8 @@
         {
           "id": "xm1",
           "type": "exam",
-          "q": "Remember the parts of a dance: steps, clap, space, sequence, timing and rhythm. Dancing follows the rhythm of the music.",
-          "a": "What is a dance sequence? A series of dance movements done in a particular order."
+          "q": "What is a dance sequence, and what are the parts of a dance?",
+          "a": "A dance sequence is a series of dance movements done in a particular order. The parts of a dance are steps, clap, space, sequence, timing and rhythm. Dancing follows the rhythm of the music."
         }
       ]
     },
@@ -106190,17 +106371,17 @@
           "frames": [
             {
               "url": "/notes/g7-ea-8-3-part1.png",
-              "alt": "Four dancers in a line clap their hands",
+              "alt": "Eight dancers in two lines clap their hands. The back line stands in the gaps of the front line",
               "say": "**Part A (1 to 8).** Start in two lines. Walk 4 steps forward on 1, 2, 3, 4. Clap on 5, 6, 7, 8."
             },
             {
               "url": "/notes/g7-ea-8-3-part2.png",
-              "alt": "Four dancers step wide to the side",
+              "alt": "Eight dancers in two lines step wide to the side",
               "say": "**Part B (1 to 8).** Step to the right, close and clap. Step to the left, close and clap. Do it twice."
             },
             {
               "url": "/notes/g7-ea-8-3-part3.png",
-              "alt": "Two dancers squat and two reach up",
+              "alt": "The front line squats and the back line reaches up",
               "say": "**Part C (1 to 8).** Front line: bend on 1 and 2, lift on 3 and 4, bend on 5 and 6, lift on 7 and 8. Back line: do the opposite. Lift first, then bend."
             },
             {
@@ -106885,8 +107066,8 @@
         {
           "id": "xm1",
           "type": "exam",
-          "q": "Do not mix up two words. Choreography is planning a dance. Calligraphy is beautiful handwriting.",
-          "a": "The plan of a dance or of a sequence of dance steps is called choreography."
+          "q": "What is the plan of a dance or of a sequence of dance steps called?",
+          "a": "It is called choreography. Do not mix it up with calligraphy, which is beautiful handwriting."
         }
       ]
     },
@@ -106918,7 +107099,7 @@
             },
             {
               "word": "treated net",
-              "meaning": "A mosquito net with a medicine that kills mosquitoes",
+              "meaning": "A mosquito net treated with an insecticide, a chemical that kills mosquitoes",
               "how": "Sleep under it every night, also in the dry season.",
               "examples": [
                 "The clinic gave us a **treated net**."
@@ -107180,7 +107361,7 @@
           "title": "Stop the mosquito",
           "lead": "Look at the bedroom in the evening. Tap the right thing.",
           "url": "/notes/g7-ea-8-4-net.png",
-          "alt": "A child sleeps in a bed under a hanging net. Two mosquitoes fly outside. The window has a screen.",
+          "alt": "A child sleeps in a bed under a hanging net. A mosquito flies outside the net. The window has a screen.",
           "spots": [
             {
               "name": "the net",
@@ -107198,7 +107379,7 @@
               "name": "a mosquito",
               "x": 0.69,
               "y": 0.36,
-              "hint": "The mosquitoes fly between the net and the window."
+              "hint": "The mosquito flies between the net and the window."
             },
             {
               "name": "the child",
@@ -107243,7 +107424,7 @@
           "id": "n1",
           "type": "note",
           "lines": [
-            "Since October 2025 clinics in Zambia give a malaria vaccine to babies and small children, free of charge. They still need a net."
+            "Since October 2025 clinics in most districts of Zambia give babies a malaria vaccine, free of charge. They still need a net."
           ]
         },
         {
@@ -107422,12 +107603,12 @@
         {
           "id": "p6",
           "type": "paragraph",
-          "text": "This is called [[drug abuse]]: using a drug in a way that harms you. Alcohol, cigarettes and drugs such as dagga or heroin can harm the brain, the liver, the heart and the lungs. A young brain is still growing, so it is hurt more easily. It is also hard to stop, because the body begins to want more."
+          "text": "To use a drug in a way that harms you is called [[drug abuse]]. Alcohol, cigarettes and drugs such as dagga or heroin can harm the brain, the liver, the heart and the lungs. A young brain is still growing, so it is hurt more easily. It is also hard to stop, because the body begins to want more."
         },
         {
           "id": "p7",
           "type": "paragraph",
-          "text": "A dance can show how to refuse. **Shake your head and say no** (2 counts). **Turn away** (2 counts). **Walk to your friends** (4 counts). In real life, then tell an adult whom you trust."
+          "text": "A dance can show how to refuse. **Shake your head and say no** (2 counts). **Turn away** (2 counts). **Walk to your friends** (4 counts). In real life, tell an adult you trust afterwards."
         },
         {
           "id": "n2",
@@ -107476,7 +107657,7 @@
             },
             {
               "text": "Make it short",
-              "note": "wet, rub, rinse, up high"
+              "note": "wet, rub with soap, rinse, up high"
             },
             {
               "text": "Find a move for each part",
@@ -107504,7 +107685,7 @@
           "type": "numbers",
           "items": [
             "**1, 2: Wet.** Hold out both hands as if water runs over them.",
-            "**3, 4: Rub.** Bend your knees and rub your hands: palms, backs, between the fingers.",
+            "**3, 4: Rub with soap.** Bend your knees. Rub your hands as if they are full of soap: palms, backs, between the fingers.",
             "**5, 6: Rinse.** Hold out your hands again and roll them.",
             "**7, 8: Up high.** Shake off the drops and lift your clean hands."
           ]
@@ -107524,7 +107705,7 @@
             {
               "url": "/notes/g7-ea-8-4-wash2.png",
               "alt": "A dancer rubs both hands together, with bubbles",
-              "say": "**3, 4: Rub.** Bend your knees and rub your hands: palms, backs, between the fingers."
+              "say": "**3, 4: Rub with soap.** Bend your knees. Rub your hands as if they are full of soap: palms, backs, between the fingers."
             },
             {
               "url": "/notes/g7-ea-8-4-wash3.png",
@@ -107583,12 +107764,12 @@
                 {
                   "n": "x",
                   "b": 0.5,
-                  "w": "and"
+                  "w": "with"
                 },
                 {
                   "n": "x",
                   "b": 1,
-                  "w": "rub"
+                  "w": "soap"
                 },
                 {
                   "n": "x",
@@ -107707,11 +107888,11 @@
           "id": "nm2",
           "type": "numbers",
           "items": [
-            "Mark a flat field about 15 paces by 15 paces. Take away stones. Warm up.",
-            "Choose 2 or 3 chasers. Each one is a **MYTH**. They tie a cloth round one arm. All the others are dodgers.",
+            "Mark a flat field about 15 paces by 15 paces for 12 to 15 players. A big class makes more fields or a bigger one. Take away stones. Warm up.",
+            "Choose 2 or 3 chasers. Each one is a **MYTH**. They tie a cloth round one arm or wear a paper sign: MYTH. All the others are dodgers.",
             "The myths run after the dodgers and **tag** them with a light touch on the shoulder or the back. No pushing and no pulling.",
-            "A tagged dodger stands still with one hand up. The myth says a false idea, for example: You get HIV from a hug!",
-            "The dodger answers with a **true fact**: No, a hug cannot give you HIV! Or with a kind act: I eat with all my friends! Then the dodger is **free** and runs on.",
+            "A tagged dodger stands still with one hand up. The myth says one false idea from the table below, for example: You get HIV from a hug!",
+            "The dodger answers with a **true fact**: No, a hug cannot give you HIV! Or with a kind act: I eat with all my friends! Not sure if the fact is right? Ask the teacher. Then the dodger is **free** and runs on, and the myth must chase somebody else.",
             "If a dodger does not know a fact, a friend may run up and help. Nobody is out of the game.",
             "After 2 minutes the teacher claps. Choose new myths and play again.",
             "At the end stand in a circle. Everybody says one true fact. Cool down."
@@ -107825,7 +108006,7 @@
             },
             {
               "term": "Treated net",
-              "def": "a net with medicine that kills mosquitoes"
+              "def": "a net treated with a chemical that kills mosquitoes"
             },
             {
               "term": "ORS",
@@ -108015,8 +108196,8 @@
         {
           "id": "xm1",
           "type": "exam",
-          "q": "Match each disease with its message. Malaria → net, test, treatment. Cholera → clean water, clean hands, ORS and the clinic. HIV → test, medicine, kindness.",
-          "a": "Are games a good way of teaching people about HIV and AIDS? Yes, true. People enjoy them and remember the message, as long as the facts are right."
+          "q": "True or false? Games are a good way of teaching people about HIV and AIDS.",
+          "a": "True. People enjoy games and remember the message, as long as the facts are right. Learn each disease with its message too. Malaria → net, test, treatment. Cholera → clean water, clean hands, ORS and the clinic. HIV → test, medicine, kindness."
         }
       ]
     },
@@ -108088,7 +108269,7 @@
             },
             {
               "word": "fibre",
-              "meaning": "A thin thread that comes from a plant or is made in a factory",
+              "meaning": "A thin thread that comes from a plant or an animal, or is made in a factory",
               "how": "Sisal and raffia are natural fibres. Nylon is made in a factory.",
               "examples": [
                 "Sisal **fibre** makes strong string."
@@ -108183,7 +108364,14 @@
             },
             {
               "cells": [
-                "plastic bags, wool, nylon string, thin wire",
+                "wool (from sheep)",
+                "natural",
+                "table mats, wall mats"
+              ]
+            },
+            {
+              "cells": [
+                "plastic bags, nylon string, thin wire",
                 "man-made",
                 "ropes, bags, table mats"
               ]
@@ -109236,7 +109424,7 @@
           "type": "quickcheck",
           "level": "Medium",
           "q": "Name two natural and two man-made materials for weaving.",
-          "a": "Natural: any two of reeds, grass, sisal, raffia, palm leaves, bark. Man-made: any two of plastic, nylon string, wire, factory wool."
+          "a": "Natural: any two of reeds, grass, sisal, raffia, palm leaves, bark, wool. Man-made: any two of plastic, nylon string, wire."
         },
         {
           "id": "qc3",
@@ -109599,7 +109787,7 @@
           "type": "numbers",
           "items": [
             "**Get the mould ready.** Turn a bowl upside down. Cover it with a plastic bag or rub on a little cooking oil. Now the paper will not stick to it.",
-            "**Tear and dip.** Tear newspaper into narrow strips, about 2 cm wide. Dip each strip until it is wet all through. Pull it between two fingers to take off extra paste.",
+            "**Tear and dip.** Tear newspaper into narrow strips, about 2 cm wide. Do not cut them, because a torn edge is thin and lies flat. Dip each strip until it is wet all through. Pull it between two fingers to take off extra paste.",
             "**Lay the strips.** Cover the whole mould. Each strip lies a little over the next one. Press out the air.",
             "**Build layers and dry.** Put on three or four layers. Leave the bowl in warm, dry air for one to three days.",
             "**Lift, trim and paint.** Lift the hard paper off the mould. Cut the edge straight with scissors. Paint it."
@@ -109620,7 +109808,7 @@
             {
               "url": "/notes/g7-ea-9-2-bowl2.png",
               "alt": "Torn newspaper strips and a bowl of paste",
-              "say": "**Tear and dip.** Tear newspaper into narrow strips, about 2 cm wide. Dip each strip until it is wet all through. Pull it between two fingers to take off extra paste."
+              "say": "**Tear and dip.** Tear newspaper into narrow strips, about 2 cm wide. Do not cut them, because a torn edge is thin and lies flat. Dip each strip until it is wet all through. Pull it between two fingers to take off extra paste."
             },
             {
               "url": "/notes/g7-ea-9-2-bowl3.png",
@@ -109668,8 +109856,7 @@
           "id": "nm3",
           "type": "numbers",
           "items": [
-            "Cover the mould with plastic or oil",
-            "Tear strips and mix the paste",
+            "Cover the mould, tear the strips and mix the paste",
             "Lay on a few layers of wet strips",
             "Leave it until it is quite dry",
             "Lift it off the mould",
@@ -109683,8 +109870,7 @@
           "title": "Put the jobs in order",
           "lead": "You want to make a papier mache bowl.",
           "steps": [
-            "Cover the mould with plastic or oil",
-            "Tear strips and mix the paste",
+            "Cover the mould, tear the strips and mix the paste",
             "Lay on a few layers of wet strips",
             "Leave it until it is quite dry",
             "Lift it off the mould",
@@ -110361,7 +110547,7 @@
             {
               "word": "appliqué",
               "meaning": "A cloth shape sewn or glued on top of another cloth",
-              "how": "Say: a-plee-kay.",
+              "how": "Say: a-PLEE-kay.",
               "examples": [
                 "The flower on the bag is **appliqué**."
               ]
@@ -110536,14 +110722,14 @@
           "id": "img1",
           "type": "image",
           "url": "/notes/g7-ea-9-3-edge.gif",
-          "caption": "How to make a cut edge safe. Look at the metal from the side. An adult does this job.",
+          "caption": "How to make a cut edge safe. Look at the metal from the side. After the bend it is turned over. An adult does this job.",
           "size": "small"
         },
         {
           "id": "n1",
           "type": "note",
           "lines": [
-            "A small cut? Wash your hands. Hold the cut under clean running water. Press it with a clean cloth until the blood stops. Then cover it. Tell an adult. Go to the clinic if the cut is deep, if the metal was rusty or dirty, or if the blood does not stop."
+            "A small cut? Wash your hands. Press the cut with a clean cloth until the blood stops. Then rinse it with clean running water, dry it and cover it. Tell an adult. Go to the clinic if the cut is deep, if the metal was rusty or dirty, or if the blood does not stop."
           ]
         },
         {
@@ -110678,7 +110864,7 @@
           "id": "img2",
           "type": "image",
           "url": "/notes/g7-ea-9-3-wire4.png",
-          "caption": "A learner drives the finished car with a long rod",
+          "caption": "A learner walks behind the small finished car and steers it with a long rod",
           "size": "small"
         },
         {
@@ -110715,7 +110901,7 @@
             },
             {
               "url": "/notes/g7-ea-9-3-wire4.png",
-              "alt": "A learner drives the finished car with a long rod",
+              "alt": "A learner walks behind the small finished car and steers it with a long rod",
               "say": "**Steering.** Join a long, strong wire to the front axle. Make a ring at the top. This is your steering wheel. Now walk and drive."
             }
           ],
@@ -110912,7 +111098,7 @@
           "id": "nm4",
           "type": "numbers",
           "items": [
-            "**Lump.** Squeeze many old bags into one tight, round lump. Add some cloth to make it bounce less hard.",
+            "**Lump.** Squeeze many old bags into one tight, round lump. Add some cloth to make it softer.",
             "**Cover.** Put the lump into one strong bag. Twist the top, fold it over and tie it.",
             "**String.** Wind string round the ball, first one way, then the other way. Pull it tight.",
             "**Net.** Tie a small knot at each crossing. Tuck in the ends. Play!"
@@ -110928,7 +111114,7 @@
             {
               "url": "/notes/g7-ea-9-3-ball1.png",
               "alt": "Small bags are squeezed into one lump",
-              "say": "**Lump.** Squeeze many old bags into one tight, round lump. Add some cloth to make it bounce less hard."
+              "say": "**Lump.** Squeeze many old bags into one tight, round lump. Add some cloth to make it softer."
             },
             {
               "url": "/notes/g7-ea-9-3-ball2.png",
@@ -111041,7 +111227,7 @@
           "type": "numbers",
           "items": [
             "**Cut.** Draw a fish on paper. This is your template. Pin it on two pieces of cloth and cut out **two** fish.",
-            "**Sew.** Put the two good sides together. Sew round the edge on the wrong side. Leave a gap as wide as three fingers.",
+            "**Sew.** Put the two good sides together. Sew round the edge on the wrong side. Do not sew across the narrow part, or you cannot fill the tail. Leave a gap as wide as three fingers.",
             "**Turn and fill.** Turn the fish the right way out through the gap. Fill it. Sew the gap closed. Sew on stripes. This is **appliqué**."
           ]
         },
@@ -111059,8 +111245,8 @@
             },
             {
               "url": "/notes/g7-ea-9-3-toy2.png",
-              "alt": "A line of stitches with a gap",
-              "say": "**Sew.** Put the two good sides together. Sew round the edge on the wrong side. Leave a gap as wide as three fingers."
+              "alt": "Stitches run round the whole fish, with a gap at the bottom. The way into the tail stays open.",
+              "say": "**Sew.** Put the two good sides together. Sew round the edge on the wrong side. Do not sew across the narrow part, or you cannot fill the tail. Leave a gap as wide as three fingers."
             },
             {
               "url": "/notes/g7-ea-9-3-toy3.png",
@@ -111423,7 +111609,7 @@
         {
           "id": "xm1",
           "type": "exam",
-          "q": "If the question asks for the tool that cuts and bends tin or wire, write: pliers. If it asks how to work safely, write: fold or tape sharp edges.",
+          "q": "If the question asks for the tool that bends, twists and cuts **wire**, write: pliers. An adult cuts **tin** with tin snips, which are strong metal scissors. If it asks how to work safely, write: fold or tape sharp edges.",
           "a": "Construction means building or making something. Give the material and the way it is joined, for example wire, twisted with pliers."
         }
       ]
@@ -111464,8 +111650,8 @@
             },
             {
               "word": "appliqué",
-              "meaning": "Pieces of cloth sewn onto a bigger piece of cloth to make a picture",
-              "how": "Say “ap-LEE-kay”. It comes from a French word that means to put on.",
+              "meaning": "Pieces of cloth sewn or glued onto a bigger piece of cloth to make a picture",
+              "how": "Say: a-PLEE-kay. It comes from a French word that means to put on.",
               "examples": [
                 "The bird on the cushion is **appliqué**."
               ]
@@ -111568,7 +111754,7 @@
               "key": "applique",
               "name": "Appliqué",
               "url": "/notes/g7-ea-9-4-applique.png",
-              "role": "Shapes cut from cloth are sewn onto a bigger cloth.",
+              "role": "Shapes cut from cloth are fixed onto a bigger cloth, most often with stitches.",
               "parts": "You find it on cushions, bags, flags and clothes. You can see the stitches near the edges."
             }
           ]
@@ -111607,7 +111793,7 @@
               "cells": [
                 "**Appliqué**",
                 "shapes of cloth",
-                "cloth is sewn onto cloth"
+                "cloth is sewn (or glued) onto cloth"
               ]
             }
           ]
@@ -111616,7 +111802,8 @@
           "id": "n1",
           "type": "note",
           "lines": [
-            "Collage and montage are close relatives. Both use pieces that you stick down. Ask yourself: is it made of **cut pictures** that give one new idea? Then call it a montage. Is it made of **different materials**, such as cloth, grass and seeds? Then call it a collage."
+            "Collage and montage are close relatives. Both use pieces that you stick down. Ask yourself: is it made of **cut pictures** that give one new idea? Then call it a montage. Is it made of **different materials**, such as cloth, grass and seeds? Then call it a collage.",
+            "One school book also says **montage** when bits of paper or small objects are put together to make one new image, for example a face. If a test question says so, choose montage."
           ]
         },
         {
@@ -111709,19 +111896,19 @@
           "q": "What is the difference between a mosaic and a collage?",
           "options": [
             {
-              "text": "a mosaic is always sewn on cloth",
-              "correct": false
-            },
-            {
-              "text": "a mosaic is made of small pieces placed side by side",
+              "text": "a mosaic has small pieces side by side",
               "correct": true
             },
             {
-              "text": "a mosaic must be made by a machine",
+              "text": "a mosaic is made of cut photographs",
               "correct": false
             },
             {
-              "text": "a mosaic uses only one colour",
+              "text": "a mosaic is made of one big piece",
+              "correct": false
+            },
+            {
+              "text": "a mosaic is painted and not glued",
               "correct": false
             }
           ],
@@ -111741,38 +111928,38 @@
         {
           "id": "p4",
           "type": "paragraph",
-          "text": "The oldest mosaic floors were made of **natural pebbles**, so the pieces did not all have the same size. Later, workers cut stone and glass into small, neat pieces."
+          "text": "The oldest mosaic floors were made of **natural pebbles**, so the pieces did not all have the same size. Later, workers cut stone and glass into small, neat pieces. One school book says that in early mosaics every piece had the same size and shape. That fits the later ones with cut pieces."
         },
         {
           "id": "img1",
           "type": "image",
           "url": "/notes/g7-ea-9-4-fill.gif",
-          "caption": "Watch the mosaic fill up: first the outline, then the main shape, and last the background.",
+          "caption": "Watch the mosaic grow: first draw the shape, then fill the fish, and last fill the background.",
           "size": "small"
         },
         {
           "id": "pr2",
           "type": "practice",
-          "q": "Which part of a mosaic do you fill last?",
+          "q": "Look at the fish mosaic. Which part is filled last?",
           "options": [
             {
               "text": "the background",
               "correct": true
             },
             {
+              "text": "the body",
+              "correct": false
+            },
+            {
               "text": "the eye",
               "correct": false
             },
             {
-              "text": "the main shape",
-              "correct": false
-            },
-            {
-              "text": "the outline",
+              "text": "the tail",
               "correct": false
             }
           ],
-          "correctNote": "✓ Correct! Start with the main shape. Then fill the space round it."
+          "correctNote": "✓ Correct! Start with the main shape, here the fish. Then fill the space round it."
         },
         {
           "id": "h3",
@@ -111829,7 +112016,7 @@
             "Cut strips about 1 cm wide. Cut the strips into small squares. Keep each colour in its own bottle top or lid.",
             "Put glue on a **small** part of the drawing only. Glue dries fast.",
             "Place the pieces one by one, close together. Leave a tiny gap. Do not let them overlap.",
-            "Follow the outline first and then fill the inside. Cut a piece smaller when it does not fit.",
+            "Go along the pencil line first and then fill the inside. Cut a piece smaller when it does not fit.",
             "Fill the background. Let the work dry flat."
           ]
         },
@@ -111850,7 +112037,7 @@
           "type": "handson",
           "mode": "order",
           "title": "Put the steps in order",
-          "lead": "Thandiwe makes a paper mosaic. What does she do first, second and third?",
+          "lead": "Thandiwe makes a paper mosaic. Put all six steps in order.",
           "steps": [
             "Draw a big, simple shape",
             "Cut paper into small squares and sort the colours",
@@ -112053,7 +112240,7 @@
             {
               "cells": [
                 "a bird",
-                "feathers found on the ground, washed eggshell"
+                "chicken feathers, washed eggshell"
               ]
             },
             {
@@ -112137,7 +112324,7 @@
               "correct": false
             }
           ],
-          "correctNote": "✓ Correct! Appliqué is sewn. Cloth glue can hold the shape in place while you sew."
+          "correctNote": "✓ Correct! Appliqué is usually sewn. Some people glue the cloth, but stitches hold better."
         },
         {
           "id": "h6",
@@ -112206,7 +112393,7 @@
             },
             {
               "term": "Appliqué",
-              "def": "cloth shapes sewn onto a bigger cloth"
+              "def": "cloth shapes sewn or glued onto a bigger cloth"
             },
             {
               "term": "Tessera",
@@ -112289,7 +112476,7 @@
         {
           "id": "sc2",
           "type": "sectioncheck",
-          "q": "Which one is sewn?",
+          "q": "Which one is usually sewn?",
           "options": [
             {
               "text": "collage",
@@ -112380,7 +112567,7 @@
           "id": "xm1",
           "type": "exam",
           "q": "“A picture made from small pieces of coloured material is called a ...” The key words are **small pieces**. The answer is mosaic.",
-          "a": "Small pieces side by side = mosaic. Different materials = collage. Cut photographs = montage. Cloth sewn on cloth = appliqué."
+          "a": "Small pieces side by side = mosaic. Different materials = collage. Cut pictures that make one new picture = montage. Cloth sewn on cloth = appliqué."
         }
       ]
     },
@@ -113042,7 +113229,7 @@
           "type": "handson",
           "mode": "order",
           "title": "Put the steps in order",
-          "lead": "Natasha repairs a broken spine. What does she do first, second and third?",
+          "lead": "Natasha repairs a broken spine. Put all five steps in order.",
           "steps": [
             "Clean off the old glue and dust",
             "Brush new glue on the back edge of the pages",
@@ -113085,8 +113272,8 @@
           "items": [
             "Lay the open book on the paper. Cut the paper so that about 5 cm is left on every side. Draw round the book.",
             "Take the book off. Fold in the top and the bottom edge along your lines. The paper is now as high as the book.",
-            "Put the book back. Fold the left and the right side over the covers. Slip each cover into its flap.",
-            "Close the book and press the [[crease]] at the spine. Write your name, class and subject on the front."
+            "Put the book back. Fold one side over and slip that cover into its flap. Now **close the book**. Then fold the other side over and slip in the second cover.",
+            "Press the [[crease]] at the spine while the book is **closed**. If you press it on an open book, the cover is too tight. Write your name, class and subject on the front."
           ]
         },
         {
@@ -113108,13 +113295,13 @@
             },
             {
               "url": "/notes/g7-ea-9-5-cover3.png",
-              "alt": "The sides are folded over the covers. They are flaps.",
-              "say": "Put the book back. Fold the left and the right side over the covers. Slip each cover into its flap."
+              "alt": "The left side is folded over the cover and makes a flap. The right side still lies flat, with an arrow that points inwards.",
+              "say": "Put the book back. Fold one side over and slip that cover into its flap. Now **close the book**. Then fold the other side over and slip in the second cover."
             },
             {
               "url": "/notes/g7-ea-9-5-cover4.png",
               "alt": "The covered book has a name label.",
-              "say": "Close the book and press the [[crease]] at the spine. Write your name, class and subject on the front."
+              "say": "Press the [[crease]] at the spine while the book is **closed**. If you press it on an open book, the cover is too tight. Write your name, class and subject on the front."
             }
           ],
           "correctNote": "",
@@ -113165,7 +113352,8 @@
             "Fold the six sheets **together** in the middle. Press the crease with a spoon. Fold the card in the same way and put it outside.",
             "Open the book. Mark three points on the fold: one in the middle and one near each end.",
             "Lay it on an old thick magazine. With an adult, make a hole at each point with a big needle or a thin nail.",
-            "Sew as the moving picture shows. Begin **inside**, at the middle hole.",
+            "Begin **inside**. Go **out** through the middle hole and leave a tail inside. Come **in** through the top hole. The moving picture shows the way.",
+            "Go past the middle hole and **out** through the bottom hole. Come **in** again through the middle hole. One end must lie on each side of the long stitch.",
             "Pull the thread tight along the fold, not upwards, or the paper tears.",
             "Tie the two ends over the long stitch. Cut them, but not too short."
           ]
@@ -113529,7 +113717,7 @@
         {
           "id": "p1",
           "type": "paragraph",
-          "text": "Carving is an old and living craft in Zambia. People carve stools, bowls, spoons, drums, walking sticks, masks and animals. Many of the crafts that visitors buy near Victoria Falls are wood carvings from villages such as Mukuni. Tourists like them because each one is different and made by hand."
+          "text": "Carving is an old and living craft in Zambia. People carve stools, bowls, spoons, drums, walking sticks, masks and animals. Many of the crafts that visitors buy near Victoria Falls are wood carvings from villages such as Mukuni. Tourists like them because each one is made by hand and is **unique**. Unique means the only one of its kind."
         },
         {
           "id": "th1",
@@ -113943,9 +114131,9 @@
             },
             {
               "name": "The hands",
-              "x": 0.167,
-              "y": 0.279,
-              "hint": "Both hands hold the chisel."
+              "x": 0.254,
+              "y": 0.33,
+              "hint": "Both hands hold the chisel, one behind the other."
             },
             {
               "name": "The cutting edge",
@@ -114102,7 +114290,7 @@
           "type": "handson",
           "mode": "order",
           "title": "Put the steps in order",
-          "lead": "What does a carver do first, second and third?",
+          "lead": "A carver makes a stool. Put all six steps in order.",
           "steps": [
             "Sketch the object on paper",
             "Mark the main parts on the wood",
@@ -114239,7 +114427,7 @@
           "id": "nm3",
           "type": "numbers",
           "items": [
-            "Draw a **simple** shape on the soap with a pencil or a pointed stick. Draw it on the back too.",
+            "Draw a **simple** shape on the soap with a pencil or a pointed stick. Draw it on the back too, with the head at the same end of the soap.",
             "Scrape away the corners with the edge of a spoon. Take off **thin** pieces, or the soap breaks.",
             "Round the edges. Scratch in the eye, the gills, the scales and the lines of the tail.",
             "Rub it with a wet finger until it is smooth. Let it dry. Use the pieces that came off to wash your hands."
@@ -114255,7 +114443,7 @@
             {
               "url": "/notes/g7-ea-9-6-soap1.png",
               "alt": "A fish drawn on a bar of soap.",
-              "say": "Draw a **simple** shape on the soap with a pencil or a pointed stick. Draw it on the back too."
+              "say": "Draw a **simple** shape on the soap with a pencil or a pointed stick. Draw it on the back too, with the head at the same end of the soap."
             },
             {
               "url": "/notes/g7-ea-9-6-soap2.png",
@@ -114282,7 +114470,7 @@
         {
           "id": "p11",
           "type": "paragraph",
-          "text": "No soap to spare? Carve a piece of cassava, a sweet potato, an old candle or a lump of dry clay in the same way."
+          "text": "No soap to spare? Carve an old candle or a lump of half-dry clay in the same way. Cassava and sweet potato are harder and need a small knife, so carve them only with an adult beside you. Do not eat raw cassava. It can make you ill."
         },
         {
           "id": "mk1",
@@ -114727,7 +114915,7 @@
         {
           "id": "p3",
           "type": "paragraph",
-          "text": "When you [[recycle]], you use old things again. There is less rubbish, you save money, and you protect trees and rivers. Take only fallen twigs, leaves and feathers. Do not break living trees."
+          "text": "When you [[recycle]], you use old things again. There is less rubbish, you save money, and you protect trees and rivers. Take only fallen twigs and leaves. Use feathers from chickens or ducks at home. Leave the feathers of wild birds, because the law protects many of these birds. Do not break living trees."
         },
         {
           "id": "pr1",
@@ -114799,7 +114987,7 @@
         {
           "id": "p5",
           "type": "paragraph",
-          "text": "An empty eggshell is called a **blown-out egg**. An adult washes the egg and makes a small hole in each end. Then air pushes the raw egg out through the lower hole into a dish. The egg from the dish is cooked well and eaten."
+          "text": "An empty eggshell is called a **blown-out egg**. An adult washes the egg and makes a small hole in each end. Then air pushes the raw egg out through the lower hole into a dish. The egg from the dish is cooked well and eaten on the same day."
         },
         {
           "id": "n1",
@@ -114890,7 +115078,7 @@
         {
           "id": "p7",
           "type": "paragraph",
-          "text": "**How to make the dye:** put two handfuls of the plant in a pot and cover it with water. An adult boils it gently for about 30 minutes. Pour the liquid through a cloth and add a spoon of vinegar, which helps the colour to stay on the shell. Let it cool. Lay a hard-boiled egg in it until you like the colour."
+          "text": "**How to make the dye:** put two handfuls of the plant in a pot and cover it with water. An adult boils it gently for about 30 minutes. Pour the liquid through a cloth and add a spoon of vinegar, which helps the colour to stay on the shell. Let it cool. Lay a hard-boiled egg in it until you like the colour. An **empty** shell floats and breaks easily. Paint it, or hold it gently under the cold dye with a spoon."
         },
         {
           "id": "pr3",
@@ -114933,10 +115121,10 @@
           "id": "nm1",
           "type": "numbers",
           "items": [
-            "Wash the raw egg and your hands. Lay dry onion skins on a piece of old cloth. Wet a small leaf from a food plant, such as a carrot, and lay it on the egg.",
+            "Wash the raw egg and your hands. Lay dry onion skins on a clean piece of old **white** cloth. Wet a small leaf from a food plant, such as a carrot, and lay it on the egg.",
             "Put more onion skins round the egg. Wrap the cloth round it firmly, so that the leaf cannot move. Tie it with string.",
             "An **adult** puts it in a pot. The water must cover it. Boil it gently for about 15 minutes. Now the egg is hard-boiled and coloured.",
-            "Let it cool in cold water. Take off the cloth and the leaf. Rub the shell with a drop of cooking oil to make it shine."
+            "Let it cool in clean water or on a plate. Take off the cloth and the leaf. Rub the shell with a drop of cooking oil to make it shine."
           ]
         },
         {
@@ -114948,8 +115136,8 @@
           "frames": [
             {
               "url": "/notes/g7-ea-9-7-egg1.png",
-              "alt": "A cloth with onion skins, and on them an egg with a small leaf.",
-              "say": "Wash the raw egg and your hands. Lay dry onion skins on a piece of old cloth. Wet a small leaf from a food plant, such as a carrot, and lay it on the egg."
+              "alt": "A clean white cloth with onion skins, and on them an egg with a small leaf.",
+              "say": "Wash the raw egg and your hands. Lay dry onion skins on a clean piece of old **white** cloth. Wet a small leaf from a food plant, such as a carrot, and lay it on the egg."
             },
             {
               "url": "/notes/g7-ea-9-7-egg2.png",
@@ -114964,7 +115152,7 @@
             {
               "url": "/notes/g7-ea-9-7-egg4.png",
               "alt": "An orange brown egg with a light leaf shape.",
-              "say": "Let it cool in cold water. Take off the cloth and the leaf. Rub the shell with a drop of cooking oil to make it shine."
+              "say": "Let it cool in clean water or on a plate. Take off the cloth and the leaf. Rub the shell with a drop of cooking oil to make it shine."
             }
           ],
           "correctNote": "",
@@ -115028,7 +115216,7 @@
           "id": "img3",
           "type": "image",
           "url": "/notes/g7-ea-9-7-twigstar.png",
-          "caption": "A star from five dry twigs. It hangs from the top point.",
+          "caption": "A star from five dry twigs. Follow one twig: it goes over one twig and under the next.",
           "size": "small"
         },
         {
@@ -115036,9 +115224,9 @@
           "type": "numbers",
           "items": [
             "Break or cut five dry twigs, all as long as a ruler.",
-            "Lay them on the ground as a star, like the picture. Each twig lies over one twig and under another.",
+            "Lay them on the ground as a star, like the picture. Where the twigs cross in the star, each twig goes over one twig and under another. This holds the star together.",
             "Tie the twigs at the five points. Wind the string round three times and knot it.",
-            "Hang seeds, feathers or paper beads in the middle.",
+            "Hang seeds, chicken feathers or paper beads in the middle.",
             "Tie a loop at the top point."
           ]
         },
@@ -115570,7 +115758,7 @@
             },
             {
               "word": "cost",
-              "meaning": "The money you spend to make one thing",
+              "meaning": "The money you spend to make something",
               "how": "Add up the materials, the transport and the other things you pay for.",
               "examples": [
                 "The **cost** of one basket is K35."
@@ -115724,7 +115912,7 @@
         {
           "id": "p4",
           "type": "paragraph",
-          "text": "Many Zambians earn money from art.."
+          "text": "Many Zambians earn money from art."
         },
         {
           "id": "te1",
@@ -115737,7 +115925,7 @@
               "name": "The carver",
               "url": "/notes/g7-ea-12-1-stool.png",
               "role": "Carves stools, masks and animals from wood.",
-              "parts": "The last step is sanding: rubbing the wood smooth. A smooth carving sells better."
+              "parts": "To finish the work, the carver sands it: rubs the wood smooth with sandpaper. Oil or varnish then protects it. A smooth carving sells better."
             },
             {
               "key": "weaver",
@@ -115785,7 +115973,7 @@
           "id": "mk1",
           "type": "mistake",
           "wrong": "The Freedom Statue was made by Zanco Mpundu Mutembo.",
-          "correct": "Mutembo is the freedom fighter it is said to **show**. The sculptor **James Butler** made it. The person in an artwork and the artist are often two different people."
+          "correct": "Mutembo is the freedom fighter it is said to **show**. The sculptor **James Butler** made it. The person in an artwork and the artist are often two different people. One school book says that the sculpture is **by** Mutembo. That is a mistake."
         },
         {
           "id": "pr2",
@@ -115921,14 +116109,14 @@
             },
             {
               "name": "the pattern of basket B",
-              "x": 0.745,
-              "y": 0.63,
+              "x": 0.81,
+              "y": 0.66,
               "hint": "Look at the red and blue shapes."
             },
             {
               "name": "the neat edge of basket B",
-              "x": 0.745,
-              "y": 0.475,
+              "x": 0.635,
+              "y": 0.488,
               "hint": "Look at the orange edge."
             }
           ],
@@ -116178,13 +116366,13 @@
             },
             {
               "name": "the dye",
-              "x": 0.37,
-              "y": 0.372,
+              "x": 0.238,
+              "y": 0.375,
               "hint": "Look for the word dye."
             },
             {
-              "name": "the baskets sold on 9 March",
-              "x": 0.37,
+              "name": "the three baskets sold on 9 March",
+              "x": 0.4,
               "y": 0.5,
               "hint": "Look at the third line."
             }
@@ -116201,12 +116389,12 @@
               "yes": "Yes. K30 + K25 + K45 = K100."
             },
             {
-              "q": "On which line did three baskets bring in money?",
+              "q": "Tap the words that show how K180 came in.",
               "spot": 3,
               "yes": "Yes. Three baskets at K60 each bring K180."
             },
             {
-              "q": "Which line shows something bought to colour the grass?",
+              "q": "Tap the word for something that was bought to colour the grass.",
               "spot": 2,
               "yes": "Yes. Dye is expenditure."
             }
@@ -116453,7 +116641,7 @@
           "id": "n3",
           "type": "note",
           "lines": [
-            "**Broken glass and broken plates.** Some artists make a **mosaic**, a picture from small pieces, with them. That is a job for a trained adult with thick gloves and eye protection. You can make a mosaic from seeds, small smooth stones, coloured paper, egg shells or bottle tops. Wash what you find. Never collect from a rubbish pit, and never pick up needles or batteries."
+            "**Broken glass and broken plates.** Some artists make a **mosaic**, a picture from small pieces, with them. That is a job for a trained adult with thick gloves and eye protection. You can make a mosaic from seeds, small smooth stones, coloured paper, washed shells of **boiled** eggs, or bottle tops. Wash what you find. Never collect from a rubbish pit, and never pick up needles or batteries."
           ]
         },
         {
@@ -116468,7 +116656,7 @@
           "type": "numbers",
           "items": [
             "**Draw.** Cut a piece of cardboard from an old box. Draw one big, simple shape.",
-            "**Paste the edge.** Put paste on the line. Flour and water cooked by an adult make a good paste. Press seeds on it, close together.",
+            "**Paste the edge.** Put paste on the line round the body. Flour and water cooked by an adult make a good paste. Press seeds on it, close together.",
             "**Fill.** Paste small pieces of dry leaf or coloured paper inside. Use a pattern of two or three colours.",
             "**Finish.** Add a neat border. Make two holes and tie a string. Let it dry flat for a day."
           ]
@@ -116487,8 +116675,8 @@
             },
             {
               "url": "/notes/g7-ea-12-1-fish2.png",
-              "alt": "Brown seeds are pasted along the outline of the fish",
-              "say": "**Paste the edge.** Put paste on the line. Flour and water cooked by an adult make a good paste. Press seeds on it, close together."
+              "alt": "Brown seeds are pasted along the line round the body of the fish",
+              "say": "**Paste the edge.** Put paste on the line round the body. Flour and water cooked by an adult make a good paste. Press seeds on it, close together."
             },
             {
               "url": "/notes/g7-ea-12-1-fish3.png",
@@ -116550,7 +116738,7 @@
             },
             {
               "term": "Cost",
-              "def": "the money you spend to make one thing"
+              "def": "the money you spend to make something"
             },
             {
               "term": "Selling price",
@@ -116718,7 +116906,7 @@
           "type": "quickcheck",
           "level": "Easy",
           "q": "Write down the names of three found materials that you can safely use in art.",
-          "a": "Any three of these: seeds, dry leaves, twigs, feathers, bottle tops, cardboard, old newspapers, clean plastic bags."
+          "a": "Any three of these: seeds, dry leaves, twigs, chicken feathers, bottle tops, cardboard, old newspapers, clean plastic bags."
         },
         {
           "id": "qc2",
@@ -137312,7 +137500,7 @@
         "image": ""
       },
       {
-        "q": "Mutinta puts bright red letters on a green poster. Why are the letters easy to see?",
+        "q": "Mutinta paints red flowers on green leaves. Why do the flowers stand out?",
         "options": [
           "Green and red are both primary colours.",
           "Red and green are neighbours on the wheel.",
@@ -137320,7 +137508,7 @@
           "The two colours are nearly alike."
         ],
         "answer": 2,
-        "explanation": "Red and green are opposites, so the difference between them is big and clear.",
+        "explanation": "Red and green are opposite each other on the wheel, so each one makes the other look brighter.",
         "image": ""
       }
     ],
@@ -137338,15 +137526,15 @@
         "image": ""
       },
       {
-        "q": "Which paint do you add to a colour to make a tint?",
+        "q": "Mutinta has pure green paint and wants a very pale green for a wall. Which paint must be added?",
         "options": [
           "black",
           "blue",
-          "white",
-          "yellow"
+          "red",
+          "white"
         ],
-        "answer": 2,
-        "explanation": "White makes a colour lighter. The new colour is a tint.",
+        "answer": 3,
+        "explanation": "White makes a colour lighter. Very pale green is a tint of green.",
         "image": ""
       },
       {
@@ -138092,9 +138280,9 @@
       {
         "q": "Which list names three ways of making patterns?",
         "options": [
-          "jumping, throwing, running",
-          "singing, clapping, dancing",
-          "spelling, reading, writing",
+          "binding, folding, gluing",
+          "hatching, shading, sketching",
+          "strumming, blowing, striking",
           "wax resist, counter change, printing"
         ],
         "answer": 3,
@@ -138447,11 +138635,11 @@
         "q": "Look at the picture. Mutale prints with stamp A. What is wrong with her print?",
         "options": [
           "the F has no colour",
+          "the F is back to front",
           "the F is much bigger",
-          "the F is turned round",
           "the F is upside down"
         ],
-        "answer": 2,
+        "answer": 1,
         "explanation": "Stamp A has a normal F, so the print shows its mirror image.",
         "image": "q_g7ea_stamp.png"
       },
@@ -138610,7 +138798,7 @@
           "D"
         ],
         "answer": 2,
-        "explanation": "The bass clef has two dots. A is the treble clef.",
+        "explanation": "The bass clef has two dots, one above and one below line 4.",
         "image": "q_g7ea_clefs.png"
       },
       {
@@ -139852,7 +140040,7 @@
         "image": ""
       },
       {
-        "q": "Where should the strong syllables of the words fall in a bar of four beats?",
+        "q": "Where is the best place for the most important words in a bar of four beats?",
         "options": [
           "after the bar line only",
           "between the beats",
@@ -139962,7 +140150,7 @@
         "image": ""
       },
       {
-        "q": "What should a class do FIRST when it wants to hold a concert at school?",
+        "q": "A class wants to hold a concert at school. Which of these must it do FIRST?",
         "options": [
           "ask for permission",
           "buy new clothes",
@@ -139970,7 +140158,7 @@
           "sell the tickets"
         ],
         "answer": 0,
-        "explanation": "The head teacher must agree before you plan the date and the place.",
+        "explanation": "The head teacher must agree before you spend money or sell tickets.",
         "image": ""
       },
       {
@@ -140242,7 +140430,7 @@
         "image": ""
       },
       {
-        "q": "When you vault over a horse, your legs should be ...",
+        "q": "In an astride vault over a horse, your legs should be ...",
         "options": [
           "bent under the chin",
           "crossed in front",
@@ -140274,7 +140462,7 @@
           "a vault"
         ],
         "answer": 1,
-        "explanation": "Each partner's weight holds up the other one.",
+        "explanation": "Each partner's weight holds up the other one. Leaning away is also called counter tension.",
         "image": ""
       },
       {
@@ -140776,7 +140964,7 @@
         "image": ""
       },
       {
-        "q": "Mutinta did 10 squats last week and 12 this week. What does this show?",
+        "q": "Mutinta did 10 squats in 30 seconds last week and 12 in 30 seconds this week. What does this show?",
         "options": [
           "She counts too slowly.",
           "She has improved.",
@@ -140874,15 +141062,15 @@
         "image": "q_g7ea_ballskills.png"
       },
       {
-        "q": "A basketball team has ... players on the court.",
+        "q": "Six players in a team hit the ball over a net. They serve and spike. Which game is it?",
         "options": [
-          "5",
-          "6",
-          "7",
-          "11"
+          "basketball",
+          "netball",
+          "soccer",
+          "volleyball"
         ],
-        "answer": 0,
-        "explanation": "Six is volleyball, seven is netball and eleven is soccer.",
+        "answer": 3,
+        "explanation": "Volleyball has six players in a team and a net between the teams. Basketball has five players, netball seven and soccer eleven.",
         "image": ""
       },
       {
@@ -140906,7 +141094,7 @@
           "pushing"
         ],
         "answer": 2,
-        "explanation": "You may dribble only once each time you get the ball.",
+        "explanation": "When you stop your dribble and hold the ball, you may not start to dribble again. Pass or shoot.",
         "image": ""
       },
       {
@@ -140918,19 +141106,19 @@
           "two-hand overhead pass"
         ],
         "answer": 0,
-        "explanation": "The free space is low, so send the ball along the ground side.",
+        "explanation": "The free space is low, so send the ball under the arms with one bounce.",
         "image": ""
       },
       {
-        "q": "In netball, which player may score a goal?",
+        "q": "Which netball player starts the game from the middle of the court?",
         "options": [
           "centre",
           "goal attack",
           "goal keeper",
           "wing defence"
         ],
-        "answer": 1,
-        "explanation": "Only the goal attack and the goal shooter may score.",
+        "answer": 0,
+        "explanation": "The centre wears the letter C and starts the game in the centre circle.",
         "image": ""
       },
       {
@@ -141044,15 +141232,15 @@
         "image": "q_g7ea_soccerskills.png"
       },
       {
-        "q": "Look at the picture of the goal line from above. Which ball is a goal?",
+        "q": "Look at the picture of the goal line from above. Ball C stops there. What does the referee decide?",
         "options": [
-          "A",
-          "B",
-          "C",
-          "D"
+          "It is a goal kick.",
+          "It is a goal.",
+          "It is a throw-in.",
+          "It is not a goal."
         ],
         "answer": 3,
-        "explanation": "The whole ball must be over the whole line. Only D is.",
+        "explanation": "A part of ball C is still over the line. The whole ball must cross the whole line, as ball D did.",
         "image": "q_g7ea_goalline.png"
       },
       {
@@ -141080,15 +141268,15 @@
         "image": ""
       },
       {
-        "q": "Which part of the foot gives the most exact short pass?",
+        "q": "The goalkeeper cannot catch a hard shot. What should the goalkeeper do?",
         "options": [
-          "the heel",
-          "the inside",
-          "the sole",
-          "the toe"
+          "hide behind the goal post",
+          "push the ball away to the side",
+          "push the ball to an attacker",
+          "turn away from the ball"
         ],
         "answer": 1,
-        "explanation": "The inside is wide and flat.",
+        "explanation": "At the side it is much harder for the other team to score.",
         "image": ""
       },
       {
@@ -141121,10 +141309,10 @@
           "all the players in the goal",
           "no team mates close to her",
           "only opponents around her",
-          "team mates on all sides"
+          "team mates near her to pass to"
         ],
         "answer": 3,
-        "explanation": "One in front, one behind, one on each side. So there is always somebody to pass to.",
+        "explanation": "In front or behind, and on the left or right. So there is always somebody to pass to.",
         "image": ""
       },
       {
@@ -141202,15 +141390,15 @@
         "image": ""
       },
       {
-        "q": "Where must the baton be passed to the next runner?",
+        "q": "The baton is passed 1 metre BEFORE the take-over zone begins. What happens?",
         "options": [
-          "at the finish line only",
-          "behind the start line",
-          "in the take-over zone",
-          "on the grass in the middle"
+          "The team gets a new baton.",
+          "The team is disqualified.",
+          "The team runs on as usual.",
+          "The team starts once more."
         ],
-        "answer": 2,
-        "explanation": "Outside the zone, the team is disqualified.",
+        "answer": 1,
+        "explanation": "The baton must change hands inside the zone, not before it and not after it.",
         "image": ""
       },
       {
@@ -141348,15 +141536,15 @@
         "image": ""
       },
       {
-        "q": "Which part of the hand lets go of the discus last?",
+        "q": "In a hitch kick, how should you hold your body in the air?",
         "options": [
-          "the first finger",
-          "the little finger",
-          "the palm",
-          "the wrist"
+          "curled up",
+          "flat",
+          "leaning back",
+          "upright"
         ],
-        "answer": 0,
-        "explanation": "The discus rolls off the first finger and spins.",
+        "answer": 3,
+        "explanation": "Keep your body upright and pedal your legs. If you lean back, you may fall back into the sand.",
         "image": ""
       },
       {
@@ -141616,15 +141804,15 @@
     ],
     "7.6 Traditional Games": [
       {
-        "q": "Games that our forefathers played and passed on to us are called ... games.",
+        "q": "Nsolo is an indigenous game. This means that it ...",
         "options": [
-          "computer",
-          "modern",
-          "traditional",
-          "winter"
+          "can only be played on a phone",
+          "costs a lot of money to buy",
+          "was brought here from Europe",
+          "was made by the people of our land"
         ],
-        "answer": 2,
-        "explanation": "They are part of our culture.",
+        "answer": 3,
+        "explanation": "Indigenous means belonging to a place from the beginning.",
         "image": ""
       },
       {
@@ -142716,7 +142904,7 @@
           "to push out air bubbles"
         ],
         "answer": 3,
-        "explanation": "Air bubbles make weak places, and the pot can break in the fire.",
+        "explanation": "Air bubbles make bumps and weak places in the wall. Smooth clay is easier to shape.",
         "image": ""
       },
       {
@@ -143752,7 +143940,7 @@
         "image": ""
       },
       {
-        "q": "Bwalya's baskets are strong, but they have loose ends and nobody buys them. What should she improve?",
+        "q": "Bwalya's baskets are strong, but they have loose ends and nobody buys them. What should be better?",
         "options": [
           "the finishing",
           "the grass prices",
