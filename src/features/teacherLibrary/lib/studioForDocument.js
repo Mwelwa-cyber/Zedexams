@@ -7,7 +7,7 @@
  * restores from `?gen`, and the button appears.
  */
 
-import { PLAN_LIMITS, resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans.js'
+import { opensStudio } from '../../../engines/payment-engine/teacherPlans.js'
 
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v)
 
@@ -46,6 +46,5 @@ export function studioForDocument(item) {
 
 /** Whether this teacher's plan opens the document's studio (as StudioGate decides). */
 export function planOpensStudio(tool, userProfile, isAdmin = false) {
-  if (isAdmin || resolveTeacherPlan(userProfile) !== 'free') return true
-  return (PLAN_LIMITS.free[tool] ?? 0) > 0
+  return isAdmin || opensStudio(tool, userProfile)
 }

@@ -78,7 +78,7 @@ const createLibraryDownloadTicket = onCall(
     }
     // Word and PDF downloads are for trial, Pro and Max teachers; a Free or
     // ended plan gets no ticket (lazy require: see exportService.js).
-    await require("./teacherTools/usageMeter").assertCanDownloadTeacherFiles(uid);
+    await require("./teacherTools/usageMeter").assertCanDownloadTeacherFiles(uid, gen.tool);
 
     const now = Date.now();
     const ref = await db.collection("downloadTickets").add({

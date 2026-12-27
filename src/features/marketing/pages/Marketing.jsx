@@ -16,10 +16,10 @@ import { SUBJECTS } from '../../../config/curriculum'
 // so the homepage can never drift from the real numbers.
 import { PLAN_PRICES } from '../../../config/teacherPlanPricing'
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
-// Trial lengths and the Free daily cap come from the same configs the trial
+// The learners' trial length and the teachers' free papers come from the same configs the
 // cards and the paywall read, so the homepage cannot promise a different trial.
-import { PLAN_LIMITS, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
-import { FREE_TEACHER_MONTH } from '../lib/freeTeacherPlan'
+import { PLAN_LIMITS } from '../../../engines/payment-engine/teacherPlans'
+import { FREE_TEACHER_PAPERS } from '../lib/freeTeacherPlan'
 import { LEARNER_TRIAL_DAYS } from '../../../services/entitlements/learnerTrial'
 import {
   AcademicCapIcon,
@@ -59,7 +59,6 @@ const PRO_YEARLY = PRO_MONTHLY * 10                   // 590
 const PRO = PLAN_LIMITS.pro
 const LEARNER_TRIAL = LEARNER_TRIAL_DAYS === 1 ? '1 free day' : `${LEARNER_TRIAL_DAYS} free days`
 const LEARNER_TRIAL_WORDS = LEARNER_TRIAL_DAYS === 1 ? 'one free day' : LEARNER_TRIAL
-const TEACHER_TRIAL = `${TEACHER_TRIAL_DAYS}-day Pro trial`
 
 // Hero highlight chips (under the CTAs). The grade/curriculum split is
 // deliberate and truthful: the learner app is CBC Grade 7 TODAY — Grades 4–6
@@ -141,7 +140,7 @@ const AUDIENCES = [
       'Generate lesson plans, schemes of work, weekly forecasts and records of work',
       'Build tests and exam papers with ready-made covers, aligned to CBC or OBC',
       'Keep a class register and print the term summary',
-      'Word, PDF and print, with the free trial, Pro and Max',
+      'Word, PDF and print for your free papers, and with Pro and Max',
     ],
     cta: { label: 'Start free', to: '/register?role=teacher' },
   },
@@ -161,10 +160,10 @@ const PRICING = [
   },
   {
     title: 'Teachers',
-    price: `${TEACHER_TRIAL}, then K${PRO_MONTHLY}/mo`,
-    priceNative: TEACHER_TRIAL,
-    note: `One trial per school. The Free plan gives you ${FREE_TEACHER_MONTH} every month, made with AI. Pro is also K${PRO_YEARLY}/yr.`,
-    noteNative: `One trial per school. The Free plan gives you ${FREE_TEACHER_MONTH} every month, made with AI.`,
+    price: `Start free, then K${PRO_MONTHLY}/mo`,
+    priceNative: 'Start free',
+    note: `Make ${FREE_TEACHER_PAPERS} with AI before you pay. Once per school. Pro is also K${PRO_YEARLY}/yr.`,
+    noteNative: `Make ${FREE_TEACHER_PAPERS} with AI before you pay. Once per school.`,
     bullets: ['AI lesson plans & schemes of work', 'Assessments & exam papers', 'Class register & DOCX / PDF export'],
     cta: { label: 'See teacher plans', to: '/pricing' },
     primary: false,
@@ -174,7 +173,7 @@ const PRICING = [
 const FAQ = [
   {
     q: 'What do I get for free?',
-    a: `The Daily Quiz every day, plus a taste of the quiz library, lessons and games. Learners can also tap to start ${LEARNER_TRIAL_WORDS} of full access when they're ready. Teachers get a ${TEACHER_TRIAL}, one per school, and keep the Free plan after it.`,
+    a: `The Daily Quiz every day, plus a taste of the quiz library, lessons and games. Learners can also tap to start ${LEARNER_TRIAL_WORDS} of full access when they're ready. Teachers can make ${FREE_TEACHER_PAPERS} with AI, once per school, and keep everything they make.`,
   },
   {
     q: 'What does upgrading unlock?',
@@ -182,7 +181,7 @@ const FAQ = [
   },
   {
     q: 'How much does it cost?',
-    a: `Learners can try ${LEARNER_TRIAL_WORDS} of full access, then K${LEARNER_WEEKLY}/week or K${LEARNER_MONTHLY}/month for every quiz, lesson and game. Teachers get a ${TEACHER_TRIAL}, then the Free plan: ${FREE_TEACHER_MONTH} every month, made with AI, and you can type your own tests. Pro is K${PRO_MONTHLY}/month for ${PRO.lesson_plan} lesson plans, ${PRO.scheme_of_work} schemes of work and ${PRO.assessment} AI test papers a month. Max is K${MAX_MONTHLY}/month for teachers who need more. Pay with Airtel Money, MTN MoMo or Zamtel on the ZedExams website and your account unlocks instantly. In the Android app, payment goes through Google Play.`,
+    a: `Learners can try ${LEARNER_TRIAL_WORDS} of full access, then K${LEARNER_WEEKLY}/week or K${LEARNER_MONTHLY}/month for every quiz, lesson and game. Teachers can make ${FREE_TEACHER_PAPERS} with AI before they pay, and can always type their own tests. Pro is K${PRO_MONTHLY}/month for ${PRO.lesson_plan} lesson plans, ${PRO.scheme_of_work} schemes of work and ${PRO.assessment} AI test papers a month. Max is K${MAX_MONTHLY}/month for teachers who need more. Pay with Airtel Money, MTN MoMo or Zamtel on the ZedExams website and your account unlocks instantly. In the Android app, payment goes through Google Play.`,
   },
   {
     q: 'Is ZedExams safe for children?',
@@ -194,7 +193,7 @@ const FAQ = [
   },
   {
     q: 'Can I print lesson plans and assessments?',
-    a: 'Yes. Teacher documents come out as Word files you can edit, or as PDF ready to print. Word, PDF and print come with the free trial, Pro and Max. On the Free plan you can still make documents and keep them in your library.',
+    a: 'Yes. Teacher documents come out as Word files you can edit, or as PDF ready to print. Word, PDF and print come with your free papers, and with Pro and Max. Everything you make stays in your library.',
   },
   {
     q: 'What grades are supported?',
@@ -209,7 +208,7 @@ const FAQ_NATIVE = FAQ.map((item) =>
   item.q === 'How much does it cost?'
     ? {
         ...item,
-        a: `Learners can try a free day of full access. Teachers get a ${TEACHER_TRIAL}, then the Free plan: ${FREE_TEACHER_MONTH} every month, made with AI, and you can type your own tests. Upgrade anytime from inside the app — subscriptions are billed securely through Google Play, with prices shown before you confirm, and your account unlocks instantly.`,
+        a: `Learners can try a free day of full access. Teachers can make ${FREE_TEACHER_PAPERS} with AI before they pay, and can always type their own tests. Upgrade anytime from inside the app — subscriptions are billed securely through Google Play, with prices shown before you confirm, and your account unlocks instantly.`,
       }
     : item
 )
@@ -603,7 +602,7 @@ export default function Marketing() {
               </div>
             </div>
             <p className="mt-3 text-sm text-white/60">
-              No card needed. Learners can try a free day; teachers get a {TEACHER_TRIAL}.
+              No card needed. Learners can try a free day; teachers can make {FREE_TEACHER_PAPERS} free.
             </p>
             {/* On a phone the tags come after the photo, so the photo shows sooner. */}
             <HeroChips className="mt-8 hidden lg:flex" />
@@ -682,8 +681,8 @@ export default function Marketing() {
               <div>
                 <p className="font-display font-black text-lg leading-tight">AI creates. You edit.</p>
                 <p className="theme-text-muted text-sm">
-                  Keep every document in your library. Word, PDF and print come with the free
-                  trial, Pro and Max.
+                  Keep every document in your library. Word, PDF and print come with your
+                  free papers, and with Pro and Max.
                 </p>
               </div>
             </div>
@@ -829,8 +828,8 @@ export default function Marketing() {
             Try it free first.
           </h2>
           <p className="theme-text-muted text-lg max-w-2xl mx-auto">
-            Learners can try a free day of full access when they&apos;re ready. Teachers get a{' '}
-            {TEACHER_TRIAL}, then the Free plan, or Pro or Max when they need more.
+            Learners can try a free day of full access when they&apos;re ready. Teachers can
+            make {FREE_TEACHER_PAPERS} free, then choose Pro or Max.
           </p>
         </div>
 

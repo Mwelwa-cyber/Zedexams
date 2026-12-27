@@ -108,6 +108,8 @@ beforeEach(() => {
   mockAuth.currentUser = null
   mockAuth.userProfile = null
   mockAuth.isLearner = false
+  mockAuth.isTeacher = false
+  mockAuth.isAdmin = false
   mockPapers.rows = PAPERS
   mockPapers.cached = null
   mockPapers.error = null
@@ -559,6 +561,54 @@ describe('PastPapersHub list on a phone (Look A)', () => {
     mount()
     await screen.findByRole('heading', { name: '2025' })
     expect(document.querySelector('header.zs-pp-brandrow')).toBeNull()
+  })
+})
+
+describe('PastPapersHub for a teacher: the papers without the quiz (2026-12-26)', () => {
+  const asTeacher = () => {
+    mockAuth.currentUser = { uid: 't1' }
+    mockAuth.userProfile = { role: 'teacher' }
+    mockAuth.isTeacher = true
+  }
+  const settled = async (heading) => {
+    await screen.findByRole('heading', { name: heading })
+    await act(async () => {})
+  }
+
+  it.each([['a phone', () => {}, '2025'], ['a computer', asComputer, '2025 papers']])('on %s every card opens the paper and nothing speaks of a quiz', async (_, layout, heading) => {
+    layout()
+    asTeacher()
+    mockRecord.value = {
+      submitted: [{ paperId: PAPERS[0].id, mode: 'exam', status: 'submitted', percent: 68 }], live: [], practice: [],
+    }
+    const { container } = mount()
+    await settled(heading)
+    const main = container.querySelector('main')
+    expect(main.textContent).not.toMatch(/quiz|Best \d|Not started|Carry on|Try again|attempts/i)
+    const links = [...main.querySelectorAll('a')].map((a) => a.getAttribute('href'))
+    expect(links.length).toBeGreaterThan(1)
+    expect(links.filter((h) => /\/quiz|\/practice|\/topics|my-papers|leaderboard/.test(h))).toEqual([])
+    expect(within(main).getAllByRole('link', { name: /^Open: / }).length).toBeGreaterThan(0)
+    expect(mockRecord.calls).toEqual([])
+  })
+
+  it('an admin, who is a teacher too, keeps the quiz links', async () => {
+    asTeacher()
+    mockAuth.isAdmin = true
+    mount()
+    await settled('2025')
+    expect(screen.getByRole('link', { name: /Quiz by topic/ })).toHaveAttribute('href', '/topics')
+    expect(screen.getByRole('link', { name: /My attempts/ })).toHaveAttribute('href', '/my-papers')
+  })
+
+  it('a learner keeps them', async () => {
+    mockAuth.currentUser = { uid: 'u1' }
+    mockAuth.userProfile = { role: 'learner', grade: '7' }
+    mockAuth.isLearner = true
+    mount()
+    await settled('2025')
+    expect(screen.getByRole('link', { name: /Quiz by topic/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /My attempts/ })).toBeInTheDocument()
   })
 })
 

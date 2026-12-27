@@ -2610,7 +2610,7 @@ function AssessmentStudioPaper({ onAdopt }) {
 
   /* ------------ AI generation ------------ */
   async function handleGenerateQuestions(topicOverride) {
-    // Zed AI questions are for trial, Pro and Max teachers (2026-12-21).
+    // Zed AI questions are for Pro and Max teachers (2026-12-21).
     if (!requirePaidTeacherAi({ userProfile, isAdmin, tool: 'assessment' })) return
     // Multi-topic: the picker collects an array of topics + sub-topics. Join
     // them for the generator (which grounds on the joined string + spreads the

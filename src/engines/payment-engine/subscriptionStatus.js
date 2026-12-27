@@ -11,7 +11,14 @@
 // suite can `import` it directly — same pattern as src/engines/payment-engine/teacherPlans.js.
 
 import { LEARNER_BENEFITS } from './learnerBenefits.js'
-import { resolveTeacherPlan, normalizeTeacherPlan, PLAN_LABELS } from './teacherPlans.js'
+import {
+  STARTER_NAME,
+  isOnStarter,
+  normalizeTeacherPlan,
+  PLAN_LABELS,
+  resolveTeacherPlan,
+  starterPaperList,
+} from './teacherPlans.js'
 
 export const SUB_STATUS = {
   FREE:    'free',
@@ -120,7 +127,8 @@ function resolveLearnerState(profile, now) {
 // ── Teacher state ───────────────────────────────────────────────────────────
 function resolveTeacherState(profile, now) {
   // resolveTeacherPlan already returns 'max' for super-admins, 'trial' for an
-  // active free trial (teacherTrialEndsAt in the future), and falls back to
+  // running Free starter (or an old 3-day trial whose date has not passed: the
+  // starter has no expiry while papers are left), and falls back to
   // 'free' once either a trial or a paid teacherPlanExpiresAt has passed.
   const livePlan = resolveTeacherPlan(profile, now) // 'free' | 'trial' | 'pro' | 'max'
   const teacherExpiry = toDateValue(profile?.teacherPlanExpiresAt)
@@ -201,6 +209,7 @@ export function resolveSubscriptionStatus(profile, opts = {}) {
   const isTrial = status === SUB_STATUS.TRIAL
   const isFree = status === SUB_STATUS.FREE
   const isExpired = status === SUB_STATUS.EXPIRED
+  const onStarter = isTrial && audience === AUDIENCE.TEACHER && isOnStarter(profile, now)
 
   // Pro and Trial both have live access → no upgrade/renew nagging. Free and
   // Expired are the only states that get reminders (req: "Once the user pays
@@ -209,6 +218,7 @@ export function resolveSubscriptionStatus(profile, opts = {}) {
 
   const planLabel = isPro
     ? (audience === AUDIENCE.TEACHER ? (PLAN_LABELS[planType] || 'Pro') : 'Premium')
+    : onStarter ? STARTER_NAME
     : isTrial ? 'Trial'
     : isExpired ? 'Expired'
     : 'Free'
@@ -225,7 +235,10 @@ export function resolveSubscriptionStatus(profile, opts = {}) {
     shouldRemind,
     expiry,
     daysLeft: daysBetween(expiry, now),
-    benefits: PRO_BENEFITS[audience] || PRO_BENEFITS.learner,
+    // The starter opens a few papers, not the whole of Pro.
+    benefits: onStarter
+      ? [...starterPaperList(), 'Word, PDF and print for these']
+      : PRO_BENEFITS[audience] || PRO_BENEFITS.learner,
     lockedTagline: LOCKED_TAGLINE[audience] || LOCKED_TAGLINE.learner,
   }
 }

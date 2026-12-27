@@ -51,7 +51,7 @@ function App() {
         <Route path="/notes/:id" element={<Note />} />
         <Route path="*" element={null} />
       </Routes>
-      <LearnerBottomNav homePath="/dashboard" learnerRoutesOpen />
+      <LearnerBottomNav homePath="/dashboard" learnerRoutesOpen accountLinks />
     </BrowserRouter>
   )
 }
@@ -84,6 +84,22 @@ describe('back, against the real router', () => {
     expect(start).not.toBeNull()
     tapTab('Papers')
     expect(readHistoryIdx()).toBe(start + 1)
+  })
+
+  it('the sidebar’s Profile and Settings do not pile up either', async () => {
+    render(<App />)
+    const start = readHistoryIdx()
+    tapTab('Profile')
+    tapTab('Settings')
+    expect(where()).toBe('/settings')
+    expect(readHistoryIdx()).toBe(start + 2)
+    tapTab('Settings')
+    expect(readHistoryIdx()).toBe(start + 2)
+    await act(async () => { tapTab('Profile') })
+    await waitFor(() => expect(where()).toBe('/profile'))
+    expect(readHistoryIdx()).toBe(start + 1)
+    await back()
+    await waitFor(() => expect(where()).toBe('/dashboard'))
   })
 
   it('a tour of every tab leaves one step back to Home', async () => {

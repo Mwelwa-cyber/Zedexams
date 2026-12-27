@@ -10,7 +10,16 @@
  */
 import { toMillis } from '../../../shared/utils/loginSessionCore'
 import { arrivedZMW, keptZMW, refundLabel } from '../../../shared/utils/paymentMoney.js'
-import { PLAN_LABELS, normalizeTeacherPlan, resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
+import {
+  PLAN_LABELS,
+  STARTER_KIND,
+  STARTER_NAME,
+  STARTER_PERIOD,
+  isOnStarter,
+  livePlanLabel,
+  normalizeTeacherPlan,
+  resolveTeacherPlan,
+} from '../../../engines/payment-engine/teacherPlans'
 import { PLANS, hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
 import { resolveSubscriptionStatus } from '../../../engines/payment-engine/subscriptionStatus'
 
@@ -89,8 +98,12 @@ export function formatKwacha(n) {
   return `K${Number(n).toLocaleString('en-GB', { maximumFractionDigits: 2 })}`
 }
 
-/** usageMeters period id for a date: yyyymm in UTC, as the server writes it. */
-export function usagePeriod(d = new Date()) {
+/**
+ * usageMeters period id for a date: yyyymm in UTC, as the server writes it. A
+ * teacher on the Free starter has one meter of their own that never resets.
+ */
+export function usagePeriod(d = new Date(), profile = null) {
+  if (isOnStarter(profile, d)) return STARTER_PERIOD
   return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}`
 }
 
@@ -98,7 +111,7 @@ export function usagePeriod(d = new Date()) {
  * A teacher's usage this month, one row per tool they used or are allowed,
  * from the meter's counters and the live plan's caps.
  *   toolToFeature / featureLabels — useTeacherUsage's maps (same source the
- *   teacher's own meter uses), planLimits — PLAN_LIMITS[plan].
+ *   teacher's own meter uses), planLimits — allowanceFor(profile).limits.
  */
 export function usageRows(meterData, planLimits = {}, toolToFeature = {}, featureLabels = {}) {
   const counters = meterData?.counters || {}
@@ -124,12 +137,13 @@ export function usageRows(meterData, planLimits = {}, toolToFeature = {}, featur
 export function teacherPlanSummary(profile, now = new Date()) {
   const live = resolveTeacherPlan(profile, now)
   const stored = normalizeTeacherPlan(profile?.teacherPlan)
-  const label = PLAN_LABELS[live] || 'Free'
+  const label = livePlanLabel(profile, now)
+  const starter = profile?.teacherTrialKind === STARTER_KIND
   if (live === 'trial') {
     return { plan: live, label, endsAtMs: toMillis(profile?.teacherTrialEndsAt), ended: false }
   }
   if (live === 'free' && stored === 'trial') {
-    return { plan: live, label: 'Free (trial ended)', endsAtMs: toMillis(profile?.teacherTrialEndsAt), ended: true }
+    return { plan: live, label: starter ? `Free (${STARTER_NAME} ended)` : 'Free (trial ended)', endsAtMs: toMillis(profile?.teacherTrialEndsAt), ended: true }
   }
   if (live === 'free' && (stored === 'pro' || stored === 'max')) {
     return { plan: live, label: `Free (${PLAN_LABELS[stored]} ended)`, endsAtMs: toMillis(profile?.teacherPlanExpiresAt), ended: true }
@@ -167,6 +181,11 @@ export function planLine(profile) {
     if (t.ended) {
       const day = formatDay(t.endsAtMs)
       return { text: day ? t.label.replace(/ ended\)$/, ` ended ${day})`) : t.label, paid: false }
+    }
+    // On the starter the date is the last day of its downloads.
+    if (t.plan === 'trial' && isOnStarter(profile)) {
+      const day = formatDay(t.endsAtMs)
+      return { text: day ? `${t.label}, all made, downloads until ${day}` : t.label, paid: false }
     }
     return { text: withEnd(t.plan === 'trial' ? 'Free trial' : t.label, t.endsAtMs), paid: t.plan === 'pro' || t.plan === 'max' }
   }

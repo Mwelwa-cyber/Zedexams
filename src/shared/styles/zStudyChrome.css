@@ -14,7 +14,8 @@
  * here". The moon, the bell and the avatar are plain grey; the bars are
  * solid; only the floating phone bar casts a shadow.
  *   Computer          the sidebar: the brand, the five tabs, then the grade
- *                     and its Terms list (LearnerSidebarTerms).
+ *                     and its Terms list (LearnerSidebarTerms), and Profile
+ *                     and Settings at the foot (LearnerSidebarAccount).
  */
 
 .lhx {
@@ -103,7 +104,8 @@
 }
 
 /* ── Computer sidebar ───────────────────────────────────────────── */
-.lhx .zs-terms { display: none; }
+.lhx .zs-terms,
+.lhx .zs-side-account { display: none; }
 @media (min-width: 1000px) {
   .lhx .lhx-nav { overflow-y: auto; scrollbar-width: thin; }
   .lhx .lhx-nav-brand { justify-content: center; padding: 2px 0 14px; }
@@ -112,15 +114,27 @@
     color: var(--lhx-nav-ink-active); font-weight: 900;
     background-color: var(--lhx-nav-active-wash);
   }
-  .lhx .lhx-nav-item.is-owner,
-  .lhx .lhx-nav-item.is-owner:hover {
+  .lhx .lhx-nav-item.is-owner:not(.is-owner-phone),
+  .lhx .lhx-nav-item.is-owner:not(.is-owner-phone):hover {
     color: var(--lhx-indigo-text); font-weight: 900;
     background-color: var(--lhx-indigo-soft);
   }
-  .lhx .lhx-nav-item.is-owner::after {
+  .lhx .lhx-nav-item.is-owner:not(.is-owner-phone)::after {
     content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 4px;
     border-radius: 4px; background: var(--lhx-action);
   }
+
+  /* Profile and Settings: at the foot of the sidebar, and still there when an
+     open term makes the menu taller than the screen. The menu's own colour is
+     behind them, so what scrolls under does not show through. */
+  .lhx .zs-side-account {
+    display: flex; flex-direction: column; gap: 6px;
+    position: sticky; bottom: -22px; margin: auto -14px -22px; padding: 0 14px 14px;
+    background: inherit; z-index: 1;
+  }
+  .lhx .zs-side-account::before { content: ''; height: 1px; background: var(--lhx-line); margin: 0 8px 4px; }
+  /* A link reached with the keyboard stops above them, not under them. */
+  .lhx .lhx-nav:has(.zs-side-account) { scroll-padding-bottom: 136px; }
 
   .lhx .zs-terms { display: flex; flex-direction: column; gap: 2px; }
   .lhx .zs-terms-rule { height: 1px; background: var(--lhx-line); margin: 10px 8px; }
@@ -159,6 +173,14 @@
   }
   .lhx .zs-term-subject img { width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0; display: block; }
   .lhx .zs-term-subject-ic { width: 24px; height: 24px; border-radius: 7px; display: flex; align-items: center; justify-content: center; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
+}
+/* A laptop's short window cannot hold the terms and two more rows, so the two
+   share one: the terms stay in sight above them. */
+@media (min-width: 1000px) and (max-height: 746px) {
+  .lhx .zs-side-account { flex-flow: row wrap; gap: 0 4px; padding-bottom: 8px; }
+  .lhx .zs-side-account::before { flex: 0 0 100%; box-sizing: border-box; margin: 0 0 6px; }
+  .lhx .zs-side-account .lhx-nav-item { flex: 1 1 0; width: auto; gap: 7px; padding: 10px 8px; font-size: 14px; }
+  .lhx .lhx-nav:has(.zs-side-account) { scroll-padding-bottom: 72px; }
 }
 @media (min-width: 1000px) and (hover: hover) {
   .lhx .zs-term-btn:hover,

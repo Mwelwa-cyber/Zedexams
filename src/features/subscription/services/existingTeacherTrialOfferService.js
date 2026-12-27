@@ -11,12 +11,12 @@ function fns() {
 }
 
 /**
- * Claim the existing-teacher trial offer — the client half of
+ * Start the Free starter (the callable keeps its old name for installed apps) —
+ * the client half of
  * functions/teacherTrial/existingTeacherOffer.js.
  *
  * Sends no eligibility claim, no dates, nothing from `userProfile` at all:
- * the server re-derives eligibility and the trial-length expiry itself, from the
- * caller's uid and its own clock. This call is atomic and idempotent on the
+ * the server re-derives eligibility itself, from the caller's uid. This call is atomic and idempotent on the
  * server — repeating it (a double-tap, a retried request) returns the same
  * grant rather than creating or extending anything.
  *
@@ -25,7 +25,7 @@ function fns() {
  * should not) mutate any local state itself.
  *
  * @return {Promise<{ok: true, alreadyActive: boolean, teacherPlan: 'trial',
- *   teacherTrialEndsAtMs: number}>}
+ *   teacherTrialEndsAtMs: number|null}>}  null: papers have no end date
  * @throws on refusal — the caller reads `err.code` ('failed-precondition' for
  *   an ineligible account, 'unauthenticated' for a signed-out caller) and
  *   `err.message` for display copy.

@@ -27,7 +27,7 @@ import '../../../shared/styles/zStudyChrome.css'
 import useLearnerMenuColour from '../../../shared/hooks/useLearnerMenuColour.js'
 import { menuColourClass } from '../../../shared/utils/learnerMenuColour.js'
 import { useAuth } from '../../../contexts/AuthContext'
-import { canOpenLearnerRoutes, getRoleLandingPath } from '../../../utils/navigation'
+import { canOpenLearnerRoutes, getRoleLandingPath, hasLearnerAccountPages } from '../../../utils/navigation'
 
 /** The width from which the learner pages draw their menu as a sidebar. */
 export const MENU_MIN_WIDTH = 1000
@@ -76,6 +76,7 @@ export default function GameMapFrame({ menu = false, children }) {
           learnerRoutesOpen={learnerRoutesOpen}
           homePath={getRoleLandingPath(userProfile)}
           grade={currentUser ? userProfile?.grade ?? null : null}
+          accountLinks={Boolean(currentUser) && hasLearnerAccountPages(userProfile)}
         />
       </Suspense>
     </div>

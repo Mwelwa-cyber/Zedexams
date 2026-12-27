@@ -5,6 +5,10 @@
  * ends: "ends soon" (inside the last 48h) and "last day" (inside the last
  * 24h, at least 12h after the first; see isTrialLastDayReminderDue).
  *
+ * A Free starter (teacherTrialKind "papers") gets the same two emails in its own
+ * words: the morning after its last paper is made, and on the last day of its
+ * downloads. While papers are left it has no end, so nothing is sent.
+ *
  * Only the BODY lives here; the trigger (`onSchedule({schedule: "0 8 * * *",
  * region: "us-central1", secrets: [emailSmtpUser, emailSmtpPassword], ...},
  * ...)`) is built in functions/index.js, reusing the emailSmtpUser /
@@ -36,7 +40,9 @@ const {
   trialReminderQueryWindow,
   isTrialLastDayReminderDue,
   buildTrialLastDayEmail,
+  buildStarterEmail,
 } = require("./teacherTrialCore");
+const {STARTER_KIND} = require("../teacherTools/teacherPlans");
 const {supportMailHeaders} = require("../mailIdentity");
 
 // Defensive cap — the trial population is expected to be tiny, but a stuck
@@ -101,6 +107,7 @@ async function runTeacherTrialExpiryReminder({senderEmail, senderPassword, now =
       : null;
     const fields = {
       teacherPlan: user.teacherPlan,
+      teacherTrialKind: user.teacherTrialKind || null,
       teacherTrialEndsAtMs: endsAtMs,
       teacherTrialReminderSentAtMs: sentAtMs,
       teacherTrialLastDayReminderSentAtMs: lastDaySentAtMs,
@@ -126,9 +133,12 @@ async function runTeacherTrialExpiryReminder({senderEmail, senderPassword, now =
       continue;
     }
 
-    const {subject, text, html} = firstDue
-      ? buildTrialReminderEmail({displayName: user.displayName, endsAtMs, now})
-      : buildTrialLastDayEmail({displayName: user.displayName, endsAtMs});
+    const facts = {displayName: user.displayName, endsAtMs};
+    const {subject, text, html} = user.teacherTrialKind === STARTER_KIND
+      ? buildStarterEmail({...facts, lastDay: !firstDue})
+      : firstDue
+        ? buildTrialReminderEmail({...facts, now})
+        : buildTrialLastDayEmail(facts);
 
     try {
       await transporter.sendMail({

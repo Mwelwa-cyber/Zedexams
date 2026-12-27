@@ -1,8 +1,8 @@
 "use strict";
 
 /**
- * teacherTrialOnUserCreatedHandler — OFFERS the free teacher trial once, on
- * the creation of users/{uid}.
+ * teacherTrialOnUserCreatedHandler — OFFERS the Free starter (until 2026-12-27
+ * the 3-day free trial) once, on the creation of users/{uid}.
  *
  * Until 2026-12-20 this granted the trial itself (teacherPlan 'trial' plus a
  * 3-day teacherTrialEndsAt) the moment the account was made, so a teacher's
@@ -10,7 +10,7 @@
  * trial is opt-in. This trigger now only stamps
  * users/{uid}.teacherTrialOffer = {status: 'available', ...}, the same marker
  * the existing-teacher backfill writes, and the dashboard card's "Start free
- * trial" (activateExistingTeacherTrialOffer) starts the 3 days on the tap.
+ * trial" (activateExistingTeacherTrialOffer) starts it on the tap.
  * Teachers already mid-trial are untouched.
  *
  * Only the HANDLER BODY lives here; the trigger is built in
@@ -35,6 +35,7 @@
 
 const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 
+const {STARTER_ONE_PER_SCHOOL} = require("../teacherTools/teacherPlans");
 const {
   EXISTING_TEACHER_OFFER_SOURCE,
   TEACHER_TRIAL_OFFER_STATUS,
@@ -50,7 +51,7 @@ const {
  * Firestore hiccup never costs a genuine new teacher their trial.
  */
 async function schoolAlreadyTrialled(key, uid) {
-  if (!key) return false;
+  if (!key || !STARTER_ONE_PER_SCHOOL) return false;
   try {
     const snap = await getFirestore().collection("users")
       .where("teacherTrialSchoolKey", "==", key)

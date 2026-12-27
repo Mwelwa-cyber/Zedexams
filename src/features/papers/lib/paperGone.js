@@ -21,10 +21,10 @@ export function newestWithQuiz(papers) {
     .sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0))[0] || null
 }
 
-/** What the screen for a paper that is gone offers next, "Practise Grade 7 Mathematics 2025", or null. */
-export function insteadLabel(paper, subjectLabel) {
+/** What the screen for a paper that is gone offers next, "Practise Grade 7 Mathematics 2025", or null. A teacher is told "Open". */
+export function insteadLabel(paper, subjectLabel, verb = 'Practise') {
   if (!paper) return null
-  return ['Practise', paper.grade && `Grade ${paper.grade}`, subjectLabel, paper.year].filter(Boolean).join(' ')
+  return [verb, paper.grade && `Grade ${paper.grade}`, subjectLabel, paper.year].filter(Boolean).join(' ')
 }
 
 /**
