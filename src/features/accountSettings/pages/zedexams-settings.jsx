@@ -10,6 +10,7 @@ import {
 import { isEmptySchoolProfile } from '../../../utils/schoolProfile';
 import { deleteMyAccount, pickReauthMethod } from '../../../utils/accountService';
 import { canSubmitDeletion, deletionErrorMessage } from '../../../utils/accountReauth';
+import { useGooglePopupReady } from '../../../hooks/useGooglePopupReady';
 import CharacterAvatar, {
   CHARACTERS,
   INTEREST_GROUPS,
@@ -939,6 +940,7 @@ function DeleteAccountPanel({ pushToast }) {
   // Deleting is irreversible, so the server requires a recent re-auth: password
   // accounts confirm with their password, Google accounts via a popup.
   const reauthMethod = pickReauthMethod(currentUser?.providerData);
+  useGooglePopupReady(currentUser, reauthMethod === 'oauth');
   const confirmed = confirmText.trim().toUpperCase() === 'DELETE';
   const canDelete = canSubmitDeletion({ method: reauthMethod, password, confirmed });
 

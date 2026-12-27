@@ -3906,6 +3906,27 @@ every reload signed the user out.
   `preserved` flag and no telemetry. The cost is one JSON parse of a small body,
   on two URLs, during the boot window only.
 
+**A slow connection does not hold the first screen (2026-12-27).** Nothing
+renders for a signed-in person until the boot check ends, and on a phone that was
+up to five downloads in a row (Google's pop-up helper, the attestation token
+twice, the token refresh, the account lookup).
+
+- **The boot limit** (`BOOT_CHECK_LIMIT_MS`, `authSessionGuard.js`): past it the
+  check is rejected as a failed request, so the SDK keeps the stored user as it
+  does offline. A 429, 5xx or attestation 401 inside it is treated the same way,
+  which replaces the rescue reload for those. `limitAttestationWait(auth)` puts
+  the App Check wait under it. Hinted devices only.
+- **`AuthContext` finishes the check** (`confirmSession`: attest, then
+  `user.reload()`, on `SESSION_CONFIRM_DELAYS_MS`). A rejected account is signed
+  out then. Until it is confirmed, a refused profile read keeps the profile on
+  screen and retries (`PROFILE_RETRY_DELAYS_MS`).
+- **The pop-up helper loads where a pop-up can open**, not at start-up
+  (`authPopupHelper.js`). A new screen that calls `signInWithPopup` or
+  `reauthenticateWithPopup` must call `useGooglePopupReady` or
+  `warmAuthAttestation`, or a phone may block its pop-up.
+- `authSlowBoot.spec.js` runs the real SDK both ways, and fails if an SDK upgrade
+  renames what this patches.
+
 ### Passkey (WebAuthn) sign-in — REMOVED 2026-08-17
 
 The passkey feature was removed in full on owner instruction: the login button, the Passkeys section in all three role security panels, the client service (`src/services/passkeyService.js` + `passkeyRegionCore.js`), the eleven callables (seven `us-central1` + four `africa-south1` twins), `functions/passkeys/`, the `@simplewebauthn/*` packages, the admin feature-flag toggle, and `docs/PASSKEYS.md`. Google + email/password sign-in are untouched. Three deliberate leftovers: (1) the four Firestore collections (`passkeyCredentials`, `webauthnChallenges`, `passkeyUserHandles`, `passkeyAuditLog`) keep their **deny-all match blocks** in `firestore.rules` so legacy data written while the feature was live stays server-only — do not open or delete those blocks while data remains; (2) `accountDeletion.js` still purges those collections so legacy credentials leave with their account; (3) the out-of-band GCP TTL policy on `webauthnChallenges.expiresAt` can be deleted at any time (challenges lived 5 minutes). Re-adding passkeys is a new design decision, not a revert.

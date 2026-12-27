@@ -351,4 +351,86 @@ function makeFakePersistenceClass() {
   disarmAuthSessionGuard()
 }
 
+/* ── The boot limit ───────────────────────────────────────────────────────── */
+{
+  const { installAuthSessionGuard, limitAttestationWait, withinBootLimit } = await import('./authSessionGuard.js')
+  const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms) })
+  const reply = (status, body) => ({ status, clone: () => ({ json: async () => body }) })
+  const start = (fetch, limitMs = 40) => {
+    __resetAuthSessionGuardForTests()
+    store.set(AUTH_HINT_KEY, '1')
+    const target = { fetch }
+    installAuthSessionGuard({ fetchTarget: target, limitMs })
+    return target
+  }
+  const failure = (promise) => promise.then(() => null, (e) => e)
+
+  let slow = start(async () => { await wait(120); return reply(200, { users: [{ localId: 'u1' }] }) })
+  const began = Date.now()
+  let err = await failure(slow.fetch(LOOKUP))
+  ok('a slow check is given up on at the limit', err instanceof Error && Date.now() - began < 110)
+  ok('as a plain error, which the SDK reads as no network', err.code === undefined)
+  await wait(110)
+  ok('an answer that arrives after the limit is not a verdict', getBootVerdict() === null)
+  ok('and the user is handed over as unverified', disarmAuthSessionGuard().unverified === true)
+
+  slow = start(async () => reply(200, { users: [{ localId: 'u1' }] }))
+  ok('a quick check gets its answer', (await slow.fetch(LOOKUP)).status === 200)
+  ok('and nothing is left to confirm', disarmAuthSessionGuard().unverified === false)
+
+  slow = start(async () => reply(400, { error: { message: 'USER_DISABLED' } }))
+  ok('a rejected credential still reaches the SDK', (await slow.fetch(LOOKUP)).status === 400)
+  ok('and is a terminal verdict', disarmAuthSessionGuard().verdict === TERMINAL)
+
+  slow = start(async () => reply(401, { error: { message: 'Firebase App Check token is invalid.' } }))
+  ok('an attestation refusal is treated as no answer', (await failure(slow.fetch(LOOKUP))) instanceof Error)
+  ok('so there is a user to confirm later', disarmAuthSessionGuard().unverified === true)
+
+  slow = start(async () => reply(401, {}), 0)
+  ok('with no limit set, that refusal is passed on as before', (await slow.fetch(LOOKUP)).status === 401)
+
+  let asked = 0
+  slow = start(async () => { asked += 1; return reply(200, {}) }, 10)
+  await wait(30)
+  await failure(slow.fetch(LOOKUP))
+  ok('a check that starts after the limit is not sent', asked === 0)
+  await slow.fetch('https://example.com/other')
+  ok('any other request is untouched', asked === 1)
+
+  start(async () => reply(200, {}))
+  const auth = { async _getAppCheckToken() { await wait(120); return 'token' } }
+  ok('the attestation wait can be limited', limitAttestationWait(auth) === true)
+  ok('it is given up on at the same limit', (await failure(auth._getAppCheckToken())) instanceof Error)
+  disarmAuthSessionGuard()
+  ok('after boot it waits for the real token', (await auth._getAppCheckToken()) === 'token')
+  ok('an SDK without that method is left alone', limitAttestationWait({}) === false)
+
+  __resetAuthSessionGuardForTests()
+  store.delete(AUTH_HINT_KEY)
+  installAuthSessionGuard({ fetchTarget: null, limitMs: 10 })
+  await wait(20)
+  ok('a device with no session has no limit', (await withinBootLimit(async () => 'done')) === 'done')
+  disarmAuthSessionGuard()
+}
+
+/* ── The Google pop-up helper ─────────────────────────────────────────────── */
+{
+  const { deferPopupHelper, warmPopupHelper } = await import('./authPopupHelper.js')
+  class Resolver {
+    loads = 0
+    get _shouldInitProactively() { return true }
+    async _initialize() { this.loads += 1; throw new Error('offline') }
+  }
+  const auth = { _popupRedirectResolver: new Resolver() }
+  ok('the start-up load can be switched off', deferPopupHelper(auth) === true
+    && auth._popupRedirectResolver._shouldInitProactively === false)
+  ok('for that device only', new Resolver()._shouldInitProactively === true)
+  warmPopupHelper(auth)
+  await null
+  ok('a screen that needs it loads it, and a failed load is quiet', auth._popupRedirectResolver.loads === 1)
+  ok('an SDK without the resolver is left alone', deferPopupHelper({}) === false)
+  warmPopupHelper({})
+  warmPopupHelper(undefined)
+}
+
 console.log(`\n  ${passed} assertions passed`)

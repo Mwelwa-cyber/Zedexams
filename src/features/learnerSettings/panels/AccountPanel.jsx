@@ -10,6 +10,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useSubscription } from '../../../hooks/useSubscription'
 import { deleteMyAccount, pickReauthMethod } from '../../../utils/accountService'
 import { canSubmitDeletion, deletionErrorMessage } from '../../../utils/accountReauth'
+import { useGooglePopupReady } from '../../../hooks/useGooglePopupReady'
 import { InvoicesCard, PaymentHistoryCard } from '../../learnerDashboard'
 import { platformMayShowPrice } from '../../../services/entitlements/platformPrice'
 import PlayPlanNotice from '../../../shared/components/PlayPlanNotice'
@@ -78,6 +79,7 @@ export function AccountBody({ pushToast }) {
   // Deleting is irreversible, so the server requires a recent re-auth: password
   // accounts confirm with their password, Google accounts via a popup.
   const reauthMethod = pickReauthMethod(currentUser?.providerData)
+  useGooglePopupReady(currentUser, reauthMethod === 'oauth')
   const confirmed = confirmText.trim().toUpperCase() === 'DELETE'
   const canDelete = canSubmitDeletion({ method: reauthMethod, password, confirmed })
   const handleDelete = async () => {

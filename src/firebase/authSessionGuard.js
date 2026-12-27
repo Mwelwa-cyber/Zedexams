@@ -36,6 +36,25 @@
  * condition has passed, the user lands back where they were and never sees
  * /login. If it has not, they sign in — which is exactly today's behaviour. The
  * worst case is the status quo; that property is deliberate.
+ *
+ * ## The boot limit: a slow answer is treated like no answer
+ *
+ * Nothing in the app renders for a signed-in person until this check is over,
+ * and on a weak phone connection it can hold the first screen for many seconds
+ * while everything they need is already saved on the device. Firebase itself
+ * has a rule for "the network could not answer": it keeps the stored user and
+ * carries on, which is how the app opens offline. `limitMs` applies that same
+ * rule to a network that is only slow. When the limit passes, whatever the
+ * check is waiting for is rejected as a failed request, Firebase keeps the
+ * stored user, and the outcome says `unverified` so AuthContext can finish the
+ * check in the background.
+ *
+ * With a limit set, an INFRASTRUCTURAL answer (429, 5xx, an attestation 401) is
+ * turned into a failed request too. It says as little about the credential as
+ * no answer does, and handing it to the SDK costs a page reload to undo.
+ *
+ * A server that rejects the credential inside the limit still ends the session
+ * exactly as before, and nothing here applies to a device with no session.
  */
 
 import {
@@ -71,6 +90,87 @@ let verdict = null
 let preserved = false
 let preservedKey = null
 let restoreFetch = null
+
+/** How long the check may hold the first screen on a device with a session. */
+export const BOOT_CHECK_LIMIT_MS = 1500
+
+/**
+ * After this long the limit stops answering for requests that START late. If
+ * Firebase never finishes initialising, the window never closes, and a later
+ * unrelated request (a password reset, say) must reach the network.
+ */
+const LIMIT_EXPIRES_AFTER_MS = 10_000
+
+/** @type {{passed: boolean, startedAt: number, promise: Promise<never>, timer: any}|null} */
+let limit = null
+let unverified = false
+
+/** The plain Error the SDK maps to `auth/network-request-failed`. */
+function noAnswer(why) {
+  return new Error(`[auth] boot check: ${why}`)
+}
+
+function startLimit(limitMs) {
+  clearLimit()
+  if (!(limitMs > 0)) return
+  const state = { passed: false, startedAt: Date.now(), promise: null, timer: null }
+  state.promise = new Promise((_, reject) => {
+    state.timer = setTimeout(() => {
+      state.passed = true
+      reject(noAnswer('no answer within the limit'))
+    }, limitMs)
+  })
+  // Nobody may be listening when it fires, and AuthContext reads an unhandled
+  // rejection during boot as evidence that initialisation failed.
+  state.promise.catch(() => {})
+  limit = state
+}
+
+function clearLimit() {
+  if (limit) clearTimeout(limit.timer)
+  limit = null
+}
+
+/**
+ * Run one step of the boot check, giving up on it when the limit passes.
+ *
+ * Outside the boot window, or with no limit set, this is just `run()`.
+ *
+ * @template T
+ * @param {() => T | Promise<T>} run
+ * @returns {T | Promise<T>}
+ */
+export function withinBootLimit(run) {
+  const state = limit
+  if (!armed || !state) return run()
+  if (Date.now() - state.startedAt > LIMIT_EXPIRES_AFTER_MS) return run()
+  return Promise.race([
+    // Already passed: do not start a request nobody will wait for.
+    state.passed ? state.promise : Promise.resolve().then(run),
+    state.promise,
+  ]).catch((err) => {
+    if (state.passed && armed) unverified = true
+    throw err
+  })
+}
+
+/**
+ * Put the App Check wait under the boot limit as well. The SDK asks for that
+ * token before it builds the verification request, so a limit on the request
+ * alone would start only after the reCAPTCHA download had been waited out.
+ *
+ * @param {object} auth The Auth instance, straight after `getAuth()`.
+ * @returns {boolean} whether the patch was applied.
+ */
+export function limitAttestationWait(auth) {
+  const original = auth?._getAppCheckToken
+  // Same rule as guardPersistenceRemoval: a renamed method is left alone.
+  if (typeof original !== 'function') return false
+  auth._getAppCheckToken = function _getAppCheckToken() {
+    return withinBootLimit(() => original.apply(auth, arguments))
+  }
+  return true
+}
 
 /**
  * The classification of the last session-verification exchange, or null when
@@ -113,15 +213,20 @@ export function wasSessionPreserved() {
  * Idempotent: a second call reports no rescue, because there was not a second
  * one.
  *
- * @returns {{preserved: boolean, verdict: string|null}}
+ * `unverified` is true when the check was given up on, or could not complete:
+ * a user reported alongside it is the stored one, not yet confirmed.
+ *
+ * @returns {{preserved: boolean, verdict: string|null, unverified: boolean}}
  */
 export function disarmAuthSessionGuard() {
   armed = false
+  clearLimit()
   if (restoreFetch) {
     try { restoreFetch() } catch { /* teardown is best-effort */ }
     restoreFetch = null
   }
-  const outcome = { preserved, verdict }
+  const outcome = { preserved, verdict, unverified }
+  unverified = false
   preserved = false
   preservedKey = null
   verdict = null
@@ -138,6 +243,8 @@ export function __resetAuthSessionGuardForTests() {
   preserved = false
   preservedKey = null
   restoreFetch = null
+  unverified = false
+  clearLimit()
 }
 
 /**
@@ -228,10 +335,11 @@ export function installVerificationObserver(fetchTarget) {
       url = typeof input === 'string' ? input : (input?.url ?? String(input ?? ''))
     } catch { url = '' }
 
-    const result = original.apply(this, arguments)
-    if (!armed || !isSessionVerificationUrl(url)) return result
+    if (!armed || !isSessionVerificationUrl(url)) return original.apply(this, arguments)
 
-    return Promise.resolve(result).then(
+    const state = limit
+    const send = () => original.apply(this, arguments)
+    const checked = async () => Promise.resolve(send()).then(
       async (response) => {
         // AWAITED, not fire-and-forget, and that is the whole correctness of
         // this guard. `observeResponse` reads a CLONE of the body, which is
@@ -246,17 +354,27 @@ export function installVerificationObserver(fetchTarget) {
         // The cost is one JSON parse of a small body, on two URLs, during the
         // boot window only. `observeResponse` catches its own errors, so this
         // can neither reject nor delay the response by more than that parse.
+        // An answer that lost the race to the limit is not part of this boot
+        // any more: the background check asks again and judges that answer.
+        if (state?.passed) return response
         await observeResponse(url, response)
+        if (state && verdict === INFRASTRUCTURAL) {
+          unverified = true
+          throw noAnswer(`the server could not check the session (${response?.status})`)
+        }
         return response
       },
       (err) => {
+        if (state?.passed) throw err
         // The fetch itself rejected. The SDK maps this to
         // `auth/network-request-failed` and already keeps the session, so this
         // records the fact without changing anything.
         recordVerificationExchange(url, null)
+        if (state) unverified = true
         throw err
       },
     )
+    return withinBootLimit(checked)
   }
 
   fetchTarget.fetch = observed
@@ -297,13 +415,17 @@ export function guardPersistenceRemoval(persistenceClass) {
  * @param {object} opts
  * @param {Function[]} opts.persistences Persistence classes to guard.
  * @param {{fetch: Function}} [opts.fetchTarget] Defaults to `window`.
+ * @param {number} [opts.limitMs] The boot limit. 0 (the default) waits for the
+ *   check however long it takes; ignored on a device with no session hint.
  * @returns {{armed: boolean, patched: number, observing: boolean}}
  */
-export function installAuthSessionGuard({ persistences = [], fetchTarget } = {}) {
+export function installAuthSessionGuard({ persistences = [], fetchTarget, limitMs = 0 } = {}) {
   armed = true
   verdict = null
   preserved = false
   preservedKey = null
+  unverified = false
+  startLimit(hasAuthSessionHint() ? limitMs : 0)
 
   let patched = 0
   for (const persistence of persistences) {
