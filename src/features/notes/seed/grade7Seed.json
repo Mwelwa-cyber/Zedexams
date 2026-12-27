@@ -92723,6 +92723,11 @@
           ]
         },
         {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "**Why do we stretch and balance before gymnastics?** Warm muscles stretch better and do not tear so easily. Moving stretches, such as leg swings, get your body ready to bend. Easy balances, such as standing on one leg, help you to control your body, so that you do not fall. All this helps to prevent injuries."
+        },
+        {
           "id": "n1",
           "type": "note",
           "lines": [
@@ -92829,7 +92834,7 @@
           "text": "Land like a cat 🐾"
         },
         {
-          "id": "p5",
+          "id": "p6",
           "type": "paragraph",
           "text": "Learn to **land** before you learn to fly. A good landing uses the legs as springs. Land on **two feet**, first on the balls of the feet, then the heels. **Bend** the hips and knees. Stretch the **arms forward** for balance. Look ahead. Stand still, then stand up tall."
         },
@@ -92847,7 +92852,7 @@
           "text": "The log roll 🪵"
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "This is the easiest roll. It is also called the **side roll**. You roll sideways like a log going down a hill."
         },
@@ -92881,7 +92886,7 @@
           "text": "The forward roll 🔄"
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "Now you become a ball. The most important rule is about the head. You [[tuck]] your **chin to your chest**. Your weight goes from your **hands** to your **upper back**. The **top of the head never carries your weight**, because the neck is easy to hurt."
         },
@@ -93042,9 +93047,9 @@
           "text": "The backward roll 🔙"
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
-          "text": "In a backward roll you start with your back to the mat. It is harder than the forward roll, because you must push your whole body over with your hands. Learn it **after** the forward roll, and only with a teacher beside you."
+          "text": "In a backward roll you start with your back to the mat. It is harder than the forward roll, because you must push your whole body over with your hands. Learn it **after** the forward roll, and only with a teacher beside you. Books also call these two rolls a **forward tumble** and a **backward tumble**. In a tumble you roll your body forwards or backwards."
         },
         {
           "id": "img6",
@@ -93101,7 +93106,7 @@
           "text": "The cartwheel 🎡"
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "In a cartwheel you go sideways like a wheel. The arms and legs are the spokes. Say these words as you move: **hand, hand, foot, foot**."
         },
@@ -93156,7 +93161,7 @@
           "text": "The crouch balance 🐸"
         },
         {
-          "id": "p10",
+          "id": "p11",
           "type": "paragraph",
           "text": "In a **crouch balance** you balance on your **hands** with your knees bent. You begin from a [[squat]]."
         },
@@ -93206,7 +93211,7 @@
           ]
         },
         {
-          "id": "p11",
+          "id": "p12",
           "type": "paragraph",
           "text": "Hold it for 3 seconds. Then put your feet down softly. Put a folded blanket in front of you when you learn. If you tip over, tuck your chin and roll."
         },
@@ -93241,7 +93246,7 @@
           "text": "Balances on a bench 🪑"
         },
         {
-          "id": "p12",
+          "id": "p13",
           "type": "paragraph",
           "text": "A bench gives you a narrow place to balance. Use a low, strong bench on flat ground. A teacher checks that it cannot tip or slide."
         },
@@ -93269,7 +93274,7 @@
           "text": "Join the moves: your own sequence 🔗"
         },
         {
-          "id": "p13",
+          "id": "p14",
           "type": "paragraph",
           "text": "A [[sequence]] is a series of movements with no stops between them. The end of one movement is the start of the next. For example, you finish a forward roll in a squat, and a squat is the start of a crouch balance."
         },
@@ -93318,7 +93323,7 @@
           "id": "t2",
           "type": "tip",
           "lines": [
-            "Leave **dive rolls** out of your sequence. In a dive roll you jump into the roll with your feet in the air. Do it only if your teacher teaches it, on a thick mat. **Flick flacks** and **walkovers** are turns over the hands. They are for trained gymnasts with a coach."
+            "Leave **dive rolls** out of your sequence. A dive roll starts from standing. The gymnast dives forward so that the **hands touch the ground first**, while the feet are already in the air. Then the gymnast tucks the chin and rolls over. Know this for a test, but do not try it by yourself. Only a trained teacher may teach it, on a thick mat. **Flick flacks** and **walkovers** are turns over the hands. They are for trained gymnasts with a coach."
           ]
         },
         {
@@ -95588,6 +95593,56 @@
           "id": "h7",
           "type": "heading",
           "level": 2,
+          "text": "Obstacles in your life 🌱"
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "Life has obstacles too: a hard test, a quarrel with a friend, a sad day. They touch your feelings, so we call them **emotional obstacles**. The things you learn on the course also help you here."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "On the course",
+            "With a problem in your life"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "You **look** at the obstacle first.",
+                "Stop and think. What is the problem?"
+              ]
+            },
+            {
+              "cells": [
+                "You **choose a way**: over, under or round.",
+                "Think of two or three ways. Choose the best one."
+              ]
+            },
+            {
+              "cells": [
+                "You fall, get up and **try again**.",
+                "Do not give up. Try again, or try another way."
+              ]
+            },
+            {
+              "cells": [
+                "A friend holds the tyre for you.",
+                "**Accept help.** Talk to a friend or to an adult you trust."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p10",
+          "type": "paragraph",
+          "text": "Each obstacle that you beat gives you courage for the next one. If a problem is very big, or if somebody hurts you, tell an adult you trust at once."
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
           "text": "Try it yourself: your own course 🎽"
         },
         {
@@ -95604,7 +95659,7 @@
           ]
         },
         {
-          "id": "h8",
+          "id": "h9",
           "type": "heading",
           "level": 2,
           "text": "Words to know 📖"
@@ -95671,7 +95726,7 @@
           ]
         },
         {
-          "id": "h9",
+          "id": "h10",
           "type": "heading",
           "level": 2,
           "text": "Check yourself ✅"
@@ -95801,6 +95856,13 @@
           "level": "Hard",
           "q": "Explain how to go over a hurdle.",
           "a": "Run towards it without slowing down. Lift the knee of the lead leg and stretch the opposite arm forward. Push the lead leg over the bar. Bend the trail leg and lift its knee out to the side. Land on the lead foot and run on."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Write a short essay: how does beating obstacles on a course help you to beat emotional obstacles in your life?",
+          "a": "Model answer: An emotional obstacle is a problem that touches my feelings, such as a hard test or a quarrel. On an obstacle course I first look at the obstacle and stay calm. In life I also stop and think about the problem. On the course I choose a way: over, under or round. In life I think of different ways and choose the best one. Sometimes I fall on the course, but I get up and try again. So I learn not to give up when I fail a test. On the course my friends help me. In life I can also ask a friend, a parent or a teacher for help. Each obstacle that I beat makes me stronger and braver. Then I believe that I can beat the next problem too."
         },
         {
           "id": "qz1",
@@ -96121,6 +96183,21 @@
           ]
         },
         {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "These four words can come up in a test. Learn which exercise gives what."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "Star jumps, skipping and long runs make you **fit**. You breathe harder and your heart beats faster.",
+            "Push-ups and squats make you **strong**.",
+            "Stretching makes you **flexible**.",
+            "Running round buckets makes you **agile**, because you change direction quickly."
+          ]
+        },
+        {
           "id": "t1",
           "type": "tip",
           "lines": [
@@ -96149,7 +96226,7 @@
               "correct": false
             }
           ],
-          "correctNote": "✓ Correct! Cardio means heart. When the heart and lungs work harder, they become stronger."
+          "correctNote": "✓ Correct! Cardio means heart. When the heart and lungs work harder, you become fit."
         },
         {
           "id": "h3",
@@ -96158,7 +96235,7 @@
           "text": "Which sport needs which muscles? 💪🏾"
         },
         {
-          "id": "p4",
+          "id": "p5",
           "type": "paragraph",
           "text": "Every [[muscle]] has a job. Drag the easy names to the right places."
         },
@@ -96298,7 +96375,7 @@
           "size": "small"
         },
         {
-          "id": "p5",
+          "id": "p6",
           "type": "paragraph",
           "text": "In [[aerobic]] work you breathe faster, but you get enough oxygen. So you can go on for many minutes. In [[anaerobic]] work you go as hard as you can. After some seconds you must slow down."
         },
@@ -96426,7 +96503,7 @@
           "text": "Isometric or isotonic? 🧱"
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "Push hard against a strong wall. The wall does not move, and you do not move. But your arms get tired! This is [[isometric]] work. Now do a push-up. Your elbows bend and stretch. This is [[isotonic]] work."
         },
@@ -96576,7 +96653,7 @@
           "text": "Push-ups, the right way ⬇️⬆️"
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "Push-ups are also called **press-ups**. They make the chest, the shoulders and the arms strong."
         },
@@ -96739,7 +96816,7 @@
           "text": "Parallel bars 🤸🏾"
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "**Parallel bars** are two long bars, side by side, with the same height. Parallel means that they never meet. They train the arms, the shoulders and the stomach."
         },
@@ -96751,7 +96828,7 @@
           "size": "small"
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "In a **support** you hold yourself up on straight arms. Press your shoulders down, away from your ears. Hold still for 5 seconds. Then step down. In a **hang** your body is below your hands."
         },
@@ -96763,7 +96840,7 @@
           ]
         },
         {
-          "id": "b1",
+          "id": "b2",
           "type": "bullets",
           "items": [
             "Use only real, strong bars, with a teacher beside you and a mat or soft sand below.",
@@ -97409,7 +97486,45 @@
           ]
         },
         {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Books do not always use the same names. Learn both names for these exercises."
+        },
+        {
           "id": "tb1",
+          "type": "table",
+          "headers": [
+            "In this note",
+            "Another name"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Bottle lifts",
+                "**bicep curls**. The biceps is the muscle at the front of your upper arm."
+              ]
+            },
+            {
+              "cells": [
+                "Star jumps",
+                "**jumping jacks**"
+              ]
+            },
+            {
+              "cells": [
+                "Curl-ups",
+                "**ab curls**. Ab is short for abdominal, which means of the stomach."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "In a **pull-up** you hang from a strong, high bar and pull yourself up until your chin is above the bar. It makes the arms and the back strong. Use only a bar that your teacher has checked."
+        },
+        {
+          "id": "tb2",
           "type": "table",
           "headers": [
             "",
@@ -97499,7 +97614,7 @@
           ],
           "correctNote": "✓ Correct! Now you can plan a good circuit.",
           "replaces": [
-            "tb1"
+            "tb2"
           ]
         },
         {
@@ -97509,12 +97624,12 @@
           "text": "Plan a good circuit 🧠"
         },
         {
-          "id": "p5",
+          "id": "p7",
           "type": "paragraph",
           "text": "The most important rule: **two stations next to each other must not train the same muscles.** While your legs work, your arms rest. So you can train longer."
         },
         {
-          "id": "tb2",
+          "id": "tb3",
           "type": "table",
           "headers": [
             "Station",
@@ -97713,7 +97828,7 @@
           "text": "Work to a steady beat 🥁"
         },
         {
-          "id": "p6",
+          "id": "p8",
           "type": "paragraph",
           "text": "A drum or a clap helps everybody to move at a good speed. Too fast, and the movements become careless. Play each beat. Then stand up and move with it."
         },
@@ -97865,12 +97980,12 @@
           "text": "Write down your score 📈"
         },
         {
-          "id": "p7",
+          "id": "p9",
           "type": "paragraph",
           "text": "One full movement is one [[repetition]]. Count your repetitions at each station and write them down. Next week, do the same circuit again. A partner counts and watches that each movement is correct. Here is Mutale's card."
         },
         {
-          "id": "tb3",
+          "id": "tb4",
           "type": "table",
           "headers": [
             "Station",
@@ -97906,7 +98021,7 @@
           ]
         },
         {
-          "id": "p8",
+          "id": "p10",
           "type": "paragraph",
           "text": "How to get better: do one or two more repetitions, or work a little longer, or add one more round. Change only **one** thing at a time."
         },
@@ -97933,6 +98048,14 @@
             }
           ],
           "correctNote": "✓ Correct! 11 − 8 = 3. A small step each week is good training."
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "**The one-minute test.** In the school fitness test you do as many correct sit-ups as you can in one minute. Later you do the same with push-ups. Your partner counts, and you write the numbers on your score card. Practise for 30 seconds first. If full push-ups are too hard, do them on your knees with a straight back.",
+            "In a push-up, go down until your chest is close to the ground. Your partner only watches and counts. Nobody puts a hand or a fist under your chest, because it could be hurt."
+          ]
         },
         {
           "id": "ki2",
@@ -97963,7 +98086,7 @@
           "size": "small"
         },
         {
-          "id": "p9",
+          "id": "p11",
           "type": "paragraph",
           "text": "**Stop at once** if you feel dizzy or sick, if your chest hurts, if you cannot catch your breath, or if you feel a sharp pain. Stopping is not weak. It is wise."
         },
@@ -98725,6 +98848,11 @@
           ]
         },
         {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "You pivot in **netball** too. Catch the ball, keep one foot on its spot and turn until you see a free team mate. In both games you pivot to change direction."
+        },
+        {
           "id": "pr3",
           "type": "practice",
           "q": "When you pivot, you ...",
@@ -98839,7 +98967,7 @@
           "text": "Defending 🛡️"
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "A [[defender]] tries to stop a pass or a shot. Stay between the player and the ring. Use your feet to follow and your hands to block the way of the ball."
         },
@@ -98903,7 +99031,7 @@
           ]
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "After a [[violation]], the other team throws the ball in from the side. After a [[foul]], the other team gets the ball or free throws. A player with **five fouls** must leave the game."
         },
@@ -98996,7 +99124,7 @@
           "text": "Netball and volleyball 🏐"
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "**Netball** looks like basketball, but the rules are different. Seven players play in one team. Each player wears letters that show the position, such as **GA** for goal attack and **C** for centre."
         },
@@ -99118,7 +99246,8 @@
           "id": "n2",
           "type": "note",
           "lines": [
-            "**Volleyball** has six players in a team. They hit the ball over a net. You **serve** to start. You use a **forearm pass** for a low ball and an **overhead pass** for a high ball. You **spike** to hit the ball down hard. In an overhead pass you push the ball quickly with your fingers. You may not catch it and throw it."
+            "**Volleyball** has six players in a team. They hit the ball over a net. You **serve** to start. You use a **forearm pass** for a low ball and an **overhead pass** for a high ball. You **spike** to hit the ball down hard. In an overhead pass you push the ball quickly with your fingers. You may not catch it and throw it.",
+            "You can play volleyball **standing up or sitting down**. In **sitting volleyball** the players sit on the floor and the net is low. It is a sport at the Paralympic Games, the world games for athletes with a disability."
           ]
         },
         {
@@ -100800,13 +100929,18 @@
           ]
         },
         {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Then run! In a sprint, stay in **your own lane** from the start to the finish. Run at full speed until you are **past** the finish line. Do not slow down before it."
+        },
+        {
           "id": "h4",
           "type": "heading",
           "level": 2,
           "text": "Three relays 🔢"
         },
         {
-          "id": "p5",
+          "id": "p6",
           "type": "paragraph",
           "text": "In every relay **four runners** carry **one baton** from the start to the finish. The number after the × tells you how far each runner goes."
         },
@@ -100879,9 +101013,14 @@
           "correctNote": "✓ Correct! 4 × 400 m = 1,600 m."
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "In the 4 × 100 m, every runner stays in the team's own lane all the time. In the 4 × 400 m, the first runner stays in the lane. The second runner stays in the lane for the first bend and may then move to the inside. The fastest runner often runs last."
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "**Where does the baton change hands?** In the 4 × 100 m it changes at three different places round the track. In the 4 × 400 m and the 4 × 800 m every change is **at the start and finish line**, because each runner runs one or two full rounds."
         },
         {
           "id": "mk1",
@@ -100920,7 +101059,7 @@
           "text": "Passing the baton 🤲"
         },
         {
-          "id": "p7",
+          "id": "p9",
           "type": "paragraph",
           "text": "The baton change is the most important moment. The runner who brings the baton is the **incoming** runner. The runner who takes it is the **outgoing** runner."
         },
@@ -100932,7 +101071,7 @@
           "size": "small"
         },
         {
-          "id": "p8",
+          "id": "p10",
           "type": "paragraph",
           "text": "This is how to do it in the 4 × 100 m relay."
         },
@@ -100962,7 +101101,7 @@
           "text": "The take-over zone 🟨"
         },
         {
-          "id": "p9",
+          "id": "p11",
           "type": "paragraph",
           "text": "The baton must change hands inside the [[take-over zone]]. What counts is the place of the **baton**, not the feet of the runners."
         },
@@ -101393,6 +101532,14 @@
               ]
             },
             {
+              "word": "visualisation",
+              "meaning": "Seeing the whole movement in your mind before you do it",
+              "how": "You make a film of it in your head.",
+              "examples": [
+                "**Visualisation** helped her before the big throw."
+              ]
+            },
+            {
               "word": "foul",
               "meaning": "A throw or jump that breaks a rule and does not count",
               "how": "In ball games a foul is unfair play against a player.",
@@ -101716,10 +101863,36 @@
           "id": "h4",
           "type": "heading",
           "level": 2,
-          "text": "The circle, the rules and safety ⚠️"
+          "text": "Sport needs your mind too 🧠"
         },
         {
           "id": "p6",
+          "type": "paragraph",
+          "text": "[[Visualisation]] means that you see the whole movement in your mind before you do it. See your feet, your hips, your arm and the flying discus. Your brain then works almost as it does in a real throw. So you concentrate better and remember the steps. You must still practise with your body as well."
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "It is important to **think** in every sport, not only to be strong and fast."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "You choose better and faster: when to pass, when to run, when to throw.",
+            "You make fewer mistakes and remember the rules.",
+            "You see danger early, so everybody is safer.",
+            "You stay calm when things go wrong, and you try again."
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "The circle, the rules and safety ⚠️"
+        },
+        {
+          "id": "p8",
           "type": "paragraph",
           "text": "You throw from a circle that is 2.5 metres wide. The discus must land inside the [[sector]], between the two lines."
         },
@@ -101852,13 +102025,13 @@
           "correctNote": "✓ Correct! Another thrower may be ready. A flying discus can hurt a person badly."
         },
         {
-          "id": "h5",
+          "id": "h6",
           "type": "heading",
           "level": 2,
           "text": "Make a safe practice discus 🧵"
         },
         {
-          "id": "p7",
+          "id": "p9",
           "type": "paragraph",
           "text": "Do **not** practise with a flat stone. A stone can hurt people badly, and it can break. Make a soft bag of sand."
         },
@@ -101914,13 +102087,13 @@
           ]
         },
         {
-          "id": "h6",
+          "id": "h7",
           "type": "heading",
           "level": 2,
           "text": "Long jump and the hitch kick 🏃‍♀️"
         },
         {
-          "id": "p8",
+          "id": "p10",
           "type": "paragraph",
           "text": "In **long jump** you run fast, take off from **one foot** on the board, fly and land on two feet in the sand. If your foot goes over the end of the board, it is a foul. The **hitch kick** helps you to jump farther. You pedal your legs in the air, as if you ride a bicycle. It is also called “running in the air”."
         },
@@ -101932,23 +102105,32 @@
           "size": "small"
         },
         {
-          "id": "p9",
+          "id": "nm5",
+          "type": "numbers",
+          "items": [
+            "**Take off.** Run fast. Push off from a **flat foot** on the board.",
+            "**In the air.** Stretch one leg forward. Then pedal. **Raise your arms** to help you.",
+            "**Land.** Come down on **two feet** with your **knees bent**."
+          ]
+        },
+        {
+          "id": "p11",
           "type": "paragraph",
           "text": "The judge measures from the board to the **nearest** mark that you made in the sand. So do not fall back or put your hand behind you. Dig the sand soft before you jump, and take out stones and sticks."
         },
         {
-          "id": "h7",
+          "id": "h8",
           "type": "heading",
           "level": 2,
           "text": "High jump and javelin 📐"
         },
         {
-          "id": "p10",
+          "id": "p12",
           "type": "paragraph",
           "text": "In **high jump** you jump over a bar. You must take off from **one foot**. If you knock the bar down, that jump fails. After three failed jumps in a row, you are out. Without thick mats, use only the **scissors** jump: swing one leg over, then the other, and land on your feet in soft sand. Never land on your back or neck without proper mats."
         },
         {
-          "id": "p11",
+          "id": "p13",
           "type": "paragraph",
           "text": "The **javelin** is a long spear for sport. You run up and throw it over your shoulder. You may not touch or step over the **foul line** at the end of the run up. Use a real javelin only with a teacher."
         },
@@ -101984,7 +102166,7 @@
           "correctNote": "✓ Correct! The throw does not count if you step over the foul line."
         },
         {
-          "id": "h8",
+          "id": "h9",
           "type": "heading",
           "level": 2,
           "text": "Sports day: everybody has a job 🎽"
@@ -102036,18 +102218,18 @@
           ]
         },
         {
-          "id": "p12",
+          "id": "p14",
           "type": "paragraph",
           "text": "Choose teams, and let each learner take part in at least one event. Cheer for your team, and also for the learner who comes last."
         },
         {
-          "id": "h9",
+          "id": "h10",
           "type": "heading",
           "level": 2,
           "text": "Try it yourself 💪"
         },
         {
-          "id": "nm5",
+          "id": "nm6",
           "type": "numbers",
           "items": [
             "Warm up your whole body. Swing your arms in big circles and turn your hips.",
@@ -102059,7 +102241,7 @@
           ]
         },
         {
-          "id": "h10",
+          "id": "h11",
           "type": "heading",
           "level": 2,
           "text": "Words to know 📖"
@@ -102097,8 +102279,8 @@
               "def": "pedalling the legs in the air in long jump"
             },
             {
-              "term": "Visualise",
-              "def": "to see the movement in your mind before you do it"
+              "term": "Visualisation",
+              "def": "seeing the whole movement in your mind before you do it"
             }
           ]
         },
@@ -102127,7 +102309,7 @@
           ]
         },
         {
-          "id": "h11",
+          "id": "h12",
           "type": "heading",
           "level": 2,
           "text": "Check yourself ✅"
@@ -102257,6 +102439,20 @@
           "level": "Hard",
           "q": "Describe the steps of a standing discus throw.",
           "a": "Hold the discus on spread fingers. Stand side on with feet apart. Swing the arm back and bend the knees. Turn the foot, knee and hips to the front. Release the discus off the first finger at shoulder height. Follow through and stay in the circle until it lands."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Explain what visualisation means.",
+          "a": "Model answer: Visualisation means that you see the whole movement in your mind before you do it. For example, before I throw the discus, I close my eyes. I see my feet, my swing, my turn and the discus as it leaves my hand. My brain practises the steps, so I remember them better. I also concentrate better and feel more sure of myself."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Why is it important to think while you play sport?",
+          "a": "Model answer: Sport needs the mind and the body together. When I think and concentrate, I see what the other players do and I choose the best move. I make fewer mistakes and remember the rules. I see danger early, so I am safer. I stay calm when my team is losing. A player who concentrates often does better than a player who does not."
         },
         {
           "id": "qz1",
@@ -102793,7 +102989,15 @@
         {
           "id": "p9",
           "type": "paragraph",
-          "text": "Do not move a badly hurt person unless there is danger, such as fire. Is the person breathing, but not awake? Then roll the person gently onto the side, so that the mouth stays clear."
+          "text": "Do not move a badly hurt person unless there is danger, such as fire. Is the person breathing, but not awake? Then roll the person gently onto the side, so that the mouth stays clear. Keep the head, neck and back in one line."
+        },
+        {
+          "id": "n3",
+          "type": "note",
+          "lines": [
+            "In real life, do not carry or pull a badly hurt person about. But a person who breathes and is not awake must lie on the side. Roll the person gently.",
+            "**If a test asks what the book says:** “Never move an unconscious or badly injured person.” Unconscious means not awake and not able to answer. The reason is that you could make the injury worse."
+          ]
         },
         {
           "id": "h7",
@@ -103002,10 +103206,11 @@
           ]
         },
         {
-          "id": "n3",
+          "id": "n4",
           "type": "note",
           "lines": [
-            "One textbook says you must wrap a firm bandage over the whole leg. This helps for only a few kinds of snakes. In Africa many bites come from snakes, such as the puff adder, that harm the flesh. A firm bandage can then make the harm worse. The World Health Organization does not advise it for every bite. So the safe rule is: **keep the limb still with a splint, do not tie tightly, and go to a health centre fast.**"
+            "One textbook says you must wrap a firm bandage over the whole leg. This helps for only a few kinds of snakes. In Africa many bites come from snakes, such as the puff adder, that harm the flesh. A firm bandage can then make the harm worse. The World Health Organization does not advise it for every bite. So the safe rule is: **keep the limb still with a splint, do not tie tightly, and go to a health centre fast.**",
+            "**If a test asks what the book says about a bandage:** wrap it firmly round the bite, but not too tight. Leave it on until the doctor takes it off. This is only the book's answer for a test. In real life, follow the safe rule."
           ]
         },
         {
