@@ -90,6 +90,9 @@ const TemplateBankDetail = lazyWithPreload(() => import('../../features/template
 const SchoolCalendar = lazyWithPreload(() => import('../../features/teacherHome/pages/SchoolCalendar'))
 const SyllabiLibrary = lazyWithPreload(() => import('../../features/teacherHome/pages/SyllabiLibrary'))
 const TeacherNotesGuides = lazyWithPreload(() => import('../../features/notes/pages/TeacherNotesGuides'))
+const BookPage = lazyWithPreload(() => import('../../features/teacherBooks/pages/BookPage'))
+const BookReaderPage = lazyWithPreload(() => import('../../features/teacherBooks/pages/BookReaderPage'))
+const BookSearchPage = lazyWithPreload(() => import('../../features/teacherBooks/pages/BookSearchPage'))
 const CurriculumHome = lazyWithPreload(() => import('../../features/curriculumBrowsers/pages/CurriculumHome'))
 const ECECurriculum = lazyWithPreload(() => import('../../features/curriculumBrowsers/pages/ECECurriculum'))
 const PrimaryCurriculum = lazyWithPreload(() => import('../../features/curriculumBrowsers/pages/PrimaryCurriculum'))
@@ -370,6 +373,21 @@ export const TEACHER_ROUTES = [
   // Books & Guides: "coming soon" for teachers until ZedExams' own books are in;
   // admins still read the Grade 7 Teacher's Guides here. Read-only and ungated.
   page('/teacher/notes-guides', <TeacherNotesGuides />),
+  // ZedExams' own books (features/teacherBooks). The server decides which pages
+  // a teacher may open; these routes only need a teacher.
+  page('/teacher/notes-guides/:bookId', <BookPage />),
+  bare(
+    '/teacher/notes-guides/:bookId/read',
+    <ProtectedRoute requiredRole="teacher"><BookReaderPage /></ProtectedRoute>,
+    'A book read page by page: a page needs the whole screen, and the reader '
+    + 'has its own bars, with a way back to the units.',
+  ),
+  bare(
+    '/teacher/notes-guides/:bookId/find',
+    <ProtectedRoute requiredRole="teacher"><BookSearchPage /></ProtectedRoute>,
+    'Search inside a book, opened over the reader as well as from the units, '
+    + 'with its own way back to either.',
+  ),
   page('/teacher/syllabi', <SyllabiLibrary />),
   page('/teacher/calendar', <SchoolCalendar />),
   page('/teacher/curriculum', <CurriculumHome />),

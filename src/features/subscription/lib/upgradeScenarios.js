@@ -232,6 +232,10 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
   const feature = ctx.feature || ''
   let scenario = null
 
+  // A locked unit of a book (features/teacherBooks BookLock). The lock card there
+  // has already said what Pro opens, so its button goes to the checkout.
+  if (reason === 'book-locked') return { reason, ...PLAN_TARGETS.pro, straightToCheckout: true }
+
   if (offersStarter(ctx)) return { reason, ...starterScenario() }
 
   if (reason === 'feature-locked') {

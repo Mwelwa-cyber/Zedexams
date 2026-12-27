@@ -164,14 +164,14 @@ export const TEACHER_STUDIOS = [
 
   // ── Teaching Materials ───────────────────────────────────────────────
   {
-    // Not a generator: where ZedExams' own books and their teacher's guides
-    // will open (/teacher/notes-guides). It says "coming soon" to teachers
-    // until the first book is in. Added to the tools list in 2026-12 when
+    // Not a generator: where ZedExams' own books open (/teacher/notes-guides).
+    // The page itself says "coming soon" while featureFlags.booksForTeachers
+    // is off, so this line does not. Added to the tools list in 2026-12 when
     // Notes Studio left it; called Notes & Guides until the learner notes went
     // to the learner side only.
     id: 'notes-guides',
     title: 'Books & Guides',
-    description: 'Books and guides for your lessons, coming soon.',
+    description: 'Books and guides for your lessons.',
     route: '/teacher/notes-guides',
     savedWorkTo: null,
     category: 'materials',

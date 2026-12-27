@@ -22,6 +22,7 @@ const SETTING = {
   androidApkUrl: 'the Google Play link',
   androidUpdateMessage: 'the Android update message',
   'featureFlags.universalDrafts': 'studio drafts',
+  'featureFlags.booksForTeachers': 'books open to teachers',
 }
 const shown = (v) => {
   if (v === true) return 'on'

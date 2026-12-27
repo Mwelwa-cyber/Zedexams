@@ -31,6 +31,7 @@ Classification key: **PUB** = public read-only · **AUTH** = authenticated user 
 | `apiTextToSpeech` | tts.js | us-central1 | POST/OPTIONS | AUTH | ID token + verified | — (recommended) | ✓ before Google TTS | voice allowlist, `MAX_CHARS`; **error leak fixed** |
 | `apiImageProxy` | imageProxy.js | us-central1 | GET/HEAD | PUB | none (SSRF-gated) | — | **added** (IP) | Storage-only URL gate; **SSRF+timeout+size fixed** |
 | `apiLibraryDownload` | libraryDownload.js | us-central1 | GET | AUTH | owner-scoped ticket | — | via ticket TTL | 5-min single-owner ticket, re-checked on stream |
+| `apiTeacherBooks` | teacherBooks/ | us-central1 | GET/OPTIONS | AUTH (teacher) | ID token + verified + teacher or admin role | soft-verify | search only | locked pages refused unless the live plan is Pro or Max; bytes streamed, never a Storage link; `no-store` |
 | `apiTrackVisit` | visitorTracking.js | us-central1 | POST/OPTIONS | PUB (beacon) | none | — | **added** (IP) | server-derived UA/country; never persists IP |
 | `apiWhatsAppWebhook` | index.js:3841 | us-central1 | GET/POST | HOOK | Meta HMAC (raw body) | n/a | per-conv | fail-closed once app secret set; kill-switch |
 | `lencoWebhook` | index.js:3703 | us-central1 | POST | HOOK | Lenco HMAC-SHA512 (raw body) | n/a | n/a | idempotent + status-guarded activation |

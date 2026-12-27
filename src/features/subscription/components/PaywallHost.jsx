@@ -69,6 +69,7 @@ export default function PaywallHost() {
       tool: state.ctx?.tool || null,
       feature: state.ctx?.feature || null,
     })
+    if (shown.straightToCheckout) handlePrimary()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state])
 
@@ -132,7 +133,7 @@ export default function PaywallHost() {
 
   return (
     <>
-      {scenario && (
+      {scenario && !scenario.straightToCheckout && (
         <ContextualUpgradeModal
           scenario={scenario}
           onPrimary={handlePrimary}
