@@ -117575,7 +117575,7 @@
         {
           "id": "ki2",
           "type": "keyidea",
-          "text": "The Red Cross advice: go in headfirst only where the water is at least **2.7 metres** (9 feet) deep, clear and marked for diving. Everywhere else, go in **feet first**."
+          "text": "The Red Cross advice: go in headfirst from the side of a pool only where the water is at least **2.7 metres** (9 feet) deep, clear and marked for diving. Under a springboard it must be deeper. Everywhere else, go in **feet first**."
         },
         {
           "id": "img4",
@@ -117596,31 +117596,31 @@
             {
               "name": "the sign",
               "x": 0.08,
-              "y": 0.17,
-              "hint": "This is a sign on the wall."
+              "y": 0.147,
+              "hint": "This is a sign beside the pool."
             },
             {
               "name": "the ladder",
               "x": 0.2,
-              "y": 0.42,
+              "y": 0.363,
               "hint": "This is the ladder in the shallow end."
             },
             {
               "name": "the shallow end",
               "x": 0.34,
-              "y": 0.5,
+              "y": 0.433,
               "hint": "Here the water is 1 m deep."
             },
             {
               "name": "the deep end",
               "x": 0.8,
-              "y": 0.62,
-              "hint": "Here the water is 3 m deep."
+              "y": 0.78,
+              "hint": "Here the water is 4 m deep."
             },
             {
               "name": "the springboard",
               "x": 0.865,
-              "y": 0.2,
+              "y": 0.173,
               "hint": "This is the board over the deep end."
             }
           ],
@@ -117633,7 +117633,7 @@
             {
               "q": "Which water is deep enough for a trained diver?",
               "spot": 3,
-              "yes": "Yes. 3 m is more than 2.7 m."
+              "yes": "Yes. 4 m is deep enough, also under the springboard."
             },
             {
               "q": "What warns you not to go in headfirst here?",
@@ -117659,7 +117659,7 @@
         {
           "id": "p7",
           "type": "paragraph",
-          "text": "A **springboard** is a long board that bends and throws the diver up. A trained diver stands at the end, raises the arms, bounces, and enters the water with straight arms, hands first. This is not for beginners."
+          "text": "A **springboard** is a long board that bends and throws the diver up. A trained diver stands at the end, raises the arms, bounces, and enters the water with straight arms, hands first. Under a low (1 m) springboard the water must be at least 3.5 m deep. This is not for beginners."
         },
         {
           "id": "n2",
@@ -117776,7 +117776,7 @@
             "Crawl and backstroke: arms in turns. Breaststroke and butterfly: arms together",
             "Sidestroke legs: heels up, split, squeeze, glide",
             "Sidestroke arms: pull, push, glide",
-            "Feet first. Dive only with a trained teacher, in water at least 2.7 m deep"
+            "Feet first. Dive only with a trained teacher, in water at least 2.7 m deep (deeper under a springboard)"
           ]
         },
         {
@@ -117932,8 +117932,14 @@
         {
           "id": "xm1",
           "type": "exam",
-          "q": "A question may ask for the timing of the sidestroke. Write the **legs**: heels up, split, squeeze, glide. Write the **arms**: pull, push, glide.",
-          "a": "To swim crawl you lie on your stomach, pull with your arms and kick your legs. For backstroke you lie on your back and do the same."
+          "q": "What is the timing of the sidestroke?",
+          "a": "Write the **legs**: heels up, split, squeeze, glide. Write the **arms**: pull, push, glide. Arms and legs bend together and straighten together."
+        },
+        {
+          "id": "xm2",
+          "type": "exam",
+          "q": "How do you swim front crawl and backstroke?",
+          "a": "For front crawl you lie on your stomach, pull with one arm after the other and kick your legs. For backstroke you lie on your back, pull with one arm after the other and kick your legs."
         }
       ]
     },
@@ -118391,7 +118397,7 @@
           "id": "t2",
           "type": "tip",
           "lines": [
-            "Make a floating marker from a closed, empty plastic bottle. Tie it with a **short** string to a stone on the bottom. A long, loose string can catch a foot."
+            "Make a floating marker from a closed, empty plastic bottle. Tie it to a stone on the bottom. The string must be just long enough for the bottle to float on top. A long, loose string can catch a foot."
           ]
         },
         {
@@ -118475,13 +118481,13 @@
           "id": "img4",
           "type": "image",
           "url": "/notes/g7-ea-10-2-basket.png",
-          "caption": "No net? A learner on the edge holds a bucket.",
+          "caption": "No net? A teammate behind the line holds a bucket.",
           "size": "small"
         },
         {
           "id": "p5",
           "type": "paragraph",
-          "text": "The aim is the same as on land: put the ball in the other team’s basket. Two teams of five or six play. Some rules change:"
+          "text": "The aim is the same as on land: put the ball in the basket. Each team attacks one basket and guards the other one. Two teams of five or six play. Some rules change:"
         },
         {
           "id": "b2",
@@ -118614,7 +118620,7 @@
               "yes": "Yes. You score in the goal of your opponents."
             },
             {
-              "q": "Who may touch the ball with two hands?",
+              "q": "Which player of the blue team may touch the ball with two hands?",
               "spot": 0,
               "yes": "Yes. The goalkeeper wears a red cap and may do this inside the 6 metre area."
             },
@@ -118624,7 +118630,7 @@
               "yes": "Yes. The ball is put in the middle."
             },
             {
-              "q": "Up to which line may the goalkeeper stand on the bottom?",
+              "q": "Up to which line may the blue team’s goalkeeper stand on the bottom?",
               "spot": 1,
               "yes": "Yes. Past this line the keeper has the same rules as the others."
             }
@@ -118867,7 +118873,7 @@
         {
           "id": "sc1",
           "type": "sectioncheck",
-          "q": "How many players has one water polo team in the water?",
+          "q": "How many players does one water polo team have in the water?",
           "options": [
             {
               "text": "five",
@@ -119000,8 +119006,14 @@
         {
           "id": "xm1",
           "type": "exam",
-          "q": "Read the question about water polo with care. How many play in **one team**? Write **7**. How many play **together in the pool**? Write **14**.",
-          "a": "If a player grabs, scratches, pushes or kicks, write: the player is sent out of the pool and the other team gets the ball."
+          "q": "How many people play water polo?",
+          "a": "Read the question with care. In **one team**: write **7**. **Together in the pool**: write **14**."
+        },
+        {
+          "id": "xm2",
+          "type": "exam",
+          "q": "What happens if a water polo player grabs, scratches, pushes or kicks an opponent?",
+          "a": "The player is sent out of the pool and the other team gets the ball."
         }
       ]
     },
@@ -119094,7 +119106,7 @@
         {
           "id": "p1",
           "type": "paragraph",
-          "text": "Water can be dangerous, also for good swimmers. This note teaches you what to do. Read it slowly, and practise it with your class. Most important: **stay alive yourself**, and **get an adult**."
+          "text": "Water can be dangerous, even for good swimmers. This note teaches you what to do. Read it slowly, and practise it with your class. Most important: **stay alive yourself**, and **get an adult**."
         },
         {
           "id": "th1",
@@ -119270,7 +119282,7 @@
           "id": "img2",
           "type": "image",
           "url": "/notes/g7-ea-10-3-res4.png",
-          "caption": "The girl throws an empty closed container on a rope",
+          "caption": "The girl throws an empty closed container on a rope to the person, who floats on the back",
           "size": "small"
         },
         {
@@ -119292,22 +119304,22 @@
           "frames": [
             {
               "url": "/notes/g7-ea-10-3-res1.png",
-              "alt": "A girl on the bank shouts for help and an adult runs to her",
+              "alt": "A girl on the bank shouts for help and an adult runs to her. The person in the water is upright, with a low head, and presses the arms down",
               "say": "**Shout for help.** Call an adult and call loudly. Send one person to phone. Do not leave the place."
             },
             {
               "url": "/notes/g7-ea-10-3-res2.png",
-              "alt": "The girl calls to the person in the water to lie back and float",
+              "alt": "The girl calls to the person in the water, who is still upright, to lie back and float",
               "say": "**Talk.** Shout to the person: “Lie back and float! Help is coming!”"
             },
             {
               "url": "/notes/g7-ea-10-3-res3.png",
-              "alt": "The girl lies flat on the bank and holds out a long stick",
+              "alt": "The girl lies flat on the bank and holds out a long stick. The person now floats on the back and holds the end",
               "say": "**Reach.** Lie down flat. Hold out a long stick, a branch, a rope, or a chitenge that is twisted. If it pulls you, **let go**."
             },
             {
               "url": "/notes/g7-ea-10-3-res4.png",
-              "alt": "The girl throws an empty closed container on a rope",
+              "alt": "The girl throws an empty closed container on a rope to the person, who floats on the back",
               "say": "**Throw.** Too far to reach? Throw something that floats: a closed, empty 20 litre container, a ball or a rescue ring. A rope tied to it helps you to pull."
             }
           ],
@@ -119453,8 +119465,8 @@
         {
           "id": "xm1",
           "type": "exam",
-          "q": "Which stroke can be used to rescue a person? The book answer is **sidestroke**.",
-          "a": "A trained lifesaver may use sidestroke to tow (pull) a person, because one arm stays free. This is the answer a paper may want. But a learner **never** goes in. The best skill for you is the **reach rescue** from the land."
+          "q": "Which stroke can be used to rescue a person?",
+          "a": "**Sidestroke**. A trained lifesaver may use it to tow (pull) a person, because one arm stays free. This is the answer in your book, and a paper may want it. But a learner **never** goes in. The best skill for you is the **reach rescue** from the land."
         },
         {
           "id": "pr3",
@@ -119518,7 +119530,7 @@
             {
               "cells": [
                 "**Police**",
-                "991 (999 is also used)"
+                "991 (999 is also used, for any emergency)"
               ]
             },
             {
@@ -119596,7 +119608,7 @@
           "type": "handson",
           "mode": "sort",
           "title": "Recovery position or CPR?",
-          "lead": "Both people do not answer when you call. Look at the breathing.",
+          "lead": "None of these people answers when you call. Look at the breathing.",
           "groups": [
             "Recovery position",
             "CPR"
@@ -119643,7 +119655,7 @@
           "id": "img4",
           "type": "image",
           "url": "/notes/g7-ea-10-3-rec4.png",
-          "caption": "The person lies on the side with the top leg bent and the head back",
+          "caption": "The person lies on the side with the top leg bent, the head back and the mouth open",
           "size": "small"
         },
         {
@@ -119653,7 +119665,7 @@
             "**Near arm out.** Kneel beside the person. Put the arm near you at a right angle, with the elbow bent and the palm up.",
             "**Hand to cheek.** Bring the far arm across the chest. Hold the back of the hand against the cheek near you.",
             "**Knee up.** Pull the far knee up, so that the foot stands flat.",
-            "**Roll.** Pull the knee **towards you**, slowly. Tilt the head back and lift the chin, so that the mouth is open. Check the breathing again and again."
+            "**Roll.** Pull the knee **towards you**, slowly. Leave the top leg bent like a corner, so that the person cannot roll onto the face. Tilt the head back and lift the chin, so that the mouth is open. Check the breathing again and again."
           ]
         },
         {
@@ -119665,7 +119677,7 @@
           "frames": [
             {
               "url": "/notes/g7-ea-10-3-rec1.png",
-              "alt": "The person lies on the back with the near arm bent out",
+              "alt": "The person lies on the back with closed eyes and with the near arm bent out",
               "say": "**Near arm out.** Kneel beside the person. Put the arm near you at a right angle, with the elbow bent and the palm up."
             },
             {
@@ -119680,8 +119692,8 @@
             },
             {
               "url": "/notes/g7-ea-10-3-rec4.png",
-              "alt": "The person lies on the side with the top leg bent and the head back",
-              "say": "**Roll.** Pull the knee **towards you**, slowly. Tilt the head back and lift the chin, so that the mouth is open. Check the breathing again and again."
+              "alt": "The person lies on the side with the top leg bent, the head back and the mouth open",
+              "say": "**Roll.** Pull the knee **towards you**, slowly. Leave the top leg bent like a corner, so that the person cannot roll onto the face. Tilt the head back and lift the chin, so that the mouth is open. Check the breathing again and again."
             }
           ],
           "correctNote": "",
@@ -119694,7 +119706,7 @@
           "id": "n1",
           "type": "note",
           "lines": [
-            "Did the person dive or fall from high up? Then the neck may be hurt. Move the person as little as possible and wait for trained help, but always keep the breathing free."
+            "Did the person dive or fall from high up? Then the neck may be hurt. Do not turn the person if the breathing is normal and the mouth is clear. Keep the head and neck still and wait for trained help. If water or vomit blocks the mouth, turn the whole body together, with the head in line with the back."
           ]
         },
         {
@@ -119711,8 +119723,8 @@
         {
           "id": "img5",
           "type": "image",
-          "url": "/notes/g7-ea-10-3-hands.png",
-          "caption": "The hands go on the middle of the chest.",
+          "url": "/notes/g7-ea-10-3-hands2.png",
+          "caption": "The hands go on the middle of the chest, where the round mark is.",
           "size": "small"
         },
         {
@@ -119722,7 +119734,7 @@
           "title": "Where do the hands go?",
           "lead": "The person lies on the back. Tap the place for the chest compressions.",
           "url": "/notes/g7-ea-10-3-hands.png",
-          "alt": "A person lying on the back, seen from above",
+          "alt": "A person with closed eyes lying on the back, seen from above",
           "spots": [
             {
               "name": "the middle of the chest",
@@ -119756,9 +119768,9 @@
               "yes": "Yes. The heel of the hand goes on the middle of the chest."
             },
             {
-              "q": "Where do you tap to see if the person answers?",
+              "q": "Which marked place do you tap to see if the person answers?",
               "spot": 2,
-              "yes": "Yes. Tap the shoulders and call."
+              "yes": "Yes. Tap both shoulders and call."
             }
           ],
           "correctNote": "✓ Middle of the chest. Not the belly, not the ribs at the side.",
@@ -119826,7 +119838,7 @@
           "type": "numbers",
           "items": [
             "Draw a “river” on the school ground with a stick. Stay on dry land for the whole drill.",
-            "One learner sits quietly in the “river” and floats in the play. Another learner shouts, talks, reaches with a stick (lying down) and throws a ball or a container.",
+            "One learner sits quietly in the “river” and pretends to float. Another learner shouts, talks, reaches with a stick (lying down) and throws a ball or a container.",
             "One learner plays the phone call: “Ambulance, please. We are at ...”. Say the place and a landmark.",
             "Practise the recovery position on a partner, slowly and gently.",
             "Practise chest compressions **only on a rolled-up jersey or a cushion**. Count aloud to 30. **Never** press on the chest of a friend. It can break ribs and hurt the heart.",
@@ -120042,8 +120054,8 @@
         {
           "id": "xm2",
           "type": "exam",
-          "q": "What is the **first** thing to do when a person who came out of the water is unconscious? Write: **call for help and check the breathing**.",
-          "a": "Chest compressions are done on firm land, never in the water. The best lifesaving skill for a learner is the **reach rescue**."
+          "q": "What is the **first** thing to do when a person who came out of the water is unconscious?",
+          "a": "**Call for help and check the breathing.** Start chest compressions only if there is no normal breathing. Do them on firm land, never in the water."
         }
       ]
     },
@@ -120996,8 +121008,14 @@
         {
           "id": "xm1",
           "type": "exam",
-          "q": "**Give two advantages of pool hygiene.** Write for example: it prevents skin and eye infections, and the water stays clear, so swimmers are safe.",
-          "a": "If a question asks how to treat a pool, write the steps: remove leaves, brush off the algae, test the water, add chemicals as the label says. Say that an adult does the chemicals."
+          "q": "Give two advantages of pool hygiene.",
+          "a": "Write for example: it prevents skin and eye infections, and the water stays clear, so swimmers are safe."
+        },
+        {
+          "id": "xm2",
+          "type": "exam",
+          "q": "How do you treat a swimming pool?",
+          "a": "Write the steps: remove leaves, brush off the algae, test the water, add chemicals as the label says. Say that an adult does the chemicals."
         }
       ]
     },
@@ -121173,7 +121191,7 @@
               "cells": [
                 "**Look**",
                 "strong and simple",
-                "elegant and a little more detailed"
+                "beautiful, with a little more detail"
               ]
             },
             {
@@ -121325,7 +121343,7 @@
             },
             {
               "cells": [
-                "**Its shape comes from letters cut in stone long ago**",
+                "**Letters like this, with little feet, were cut into stone long ago**",
                 "Roman letter"
               ]
             },
@@ -121369,7 +121387,7 @@
               "hint": "No serifs means block."
             },
             {
-              "text": "Its shape comes from letters cut in stone long ago",
+              "text": "Letters like this, with little feet, were cut into stone long ago",
               "group": 1,
               "hint": "The Romans did that about 2 000 years ago."
             },
@@ -121557,7 +121575,7 @@
         {
           "id": "p9",
           "type": "paragraph",
-          "text": "A and V lean away from each other. That leaves a lot of empty space between them. So they must stand closer. Round letters such as O also have empty corners. The **space you see** must look equal, not the space you measure."
+          "text": "A is narrow at the top and V is narrow at the bottom. When they stand side by side, a wide strip of empty space is left between them. So they must stand closer. Round letters such as O also have empty corners. The **space you see** must look equal, not the space you measure."
         },
         {
           "id": "img7",
@@ -121606,6 +121624,12 @@
               "hint": "Here the word nearly breaks in two."
             },
             {
+              "name": "the gap between G and U",
+              "x": 0.783,
+              "y": 0.36,
+              "hint": "This gap looks fine."
+            },
+            {
               "name": "the gap between S and A",
               "x": 0.325,
               "y": 0.865,
@@ -121632,8 +121656,8 @@
             },
             {
               "q": "Look at SAVE. Tap the gap that is too wide.",
-              "spot": 4,
-              "yes": "Yes. A and V lean away from each other, so they must move closer."
+              "spot": 5,
+              "yes": "Yes. A and V can tuck into each other, so they must move closer."
             }
           ],
           "correctNote": "✓ Sharp eyes! You are spacing like a sign writer.",
@@ -122307,7 +122331,7 @@
         {
           "id": "p7",
           "type": "paragraph",
-          "text": "**30 degrees** is good for upright letters. **45 degrees** is halfway between flat and upright. It is good for slanting strokes, and easy to find with two pencils. To see 45 degrees, fold the corner of a square paper in half."
+          "text": "**30 degrees** is good for upright letters. **45 degrees** is halfway between flat and upright. It is good for letters that lean to the right, called italic letters, and easy to find with two pencils. To see 45 degrees, fold the corner of a square paper in half."
         },
         {
           "id": "img4",
@@ -122435,13 +122459,13 @@
         {
           "id": "p9",
           "type": "paragraph",
-          "text": "Now practise. Fill a page with each row before you write a word. Always **pull** the pen down or to the right. If you **push** a flat nib up, it can catch in the paper and splash ink."
+          "text": "Now practise. Fill a page with each row before you write a word. Always **pull** the pen down or to the right. If you **push** a flat nib up, it can catch in the paper and splash ink. Only a light, thin stroke may go **up to the right**, because there the pen slides along its own thin edge."
         },
         {
           "id": "img7",
           "type": "image",
           "url": "/notes/g7-ea-11-2-practice.png",
-          "caption": "Four practice rows. Keep the angle at 30 degrees.",
+          "caption": "Four practice rows. Keep the angle at 30 degrees. In the zigzag, the stroke down is thick and the stroke up is thin.",
           "size": "small"
         },
         {
@@ -122473,7 +122497,7 @@
               "correct": false
             }
           ],
-          "correctNote": "✓ Correct! Pull the pen down or to the right. Pushing a flat edge can scratch the paper."
+          "correctNote": "✓ Correct! Pull the pen down or to the right. A flat edge that you push hard can scratch the paper."
         },
         {
           "id": "h5",
@@ -122733,7 +122757,7 @@
           "id": "nm4",
           "type": "numbers",
           "items": [
-            "Choose a short message, such as Zikomo, Natotela, Be kind or your own name.",
+            "Choose a short message, such as Zikomo, Natotela (thank you in Bemba), Be kind or your own name.",
             "Rule light guide lines. Make the space 5 nib widths high. With two pencils, make it about 5 cm high.",
             "Practise each letter three times on scrap paper, or with two sticks tied together in the sand.",
             "Write the message slowly. Lift the pen between strokes. Keep the angle steady.",
@@ -122788,7 +122812,7 @@
             "Flat nib: the angle makes thick and thin",
             "Brush or pointed nib: pressing makes thick and thin",
             "Keep the angle steady, at 30 to 45 degrees",
-            "Pull the pen. Do not push it",
+            "Pull the pen. Only a light, thin stroke may go up to the right",
             "Wash and dry the nib after use"
           ]
         },
@@ -122828,7 +122852,7 @@
           ],
           "remediation": {
             "explain": "The edge of the nib is wide one way and thin the other way. If the angle stays the same, each direction gives its own thickness.",
-            "example": "Hold a ruler flat in wet sand. Drag it sideways and then along its edge. One mark is wide and one is thin.",
+            "example": "Stand a ruler on its short end in wet sand. Pull it with the flat side in front: the mark is wide. Pull it with the edge in front: the mark is thin.",
             "retryQ": "Try again: which stroke is thick with a flat nib at 30 degrees?",
             "retryOptions": [
               {
@@ -122937,7 +122961,7 @@
           "id": "xm1",
           "type": "exam",
           "q": "“... is writing with thin upstrokes and thick downstrokes.” The answer is **calligraphy**. Do not mix it up with choreography, which is planning dance steps.",
-          "a": "Calligraphy: neat, artistic handwriting with thick and thin strokes. You need a pen with a flat nib or a small brush, and ink or paint."
+          "a": "Calligraphy: neat, artistic handwriting with thick and thin strokes. You need a pen with a flat nib or a small brush, and ink or paint. Some school books teach only the way of the brush and the pointed nib: press hard on the way down for a thick stroke, go up lightly for a thin one. If a paper asks how, write that."
         }
       ]
     },
@@ -123380,7 +123404,7 @@
             },
             {
               "cells": [
-                "purple",
+                "purple (violet)",
                 "yellow"
               ]
             },
@@ -123414,7 +123438,7 @@
             {
               "q": "The background is purple. Tap the best colour for the slogan.",
               "want": "yellow",
-              "yes": "Yes. Yellow is opposite purple, and it is also much lighter. That is perfect for letters."
+              "yes": "Yes. Yellow is opposite purple (also called violet), and it is also much lighter. That is perfect for letters."
             },
             {
               "q": "The sheet is yellow. Tap its opposite for a big star.",
@@ -123514,7 +123538,7 @@
             "On the big sheet, draw the margin and the guide lines. Sketch the picture lightly. This is the layout.",
             "Count the letters, so that the words fit. Draw big outline letters.",
             "Add colour. Use strong contrast. Let one colour dry before you paint the next one beside it.",
-            "Hang it up and walk ten big steps away. Can you read it? Ask a friend what the message is."
+            "Hang it up and walk ten big steps away. Can you read the slogan? Ask a friend what the message is."
           ]
         },
         {
@@ -123547,7 +123571,7 @@
             {
               "url": "/notes/g7-ea-11-3-plan5.png",
               "alt": "A learner looks at the poster from ten steps away",
-              "say": "Hang it up and walk ten big steps away. Can you read it? Ask a friend what the message is."
+              "say": "Hang it up and walk ten big steps away. Can you read the slogan? Ask a friend what the message is."
             }
           ],
           "correctNote": "",
@@ -123685,14 +123709,14 @@
               "key": "wash",
               "name": "Clean hands",
               "url": "/notes/g7-ea-11-3-t-wash.png",
-              "role": "Clean hands and safe water stop illnesses such as cholera.",
+              "role": "Clean hands and safe water help to prevent illnesses such as cholera.",
               "parts": "Draw the action you want to see. Here it is washing with soap."
             },
             {
               "key": "road",
               "name": "Road safety",
               "url": "/notes/g7-ea-11-3-t-road.png",
-              "role": "Learners wait at the side of the road before they cross.",
+              "role": "Learners wait on the path, behind the edge of the road, before they cross.",
               "parts": "Black on yellow is easy to see. Many warning signs use it."
             },
             {
@@ -144074,15 +144098,15 @@
         "image": ""
       },
       {
-        "q": "How deep must the water be before a trained diver goes in headfirst?",
+        "q": "A trained diver goes in headfirst from the side of a pool. How deep must the water be, at least?",
         "options": [
-          "about 0.5 m",
-          "about 1 m",
-          "about 1.5 m",
-          "at least 2.7 m"
+          "0.5 m",
+          "1 m",
+          "1.5 m",
+          "2.7 m"
         ],
         "answer": 3,
-        "explanation": "The Red Cross advises 9 feet, which is about 2.7 m.",
+        "explanation": "The Red Cross advises 9 feet, which is about 2.7 m. Under a springboard it must be deeper still.",
         "image": ""
       },
       {
@@ -144368,12 +144392,12 @@
       {
         "q": "When do you start CPR?",
         "options": [
-          "when a person coughs and speaks",
-          "when a person feels cold and wet",
-          "when a person sleeps and breathes",
-          "when there is no answer and no normal breathing"
+          "when a person coughs, speaks and wants to sit up",
+          "when a person gives no answer and does not breathe normally",
+          "when a person gives no answer but breathes normally",
+          "when a person is cold and wears wet clothes"
         ],
-        "answer": 3,
+        "answer": 1,
         "explanation": "Check both: no answer and no normal breathing.",
         "image": ""
       },
@@ -144456,7 +144480,7 @@
         "options": [
           "chlorine",
           "cooking oil",
-          "salt",
+          "flour",
           "sugar"
         ],
         "answer": 0,
@@ -144622,15 +144646,15 @@
         "image": ""
       },
       {
-        "q": "What do we call the small lines at the ends of the strokes in Roman letters?",
+        "q": "Where on a Roman letter do you find the serifs?",
         "options": [
-          "grids",
-          "margins",
-          "outlines",
-          "serifs"
+          "at the ends of the strokes",
+          "between the letters",
+          "in the middle of the strokes",
+          "inside the round letters"
         ],
-        "answer": 3,
-        "explanation": "A serif looks like a little foot or cap.",
+        "answer": 0,
+        "explanation": "A serif is a small line at the end of a stroke. It looks like a little foot or cap.",
         "image": ""
       },
       {
@@ -144646,15 +144670,15 @@
         "image": "q_g7ea_roman.png"
       },
       {
-        "q": "The words KEEP LEFT are painted on a sign. Which type of lettering is used?",
+        "q": "Which of these signs uses only lower case letters?",
         "options": [
-          "cursive",
-          "lower case",
-          "stencil",
-          "upper case"
+          "Go Slow",
+          "keep left",
+          "NO ENTRY",
+          "STOP"
         ],
-        "answer": 3,
-        "explanation": "KEEP LEFT is all in capital letters. Capital letters are called upper case.",
+        "answer": 1,
+        "explanation": "Lower case letters are small letters. The other signs have capital letters, which are called upper case.",
         "image": ""
       },
       {
@@ -144706,15 +144730,15 @@
         "image": ""
       },
       {
-        "q": "How wide should the space between two words be?",
+        "q": "Mwape paints the two words KEEP LEFT, but people read KEEPLEFT as one word. What is missing?",
         "options": [
-          "about as wide as the letter I",
-          "about as wide as the letter O",
-          "about as wide as the page",
-          "the same as between two letters"
+          "a gap as wide as a letter O",
+          "a line under each of the words",
+          "a serif on each of the letters",
+          "a wide margin round the sign"
         ],
-        "answer": 1,
-        "explanation": "A space of one letter O shows clearly where a new word starts.",
+        "answer": 0,
+        "explanation": "A space of about one letter O shows clearly where a new word starts.",
         "image": ""
       },
       {
@@ -144852,15 +144876,15 @@
         "image": ""
       },
       {
-        "q": "For which job is calligraphy the best choice?",
+        "q": "Why is calligraphy a poor choice for a road sign?",
         "options": [
-          "a birthday invitation",
-          "a bus number",
-          "a danger sign",
-          "a road sign"
+          "It can only be written in black.",
+          "It has no capital letters.",
+          "It is always very small.",
+          "It is hard to read quickly."
         ],
-        "answer": 0,
-        "explanation": "An invitation is read slowly from close by, and it should look beautiful.",
+        "answer": 3,
+        "explanation": "A driver has only a moment to read a sign. Plain block letters are better there.",
         "image": ""
       },
       {
@@ -144876,14 +144900,14 @@
         "image": ""
       },
       {
-        "q": "A learner wants a bamboo pen. Who should cut the nib?",
+        "q": "Why must an adult cut the nib of a bamboo pen?",
         "options": [
-          "a friend in Grade 5",
-          "an adult",
-          "the learner alone",
-          "the smallest child"
+          "Bamboo costs a lot of money.",
+          "Ink can wash off the pen.",
+          "The pen must be very long.",
+          "The sharp knife can slip."
         ],
-        "answer": 1,
+        "answer": 3,
         "explanation": "Bamboo is hard and the knife is sharp. An adult must do the cutting.",
         "image": ""
       },
@@ -144912,15 +144936,15 @@
         "image": ""
       },
       {
-        "q": "Bwalya pushes his flat nib upwards and the ink splashes. What should he do?",
+        "q": "Bwalya pushes a flat nib hard up the page. What can go wrong?",
         "options": [
-          "hold the pen by the nib",
-          "press much harder",
-          "pull the pen down or to the right",
-          "use a smaller table"
+          "the edge catches in the paper",
+          "the ink changes its colour",
+          "the letters become too small",
+          "the paper folds in the middle"
         ],
-        "answer": 2,
-        "explanation": "A flat edge that is pushed can catch in the paper. Pull it instead.",
+        "answer": 0,
+        "explanation": "A flat edge that is pushed can catch in the paper and splash ink. Pull the pen down or to the right.",
         "image": ""
       }
     ],
@@ -144986,15 +145010,15 @@
         "image": ""
       },
       {
-        "q": "Which step comes first when you make a poster?",
+        "q": "Which of these steps comes last when you make a poster?",
         "options": [
-          "adding the colours",
-          "choosing the theme",
-          "drawing the letters",
-          "hanging it up"
+          "checking it from far away",
+          "choosing the message",
+          "drawing the layout",
+          "sketching thumbnails"
         ],
-        "answer": 1,
-        "explanation": "You must know what the poster is about before you can plan it.",
+        "answer": 0,
+        "explanation": "First you plan, then you draw and colour. At the end you walk away and check that people can read it.",
         "image": ""
       },
       {
