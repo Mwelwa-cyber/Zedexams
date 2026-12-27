@@ -73160,6 +73160,14 @@
               ]
             },
             {
+              "word": "realistic",
+              "meaning": "Looking like the real thing",
+              "how": "You can see at once what it is, because it looks as it does in real life.",
+              "examples": [
+                "His **realistic** drawing of a hen shows every feather."
+              ]
+            },
+            {
               "word": "still life",
               "meaning": "A picture of things that do not move, arranged in front of the artist",
               "how": "Pots, fruit and books are good things for it.",
@@ -73296,6 +73304,11 @@
         },
         {
           "id": "p3",
+          "type": "paragraph",
+          "text": "A [[realistic]] drawing looks like the real thing, for example a hen just as you see it in the yard. An **imaginative** drawing comes from your mind, for example a hen that drives a minibus."
+        },
+        {
+          "id": "p4",
           "type": "paragraph",
           "text": "You may still look at real things to help you. Look closely at a real hen or a real bicycle. Then put it into the scene in your mind."
         },
@@ -73467,7 +73480,7 @@
           "text": "Turning the paper 📄"
         },
         {
-          "id": "p4",
+          "id": "p5",
           "type": "paragraph",
           "text": "The words portrait and landscape have a second meaning. They also tell you **which way to turn the paper**."
         },
@@ -73509,9 +73522,9 @@
           "text": "Draw a face in four steps 🙂"
         },
         {
-          "id": "p5",
+          "id": "p6",
           "type": "paragraph",
-          "text": "To draw a [[portrait]], start with light lines. Look at a friend, or at yourself in a mirror."
+          "text": "To draw a [[portrait]], look at a friend, or at yourself in a mirror. **Look at the eyes first.** Many artists say they are the most important part of a portrait. Then start to draw with light lines."
         },
         {
           "id": "img3",
@@ -73608,7 +73621,7 @@
           "text": "Near and far: three parts of a picture 🏞️"
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "Paper is flat, but a picture can look deep. The secret is to divide it into three parts."
         },
@@ -73784,12 +73797,12 @@
           "text": "Focus and balance ⚖️"
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "A good composition has a [[focus]]. Choose **one** thing that is most important. Put it in the middle, or near the middle. Make it bigger, brighter or clearer than the rest."
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "A good composition also has **balance**. The things are spread over the page, so that no side feels too heavy or too empty. The two sides do not have to be the same. One big tree on the left can balance two small things on the right."
         },
@@ -73844,7 +73857,7 @@
           "text": "Plan first, then draw 📝"
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "Good artists plan. A plan is a small, quick drawing with a light pencil. Tap through this one."
         },
@@ -73929,7 +73942,7 @@
           ]
         },
         {
-          "id": "p10",
+          "id": "p11",
           "type": "paragraph",
           "text": "Here are ideas for your scene. Choose **one** focus and only a few other things."
         },
@@ -73973,7 +73986,7 @@
           ]
         },
         {
-          "id": "p11",
+          "id": "p12",
           "type": "paragraph",
           "text": "Subjects from our own culture make fine pictures too: a potter at work, dancers at a wedding, or a traditional ceremony such as the Kuomboka of the Lozi or the N'cwala of the Ngoni."
         },
@@ -74018,6 +74031,10 @@
             {
               "term": "Imaginative drawing",
               "def": "a drawing made from the mind"
+            },
+            {
+              "term": "Realistic drawing",
+              "def": "a drawing that looks like the real thing"
             },
             {
               "term": "Still life",
@@ -74307,6 +74324,22 @@
               "examples": [
                 "**Stippling** is slow but beautiful."
               ]
+            },
+            {
+              "word": "two-dimensional",
+              "meaning": "Flat, with length and width only. The short form is 2D",
+              "how": "Di-men-sion means a size that you can measure. Two means length and width.",
+              "examples": [
+                "A sheet of paper is **two-dimensional**."
+              ]
+            },
+            {
+              "word": "three-dimensional",
+              "meaning": "With length, width and depth. The short form is 3D",
+              "how": "You can walk round it or hold it in your hands.",
+              "examples": [
+                "A clay pot is **three-dimensional**."
+              ]
             }
           ]
         },
@@ -74341,7 +74374,7 @@
         {
           "id": "p2",
           "type": "paragraph",
-          "text": "Paper has only two dimensions: length and width. A real pot has a third one, **depth**. It goes in and out. **Shading** tricks the eye, so that we see depth on flat paper."
+          "text": "Flat paper is [[two-dimensional]] (**2D**). It has length and width. A real pot is [[three-dimensional]] (**3D**). It has length, width and also **depth**: it goes in and out. **Shading** tricks the eye, so that a flat drawing looks three-dimensional."
         },
         {
           "id": "img1",
@@ -74349,6 +74382,13 @@
           "url": "/notes/g7-ea-1-4-flat.png",
           "caption": "The two pots have the same outline. Only the shading makes the second pot look round.",
           "size": "small"
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "The 2024 exam had a question about the dimensions of drawings. Remember: flat = **two** dimensions, length and width. With depth = **three** dimensions, length, width and depth."
+          ]
         },
         {
           "id": "ki1",
@@ -74571,7 +74611,7 @@
           ]
         },
         {
-          "id": "n1",
+          "id": "n2",
           "type": "note",
           "lines": [
             "In [[stippling]] the dots make **tone**. They do not have to stand in lines."
@@ -74996,6 +75036,14 @@
           "id": "kt1",
           "type": "keyterms",
           "rows": [
+            {
+              "term": "Two-dimensional (2D)",
+              "def": "flat: length and width"
+            },
+            {
+              "term": "Three-dimensional (3D)",
+              "def": "solid: length, width and depth"
+            },
             {
               "term": "Tone",
               "def": "how light or dark a part of a picture is"
@@ -75771,6 +75819,20 @@
         {
           "id": "p7",
           "type": "paragraph",
+          "text": "Before you draw, look well at a real person or a photo. Ask yourself three questions."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "What are the **arms** doing?",
+            "Are the **legs** bent or straight?",
+            "Where does the **head** look: forward, down or to the side?"
+          ]
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
           "text": "Now put everything together. Tap through the five steps. Then draw your own."
         },
         {
@@ -76148,7 +76210,7 @@
           "type": "quickcheck",
           "level": "Hard",
           "q": "Write the steps you can follow to draw an action figure.",
-          "a": "1. Draw a light line of action. 2. Draw a stick figure on it and mark the joints. 3. Put ovals over the lines. 4. Draw a smooth outline and correct the proportions. 5. Add the face, hair and clothes, rub out the extra lines, and shade."
+          "a": "First look at the arms, legs and head of a real person or a photo. 1. Draw a light line of action. 2. Draw a stick figure on it and mark the joints. 3. Put ovals over the lines. 4. Draw a smooth outline and correct the proportions. 5. Add the face, hair and clothes, rub out the extra lines, and shade."
         },
         {
           "id": "qz1",
@@ -76237,6 +76299,14 @@
               "how": "The left side becomes the right side.",
               "examples": [
                 "Your left hand is like the **mirror image** of your right hand."
+              ]
+            },
+            {
+              "word": "media",
+              "meaning": "The materials that an artist uses, such as paint, wax, paper or cloth",
+              "how": "One of them is called a medium. In other lessons, media can also mean newspapers, radio and television.",
+              "examples": [
+                "She used two **media**: wax and paint."
               ]
             }
           ]
@@ -76737,7 +76807,7 @@
             {
               "cells": [
                 "**Tonga baskets**",
-                "stripes, a spider's web and lightning. Other designs show a star, the wind or the wings of a butterfly"
+                "stripes, a spider's web, lightning and many more"
               ]
             },
             {
@@ -76758,6 +76828,39 @@
           "id": "p6",
           "type": "paragraph",
           "text": "Patterns can be **traditional**. That means people have made them for a very long time and taught them to their children. They can also be **modern**, which means new."
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Some traditional patterns have a **meaning**. Here are three that Tonga women weave into their baskets."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Name of the pattern",
+            "What it means"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Popolofwa**",
+                "the wings of a butterfly"
+              ]
+            },
+            {
+              "cells": [
+                "**Iguwo**",
+                "the wind"
+              ]
+            },
+            {
+              "cells": [
+                "**Nyenyezi**",
+                "a star"
+              ]
+            }
+          ]
         },
         {
           "id": "ki2",
@@ -76795,7 +76898,7 @@
           "text": "Colours in a pattern 🎨"
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "If a pattern uses only **one colour**, with its light and dark tones, we call it **monochrome** or monochromatic. If it uses colours that are very different, such as black and white, or blue and orange, we say the colours are in **contrast**. Contrast makes the motif easy to see from far away."
         },
@@ -76830,7 +76933,12 @@
           "text": "Three ways to make a pattern 🖐️"
         },
         {
-          "id": "p8",
+          "id": "p9",
+          "type": "paragraph",
+          "text": "The materials that an artist uses, such as paint, wax, paper or cloth, are called [[media]]. When you change the media, you can make new kinds of patterns."
+        },
+        {
+          "id": "p10",
           "type": "paragraph",
           "text": "You can draw a motif many times by hand. But artists also use quicker and more surprising ways. The Grade 7 syllabus names three."
         },
@@ -76883,7 +76991,7 @@
           "text": "Try it yourself: a pattern band ✍️"
         },
         {
-          "id": "p9",
+          "id": "p11",
           "type": "paragraph",
           "text": "You need a stick and smooth sand. Paper and charcoal work too."
         },
@@ -76982,6 +77090,10 @@
             {
               "term": "Monochrome",
               "def": "in one colour only"
+            },
+            {
+              "term": "Media",
+              "def": "the materials that an artist uses"
             }
           ]
         },
@@ -77628,6 +77740,12 @@
               ]
             }
           ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "I do not have a wax crayon, so I will use a pencil crayon.",
+          "correct": "A pencil crayon (a coloured pencil) does not work well. It has **too little wax**, so the paint goes through. Use a **wax crayon** or a candle. If a test asks whether you can use a pencil crayon for wax resist, the answer is **no**."
         },
         {
           "id": "nm3",
@@ -79080,6 +79198,14 @@
               ]
             },
             {
+              "word": "printing block",
+              "meaning": "A piece of wood, soap or potato with a raised shape that prints",
+              "how": "It is a kind of stamp. In note 2.3 a block is something else: one square of the pattern.",
+              "examples": [
+                "He carved a leaf on a wooden **printing block**."
+              ]
+            },
+            {
               "word": "stencil",
               "meaning": "A thin sheet with holes. Paint goes through the holes",
               "how": "Lift the sheet, and the shape of the hole is left.",
@@ -79215,7 +79341,7 @@
               "name": "Potato stamp",
               "url": "/notes/g7-ea-2-4-potato.jpg",
               "role": "Cut a raised shape on half a potato. Paint it and press.",
-              "parts": "A sweet potato works too. Use a small one, or one that is too old to eat. Artists also cut printing blocks from wood, and you can use a bar of soap."
+              "parts": "A sweet potato works too. Use a small one, or one that is too old to eat. Artists also cut stamps from wood, and you can use a bar of soap."
             },
             {
               "key": "leaf",
@@ -79246,6 +79372,11 @@
               "parts": "It is not a stamp. The holes let the paint through, so here the cut-out parts make the positive section."
             }
           ]
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "A stamp that is cut from wood, soap or a potato is also called a [[printing block]]. (In note 2.3 the word block means one square of the pattern. A printing block is something else.) To make a print you need two things: **paint or ink**, and something to print with, such as **a block or a stencil**."
         },
         {
           "id": "tb1",
@@ -79360,7 +79491,7 @@
           "text": "Positive and negative sections ⭐"
         },
         {
-          "id": "p4",
+          "id": "p5",
           "type": "paragraph",
           "text": "When you make a stamp, you cut away the parts that must **not** print. The part that stays high is [[raised]]. Only the raised part touches the paint and the paper."
         },
@@ -79617,6 +79748,27 @@
         {
           "id": "h5",
           "type": "heading",
+          "level": 3,
+          "text": "Print with a stencil 🖌️"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "A stencil needs very little paint. Use a sponge, a piece of cloth or a stiff brush."
+        },
+        {
+          "id": "nm3",
+          "type": "numbers",
+          "items": [
+            "**Hold it flat.** Hold or tape the stencil flat on the paper, so that no paint can go under it.",
+            "**Use little paint.** Dab the sponge on scrap paper first, until it is nearly dry.",
+            "**Dab straight down** through the holes. Do not rub from side to side.",
+            "**Lift it straight up.** Wipe the stencil before you use it again."
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
           "level": 2,
           "text": "Cut safely ✂️"
         },
@@ -79657,13 +79809,13 @@
           "correctNote": "✓ Correct! If the knife slips forward, your hand is not in its way."
         },
         {
-          "id": "h6",
+          "id": "h7",
           "type": "heading",
           "level": 2,
           "text": "The mirror effect 🪞"
         },
         {
-          "id": "p5",
+          "id": "p7",
           "type": "paragraph",
           "text": "Look at your face in a mirror and lift your right hand. The mirror seems to lift its left hand. A stamp does the same. When you turn a stamp over to press it down, **left and right change places**."
         },
@@ -79675,7 +79827,7 @@
           "size": "small"
         },
         {
-          "id": "p6",
+          "id": "p8",
           "type": "paragraph",
           "text": "With a leaf or a star nobody sees the difference. With **letters** and **numbers** it is a problem. So cut them **back to front**, like a mirror image. Write the word on thin paper with a soft pencil. Turn the paper over on the potato and rub the back. The letters are now back to front for you."
         },
@@ -79802,7 +79954,7 @@
           "correctNote": "✓ Correct! The print turns left and right round, so the letter on the stamp must be the mirror image."
         },
         {
-          "id": "h7",
+          "id": "h8",
           "type": "heading",
           "level": 2,
           "text": "Printing on cloth 👕"
@@ -79819,7 +79971,7 @@
           ]
         },
         {
-          "id": "p7",
+          "id": "p9",
           "type": "paragraph",
           "text": "Printed cloth can earn money. You can print table cloths, shopping bags and cushion covers and sell them at a school market."
         },
@@ -79848,7 +80000,7 @@
           "correctNote": "✓ Correct! Wet paint can go through the cloth. The cardboard stops it."
         },
         {
-          "id": "h8",
+          "id": "h9",
           "type": "heading",
           "level": 2,
           "text": "Words to know 📖"
@@ -79868,6 +80020,10 @@
             {
               "term": "Stamp",
               "def": "a thing with a raised shape that prints"
+            },
+            {
+              "term": "Printing block",
+              "def": "a stamp cut from wood, soap or a potato"
             },
             {
               "term": "Stencil",
@@ -79915,7 +80071,7 @@
           ]
         },
         {
-          "id": "h9",
+          "id": "h10",
           "type": "heading",
           "level": 2,
           "text": "Check yourself ✅"
@@ -81117,6 +81273,14 @@
               ]
             },
             {
+              "word": "rest",
+              "meaning": "A sign for silence in music",
+              "how": "You make no sound, but you keep counting.",
+              "examples": [
+                "Do not clap on the **rest**."
+              ]
+            },
+            {
               "word": "rhythm",
               "meaning": "The pattern of long and short sounds",
               "how": "You can clap a rhythm without singing.",
@@ -81432,7 +81596,19 @@
           "correctNote": "✓ Correct! In the bass clef it sits above the staff. In the treble clef it sits below."
         },
         {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "The letters go on outside the staff. A note that only touches the staff needs no short line. In the treble clef **D** hangs just under line 1, and **G** sits on top of line 5. In the bass clef **F** hangs just under line 1, and **B** sits on top of line 5."
+        },
+        {
           "id": "img7",
+          "type": "image",
+          "url": "/notes/g7-ea-3-2-outside.png",
+          "caption": "The red notes stand just outside the staff. Middle C is one step further away.",
+          "size": "small"
+        },
+        {
+          "id": "img8",
           "type": "image",
           "url": "/notes/g7-ea-3-2-words.png",
           "caption": "Notes can spell words. The first word is FACE. What is the second word? Look at the clef first.",
@@ -81469,12 +81645,12 @@
           "text": "Drawing a note: head and stem 🖊️"
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "Draw the [[note head]] first. It is an oval, and it leans a little. Then add the [[stem]]. The stem is as tall as about three and a half spaces of the staff."
         },
         {
-          "id": "img8",
+          "id": "img9",
           "type": "image",
           "url": "/notes/g7-ea-3-2-stems.png",
           "caption": "The stem rule. Look at the middle line.",
@@ -81589,12 +81765,12 @@
           "text": "How long does a note last? ⏱️"
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "The **place** of a note shows its pitch. The **shape** of a note shows how long it lasts. Tap your foot steadily. Each tap is one [[beat]]."
         },
         {
-          "id": "img9",
+          "id": "img10",
           "type": "image",
           "url": "/notes/g7-ea-3-2-values.png",
           "caption": "The longer the bar, the longer you hold the note.",
@@ -81669,7 +81845,7 @@
           ]
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "You say crotchet as “krotch-it”. Two quavers side by side are often joined with a thick line in place of their tails. The line is called a **beam**."
         },
@@ -81709,10 +81885,22 @@
           "correctNote": "✓ Correct! A minim has 2 beats. Each beat has room for 2 quavers. 2 × 2 = 4."
         },
         {
-          "id": "img10",
+          "id": "p11",
+          "type": "paragraph",
+          "text": "Music also has silence. A [[rest]] is a sign that says: be silent, but keep counting. A **crotchet rest** is silent for one beat. A **minim rest** is silent for two beats, and a **quaver rest** for half a beat. The beats of a rest count in the bar, just like the beats of a note."
+        },
+        {
+          "id": "img11",
+          "type": "image",
+          "url": "/notes/g7-ea-3-2-rests.png",
+          "caption": "Each rest is as long as the note with the same name. The minim rest is a small block that sits on line 3.",
+          "size": "small"
+        },
+        {
+          "id": "img12",
           "type": "image",
           "url": "/notes/g7-ea-3-2-claps.png",
-          "caption": "Four rhythms. Each one lasts four beats.",
+          "caption": "Five rhythms. Each one lasts four beats.",
           "size": "small"
         },
         {
@@ -81722,7 +81910,7 @@
           "clef": "treble",
           "title": "Clap with the notes",
           "lead": "Play each rhythm. Then clap it yourself while you tap your foot.",
-          "end": "All four rhythms last four beats. Only the pattern of long and short changes.",
+          "end": "All five rhythms last four beats. Only the pattern of long, short and silent changes.",
           "labels": "none",
           "asks": [],
           "tunes": [
@@ -81821,10 +82009,32 @@
                   "b": 1
                 }
               ]
+            },
+            {
+              "name": "With a crotchet rest",
+              "clef": "none",
+              "notes": [
+                {
+                  "n": "x",
+                  "b": 1
+                },
+                {
+                  "n": "r",
+                  "b": 1
+                },
+                {
+                  "n": "x",
+                  "b": 1
+                },
+                {
+                  "n": "x",
+                  "b": 1
+                }
+              ]
             }
           ],
           "replaces": [
-            "img10"
+            "img12"
           ]
         },
         {
@@ -81834,19 +82044,19 @@
           "text": "Bars and the time signature 📦"
         },
         {
-          "id": "p10",
+          "id": "p12",
           "type": "paragraph",
           "text": "Long music is hard to read. So we cut it into small boxes. Each box is a [[bar]]. The line between two bars is a **bar line**. A double line, one thin and one thick, marks the end."
         },
         {
-          "id": "img11",
+          "id": "img13",
           "type": "image",
           "url": "/notes/g7-ea-3-2-bars.png",
           "caption": "Count under the notes. The sign & means “and”. You say: one and two, three, four.",
           "size": "small"
         },
         {
-          "id": "p11",
+          "id": "p13",
           "type": "paragraph",
           "text": "The [[time signature]] stands after the clef. In **4 over 4**, the top 4 says: **four beats in each bar**. The bottom 4 says: **a crotchet lasts one beat**."
         },
@@ -81902,7 +82112,7 @@
               "yes": "Yes. 4 − 2 = 2."
             },
             {
-              "ask": "Lubinda adds a crotchet. What can fill the rest of the bar?",
+              "ask": "Lubinda adds a crotchet. What can fill the last empty beat?",
               "options": [
                 {
                   "text": "two quavers",
@@ -81926,7 +82136,7 @@
           ]
         },
         {
-          "id": "p12",
+          "id": "p14",
           "type": "paragraph",
           "text": "Three words belong together when we talk about [[rhythm]]. The **beat** is the steady pulse. The **metre** is the way the beats are grouped, for example in fours. The [[tempo]] is the speed. When you dance, your feet follow the rhythm."
         },
@@ -81976,7 +82186,7 @@
           "text": "Try it yourself: transcribe a tune 📝"
         },
         {
-          "id": "p13",
+          "id": "p15",
           "type": "paragraph",
           "text": "Choose a short tune that you know well. Clap it first. It must count in fours, and the first word must fall on beat 1. You need a pencil and your manuscript paper. In the sand, use stones for black heads and bottle tops for open heads."
         },
@@ -81988,7 +82198,7 @@
             "**Rule** a staff. Write the clef and 4 over 4.",
             "**Clap** the rhythm. Decide which sounds are long and which are short.",
             "**Listen** for up and down. Put each head on the right line or in the right space.",
-            "**Add** stems, tails and bar lines. Check that each bar has four beats.",
+            "**Add** stems, tails and bar lines. Where the tune is silent, write a rest. Check that each bar has four beats.",
             "**Sing** what you have written. Correct it where it sounds wrong."
           ]
         },
@@ -82019,6 +82229,10 @@
               "def": "the thin line on a note head"
             },
             {
+              "term": "Rest",
+              "def": "a sign for silence; you keep counting"
+            },
+            {
               "term": "Bar",
               "def": "a box of music with a fixed number of beats"
             },
@@ -82042,9 +82256,11 @@
           "items": [
             "Treble: lines E G B D F, spaces F A C E",
             "Bass: lines G B D F A, spaces A C E G",
+            "Just outside the staff: treble D below, G above. Bass F below, B above",
             "Below the middle line: stem up. Above it: stem down",
             "Semibreve 4, minim 2, crotchet 1, quaver ½, semiquaver ¼",
             "A dot adds half: dotted minim 3, dotted crotchet 1½",
+            "Rests are silent: minim rest 2, crotchet rest 1, quaver rest ½",
             "4 over 4: four crotchet beats in each bar"
           ]
         },
@@ -82056,6 +82272,7 @@
             "The same line has different names in the treble and the bass clef.",
             "Middle C is written on a ledger line, below the treble staff or above the bass staff.",
             "The place of a note shows its pitch. Its shape shows how long it lasts.",
+            "A rest is a sign for silence. Its beats count too.",
             "Bars divide the music. In 4 over 4 every bar has four crotchet beats.",
             "Rhythm is measured in beats, metre and tempo."
           ]
@@ -82988,13 +83205,18 @@
           "correctNote": "✓ Correct! The last doh has three dashes. It lasts four beats and fills bar 4."
         },
         {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Do you want to write down a song that you know? **Hum** it and write it in **sol-fa** first. Put in the colons, the dashes and the bar lines. For most people this is easier. Then translate it into staff notation."
+        },
+        {
           "id": "h6",
           "type": "heading",
           "level": 2,
           "text": "Back again: staff to sol-fa 🔄"
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "Now go the other way. Look at the **clef**, name the letters, then change them into sol-fa. The shape of the note tells you where to put a dash."
         },
@@ -83109,7 +83331,7 @@
           "text": "Try it yourself: a secret tune 🤫"
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "Work with a friend. You need pencils and two pieces of paper, or two places in the sand."
         },
@@ -85188,6 +85410,13 @@
           ]
         },
         {
+          "id": "n2",
+          "type": "note",
+          "lines": [
+            "Is the motif in the **bass clef**? Stay in the bass clef and name the notes first. Then extend the motif in the same four ways."
+          ]
+        },
+        {
           "id": "h5",
           "type": "heading",
           "level": 2,
@@ -86050,6 +86279,22 @@
               ]
             },
             {
+              "word": "backing",
+              "meaning": "The musicians or singers who support the main singer",
+              "how": "They play or sing behind the main singer.",
+              "examples": [
+                "The band gives the **backing**."
+              ]
+            },
+            {
+              "word": "backing beat",
+              "meaning": "The regular rhythm behind a song or a rap",
+              "how": "It helps everybody to stay together.",
+              "examples": [
+                "Rap in time with the **backing beat**."
+              ]
+            },
+            {
               "word": "contrast",
               "meaning": "A clear difference between two parts",
               "how": "Loud and soft, or fast and slow.",
@@ -86452,12 +86697,17 @@
         {
           "id": "p8",
           "type": "paragraph",
-          "text": "The [[hook]] is the short piece that stays in your head. It may be a few words or a few notes. Very often it is in the [[chorus]]."
+          "text": "The [[hook]] is the short piece that stays in your head. It may be a few words or a few notes. A hook is often a **motif**: a very short piece of a tune or a rhythm that comes back many times. You often hear the hook in the [[chorus]]."
         },
         {
           "id": "ki2",
           "type": "keyidea",
           "text": "A common form for a pop song: **verse, chorus, verse, chorus, bridge, chorus**."
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "How long is a pop song? Most pop songs are short, about **2 to 4 minutes**. One school book says two to three minutes. So a song of more than 10 minutes is not a usual pop song."
         },
         {
           "id": "img3",
@@ -86670,7 +86920,7 @@
           "text": "What makes the sound? 👂"
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "We hear a song as one sound. But if you listen well, you can hear its **elements**. Elements are the things that music is made of."
         },
@@ -86691,6 +86941,11 @@
             "**Harmony**: different notes that fit together and sound at the same time.",
             "**Tempo**: the speed. A lullaby is slow. Dance music is often fast."
           ]
+        },
+        {
+          "id": "p11",
+          "type": "paragraph",
+          "text": "In a pop band the main singer does not work alone. The musicians and singers who support the main singer are called the [[backing]]. They also make the [[backing beat]], the regular rhythm behind a song or a rap."
         },
         {
           "id": "pr5",
@@ -86723,7 +86978,7 @@
           "text": "Call and response 🗣️"
         },
         {
-          "id": "p10",
+          "id": "p12",
           "type": "paragraph",
           "text": "In **call and response** one leader sings a line, and the group answers. You hear it in village songs, in church and at football matches. You also hear it in kalindula, gospel and hip hop."
         },
@@ -86964,7 +87219,7 @@
           "text": "On the beat and off the beat 🥁"
         },
         {
-          "id": "p11",
+          "id": "p13",
           "type": "paragraph",
           "text": "Tap your foot and count: **1 and 2 and 3 and 4 and**. The numbers are the **beat**. The word “and” is **off the beat**. In reggae the guitar plays on each “and”. That is why reggae seems to lift you up."
         },
@@ -87126,7 +87381,7 @@
           "type": "numbers",
           "items": [
             "Work in a group of five or six. Stand in a circle.",
-            "Two learners keep the beat. They stamp a foot on 1 and 3 and clap on 2 and 4.",
+            "Two learners make the [[backing beat]]. They stamp a foot on 1 and 3 and clap on 2 and 4.",
             "One leader calls a question, such as “Who will help us plant a tree?” All the others answer.",
             "Say four short lines in rhyme over the beat. This is your rap verse.",
             "Do it in this order: response song, rap, response song.",
@@ -87177,6 +87432,18 @@
             {
               "term": "Hook",
               "def": "the catchy piece that you remember"
+            },
+            {
+              "term": "Motif",
+              "def": "a very short piece of a tune or a rhythm that comes back"
+            },
+            {
+              "term": "Backing",
+              "def": "the musicians or singers who support the main singer"
+            },
+            {
+              "term": "Backing beat",
+              "def": "the regular rhythm behind a song or a rap"
             },
             {
               "term": "Contrast",
@@ -87397,6 +87664,14 @@
               "how": "We strike drums and xylophones.",
               "examples": [
                 "**Strike** the drum in the middle."
+              ]
+            },
+            {
+              "word": "percussion",
+              "meaning": "Instruments that you strike or shake",
+              "how": "Drums, cymbals, triangles, xylophones and rattles.",
+              "examples": [
+                "She plays **percussion** in the band."
               ]
             },
             {
@@ -87628,6 +87903,11 @@
           ]
         },
         {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Drums, cymbals, triangles, xylophones and rattles have one name together: [[percussion]]. You strike them or shake them. A drum kit is percussion too."
+        },
+        {
           "id": "pr1",
           "type": "practice",
           "q": "What must every instrument do to make a sound?",
@@ -87658,7 +87938,7 @@
           "text": "Instruments of Zambia 🪘"
         },
         {
-          "id": "p3",
+          "id": "p4",
           "type": "paragraph",
           "text": "Every part of Zambia has its own instruments. The same instrument may have another name in the next language. Ask at home what your people call it."
         },
@@ -87687,7 +87967,7 @@
               "name": "Kalimba or kankobela (thumb piano)",
               "url": "/notes/g7-ea-4-2-kankobela.png",
               "role": "Pluck the metal keys with your two thumbs.",
-              "parts": "It has many names. The Tonga say kankobela. The Lozi say kangombio. In parts of Central Province it is kankobele. Players hold it in or over a gourd, so that it sounds louder."
+              "parts": "It has many names. The Tonga say kankobela. The Lozi say kangombio. In parts of Central Province it is kankobele. Books also call it mbira or finger piano. Players hold it in or over a gourd, so that it sounds louder."
             },
             {
               "key": "babatoni",
@@ -87912,7 +88192,7 @@
           ]
         },
         {
-          "id": "p4",
+          "id": "p5",
           "type": "paragraph",
           "text": "An electric guitar or a keyboard sends a very weak signal. An [[amplifier]] makes it strong, and a **speaker** turns it into sound that you can hear."
         },
@@ -87979,7 +88259,7 @@
           "text": "The guitar 🎸"
         },
         {
-          "id": "p5",
+          "id": "p6",
           "type": "paragraph",
           "text": "The guitar is one of the best-known instruments in pop music. Learn its parts."
         },
@@ -88075,12 +88355,12 @@
           ]
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "**How to hold it.** Sit up straight. Lay the body of the guitar on your thigh. If you are right-handed, your right hand strums over the sound hole. Your left hand presses the strings on the neck. Many left-handed players do it the other way round."
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "A [[chord]] is three or more notes together. You press some strings and strum. The picture shows the neck standing up, as if you look at it from the front."
         },
@@ -88103,7 +88383,7 @@
           ]
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "No guitar at home? Draw the six strings and the frets on a flat stick. Practise the finger places on it."
         },
@@ -88189,7 +88469,7 @@
           "size": "small"
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "Strike the **middle** with a flat hand and let the hand jump up again. You hear a low **DUM**. Strike near the **edge** with your fingers. You hear a sharp **ka**. A drummer talks with these two sounds."
         },
@@ -88413,7 +88693,7 @@
           "text": "Make your own instrument 🛠️"
         },
         {
-          "id": "p10",
+          "id": "p11",
           "type": "paragraph",
           "text": "Use clean things that nobody needs any more. Ask an adult to cut the tin and to hammer the sharp edges flat."
         },
@@ -88469,7 +88749,7 @@
           ]
         },
         {
-          "id": "p11",
+          "id": "p12",
           "type": "paragraph",
           "text": "Keep rubber bands away from your eyes and from small children."
         },
@@ -88501,7 +88781,7 @@
           ]
         },
         {
-          "id": "p12",
+          "id": "p13",
           "type": "paragraph",
           "text": "**Try it yourself: a shaker band.**"
         },
@@ -88537,6 +88817,10 @@
             {
               "term": "Strike",
               "def": "to hit with a hand, a stick or a mallet"
+            },
+            {
+              "term": "Percussion",
+              "def": "instruments that you strike or shake, such as drums and rattles"
             },
             {
               "term": "Vibrate",
@@ -88777,6 +89061,22 @@
               ]
             },
             {
+              "word": "motif",
+              "meaning": "A very short piece of a tune or a rhythm",
+              "how": "It comes back many times in the song.",
+              "examples": [
+                "The **motif** has only four notes."
+              ]
+            },
+            {
+              "word": "variation",
+              "meaning": "A changed form of a tune or a rhythm",
+              "how": "You can still hear the first idea in it.",
+              "examples": [
+                "This line is a **variation** of the chorus."
+              ]
+            },
+            {
               "word": "groove",
               "meaning": "Beat and rhythm together, so that the body wants to move",
               "how": "A good groove makes people dance.",
@@ -88816,6 +89116,7 @@
           "items": [
             "Choose a theme and write lyrics for a verse and a chorus.",
             "Find the rhythm of the words and make a melody that fits.",
+            "Make your own version of a song that you know.",
             "Add a groove and contrast to a song.",
             "Practise and perform your own song in a group."
           ]
@@ -89094,7 +89395,7 @@
           "id": "mk1",
           "type": "mistake",
           "wrong": "I take the tune and the words of a famous song and say that I composed it.",
-          "correct": "A song **belongs** to the person who made it. You may sing it for fun and learn from it. When you compose, make your **own** words and your **own** tune."
+          "correct": "A song **belongs** to the person who made it. You may sing it for fun and learn from it. You may also make your own version of it, if you say whose song it was. But only call a song your own when the words **and** the tune are your **own**."
         },
         {
           "id": "pr2",
@@ -90026,7 +90327,7 @@
         {
           "id": "p8",
           "type": "paragraph",
-          "text": "Are you stuck? Take a short motif of three or four notes. Repeat it, move it higher or lower, or change its ending."
+          "text": "Are you stuck? Take a short [[motif]] of three or four notes. Repeat it, move it higher or lower, or change its ending."
         },
         {
           "id": "pr3",
@@ -90056,10 +90357,284 @@
           "id": "h5",
           "type": "heading",
           "level": 2,
-          "text": "Add a groove 🕺"
+          "text": "Your own version of a song you know 🔁"
         },
         {
           "id": "p9",
+          "type": "paragraph",
+          "text": "There is another way to start. Take a song that you know and make your own version of it. Musicians all over the world do this. You keep the motif, so people can still hear the old song. You change the words, and you make a [[variation]] of the tune or the rhythm."
+        },
+        {
+          "id": "nm3",
+          "type": "numbers",
+          "items": [
+            "**Choose** a song that you know well. Hum it and clap it.",
+            "**Find the motif.** It is the short piece that comes back again and again.",
+            "**Change the words.** Give the song your own theme.",
+            "**Vary the tune or the rhythm.** Move the motif higher or lower, make some notes longer or shorter, or give it a new ending.",
+            "**Add your own beat** with a drum, a tin or your hands.",
+            "**Say whose song it was.** For example: “This is our version of a song by ...”"
+          ]
+        },
+        {
+          "id": "p10",
+          "type": "paragraph",
+          "text": "Here a class makes a version of our song “Under the net”. The new theme is clean hands."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "What changes",
+            "Words",
+            "Sol-fa"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Our song**",
+                "Under the net, under the net",
+                "| s.s : l : s : – | m.m : s : m : – |"
+              ]
+            },
+            {
+              "cells": [
+                "**1. New words, same tune**",
+                "Water and soap, water and soap",
+                "| s.s : l : s : – | m.m : s : m : – |"
+              ]
+            },
+            {
+              "cells": [
+                "**2. New words, tune lower**",
+                "Water and soap, water and soap",
+                "| m.m : f : m : – | d.d : m : d : – |"
+              ]
+            },
+            {
+              "cells": [
+                "**3. New words, new rhythm**",
+                "Water and soap, water and soap",
+                "| s : s.l : s : – | m : m.s : m : – |"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ms3",
+          "type": "musiclab",
+          "mode": "tune",
+          "clef": "treble",
+          "title": "One motif, three versions",
+          "lead": "Play our song first. Then play each version. What is the same? What has changed?",
+          "end": "You can still hear “Under the net” in every version. So the class says: “This is our version of Under the net.”",
+          "labels": "none",
+          "asks": [],
+          "tunes": [
+            {
+              "name": "Our song",
+              "clef": "treble",
+              "notes": [
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "Un-"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "der"
+                },
+                {
+                  "n": "A4",
+                  "b": 1,
+                  "w": "the"
+                },
+                {
+                  "n": "G4",
+                  "b": 2,
+                  "w": "net,"
+                },
+                {
+                  "n": "E4",
+                  "b": 0.5,
+                  "w": "un-"
+                },
+                {
+                  "n": "E4",
+                  "b": 0.5,
+                  "w": "der"
+                },
+                {
+                  "n": "G4",
+                  "b": 1,
+                  "w": "the"
+                },
+                {
+                  "n": "E4",
+                  "b": 2,
+                  "w": "net,"
+                }
+              ]
+            },
+            {
+              "name": "1. New words, same tune",
+              "clef": "treble",
+              "notes": [
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "Wa-"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "ter"
+                },
+                {
+                  "n": "A4",
+                  "b": 1,
+                  "w": "and"
+                },
+                {
+                  "n": "G4",
+                  "b": 2,
+                  "w": "soap,"
+                },
+                {
+                  "n": "E4",
+                  "b": 0.5,
+                  "w": "wa-"
+                },
+                {
+                  "n": "E4",
+                  "b": 0.5,
+                  "w": "ter"
+                },
+                {
+                  "n": "G4",
+                  "b": 1,
+                  "w": "and"
+                },
+                {
+                  "n": "E4",
+                  "b": 2,
+                  "w": "soap!"
+                }
+              ]
+            },
+            {
+              "name": "2. New words, tune lower",
+              "clef": "treble",
+              "notes": [
+                {
+                  "n": "E4",
+                  "b": 0.5,
+                  "w": "Wa-"
+                },
+                {
+                  "n": "E4",
+                  "b": 0.5,
+                  "w": "ter"
+                },
+                {
+                  "n": "F4",
+                  "b": 1,
+                  "w": "and"
+                },
+                {
+                  "n": "E4",
+                  "b": 2,
+                  "w": "soap,"
+                },
+                {
+                  "n": "C4",
+                  "b": 0.5,
+                  "w": "wa-"
+                },
+                {
+                  "n": "C4",
+                  "b": 0.5,
+                  "w": "ter"
+                },
+                {
+                  "n": "E4",
+                  "b": 1,
+                  "w": "and"
+                },
+                {
+                  "n": "C4",
+                  "b": 2,
+                  "w": "soap!"
+                }
+              ]
+            },
+            {
+              "name": "3. New words, new rhythm",
+              "clef": "treble",
+              "notes": [
+                {
+                  "n": "G4",
+                  "b": 1,
+                  "w": "Wa-"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "ter"
+                },
+                {
+                  "n": "A4",
+                  "b": 0.5,
+                  "w": "and"
+                },
+                {
+                  "n": "G4",
+                  "b": 2,
+                  "w": "soap,"
+                },
+                {
+                  "n": "E4",
+                  "b": 1,
+                  "w": "wa-"
+                },
+                {
+                  "n": "E4",
+                  "b": 0.5,
+                  "w": "ter"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "and"
+                },
+                {
+                  "n": "E4",
+                  "b": 2,
+                  "w": "soap!"
+                }
+              ]
+            }
+          ],
+          "replaces": [
+            "tb2"
+          ]
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "This is good practice for class. Always say whose song it was. For a traditional song, say which people sing it. If you want to sing your version at a big concert or put it on the internet, ask the maker of the song first."
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Add a groove 🕺"
+        },
+        {
+          "id": "p11",
           "type": "paragraph",
           "text": "**Groove** is beat and rhythm together. It makes people want to move. The easiest groove is your own body."
         },
@@ -90078,7 +90653,7 @@
           "size": "small"
         },
         {
-          "id": "ms3",
+          "id": "ms4",
           "type": "musiclab",
           "mode": "rhythm",
           "clef": "treble",
@@ -90250,23 +90825,23 @@
           ]
         },
         {
-          "id": "p10",
+          "id": "p12",
           "type": "paragraph",
           "text": "Then choose a style. A lullaby about the net can be slow and soft. The same words can also become kalindula, reggae or rap."
         },
         {
-          "id": "h6",
+          "id": "h7",
           "type": "heading",
           "level": 2,
           "text": "Make it interesting: contrast 🌗"
         },
         {
-          "id": "p11",
+          "id": "p13",
           "type": "paragraph",
           "text": "If nothing changes, the listener gets bored. If everything changes, the listener gets lost. So change **one** thing at a time."
         },
         {
-          "id": "tb2",
+          "id": "tb3",
           "type": "table",
           "headers": [
             "What you change",
@@ -90409,18 +90984,23 @@
           ]
         },
         {
-          "id": "h7",
+          "id": "h8",
           "type": "heading",
           "level": 2,
           "text": "Try it yourself: your own pop song 🎤"
         },
         {
-          "id": "p12",
+          "id": "p14",
           "type": "paragraph",
           "text": "Work in a group of four to six. You need paper, a pencil and your hands and feet. You can also write in the sand first."
         },
         {
-          "id": "nm3",
+          "id": "p15",
+          "type": "paragraph",
+          "text": "Your school books give more themes: **HIV and AIDS**, **child abuse**, **human rights** and **the right to be healthy**. Sing about them with respect and hope. For example: “We care for people living with HIV” or “Every child must be safe”."
+        },
+        {
+          "id": "nm4",
           "type": "numbers",
           "items": [
             "Choose a theme: our clean school, planting trees, road safety, children's rights, cholera or friendship.",
@@ -90434,12 +91014,12 @@
           ]
         },
         {
-          "id": "p13",
+          "id": "p16",
           "type": "paragraph",
           "text": "A teacher can mark a performance like this. Give **2, 3 or 4** marks for each line."
         },
         {
-          "id": "tb3",
+          "id": "tb4",
           "type": "table",
           "headers": [
             "What we look at",
@@ -90506,14 +91086,14 @@
           "correctNote": "✓ Correct! 3 + 4 + 2 + 3 + 4 = 16."
         },
         {
-          "id": "n1",
+          "id": "n2",
           "type": "note",
           "lines": [
             "A song about a hard theme can make somebody sad. If a person hurts you or a friend, tell an adult you trust. Children in Zambia can also phone **116** free of charge, day and night."
           ]
         },
         {
-          "id": "h8",
+          "id": "h9",
           "type": "heading",
           "level": 2,
           "text": "Words to know 📖"
@@ -90537,6 +91117,14 @@
             {
               "term": "Melody",
               "def": "the tune"
+            },
+            {
+              "term": "Motif",
+              "def": "a very short piece of a tune or a rhythm"
+            },
+            {
+              "term": "Variation",
+              "def": "a changed form of a tune or a rhythm"
             },
             {
               "term": "Groove",
@@ -90564,7 +91152,8 @@
             "The chorus is short and carries the main message",
             "Important words fit best on the strong beats: 1 and 3",
             "Contrast keeps a song interesting",
-            "Your own words, your own tune, and respect for everybody"
+            "Your own version: keep the motif, change the words, vary the tune, say whose song it was",
+            "Your own song: your own words, your own tune, and respect for everybody"
           ]
         },
         {
@@ -90574,13 +91163,14 @@
             "To compose is to make up new music. Start with a theme and brainstorm ideas.",
             "Lyrics are the words. The verses tell the story and the chorus gives the message.",
             "The rhythm comes from the words. The melody is the tune, and tune and melody mean the same.",
+            "You can make your own version of a song you know. Say whose song it was.",
             "Groove is beat and rhythm together.",
             "Make contrast with loud and soft, high and low, fast and slow, other singers or a bridge.",
             "Test your song, change weak parts, practise and perform."
           ]
         },
         {
-          "id": "h9",
+          "id": "h10",
           "type": "heading",
           "level": 2,
           "text": "Check yourself ✅"
@@ -92133,6 +92723,11 @@
           ]
         },
         {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "**Why do we stretch and balance before gymnastics?** Warm muscles stretch better and do not tear so easily. Moving stretches, such as leg swings, get your body ready to bend. Easy balances, such as standing on one leg, help you to control your body, so that you do not fall. All this helps to prevent injuries."
+        },
+        {
           "id": "n1",
           "type": "note",
           "lines": [
@@ -92239,7 +92834,7 @@
           "text": "Land like a cat 🐾"
         },
         {
-          "id": "p5",
+          "id": "p6",
           "type": "paragraph",
           "text": "Learn to **land** before you learn to fly. A good landing uses the legs as springs. Land on **two feet**, first on the balls of the feet, then the heels. **Bend** the hips and knees. Stretch the **arms forward** for balance. Look ahead. Stand still, then stand up tall."
         },
@@ -92257,7 +92852,7 @@
           "text": "The log roll 🪵"
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "This is the easiest roll. It is also called the **side roll**. You roll sideways like a log going down a hill."
         },
@@ -92291,7 +92886,7 @@
           "text": "The forward roll 🔄"
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "Now you become a ball. The most important rule is about the head. You [[tuck]] your **chin to your chest**. Your weight goes from your **hands** to your **upper back**. The **top of the head never carries your weight**, because the neck is easy to hurt."
         },
@@ -92452,9 +93047,9 @@
           "text": "The backward roll 🔙"
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
-          "text": "In a backward roll you start with your back to the mat. It is harder than the forward roll, because you must push your whole body over with your hands. Learn it **after** the forward roll, and only with a teacher beside you."
+          "text": "In a backward roll you start with your back to the mat. It is harder than the forward roll, because you must push your whole body over with your hands. Learn it **after** the forward roll, and only with a teacher beside you. Books also call these two rolls a **forward tumble** and a **backward tumble**. In a tumble you roll your body forwards or backwards."
         },
         {
           "id": "img6",
@@ -92511,7 +93106,7 @@
           "text": "The cartwheel 🎡"
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "In a cartwheel you go sideways like a wheel. The arms and legs are the spokes. Say these words as you move: **hand, hand, foot, foot**."
         },
@@ -92566,7 +93161,7 @@
           "text": "The crouch balance 🐸"
         },
         {
-          "id": "p10",
+          "id": "p11",
           "type": "paragraph",
           "text": "In a **crouch balance** you balance on your **hands** with your knees bent. You begin from a [[squat]]."
         },
@@ -92616,7 +93211,7 @@
           ]
         },
         {
-          "id": "p11",
+          "id": "p12",
           "type": "paragraph",
           "text": "Hold it for 3 seconds. Then put your feet down softly. Put a folded blanket in front of you when you learn. If you tip over, tuck your chin and roll."
         },
@@ -92651,7 +93246,7 @@
           "text": "Balances on a bench 🪑"
         },
         {
-          "id": "p12",
+          "id": "p13",
           "type": "paragraph",
           "text": "A bench gives you a narrow place to balance. Use a low, strong bench on flat ground. A teacher checks that it cannot tip or slide."
         },
@@ -92679,7 +93274,7 @@
           "text": "Join the moves: your own sequence 🔗"
         },
         {
-          "id": "p13",
+          "id": "p14",
           "type": "paragraph",
           "text": "A [[sequence]] is a series of movements with no stops between them. The end of one movement is the start of the next. For example, you finish a forward roll in a squat, and a squat is the start of a crouch balance."
         },
@@ -92728,7 +93323,7 @@
           "id": "t2",
           "type": "tip",
           "lines": [
-            "Leave **dive rolls** out of your sequence. In a dive roll you jump into the roll with your feet in the air. Do it only if your teacher teaches it, on a thick mat. **Flick flacks** and **walkovers** are turns over the hands. They are for trained gymnasts with a coach."
+            "Leave **dive rolls** out of your sequence. A dive roll starts from standing. The gymnast dives forward so that the **hands touch the ground first**, while the feet are already in the air. Then the gymnast tucks the chin and rolls over. Know this for a test, but do not try it by yourself. Only a trained teacher may teach it, on a thick mat. **Flick flacks** and **walkovers** are turns over the hands. They are for trained gymnasts with a coach."
           ]
         },
         {
@@ -94998,6 +95593,56 @@
           "id": "h7",
           "type": "heading",
           "level": 2,
+          "text": "Obstacles in your life 🌱"
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "Life has obstacles too: a hard test, a quarrel with a friend, a sad day. They touch your feelings, so we call them **emotional obstacles**. The things you learn on the course also help you here."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "On the course",
+            "With a problem in your life"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "You **look** at the obstacle first.",
+                "Stop and think. What is the problem?"
+              ]
+            },
+            {
+              "cells": [
+                "You **choose a way**: over, under or round.",
+                "Think of two or three ways. Choose the best one."
+              ]
+            },
+            {
+              "cells": [
+                "You fall, get up and **try again**.",
+                "Do not give up. Try again, or try another way."
+              ]
+            },
+            {
+              "cells": [
+                "A friend holds the tyre for you.",
+                "**Accept help.** Talk to a friend or to an adult you trust."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p10",
+          "type": "paragraph",
+          "text": "Each obstacle that you beat gives you courage for the next one. If a problem is very big, or if somebody hurts you, tell an adult you trust at once."
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
           "text": "Try it yourself: your own course 🎽"
         },
         {
@@ -95014,7 +95659,7 @@
           ]
         },
         {
-          "id": "h8",
+          "id": "h9",
           "type": "heading",
           "level": 2,
           "text": "Words to know 📖"
@@ -95081,7 +95726,7 @@
           ]
         },
         {
-          "id": "h9",
+          "id": "h10",
           "type": "heading",
           "level": 2,
           "text": "Check yourself ✅"
@@ -95211,6 +95856,13 @@
           "level": "Hard",
           "q": "Explain how to go over a hurdle.",
           "a": "Run towards it without slowing down. Lift the knee of the lead leg and stretch the opposite arm forward. Push the lead leg over the bar. Bend the trail leg and lift its knee out to the side. Land on the lead foot and run on."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Write a short essay: how does beating obstacles on a course help you to beat emotional obstacles in your life?",
+          "a": "Model answer: An emotional obstacle is a problem that touches my feelings, such as a hard test or a quarrel. On an obstacle course I first look at the obstacle and stay calm. In life I also stop and think about the problem. On the course I choose a way: over, under or round. In life I think of different ways and choose the best one. Sometimes I fall on the course, but I get up and try again. So I learn not to give up when I fail a test. On the course my friends help me. In life I can also ask a friend, a parent or a teacher for help. Each obstacle that I beat makes me stronger and braver. Then I believe that I can beat the next problem too."
         },
         {
           "id": "qz1",
@@ -95531,6 +96183,21 @@
           ]
         },
         {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "These four words can come up in a test. Learn which exercise gives what."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "Star jumps, skipping and long runs make you **fit**. You breathe harder and your heart beats faster.",
+            "Push-ups and squats make you **strong**.",
+            "Stretching makes you **flexible**.",
+            "Running round buckets makes you **agile**, because you change direction quickly."
+          ]
+        },
+        {
           "id": "t1",
           "type": "tip",
           "lines": [
@@ -95559,7 +96226,7 @@
               "correct": false
             }
           ],
-          "correctNote": "✓ Correct! Cardio means heart. When the heart and lungs work harder, they become stronger."
+          "correctNote": "✓ Correct! Cardio means heart. When the heart and lungs work harder, you become fit."
         },
         {
           "id": "h3",
@@ -95568,7 +96235,7 @@
           "text": "Which sport needs which muscles? 💪🏾"
         },
         {
-          "id": "p4",
+          "id": "p5",
           "type": "paragraph",
           "text": "Every [[muscle]] has a job. Drag the easy names to the right places."
         },
@@ -95708,7 +96375,7 @@
           "size": "small"
         },
         {
-          "id": "p5",
+          "id": "p6",
           "type": "paragraph",
           "text": "In [[aerobic]] work you breathe faster, but you get enough oxygen. So you can go on for many minutes. In [[anaerobic]] work you go as hard as you can. After some seconds you must slow down."
         },
@@ -95836,7 +96503,7 @@
           "text": "Isometric or isotonic? 🧱"
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "Push hard against a strong wall. The wall does not move, and you do not move. But your arms get tired! This is [[isometric]] work. Now do a push-up. Your elbows bend and stretch. This is [[isotonic]] work."
         },
@@ -95986,7 +96653,7 @@
           "text": "Push-ups, the right way ⬇️⬆️"
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "Push-ups are also called **press-ups**. They make the chest, the shoulders and the arms strong."
         },
@@ -96149,7 +96816,7 @@
           "text": "Parallel bars 🤸🏾"
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "**Parallel bars** are two long bars, side by side, with the same height. Parallel means that they never meet. They train the arms, the shoulders and the stomach."
         },
@@ -96161,7 +96828,7 @@
           "size": "small"
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "In a **support** you hold yourself up on straight arms. Press your shoulders down, away from your ears. Hold still for 5 seconds. Then step down. In a **hang** your body is below your hands."
         },
@@ -96173,7 +96840,7 @@
           ]
         },
         {
-          "id": "b1",
+          "id": "b2",
           "type": "bullets",
           "items": [
             "Use only real, strong bars, with a teacher beside you and a mat or soft sand below.",
@@ -96819,7 +97486,45 @@
           ]
         },
         {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Books do not always use the same names. Learn both names for these exercises."
+        },
+        {
           "id": "tb1",
+          "type": "table",
+          "headers": [
+            "In this note",
+            "Another name"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Bottle lifts",
+                "**bicep curls**. The biceps is the muscle at the front of your upper arm."
+              ]
+            },
+            {
+              "cells": [
+                "Star jumps",
+                "**jumping jacks**"
+              ]
+            },
+            {
+              "cells": [
+                "Curl-ups",
+                "**ab curls**. Ab is short for abdominal, which means of the stomach."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "In a **pull-up** you hang from a strong, high bar and pull yourself up until your chin is above the bar. It makes the arms and the back strong. Use only a bar that your teacher has checked."
+        },
+        {
+          "id": "tb2",
           "type": "table",
           "headers": [
             "",
@@ -96909,7 +97614,7 @@
           ],
           "correctNote": "✓ Correct! Now you can plan a good circuit.",
           "replaces": [
-            "tb1"
+            "tb2"
           ]
         },
         {
@@ -96919,12 +97624,12 @@
           "text": "Plan a good circuit 🧠"
         },
         {
-          "id": "p5",
+          "id": "p7",
           "type": "paragraph",
           "text": "The most important rule: **two stations next to each other must not train the same muscles.** While your legs work, your arms rest. So you can train longer."
         },
         {
-          "id": "tb2",
+          "id": "tb3",
           "type": "table",
           "headers": [
             "Station",
@@ -97123,7 +97828,7 @@
           "text": "Work to a steady beat 🥁"
         },
         {
-          "id": "p6",
+          "id": "p8",
           "type": "paragraph",
           "text": "A drum or a clap helps everybody to move at a good speed. Too fast, and the movements become careless. Play each beat. Then stand up and move with it."
         },
@@ -97275,12 +97980,12 @@
           "text": "Write down your score 📈"
         },
         {
-          "id": "p7",
+          "id": "p9",
           "type": "paragraph",
           "text": "One full movement is one [[repetition]]. Count your repetitions at each station and write them down. Next week, do the same circuit again. A partner counts and watches that each movement is correct. Here is Mutale's card."
         },
         {
-          "id": "tb3",
+          "id": "tb4",
           "type": "table",
           "headers": [
             "Station",
@@ -97316,7 +98021,7 @@
           ]
         },
         {
-          "id": "p8",
+          "id": "p10",
           "type": "paragraph",
           "text": "How to get better: do one or two more repetitions, or work a little longer, or add one more round. Change only **one** thing at a time."
         },
@@ -97343,6 +98048,14 @@
             }
           ],
           "correctNote": "✓ Correct! 11 − 8 = 3. A small step each week is good training."
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "**The one-minute test.** In the school fitness test you do as many correct sit-ups as you can in one minute. Later you do the same with push-ups. Your partner counts, and you write the numbers on your score card. Practise for 30 seconds first. If full push-ups are too hard, do them on your knees with a straight back.",
+            "In a push-up, go down until your chest is close to the ground. Your partner only watches and counts. Nobody puts a hand or a fist under your chest, because it could be hurt."
+          ]
         },
         {
           "id": "ki2",
@@ -97373,7 +98086,7 @@
           "size": "small"
         },
         {
-          "id": "p9",
+          "id": "p11",
           "type": "paragraph",
           "text": "**Stop at once** if you feel dizzy or sick, if your chest hurts, if you cannot catch your breath, or if you feel a sharp pain. Stopping is not weak. It is wise."
         },
@@ -98135,6 +98848,11 @@
           ]
         },
         {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "You pivot in **netball** too. Catch the ball, keep one foot on its spot and turn until you see a free team mate. In both games you pivot to change direction."
+        },
+        {
           "id": "pr3",
           "type": "practice",
           "q": "When you pivot, you ...",
@@ -98249,7 +98967,7 @@
           "text": "Defending 🛡️"
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "A [[defender]] tries to stop a pass or a shot. Stay between the player and the ring. Use your feet to follow and your hands to block the way of the ball."
         },
@@ -98313,7 +99031,7 @@
           ]
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "After a [[violation]], the other team throws the ball in from the side. After a [[foul]], the other team gets the ball or free throws. A player with **five fouls** must leave the game."
         },
@@ -98406,7 +99124,7 @@
           "text": "Netball and volleyball 🏐"
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "**Netball** looks like basketball, but the rules are different. Seven players play in one team. Each player wears letters that show the position, such as **GA** for goal attack and **C** for centre."
         },
@@ -98528,7 +99246,8 @@
           "id": "n2",
           "type": "note",
           "lines": [
-            "**Volleyball** has six players in a team. They hit the ball over a net. You **serve** to start. You use a **forearm pass** for a low ball and an **overhead pass** for a high ball. You **spike** to hit the ball down hard. In an overhead pass you push the ball quickly with your fingers. You may not catch it and throw it."
+            "**Volleyball** has six players in a team. They hit the ball over a net. You **serve** to start. You use a **forearm pass** for a low ball and an **overhead pass** for a high ball. You **spike** to hit the ball down hard. In an overhead pass you push the ball quickly with your fingers. You may not catch it and throw it.",
+            "You can play volleyball **standing up or sitting down**. In **sitting volleyball** the players sit on the floor and the net is low. It is a sport at the Paralympic Games, the world games for athletes with a disability."
           ]
         },
         {
@@ -100210,13 +100929,18 @@
           ]
         },
         {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Then run! In a sprint, stay in **your own lane** from the start to the finish. Run at full speed until you are **past** the finish line. Do not slow down before it."
+        },
+        {
           "id": "h4",
           "type": "heading",
           "level": 2,
           "text": "Three relays 🔢"
         },
         {
-          "id": "p5",
+          "id": "p6",
           "type": "paragraph",
           "text": "In every relay **four runners** carry **one baton** from the start to the finish. The number after the × tells you how far each runner goes."
         },
@@ -100289,9 +101013,14 @@
           "correctNote": "✓ Correct! 4 × 400 m = 1,600 m."
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "In the 4 × 100 m, every runner stays in the team's own lane all the time. In the 4 × 400 m, the first runner stays in the lane. The second runner stays in the lane for the first bend and may then move to the inside. The fastest runner often runs last."
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "**Where does the baton change hands?** In the 4 × 100 m it changes at three different places round the track. In the 4 × 400 m and the 4 × 800 m every change is **at the start and finish line**, because each runner runs one or two full rounds."
         },
         {
           "id": "mk1",
@@ -100330,7 +101059,7 @@
           "text": "Passing the baton 🤲"
         },
         {
-          "id": "p7",
+          "id": "p9",
           "type": "paragraph",
           "text": "The baton change is the most important moment. The runner who brings the baton is the **incoming** runner. The runner who takes it is the **outgoing** runner."
         },
@@ -100342,7 +101071,7 @@
           "size": "small"
         },
         {
-          "id": "p8",
+          "id": "p10",
           "type": "paragraph",
           "text": "This is how to do it in the 4 × 100 m relay."
         },
@@ -100372,7 +101101,7 @@
           "text": "The take-over zone 🟨"
         },
         {
-          "id": "p9",
+          "id": "p11",
           "type": "paragraph",
           "text": "The baton must change hands inside the [[take-over zone]]. What counts is the place of the **baton**, not the feet of the runners."
         },
@@ -100803,6 +101532,14 @@
               ]
             },
             {
+              "word": "visualisation",
+              "meaning": "Seeing the whole movement in your mind before you do it",
+              "how": "You make a film of it in your head.",
+              "examples": [
+                "**Visualisation** helped her before the big throw."
+              ]
+            },
+            {
               "word": "foul",
               "meaning": "A throw or jump that breaks a rule and does not count",
               "how": "In ball games a foul is unfair play against a player.",
@@ -101126,10 +101863,36 @@
           "id": "h4",
           "type": "heading",
           "level": 2,
-          "text": "The circle, the rules and safety ⚠️"
+          "text": "Sport needs your mind too 🧠"
         },
         {
           "id": "p6",
+          "type": "paragraph",
+          "text": "[[Visualisation]] means that you see the whole movement in your mind before you do it. See your feet, your hips, your arm and the flying discus. Your brain then works almost as it does in a real throw. So you concentrate better and remember the steps. You must still practise with your body as well."
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "It is important to **think** in every sport, not only to be strong and fast."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "You choose better and faster: when to pass, when to run, when to throw.",
+            "You make fewer mistakes and remember the rules.",
+            "You see danger early, so everybody is safer.",
+            "You stay calm when things go wrong, and you try again."
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "The circle, the rules and safety ⚠️"
+        },
+        {
+          "id": "p8",
           "type": "paragraph",
           "text": "You throw from a circle that is 2.5 metres wide. The discus must land inside the [[sector]], between the two lines."
         },
@@ -101262,13 +102025,13 @@
           "correctNote": "✓ Correct! Another thrower may be ready. A flying discus can hurt a person badly."
         },
         {
-          "id": "h5",
+          "id": "h6",
           "type": "heading",
           "level": 2,
           "text": "Make a safe practice discus 🧵"
         },
         {
-          "id": "p7",
+          "id": "p9",
           "type": "paragraph",
           "text": "Do **not** practise with a flat stone. A stone can hurt people badly, and it can break. Make a soft bag of sand."
         },
@@ -101324,13 +102087,13 @@
           ]
         },
         {
-          "id": "h6",
+          "id": "h7",
           "type": "heading",
           "level": 2,
           "text": "Long jump and the hitch kick 🏃‍♀️"
         },
         {
-          "id": "p8",
+          "id": "p10",
           "type": "paragraph",
           "text": "In **long jump** you run fast, take off from **one foot** on the board, fly and land on two feet in the sand. If your foot goes over the end of the board, it is a foul. The **hitch kick** helps you to jump farther. You pedal your legs in the air, as if you ride a bicycle. It is also called “running in the air”."
         },
@@ -101342,23 +102105,32 @@
           "size": "small"
         },
         {
-          "id": "p9",
+          "id": "nm5",
+          "type": "numbers",
+          "items": [
+            "**Take off.** Run fast. Push off from a **flat foot** on the board.",
+            "**In the air.** Stretch one leg forward. Then pedal. **Raise your arms** to help you.",
+            "**Land.** Come down on **two feet** with your **knees bent**."
+          ]
+        },
+        {
+          "id": "p11",
           "type": "paragraph",
           "text": "The judge measures from the board to the **nearest** mark that you made in the sand. So do not fall back or put your hand behind you. Dig the sand soft before you jump, and take out stones and sticks."
         },
         {
-          "id": "h7",
+          "id": "h8",
           "type": "heading",
           "level": 2,
           "text": "High jump and javelin 📐"
         },
         {
-          "id": "p10",
+          "id": "p12",
           "type": "paragraph",
           "text": "In **high jump** you jump over a bar. You must take off from **one foot**. If you knock the bar down, that jump fails. After three failed jumps in a row, you are out. Without thick mats, use only the **scissors** jump: swing one leg over, then the other, and land on your feet in soft sand. Never land on your back or neck without proper mats."
         },
         {
-          "id": "p11",
+          "id": "p13",
           "type": "paragraph",
           "text": "The **javelin** is a long spear for sport. You run up and throw it over your shoulder. You may not touch or step over the **foul line** at the end of the run up. Use a real javelin only with a teacher."
         },
@@ -101394,7 +102166,7 @@
           "correctNote": "✓ Correct! The throw does not count if you step over the foul line."
         },
         {
-          "id": "h8",
+          "id": "h9",
           "type": "heading",
           "level": 2,
           "text": "Sports day: everybody has a job 🎽"
@@ -101446,18 +102218,18 @@
           ]
         },
         {
-          "id": "p12",
+          "id": "p14",
           "type": "paragraph",
           "text": "Choose teams, and let each learner take part in at least one event. Cheer for your team, and also for the learner who comes last."
         },
         {
-          "id": "h9",
+          "id": "h10",
           "type": "heading",
           "level": 2,
           "text": "Try it yourself 💪"
         },
         {
-          "id": "nm5",
+          "id": "nm6",
           "type": "numbers",
           "items": [
             "Warm up your whole body. Swing your arms in big circles and turn your hips.",
@@ -101469,7 +102241,7 @@
           ]
         },
         {
-          "id": "h10",
+          "id": "h11",
           "type": "heading",
           "level": 2,
           "text": "Words to know 📖"
@@ -101507,8 +102279,8 @@
               "def": "pedalling the legs in the air in long jump"
             },
             {
-              "term": "Visualise",
-              "def": "to see the movement in your mind before you do it"
+              "term": "Visualisation",
+              "def": "seeing the whole movement in your mind before you do it"
             }
           ]
         },
@@ -101537,7 +102309,7 @@
           ]
         },
         {
-          "id": "h11",
+          "id": "h12",
           "type": "heading",
           "level": 2,
           "text": "Check yourself ✅"
@@ -101667,6 +102439,20 @@
           "level": "Hard",
           "q": "Describe the steps of a standing discus throw.",
           "a": "Hold the discus on spread fingers. Stand side on with feet apart. Swing the arm back and bend the knees. Turn the foot, knee and hips to the front. Release the discus off the first finger at shoulder height. Follow through and stay in the circle until it lands."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Explain what visualisation means.",
+          "a": "Model answer: Visualisation means that you see the whole movement in your mind before you do it. For example, before I throw the discus, I close my eyes. I see my feet, my swing, my turn and the discus as it leaves my hand. My brain practises the steps, so I remember them better. I also concentrate better and feel more sure of myself."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Why is it important to think while you play sport?",
+          "a": "Model answer: Sport needs the mind and the body together. When I think and concentrate, I see what the other players do and I choose the best move. I make fewer mistakes and remember the rules. I see danger early, so I am safer. I stay calm when my team is losing. A player who concentrates often does better than a player who does not."
         },
         {
           "id": "qz1",
@@ -102203,7 +102989,15 @@
         {
           "id": "p9",
           "type": "paragraph",
-          "text": "Do not move a badly hurt person unless there is danger, such as fire. Is the person breathing, but not awake? Then roll the person gently onto the side, so that the mouth stays clear."
+          "text": "Do not move a badly hurt person unless there is danger, such as fire. Is the person breathing, but not awake? Then roll the person gently onto the side, so that the mouth stays clear. Keep the head, neck and back in one line."
+        },
+        {
+          "id": "n3",
+          "type": "note",
+          "lines": [
+            "In real life, do not carry or pull a badly hurt person about. But a person who breathes and is not awake must lie on the side. Roll the person gently.",
+            "**If a test asks what the book says:** “Never move an unconscious or badly injured person.” Unconscious means not awake and not able to answer. The reason is that you could make the injury worse."
+          ]
         },
         {
           "id": "h7",
@@ -102412,10 +103206,11 @@
           ]
         },
         {
-          "id": "n3",
+          "id": "n4",
           "type": "note",
           "lines": [
-            "One textbook says you must wrap a firm bandage over the whole leg. This helps for only a few kinds of snakes. In Africa many bites come from snakes, such as the puff adder, that harm the flesh. A firm bandage can then make the harm worse. The World Health Organization does not advise it for every bite. So the safe rule is: **keep the limb still with a splint, do not tie tightly, and go to a health centre fast.**"
+            "One textbook says you must wrap a firm bandage over the whole leg. This helps for only a few kinds of snakes. In Africa many bites come from snakes, such as the puff adder, that harm the flesh. A firm bandage can then make the harm worse. The World Health Organization does not advise it for every bite. So the safe rule is: **keep the limb still with a splint, do not tie tightly, and go to a health centre fast.**",
+            "**If a test asks what the book says about a bandage:** wrap it firmly round the bite, but not too tight. Leave it on until the doctor takes it off. This is only the book's answer for a test. In real life, follow the safe rule."
           ]
         },
         {
@@ -103984,7 +104779,7 @@
               "cells": [
                 "**Fwandafwanda**",
                 "Lala and neighbours, Central Province",
-                "to have fun together, men and women"
+                "to have fun together, men and women. Also at the Chibwela Mushi ceremony"
               ]
             },
             {
@@ -103992,6 +104787,27 @@
                 "**Mooba**",
                 "Lenje, Central Province",
                 "social gatherings. It entertains people, and it is also a healing dance linked to the ancestors"
+              ]
+            },
+            {
+              "cells": [
+                "**Shonongo**",
+                "Kaonde, North-Western Province",
+                "Nsomo ceremony. People dance it with a partner"
+              ]
+            },
+            {
+              "cells": [
+                "**Mfukutu** (many write Mfunkutu)",
+                "Bemba, Northern Province",
+                "Ukusefya pa Ng'wena, weddings and other happy days"
+              ]
+            },
+            {
+              "cells": [
+                "**Kukwenhya**",
+                "Ila, Southern Province",
+                "Shimunenga ceremony"
               ]
             }
           ]
@@ -104149,6 +104965,20 @@
                 "Bemba, Northern Province",
                 "the journey of the Bemba to their land"
               ]
+            },
+            {
+              "cells": [
+                "**Nsomo**",
+                "Kaonde, North-Western Province",
+                "thanks for the new harvest, in June. The chief blesses the food and the land"
+              ]
+            },
+            {
+              "cells": [
+                "**Chibwela Mushi**",
+                "Lala and neighbours, Central Province",
+                "people come back from the fields to the village and give thanks for the harvest"
+              ]
             }
           ]
         },
@@ -104305,6 +105135,11 @@
           "text": "The story of hip hop starts with music. In 1973 DJ Kool Herc played records at a party in the Bronx, a part of New York. The dancers loved the part of a song where only the drums played. This part is called the **break**. So the DJ used two record players to make the break longer. The people who danced to it were called b-boys and b-girls. In 2024 breaking was a sport at the Olympic Games in Paris."
         },
         {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Hip hop is more than a dance. It is a whole culture with four main parts: **DJs**, who play records on **turntables** (record players), **rap** (speaking in rhymes to the beat), **graffiti art** (pictures and letters in spray paint) and **dance**."
+        },
+        {
           "id": "n2",
           "type": "note",
           "lines": [
@@ -104312,9 +105147,14 @@
           ]
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "Africa has many more. In Rwanda, **Intore** dancers stand in lines like warriors. They leap and hold spears and shields as if they fight an enemy whom nobody can see."
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "**Modern dancing** is a style too. It has no fixed steps like ballet and ballroom dancing. The dancers listen to the music and make up their own steps. So learn four styles for a test: **hip hop, ballroom, modern dancing and ballet**."
         },
         {
           "id": "tb4",
@@ -104391,7 +105231,7 @@
           "id": "t2",
           "type": "tip",
           "lines": [
-            "In an exam, **modern dancing** usually means free dancing in your own steps. On a stage, modern dance is also a trained style with teachers and classes. Both meanings are used."
+            "On a stage, **modern dance** is also a trained style with teachers and classes. In an exam, modern dancing usually means free dancing in your own steps."
           ]
         },
         {
@@ -104471,7 +105311,7 @@
           "text": "Try it yourself: save a dance 📝"
         },
         {
-          "id": "p8",
+          "id": "p10",
           "type": "paragraph",
           "text": "You need a pencil, paper and a helpful older person. Use charcoal on a flat stone if you have no paper."
         },
@@ -104535,7 +105375,8 @@
             "Makishi: Luvale and neighbours, North-Western and Western",
             "Kalela and Umutomboko: Luapula Province",
             "Ingoma: Ngoni, Eastern Province, N'cwala",
-            "Hip hop is informal. Ballet and ballroom dancing are formal",
+            "Shonongo: Kaonde, North-Western. Mfukutu: Bemba, Northern. Kukwenhya: Ila, Southern",
+            "Hip hop and modern dancing are informal. Ballet and ballroom dancing are formal",
             "Ask before you copy a dance"
           ]
         },
@@ -107598,15 +108439,58 @@
           "id": "h5",
           "type": "heading",
           "level": 2,
-          "text": "Alcohol and drugs: say no 🚫"
+          "text": "Three more diseases for a dance 🩺"
         },
         {
           "id": "p6",
           "type": "paragraph",
-          "text": "To use a drug in a way that harms you is called [[drug abuse]]. Alcohol, cigarettes and drugs such as dagga or heroin can harm the brain, the liver, the heart and the lungs. A young brain is still growing, so it is hurt more easily. It is also hard to stop, because the body begins to want more."
+          "text": "You now know malaria, cholera, and HIV and AIDS. Other communities have other health dangers. If a test asks for four diseases, add one of these."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Disease",
+            "True facts",
+            "Message for a dance"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Ebola**",
+                "You can get it when you touch the blood, the vomit or other body fluids of a person who is ill with it or has died of it.",
+                "Do not touch. Call a health worker!"
+              ]
+            },
+            {
+              "cells": [
+                "**Tuberculosis (TB)**",
+                "The germs go through the air when a person with TB coughs. Medicine can cure TB. The patient must take it for months.",
+                "Long cough? Go for a test!"
+              ]
+            },
+            {
+              "cells": [
+                "**Cancer**",
+                "It does **not** spread from one person to another. Many cancers can be cured if they are found early.",
+                "Never smoke. Go to the clinic early!"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Alcohol and drugs: say no 🚫"
         },
         {
           "id": "p7",
+          "type": "paragraph",
+          "text": "To use a drug in a way that harms you is called [[drug abuse]]. Alcohol, cigarettes and drugs such as dagga or heroin can harm the brain, the liver, the heart and the lungs. A young brain is still growing, so it is hurt more easily. It is also hard to stop, because the body begins to want more."
+        },
+        {
+          "id": "p8",
           "type": "paragraph",
           "text": "A dance can show how to refuse. **Shake your head and say no** (2 counts). **Turn away** (2 counts). **Walk to your friends** (4 counts). In real life, tell an adult you trust afterwards."
         },
@@ -107642,7 +108526,28 @@
           "correctNote": "✓ Correct! It is short, it is true and it tells him what to do."
         },
         {
-          "id": "h6",
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Every child has the right to be safe 🧡"
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "Dances and games can also teach **children's rights**. Every child has the right to be safe, to go to school, to play and to be heard. To hurt a child, or to touch a child in a wrong way, is called **child abuse**. No adult and no other child is allowed to do it."
+        },
+        {
+          "id": "ki3",
+          "type": "keyidea",
+          "text": "Does somebody hurt you, or touch you in a way that feels wrong? **It is never your fault.** Tell an adult you trust. If that adult does not help, tell another one. You can also call **116**, the free line for children, day and night."
+        },
+        {
+          "id": "p10",
+          "type": "paragraph",
+          "text": "A message for a dance: **You have the right to be safe. Speak up, we will listen!**"
+        },
+        {
+          "id": "h8",
           "type": "heading",
           "level": 2,
           "text": "Turn a message into a dance 🔁"
@@ -107867,13 +108772,13 @@
           ]
         },
         {
-          "id": "h7",
+          "id": "h9",
           "type": "heading",
           "level": 2,
           "text": "A game that beats the myths 🏃"
         },
         {
-          "id": "p8",
+          "id": "p11",
           "type": "paragraph",
           "text": "Perhaps you know the chase game **Kalambe**. Here is a kind way to play it. Each chaser is a [[myth]], an idea that is not true. **Nobody plays a sick person**, because people are never the danger. False stories are."
         },
@@ -107899,7 +108804,7 @@
           ]
         },
         {
-          "id": "tb3",
+          "id": "tb4",
           "type": "table",
           "headers": [
             "A MYTH says ...",
@@ -107969,7 +108874,7 @@
           "correctNote": "✓ Correct! Knowledge beats a myth. That is the message of the game."
         },
         {
-          "id": "h8",
+          "id": "h10",
           "type": "heading",
           "level": 2,
           "text": "Try it yourself: a health show 🎤"
@@ -107987,7 +108892,7 @@
           ]
         },
         {
-          "id": "h9",
+          "id": "h11",
           "type": "heading",
           "level": 2,
           "text": "Words to know 📖"
@@ -108039,7 +108944,9 @@
             "Malaria: treated net every night, test, take all the medicine",
             "HIV does not spread by touch, food, cups, coughs or mosquitoes",
             "Be kind to people living with HIV and keep secrets safe",
+            "Other diseases for a dance: Ebola, TB and cancer. Cancer does not spread from person to person",
             "Say no to alcohol, cigarettes and drugs",
+            "Every child has the right to be safe. The free line for children is 116",
             "Games, songs and dances help people to remember"
           ]
         },
@@ -108055,7 +108962,7 @@
           ]
         },
         {
-          "id": "h10",
+          "id": "h12",
           "type": "heading",
           "level": 2,
           "text": "Check yourself ✅"
@@ -108505,7 +109412,12 @@
               "correct": true
             }
           ],
-          "correctNote": "✓ Correct! Good grass is long, strong and smooth. Ask a basket maker which grass is best in your area."
+          "correctNote": "✓ Correct! Good grass is long, strong and smooth."
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "**Who can teach you?** Ask the people who know the traditional crafts: basket makers, grandparents and your teacher. They can tell you which grass is best in your area, and they can show you how to work with it."
         },
         {
           "id": "h2",
@@ -108514,7 +109426,7 @@
           "text": "Weaving: warp and weft 🧺"
         },
         {
-          "id": "p4",
+          "id": "p5",
           "type": "paragraph",
           "text": "Every woven thing has two sets of strips. The [[warp]] stands still. The [[weft]] goes in and out, **over one, under one**. In the next row you do the **opposite**. This is called **plain weave**."
         },
@@ -108668,7 +109580,7 @@
           "text": "Start with a paper mat 📄"
         },
         {
-          "id": "p5",
+          "id": "p6",
           "type": "paragraph",
           "text": "Paper is cheap, so practise with it first. Use old magazine pages or painted paper."
         },
@@ -108736,7 +109648,7 @@
           "text": "Now a reed mat 🎋"
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "A sleeping mat uses the same pattern, but it is big. Work with a friend. An adult must do the cutting and splitting with the knife."
         },
@@ -108792,7 +109704,7 @@
           ]
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "Make the same mat smaller, with sisal, wool or raffia, and you have a **table mat**. Use bright colours and hang it up, and you have a **wall mat**."
         },
@@ -108827,7 +109739,7 @@
           "text": "Plaiting three strands 🪢"
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "In [[plaiting]] there is no warp. All the [[strand]] pieces move. Remember only this: **an outside strand always goes over the middle one**. First the right, then the left, then the right again."
         },
@@ -108851,7 +109763,7 @@
           ]
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "One plait makes a belt, a bag handle or a skipping rope. Many long plaits sewn side by side make a very **strong mat**."
         },
@@ -108962,7 +109874,7 @@
           "text": "Four useful knots 🔗"
         },
         {
-          "id": "p10",
+          "id": "p11",
           "type": "paragraph",
           "text": "A [[knot]] ends a plait, joins two strings or ties a rope to a pole. Take two pieces of string, one red and one blue if you can. Tap each knot and tie it."
         },
@@ -109060,7 +109972,7 @@
           "text": "The coil basket and the fish trap 🐟"
         },
         {
-          "id": "p11",
+          "id": "p12",
           "type": "paragraph",
           "text": "A **coil basket** has no warp and no weft. A long bunch of grass goes round and round. A binding strip of raffia or palm wraps the bunch and sews each [[coil]] to the one before it."
         },
@@ -109123,7 +110035,7 @@
           ]
         },
         {
-          "id": "p12",
+          "id": "p13",
           "type": "paragraph",
           "text": "A **fish trap** is a long basket of split reeds. The reeds are tied to rings. The mouth has a **funnel**, which is wide outside and narrow inside."
         },
@@ -109172,7 +110084,7 @@
           "text": "Make it to sell 💰"
         },
         {
-          "id": "p13",
+          "id": "p14",
           "type": "paragraph",
           "text": "Look at the market first. What do people buy? Make it neat, because nobody pays for loose ends. Then add up your costs. The **selling price** must be **more than the cost**. The extra money is your **profit**."
         },
@@ -109974,6 +110886,11 @@
           "text": "You can put the [[seedling]] into the ground **with its pot**. The paper rots in the wet soil and the roots grow through it. The roots are not hurt. Plain newspaper is best. Shiny magazine paper rots very slowly."
         },
         {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Paper pots are cheap and **good for the environment**. They are made of waste paper, and they rot in the soil, so no rubbish is left. Another word for good for the environment is **environmentally friendly**."
+        },
+        {
           "id": "ki1",
           "type": "keyidea",
           "text": "Do not forget the **flour**. Pulp without flour falls apart when it is dry. The flour is the glue."
@@ -110091,7 +111008,7 @@
           "text": "The armature: bones for your model 🦴"
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "A bowl does not need bones. A tall animal, a person or a car does. An [[armature]] is the strong frame **inside** the model. Build it first. Then cover it. Tap each one."
         },
@@ -110233,7 +111150,7 @@
           ]
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "Do you want passengers? Make wire people. Measure first, so that they fit inside the car. Bend them so that they sit. Wrap the arms and legs with very narrow strips, and make the heads from pulp. Dress them in scraps of chitenge."
         },
@@ -111088,6 +112005,11 @@
           ]
         },
         {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "Why is a plastic bottle good for a boat? It is **light**, so it floats well. It is **waterproof**, which means that water cannot get in. It is also **cheap** and **easy to find**."
+        },
+        {
           "id": "img5",
           "type": "image",
           "url": "/notes/g7-ea-9-3-ball4.png",
@@ -111139,7 +112061,7 @@
           ]
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "A **skipping rope** is a long plait. Cut washed bags into strips 10 cm wide. Tie three strips together and plait them tightly: right over middle, left over middle. When a strip gets short, lay in a new one with an overlap of 5 cm and tie it. Pull each end of the rope through a short tube, such as an old marker pen without its ends. Tie a big knot so that the rope cannot slip back."
         },
@@ -111151,7 +112073,7 @@
           "size": "small"
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "The rope must be about **one metre longer than you are**. Stand on the middle with both feet. Pull the ends up. They must reach your **armpits**."
         },
@@ -111211,7 +112133,7 @@
           "text": "Soft toys 🧸"
         },
         {
-          "id": "p10",
+          "id": "p11",
           "type": "paragraph",
           "text": "A [[soft toy]] is made from cloth. Old T-shirts, socks and scraps of chitenge are good. Fill it with small scraps, dry grass or cotton."
         },
@@ -111298,7 +112220,7 @@
           "text": "A kite that flies 🪁"
         },
         {
-          "id": "p11",
+          "id": "p12",
           "type": "paragraph",
           "text": "A kite is construction with sticks and plastic. The frame is two light sticks tied in a cross. One stick is longer. The cover is thin plastic or paper. The tail keeps the kite steady."
         },
@@ -111803,7 +112725,8 @@
           "type": "note",
           "lines": [
             "Collage and montage are close relatives. Both use pieces that you stick down. Ask yourself: is it made of **cut pictures** that give one new idea? Then call it a montage. Is it made of **different materials**, such as cloth, grass and seeds? Then call it a collage.",
-            "One school book also says **montage** when bits of paper or small objects are put together to make one new image, for example a face. If a test question says so, choose montage."
+            "One school book also says **montage** when bits of paper or small objects are put together to make one new image, for example a face. If a test question says so, choose montage.",
+            "Another school book explains the difference like this. In a **collage** each piece is important. In a **montage** the meaning of the whole picture is more important than the parts."
           ]
         },
         {
@@ -114365,7 +115288,7 @@
         {
           "id": "p9",
           "type": "paragraph",
-          "text": "To carve a mask, a carver shapes the front, hollows out the back with an adze so that a face fits behind it, and then cuts the eyes, nose, mouth and pattern."
+          "text": "To carve a mask, a carver shapes the front, hollows out the back with an adze so that a face fits behind it, and then cuts the eyes, nose, mouth and pattern. To **finish** the mask, the carver smooths it with a rasp and then with sandpaper, along the grain. Last, the carver rubs in oil."
         },
         {
           "id": "img5",
@@ -115875,6 +116798,11 @@
           "size": "small"
         },
         {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Art gives **jobs**, helps to **teach** people, and creates cultural and financial **wealth**."
+        },
+        {
           "id": "p3",
           "type": "paragraph",
           "text": "Art is also **useful** and **beautiful**. You can sit on a carved stool, and you can admire it too."
@@ -116179,7 +117107,7 @@
           "size": "small"
         },
         {
-          "id": "ki1",
+          "id": "ki2",
           "type": "keyidea",
           "text": "**Profit = selling price − cost.** If the selling price is lower than the cost, you make a **loss**. **Loss = cost − selling price.**"
         },
@@ -116563,6 +117491,11 @@
           "text": "**Found materials** are free, so your cost is low. They also keep the place clean, because rubbish is used again."
         },
         {
+          "id": "p13",
+          "type": "paragraph",
+          "text": "What happens if materials **cost too much**? Then little profit is left, and the artist may not be able to live from the work. One school book tells of a basket maker who bought raffia, but it was expensive. Now she collects grass and weaves with old plastic bags, which cost nothing. So she makes more profit."
+        },
+        {
           "id": "img5",
           "type": "image",
           "url": "/notes/g7-ea-12-1-found.png",
@@ -116643,6 +117576,11 @@
           "lines": [
             "**Broken glass and broken plates.** Some artists make a **mosaic**, a picture from small pieces, with them. That is a job for a trained adult with thick gloves and eye protection. You can make a mosaic from seeds, small smooth stones, coloured paper, washed shells of **boiled** eggs, or bottle tops. Wash what you find. Never collect from a rubbish pit, and never pick up needles or batteries."
           ]
+        },
+        {
+          "id": "p14",
+          "type": "paragraph",
+          "text": "**Tin cans** are found materials too. You can **construct** things from them, such as a toy car or a pencil holder. To construct means to build by joining parts. The edge of a cut can is as sharp as a knife. So **an adult cuts the cans** and folds or tapes the edges. You plan, help to join the parts and paint."
         },
         {
           "id": "img6",
@@ -140048,7 +140986,7 @@
           "The song has no chorus."
         ],
         "answer": 2,
-        "explanation": "Composing means making your own words and tune.",
+        "explanation": "Chanda may make a version of the song, but must say whose song it was.",
         "image": ""
       },
       {
