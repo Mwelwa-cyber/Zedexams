@@ -118352,6 +118352,11 @@
           "text": "Start on your side with a long body. The [[lead arm]] is stretched out in front, under the water. The top arm lies on your thigh."
         },
         {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "Why does this stroke matter? **One arm can stay free.** So a trained lifesaver can swim sidestroke and hold a person with the other arm. You help from the land. You learn this in note 10.3."
+        },
+        {
           "id": "img3",
           "type": "image",
           "url": "/notes/g7-ea-10-1-side4.png",
@@ -118506,7 +118511,7 @@
           "text": "Diving: only with a trained teacher ⚠️"
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "In a dive, the hands and the head go into the water **first**. If the water is not deep enough, the head hits the bottom. This can break the neck. So the rule is strict."
         },
@@ -118595,7 +118600,7 @@
           ]
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "A **springboard** is a long board that bends and throws the diver up. A trained diver stands at the end, raises the arms, bounces, and enters the water with straight arms, hands first. Under a low (1 m) springboard the water must be at least 3.5 m deep. This is not for beginners."
         },
@@ -118657,7 +118662,7 @@
           ]
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "Swimming is good for you. It trains the heart, the lungs and nearly all muscles. The water carries you, so it is gentle on knees and ankles."
         },
@@ -119998,6 +120003,14 @@
               ]
             },
             {
+              "word": "unconscious",
+              "meaning": "Not awake and not knowing what happens",
+              "how": "You call and tap the shoulders, but the person does not wake up.",
+              "examples": [
+                "She is **unconscious**, but she breathes."
+              ]
+            },
+            {
               "word": "recovery position",
               "meaning": "Lying safely on the side",
               "how": "Water or vomit can run out of the mouth.",
@@ -120011,6 +120024,14 @@
               "how": "Say the letters: C, P, R.",
               "examples": [
                 "The nurse started **CPR**."
+              ]
+            },
+            {
+              "word": "resuscitation",
+              "meaning": "Getting air and blood moving again in a person who does not breathe normally",
+              "how": "CPR is resuscitation. To resuscitate means to do this.",
+              "examples": [
+                "The lifeguard is trained in **resuscitation**."
               ]
             },
             {
@@ -120446,9 +120467,18 @@
           "type": "numbers",
           "items": [
             "**Danger?** Move away from the edge of the water.",
-            "**Answer?** Tap the shoulders and ask loudly: “Are you all right?”",
+            "**Answer?** Tap the shoulders and ask loudly: “Are you all right?” If the person does not wake up, the person is [[unconscious]].",
             "**Call.** Send somebody to phone and to fetch an adult.",
-            "**Breathing?** Tilt the head back a little and lift the chin. Look at the chest, listen, and feel for breath on your cheek. Take no more than 10 seconds. A gasp now and then is **not** normal breathing."
+            "**Airway.** This is the way for the air. Tilt the head back a little and lift the chin. Look into the mouth. Take out only what you can see.",
+            "**Breathing?** Keep the head like this. Look at the chest, listen, and feel for breath on your cheek. Take no more than 10 seconds. A gasp now and then is **not** normal breathing."
+          ]
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "One school book says: the first thing to do after a rescue is to **check the airway**. If a test asks what the book says, write this. In real life you shout for help at the same time.",
+            "Some books also say: feel the **pulse**, the beat of the heart in the neck or the wrist. Do not lose time with it. It is hard to find, even for trained people. No answer and no normal breathing means CPR."
           ]
         },
         {
@@ -120641,7 +120671,7 @@
           ]
         },
         {
-          "id": "n1",
+          "id": "n2",
           "type": "note",
           "lines": [
             "Did the person dive or fall from high up? Then the neck may be hurt. Do not turn the person if the breathing is normal and the mouth is clear. Keep the head and neck still and wait for trained help. If water or vomit blocks the mouth, turn the whole body together, with the head in line with the back."
@@ -120656,7 +120686,7 @@
         {
           "id": "p9",
           "type": "paragraph",
-          "text": "**CPR** keeps blood and air moving until help comes. A trained person or an adult does it, if there is one. You learn it now, because one day you may be the only one there."
+          "text": "**CPR** keeps blood and air moving until help comes. Your books call this [[resuscitation]]. A trained person or an adult does it, if there is one. You learn it now, because one day you may be the only one there."
         },
         {
           "id": "img5",
@@ -120735,10 +120765,25 @@
           "size": "small"
         },
         {
-          "id": "n2",
+          "id": "n3",
           "type": "note",
           "lines": [
             "After drowning the body needs **air** first. So a **trained** person starts with **5 rescue breaths** (some courses teach 2). Then the person gives 30 pushes and 2 breaths, again and again. Are you **not trained**? Then do only the pushes and do not stop."
+          ]
+        },
+        {
+          "id": "p10",
+          "type": "paragraph",
+          "text": "**Does the person breathe normally again?** Then stop the pushes and do this. It is also right for everybody who lies in the recovery position."
+        },
+        {
+          "id": "nm7",
+          "type": "numbers",
+          "items": [
+            "Turn the person on the **side**, into the recovery position. If the neck may be hurt, follow the note about the neck above.",
+            "Keep the person **warm**. Take off wet clothes gently if you can. Cover the person with a dry blanket or a chitenge.",
+            "**Stay** and talk quietly. **Keep checking** the breathing until help takes over.",
+            "The normal breathing stops? Turn the person on the back and start CPR again at once."
           ]
         },
         {
@@ -120772,7 +120817,7 @@
           "size": "small"
         },
         {
-          "id": "nm7",
+          "id": "nm8",
           "type": "numbers",
           "items": [
             "Draw a “river” on the school ground with a stick. Stay on dry land for the whole drill.",
@@ -120810,12 +120855,20 @@
               "def": "not answering and not moving"
             },
             {
+              "term": "Unconscious",
+              "def": "not awake and not knowing what happens"
+            },
+            {
               "term": "Recovery position",
               "def": "lying safely on the side"
             },
             {
               "term": "CPR",
               "def": "chest pushes, and breaths by a trained person"
+            },
+            {
+              "term": "Resuscitation",
+              "def": "getting air and blood moving again. CPR is resuscitation"
             },
             {
               "term": "Lifeguard",
@@ -120836,6 +120889,7 @@
             "No answer, but normal breathing → recovery position",
             "No answer and no normal breathing → call and start CPR",
             "Middle of the chest, 100 to 120 pushes a minute",
+            "Breathing again: on the side, keep warm, stay, keep checking",
             "Always go to a clinic after a rescue from water"
           ]
         },
@@ -120993,7 +121047,7 @@
           "id": "xm2",
           "type": "exam",
           "q": "What is the **first** thing to do when a person who came out of the water is unconscious?",
-          "a": "**Call for help and check the breathing.** Start chest compressions only if there is no normal breathing. Do them on firm land, never in the water."
+          "a": "**Call for help. Open the airway and check the breathing.** Start chest compressions only if there is no normal breathing. Do them on firm land, never in the water."
         }
       ]
     },
@@ -122147,6 +122201,11 @@
           "text": "The [[Roman letter]] is old. About 2 000 years ago the Romans cut letters like these into stone. You can still see them on old buildings. The capital letters we use today come from them."
         },
         {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Block letters and Roman letters also have things **in common**. Both can be capital letters. Both stand between [[guide lines]]. Both are easy to read. And both come from the capital letters of the old Romans."
+        },
+        {
           "id": "ld1",
           "type": "labeldiagram",
           "url": "/notes/g7-ea-11-1-label.png",
@@ -122378,7 +122437,7 @@
           "text": "Upper case and lower case 🔡"
         },
         {
-          "id": "p5",
+          "id": "p6",
           "type": "paragraph",
           "text": "Capital letters are called [[upper case]]. Small letters are called **lower case**. The names come from old printing shops. Printers kept the metal capital letters in the upper box, or case, and the small letters in the lower one."
         },
@@ -122427,7 +122486,7 @@
           "text": "Build block letters on a grid 📐"
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "A **grid** is a page of squares, like a page in a mathematics book. It helps you to keep every [[stroke]] equally thick. Watch a word grow."
         },
@@ -122446,7 +122505,7 @@
           "size": "small"
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "Most of these letters are 3 squares wide. But not all! **I** is only 1 square wide. **M** and **W** are about 5 squares wide. If you squeeze M into 3 squares, nobody can read it."
         },
@@ -122499,7 +122558,7 @@
           "text": "Spacing: trust your eyes 👀"
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "If letters are too close, they run together. If they are too far apart, the word falls to pieces. So should you measure the same gap every time? Surprise: **no**."
         },
@@ -122511,7 +122570,7 @@
           "size": "small"
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "A is narrow at the top and V is narrow at the bottom. When they stand side by side, a wide strip of empty space is left between them. So they must stand closer. Round letters such as O also have empty corners. The **space you see** must look equal, not the space you measure."
         },
@@ -122604,7 +122663,7 @@
           ]
         },
         {
-          "id": "p10",
+          "id": "p11",
           "type": "paragraph",
           "text": "Between two **words** leave a bigger space: about as wide as one letter **O**."
         },
@@ -122652,7 +122711,7 @@
           "text": "Make outline letters ✏️"
         },
         {
-          "id": "p11",
+          "id": "p12",
           "type": "paragraph",
           "text": "An [[outline letter]] is big and empty, so you can fill it with colour or a pattern. It is perfect for a poster title."
         },
@@ -122751,9 +122810,21 @@
           "text": "Try it yourself: your name in two kinds of letters 🌿"
         },
         {
-          "id": "p12",
+          "id": "p13",
           "type": "paragraph",
           "text": "You can use paper, the back of an old box, or smooth sand."
+        },
+        {
+          "id": "p14",
+          "type": "paragraph",
+          "text": "For the block letters, use the block alphabet that you saw above. For the Roman letters, copy from this one."
+        },
+        {
+          "id": "img11",
+          "type": "image",
+          "url": "/notes/g7-ea-11-1-roman.png",
+          "caption": "Roman capital letters from A to Z, between guide lines. Look for the thick strokes, the thin strokes and the serifs.",
+          "size": "small"
         },
         {
           "id": "nm4",
@@ -122961,7 +123032,7 @@
         {
           "id": "xm1",
           "type": "exam",
-          "q": "“Block letters are also called ... letters.” Many papers and books want the answer **capital**. If the question asks how block and Roman letters **differ**, write about serifs and about thick and thin strokes.",
+          "q": "“Block letters are also called ... letters.” Many papers and books want the answer **capital**. If the question asks how block and Roman letters **differ**, write about serifs and about thick and thin strokes. If it asks what they have **in common**, write: both can be capitals, and both are easy to read.",
           "a": "Block letters: capital letters that are plain and easy to read. Roman letters: letters with serifs, based on old Roman letters. Capital letters: upper case."
         }
       ]
@@ -123487,18 +123558,42 @@
           ]
         },
         {
+          "id": "p11",
+          "type": "paragraph",
+          "text": "Now you can write other letters too. Here is the whole small alphabet to copy. For these upright letters, turn the nib to 30 degrees. Pull each part down or to the right, and lift the pen between the strokes."
+        },
+        {
+          "id": "img9",
+          "type": "image",
+          "url": "/notes/g7-ea-11-2-abc.png",
+          "caption": "Small letters from a to z, written with a flat nib at 30 degrees. They stand on the base line.",
+          "size": "small"
+        },
+        {
+          "id": "p12",
+          "type": "paragraph",
+          "text": "**With a soft brush** you write the letter y in another way. One school book makes it in **five strokes**: light up, thick down, thin up, thick down, thin up. Go up lightly and press on the way down. You need not lift the brush each time. A new stroke begins when the brush turns up or down."
+        },
+        {
+          "id": "img10",
+          "type": "image",
+          "url": "/notes/g7-ea-11-2-brushy.png",
+          "caption": "The letter y with a brush, in five strokes. The new stroke is orange each time.",
+          "size": "small"
+        },
+        {
           "id": "h6",
           "type": "heading",
           "level": 2,
           "text": "Two pencils make a flat pen ✏️✏️"
         },
         {
-          "id": "p11",
+          "id": "p13",
           "type": "paragraph",
           "text": "You have no calligraphy pen? Two pencils do the same job. This is also the best way to **see** how the thick and thin parts are made."
         },
         {
-          "id": "img9",
+          "id": "img11",
           "type": "image",
           "url": "/notes/g7-ea-11-2-twin4.png",
           "caption": "The space between the lines is coloured",
@@ -123544,7 +123639,7 @@
           ],
           "correctNote": "",
           "replaces": [
-            "img9",
+            "img11",
             "nm2"
           ]
         },
@@ -123579,12 +123674,12 @@
           "text": "Make a pen from bamboo or reed 🎋"
         },
         {
-          "id": "p12",
+          "id": "p14",
           "type": "paragraph",
           "text": "People have written with [[reed]] pens for more than 2 000 years. You can make one too. The cutting is a job for an **adult** with a sharp knife."
         },
         {
-          "id": "img10",
+          "id": "img12",
           "type": "image",
           "url": "/notes/g7-ea-11-2-reed4.png",
           "caption": "The pen is dipped and writes a letter n",
@@ -123630,7 +123725,7 @@
           ],
           "correctNote": "",
           "replaces": [
-            "img10",
+            "img12",
             "nm3"
           ]
         },
@@ -124677,6 +124772,43 @@
               "url": "/notes/g7-ea-11-3-t-event.png",
               "role": "People need to know what, when, where and how much.",
               "parts": "Write the time clearly, for example 14:00 hours."
+            }
+          ]
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "Here are true facts and slogans for more posters. If a test gives you a list of facts for a poster, use all of them, but in short words."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Theme",
+            "True facts",
+            "Slogan"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Road safety**",
+                "Walk on the path. No path? Walk on the **right** side of the road, close to the edge, and face the cars. Before you cross: stop, listen and look **both ways** (right, left, right again). Take extra care at night. Wear something white.",
+                "Stop. Look. Listen."
+              ]
+            },
+            {
+              "cells": [
+                "**Gender equality**",
+                "Girls and boys have the same rights. Both must get the same chance to learn, to play and to lead.",
+                "Same school. Same chance."
+              ]
+            },
+            {
+              "cells": [
+                "**Saving wild animals**",
+                "This is conservation too. Poachers are people who hunt against the law. Some of them kill elephants to sell the tusks. Tusks are made of ivory. Never buy ivory.",
+                "Save our elephants."
+              ]
             }
           ]
         },
