@@ -16,9 +16,15 @@
  * where a request is shaped for its model: fields a model refuses (non-default
  * sampling on Sonnet 5 / Opus 4.7+) are dropped, and Sonnet 5's thinking
  * default is pinned off. See anthropicRequestPolicy.js.
+ *
+ * And it is where the backup Claude account steps in: when the main account
+ * cannot serve a Messages request, the request is sent once with the backup
+ * key, if one is saved. See anthropicBackup.js for when that does and does not
+ * happen. With no backup key the main account's answer is returned as it is.
  */
 
 const {applyRequestPolicy} = require("./anthropicRequestPolicy");
+const {tryBackup} = require("./anthropicBackup");
 
 const DEFAULT_MAX_RETRIES = 4;
 const MAX_BACKOFF_MS = 8_000;
@@ -48,6 +54,10 @@ function isRetryableStatus(status) {
   return status === 429 || status === 529 || (status >= 500 && status < 600);
 }
 
+function isMessagesUrl(url) {
+  return /\/v1\/messages\/?$/.test(String(url));
+}
+
 /**
  * Drop the fields the target model refuses (see anthropicRequestPolicy.js).
  * Only a Messages request with a JSON string body is touched; anything else,
@@ -55,7 +65,7 @@ function isRetryableStatus(status) {
  */
 function shapeRequest(url, init) {
   if (!init || typeof init.body !== "string") return init;
-  if (!/\/v1\/messages\/?$/.test(String(url))) return init;
+  if (!isMessagesUrl(url)) return init;
   let parsed;
   try {
     parsed = JSON.parse(init.body);
@@ -67,19 +77,29 @@ function shapeRequest(url, init) {
 }
 
 /**
- * fetch() with retry-on-429/529/5xx. Returns a Response.
+ * fetch() with retry-on-429/529/5xx, then the backup account. Returns a
+ * Response: the backup's when it answered, otherwise the main account's.
  *
  * @param {string} url
  * @param {RequestInit} init
  * @param {object} [opts]
  * @param {number} [opts.maxRetries=4]
  * @param {string} [opts.label="anthropic"]  Used in log lines.
+ * @param {boolean} [opts.backup=true]  false = the main account only (a health
+ *   check must report the account it is checking).
  * @returns {Promise<Response>}
  */
 async function anthropicFetch(url, init, opts = {}) {
-  const maxRetries = opts.maxRetries ?? DEFAULT_MAX_RETRIES;
   const label = opts.label || "anthropic";
   const request = shapeRequest(url, init);
+  const res = await fetchWithRetries(url, request, {
+    label, maxRetries: opts.maxRetries ?? DEFAULT_MAX_RETRIES,
+  });
+  if (res.ok || opts.backup === false || !isMessagesUrl(url)) return res;
+  return (await tryBackup({url, request, res, label})) || res;
+}
+
+async function fetchWithRetries(url, request, {maxRetries, label}) {
   let lastNetworkErr;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {

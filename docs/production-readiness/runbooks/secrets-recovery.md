@@ -36,12 +36,25 @@ vault access to the project owner + one backup holder.
 | Secret | Purpose | Source of truth (re-mint here) | Blast radius if lost |
 |---|---|---|---|
 | `ANTHROPIC_API_KEY` | AI generators + content agents | Anthropic Console → API keys | Generators/agents 500; no data loss |
+| `ANTHROPIC_BACKUP_API_KEY` (optional) | Backup Claude account, used when the main one cannot serve | API keys page of the SECOND Anthropic account | None while the main key works |
 | `OPENAI_API_KEY` | Zed chat, short-answer marking, image gen | OpenAI Platform → API keys | Chat/marking/images 500 |
 | `LENCO_API_KEY` | **Payments** (MTN/Airtel/Zamtel/cards) | Lenco dashboard → API | **HIGH — payment processing + webhooks down** |
 | `EMAIL_SMTP_USER` / `EMAIL_SMTP_PASSWORD` | Ops alerts, digests, invoices | privateemail.com mailbox | Alerts/digests fail (now dual-channel — see OBS-004) |
 | `GOOGLE_PLAY_SA_JSON` | Android in-app purchase verification | GCP IAM service account (Play-linked) → new JSON key | Play subscription verification 500 |
 | `META_WHATSAPP_TOKEN` / `META_WHATSAPP_PHONE_NUMBER_ID` | WhatsApp channel (Bonga) | Meta for Developers → WhatsApp | WhatsApp send/reply down |
 | `GITHUB_APP_ID` / `GITHUB_APP_INSTALLATION_ID` / `GITHUB_APP_PRIVATE_KEY` / `GITHUB_BOT_TOKEN` | Agent GitHub ops (Vigil files bug issues) | GitHub → the ZedExams GitHub App / bot | Agent GitHub automation down |
+
+**The backup Claude key is the one secret no function binds** (`functions/anthropicBackup.js`).
+A bound secret with no value fails every deploy, and this one is optional, so it is read
+from Secret Manager at run time, only when the main account has failed. So:
+- saving, replacing or removing it needs no deploy. A change is picked up within 10 minutes;
+- `deploy-firebase.yml` gives the functions' runtime account read access to it when it exists
+  (`scripts/deploy/grantBackupKeyAccess.mjs`). If it was saved after the last deploy, run Deploy
+  Firebase by hand with target `firestore`, or grant **Secret Manager Secret Accessor** on that
+  one secret to `<project number>-compute@developer.gserviceaccount.com`;
+- it is NOT used to get past a rate limit, Anthropic's own monthly cap or an account on hold;
+- to test it: /admin/agents → "Can the agents work?" → Refresh → "Backup AI account".
+  That costs one token.
 
 **Rotate / recover a Functions secret** (no downtime — new version, then deploy):
 ```bash
