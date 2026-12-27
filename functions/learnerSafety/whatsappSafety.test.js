@@ -70,7 +70,12 @@ function newWorld({control = ON, key = "k", reportsDown = false, sendStatus = "s
     }
     return fn({get: (ref) => ref.get(), set: (ref, d) => ref.set(d)});
   },
-  collection: (c) => ({doc: (id) => ({
+  collection: (c) => ({where: (field, op, value) => ({get: async () => {
+    assert.equal(op, "==");
+    if (world.logDown) throw new Error("UNAVAILABLE");
+    return {docs: [...world.docs].filter(([k, d]) => k.startsWith(`${c}/`) && d[field] === value)
+        .map(([k, d]) => ({data: () => d, ref: {delete: async () => world.docs.delete(k)}}))};
+  }}), doc: (id) => ({
     get: async () => (c === "agentControl" ?
       (control === "unreadable" ? Promise.reject(new Error("UNAVAILABLE")) : {exists: Boolean(control), data: () => control}) :
       world.chatDown && c === "whatsappConversations" ? Promise.reject(new Error("UNAVAILABLE")) :
@@ -121,6 +126,7 @@ async function post(changes, code = 200) {
   assert.equal(res.code, code);
 }
 
+const chatLog = () => [...world.docs].filter(([k]) => k.startsWith("whatsappChats/")).map(([, v]) => v);
 const reports = () => [...world.docs].filter(([k]) => k.startsWith("contactMessages/")).map(([, v]) => v);
 
 let passed = 0;
@@ -347,6 +353,51 @@ async function test(name, fn) {
     world.chatDown = true;
     await deliver(["I am a parent, what is a noun?"], 1, 503);
     assert.deepEqual([world.sent.length, world.ai.length], [0, 0]);
+  });
+
+  // ── The chats page (/admin/whatsapp-chats) ────────────────────────────────
+
+  await test("each question from a parent and its answer is there for the admin to read, once", async () => {
+    newWorld({control: READY});
+    await deliver(["How much is it?"]);
+    await deliver(["How much is it?"]);
+    await deliver(["The thing did it again"], 2);
+    const [price, lost] = chatLog();
+    assert.equal(chatLog().length, 2);
+    assert.deepEqual([price.question, price.role, price.name, price.contact, price.kind, price.status], ["How much is it?", "parent", "Chanda", "+260970000001", "prices", "sent"]);
+    assert.equal(price.answer, world.sent[0].body);
+    assert.ok(price.at instanceof Date);
+    assert.equal(lost.kind, "unsure");
+  });
+
+  await test("nothing from a stranger, a learner or a cry for help is on the chats page", async () => {
+    newWorld({control: READY, audience: null});
+    await deliver(["How much is it?", {type: "audio", audio: {id: "x"}}]);
+    await deliver(["3"], 3);
+    await deliver(["What is a noun?"], 4);
+    newWorld({control: READY});
+    await deliver([WORDS], 5);
+    assert.equal(chatLog().length, 0);
+  });
+
+  await test("a learner who had said 'parent' leaves nothing of that sitting, and an older chat stays", async () => {
+    newWorld({control: READY});
+    world.docs.set("whatsappChats/old", {chat: "260970000001", question: "last week", at: new Date(Date.now() - 7 * 24 * 3600000)});
+    world.docs.set("whatsappChats/other", {chat: "260970000002", question: "somebody else", at: new Date()});
+    await deliver(["How much is it?"]);
+    assert.equal(chatLog().length, 3);
+    await deliver(["I am in grade 7"], 2);
+    assert.deepEqual(chatLog().map((r) => r.question), ["last week", "somebody else"]);
+    newWorld({control: READY});
+    world.logDown = true;
+    await deliver(["I am in grade 7"]);
+    assert.match(world.sent[0].body, /only for parents and teachers/, "a failed clean-up does not stop the answer");
+  });
+
+  await test("an answer that did not go out says so on the chats page", async () => {
+    newWorld({control: READY, sendStatus: "failed"});
+    await deliver(["How much is it?"]);
+    assert.equal(chatLog()[0].status, "failed");
   });
 
   // ── Ready answers: the helper is on and the AI switch is not ──────────────

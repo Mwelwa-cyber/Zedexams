@@ -158,6 +158,7 @@ exports.buildHttpSurfaceHandlers = (deps) => {
           readyAnswer, menuText, NOT_SURE, CANNOT_OPEN, PERSON_FAILED, STAFF_QUIET_MS,
         } = require("./agents/runners/bongaAnswers");
         const {resolveAudience, isOnlyAnswer} = require("./agents/runners/bongaAudience");
+        const {COLLECTION: CHAT_LOG, chatRow, forgetSitting} = require("./agents/whatsappChatLog");
         let control = null;
         try {
           const snap = await db.collection("agentControl").doc("bonga").get();
@@ -184,7 +185,7 @@ exports.buildHttpSurfaceHandlers = (deps) => {
         }
         const withStaff = (live) => now - (Number(live.staffAt) || 0) < STAFF_QUIET_MS;
 
-        // The AI is a second switch. Without it no key is read and no words are kept.
+        // The AI is a second switch. Without it no key is read.
         const aiOn = mayUseAi(control);
         // Resolve the Anthropic key once; degrade to the templated reply if unbound.
         let apiKey = "";
@@ -275,6 +276,13 @@ exports.buildHttpSurfaceHandlers = (deps) => {
             deliverAgain = true;
             continue;
           }
+          // They answered "parent" a moment ago and are a learner after all: what
+          // this sitting left on the chats page goes.
+          if (settled?.audience === "learner" && settled.saidNow) {
+            await forgetSitting({db, phone, now}).catch((err) => {
+              console.error("[whatsappWebhook] a learner's sitting could not be removed", (err && err.message) || err);
+            });
+          }
           if (!settled || !settled.toAnswer.length) continue;
 
           const {audience, toAnswer, askedBefore, saidNow} = settled;
@@ -329,7 +337,7 @@ exports.buildHttpSurfaceHandlers = (deps) => {
             const {kind, reply, usedFallback} = ready ? {...ready, usedFallback: true} :
               !typed ? {kind: "picture", reply: CANNOT_OPEN, usedFallback: true} :
               aiOn ? await runBongaReply({inbound: msg, history: Array.isArray(conv.history) ? conv.history : [], draftReply}) :
-              {kind: "menu", reply: menuText(NOT_SURE), usedFallback: true};
+              {kind: "unsure", reply: menuText(NOT_SURE), usedFallback: true};
             if (!(await stillThem())) break;
             const passedOn = ready?.toPerson ? await passOn(msg) : null;
             const answer = passedOn === false ? PERSON_FAILED : reply;
@@ -340,6 +348,10 @@ exports.buildHttpSurfaceHandlers = (deps) => {
                 const snap = await tx.get(convRef);
                 const live = (snap.exists && snap.data()) || {};
                 if (live.audience !== audience) return;
+                // For the admin's chats page, in the same step as the check above
+                // that this is still a parent or teacher.
+                const row = chatRow({msg, audience, kind, answer, status: sent.status, now: Date.now()});
+                tx.set(db.collection(CHAT_LOG).doc(row.id), row.data);
                 tx.set(convRef, {
                   ...live,
                   // The next message is for a person, or no longer is.
@@ -350,7 +362,7 @@ exports.buildHttpSurfaceHandlers = (deps) => {
                   lastReplyError: sent.error || null,
                   lastReplyUsedFallback: Boolean(usedFallback),
                   lastReplyAt: FieldValue.serverTimestamp(),
-                  // Words are kept only for the AI, which needs the last few turns.
+                  // Words are kept HERE only for the AI, which needs the last few turns.
                   ...(aiOn ? {
                     name: msg.name || live.name || null,
                     lastInboundText: msg.text.slice(0, 500),

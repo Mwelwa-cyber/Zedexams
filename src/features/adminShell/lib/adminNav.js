@@ -198,6 +198,7 @@ export const ADMIN_NAV_SECTIONS = [
         tabs: [
           { to: '/admin/feedback', label: 'Suggestions', badgeKey: 'feedback', keywords: 'feedback ideas suggestions echo' },
           { to: '/admin/reports', label: 'Problem reports', badgeKey: 'reports', keywords: 'problem reports contact messages support child safety guardian echo' },
+          { to: '/admin/whatsapp-chats', label: 'WhatsApp chats', keywords: 'whatsapp bot bonga helper parents teachers messages answers conversations' },
           { to: '/admin/question-reports', label: 'Question reports', badgeKey: 'questionReports', keywords: 'report a mistake wrong answer typo spelling quiz question error flagged learners' },
           { to: '/admin/surveys', label: 'Surveys', keywords: 'survey questionnaire poll ask learners teachers opinion how are you finding improve answers' },
         ],

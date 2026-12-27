@@ -187,6 +187,9 @@ function architectureClaims(archSrc) {
  * so it must not drift behind reality in either direction.
  */
 const COVERED = [
+  // Parents' phone numbers and words to the WhatsApp helper (2026-12): admins
+  // read, only the server writes. Private, so proven rather than acknowledged.
+  'whatsappChats',
   // "Report a mistake" on quiz questions (2026-12): a learner creates one
   // report per question (id derived from uid + question), in the same batch as
   // a bump of their own daily quota; admins read and resolve. Client-writable,

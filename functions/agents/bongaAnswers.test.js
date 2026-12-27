@@ -10,6 +10,7 @@ const {
 } = require("./runners/bongaAnswers");
 const {mayUseAi, assertsAccountState, LEARNER_REPLY} = require("./runners/bonga");
 const {fileWhatsAppMessage} = require("./bongaHandover");
+const {CHAT_KEEP_DAYS, chatRow, pruneWhatsAppChats} = require("./whatsappChatLog");
 const {
   isWhatsAppUserId, buildTextPayload, parseInboundMessages, parseWordlessMessages, parseStaffReplies,
 } = require("../metaWhatsAppCore");
@@ -147,6 +148,47 @@ eq([parseWordlessMessages(null), parseStaffReplies(null)], [[], []]);
       throw new Error("UNAVAILABLE");
     }})})}, msg, audience: "parent", now: "now",
   }));
+
+  // ── The chats page: 30 days, then gone ─────────────────────────────────────
+  eq(CHAT_KEEP_DAYS, 30);
+  const page = await import("../../src/features/adminFeedback/lib/whatsappChatsCore.js");
+  eq(page.CHAT_KEEP_DAYS, CHAT_KEEP_DAYS, "the page and the server agree");
+  const privacy = require("node:fs").readFileSync(require("node:path").join(__dirname, "../../src/features/marketing/pages/PrivacyPolicy.jsx"), "utf8");
+  ok("/privacy states the same days", new RegExp(`for ${CHAT_KEEP_DAYS} days so that our team can check`).test(privacy));
+
+  const DAY = 86400000;
+  let rows = Array.from({length: 1000}, (_, i) => ({n: i, at: NOW - (i < 900 ? 31 : 29) * DAY}));
+  const old = {
+    collection: (c) => ({where: (f, op, cutoff) => ({limit: (n) => ({get: async () => {
+      eq([c, f, op], ["whatsappChats", "at", "<"]);
+      ok("the cutoff is a time, not a number", cutoff instanceof Date);
+      const docs = rows.filter((r) => r.at < cutoff.getTime()).slice(0, n).map((r) => ({ref: r}));
+      return {docs, empty: docs.length === 0};
+    }})})}),
+    batch: () => {
+      const gone = new Set();
+      return {delete: (r) => gone.add(r), commit: async () => {
+        rows = rows.filter((r) => !gone.has(r));
+      }};
+    },
+  };
+  eq(await pruneWhatsAppChats({db: old, now: NOW}), 900);
+  eq(rows.length, 100, "the last 30 days stay");
+  eq(await pruneWhatsAppChats({db: old, now: NOW}), 0);
+
+  const row = (id, chat, minute, more) => ({id, ...chatRow({
+    msg: {from: chat, messageId: id, text: `question ${id}`, name: "Mwila", type: "text"},
+    audience: "parent", kind: "prices", answer: "K50", status: "sent", now: NOW + minute * 60000,
+  }).data, ...more});
+  const list = [row("c", "2609", 3, {kind: "unsure"}), row("b", "2608", 2, {role: "teacher", name: "Banda"}), row("a", "2609", 1)];
+  const all = page.groupChats(list);
+  eq(all.map((c) => [c.chat, c.messages.map((m) => m.id)]), [["2609", ["a", "c"]], ["2608", ["b"]]], "newest chat first, oldest message first");
+  eq(page.groupChats(list, {filter: "teacher"}).map((c) => c.name), ["Banda"]);
+  eq(page.groupChats(list, {filter: "unsure"})[0].messages.length, 2, "read with what came before it");
+  eq(page.groupChats(list, {search: "banda k50"}).length, 1);
+  eq(page.groupChats(null), []);
+  eq([page.notDelivered({answer: "x", status: "failed"}), page.notDelivered({answer: "", status: "not-needed"})], [true, false]);
+
   console.log(`bongaAnswers.test.js: ${passed} assertions passed`);
 })().catch((err) => {
   console.error(err);

@@ -8,12 +8,18 @@
  * later, but a closed tab or a failed delete can leave stragglers — this reaps
  * anything older than an hour so the prefix can never grow unbounded.
  *
+ * The same hourly run deletes WhatsApp helper chats that are past their 30 days
+ * (agents/whatsappChatLog.js, stated on /privacy). The two do not depend on each
+ * other: one failing leaves the other to run.
+ *
  * The pure sweep logic lives in tmpDownloadReaperCore.js (no firebase-admin
  * require) so it can be unit-tested with only the root deps installed.
  */
 
+const {getFirestore} = require("firebase-admin/firestore");
 const {getStorage} = require("firebase-admin/storage");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
+const {pruneWhatsAppChats} = require("../agents/whatsappChatLog");
 const {reapTmpDownloads} = require("./tmpDownloadReaperCore");
 
 const tmpDownloadReaper = onSchedule(
@@ -32,6 +38,12 @@ const tmpDownloadReaper = onSchedule(
       console.log(`[tmpDownloadReaper] deleted ${deleted} stale temp downloads`);
     } catch (err) {
       console.error("[tmpDownloadReaper] sweep failed", err);
+    }
+    try {
+      const deleted = await pruneWhatsAppChats({db: getFirestore(), now: Date.now()});
+      if (deleted) console.log(`[tmpDownloadReaper] deleted ${deleted} old WhatsApp chat rows`);
+    } catch (err) {
+      console.error("[tmpDownloadReaper] old WhatsApp chats could not be deleted", err);
     }
   },
 );
