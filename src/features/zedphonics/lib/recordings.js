@@ -86,6 +86,18 @@ export const RECORDINGS = Object.freeze({
   'sound:zz': at('z'),
   'sound:wh': at('w'),
   'sound:g': at('g'),
+  // Blends (2026-12-27), the owner's pick. br, cr, dr, fr, gr, pr, scr and thr are the
+  // owner's own recording.
+  'sound:bl': at('bl'), 'sound:fl': at('fl'), 'sound:gl': at('gl'), 'sound:pl': at('pl'), 'sound:sl': at('sl'), 'sound:tr': at('tr'),
+  'sound:sk': at('sk'), 'sound:sm': at('sm'), 'sound:sn': at('sn'), 'sound:sp': at('sp'), 'sound:st': at('st'), 'sound:sw': at('sw'),
+  'sound:tw': at('tw'), 'sound:nd': at('nd'), 'sound:nt': at('nt'), 'sound:ft': at('ft'), 'sound:mp': at('mp'), 'sound:nk': at('nk'),
+  'sound:lt': at('lt'), 'sound:lp': at('lp'), 'sound:lf': at('lf'), 'sound:lk': at('lk'), 'sound:ld': at('ld'), 'sound:ct': at('ct'),
+  'sound:pt': at('pt'), 'sound:xt': at('xt'), 'sound:nch': at('nch'), 'sound:str': at('str'), 'sound:spl': at('spl'), 'sound:spr': at('spr'),
+  'sound:squ': at('squ'), 'sound:cl': at('cl'), 'sound:shr': at('shr'),
+  'sound:br': at('br'), 'sound:cr': at('cr'), 'sound:dr': at('dr'), 'sound:fr': at('fr'), 'sound:gr': at('gr'), 'sound:pr': at('pr'),
+  'sound:scr': at('scr'), 'sound:thr': at('thr'),
+  // sc says the same sound as sk.
+  'sound:sc': at('sk'),
 })
 
 /** The cheer after a right answer, for the games to use. Nothing plays it yet. */
