@@ -896,6 +896,7 @@ story, then find each missing last word.
 Tests: `test:zedphonics-content`, `test:zedphonics-screens`, `test:zedphonics-worksheets`, `test:zedphonics-guide`,
 `Zedphonics.spec.jsx`, `ZedphonicsClass.spec.jsx`, and `smoke:zedphonics`, which drags through every step
 of every lesson at seven sizes in a real Chromium (three CI machines side by side, `ZEDPHONICS_SHARD=1/3`; "Build + mobile smoke" fails unless all pass).
+CI draws them only when a change can reach a Zedphonics screen, worked out from what the pages import (`scripts/zedphonics/screenScope.js`, `test:zedphonics-scope`).
 
 ### Deleting a game is a Firestore act, not a catalogue edit (2026-08-19)
 

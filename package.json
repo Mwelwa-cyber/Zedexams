@@ -1299,6 +1299,7 @@
     "test:demo-trial-results": "node functions/demoTrialResultCore.test.js",
     "test:weak-topic-practice": "node scripts/test-weak-topic-practice.mjs",
     "test:teacher-guides": "node scripts/test-teacher-guides.mjs",
+    "test:zedphonics-scope": "node scripts/zedphonics/screenScope.test.js",
     "test:zedphonics-content": "node src/features/zedphonics/lib/zedphonicsContent.test.js",
     "test:zedphonics-screens": "node src/features/zedphonics/lib/zedphonicsScreens.test.js",
     "test:zedphonics-worksheets": "node src/features/zedphonics/lib/worksheets/sheets.test.js",

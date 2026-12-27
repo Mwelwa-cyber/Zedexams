@@ -24,6 +24,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      zedphonics:
+        description: "Draw the Zedphonics screens too (three machines, about 8 minutes)"
+        type: boolean
+        default: true
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -283,14 +288,42 @@ jobs:
       - name: Merge shard reports + enforce coverage ratchet
         run: npx vitest run --merge-reports=.vitest-reports --coverage
 
+  zedphonics-scope:
+    # Only a change that can reach a Zedphonics screen draws them. The list is
+    # read from what the pages import (scripts/zedphonics/screenScope.js,
+    # test:zedphonics-scope). No npm ci: plain node, a few seconds.
+    name: Zedphonics scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The merge commit and its first parent, to know what changed.
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Can this change reach a Zedphonics screen?
+        id: scope
+        env:
+          ZEDPHONICS_WANTED: ${{ inputs.zedphonics }}
+        run: node scripts/zedphonics/resolveScreenScope.mjs
+
   zedphonics-screens:
     # Zedphonics turns itself sideways on an upright phone and is worked with
     # a finger: draws every step of every lesson at seven sizes, checks that
     # nothing is cut off, and drags through each word. One machine needed about
     # twenty minutes for it, so three share the windows. The pictures are kept
     # with the run so the screens can be looked at. Not required by name: "Build
-    # + mobile smoke" fails unless all three pass.
+    # + mobile smoke" fails unless all three pass, or the scope job said that
+    # nothing here can reach a Zedphonics screen.
     name: Zedphonics screens (part ${{ matrix.part }}/3)
+    needs: zedphonics-scope
+    if: needs.zedphonics-scope.outputs.run == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -344,7 +377,7 @@ jobs:
     runs-on: ubuntu-latest
     # It also carries the verdict of the Zedphonics screens, which run on their own machines.
     # `always()` for the same reason as the Vitest gate: a skipped required check would count as a pass.
-    needs: zedphonics-screens
+    needs: [zedphonics-scope, zedphonics-screens]
     if: always()
     timeout-minutes: 15
     permissions:
@@ -385,12 +418,22 @@ jobs:
       # the built CSS under Night. Fails on any text pair below AA.
       - name: Route contrast (Night + Midnight, WCAG AA)
         run: npm run contrast:routes
-      # Last, so that a failure there does not hide one here.
+      # Last, so that a failure there does not hide one here. A skip passes only
+      # when the scope job itself finished and said there was nothing to draw.
       - name: Zedphonics screens passed
-        if: always() && needs.zedphonics-screens.result != 'success'
+        if: always()
+        env:
+          SCOPE: ${{ needs.zedphonics-scope.result }}
+          RUN: ${{ needs.zedphonics-scope.outputs.run }}
+          SCREENS: ${{ needs.zedphonics-screens.result }}
         run: |
-          echo "::error::The Zedphonics screens finished as '${{ needs.zedphonics-screens.result }}'. See the three 'Zedphonics screens' jobs."
-          exit 1
+          case "${SCOPE}/${RUN}/${SCREENS}" in
+            success/true/success) echo "All three parts passed." ;;
+            success/false/skipped) echo "Not drawn: nothing in this change can reach a Zedphonics screen." ;;
+            *)
+              echo "::error::The Zedphonics scope finished as '${SCOPE}' (run: '${RUN}') and the screens as '${SCREENS}'. See the 'Zedphonics' jobs."
+              exit 1 ;;
+          esac
 
   rules-emulator:
     # Behavioural Firestore-rules tests. Kept as a separate job because
