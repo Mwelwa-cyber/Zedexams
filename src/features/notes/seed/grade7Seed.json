@@ -92454,7 +92454,7 @@
         {
           "id": "p8",
           "type": "paragraph",
-          "text": "In a backward roll you start with your back to the mat. It is harder than the forward roll, because you must push your whole body over with your hands. Learn it **last**, and only with a teacher beside you."
+          "text": "In a backward roll you start with your back to the mat. It is harder than the forward roll, because you must push your whole body over with your hands. Learn it **after** the forward roll, and only with a teacher beside you."
         },
         {
           "id": "img6",
@@ -93017,7 +93017,7 @@
             {
               "word": "counter balance",
               "meaning": "A balance in which two people lean on each other or away from each other",
-              "how": "If one person lets go, both lose the balance.",
+              "how": "If one person lets go, both lose the balance. Some books say counter tension when the partners pull away from each other.",
               "examples": [
                 "In a **counter balance** you need your partner."
               ]
@@ -93460,14 +93460,14 @@
           "id": "img2",
           "type": "image",
           "url": "/notes/g7-ea-5-2-vault.gif",
-          "caption": "Run, jump off two feet, hands on top, legs apart, land softly. The teacher waits at the landing side.",
+          "caption": "Run, jump off two feet, hands on top, legs apart, land softly. The teacher stands so that you have room to land.",
           "size": "small"
         },
         {
           "id": "img3",
           "type": "image",
           "url": "/notes/g7-ea-5-2-vault4.png",
-          "caption": "She lands on a mat with bent knees and arms forward, next to the teacher",
+          "caption": "She lands on a mat with bent knees and arms forward. The teacher stands a step away",
           "size": "small"
         },
         {
@@ -93504,7 +93504,7 @@
             },
             {
               "url": "/notes/g7-ea-5-2-vault4.png",
-              "alt": "She lands on a mat with bent knees and arms forward, next to the teacher",
+              "alt": "She lands on a mat with bent knees and arms forward. The teacher stands a step away",
               "say": "**Landing.** Let go and bring the legs together. Land on **two feet** on the mat with **bent knees** and your **arms stretched out** for balance. Then stand up tall."
             }
           ],
@@ -93520,8 +93520,7 @@
           "items": [
             "Run up to the box",
             "Jump off two feet",
-            "Put both hands flat on top and push",
-            "Spread the legs wide over the box",
+            "Push with flat hands and spread the legs wide over the box",
             "Land on two feet with bent knees"
           ]
         },
@@ -93534,11 +93533,10 @@
           "steps": [
             "Run up to the box",
             "Jump off two feet",
-            "Put both hands flat on top and push",
-            "Spread the legs wide over the box",
+            "Push with flat hands and spread the legs wide over the box",
             "Land on two feet with bent knees"
           ],
-          "correctNote": "✓ Yes! Run, jump, push, spread, land.",
+          "correctNote": "✓ Yes! Run, jump, push and spread, land.",
           "replaces": [
             "nm3"
           ]
@@ -93618,7 +93616,7 @@
                 {
                   "text": "They kick up to the sky.",
                   "correct": false,
-                  "hint": "The hips stay low over the box."
+                  "hint": "In this vault the legs go out to the sides."
                 },
                 {
                   "text": "They spread wide apart.",
@@ -93668,7 +93666,7 @@
           "id": "img4",
           "type": "image",
           "url": "/notes/g7-ea-5-2-stands.png",
-          "caption": "The arms are straight in a handstand. A teacher holds the legs in both stunts.",
+          "caption": "The arms are straight in a handstand. In a headstand the hands lie in front of the face and the fingers point to the head. A teacher holds the legs in both stunts.",
           "size": "small"
         },
         {
@@ -93684,14 +93682,14 @@
               "cells": [
                 "What is on the mat",
                 "two hands",
-                "two hands and the front part of the top of the head"
+                "two hands and the front of the head, at the hairline"
               ]
             },
             {
               "cells": [
                 "What carries the weight",
                 "the hands and strong, straight arms",
-                "**mostly the hands and arms**, not the neck"
+                "**the hands and the head together**. Push hard with the hands, so that the neck carries as little as possible"
               ]
             },
             {
@@ -94074,7 +94072,7 @@
           "type": "quickcheck",
           "level": "Hard",
           "q": "Describe a vault over a box from the start to the end.",
-          "a": "1. Run up and look at the box. 2. Jump off two feet. 3. Put both hands flat on top of the box and push. 4. Spread the legs wide apart over the box. 5. Land on a mat on two feet, with bent knees and arms stretched out for balance. Then stand up. A teacher stands at the landing side."
+          "a": "1. Run up and look at the box. 2. Jump off two feet. 3. Push with both hands flat on top of the box and spread the legs wide apart. 4. Land on a mat on two feet, with bent knees and arms stretched out for balance. Then stand up. A teacher stands at the landing side."
         },
         {
           "id": "qz1",
@@ -94087,7 +94085,7 @@
           "id": "xm1",
           "type": "exam",
           "q": "If a picture shows a person who jumps over a box with the hands on top, write **vaulting** or **gymnastics**. It is not high jump.",
-          "a": "Vault: run, two-foot take-off, hands on the box, legs apart, land on two feet with bent knees. Dumb bells, javelins and balls are not gymnastics apparatus."
+          "a": "Vault: run, two-foot take-off, hands on the box, legs apart, land on two feet with bent knees. Dumb bells, javelins and the discus are not gymnastics apparatus."
         }
       ]
     },
@@ -94301,7 +94299,7 @@
               "name": "Through",
               "url": "/notes/g7-ea-6-1-through.png",
               "role": "Pass through the middle of a tyre or a box.",
-              "parts": "In daily life: a gap in a hedge. Put your hands through first."
+              "parts": "In daily life: a gap in a hedge. Put your hands through first. A friend holds a standing tyre, so that it cannot roll or fall."
             },
             {
               "key": "round",
@@ -94546,8 +94544,8 @@
           "type": "numbers",
           "items": [
             "**Run.** Start about 10 steps before the hurdle. Look ahead and do not slow down.",
-            "**Lift.** Lift the knee of your [[lead leg]] before you reach the hurdle.",
-            "**Over.** Push the lead leg over the bar. Stretch the **opposite arm** forward for balance.",
+            "**Lift.** Lift the knee of your [[lead leg]] before you reach the hurdle. At the same time stretch the **opposite arm** forward.",
+            "**Over.** Push the lead leg over the bar. Keep the opposite arm in front for balance.",
             "**Follow.** Bend the [[trail leg]]. Lift its knee out to the side, so that the foot does not hit the bar.",
             "**Land and run.** Land on the front part of your lead foot. Bring the trail knee forward and run on at once."
           ]
@@ -94566,13 +94564,13 @@
             },
             {
               "url": "/notes/g7-ea-6-1-h2.png",
-              "alt": "The knee of the front leg is lifted high",
-              "say": "**Lift.** Lift the knee of your [[lead leg]] before you reach the hurdle."
+              "alt": "The knee of the front leg is lifted high and the opposite arm goes forward",
+              "say": "**Lift.** Lift the knee of your [[lead leg]] before you reach the hurdle. At the same time stretch the **opposite arm** forward."
             },
             {
               "url": "/notes/g7-ea-6-1-h3.png",
               "alt": "The learner is above the hurdle with one leg in front and the opposite arm forward",
-              "say": "**Over.** Push the lead leg over the bar. Stretch the **opposite arm** forward for balance."
+              "say": "**Over.** Push the lead leg over the bar. Keep the opposite arm in front for balance."
             },
             {
               "url": "/notes/g7-ea-6-1-h4.png",
@@ -94629,8 +94627,7 @@
           "type": "numbers",
           "items": [
             "Run fast towards the hurdle",
-            "Lift the knee of the lead leg",
-            "Stretch the opposite arm forward",
+            "Lift the lead knee and stretch the opposite arm forward",
             "Bring the bent trail leg over, to the side",
             "Land on the lead foot and run on"
           ]
@@ -94643,8 +94640,7 @@
           "lead": "Tap what comes first, second and so on.",
           "steps": [
             "Run fast towards the hurdle",
-            "Lift the knee of the lead leg",
-            "Stretch the opposite arm forward",
+            "Lift the lead knee and stretch the opposite arm forward",
             "Bring the bent trail leg over, to the side",
             "Land on the lead foot and run on"
           ],
@@ -94726,6 +94722,12 @@
               "cells": [
                 "a rope and two poles",
                 "a rope to crawl under"
+              ]
+            },
+            {
+              "cells": [
+                "a big open box, or a tyre that a friend holds up",
+                "a tunnel to go through"
               ]
             },
             {
@@ -94814,10 +94816,10 @@
           "id": "nm3",
           "type": "numbers",
           "items": [
-            "**Cut** two squares of strong cloth, 15 cm on each side.",
+            "**Cut** two squares of strong cloth, 15 cm on each side. Ask an adult to help with the scissors and the needle.",
             "**Sew.** Put the good sides together, inside. Sew 1.5 cm from the edge with small stitches. Leave a hole.",
             "**Turn and fill.** Pull the bag through the hole so that the good side is outside. Fill it three quarters full.",
-            "**Close.** Fold the edges in and sew the hole shut. Pull hard to test it."
+            "**Close.** Fold the edges in and sew the hole shut. Pull hard to test it. Put the needle away safely."
           ]
         },
         {
@@ -94830,7 +94832,7 @@
             {
               "url": "/notes/g7-ea-6-1-bag1.png",
               "alt": "Two square pieces of cloth",
-              "say": "**Cut** two squares of strong cloth, 15 cm on each side."
+              "say": "**Cut** two squares of strong cloth, 15 cm on each side. Ask an adult to help with the scissors and the needle."
             },
             {
               "url": "/notes/g7-ea-6-1-bag2.png",
@@ -94845,7 +94847,7 @@
             {
               "url": "/notes/g7-ea-6-1-bag4.png",
               "alt": "The finished beanbag",
-              "say": "**Close.** Fold the edges in and sew the hole shut. Pull hard to test it."
+              "say": "**Close.** Fold the edges in and sew the hole shut. Pull hard to test it. Put the needle away safely."
             }
           ],
           "correctNote": "",
@@ -95061,7 +95063,7 @@
           "items": [
             "Be active for about 60 minutes every day",
             "Over, under, through, round, balance",
-            "Hurdles: lead leg → opposite arm → trail leg to the side → land → run",
+            "Hurdles: lead leg and opposite arm → trail leg to the side → land → run",
             "Three steps between two hurdles",
             "Low, loose hurdles. A clean, flat place. One way only"
           ]
@@ -95208,7 +95210,7 @@
           "type": "quickcheck",
           "level": "Hard",
           "q": "Explain how to go over a hurdle.",
-          "a": "Run towards it without slowing down. Lift the knee of the lead leg and push that leg over the bar. Stretch the opposite arm forward. Bend the trail leg and lift its knee out to the side. Land on the lead foot and run on."
+          "a": "Run towards it without slowing down. Lift the knee of the lead leg and stretch the opposite arm forward. Push the lead leg over the bar. Bend the trail leg and lift its knee out to the side. Land on the lead foot and run on."
         },
         {
           "id": "qz1",
@@ -95350,7 +95352,7 @@
           "id": "img2",
           "type": "image",
           "url": "/notes/g7-ea-6-2-cool.png",
-          "caption": "After exercise: stretches that you HOLD. The red arrows show where you feel the pull.",
+          "caption": "After exercise: stretches that you HOLD. The red arrows show where you feel the pull. In the calf stretch, keep the back leg straight and the back heel on the ground.",
           "size": "small"
         },
         {
@@ -96029,14 +96031,14 @@
             },
             {
               "name": "learner B",
-              "x": 0.52,
-              "y": 0.52,
+              "x": 0.55,
+              "y": 0.53,
               "hint": "Here the hips are too low."
             },
             {
               "name": "learner C",
               "x": 0.55,
-              "y": 0.85,
+              "y": 0.77,
               "hint": "Here the hips are too high."
             }
           ],
@@ -97020,7 +97022,7 @@
           "type": "guesssteps",
           "title": "Plan it with Lubinda",
           "lead": "Lubinda's group plans a circuit for football players. Help them.",
-          "end": "Four stations are ready. Each one trains another part. A circuit can be made for any sport in this way.",
+          "end": "Four stations are ready. After the shuttle run you go back to the step-ups, and both use the legs. So add one more station at the end, such as the plank. You can plan a circuit for any sport in this way.",
           "steps": [
             {
               "ask": "Station 1 is step-ups. What is a good station 2?",
@@ -97382,7 +97384,7 @@
             "Stop the exercise and sit or lie down in a cool, shady place.",
             "Loosen tight clothes. Drink small amounts of water. Put a cool, wet cloth on the skin.",
             "Tell the teacher. A friend stays with you.",
-            "If the learner faints, vomits, is confused or does not get better soon, an adult must get help from a clinic **at once**."
+            "If the learner faints, is confused, vomits or does not get better soon, an adult must get help from a clinic **at once**. Do **not** give a drink to a learner who has fainted or is confused. Keep cooling the skin with water while you wait."
           ]
         },
         {
@@ -97789,31 +97791,31 @@
               "key": "ring",
               "label": "ring",
               "x": 0.168,
-              "y": 0.092
+              "y": 0.085
             },
             {
               "key": "throw",
               "label": "free throw line",
               "x": 0.445,
-              "y": 0.092
+              "y": 0.085
             },
             {
               "key": "circle",
               "label": "centre circle",
               "x": 0.773,
-              "y": 0.092
+              "y": 0.085
             },
             {
               "key": "three",
               "label": "three-point line",
               "x": 0.268,
-              "y": 0.928
+              "y": 0.933
             },
             {
               "key": "side",
               "label": "side line",
               "x": 0.75,
-              "y": 0.928
+              "y": 0.933
             }
           ]
         },
@@ -97930,7 +97932,7 @@
               "name": "Two-hand overhead pass",
               "url": "/notes/g7-ea-7-1-overhead.png",
               "role": "Hold the ball above your head with both hands. Step and throw.",
-              "parts": "Use it to go over a defender."
+              "parts": "Use it to go over a defender who is short or holds the arms low."
             },
             {
               "key": "one",
@@ -98010,7 +98012,7 @@
             {
               "text": "Your friend is near, behind a defender with high hands.",
               "group": 0,
-              "hint": "Send the ball low, along the ground side."
+              "hint": "Send the ball low, under the arms, with one bounce."
             }
           ],
           "correctNote": "✓ Well done! Look where the space is. Then choose the pass.",
@@ -98262,7 +98264,7 @@
           "id": "n1",
           "type": "note",
           "lines": [
-            "One textbook says that you may not hit the ball out of a player's hands. In real basketball you may touch the **ball**. But it is easy to hit the arm, and that is a foul. So in class, block the space and do not strike at the hands."
+            "One textbook says that you may not hit the ball out of a player's hands. In real basketball you may touch the **ball**. But it is easy to hit the arm, and that is a foul. So in class, block the space and do not strike at the hands. If a school test asks, the textbook answer is: hitting the ball out of a player's hands is a foul, and the other team gets a free throw."
           ]
         },
         {
@@ -98304,7 +98306,7 @@
             {
               "cells": [
                 "**Holding**",
-                "you hold a player or the clothes",
+                "you hold a player or the player's clothes",
                 "foul"
               ]
             }
@@ -98337,7 +98339,7 @@
             },
             {
               "cells": [
-                "**Bwalya bounces the ball with both hands.**",
+                "**Bwalya keeps bouncing the ball with both hands.**",
                 "Violation"
               ]
             },
@@ -98377,7 +98379,7 @@
               "hint": "A player was touched."
             },
             {
-              "text": "Bwalya bounces the ball with both hands.",
+              "text": "Bwalya keeps bouncing the ball with both hands.",
               "group": 0,
               "hint": "This is a double dribble."
             },
@@ -98466,7 +98468,7 @@
               "yes": "Yes. GS is the goal shooter."
             },
             {
-              "q": "Who protects the ring of the team?",
+              "q": "Who protects the team's own ring?",
               "spot": 0,
               "yes": "Yes. GK is the goal keeper."
             }
@@ -98567,7 +98569,7 @@
             "Make a ring. Tie an old basket without a bottom, or a ring of bent wire, to a pole. Bend sharp wire ends away.",
             "Clear stones and glass from the ground. Then warm up. Run slowly for five minutes and swing your arms.",
             "Stand 3 metres from a partner. Do ten chest passes, ten bounce passes and ten overhead passes. A bag ball does not bounce well, so borrow a rubber ball for bounce passes, or throw it low.",
-            "Stand in a line. Run up, shoot, pick up the ball and pass it to the next learner. Count the baskets of your team.",
+            "Stand in a line. Bounce the ball as you run up. Stop, shoot, pick up the ball and pass it to the next learner. If your bag ball does not bounce, shoot from where you stand. Count the baskets of your team.",
             "Cool down. Walk and stretch slowly for five minutes."
           ]
         },
@@ -98913,7 +98915,7 @@
             {
               "cells": [
                 "**Goalkeeper** (goalie)",
-                "stops the ball from going into the goal. The only player who may use the hands, and only inside the penalty area, the big box in front of the goal"
+                "stops the ball from going into the goal. During play, the only player who may use the hands, and only inside the penalty area, the big box in front of the goal"
               ]
             },
             {
@@ -98984,7 +98986,7 @@
               "yes": "Yes. This is the goalkeeper."
             },
             {
-              "q": "Tap a player whose main job is to score.",
+              "q": "Tap the red player whose main job is to score.",
               "spot": 3,
               "yes": "Yes. The red players are the attackers."
             },
@@ -99043,7 +99045,7 @@
         {
           "id": "p4",
           "type": "paragraph",
-          "text": "Look again at the dotted lines on the field. They make **diamond** shapes. A diamond means that you always have somebody to pass to: one player in front, one behind, one on the left and one on the right. Players at the side line have a friend on one side only."
+          "text": "Look again at the dotted lines on the field. They make **diamond** shapes. A diamond means that you always have somebody to pass to: a player in front of you or behind you, and a player on your left or on your right. Players at the side line have a friend on one side only."
         },
         {
           "id": "n1",
@@ -99091,7 +99093,7 @@
           "id": "img2",
           "type": "image",
           "url": "/notes/g7-ea-7-2-dribble.gif",
-          "caption": "Dribble round tins, stones or cones. If the ball runs away from you, your touch is too hard.",
+          "caption": "Dribble round cones or plastic bottles. If the ball runs away from you, your touch is too hard.",
           "size": "small"
         },
         {
@@ -99185,14 +99187,14 @@
               "key": "trapf",
               "name": "Trapping with the foot",
               "url": "/notes/g7-ea-7-2-trapfoot.png",
-              "role": "Lift your foot a little, meet the ball, and pull the foot back softly.",
+              "role": "Turn your foot out. Lift it a little, meet the ball with the inside of the foot, and pull the foot back softly.",
               "parts": "It is like catching an egg. A stiff foot makes the ball jump away."
             },
             {
               "key": "trapc",
               "name": "Trapping with the chest",
               "url": "/notes/g7-ea-7-2-trapchest.png",
-              "role": "Open your arms. Lean back a little. Let the ball fall to your feet.",
+              "role": "Open your arms and keep them back. Lean back a little. Let the ball fall to your feet.",
               "parts": "Use this for a high ball. Do not touch the ball with your arms."
             },
             {
@@ -99251,7 +99253,7 @@
             {
               "text": "stopping a ball that rolls to you",
               "group": 0,
-              "hint": "Lift the foot and pull it back softly."
+              "hint": "Turn the foot out, meet the ball with the inside and pull the foot back softly."
             },
             {
               "text": "stopping a ball that flies at your upper body",
@@ -99356,7 +99358,7 @@
           "id": "img5",
           "type": "image",
           "url": "/notes/g7-ea-7-2-goal.png",
-          "caption": "Only ball D is a goal.",
+          "caption": "Four balls near the goal line, seen from above. Which one is a goal?",
           "size": "small"
         },
         {
@@ -99400,12 +99402,12 @@
               "yes": "Yes. The whole ball is over the line."
             },
             {
-              "q": "Which ball lies on the line, but is NOT a goal?",
+              "q": "Which ball has its middle on the line, but is still NOT a goal?",
               "spot": 2,
               "yes": "Yes. A part of the ball is still on the line."
             }
           ],
-          "correctNote": "✓ Correct! The whole ball must cross the whole line.",
+          "correctNote": "✓ Correct! Only ball D is a goal. The whole ball must cross the whole line.",
           "replaces": [
             "img5"
           ]
@@ -99421,9 +99423,9 @@
           "type": "bullets",
           "items": [
             "A match has two halves of 45 minutes. School matches are often shorter.",
-            "Only the goalkeeper may use hands or arms.",
+            "During play, only the goalkeeper may use hands or arms, and only inside the team's own penalty area. (A throw-in is taken with the hands.)",
             "If the ball goes out at the side, there is a **throw-in**: both hands, from behind the head, both feet on the ground.",
-            "Kicking, pushing or holding an [[opponent]] is a foul. The other team gets a free kick. In front of the goal it can be a **penalty kick**.",
+            "Kicking, pushing or holding an [[opponent]] is a foul. The other team gets a free kick. If a player does it inside the team's own penalty area, the other team gets a **penalty kick**.",
             "A **yellow card** is a warning. A **red card** means that the player must leave the field."
           ]
         },
@@ -99537,9 +99539,9 @@
           "id": "nm3",
           "type": "numbers",
           "items": [
-            "Make a ball. Roll plastic bags tightly into a round ball and tie it with string. Mark goals with two stones or sticks, 2 metres apart.",
+            "Make a ball. Roll plastic bags tightly into a round ball and tie it with string. Mark goals with two shirts or two plastic bottles with sand in them, 2 metres apart.",
             "Warm up. Run slowly round the field for five minutes.",
-            "Station 1, dribbling: go round five stones and back without touching them.",
+            "Station 1, dribbling: go round five plastic bottles or cones and back without touching them.",
             "Station 2, feinting: one attacks, one defends. Change after three tries.",
             "Station 3, pass and trap: stand 5 metres from your partner. Pass ten times with the inside of the foot.",
             "Station 4, shooting: take ten shots. Write down how many you score. Then be the goalkeeper and count how many you save.",
@@ -99578,11 +99580,11 @@
             },
             {
               "term": "Diamond",
-              "def": "having a team mate in front, behind, left and right to pass to"
+              "def": "having a team mate in front or behind, and on the left or right, to pass to"
             },
             {
               "term": "Goalkeeper",
-              "def": "the only player who may use the hands, in the penalty area"
+              "def": "during play, the only player who may use the hands, in the team's own penalty area"
             },
             {
               "term": "Fair play",
@@ -99639,7 +99641,7 @@
             }
           ],
           "remediation": {
-            "explain": "Only the goalkeeper may use the hands, and only in the penalty area near the goal.",
+            "explain": "During play, only the goalkeeper may use the hands, and only in the penalty area near the goal.",
             "example": "If a defender touches the ball with the hand on purpose, it is a foul.",
             "retryQ": "Try again: who catches the ball in front of the goal?",
             "retryOptions": [
@@ -99744,7 +99746,7 @@
           "type": "quickcheck",
           "level": "Hard",
           "q": "Explain the diamond formation and why it helps a team.",
-          "a": "Players stand so that lines between them make diamond shapes. The player with the ball has a team mate in front, behind, on the left and on the right. So there is always somebody to pass to, and the team keeps the ball."
+          "a": "Players stand so that lines between them make diamond shapes. The player with the ball has a team mate in front or behind, and on the left or on the right. So there is always somebody to pass to, and the team keeps the ball."
         },
         {
           "id": "qz1",
@@ -99868,7 +99870,7 @@
         {
           "id": "p2",
           "type": "paragraph",
-          "text": "There are two groups of events in [[athletics]]. **Track events** are races. **Field events** are jumps and throws. Races take place on a track that is shaped like an egg with straight sides. Once round the inside [[lane]] is **400 metres**. Runners always run with their left hand on the inside of the track."
+          "text": "There are two groups of events in [[athletics]]. **Track events** are races. **Field events** are jumps and throws. Races take place on a track with two straight sides and a bend at each end, like a long oval. Once round the inside [[lane]] is **400 metres**. Runners always run with their left hand on the inside of the track."
         },
         {
           "id": "img1",
@@ -99924,7 +99926,7 @@
               "yes": "Yes. The race ends at the finish line."
             },
             {
-              "q": "Where must the baton be passed?",
+              "q": "The baton must be passed in a take-over zone. Tap the one at the top left.",
               "spot": 1,
               "yes": "Yes. Only inside a take-over zone."
             },
@@ -99934,7 +99936,7 @@
               "yes": "Yes. The field is inside the track."
             },
             {
-              "q": "Tap a bend, the curved part of the track.",
+              "q": "Tap the bend on the right. It is a curved part of the track.",
               "spot": 3,
               "yes": "Yes. A track has two bends and two straights."
             }
@@ -100295,27 +100297,27 @@
           "id": "mk1",
           "type": "mistake",
           "wrong": "All relay runners are sprinters.",
-          "correct": "In the 4 × 100 m and 4 × 400 m they are **sprinters**. But 800 m is a **middle distance**, so the 4 × 800 m needs middle distance runners."
+          "correct": "In the 4 × 100 m and 4 × 400 m they are **sprinters**. But 800 m is a **middle distance**, so the 4 × 800 m needs middle distance runners. Some textbooks call every relay runner a sprinter. In a test, read “each sprinter” as “each runner”."
         },
         {
           "id": "pr2",
           "type": "practice",
-          "q": "In the 4 × 800 m relay, how many times does each runner go round a 400 m track?",
+          "q": "In the 4 × 800 m relay, how far does each runner go on a 400 m track?",
           "options": [
             {
-              "text": "four times",
+              "text": "four rounds",
               "correct": false
             },
             {
-              "text": "half a time",
+              "text": "half a round",
               "correct": false
             },
             {
-              "text": "once",
+              "text": "one round",
               "correct": false
             },
             {
-              "text": "twice",
+              "text": "two rounds",
               "correct": true
             }
           ],
@@ -100338,6 +100340,11 @@
           "url": "/notes/g7-ea-7-3-baton.gif",
           "caption": "In the 4 × 100 m the outgoing runner does not look back. The arm goes back with the palm up, and the baton comes down into the hand.",
           "size": "small"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "This is how to do it in the 4 × 100 m relay."
         },
         {
           "id": "nm3",
@@ -100365,7 +100372,7 @@
           "text": "The take-over zone 🟨"
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "The baton must change hands inside the [[take-over zone]]. What counts is the place of the **baton**, not the feet of the runners."
         },
@@ -100500,7 +100507,7 @@
           "type": "numbers",
           "items": [
             "Make a baton. Use a piece of bamboo, a maize stalk or a rolled exercise book cover. It must be smooth and about 30 cm long.",
-            "Pace out a track on the field. Mark the lanes and the take-over zones with ash, sand or stones.",
+            "Pace out a track on the field. Mark the lanes and the take-over zones with cold ash, with sand or with a line scratched in the ground.",
             "Warm up. Run slowly for five minutes. Swing your arms and lift your knees.",
             "Stand in a line of four, one arm's length apart. Pass the baton from the last to the first while you **stand**.",
             "Do it again while you **walk**, then while you **jog**, then while you **run**.",
@@ -100978,7 +100985,7 @@
           "type": "numbers",
           "items": [
             "Use the hand that you write with. Lay the hand flat on the discus.",
-            "Spread your fingers. Let the first joint of each finger bend over the edge.",
+            "Spread your fingers. Let the end joint of each finger (the one near the fingertip) bend over the edge.",
             "Lay the thumb flat on the side.",
             "Let the arm hang and swing it a little. If the discus stays, your [[grip]] is right."
           ]
@@ -100987,7 +100994,7 @@
           "id": "mk1",
           "type": "mistake",
           "wrong": "I hold the discus tightly in my fist, like a stone.",
-          "correct": "A tight fist stops the discus from **spinning**. Let it rest on the last joints of your fingers."
+          "correct": "A tight fist stops the discus from **spinning**. Let it rest on the end joints of your fingers."
         },
         {
           "id": "h3",
@@ -101144,20 +101151,20 @@
           "spots": [
             {
               "name": "the back half of the circle",
-              "x": 0.232,
-              "y": 0.503,
+              "x": 0.291,
+              "y": 0.5,
               "hint": "It is the half that is farther from the landing area."
             },
             {
               "name": "the front half of the circle",
-              "x": 0.309,
-              "y": 0.503,
+              "x": 0.436,
+              "y": 0.5,
               "hint": "It is the half next to the landing area."
             },
             {
               "name": "the landing area",
-              "x": 0.75,
-              "y": 0.467,
+              "x": 0.77,
+              "y": 0.6,
               "hint": "Look between the two white lines."
             },
             {
@@ -101227,7 +101234,7 @@
           "id": "n1",
           "type": "note",
           "lines": [
-            "One textbook picture shows a white board at the front of the discus circle, and another tells you not to step over “the board”. That board is used in **shot put**. A discus circle has no board."
+            "One textbook has a picture with a white board at the front of the discus circle. The other textbook tells you not to step over “the board”. That board is used in **shot put**. A discus circle has no board."
           ]
         },
         {
@@ -101456,7 +101463,7 @@
             "Warm up your whole body. Swing your arms in big circles and turn your hips.",
             "Do the throw five times **without** a discus. Close your eyes and see it in your mind. This is called **visualising**.",
             "Roll your sand discus along the ground off your first finger. Feel how it turns.",
-            "Draw a circle and two lines in the sand. Take turns to do a standing throw. The others wait behind.",
+            "Draw a circle and two lines in the sand. Take turns to do a standing throw when your teacher says so. The others wait well behind the thrower.",
             "Measure each throw with your steps. Try to beat your own distance, not only your friends.",
             "Cool down. Stretch your arms, shoulders and back."
           ]
@@ -101589,7 +101596,7 @@
             }
           ],
           "remediation": {
-            "explain": "Your fingers are spread, and the first joints bend over the edge. The thumb lies flat.",
+            "explain": "Your fingers are spread, and the end joints bend over the edge. The thumb lies flat.",
             "example": "Let the arm hang. The discus rests on the fingers.",
             "retryQ": "Try again: what happens if you squeeze it in your fist?",
             "retryOptions": [
@@ -101901,7 +101908,7 @@
               "yes": "Yes. Control 1 is at the bridge."
             },
             {
-              "q": "Control 2 is at the foot of something high. Tap it.",
+              "q": "Control 2 is at the foot of something high. Tap the high thing.",
               "spot": 4,
               "yes": "Yes. The brown rings show a hill."
             },
@@ -102064,7 +102071,7 @@
               "correct": true
             },
             {
-              "text": "north-west",
+              "text": "north",
               "correct": false
             },
             {
@@ -102123,7 +102130,7 @@
             {
               "cells": [
                 "**Police**",
-                "991 (999 is also used)"
+                "991 (999 is also used, for any emergency)"
               ]
             },
             {
@@ -102150,7 +102157,7 @@
           "id": "n2",
           "type": "note",
           "lines": [
-            "Outside the big towns it can take long before somebody answers or comes. So write down the phone number of the nearest **clinic**, the nearest **police post** and a trusted adult. Check the numbers again with your teacher each term, because numbers can change."
+            "Outside the big towns these numbers may not work, or it can take long before somebody comes. So write down the phone number of the nearest **clinic**, the nearest **police post** and a trusted adult. Check the numbers again with your teacher each term, because numbers can change."
           ]
         },
         {
@@ -102328,7 +102335,7 @@
             "**Keep calm and still.** Let the person lie down. Say, “Help is coming.” The person must not walk or run.",
             "**Take off** rings, bangles, tight shoes and tight clothes near the bite. The place may swell.",
             "**Keep the arm or leg still** with a **splint**. Tie it with strips of cloth, not tightly.",
-            "**Go fast to a health centre.** Adults carry the person or use a car or a bicycle. Only a health worker can give the medicine against venom."
+            "**Go fast to a health centre or hospital.** Adults carry the person or use a car or a bicycle. If you can, phone first and ask who has the medicine against venom. Only a health worker can give it."
           ]
         },
         {
@@ -102361,7 +102368,7 @@
             {
               "url": "/notes/g7-ea-7-5-snake5.png",
               "alt": "Two adults carry the person on a stretcher",
-              "say": "**Go fast to a health centre.** Adults carry the person or use a car or a bicycle. Only a health worker can give the medicine against venom."
+              "say": "**Go fast to a health centre or hospital.** Adults carry the person or use a car or a bicycle. If you can, phone first and ask who has the medicine against venom. Only a health worker can give it."
             }
           ],
           "correctNote": "",
@@ -102420,7 +102427,7 @@
           "id": "mk1",
           "type": "mistake",
           "wrong": "My uncle was bitten. We must first take him to somebody who cuts the bite and puts herbs on it.",
-          "correct": "That costs time and can harm him. Go **straight to the health centre**. The medicine against venom is only there."
+          "correct": "That costs time and can harm him. Go **straight to the health centre or hospital**. Only health workers have the medicine against venom. If the health centre has none, they send him on to a hospital that has it."
         },
         {
           "id": "pr3",
@@ -102629,14 +102636,14 @@
           "remediation": {
             "explain": "Moving the leg helps the venom to spread. A [[splint]] keeps it still.",
             "example": "Use a straight stick and strips of cloth. Do not tie them tightly.",
-            "retryQ": "Try again: where can the person get medicine against venom?",
+            "retryQ": "Try again: where must the person go for medicine against venom?",
             "retryOptions": [
               {
-                "text": "at a health centre",
+                "text": "to a health centre or hospital",
                 "correct": true
               },
               {
-                "text": "at the market",
+                "text": "to the market",
                 "correct": false
               }
             ],
@@ -102944,7 +102951,7 @@
           "type": "numbers",
           "items": [
             "Put two stones in each hole. Leave the hole at the right end of your inner row empty.",
-            "On your turn, pick up **all** the stones from one of your holes.",
+            "On your turn, choose one of your holes with two or more stones. Pick up **all** its stones. You may move a single stone only if you have no such hole.",
             "Go to the right along your outer row, and then to the left along your inner row. Drop **one** stone into each hole. Your two rows make a circle, so you can go round again.",
             "If the last stone falls into a hole that has stones, pick them all up and go on.",
             "If the last stone falls into an **empty** hole, your turn ends.",
@@ -103017,7 +103024,7 @@
         {
           "id": "p4",
           "type": "paragraph",
-          "text": "**Banyoka** means “snakes”. It is a race for two or more teams of at least six players."
+          "text": "**Banyoka** means “snakes”. It is a race for two or more teams of five or more players."
         },
         {
           "id": "img3",
@@ -103217,7 +103224,7 @@
         {
           "id": "p7",
           "type": "paragraph",
-          "text": "**Nchuba** is a game of throwing and catching stones. In some places it is called ichiyenga or ciato. Two to five players sit round a small hole."
+          "text": "**Nchuba** is a game of throwing and catching stones. Two to five players sit round a small hole. **Ichiyenga**, also called ciyenga or ciato, is a game of the same family. There you **scoop** small stones **out** of the hole while the big stone is in the air. Rules differ from place to place, so ask at home."
         },
         {
           "id": "img6",
@@ -103299,7 +103306,7 @@
             {
               "cells": [
                 "**Waida**",
-                "two players hold a long rubber or rope. The others jump in and out. The rope goes higher and higher"
+                "two players stand with a long rubber or rope stretched round their legs. The others jump in and out. The rope goes higher and higher"
               ]
             },
             {
@@ -103352,7 +103359,7 @@
             {
               "cells": [
                 "**Rules**",
-                "the last player looks backwards and gives directions",
+                "nobody may speak: the first player gives signs with the hands",
                 "chasers hop on one leg"
               ]
             },
@@ -120115,7 +120122,7 @@
         "image": ""
       },
       {
-        "q": "When you vault over a horse, your legs should be ...",
+        "q": "In an astride vault over a horse, your legs should be ...",
         "options": [
           "bent under the chin",
           "crossed in front",
@@ -120147,7 +120154,7 @@
           "a vault"
         ],
         "answer": 1,
-        "explanation": "Each partner's weight holds up the other one.",
+        "explanation": "Each partner's weight holds up the other one. Leaning away is also called counter tension.",
         "image": ""
       },
       {
@@ -120649,7 +120656,7 @@
         "image": ""
       },
       {
-        "q": "Mutinta did 10 squats last week and 12 this week. What does this show?",
+        "q": "Mutinta did 10 squats in 30 seconds last week and 12 in 30 seconds this week. What does this show?",
         "options": [
           "She counts too slowly.",
           "She has improved.",
@@ -120747,15 +120754,15 @@
         "image": "q_g7ea_ballskills.png"
       },
       {
-        "q": "A basketball team has ... players on the court.",
+        "q": "Six players in a team hit the ball over a net. They serve and spike. Which game is it?",
         "options": [
-          "5",
-          "6",
-          "7",
-          "11"
+          "basketball",
+          "netball",
+          "soccer",
+          "volleyball"
         ],
-        "answer": 0,
-        "explanation": "Six is volleyball, seven is netball and eleven is soccer.",
+        "answer": 3,
+        "explanation": "Volleyball has six players in a team and a net between the teams. Basketball has five players, netball seven and soccer eleven.",
         "image": ""
       },
       {
@@ -120779,7 +120786,7 @@
           "pushing"
         ],
         "answer": 2,
-        "explanation": "You may dribble only once each time you get the ball.",
+        "explanation": "When you stop your dribble and hold the ball, you may not start to dribble again. Pass or shoot.",
         "image": ""
       },
       {
@@ -120791,19 +120798,19 @@
           "two-hand overhead pass"
         ],
         "answer": 0,
-        "explanation": "The free space is low, so send the ball along the ground side.",
+        "explanation": "The free space is low, so send the ball under the arms with one bounce.",
         "image": ""
       },
       {
-        "q": "In netball, which player may score a goal?",
+        "q": "Which netball player starts the game from the middle of the court?",
         "options": [
           "centre",
           "goal attack",
           "goal keeper",
           "wing defence"
         ],
-        "answer": 1,
-        "explanation": "Only the goal attack and the goal shooter may score.",
+        "answer": 0,
+        "explanation": "The centre wears the letter C and starts the game in the centre circle.",
         "image": ""
       },
       {
@@ -120917,15 +120924,15 @@
         "image": "q_g7ea_soccerskills.png"
       },
       {
-        "q": "Look at the picture of the goal line from above. Which ball is a goal?",
+        "q": "Look at the picture of the goal line from above. Ball C stops there. What does the referee decide?",
         "options": [
-          "A",
-          "B",
-          "C",
-          "D"
+          "It is a goal kick.",
+          "It is a goal.",
+          "It is a throw-in.",
+          "It is not a goal."
         ],
         "answer": 3,
-        "explanation": "The whole ball must be over the whole line. Only D is.",
+        "explanation": "A part of ball C is still over the line. The whole ball must cross the whole line, as ball D did.",
         "image": "q_g7ea_goalline.png"
       },
       {
@@ -120953,15 +120960,15 @@
         "image": ""
       },
       {
-        "q": "Which part of the foot gives the most exact short pass?",
+        "q": "The goalkeeper cannot catch a hard shot. What should the goalkeeper do?",
         "options": [
-          "the heel",
-          "the inside",
-          "the sole",
-          "the toe"
+          "hide behind the goal post",
+          "push the ball away to the side",
+          "push the ball to an attacker",
+          "turn away from the ball"
         ],
         "answer": 1,
-        "explanation": "The inside is wide and flat.",
+        "explanation": "At the side it is much harder for the other team to score.",
         "image": ""
       },
       {
@@ -120994,10 +121001,10 @@
           "all the players in the goal",
           "no team mates close to her",
           "only opponents around her",
-          "team mates on all sides"
+          "team mates near her to pass to"
         ],
         "answer": 3,
-        "explanation": "One in front, one behind, one on each side. So there is always somebody to pass to.",
+        "explanation": "In front or behind, and on the left or right. So there is always somebody to pass to.",
         "image": ""
       },
       {
@@ -121075,15 +121082,15 @@
         "image": ""
       },
       {
-        "q": "Where must the baton be passed to the next runner?",
+        "q": "The baton is passed 1 metre BEFORE the take-over zone begins. What happens?",
         "options": [
-          "at the finish line only",
-          "behind the start line",
-          "in the take-over zone",
-          "on the grass in the middle"
+          "The team gets a new baton.",
+          "The team is disqualified.",
+          "The team runs on as usual.",
+          "The team starts once more."
         ],
-        "answer": 2,
-        "explanation": "Outside the zone, the team is disqualified.",
+        "answer": 1,
+        "explanation": "The baton must change hands inside the zone, not before it and not after it.",
         "image": ""
       },
       {
@@ -121221,15 +121228,15 @@
         "image": ""
       },
       {
-        "q": "Which part of the hand lets go of the discus last?",
+        "q": "In a hitch kick, how should you hold your body in the air?",
         "options": [
-          "the first finger",
-          "the little finger",
-          "the palm",
-          "the wrist"
+          "curled up",
+          "flat",
+          "leaning back",
+          "upright"
         ],
-        "answer": 0,
-        "explanation": "The discus rolls off the first finger and spins.",
+        "answer": 3,
+        "explanation": "Keep your body upright and pedal your legs. If you lean back, you may fall back into the sand.",
         "image": ""
       },
       {
@@ -121489,15 +121496,15 @@
     ],
     "7.6 Traditional Games": [
       {
-        "q": "Games that our forefathers played and passed on to us are called ... games.",
+        "q": "Nsolo is an indigenous game. This means that it ...",
         "options": [
-          "computer",
-          "modern",
-          "traditional",
-          "winter"
+          "can only be played on a phone",
+          "costs a lot of money to buy",
+          "was brought here from Europe",
+          "was made by the people of our land"
         ],
-        "answer": 2,
-        "explanation": "They are part of our culture.",
+        "answer": 3,
+        "explanation": "Indigenous means belonging to a place from the beginning.",
         "image": ""
       },
       {
