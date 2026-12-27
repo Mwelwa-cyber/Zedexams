@@ -104643,21 +104643,21 @@
             {
               "key": "nyau",
               "name": "Nyau (Gule Wamkulu)",
-              "url": "/notes/g7-ea-8-1-nyau.png",
+              "url": "/notes/g7-ea-8-1-nyau.jpg",
               "role": "The Chewa people of Eastern Province.",
               "parts": "Gule Wamkulu means the great dance. The dancers are men of the Nyau society. Each one plays a character, and many characters warn people against bad behaviour. Some wear a mask of wood and straw. Others are big shapes covered in dry maize husks."
             },
             {
               "key": "makishi",
               "name": "Makishi",
-              "url": "/notes/g7-ea-8-1-makishi.png",
+              "url": "/notes/g7-ea-8-1-makishi.jpg",
               "role": "The Luvale, Chokwe, Luchazi and Mbunda peoples of North-Western and Western Provinces.",
               "parts": "Makishi are masked characters. They stand for the spirits of ancestors. They dance when boys come home from their initiation camp, which is called mukanda."
             },
             {
               "key": "siyomboka",
               "name": "Siyomboka",
-              "url": "/notes/g7-ea-8-1-siyomboka.png",
+              "url": "/notes/g7-ea-8-1-siyomboka.jpg",
               "role": "The Lozi people of Western Province.",
               "parts": "Women sing and dance. Men play the drums and other instruments. The dancers step in time, roll their shoulders and move the waist. It is danced at girls' initiation and also at big public events. Your exam paper may write Siyemboka."
             },
@@ -105097,7 +105097,7 @@
             {
               "key": "hiphop",
               "name": "Hip hop",
-              "url": "/notes/g7-ea-8-1-hiphop.png",
+              "url": "/notes/g7-ea-8-1-hiphop.jpg",
               "role": "Began in New York, in the United States of America, in the 1970s.",
               "parts": "It is an informal street dance. The best known kind is breaking (people also say breakdancing). Dancers spin, slide and freeze to the beat."
             },
@@ -105111,7 +105111,7 @@
             {
               "key": "ballet",
               "name": "Ballet",
-              "url": "/notes/g7-ea-8-1-ballet.png",
+              "url": "/notes/g7-ea-8-1-ballet.jpg",
               "role": "Began in Italy and grew in France, so the names of the moves are French.",
               "parts": "Ballet is very formal. Dancers train for years. In this position, the arabesque, one leg is stretched out behind. You can dance ballet alone, with a partner or in a group."
             },
@@ -106051,7 +106051,7 @@
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-ea-8-2-levels.png",
+          "url": "/notes/g7-ea-8-2-levels.jpg",
           "caption": "Which level is the hardest to hold for eight counts? Try it.",
           "size": "small"
         },
@@ -106061,25 +106061,25 @@
           "mode": "spot",
           "title": "Find the level",
           "lead": "Tap the right dancer.",
-          "url": "/notes/g7-ea-8-2-levels.png",
+          "url": "/notes/g7-ea-8-2-levels.jpg",
           "alt": "Three dancers. One reaches up on the toes, one stands with arms out, one squats.",
           "spots": [
             {
               "name": "the dancer who reaches up",
-              "x": 0.195,
-              "y": 0.56,
+              "x": 0.221,
+              "y": 0.536,
               "hint": "This dancer stands on the toes with both arms up."
             },
             {
               "name": "the dancer with arms out",
-              "x": 0.505,
-              "y": 0.56,
+              "x": 0.498,
+              "y": 0.604,
               "hint": "This dancer stands with the arms out to the sides."
             },
             {
               "name": "the dancer who squats",
-              "x": 0.805,
-              "y": 0.68,
+              "x": 0.772,
+              "y": 0.706,
               "hint": "This dancer has bent both knees a lot."
             }
           ],
@@ -106108,7 +106108,7 @@
         {
           "id": "ld1",
           "type": "labeldiagram",
-          "url": "/notes/g7-ea-8-2-directions.png",
+          "url": "/notes/g7-ea-8-2-directions.jpg",
           "alt": "A dancer seen from above with four arrows and four empty boxes",
           "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check.",
           "items": [
@@ -106116,24 +106116,24 @@
               "key": "forward",
               "label": "forward",
               "x": 0.5,
-              "y": 0.127
+              "y": 0.093
             },
             {
               "key": "backward",
               "label": "backward",
               "x": 0.5,
-              "y": 0.873
+              "y": 0.907
             },
             {
               "key": "left",
               "label": "left",
-              "x": 0.157,
+              "x": 0.195,
               "y": 0.5
             },
             {
               "key": "right",
               "label": "right",
-              "x": 0.843,
+              "x": 0.805,
               "y": 0.5
             }
           ]
@@ -106237,21 +106237,21 @@
             {
               "key": "first",
               "name": "First position",
-              "url": "/notes/g7-ea-8-2-first.png",
+              "url": "/notes/g7-ea-8-2-first.jpg",
               "role": "Heels together, toes turned out to the sides.",
               "parts": "Turn the whole leg out from the hip. Do not twist the knees. A small turn is enough."
             },
             {
               "key": "second",
               "name": "Second position",
-              "url": "/notes/g7-ea-8-2-second.png",
+              "url": "/notes/g7-ea-8-2-second.jpg",
               "role": "The same feet, but with the heels apart.",
               "parts": "The heels are about as far apart as your shoulders. Keep your weight equal on both feet."
             },
             {
               "key": "plie",
               "name": "Demi plié",
-              "url": "/notes/g7-ea-8-2-plie.png",
+              "url": "/notes/g7-ea-8-2-plie.jpg",
               "role": "A half bend of the knees.",
               "parts": "Keep your back straight and your heels on the floor. The knees go out over the toes. Then stretch the legs again. You can do it in first or in second position."
             }
@@ -107240,7 +107240,7 @@
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-ea-8-3-rhythm.png",
+          "url": "/notes/g7-ea-8-3-rhythm.jpg",
           "caption": "The rhythm of the four parts. In part C each move lasts 2 counts.",
           "size": "small"
         },
@@ -108140,14 +108140,14 @@
             {
               "key": "hands",
               "name": "Clean hands",
-              "url": "/notes/g7-ea-8-4-hands.png",
+              "url": "/notes/g7-ea-8-4-hands.jpg",
               "role": "Wash with soap and running water for about 20 seconds.",
               "parts": "Wash before you cook, before you eat, after the toilet and after you change a baby. No tap? Hang up a bottle or a small can with holes. Use a toilet and keep it clean."
             },
             {
               "key": "care",
               "name": "Care, early",
-              "url": "/notes/g7-ea-8-4-care.png",
+              "url": "/notes/g7-ea-8-4-care.jpg",
               "role": "Watery diarrhoea? Go to the clinic at once.",
               "parts": "Give ORS on the way. Mix the packet with clean water as it says on the packet. Give small sips often."
             }
@@ -108191,7 +108191,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-ea-8-4-net.png",
+          "url": "/notes/g7-ea-8-4-net.jpg",
           "caption": "A treated net works only if you sleep under it every night.",
           "size": "small"
         },
@@ -108201,31 +108201,31 @@
           "mode": "spot",
           "title": "Stop the mosquito",
           "lead": "Look at the bedroom in the evening. Tap the right thing.",
-          "url": "/notes/g7-ea-8-4-net.png",
+          "url": "/notes/g7-ea-8-4-net.jpg",
           "alt": "A child sleeps in a bed under a hanging net. A mosquito flies outside the net. The window has a screen.",
           "spots": [
             {
               "name": "the net",
-              "x": 0.364,
-              "y": 0.37,
+              "x": 0.388,
+              "y": 0.347,
               "hint": "The net hangs from the roof and covers the whole bed."
             },
             {
               "name": "the window screen",
-              "x": 0.845,
-              "y": 0.327,
+              "x": 0.847,
+              "y": 0.293,
               "hint": "The window is on the right. It has fine wire over it."
             },
             {
               "name": "a mosquito",
-              "x": 0.69,
-              "y": 0.36,
+              "x": 0.672,
+              "y": 0.333,
               "hint": "The mosquito flies between the net and the window."
             },
             {
               "name": "the child",
-              "x": 0.2,
-              "y": 0.587,
+              "x": 0.228,
+              "y": 0.596,
               "hint": "The child sleeps on the bed."
             }
           ],
@@ -108246,7 +108246,7 @@
               "yes": "Yes. A screen on the window lets air in and keeps mosquitoes out."
             }
           ],
-          "correctNote": "✓ Well done! The net is tucked in under the mattress, so there is no gap.",
+          "correctNote": "✓ Well done! The net hangs down all round the bed, so there is no gap. Tuck yours in under the mattress.",
           "replaces": [
             "img1"
           ]
@@ -108311,7 +108311,7 @@
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-ea-8-4-friends.png",
+          "url": "/notes/g7-ea-8-4-friends.jpg",
           "caption": "Friends hug and eat together. Nobody can get HIV from this.",
           "size": "small"
         },
@@ -108581,7 +108581,7 @@
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-ea-8-4-wash4.png",
+          "url": "/notes/g7-ea-8-4-wash4.jpg",
           "caption": "A dancer lifts both arms and shakes off the drops",
           "size": "small"
         },
@@ -108603,22 +108603,22 @@
           "lead": "Tap Next and copy each move.",
           "frames": [
             {
-              "url": "/notes/g7-ea-8-4-wash1.png",
+              "url": "/notes/g7-ea-8-4-wash1.jpg",
               "alt": "A dancer holds out both hands under drops of water",
               "say": "**1, 2: Wet.** Hold out both hands as if water runs over them."
             },
             {
-              "url": "/notes/g7-ea-8-4-wash2.png",
+              "url": "/notes/g7-ea-8-4-wash2.jpg",
               "alt": "A dancer rubs both hands together, with bubbles",
               "say": "**3, 4: Rub with soap.** Bend your knees. Rub your hands as if they are full of soap: palms, backs, between the fingers."
             },
             {
-              "url": "/notes/g7-ea-8-4-wash3.png",
+              "url": "/notes/g7-ea-8-4-wash3.jpg",
               "alt": "A dancer holds the hands out and drops fall",
               "say": "**5, 6: Rinse.** Hold out your hands again and roll them."
             },
             {
-              "url": "/notes/g7-ea-8-4-wash4.png",
+              "url": "/notes/g7-ea-8-4-wash4.jpg",
               "alt": "A dancer lifts both arms and shakes off the drops",
               "say": "**7, 8: Up high.** Shake off the drops and lift your clean hands."
             }
@@ -108785,7 +108785,7 @@
         {
           "id": "img5",
           "type": "image",
-          "url": "/notes/g7-ea-8-4-game.png",
+          "url": "/notes/g7-ea-8-4-game.jpg",
           "caption": "A tagged player stands still, puts one hand up and says a true fact. Then she is free.",
           "size": "small"
         },
@@ -109979,8 +109979,8 @@
         {
           "id": "img8",
           "type": "image",
-          "url": "/notes/g7-ea-9-1-coil4.png",
-          "caption": "A finished basket with a red pattern",
+          "url": "/notes/g7-ea-9-1-coil4.jpg",
+          "caption": "A finished basket with a red and black pattern",
           "size": "small"
         },
         {
@@ -110001,23 +110001,23 @@
           "lead": "Tap Next to see each step.",
           "frames": [
             {
-              "url": "/notes/g7-ea-9-1-coil1.png",
+              "url": "/notes/g7-ea-9-1-coil1.jpg",
               "alt": "A bunch of grass wrapped with a red strip",
               "say": "**Wrap.** Take a small bunch of clean grass. Wrap the binding strip round it for about 3 cm."
             },
             {
-              "url": "/notes/g7-ea-9-1-coil2.png",
-              "alt": "The wrapped grass is bent into a small coil",
+              "url": "/notes/g7-ea-9-1-coil2.jpg",
+              "alt": "The wrapped grass is bent into a small coil and sewn to itself with a red strip",
               "say": "**Start the coil.** Bend the wrapped part back on itself. Sew the two parts together."
             },
             {
-              "url": "/notes/g7-ea-9-1-coil3.png",
-              "alt": "A flat coil with red and black stitches and an awl",
+              "url": "/notes/g7-ea-9-1-coil3.jpg",
+              "alt": "A flat coil with red and black stitches. The point of an awl goes in between two coils.",
               "say": "**Go round.** Wrap and sew, round after round. An **awl** is a pointed tool. It opens a small hole for each stitch. Add new grass before the old grass ends."
             },
             {
-              "url": "/notes/g7-ea-9-1-coil4.png",
-              "alt": "A finished basket with a red pattern",
+              "url": "/notes/g7-ea-9-1-coil4.jpg",
+              "alt": "A finished basket with a red and black pattern",
               "say": "**Shape and finish.** To make the sides, sew each new coil on top of the last one. Use less and less grass in the last coil, so that the edge is even."
             }
           ],
@@ -110042,7 +110042,7 @@
         {
           "id": "img9",
           "type": "image",
-          "url": "/notes/g7-ea-9-1-trap.png",
+          "url": "/notes/g7-ea-9-1-trap.jpg",
           "caption": "A fish trap cut open. The fish swims in through the wide side. It cannot easily find the small hole to get out.",
           "size": "small"
         },
@@ -110826,7 +110826,7 @@
         {
           "id": "img5",
           "type": "image",
-          "url": "/notes/g7-ea-9-2-pulp5.png",
+          "url": "/notes/g7-ea-9-2-pulp5.jpg",
           "caption": "Two finished pots with bands and young plants",
           "size": "small"
         },
@@ -110849,27 +110849,27 @@
           "lead": "Tap Next to see each step.",
           "frames": [
             {
-              "url": "/notes/g7-ea-9-2-pulp1.png",
+              "url": "/notes/g7-ea-9-2-pulp1.jpg",
               "alt": "Tiny pieces of paper in a bowl of water",
               "say": "**Soak.** Tear newspaper or egg trays into tiny pieces. Leave them in water for one to two days."
             },
             {
-              "url": "/notes/g7-ea-9-2-pulp2.png",
+              "url": "/notes/g7-ea-9-2-pulp2.jpg",
               "alt": "Two hands squeeze wet paper over a bowl",
               "say": "**Mash and squeeze.** Mash the paper with your hands until it is soft. Pour off the water. Squeeze out more, or press it in a sieve."
             },
             {
-              "url": "/notes/g7-ea-9-2-pulp3.png",
+              "url": "/notes/g7-ea-9-2-pulp3.jpg",
               "alt": "Flour falls from a cup into the pulp",
               "say": "**Add flour.** Mix flour into the damp pulp. Roll a small ball. If it stays together, the pulp is ready."
             },
             {
-              "url": "/notes/g7-ea-9-2-pulp4.png",
+              "url": "/notes/g7-ea-9-2-pulp4.jpg",
               "alt": "Three cups lined with pulp",
               "say": "**Press.** Oil some small bowls or cups. Press a thin wall of pulp inside each one, as thick as a pencil. Make a small hole in the bottom."
             },
             {
-              "url": "/notes/g7-ea-9-2-pulp5.png",
+              "url": "/notes/g7-ea-9-2-pulp5.jpg",
               "alt": "Two finished pots with bands and young plants",
               "say": "**Dry, decorate and plant.** Dry them well in the sun. Take them out. Tie on string or ribbon. Add soil and one seedling."
             }
@@ -111035,7 +111035,7 @@
             {
               "key": "roll",
               "name": "Rolled paper armature",
-              "url": "/notes/g7-ea-9-2-armpaper.png",
+              "url": "/notes/g7-ea-9-2-armpaper.jpg",
               "role": "Best for thick animals. It costs nothing.",
               "parts": "Roll newspaper tightly. Tie the rolls together with string."
             }
@@ -111044,27 +111044,27 @@
         {
           "id": "ld1",
           "type": "labeldiagram",
-          "url": "/notes/g7-ea-9-2-cut.png",
+          "url": "/notes/g7-ea-9-2-cut.jpg",
           "alt": "A papier mache ball cut open, with three empty boxes",
           "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check.",
           "items": [
             {
               "key": "armature",
               "label": "armature",
-              "x": 0.143,
-              "y": 0.52
+              "x": 0.138,
+              "y": 0.502
             },
             {
               "key": "layers",
               "label": "paper layers",
-              "x": 0.862,
-              "y": 0.288
+              "x": 0.867,
+              "y": 0.225
             },
             {
               "key": "paint",
               "label": "paint",
-              "x": 0.862,
-              "y": 0.784
+              "x": 0.867,
+              "y": 0.819
             }
           ]
         },
@@ -111802,17 +111802,17 @@
           "lead": "Tap Next to see each step.",
           "frames": [
             {
-              "url": "/notes/g7-ea-9-3-wire1.png",
+              "url": "/notes/g7-ea-9-3-wire1.jpg",
               "alt": "A plan of a car on squared paper, 20 centimetres long",
               "say": "**Plan.** Draw the side of the car in its real size. Write the length on it."
             },
             {
-              "url": "/notes/g7-ea-9-3-wire2.png",
+              "url": "/notes/g7-ea-9-3-wire2.jpg",
               "alt": "The wire frame of a car",
               "say": "**Frame.** Bend wire along the lines of your drawing. Make two sides the same. Join them with short cross wires. Twist each [[joint]] tightly."
             },
             {
-              "url": "/notes/g7-ea-9-3-wire3.png",
+              "url": "/notes/g7-ea-9-3-wire3.jpg",
               "alt": "Wheels are added to the frame",
               "say": "**Wheels.** An adult makes a hole in the middle of each lid with a nail. Push the [[axle]] through. Bend its ends so that the wheels stay on."
             },
@@ -112012,7 +112012,7 @@
         {
           "id": "img5",
           "type": "image",
-          "url": "/notes/g7-ea-9-3-ball4.png",
+          "url": "/notes/g7-ea-9-3-ball4.jpg",
           "caption": "The strings are tied where they cross",
           "size": "small"
         },
@@ -112034,22 +112034,22 @@
           "lead": "Tap Next to see each step.",
           "frames": [
             {
-              "url": "/notes/g7-ea-9-3-ball1.png",
-              "alt": "Small bags are squeezed into one lump",
+              "url": "/notes/g7-ea-9-3-ball1.jpg",
+              "alt": "Three old plastic bags and one round lump",
               "say": "**Lump.** Squeeze many old bags into one tight, round lump. Add some cloth to make it softer."
             },
             {
-              "url": "/notes/g7-ea-9-3-ball2.png",
+              "url": "/notes/g7-ea-9-3-ball2.jpg",
               "alt": "One strong bag is twisted closed round the lump",
               "say": "**Cover.** Put the lump into one strong bag. Twist the top, fold it over and tie it."
             },
             {
-              "url": "/notes/g7-ea-9-3-ball3.png",
+              "url": "/notes/g7-ea-9-3-ball3.jpg",
               "alt": "String goes round the ball in two directions",
               "say": "**String.** Wind string round the ball, first one way, then the other way. Pull it tight."
             },
             {
-              "url": "/notes/g7-ea-9-3-ball4.png",
+              "url": "/notes/g7-ea-9-3-ball4.jpg",
               "alt": "The strings are tied where they cross",
               "say": "**Net.** Tie a small knot at each crossing. Tuck in the ends. Play!"
             }
@@ -112227,32 +112227,32 @@
         {
           "id": "ld2",
           "type": "labeldiagram",
-          "url": "/notes/g7-ea-9-3-kite.png",
+          "url": "/notes/g7-ea-9-3-kite.jpg",
           "alt": "A kite with four empty boxes",
           "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check.",
           "items": [
             {
               "key": "cover",
               "label": "cover",
-              "x": 0.148,
-              "y": 0.138
+              "x": 0.154,
+              "y": 0.116
             },
             {
               "key": "frame",
               "label": "frame",
-              "x": 0.824,
-              "y": 0.2
+              "x": 0.83,
+              "y": 0.18
             },
             {
               "key": "tail",
               "label": "tail",
-              "x": 0.171,
-              "y": 0.883
+              "x": 0.18,
+              "y": 0.894
             },
             {
               "key": "line",
               "label": "flying line",
-              "x": 0.843,
+              "x": 0.848,
               "y": 0.593
             }
           ]
@@ -112654,28 +112654,28 @@
             {
               "key": "collage",
               "name": "Collage",
-              "url": "/notes/g7-ea-9-4-collage.png",
-              "role": "Different materials are glued on one backing. Here: cloth walls, a grass roof, a leaf tree, a bottle top sun and a path of seeds.",
+              "url": "/notes/g7-ea-9-4-collage.jpg",
+              "role": "Different materials are glued on one backing. Here: cloth walls, a grass roof, a leaf tree, a paper sun and a path of seeds.",
               "parts": "The pieces can be big or small, and they may lie on top of each other."
             },
             {
               "key": "montage",
               "name": "Montage",
-              "url": "/notes/g7-ea-9-4-montage.png",
+              "url": "/notes/g7-ea-9-4-montage.jpg",
               "role": "Parts of other pictures are cut out and joined to make one new picture with a message.",
               "parts": "This one says: a town must be cared for, like a plant. No single piece says that alone."
             },
             {
               "key": "mosaic",
               "name": "Mosaic",
-              "url": "/notes/g7-ea-9-4-mosaic.png",
+              "url": "/notes/g7-ea-9-4-mosaic.jpg",
               "role": "Many small pieces are placed close together, side by side. The colours build the picture.",
               "parts": "The small gaps between the pieces are part of the beauty."
             },
             {
               "key": "applique",
               "name": "Appliqué",
-              "url": "/notes/g7-ea-9-4-applique.png",
+              "url": "/notes/g7-ea-9-4-applique.jpg",
               "role": "Shapes cut from cloth are fixed onto a bigger cloth, most often with stitches.",
               "parts": "You find it on cushions, bags, flags and clothes. You can see the stitches near the edges."
             }
@@ -112977,7 +112977,7 @@
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-ea-9-4-mistakes.png",
+          "url": "/notes/g7-ea-9-4-mistakes.jpg",
           "caption": "Three mistakes and one good part",
           "size": "small"
         },
@@ -112987,31 +112987,31 @@
           "mode": "spot",
           "title": "Be the teacher",
           "lead": "This mosaic is not finished well. Tap the place that answers each question.",
-          "url": "/notes/g7-ea-9-4-mistakes.png",
+          "url": "/notes/g7-ea-9-4-mistakes.jpg",
           "alt": "A mosaic of a yellow flower on blue. At the top left there is an empty hole. At the top right, blue pieces lie in a heap. At the bottom left there is one very big dark blue piece.",
           "spots": [
             {
               "name": "The empty hole",
-              "x": 0.21,
-              "y": 0.326,
+              "x": 0.184,
+              "y": 0.291,
               "hint": "This is the white place where pieces are missing."
             },
             {
               "name": "The heap of pieces",
-              "x": 0.824,
-              "y": 0.326,
+              "x": 0.853,
+              "y": 0.298,
               "hint": "These pieces lie on top of each other."
             },
             {
               "name": "The very big piece",
-              "x": 0.186,
-              "y": 0.77,
+              "x": 0.159,
+              "y": 0.799,
               "hint": "This dark piece is as big as ten others."
             },
             {
               "name": "The flower",
-              "x": 0.524,
-              "y": 0.504,
+              "x": 0.517,
+              "y": 0.502,
               "hint": "The pieces here are small, neat and close together."
             }
           ],
@@ -113075,7 +113075,7 @@
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-ea-9-4-step4.png",
+          "url": "/notes/g7-ea-9-4-step4.jpg",
           "caption": "The finished collage with a path of seeds.",
           "size": "small"
         },
@@ -113097,22 +113097,22 @@
           "lead": "Tap Next to see how the picture grows.",
           "frames": [
             {
-              "url": "/notes/g7-ea-9-4-step1.png",
+              "url": "/notes/g7-ea-9-4-step1.jpg",
               "alt": "Six groups of materials: cloth scraps, dry grass, leaves, seeds, a bottle top and old paper.",
               "say": "Think of your picture. **Collect and sort** materials that fit it. Press fresh leaves in an old book first, so that they lie flat."
             },
             {
-              "url": "/notes/g7-ea-9-4-step2.png",
+              "url": "/notes/g7-ea-9-4-step2.jpg",
               "alt": "Blue paper sky and brown paper ground.",
               "say": "Stick the **background** first: the sky and the ground. These are the biggest pieces."
             },
             {
-              "url": "/notes/g7-ea-9-4-step3.png",
+              "url": "/notes/g7-ea-9-4-step3.jpg",
               "alt": "A cloth house with a grass roof, a leaf tree and a bottle top sun.",
               "say": "Lay the big shapes on it **without glue**. Move them until the picture looks good. Then stick them down."
             },
             {
-              "url": "/notes/g7-ea-9-4-step4.png",
+              "url": "/notes/g7-ea-9-4-step4.jpg",
               "alt": "The finished collage with a path of seeds.",
               "say": "Add the **small things** last, such as a path of seeds. Leave the collage flat until the glue is dry."
             }
@@ -113652,14 +113652,14 @@
             {
               "key": "sewn",
               "name": "Bound with thread",
-              "url": "/notes/g7-ea-9-5-sewn.png",
+              "url": "/notes/g7-ea-9-5-sewn.jpg",
               "role": "Sheets are folded into sections. Each section is sewn through its fold, and the sections are sewn to each other.",
               "parts": "This is the strongest binding. Many thick books that must last are sewn."
             },
             {
               "key": "glued",
               "name": "Bound with glue",
-              "url": "/notes/g7-ea-9-5-glued.png",
+              "url": "/notes/g7-ea-9-5-glued.jpg",
               "role": "Single pages are stacked, and glue on one edge holds them in the cover.",
               "parts": "It is quick and cheap, but pages fall out when the glue gets old and dry."
             }
@@ -113802,7 +113802,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-ea-9-5-faults.png",
+          "url": "/notes/g7-ea-9-5-faults.jpg",
           "caption": "Four kinds of damage",
           "size": "small"
         },
@@ -113812,31 +113812,31 @@
           "mode": "spot",
           "title": "Find the damage",
           "lead": "These two books need help. Tap the damage that fits each question.",
-          "url": "/notes/g7-ea-9-5-faults.png",
+          "url": "/notes/g7-ea-9-5-faults.jpg",
           "alt": "An open green book has a folded corner at the top left, a tear in the right page and a page that slips out below. Beside it stands a brown book. Its spine cover hangs loose.",
           "spots": [
             {
               "name": "The torn page",
-              "x": 0.586,
-              "y": 0.393,
+              "x": 0.476,
+              "y": 0.353,
               "hint": "The tear starts at the edge of the right page."
             },
             {
               "name": "The loose page",
-              "x": 0.153,
-              "y": 0.848,
+              "x": 0.176,
+              "y": 0.847,
               "hint": "This page slips out below the green book."
             },
             {
               "name": "The folded corner",
-              "x": 0.121,
-              "y": 0.166,
+              "x": 0.1,
+              "y": 0.167,
               "hint": "Look at the top left corner."
             },
             {
               "name": "The broken spine",
-              "x": 0.712,
-              "y": 0.524,
+              "x": 0.727,
+              "y": 0.455,
               "hint": "Look at the narrow side of the brown book."
             }
           ],
@@ -113941,7 +113941,7 @@
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-ea-9-5-tear4.png",
+          "url": "/notes/g7-ea-9-5-tear4.jpg",
           "caption": "The page dries between two sheets of plastic, under heavy books.",
           "size": "small"
         },
@@ -113963,22 +113963,22 @@
           "lead": "Tap Next to follow the repair.",
           "frames": [
             {
-              "url": "/notes/g7-ea-9-5-tear1.png",
-              "alt": "A page with a tear. Arrows push the two edges together.",
+              "url": "/notes/g7-ea-9-5-tear1.jpg",
+              "alt": "An open book with a tear in the right page. Arrows push the two edges together.",
               "say": "Lay the page flat on a sheet of clean plastic. Fit the torn edges together, so that the words can be read."
             },
             {
-              "url": "/notes/g7-ea-9-5-tear2.png",
+              "url": "/notes/g7-ea-9-5-tear2.jpg",
               "alt": "A brush puts paste on a thin strip of paper.",
               "say": "Cut or tear a strip of thin paper a little longer than the tear. Brush on a **little** [[paste]]."
             },
             {
-              "url": "/notes/g7-ea-9-5-tear3.png",
+              "url": "/notes/g7-ea-9-5-tear3.jpg",
               "alt": "The strip lies over the tear.",
               "say": "Lay the strip over the tear. Smooth it down from the middle to the ends. If you can, put it where there are few words."
             },
             {
-              "url": "/notes/g7-ea-9-5-tear4.png",
+              "url": "/notes/g7-ea-9-5-tear4.jpg",
               "alt": "The page dries between two sheets of plastic, under heavy books.",
               "say": "Put plastic on both sides, close the book and press it under heavy books. Wait until it is quite dry."
             }
@@ -114046,7 +114046,7 @@
         {
           "id": "img4",
           "type": "image",
-          "url": "/notes/g7-ea-9-5-section.png",
+          "url": "/notes/g7-ea-9-5-section.jpg",
           "caption": "Seen from the end of the book: the folded edge with the glue goes to the spine.",
           "size": "small"
         },
@@ -114185,7 +114185,7 @@
         {
           "id": "img6",
           "type": "image",
-          "url": "/notes/g7-ea-9-5-cover4.png",
+          "url": "/notes/g7-ea-9-5-cover4.jpg",
           "caption": "The covered book has a name label.",
           "size": "small"
         },
@@ -114207,22 +114207,22 @@
           "lead": "Tap Next to follow the folds.",
           "frames": [
             {
-              "url": "/notes/g7-ea-9-5-cover1.png",
+              "url": "/notes/g7-ea-9-5-cover1.jpg",
               "alt": "An open book lies on a bigger sheet of brown paper.",
               "say": "Lay the open book on the paper. Cut the paper so that about 5 cm is left on every side. Draw round the book."
             },
             {
-              "url": "/notes/g7-ea-9-5-cover2.png",
+              "url": "/notes/g7-ea-9-5-cover2.jpg",
               "alt": "The top edge and the bottom edge of the paper are folded in.",
               "say": "Take the book off. Fold in the top and the bottom edge along your lines. The paper is now as high as the book."
             },
             {
-              "url": "/notes/g7-ea-9-5-cover3.png",
+              "url": "/notes/g7-ea-9-5-cover3.jpg",
               "alt": "The left side is folded over the cover and makes a flap. The right side still lies flat, with an arrow that points inwards.",
               "say": "Put the book back. Fold one side over and slip that cover into its flap. Now **close the book**. Then fold the other side over and slip in the second cover."
             },
             {
-              "url": "/notes/g7-ea-9-5-cover4.png",
+              "url": "/notes/g7-ea-9-5-cover4.jpg",
               "alt": "The covered book has a name label.",
               "say": "Press the [[crease]] at the spine while the book is **closed**. If you press it on an open book, the cover is too tight. Write your name, class and subject on the front."
             }
@@ -114828,63 +114828,63 @@
             {
               "key": "adze",
               "name": "Adze",
-              "url": "/notes/g7-ea-9-6-adze.png",
+              "url": "/notes/g7-ea-9-6-adze.jpg",
               "role": "The adze takes away big chips. It also hollows out a bowl or the back of a mask.",
               "parts": "It looks like a small hoe. An axe is different: its edge lies in line with the handle. An axe cuts the log and the rough outline."
             },
             {
               "key": "chisel",
               "name": "Chisel",
-              "url": "/notes/g7-ea-9-6-chisel.png",
+              "url": "/notes/g7-ea-9-6-chisel.jpg",
               "role": "The chisel has a flat edge. It cuts straight sides, corners and flat hollows.",
               "parts": "Push it with your hand, or tap it with a mallet."
             },
             {
               "key": "gouge",
               "name": "Gouge",
-              "url": "/notes/g7-ea-9-6-gouge.png",
+              "url": "/notes/g7-ea-9-6-gouge.jpg",
               "role": "The gouge has a curved edge. It cuts round grooves and hollows.",
               "parts": "A chisel and a gouge look alike. Look at the end: straight or curved?"
             },
             {
               "key": "mallet",
               "name": "Mallet",
-              "url": "/notes/g7-ea-9-6-mallet.png",
+              "url": "/notes/g7-ea-9-6-mallet.jpg",
               "role": "The mallet is a hammer with a wooden head. It taps the chisel or the gouge.",
               "parts": "A steel hammer can split the wooden handle of a chisel."
             },
             {
               "key": "knife",
               "name": "Carving knife",
-              "url": "/notes/g7-ea-9-6-knife.png",
+              "url": "/notes/g7-ea-9-6-knife.jpg",
               "role": "A short, strong knife. You whittle with it and cut small details.",
               "parts": "Keep it sharp. A blunt knife needs more force and slips more easily."
             },
             {
               "key": "rasp",
               "name": "Rasp",
-              "url": "/notes/g7-ea-9-6-rasp.png",
+              "url": "/notes/g7-ea-9-6-rasp.jpg",
               "role": "The rasp has rough, separate teeth. It scrapes wood away fast and rounds the shape.",
               "parts": "It leaves scratches. Use a file next."
             },
             {
               "key": "file",
               "name": "File",
-              "url": "/notes/g7-ea-9-6-file.png",
+              "url": "/notes/g7-ea-9-6-file.jpg",
               "role": "The file has rows of fine lines. It makes the surface smoother after the rasp.",
               "parts": "Rub over the wood in one direction."
             },
             {
               "key": "sandpaper",
               "name": "Sandpaper",
-              "url": "/notes/g7-ea-9-6-sandpaper.png",
+              "url": "/notes/g7-ea-9-6-sandpaper.jpg",
               "role": "Sandpaper is paper with rough, sharp bits on it, like sand. It makes the finished surface smooth.",
               "parts": "Start with rough paper and end with fine paper."
             },
             {
               "key": "clamp",
               "name": "Clamp",
-              "url": "/notes/g7-ea-9-6-clamp.png",
+              "url": "/notes/g7-ea-9-6-clamp.jpg",
               "role": "The clamp holds the wood firmly on the table, so that it cannot move.",
               "parts": "Now both of your hands are free and behind the tool."
             }
@@ -115033,7 +115033,7 @@
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-ea-9-6-safe.png",
+          "url": "/notes/g7-ea-9-6-safe.jpg",
           "caption": "Hands behind, nobody in front",
           "size": "small"
         },
@@ -115043,31 +115043,31 @@
           "mode": "spot",
           "title": "The safe way to hold a chisel",
           "lead": "Tap the place that answers each question.",
-          "url": "/notes/g7-ea-9-6-safe.png",
+          "url": "/notes/g7-ea-9-6-safe.jpg",
           "alt": "Wood is held on a table by a clamp. Two hands hold a chisel that points to the right. In front of the chisel a broken red line marks an empty space.",
           "spots": [
             {
               "name": "The clamp",
-              "x": 0.907,
-              "y": 0.679,
+              "x": 0.921,
+              "y": 0.64,
               "hint": "This is the metal tool at the right end of the table."
             },
             {
               "name": "The hands",
-              "x": 0.254,
-              "y": 0.33,
+              "x": 0.274,
+              "y": 0.308,
               "hint": "Both hands hold the chisel, one behind the other."
             },
             {
               "name": "The cutting edge",
-              "x": 0.498,
-              "y": 0.55,
+              "x": 0.519,
+              "y": 0.514,
               "hint": "This is the sharp end that touches the wood."
             },
             {
               "name": "The space in front",
-              "x": 0.663,
-              "y": 0.386,
+              "x": 0.68,
+              "y": 0.318,
               "hint": "Look inside the broken red line."
             }
           ],
@@ -115270,7 +115270,7 @@
         {
           "id": "img4",
           "type": "image",
-          "url": "/notes/g7-ea-9-6-patterns.png",
+          "url": "/notes/g7-ea-9-6-patterns.jpg",
           "caption": "Four simple patterns. Each one repeats the same shape in a row.",
           "size": "small"
         },
@@ -115293,7 +115293,7 @@
         {
           "id": "img5",
           "type": "image",
-          "url": "/notes/g7-ea-9-6-mask.png",
+          "url": "/notes/g7-ea-9-6-mask.jpg",
           "caption": "A mask with a new design of our own. Both sides match. Design your own too.",
           "size": "small"
         },
@@ -115342,7 +115342,7 @@
         {
           "id": "img6",
           "type": "image",
-          "url": "/notes/g7-ea-9-6-soap4.png",
+          "url": "/notes/g7-ea-9-6-soap4.jpg",
           "caption": "The smooth, finished fish.",
           "size": "small"
         },
@@ -115364,22 +115364,22 @@
           "lead": "Tap Next to follow the steps.",
           "frames": [
             {
-              "url": "/notes/g7-ea-9-6-soap1.png",
+              "url": "/notes/g7-ea-9-6-soap1.jpg",
               "alt": "A fish drawn on a bar of soap.",
               "say": "Draw a **simple** shape on the soap with a pencil or a pointed stick. Draw it on the back too, with the head at the same end of the soap."
             },
             {
-              "url": "/notes/g7-ea-9-6-soap2.png",
+              "url": "/notes/g7-ea-9-6-soap2.jpg",
               "alt": "The corners are gone. Small pieces lie below.",
               "say": "Scrape away the corners with the edge of a spoon. Take off **thin** pieces, or the soap breaks."
             },
             {
-              "url": "/notes/g7-ea-9-6-soap3.png",
+              "url": "/notes/g7-ea-9-6-soap3.jpg",
               "alt": "The fish has an eye, gills and scales.",
               "say": "Round the edges. Scratch in the eye, the gills, the scales and the lines of the tail."
             },
             {
-              "url": "/notes/g7-ea-9-6-soap4.png",
+              "url": "/notes/g7-ea-9-6-soap4.jpg",
               "alt": "The smooth, finished fish.",
               "say": "Rub it with a wet finger until it is smooth. Let it dry. Use the pieces that came off to wash your hands."
             }
@@ -115962,7 +115962,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-ea-9-7-dyes.png",
+          "url": "/notes/g7-ea-9-7-dyes.jpg",
           "caption": "The colours look different on a white egg and on a brown egg. Test first.",
           "size": "small"
         },
@@ -116036,7 +116036,7 @@
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-ea-9-7-egg4.png",
+          "url": "/notes/g7-ea-9-7-egg4.jpg",
           "caption": "An orange brown egg with a light leaf shape.",
           "size": "small"
         },
@@ -116058,22 +116058,22 @@
           "lead": "Tap Next to follow the steps. Every egg looks different!",
           "frames": [
             {
-              "url": "/notes/g7-ea-9-7-egg1.png",
+              "url": "/notes/g7-ea-9-7-egg1.jpg",
               "alt": "A clean white cloth with onion skins, and on them an egg with a small leaf.",
               "say": "Wash the raw egg and your hands. Lay dry onion skins on a clean piece of old **white** cloth. Wet a small leaf from a food plant, such as a carrot, and lay it on the egg."
             },
             {
-              "url": "/notes/g7-ea-9-7-egg2.png",
+              "url": "/notes/g7-ea-9-7-egg2.jpg",
               "alt": "The cloth is wrapped round the egg and tied with string.",
               "say": "Put more onion skins round the egg. Wrap the cloth round it firmly, so that the leaf cannot move. Tie it with string."
             },
             {
-              "url": "/notes/g7-ea-9-7-egg3.png",
+              "url": "/notes/g7-ea-9-7-egg3.jpg",
               "alt": "The parcel boils in a pot of water over a fire.",
               "say": "An **adult** puts it in a pot. The water must cover it. Boil it gently for about 15 minutes. Now the egg is hard-boiled and coloured."
             },
             {
-              "url": "/notes/g7-ea-9-7-egg4.png",
+              "url": "/notes/g7-ea-9-7-egg4.jpg",
               "alt": "An orange brown egg with a light leaf shape.",
               "say": "Let it cool in clean water or on a plate. Take off the cloth and the leaf. Rub the shell with a drop of cooking oil to make it shine."
             }
@@ -116793,7 +116793,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-ea-12-1-circle.png",
+          "url": "/notes/g7-ea-12-1-circle.jpg",
           "caption": "Money from art goes round. A wise artist uses some of it for new materials.",
           "size": "small"
         },
@@ -116851,21 +116851,21 @@
             {
               "key": "carver",
               "name": "The carver",
-              "url": "/notes/g7-ea-12-1-stool.png",
+              "url": "/notes/g7-ea-12-1-stool.jpg",
               "role": "Carves stools, masks and animals from wood.",
               "parts": "To finish the work, the carver sands it: rubs the wood smooth with sandpaper. Oil or varnish then protects it. A smooth carving sells better."
             },
             {
               "key": "weaver",
               "name": "The basket maker",
-              "url": "/notes/g7-ea-12-1-basket.png",
+              "url": "/notes/g7-ea-12-1-basket.jpg",
               "role": "Weaves and plaits baskets and mats from grass, reeds or palm leaves.",
               "parts": "Tonga baskets from Southern Province are known in many countries."
             },
             {
               "key": "painter",
               "name": "The painter",
-              "url": "/notes/g7-ea-12-1-painting.png",
+              "url": "/notes/g7-ea-12-1-painting.jpg",
               "role": "Paints pictures, signs and walls.",
               "parts": "Shops, schools and hotels pay for paintings and signs."
             },
@@ -116879,7 +116879,7 @@
             {
               "key": "designer",
               "name": "The designer",
-              "url": "/notes/g7-ea-12-1-bag.png",
+              "url": "/notes/g7-ea-12-1-bag.jpg",
               "role": "Plans clothes, bags, posters and other things.",
               "parts": "A chitenge can become a dress, a bag or a cushion cover."
             }
@@ -117498,7 +117498,7 @@
         {
           "id": "img5",
           "type": "image",
-          "url": "/notes/g7-ea-12-1-found.png",
+          "url": "/notes/g7-ea-12-1-found.jpg",
           "caption": "Rubbish, or art waiting for you?",
           "size": "small"
         },
@@ -117508,43 +117508,43 @@
           "mode": "spot",
           "title": "Choose your materials",
           "lead": "Six things that people find. Tap the right one.",
-          "url": "/notes/g7-ea-12-1-found.png",
+          "url": "/notes/g7-ea-12-1-found.jpg",
           "alt": "Six boxes: bottle tops, dry leaves, twigs, cardboard, plastic bags and broken glass",
           "spots": [
             {
               "name": "bottle tops",
-              "x": 0.17,
-              "y": 0.24,
+              "x": 0.169,
+              "y": 0.228,
               "hint": "They are round and colourful, from drinks."
             },
             {
               "name": "dry leaves",
               "x": 0.5,
-              "y": 0.24,
+              "y": 0.228,
               "hint": "They come from trees."
             },
             {
               "name": "twigs",
               "x": 0.83,
-              "y": 0.24,
+              "y": 0.228,
               "hint": "They are small, thin branches."
             },
             {
               "name": "cardboard",
-              "x": 0.17,
-              "y": 0.73,
+              "x": 0.169,
+              "y": 0.723,
               "hint": "It comes from old boxes."
             },
             {
               "name": "plastic bags",
               "x": 0.5,
-              "y": 0.73,
+              "y": 0.723,
               "hint": "They come from shops."
             },
             {
               "name": "broken glass",
               "x": 0.83,
-              "y": 0.73,
+              "y": 0.723,
               "hint": "It has sharp edges."
             }
           ],
