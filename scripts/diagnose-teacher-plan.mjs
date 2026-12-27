@@ -27,7 +27,7 @@ import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
 // Reuse the canonical server normalisation so this report agrees with the
 // gate exactly (legacy individual/school → pro/max).
-const { normalizeTeacherPlan, PLAN_LABELS } = require('../functions/teacherTools/teacherPlans.js')
+const { normalizeTeacherPlan, PLAN_LABELS, STARTER_KIND } = require('../functions/teacherTools/teacherPlans.js')
 
 const email = (process.argv[2] || '').trim().toLowerCase()
 if (!email) {
@@ -72,6 +72,15 @@ function resolveTeacherPlan(user) {
   const role = user?.role
   if (role === 'admin' || role === 'superAdmin') return { plan: 'max', reason: 'super-admin role' }
   const plan = normalizeTeacherPlan(user?.teacherPlan)
+  if (plan === 'trial') {
+    const starter = user.teacherTrialKind === STARTER_KIND
+    const name = starter ? 'Free starter' : 'old 3-day trial'
+    const raw = user.teacherTrialEndsAt
+    const ends = raw && typeof raw.toDate === 'function' ? raw.toDate() : (raw ? new Date(raw) : null)
+    if (!ends && starter) return { plan, reason: `${name}, papers left (counts: usageMeters/{uid}/periods/starter)` }
+    if (ends && ends > new Date()) return { plan, reason: `${name} until ${fmtDate(raw)}` }
+    return { plan: 'free', reason: `${name} ended ${fmtDate(raw)}` }
+  }
   if (plan === 'pro' || plan === 'max') {
     const exp = user?.teacherPlanExpiresAt
     const expDate = exp && typeof exp.toDate === 'function' ? exp.toDate() : (exp ? new Date(exp) : null)
@@ -111,6 +120,7 @@ async function main() {
     console.log('teacherPlan           :', u.teacherPlan ?? '(unset)   ← studio entitlement the dashboard reads')
     console.log('teacherPlanExpiresAt  :', fmtDate(u.teacherPlanExpiresAt))
     console.log('teacherPlanActivatedAt:', fmtDate(u.teacherPlanActivatedAt))
+    console.log('teacherTrialKind/Ends :', u.teacherTrialKind ?? '(unset)', '/', fmtDate(u.teacherTrialEndsAt))
     console.log('— learner-side premium flags (drive isPremium, NOT studio caps) —')
     console.log('premium / isPremium   :', u.premium ?? '(unset)', '/', u.isPremium ?? '(unset)')
     console.log('paymentStatus         :', u.paymentStatus || '(unset)')

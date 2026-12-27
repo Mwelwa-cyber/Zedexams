@@ -559,9 +559,13 @@ describe('LessonPlanStudio — generate flow (error path)', () => {
     try {
       innerCallable.mockRejectedValueOnce(lost()).mockResolvedValue(answer)
       renderStudioWithGeneration()
+      const listen = vi.spyOn(window, 'addEventListener')
       fireEvent.click(screen.getByTestId('trigger-generate'))
       await waitFor(() => expect(screen.getByTestId('canvas-error')).toHaveTextContent('may be ready'))
       expect(innerCallable).toHaveBeenCalledTimes(1)
+      // The message is on the page a moment before the effect that listens runs.
+      await waitFor(() => expect(listen).toHaveBeenCalledWith('online', expect.any(Function)))
+      listen.mockRestore()
       act(() => { window.dispatchEvent(new Event('online')) })
       await waitFor(() => expect(screen.getByTestId('canvas-status')).toHaveTextContent('done'))
       expect(innerCallable).toHaveBeenCalledTimes(2)

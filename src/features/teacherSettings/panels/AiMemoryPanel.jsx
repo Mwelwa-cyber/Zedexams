@@ -56,13 +56,13 @@ export default function AiMemoryPanel() {
       </section>
 
       <section className="tset-section">
-        <h2 className="tset-section__title">This month</h2>
+        <h2 className="tset-section__title">{data?.total ? 'Your free papers' : 'This month'}</h2>
         {!data ? (
           <p className="tset-section__hint" style={{ margin: 0 }}>Loading your usage…</p>
         ) : (
           <>
             <div className="tset-usage-row">
-              <p className="tset-usage-row__label">Generations this month</p>
+              <p className="tset-usage-row__label">{data.total ? 'Made so far' : 'Generations this month'}</p>
               <p className="tset-usage-row__value">{totalUsed}</p>
             </div>
             {usedRows
@@ -81,12 +81,14 @@ export default function AiMemoryPanel() {
                 <p className="tset-usage-row__value">{data.credits}</p>
               </div>
             )}
-            <div className="tset-usage-row">
-              <p className="tset-usage-row__label">Allowance resets in</p>
-              <p className="tset-usage-row__value">
-                {data.resetDays} <small>day{data.resetDays === 1 ? '' : 's'}</small>
-              </p>
-            </div>
+            {data.resetDays != null && data.plan !== 'free' && (
+              <div className="tset-usage-row">
+                <p className="tset-usage-row__label">Allowance resets in</p>
+                <p className="tset-usage-row__value">
+                  {data.resetDays} <small>day{data.resetDays === 1 ? '' : 's'}</small>
+                </p>
+              </div>
+            )}
           </>
         )}
       </section>

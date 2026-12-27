@@ -28,6 +28,8 @@
  *     sees the paper first — owner, 2026-12-20);
  *   - and a paper whose quiz is not ready says so and offers the paper to
  *     read.
+ * A teacher (`papersOnly`, 2026-12-26) gets the paper alone on every card: its
+ * facts and Open, with no word about a quiz, a score or a run.
  *
  * Pure: no React, no Firebase. `test:papers-looks` runs it under node.
  */
@@ -106,16 +108,17 @@ export function cardSource(paper) {
  * min", or that the paper is read only. Counts the archive does not hold are
  * left out, never guessed.
  */
-export function cardDetail(paper, { showNumber = false } = {}) {
+export function cardDetail(paper, { showNumber = false, papersOnly = false } = {}) {
   const number = showNumber ? paperNumberLabel(paper?.paperNumber) : null
   const lead = number && number !== 'Mock paper' ? [number] : []
-  if (!paperQuizIsAttached(paper)) return [...lead, READ_ONLY_LINE].join(' · ')
+  if (!papersOnly && !paperQuizIsAttached(paper)) return [...lead, READ_ONLY_LINE].join(' · ')
   const parts = [...lead]
   const q = Number(paper?.questionCount)
   if (Number.isFinite(q) && q > 0) parts.push(`${q} questions`)
   const time = minutesText(paperMinutes(paper))
   if (time) parts.push(time)
-  return parts.length ? parts.join(' · ') : 'Quiz ready'
+  if (parts.length) return parts.join(' · ')
+  return papersOnly ? 'Question paper' : 'Quiz ready'
 }
 
 /**
@@ -168,12 +171,16 @@ function practisedPercent(paper, practised, partOnly) {
  * @param {object} [mine.run]   their run to carry on (from carryOnRuns)
  * @param {object} [mine.practised]  a finished practice run ({answered})
  * @param {boolean} [mine.unlocked]  the learner has premium
+ * @param {boolean} [mine.papersOnly]  a teacher: Open, and no record
  * @returns {{kind, text, percent, action: {label, href, primary}}}
  *   `text` is '' for a read-only paper: the detail line already says it.
  *   `percent` fills the cover's bar (Look B): the score, or how far the run is.
  *   Null when that is not known, and then no bar is drawn.
  */
-export function cardState(paper, { best = null, run = null, practised = null, unlocked = false } = {}) {
+export function cardState(paper, { best = null, run = null, practised = null, unlocked = false, papersOnly = false } = {}) {
+  if (papersOnly) {
+    return { kind: CARD_KIND.NEW, text: '', percent: null, action: { label: 'Open', href: viewPath(paper), primary: false } }
+  }
   if (!paperQuizIsAttached(paper)) {
     return { kind: CARD_KIND.READ, text: '', percent: 0, action: { label: 'Read paper', href: viewPath(paper), primary: false } }
   }
@@ -217,9 +224,9 @@ export function cardState(paper, { best = null, run = null, practised = null, un
  * @param {{paper, label, showNumber}} entry from yearPapers
  * @param {{best?: object, practised?: object, runs?: Map, practising?: object, unlocked?: boolean}} mine `best` keyed by paper id,
  *   `practised` and `practising` (summarizeMyPapers), `runs` from carryOnRuns, `unlocked`
- *   when the learner has premium
+ *   when the learner has premium, `papersOnly` for a teacher
  */
-export function paperCard(entry, { best = {}, practised = {}, practising = {}, runs = null, unlocked = false } = {}) {
+export function paperCard(entry, { best = {}, practised = {}, practising = {}, runs = null, unlocked = false, papersOnly = false } = {}) {
   const paper = entry?.paper || {}
   const run = runs instanceof Map ? runs.get(paper.id) || null : null
   // Every question they have is answered but the run was never closed with "See
@@ -228,7 +235,7 @@ export function paperCard(entry, { best = {}, practised = {}, practising = {}, r
   const end = open ? practiceLength(paper, { unlocked }) : null
   const allAnswered = end != null && open.answered >= end ? open : null
   const state = cardState(paper, {
-    best: best?.[paper.id] ?? null, run, practised: practised?.[paper.id] ?? allAnswered, unlocked,
+    best: best?.[paper.id] ?? null, run, practised: practised?.[paper.id] ?? allAnswered, unlocked, papersOnly,
   })
   const title = cardTitle(entry?.label, paper)
   const source = cardSource(paper)
@@ -244,7 +251,7 @@ export function paperCard(entry, { best = {}, practised = {}, practising = {}, r
     subjectName: entry?.label || 'Paper',
     year: yearOf(paper),
     source,
-    detail: cardDetail(paper, { showNumber: entry?.showNumber === true }),
+    detail: cardDetail(paper, { showNumber: entry?.showNumber === true, papersOnly }),
     readHref: viewPath(paper),
     coverUrl: cardCoverUrl(paper),
     ...state,

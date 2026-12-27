@@ -115,6 +115,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import useStudioAvailability from '../../../hooks/useStudioAvailability'
 import { useToast } from '../../../shared/components/Toast'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import { STARTER_NAME } from '../../../engines/payment-engine/teacherPlans'
 
 // Tools whose library detail offers a direct HTML→PDF download (beyond the
 // lesson-plan / class-timetable specials handled separately in onExportPdf).
@@ -400,7 +401,9 @@ export default function LibraryItemDetail() {
     }
     if (!permissions.canDownload) {
       toast.error(
-        permissions.level === LIBRARY_ACCESS.PRO
+        permissions.starter
+          ? `Your ${STARTER_NAME} downloads lesson plans, schemes of work and test papers you made. This one comes with Pro.`
+          : permissions.level === LIBRARY_ACCESS.PRO
           ? 'Downloads of library documents you didn\'t create are reserved for Premium accounts.'
           : 'Sign in to a paid plan to download library documents.',
       )
@@ -1205,8 +1208,12 @@ export default function LibraryItemDetail() {
             unless they upgrade to Premium. */}
         {permissions.level === LIBRARY_ACCESS.PRO && !permissions.canDownload && (
           <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 px-4 py-3 text-sm">
-            🔒 You're on the Pro plan. You can preview this document, but
-            downloads of library-supplied documents are reserved for Premium.
+            {permissions.starter ? (
+              <>🔒 Your {STARTER_NAME} downloads lesson plans, schemes of work and test papers you made. This one comes with Pro.</>
+            ) : (
+              <>🔒 You're on the Pro plan. You can preview this document, but
+                downloads of library-supplied documents are reserved for Premium.</>
+            )}
           </div>
         )}
         {permissions.level === LIBRARY_ACCESS.FREE && (

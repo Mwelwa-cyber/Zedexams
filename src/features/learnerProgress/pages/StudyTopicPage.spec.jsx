@@ -99,8 +99,12 @@ describe('StudyTopicPage', () => {
     mount('/study-topic?subject=integrated-science')
     const box = await screen.findByRole('searchbox', { name: 'Find a topic' })
     expect(screen.getAllByRole('link', { name: /^Topic/ })).toHaveLength(12)
-    fireEvent.change(box, { target: { value: 'topic c' } })
-    expect(screen.getByText('1 topic found')).toBeInTheDocument()
+    // The box is drawn a moment before the effect that empties it for a new
+    // subject runs, so on a slow machine the first letters can be wiped.
+    await waitFor(() => {
+      fireEvent.change(box, { target: { value: 'topic c' } })
+      expect(screen.getByText('1 topic found')).toBeInTheDocument()
+    })
     expect(screen.getAllByRole('link', { name: /^Topic/ })).toHaveLength(1)
     fireEvent.change(box, { target: { value: 'zzz' } })
     expect(screen.getByText(/No topic with that name/)).toBeInTheDocument()

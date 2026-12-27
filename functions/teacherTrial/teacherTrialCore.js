@@ -1,13 +1,19 @@
 "use strict";
 
 /**
- * teacherTrialCore — pure decisions behind the free teacher trial.
+ * teacherTrialCore — pure decisions behind the Free starter.
  *
- * Two callers, two decisions:
- *   - onUserCreated.js grants the trial once, on document creation, using
- *     resolveTeacherTrialGrant().
- *   - expiryReminder.js decides who gets the "trial ends soon" email, using
- *     isTrialReminderDue() + buildTrialReminderEmail().
+ * The Free starter (2026-12-27) is what the free teacher trial became: a set
+ * number of papers (STARTER_PAPERS) counted in total, with no days. It keeps
+ * the trial's fields (teacherPlan "trial", teacherTrialStartedAt, ...) and adds
+ * teacherTrialKind "papers". A trial WITHOUT that kind is an old 3-day one: it
+ * runs to its date and nothing here starts another.
+ *
+ * Three callers:
+ *   - onUserCreated.js offers it on document creation, resolveTeacherTrialGrant().
+ *   - existingTeacherOffer.js starts it on the teacher's tap.
+ *   - expiryReminder.js decides who gets which email. A starter's end is set
+ *     only when its last paper is made; it closes the downloads.
  *
  * No Firestore, no clock of its own (`now` is always passed in) — same
  * pattern as functions/guardianConsent/userAgeBootstrapCore.js, for the same
@@ -15,7 +21,15 @@
  * under plain `node` instead of argued about against a live emulator.
  */
 
-const {TEACHER_TRIAL_DAYS, PLAN_LIMITS, normalizeTeacherPlan} = require("../teacherTools/teacherPlans");
+const {
+  PLAN_LIMITS,
+  STARTER_KIND,
+  STARTER_NAME,
+  STARTER_DOWNLOAD_DAYS,
+  STARTER_FOR_PAST_TRIALS,
+  starterPapersText,
+  normalizeTeacherPlan,
+} = require("../teacherTools/teacherPlans");
 const {PLANS} = require("../plans");
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -47,10 +61,9 @@ const REMINDER_WINDOW_HOURS = 48;
  * on top of a plan a payment already set.
  *
  * @param {object} user   The users/{uid} document as written at create time.
- * @param {Date} [now]
- * @return {{teacherPlan: 'trial', teacherTrialEndsAtMs: number}|null}
+ * @return {{teacherPlan: 'trial', teacherTrialKind: 'papers'}|null}
  */
-function resolveTeacherTrialGrant(user, now = new Date()) {
+function resolveTeacherTrialGrant(user) {
   if (!user || typeof user !== "object") return null;
   if (user.role !== "teacher") return null;
   // Anything already on teacherPlan — including a value from an admin grant
@@ -60,7 +73,7 @@ function resolveTeacherTrialGrant(user, now = new Date()) {
 
   return {
     teacherPlan: "trial",
-    teacherTrialEndsAtMs: now.getTime() + TEACHER_TRIAL_DAYS * MS_PER_DAY,
+    teacherTrialKind: STARTER_KIND,
   };
 }
 
@@ -114,7 +127,11 @@ function isTrialReminderDue(user, now = new Date()) {
   const endsAtMs = Number(user.teacherTrialEndsAtMs);
   if (!Number.isFinite(endsAtMs)) return false;
   const nowMs = now.getTime();
-  const windowMs = REMINDER_WINDOW_HOURS * 60 * 60 * 1000;
+  // A starter's end is written when its last paper is made, so its first email
+  // is due from that moment. An old 3-day trial's is due near its end.
+  const windowMs = user.teacherTrialKind === STARTER_KIND ?
+    STARTER_DOWNLOAD_DAYS * MS_PER_DAY :
+    REMINDER_WINDOW_HOURS * 60 * 60 * 1000;
   return endsAtMs > nowMs && endsAtMs - nowMs <= windowMs;
 }
 
@@ -125,7 +142,7 @@ function isTrialReminderDue(user, now = new Date()) {
  */
 /**
  * The slice of users the reminder cron should READ: trials ending inside the
- * reminder window, i.e. (now, now + REMINDER_WINDOW_HOURS].
+ * widest reminder window, i.e. (now, now + STARTER_DOWNLOAD_DAYS days].
  *
  * The cron used to select `teacherPlan == "trial"` with a 500-row cap. Nothing
  * resets teacherPlan when a trial ends, so every expired trial stays "trial"
@@ -137,7 +154,10 @@ function isTrialReminderDue(user, now = new Date()) {
  */
 function trialReminderQueryWindow(now = new Date()) {
   const fromMs = now.getTime();
-  return {fromMs, toMs: fromMs + REMINDER_WINDOW_HOURS * 60 * 60 * 1000};
+  return {fromMs, toMs: fromMs + Math.max(
+      REMINDER_WINDOW_HOURS * 60 * 60 * 1000,
+      STARTER_DOWNLOAD_DAYS * MS_PER_DAY,
+  )};
 }
 
 function daysRemaining(endsAtMs, now = new Date()) {
@@ -163,7 +183,7 @@ function buildTrialReminderEmail({displayName, endsAtMs, now = new Date()}) {
   const text = [
     `Hi ${name},`,
     "",
-    `Your free ${TEACHER_TRIAL_DAYS}-day trial of ZedExams Pro ends ${dayWord}. `
+    `Your free trial of ZedExams Pro ends ${dayWord}. `
       + "After that your account moves to the Free plan, and the tools you've "
       + "been using (AI lesson plans, schemes of work, assessments, downloads) "
       + "go back to the Free allowance.",
@@ -176,7 +196,7 @@ function buildTrialReminderEmail({displayName, endsAtMs, now = new Date()}) {
 
   const html = `
     <p>Hi ${escapeHtml(name)},</p>
-    <p>Your free ${TEACHER_TRIAL_DAYS}-day trial of ZedExams Pro ends ${escapeHtml(dayWord)}.
+    <p>Your free trial of ZedExams Pro ends ${escapeHtml(dayWord)}.
     After that your account moves to the Free plan, and the tools you've been using
     (AI lesson plans, schemes of work, assessments, downloads) go back to the Free allowance.</p>
     <p><a href="https://zedexams.com/teacher/subscription">Keep everything you've had this week — upgrade any time</a>.</p>
@@ -224,6 +244,59 @@ function formatZambiaTime(ms) {
   return `${time} on ${day}`;
 }
 
+// What Pro gives a month and its price, from the plan catalogue. Only tools a
+// teacher can open are named.
+function proOffer() {
+  const pro = PLAN_LIMITS.pro;
+  return {
+    price: PLANS.pro_monthly.priceZMW,
+    gives: `${pro.lesson_plan} lesson plans, ${pro.scheme_of_work} schemes of work ` +
+      `and ${pro.assessment} full test papers a month`,
+  };
+}
+
+/**
+ * The Free starter's two emails, as plain data. `lastDay` false: every paper is
+ * made, sent the morning after. true: the downloads close today or tomorrow.
+ *
+ * @param {{displayName?: string, endsAtMs: number, lastDay?: boolean}} params
+ * @return {{subject: string, text: string, html: string}}
+ */
+function buildStarterEmail({displayName, endsAtMs, lastDay = false}) {
+  const name = (displayName || "").trim() || "there";
+  const when = formatZambiaTime(endsAtMs);
+  const {gives, price} = proOffer();
+  const subject = lastDay ?
+    "Last day to download your free ZedExams papers" :
+    "You've made all your free ZedExams papers";
+  const opening = lastDay ?
+    `Today is the last day to download and print the papers from your ${STARTER_NAME}. Downloads close at ${when} (Zambia time).` :
+    `You've made the ${starterPapersText()} in your ${STARTER_NAME}. You can download and print them until ${when} (Zambia time).`;
+  const after = "Your papers stay in My Library after that. To make and download more, choose a plan.";
+  const text = [
+    `Hi ${name},`,
+    "",
+    opening,
+    "",
+    after,
+    "",
+    `Pro gives you ${gives}, for K${price} a month.`,
+    "Upgrade any time from My Subscription:",
+    "https://zedexams.com/teacher/subscription",
+    "",
+    "— The ZedExams team",
+  ].join("\n");
+  const html = `
+    <p>Hi ${escapeHtml(name)},</p>
+    <p>${escapeHtml(opening)}</p>
+    <p>${escapeHtml(after)}</p>
+    <p>Pro gives you ${escapeHtml(gives)}, for K${escapeHtml(String(price))} a month.</p>
+    <p><a href="https://zedexams.com/teacher/subscription">Upgrade from My Subscription</a></p>
+    <p>— The ZedExams team</p>
+  `.trim();
+  return {subject, text, html};
+}
+
 /**
  * The last-day email, as plain data. Names what Pro gives each month and its
  * price, read from the plan catalogue rather than typed in, so a price or
@@ -235,10 +308,7 @@ function formatZambiaTime(ms) {
 function buildTrialLastDayEmail({displayName, endsAtMs}) {
   const name = (displayName || "").trim() || "there";
   const when = formatZambiaTime(endsAtMs);
-  const price = PLANS.pro_monthly.priceZMW;
-  const pro = PLAN_LIMITS.pro;
-  const gives = `${pro.lesson_plan} lesson plans, ${pro.scheme_of_work} schemes of work, ` +
-    `${pro.worksheet} worksheets and ${pro.assessment} full test papers a month`;
+  const {gives, price} = proOffer();
   const subject = "Last day of your ZedExams trial";
   const text = [
     `Hi ${name},`,
@@ -307,6 +377,20 @@ const TEACHER_TRIAL_OFFER_STATUS = {
   REDEEMED: "redeemed",
 };
 
+/** Is an old 3-day trial (no teacherTrialKind) still inside its dates? */
+function isDatedTrialRunning(user, now = new Date()) {
+  if (user.teacherPlan !== "trial" || user.teacherTrialKind === STARTER_KIND) return false;
+  const endsAtMs = toMillis(user.teacherTrialEndsAt);
+  return endsAtMs !== null && endsAtMs > now.getTime();
+}
+
+/** Is this teacher's Free starter open: papers left, or downloads not closed? */
+function isStarterRunning(user, now = new Date()) {
+  if (user.teacherPlan !== "trial" || user.teacherTrialKind !== STARTER_KIND) return false;
+  const endsAtMs = toMillis(user.teacherTrialEndsAt);
+  return endsAtMs === null || endsAtMs > now.getTime();
+}
+
 /**
  * Is this teacher eligible for the existing-teacher trial offer, right now?
  *
@@ -324,13 +408,19 @@ function resolveExistingTeacherTrialEligibility(user, now = new Date()) {
   if (!user || typeof user !== "object") return {eligible: false, reason: "no-profile"};
   if (user.role !== "teacher") return {eligible: false, reason: "not-a-teacher"};
 
-  // Never had ANY trial before. The signup trial (resolveTeacherTrialGrant)
-  // and this offer's own activation both stamp teacherTrialStartedAt exactly
-  // once and never clear it — so this single check covers "signed up before
-  // trials existed", "signup trial already ran its course", AND "already
-  // claimed this exact offer once", with no separate flag needed for any of
-  // the three.
-  if (user.teacherTrialStartedAt) return {eligible: false, reason: "trial-already-used"};
+  // One Free starter per account, ever. Its activation stamps teacherTrialKind
+  // and nothing clears it.
+  if (user.teacherTrialKind === STARTER_KIND) return {eligible: false, reason: "trial-already-used"};
+
+  // An old 3-day trial (no kind). While it runs, it is left to run. Once over,
+  // its teacher may take the starter once, because the monthly Free allowance
+  // they were left with has closed (STARTER_FOR_PAST_TRIALS).
+  const hadDatedTrial = Boolean(user.teacherTrialStartedAt) ||
+    normalizeTeacherPlan(user.teacherPlan) === "trial";
+  if (hadDatedTrial) {
+    if (isDatedTrialRunning(user, now)) return {eligible: false, reason: "trial-running"};
+    if (!STARTER_FOR_PAST_TRIALS) return {eligible: false, reason: "trial-already-used"};
+  }
 
   // Never paid — spec: "unless existing business rules explicitly allow
   // them to receive a trial". No such rule exists anywhere in this codebase
@@ -347,13 +437,6 @@ function resolveExistingTeacherTrialEligibility(user, now = new Date()) {
     const exp = toMillis(user.teacherPlanExpiresAt);
     if (!exp || exp > now.getTime()) return {eligible: false, reason: "active-paid-plan"};
   }
-  if (plan === "trial") {
-    // Reachable only if teacherTrialStartedAt is missing on an old/malformed
-    // record — kept as an explicit arm so this function stays correct even
-    // then, rather than relying solely on the check above.
-    return {eligible: false, reason: "trial-already-used"};
-  }
-
   return {eligible: true};
 }
 
@@ -365,14 +448,14 @@ function resolveExistingTeacherTrialEligibility(user, now = new Date()) {
  * whatever this returns; that split is what makes the decision unit-
  * testable without a Firestore transaction in play.
  *
- * Idempotent by construction: the FIRST check is "has this exact offer
- * already been granted", ahead of eligibility — a retried transaction
+ * Idempotent by construction: the FIRST check is "is a starter (or an old
+ * 3-day trial) already running", ahead of eligibility — a retried transaction
  * (Firestore's own optimistic-concurrency retry on a conflicting write), a
  * second tap before the button disabled, or a second device hitting the
  * callable a moment later all read the post-grant document and take this
- * branch, returning the SAME expiry rather than re-deciding eligibility
+ * branch, returning the SAME grant rather than re-deciding eligibility
  * (which would now reject them, since the grant itself set
- * teacherTrialStartedAt). Multiple concurrent callers therefore converge on
+ * teacherTrialKind). Multiple concurrent callers therefore converge on
  * exactly one grant, never zero and never two.
  *
  * `status` is written as 'active' and NEVER updated to 'expired' by
@@ -387,7 +470,7 @@ function resolveExistingTeacherTrialEligibility(user, now = new Date()) {
  *
  * @param {object} user
  * @param {Date} [now]
- * @return {{outcome: 'granted', teacherTrialEndsAtMs: number,
+ * @return {{outcome: 'granted', teacherTrialKind: 'papers', teacherTrialEndsAtMs: null,
  *            preserveOfferedAt: (import('firebase-admin').firestore.Timestamp|null)}
  *          |{outcome: 'already-active', teacherTrialEndsAtMs: number|null}
  *          |{outcome: 'ineligible', reason: string}}
@@ -398,12 +481,12 @@ function resolveExistingTeacherTrialActivation(user, now = new Date()) {
   }
 
   const offer = user.teacherTrialOffer;
-  const alreadyGrantedByThisOffer = offer
-    && offer.source === EXISTING_TEACHER_OFFER_SOURCE
-    && offer.status === TEACHER_TRIAL_OFFER_STATUS.ACTIVE
-    && user.teacherPlan === "trial";
-  if (alreadyGrantedByThisOffer) {
-    return {outcome: "already-active", teacherTrialEndsAtMs: toMillis(user.teacherTrialEndsAt)};
+  if (isStarterRunning(user, now) || isDatedTrialRunning(user, now)) {
+    return {
+      outcome: "already-active",
+      teacherTrialKind: user.teacherTrialKind || null,
+      teacherTrialEndsAtMs: toMillis(user.teacherTrialEndsAt),
+    };
   }
 
   const eligibility = resolveExistingTeacherTrialEligibility(user, now);
@@ -413,7 +496,8 @@ function resolveExistingTeacherTrialActivation(user, now = new Date()) {
 
   return {
     outcome: "granted",
-    teacherTrialEndsAtMs: now.getTime() + TEACHER_TRIAL_DAYS * MS_PER_DAY,
+    teacherTrialKind: STARTER_KIND,
+    teacherTrialEndsAtMs: null,
     // A prior 'available' offer records WHEN the teacher became eligible
     // (offeredAt) — that moment predates activation and must not be
     // overwritten by it. Absent (no prior offer doc — e.g. an admin-driven
@@ -462,8 +546,10 @@ module.exports = {
   LAST_DAY_MIN_GAP_HOURS,
   isTrialLastDayReminderDue,
   buildTrialLastDayEmail,
+  buildStarterEmail,
+  isDatedTrialRunning,
+  isStarterRunning,
   schoolTrialKey,
-  TEACHER_TRIAL_DAYS,
   REMINDER_WINDOW_HOURS,
   resolveTeacherTrialGrant,
   isTrialReminderDue,

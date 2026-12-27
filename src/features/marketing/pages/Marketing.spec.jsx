@@ -56,12 +56,13 @@ describe('home page', () => {
     }
   })
 
-  it.each([false, true])('says what the Free teacher plan gives in a month, never "a day" (app: %s)', (inApp) => {
+  it.each([false, true])('says what a teacher makes for free, in total, never by month or day (app: %s)', (inApp) => {
     native = inApp
     const { container } = show()
-    const month = '2 lesson plans and 2 short schemes of work (2 weeks each) every month'
-    expect(container.textContent.split(month)).toHaveLength(3) // the price card and the cost answer
-    expect(container.textContent).not.toMatch(/a day (made )?with AI|\d+ a day\b|toolset/)
+    const papers = '2 lesson plans, 1 scheme of work and 1 test paper'
+    // hero, pricing line, price card, and the "free" and "cost" answers
+    expect(container.textContent.split(papers)).toHaveLength(6)
+    expect(container.textContent).not.toMatch(/a day (made )?with AI|\d+ a day\b|toolset|every month, made with AI|3-day|Pro trial|the free trial/)
   })
 
   it('names no price and no mobile money in the Android app', () => {

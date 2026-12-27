@@ -1,14 +1,13 @@
 /**
  * Which teacher tools a plan opens as a locked sample, asked by ROUTE.
  *
- * The rule is StudioGate's (src/app/guards/StudioGate.jsx): on the Free plan a
- * studio is locked when its Free allowance is 0, except the Assessment Paper
- * Studio, which is open for papers made by hand. A feature may not import from
- * src/app, so the route → tool pairs are repeated here;
- * planLocks.test.js reads teacherRoutes.jsx and StudioGate.jsx and fails when
- * they stop agreeing. Presentation only: the gate and the server decide access.
+ * The rule is StudioGate's (src/app/guards/StudioGate.jsx): opensStudio in the
+ * plan catalogue. A feature may not import from src/app, so the route → tool
+ * pairs are repeated here; planLocks.test.js reads teacherRoutes.jsx and
+ * StudioGate.jsx and fails when they stop agreeing. Presentation only: the gate
+ * and the server decide access.
  */
-import { PLAN_LIMITS } from '../../../engines/payment-engine/teacherPlans.js'
+import { opensStudio } from '../../../engines/payment-engine/teacherPlans.js'
 
 export const GATED_ROUTES = Object.freeze({
   '/teacher/lesson-plans/new': 'lesson_plan',
@@ -25,28 +24,25 @@ export const GATED_ROUTES = Object.freeze({
   '/teacher/assessment-papers/new': 'assessment',
 })
 
-export const OPEN_WITHOUT_AI = Object.freeze(['assessment'])
-
-/** Does this address open a locked sample on this plan? */
-export function isRouteLocked(to, plan) {
-  if (plan !== 'free') return false
+/** Does this address open a locked sample for this teacher? */
+export function isRouteLocked(to, userProfile) {
+  if (!userProfile) return false
   const tool = GATED_ROUTES[String(to || '').split(/[?#]/)[0]]
-  if (!tool || OPEN_WITHOUT_AI.includes(tool)) return false
-  return !((PLAN_LIMITS.free[tool] ?? 0) > 0)
+  return Boolean(tool) && !opensStudio(tool, userProfile)
 }
 
 /**
  * Does this tool need a paid plan? A hub page that is itself open (SBA) counts
  * as locked when every studio behind it is.
  */
-export function isStudioLocked(studio, plan) {
+export function isStudioLocked(studio, userProfile) {
   if (!studio) return false
-  if (isRouteLocked(studio.route, plan)) return true
+  if (isRouteLocked(studio.route, userProfile)) return true
   const behind = studio.routeAliases || []
-  return behind.length > 0 && behind.every((to) => isRouteLocked(to, plan))
+  return behind.length > 0 && behind.every((to) => isRouteLocked(to, userProfile))
 }
 
 /** Rows that lead into a locked studio, left out. Rows with no link stay. */
-export function withoutLocked(rows, plan) {
-  return (rows || []).filter((row) => !isRouteLocked(row?.to, plan))
+export function withoutLocked(rows, userProfile) {
+  return (rows || []).filter((row) => !isRouteLocked(row?.to, userProfile))
 }

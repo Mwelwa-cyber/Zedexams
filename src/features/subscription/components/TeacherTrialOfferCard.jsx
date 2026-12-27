@@ -1,8 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
-import { DAILY_LIMITS, PLAN_LIMITS, resolveTeacherPlan, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
-import { isOpenTeacherTool } from '../../../services/entitlements/openTeacherTools'
+import {
+  STARTER_DOWNLOAD_DAYS,
+  STARTER_KIND,
+  STARTER_NAME,
+  STARTER_ONE_PER_SCHOOL,
+  STARTER_PAPERS,
+  isStarterOffered,
+  resolveTeacherPlan,
+  starterPapersText,
+} from '../../../engines/payment-engine/teacherPlans'
+import { TOOL_TO_FEATURE, useTeacherUsage } from '../../../hooks/useTeacherUsage'
 import { activateExistingTeacherTrialOffer } from '../services/existingTeacherTrialOfferService'
 import { capture } from '../../../utils/analytics'
 import Icon from '../../../shared/components/Icon'
@@ -30,38 +39,22 @@ function daysLeft(expiryMs, now = Date.now()) {
   return Math.max(0, Math.ceil((expiryMs - now) / DAY_MS))
 }
 
-// "Wed 23 Dec at 09:15" — 24-hour, the teacher's own clock.
-function formatStartEnd(ms) {
-  const d = new Date(ms)
-  const day = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
-  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
-  return `${day} at ${time}`
-}
-
-// What the trial gives, read from the plan catalogue (never typed in), so the
-// confirm step can't drift from the limits the server enforces.
-// Only tools a teacher can open are listed (isOpenTeacherTool).
-const TRIAL_TOOLS = [
+// What the Free starter gives, read from the plan catalogue (never typed in),
+// so the confirm step can't drift from what the server counts.
+const STARTER_ROWS = [
   ['lesson_plan', 'Lesson plans'],
-  ['scheme_of_work', 'Schemes of work (full term)'],
-  ['assessment', 'Tests written by Zed'],
-  ['sba_task', 'SBA tasks'],
-  ['worksheet', 'Worksheets'],
-  ['homework', 'Homework'],
-  ['notes', 'Teacher notes'],
+  ['scheme_of_work', 'Scheme of work (full term)'],
+  ['assessment', 'Test paper with its marking key'],
 ]
 
-function trialRows() {
-  const t = PLAN_LIMITS.trial || {}
+function starterRows() {
   return [
-    ...TRIAL_TOOLS
-      .filter(([tool]) => isOpenTeacherTool(tool) && Number(t[tool]) > 0)
-      .map(([tool, label]) => [label, `${t[tool]}`]),
-    ['Weekly Forecast, Record of Work, Mark Schedule', 'Open'],
-    ['Word and PDF downloads', 'Open'],
-    ['Made with AI a day', `Up to ${DAILY_LIMITS.trial ?? 0}`],
+    ...STARTER_ROWS.map(([tool, label]) => [label, `${STARTER_PAPERS[tool]}`]),
+    ['Word, PDF and print for these', 'Open'],
   ]
 }
+
+const STARTER_TOTAL = Object.values(STARTER_PAPERS).reduce((sum, n) => sum + n, 0)
 
 function formatExpiry(expiryMs) {
   if (!Number.isFinite(expiryMs)) return ''
@@ -69,20 +62,19 @@ function formatExpiry(expiryMs) {
 }
 
 /**
- * The existing-teacher trial offer — and, once claimed, the active-trial
- * status — as one card. Two bodies, never both:
+ * The Free starter: the offer and, once started, what is left of it, as one
+ * card. (An old 3-day trial that is still running draws the same card with its
+ * days.) Two bodies, never both:
  *
- *   • OFFER   — users.teacherTrialOffer.status === 'available' and the
- *     teacher is currently on Free. "Start Free Trial" calls the backend
- *     (functions/teacherTrial/existingTeacherOffer.js); nothing here decides
- *     eligibility, it only shows what the server has already decided.
- *   • ACTIVE  — resolveTeacherPlan(userProfile) === 'trial', which is true
- *     for EITHER the automatic signup trial or this offer once claimed —
- *     deliberately the same presentation for both, since they are the same
- *     entitlement (teacherPlan: 'trial' + teacherTrialEndsAt) under the hood.
+ *   • OFFER   — isStarterOffered(userProfile): a teacher on Free the server has
+ *     offered it to, or whose old 3-day trial is over. "Start free" calls the
+ *     backend (functions/teacherTrial/existingTeacherOffer.js), which decides
+ *     again, the one-per-school rule included.
+ *   • ACTIVE  — resolveTeacherPlan(userProfile) === 'trial'. Papers left while
+ *     there are any; then the days its downloads stay open.
  *
  * `compact` (the phone dashboard) draws the ACTIVE body as one short row —
- * days left and Upgrade — instead of the full card, so a running trial does
+ * what is left and Upgrade — instead of the full card, so a running starter does
  * not push the teacher's tools a screen down. The offer body is unchanged:
  * it is a decision the teacher has not made yet.
  *
@@ -92,7 +84,7 @@ function formatExpiry(expiryMs) {
  * purpose is not a place to hide things from them).
  */
 export default function TeacherTrialOfferCard({ dismissible = true, hideActive = false, compact = false, className = '' }) {
-  const { userProfile } = useAuth()
+  const { currentUser, userProfile } = useAuth()
   const navigate = useNavigate()
 
   const [dismissed, setDismissed] = useState(false)
@@ -103,10 +95,14 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
   // onSnapshot round-trip. The live profile value (once it arrives) always
   // wins — see effectiveExpiryMs below — so this is only ever a bridge.
   const [justActivated, setJustActivated] = useState(null)
-  // Since 2026-12-20 the trial never starts by itself: "Start Free Trial"
-  // opens this confirm step, and only "Start my free trial" there calls the
-  // backend.
+  // It never starts by itself (2026-12-20): "Start free" opens this confirm
+  // step, and only "Start now" there calls the backend.
   const [confirming, setConfirming] = useState(false)
+  // Only a running starter has papers to count.
+  const counting = userProfile?.role === 'teacher'
+    && userProfile?.teacherTrialKind === STARTER_KIND
+    && resolveTeacherPlan(userProfile) === 'trial'
+  const { data: usage } = useTeacherUsage(counting ? currentUser?.uid : null)
 
   useEffect(() => {
     if (!dismissible) return
@@ -123,14 +119,12 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
   const isLiveTrial = livePlan === 'trial'
   const isActive = isLiveTrial || !!justActivated
 
-  const offerAvailable = !isActive
-    && userProfile.teacherTrialOffer?.status === 'available'
-    && livePlan === 'free'
+  const offerAvailable = !isActive && isStarterOffered(userProfile)
 
   if (!isActive && !offerAvailable) return null
   if (!isActive && dismissible && dismissed) return null
-  // My Subscription already has its own "Current plan: Trial" presentation
-  // (badge, expiry, days left, Upgrade button) — this card's job there is
+  // My Subscription already has its own "Current plan" presentation
+  // (badge, what is left, Upgrade button) — this card's job there is
   // only to surface the OFFER, not to duplicate that section once claimed.
   if (isActive && hideActive) return null
 
@@ -153,7 +147,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
       setJustActivated(res)
       capture('existing_teacher_trial_activated', { alreadyActive: res?.alreadyActive === true })
     } catch (err) {
-      setError(err?.message || "Something went wrong — we couldn't start your trial. Please try again.")
+      setError(err?.message || "Something went wrong — we couldn't start it. Please try again.")
       capture('existing_teacher_trial_activation_failed', { code: err?.code })
     } finally {
       setActivating(false)
@@ -167,22 +161,32 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
     const liveExpiryMs = toDate(userProfile.teacherTrialEndsAt)?.getTime()
     const effectiveExpiryMs = Number.isFinite(liveExpiryMs) ? liveExpiryMs : justActivated?.teacherTrialEndsAtMs
     const remaining = daysLeft(effectiveExpiryMs)
-    const remainingLabel = remaining != null
-      ? `${remaining} day${remaining === 1 ? '' : 's'} left`
-      : 'Trial active'
+    const daysText = remaining != null ? `${remaining} day${remaining === 1 ? '' : 's'}` : ''
+    const starter = !isLiveTrial || userProfile.teacherTrialKind === STARTER_KIND
+    const papersLeft = usage?.total
+      ? Object.entries(STARTER_PAPERS).reduce((sum, [tool, count]) =>
+        sum + Math.max(0, count - Number(usage.used?.[TOOL_TO_FEATURE[tool]] || 0)), 0)
+      : null
+    const cardName = starter ? STARTER_NAME : 'Teacher Pro Trial'
+    // An end date on a starter means its last paper is made.
+    const remainingLabel = starter
+      ? daysText
+        ? `Downloads open for ${daysText}`
+        : papersLeft == null ? 'Ready to use' : `${papersLeft} of ${STARTER_TOTAL} papers left`
+      : daysText ? `${daysText} left` : 'Trial active'
 
     if (compact) {
       return (
         <section
           role="status"
-          aria-label="Teacher Pro trial"
+          aria-label={cardName}
           className={`teacher-trial-card flex items-center gap-3 rounded-2xl border border-[#F0D8C4] bg-[#FFF4ED] px-3.5 py-2.5 ${className}`}
         >
           <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-[#C65A24] text-white">
             <Icon as={Sparkles} size="sm" strokeWidth={2.1} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[11px] font-black uppercase tracking-widest text-[#C65A24]">Teacher Pro Trial</span>
+            <span className="block text-[11px] font-black uppercase tracking-widest text-[#C65A24]">{cardName}</span>
             <span className="block truncate text-sm font-black text-slate-900">{remainingLabel}</span>
           </span>
           <button
@@ -204,18 +208,20 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
         {justActivated && !justActivated.alreadyActive && (
           <p className="mb-3 flex items-center gap-1.5 text-sm font-black text-[#8A5A2B]">
             <Icon as={CheckCircleIcon} size="sm" strokeWidth={2.2} className="text-[#C65A24]" />
-            Your Teacher Pro trial is active!
+            Your {STARTER_NAME} is ready!
           </p>
         )}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-xs font-black uppercase tracking-widest text-[#C65A24]">Teacher Pro Trial</p>
+            <p className="text-xs font-black uppercase tracking-widest text-[#C65A24]">{cardName}</p>
             <h2 className="mt-1 text-xl font-black text-slate-900">{remainingLabel}</h2>
-            {effectiveExpiryMs != null && (
-              <p className="mt-1 text-sm font-bold text-slate-600">
-                Ends {formatExpiry(effectiveExpiryMs)}
-              </p>
-            )}
+            <p className="mt-1 text-sm font-bold text-slate-600">
+              {starter
+                ? daysText
+                  ? 'You have made all your free papers. To make more, pick a plan.'
+                  : `You can make ${starterPapersText()} in total.`
+                : effectiveExpiryMs != null ? `Ends ${formatExpiry(effectiveExpiryMs)}` : null}
+            </p>
           </div>
           <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-[#C65A24] text-white">
             <Icon as={Sparkles} size="md" strokeWidth={2.1} />
@@ -228,7 +234,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
             onClick={() => navigate('/teacher')}
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[#E7C3A6] bg-white px-4 py-2.5 text-sm font-black text-[#8A5A2B] transition-colors hover:bg-[#FBE9DC]"
           >
-            Explore Pro tools
+            {starter ? 'Open my tools' : 'Explore Pro tools'}
             <Icon as={ArrowRight} size="xs" />
           </button>
           <button
@@ -245,22 +251,21 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
 
   // ── Confirm step ────────────────────────────────────────────────────
   if (confirming) {
-    const endsPreview = Date.now() + TEACHER_TRIAL_DAYS * DAY_MS
     return (
       <section
         role="region"
-        aria-label="Start your Teacher Pro trial"
+        aria-label={`Start your ${STARTER_NAME}`}
         className={`${wrapperClass} border-[#F0D8C4] bg-[#FFF4ED]`}
       >
         <div className="flex items-center gap-3">
           <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-[#C65A24] text-white">
             <Icon as={Sparkles} size="md" strokeWidth={2.1} />
           </div>
-          <h2 className="text-lg font-black text-slate-900">Start your {TEACHER_TRIAL_DAYS}-day Teacher Pro trial?</h2>
+          <h2 className="text-lg font-black text-slate-900">Start your {STARTER_NAME}?</h2>
         </div>
-        <p className="mt-3 text-xs font-black uppercase tracking-widest text-[#C65A24]">Your trial includes</p>
+        <p className="mt-3 text-xs font-black uppercase tracking-widest text-[#C65A24]">You can make</p>
         <dl className="mt-1">
-          {trialRows().map(([label, value]) => (
+          {starterRows().map(([label, value]) => (
             <div key={label} className="flex justify-between gap-3 border-t border-[#F0D8C4] py-1.5 text-sm">
               <dt className="font-semibold text-slate-700">{label}</dt>
               <dd className="font-black text-slate-900">{value}</dd>
@@ -269,10 +274,11 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
         </dl>
         <p className="mt-3 flex items-center gap-1.5 text-sm font-black text-slate-900">
           <Icon as={Clock} size="sm" className="text-[#C65A24]" />
-          Starts when you tap, ends {formatStartEnd(endsPreview)}
+          Use them whenever you like. No days are counted.
         </p>
         <p className="mt-1.5 text-xs font-bold text-slate-600">
-          No payment and no card. After {TEACHER_TRIAL_DAYS} days you go back to Free by yourself. One free trial per school.
+          No payment and no card. Your downloads stay open for {STARTER_DOWNLOAD_DAYS} days after the last one, and your work is always yours.
+          {STARTER_ONE_PER_SCHOOL ? ` One ${STARTER_NAME} per school.` : ''}
         </p>
         {error && (
           <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-700">
@@ -287,7 +293,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
             aria-busy={activating || undefined}
             className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#C65A24] px-5 py-3 text-sm font-black text-white shadow-sm transition-colors hover:bg-[#B14F1E] disabled:cursor-not-allowed disabled:opacity-70"
           >
-            {activating ? (<><Icon as={RotateCw} size="sm" className="animate-spin" />Starting trial…</>) : 'Start my free trial'}
+            {activating ? (<><Icon as={RotateCw} size="sm" className="animate-spin" />Starting…</>) : 'Start now'}
           </button>
           <button
             type="button"
@@ -306,7 +312,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
   return (
     <section
       role="region"
-      aria-label="Teacher Pro trial offer"
+      aria-label={`${STARTER_NAME} offer`}
       className={`${wrapperClass} border-[#F0D8C4] bg-[#FFF4ED] relative`}
     >
       {dismissible && (
@@ -326,13 +332,13 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
           <Icon as={Sparkles} size="md" strokeWidth={2.1} />
         </div>
         <div className="min-w-0">
-          <p className="text-xs font-black uppercase tracking-widest text-[#C65A24]">Teacher Pro</p>
-          <h2 className="mt-0.5 text-xl font-black text-slate-900">Enjoy {TEACHER_TRIAL_DAYS} days free</h2>
+          <p className="text-xs font-black uppercase tracking-widest text-[#C65A24]">{STARTER_NAME}</p>
+          <h2 className="mt-0.5 text-xl font-black text-slate-900">Try ZedExams free</h2>
         </div>
       </div>
 
       <p className="mt-3 text-sm font-bold text-slate-700">
-        Try full schemes of work, tests written by Zed, SBA tasks, records and downloads.
+        Make {starterPapersText()} with AI, and download them.
       </p>
       <p className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-500">
         <Icon as={Clock} size="xs" />
@@ -351,7 +357,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
           onClick={() => { setConfirming(true); capture('existing_teacher_trial_offer_confirm_opened') }}
           className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#C65A24] px-5 py-3 text-sm font-black text-white shadow-sm transition-colors hover:bg-[#B14F1E]"
         >
-          Start Free Trial
+          Start free
           <Icon as={ArrowRight} size="xs" />
         </button>
         {dismissible ? (
@@ -367,7 +373,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
       </div>
 
       <p className="mt-3 text-xs font-bold text-slate-500">
-        Your {TEACHER_TRIAL_DAYS} days begin when you activate the trial.
+        No days are counted. Use them whenever you like.
       </p>
     </section>
   )

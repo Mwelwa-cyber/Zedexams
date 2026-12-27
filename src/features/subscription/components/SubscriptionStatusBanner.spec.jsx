@@ -80,8 +80,16 @@ describe('SubscriptionStatusBanner', () => {
   it('speaks to a Free teacher about teacher tools, not "your grade"', () => {
     mockReminder = { status: 'free', shouldRemind: true, isExpired: false }
     const { container } = renderBanner()
-    expect(screen.getByText('2 lesson plans a month. See Pro.')).toBeInTheDocument()
+    expect(screen.getByText('Your saved work is open. Pro makes more.')).toBeInTheDocument()
     expect(container).not.toHaveTextContent(/grade/i)
+  })
+
+  it('offers the free papers to a teacher who can still take them', () => {
+    mockAuth = { userProfile: { ...ADULT, role: 'teacher', teacherTrialOffer: { status: 'available' } } }
+    mockReminder = { status: 'free', shouldRemind: true, isExpired: false }
+    renderBanner()
+    fireEvent.click(screen.getByText('Make 2 lesson plans, 1 scheme of work and 1 test paper free.'))
+    expect(navigateSpy).toHaveBeenCalledWith('/teacher/subscription')
   })
 
   it('stays off the verify-email page', () => {

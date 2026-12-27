@@ -6,7 +6,7 @@
 //
 // Rules (mirrors the paywall's own thresholds, but earlier):
 //   - fires at >= 80% of an allowance, or when exactly 1 is left — small
-//     caps (e.g. 2 lesson plans/month on Free) never reach 80% before the
+//     caps (e.g. the Free starter's 2 lesson plans) never reach 80% before the
 //     final unit, and "1 left" is precisely the warning that matters. Only
 //     after at least one has been used (a taster cap of 1 shouldn't warn
 //     before the teacher has done anything). At the limit itself the
@@ -18,12 +18,13 @@
 //     exhausted one.
 
 import { capitalizeFirst } from '../../../engines/payment-engine/featureWords'
+import { STARTER_NAME } from '../../../engines/payment-engine/teacherPlans'
 
 export const REMINDER_THRESHOLD = 0.8
 
 /**
  * @param {object} data   projection from useTeacherUsage:
- *   { plan, used: {feature: n}, caps: {feature: n}, daily, today, credits, resetDays }
+ *   { plan, used: {feature: n}, caps: {feature: n}, daily, today, credits, resetDays, total }
  * @param {object} opts
  * @param {string} [opts.feature]  restrict to one feature key (studio variant)
  * @param {object} [opts.labels]   feature key → human label map
@@ -52,8 +53,11 @@ export function resolveUsageReminder(data, { feature = null, labels = {}, featur
       kind: 'monthly',
       remaining,
       ratio,
-      title: `${capitalizeFirst(label)}: ${remaining} left this month`,
-      body: `A higher plan gives you more each month.${resetNote}`,
+      // The Free starter is counted once, so nothing may promise a new month.
+      title: `${capitalizeFirst(label)}: ${remaining} left ${data.total ? `in your ${STARTER_NAME}` : 'this month'}`,
+      body: data.total
+        ? 'After that, Teacher Pro gives you more every month.'
+        : `A higher plan gives you more each month.${resetNote}`,
     }
   }
 

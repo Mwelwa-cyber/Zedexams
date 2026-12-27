@@ -43,6 +43,9 @@
  *     record (a best score, a run, read only) carries a pill.
  *   - My attempts, the ECZ exam timetable and Quiz by topic are quiet links
  *     at the bottom.
+ *   - A teacher (`readsPapersOnly`, owner, 2026-12-26) gets the papers alone:
+ *     the same list, search and filters, with Open on every card and none of
+ *     the quiz: no record, Carry on, My attempts or Quiz by topic.
  *
  * The route is open (no auth required) so search engines can index the list
  * and signed-out visitors browse before signing up; the PDF itself is gated by
@@ -77,6 +80,7 @@ import { useNetworkStatus } from '../../../hooks/useNetworkStatus'
 import { listMyPaperRecord } from '../quiz/services/paperQuizHistory'
 import { devicePracticeRows, withDeviceRuns } from '../quiz/lib/deviceRuns'
 import { takeVisitorWork } from '../../../shared/utils/visitorWork'
+import { readsPapersOnly } from '../../../shared/utils/papersOnly'
 import { joinLink } from '../../../utils/returnTo'
 import { deriveYears, filterPapers, gradeInSearch, resolveArchiveGrade } from '../lib/paperNav'
 import {
@@ -271,7 +275,8 @@ function PaperCover({ card, onOpen, showCover = false, onPhone = false }) {
 // ── Page ────────────────────────────────────────────────────────────
 
 export default function PastPapersHub() {
-  const { currentUser, userProfile, isLearner } = useAuth()
+  const { currentUser, userProfile, isLearner, isTeacher, isAdmin } = useAuth()
+  const papersOnly = readsPapersOnly({ isTeacher, isAdmin })
   const [searchParams, setSearchParams] = useSearchParams()
   const computer = useComputerLayout()
   // A signed-in learner reaches /papers as a TAB of the learner shell and
@@ -404,15 +409,18 @@ export default function PastPapersHub() {
     setDeviceRows(devicePracticeRows(uid))
   }, [currentUser, uid])
   useEffect(() => {
-    if (!uid) { setRecord(null); return undefined }
+    if (!uid || papersOnly) { setRecord(null); return undefined }
     let cancelled = false
     whenAppCheckReady()
       .then(() => listMyPaperRecord(uid))
       .then((r) => { if (!cancelled) setRecord(r) })
       .catch(() => { if (!cancelled) setRecord(null) })
     return () => { cancelled = true }
-  }, [uid])
-  const known = useMemo(() => (record || deviceRows.length ? withDeviceRuns(record, deviceRows) : null), [record, deviceRows])
+  }, [uid, papersOnly])
+  const known = useMemo(
+    () => (!papersOnly && (record || deviceRows.length) ? withDeviceRuns(record, deviceRows) : null),
+    [record, deviceRows, papersOnly],
+  )
   const mine = useMemo(() => (known ? summarizeMyPapers(known) : null), [known])
 
   // The weekly board card (Z-Study): for a signed-in learner with a grade.
@@ -461,7 +469,7 @@ export default function PastPapersHub() {
   // Until it has, no card claims "Not started".
   const recordPending = Boolean(uid) && !record
   const cardsFor = (g) => yearPapers(g).map((e) => {
-    const c = paperCard(e, { best: mine?.best, practised: mine?.practised, practising: mine?.practising, runs, unlocked })
+    const c = paperCard(e, { best: mine?.best, practised: mine?.practised, practising: mine?.practising, runs, unlocked, papersOnly })
     return recordPending && c.kind === CARD_KIND.NEW ? { ...c, text: '' } : c
   })
   const filtered = source !== ALL || year !== ALL || subject !== ALL || savedOnly || searching
@@ -683,9 +691,9 @@ export default function PastPapersHub() {
         )}
 
         <nav className="zs-pp-quiet" aria-label="More">
-          <Link to={currentUser ? '/my-papers' : joinLink('/login', '/my-papers')}>My attempts ›</Link>
+          {!papersOnly && <Link to={currentUser ? '/my-papers' : joinLink('/login', '/my-papers')}>My attempts ›</Link>}
           <Link to="/timetable">ECZ exam timetable ›</Link>
-          <Link to="/topics">Quiz by topic ›</Link>
+          {!papersOnly && <Link to="/topics">Quiz by topic ›</Link>}
         </nav>
       </main>
     </div>

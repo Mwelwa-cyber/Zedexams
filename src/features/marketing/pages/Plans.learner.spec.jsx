@@ -31,7 +31,7 @@ vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 import Plans from './Plans'
 import { getPlan } from '../../../config/plans'
 import { readSignupPlan } from '../../../utils/signupPlan'
-import { PLAN_LIMITS } from '../../../engines/payment-engine/teacherPlans'
+import { PLAN_LIMITS, STARTER_PAPERS } from '../../../engines/payment-engine/teacherPlans'
 
 function renderPage() {
   return render(
@@ -136,16 +136,16 @@ describe('/pricing — learner plans', () => {
     expect(screen.getByRole('button', { name: /^Go Max$/ })).toBeInTheDocument()
   })
 
-  it('states ONE free lesson-plan allowance, the one the server meters', () => {
+  it('states ONE free lesson-plan count, in total, the one the server meters', () => {
     // The card once said 8, the comparison table said 2, and the server
-    // enforced 8. Both now read PLAN_LIMITS, which mirrors the server.
-    const free = PLAN_LIMITS.free.lesson_plan
+    // enforced 8. Both now read STARTER_PAPERS, which mirrors the server.
+    const free = STARTER_PAPERS.lesson_plan
     expect(free).toBe(2)
     renderPage()
-    expect(document.body.textContent).toContain(`${free} lesson plans / month`)
+    expect(document.body.textContent).toContain(`${free} lesson plans, in total`)
     const row = screen.getByText('Lesson plans').closest('tr')
-    expect(within(row).getAllByRole('cell')[1].textContent).toBe(String(free))
-    expect(document.body.textContent).not.toMatch(/\b8\s*lesson plans/)
+    expect(within(row).getAllByRole('cell')[1].textContent).toBe(`${free} in total`)
+    expect(document.body.textContent).not.toMatch(/\b8\s*lesson plans|3-day/)
   })
 
   it('scopes the comparison table to the teacher plans now that the page is shared', () => {

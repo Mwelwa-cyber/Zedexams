@@ -80,7 +80,7 @@ const ACTIONS = {
     },
   },
   learner_trial_activated: { label: 'Learner started a free trial', about: 'self', say: () => 'started a free trial' },
-  existing_teacher_trial_activated: { label: 'Teacher started a free trial', about: 'self', say: () => 'started the free teacher trial' },
+  existing_teacher_trial_activated: { label: 'Teacher started their free papers', about: 'self', say: () => 'started their free papers (or, before 27 December 2026, the 3-day trial)' },
   'agent.approve': { label: 'AI work approved', say: () => 'approved a piece of AI work' },
   'agent.reject': { label: 'AI work rejected', say: () => 'rejected a piece of AI work' },
   'settings.update': {
