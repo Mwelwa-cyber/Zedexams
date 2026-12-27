@@ -27,7 +27,7 @@ import {
 // A bank stem may be a plain string, legacy HTML, or a *stringified* Tiptap doc.
 // These lists are flattened to text by the one extractor that knows all three
 // shapes; the stored value printed the raw `{"type":"doc",...}` here.
-import { getRichPlainText } from '../../../editor/richPlainText'
+import RichContent, { optionPlainText } from '../../../editor/RichContent'
 import '../adminDailyQuiz.css'
 
 const fns = getFunctions(app, 'us-central1')
@@ -103,7 +103,7 @@ export default function AdminDailyQuizPage() {
   }
 
   const askRemove = (day, row, question) => setRemoving({
-    day, grade: row.grade, date: row.date, questionId: question.id, text: getRichPlainText(question.text),
+    day, grade: row.grade, date: row.date, questionId: question.id, text: optionPlainText(question.text),
   })
   const copy = removing ? removeConfirmCopy(removing) : null
 
@@ -236,9 +236,11 @@ function Question({ number, question: q, removed, busy, onRemove, onRecredit }) 
   const keyKnown = 'correctIndex' in q
   return (
     <article className={`adq-q${removed ? ' is-removed' : ''}`} aria-label={`Question ${number}`}>
-      <p className="adq-q-text">
-        <b>{number}.</b> {getRichPlainText(q.text)}
-      </p>
+      {/* A stem can be stored as HTML with a table in it, so it is drawn, not
+          printed. A div: rendered paragraphs and tables cannot sit in a <p>. */}
+      <div className="adq-q-text">
+        <b>{number}.</b> <RichContent value={q.text} />
+      </div>
       <p className="adq-prose">
         {q.subject}{q.source ? ` · from the ${q.source}` : ''}
       </p>
@@ -248,7 +250,7 @@ function Question({ number, question: q, removed, busy, onRemove, onRecredit }) 
           return (
             <li key={i} className={right ? 'is-right' : ''}>
               <b>{String.fromCharCode(65 + i)}</b>
-              <span>{getRichPlainText(option)}</span>
+              <span>{optionPlainText(option)}</span>
               {right && <em>Right answer</em>}
             </li>
           )

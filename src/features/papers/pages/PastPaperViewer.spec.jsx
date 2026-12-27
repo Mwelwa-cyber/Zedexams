@@ -222,8 +222,12 @@ describe('PastPaperViewer — PDF preview resolve failure', () => {
     expect(await screen.findByText('This paper is not saved on this phone')).toBeInTheDocument()
     expect(resolvePaperUrl).not.toHaveBeenCalled()
     online.mockReturnValue(true)
-    fireEvent(window, new Event('online'))
-    await waitFor(() => expect(screen.queryByText('This paper is not saved on this phone')).toBeNull())
+    // The page starts listening for "online" just after it draws the message, so
+    // an event fired at once can come too early and be missed. Fire until heard.
+    await waitFor(() => {
+      fireEvent(window, new Event('online'))
+      expect(screen.queryByText('This paper is not saved on this phone')).toBeNull()
+    })
     expect(resolvePaperUrl).toHaveBeenCalled()
     online.mockRestore()
   })

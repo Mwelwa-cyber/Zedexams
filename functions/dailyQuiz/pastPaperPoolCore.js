@@ -230,6 +230,14 @@ function refersToFigure(question) {
   return FIGURE_REFERENCE_PATTERNS.some((re) => re.test(text));
 }
 
+/** A table typed INSIDE the stem: HTML, a Tiptap doc, or a stringified one. */
+function hasInlineTable(question) {
+  return [question?.text, question?.textJSON].some((value) => {
+    const stored = wireText(value);
+    return /<table\b/i.test(stored) || /"type"\s*:\s*"table"/.test(stored);
+  });
+}
+
 /** Any option that is a picture rather than words. Empty slots are not. */
 function hasOptionMedia(optionMedia) {
   if (!optionMedia || typeof optionMedia !== "object") return false;
@@ -255,7 +263,7 @@ function undrawableReason(question) {
   if (q.tickPage) return "tick_page";
   if (q.imageUrl || q.imageDiagram || (Array.isArray(q.images) && q.images.length)) return "image";
   if (hasOptionMedia(q.optionMedia)) return "option_media";
-  if (hasTable(q.tableData)) return "table";
+  if (hasTable(q.tableData) || hasInlineTable(q)) return "table";
   if (Array.isArray(q.subParts) && q.subParts.length) return "sub_parts";
   for (const f of STIMULUS_TEXT_FIELDS) {
     if (hasContent(q[f])) return "stimulus";

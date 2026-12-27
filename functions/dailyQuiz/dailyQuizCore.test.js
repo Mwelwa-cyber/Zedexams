@@ -77,6 +77,13 @@ it("normalizeSubject folds ids, slugs and labels onto one canonical label", () =
   }
 });
 
+it("one subject spelled two ways never takes two of the day's slots", () => {
+  for (const v of ["Expressive Art", "Expressive Arts", "expressive-arts", "expressive_arts"]) {
+    assert.strictEqual(normalizeSubject(v), "Expressive Art", v);
+  }
+  assert.strictEqual(normalizeSubject("Creative Technology Studies"), "Creative and Technology Studies");
+});
+
 it("normalizeSubject keeps an unknown subject rather than dropping it", () => {
   // A subject the alias table has not heard of is still a real pool. Dropping
   // it would shrink the quiz for no reason.

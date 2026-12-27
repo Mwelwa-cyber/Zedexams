@@ -28,6 +28,12 @@ describe('RichContent — renders option shapes safely (exam React #31 guard)', 
     expect(container.textContent).toContain('Lusaka')
   })
 
+  it('never shows tags while the renderer is still loading', () => {
+    const { container } = render(<RichContent value="<p>Which <b>one</b>?</p>" />)
+    expect(container.textContent).not.toContain('<')
+    expect(container.textContent).toContain('Which')
+  })
+
   it('returns the fallback for an empty value', () => {
     const { container } = render(<RichContent value="" fallback={<span>—</span>} />)
     expect(container.textContent).toContain('—')

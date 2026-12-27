@@ -95,6 +95,9 @@ it("anything the daily runner cannot draw is refused, with its reason", () => {
     [{imageDiagram: {libraryKey: "heart"}}, "image"],
     [{optionMedia: [null, {imageUrl: "x"}]}, "option_media"],
     [{tableData: {headers: ["Year"], rows: []}}, "table"],
+    [{text: "<p>Which group is correct?</p><table class=\"etable\"><tbody><tr><td>A</td></tr></tbody></table>"}, "table"],
+    [{textJSON: {type: "doc", content: [{type: "paragraph", content: [{type: "text", text: "Which?"}]}, {type: "table"}]}}, "table"],
+    [{text: JSON.stringify({type: "doc", content: [{type: "paragraph", content: [{type: "text", text: "Which?"}]}, {type: "table"}]})}, "table"],
     [{subParts: [{text: "a"}]}, "sub_parts"],
     [{sharedInstruction: "<p>Use the map to answer questions 10 to 12.</p>"}, "stimulus"],
     [{passageJSON: {type: "doc", content: [{type: "paragraph", content: [{type: "text", text: "Read"}]}]}}, "stimulus"],
@@ -166,6 +169,8 @@ it("a bank row the runner cannot draw is refused, with its reason", () => {
       {ok: false, reason: "image"});
   assert.deepStrictEqual(core.bankRowEligibility({}, {...plain, optionMedia: [{imageUrl: "x"}, null]}),
       {ok: false, reason: "option_media"});
+  assert.deepStrictEqual(core.bankRowEligibility({}, {...plain, text: "<p>Which?</p><table><tbody></tbody></table>"}),
+      {ok: false, reason: "table"});
   assert.deepStrictEqual(core.bankRowEligibility({}, null), {ok: false, reason: "unreadable"});
 });
 

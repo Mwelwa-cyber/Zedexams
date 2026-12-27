@@ -1115,7 +1115,7 @@ on a shared section (the bank keeps no passage) reached a learner as
 "Identify the stitch shown in Figure 5" with no picture. `fetchBankPool` now
 parses each row and drops it through `bankRowEligibility`
 (`pastPaperPoolCore.js`): `hasDiagram`, a picture, picture options, a table,
-a passage or stimulus, or a stem whose words point at a figure, diagram, map
+a passage or stimulus, a table typed inside the stem (`hasInlineTable`), or a stem whose words point at a figure, diagram, map
 or graph (`refersToFigure`, deliberately broad — a false match only keeps one
 question off the daily quiz). The practice set uses the same filtered pool.
 The skips are counted by reason as `bankSkipped` on the build event and the

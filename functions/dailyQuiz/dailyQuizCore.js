@@ -115,6 +115,13 @@ const SUBJECT_ALIASES = Object.freeze({
   cts: "Creative and Technology Studies",
   creative_and_technology_studies: "Creative and Technology Studies",
   "creative-and-technology-studies": "Creative and Technology Studies",
+  // Papers are filed as "Creative Technology Studies", without the "and".
+  creative_technology_studies: "Creative and Technology Studies",
+  // Stored both ways. Read as two subjects, they took two of the day's five
+  // slots; the curriculum's label has no "s".
+  expressive_art: "Expressive Art",
+  expressive_arts: "Expressive Art",
+  "expressive-arts": "Expressive Art",
   zambian_languages: "Zambian Languages",
   "zambian-languages": "Zambian Languages",
   home_economics: "Home Economics",
