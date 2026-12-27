@@ -92,6 +92,8 @@ vi.mock('../../learnerHome', async () => ({
     [preferredTerm, 1, 2, 3].find((t) => rowsByTerm[t].length > 0) || preferredTerm),
 }))
 
+// Loaded first, so the page's own on-demand import of it settles at once.
+await import('../../learnerHome')
 const { LearnerNotesList } = await import('./LearnerNotesList')
 
 /** A published reader-format note (blocks pass isReaderNote). */
