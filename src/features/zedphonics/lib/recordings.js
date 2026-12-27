@@ -94,8 +94,20 @@ const SPOKEN = [
   'world', 'worm', 'would', 'wrap', 'wreck', 'wrist', 'yam', 'yarn', 'yelp', 'yes', 'yet', 'yoghurt', 'you', 'young',
   'your', 'zap', 'zebra', 'zigzag', 'zip', 'zoo',
 ]
+/**
+ * Words a lesson says that are not lesson words of their own (2026-12-27): the
+ * words on the rule cards, and the word a longer word is built on, as fast in
+ * faster. Same voice, same folder.
+ */
+const SPOKEN_TOO = [
+  'back', 'bow', 'call', 'cape', 'care', 'clean', 'cook', 'cry', 'dark', 'end', 'fast', 'fill', 'grape',
+  'hope', 'ill', 'is not', 'it is', 'land', 'lock', 'luck', 'need', 'pay', 'place', 'plant', 'please', 'quick',
+  'room', 'set', 'slid', 'slop', 'slope', 'slow', 'state', 'tell', 'treat', 'trust', 'wind',
+]
 const word = (text) => `/sounds/zedphonics/words/${text.replace(/[ ’]/g, '-')}.mp3`
-const WORDS = Object.fromEntries(SPOKEN.map((text) => [`word:${text}`, word(text)]))
+const WORDS = Object.fromEntries([...SPOKEN, ...SPOKEN_TOO].map((text) => [`word:${text}`, word(text)]))
+/** A beginning or ending as it sounds inside a word: es as in foxes. ed, est and un are still to come. */
+const part = (name) => `/sounds/zedphonics/parts/${name}.mp3`
 
 export const RECORDINGS = Object.freeze({
   'sound:s': at('s'),
@@ -178,6 +190,8 @@ export const RECORDINGS = Object.freeze({
   'sound:scr': at('scr'), 'sound:thr': at('thr'),
   // sc says the same sound as sk.
   'sound:sc': at('sk'),
+  'sound:ing': part('ing'), 'sound:es': part('es'), 'sound:ly': part('ly'), 'sound:ful': part('ful'), 'sound:less': part('less'),
+  'sound:ness': part('ness'), 'sound:ment': part('ment'), 'sound:re': part('re'), 'sound:dis': part('dis'), 'sound:mis': part('mis'),
   ...WORDS,
   // The word I is asked for both as written and in small letters, and the quick
   // check asks for a picture by its file name.

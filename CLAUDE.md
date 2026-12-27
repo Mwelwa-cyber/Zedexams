@@ -806,7 +806,7 @@ story, then find each missing last word.
   42 blends (the eight with r are the owner's own recording). Whole words have
   recordings too: all 874 of the alphabet, the ten stages, the stories and the
   everyday words (the `SPOKEN` list, files in `public/sounds/zedphonics/words/`); a
-  new word is read by the device voice until it is added there. The word parts are still to do. A letter with no recording is silent and the screen says so;
+  new word is read by the device voice until it is added there. So are the rule card words and the words longer words are built on (`SPOKEN_TOO`), and ten word parts (`public/sounds/zedphonics/parts/`); ed, est and un are still to do. A letter with no recording is silent and the screen says so;
   it must not fall back to the device voice, which reads "t" as "tee". The
   device voice reads whole words and instructions only.
 - **The birds are small, many, and fly like birds** (the owner's ask).
