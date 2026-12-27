@@ -80,6 +80,7 @@ const FIELD_TYPES = new Set(['text', 'email', 'url', 'number', 'textarea', 'togg
     androidApkUrl: 'src/features/platformNotices/components/AndroidUpdateBanner.jsx',
     androidUpdateMessage: 'src/features/platformNotices/components/AndroidUpdateBanner.jsx',
     'featureFlags.universalDrafts': 'src/hooks/draft/useStudioInputDraft.js',
+    'featureFlags.booksForTeachers': 'src/features/teacherBooks/components/BooksShelf.jsx',
     'featureFlags.assessmentEngine.quiz': engine,
     'featureFlags.assessmentEngine.game': engine,
     'featureFlags.assessmentEngine.rolloutPercent': engine,
@@ -190,7 +191,7 @@ const FIELD_TYPES = new Set(['text', 'email', 'url', 'number', 'textarea', 'togg
   // The Developer switches are a super admin's (firestore.rules refuses the
   // write), so an ordinary admin's import and Reset leave them as they are.
   const developer = allFields().filter((f) => f.key.startsWith('featureFlags.'))
-  assert(developer.length === 5 && developer.every((f) => f.superAdminOnly), 'every featureFlags field is super admin only')
+  assert(developer.length === 6 && developer.every((f) => f.superAdminOnly), 'every featureFlags field is super admin only')
   assert(allFields().every((f) => f.superAdminOnly === f.key.startsWith('featureFlags.')), 'and nothing else is')
   const file = { supportEmail: 'in@example.com', featureFlags: { universalDrafts: false } }
   const byAdmin = validateImport(file, fresh)
@@ -232,9 +233,8 @@ const FIELD_TYPES = new Set(['text', 'email', 'url', 'number', 'textarea', 'togg
   )
   assert(!muted.some((i) => i.id.startsWith('ai-')), 'cost alerts toggle silences AI insights')
 
-  const busy = deriveInsights(buildDefaults(), { pendingPayments: 2, agentQueue: 1, pendingContent: 3, health: { healthy: false, summary: '1 agent late' } })
+  const busy = deriveInsights(buildDefaults(), { pendingPayments: 2, pendingContent: 3, health: { healthy: false, summary: '1 agent late' } })
   assert(busy.some((i) => i.id === 'payments'), 'pending payments surface')
-  assert(busy.some((i) => i.id === 'agents'), 'agent queue surfaces')
   assert(busy.some((i) => i.id === 'content'), 'content queue surfaces')
   assert(busy.some((i) => i.id === 'fleet' && i.tone === 'alert'), 'unhealthy Marshal verdict alerts')
   assert(!busy.some((i) => i.id === 'all-clear'), 'all-clear only shows when nothing else does')

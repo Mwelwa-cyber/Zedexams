@@ -1,5 +1,9 @@
 /**
- * Anchor — retention agent (read-only cohort intelligence, drafts only).
+ * Anchor — finds learners who went quiet (read-only).
+ *
+ * Not an agent of its own any more: the weekly report was removed in 2026-12.
+ * Posta (functions/emailAgent) calls runAnchor every morning to choose who gets
+ * a come-back email draft.
  *
  * The existing dailyStreakReminders catches learners who missed *today*.
  * Nothing catches the slower, more dangerous churn: a learner who was genuinely

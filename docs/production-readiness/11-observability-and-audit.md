@@ -83,7 +83,7 @@ A production failure often cannot be traced UI → function → data cleanly.
 - **Binding the webhook:** `OPS_ALERT_WEBHOOK_URL` is a credential, so it is a Firebase secret rather
   than a line in the committed `functions/.env.<project>`. `functions/opsAlertSecrets.js` appends it
   **unconditionally** to the `secrets: [...]` list of every alert-raising function:
-  `agentJobsOnCreate`, `agentJobsOnApproved`, `lencoWebhook`, `verifyGooglePlayPurchase`,
+  `lencoWebhook`, `verifyGooglePlayPurchase`,
   `dailyFirestoreBackup`, `backupCompletionCheck`, `storageBackupCheck`, `rateLimitHealthCheck`,
   `opsHeartbeatCheck`, `sendTestOpsAlert`. Consequence to know: the secret must EXIST in Secret
   Manager or every functions deploy hard-fails ("no value for the secret" — the RECRAFT_API_KEY trap).

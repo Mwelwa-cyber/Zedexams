@@ -71,11 +71,9 @@ a revenue-linked monthly budget gate (`functions/treasury.js` +
 
 ## 5. Agent pipeline (internal "AI company")
 
-Content jobs flow through Firestore: `agentJobs/{id}` → `agentJobsOnCreate`
-dispatcher (Aria → Cala → Reva → `awaiting_approval` → Pubo) in `africa-south1`.
-A fleet of scheduled ops/growth agents (`functions/agents/cron.js`: Vigil, Marshal,
-Till, Echo, Gate, Compass, Anchor, Dawn, Quill) writes rollups surfaced in
-`/admin/agents` and `/admin/company`. Per-agent circuit breaker
+Scheduled agents (`functions/agents/cron.js`: Vigil, Marshal, Till, Echo) write
+reports to `agentJobs/{id}`, shown in
+`/admin/agents` and `/admin/company`. Per-agent pause
 `agentControl/{agentId}.paused`. **Bonga** (`apiWhatsAppWebhook`) is the only agent
 that messages users directly. See [`ORG.md`](../../ORG.md).
 

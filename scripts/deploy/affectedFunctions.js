@@ -63,8 +63,12 @@ const require = createRequire(import.meta.url)
  * Above this many affected functions the push changed shared code, and naming
  * them one by one buys nothing over a full deploy — which also reconciles
  * anything a narrowed deploy would not (see FULL_DEPLOY_FILES).
+ *
+ * It was 60 until 2026-12-27. Two changes that day affected 64, so both sent
+ * all 254: 8 and 9.5 minutes, where 59 named ones had taken 3 (24 Dec). Past
+ * 100 the time saved shrinks and the names stop saying much in a log.
  */
-export const MAX_NAMED_FUNCTIONS = 60
+export const MAX_NAMED_FUNCTIONS = 100
 
 /**
  * Files whose change means every function may behave differently, whatever

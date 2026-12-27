@@ -22,7 +22,6 @@ const EMPTY = {
   teachers: null,
   admins: null,
   pendingPayments: null,
-  agentQueue: null,
   pendingContent: null,
   aiTodayUsd: null,
   aiMonthUsd: null,
@@ -38,18 +37,6 @@ async function countOf(...constraints) {
   } catch {
     return null
   }
-}
-
-// Drafts a person must decide on, counted as the menu badge counts them
-// (adminShell/lib/adminBadges.js): the content team's reports only need reading.
-async function countDrafts() {
-  const drafts = [where('department', '==', 'content'), where('status', '==', 'awaiting_approval')]
-  const jobs = collection(db, 'agentJobs')
-  const [all, reports] = await Promise.all([
-    countOf(jobs, ...drafts),
-    countOf(jobs, ...drafts, where('input.runType', 'in', ['content-auto-publish', 'weekly-product-signal'])),
-  ])
-  return all == null || reports == null ? null : Math.max(0, all - reports)
 }
 
 async function loadAiSpend() {
@@ -107,7 +94,7 @@ export default function useControlCenterData() {
     const users = collection(db, 'users')
     const [
       totalUsers, learners, teachers, admins,
-      pendingPayments, agentQueue, pendingQuizzes, pendingLessons,
+      pendingPayments, pendingQuizzes, pendingLessons,
       ai, health, audit,
     ] = await Promise.all([
       countOf(users),
@@ -115,7 +102,6 @@ export default function useControlCenterData() {
       countOf(users, where('role', '==', 'teacher')),
       countOf(users, where('role', 'in', ['admin', 'superAdmin'])),
       countOf(collection(db, 'payments'), where('status', '==', 'pending')),
-      countDrafts(),
       countOf(collection(db, 'quizzes'), where('status', '==', 'pending')),
       countOf(collection(db, 'lessons'), where('status', '==', 'pending')),
       loadAiSpend(),
@@ -128,7 +114,6 @@ export default function useControlCenterData() {
       teachers,
       admins,
       pendingPayments,
-      agentQueue,
       pendingContent: pendingQuizzes == null && pendingLessons == null
         ? null
         : (pendingQuizzes || 0) + (pendingLessons || 0),

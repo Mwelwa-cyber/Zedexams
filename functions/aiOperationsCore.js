@@ -195,15 +195,15 @@ function classifyProviderError(err) {
  * has no such place to keep one, and inventing a fresh key per attempt would
  * defeat the protection entirely: every retry would look like a new request.
  *
- * So the key is DERIVED from the thing that is already unique. One agentJobs
- * document is one logical generation, so `agentJobs/{id}/aria` is the name, and
- * the same job always produces the same key:
+ * So the key is DERIVED from the thing that is already unique. If one job
+ * document is one logical generation, its path is the name, and the same job
+ * always produces the same key:
  *
  *   duplicate Firestore delivery → same key, no second provider call
  *   infrastructure retry         → same key, resume the existing operation
  *   retry of a failed job        → same key, existing retry/backoff rules
  *   changed inputs, same job     → rejected by fingerprint mismatch
- *   a genuinely new draft        → a new agentJobs document, so a new key
+ *   a genuinely new draft        → a new job document, so a new key
  *
  * NEVER derive it from a timestamp, an attempt counter, mutable input, or the
  * entry point. Each of those makes a retry look like a new request, which is
@@ -228,13 +228,6 @@ function deterministicIdempotencyKey(name) {
       .join("-");
 }
 
-/** The canonical name for an agent job's generation. One job, one key. */
-function agentJobIdempotencyKey(jobId, agentId) {
-  const id = String(jobId || "").trim();
-  if (!id) throw new Error("agentJobIdempotencyKey needs the agentJobs document id.");
-  return deterministicIdempotencyKey(`agentJobs/${id}/${agentId}`);
-}
-
 module.exports = {
   OPERATION_STATUSES,
   IN_FLIGHT_STATUSES,
@@ -243,7 +236,6 @@ module.exports = {
   retryBackoffMs,
   isValidIdempotencyKey,
   deterministicIdempotencyKey,
-  agentJobIdempotencyKey,
   stableStringify,
   computeInputFingerprint,
   computeNextRetryAt,

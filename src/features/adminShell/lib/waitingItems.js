@@ -6,7 +6,7 @@
  * `key` is a key of the counts in `adminBadges.js`.
  */
 import {
-  AlertTriangle, Bot, CreditCard, Flag, Lightbulb, ListChecks, Mail, MessageCircle, ShieldAlert,
+  AlertTriangle, CreditCard, Flag, Lightbulb, ListChecks, Mail, MessageCircle, ShieldAlert,
 } from 'lucide-react'
 
 export const WAITING_ITEMS = [
@@ -17,7 +17,6 @@ export const WAITING_ITEMS = [
   { key: 'questionReports', to: '/admin/question-reports', icon: Flag, one: 'mistake reported in a question', many: 'mistakes reported in questions' },
   { key: 'content', to: '/admin/approvals', icon: ListChecks, one: 'quiz or note waiting for approval', many: 'quizzes and notes waiting for approval' },
   { key: 'questions', to: '/admin/question-review', icon: ListChecks, one: 'question to review', many: 'questions to review' },
-  { key: 'agents', to: '/admin/agents', icon: Bot, one: 'AI draft to approve', many: 'AI drafts to approve' },
   { key: 'emailDrafts', to: '/admin/email-drafts', icon: Mail, one: 'email draft to approve', many: 'email drafts to approve' },
   { key: 'feedback', to: '/admin/feedback', icon: Lightbulb, one: 'new suggestion', many: 'new suggestions' },
 ]

@@ -29,12 +29,10 @@
  * `AdminPastPapers` and `GamesSeedAdmin` all stay exactly where they are. A
  * reader arriving here should not read this move as the freeze having lapsed.
  *
- * ── Four panels came; every shared util stayed ──────────────────────────
+ * ── Its panels came; every shared util stayed ───────────────────────────
  *
- * `SyllabusPdfUploadPanel`, `BulkGenerateButton`, `BulkPublishQuizzesButton`
- * and `ExamPaperLibraryPanel` are rendered by this page and nothing else, so
- * they are its components. (`BulkGenerateButton` has a second importer —
- * `BulkPublishQuizzesButton`, which is inside this cluster too.)
+ * `SyllabusPdfUploadPanel`, `BulkPublishQuizzesButton` and `ExamPaperLibraryPanel` are rendered by this page and nothing else, so
+ * they are its components.
  *
  * Not one util travelled, and the measured reason is that none is private
  * here: `adminCbcKbService` is also read by `features/adminCurriculum` and by
@@ -45,8 +43,7 @@
  *
  * ── §14.2 is NOT satisfied here, and that is deliberate ─────────────────
  *
- * Two panels write Firestore inline rather than through `services/`:
- * `BulkGenerateButton` does `addDoc(collection(db, 'agentJobs'), …)` and
+ * One panel writes Firestore inline rather than through `services/`:
  * `BulkPublishQuizzesButton` creates quizzes and saves questions through
  * `useFirestore`. The layered rule says a feature touches Firebase in
  * `services/` and nowhere else.

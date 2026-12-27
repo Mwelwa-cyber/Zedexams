@@ -1,6 +1,6 @@
 /**
  * Rollup writes for the scheduled ops/growth agents (Vigil, Marshal, Till,
- * Echo, Quill, Compass, Anchor, the weekly Cala audit).
+ * Echo).
  *
  * Problem this solves: an agent on an hourly schedule that keeps finding the
  * same problem files a fresh `awaiting_approval` agentJobs doc EVERY run —

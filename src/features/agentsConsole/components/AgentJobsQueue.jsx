@@ -10,7 +10,7 @@ import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
 import Skeleton from '../../../shared/components/Skeleton'
 import { settleBlind } from '../../../shared/utils/liveList'
 import {
-  extraAgentName, isReportJob, isStuck, jobClass, jobResult, jobStatusWords, jobTitle,
+  extraAgentName, isStuck, jobClass, jobResult, jobStatusWords, jobTitle,
 } from '../../../shared/utils/agentJobWords'
 
 const STATUS_CLS = {
@@ -58,11 +58,7 @@ export default function AgentJobsQueue({ departmentId = null, statusFilter = nul
     const q = query(collection(db, 'agentJobs'), ...constraints)
     const list = settleBlind(
       (snap) => {
-        const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-        // Drafts need a decision, reports only need reading: drafts first.
-        setJobs(statusFilter === 'awaiting_approval'
-          ? [...rows.filter((j) => !isReportJob(j)), ...rows.filter(isReportJob)]
-          : rows)
+        setJobs(snap.docs.map(d => ({ id: d.id, ...d.data() })))
         setLoading(false)
         setFailed(false)
       },
@@ -98,7 +94,7 @@ export default function AgentJobsQueue({ departmentId = null, statusFilter = nul
       <div className="theme-card theme-border rounded-2xl border py-10 px-6 text-center">
         <p className="theme-text font-black text-base">No jobs here</p>
         <p className="theme-text-muted mt-1 text-sm max-w-md mx-auto">
-          {statusFilter ? 'No job in this list right now.' : 'Jobs show here when an agent runs or when you ask for a document.'}
+          {statusFilter ? 'No job in this list right now.' : 'Jobs show here when an agent runs.'}
         </p>
       </div>
     )

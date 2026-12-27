@@ -5,7 +5,6 @@ import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import ContentLoadError from '../../../shared/components/ContentLoadError'
 import { useToast } from '../../../shared/components/Toast'
 import SyllabusPdfUploadPanel from '../components/SyllabusPdfUploadPanel'
-import BulkGenerateButton from '../components/BulkGenerateButton'
 import BulkPublishQuizzesButton from '../components/BulkPublishQuizzesButton'
 import ExamPaperLibraryPanel from '../components/ExamPaperLibraryPanel'
 import ModalFrame from '../components/ModalFrame'
@@ -2045,7 +2044,6 @@ function SubjectDetail({
         </div>
         <div className="ss-dh-actions">
           <BulkPublishQuizzesButton topics={visibleTopics} />
-          <BulkGenerateButton topics={visibleTopics} />
         </div>
       </section>
 

@@ -14,10 +14,8 @@ const BATCH_SIZE = 400
 // beyond the cap is picked up by pressing the button again.
 const SWEEP_LIMIT = 500
 
-// A job is safe to acknowledge in bulk when approving it cannot publish
-// anything. The agentJobsOnApproved trigger only runs Pubo for content-line
-// drafts; scheduled ops rollups always carry input.runType and are skipped.
-// Everything outside the content department is a read-only report too.
+// Only reports are marked read in bulk. A draft left over from the removed
+// lesson-plan agents is closed on its own page.
 export const isBulkAcknowledgeable = isReportJob
 
 /**
@@ -27,8 +25,6 @@ export const isBulkAcknowledgeable = isReportJob
  * than anyone can click through them one by one. Acknowledging writes the
  * same fields the per-job Acknowledge button does (status: 'approved' +
  * reviewer metadata), which the Firestore rules already permit for admins.
- * Content-line drafts are excluded: approving those publishes to learners,
- * so they stay a deliberate per-job decision.
  */
 export default function BulkAcknowledgeBar() {
   const { currentUser } = useAuth()
@@ -109,7 +105,7 @@ export default function BulkAcknowledgeBar() {
           {count} report{count === 1 ? '' : 's'} to read
         </p>
         <p className="text-sm text-yellow-700 mt-0.5">
-          Automatic reports, like the site check. Marking them as read publishes nothing.
+          Automatic reports, like the site check.
         </p>
       </div>
 

@@ -29,7 +29,7 @@
  * unresolved problem is escalated at most once per 24h — via:
  *   - an agentJobs rollup the /admin/agents dashboard surfaces (the cron),
  *   - an email to ADMIN_EMAILS (reusing the daily-cost SMTP transport),
- *   - a GitHub `bug` issue, which Mendi (the bug-fixer agent) can pick up.
+ *   - a GitHub `bug` issue, for whoever fixes it.
  *
  * The deterministic checks are pure (no secrets, no Anthropic) so they unit
  * test directly — see monitor.test.js.
@@ -70,9 +70,9 @@ const PLAY_TRANSIENT_ESCALATE_AFTER_RUNS = 3;
 // A healthy run in between never calls notifyFailures, so the state doc cannot
 // be relied on to reset the count — the gap between sightings does it instead.
 const CONSECUTIVE_RUN_GAP_MS = 90 * 60 * 1000;
-// Only code/infra failures are plausibly fixable by a code-fixer agent;
-// content/data failures (images, quizzes) are reported but not routed to Mendi.
-const MENDI_CHECKS = new Set(["pages", "firebase"]);
+// Only code/infra failures become a GitHub issue; content/data failures
+// (images, quizzes) are reported on the dashboard and by email.
+const ISSUE_CHECKS = new Set(["pages", "firebase"]);
 
 // ── small helpers ────────────────────────────────────────────────────
 
@@ -231,9 +231,9 @@ function failureKey(f) {
   return `${f.check}:${f.id}`;
 }
 
-/** Whether a failure should be routed to Mendi (code/infra only, not content). */
-function isMendiEligible(failure) {
-  return MENDI_CHECKS.has(failure?.check);
+/** Whether a failure should be filed as a GitHub issue (code/infra only). */
+function isIssueWorthy(failure) {
+  return ISSUE_CHECKS.has(failure?.check);
 }
 
 // ── individual checks ────────────────────────────────────────────────
@@ -751,7 +751,7 @@ async function fileBugIssue({token, repo, failure, suggestions}) {
     `> ${failure.message}\n\n` +
     (failure.ref ? `Reference: \`${failure.ref}\`\n\n` : "") +
     (suggestions ? `### Suggested fix\n\n${suggestions}\n\n` : "") +
-    `_Filed automatically. If this is a real bug, it can be picked up by Mendi._`;
+    `_Filed automatically by the hourly site check._`;
   const res = await fetchWithTimeout(`https://api.github.com/repos/${repo}/issues`, {
     method: "POST",
     headers: {
@@ -833,7 +833,7 @@ function releaseUnsentNotifications({next, prev, newlyEscalated, issueKeys = []}
  * Report failures with de-duplication: a given failure is escalated at most
  * once per 24h, and one marked `escalateAfterRuns` only once it has persisted
  * that many consecutive runs (see planEscalation). Sends one summary email
- * covering all newly escalated failures, and files `bug` issues (→ Mendi) for
+ * covering all newly escalated failures, and files `bug` issues for
  * the code/infra ones only, capped per run. Persists de-dup state to Firestore.
  * Every channel degrades gracefully when its secret is missing.
  */
@@ -855,17 +855,15 @@ async function notifyFailures({
     skipped: {},
   };
 
-  // GitHub issues → Mendi. Only code/infra failures (pages, firebase) are
-  // plausibly fixable by a code-fixer; content/data failures (images, quizzes)
-  // are reported in the dashboard + email but not handed to Mendi. Cap the
+  // GitHub issues, for code/infra failures (pages, firebase) only. Cap the
   // number filed per run, criticals first, so a bad first run can't open a
-  // flood of issues (each of which would trigger a Mendi run).
+  // flood of issues.
   const issueKeys = [];
-  const mendiCandidates = newlyEscalated
-      .filter(({f}) => isMendiEligible(f))
+  const issueCandidates = newlyEscalated
+      .filter(({f}) => isIssueWorthy(f))
       .sort((a, b) => (a.f.severity === "critical" ? 0 : 1) - (b.f.severity === "critical" ? 0 : 1))
       .slice(0, MAX_ISSUES_PER_RUN);
-  if (mendiCandidates.length) {
+  if (issueCandidates.length) {
     let githubToken = null;
     try {
       githubToken = await resolveGithubToken(github);
@@ -874,7 +872,7 @@ async function notifyFailures({
       out.skipped.github = `auth failed: ${String(err?.message || err)}`;
     }
     if (githubToken && github.repo) {
-      for (const {f, key} of mendiCandidates) {
+      for (const {f, key} of issueCandidates) {
         try {
           const num = await fileBugIssue({token: githubToken, repo: github.repo, failure: f, suggestions: report.suggestions});
           if (num) {
@@ -942,7 +940,7 @@ module.exports = {
   extractPlainText,
   failureKey,
   planEscalation,
-  isMendiEligible,
+  isIssueWorthy,
   suggestFixes,
   notifyFailures,
   makeAppJwt,

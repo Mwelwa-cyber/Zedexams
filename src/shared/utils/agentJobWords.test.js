@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {
-  checkNote, extraAgentName, failureWords, isReportJob, isStuck, isWorking, jobClass, jobResult, jobStatusWords, jobTitle,
+  extraAgentName, failureWords, isReportJob, isStuck, isWorking, jobClass, jobResult, jobStatusWords, jobTitle,
 } from './agentJobWords.js'
 
 // A brief that is a group of fields never prints as "[object Object]".
@@ -33,7 +33,6 @@ assert.equal(isStuck({ status: 'queued', createdAt: at(29) }, now), false)
 assert.equal(isStuck({ status: 'done', createdAt: at(3000) }, now), false)
 
 for (const [error, short] of [
-  ['Aria is paused (agentControl/aria.paused = true).', 'Aria is paused'],
   ['Aria: Daily AI limit reached.', 'Daily AI limit reached'],
   ['Cala: Topic not found in verified CBC KB.', 'Topic not in the syllabus list'],
   ['Aria could not write this worksheet. The AI took too long.', 'The AI was too slow'],
@@ -44,6 +43,4 @@ for (const [error, short] of [
   assert.equal(w.short, short, error)
   assert.doesNotMatch(w.text, /agentControl|KB|TypeError|ANTHROPIC/)
 }
-assert.equal(checkNote('Topic not found in verified CBC KB.'), 'The topic is not in the checked syllabus list.')
-assert.equal(checkNote('Something new'), 'Something new')
 console.log('agentJobWords: ok')

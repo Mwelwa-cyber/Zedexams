@@ -1,8 +1,7 @@
 /**
  * Public surface of the Agents console — the internal "AI company" operations
- * UI at `/admin/agents`: the fleet dashboard, the `agentJobs` queue and its
- * approval flow, per-agent profiles, Cala's CBC-alignment verdicts, Vigil's
- * platform-health panel and Dawn's briefings.
+ * UI at `/admin/agents`: the fleet dashboard, the `agentJobs` list,
+ * per-agent profiles, the platform-health panel and the email drafts.
  *
  * Migrated under docs/architecture.md Phase 4 (Wave 3, admin), following
  * docs/MIGRATION_TEMPLATE.md. A move: same components, same Firestore reads
@@ -27,9 +26,8 @@
  *
  * ── Firebase, and why this one is the clearest case for the move rule ───
  *
- * SIX components read Firestore directly — the dashboard, the queue, the job
- * detail, the bulk-acknowledge bar, the briefing panel and the health panel —
- * and two also call callables (`runDawnBriefing`, the platform-health probe).
+ * Several components read Firestore directly — the dashboard, the queue, the job
+ * detail and the bulk-acknowledge bar — and the health panel calls a callable.
  * §14.2 says a feature reaches data through `services/`.
  *
  * That is NOT fixed here, and this is the migration the standing Phase 4

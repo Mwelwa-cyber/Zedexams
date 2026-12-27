@@ -35,8 +35,7 @@ export const ADMIN_CAPPED = [
   'adminConfirmPayment', 'adminRejectPayment', 'adminGrantPremium', 'adminRevokePremium',
   'adminRefundPayment',
   // Built by factories in agents/platformHealth.js (`function createX() { return onCall(`).
-  // initializeAgentPipeline is the function deploy #852 failed on for CPU quota.
-  'getPlatformHealth', 'initializeAgentPipeline', 'runSampleAgentJob',
+  'getPlatformHealth',
   // Its first deploy, uncapped, tipped the CPU quota on 2026-12-11.
   'adminRebuildTopicQuizIndex', 'adminCheckWipedData', 'adminFixWipedTotals',
 ]
@@ -119,7 +118,7 @@ for (const [rel, src] of files) {
   schedules += (src.replace(/\/\*[\s\S]*?\*\//g, '').match(/\bonSchedule\(/g) || []).length
   for (const line of uncappedSchedules(src)) failures.push(`functions/${rel}:${line} — onSchedule without maxInstances`)
 }
-assert.ok(schedules >= 39, `expected at least 39 onSchedule calls, found ${schedules} — the scan has stopped seeing them`)
+assert.ok(schedules >= 35, `expected at least 35 onSchedule calls, found ${schedules} — the scan has stopped seeing them`)
 passed++
 
 for (const name of ADMIN_CAPPED) {

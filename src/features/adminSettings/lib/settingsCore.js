@@ -245,7 +245,7 @@ function typeError(field, v) {
  * dashboard already loaded; nothing is fabricated.
  *
  * stats: { aiTodayUsd, aiMonthUsd, aiAnomalous, pendingPayments,
- *          agentQueue, pendingContent, health: {healthy, summary} | null }
+ *          pendingContent, health: {healthy, summary} | null }
  */
 export function deriveInsights(settings = {}, stats = {}) {
   const out = []
@@ -279,9 +279,6 @@ export function deriveInsights(settings = {}, stats = {}) {
   }
   if (Number(stats.pendingPayments) > 0) {
     push('payments', 'info', `${stats.pendingPayments} payment${stats.pendingPayments === 1 ? '' : 's'} waiting to be confirmed.`, { label: 'Payments', to: '/admin/payments' })
-  }
-  if (Number(stats.agentQueue) > 0) {
-    push('agents', 'info', `${stats.agentQueue} AI draft${stats.agentQueue === 1 ? '' : 's'} waiting for you.`, { label: 'AI agents', to: '/admin/agents' })
   }
   if (Number(stats.pendingContent) > 0) {
     push('content', 'info', `${stats.pendingContent} ${stats.pendingContent === 1 ? 'note or quiz' : 'notes and quizzes'} waiting to be approved.`, { label: 'Approvals', to: '/admin/approvals' })

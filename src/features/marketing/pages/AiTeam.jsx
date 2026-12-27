@@ -34,47 +34,41 @@ function Section({ children, className = '' }) {
 // scripts/test-plan-claims.mjs: say only what the code does. AI explanations go
 // straight to a learner, so the page must never promise a person sees everything.
 const PIPELINE = [
-  { icon: PencilLine, name: 'Aria', step: 'Drafts it', body: 'Writes the lesson, notes or quiz from the Zambian CBC syllabus.' },
-  { icon: BookOpen, name: 'Cala', step: 'Aligns to CBC', body: 'Checks every draft against the official curriculum and flags anything off-syllabus.' },
-  { icon: ShieldCheck, name: 'Reva', step: 'Reviews it', body: 'Reads for teaching quality, tone and the right level for the grade.' },
+  { icon: PencilLine, name: 'AI', step: 'Helps draft it', body: 'Helps write the lesson, notes or quiz from the Zambian CBC syllabus.' },
+  { icon: Target, name: 'Vex', step: 'Checks the quizzes', body: 'On quizzes, helps find wrong answers, grammar mistakes and questions that do not fit the grade.' },
   { icon: CheckCircleIcon, name: 'A human', step: 'Approves it', body: 'A person approves our notes, lessons and quizzes before learners see them.' },
-  { icon: Target, name: 'Vex', step: 'Checks the quiz', body: 'Looks for wrong answers, grammar mistakes and questions that do not fit the grade.' },
 ]
 
 const TEAM = [
   {
-    label: 'The content studio',
+    label: 'Checking questions',
     icon: Sparkles,
     members: [
-      { name: 'Aria', role: 'Content author', body: 'Drafts lessons, notes, homework and quizzes from the CBC syllabus.' },
-      { name: 'Cala', role: 'Curriculum checker', body: 'Checks every draft against the official Zambian CBC curriculum.' },
-      { name: 'Reva', role: 'Reviewer', body: 'Reads for teaching quality, tone and the right level for each grade.' },
-      { name: 'Pubo', role: 'Publisher', body: 'Puts approved work on the site.' },
+      { name: 'Vex', role: 'Quiz checker', body: 'Helps the person making a quiz find wrong answers and grammar mistakes.' },
+      { name: 'Qix', role: 'Question checker', body: 'Checks each new question before it can reach our shared question bank.' },
     ],
   },
   {
-    label: 'Quality & safety',
+    label: 'Keeping the site working',
     icon: ShieldCheck,
     members: [
-      { name: 'Vex', role: 'Quiz checker', body: 'Helps the person making a quiz find wrong answers and grammar mistakes.' },
-      { name: 'Quill', role: 'Daily QA', body: 'Runs nightly health checks across the whole platform.' },
-      { name: 'Vigil', role: 'Site monitor', body: 'Watches the site around the clock and raises the alarm the moment anything breaks.' },
-      { name: 'Marshal', role: 'Supervisor', body: 'Makes sure every other agent is doing its job, every single hour.' },
+      { name: 'Vigil', role: 'Site monitor', body: 'Checks the site every hour and tells our team when something breaks.' },
+      { name: 'Marshal', role: 'Supervisor', body: 'Checks every hour that the other scheduled helpers did their job.' },
     ],
   },
   {
     label: 'Looking after you',
     icon: Users,
     members: [
-      { name: 'Echo', role: 'Support', body: 'Reads every message you send us and drafts a careful reply for our team.' },
-      { name: 'Anchor', role: 'Encourager', body: 'Notices when a learner goes quiet and helps us cheer them back.' },
+      { name: 'Echo', role: 'Support', body: 'Sorts the messages you send us and drafts a reply for our team.' },
+      { name: 'Posta', role: 'Emails', body: 'Drafts our welcome emails and the ones to people we have not seen for a while.' },
       { name: 'Till', role: 'Payments', body: 'Makes sure every payment is captured and your access is switched on.' },
     ],
   },
 ]
 
 const TRUST = [
-  { icon: BookOpen, title: 'Aligned to the Zambian CBC', body: 'Every draft is checked against the official curriculum — not made up.' },
+  { icon: BookOpen, title: 'Built on the Zambian CBC', body: 'Our notes, lessons and quizzes follow the official Zambian curriculum.' },
   { icon: CheckCircleIcon, title: 'A person approves', body: 'A person approves our notes, lessons and quizzes before learners see them.' },
   { icon: Sparkles, title: 'When AI answers at once', body: 'When a learner taps Explain this answer, AI writes the answer at once.' },
   { icon: Clock, title: 'Watched 24/7', body: 'Automatic monitors keep the platform healthy day and night.' },
@@ -122,13 +116,13 @@ export default function AiTeam() {
       {/* ── The pipeline (trust centrepiece) ───────────────── */}
       <Section className="py-12 sm:py-16">
         <div className="mb-10 text-center">
-          <p className="theme-accent-text mb-2 text-sm font-black uppercase tracking-wider">How a lesson is made</p>
-          <h2 className="font-display mb-3 text-3xl font-black sm:text-4xl">Five steps.</h2>
+          <p className="theme-accent-text mb-2 text-sm font-black uppercase tracking-wider">How our content is made</p>
+          <h2 className="font-display mb-3 text-3xl font-black sm:text-4xl">Three steps.</h2>
           <p className="theme-text-muted mx-auto max-w-2xl text-lg">
             This is how our notes, lessons and quizzes are made.
           </p>
         </div>
-        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <ol className="grid gap-4 sm:grid-cols-3">
           {PIPELINE.map((s, i) => (
             <li key={s.name}>
               <Card variant="elevated" size="lg" className="flex h-full flex-col">
@@ -156,7 +150,7 @@ export default function AiTeam() {
           <p className="theme-accent-text mb-2 text-sm font-black uppercase tracking-wider">The roster</p>
           <h2 className="font-display mb-3 text-3xl font-black sm:text-4xl">A specialist for every job.</h2>
           <p className="theme-text-muted mx-auto max-w-2xl text-lg">
-            Each helper does one thing and hands its work to the next.
+            Each helper does one thing, and a person makes the decisions.
           </p>
         </div>
         <div className="space-y-10">
@@ -171,7 +165,7 @@ export default function AiTeam() {
                 </span>
                 <h3 className="font-display text-xl font-black">{group.label}</h3>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {group.members.map((m) => (
                   <Card key={m.name} variant="flat" size="lg" className="h-full">
                     <div className="flex items-baseline justify-between gap-2">
@@ -185,10 +179,6 @@ export default function AiTeam() {
             </div>
           ))}
         </div>
-        <p className="theme-text-muted mt-8 text-center text-sm">
-          …plus a few more working behind the scenes on code quality, security and deciding
-          what to build next.
-        </p>
       </Section>
 
       {/* ── Why it matters ─────────────────────────────────── */}

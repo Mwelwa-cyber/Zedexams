@@ -1,21 +1,16 @@
 /**
- * Platform Health — admin diagnostics for the AI agent pipeline.
+ * Platform Health — admin diagnostics for the AI agents (admin-only).
  *
- * Three callables, all admin-only:
- *   1. getPlatformHealth     — read-only snapshot. Pings Anthropic, reads
- *                              agentControl docs, counts the CBC KB seed +
- *                              Firestore overlay, summarises recent jobs.
- *   2. initializeAgentPipeline — creates missing agentControl docs (paused=false).
- *                              Idempotent.
- *   3. runSampleAgentJob     — fires a real agent brief through Aria → Cala →
- *                              Reva so the admin can watch the pipeline end-to-end.
+ * getPlatformHealth is a read-only snapshot: tests the main and backup AI
+ * accounts, reads the agentControl docs, counts the syllabus topics and
+ * summarises the recent jobs.
  */
 
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {assertVerifiedAuth} = require("../authGuard");
 const {assertCallableRateLimit} = require("../rateLimit");
 const {defineSecret} = require("firebase-functions/params");
-const {FieldValue, getFirestore} = require("firebase-admin/firestore");
+const {getFirestore} = require("firebase-admin/firestore");
 
 const {getUserRole, isAdminRole} = require("../aiService");
 const {anthropicFetch} = require("../anthropicFetch");
@@ -37,21 +32,8 @@ function shouldEnforceAppCheck(label) {
   return APPCHECK_ENFORCEMENT.enforces(label);
 }
 
-const AGENT_IDS = ["aria", "cala", "reva", "pubo", "quill", "vex"];
-
-// Sample brief that fires through the pipeline. Picked from a Grade 6
-// English topic that exists in the in-code seed so Cala never returns
-// "topic not found" on a clean install.
-const SAMPLE_BRIEF = {
-  tool: "lesson_plan",
-  grade: "G6",
-  subject: "english",
-  topic: "Reading Comprehension",
-  subtopic: "Identifying main ideas",
-  term: 1,
-  duration: 40,
-  brief: "Single-period lesson on identifying main ideas in short passages.",
-};
+// The agents that obey agentControl/{id}.paused and are switched on by default.
+const AGENT_IDS = ["qix", "vigil", "marshal", "till", "echo"];
 
 async function requireAdmin(request) {
   await assertVerifiedAuth(request);
@@ -234,85 +216,17 @@ function createGetPlatformHealth(anthropicApiKeySecret) {
       summariseKb(),
       summariseRecentJobs(),
     ]);
-    const missingAgentControlDocs = AGENT_IDS.filter(
-      (id) => agentControl[id]?.exists === false,
-    );
     return {
       checkedAt: Date.now(),
       anthropic,
       backup,
       agentControl,
-      missingAgentControlDocs,
       kb,
       recentJobs,
     };
   });
 }
 
-function createInitializeAgentPipeline() {
-  return onCall({
-    region: "us-central1",
-    // Admin-only: one instance serves 80 concurrent requests, and an uncapped
-    // callable reserves up to 100 vCPUs of the us-central1 CPU quota.
-    maxInstances: 2,
-    timeoutSeconds: 30,
-    memory: "256MiB",
-    enforceAppCheck: shouldEnforceAppCheck("initializeAgentPipeline"),
-  }, async (request) => {
-    const uid = await requireAdmin(request);
-    const db = getFirestore();
-    const created = [];
-    const skipped = [];
-    await Promise.all(AGENT_IDS.map(async (id) => {
-      const ref = db.doc(`agentControl/${id}`);
-      const snap = await ref.get();
-      if (snap.exists) {
-        skipped.push(id);
-        return;
-      }
-      await ref.set({
-        paused: false,
-        createdBy: uid,
-        createdAt: FieldValue.serverTimestamp(),
-        updatedBy: uid,
-        updatedAt: FieldValue.serverTimestamp(),
-        initializedByHealthPanel: true,
-      });
-      created.push(id);
-    }));
-    return {ok: true, created, skipped};
-  });
-}
-
-function createRunSampleAgentJob() {
-  return onCall({
-    region: "us-central1",
-    // Admin-only: one instance serves 80 concurrent requests, and an uncapped
-    // callable reserves up to 100 vCPUs of the us-central1 CPU quota.
-    maxInstances: 2,
-    timeoutSeconds: 30,
-    memory: "256MiB",
-    enforceAppCheck: shouldEnforceAppCheck("runSampleAgentJob"),
-  }, async (request) => {
-    const uid = await requireAdmin(request);
-    const db = getFirestore();
-    const ref = db.collection("agentJobs").doc();
-    await ref.set({
-      agentId: "aria",
-      department: "content",
-      status: "queued",
-      input: SAMPLE_BRIEF,
-      createdBy: uid,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-      origin: "platformHealthPanel",
-    });
-    return {ok: true, jobId: ref.id};
-  });
-}
-
 module.exports = {
   createGetPlatformHealth,
-  createInitializeAgentPipeline,
-  createRunSampleAgentJob,
 };

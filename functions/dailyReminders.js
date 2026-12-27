@@ -15,7 +15,7 @@
  * a separate sweep.
  *
  * Observability: writes a summary to agentJobs (department: "growth")
- * matching the existing Quill / Cala pattern, so the /admin/agents
+ * matching the other scheduled jobs, so the /admin/agents
  * dashboard surfaces this cron's stats alongside the others.
  */
 

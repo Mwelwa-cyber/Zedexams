@@ -22,6 +22,7 @@ const SETTING = {
   androidApkUrl: 'the Google Play link',
   androidUpdateMessage: 'the Android update message',
   'featureFlags.universalDrafts': 'studio drafts',
+  'featureFlags.booksForTeachers': 'books open to teachers',
 }
 const shown = (v) => {
   if (v === true) return 'on'
@@ -81,8 +82,9 @@ const ACTIONS = {
   },
   learner_trial_activated: { label: 'Learner started a free trial', about: 'self', say: () => 'started a free trial' },
   existing_teacher_trial_activated: { label: 'Teacher started their free papers', about: 'self', say: () => 'started their free papers (or, before 27 December 2026, the 3-day trial)' },
-  'agent.approve': { label: 'AI work approved', say: () => 'approved a piece of AI work' },
-  'agent.reject': { label: 'AI work rejected', say: () => 'rejected a piece of AI work' },
+  // Written by the draft agents until they were removed in 2026-12: old rows still read well.
+  'agent.approve': { label: 'AI work approved', retired: true, say: () => 'approved a piece of AI work' },
+  'agent.reject': { label: 'AI work rejected', retired: true, say: () => 'rejected a piece of AI work' },
   'settings.update': {
     label: 'Settings changed',
     say: (r) => {
@@ -93,7 +95,7 @@ const ACTIONS = {
 }
 
 /** [value, words] for the filter: only actions something really writes. */
-export const AUDIT_FILTERS = Object.entries(ACTIONS).map(([value, a]) => [value, a.label])
+export const AUDIT_FILTERS = Object.entries(ACTIONS).filter(([, a]) => !a.retired).map(([value, a]) => [value, a.label])
 
 /** The account an entry is about, or null. */
 export function auditPerson(row) {

@@ -1792,51 +1792,18 @@ service cloud.firestore {
     // covered by the existing agentControl rule below.
 
     // ── agentJobs (AI agent operating model) ──────────────────
-    // Single bus for all agent work. Clients can create jobs (teacher
-    // briefs) and read their own; admins can read all and approve/reject.
-    // Output and status transitions are written by Cloud Functions only.
+    // Reports the scheduled agents file about their own runs, written by Cloud
+    // Functions only. (Until 2026-12 it was also a queue of drafts to make and
+    // publish; those agents are gone, so no client creates a job any more.)
     match /agentJobs/{jobId} {
       allow read: if isVerified() && (resource.data.createdBy == request.auth.uid || isAdmin());
 
-      // Clients create a job by setting agentId, department, input only.
-      // Status is forced to 'queued'; output, error, reviewedBy stay
-      // empty until the dispatcher / admin acts.
-      //
-      // ADMIN ONLY (narrowed 2026-08-05, was isTeacherOrAbove()). The
-      // teacher half of that grant was written for the teacher-facing
-      // agent-submission surface (AgentBriefForm + AgentJobsList at
-      // /teacher/agents), which was REMOVED in 2026-06 because it
-      // duplicated the direct studios behind an approval gate nobody
-      // staffed. The grant outlived it, leaving every teacher able to
-      // queue work onto the dispatcher — which invokes paid server-side
-      // runners — from a surface that no longer exists.
-      //
-      // Client creates are still real and must keep working: admin
-      // BulkGenerateButton and GenerateFromTopicMenu both addDoc here.
-      // The emulator suite asserts BOTH directions, so this stays
-      // protected by a test rather than by nobody touching it.
-      allow create: if isAdmin()
-                       && incoming().agentId is string
-                       && incoming().agentId.size() <= 64
-                       && incoming().department is string
-                       && incoming().department.size() <= 32
-                       && incoming().status == 'queued'
-                       && incoming().createdBy == request.auth.uid
-                       && (!('output' in incoming()))
-                       && (!('error' in incoming()))
-                       && (!('reviewedBy' in incoming()))
-                       && (!('publishedRefs' in incoming()));
+      allow create: if false;
 
-      // Admin updates: review + override fields only. Output / status
-      // transitions beyond approve/reject come from the Cloud Function
-      // (admin SDK). `overrideReason` is the audit-trail reason an admin
-      // supplies when approving despite Cala flagging alignment issues;
-      // it's a free-text string the UI requires when the alignment is
-      // not clean. The retry markers (`status: 'failed'` → no client
-      // write; only the retryAgentJob callable resets state) stay
-      // server-owned.
+      // An admin marks a report read, or closes a job. Everything else on the
+      // document is server-owned.
       allow update: if isAdmin()
-                       && changedKeys().hasOnly(['status', 'reviewedBy', 'reviewedAt', 'reviewNotes', 'overrideReason'])
+                       && changedKeys().hasOnly(['status', 'reviewedBy', 'reviewedAt', 'reviewNotes'])
                        && (incoming().status == 'approved'
                            || incoming().status == 'rejected'
                            || incoming().status == resource.data.status);
@@ -1844,9 +1811,9 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // ── agentControl (per-agent circuit breaker) ──────────────
-    // Admins toggle paused:true to halt an agent; the dispatcher checks
-    // this before enqueueing or running.
+    // ── agentControl (per-agent Pause switch) ─────────────────
+    // Admins toggle paused:true to halt an agent; every scheduled agent
+    // checks it before it works.
     match /agentControl/{agentId} {
       allow read:   if isVerified();
       allow write:  if isAdmin();
@@ -1911,25 +1878,6 @@ service cloud.firestore {
     // generator is drawing distractors from.
     match /topicMisconceptions/{docId} {
       allow read, write: if false;
-    }
-
-    // ── Dawn (on-demand morning briefing) ─────────────────────
-    // dawnConfig/default holds the non-secret launch ids (agent /
-    // environment / vault) + recipient email an admin sets from the
-    // Dawn panel. The Anthropic key is NOT here — it stays a Cloud
-    // Functions secret. Admin-only read + write.
-    match /dawnConfig/{docId} {
-      allow read, write: if isAdmin();
-    }
-
-    // dawnRuns/{sessionId} tracks each launched briefing (running →
-    // done / timeout / error) and stores the finished briefing text for
-    // the panel. The runDawnBriefing callable + the delivery poller own
-    // every write via the Admin SDK (which bypasses these rules), so
-    // clients only read.
-    match /dawnRuns/{runId} {
-      allow read:   if isAdmin();
-      allow write:  if false;
     }
 
     // ── teacherLibraries ──────────────────────────────────────

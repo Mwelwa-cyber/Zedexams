@@ -16,20 +16,14 @@ vi.mock('firebase/functions', () => ({
   },
 }))
 vi.mock('../../../firebase/config', () => ({ default: {} }))
-vi.mock('react-router-dom', () => ({ Link: ({ children }) => children }))
 
 const HEALTHY_SNAPSHOT = {
   checkedAt: 1,
   anthropic: { ok: true, keyMissing: false, model: 'test-model' },
   agentControl: {
-    aria: { exists: true, paused: false },
-    cala: { exists: true, paused: false },
-    reva: { exists: true, paused: false },
-    pubo: { exists: true, paused: false },
-    quill: { exists: true, paused: false },
-    vex: { exists: true, paused: false },
+    qix: { exists: true, paused: false },
+    till: { exists: true, paused: true },
   },
-  missingAgentControlDocs: [],
   kb: { activeVersion: 'v1', totalTopics: 90, byGrade: { G6: 90 }, bySubject: {} },
   recentJobs: { total: 50, byStatus: { done: 50 }, last: null },
 }
@@ -94,11 +88,11 @@ describe('PlatformHealthPanel', () => {
 
   it('treats an agent that is not set up as on, and Refresh pays for a new test', async () => {
     healthImpl = () => Promise.resolve({
-      data: { ...HEALTHY_SNAPSHOT, agentControl: { cala: { exists: false, paused: false } }, missingAgentControlDocs: ['cala'] },
+      data: { ...HEALTHY_SNAPSHOT, agentControl: { vigil: { exists: false, paused: false } } },
     })
     render(<PlatformHealthPanel />)
     expect(await screen.findByText('Ready')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Set up 1 agent' })).toBeInTheDocument()
+    expect(screen.getByText('Vigil')).toHaveTextContent('on')
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     await waitFor(() => expect(asked).toEqual([{}, { fresh: true }]))
   })

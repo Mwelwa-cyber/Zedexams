@@ -75,7 +75,7 @@ require('./functions/index.js'); console.log(mb(),'MiB');
 
 ## `/api/*` rewrites (all → us-central1)
 
-`/api/ai/chat`→`apiAiChat` · `/api/teacher/lesson-plan/stream`→`apiGenerateLessonPlan` · `/api/teacher/worksheet/stream`→`apiGenerateWorksheet` · `/api/tts`→`apiTextToSpeech` · `/api/payments/lenco/webhook`→`lencoWebhook` · `/api/whatsapp/webhook`→`apiWhatsAppWebhook` · `/api/teacher/download`→`apiLibraryDownload` · `/api/track/visit`→`apiTrackVisit` · `/api/image-proxy`→`apiImageProxy`
+`/api/ai/chat`→`apiAiChat` · `/api/teacher/lesson-plan/stream`→`apiGenerateLessonPlan` · `/api/teacher/worksheet/stream`→`apiGenerateWorksheet` · `/api/tts`→`apiTextToSpeech` · `/api/payments/lenco/webhook`→`lencoWebhook` · `/api/whatsapp/webhook`→`apiWhatsAppWebhook` · `/api/teacher/download`→`apiLibraryDownload` · `/api/teacher/books`→`apiTeacherBooks` · `/api/track/visit`→`apiTrackVisit` · `/api/image-proxy`→`apiImageProxy`
 
 ## AI generation (learner / marking / micro-tools)
 
@@ -144,13 +144,11 @@ require('./functions/index.js'); console.log(mb(),'MiB');
 
 | Function | Trigger | Region | Agent | File |
 |---|---|---|---|---|
-| `agentJobsOnCreate` | onDocumentCreated (agentJobs) | africa-south1 | Aria→Cala→Reva | dispatcher.js:335 |
-| `agentJobsOnApproved` | onDocumentUpdated (agentJobs) | africa-south1 | Pubo | dispatcher.js:361 |
 | `questionReviewOnWrite` | onDocumentWritten (questionBank) | africa-south1 | **Qix** | questionReview.js:463 |
-| `retryAgentJob`, `classifyQuestionGrades`, `getPlatformHealth`, `initializeAgentPipeline`, `runSampleAgentJob`, `runDawnBriefing` | onCall | us-central1 | — / Dawn | index.js / platformHealth.js |
+| `classifyQuestionGrades`, `getPlatformHealth` | onCall | us-central1 | — | index.js / platformHealth.js |
 | `functionErrorWatch` (Cloud Functions error watch, every 5 min; also sends the "using the backup Claude account" alert, monitoring/backupKeyAlert.js) + `sendTestFunctionErrorAlert` (admin drill) | onSchedule / onCall | us-central1 | monitoring | monitoring/functionErrorWatch.js |
 | `modelExistenceCheck` (daily 05:11 Lusaka — asks Anthropic / OpenAI / Gemini whether every configured model still exists; heartbeat watched by `opsHeartbeatCheck`) | onSchedule | us-central1 | monitoring | monitoring/modelExistenceWatch.js |
-| `nightlyQaSmoke` (Quill), `weeklyCbcAlignmentAudit` (Cala), `hourlyMonitor` (Vigil), `hourlyRevenueReconcile` (Till), `supportTriage` (Echo), `contentAutoPublish` (Gate), `weeklyProductSignal` (Compass), `weeklyRetentionScan` (Anchor), `deliverDawnBriefings` (Dawn), `hourlyAgentSupervisor` (Marshal) | onSchedule | us-central1 | ops/growth | agents/cron.js |
+| `hourlyMonitor` (Vigil), `hourlyRevenueReconcile` (Till), `supportTriage` (Echo), `hourlyAgentSupervisor` (Marshal) | onSchedule | us-central1 | ops/growth | agents/cron.js |
 
 ## Account / auth / security
 
@@ -176,5 +174,5 @@ require('./functions/index.js'); console.log(mb(),'MiB');
 
 1. Region convention holds cleanly (all Firestore/Storage triggers africa-south1; everything else us-central1).
 2. No true duplicate exports. `autoPickDailyExams` is re-exported and also invoked by Vigil's self-heal — single export.
-3. **One-shot/backfill admin tools** (`initializeAgentPipeline`, `runSampleAgentJob`, `backfillReferralCodes`, `backfillKbSourceRefs`, `bulkGrantDemoTrials`, `importBuiltIn*`, `cleanupArchivedSyllabusData`) are rarely hit in routine flows — kept intentionally, not provably dead.
+3. **One-shot/backfill admin tools** (`backfillReferralCodes`, `backfillKbSourceRefs`, `bulkGrantDemoTrials`, `importBuiltIn*`, `cleanupArchivedSyllabusData`) are rarely hit in routine flows — kept intentionally, not provably dead.
 4. Webhooks are HMAC-authed; App Check is observe-only pending staged enforcement (see [`18-security-review.md`](./18-security-review.md)).

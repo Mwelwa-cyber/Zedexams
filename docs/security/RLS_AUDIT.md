@@ -150,7 +150,7 @@ current protection. W: weakness (● = none found this pass).
 | `progressShares`, `shares`, `familyInviteCodes`, `parentLinks` | learner/owner | token `get`; owner list | owner create (shares/progressShares); CF-only (family) | enumeration of PII blocked (get/list split) | ● |
 | `pastPapers`, `pastPapersIndex`, `publicStats`, `examTimetables`, `settings`, `games`, `leaderboards`, `announcements` | admin/server | public (published only) | admin/server writes | public reads gated to published/non-sensitive | ● |
 | `curriculum`, `rag_chunks` | server | none | none | grounding corpus fully closed | ● |
-| `adminAuditLogs`, `visits`, `aiAgentLogs`, `appCheckHealth`, `dawnRuns` | server | admin | none | audit/telemetry server-only | ● |
+| `adminAuditLogs`, `visits`, `aiAgentLogs`, `appCheckHealth` | server | admin | none | audit/telemetry server-only | ● |
 | everything else | — | — | — | recursive default-deny `if false` | ● |
 
 Full per-collection reasoning lives inline in `firestore.rules` (each block is

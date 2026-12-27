@@ -1,7 +1,7 @@
 /**
  * Live learner-vs-learner challenge (PROMPT 9) — server side.
  *
- * Two functions, exported through factories the way dispatcher.js does:
+ * Two functions, exported through factories the way questionReview.js does:
  *
  *   duelQueueOnCreate (Firestore trigger, africa-south1 — colocated with
  *     the (default) database like every Firestore trigger here):

@@ -238,7 +238,7 @@ const weeklyRevisionReminder = onSchedule(
       const weekKey = dateKey(0);
       // Only learners active in the last 6 days. The cohorts are disjoint by
       // design: 0–6 days quiet → this weekly revision nudge, 7–13 days →
-      // inactiveLearnerReminder, 14–45 days → Anchor's win-back drafts. Without
+      // inactiveLearnerReminder, 14–45 days → Posta's come-back drafts. Without
       // this bound a learner 8 days quiet would get BOTH the Sunday revision
       // nudge and the win-back on the same day (different dedupeKeys, so the
       // 24h dedupe can't save them). lastAttemptDate is a YYYY-MM-DD string,
@@ -292,7 +292,7 @@ const weeklyRevisionReminder = onSchedule(
 
 // ── Inactive-learner win-back (in-app) ─────────────────────────────────────
 // Learners who last practised 7–13 days ago. dailyStreakReminders owns
-// "missed today"; Anchor drafts win-backs for the 14–45 day cohort. A per-user
+// "missed today"; Posta drafts come-back emails for the 14–45 day cohort. A per-user
 // cooldown stamp keeps us from nagging every day inside the window.
 const WINBACK_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
 

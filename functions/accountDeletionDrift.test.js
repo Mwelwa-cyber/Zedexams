@@ -145,8 +145,6 @@ const RETAINED = new Map([
   ["aiUsage", "per-day AI spend rollups; financial/operational"],
   ["aiUsageDaily", "per-day generation counter"],
   ["appCheckHealth", "App Check attestation telemetry"],
-  ["dawnConfig", "Dawn briefing config; admin-only"],
-  ["dawnRuns", "Dawn briefing run records; ops"],
   ["downloadTickets", "short-lived bearer download tickets; TTL-reaped"],
   ["curriculumUpdateReports", "Curriculum Watcher agent output"],
   ["curriculumUploads", "admin curriculum-upload summaries"],

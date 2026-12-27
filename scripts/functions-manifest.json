@@ -358,42 +358,6 @@
       "classification": "mechanical",
       "batch": null
     },
-    "agentJobsOnApproved": {
-      "kind": "factory",
-      "inline": false,
-      "options": {
-        "document": "\"agentJobs/{jobId}\"",
-        "region": "\"africa-south1\"",
-        "timeoutSeconds": "300",
-        "memory": "\"512MiB\"",
-        "secrets": "opsAlertSecrets"
-      },
-      "optionsFrom": "./agents/dispatcher (factory createAgentJobsOnApproved)",
-      "optionsUnresolved": null,
-      "target": "createAgentJobsOnApproved( opsAlertSecrets([emailSmtpUser, emailSmtpPassword]))",
-      "rewritePath": null,
-      "rewriteRegion": null,
-      "classification": "secrets-bound",
-      "batch": null
-    },
-    "agentJobsOnCreate": {
-      "kind": "factory",
-      "inline": false,
-      "options": {
-        "document": "\"agentJobs/{jobId}\"",
-        "region": "\"africa-south1\"",
-        "timeoutSeconds": "300",
-        "memory": "\"512MiB\"",
-        "secrets": "[anthropicApiKeySecret, ...opsAlertSecrets]"
-      },
-      "optionsFrom": "./agents/dispatcher (factory createAgentJobsOnCreate)",
-      "optionsUnresolved": null,
-      "target": "createAgentJobsOnCreate( anthropicApiKey, opsAlertSecrets([emailSmtpUser, emailSmtpPassword]))",
-      "rewritePath": null,
-      "rewriteRegion": null,
-      "classification": "secrets-bound",
-      "batch": null
-    },
     "aggregateVisitorStats": {
       "kind": "delegated",
       "inline": false,
@@ -622,6 +586,22 @@
       "optionsUnresolved": null,
       "target": "require('./accountDeletionRequests').apiRequestAccountDeletion",
       "rewritePath": "/api/account/delete-request",
+      "rewriteRegion": "us-central1",
+      "classification": "audit-surface",
+      "batch": null
+    },
+    "apiTeacherBooks": {
+      "kind": "onRequest",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": "/api/teacher/books",
       "rewriteRegion": "us-central1",
       "classification": "audit-surface",
       "batch": null
@@ -956,25 +936,6 @@
       "classification": "mechanical",
       "batch": null
     },
-    "contentAutoPublish": {
-      "kind": "delegated",
-      "inline": false,
-      "options": {
-        "maxInstances": "1",
-        "schedule": "\"every 30 minutes\"",
-        "timeZone": "\"Africa/Lusaka\"",
-        "region": "\"us-central1\"",
-        "timeoutSeconds": "120",
-        "memory": "\"256MiB\""
-      },
-      "optionsFrom": "./agents/cron",
-      "optionsUnresolved": null,
-      "target": "contentAutoPublishCron",
-      "rewritePath": null,
-      "rewriteRegion": null,
-      "classification": "mechanical",
-      "batch": null
-    },
     "createFamilyInviteCode": {
       "kind": "delegated",
       "inline": false,
@@ -1197,26 +1158,6 @@
       "rewriteRegion": null,
       "classification": "secrets-bound",
       "batch": 2
-    },
-    "deliverDawnBriefings": {
-      "kind": "delegated",
-      "inline": false,
-      "options": {
-        "maxInstances": "1",
-        "schedule": "\"every 5 minutes\"",
-        "timeZone": "\"Africa/Lusaka\"",
-        "region": "\"us-central1\"",
-        "timeoutSeconds": "120",
-        "memory": "\"256MiB\"",
-        "secrets": "[anthropicApiKey, emailSmtpUser, emailSmtpPassword]"
-      },
-      "optionsFrom": "./agents/cron",
-      "optionsUnresolved": null,
-      "target": "deliverDawnBriefingsCron",
-      "rewritePath": null,
-      "rewriteRegion": null,
-      "classification": "secrets-bound",
-      "batch": null
     },
     "draftPaperExplanations": {
       "kind": "onCall",
@@ -2150,24 +2091,6 @@
       "classification": "mechanical",
       "batch": null
     },
-    "initializeAgentPipeline": {
-      "kind": "factory",
-      "inline": false,
-      "options": {
-        "region": "\"us-central1\"",
-        "maxInstances": "2",
-        "timeoutSeconds": "30",
-        "memory": "\"256MiB\"",
-        "enforceAppCheck": "shouldEnforceAppCheck(\"initializeAgentPipeline\")"
-      },
-      "optionsFrom": "./agents/platformHealth (factory createInitializeAgentPipeline)",
-      "optionsUnresolved": null,
-      "target": "createInitializeAgentPipeline()",
-      "rewritePath": null,
-      "rewriteRegion": null,
-      "classification": "mechanical",
-      "batch": null
-    },
     "initiateLencoPayment": {
       "kind": "onCall",
       "inline": false,
@@ -2350,25 +2273,6 @@
       "rewritePath": null,
       "rewriteRegion": null,
       "classification": "secrets-bound",
-      "batch": null
-    },
-    "nightlyQaSmoke": {
-      "kind": "delegated",
-      "inline": false,
-      "options": {
-        "maxInstances": "1",
-        "schedule": "\"every day 02:00\"",
-        "timeZone": "\"Africa/Lusaka\"",
-        "region": "\"us-central1\"",
-        "timeoutSeconds": "300",
-        "memory": "\"256MiB\""
-      },
-      "optionsFrom": "./agents/cron",
-      "optionsUnresolved": null,
-      "target": "nightlyQaSmokeCron",
-      "rewritePath": null,
-      "rewriteRegion": null,
-      "classification": "mechanical",
       "batch": null
     },
     "notesIndexOnWrite": {
@@ -3299,24 +3203,6 @@
       "classification": "mechanical",
       "batch": null
     },
-    "retryAgentJob": {
-      "kind": "onCall",
-      "inline": false,
-      "options": {
-        "secrets": "[anthropicApiKey]",
-        "region": "\"us-central1\"",
-        "timeoutSeconds": "300",
-        "memory": "\"512MiB\"",
-        "enforceAppCheck": "shouldEnforceAppCheck(\"retryAgentJob\")"
-      },
-      "optionsFrom": "index.js",
-      "optionsUnresolved": null,
-      "target": null,
-      "rewritePath": null,
-      "rewriteRegion": null,
-      "classification": "secrets-bound",
-      "batch": null
-    },
     "reviewPaperExplanation": {
       "kind": "onCall",
       "inline": true,
@@ -3427,41 +3313,6 @@
       "optionsFrom": "./platformMetrics",
       "optionsUnresolved": null,
       "target": "rollUpPlatformMetricsCron",
-      "rewritePath": null,
-      "rewriteRegion": null,
-      "classification": "mechanical",
-      "batch": null
-    },
-    "runDawnBriefing": {
-      "kind": "onCall",
-      "inline": false,
-      "options": {
-        "region": "\"us-central1\"",
-        "timeoutSeconds": "60",
-        "memory": "\"256MiB\"",
-        "secrets": "[anthropicApiKey]"
-      },
-      "optionsFrom": "index.js",
-      "optionsUnresolved": null,
-      "target": null,
-      "rewritePath": null,
-      "rewriteRegion": null,
-      "classification": "secrets-bound",
-      "batch": null
-    },
-    "runSampleAgentJob": {
-      "kind": "factory",
-      "inline": false,
-      "options": {
-        "region": "\"us-central1\"",
-        "maxInstances": "2",
-        "timeoutSeconds": "30",
-        "memory": "\"256MiB\"",
-        "enforceAppCheck": "shouldEnforceAppCheck(\"runSampleAgentJob\")"
-      },
-      "optionsFrom": "./agents/platformHealth (factory createRunSampleAgentJob)",
-      "optionsUnresolved": null,
-      "target": "createRunSampleAgentJob()",
       "rewritePath": null,
       "rewriteRegion": null,
       "classification": "mechanical",
@@ -4153,63 +4004,6 @@
       "rewritePath": null,
       "rewriteRegion": null,
       "classification": "secrets-bound",
-      "batch": null
-    },
-    "weeklyCbcAlignmentAudit": {
-      "kind": "delegated",
-      "inline": false,
-      "options": {
-        "maxInstances": "1",
-        "schedule": "\"every sunday 03:00\"",
-        "timeZone": "\"Africa/Lusaka\"",
-        "region": "\"us-central1\"",
-        "timeoutSeconds": "300",
-        "memory": "\"256MiB\""
-      },
-      "optionsFrom": "./agents/cron",
-      "optionsUnresolved": null,
-      "target": "weeklyCbcAlignmentAuditCron",
-      "rewritePath": null,
-      "rewriteRegion": null,
-      "classification": "mechanical",
-      "batch": null
-    },
-    "weeklyProductSignal": {
-      "kind": "delegated",
-      "inline": false,
-      "options": {
-        "maxInstances": "1",
-        "schedule": "\"every monday 06:00\"",
-        "timeZone": "\"Africa/Lusaka\"",
-        "region": "\"us-central1\"",
-        "timeoutSeconds": "300",
-        "memory": "\"256MiB\""
-      },
-      "optionsFrom": "./agents/cron",
-      "optionsUnresolved": null,
-      "target": "weeklyProductSignalCron",
-      "rewritePath": null,
-      "rewriteRegion": null,
-      "classification": "mechanical",
-      "batch": null
-    },
-    "weeklyRetentionScan": {
-      "kind": "delegated",
-      "inline": false,
-      "options": {
-        "maxInstances": "1",
-        "schedule": "\"every monday 07:00\"",
-        "timeZone": "\"Africa/Lusaka\"",
-        "region": "\"us-central1\"",
-        "timeoutSeconds": "300",
-        "memory": "\"256MiB\""
-      },
-      "optionsFrom": "./agents/cron",
-      "optionsUnresolved": null,
-      "target": "weeklyRetentionScanCron",
-      "rewritePath": null,
-      "rewriteRegion": null,
-      "classification": "mechanical",
       "batch": null
     },
     "weeklyRevisionReminder": {

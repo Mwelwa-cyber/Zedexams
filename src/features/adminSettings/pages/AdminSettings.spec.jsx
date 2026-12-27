@@ -32,7 +32,7 @@ vi.mock('../lib/useControlCenterData', () => ({
   default: () => ({
     data: {
       users: 120, learners: 100, teachers: 18, admins: 2,
-      pendingPayments: 2, agentQueue: 1, pendingContent: 0,
+      pendingPayments: 2, pendingContent: 0,
       aiTodayUsd: 1.25, aiMonthUsd: 20.5, aiAnomalous: false,
       health: { healthy: true, summary: 'All agents ran on time.' },
       audit: [{ id: 'a1', actorEmail: 'admin@zedexams.com', action: 'settings.update', createdAt: { toDate: () => new Date('2026-07-08T08:00:00Z') } }],
