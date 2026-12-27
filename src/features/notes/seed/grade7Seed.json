@@ -72814,7 +72814,7 @@
         {
           "id": "img5",
           "type": "image",
-          "url": "/notes/g7-ea-1-2-design.png",
+          "url": "/notes/g7-ea-1-2-design.jpg",
           "caption": "A cloth design in one colour. Can you find the original red, two tints and two shades?",
           "size": "small"
         },
@@ -73261,7 +73261,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-ea-1-3-still.png",
+          "url": "/notes/g7-ea-1-3-still.jpg",
           "caption": "Left: the artist looks at real things and draws them. Right: the artist draws a scene from the mind.",
           "size": "small"
         },
@@ -73358,7 +73358,7 @@
             {
               "key": "landscape",
               "name": "Landscape",
-              "url": "/notes/g7-ea-1-3-landscape.png",
+              "url": "/notes/g7-ea-1-3-landscape.jpg",
               "role": "A wide view of the land: hills, rivers, trees and sky.",
               "parts": "Ideas: Mosi-oa-Tunya (the Victoria Falls), the Kafue Flats, a river in the rainy season."
             },
@@ -73372,7 +73372,7 @@
             {
               "key": "town",
               "name": "Townscape",
-              "url": "/notes/g7-ea-1-3-town.png",
+              "url": "/notes/g7-ea-1-3-town.jpg",
               "role": "Life in a town: streets, tall buildings, shops, cars and people.",
               "parts": "Ideas: Cairo Road in Lusaka, a bus station in Kitwe, a market in Chipata."
             }
@@ -73660,7 +73660,7 @@
         {
           "id": "img5",
           "type": "image",
-          "url": "/notes/g7-ea-1-3-grounds.png",
+          "url": "/notes/g7-ea-1-3-grounds.jpg",
           "caption": "The children pounding maize and the hens are in front. The huts are behind them. The hills and the sky are far away.",
           "size": "small"
         },
@@ -73742,27 +73742,27 @@
         {
           "id": "ld1",
           "type": "labeldiagram",
-          "url": "/notes/g7-ea-1-3-label.png",
+          "url": "/notes/g7-ea-1-3-label.jpg",
           "alt": "A townscape with three empty boxes beside it, one for each part of the picture",
           "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check.",
           "items": [
             {
               "key": "bg",
               "label": "background",
-              "x": 0.859,
-              "y": 0.303
+              "x": 0.857,
+              "y": 0.292
             },
             {
               "key": "mg",
               "label": "middle ground",
-              "x": 0.859,
-              "y": 0.688
+              "x": 0.857,
+              "y": 0.659
             },
             {
               "key": "fg",
               "label": "foreground",
-              "x": 0.859,
-              "y": 0.885
+              "x": 0.857,
+              "y": 0.87
             }
           ]
         },
@@ -75410,7 +75410,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-ea-1-5-which.png",
+          "url": "/notes/g7-ea-1-5-which.jpg",
           "caption": "Four learners in four postures.",
           "size": "small"
         },
@@ -75420,31 +75420,31 @@
           "mode": "spot",
           "title": "Who is doing what?",
           "lead": "Four learners are busy. Tap the right one.",
-          "url": "/notes/g7-ea-1-5-which.png",
+          "url": "/notes/g7-ea-1-5-which.jpg",
           "alt": "Four figures: one sits on a stool, one runs, one bends to hoe and one jumps",
           "spots": [
             {
               "name": "the learner who sits",
-              "x": 0.092,
-              "y": 0.686,
+              "x": 0.12,
+              "y": 0.607,
               "hint": "Look for the stool."
             },
             {
               "name": "the learner who runs",
-              "x": 0.326,
-              "y": 0.637,
+              "x": 0.341,
+              "y": 0.546,
               "hint": "Look for one leg in front, one leg behind and bent elbows."
             },
             {
               "name": "the learner who bends",
-              "x": 0.524,
-              "y": 0.607,
+              "x": 0.539,
+              "y": 0.525,
               "hint": "Look for the back that leans forward from the hips."
             },
             {
               "name": "the learner who jumps",
-              "x": 0.844,
-              "y": 0.467,
+              "x": 0.834,
+              "y": 0.403,
               "hint": "Look for feet that are off the ground."
             }
           ],
@@ -75838,7 +75838,7 @@
         {
           "id": "img4",
           "type": "image",
-          "url": "/notes/g7-ea-1-5-step5.png",
+          "url": "/notes/g7-ea-1-5-step5.jpg",
           "caption": "The finished footballer with a red shirt and a ball",
           "size": "small"
         },
@@ -75876,12 +75876,12 @@
               "say": "**Ovals.** Put an oval on each part: chest, hips, upper arm, lower arm, thigh, lower leg, hand and foot."
             },
             {
-              "url": "/notes/g7-ea-1-5-step4.png",
-              "alt": "One smooth line round the whole body, with no face, hair or clothes yet",
+              "url": "/notes/g7-ea-1-5-step4.jpg",
+              "alt": "A pencil figure with one smooth line round the whole body. The ovals still show faintly inside. There is no face, hair or clothes yet",
               "say": "**Outline.** Draw one smooth line round the ovals. Correct the shape. Look at a real person."
             },
             {
-              "url": "/notes/g7-ea-1-5-step5.png",
+              "url": "/notes/g7-ea-1-5-step5.jpg",
               "alt": "The finished footballer with a red shirt and a ball",
               "say": "**Finish.** Add the face, hair, clothes and ball. Rub out the lines inside. Then shade or colour."
             }
@@ -77855,7 +77855,7 @@
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-ea-2-2-three.png",
+          "url": "/notes/g7-ea-2-2-three.jpg",
           "caption": "Three resists and the cloth they make. In all three, the light parts are the parts that the dye could not reach.",
           "size": "small"
         },
@@ -86438,42 +86438,42 @@
             {
               "key": "kalindula",
               "name": "Kalindula",
-              "url": "/notes/g7-ea-4-1-kalindula.png",
+              "url": "/notes/g7-ea-4-1-kalindula.jpg",
               "role": "A Zambian style. It grew from village music, above all in Luapula, Northern and Central Provinces.",
               "parts": "A home-made banjo plays quick notes. Drums and shakers join in. The deep bass comes from a big home-made bass, called babatoni or kalindula. Bands in town use electric guitars. Well-known names are Serenje Kalindula Band, Amayenge and P.K. Chishala."
             },
             {
               "key": "zamrock",
               "name": "Zamrock",
-              "url": "/notes/g7-ea-4-1-zamrock.png",
+              "url": "/notes/g7-ea-4-1-zamrock.jpg",
               "role": "Zambian rock of the 1970s. It mixes loud electric guitars with African rhythms.",
               "parts": "The name joins Zambia and rock. Well-known names are the band WITCH, Rikki Ililonga and Paul Ngozi. People in many countries listen to it again today."
             },
             {
               "key": "reggae",
               "name": "Reggae",
-              "url": "/notes/g7-ea-4-1-reggae.png",
+              "url": "/notes/g7-ea-4-1-reggae.jpg",
               "role": "It began in Jamaica in the 1960s. The guitar plays between the beats.",
               "parts": "The songs often speak about injustice, peace and love."
             },
             {
               "key": "hiphop",
               "name": "Rap and hip hop",
-              "url": "/notes/g7-ea-4-1-hiphop.png",
+              "url": "/notes/g7-ea-4-1-hiphop.jpg",
               "role": "It began in New York, in the USA, in the 1970s. The words are spoken in rhyme to a beat.",
               "parts": "Rap is the speaking in rhyme. Hip hop is the whole style with its music, dance and art. Slapdee, Chef 187 and Macky 2 are known for Zambian hip hop."
             },
             {
               "key": "jazz",
               "name": "Jazz",
-              "url": "/notes/g7-ea-4-1-jazz.png",
+              "url": "/notes/g7-ea-4-1-jazz.jpg",
               "role": "It grew in New Orleans, in the USA, more than 100 years ago.",
               "parts": "You often hear a saxophone and a trumpet. Players make up new tunes while they play."
             },
             {
               "key": "gospel",
               "name": "Gospel",
-              "url": "/notes/g7-ea-4-1-gospel.png",
+              "url": "/notes/g7-ea-4-1-gospel.jpg",
               "role": "Christian songs with strong harmony. It grew in the churches of African Americans.",
               "parts": "Many Zambian choirs and artists sing it in Zambian languages."
             }
@@ -87765,7 +87765,7 @@
             {
               "key": "blow",
               "name": "Blow",
-              "url": "/notes/g7-ea-4-2-blow.png",
+              "url": "/notes/g7-ea-4-2-blow.jpg",
               "role": "Blow air into the instrument. The air inside vibrates.",
               "parts": "Examples: trumpet, saxophone, flute, whistle, animal horn."
             },
@@ -87951,42 +87951,42 @@
             {
               "key": "ngoma",
               "name": "Ngoma (drum)",
-              "url": "/notes/g7-ea-4-2-ngoma.png",
+              "url": "/notes/g7-ea-4-2-ngoma.jpg",
               "role": "Strike it with your hands or with sticks.",
               "parts": "A carved piece of wood with an animal skin on top. Drummers warm the skin near a fire. This makes it tight, and the sound gets higher and clearer. Drums play in many sizes together."
             },
             {
               "key": "silimba",
               "name": "Silimba or malimba (xylophone)",
-              "url": "/notes/g7-ea-4-2-silimba.png",
+              "url": "/notes/g7-ea-4-2-silimba.jpg",
               "role": "Strike the wooden keys with mallets.",
               "parts": "The Lozi and the Nkoya of Western Province play the silimba. Dry gourds hang under the keys and make the sound louder. Long keys are low. Short keys are high."
             },
             {
               "key": "kankobela",
               "name": "Kalimba or kankobela (thumb piano)",
-              "url": "/notes/g7-ea-4-2-kankobela.png",
+              "url": "/notes/g7-ea-4-2-kankobela.jpg",
               "role": "Pluck the metal keys with your two thumbs.",
               "parts": "It has many names. The Tonga say kankobela. The Lozi say kangombio. In parts of Central Province it is kankobele. Books also call it mbira or finger piano. Players hold it in or over a gourd, so that it sounds louder."
             },
             {
               "key": "babatoni",
               "name": "Babatoni (big bass)",
-              "url": "/notes/g7-ea-4-2-babatoni.png",
+              "url": "/notes/g7-ea-4-2-babatoni.jpg",
               "role": "Pluck or strike its one or two thick strings.",
               "parts": "It gives kalindula music its deep bass. The one in the picture is made from half an oil drum, cowskin and a long pole."
             },
             {
               "key": "kalumbu",
               "name": "Kalumbu (musical bow)",
-              "url": "/notes/g7-ea-4-2-kalumbu.png",
+              "url": "/notes/g7-ea-4-2-kalumbu.jpg",
               "role": "Strike the metal string with a thin stick.",
               "parts": "The Tonga and the Ila play it. A gourd is tied to the bow. The player moves the gourd to and from the chest, and the sound changes."
             },
             {
               "key": "nyele",
               "name": "Nyele (horns)",
-              "url": "/notes/g7-ea-4-2-nyele.png",
+              "url": "/notes/g7-ea-4-2-nyele.jpg",
               "role": "Blow across the edge of the open end, as you blow across the top of a bottle.",
               "parts": "Each player of the Valley Tonga has one animal horn with one note. Together the players make the music. It needs team work!"
             }
@@ -88115,7 +88115,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-ea-4-2-modern.png",
+          "url": "/notes/g7-ea-4-2-modern.jpg",
           "caption": "Five instruments of a pop band.",
           "size": "small"
         },
@@ -88125,37 +88125,37 @@
           "mode": "spot",
           "title": "Find the instrument",
           "lead": "This is what many pop bands use. Tap the answer.",
-          "url": "/notes/g7-ea-4-2-modern.png",
+          "url": "/notes/g7-ea-4-2-modern.jpg",
           "alt": "A guitar, a keyboard, a saxophone, a drum kit and a trumpet",
           "spots": [
             {
               "name": "the guitar",
-              "x": 0.125,
-              "y": 0.55,
+              "x": 0.12,
+              "y": 0.726,
               "hint": "Look for six strings and a long neck."
             },
             {
               "name": "the keyboard",
-              "x": 0.45,
-              "y": 0.2,
+              "x": 0.479,
+              "y": 0.187,
               "hint": "Look for black and white keys on a stand."
             },
             {
               "name": "the saxophone",
-              "x": 0.82,
-              "y": 0.32,
+              "x": 0.858,
+              "y": 0.477,
               "hint": "Look for a gold tube that bends up at the bottom."
             },
             {
               "name": "the drum kit",
-              "x": 0.486,
-              "y": 0.8,
-              "hint": "Look for red drums and two metal plates."
+              "x": 0.479,
+              "y": 0.788,
+              "hint": "Look for red drums and round metal plates."
             },
             {
               "name": "the trumpet",
-              "x": 0.84,
-              "y": 0.79,
+              "x": 0.82,
+              "y": 0.82,
               "hint": "Look for a straight gold tube with three buttons on top."
             }
           ],
@@ -88266,57 +88266,57 @@
         {
           "id": "ld1",
           "type": "labeldiagram",
-          "url": "/notes/g7-ea-4-2-parts.png",
+          "url": "/notes/g7-ea-4-2-parts.jpg",
           "alt": "A guitar lying on its side, with eight empty boxes",
           "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check.",
           "items": [
             {
               "key": "head",
               "label": "headstock",
-              "x": 0.12,
-              "y": 0.228
+              "x": 0.146,
+              "y": 0.214
             },
             {
               "key": "pegs",
               "label": "tuning pegs",
-              "x": 0.135,
-              "y": 0.8
+              "x": 0.178,
+              "y": 0.786
             },
             {
               "key": "neck",
               "label": "neck",
-              "x": 0.357,
-              "y": 0.228
+              "x": 0.382,
+              "y": 0.214
             },
             {
               "key": "frets",
               "label": "frets",
-              "x": 0.377,
-              "y": 0.8
+              "x": 0.397,
+              "y": 0.786
             },
             {
               "key": "strings",
               "label": "strings",
-              "x": 0.534,
-              "y": 0.117
+              "x": 0.559,
+              "y": 0.08
             },
             {
               "key": "hole",
               "label": "sound hole",
-              "x": 0.581,
-              "y": 0.903
+              "x": 0.604,
+              "y": 0.916
             },
             {
               "key": "bridge",
               "label": "bridge",
-              "x": 0.833,
-              "y": 0.903
+              "x": 0.818,
+              "y": 0.916
             },
             {
               "key": "body",
               "label": "body",
-              "x": 0.825,
-              "y": 0.117
+              "x": 0.867,
+              "y": 0.08
             }
           ]
         },
@@ -88464,7 +88464,7 @@
         {
           "id": "img4",
           "type": "image",
-          "url": "/notes/g7-ea-4-2-drumtop.png",
+          "url": "/notes/g7-ea-4-2-drumtop.jpg",
           "caption": "A drum from above. Where you strike it changes the sound.",
           "size": "small"
         },
@@ -88700,8 +88700,8 @@
         {
           "id": "img6",
           "type": "image",
-          "url": "/notes/g7-ea-4-2-make4.png",
-          "caption": "A hand plucks the thin band",
+          "url": "/notes/g7-ea-4-2-make4.jpg",
+          "caption": "A hand plucks the bands",
           "size": "small"
         },
         {
@@ -88722,23 +88722,23 @@
           "lead": "Tap **Next step** and build it.",
           "frames": [
             {
-              "url": "/notes/g7-ea-4-2-make1.png",
+              "url": "/notes/g7-ea-4-2-make1.jpg",
               "alt": "A strong open tin and two rubber bands",
               "say": "Find a strong open tin or box without sharp edges. Cut thin rings from an old bicycle tube, or use rubber bands. You need four."
             },
             {
-              "url": "/notes/g7-ea-4-2-make2.png",
+              "url": "/notes/g7-ea-4-2-make2.jpg",
               "alt": "Four bands stretched round the box, thick to thin",
               "say": "Stretch the four bands round the box. Put the thickest first and the thinnest last."
             },
             {
-              "url": "/notes/g7-ea-4-2-make3.png",
+              "url": "/notes/g7-ea-4-2-make3.jpg",
               "alt": "A stick under the bands near one end",
               "say": "Push a stick under the bands near one end. This is the **bridge**. Now the bands do not touch the box."
             },
             {
-              "url": "/notes/g7-ea-4-2-make4.png",
-              "alt": "A hand plucks the thin band",
+              "url": "/notes/g7-ea-4-2-make4.jpg",
+              "alt": "A hand plucks the bands",
               "say": "Pluck the bands one by one. Thick bands sound low. Thin, tight bands sound high."
             }
           ],
@@ -91436,35 +91436,35 @@
             {
               "key": "teach",
               "name": "It teaches",
-              "url": "/notes/g7-ea-4-4-teach.png",
+              "url": "/notes/g7-ea-4-4-teach.jpg",
               "role": "A song is easy to remember. Small children learn numbers and good habits with songs.",
               "parts": "Your song “Under the net” teaches people how to keep malaria away."
             },
             {
               "key": "comfort",
               "name": "It comforts",
-              "url": "/notes/g7-ea-4-4-comfort.png",
+              "url": "/notes/g7-ea-4-4-comfort.jpg",
               "role": "Soft music can make people calm when they are sad, afraid or tired.",
               "parts": "A lullaby helps a baby to sleep. At funerals people sing together, so that the family does not feel alone."
             },
             {
               "key": "message",
               "name": "It carries messages",
-              "url": "/notes/g7-ea-4-4-message.png",
+              "url": "/notes/g7-ea-4-4-message.jpg",
               "role": "A radio song can reach a whole country in one day.",
               "parts": "In January 2018, when there was cholera in Zambia, several Zambian artists sang about keeping clean. Songs also speak about HIV, peace and voting."
             },
             {
               "key": "earn",
               "name": "It earns a living",
-              "url": "/notes/g7-ea-4-4-earn.png",
+              "url": "/notes/g7-ea-4-4-earn.jpg",
               "role": "Some people get paid to sing, play, record or teach music.",
               "parts": "With this money they buy food and pay school fees."
             },
             {
               "key": "charity",
               "name": "It raises money for charity",
-              "url": "/notes/g7-ea-4-4-charity.png",
+              "url": "/notes/g7-ea-4-4-charity.jpg",
               "role": "People pay to hear the music. The money helps those in need.",
               "parts": "The money can buy beds for a clinic, books or a water pump."
             }
@@ -92841,7 +92841,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-ea-5-1-land.png",
+          "url": "/notes/g7-ea-5-1-land.jpg",
           "caption": "Bent knees soak up the shock. Stiff legs send the shock to the knees and the back.",
           "size": "small"
         },
@@ -92859,7 +92859,7 @@
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-ea-5-1-log.png",
+          "url": "/notes/g7-ea-5-1-log.jpg",
           "caption": "Roll from your back to your side, to your tummy, to your other side, and to your back again.",
           "size": "small"
         },
@@ -92951,7 +92951,7 @@
         {
           "id": "img5",
           "type": "image",
-          "url": "/notes/g7-ea-5-1-tuck.png",
+          "url": "/notes/g7-ea-5-1-tuck.jpg",
           "caption": "The start of a forward roll.",
           "size": "small"
         },
@@ -92961,31 +92961,31 @@
           "mode": "spot",
           "title": "Which part does what?",
           "lead": "This learner starts a forward roll. Tap the right part of the body.",
-          "url": "/notes/g7-ea-5-1-tuck.png",
+          "url": "/notes/g7-ea-5-1-tuck.jpg",
           "alt": "A learner bends over with hands flat on the mat, hips high and chin on the chest",
           "spots": [
             {
               "name": "the hands",
-              "x": 0.69,
-              "y": 0.849,
+              "x": 0.734,
+              "y": 0.86,
               "hint": "Look at the end of the arms, on the mat."
             },
             {
               "name": "the chin",
-              "x": 0.54,
-              "y": 0.56,
+              "x": 0.562,
+              "y": 0.469,
               "hint": "Look between the face and the chest."
             },
             {
               "name": "the upper back",
-              "x": 0.545,
-              "y": 0.39,
+              "x": 0.585,
+              "y": 0.231,
               "hint": "Look at the round part behind the shoulders."
             },
             {
               "name": "the top of the head",
-              "x": 0.515,
-              "y": 0.725,
+              "x": 0.684,
+              "y": 0.604,
               "hint": "Look at the hair at the bottom of the head."
             }
           ],
@@ -93253,7 +93253,7 @@
         {
           "id": "img9",
           "type": "image",
-          "url": "/notes/g7-ea-5-1-bench.png",
+          "url": "/notes/g7-ea-5-1-bench.jpg",
           "caption": "Hold your arms out and look ahead, not at your feet.",
           "size": "small"
         },
@@ -93671,33 +93671,33 @@
         {
           "id": "ld1",
           "type": "labeldiagram",
-          "url": "/notes/g7-ea-5-2-equip.png",
+          "url": "/notes/g7-ea-5-2-equip.jpg",
           "alt": "Four pieces of gymnastics equipment with empty boxes under them",
           "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check.",
           "items": [
             {
               "key": "vaulting",
               "label": "vaulting box",
-              "x": 0.24186046511627907,
-              "y": 0.4931506849315068
+              "x": 0.223,
+              "y": 0.494
             },
             {
               "key": "horse",
               "label": "pommel horse",
-              "x": 0.7651162790697674,
-              "y": 0.4931506849315068
+              "x": 0.764,
+              "y": 0.494
             },
             {
               "key": "bench",
               "label": "bench",
-              "x": 0.24186046511627907,
-              "y": 0.9246575342465754
+              "x": 0.223,
+              "y": 0.91
             },
             {
               "key": "mat",
               "label": "mat",
-              "x": 0.7651162790697674,
-              "y": 0.9246575342465754
+              "x": 0.764,
+              "y": 0.91
             }
           ]
         },
@@ -93902,21 +93902,21 @@
             {
               "key": "backs",
               "name": "Back to back",
-              "url": "/notes/g7-ea-5-2-backs.png",
+              "url": "/notes/g7-ea-5-2-backs.jpg",
               "role": "Sit back to back with your elbows linked and your knees bent. Push your feet down and your backs together. Stand up together.",
-              "parts": "This picture shows the middle of the stunt. Sit down again slowly in the same way."
+              "parts": "This picture shows the start of the stunt. Sit down again slowly in the same way."
             },
             {
               "key": "table",
               "name": "Table balance",
-              "url": "/notes/g7-ea-5-2-table.png",
+              "url": "/notes/g7-ea-5-2-table.jpg",
               "role": "One learner makes a strong table on hands and knees. The partner puts both hands on the hips of the table and lifts one leg back.",
               "parts": "The partner keeps the other foot on the mat and does not climb."
             },
             {
               "key": "fan",
               "name": "The fan",
-              "url": "/notes/g7-ea-5-2-fan.png",
+              "url": "/notes/g7-ea-5-2-fan.jpg",
               "role": "Three learners stand side by side. The middle one is strong and still. The outside ones hold the middle one's wrists and lean out.",
               "parts": "All three lean and come back at the same time."
             }
@@ -93960,7 +93960,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-ea-5-2-pyramid.png",
+          "url": "/notes/g7-ea-5-2-pyramid.jpg",
           "caption": "A low pyramid for two. The teacher is ready to help.",
           "size": "small"
         },
@@ -93970,31 +93970,31 @@
           "mode": "spot",
           "title": "Where may the weight go?",
           "lead": "The lower learner is the base. Tap the right place.",
-          "url": "/notes/g7-ea-5-2-pyramid.png",
+          "url": "/notes/g7-ea-5-2-pyramid.jpg",
           "alt": "One learner kneels on hands and knees. A smaller learner kneels on top. A teacher stands close with arms ready.",
           "spots": [
             {
               "name": "the hips of the base",
-              "x": 0.37,
-              "y": 0.6,
+              "x": 0.327,
+              "y": 0.613,
               "hint": "Look at the bottom, above the base's knees."
             },
             {
               "name": "the middle of the back",
-              "x": 0.465,
-              "y": 0.605,
+              "x": 0.409,
+              "y": 0.618,
               "hint": "Look at the back, between the hips and the shoulders."
             },
             {
               "name": "the shoulders of the base",
-              "x": 0.55,
-              "y": 0.585,
+              "x": 0.483,
+              "y": 0.6,
               "hint": "Look above the base's arms."
             },
             {
               "name": "the teacher",
-              "x": 0.85,
-              "y": 0.3,
+              "x": 0.802,
+              "y": 0.291,
               "hint": "Look for the tall person in purple."
             }
           ],
@@ -94061,7 +94061,7 @@
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-ea-5-2-vault4.png",
+          "url": "/notes/g7-ea-5-2-vault4.jpg",
           "caption": "She lands on a mat with bent knees and arms forward. The teacher stands a step away",
           "size": "small"
         },
@@ -94083,22 +94083,22 @@
           "lead": "Tap Next to see each part.",
           "frames": [
             {
-              "url": "/notes/g7-ea-5-2-vault1.png",
+              "url": "/notes/g7-ea-5-2-vault1.jpg",
               "alt": "A girl runs towards the vaulting box",
               "say": "**Run-up.** Start some steps away. Run faster and faster, but stay in control. Look at the box."
             },
             {
-              "url": "/notes/g7-ea-5-2-vault2.png",
+              "url": "/notes/g7-ea-5-2-vault2.jpg",
               "alt": "She bends her knees with both feet together in front of the box",
               "say": "**Take-off.** Jump from **two feet** close to the box. Swing your arms forward and up."
             },
             {
-              "url": "/notes/g7-ea-5-2-vault3.png",
+              "url": "/notes/g7-ea-5-2-vault3.jpg",
               "alt": "Seen from the front: her hands push on the box and her legs are wide apart",
               "say": "**Hands and legs.** Put both hands **flat** on top of the box and push. Spread your legs wide apart. Keep your head up."
             },
             {
-              "url": "/notes/g7-ea-5-2-vault4.png",
+              "url": "/notes/g7-ea-5-2-vault4.jpg",
               "alt": "She lands on a mat with bent knees and arms forward. The teacher stands a step away",
               "say": "**Landing.** Let go and bring the legs together. Land on **two feet** on the mat with **bent knees** and your **arms stretched out** for balance. Then stand up tall."
             }
@@ -94878,14 +94878,14 @@
             {
               "key": "over",
               "name": "Over",
-              "url": "/notes/g7-ea-6-1-over.png",
+              "url": "/notes/g7-ea-6-1-over.jpg",
               "role": "Jump or step over the obstacle.",
               "parts": "In daily life: a stream or a puddle. Bend your knees when you land."
             },
             {
               "key": "under",
               "name": "Under",
-              "url": "/notes/g7-ea-6-1-under.png",
+              "url": "/notes/g7-ea-6-1-under.jpg",
               "role": "Get low and crawl below a rope.",
               "parts": "In daily life: a low branch or a fence. Keep your head and back down."
             },
@@ -94899,14 +94899,14 @@
             {
               "key": "round",
               "name": "Round",
-              "url": "/notes/g7-ea-6-1-round.png",
+              "url": "/notes/g7-ea-6-1-round.jpg",
               "role": "Run in curves between buckets or stones.",
               "parts": "In daily life: people in a busy market. Take small, quick steps when you turn."
             },
             {
               "key": "balance",
               "name": "Balance",
-              "url": "/notes/g7-ea-6-1-balance.png",
+              "url": "/notes/g7-ea-6-1-balance.jpg",
               "role": "Walk along a log without falling.",
               "parts": "In daily life: a narrow bridge. Spread your arms and look ahead, not at your feet."
             }
@@ -95009,7 +95009,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-ea-6-1-course.png",
+          "url": "/notes/g7-ea-6-1-course.jpg",
           "caption": "A course with five obstacles.",
           "size": "small"
         },
@@ -95019,37 +95019,37 @@
           "mode": "spot",
           "title": "Read the course",
           "lead": "This is a map of an obstacle course. Follow the path from START to FINISH.",
-          "url": "/notes/g7-ea-6-1-course.png",
+          "url": "/notes/g7-ea-6-1-course.jpg",
           "alt": "A path with five numbered obstacles: a stick on two buckets, a high rope, three flat tyres, three buckets and a log",
           "spots": [
             {
               "name": "the stick on two buckets",
-              "x": 0.26,
-              "y": 0.24,
+              "x": 0.28,
+              "y": 0.209,
               "hint": "This is number 1, a low stick."
             },
             {
               "name": "the rope between two poles",
-              "x": 0.47,
-              "y": 0.2,
+              "x": 0.479,
+              "y": 0.177,
               "hint": "This is number 2, a high rope."
             },
             {
               "name": "the tyres",
-              "x": 0.71,
-              "y": 0.22,
+              "x": 0.697,
+              "y": 0.243,
               "hint": "This is number 3, tyres that lie flat."
             },
             {
               "name": "the three buckets",
-              "x": 0.885,
-              "y": 0.53,
+              "x": 0.863,
+              "y": 0.569,
               "hint": "This is number 4, buckets in the bend."
             },
             {
               "name": "the log",
-              "x": 0.52,
-              "y": 0.735,
+              "x": 0.535,
+              "y": 0.749,
               "hint": "This is number 5, a log on the ground."
             }
           ],
@@ -95252,7 +95252,7 @@
         {
           "id": "img4",
           "type": "image",
-          "url": "/notes/g7-ea-6-1-steps.png",
+          "url": "/notes/g7-ea-6-1-steps.jpg",
           "caption": "The lane from above. Purple is the landing foot. After three steps you take off again.",
           "size": "small"
         },
@@ -95348,7 +95348,7 @@
         {
           "id": "img5",
           "type": "image",
-          "url": "/notes/g7-ea-6-1-build.png",
+          "url": "/notes/g7-ea-6-1-build.jpg",
           "caption": "Left: the stick falls off when a foot hits it. Right: a fixed bar trips the runner.",
           "size": "small"
         },
@@ -95403,7 +95403,7 @@
         {
           "id": "img6",
           "type": "image",
-          "url": "/notes/g7-ea-6-1-bag4.png",
+          "url": "/notes/g7-ea-6-1-bag4.jpg",
           "caption": "The finished beanbag",
           "size": "small"
         },
@@ -95425,22 +95425,22 @@
           "lead": "Tap Next to see each step.",
           "frames": [
             {
-              "url": "/notes/g7-ea-6-1-bag1.png",
+              "url": "/notes/g7-ea-6-1-bag1.jpg",
               "alt": "Two square pieces of cloth",
               "say": "**Cut** two squares of strong cloth, 15 cm on each side. Ask an adult to help with the scissors and the needle."
             },
             {
-              "url": "/notes/g7-ea-6-1-bag2.png",
+              "url": "/notes/g7-ea-6-1-bag2.jpg",
               "alt": "The squares lie on each other and are sewn along the edge with a hole left open",
               "say": "**Sew.** Put the good sides together, inside. Sew 1.5 cm from the edge with small stitches. Leave a hole."
             },
             {
-              "url": "/notes/g7-ea-6-1-bag3.png",
+              "url": "/notes/g7-ea-6-1-bag3.jpg",
               "alt": "The bag has been turned and is filled with maize",
               "say": "**Turn and fill.** Pull the bag through the hole so that the good side is outside. Fill it three quarters full."
             },
             {
-              "url": "/notes/g7-ea-6-1-bag4.png",
+              "url": "/notes/g7-ea-6-1-bag4.jpg",
               "alt": "The finished beanbag",
               "say": "**Close.** Fold the edges in and sew the hole shut. Pull hard to test it. Put the needle away safely."
             }
@@ -95520,7 +95520,7 @@
         {
           "id": "img8",
           "type": "image",
-          "url": "/notes/g7-ea-6-1-wheel.png",
+          "url": "/notes/g7-ea-6-1-wheel.jpg",
           "caption": "This learner turns the wheels by hand and carries a beanbag through the course.",
           "size": "small"
         },
@@ -95991,7 +95991,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-ea-6-2-warm.png",
+          "url": "/notes/g7-ea-6-2-warm.jpg",
           "caption": "Before exercise: stretches that MOVE. Do each one about 10 times.",
           "size": "small"
         },
@@ -96242,44 +96242,44 @@
         {
           "id": "ld1",
           "type": "labeldiagram",
-          "url": "/notes/g7-ea-6-2-muscles.png",
+          "url": "/notes/g7-ea-6-2-muscles.jpg",
           "alt": "A body from the front and from the back with six empty boxes",
           "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check.",
           "items": [
             {
               "key": "shoulder",
               "label": "shoulder",
-              "x": 0.11,
-              "y": 0.183
+              "x": 0.118,
+              "y": 0.182
             },
             {
               "key": "chest",
               "label": "chest",
-              "x": 0.11,
-              "y": 0.34
+              "x": 0.118,
+              "y": 0.337
             },
             {
               "key": "stomach",
               "label": "stomach",
-              "x": 0.11,
-              "y": 0.497
+              "x": 0.118,
+              "y": 0.493
             },
             {
               "key": "thigh",
               "label": "thigh",
-              "x": 0.11,
-              "y": 0.725
+              "x": 0.118,
+              "y": 0.728
             },
             {
               "key": "back",
               "label": "back",
-              "x": 0.89,
-              "y": 0.281
+              "x": 0.88,
+              "y": 0.278
             },
             {
               "key": "calf",
               "label": "calf",
-              "x": 0.89,
+              "x": 0.88,
               "y": 0.817
             }
           ]
@@ -96370,7 +96370,7 @@
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-ea-6-2-aerobic.png",
+          "url": "/notes/g7-ea-6-2-aerobic.jpg",
           "caption": "The talk test. If you can still talk, the work is aerobic.",
           "size": "small"
         },
@@ -96510,7 +96510,7 @@
         {
           "id": "img4",
           "type": "image",
-          "url": "/notes/g7-ea-6-2-iso.png",
+          "url": "/notes/g7-ea-6-2-iso.jpg",
           "caption": "Three isometric exercises. Hold each one for 10 to 20 seconds and keep breathing.",
           "size": "small"
         },
@@ -96677,7 +96677,7 @@
         {
           "id": "img6",
           "type": "image",
-          "url": "/notes/g7-ea-6-2-lines.png",
+          "url": "/notes/g7-ea-6-2-lines.jpg",
           "caption": "Three push-ups. Only one is correct.",
           "size": "small"
         },
@@ -96686,26 +96686,26 @@
           "type": "handson",
           "mode": "spot",
           "title": "Who does it correctly?",
-          "lead": "Look at the yellow line on each body.",
-          "url": "/notes/g7-ea-6-2-lines.png",
+          "lead": "Look at the dashed line on each body.",
+          "url": "/notes/g7-ea-6-2-lines.jpg",
           "alt": "Three learners do push-ups. A has a straight body, B lets the hips hang down, C lifts the hips up",
           "spots": [
             {
               "name": "learner A",
-              "x": 0.55,
-              "y": 0.2,
+              "x": 0.562,
+              "y": 0.155,
               "hint": "Here the line is straight."
             },
             {
               "name": "learner B",
-              "x": 0.55,
-              "y": 0.53,
+              "x": 0.593,
+              "y": 0.502,
               "hint": "Here the hips are too low."
             },
             {
               "name": "learner C",
-              "x": 0.55,
-              "y": 0.77,
+              "x": 0.614,
+              "y": 0.761,
               "hint": "Here the hips are too high."
             }
           ],
@@ -96734,7 +96734,7 @@
         {
           "id": "img7",
           "type": "image",
-          "url": "/notes/g7-ea-6-2-easy.png",
+          "url": "/notes/g7-ea-6-2-easy.jpg",
           "caption": "Too hard? Begin against a wall. Then do push-ups on your knees. Keep the back straight.",
           "size": "small"
         },
@@ -96767,7 +96767,7 @@
             {
               "key": "curl",
               "name": "Curl-up",
-              "url": "/notes/g7-ea-6-2-curl.png",
+              "url": "/notes/g7-ea-6-2-curl.jpg",
               "role": "For the stomach. Lie on your back with bent knees. Slide your hands up your thighs. Lift your head and shoulders slowly, then go down slowly.",
               "parts": "Do not pull your neck with your hands. Nobody holds your feet."
             }
@@ -96823,7 +96823,7 @@
         {
           "id": "img8",
           "type": "image",
-          "url": "/notes/g7-ea-6-2-bars.png",
+          "url": "/notes/g7-ea-6-2-bars.jpg",
           "caption": "Left: a support on parallel bars. Right: a hang from one high bar.",
           "size": "small"
         },
@@ -97444,42 +97444,42 @@
             {
               "key": "skip",
               "name": "Skipping",
-              "url": "/notes/g7-ea-6-3-skip.png",
+              "url": "/notes/g7-ea-6-3-skip.jpg",
               "role": "For the heart and lungs. Turn the rope with your wrists and jump just high enough.",
               "parts": "Land softly on the front of your feet. No rope? Jump and turn your hands."
             },
             {
               "key": "step",
               "name": "Step-ups",
-              "url": "/notes/g7-ea-6-3-step.png",
+              "url": "/notes/g7-ea-6-3-step.jpg",
               "role": "For the legs. Step up with one foot, then the other. Step down with one foot, then the other.",
               "parts": "Use a strong step that does not shake, about 20 cm high. Put your whole foot on it. Change the first leg halfway."
             },
             {
               "key": "shuttle",
               "name": "Shuttle run",
-              "url": "/notes/g7-ea-6-3-shuttle.png",
+              "url": "/notes/g7-ea-6-3-shuttle.jpg",
               "role": "For speed and agility. Run from one mark to the other, touch it, turn and run back.",
               "parts": "Put the marks about 10 big steps apart. Bend your knees when you turn."
             },
             {
               "key": "lift",
               "name": "Bottle lifts",
-              "url": "/notes/g7-ea-6-3-lift.png",
+              "url": "/notes/g7-ea-6-3-lift.jpg",
               "role": "For the upper arms. Hold a bottle of water in each hand. Bend your elbows and bring the bottles up. Let them down slowly.",
               "parts": "Keep your elbows close to your body. Use bottles of 500 ml and close them well."
             },
             {
               "key": "side",
               "name": "Side-to-side jumps",
-              "url": "/notes/g7-ea-6-3-side.png",
+              "url": "/notes/g7-ea-6-3-side.jpg",
               "role": "For agility and the legs. Jump over a thin stick or a line, from one side to the other.",
               "parts": "Keep your feet together and your knees soft. A line on the ground is the safest."
             },
             {
               "key": "bike",
               "name": "Bicycle kicks",
-              "url": "/notes/g7-ea-6-3-bike.png",
+              "url": "/notes/g7-ea-6-3-bike.jpg",
               "role": "For the stomach and the legs. Lie on your back and pedal in the air, as if you ride a bicycle.",
               "parts": "Keep your lower back on the ground. If it lifts, hold your legs higher."
             }
@@ -98081,7 +98081,7 @@
         {
           "id": "img4",
           "type": "image",
-          "url": "/notes/g7-ea-6-3-rest.png",
+          "url": "/notes/g7-ea-6-3-rest.jpg",
           "caption": "Rest in the shade, drink small amounts of water and stay with a friend.",
           "size": "small"
         },
@@ -98496,39 +98496,39 @@
         {
           "id": "ld1",
           "type": "labeldiagram",
-          "url": "/notes/g7-ea-7-1-court.png",
+          "url": "/notes/g7-ea-7-1-court.jpg",
           "alt": "A basketball court from above with five empty boxes",
           "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check.",
           "items": [
             {
               "key": "ring",
               "label": "ring",
-              "x": 0.168,
-              "y": 0.085
+              "x": 0.154,
+              "y": 0.06
             },
             {
               "key": "throw",
               "label": "free throw line",
-              "x": 0.445,
-              "y": 0.085
+              "x": 0.443,
+              "y": 0.06
             },
             {
               "key": "circle",
               "label": "centre circle",
-              "x": 0.773,
-              "y": 0.085
+              "x": 0.784,
+              "y": 0.06
             },
             {
               "key": "three",
               "label": "three-point line",
-              "x": 0.268,
-              "y": 0.933
+              "x": 0.258,
+              "y": 0.942
             },
             {
               "key": "side",
               "label": "side line",
-              "x": 0.75,
-              "y": 0.933
+              "x": 0.76,
+              "y": 0.942
             }
           ]
         },
@@ -98650,7 +98650,7 @@
             {
               "key": "one",
               "name": "One-hand overhead pass",
-              "url": "/notes/g7-ea-7-1-onehand.png",
+              "url": "/notes/g7-ea-7-1-onehand.jpg",
               "role": "Bring the ball back above your shoulder with one hand. Point the other arm at your partner. Throw.",
               "parts": "Use it for a long pass across the court."
             }
@@ -98885,7 +98885,7 @@
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-ea-7-1-shoot4.png",
+          "url": "/notes/g7-ea-7-1-shoot4.jpg",
           "caption": "The ball flies in a curve to the ring",
           "size": "small"
         },
@@ -98907,22 +98907,22 @@
           "lead": "Tap Next to see the four parts of the shot.",
           "frames": [
             {
-              "url": "/notes/g7-ea-7-1-shoot1.png",
+              "url": "/notes/g7-ea-7-1-shoot1.jpg",
               "alt": "A player holds the ball and looks at the ring",
               "say": "**Hold.** Feet apart. One hand is behind the ball, the other hand is at its side. Look at the ring."
             },
             {
-              "url": "/notes/g7-ea-7-1-shoot2.png",
+              "url": "/notes/g7-ea-7-1-shoot2.jpg",
               "alt": "The player bends the knees",
               "say": "**Bend.** Bend your knees. Your legs give the power."
             },
             {
-              "url": "/notes/g7-ea-7-1-shoot3.png",
+              "url": "/notes/g7-ea-7-1-shoot3.jpg",
               "alt": "The player rises and lifts the ball",
               "say": "**Push up.** Stretch your legs, then your arm."
             },
             {
-              "url": "/notes/g7-ea-7-1-shoot4.png",
+              "url": "/notes/g7-ea-7-1-shoot4.jpg",
               "alt": "The ball flies in a curve to the ring",
               "say": "**Follow through.** Let the ball go and bend your wrist, as if you wave goodbye. The ball flies in a high curve."
             }
@@ -98974,7 +98974,7 @@
         {
           "id": "img4",
           "type": "image",
-          "url": "/notes/g7-ea-7-1-defend.png",
+          "url": "/notes/g7-ea-7-1-defend.jpg",
           "caption": "The defender blocks the space for a pass but leaves a small gap. No pushing and no holding.",
           "size": "small"
         },
@@ -99919,7 +99919,7 @@
             {
               "key": "keep",
               "name": "Goalkeeping",
-              "url": "/notes/g7-ea-7-2-keeper.png",
+              "url": "/notes/g7-ea-7-2-keeper.jpg",
               "role": "Move behind the ball. Catch it with both hands and pull it to your chest.",
               "parts": "If you cannot catch it, push it away to the side."
             }
@@ -100849,7 +100849,7 @@
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-ea-7-3-start3.png",
+          "url": "/notes/g7-ea-7-3-start3.jpg",
           "caption": "The runner pushes off",
           "size": "small"
         },
@@ -100870,17 +100870,17 @@
           "lead": "Tap Next. Say the words aloud.",
           "frames": [
             {
-              "url": "/notes/g7-ea-7-3-start1.png",
+              "url": "/notes/g7-ea-7-3-start1.jpg",
               "alt": "A runner kneels with both hands behind the start line",
               "say": "**“On your marks.”** Kneel on your back knee. Put your fingers just behind the line, a little wider than your shoulders."
             },
             {
-              "url": "/notes/g7-ea-7-3-start2.png",
+              "url": "/notes/g7-ea-7-3-start2.jpg",
               "alt": "The runner lifts the hips",
               "say": "**“Set.”** Lift your hips a little higher than your shoulders. Keep still. Listen."
             },
             {
-              "url": "/notes/g7-ea-7-3-start3.png",
+              "url": "/notes/g7-ea-7-3-start3.jpg",
               "alt": "The runner pushes off",
               "say": "**“Go!”** or the gun. Push hard with both feet. Stay low for the first steps and swing your arms."
             }
@@ -101713,7 +101713,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-ea-7-4-grip.png",
+          "url": "/notes/g7-ea-7-4-grip.jpg",
           "caption": "The grip. Do not squeeze the discus. It rests on your fingers while your arm hangs down.",
           "size": "small"
         },
@@ -101899,7 +101899,7 @@
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-ea-7-4-sector.png",
+          "url": "/notes/g7-ea-7-4-sector.jpg",
           "caption": "Nobody may stand at the sides or in the landing area.",
           "size": "small"
         },
@@ -101909,31 +101909,31 @@
           "mode": "spot",
           "title": "Safe and correct",
           "lead": "You see the throwing place from above. Tap the right part.",
-          "url": "/notes/g7-ea-7-4-sector.png",
+          "url": "/notes/g7-ea-7-4-sector.jpg",
           "alt": "A throwing circle from above with a safety net, waiting learners behind it and a landing area in front",
           "spots": [
             {
               "name": "the back half of the circle",
-              "x": 0.291,
-              "y": 0.5,
+              "x": 0.289,
+              "y": 0.504,
               "hint": "It is the half that is farther from the landing area."
             },
             {
               "name": "the front half of the circle",
-              "x": 0.436,
-              "y": 0.5,
+              "x": 0.411,
+              "y": 0.504,
               "hint": "It is the half next to the landing area."
             },
             {
               "name": "the landing area",
-              "x": 0.77,
-              "y": 0.6,
+              "x": 0.794,
+              "y": 0.614,
               "hint": "Look between the two white lines."
             },
             {
               "name": "the waiting place",
-              "x": 0.059,
-              "y": 0.473,
+              "x": 0.076,
+              "y": 0.496,
               "hint": "Look behind the safety net."
             }
           ],
@@ -102038,7 +102038,7 @@
         {
           "id": "img4",
           "type": "image",
-          "url": "/notes/g7-ea-7-4-make4.png",
+          "url": "/notes/g7-ea-7-4-make4.jpg",
           "caption": "The flat round bag is ready",
           "size": "small"
         },
@@ -102060,22 +102060,22 @@
           "lead": "Tap Next to see each step.",
           "frames": [
             {
-              "url": "/notes/g7-ea-7-4-make1.png",
+              "url": "/notes/g7-ea-7-4-make1.jpg",
               "alt": "Two round pieces of cloth",
               "say": "**Cut** two round pieces of strong cloth, about 20 cm wide."
             },
             {
-              "url": "/notes/g7-ea-7-4-make2.png",
+              "url": "/notes/g7-ea-7-4-make2.jpg",
               "alt": "The two pieces are sewn together with a small gap",
               "say": "**Sew** them together round the edge. Leave a small gap."
             },
             {
-              "url": "/notes/g7-ea-7-4-make3.png",
+              "url": "/notes/g7-ea-7-4-make3.jpg",
               "alt": "Sand is poured from a mug into the bag",
               "say": "**Fill** it with one mug of dry sand. That is about half a kilogram."
             },
             {
-              "url": "/notes/g7-ea-7-4-make4.png",
+              "url": "/notes/g7-ea-7-4-make4.jpg",
               "alt": "The flat round bag is ready",
               "say": "**Close** the gap with small stitches. Press the bag flat. Now it is ready."
             }
@@ -102137,7 +102137,7 @@
         {
           "id": "img6",
           "type": "image",
-          "url": "/notes/g7-ea-7-4-javelin.png",
+          "url": "/notes/g7-ea-7-4-javelin.jpg",
           "caption": "The same throw, two results. Look at the front foot and the foul line.",
           "size": "small"
         },
@@ -102631,7 +102631,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-ea-7-5-map.png",
+          "url": "/notes/g7-ea-7-5-map.jpg",
           "caption": "On orienteering maps the course is purple or red: triangle = start, circle = control, double circle = finish.",
           "size": "small"
         },
@@ -102641,49 +102641,49 @@
           "mode": "spot",
           "title": "Read the map",
           "lead": "Use the key on the right side. Tap the right place.",
-          "url": "/notes/g7-ea-7-5-map.png",
+          "url": "/notes/g7-ea-7-5-map.jpg",
           "alt": "A map with a school, houses, a river with a bridge, thick bush, a hill, a key, a north arrow and a scale",
           "spots": [
             {
               "name": "the school",
-              "x": 0.123,
-              "y": 0.182,
+              "x": 0.121,
+              "y": 0.172,
               "hint": "It is a building near the start."
             },
             {
               "name": "the houses",
-              "x": 0.577,
-              "y": 0.182,
+              "x": 0.56,
+              "y": 0.185,
               "hint": "Look for three small buildings near the finish."
             },
             {
               "name": "the bridge",
-              "x": 0.291,
+              "x": 0.284,
               "y": 0.506,
               "hint": "Look where the path crosses the river."
             },
             {
               "name": "the thick bush",
-              "x": 0.132,
-              "y": 0.721,
+              "x": 0.134,
+              "y": 0.725,
               "hint": "It is green on the map."
             },
             {
               "name": "the hill",
-              "x": 0.586,
-              "y": 0.733,
+              "x": 0.551,
+              "y": 0.732,
               "hint": "Hills are drawn with brown rings."
             },
             {
               "name": "the north arrow",
-              "x": 0.855,
-              "y": 0.139,
+              "x": 0.865,
+              "y": 0.129,
               "hint": "Look for the letter N."
             },
             {
               "name": "the scale",
-              "x": 0.173,
-              "y": 0.909,
+              "x": 0.168,
+              "y": 0.918,
               "hint": "It is the line under the map with numbers."
             }
           ],
@@ -102880,7 +102880,7 @@
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-ea-7-5-ready.png",
+          "url": "/notes/g7-ea-7-5-ready.jpg",
           "caption": "Good clothes protect you from thorns, sun and snakes.",
           "size": "small"
         },
@@ -103924,7 +103924,7 @@
         {
           "id": "img5",
           "type": "image",
-          "url": "/notes/g7-ea-7-6-wambe.png",
+          "url": "/notes/g7-ea-7-6-wambe.jpg",
           "caption": "Touch softly with an open hand. Do not push and do not pull clothes.",
           "size": "small"
         },
