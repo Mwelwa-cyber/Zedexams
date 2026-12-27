@@ -258,6 +258,7 @@ replies and Firestore writes must refuse traffic rather than accept it. The
 consequence to be aware of is operational, not security-related — **Bonga cannot
 receive inbound messages until the secret is bound.** Binding it is what turns
 the channel on; the binding itself is correct as it stands.
+*(Update 2026-12-27: both Meta webhook secrets now hold a value and are bound.)*
 
 Recorded as principle 8 in [`docs/architecture.md`](../architecture.md) §11.
 
