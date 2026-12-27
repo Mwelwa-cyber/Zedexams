@@ -81,7 +81,7 @@ const TEACHER_FAQ = [
   },
   {
     q: 'What does it cost to start?',
-    a: `Nothing. You can make ${FREE_TEACHER_PAPERS} with AI before you pay, once per school. No days are counted, and you can always type your own tests. Paid plans are paid with MTN, Airtel or Zamtel mobile money, and your account unlocks as soon as the payment goes through.`,
+    a: `Nothing. You can make ${FREE_TEACHER_PAPERS} with AI before you pay, once per teacher. No days are counted, and you can always type your own tests. Paid plans are paid with MTN, Airtel or Zamtel mobile money, and your account unlocks as soon as the payment goes through.`,
   },
 ]
 
@@ -91,7 +91,7 @@ const TEACHER_FAQ_NATIVE = TEACHER_FAQ.map((item) =>
   item.q === 'What does it cost to start?'
     ? {
         ...item,
-        a: `Nothing. You can make ${FREE_TEACHER_PAPERS} with AI before you pay, once per school. No days are counted, and you can always type your own tests. Paid plans are paid for through Google Play.`,
+        a: `Nothing. You can make ${FREE_TEACHER_PAPERS} with AI before you pay, once per teacher. No days are counted, and you can always type your own tests. Paid plans are paid for through Google Play.`,
       }
     : item
 )

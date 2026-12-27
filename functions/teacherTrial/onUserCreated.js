@@ -45,6 +45,7 @@ const {
 
 /**
  * Has another teacher account at this school already had the free trial?
+ * Always false while STARTER_ONE_PER_SCHOOL is off (every teacher gets one).
  * Matches on users.teacherTrialSchoolKey, which this trigger stamps on every
  * trial it grants. Trials granted before that stamp existed carry no key, so
  * they don't count. Fails open (returns false) on a read error, so a
@@ -74,8 +75,8 @@ async function teacherTrialOnUserCreatedHandler(event) {
     const grant = resolveTeacherTrialGrant(user);
     if (!grant) return;
 
-    // One free trial per school: a second teacher account naming the same
-    // school starts on Free (an admin can still grant a trial by hand).
+    // Only while STARTER_ONE_PER_SCHOOL is on: a second teacher account naming
+    // the same school starts on Free with no offer.
     const key = schoolTrialKey(user.school);
     if (await schoolAlreadyTrialled(key, snap.id)) {
       console.log("[teacherTrialOnUserCreated] no offer: school already had a trial", {uid: snap.id});

@@ -218,6 +218,14 @@ test('the starter is offered once, to a teacher who has not had it and never pai
   assert.equal(isStarterOffered({ ...pastTrial, teacherTrialEndsAt: new Date(Date.now() + DAY) }), false)
 })
 
+test('every teacher is offered the starter once, a colleague at their school or not', () => {
+  assert.equal(STARTER_ONE_PER_SCHOOL, false)
+  // No offer stamp: the old one-per-school rule shut this teacher out at signup.
+  assert.equal(isStarterOffered({ role: 'teacher', school: 'Sanga Secondary' }), true)
+  // A paid tier that has lapsed, with no payment stamp, was given by hand.
+  assert.equal(isStarterOffered({ role: 'teacher', teacherPlan: 'pro', teacherPlanExpiresAt: new Date(Date.now() - DAY) }), false)
+})
+
 test('studios that hold saved work open on every plan; the rest need Pro', () => {
   for (const profile of [{ role: 'teacher' }, starter()]) {
     for (const tool of ['lesson_plan', 'scheme_of_work', 'assessment', 'worksheet', 'homework']) assert.equal(opensStudio(tool, profile), true, tool)

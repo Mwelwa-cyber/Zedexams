@@ -66,10 +66,9 @@ function formatExpiry(expiryMs) {
  * card. (An old 3-day trial that is still running draws the same card with its
  * days.) Two bodies, never both:
  *
- *   • OFFER   — isStarterOffered(userProfile): a teacher on Free the server has
- *     offered it to, or whose old 3-day trial is over. "Start free" calls the
- *     backend (functions/teacherTrial/existingTeacherOffer.js), which decides
- *     again, the one-per-school rule included.
+ *   • OFFER   — isStarterOffered(userProfile): a teacher on Free who has not had
+ *     it and has never paid. "Start free" calls the backend
+ *     (functions/teacherTrial/existingTeacherOffer.js), which decides again.
  *   • ACTIVE  — resolveTeacherPlan(userProfile) === 'trial'. Papers left while
  *     there are any; then the days its downloads stay open.
  *
@@ -278,7 +277,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
         </p>
         <p className="mt-1.5 text-xs font-bold text-slate-600">
           No payment and no card. Your downloads stay open for {STARTER_DOWNLOAD_DAYS} days after the last one, and your work is always yours.
-          {STARTER_ONE_PER_SCHOOL ? ` One ${STARTER_NAME} per school.` : ''}
+          {STARTER_ONE_PER_SCHOOL ? ` One ${STARTER_NAME} per school.` : ' Once per teacher.'}
         </p>
         {error && (
           <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-bold text-red-700">
