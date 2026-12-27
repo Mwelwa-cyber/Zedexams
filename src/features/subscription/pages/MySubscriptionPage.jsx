@@ -8,7 +8,16 @@ import NativePlanTools from '../components/NativePlanTools'
 import UpgradeModal from '../components/UpgradeModal'
 import TeacherTrialOfferCard from '../components/TeacherTrialOfferCard'
 import TeacherPlanUsage from '../components/TeacherPlanUsage'
-import { DAILY_LIMITS, PLAN_LIMITS, normalizeTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
+import {
+  DAILY_LIMITS,
+  PLAN_LIMITS,
+  STARTER_DOWNLOAD_DAYS,
+  STARTER_KIND,
+  STARTER_NAME,
+  isOnStarter,
+  normalizeTeacherPlan,
+  starterPapersText,
+} from '../../../engines/payment-engine/teacherPlans'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
@@ -47,6 +56,15 @@ function daysLeftText(daysLeft) {
  */
 function teacherPlanFacts({ status, isPro, isTrial, expiry, daysLeft, profile }) {
   const date = formatDate(expiry)
+  if (isTrial && isOnStarter(profile)) {
+    return [
+      { label: 'What you can make', value: `${starterPapersText()}, in total.` },
+      date
+        ? { label: 'Downloads stay open until', value: `${date}${daysLeftText(daysLeft)}` }
+        : { label: 'Downloads', value: `Open until ${STARTER_DOWNLOAD_DAYS} days after your last free paper.` },
+      { label: 'After that', value: 'Your work stays in My Library. To make more, pick a plan.' },
+    ]
+  }
   if (isTrial) {
     return [
       { label: 'Free trial ends on', value: date ? `${date}${daysLeftText(daysLeft)}` : 'Not known' },
@@ -69,7 +87,11 @@ function teacherPlanFacts({ status, isPro, isTrial, expiry, daysLeft, profile })
     ]
   }
   const trialEnd = normalizeTeacherPlan(profile?.teacherPlan) === 'trial' ? formatDate(profile?.teacherTrialEndsAt) : null
-  return trialEnd ? [{ label: 'Your free trial ended on', value: trialEnd }] : []
+  if (!trialEnd) return []
+  return [{
+    label: profile?.teacherTrialKind === STARTER_KIND ? `Your ${STARTER_NAME} ended on` : 'Your free trial ended on',
+    value: trialEnd,
+  }]
 }
 
 function endedPlanName(profile) {
@@ -181,14 +203,13 @@ export default function MySubscriptionPage({ inShell = false }) {
           </h1>
           <p className="text-sm font-bold theme-text-muted">
             {audience === 'teacher'
-              ? 'Your plan and what you have made this month.'
+              ? 'Your plan and what you have made.'
               : 'Your plan and what it opens.'}
           </p>
         </header>
 
-        {/* Existing-teacher trial offer — only ever renders when the offer
-            is genuinely available (server-decided) and never duplicates the
-            "Current plan: Trial" card below once claimed. Always visible
+        {/* The Free starter's offer — only while it can be started, and never
+            a duplicate of the "Current plan" card below once it is. Always visible
             here regardless of a "Maybe Later" on the dashboard. */}
         {audience === 'teacher' && (
           <TeacherTrialOfferCard dismissible={false} hideActive />

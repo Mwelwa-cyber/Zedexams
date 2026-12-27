@@ -18,7 +18,15 @@
 // never render — pass { native: true } and the resolver strips them.
 
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
-import { DAILY_LIMITS, PLAN_LIMITS } from '../../../engines/payment-engine/teacherPlans'
+import {
+  DAILY_LIMITS,
+  PLAN_LIMITS,
+  STARTER_DOWNLOAD_DAYS,
+  STARTER_NAME,
+  STARTER_PAPERS,
+  paperCountText,
+  starterPaperList,
+} from '../../../engines/payment-engine/teacherPlans'
 import { FREE_TEACHER_SENTENCE, capitalizeFirst, lowerFirst } from '../../../engines/payment-engine/featureWords'
 
 export const UPGRADE_REASONS = ['feature-locked', 'monthly-limit', 'daily-cap', 'max-feature', 'download-locked', 'ai-locked']
@@ -27,6 +35,9 @@ export const UPGRADE_REASONS = ['feature-locked', 'monthly-limit', 'daily-cap', 
 // (the amount itself is charged server-side from functions/plans.js
 // topup_generation; this label is display copy only).
 const TOPUP_SECONDARY = { action: 'topup', label: 'Pay K25 — one extra now' }
+
+// Papers a Free teacher could always buy one of from this pop-up.
+const FREE_TOPUP_TOOLS = ['lesson_plan', 'scheme_of_work', 'worksheet', 'homework']
 
 const PRO_BENEFITS = [
   `Up to ${DAILY_LIMITS.pro} made with AI a day`,
@@ -69,6 +80,33 @@ const PLAN_TARGETS = {
   },
 }
 
+// A teacher who has not started the Free starter yet meets it here first, on
+// one of the papers it includes, not a price. The button opens My
+// Subscription, whose card says what it gives and starts it on a tap.
+function starterScenario() {
+  return {
+    icon: '🎁',
+    tag: `✦ ${STARTER_NAME}`,
+    heading: 'Try it free first',
+    description: 'Make these with AI before you pay. No card, and nothing is charged.',
+    note: null,
+    benefits: starterPaperList(),
+    primaryAction: 'starter',
+    primaryLabel: 'Start free',
+    planTarget: 'starter',
+    planIds: null,
+    defaultPlanId: null,
+    secondary: null,
+    planSummary: null,
+    dismissLabel: 'Not now',
+    footerNote: null,
+  }
+}
+
+function offersStarter(ctx) {
+  return ctx.starterOffered === true && Object.prototype.hasOwnProperty.call(STARTER_PAPERS, String(ctx.tool))
+}
+
 // Studio-specific phrasings, keyed by the tool id the gate passes in ctx.tool
 // (the same ids the usage meter counts). Anything not listed falls back to a
 // template built from ctx.feature — new studios degrade gracefully.
@@ -79,6 +117,8 @@ const TOOL_DESCRIPTIONS = {
     'Your saved work is safe. Upgrade to continue creating worksheets, lesson plans and other teaching materials.',
   scheme_of_work:
     'Your saved work is safe. Upgrade to make schemes of work for the whole term.',
+  homework:
+    'Your saved work is safe. Upgrade to continue creating homework, lesson plans and other teaching materials.',
   notes:
     'Your saved work is safe. Upgrade to continue preparing teacher notes and other teaching materials.',
 }
@@ -135,13 +175,20 @@ function limitScenario(kind, feature, ctx, { native = false } = {}) {
     note = at ? `The next day starts at ${at}.` : 'You can make more tomorrow.'
     if (target && upgradeLimit) description += ` The ${targetName} plan lets you make ${upgradeLimit} a day.`
   } else if (ctx.plan === 'trial') {
-    // The free trial is a small taste, not a month: say what it included and
-    // what Pro gives, with the price (operator decision, 2026-12-14). Native
-    // leaves the ZMW price out (Play shows its own), like every price here.
+    // The Free starter (or an old 3-day trial still running) is a small taste,
+    // not a month: say what it included and what Pro gives, with the price
+    // (operator decision, 2026-12-14). Native leaves the ZMW price out (Play
+    // shows its own), like every price here.
     const price = native ? '' : longPrice('pro_monthly').replace('/month', ' a month')
-    heading = `You've used your trial's ${limit} ${noun}`
-    description = `Your free trial includes ${limit} ${noun}. Your saved work is safe.`
-    note = null
+    if (ctx.total) {
+      heading = `You've made the ${paperCountText(ctx.tool, limit) || `${limit} ${noun}`} in your ${STARTER_NAME}`
+      description = 'Your saved work is safe.'
+      note = `You can download what you made for ${STARTER_DOWNLOAD_DAYS} days after your last free paper.`
+    } else {
+      heading = `You've used your trial's ${limit} ${noun}`
+      description = `Your free trial includes ${limit} ${noun}. Your saved work is safe.`
+      note = null
+    }
     if (target && upgradeLimit) {
       description += ` ${target === 'max' ? 'Teacher Max' : 'Teacher Pro'} gives you ${upgradeLimit} ${noun} a month` +
         (target === 'pro' && price ? `, for ${price}.` : '.')
@@ -156,7 +203,9 @@ function limitScenario(kind, feature, ctx, { native = false } = {}) {
 
   const base = {
     icon: kind === 'daily' ? '⏳' : '📄',
-    tag: kind === 'daily' ? '⏱ Daily limit reached' : '⏱ Monthly limit reached',
+    tag: kind === 'daily'
+      ? '⏱ Daily limit reached'
+      : ctx.total ? `✦ ${STARTER_NAME}` : '⏱ Monthly limit reached',
     heading,
     description,
     note,
@@ -183,6 +232,8 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
   const feature = ctx.feature || ''
   let scenario = null
 
+  if (offersStarter(ctx)) return { reason, ...starterScenario() }
+
   if (reason === 'feature-locked') {
     scenario = proScenario({
       icon: '🔒',
@@ -190,8 +241,8 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
       heading: `Unlock ${lowerFirst(feature) || 'this studio'}`,
       description:
         TOOL_DESCRIPTIONS[ctx.tool] ||
-        `This studio is part of the Pro and Max plans. ${FREE_TEACHER_SENTENCE}`,
-      secondary: null,
+        `This studio is part of the Pro and Max plans.${ctx.plan === 'trial' ? '' : ` ${FREE_TEACHER_SENTENCE}`}`,
+      secondary: ctx.plan === 'free' && FREE_TOPUP_TOOLS.includes(ctx.tool) ? TOPUP_SECONDARY : null,
     })
   } else if (reason === 'monthly-limit') {
     scenario = hasLimitFacts(ctx)
@@ -222,20 +273,21 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
         secondary: TOPUP_SECONDARY,
       })
   } else if (reason === 'download-locked') {
-    // Word, PDF, Excel and print downloads are for trial, Pro and Max teachers
+    // Word, PDF, Excel and print downloads are for Free starter, Pro and Max teachers
     // (engines/payment-engine/teacherDownloads.js). The work itself stays
     // on screen and saved; only the file is held back.
     scenario = proScenario({
       icon: '📥',
       tag: '✦ Pro download',
-      heading: 'Downloads come with Pro',
-      description:
-        'Your work is saved and you can keep using it here. Upgrade to Pro to download it as a Word, Excel or PDF file, or to print it.',
+      heading: ctx.starter ? 'This download comes with Pro' : 'Downloads come with Pro',
+      description: ctx.starter
+        ? `Your ${STARTER_NAME} opens downloads of lesson plans, schemes of work and test papers. Upgrade to Pro to download or print this too. Your work is saved.`
+        : 'Your work is saved and you can keep using it here. Upgrade to Pro to download it as a Word, Excel or PDF file, or to print it.',
       secondary: null,
     })
   } else if (reason === 'ai-locked') {
-    // Zed AI questions in the Assessment Studio are for trial, Pro and Max
-    // teachers (teacherDownloads.js requirePaidTeacherAi).
+    // Zed AI questions in the Assessment Studio are for Pro and Max teachers
+    // (teacherDownloads.js requirePaidTeacherAi).
     scenario = ctx.tool === 'class_list'
       ? proScenario({
         icon: '📷',

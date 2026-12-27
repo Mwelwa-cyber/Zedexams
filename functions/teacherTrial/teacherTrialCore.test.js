@@ -10,7 +10,6 @@
 
 const assert = require("node:assert");
 const {
-  TEACHER_TRIAL_DAYS,
   REMINDER_WINDOW_HOURS,
   resolveTeacherTrialGrant,
   schoolTrialKey,
@@ -25,7 +24,11 @@ const {
   resolveExistingTeacherTrialEligibility,
   resolveExistingTeacherTrialActivation,
   resolveTeacherTrialOfferBackfillDecision,
+  buildStarterEmail,
+  isDatedTrialRunning,
+  isStarterRunning,
 } = require("./teacherTrialCore");
+const {STARTER_KIND, STARTER_DOWNLOAD_DAYS} = require("../teacherTools/teacherPlans");
 
 let passed = 0;
 function test(name, fn) {
@@ -41,11 +44,12 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const MS_PER_HOUR = 60 * 60 * 1000;
 
 // ── resolveTeacherTrialGrant ────────────────────────────────────────────
-test("a brand-new teacher with no plan is granted a trial ending TEACHER_TRIAL_DAYS out", () => {
+test("a brand-new teacher with no plan is offered the Free starter, with no end date", () => {
   const grant = resolveTeacherTrialGrant({role: "teacher"}, NOW);
   assert.ok(grant);
   assert.strictEqual(grant.teacherPlan, "trial");
-  assert.strictEqual(grant.teacherTrialEndsAtMs, NOW.getTime() + TEACHER_TRIAL_DAYS * MS_PER_DAY);
+  assert.strictEqual(grant.teacherTrialKind, STARTER_KIND);
+  assert.ok(!("teacherTrialEndsAtMs" in grant));
 });
 
 test("learners, parents and admins are never granted a teacher trial", () => {
@@ -173,17 +177,49 @@ test("learners, parents and admins are never eligible", () => {
   assert.strictEqual(resolveExistingTeacherTrialEligibility({role: "admin"}, NOW).eligible, false);
 });
 
-test("a teacher who already had ANY trial (signup or this offer) is ineligible", () => {
-  const withStartedAt = {role: "teacher", teacherPlan: "free", teacherTrialStartedAt: {toDate: () => new Date(NOW.getTime() - MS_PER_DAY)}};
-  const res = resolveExistingTeacherTrialEligibility(withStartedAt, NOW);
-  assert.strictEqual(res.eligible, false);
-  assert.strictEqual(res.reason, "trial-already-used");
+test("a teacher who has had the Free starter never gets a second one", () => {
+  const used = {
+    role: "teacher", teacherPlan: "trial", teacherTrialKind: STARTER_KIND,
+    teacherTrialStartedAt: {toDate: () => new Date(NOW.getTime() - 90 * MS_PER_DAY)},
+    teacherTrialEndsAt: {toDate: () => new Date(NOW.getTime() - 60 * MS_PER_DAY)},
+  };
+  for (const user of [used, {...used, teacherPlan: "free"}, {...used, teacherPlan: null}]) {
+    const res = resolveExistingTeacherTrialEligibility(user, NOW);
+    assert.strictEqual(res.eligible, false);
+    assert.strictEqual(res.reason, "trial-already-used");
+  }
 });
 
-test("a teacher with a LIVE trial (teacherPlan still 'trial') is ineligible", () => {
-  const res = resolveExistingTeacherTrialEligibility({role: "teacher", teacherPlan: "trial"}, NOW);
-  assert.strictEqual(res.eligible, false);
-  assert.strictEqual(res.reason, "trial-already-used");
+test("a teacher whose old 3-day trial is over may take the starter once", () => {
+  const past = {
+    role: "teacher", teacherPlan: "trial",
+    teacherTrialStartedAt: {toDate: () => new Date(NOW.getTime() - 10 * MS_PER_DAY)},
+    teacherTrialEndsAt: {toDate: () => new Date(NOW.getTime() - 7 * MS_PER_DAY)},
+  };
+  assert.deepStrictEqual(resolveExistingTeacherTrialEligibility(past, NOW), {eligible: true});
+  assert.strictEqual(resolveExistingTeacherTrialActivation(past, NOW).outcome, "granted");
+});
+
+test("an old 3-day trial still inside its dates is left to run", () => {
+  const live = {
+    role: "teacher", teacherPlan: "trial",
+    teacherTrialEndsAt: {toDate: () => new Date(NOW.getTime() + MS_PER_DAY)},
+  };
+  assert.strictEqual(isDatedTrialRunning(live, NOW), true);
+  assert.strictEqual(isStarterRunning(live, NOW), false);
+  assert.strictEqual(resolveExistingTeacherTrialEligibility(live, NOW).reason, "trial-running");
+  const res = resolveExistingTeacherTrialActivation(live, NOW);
+  assert.strictEqual(res.outcome, "already-active");
+  assert.strictEqual(res.teacherTrialKind, null);
+});
+
+test("a starter runs with no end date, then until its downloads close", () => {
+  const open = {role: "teacher", teacherPlan: "trial", teacherTrialKind: STARTER_KIND, teacherTrialEndsAt: null};
+  const at = (days) => ({...open, teacherTrialEndsAt: {toDate: () => new Date(NOW.getTime() + days * MS_PER_DAY)}});
+  assert.strictEqual(isStarterRunning(open, NOW), true);
+  assert.strictEqual(isStarterRunning(at(3), NOW), true);
+  assert.strictEqual(isStarterRunning(at(-1), NOW), false);
+  assert.strictEqual(isStarterRunning({...open, teacherPlan: "pro"}, NOW), false);
 });
 
 test("a teacher who has ever paid (teacherPlanActivatedAt set) is ineligible, even if lapsed to free", () => {
@@ -216,10 +252,11 @@ test("malformed input never throws", () => {
 // ── resolveExistingTeacherTrialActivation ──────────────────────────────
 console.log("\nresolveExistingTeacherTrialActivation");
 
-test("grants an eligible teacher a trial ending TEACHER_TRIAL_DAYS out", () => {
+test("grants an eligible teacher the Free starter, with no end date", () => {
   const res = resolveExistingTeacherTrialActivation({role: "teacher"}, NOW);
   assert.strictEqual(res.outcome, "granted");
-  assert.strictEqual(res.teacherTrialEndsAtMs, NOW.getTime() + TEACHER_TRIAL_DAYS * MS_PER_DAY);
+  assert.strictEqual(res.teacherTrialKind, STARTER_KIND);
+  assert.strictEqual(res.teacherTrialEndsAtMs, null);
   assert.strictEqual(res.preserveOfferedAt, null);
 });
 
@@ -284,9 +321,10 @@ test("a non-teacher is skipped", () => {
   assert.strictEqual(resolveTeacherTrialOfferBackfillDecision({role: "learner"}, NOW).decision, "skip");
 });
 
-test("a teacher who already used a trial is marked ineligible, not skipped", () => {
+test("a teacher who already used the starter is marked ineligible, not skipped", () => {
   const res = resolveTeacherTrialOfferBackfillDecision({
     role: "teacher",
+    teacherTrialKind: STARTER_KIND,
     teacherTrialStartedAt: {toDate: () => new Date(NOW.getTime() - MS_PER_DAY)},
   }, NOW);
   assert.strictEqual(res.decision, "ineligible");
@@ -310,12 +348,18 @@ test("trialReminderQueryWindow reads only trials ending inside the reminder wind
   const now = new Date(Date.UTC(2026, 10, 22, 8));
   const {fromMs, toMs} = trialReminderQueryWindow(now);
   assert.strictEqual(fromMs, now.getTime());
-  assert.strictEqual(toMs - fromMs, REMINDER_WINDOW_HOURS * 60 * 60 * 1000);
-  // Everything the window admits, the due-check agrees is due; the edges match.
-  const inside = {teacherPlan: "trial", teacherTrialEndsAtMs: fromMs + 60 * 60 * 1000};
-  const atEnd = {teacherPlan: "trial", teacherTrialEndsAtMs: toMs};
-  const past = {teacherPlan: "trial", teacherTrialEndsAtMs: fromMs - 1};
-  const beyond = {teacherPlan: "trial", teacherTrialEndsAtMs: toMs + 1};
+  assert.strictEqual(toMs - fromMs, STARTER_DOWNLOAD_DAYS * MS_PER_DAY);
+  assert.ok(toMs - fromMs >= REMINDER_WINDOW_HOURS * MS_PER_HOUR);
+  // A finished starter is due anywhere in the window; the edges match.
+  const starter = {teacherPlan: "trial", teacherTrialKind: STARTER_KIND};
+  const inside = {...starter, teacherTrialEndsAtMs: fromMs + 60 * 60 * 1000};
+  const atEnd = {...starter, teacherTrialEndsAtMs: toMs};
+  const past = {...starter, teacherTrialEndsAtMs: fromMs - 1};
+  const beyond = {...starter, teacherTrialEndsAtMs: toMs + 1};
+  // An old 3-day trial keeps its own, narrower window.
+  assert.strictEqual(isTrialReminderDue({teacherPlan: "trial", teacherTrialEndsAtMs: toMs}, now), false);
+  // Papers left: no end date, so no email.
+  assert.strictEqual(isTrialReminderDue({...starter, teacherTrialEndsAtMs: null}, now), false);
   assert.strictEqual(isTrialReminderDue(inside, now), true);
   assert.strictEqual(isTrialReminderDue(atEnd, now), true);
   assert.strictEqual(isTrialReminderDue(past, now), false);
@@ -359,6 +403,20 @@ test("last-day email names the end time in Zambia and the Pro price", () => {
   assert.ok(text.includes("11:05 on Wednesday 16 December"), text);
   assert.ok(/K59 a month/.test(text));
   assert.ok(html.includes("Hi Ruth"));
+});
+
+test("the starter's emails name the papers, the download date and what Pro gives", () => {
+  const facts = {displayName: "Ruth <b>", endsAtMs: Date.parse("2026-12-16T09:05:00Z")};
+  const first = buildStarterEmail(facts);
+  assert.strictEqual(first.subject, "You've made all your free ZedExams papers");
+  assert.ok(first.text.includes("the 2 lesson plans, 1 scheme of work and 1 test paper in your Free starter"), first.text);
+  assert.ok(first.text.includes("until 11:05 on Wednesday 16 December (Zambia time)"), first.text);
+  assert.ok(first.text.includes("stay in My Library"));
+  assert.ok(first.text.includes("40 lesson plans, 6 schemes of work and 3 full test papers a month, for K59 a month"), first.text);
+  assert.ok(!first.html.includes("<b>"));
+  const last = buildStarterEmail({...facts, lastDay: true});
+  assert.strictEqual(last.subject, "Last day to download your free ZedExams papers");
+  for (const mail of [first, last]) assert.doesNotMatch(mail.text, /3-day|trial|month(ly)? allowance|Free allowance/i);
 });
 
 console.log(`\nteacherTrialCore: ${passed} tests passed`);

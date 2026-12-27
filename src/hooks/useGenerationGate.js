@@ -22,6 +22,7 @@ import {
   PLAN_LIMITS,
   PLAN_LABELS,
   DAILY_LIMITS,
+  isStarterOffered,
   upgradeTargetFor,
 } from '../engines/payment-engine/teacherPlans'
 import { isSuperAdmin } from '../utils/permissions'
@@ -53,7 +54,8 @@ export function useGenerationGate(uid) {
     const cap = Number(data.caps?.[feature] ?? 0)
     const used = Number(data.used?.[feature] ?? 0)
     const monthlyBlocked = used >= cap // cap 0 (not on plan) counts as blocked
-    const dailyBlocked = Number(data.today || 0) >= Number(data.daily || 0)
+    // daily null: no daily cap (the Free starter).
+    const dailyBlocked = data.daily != null && Number(data.today || 0) >= Number(data.daily)
 
     if (!monthlyBlocked && !dailyBlocked) return true
 
@@ -79,6 +81,10 @@ export function useGenerationGate(uid) {
         upgradeLimit: upgradeTo
           ? Number(kind === 'daily' ? DAILY_LIMITS[upgradeTo] : PLAN_LIMITS[upgradeTo]?.[toolKey]) || null
           : null,
+        // Counted once (the Free starter), so the pop-up promises no new month.
+        total: Boolean(data.total),
+        // Not started their Free starter yet: the pop-up offers it, not a plan.
+        starterOffered: isStarterOffered(userProfile),
         resetDays: data.resetDays,
         resetsAt: kind === 'daily' ? nextDailyResetMs() : null,
       }
@@ -123,10 +129,11 @@ export function quotaPaywallFromDetails(details, feature) {
   if (plan) {
     Object.assign(ctx, {
       plan,
-      planLabel: PLAN_LABELS[plan] || plan,
+      planLabel: plan === 'trial' && details.total !== true ? 'Trial' : PLAN_LABELS[plan] || plan,
       kind,
       used: Number(details.used || 0),
       limit: Number(details.limit || 0),
+      total: details.total === true,
       upgradeTo: upgradeTo || null,
       upgradeLimit: upgradeTo
         ? Number(kind === 'daily' ? DAILY_LIMITS[upgradeTo] : PLAN_LIMITS[upgradeTo]?.[tool]) || null
@@ -135,5 +142,10 @@ export function quotaPaywallFromDetails(details, feature) {
     })
   }
   if (reason === 'max-only') return { reason: 'max-feature', ctx: { ...ctx, feature: capitalize(feature) } }
+  // Nothing of this on the plan at all: the words of a locked feature, not of a
+  // limit that was used up ("You've used 0 of your 0").
+  if (reason === 'monthly-limit' && plan && ctx.limit <= 0) {
+    return { reason: 'feature-locked', ctx: { ...ctx, feature: capitalize(feature) } }
+  }
   return { reason, ctx }
 }

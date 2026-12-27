@@ -3,7 +3,6 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useFirestore } from '../../../hooks/useFirestore'
 import { listMyGenerations, summarizeGenerations } from '../../../utils/teacherLibraryService'
 import { resourcesFromLists } from '../../../utils/teacherResources'
-import { resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
 import { buildWeekPrep } from '../../../utils/prepareThisWeek'
 import { buildProfileRecommendations } from '../../../utils/teacherRecommendations'
 import { useTeachingProfile } from '../../teacherSettings'
@@ -217,13 +216,12 @@ export default function useTeacherDashboardData() {
   const libraryError = gensError || papersError
   // The same goes for a list that has not arrived yet (loading), and for a tool
   // this teacher's plan does not open (withoutLocked).
-  const plan = resolveTeacherPlan(userProfile)
   const recommendationCards = loading || libraryError
     ? []
-    : recommendationCardsFrom(withoutLocked(filterEntries(recommendations), plan))
+    : recommendationCardsFrom(withoutLocked(filterEntries(recommendations), userProfile))
   const checklistItems = loading || gensError
     ? []
-    : withoutLocked(filterEntries(checklistFromWeekPrep(weekPrep)), plan)
+    : withoutLocked(filterEntries(checklistFromWeekPrep(weekPrep)), userProfile)
   // null until the Teaching Profile has been read; a failed read is not "none".
   const needsProfile = teachingProfile.loading
     ? null

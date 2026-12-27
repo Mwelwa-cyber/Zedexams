@@ -130,7 +130,7 @@ export default function RegisterPrintView({ registerHook, register, uid, teacher
 
   async function run(key, fn) {
     // Every PDF, Word, Excel, CSV and print here is a download, which is for
-    // trial, Pro and Max teachers (teacherDownloads.js).
+    // Pro and Max teachers (teacherDownloads.js).
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'register' })) return
     setBusy(key)
     try {

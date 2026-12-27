@@ -7,7 +7,7 @@ import { isReminderSuppressedPath } from '../../../shared/utils/reminderVisibili
 import { useReminderHostClaimed } from '../../../shared/utils/reminderHost'
 import Icon from '../../../shared/components/Icon'
 import { X } from '../../../shared/components/icons'
-import { PLAN_LIMITS } from '../../../engines/payment-engine/teacherPlans'
+import { isStarterOffered, starterPapersText } from '../../../engines/payment-engine/teacherPlans'
 
 // Theme tokens, not fixed colours: the pills must read in Night as well.
 const PILL = {
@@ -50,11 +50,14 @@ export default function SubscriptionStatusBanner() {
   if (isReminderSuppressedPath(pathname)) return null
 
   const expired = status === SUB_STATUS.EXPIRED || isExpired
+  const starterOffered = !expired && isStarterOffered(userProfile)
   const label = expired ? 'Plan ended' : 'Free plan'
   const message = expired
     ? 'Renew to make and download more.'
-    : `${PLAN_LIMITS.free.lesson_plan} lesson plans a month. See Pro.`
-  const action = expired ? 'Renew' : 'See plans'
+    : starterOffered
+      ? `Make ${starterPapersText()} free.`
+      : 'Your saved work is open. Pro makes more.'
+  const action = expired ? 'Renew' : starterOffered ? 'Start free' : 'See plans'
 
   function handleAction() {
     navigate('/teacher/subscription')

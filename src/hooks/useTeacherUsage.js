@@ -5,10 +5,9 @@ import { useAuth } from '../contexts/AuthContext'
 import { isSuperAdmin } from '../utils/permissions'
 import { msUntilDailyReset } from '../utils/usageReset'
 import {
-  PLAN_LIMITS,
   PLAN_LABELS,
-  DAILY_LIMITS,
-  resolveTeacherPlan,
+  STARTER_PERIOD,
+  allowanceFor,
 } from '../engines/payment-engine/teacherPlans'
 
 // Maps live server tool keys (functions/teacherTools/teacherPlans.js PLAN_LIMITS)
@@ -86,14 +85,13 @@ function daysUntilMonthReset(now = new Date()) {
 // snapshot from the teacher's last generation — a mid-month upgrade leaves
 // them stale ("Free" with free caps) until the next generate call rewrites
 // them. So the plan, label, caps and daily cap are resolved from the LIVE
-// profile entitlement (`livePlan`, the same field the server gates on); the
+// profile entitlement (`allowanceFor`, the same rule the server gates on); the
 // meter doc is used only for the actual usage counters. This keeps the
 // widget consistent with the "Current plan" banner instead of showing Free
 // options to someone who already paid for Pro.
-function project(meterData, livePlan, credits = 0) {
-  const plan = PLAN_LIMITS[livePlan] ? livePlan : 'free'
+function project(meterData, allowance, credits = 0) {
+  const { plan, limits: planLimits, total } = allowance
   const counters = meterData?.counters || {}
-  const planLimits = PLAN_LIMITS[plan]
 
   const used = {}
   const caps = {}
@@ -104,15 +102,19 @@ function project(meterData, livePlan, credits = 0) {
 
   return {
     plan,
-    planLabel: PLAN_LABELS[plan] || 'Free',
+    planLabel: plan === 'trial' && !total ? 'Trial' : PLAN_LABELS[plan] || 'Free',
     used,
     caps,
     // Purchased pay-per-generation top-ups (users/{uid}.generationCredits).
     // Each covers one extra generation on any tool once a cap is hit.
     credits: Math.max(0, Number(credits || 0)),
-    daily: DAILY_LIMITS[plan] || DAILY_LIMITS.free,
+    // null = this plan has no daily cap (the Free starter).
+    daily: allowance.daily,
     today: todayCount(meterData),
-    resetDays: daysUntilMonthReset(),
+    // The Free starter is counted once: its papers never come back, so nothing
+    // may say when they do.
+    total,
+    resetDays: total ? null : daysUntilMonthReset(),
   }
 }
 
@@ -144,7 +146,12 @@ function projectAdmin(meterData) {
 export function useTeacherUsage(uid) {
   const { userProfile } = useAuth()
   const isAdmin = isSuperAdmin(userProfile)
-  const livePlan = resolveTeacherPlan(userProfile)
+  // The LIVE allowance. Its key changes when the plan does, or when the teacher
+  // moves between the starter's own meter and the monthly one.
+  const allowance = allowanceFor(userProfile)
+  const allowanceKey = `${allowance.plan}:${allowance.starter}:${allowance.daily}:${allowance.limits.lesson_plan}`
+  const allowanceRef = useRef(allowance)
+  allowanceRef.current = allowance
   // Live top-up balance from the profile (AuthContext subscribes to the user
   // doc), so a credit bought from the paywall unblocks the next generate
   // without a reload.
@@ -158,7 +165,10 @@ export function useTeacherUsage(uid) {
   const hasSnapshotRef = useRef(false)
   // The month being counted. Each month has its own meter doc, so a screen left
   // open past midnight on the last day has to move to the next one.
-  const [period, setPeriod] = useState(() => yyyymm())
+  const [month, setMonth] = useState(() => yyyymm())
+  // An admin counts by the month whatever their profile says.
+  const period = allowance.starter && !isAdmin ? STARTER_PERIOD : month
+  const periodRef = useRef(period)
 
   useEffect(() => {
     if (!uid) {
@@ -166,7 +176,16 @@ export function useTeacherUsage(uid) {
       return
     }
     const projectNow = () =>
-      isAdmin ? projectAdmin(rawRef.current) : project(rawRef.current, livePlan, credits)
+      isAdmin ? projectAdmin(rawRef.current) : project(rawRef.current, allowanceRef.current, credits)
+    if (periodRef.current !== period) {
+      // Another meter. A new month starts at nothing made; the starter's own
+      // counts are not known until they are read, so it shows none.
+      const starterMeter = [periodRef.current, period].includes(STARTER_PERIOD)
+      periodRef.current = period
+      rawRef.current = null
+      hasSnapshotRef.current = false
+      setState({ loading: starterMeter, data: starterMeter ? null : projectNow(), error: null })
+    }
 
     const ref = doc(db, `usageMeters/${uid}/periods/${period}`)
     const unsub = onSnapshot(
@@ -182,10 +201,9 @@ export function useTeacherUsage(uid) {
     // Re-project just after the daily reset boundary so "today" flips back
     // to 0 without waiting for the next write, re-arming for each new day.
     const refresh = () => {
-      if (yyyymm() !== period) {
-        // Last month's counts say nothing about this month.
-        rawRef.current = null
-        setPeriod(yyyymm())
+      if (yyyymm() !== month) {
+        // The effect runs again and drops last month's counts.
+        setMonth(yyyymm())
       }
       if (hasSnapshotRef.current) setState({ loading: false, data: projectNow(), error: null })
     }
@@ -210,7 +228,7 @@ export function useTeacherUsage(uid) {
       clearTimeout(boundaryTimer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [uid, isAdmin, livePlan, credits, period])
+  }, [uid, isAdmin, allowanceKey, credits, period, month])
 
   return state
 }

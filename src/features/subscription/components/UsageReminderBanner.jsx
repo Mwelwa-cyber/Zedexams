@@ -5,7 +5,7 @@ import { useTeacherUsage, TOOL_TO_FEATURE, FEATURE_LABELS } from '../../../hooks
 import { openFeatureKeys } from '../../../services/entitlements/openTeacherTools'
 import { resolveUsageReminder } from '../lib/usageReminderLogic'
 import { capture } from '../../../utils/analytics'
-import { resolveTeacherPlan, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
+import { isStarterOffered, starterPapersText } from '../../../engines/payment-engine/teacherPlans'
 
 // UsageReminderBanner — the SOFT reminder shown before a teacher hits a
 // limit (~80% of an allowance used), so the contextual paywall never arrives
@@ -71,13 +71,11 @@ export default function UsageReminderBanner({ tool = null, className = '' }) {
     setDismissTick((n) => n + 1)
   }
 
-  // A teacher who has never had the trial can start it from here; it opens
-  // My Subscription, where the trial card's confirm step starts it on a tap.
-  const trialOffered = userProfile?.role === 'teacher'
-    && userProfile?.teacherTrialOffer?.status === 'available'
-    && resolveTeacherPlan(userProfile) === 'free'
+  // A teacher who has not had the Free starter can start it from here; it opens
+  // My Subscription, where its card's confirm step starts it on a tap.
+  const starterOffered = isStarterOffered(userProfile)
 
-  function startTrial() {
+  function openStarter() {
     capture('usage_reminder_start_trial', { scope: reminder.scope, tool })
     navigate('/teacher/subscription')
   }
@@ -96,20 +94,20 @@ export default function UsageReminderBanner({ tool = null, className = '' }) {
       <div className="min-w-0 flex-1 basis-[70%] sm:basis-0">
         <p className="text-sm font-black text-slate-900">{reminder.title}</p>
         <p className="text-xs text-gray-600">{reminder.body}</p>
-        {trialOffered && (
+        {starterOffered && (
           <p className="mt-0.5 text-xs font-bold text-gray-700">
-            Or try Teacher Pro free for {TEACHER_TRIAL_DAYS} days. It starts only when you tap.
+            Or make {starterPapersText()} free first.
           </p>
         )}
       </div>
       <div className="flex w-full shrink-0 flex-wrap items-center gap-1.5 sm:w-auto">
-        {trialOffered && (
+        {starterOffered && (
           <button
             type="button"
-            onClick={startTrial}
+            onClick={openStarter}
             className="rounded-xl bg-[#C65A24] px-3.5 py-2 text-sm font-bold text-white transition-colors hover:bg-[#B14F1E]"
           >
-            Start free trial
+            Start free
           </button>
         )}
         <button

@@ -31,7 +31,12 @@ import LiveGenerationCanvas from '../../../shared/components/LiveGenerationCanva
 import { FreePreviewUpsell } from '../../teacherPaywall'
 import { StudioNextSteps } from '../../teacherPaywall'
 import { capture } from '../../../utils/analytics'
-import { resolveTeacherPlan, FREE_PREVIEW_LIMITS } from '../../../engines/payment-engine/teacherPlans'
+import {
+  FREE_PREVIEW_LIMITS,
+  STARTER_NAME,
+  isOnStarter,
+  resolveTeacherPlan,
+} from '../../../engines/payment-engine/teacherPlans'
 import { useToast } from '../../../shared/components/Toast'
 import StudioCurriculumSelector from '../../../shared/components/StudioCurriculumSelector'
 import { curriculumSeedFromProfile, lessonStudioSeed } from '../../../utils/teacherDefaults'
@@ -690,10 +695,11 @@ export default function SchemeOfWorkGenerator() {
         />
 
         <div className="space-y-6">
-          {resolveTeacherPlan(userProfile) === 'free' && (
+          {/* Only a bought extra document makes one on Free, and it is short. */}
+          {resolveTeacherPlan(userProfile) === 'free' && Number(userProfile?.generationCredits || 0) > 0 && (
             <div className="studio-form rounded-xl border px-4 py-3 text-sm" style={{ background: 'var(--zt-banner-bg)', borderColor: 'var(--zt-banner-border)', color: 'var(--zt-banner-text)', fontWeight: 600 }}>
-              Free plan: you’ll get a preview of the first {FREE_PREVIEW_LIMITS.schemePreviewWeeks} weeks
-              — set up your whole term, see the quality, then upgrade for the complete scheme.
+              Your extra document makes the first {FREE_PREVIEW_LIMITS.schemePreviewWeeks} weeks of a scheme.
+              The whole term comes with Pro and Max.
             </div>
           )}
           <StudioAssignmentChangeNotice
@@ -931,8 +937,10 @@ export default function SchemeOfWorkGenerator() {
 
             {usage && (
               <div className="text-xs theme-text-secondary text-center">
-                {usage.used}/{usage.limit} schemes used on the{' '}
-                <span className="font-bold capitalize">{usage.plan}</span> plan this month
+                {usage.used}/{usage.limit} schemes used{' '}
+                {isOnStarter(userProfile)
+                  ? <>in your <span className="font-bold">{STARTER_NAME}</span></>
+                  : <>on the <span className="font-bold capitalize">{usage.plan}</span> plan this month</>}
               </div>
             )}
           </form>

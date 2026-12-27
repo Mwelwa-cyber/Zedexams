@@ -80,6 +80,13 @@ export default function PaywallHost() {
       plan_target: scenario.planTarget,
       via: 'primary',
     })
+    if (scenario.primaryAction === 'starter') {
+      // Not a purchase: the starter's own card has the last tap.
+      clearPremiumAction()
+      paywall.hide()
+      navigate('/teacher/subscription')
+      return
+    }
     setUpgradePlans({ planIds: scenario.planIds, defaultPlanId: scenario.defaultPlanId })
     paywall.hide()
     setShowUpgrade(true)

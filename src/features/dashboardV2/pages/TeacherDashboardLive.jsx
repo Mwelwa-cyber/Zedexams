@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
-import { resolveTeacherPlan, PLAN_LABELS } from '../../../engines/payment-engine/teacherPlans'
+import { isOnStarter, livePlanLabel, resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
 import { capture } from '../../../utils/analytics'
 import { accountCreatedMs, isNewAccount } from '../../../shared/utils/welcomeFirstWinCore'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -30,7 +30,7 @@ export default function TeacherDashboardLive() {
   // a teacher on Pro/Max studio quotas could see "Free Plan" here. Purely
   // presentational — it gates nothing.
   const teacherPlan = resolveTeacherPlan(userProfile)
-  const planLabel = PLAN_LABELS[teacherPlan] || PLAN_LABELS.free
+  const planLabel = `${livePlanLabel(userProfile)}${isOnStarter(userProfile) ? '' : ' Plan'}`
 
   useEffect(() => {
     capture('teacher_dashboard_viewed', { version: 'v2' })
@@ -69,7 +69,7 @@ export default function TeacherDashboardLive() {
       />
       <DashboardView
         termChip={data.termChip}
-        hero={{ ...data.hero, plan: { tier: teacherPlan, label: `${planLabel} Plan` } }}
+        hero={{ ...data.hero, plan: { tier: teacherPlan, label: planLabel } }}
         greeting={greeting}
         today={data.today}
         needsProfile={data.needsProfile}
@@ -80,8 +80,8 @@ export default function TeacherDashboardLive() {
           <>
             {/* Why a studio the teacher just tried to open sent them here. */}
             <StudioUnavailableNotice />
-            {/* The existing-teacher trial offer (or, once claimed, the
-                active-trial status) — dismissible here; still reachable from
+            {/* The Free starter's offer (or, once started, what is
+                left of it) — dismissible here; still reachable from
                 My Subscription even after "Maybe Later". Held back until the
                 teacher has told us their classes: one ask at a time. */}
             {data.needsProfile === false ? (

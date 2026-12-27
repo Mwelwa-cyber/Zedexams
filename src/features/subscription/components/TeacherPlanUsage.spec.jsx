@@ -12,7 +12,7 @@ vi.mock('../../../hooks/useTeacherUsage', () => ({
 import TeacherPlanUsage from './TeacherPlanUsage'
 
 const DATA = {
-  plan: 'free', daily: 2, today: 1, credits: 0,
+  plan: 'pro', daily: 10, today: 1, credits: 0,
   used: { plans: 1, worksheets: 0, schemes: 0, assessments: 0 },
   caps: { plans: 2, worksheets: 4, schemes: 2, assessments: 0 },
 }
@@ -26,6 +26,22 @@ describe('TeacherPlanUsage', () => {
     expect(screen.getByText('Assessment papers').parentElement).toHaveTextContent('Not on this plan')
     expect(screen.queryByText('Worksheets')).toBeNull()
     expect(screen.getByText(/Monthly counts start again on 1 /)).toBeInTheDocument()
+  })
+
+  it('counts the Free starter in total: no month, no day', () => {
+    usage.value = { loading: false, error: null, data: { ...DATA, plan: 'trial', total: true, daily: null, used: { plans: 2, schemes: 0, assessments: 1 }, caps: { plans: 2, schemes: 1, assessments: 1 } } }
+    const { container } = render(<TeacherPlanUsage />)
+    expect(screen.getByText('Made from your Free starter')).toBeInTheDocument()
+    expect(screen.getByText('Schemes of work').parentElement).toHaveTextContent('0 of 1')
+    expect(container).not.toHaveTextContent(/today|this month|start again/)
+  })
+
+  it('tells a Free teacher that making more needs a plan', () => {
+    usage.value = { loading: false, error: null, data: { ...DATA, plan: 'free', daily: 0, used: { plans: 1 }, caps: {} } }
+    render(<TeacherPlanUsage />)
+    expect(screen.getByText('Lesson plans').parentElement).toHaveTextContent('1 made')
+    expect(screen.getByText(/needs a plan/)).toBeInTheDocument()
+    expect(screen.queryByText('All studios, today')).toBeNull()
   })
 
   it('never says "6 of 2" after a bigger plan ended', () => {

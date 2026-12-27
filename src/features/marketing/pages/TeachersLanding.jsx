@@ -18,7 +18,7 @@ import Card from '../../../shared/components/Card'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { PLAN_PRICES } from '../../../config/teacherPlanPricing'
 import { PLAN_LIMITS } from '../../../engines/payment-engine/teacherPlans'
-import { FREE_TEACHER_MONTH } from '../lib/freeTeacherPlan'
+import { FREE_TEACHER_PAPERS } from '../lib/freeTeacherPlan'
 import { isNativePlatform } from '../../../utils/runtime'
 import { getRoleLandingPath } from '../../../utils/navigation'
 import { TEACHER_SAMPLES } from '../../../data/teacherSamples'
@@ -66,7 +66,7 @@ const STEPS = [
   {
     icon: '🖨️',
     title: 'Edit, export, teach',
-    body: 'Change anything you like. Your library keeps every document you make. Word, PDF and print come with the free trial, Pro and Max.',
+    body: 'Change anything you like. Your library keeps every document you make. Word, PDF and print come with your free papers, and with Pro and Max.',
   },
 ]
 
@@ -81,7 +81,7 @@ const TEACHER_FAQ = [
   },
   {
     q: 'What does it cost to start?',
-    a: `Nothing. The Free plan gives you ${FREE_TEACHER_MONTH} every month, made with AI, and you can type your own tests. Paid plans are paid with MTN, Airtel or Zamtel mobile money, and your account unlocks as soon as the payment goes through.`,
+    a: `Nothing. You can make ${FREE_TEACHER_PAPERS} with AI before you pay, once per school. No days are counted, and you can always type your own tests. Paid plans are paid with MTN, Airtel or Zamtel mobile money, and your account unlocks as soon as the payment goes through.`,
   },
 ]
 
@@ -91,14 +91,13 @@ const TEACHER_FAQ_NATIVE = TEACHER_FAQ.map((item) =>
   item.q === 'What does it cost to start?'
     ? {
         ...item,
-        a: `Nothing. The Free plan gives you ${FREE_TEACHER_MONTH} every month, made with AI, and you can type your own tests. Paid plans are paid for through Google Play.`,
+        a: `Nothing. You can make ${FREE_TEACHER_PAPERS} with AI before you pay, once per school. No days are counted, and you can always type your own tests. Paid plans are paid for through Google Play.`,
       }
     : item
 )
 
-// A sample made in a studio the Free plan opens only as a locked sample. Tests
-// are not here: a Free teacher can type their own.
-const needsPaidPlan = (tool) => tool !== 'term_test' && !(PLAN_LIMITS.free[tool] > 0)
+// A sample of something the free papers do not include. A test is one of them.
+const needsPaidPlan = (tool) => tool !== 'term_test' && !(PLAN_LIMITS.trial[tool] > 0)
 
 /**
  * The button that starts a teacher: a visitor signs up, a teacher opens the
@@ -249,7 +248,7 @@ function SampleLibrary() {
                 ))}
                 {needsPaidPlan(active.tool) && (
                   <span className="rounded-full bg-[color:var(--accent-bg)] px-2.5 py-1 text-[11px] font-black theme-accent-text">
-                    In the free trial, Pro and Max
+                    In Pro and Max
                   </span>
                 )}
               </div>
@@ -368,7 +367,7 @@ function SampleLibrary() {
 }
 
 const TIER_BLURBS = {
-  free: { name: 'Free', mascot: '🐢', blurb: `${FREE_TEACHER_MONTH} every month, made with AI. You can also type your own tests.` },
+  free: { name: 'Free', mascot: '🐢', blurb: `${FREE_TEACHER_PAPERS} made with AI, in total. You can also type your own tests.` },
   pro:  { name: 'Pro',  mascot: '🦊', blurb: 'For the everyday teacher — full monthly allowances, Word and PDF downloads.', popular: true },
   max:  { name: 'Max',  mascot: '🦅', blurb: 'For heavy users — effectively unlimited documents and a higher daily cap.' },
 }
@@ -447,8 +446,8 @@ export default function TeachersLanding() {
             </div>
             <p className="mt-4 text-sm text-white/70">
               {isNativePlatform()
-                ? `${FREE_TEACHER_MONTH} free every month · upgrade any time through Google Play`
-                : `${FREE_TEACHER_MONTH} free every month · pay with MTN, Airtel or Zamtel mobile money when you upgrade`}
+                ? `${FREE_TEACHER_PAPERS} free · upgrade any time through Google Play`
+                : `${FREE_TEACHER_PAPERS} free · pay with MTN, Airtel or Zamtel mobile money when you upgrade`}
             </p>
           </Card>
         </Section>

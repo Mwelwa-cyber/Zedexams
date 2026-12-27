@@ -21,6 +21,15 @@ describe('resolveUsageReminder', () => {
     expect(resolveUsageReminder(data(), { labels: LABELS })).toBeNull()
   })
 
+  it('on the Free starter, says what is left in total and promises no new month', () => {
+    const r = resolveUsageReminder(
+      data({ plan: 'trial', total: true, daily: null, resetDays: null, used: { plans: 1 }, caps: { plans: 2 } }),
+      { labels: LABELS },
+    )
+    expect(r.title).toBe('Lesson plans: 1 left in your Free starter')
+    expect(r.body).toBe('After that, Teacher Pro gives you more every month.')
+  })
+
   it('fires at >=80% of a monthly allowance with the remaining count', () => {
     const r = resolveUsageReminder(
       data({ used: { plans: 0, worksheets: 20 }, caps: { plans: 2, worksheets: 25 }, daily: 10 }),

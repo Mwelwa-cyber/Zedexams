@@ -1,8 +1,9 @@
 "use strict";
 
 /**
- * activateExistingTeacherTrialOffer — the callable behind "Start Free Trial"
- * on the existing-teacher offer card.
+ * activateExistingTeacherTrialOffer — the callable behind the Free starter's
+ * start button (its name is from the 3-day trial it replaced, and is kept
+ * because installed Android apps call it by that name).
  *
  * All DECIDING happens in teacherTrialCore.js
  * (resolveExistingTeacherTrialActivation); this file only wires that pure
@@ -19,8 +20,9 @@
  */
 
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
-const {FieldValue, Timestamp, getFirestore} = require("firebase-admin/firestore");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 
+const {STARTER_NAME} = require("../teacherTools/teacherPlans");
 const {
   EXISTING_TEACHER_OFFER_SOURCE,
   TEACHER_TRIAL_OFFER_STATUS,
@@ -34,16 +36,17 @@ const {
 const INELIGIBLE_MESSAGES = {
   "no-profile": "We couldn't find your teacher profile. Please refresh and try again.",
   "not-a-teacher": "This offer is only available for teacher accounts.",
-  "trial-already-used": "You've already used a Teacher Pro trial on this account.",
+  "trial-already-used": `You've already had the ${STARTER_NAME} on this account. You can choose a plan to make more.`,
+  "trial-running": "Your free trial is still running. You can start this when it ends.",
   "previously-paid": "This offer is for teachers who haven't subscribed to Teacher Pro before.",
   "active-paid-plan": "You already have an active Teacher Pro subscription.",
-  "school-already-trialled": "A teacher at your school has already used the free trial. You can still choose a plan.",
+  "school-already-trialled": `A teacher at your school has already had the ${STARTER_NAME}. You can still choose a plan.`,
 };
 
 function ineligibleError(reason) {
   return new HttpsError(
       "failed-precondition",
-      INELIGIBLE_MESSAGES[reason] || "You're not eligible for this trial offer right now.",
+      INELIGIBLE_MESSAGES[reason] || "You can't start this right now.",
       {reason},
   );
 }
@@ -84,19 +87,24 @@ exports.activateExistingTeacherTrialOffer = onCall(
           return result;
         }
 
-        const endsAt = Timestamp.fromMillis(result.teacherTrialEndsAtMs);
         const offeredAt = result.preserveOfferedAt || FieldValue.serverTimestamp();
 
         tx.update(userRef, {
           teacherPlan: "trial",
-          teacherTrialEndsAt: endsAt,
+          teacherTrialKind: result.teacherTrialKind,
+          // No end while papers are left: usageMeter.js writes it with the
+          // last one. Cleared here because a teacher coming from an old 3-day
+          // trial still carries that trial's end and email stamps.
+          teacherTrialEndsAt: null,
+          teacherTrialReminderSentAt: null,
+          teacherTrialLastDayReminderSentAt: null,
           teacherTrialStartedAt: FieldValue.serverTimestamp(),
           ...(schoolKey ? {teacherTrialSchoolKey: schoolKey} : {}),
           teacherTrialOffer: {
             status: TEACHER_TRIAL_OFFER_STATUS.ACTIVE,
             offeredAt,
             startedAt: FieldValue.serverTimestamp(),
-            expiresAt: endsAt,
+            expiresAt: null,
             redeemedAt: FieldValue.serverTimestamp(),
             source: EXISTING_TEACHER_OFFER_SOURCE,
           },
@@ -122,7 +130,11 @@ exports.activateExistingTeacherTrialOffer = onCall(
             : "existing_teacher_trial_activated",
           targetType: "user",
           targetId: uid,
-          after: {teacherPlan: "trial", teacherTrialEndsAtMs: decision.teacherTrialEndsAtMs},
+          after: {
+            teacherPlan: "trial",
+            teacherTrialKind: decision.teacherTrialKind || null,
+            teacherTrialEndsAtMs: decision.teacherTrialEndsAtMs,
+          },
           metadata: {source: EXISTING_TEACHER_OFFER_SOURCE},
         });
       } catch (err) {
@@ -133,6 +145,7 @@ exports.activateExistingTeacherTrialOffer = onCall(
         ok: true,
         alreadyActive: decision.outcome === "already-active",
         teacherPlan: "trial",
+        teacherTrialKind: decision.teacherTrialKind || null,
         teacherTrialEndsAtMs: decision.teacherTrialEndsAtMs,
       };
     },
