@@ -26,12 +26,17 @@ const {
   summarizeHeartbeats,
   shouldAlertHeartbeat,
   recentUtcDateKeys,
+  agentHeartbeat,
+  heartbeatLine,
 } = require("./opsHeartbeatCore");
 const {sendOpsAlert} = require("./opsAlert");
 const {opsAlertSecrets} = require("./opsAlertSecrets");
 
 const emailSmtpUser = defineSecret("EMAIL_SMTP_USER");
 const emailSmtpPassword = defineSecret("EMAIL_SMTP_PASSWORD");
+
+// An agent whose last this-many runs all failed counts as stopped.
+const AGENT_RUNS_READ = 10;
 
 const STATUS_DOC = "status"; // opsHeartbeat/status — the last fleet verdict
 
@@ -49,12 +54,31 @@ function logEvent(fields) {
  *   - 'dated' → read the last few UTC date docs and take the newest timestamp
  *               (documentId is the UTC date; reading a small fixed set avoids
  *               needing an index/query).
- * @returns {Promise<number|null>} freshest heartbeat ms, or null
+ *   - 'agent' → its last run that worked, or {paused: true} when an admin has
+ *               paused it (a pause is a choice, not a fault).
+ * @returns {Promise<number|null|{paused: true}>} freshest heartbeat ms, or null
  */
 async function readHeartbeatTimestamp(db, hb, now) {
   if (hb.kind === "doc") {
     const snap = await db.collection(hb.collection).doc(hb.doc).get();
     return snap.exists ? docTimestampMs(snap.data()) : null;
+  }
+  if (hb.kind === "agent") {
+    const [controls, jobs] = await Promise.all([
+      Promise.all(hb.pauseDocs.map(async (id) => {
+        const snap = await db.collection("agentControl").doc(id).get();
+        return snap.exists ? snap.data() || {} : {};
+      })),
+      hb.doc ? [] : db.collection("agentJobs")
+        .where("agentId", "==", hb.agentId)
+        .orderBy("createdAt", "desc")
+        .limit(AGENT_RUNS_READ)
+        .select("status", "createdAt")
+        .get()
+        .then((snap) => snap.docs.map((d) => d.data())),
+    ]);
+    const beat = agentHeartbeat({jobs, controls, fromControl: Boolean(hb.doc)});
+    return beat.paused ? {paused: true} : beat.latestTsMs;
   }
   // dated
   let latest = null;
@@ -93,15 +117,19 @@ async function runOpsHeartbeatCheck({
   const results = [];
   for (const hb of HEARTBEATS) {
     let latestTsMs = null;
+    let paused = false;
     try {
-      latestTsMs = await readTimestamp(db, hb, now);
+      const read = await readTimestamp(db, hb, now);
+      paused = Boolean(read && read.paused === true);
+      latestTsMs = paused ? null : read;
     } catch (_e) {
       // Treat an unreadable heartbeat as missing rather than crashing the switch.
       latestTsMs = null;
     }
-    const status = classifyHeartbeat({latestTsMs, nowMs, maxAgeMs: hb.maxAgeHours * HOUR_MS});
+    const status = paused ? "paused" : classifyHeartbeat({latestTsMs, nowMs, maxAgeMs: hb.maxAgeHours * HOUR_MS});
     results.push({
       name: hb.name, status, cron: hb.cron,
+      ...(hb.label ? {label: hb.label, runs: hb.runs} : {}),
       ageHours: latestTsMs == null ? null : Math.round(((nowMs - latestTsMs) / HOUR_MS) * 10) / 10,
     });
   }
@@ -137,8 +165,9 @@ async function runOpsHeartbeatCheck({
 
   if (alerted) {
     const detail = results
-      .filter((r) => r.status !== "fresh")
-      .map((r) => `• ${r.name} (${r.cron}) — ${r.status}${r.ageHours != null ? ` (~${r.ageHours}h old)` : ""}`);
+      .filter((r) => summary.unhealthy.includes(r.name))
+      .map(heartbeatLine);
+    const stoppedAgents = results.filter((r) => r.label && summary.unhealthy.includes(r.name));
     await Promise.resolve(alert({
       title: "Ops monitoring heartbeat STALE — a scheduled job has stopped",
       severity: "error",
@@ -149,6 +178,8 @@ async function runOpsHeartbeatCheck({
         "subsystem's own alerts would NOT fire either:",
         ...detail,
         "Check the function's schedule/quota/deploy in the Cloud console.",
+        ...(stoppedAgents.length ?
+          ["For an agent, its page under AI agents in the admin shows its last runs and any error."] : []),
       ],
     })).catch(() => {});
   }
@@ -156,12 +187,13 @@ async function runOpsHeartbeatCheck({
   return {verdict: summary.verdict, unhealthy: summary.unhealthy, alerted};
 }
 
-// Every 6 hours — catches a stopped hourly limiter cron within ~6h and a stopped
-// daily backup within its 30h window, without over-alerting. us-central1 per
+// Every hour (it was every 6): a stopped Till leaves people who have paid without
+// their plan, so it must not wait half a day to be noticed. A job is reported
+// once when it stops, not every hour, so this does not repeat an alert. us-central1 per
 // the repo region convention for scheduled functions.
 const opsHeartbeatCheck = onSchedule({
   maxInstances: 1,
-  schedule: "every 6 hours",
+  schedule: "every 1 hours",
   region: "us-central1",
   timeoutSeconds: 120,
   memory: "256MiB",

@@ -30,9 +30,9 @@ Module._load = function (request, ...rest) {
 };
 const {
   HEARTBEATS, HOUR_MS, docTimestampMs, classifyHeartbeat, summarizeHeartbeats,
-  shouldAlertHeartbeat, recentUtcDateKeys,
+  shouldAlertHeartbeat, recentUtcDateKeys, agentHeartbeat, heartbeatLine,
 } = require("./opsHeartbeatCore");
-const {runOpsHeartbeatCheck} = require("./opsHeartbeat");
+const {runOpsHeartbeatCheck, readHeartbeatTimestamp} = require("./opsHeartbeat");
 Module._load = origLoad;
 
 let passed = 0;
@@ -87,9 +87,37 @@ ok("recentUtcDateKeys returns N newest-first UTC dates",
   (() => { const k = recentUtcDateKeys(new Date("2030-03-02T01:00:00Z"), 3);
     return k.length === 3 && k[0] === "2030-03-02" && k[2] === "2030-02-28"; })());
 
-ok("HEARTBEATS registry covers the five ops subsystems",
-  HEARTBEATS.length === 5 && HEARTBEATS.map((h) => h.name).sort().join(",") ===
-    "firestore-backup,function-error-watch,model-existence-check,ratelimit-health,storage-backup");
+ok("HEARTBEATS registry covers the ops subsystems and every scheduled agent",
+  HEARTBEATS.map((h) => h.name).sort().join(",") ===
+    "echo,firestore-backup,function-error-watch,marshal,model-existence-check,posta,ratelimit-health," +
+    "storage-backup,till,vigil");
+
+// ── the scheduled agents ───────────────────────────────────────────────────
+{
+  const at = (h) => ({toMillis: () => NOW_MS - h * HOUR_MS});
+  const age = (beat) => (beat.latestTsMs == null ? null : (NOW_MS - beat.latestTsMs) / HOUR_MS);
+  ok("an agent's heartbeat is its newest run",
+    age(agentHeartbeat({jobs: [{status: "done", createdAt: at(1)}, {status: "done", createdAt: at(2)}]})) === 1);
+  ok("a report waiting to be read is still a run",
+    age(agentHeartbeat({jobs: [{status: "awaiting_approval", createdAt: at(1)}]})) === 1);
+  ok("failed runs do not count: the last one that worked does",
+    age(agentHeartbeat({jobs: [{status: "failed", createdAt: at(1)}, {status: "done", createdAt: at(5)}]})) === 5);
+  ok("only failed runs → no heartbeat",
+    agentHeartbeat({jobs: [{status: "failed", createdAt: at(1)}]}).latestTsMs === null);
+  ok("a paused agent is paused, not stopped",
+    agentHeartbeat({jobs: [], controls: [{}, {paused: true}]}).paused === true);
+  ok("just switched back on → counted from then",
+    age(agentHeartbeat({jobs: [{status: "done", createdAt: at(90)}], controls: [{paused: false, updatedAt: at(1)}]})) === 1);
+  ok("switching back on does not invent a run that never happened",
+    agentHeartbeat({jobs: [], controls: [{paused: false, updatedAt: at(1)}]}).latestTsMs === null);
+  ok("Posta: a run started by hand does not hide a stopped timetable",
+    age(agentHeartbeat({fromControl: true, controls: [{lastRunAt: at(1), lastScheduledRunAt: at(60)}]})) === 60);
+  ok("Posta: before its first stamped run, the old stamp stands in",
+    age(agentHeartbeat({fromControl: true, controls: [{lastRunAt: at(5)}]})) === 5);
+  ok("the alert says in words which agent stopped and when it should run",
+    heartbeatLine({name: "till", label: "Till (stuck payments)", status: "stale", ageHours: 5.2, runs: "every hour", cron: "x"}) ===
+      "• Till (stuck payments) — last worked about 5 hours ago. It should run every hour. (x)");
+}
 
 // The model check speaks only when a model is gone or going, so — like the error
 // watch — a run that never happens reads as a quiet day until a heartbeat says
@@ -122,7 +150,8 @@ ok("the error-watch heartbeat is tighter than the backup ones, matching its cade
   // Ages in HOURS. The error watch runs every 5 minutes with a 1h maxAge, so a
   // fresh value for it is well under an hour — 0.1 is six minutes.
   const allFresh = {"firestore-backup": 5, "storage-backup": 3, "ratelimit-health": 1,
-    "function-error-watch": 0.1, "model-existence-check": 6};
+    "function-error-watch": 0.1, "model-existence-check": 6,
+    "vigil": 0.5, "till": 0.5, "marshal": 0.5, "echo": 1.5, "posta": 20};
 
   // ── all heartbeats fresh → healthy, no alert ─────────────────────────────
   {
@@ -156,6 +185,49 @@ ok("the error-watch heartbeat is tighter than the backup ones, matching its cade
       readTimestamp: mkRead({...allFresh, "storage-backup": null}),
     });
     ok("missing heartbeat → unhealthy + alert", res.verdict === "unhealthy" && res.unhealthy.includes("storage-backup") && alerts.length === 1);
+  }
+
+  // ── agents: stopped → alert in words; paused → quiet ─────────────────────
+  for (const [name, hours] of [["vigil", 4], ["till", 4], ["marshal", 4], ["echo", 7], ["posta", 31]]) {
+    const alerts = [];
+    const res = await runOpsHeartbeatCheck({
+      db: fakeDb("healthy", []), now: NOW, alert: async (a) => alerts.push(a),
+      readTimestamp: mkRead({...allFresh, [name]: hours}),
+    });
+    const {label} = HEARTBEATS.find((h) => h.name === name);
+    ok(`${name} stopping is reported by name`,
+      res.unhealthy.join() === name && alerts.length === 1 && alerts[0].lines.join("\n").includes(label));
+  }
+  {
+    const alerts = [];
+    const read = mkRead(allFresh);
+    const db = fakeDb("healthy", []);
+    const res = await runOpsHeartbeatCheck({
+      db, now: NOW, alert: async (a) => alerts.push(a),
+      readTimestamp: async (d, hb) => (hb.name === "echo" ? {paused: true} : read(d, hb)),
+    });
+    ok("a paused agent raises nothing and is recorded as paused",
+      res.verdict === "healthy" && alerts.length === 0 &&
+      db.writes[0].data.heartbeats.find((r) => r.name === "echo").status === "paused");
+  }
+
+  // ── the real reads an agent's heartbeat makes ────────────────────────────
+  {
+    const asked = [];
+    const ts = {toMillis: () => 123};
+    const query = {
+      where: (...a) => { asked.push(a.join(" ")); return query; },
+      orderBy: () => query, limit: () => query, select: () => query,
+      get: async () => ({docs: [{data: () => ({status: "done", createdAt: ts})}]}),
+    };
+    const control = {emailAgent: {lastScheduledRunAt: {toMillis: () => 456}}, vigil: {paused: true}};
+    const db = {collection: (c) => (c === "agentJobs" ? query : {
+      doc: (id) => ({get: async () => ({exists: Boolean(control[id]), data: () => control[id]})}),
+    })};
+    const of = (name) => readHeartbeatTimestamp(db, HEARTBEATS.find((h) => h.name === name), NOW);
+    ok("Till's comes from its agentJobs rows", await of("till") === 123 && asked[0] === "agentId == till");
+    ok("Posta's comes from its control document", await of("posta") === 456 && asked.length === 1);
+    ok("Pause is read from agentControl", (await of("vigil")).paused === true);
   }
 
   // ── sustained unhealthy (previous unhealthy) → NO repeat alert ────────────

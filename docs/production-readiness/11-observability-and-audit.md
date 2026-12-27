@@ -79,7 +79,8 @@ A production failure often cannot be traced UI → function → data cleanly.
   `functions/opsHeartbeat.js` + `opsHeartbeatCore.js`) reads all three and raises ONE edge-triggered
   alert if any is **stale or missing** — i.e. that monitor's OWN scheduled trigger stopped firing, the
   one failure a subsystem can't self-report. 22 tests. Verdict persists to `opsHeartbeat/status`.
-  Marshal already confirms scheduled agents ran.
+  Since 2026-12-27 it runs hourly and also covers the scheduled agents (Vigil, Till, Marshal, Echo,
+  Posta): one that has had no successful run in its window is reported by name; a paused one is not.
 - **Binding the webhook:** `OPS_ALERT_WEBHOOK_URL` is a credential, so it is a Firebase secret rather
   than a line in the committed `functions/.env.<project>`. `functions/opsAlertSecrets.js` appends it
   **unconditionally** to the `secrets: [...]` list of every alert-raising function:
