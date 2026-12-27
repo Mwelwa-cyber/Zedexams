@@ -45,6 +45,7 @@ const SIZES = [
   { name: 'phone', width: 390, height: 844, touch: true, by: 1, turns: true },
   { name: 'phone-sideways', width: 844, height: 390, touch: true, by: 1, turns: true },
   { name: 'small-phone-with-bars', width: 320, height: 520, touch: true, by: 1 },
+  { name: 'small-phone-sideways', width: 640, height: 300, touch: true, by: 1 },
   { name: 'tablet', width: 820, height: 1180, touch: true, by: 1 },
   { name: 'tablet-sideways', width: 1180, height: 820, touch: true, by: 2 },
   { name: 'computer', width: 1366, height: 768, touch: false, by: 2, turns: true },
@@ -276,7 +277,7 @@ function stand() {
   const left = []
   if (on.length !== 1) left.push(`${on.length} sheets are open`)
   if (read.querySelector('.tbk-flap, .tbk-fold')) left.push('a page hangs in the air')
-  if (read.querySelector('.is-top, .is-under')) left.push('a sheet is still marked as turning')
+  if (read.querySelector('.tbk-sheet.is-top, .tbk-sheet.is-under')) left.push('a sheet is still marked as turning')
   if ([...read.querySelectorAll('.tbk-sheet')].some((s) => s.style.clipPath || s.style.opacity)) left.push('a sheet is still cut')
   const first = on[0]?.querySelector('[data-page]')
   return {

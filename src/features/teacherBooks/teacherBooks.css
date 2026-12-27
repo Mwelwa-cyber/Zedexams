@@ -165,10 +165,10 @@
   position: absolute; inset-inline: 0; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 6px 8px;
   background: var(--tbk-bar); color: #fff; touch-action: none; transition: transform .3s var(--tbk-ease);
 }
-.tbk-bar.is-top { top: 0; padding-top: calc(6px + env(safe-area-inset-top)); box-shadow: 0 6px 20px rgba(0, 0, 0, .25); }
+.tbk-bar.is-head { top: 0; padding-top: calc(6px + env(safe-area-inset-top)); box-shadow: 0 6px 20px rgba(0, 0, 0, .25); }
 .tbk-bar.is-foot { bottom: 0; flex-direction: column; align-items: stretch; gap: 2px; padding: 6px 12px calc(10px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 20px rgba(0, 0, 0, .25); }
 .tbk-read.is-quiet .tbk-bar { visibility: hidden; transition: transform .3s var(--tbk-ease), visibility 0s .3s; }
-.tbk-read.is-quiet .tbk-bar.is-top { transform: translateY(-110%); }
+.tbk-read.is-quiet .tbk-bar.is-head { transform: translateY(-110%); }
 .tbk-read.is-quiet .tbk-bar.is-foot { transform: translateY(110%); }
 .tbk-read[data-end] .tbk-bar.is-foot, .tbk-read[data-shut] .tbk-edge { display: none; }
 .tbk-icon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 13px; transition: background .14s, transform .12s; }
@@ -294,7 +294,8 @@
   .tbk-unit-words small { font-size: 13px; }
   .tbk-unit-n { min-width: 40px; height: 40px; inset-inline-start: 9px; font-size: 19px; }
 }
-@media (min-width: 760px) {
+/* One row only where all of it fits: an upright tablet keeps the phone's three lines. */
+@media (min-width: 1000px) {
   .tbk-bar.is-foot { flex-direction: row; align-items: center; gap: 20px; padding: 6px 18px calc(6px + env(safe-area-inset-bottom)); }
   .tbk-bar.is-foot .tbk-line { width: auto; margin: 0; }
   .tbk-bar.is-foot .tbk-line:first-child { flex: 0 0 310px; }
@@ -303,8 +304,9 @@
 }
 @media (max-height: 500px) {
   .tbk-bar.is-foot { flex-direction: row; align-items: center; padding: 4px 12px; }
-  .tbk-bar.is-top { padding-block: 3px; }
-  .tbk-bar.is-foot .tbk-parts { order: 2; }
+  .tbk-bar.is-head { padding-block: 3px; }
+  .tbk-bar.is-foot .tbk-line { flex: 1; width: auto; margin: 0; }
+  .tbk-bar.is-foot .tbk-parts { order: 2; flex: none; }
   .tbk-parts button { flex: none; width: auto; padding: 4px 12px; }
   .tbk-count small { display: none; }
 }

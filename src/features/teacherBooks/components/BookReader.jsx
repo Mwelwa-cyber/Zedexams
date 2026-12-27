@@ -269,7 +269,7 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
       <button type="button" className="tbk-edge is-left" aria-label="Page before" disabled={shut || at <= 0} onClick={() => step(-1)}><ChevronLeft size={26} aria-hidden="true" /></button>
       <button type="button" className="tbk-edge is-right" aria-label="Next page" disabled={shut || at >= sheets.length} onClick={() => step(1)}><ChevronRight size={26} aria-hidden="true" /></button>
 
-      <div className="tbk-bar is-top" data-bar onPointerDown={stay}>
+      <div className="tbk-bar is-head" data-bar onPointerDown={stay}>
         <button type="button" className="tbk-icon" aria-label="Back to all units" onClick={onLeave}><ArrowLeft size={22} aria-hidden="true" /></button>
         <div className="tbk-bar-name"><b>{nameOf(unit)}</b><small>{label}</small></div>
         <button type="button" className="tbk-icon" aria-label="Search the book" onClick={onFind}><Search size={22} aria-hidden="true" /></button>
