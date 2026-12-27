@@ -60,6 +60,9 @@ function open({ fast, lookup = () => json(200, { users: [{ localId: 'learner-1',
     _removeListener() {}
   }
   class PopupHelper {
+    // Signing out clears a redirect sign-in too, through this storage.
+    _redirectPersistence = Disk
+    async _completeRedirectFn() { return null }
     get _shouldInitProactively() { return true }
     async _initialize() { asked.push('pop-up helper'); await wait(SLOW_MS) }
   }
@@ -96,7 +99,8 @@ beforeEach(() => {
   asked = []
 })
 afterEach(async () => {
-  await deleteApp(app)
+  if (app) await deleteApp(app)
+  app = null
   localStorage.clear()
 })
 
