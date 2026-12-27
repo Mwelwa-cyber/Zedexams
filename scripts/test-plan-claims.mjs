@@ -98,6 +98,7 @@ assert.match(
 const PAY_BY_CARD = /(momo|zamtel( money)?|mobile money)\)?["',\s]*(or|and) (an? )?(bank )?cards?\b/i
 for (const file of [
   'functions/agents/runners/bonga.js',
+  'functions/agents/runners/bongaAnswers.js',
   'public/llms.txt',
   'src/features/dashboardV2/pages/HelpSupportPage.jsx',
   'src/features/marketing/pages/Terms.jsx',

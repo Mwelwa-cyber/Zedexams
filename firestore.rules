@@ -4206,6 +4206,14 @@ service cloud.firestore {
         && (!('role'  in incoming()) || (incoming().role  is string && incoming().role  in ['parent', 'teacher', 'school', 'learner', 'other']));
     }
 
+    // ── whatsappChats (what the WhatsApp helper told parents and teachers) ──
+    // A parent's phone number and words. Written by apiWhatsAppWebhook (admin
+    // SDK), deleted after 30 days, read on /admin/whatsapp-chats.
+    match /whatsappChats/{rowId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // ── feedback (learner/teacher suggestion & request box) ───────────
     //
     // Signed-in learners/teachers submit suggestions, content requests,

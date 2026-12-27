@@ -1942,6 +1942,24 @@ async function main() {
     }))
   })
 
+  // ── whatsappChats — parents' numbers and words ───────────────
+  section('whatsappChats — admin read, server-only write')
+
+  await test("only an admin reads what parents wrote on WhatsApp, and nobody writes it", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'whatsappChats', 'w1'), { chat: '260970000001', question: 'How much?', at: new Date() })
+    })
+    await assertSucceeds(getDoc(doc(admin, 'whatsappChats', 'w1')))
+    await assertSucceeds(getDocs(query(collection(admin, 'whatsappChats'), where('at', '>', new Date(0)))))
+    for (const who of [learnerA, teacherA, guest]) {
+      await assertFails(getDoc(doc(who, 'whatsappChats', 'w1')))
+      await assertFails(getDocs(collection(who, 'whatsappChats')))
+      await assertFails(setDoc(doc(who, 'whatsappChats', 'w2'), { chat: 'x' }))
+    }
+    await assertFails(setDoc(doc(admin, 'whatsappChats', 'w2'), { chat: 'x' }))
+    await assertFails(deleteDoc(doc(admin, 'whatsappChats', 'w1')))
+  })
+
   // ── agentControl/{agentId} — kill-switch integrity ───────────
   section('agentControl/{agentId} — authed read, admin-only write')
 
