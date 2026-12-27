@@ -72814,7 +72814,7 @@
         {
           "id": "img5",
           "type": "image",
-          "url": "/notes/g7-ea-1-2-design.png",
+          "url": "/notes/g7-ea-1-2-design.jpg",
           "caption": "A cloth design in one colour. Can you find the original red, two tints and two shades?",
           "size": "small"
         },
@@ -73261,7 +73261,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-ea-1-3-still.png",
+          "url": "/notes/g7-ea-1-3-still.jpg",
           "caption": "Left: the artist looks at real things and draws them. Right: the artist draws a scene from the mind.",
           "size": "small"
         },
@@ -73358,7 +73358,7 @@
             {
               "key": "landscape",
               "name": "Landscape",
-              "url": "/notes/g7-ea-1-3-landscape.png",
+              "url": "/notes/g7-ea-1-3-landscape.jpg",
               "role": "A wide view of the land: hills, rivers, trees and sky.",
               "parts": "Ideas: Mosi-oa-Tunya (the Victoria Falls), the Kafue Flats, a river in the rainy season."
             },
@@ -73372,7 +73372,7 @@
             {
               "key": "town",
               "name": "Townscape",
-              "url": "/notes/g7-ea-1-3-town.png",
+              "url": "/notes/g7-ea-1-3-town.jpg",
               "role": "Life in a town: streets, tall buildings, shops, cars and people.",
               "parts": "Ideas: Cairo Road in Lusaka, a bus station in Kitwe, a market in Chipata."
             }
@@ -73660,7 +73660,7 @@
         {
           "id": "img5",
           "type": "image",
-          "url": "/notes/g7-ea-1-3-grounds.png",
+          "url": "/notes/g7-ea-1-3-grounds.jpg",
           "caption": "The children pounding maize and the hens are in front. The huts are behind them. The hills and the sky are far away.",
           "size": "small"
         },
@@ -73742,27 +73742,27 @@
         {
           "id": "ld1",
           "type": "labeldiagram",
-          "url": "/notes/g7-ea-1-3-label.png",
+          "url": "/notes/g7-ea-1-3-label.jpg",
           "alt": "A townscape with three empty boxes beside it, one for each part of the picture",
           "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check.",
           "items": [
             {
               "key": "bg",
               "label": "background",
-              "x": 0.859,
-              "y": 0.303
+              "x": 0.857,
+              "y": 0.292
             },
             {
               "key": "mg",
               "label": "middle ground",
-              "x": 0.859,
-              "y": 0.688
+              "x": 0.857,
+              "y": 0.659
             },
             {
               "key": "fg",
               "label": "foreground",
-              "x": 0.859,
-              "y": 0.885
+              "x": 0.857,
+              "y": 0.87
             }
           ]
         },
@@ -75410,7 +75410,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-ea-1-5-which.png",
+          "url": "/notes/g7-ea-1-5-which.jpg",
           "caption": "Four learners in four postures.",
           "size": "small"
         },
@@ -75420,31 +75420,31 @@
           "mode": "spot",
           "title": "Who is doing what?",
           "lead": "Four learners are busy. Tap the right one.",
-          "url": "/notes/g7-ea-1-5-which.png",
+          "url": "/notes/g7-ea-1-5-which.jpg",
           "alt": "Four figures: one sits on a stool, one runs, one bends to hoe and one jumps",
           "spots": [
             {
               "name": "the learner who sits",
-              "x": 0.092,
-              "y": 0.686,
+              "x": 0.12,
+              "y": 0.607,
               "hint": "Look for the stool."
             },
             {
               "name": "the learner who runs",
-              "x": 0.326,
-              "y": 0.637,
+              "x": 0.341,
+              "y": 0.546,
               "hint": "Look for one leg in front, one leg behind and bent elbows."
             },
             {
               "name": "the learner who bends",
-              "x": 0.524,
-              "y": 0.607,
+              "x": 0.539,
+              "y": 0.525,
               "hint": "Look for the back that leans forward from the hips."
             },
             {
               "name": "the learner who jumps",
-              "x": 0.844,
-              "y": 0.467,
+              "x": 0.834,
+              "y": 0.403,
               "hint": "Look for feet that are off the ground."
             }
           ],
@@ -75838,7 +75838,7 @@
         {
           "id": "img4",
           "type": "image",
-          "url": "/notes/g7-ea-1-5-step5.png",
+          "url": "/notes/g7-ea-1-5-step5.jpg",
           "caption": "The finished footballer with a red shirt and a ball",
           "size": "small"
         },
@@ -75876,12 +75876,12 @@
               "say": "**Ovals.** Put an oval on each part: chest, hips, upper arm, lower arm, thigh, lower leg, hand and foot."
             },
             {
-              "url": "/notes/g7-ea-1-5-step4.png",
-              "alt": "One smooth line round the whole body, with no face, hair or clothes yet",
+              "url": "/notes/g7-ea-1-5-step4.jpg",
+              "alt": "A pencil figure with one smooth line round the whole body. The ovals still show faintly inside. There is no face, hair or clothes yet",
               "say": "**Outline.** Draw one smooth line round the ovals. Correct the shape. Look at a real person."
             },
             {
-              "url": "/notes/g7-ea-1-5-step5.png",
+              "url": "/notes/g7-ea-1-5-step5.jpg",
               "alt": "The finished footballer with a red shirt and a ball",
               "say": "**Finish.** Add the face, hair, clothes and ball. Rub out the lines inside. Then shade or colour."
             }
@@ -77855,7 +77855,7 @@
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-ea-2-2-three.png",
+          "url": "/notes/g7-ea-2-2-three.jpg",
           "caption": "Three resists and the cloth they make. In all three, the light parts are the parts that the dye could not reach.",
           "size": "small"
         },
@@ -86438,42 +86438,42 @@
             {
               "key": "kalindula",
               "name": "Kalindula",
-              "url": "/notes/g7-ea-4-1-kalindula.png",
+              "url": "/notes/g7-ea-4-1-kalindula.jpg",
               "role": "A Zambian style. It grew from village music, above all in Luapula, Northern and Central Provinces.",
               "parts": "A home-made banjo plays quick notes. Drums and shakers join in. The deep bass comes from a big home-made bass, called babatoni or kalindula. Bands in town use electric guitars. Well-known names are Serenje Kalindula Band, Amayenge and P.K. Chishala."
             },
             {
               "key": "zamrock",
               "name": "Zamrock",
-              "url": "/notes/g7-ea-4-1-zamrock.png",
+              "url": "/notes/g7-ea-4-1-zamrock.jpg",
               "role": "Zambian rock of the 1970s. It mixes loud electric guitars with African rhythms.",
               "parts": "The name joins Zambia and rock. Well-known names are the band WITCH, Rikki Ililonga and Paul Ngozi. People in many countries listen to it again today."
             },
             {
               "key": "reggae",
               "name": "Reggae",
-              "url": "/notes/g7-ea-4-1-reggae.png",
+              "url": "/notes/g7-ea-4-1-reggae.jpg",
               "role": "It began in Jamaica in the 1960s. The guitar plays between the beats.",
               "parts": "The songs often speak about injustice, peace and love."
             },
             {
               "key": "hiphop",
               "name": "Rap and hip hop",
-              "url": "/notes/g7-ea-4-1-hiphop.png",
+              "url": "/notes/g7-ea-4-1-hiphop.jpg",
               "role": "It began in New York, in the USA, in the 1970s. The words are spoken in rhyme to a beat.",
               "parts": "Rap is the speaking in rhyme. Hip hop is the whole style with its music, dance and art. Slapdee, Chef 187 and Macky 2 are known for Zambian hip hop."
             },
             {
               "key": "jazz",
               "name": "Jazz",
-              "url": "/notes/g7-ea-4-1-jazz.png",
+              "url": "/notes/g7-ea-4-1-jazz.jpg",
               "role": "It grew in New Orleans, in the USA, more than 100 years ago.",
               "parts": "You often hear a saxophone and a trumpet. Players make up new tunes while they play."
             },
             {
               "key": "gospel",
               "name": "Gospel",
-              "url": "/notes/g7-ea-4-1-gospel.png",
+              "url": "/notes/g7-ea-4-1-gospel.jpg",
               "role": "Christian songs with strong harmony. It grew in the churches of African Americans.",
               "parts": "Many Zambian choirs and artists sing it in Zambian languages."
             }
@@ -87765,7 +87765,7 @@
             {
               "key": "blow",
               "name": "Blow",
-              "url": "/notes/g7-ea-4-2-blow.png",
+              "url": "/notes/g7-ea-4-2-blow.jpg",
               "role": "Blow air into the instrument. The air inside vibrates.",
               "parts": "Examples: trumpet, saxophone, flute, whistle, animal horn."
             },
@@ -87951,42 +87951,42 @@
             {
               "key": "ngoma",
               "name": "Ngoma (drum)",
-              "url": "/notes/g7-ea-4-2-ngoma.png",
+              "url": "/notes/g7-ea-4-2-ngoma.jpg",
               "role": "Strike it with your hands or with sticks.",
               "parts": "A carved piece of wood with an animal skin on top. Drummers warm the skin near a fire. This makes it tight, and the sound gets higher and clearer. Drums play in many sizes together."
             },
             {
               "key": "silimba",
               "name": "Silimba or malimba (xylophone)",
-              "url": "/notes/g7-ea-4-2-silimba.png",
+              "url": "/notes/g7-ea-4-2-silimba.jpg",
               "role": "Strike the wooden keys with mallets.",
               "parts": "The Lozi and the Nkoya of Western Province play the silimba. Dry gourds hang under the keys and make the sound louder. Long keys are low. Short keys are high."
             },
             {
               "key": "kankobela",
               "name": "Kalimba or kankobela (thumb piano)",
-              "url": "/notes/g7-ea-4-2-kankobela.png",
+              "url": "/notes/g7-ea-4-2-kankobela.jpg",
               "role": "Pluck the metal keys with your two thumbs.",
               "parts": "It has many names. The Tonga say kankobela. The Lozi say kangombio. In parts of Central Province it is kankobele. Books also call it mbira or finger piano. Players hold it in or over a gourd, so that it sounds louder."
             },
             {
               "key": "babatoni",
               "name": "Babatoni (big bass)",
-              "url": "/notes/g7-ea-4-2-babatoni.png",
+              "url": "/notes/g7-ea-4-2-babatoni.jpg",
               "role": "Pluck or strike its one or two thick strings.",
               "parts": "It gives kalindula music its deep bass. The one in the picture is made from half an oil drum, cowskin and a long pole."
             },
             {
               "key": "kalumbu",
               "name": "Kalumbu (musical bow)",
-              "url": "/notes/g7-ea-4-2-kalumbu.png",
+              "url": "/notes/g7-ea-4-2-kalumbu.jpg",
               "role": "Strike the metal string with a thin stick.",
               "parts": "The Tonga and the Ila play it. A gourd is tied to the bow. The player moves the gourd to and from the chest, and the sound changes."
             },
             {
               "key": "nyele",
               "name": "Nyele (horns)",
-              "url": "/notes/g7-ea-4-2-nyele.png",
+              "url": "/notes/g7-ea-4-2-nyele.jpg",
               "role": "Blow across the edge of the open end, as you blow across the top of a bottle.",
               "parts": "Each player of the Valley Tonga has one animal horn with one note. Together the players make the music. It needs team work!"
             }
@@ -88115,7 +88115,7 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-ea-4-2-modern.png",
+          "url": "/notes/g7-ea-4-2-modern.jpg",
           "caption": "Five instruments of a pop band.",
           "size": "small"
         },
@@ -88125,37 +88125,37 @@
           "mode": "spot",
           "title": "Find the instrument",
           "lead": "This is what many pop bands use. Tap the answer.",
-          "url": "/notes/g7-ea-4-2-modern.png",
+          "url": "/notes/g7-ea-4-2-modern.jpg",
           "alt": "A guitar, a keyboard, a saxophone, a drum kit and a trumpet",
           "spots": [
             {
               "name": "the guitar",
-              "x": 0.125,
-              "y": 0.55,
+              "x": 0.12,
+              "y": 0.726,
               "hint": "Look for six strings and a long neck."
             },
             {
               "name": "the keyboard",
-              "x": 0.45,
-              "y": 0.2,
+              "x": 0.479,
+              "y": 0.187,
               "hint": "Look for black and white keys on a stand."
             },
             {
               "name": "the saxophone",
-              "x": 0.82,
-              "y": 0.32,
+              "x": 0.858,
+              "y": 0.477,
               "hint": "Look for a gold tube that bends up at the bottom."
             },
             {
               "name": "the drum kit",
-              "x": 0.486,
-              "y": 0.8,
-              "hint": "Look for red drums and two metal plates."
+              "x": 0.479,
+              "y": 0.788,
+              "hint": "Look for red drums and round metal plates."
             },
             {
               "name": "the trumpet",
-              "x": 0.84,
-              "y": 0.79,
+              "x": 0.82,
+              "y": 0.82,
               "hint": "Look for a straight gold tube with three buttons on top."
             }
           ],
@@ -88266,57 +88266,57 @@
         {
           "id": "ld1",
           "type": "labeldiagram",
-          "url": "/notes/g7-ea-4-2-parts.png",
+          "url": "/notes/g7-ea-4-2-parts.jpg",
           "alt": "A guitar lying on its side, with eight empty boxes",
           "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check.",
           "items": [
             {
               "key": "head",
               "label": "headstock",
-              "x": 0.12,
-              "y": 0.228
+              "x": 0.146,
+              "y": 0.214
             },
             {
               "key": "pegs",
               "label": "tuning pegs",
-              "x": 0.135,
-              "y": 0.8
+              "x": 0.178,
+              "y": 0.786
             },
             {
               "key": "neck",
               "label": "neck",
-              "x": 0.357,
-              "y": 0.228
+              "x": 0.382,
+              "y": 0.214
             },
             {
               "key": "frets",
               "label": "frets",
-              "x": 0.377,
-              "y": 0.8
+              "x": 0.397,
+              "y": 0.786
             },
             {
               "key": "strings",
               "label": "strings",
-              "x": 0.534,
-              "y": 0.117
+              "x": 0.559,
+              "y": 0.08
             },
             {
               "key": "hole",
               "label": "sound hole",
-              "x": 0.581,
-              "y": 0.903
+              "x": 0.604,
+              "y": 0.916
             },
             {
               "key": "bridge",
               "label": "bridge",
-              "x": 0.833,
-              "y": 0.903
+              "x": 0.818,
+              "y": 0.916
             },
             {
               "key": "body",
               "label": "body",
-              "x": 0.825,
-              "y": 0.117
+              "x": 0.867,
+              "y": 0.08
             }
           ]
         },
@@ -88464,7 +88464,7 @@
         {
           "id": "img4",
           "type": "image",
-          "url": "/notes/g7-ea-4-2-drumtop.png",
+          "url": "/notes/g7-ea-4-2-drumtop.jpg",
           "caption": "A drum from above. Where you strike it changes the sound.",
           "size": "small"
         },
@@ -88700,8 +88700,8 @@
         {
           "id": "img6",
           "type": "image",
-          "url": "/notes/g7-ea-4-2-make4.png",
-          "caption": "A hand plucks the thin band",
+          "url": "/notes/g7-ea-4-2-make4.jpg",
+          "caption": "A hand plucks the bands",
           "size": "small"
         },
         {
@@ -88722,23 +88722,23 @@
           "lead": "Tap **Next step** and build it.",
           "frames": [
             {
-              "url": "/notes/g7-ea-4-2-make1.png",
+              "url": "/notes/g7-ea-4-2-make1.jpg",
               "alt": "A strong open tin and two rubber bands",
               "say": "Find a strong open tin or box without sharp edges. Cut thin rings from an old bicycle tube, or use rubber bands. You need four."
             },
             {
-              "url": "/notes/g7-ea-4-2-make2.png",
+              "url": "/notes/g7-ea-4-2-make2.jpg",
               "alt": "Four bands stretched round the box, thick to thin",
               "say": "Stretch the four bands round the box. Put the thickest first and the thinnest last."
             },
             {
-              "url": "/notes/g7-ea-4-2-make3.png",
+              "url": "/notes/g7-ea-4-2-make3.jpg",
               "alt": "A stick under the bands near one end",
               "say": "Push a stick under the bands near one end. This is the **bridge**. Now the bands do not touch the box."
             },
             {
-              "url": "/notes/g7-ea-4-2-make4.png",
-              "alt": "A hand plucks the thin band",
+              "url": "/notes/g7-ea-4-2-make4.jpg",
+              "alt": "A hand plucks the bands",
               "say": "Pluck the bands one by one. Thick bands sound low. Thin, tight bands sound high."
             }
           ],
@@ -91436,35 +91436,35 @@
             {
               "key": "teach",
               "name": "It teaches",
-              "url": "/notes/g7-ea-4-4-teach.png",
+              "url": "/notes/g7-ea-4-4-teach.jpg",
               "role": "A song is easy to remember. Small children learn numbers and good habits with songs.",
               "parts": "Your song “Under the net” teaches people how to keep malaria away."
             },
             {
               "key": "comfort",
               "name": "It comforts",
-              "url": "/notes/g7-ea-4-4-comfort.png",
+              "url": "/notes/g7-ea-4-4-comfort.jpg",
               "role": "Soft music can make people calm when they are sad, afraid or tired.",
               "parts": "A lullaby helps a baby to sleep. At funerals people sing together, so that the family does not feel alone."
             },
             {
               "key": "message",
               "name": "It carries messages",
-              "url": "/notes/g7-ea-4-4-message.png",
+              "url": "/notes/g7-ea-4-4-message.jpg",
               "role": "A radio song can reach a whole country in one day.",
               "parts": "In January 2018, when there was cholera in Zambia, several Zambian artists sang about keeping clean. Songs also speak about HIV, peace and voting."
             },
             {
               "key": "earn",
               "name": "It earns a living",
-              "url": "/notes/g7-ea-4-4-earn.png",
+              "url": "/notes/g7-ea-4-4-earn.jpg",
               "role": "Some people get paid to sing, play, record or teach music.",
               "parts": "With this money they buy food and pay school fees."
             },
             {
               "key": "charity",
               "name": "It raises money for charity",
-              "url": "/notes/g7-ea-4-4-charity.png",
+              "url": "/notes/g7-ea-4-4-charity.jpg",
               "role": "People pay to hear the music. The money helps those in need.",
               "parts": "The money can buy beds for a clinic, books or a water pump."
             }
