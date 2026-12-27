@@ -132,6 +132,7 @@ export const ADMIN_NAV_SECTIONS = [
         tabs: [
           { to: '/admin/lessons', label: 'Notes Studio', keywords: 'notes lessons slides' },
           { to: '/admin/lessons/new', label: 'Create note', keywords: 'new lesson author write' },
+          { to: '/admin/lessons/guides', label: "Teacher's Guides", keywords: 'lesson guides notes books periods answers' },
         ],
       },
       { to: '/admin/papers', icon: FileText, label: 'Past papers', keywords: 'exams archive pdf ecz' },

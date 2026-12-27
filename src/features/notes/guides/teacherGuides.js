@@ -2,7 +2,7 @@
  * Teacher's Guides, keyed by the seedKey of the learner note they go with.
  *
  * A guide is teacher-only reading that goes with a published learner note,
- * shown on /teacher/notes-guides: a plan for each period (what to say, questions
+ * shown on /admin/lessons/guides: a plan for each period (what to say, questions
  * with answers, an activity with its answers, an exit question), background
  * facts, Zambian examples, common mix-ups and every answer to the note's
  * checks and practice quiz.

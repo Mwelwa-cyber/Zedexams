@@ -1,8 +1,8 @@
 /**
- * Where Books & Guides opens, and what its address says. Pure.
+ * Where the Teacher's Guides page opens, and what its address says. Pure.
  *
  * The address holds what the teacher picked:
- *   /teacher/notes-guides?grade=7&subject=English&topic=<note id>&tab=notes
+ *   /admin/lessons/guides?grade=7&subject=English&topic=<note id>&tab=notes
  * A value the page does not know is ignored, so an old or shared link opens
  * on the nearest thing that exists.
  */

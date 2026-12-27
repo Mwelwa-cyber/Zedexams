@@ -1,5 +1,5 @@
 /**
- * Pure helpers for the teacher Books & Guides page (/teacher/notes-guides).
+ * Pure helpers for the Teacher's Guides page (/admin/lessons/guides).
  *
  * No React and no Firebase here, so guideCore.spec.js can check every guide
  * and the topic ordering without mounting anything.
