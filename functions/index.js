@@ -1925,20 +1925,22 @@ exports.rebuildPastPapersIndexCron = pastPapersIndex.rebuildPastPapersIndexCron;
 
 // Notes list. Maintains notesIndex/{grade}: the titles of a grade's published
 // notes, so learner Home and the subject page need not download every note.
+// Both read whole notes into memory on top of this file's own startup cost, and
+// at 256MiB the trigger was killed at 263 (2026-12-27).
 const notesIndex = require("./notesIndex");
 exports.notesIndexOnWrite = onDocumentWritten({
   document: "lessons/{lessonId}",
   // With the database, like every Firestore trigger.
   region: "africa-south1",
   timeoutSeconds: 120,
-  memory: "256MiB",
+  memory: "512MiB",
 }, (event) => notesIndex.onLessonWritten(event));
 exports.rebuildNotesIndexCron = onSchedule({
   maxInstances: 1,
   schedule: "every 1 hours",
   region: "us-central1",
   timeoutSeconds: 120,
-  memory: "256MiB",
+  memory: "512MiB",
 }, () => notesIndex.runNotesIndexCron());
 
 // Topic quizzes: an index of which past-paper questions carry each topic.
