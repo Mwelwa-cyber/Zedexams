@@ -35,7 +35,7 @@ export default function LegalLayout({ title, lastUpdated, children }) {
         </div>
       </main>
 
-      <PublicFooter />
+      <PublicFooter person />
     </div>
   )
 }

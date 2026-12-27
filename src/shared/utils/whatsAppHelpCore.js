@@ -23,6 +23,15 @@
  */
 export const SUPPORT_WHATSAPP_NUMBER = '260977740465'
 
+/**
+ * The number Bonga answers: ready answers at any hour for parents and
+ * teachers, and P for a person (owner, 2026-12-27). Learners are only sent
+ * back to the site by it, so nothing a learner opens may link here, and
+ * neither may child safety, parent approval, account deletion or payment
+ * trouble: those keep SUPPORT_WHATSAPP_NUMBER, which a person reads.
+ */
+export const HELPER_WHATSAPP_NUMBER = '260973384005'
+
 /** Typed into the chat for them; they can change it before sending. */
 export const SUPPORT_GREETING = 'Hi ZedExams, I have a question: '
 

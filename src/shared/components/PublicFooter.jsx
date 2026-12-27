@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { getRoleLandingPath } from '../../utils/navigation'
-import { SUPPORT_WHATSAPP_NUMBER } from '../utils/whatsAppHelpCore.js'
+import { HELPER_WHATSAPP_NUMBER, SUPPORT_WHATSAPP_NUMBER } from '../utils/whatsAppHelpCore.js'
 import Icon from './Icon'
 import Logo from './Logo'
 import { Mail, Send } from './icons'
@@ -53,12 +53,16 @@ function Column({ title, links, children }) {
 /**
  * The foot of every public page. `children` go above the links (the home
  * page's newsletter box); `onContact` adds a "Contact form" button for a page
- * that can open the form.
+ * that can open the form. `person` keeps the WhatsApp number a person reads
+ * (the safety and legal pages); a signed-in learner always gets that one.
  */
-export default function PublicFooter({ children, onContact }) {
+export default function PublicFooter({ children, onContact, person = false }) {
   const { currentUser, userProfile } = useAuth()
   // Nothing about the teacher side for a signed-in learner, as in PublicHeader.
   const learner = !!currentUser && getRoleLandingPath(userProfile, '/') === '/dashboard'
+  const [number, shown] = person || learner
+    ? [SUPPORT_WHATSAPP_NUMBER, '0977 740 465']
+    : [HELPER_WHATSAPP_NUMBER, '0973 384 005']
   const pages = currentUser
     ? PAGES.filter(([to]) => !(learner && to === '/teachers'))
     : [...PAGES, ['/register', 'Create a free account'], ['/login', 'Sign in']]
@@ -80,8 +84,8 @@ export default function PublicFooter({ children, onContact }) {
           <div className="col-span-full lg:col-span-1">
             <Column title="Talk to us">
               <li>
-                <a href={`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer" className={LINK}>
-                  <WhatsAppIcon /> WhatsApp 0977 740 465
+                <a href={`https://wa.me/${number}`} target="_blank" rel="noopener noreferrer" className={LINK}>
+                  <WhatsAppIcon /> WhatsApp {shown}
                 </a>
               </li>
               <li>
