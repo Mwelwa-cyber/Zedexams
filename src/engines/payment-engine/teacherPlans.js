@@ -111,7 +111,7 @@ export const STARTER_PAPERS = Object.freeze({
 export const STARTER_PERIOD = 'starter'
 /** Days its downloads stay open after the last paper is made. */
 export const STARTER_DOWNLOAD_DAYS = 7
-export const STARTER_ONE_PER_SCHOOL = true
+export const STARTER_ONE_PER_SCHOOL = false
 export const STARTER_FOR_PAST_TRIALS = true
 
 PLAN_LIMITS.trial = {
@@ -401,9 +401,10 @@ export function allowanceFor(userProfile, now = new Date()) {
 
 /**
  * May this teacher be offered the Free starter now? The server decides again on
- * the tap (functions/teacherTrial/), including the one-per-school rule this
- * cannot see. Two ways in: the offer the server stamped at signup, or an old
- * 3-day trial that is over.
+ * the tap (resolveExistingTeacherTrialEligibility in functions/teacherTrial/).
+ * Every teacher on Free gets it once, unless they have paid before. An offer
+ * stamped at signup is not needed: teachers a colleague's trial once shut out
+ * (the one-per-school rule, until 2026-12-27) never got the stamp.
  */
 export function isStarterOffered(userProfile, now = new Date()) {
   if (userProfile?.role !== 'teacher') return false
@@ -411,7 +412,10 @@ export function isStarterOffered(userProfile, now = new Date()) {
   if (userProfile.teacherTrialKind === STARTER_KIND) return false
   if (userProfile.teacherPlanActivatedAt) return false
   if (userProfile.teacherTrialOffer?.status === 'available') return true
-  return STARTER_FOR_PAST_TRIALS && Boolean(userProfile.teacherTrialStartedAt)
+  if (userProfile.teacherTrialStartedAt) return STARTER_FOR_PAST_TRIALS
+  if (STARTER_ONE_PER_SCHOOL || userProfile.teacherTrialOffer?.status === 'ineligible') return false
+  // A lapsed Pro or Max with no payment stamp was given by hand: not a new teacher.
+  return !['pro', 'max'].includes(normalizeTeacherPlan(userProfile.teacherPlan))
 }
 
 /**

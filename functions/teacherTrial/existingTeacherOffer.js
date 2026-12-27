@@ -60,10 +60,9 @@ exports.activateExistingTeacherTrialOffer = onCall(
       const db = getFirestore();
       const userRef = db.collection("users").doc(uid);
 
-      // One free trial per school name (operator decision, 2026-12-14). Since
-      // 2026-12-20 the trial starts on the teacher's tap rather than at
-      // signup, so the school is checked here, at the moment it starts, and
-      // stamped on the grant below. Read outside the transaction: a query
+      // One per school name, only while STARTER_ONE_PER_SCHOOL is on (off since
+      // 2026-12-27: every teacher gets one). The school is checked here, at the
+      // moment it starts, and stamped on the grant below. Read outside the transaction: a query
       // across other users' documents is not something this one-document
       // transaction should hold locks on, and the worst race is two teachers
       // at one school starting within the same second.

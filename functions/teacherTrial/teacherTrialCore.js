@@ -78,7 +78,8 @@ function resolveTeacherTrialGrant(user) {
 }
 
 /**
- * One free trial per school (operator decision, 2026-12-14). The only detail
+ * The key for one free trial per school (STARTER_ONE_PER_SCHOOL, off since
+ * 2026-12-27; still stamped, so it can be turned back on). The only detail
  * a teacher signup gives that two accounts at one school share is the free
  * text `school` field, so the key is that text made comparable: lower case,
  * punctuation and extra spaces dropped, and the word "school" removed, so

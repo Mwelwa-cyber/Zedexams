@@ -126,9 +126,9 @@ const STARTER_PERIOD = "starter";
 // operator's approval.
 const STARTER_DOWNLOAD_DAYS = 7;
 
-// One free start per school name (operator decision for the old trial,
-// 2026-12-14, kept). false = every new teacher gets one.
-const STARTER_ONE_PER_SCHOOL = true;
+// Every teacher gets one, whatever their school has used (operator decision,
+// 2026-12-27; the old trial allowed one per school). true = one per school name.
+const STARTER_ONE_PER_SCHOOL = false;
 
 // Teachers whose old 3-day trial is over may take the Free starter once,
 // because the monthly Free allowance they were left with has closed. A

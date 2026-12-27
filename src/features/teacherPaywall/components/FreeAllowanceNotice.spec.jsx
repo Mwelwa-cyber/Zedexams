@@ -24,6 +24,7 @@ describe('FreeAllowanceNotice', () => {
   })
 
   it('says what stays, and offers the free papers only to a teacher who can take them', () => {
+    auth.profile = { role: 'teacher', teacherPlanActivatedAt: new Date('2026-01-01') }
     const { unmount } = render(<FreeAllowanceNotice plan="free" />)
     expect(screen.getByText(/Everything you made is still yours.*needs a plan/)).toBeInTheDocument()
     unmount()

@@ -2093,7 +2093,7 @@ profile is more personal data for one saved tap.
 
 Every lock, quota, chip and unlock sheet reads from here, and nothing else may
 decide gating. A new teacher's free taste is a **number of papers in total, not
-days** (`STARTER_PAPERS`, its own usage meter `periods/starter`), and the Free
+days**, once per teacher (`STARTER_PAPERS`, its own usage meter `periods/starter`), and the Free
 plan makes nothing with AI; both live in `functions/teacherTools/teacherPlans.js`
 and its client mirror, so change them there and never write "3-day trial" or
 "every month" for Free in a page. The mount-time "Your Premium has ended" interstitial is **gone**

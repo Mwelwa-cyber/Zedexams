@@ -45,7 +45,7 @@ const FAQ = [
   },
   {
     q: 'Can I try it free first?',
-    a: `Yes. Teachers can make ${FREE_TEACHER_PAPERS} with AI before paying, once per school. That is in total: no days are counted, and the downloads stay open until ${STARTER_DOWNLOAD_DAYS} days after the last one. Learners who have never had a paid plan can start a free ${LEARNER_TRIAL_DAYS}-day trial that unlocks everything. Either one starts only when you tap to start it, and nothing is charged. After it you go back to Free and keep what you made.`,
+    a: `Yes. Teachers can make ${FREE_TEACHER_PAPERS} with AI before paying, once per teacher. That is in total: no days are counted, and the downloads stay open until ${STARTER_DOWNLOAD_DAYS} days after the last one. Learners who have never had a paid plan can start a free ${LEARNER_TRIAL_DAYS}-day trial that unlocks everything. Either one starts only when you tap to start it, and nothing is charged. After it you go back to Free and keep what you made.`,
   },
   {
     q: 'Is there a school plan?',
