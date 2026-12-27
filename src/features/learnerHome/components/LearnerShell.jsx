@@ -42,7 +42,7 @@ import PlanReminder from './PlanReminder'
 import LearnerTrialCard from './LearnerTrialCard'
 import { useNetworkStatus } from '../../../hooks/useNetworkStatus'
 import { useAuth } from '../../../contexts/AuthContext'
-import { canOpenLearnerRoutes, getRoleLandingPath } from '../../../utils/navigation'
+import { canOpenLearnerRoutes, getRoleLandingPath, hasLearnerAccountPages } from '../../../utils/navigation'
 import { PAGE_WIDTH, learnerPageWidth } from '../lib/learnerPageWidth'
 
 // Lazy, and mounted in the SHELL rather than on a page, because an account
@@ -166,6 +166,7 @@ export default function LearnerShell({ children }) {
         homePath={getRoleLandingPath(userProfile)}
         grade={currentUser ? userProfile?.grade ?? null : null}
         pickedSubjects={userProfile?.learnerSubjects}
+        accountLinks={Boolean(currentUser) && hasLearnerAccountPages(userProfile)}
       />
     </div>
   )
