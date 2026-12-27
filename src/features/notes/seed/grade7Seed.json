@@ -73160,6 +73160,14 @@
               ]
             },
             {
+              "word": "realistic",
+              "meaning": "Looking like the real thing",
+              "how": "You can see at once what it is, because it looks as it does in real life.",
+              "examples": [
+                "His **realistic** drawing of a hen shows every feather."
+              ]
+            },
+            {
               "word": "still life",
               "meaning": "A picture of things that do not move, arranged in front of the artist",
               "how": "Pots, fruit and books are good things for it.",
@@ -73296,6 +73304,11 @@
         },
         {
           "id": "p3",
+          "type": "paragraph",
+          "text": "A [[realistic]] drawing looks like the real thing, for example a hen just as you see it in the yard. An **imaginative** drawing comes from your mind, for example a hen that drives a minibus."
+        },
+        {
+          "id": "p4",
           "type": "paragraph",
           "text": "You may still look at real things to help you. Look closely at a real hen or a real bicycle. Then put it into the scene in your mind."
         },
@@ -73467,7 +73480,7 @@
           "text": "Turning the paper 📄"
         },
         {
-          "id": "p4",
+          "id": "p5",
           "type": "paragraph",
           "text": "The words portrait and landscape have a second meaning. They also tell you **which way to turn the paper**."
         },
@@ -73509,9 +73522,9 @@
           "text": "Draw a face in four steps 🙂"
         },
         {
-          "id": "p5",
+          "id": "p6",
           "type": "paragraph",
-          "text": "To draw a [[portrait]], start with light lines. Look at a friend, or at yourself in a mirror."
+          "text": "To draw a [[portrait]], look at a friend, or at yourself in a mirror. **Look at the eyes first.** Many artists say they are the most important part of a portrait. Then start to draw with light lines."
         },
         {
           "id": "img3",
@@ -73608,7 +73621,7 @@
           "text": "Near and far: three parts of a picture 🏞️"
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "Paper is flat, but a picture can look deep. The secret is to divide it into three parts."
         },
@@ -73784,12 +73797,12 @@
           "text": "Focus and balance ⚖️"
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "A good composition has a [[focus]]. Choose **one** thing that is most important. Put it in the middle, or near the middle. Make it bigger, brighter or clearer than the rest."
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "A good composition also has **balance**. The things are spread over the page, so that no side feels too heavy or too empty. The two sides do not have to be the same. One big tree on the left can balance two small things on the right."
         },
@@ -73844,7 +73857,7 @@
           "text": "Plan first, then draw 📝"
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "Good artists plan. A plan is a small, quick drawing with a light pencil. Tap through this one."
         },
@@ -73929,7 +73942,7 @@
           ]
         },
         {
-          "id": "p10",
+          "id": "p11",
           "type": "paragraph",
           "text": "Here are ideas for your scene. Choose **one** focus and only a few other things."
         },
@@ -73973,7 +73986,7 @@
           ]
         },
         {
-          "id": "p11",
+          "id": "p12",
           "type": "paragraph",
           "text": "Subjects from our own culture make fine pictures too: a potter at work, dancers at a wedding, or a traditional ceremony such as the Kuomboka of the Lozi or the N'cwala of the Ngoni."
         },
@@ -74018,6 +74031,10 @@
             {
               "term": "Imaginative drawing",
               "def": "a drawing made from the mind"
+            },
+            {
+              "term": "Realistic drawing",
+              "def": "a drawing that looks like the real thing"
             },
             {
               "term": "Still life",
@@ -74307,6 +74324,22 @@
               "examples": [
                 "**Stippling** is slow but beautiful."
               ]
+            },
+            {
+              "word": "two-dimensional",
+              "meaning": "Flat, with length and width only. The short form is 2D",
+              "how": "Di-men-sion means a size that you can measure. Two means length and width.",
+              "examples": [
+                "A sheet of paper is **two-dimensional**."
+              ]
+            },
+            {
+              "word": "three-dimensional",
+              "meaning": "With length, width and depth. The short form is 3D",
+              "how": "You can walk round it or hold it in your hands.",
+              "examples": [
+                "A clay pot is **three-dimensional**."
+              ]
             }
           ]
         },
@@ -74341,7 +74374,7 @@
         {
           "id": "p2",
           "type": "paragraph",
-          "text": "Paper has only two dimensions: length and width. A real pot has a third one, **depth**. It goes in and out. **Shading** tricks the eye, so that we see depth on flat paper."
+          "text": "Flat paper is [[two-dimensional]] (**2D**). It has length and width. A real pot is [[three-dimensional]] (**3D**). It has length, width and also **depth**: it goes in and out. **Shading** tricks the eye, so that a flat drawing looks three-dimensional."
         },
         {
           "id": "img1",
@@ -74349,6 +74382,13 @@
           "url": "/notes/g7-ea-1-4-flat.png",
           "caption": "The two pots have the same outline. Only the shading makes the second pot look round.",
           "size": "small"
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "The 2024 exam had a question about the dimensions of drawings. Remember: flat = **two** dimensions, length and width. With depth = **three** dimensions, length, width and depth."
+          ]
         },
         {
           "id": "ki1",
@@ -74571,7 +74611,7 @@
           ]
         },
         {
-          "id": "n1",
+          "id": "n2",
           "type": "note",
           "lines": [
             "In [[stippling]] the dots make **tone**. They do not have to stand in lines."
@@ -74996,6 +75036,14 @@
           "id": "kt1",
           "type": "keyterms",
           "rows": [
+            {
+              "term": "Two-dimensional (2D)",
+              "def": "flat: length and width"
+            },
+            {
+              "term": "Three-dimensional (3D)",
+              "def": "solid: length, width and depth"
+            },
             {
               "term": "Tone",
               "def": "how light or dark a part of a picture is"
@@ -75771,6 +75819,20 @@
         {
           "id": "p7",
           "type": "paragraph",
+          "text": "Before you draw, look well at a real person or a photo. Ask yourself three questions."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "What are the **arms** doing?",
+            "Are the **legs** bent or straight?",
+            "Where does the **head** look: forward, down or to the side?"
+          ]
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
           "text": "Now put everything together. Tap through the five steps. Then draw your own."
         },
         {
@@ -76148,7 +76210,7 @@
           "type": "quickcheck",
           "level": "Hard",
           "q": "Write the steps you can follow to draw an action figure.",
-          "a": "1. Draw a light line of action. 2. Draw a stick figure on it and mark the joints. 3. Put ovals over the lines. 4. Draw a smooth outline and correct the proportions. 5. Add the face, hair and clothes, rub out the extra lines, and shade."
+          "a": "First look at the arms, legs and head of a real person or a photo. 1. Draw a light line of action. 2. Draw a stick figure on it and mark the joints. 3. Put ovals over the lines. 4. Draw a smooth outline and correct the proportions. 5. Add the face, hair and clothes, rub out the extra lines, and shade."
         },
         {
           "id": "qz1",
@@ -76237,6 +76299,14 @@
               "how": "The left side becomes the right side.",
               "examples": [
                 "Your left hand is like the **mirror image** of your right hand."
+              ]
+            },
+            {
+              "word": "media",
+              "meaning": "The materials that an artist uses, such as paint, wax, paper or cloth",
+              "how": "One of them is called a medium. In other lessons, media can also mean newspapers, radio and television.",
+              "examples": [
+                "She used two **media**: wax and paint."
               ]
             }
           ]
@@ -76737,7 +76807,7 @@
             {
               "cells": [
                 "**Tonga baskets**",
-                "stripes, a spider's web and lightning. Other designs show a star, the wind or the wings of a butterfly"
+                "stripes, a spider's web, lightning and many more"
               ]
             },
             {
@@ -76758,6 +76828,39 @@
           "id": "p6",
           "type": "paragraph",
           "text": "Patterns can be **traditional**. That means people have made them for a very long time and taught them to their children. They can also be **modern**, which means new."
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Some traditional patterns have a **meaning**. Here are three that Tonga women weave into their baskets."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Name of the pattern",
+            "What it means"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Popolofwa**",
+                "the wings of a butterfly"
+              ]
+            },
+            {
+              "cells": [
+                "**Iguwo**",
+                "the wind"
+              ]
+            },
+            {
+              "cells": [
+                "**Nyenyezi**",
+                "a star"
+              ]
+            }
+          ]
         },
         {
           "id": "ki2",
@@ -76795,7 +76898,7 @@
           "text": "Colours in a pattern 🎨"
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "If a pattern uses only **one colour**, with its light and dark tones, we call it **monochrome** or monochromatic. If it uses colours that are very different, such as black and white, or blue and orange, we say the colours are in **contrast**. Contrast makes the motif easy to see from far away."
         },
@@ -76830,7 +76933,12 @@
           "text": "Three ways to make a pattern 🖐️"
         },
         {
-          "id": "p8",
+          "id": "p9",
+          "type": "paragraph",
+          "text": "The materials that an artist uses, such as paint, wax, paper or cloth, are called [[media]]. When you change the media, you can make new kinds of patterns."
+        },
+        {
+          "id": "p10",
           "type": "paragraph",
           "text": "You can draw a motif many times by hand. But artists also use quicker and more surprising ways. The Grade 7 syllabus names three."
         },
@@ -76883,7 +76991,7 @@
           "text": "Try it yourself: a pattern band ✍️"
         },
         {
-          "id": "p9",
+          "id": "p11",
           "type": "paragraph",
           "text": "You need a stick and smooth sand. Paper and charcoal work too."
         },
@@ -76982,6 +77090,10 @@
             {
               "term": "Monochrome",
               "def": "in one colour only"
+            },
+            {
+              "term": "Media",
+              "def": "the materials that an artist uses"
             }
           ]
         },
@@ -77628,6 +77740,12 @@
               ]
             }
           ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "I do not have a wax crayon, so I will use a pencil crayon.",
+          "correct": "A pencil crayon (a coloured pencil) does not work well. It has **too little wax**, so the paint goes through. Use a **wax crayon** or a candle. If a test asks whether you can use a pencil crayon for wax resist, the answer is **no**."
         },
         {
           "id": "nm3",
@@ -79080,6 +79198,14 @@
               ]
             },
             {
+              "word": "printing block",
+              "meaning": "A piece of wood, soap or potato with a raised shape that prints",
+              "how": "It is a kind of stamp. In note 2.3 a block is something else: one square of the pattern.",
+              "examples": [
+                "He carved a leaf on a wooden **printing block**."
+              ]
+            },
+            {
               "word": "stencil",
               "meaning": "A thin sheet with holes. Paint goes through the holes",
               "how": "Lift the sheet, and the shape of the hole is left.",
@@ -79215,7 +79341,7 @@
               "name": "Potato stamp",
               "url": "/notes/g7-ea-2-4-potato.jpg",
               "role": "Cut a raised shape on half a potato. Paint it and press.",
-              "parts": "A sweet potato works too. Use a small one, or one that is too old to eat. Artists also cut printing blocks from wood, and you can use a bar of soap."
+              "parts": "A sweet potato works too. Use a small one, or one that is too old to eat. Artists also cut stamps from wood, and you can use a bar of soap."
             },
             {
               "key": "leaf",
@@ -79246,6 +79372,11 @@
               "parts": "It is not a stamp. The holes let the paint through, so here the cut-out parts make the positive section."
             }
           ]
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "A stamp that is cut from wood, soap or a potato is also called a [[printing block]]. (In note 2.3 the word block means one square of the pattern. A printing block is something else.) To make a print you need two things: **paint or ink**, and something to print with, such as **a block or a stencil**."
         },
         {
           "id": "tb1",
@@ -79360,7 +79491,7 @@
           "text": "Positive and negative sections ⭐"
         },
         {
-          "id": "p4",
+          "id": "p5",
           "type": "paragraph",
           "text": "When you make a stamp, you cut away the parts that must **not** print. The part that stays high is [[raised]]. Only the raised part touches the paint and the paper."
         },
@@ -79617,6 +79748,27 @@
         {
           "id": "h5",
           "type": "heading",
+          "level": 3,
+          "text": "Print with a stencil 🖌️"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "A stencil needs very little paint. Use a sponge, a piece of cloth or a stiff brush."
+        },
+        {
+          "id": "nm3",
+          "type": "numbers",
+          "items": [
+            "**Hold it flat.** Hold or tape the stencil flat on the paper, so that no paint can go under it.",
+            "**Use little paint.** Dab the sponge on scrap paper first, until it is nearly dry.",
+            "**Dab straight down** through the holes. Do not rub from side to side.",
+            "**Lift it straight up.** Wipe the stencil before you use it again."
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
           "level": 2,
           "text": "Cut safely ✂️"
         },
@@ -79657,13 +79809,13 @@
           "correctNote": "✓ Correct! If the knife slips forward, your hand is not in its way."
         },
         {
-          "id": "h6",
+          "id": "h7",
           "type": "heading",
           "level": 2,
           "text": "The mirror effect 🪞"
         },
         {
-          "id": "p5",
+          "id": "p7",
           "type": "paragraph",
           "text": "Look at your face in a mirror and lift your right hand. The mirror seems to lift its left hand. A stamp does the same. When you turn a stamp over to press it down, **left and right change places**."
         },
@@ -79675,7 +79827,7 @@
           "size": "small"
         },
         {
-          "id": "p6",
+          "id": "p8",
           "type": "paragraph",
           "text": "With a leaf or a star nobody sees the difference. With **letters** and **numbers** it is a problem. So cut them **back to front**, like a mirror image. Write the word on thin paper with a soft pencil. Turn the paper over on the potato and rub the back. The letters are now back to front for you."
         },
@@ -79802,7 +79954,7 @@
           "correctNote": "✓ Correct! The print turns left and right round, so the letter on the stamp must be the mirror image."
         },
         {
-          "id": "h7",
+          "id": "h8",
           "type": "heading",
           "level": 2,
           "text": "Printing on cloth 👕"
@@ -79819,7 +79971,7 @@
           ]
         },
         {
-          "id": "p7",
+          "id": "p9",
           "type": "paragraph",
           "text": "Printed cloth can earn money. You can print table cloths, shopping bags and cushion covers and sell them at a school market."
         },
@@ -79848,7 +80000,7 @@
           "correctNote": "✓ Correct! Wet paint can go through the cloth. The cardboard stops it."
         },
         {
-          "id": "h8",
+          "id": "h9",
           "type": "heading",
           "level": 2,
           "text": "Words to know 📖"
@@ -79868,6 +80020,10 @@
             {
               "term": "Stamp",
               "def": "a thing with a raised shape that prints"
+            },
+            {
+              "term": "Printing block",
+              "def": "a stamp cut from wood, soap or a potato"
             },
             {
               "term": "Stencil",
@@ -79915,7 +80071,7 @@
           ]
         },
         {
-          "id": "h9",
+          "id": "h10",
           "type": "heading",
           "level": 2,
           "text": "Check yourself ✅"
