@@ -16,6 +16,7 @@ import {
 } from '../../shared/components/icons'
 import { useAuth } from '../../contexts/AuthContext'
 import { useSubscription } from '../../hooks/useSubscription'
+import { readsPapersOnly } from '../../shared/utils/papersOnly'
 import { canOpenLearnerRoutes, getRoleLandingPath } from '../../utils/navigation'
 import Logo from '../../shared/components/Logo'
 import Icon from '../../shared/components/Icon'
@@ -302,7 +303,11 @@ export default function Navbar() {
         </div>
       )}
     </nav>
-    <MobileBottomNav learnerRoutesOpen={learnerRoutesOpen} homePath={homePath} />
+    <MobileBottomNav
+      learnerRoutesOpen={learnerRoutesOpen}
+      homePath={homePath}
+      papersOnly={readsPapersOnly({ isTeacher, isAdmin })}
+    />
     </>
   )
 }

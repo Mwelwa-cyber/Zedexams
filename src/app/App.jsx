@@ -5,6 +5,7 @@ import { useTheme, applyThemeToBody, applyTeacherTheme, DEFAULT_THEME } from '..
 import { isDarkReadingThemeId } from '../contexts/readingThemeCore'
 import { isLightPinnedPath, setLightPinned } from '../contexts/lightPinnedRoutes'
 import { getTeacherTheme } from '../contexts/teacherThemeCore'
+import { readingThemeFor } from '../contexts/teacherPapersTheme'
 import TeacherThemeSync from '../contexts/TeacherThemeSync'
 import ReadingThemeSync from '../contexts/ReadingThemeSync'
 import { useDataSaver } from '../contexts/DataSaverContext'
@@ -23,6 +24,7 @@ import LearnerSetupGate from './guards/LearnerSetupGate'
 import MissingProfileRecovery from './guards/MissingProfileRecovery'
 import Navbar from '../components/layout/Navbar'
 import { getRoleLandingPath } from '../utils/navigation'
+import { readsPapersOnly } from '../shared/utils/papersOnly'
 import { isLearnerRole } from '../utils/permissions'
 import { isWithinVerificationGrace } from '../utils/verification'
 import { isNativePlatform } from '../utils/runtime'
@@ -73,7 +75,9 @@ function isTeacherWorkspacePath(pathname) {
 }
 
 function ThemeApplicator() {
-  const { theme, teacherTheme } = useTheme()
+  const { theme, lightTheme, teacherTheme } = useTheme()
+  const { isTeacher, isAdmin } = useAuth()
+  const papersOnly = readsPapersOnly({ isTeacher, isAdmin })
   const { pathname } = useLocation()
   useEffect(() => {
     // Sign-in / sign-up stay light whatever the device or saved theme says
@@ -88,7 +92,9 @@ function ThemeApplicator() {
     // Re-applied every navigation so the pin both takes and lifts: the store
     // holds Night back from the attribute only while the pin is on.
     applyTeacherTheme(teacherTheme)
-    const readingTheme = lightPinned && isDarkReadingThemeId(theme) ? DEFAULT_THEME : theme
+    // The past papers follow a teacher's own light or dark choice.
+    const ownTheme = readingThemeFor({ pathname, papersOnly, theme, lightTheme, teacherTheme })
+    const readingTheme = lightPinned && isDarkReadingThemeId(ownTheme) ? DEFAULT_THEME : ownTheme
     applyThemeToBody(isBrandPinnedPath(pathname) ? DEFAULT_THEME : readingTheme)
     // applyThemeToBody just set <meta name="theme-color"> from the learner
     // palette; override it with the workspace surface where that is what is
@@ -98,7 +104,7 @@ function ThemeApplicator() {
       const surface = getTeacherTheme(teacherTheme)?.tokens?.surface
       if (meta && surface) meta.setAttribute('content', surface)
     }
-  }, [pathname, theme, teacherTheme])
+  }, [pathname, papersOnly, theme, lightTheme, teacherTheme])
   return null
 }
 

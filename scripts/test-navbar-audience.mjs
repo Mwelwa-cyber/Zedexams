@@ -103,9 +103,10 @@ assert.match(
 // on a phone it IS the navigation. It must be told who it is drawing for.
 assert.match(
   navbar,
-  /<MobileBottomNav\s+learnerRoutesOpen=\{learnerRoutesOpen\}\s+homePath=\{homePath\}\s*\/>/,
+  /<MobileBottomNav\s+learnerRoutesOpen=\{learnerRoutesOpen\}\s+homePath=\{homePath\}\s+papersOnly=\{readsPapersOnly\(\{ isTeacher, isAdmin \}\)\}\s*\/>/,
   'Navbar renders the learner tab bar without saying who for. Unqualified, its Home tab '
-  + 'points every account at /dashboard — which is where a teacher met the refusal card.',
+  + 'points every account at /dashboard — which is where a teacher met the refusal card. '
+  + 'Without papersOnly, a teacher is offered the games again.',
 )
 
 /* ── Every destination exists ─────────────────────────────────────────── */
