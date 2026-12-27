@@ -57,7 +57,7 @@ describe('updateAssessmentWithQuestions', () => {
 })
 
 describe('a quiz and its questions', () => {
-  const quiz = { title: 'A quiz', subject: 'Mathematics', grade: '7', isPublished: true, status: 'published' }
+  const quiz = { title: 'A quiz', subject: 'Mathematics', grade: '7', isPublished: true, status: 'published', createdBy: 'admin-1' }
   beforeEach(() => { batches.length = 0; addDoc.mockReset() })
 
   it('are made in one batch, quiz first', async () => {
