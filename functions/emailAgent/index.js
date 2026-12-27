@@ -1197,6 +1197,9 @@ async function recordRun(db, summary, by) {
   await db.collection(CONTROL_DOC[0]).doc(CONTROL_DOC[1]).set({
     lastRunAt: FieldValue.serverTimestamp(),
     lastRunBy: by,
+    // opsHeartbeat reads this one: a run an admin starts by hand must not hide
+    // a timetable that has stopped.
+    ...(by === "schedule" ? {lastScheduledRunAt: FieldValue.serverTimestamp()} : {}),
     lastRunSummary: JSON.parse(JSON.stringify(summary)),
   }, {merge: true});
 }

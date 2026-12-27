@@ -25,6 +25,10 @@ const TS_FIELDS = ["checkedAt", "completeTime", "completedAt", "ranAt", "startTi
  * The registry of heartbeats the switch watches. `kind`:
  *   - 'doc'   — a single fixed status doc updated every run.
  *   - 'dated' — one doc per UTC date; the freshest recent date is the heartbeat.
+ *   - 'agent' — a scheduled AI agent. Its heartbeat is its last run that worked:
+ *               the newest `agentJobs` row that is not `failed`, or, for Posta
+ *               (`doc` set), the run stamp on its control document. `pauseDocs`
+ *               are the agentControl documents an admin's Pause is written to.
  * `maxAgeHours` is how stale the freshest doc may be before the writing cron is
  * considered stopped (its own cadence + generous slack for a missed run).
  */
@@ -53,7 +57,71 @@ const HEARTBEATS = Object.freeze([
   // an outage, two is.
   {name: "model-existence-check", collection: "opsMonitorState", doc: "modelExistenceHeartbeat",
     kind: "doc", maxAgeHours: 30, cron: "modelExistenceCheck (daily, 05:11 Lusaka)"},
+  // The scheduled AI agents. Marshal compares the others with their timetable,
+  // but only files a report in the admin, and nothing at all watched Marshal or
+  // Posta. The hourly ones get three missed runs, as does Echo.
+  {name: "vigil", label: "Vigil (site monitor)", kind: "agent", agentId: "vigil", pauseDocs: ["vigil"],
+    maxAgeHours: 3, runs: "every hour", cron: "hourlyMonitor (hourly)"},
+  {name: "till", label: "Till (stuck payments)", kind: "agent", agentId: "till", pauseDocs: ["till"],
+    maxAgeHours: 3, runs: "every hour", cron: "hourlyRevenueReconcile (hourly)"},
+  {name: "marshal", label: "Marshal (checks the other agents)", kind: "agent", agentId: "marshal",
+    pauseDocs: ["marshal"], maxAgeHours: 3, runs: "every hour", cron: "hourlyAgentSupervisor (hourly)"},
+  {name: "echo", label: "Echo (support messages)", kind: "agent", agentId: "echo", pauseDocs: ["echo"],
+    maxAgeHours: 6, runs: "every 2 hours", cron: "supportTriage (every 2 hours)"},
+  {name: "posta", label: "Posta (email drafts)", kind: "agent", agentId: "posta",
+    pauseDocs: ["emailAgent", "posta"], doc: "emailAgent", maxAgeHours: 30, runs: "every day at 08:00",
+    cron: "emailAgentDailyDraft (daily, 08:00 Lusaka)"},
 ]);
+
+/** Milliseconds from a Firestore Timestamp, a Date or an ISO string; null if none. */
+function toMs(value) {
+  if (value && typeof value.toMillis === "function") return value.toMillis();
+  const ms = value instanceof Date ? value.getTime() : typeof value === "string" ? Date.parse(value) : NaN;
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/**
+ * The last time a scheduled agent did its job, from what it left behind.
+ * A run that failed is not a run: an agent that throws every hour has stopped
+ * working just as surely as one that never starts.
+ *
+ * @param {object} args
+ * @param {object[]} [args.jobs] newest-first agentJobs rows
+ * @param {object[]} [args.controls] its agentControl documents
+ * @param {boolean} [args.fromControl] the run stamp is on a control document
+ * @returns {{paused: boolean, latestTsMs: number|null}}
+ */
+function agentHeartbeat({jobs = [], controls = [], fromControl = false}) {
+  if (controls.some((c) => c && c.paused === true)) return {paused: true, latestTsMs: null};
+  let latest = null;
+  const consider = (value) => {
+    const ms = toMs(value);
+    if (ms != null && (latest == null || ms > latest)) latest = ms;
+  };
+  if (fromControl) {
+    // lastRunAt also moves when an admin presses "Draft new emails now", which
+    // says nothing about the timetable. It only stands in until the first
+    // scheduled run has written its own stamp.
+    for (const c of controls) consider(c && (c.lastScheduledRunAt || c.lastRunAt));
+  } else {
+    const good = jobs.find((j) => j && j.status !== "failed");
+    if (good) consider(good.createdAt);
+  }
+  // Switched back on after a pause: it is owed its next run from then, so the
+  // hours it was paused do not read as a stop.
+  if (latest != null) for (const c of controls) if (c && c.paused === false) consider(c.updatedAt);
+  return {paused: false, latestTsMs: latest};
+}
+
+/** One line of the alert for a job that has stopped. */
+function heartbeatLine(r) {
+  if (!r.label) {
+    return `• ${r.name} (${r.cron}) — ${r.status}${r.ageHours != null ? ` (~${r.ageHours}h old)` : ""}`;
+  }
+  const when = r.ageHours != null ?
+    `last worked about ${Math.round(r.ageHours)} hours ago` : "has no recent run that worked";
+  return `• ${r.label} — ${when}. It should run ${r.runs}. (${r.cron})`;
+}
 
 /**
  * Freshest heartbeat timestamp (ms) from a status doc's known ISO fields, or
@@ -134,4 +202,6 @@ module.exports = {
   summarizeHeartbeats,
   shouldAlertHeartbeat,
   recentUtcDateKeys,
+  agentHeartbeat,
+  heartbeatLine,
 };
