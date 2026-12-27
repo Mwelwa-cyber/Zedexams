@@ -77,6 +77,12 @@
 /* ── one question ─────────────────────────────────────────────────── */
 .adq-q { padding: 14px 0; border-top: 1px solid var(--zt-line); margin-top: 12px; }
 .adq-q-text { margin: 0; font-size: 15px; line-height: 1.5; font-weight: 700; overflow-wrap: anywhere; }
+.adq-q-text .rich-content { display: inline; }
+.adq-q-text .rich-content > p { margin: 0 0 6px; }
+.adq-q-text .rich-content > p:first-child { display: inline; }
+.adq-q-text table { width: 100%; margin: 8px 0; border-collapse: collapse; font-size: 14px; }
+.adq-q-text td, .adq-q-text th { padding: 6px 5px; border: 1px solid var(--zt-line); text-align: left; }
+.adq-q-text td p, .adq-q-text th p { margin: 0; }
 .adq-q.is-removed .adq-q-text { text-decoration: line-through; color: var(--zt-text-muted); }
 .adq-options { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 6px; }
 .adq-options li {

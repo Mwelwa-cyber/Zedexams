@@ -53,6 +53,19 @@ describe('AdminDailyQuizPage', () => {
     expect(screen.queryByText(/editable/i)).toBeNull()
   })
 
+  it('draws a question stored as HTML, with its table, and never prints tags', async () => {
+    const html = '<p>Which group is correct?</p><table class="etable"><tbody><tr><th colspan="1"><p>Primary</p></th></tr><tr><td><p>Blue</p></td></tr></tbody></table>'
+    calls.adminDailyQuizOverview = vi.fn(async () => ({
+      data: overview({ today: [day('2026-12-24', { questions: [question('q1', html, { options: ['<p>Red</p>', 'Blue'] })] })] }),
+    }))
+    open()
+    const q = await screen.findByRole('article', { name: 'Question 1' })
+    expect(q.textContent).not.toMatch(/<|colspan/)
+    expect(await within(q).findByRole('table')).toHaveTextContent('Primary')
+    fireEvent.click(within(q).getByRole('button', { name: 'Remove this question' }))
+    expect((await screen.findByRole('alertdialog')).textContent).not.toContain('<')
+  })
+
   it('asks before removing a question, and does nothing on Keep it', async () => {
     open()
     const q = await screen.findByRole('article', { name: 'Question 1' })

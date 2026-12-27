@@ -82,6 +82,10 @@
 .dq-sound:focus-visible { outline: 3px solid var(--lhx-ring, #1c2230); outline-offset: 2px; }
 .dq-source { margin: -4px 0 8px; font-size: var(--lhx-fs-label, 12px); font-weight: 600; color: var(--lhx-muted, #586172); }
 .dq-stem { font-size: 18px; font-weight: 700; line-height: 1.42; }
+/* A new quiz never picks a table, but one already made can hold one. */
+.dq-stem table, .dq-row-text table { width: 100%; margin: 8px 0; border-collapse: collapse; font-size: 14px; }
+.dq-stem td, .dq-stem th, .dq-row-text td, .dq-row-text th { padding: 6px; border: 1px solid currentColor; text-align: left; overflow-wrap: anywhere; }
+.dq-stem td p, .dq-stem th p, .dq-row-text td p, .dq-row-text th p { margin: 0; }
 
 /* ── options ──────────────────────────────────────────────────────── */
 .dq-opts { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
