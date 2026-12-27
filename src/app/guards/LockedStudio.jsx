@@ -1,11 +1,7 @@
 /**
- * LockedStudio — what a Free-plan teacher sees in place of a closed studio.
- *
- * Free opens the studios with a free-preview allowance (PLAN_LIMITS.free[tool]
- * > 0: lesson plans, worksheets, homework, scheme previews) and the
- * Assessment Paper Studio for papers made by hand;
- * every zero-allowance studio routes through <StudioGate>, which renders this for Free
- * teachers (Pro/Max get the real studio). It shows the studio header, a clear
+ * LockedStudio — what a teacher on the Free plan or the Free starter sees in
+ * place of a closed studio (opensStudio in the plan catalogue decides, through
+ * <StudioGate>; Pro/Max get the real studio). It shows the studio header, a clear
  * "upgrade to unlock" banner, and a read-only SAMPLE of what the studio
  * produces — rendered with the studio's own View component so the preview
  * matches a real generation. The sample is non-interactive (pointer-events
@@ -17,7 +13,9 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import SeoHelmet from '../../shared/components/SeoHelmet'
 import StudioPageHeader from '../../shared/components/StudioPageHeader'
+import { useAuth } from '../../contexts/AuthContext'
 import { paywall } from '../../engines/payment-engine/paywall'
+import { STARTER_NAME, isOnStarter, resolveTeacherPlan } from '../../engines/payment-engine/teacherPlans'
 import { FREE_TEACHER_TOOLS, lowerFirst } from '../../engines/payment-engine/featureWords'
 import { getStudioSample } from '../../data/studioSamples'
 
@@ -98,6 +96,9 @@ function HomeworkSample({ hw }) {
 }
 
 export default function LockedStudio({ tool }) {
+  const { userProfile } = useAuth() || {}
+  const starter = isOnStarter(userProfile)
+  const plan = resolveTeacherPlan(userProfile)
   const sample = getStudioSample(tool)
 
   // Unknown tool — fall back to a bare upsell rather than crash.
@@ -108,7 +109,7 @@ export default function LockedStudio({ tool }) {
   const feature = sample?.feature || 'This studio'
 
   function upgrade() {
-    paywall.show('feature-locked', { feature, tool })
+    paywall.show('feature-locked', { feature, tool, plan })
   }
 
   // A Free teacher only ever reaches this component by pressing a studio that's
@@ -118,7 +119,7 @@ export default function LockedStudio({ tool }) {
   // per mount, so navigating to a different locked studio re-shows it. The
   // sample stays rendered behind the modal as context.
   useEffect(() => {
-    paywall.show('feature-locked', { feature, tool })
+    paywall.show('feature-locked', { feature, tool, plan })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tool])
 
@@ -152,7 +153,7 @@ export default function LockedStudio({ tool }) {
             <span className="text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full" style={{ background: '#d97757', color: '#fff' }}>
               🔒 Pro &amp; Max
             </span>
-            <span className="text-xs" style={{ color: '#a9c4c9' }}>Free plan · sample only</span>
+            <span className="text-xs" style={{ color: '#a9c4c9' }}>{starter ? STARTER_NAME : 'Free plan'} · sample only</span>
           </div>
           <h3 className="font-display font-black" style={{ fontSize: 20, margin: '0 0 4px' }}>
             A sample from the {eyebrow}
@@ -162,7 +163,7 @@ export default function LockedStudio({ tool }) {
             <strong>Pro</strong> and <strong>Max</strong> plans.
           </p>
           <div className="mt-3 text-sm" style={{ color: '#cfe0e3' }}>
-            <p className="m-0 font-bold">On the Free plan you can use:</p>
+            <p className="m-0 font-bold">{starter ? 'You can always use:' : 'On the Free plan you can use:'}</p>
             <ul className="m-0 mt-1 list-none p-0">
               {FREE_TEACHER_TOOLS.map((item) => (
                 <li key={item.to}>

@@ -8,6 +8,8 @@ import LockedStudio from './LockedStudio.jsx'
 // which re-exports useFlashcardProgress → AuthContext → firebase/config. The
 // sample view needs none of that, so stub the front door rather than configure
 // Firebase for a render test.
+const auth = vi.hoisted(() => ({ profile: { role: 'teacher' } }))
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ userProfile: auth.profile }) }))
 vi.mock('../../features/flashcards', () => ({ FlashcardsView: () => null }))
 // The marketing front door also exports ContactDialog, which imports
 // firebase/config — so evaluating the index needs Firebase env vars this

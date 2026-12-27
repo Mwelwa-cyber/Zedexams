@@ -319,8 +319,8 @@ export const MORE_GROUPS = [
 // Studio tile routes that stay Pro/Max only — a Free teacher who opens one
 // sees a read-only sample (StudioGate), so the tile is badged "Sample".
 // Schemes of Work, Worksheets, Homework and Assessment Papers left this set
-// in the free-preview phase (§12): Free now opens them with limited
-// allowances (PLAN_LIMITS.free) and preview shaping (FREE_PREVIEW_LIMITS).
+// in the free-preview phase (§12): they always open, for the work already in
+// them (ALWAYS_OPEN_STUDIOS in the plan catalogue).
 // The Assessment Paper Studio (tests AND examinations, one merged studio) is
 // gated identically for every assessment type via StudioGate tool="assessment"
 // — there's no route-level distinction to badge "Sample" here any more.

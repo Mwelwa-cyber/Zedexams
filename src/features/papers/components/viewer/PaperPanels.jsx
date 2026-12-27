@@ -1,7 +1,8 @@
 /**
  * Right-rail panels (also stacked below the viewer on mobile): the quiz
  * launcher, the paper-information card, and the learner's practice
- * progress. All data comes from existing reads — no new writes.
+ * progress. All data comes from existing reads — no new writes. A teacher
+ * (`papersOnly`) gets the paper-information card alone.
  *
  * `InfoRow` is imported rather than co-located: the details panel is not its
  * only plausible consumer, and it is nine lines of pure markup.
@@ -122,13 +123,13 @@ export function PaperQuizPanel({ paper, paperId, quizState, quizCheck, onRetryCh
 
 function PaperPanels({
   paper, paperId, quizState, quizCheck, onRetryCheck, showQuiz = true, carryOnMode = null, instead = null,
-  subjectLabel, totalPages, timedExamAvailable, attemptCount, bestTime, avgTime, quizRecord = null,
+  papersOnly = false, subjectLabel, totalPages, timedExamAvailable, attemptCount, bestTime, avgTime, quizRecord = null,
 }) {
   const examSpec = paperExamSpec(paper, quizCheck)
   const time = paperTimeLabel(examSpec)
   return (
     <>
-      {showQuiz && (
+      {showQuiz && !papersOnly && (
         <PaperQuizPanel
           paper={paper}
           paperId={paperId}
@@ -161,65 +162,67 @@ function PaperPanels({
       </section>
 
       {/* Progress: the marked quiz and the timed practice, named apart. */}
-      <section className="zs-paper-card">
-        <div className="zs-paper-card-head">
-          <TrophyIcon size={18} strokeWidth={2.4} className="theme-accent-text" />
-          <h2 className="zs-paper-card-h">Your progress</h2>
-        </div>
-        {quizRecord && (
-          <>
-            <h3 className="zs-paper-prog-h">Quiz, as an exam</h3>
-            <dl className="zs-paper-stats">
-              <div className="zs-paper-stat">
-                <dt>Tries</dt>
-                <dd>{quizRecord.attempts}</dd>
-              </div>
-              <div className="zs-paper-stat">
-                <dt>Best score</dt>
-                <dd>{`${Math.round(quizRecord.best.percent)}%`}</dd>
-              </div>
-            </dl>
-            <Link to={answersPath(paperId, QUIZ_MODE.EXAM)} className="lhx-btn lhx-btn-second lhx-btn-block zs-paper-gap">
-              See my answers
+      {!papersOnly && (
+        <section className="zs-paper-card">
+          <div className="zs-paper-card-head">
+            <TrophyIcon size={18} strokeWidth={2.4} className="theme-accent-text" />
+            <h2 className="zs-paper-card-h">Your progress</h2>
+          </div>
+          {quizRecord && (
+            <>
+              <h3 className="zs-paper-prog-h">Quiz, as an exam</h3>
+              <dl className="zs-paper-stats">
+                <div className="zs-paper-stat">
+                  <dt>Tries</dt>
+                  <dd>{quizRecord.attempts}</dd>
+                </div>
+                <div className="zs-paper-stat">
+                  <dt>Best score</dt>
+                  <dd>{`${Math.round(quizRecord.best.percent)}%`}</dd>
+                </div>
+              </dl>
+              <Link to={answersPath(paperId, QUIZ_MODE.EXAM)} className="lhx-btn lhx-btn-second lhx-btn-block zs-paper-gap">
+                See my answers
+              </Link>
+            </>
+          )}
+          {attemptCount > 0 && (
+            <>
+              <h3 className="zs-paper-prog-h">Timed practice</h3>
+              <dl className="zs-paper-stats is-three">
+                <div className="zs-paper-stat">
+                  <dt>Tries</dt>
+                  <dd>{attemptCount}</dd>
+                </div>
+                <div className="zs-paper-stat">
+                  <dt>Best time</dt>
+                  <dd>{formatDuration(bestTime)}</dd>
+                </div>
+                <div className="zs-paper-stat">
+                  <dt>Average</dt>
+                  <dd>{formatDuration(avgTime)}</dd>
+                </div>
+              </dl>
+            </>
+          )}
+          {!quizRecord && attemptCount === 0 && (
+            <p className="zs-paper-card-p">
+              {quizState === PAPER_QUIZ_STATE.READY
+                ? 'Take the quiz as an exam, or do the paper with a timer. Your best results show here.'
+                : 'Nothing here yet. Do the paper with a timer to see your time here.'}
+            </p>
+          )}
+          {timedExamAvailable ? (
+            <Link to={`/papers/${paperId}/practice`} className="lhx-btn lhx-btn-second lhx-btn-block zs-paper-gap">
+              {attemptCount > 0 ? 'Do timed practice again' : 'Timed practice'}
             </Link>
-          </>
-        )}
-        {attemptCount > 0 && (
-          <>
-            <h3 className="zs-paper-prog-h">Timed practice</h3>
-            <dl className="zs-paper-stats is-three">
-              <div className="zs-paper-stat">
-                <dt>Tries</dt>
-                <dd>{attemptCount}</dd>
-              </div>
-              <div className="zs-paper-stat">
-                <dt>Best time</dt>
-                <dd>{formatDuration(bestTime)}</dd>
-              </div>
-              <div className="zs-paper-stat">
-                <dt>Average</dt>
-                <dd>{formatDuration(avgTime)}</dd>
-              </div>
-            </dl>
-          </>
-        )}
-        {!quizRecord && attemptCount === 0 && (
-          <p className="zs-paper-card-p">
-            {quizState === PAPER_QUIZ_STATE.READY
-              ? 'Take the quiz as an exam, or do the paper with a timer. Your best results show here.'
-              : 'Nothing here yet. Do the paper with a timer to see your time here.'}
-          </p>
-        )}
-        {timedExamAvailable ? (
-          <Link to={`/papers/${paperId}/practice`} className="lhx-btn lhx-btn-second lhx-btn-block zs-paper-gap">
-            {attemptCount > 0 ? 'Do timed practice again' : 'Timed practice'}
-          </Link>
-        ) : (
-          <Link to={`/login?next=/papers/${paperId}`} className="lhx-btn lhx-btn-second lhx-btn-block zs-paper-gap">
-            Sign in to practise
-          </Link>
-        )}
-      </section>
+          ) : (
+            <Link to={`/login?next=/papers/${paperId}`} className="lhx-btn lhx-btn-second lhx-btn-block zs-paper-gap">
+              Sign in to practise
+            </Link>
+          )}
+        </section>
+      )}
     </>
   )
 }

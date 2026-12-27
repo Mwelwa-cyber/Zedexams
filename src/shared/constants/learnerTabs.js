@@ -4,7 +4,9 @@
  * Five tabs: Home · Papers · Notes · Games · Progress. The first four are
  * prototype-v3's; Progress joined them with the Z-Study menus (2026-12),
  * where the owner's mockup puts it in both the phone bar and the computer
- * sidebar. Profile is not one of them; it opens from the header avatar.
+ * sidebar. Profile and Settings are not among them: they open from the
+ * header avatar, and from the foot of the computer sidebar
+ * (`LearnerSidebarAccount`), which a five-tab phone bar has no room for.
  *
  * ## Why this file exists
  *

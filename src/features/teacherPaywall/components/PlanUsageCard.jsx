@@ -67,20 +67,26 @@ export default function PlanUsageCard({ usage, loading }) {
   }
 
   const unlimited = usage.daily >= UNLIMITED_CAP
-  const remaining = Math.max(0, (usage.daily || 0) - (usage.today || 0))
   const isFree = usage.plan === 'free'
+  // The Free starter counts papers in total; the Free plan makes none with AI.
+  // Neither has a day to count.
+  const starter = Boolean(usage.total)
+  const sum = (counts) => Object.values(counts || {}).reduce((n, v) => n + Number(v || 0), 0)
+  const allowance = starter ? sum(usage.caps) : usage.daily || 0
+  const remaining = Math.max(0, allowance - (starter ? sum(usage.used) : usage.today || 0))
+  const noAi = !starter && !unlimited && !(allowance > 0)
   // Countdown + exact LOCAL wall-clock time of the reset, both derived from
   // the server's real UTC day boundary (≈02:00 in Zambia — never "midnight").
   const resetIn = formatResetIn(msUntilDailyReset(nowTick))
   const resetClock = formatResetClock(nowTick)
-  const gaugePct = unlimited ? 0.85 : usage.daily ? remaining / usage.daily : 0
+  const gaugePct = unlimited ? 0.85 : allowance ? remaining / allowance : 0
 
   return (
     <div className="teacher-usage-wrap">
       <div className="teacher-usage-card">
         <div className="teacher-usage-card__row">
           <span className={`teacher-plan-chip teacher-plan-chip--${usage.plan}`}>
-            <span aria-hidden="true">{isFree ? '⭐' : '👑'}</span> {usage.planLabel} Plan
+            <span aria-hidden="true">{isFree || starter ? '⭐' : '👑'}</span> {usage.planLabel}{starter ? '' : ' Plan'}
           </span>
 
           <div className="teacher-usage-card__metric">
@@ -93,13 +99,15 @@ export default function PlanUsageCard({ usage, loading }) {
             )}
             <div className="teacher-usage-card__metric-body">
               <span className="teacher-usage-card__big">
-                {unlimited ? 'Unlimited' : <>{remaining}<span className="teacher-usage-card__den"> of {usage.daily}</span></>}
+                {unlimited ? 'Unlimited' : noAi ? 'Your work is safe' : <>{remaining}<span className="teacher-usage-card__den"> of {allowance}</span></>}
               </span>
               <span className="teacher-usage-card__k">
-                left to make with AI today
+                {noAi
+                  ? 'Making something new with AI needs a plan'
+                  : starter ? 'free papers left to make with AI' : 'left to make with AI today'}
               </span>
               <span className="teacher-usage-card__reset">
-                The next day starts at {resetClock}, in {resetIn}
+                {noAi || starter ? 'You can open everything you made' : <>The next day starts at {resetClock}, in {resetIn}</>}
                 {usage.credits > 0 && (
                   <> · {usage.credits} extra document{usage.credits === 1 ? '' : 's'} ready</>
                 )}
@@ -108,7 +116,7 @@ export default function PlanUsageCard({ usage, loading }) {
           </div>
 
           <div className="teacher-usage-card__actions">
-            {isFree ? (
+            {isFree || starter ? (
               <Link
                 to="/teacher/subscription"
                 className="teacher-usage-card__upgrade"

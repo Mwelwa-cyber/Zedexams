@@ -13,7 +13,7 @@ import {
   query, where, orderBy, limit, startAt, startAfter, serverTimestamp,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
-import { resolveTeacherPlan } from '../engines/payment-engine/teacherPlans'
+import { STARTER_PAPERS, isOnStarter, resolveTeacherPlan } from '../engines/payment-engine/teacherPlans'
 import { LIBRARY_SECTION_BY_ID, LIBRARY_TYPES } from '../config/library'
 import { TOOL_TO_LIBRARY_TYPE, classifyForLibrary, resolveFiledLibrary } from './libraryClassification'
 import { buildRequestKey } from './requestControl.js'
@@ -1213,7 +1213,8 @@ export function getItemPermissions({ userProfile, isAdmin = false, item, now = n
   // teacherDownloads.js): trial and Pro download their own work, Max downloads
   // everything, Free and ended plans view only. getLibraryAccessLevel is not
   // used here because the subscription flags it reads are never cleared when a
-  // plan ends, which left lapsed teachers downloading for good.
+  // plan ends, which left lapsed teachers downloading for good. The Free starter
+  // downloads only the kinds of paper it can make.
   const teacherPlan = isAdmin ? 'max' : resolveTeacherPlan(userProfile, now)
   const level = teacherPlan === 'max'
     ? LIBRARY_ACCESS.PREMIUM
@@ -1222,6 +1223,10 @@ export function getItemPermissions({ userProfile, isAdmin = false, item, now = n
 
   if (level === LIBRARY_ACCESS.PREMIUM) {
     return { canView: true, canDownload: true, canPrint: true, canExport: true, level }
+  }
+  if (!isAdmin && isOnStarter(userProfile, now)) {
+    const may = ownsIt && Object.prototype.hasOwnProperty.call(STARTER_PAPERS, String(item?.tool))
+    return { canView: true, canDownload: may, canPrint: may, canExport: may, level, starter: true }
   }
   if (level === LIBRARY_ACCESS.PRO) {
     // Pro: download own generations only. Library-supplied/admin docs are

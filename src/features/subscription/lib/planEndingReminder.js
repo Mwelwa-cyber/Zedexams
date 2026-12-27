@@ -36,9 +36,13 @@
  * and its price to move on to. The owner asked for this day-before pop-up on
  * 2026-12-14; it goes with the second trial email in
  * functions/teacherTrial/expiryReminder.js.
+ *
+ * The Free starter (2026-12-27) counts papers, not days, so it has no end and
+ * no reminder while papers are left. When the last is made the server writes
+ * the day its downloads close; the same steps then say that, in those words.
  */
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
-import { normalizeTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
+import { STARTER_KIND, STARTER_NAME, normalizeTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
 
 export const STEP = Object.freeze({ D3: 'd3', D1: 'd1', D0: 'd0', ENDED: 'ended' })
 export const SHOWN_KEY = 'zedexams.planEndingPopup.shown'
@@ -115,6 +119,7 @@ export function resolvePlanEnding(profile, opts = {}) {
   let planId = null
 
   let trial = false
+  let starter = false
   if (profile.role === 'teacher' && normalizeTeacherPlan(profile.teacherPlan) === 'trial') {
     expiry = toDate(profile.teacherTrialEndsAt)
     if (!expiry) return null
@@ -122,6 +127,7 @@ export function resolvePlanEnding(profile, opts = {}) {
     planWord = 'trial'
     planId = 'pro_monthly'
     trial = true
+    starter = profile.teacherTrialKind === STARTER_KIND
   } else if (profile.role === 'teacher') {
     const tier = normalizeTeacherPlan(profile.teacherPlan)
     if (tier !== 'pro' && tier !== 'max') return null
@@ -158,6 +164,7 @@ export function resolvePlanEnding(profile, opts = {}) {
   return {
     audience,
     trial,
+    starter,
     step,
     daysLeft,
     ended: expiry.getTime() <= now.getTime(),
@@ -191,9 +198,25 @@ export function opensOn(reminder, pathname) {
  */
 export function planEndingCopy(reminder, { native = false } = {}) {
   if (!reminder) return null
-  const { step, daysLeft, ended, expiry, planWord, audience, planName, priceZMW, trial } = reminder
+  const { step, daysLeft, ended, expiry, planWord, audience, planName, priceZMW, trial, starter } = reminder
   const day = expiry.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
   const time = expiry.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
+  if (starter) {
+    // Its papers are all made; the date is the last day of their downloads.
+    return {
+      heading: step === STEP.D1
+        ? 'Your free downloads close tomorrow'
+        : ended ? `Your ${STARTER_NAME} is finished` : 'Your free downloads close today',
+      dateLine: ended ? `Downloads closed on ${day}` : `They close ${day} at ${time}`,
+      body: ended
+        ? 'Upgrade to Teacher Pro to make more lesson plans, schemes of work and tests every month, and to download them. Your saved work is safe.'
+        : 'Download your free papers before then. Teacher Pro lets you make more every month and download them any time. Your saved work stays either way.',
+      planName: 'Teacher Pro',
+      price: !native && priceZMW != null ? `K${priceZMW} a month` : null,
+      primary: 'Upgrade to Pro',
+      secondary: step === STEP.ENDED ? 'Not now' : 'Remind me later',
+    }
+  }
   if (trial && step === STEP.ENDED) {
     return {
       heading: 'Your free trial has ended',

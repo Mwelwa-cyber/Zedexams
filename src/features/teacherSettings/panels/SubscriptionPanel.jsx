@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useSubscriptionReminder } from '../../../hooks/useSubscriptionReminder'
 import { useTeacherUsage } from '../../../hooks/useTeacherUsage'
-import { resolveTeacherPlan, PLAN_LABELS, DAILY_LIMITS } from '../../../engines/payment-engine/teacherPlans'
+import { isOnStarter, livePlanLabel, resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
 import { PLAN_PRICES } from '../../../config/teacherPlanPricing'
 import { renewsByItself, runningPlanNote, upgradePortal } from '../../../engines/payment-engine/subscriptionStatus'
 import { isNativePlatform } from '../../../utils/runtime'
@@ -27,7 +27,8 @@ export default function SubscriptionPanel() {
   const [showUpgrade, setShowUpgrade] = useState(false)
 
   const plan = resolveTeacherPlan(userProfile)
-  const planLabel = PLAN_LABELS[plan] || 'Free'
+  const starter = isOnStarter(userProfile)
+  const planLabel = livePlanLabel(userProfile)
   const price = PLAN_PRICES[plan]
   // Android: no ZMW price literals (Google Play shows its own price) and a
   // direct link to Play subscription management for Play-billed plans.
@@ -38,6 +39,7 @@ export default function SubscriptionPanel() {
   const expiryLabel = formatDate(expiry)
   const portal = upgradePortal(audience)
   const data = usage?.data
+  const starterTotal = data ? Object.values(data.caps).reduce((s, n) => s + n, 0) : 0
   const totalUsed = data ? Object.values(data.used).reduce((s, n) => s + n, 0) : 0
 
   return (
@@ -53,7 +55,7 @@ export default function SubscriptionPanel() {
         </div>
         {expiryLabel && (
           <div className="tset-usage-row">
-            <p className="tset-usage-row__label">{!native ? 'Renews / expires' : renewsByItself(userProfile) ? 'Renews on' : 'Ends on'}</p>
+            <p className="tset-usage-row__label">{starter ? 'Downloads open until' : !native ? 'Renews / expires' : renewsByItself(userProfile) ? 'Renews on' : 'Ends on'}</p>
             <p className="tset-usage-row__value" style={{ fontSize: 13 }}>
               {expiryLabel}
               {Number.isFinite(daysLeft) && daysLeft >= 0 && <small> · {daysLeft} days left</small>}
@@ -64,7 +66,7 @@ export default function SubscriptionPanel() {
         <div style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           {!running && (
             <button type="button" className="tset-btn" onClick={() => setShowUpgrade(true)}>
-              {plan === 'free' ? 'Upgrade' : plan === 'pro' ? 'Upgrade to Max' : 'Manage plan'}
+              {plan === 'free' || plan === 'trial' ? 'Upgrade' : plan === 'pro' ? 'Upgrade to Max' : 'Manage plan'}
             </button>
           )}
           {native && (userProfile?.subscriptionProvider === 'google_play' || renewsByItself(userProfile)) && (
@@ -82,33 +84,37 @@ export default function SubscriptionPanel() {
       </section>
 
       <section className="tset-section">
-        <h2 className="tset-section__title">Usage this month</h2>
+        <h2 className="tset-section__title">{starter ? 'Your free papers' : 'Usage this month'}</h2>
         {!data ? (
           <p className="tset-section__hint" style={{ margin: 0 }}>Loading…</p>
         ) : (
           <>
             <div className="tset-usage-row">
-              <p className="tset-usage-row__label">Generations used</p>
-              <p className="tset-usage-row__value">{totalUsed}</p>
+              <p className="tset-usage-row__label">{starter ? 'Made so far' : 'Generations used'}</p>
+              <p className="tset-usage-row__value">{totalUsed}{starter && <small> of {starterTotal}</small>}</p>
             </div>
-            <div className="tset-usage-row">
-              <p className="tset-usage-row__label">Daily allowance</p>
-              <p className="tset-usage-row__value">
-                {data.today} <small>of {DAILY_LIMITS[plan] ?? data.daily} today</small>
-              </p>
-            </div>
+            {data.daily > 0 && (
+              <div className="tset-usage-row">
+                <p className="tset-usage-row__label">Daily allowance</p>
+                <p className="tset-usage-row__value">
+                  {data.today} <small>of {data.daily} today</small>
+                </p>
+              </div>
+            )}
             {data.credits > 0 && (
               <div className="tset-usage-row">
                 <p className="tset-usage-row__label">Top-up credits</p>
                 <p className="tset-usage-row__value">{data.credits}</p>
               </div>
             )}
-            <div className="tset-usage-row">
-              <p className="tset-usage-row__label">Monthly reset in</p>
-              <p className="tset-usage-row__value">
-                {data.resetDays} <small>day{data.resetDays === 1 ? '' : 's'}</small>
-              </p>
-            </div>
+            {data.resetDays != null && plan !== 'free' && (
+              <div className="tset-usage-row">
+                <p className="tset-usage-row__label">Monthly reset in</p>
+                <p className="tset-usage-row__value">
+                  {data.resetDays} <small>day{data.resetDays === 1 ? '' : 's'}</small>
+                </p>
+              </div>
+            )}
           </>
         )}
       </section>

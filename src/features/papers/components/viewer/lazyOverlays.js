@@ -12,3 +12,5 @@ import { lazy } from 'react'
 export const PdfPageStream = lazy(() => import('../../../../shared/components/PdfPageStream'))
 export const ImageZoomOverlay = lazy(() => import('../ImageZoomOverlay'))
 export const PaperReaderOverlay = lazy(() => import('../PaperReaderOverlay'))
+// Teachers only: a learner never fetches it.
+export const MarkingKeyPanel = lazy(() => import('./MarkingKeyPanel'))

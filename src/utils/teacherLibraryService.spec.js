@@ -381,6 +381,14 @@ describe('getItemPermissions — live teacher plan', () => {
     expect(perms({ id: 'u1', teacherPlan: 'trial', teacherTrialEndsAt: past }).canDownload).toBe(false)
   })
 
+  it('lets the Free starter download its own lesson plans, schemes and tests only', () => {
+    const starter = { id: 'u1', teacherPlan: 'trial', teacherTrialKind: 'papers', teacherTrialEndsAt: null }
+    expect(perms(starter, { ownerUid: 'u1', tool: 'lesson_plan' }).canDownload).toBe(true)
+    expect(perms(starter, { ownerUid: 'u2', tool: 'lesson_plan' }).canDownload).toBe(false)
+    expect(perms(starter, { ownerUid: 'u1', tool: 'sba_task' })).toMatchObject({ canView: true, canDownload: false, starter: true })
+    expect(perms({ ...starter, teacherTrialEndsAt: past }, { ownerUid: 'u1', tool: 'lesson_plan' }).canDownload).toBe(false)
+  })
+
   it('stops downloads when a Pro or Max plan has ended', () => {
     expect(perms({ id: 'u1', teacherPlan: 'pro', teacherPlanExpiresAt: future }).canDownload).toBe(true)
     expect(perms({ id: 'u1', teacherPlan: 'pro', teacherPlanExpiresAt: past }).canDownload).toBe(false)

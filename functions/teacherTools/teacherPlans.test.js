@@ -17,7 +17,17 @@ const {
   DAILY_COUNTED_TOOLS,
   MAX_ONLY_TOOLS,
   LEGACY_PLAN_ALIASES,
-  TEACHER_TRIAL_DAYS,
+  STARTER_KIND,
+  STARTER_PAPERS,
+  STARTER_DOWNLOAD_DAYS,
+  DATED_TRIAL_LIMITS,
+  OLD_FREE_LIMITS,
+  FREE_MONTH_CLOSED_FOR,
+  FREE_MONTH_CLOSED_FROM_MS,
+  teacherAllowance,
+  keepsOldFreeMonth,
+  starterAllUsed,
+  starterPapersText,
   normalizeTeacherPlan,
   isDailyCountedTool,
   isMaxOnlyTool,
@@ -37,16 +47,62 @@ test("catalogue carries exactly the canonical plan ids", () => {
   assert.deepStrictEqual(Object.keys(PLAN_LIMITS).sort(), ["free", "max", "pro", "trial"]);
 });
 
-test("the free teacher trial has its own small allowance, not a Pro month", () => {
-  assert.notStrictEqual(PLAN_LIMITS.trial, PLAN_LIMITS.pro);
-  // Set by the operator on 2026-12-14.
-  assert.strictEqual(PLAN_LIMITS.trial.scheme_of_work, 1);
-  assert.strictEqual(PLAN_LIMITS.trial.lesson_plan, 2);
+test("the Free starter is 2 lesson plans, 1 scheme of work and 1 test paper", () => {
+  // Set by the operator on 2026-12-27.
+  assert.deepStrictEqual({...STARTER_PAPERS}, {lesson_plan: 2, scheme_of_work: 1, assessment: 1});
+  assert.strictEqual(starterPapersText(), "2 lesson plans, 1 scheme of work and 1 test paper");
   assert.deepStrictEqual(Object.keys(PLAN_LIMITS.trial).sort(), Object.keys(PLAN_LIMITS.pro).sort());
+  const helpers = ["diagram", "suggest_answer", "revise_question", "revise_lesson_section"];
   for (const [tool, limit] of Object.entries(PLAN_LIMITS.trial)) {
-    assert.ok(limit <= PLAN_LIMITS.pro[tool], `trial ${tool} must not exceed Pro`);
+    assert.ok(limit <= PLAN_LIMITS.pro[tool], `starter ${tool} must not exceed Pro`);
+    if (tool in STARTER_PAPERS) assert.strictEqual(limit, STARTER_PAPERS[tool]);
+    else if (!helpers.includes(tool)) assert.strictEqual(limit, 0, `starter ${tool} must be closed`);
   }
-  assert.ok(DAILY_LIMITS.trial > DAILY_LIMITS.free && DAILY_LIMITS.trial < DAILY_LIMITS.pro);
+});
+
+test("a starter counts in total, with no daily cap and no month", () => {
+  const a = teacherAllowance("trial", {trialKind: STARTER_KIND});
+  assert.strictEqual(a.limits, PLAN_LIMITS.trial);
+  assert.strictEqual(a.daily, null);
+  assert.strictEqual(a.total, true);
+});
+
+test("an old 3-day trial keeps the allowance it was promised", () => {
+  const a = teacherAllowance("trial", {});
+  assert.strictEqual(a.limits, DATED_TRIAL_LIMITS);
+  assert.strictEqual(a.daily, DAILY_LIMITS.trial);
+  assert.strictEqual(a.total, false);
+  assert.strictEqual(DATED_TRIAL_LIMITS.lesson_plan, 2);
+  assert.strictEqual(DATED_TRIAL_LIMITS.assessment, 2);
+});
+
+test("starterAllUsed needs every paper, and only the papers", () => {
+  assert.strictEqual(starterAllUsed(null), false);
+  assert.strictEqual(starterAllUsed({lesson_plan: 2, scheme_of_work: 1}), false);
+  assert.strictEqual(starterAllUsed({lesson_plan: 1, scheme_of_work: 1, assessment: 1}), false);
+  assert.strictEqual(starterAllUsed({lesson_plan: 2, scheme_of_work: 1, assessment: 1}), true);
+  assert.ok(Number.isInteger(STARTER_DOWNLOAD_DAYS) && STARTER_DOWNLOAD_DAYS > 0);
+});
+
+// ── the monthly Free allowance, closed on 2026-12-27 ─────────────────
+test("Free makes nothing with AI, for everyone", () => {
+  assert.strictEqual(FREE_MONTH_CLOSED_FOR, "everyone");
+  for (const createdAtMs of [null, 0, FREE_MONTH_CLOSED_FROM_MS - 1, FREE_MONTH_CLOSED_FROM_MS]) {
+    const a = teacherAllowance("free", {createdAtMs});
+    assert.ok(Object.values(a.limits).every((n) => n === 0));
+    assert.strictEqual(a.daily, 0);
+  }
+});
+
+test("the setting can keep the old allowance for older accounts only", () => {
+  const mode = "new-teachers";
+  assert.strictEqual(keepsOldFreeMonth(FREE_MONTH_CLOSED_FROM_MS - 1, mode), true);
+  assert.strictEqual(keepsOldFreeMonth(null, mode), true);
+  assert.strictEqual(keepsOldFreeMonth(FREE_MONTH_CLOSED_FROM_MS, mode), false);
+  assert.strictEqual(keepsOldFreeMonth(null, "everyone"), false);
+  assert.strictEqual(OLD_FREE_LIMITS.lesson_plan, 2);
+  assert.strictEqual(OLD_FREE_LIMITS.scheme_of_work, 2);
+  assert.deepStrictEqual(Object.keys(OLD_FREE_LIMITS).sort(), Object.keys(PLAN_LIMITS.free).sort());
 });
 
 test("legacy ids are NOT plan keys (they are aliases only)", () => {
@@ -175,29 +231,6 @@ test("every Max-only tool is a registered, daily-counted tool", () => {
   }
 });
 
-test("free runs the weekly loop in limited form; everything else stays locked", () => {
-  // The limited free tier (dashboard redesign §12): the weekly teaching loop
-  // in preview form. Weekly-feeling allowances expressed monthly (~4 weeks).
-  assert.strictEqual(PLAN_LIMITS.free.lesson_plan, 2);
-  assert.strictEqual(PLAN_LIMITS.free.worksheet, 4);
-  assert.strictEqual(PLAN_LIMITS.free.homework, 4);
-  assert.strictEqual(PLAN_LIMITS.free.scheme_of_work, 2); // 2-week previews
-  // Tools that stay funded on Free even though they aren't full studios: the
-  // quiz-editor micro-helpers, the Lesson Plan studio's AI section-editor,
-  // and the in-studio diagram tool.
-  const openOnFree = new Set([
-    "lesson_plan", "worksheet", "homework", "scheme_of_work",
-    "suggest_answer", "revise_question", "revise_lesson_section", "diagram",
-  ]);
-  for (const [tool, limit] of Object.entries(PLAN_LIMITS.free)) {
-    if (openOnFree.has(tool)) {
-      assert.ok(limit > 0, `free.${tool} stays funded`);
-    } else {
-      assert.strictEqual(limit, 0, `free.${tool} must be locked (sample only)`);
-    }
-  }
-});
-
 // ── free-preview shaping (enforced inside the generators) ────────────
 test("FREE_PREVIEW_LIMITS pins the preview shape", () => {
   const {FREE_PREVIEW_LIMITS} = require("./teacherPlans");
@@ -206,19 +239,18 @@ test("FREE_PREVIEW_LIMITS pins the preview shape", () => {
   assert.ok(FREE_PREVIEW_LIMITS.shortTestMarksCap >= 5);
 });
 
-// ── daily caps (marketing: "Daily cap of 2/10/30 generations") ───────
+// ── daily caps (marketing: "Up to 10/30 made with AI a day") ─────────
 test("daily limits cover exactly the canonical plans", () => {
   assert.deepStrictEqual(Object.keys(DAILY_LIMITS).sort(), ["free", "max", "pro", "trial"]);
 });
 
 test("daily limits match the published marketing numbers", () => {
-  assert.strictEqual(DAILY_LIMITS.free, 2);
+  assert.strictEqual(DAILY_LIMITS.free, 0);
   assert.strictEqual(DAILY_LIMITS.pro, 10);
   assert.strictEqual(DAILY_LIMITS.max, 30);
 });
 
-test("daily limits are positive and rank free < pro < max", () => {
-  assert.ok(DAILY_LIMITS.free > 0);
+test("daily limits rank free < pro < max", () => {
   assert.ok(DAILY_LIMITS.pro > DAILY_LIMITS.free);
   assert.ok(DAILY_LIMITS.max > DAILY_LIMITS.pro);
 });
@@ -259,11 +291,6 @@ test("exempt micro tools really do exceed the daily cap monthly", () => {
         `${tool} monthly allowance no longer dwarfs the daily cap — re-check exemption`,
     );
   }
-});
-
-test("TEACHER_TRIAL_DAYS is a sane positive integer", () => {
-  assert.ok(Number.isInteger(TEACHER_TRIAL_DAYS));
-  assert.ok(TEACHER_TRIAL_DAYS > 0 && TEACHER_TRIAL_DAYS <= 30);
 });
 
 console.log(`\nteacherPlans: ${passed} tests passed`);

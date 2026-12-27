@@ -3,7 +3,7 @@
 // in firestore.rules:
 //   payments          userId == uid   (index: userId ASC, createdAt DESC)
 //                     beneficiaryUid == uid  (single-field, sorted here)
-//   usageMeters/{uid}/periods/{yyyymm}
+//   usageMeters/{uid}/periods/{yyyymm}, or /starter on the Free starter
 // Each source loads on its own, so one failing marks only its own section.
 
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from 'firebase/firestore'
@@ -22,7 +22,8 @@ export async function loadUserPayments(uid) {
   return { byUser: rows(byUser), forUser: rows(forUser) }
 }
 
-export async function loadUsageThisMonth(uid, now = new Date()) {
-  const snap = await getDoc(doc(db, 'usageMeters', uid, 'periods', usagePeriod(now)))
+/** This month's counters, or the starter's own while the teacher is on it. */
+export async function loadUsage(uid, profile, now = new Date()) {
+  const snap = await getDoc(doc(db, 'usageMeters', uid, 'periods', usagePeriod(now, profile)))
   return snap.exists() ? snap.data() : null
 }

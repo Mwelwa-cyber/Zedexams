@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import Card from '../../../shared/components/Card'
 import { TOOL_TO_FEATURE, FEATURE_LABELS } from '../../../hooks/useTeacherUsage'
-import { PLAN_LIMITS, PLAN_LABELS, resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
+import { STARTER_NAME, allowanceFor, livePlanLabel } from '../../../engines/payment-engine/teacherPlans'
 import { fetchUserSignIns } from '../services/userSignIns'
-import { loadUserPayments, loadUsageThisMonth } from '../services/userRecord'
+import { loadUserPayments, loadUsage } from '../services/userRecord'
 import { formatSignInTime } from '../lib/userListCore'
 import { formatKwacha, paymentRows, totalPaidZMW, usageRows } from '../lib/userRecordCore'
 
@@ -77,23 +77,25 @@ function VerificationEmailSection({ profile }) {
 
 /**
  * Admin "Account record" for one user: when they last signed in, every
- * payment made by or for them, and (teachers) this month's tool usage.
+ * payment made by or for them, and (teachers) this month's tool usage, or what they
+ * have made from the Free starter.
  * Read-only, and nothing here is newly collected — see userRecordCore.js.
  */
 export default function UserRecordCard({ uid, profile }) {
   const signIn = useSource(() => fetchUserSignIns([uid]).then((m) => m[uid] || null), [uid])
   const payments = useSource(() => loadUserPayments(uid), [uid])
   const isTeacher = profile?.role === 'teacher'
-  const usage = useSource(() => (isTeacher ? loadUsageThisMonth(uid) : Promise.resolve(null)), [uid, isTeacher])
+  const allowance = useMemo(() => (isTeacher ? allowanceFor(profile) : null), [isTeacher, profile])
+  const starter = Boolean(allowance?.starter)
+  const usage = useSource(() => (isTeacher ? loadUsage(uid, profile) : Promise.resolve(null)), [uid, isTeacher, starter])
 
   const payRows = useMemo(
     () => (payments.data ? paymentRows(payments.data.byUser, payments.data.forUser, uid) : []),
     [payments.data, uid],
   )
-  const plan = isTeacher ? resolveTeacherPlan(profile) : null
   const useRows = useMemo(
-    () => (isTeacher ? usageRows(usage.data, PLAN_LIMITS[plan] || {}, TOOL_TO_FEATURE, FEATURE_LABELS) : []),
-    [isTeacher, usage.data, plan],
+    () => (isTeacher ? usageRows(usage.data, allowance.limits, TOOL_TO_FEATURE, FEATURE_LABELS) : []),
+    [isTeacher, usage.data, allowance],
   )
 
   const s = signIn.data
@@ -161,10 +163,10 @@ export default function UserRecordCard({ uid, profile }) {
       </Section>
 
       {isTeacher && (
-        <Section title={`Tool use this month · ${PLAN_LABELS[plan] || 'Free'} plan`}>
+        <Section title={starter ? STARTER_NAME : `Tool use this month · ${livePlanLabel(profile)} plan`}>
           {usage.status === 'loading' && muted('Loading…')}
           {usage.status === 'error' && muted('Could not load usage right now.')}
-          {usage.status === 'ready' && useRows.length === 0 && muted('Nothing made this month.')}
+          {usage.status === 'ready' && useRows.length === 0 && muted(starter ? 'Nothing made yet.' : 'Nothing made this month.')}
           {usage.status === 'ready' && useRows.length > 0 && (
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm">
               {useRows.map((r) => (

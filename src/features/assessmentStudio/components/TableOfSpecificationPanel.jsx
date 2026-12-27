@@ -163,7 +163,7 @@ export default function TableOfSpecificationPanel({
 
   async function exportSpecifications(kind) {
     if (busy || disabled) return
-    // Downloads are for trial, Pro and Max teachers (teacherDownloads.js).
+    // Downloads are for Free starter, Pro and Max teachers (teacherDownloads.js).
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'assessment' })) return
     setBusy(kind)
     setMessage('')

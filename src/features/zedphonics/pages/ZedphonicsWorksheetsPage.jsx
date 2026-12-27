@@ -61,7 +61,7 @@ function Large({ sheet, onClose, children }) {
 /**
  * The worksheets, for a teacher: pick a sound, look at its sheets, then save or
  * print one. Anyone here may look. Saving and printing are for a teacher on the
- * trial, Pro or Max, the same rule as every other teacher download; the pop-up
+ * Pro or Max plan, the same rule as every other teacher download; the pop-up
  * that asks for payment comes from requireTeacherDownload.
  *
  * Unlike the child's screens this page stays upright and scrolls.

@@ -142,7 +142,6 @@ Module._load = function (request, ...rest) {
 // "../auditLog" LAZILY, inside the handler body, so the mock must still be
 // active on every call, not just at require-time. Restored at the very end.
 const {activateExistingTeacherTrialOffer} = require("./existingTeacherOffer");
-const {TEACHER_TRIAL_DAYS} = require("../teacherTools/teacherPlans");
 
 async function main() {
   const NOW_MS = Date.parse("2026-09-03T09:00:00Z");
@@ -159,15 +158,11 @@ async function main() {
   store = {"users/t1": {role: "teacher"}};
   auditWrites = [];
   {
-    const before = Date.now();
     const res = await activateExistingTeacherTrialOffer({auth: {uid: "t1"}, data: {}});
-    const after = Date.now();
     ok("grants the trial", res.ok === true && res.alreadyActive === false);
     ok("teacherPlan is written as trial", store["users/t1"].teacherPlan === "trial");
-    ok(
-        "expiry is TEACHER_TRIAL_DAYS out, computed server-side (not from any client input)",
-        res.teacherTrialEndsAtMs >= before + TEACHER_TRIAL_DAYS * DAY_MS && res.teacherTrialEndsAtMs <= after + TEACHER_TRIAL_DAYS * DAY_MS,
-    );
+    ok("the grant is the Free starter", store["users/t1"].teacherTrialKind === "papers" && res.teacherTrialKind === "papers");
+    ok("it has no end date while papers are left", store["users/t1"].teacherTrialEndsAt === null && res.teacherTrialEndsAtMs === null);
     ok("teacherTrialOffer is written with status active + the offer source", (() => {
       const offer = store["users/t1"].teacherTrialOffer;
       return offer && offer.status === "active" && offer.source === "existing_teacher_offer";
@@ -177,14 +172,13 @@ async function main() {
 
   // ── idempotency: repeated taps / retried transactions ────────────────
   {
-    const firstExpiry = store["users/t1"].teacherTrialEndsAt.toMillis();
+    const before1 = JSON.stringify(store["users/t1"]);
     const [a, b] = await Promise.all([
       activateExistingTeacherTrialOffer({auth: {uid: "t1"}, data: {}}),
       activateExistingTeacherTrialOffer({auth: {uid: "t1"}, data: {}}),
     ]);
     ok("both concurrent re-taps report already active", a.alreadyActive === true && b.alreadyActive === true);
-    ok("neither re-tap changed the recorded expiry", a.teacherTrialEndsAtMs === firstExpiry && b.teacherTrialEndsAtMs === firstExpiry);
-    ok("the stored expiry itself is unchanged", store["users/t1"].teacherTrialEndsAt.toMillis() === firstExpiry);
+    ok("neither re-tap changed the account", JSON.stringify(store["users/t1"]) === before1);
   }
 
   // ── ineligible: never had a profile ──────────────────────────────────
@@ -196,10 +190,22 @@ async function main() {
   );
   ok("nothing was written for the missing profile", store["users/ghost"] === undefined);
 
-  // ── ineligible: already used a trial ─────────────────────────────────
-  store = {"users/t2": {role: "teacher", teacherTrialStartedAt: {toDate: () => new Date(NOW_MS - DAY_MS)}}};
+  // ── an old 3-day trial that is over: the starter, once ───────────────
+  const ended = {toDate: () => new Date(NOW_MS - DAY_MS)};
+  store = {"users/t7": {
+    role: "teacher", teacherPlan: "trial", teacherTrialStartedAt: ended, teacherTrialEndsAt: ended,
+    teacherTrialReminderSentAt: ended, teacherTrialLastDayReminderSentAt: ended,
+    teacherTrialOffer: {status: "active", source: "existing_teacher_offer"},
+  }};
+  const again = await activateExistingTeacherTrialOffer({auth: {uid: "t7"}, data: {}});
+  ok("a teacher whose 3-day trial is over gets the starter", again.alreadyActive === false && store["users/t7"].teacherTrialKind === "papers");
+  ok("the old trial's end and email stamps are cleared", store["users/t7"].teacherTrialEndsAt === null &&
+    store["users/t7"].teacherTrialReminderSentAt === null && store["users/t7"].teacherTrialLastDayReminderSentAt === null);
+
+  // ── ineligible: already had the starter ──────────────────────────────
+  store = {"users/t2": {role: "teacher", teacherTrialKind: "papers", teacherTrialStartedAt: ended}};
   await rejects(
-      "a teacher who already had a trial is refused",
+      "a teacher who already had the starter is refused",
       () => activateExistingTeacherTrialOffer({auth: {uid: "t2"}, data: {}}),
       (e) => e.code === "failed-precondition" && e.details.reason === "trial-already-used",
   );

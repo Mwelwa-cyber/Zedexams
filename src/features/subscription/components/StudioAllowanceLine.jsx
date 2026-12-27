@@ -9,7 +9,8 @@ import { describeStudioAllowance } from '../lib/studioAllowance'
 // the meter doc), so the count moves right after each generation.
 //
 // Mounted by StudioGate for every metered studio. Renders nothing while the
-// meter loads, for admins, and for studios outside the plan catalogue.
+// meter loads, for admins, and for studios outside the plan catalogue. The Free
+// starter has no daily part; a Free teacher reads that making one needs a plan.
 
 export default function StudioAllowanceLine({ tool, className = '' }) {
   const { currentUser } = useAuth()
@@ -30,9 +31,13 @@ export default function StudioAllowanceLine({ tool, className = '' }) {
         full ? 'text-amber-800' : 'text-gray-600'
       } ${className}`}
     >
-      <span className="font-bold text-slate-800">{line.planLabel} plan</span>
-      <span aria-hidden="true">·</span>
-      <span className={line.dailyFull ? 'font-bold' : ''}>{line.dailyText}</span>
+      <span className="font-bold text-slate-800">{line.planLabel}</span>
+      {line.dailyText && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span className={line.dailyFull ? 'font-bold' : ''}>{line.dailyText}</span>
+        </>
+      )}
       <span aria-hidden="true">·</span>
       <span className={line.monthFull ? 'font-bold' : ''}>{line.monthText}</span>
       {line.creditText && (

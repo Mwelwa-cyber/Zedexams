@@ -24,6 +24,7 @@ import {
 } from '../../../shared/utils/welcomeFirstWinCore'
 import { capture } from '../../../utils/analytics'
 import useConsentAnswered from '../../../shared/hooks/useConsentAnswered'
+import { starterPapersText } from '../../../engines/payment-engine/teacherPlans'
 
 /**
  * First-run tour for Dashboard V2 — the tdv2-native successor to the classic
@@ -53,7 +54,7 @@ export const FIRST_WIN_PATH = '/teacher/lesson-plans/new'
 const WELCOME_POINTS = [
   'Pick your class, subject and topic — ZedExams writes the rest',
   'Follows the CBC syllabus, ready to print as PDF or Word',
-  'Your first 2 lesson plans every month are free',
+  `Start free: ${starterPapersText()}`,
 ]
 
 const STEPS = [

@@ -25,39 +25,31 @@
  */
 
 const PLAN_LIMITS = {
-  // Free runs the weekly teaching loop in limited form (dashboard redesign
-  // §12): lesson plans plus a small monthly allowance of worksheets and
-  // homework, and a 2-week Scheme of Work preview — enough to
-  // experience each studio's value before the paywall. The metering is
-  // monthly (this catalogue) + the DAILY_LIMITS cap, so the spec's per-week
-  // suggestions are expressed as ~4-weeks-worth per month. Preview shaping
-  // (5-question tests, 2-week schemes) lives in FREE_PREVIEW_LIMITS below
-  // and is enforced inside the generators. Studios not listed above stay
-  // closed (0) and render as read-only samples (StudioGate); this catalogue
-  // remains the authoritative server gate for direct calls.
+  // Free makes nothing with AI (operator decision, 2026-12-27: "we need to
+  // close that one"). Until then it gave a small monthly allowance, kept below
+  // as OLD_FREE_LIMITS. A new teacher tries ZedExams with the Free starter
+  // (PLAN_LIMITS.trial below) and then pays. Everything that uses no AI stays
+  // open on Free, and so does everything the teacher already made. A K25
+  // top-up credit still pays for one generation on any tool.
   free: {
-    lesson_plan: 2,
-    worksheet: 4,
+    lesson_plan: 0,
+    worksheet: 0,
     flashcards: 0,
     quiz: 0,
     rubric: 0,
-    scheme_of_work: 2,
+    scheme_of_work: 0,
     notes: 0,
-    homework: 4,
+    homework: 0,
     lesson_activities: 0,
-    // The AI paper maker is for trial, Pro and Max (operator decision,
-    // 2026-12-21). 0 means a Free teacher's paper is always paid for with a
-    // top-up credit. The studio itself stays open for papers made by hand
-    // (StudioGate OPEN_WITHOUT_AI).
     assessment: 0,
     sba_task: 0,
     exam_paper: 0,
-    diagram: 3,
+    diagram: 0,
     slide_notes: 0,
     slide_notes_images: 0,
-    suggest_answer: 30,
-    revise_question: 30,
-    revise_lesson_section: 40,
+    suggest_answer: 0,
+    revise_question: 0,
+    revise_lesson_section: 0,
   },
   pro: {
     lesson_plan: 40,
@@ -106,18 +98,73 @@ const PLAN_LIMITS = {
   },
 };
 
-// The free teacher trial (functions/teacherTrial/) lasts TEACHER_TRIAL_DAYS
-// and has its OWN small allowance — a taste of every Pro studio, not a full
-// Pro month. It used to be a plain alias of PLAN_LIMITS.pro, which let a
-// brand-new teacher make 6 full schemes of work in their first three days
-// (2026-12-14). The operator set scheme_of_work 1 and lesson_plan 2; every
-// other value below is a SUGGESTION awaiting the operator's approval, chosen
-// so a trial is never smaller than Free for a tool Free already offers
-// (except scheme_of_work, where the trial's 1 is a full-term scheme against
-// Free's two 2-week previews). Counts share the teacher's normal monthly
-// meter, so what is used in the trial also counts once they drop to Free.
-// Keep in sync with the client mirror in src/engines/payment-engine/teacherPlans.js.
+// ── The Free starter ────────────────────────────────────────────────────
+// What a new teacher tries before paying: a set number of papers, counted IN
+// TOTAL and never by day or month (operator decision, 2026-12-27). It replaced
+// the 3-day trial. It is stored as teacherPlan "trial" plus
+// teacherTrialKind "papers" (functions/teacherTrial/), so every reader of
+// "trial" keeps working.
+
+// The name teachers read. Change it here and in the client mirror
+// (src/engines/payment-engine/teacherPlans.js) and every screen follows.
+const STARTER_NAME = "Free starter";
+const STARTER_KIND = "papers";
+
+// The papers themselves. Set by the operator.
+const STARTER_PAPERS = Object.freeze({
+  lesson_plan: 2,
+  scheme_of_work: 1,
+  assessment: 1,
+});
+
+// usageMeters/{uid}/periods/{STARTER_PERIOD}: the starter's own counter, which
+// no month resets.
+const STARTER_PERIOD = "starter";
+
+// Once every starter paper is made, Word, PDF and print of them stay open this
+// many days, so the last paper can still be printed. A suggestion awaiting the
+// operator's approval.
+const STARTER_DOWNLOAD_DAYS = 7;
+
+// One free start per school name (operator decision for the old trial,
+// 2026-12-14, kept). false = every new teacher gets one.
+const STARTER_ONE_PER_SCHOOL = true;
+
+// Teachers whose old 3-day trial is over may take the Free starter once,
+// because the monthly Free allowance they were left with has closed. A
+// suggestion awaiting the operator's approval; false = they go straight to
+// paying.
+const STARTER_FOR_PAST_TRIALS = true;
+
+// Every other studio is closed in the starter. The helpers below belong to the
+// papers themselves (a drawing, a rewritten question, a rewritten section), so
+// a starter paper can be finished; they too are counted in total.
 PLAN_LIMITS.trial = {
+  lesson_plan: STARTER_PAPERS.lesson_plan,
+  worksheet: 0,
+  flashcards: 0,
+  quiz: 0,
+  rubric: 0,
+  scheme_of_work: STARTER_PAPERS.scheme_of_work,
+  notes: 0,
+  homework: 0,
+  lesson_activities: 0,
+  assessment: STARTER_PAPERS.assessment,
+  sba_task: 0,
+  exam_paper: 0,
+  diagram: 5,
+  slide_notes: 0,
+  slide_notes_images: 0,
+  suggest_answer: 30,
+  revise_question: 30,
+  revise_lesson_section: 40,
+};
+
+// The old 3-day trial's allowance, for a teacher who was inside one when the
+// starter replaced it: they keep what they were promised until it ends. Safe
+// to delete once no teacherTrialEndsAt without a teacherTrialKind is in the
+// future.
+const DATED_TRIAL_LIMITS = {
   lesson_plan: 2,
   worksheet: 4,
   flashcards: 5,
@@ -138,31 +185,106 @@ PLAN_LIMITS.trial = {
   revise_lesson_section: 40,
 };
 
+// ── Closing the monthly Free allowance ──────────────────────────────────
+// THE ONE SETTING. "everyone": nobody on Free makes anything with AI.
+// "new-teachers": only accounts made on or after FREE_MONTH_CLOSED_FROM_MS are
+// closed, and older ones keep OLD_FREE_LIMITS every month. Change it here and
+// in the client mirror.
+const FREE_MONTH_CLOSED_FOR = "everyone";
+const FREE_MONTH_CLOSED_FROM_MS = Date.UTC(2026, 11, 27);
+
+// What Free gave every month until 2026-12-27.
+const OLD_FREE_LIMITS = {
+  lesson_plan: 2,
+  worksheet: 4,
+  flashcards: 0,
+  quiz: 0,
+  rubric: 0,
+  scheme_of_work: 2,
+  notes: 0,
+  homework: 4,
+  lesson_activities: 0,
+  assessment: 0,
+  sba_task: 0,
+  exam_paper: 0,
+  diagram: 3,
+  slide_notes: 0,
+  slide_notes_images: 0,
+  suggest_answer: 30,
+  revise_question: 30,
+  revise_lesson_section: 40,
+};
+const OLD_FREE_DAILY_LIMIT = 2;
+
 // Human labels for quota error messages ("…on the Pro plan this month").
 const PLAN_LABELS = {
   free: "Free",
-  trial: "Trial",
+  trial: STARTER_NAME,
   pro: "Pro",
   max: "Max",
 };
 
 // Total generations allowed per UTC day, across the studio tools below.
-// These are the numbers sold on /pricing ("Daily cap of 2/10/30
-// generations" — src/components/marketing/Plans.jsx) and shown by the
+// These are the numbers sold on /pricing ("Up to 10/30 made with AI a day",
+// src/features/marketing/pages/Plans.jsx) and shown by the
 // dashboard UsageMeter widget ("Today: N of M").
 const DAILY_LIMITS = {
-  free: 2,
+  free: 0,
   pro: 10,
   max: 30,
 };
-// Trial daily cap: between Free (2) and Pro (10). A suggestion awaiting the
-// operator's approval, like the trial allowances above.
+// The old 3-day trial's daily cap (DATED_TRIAL_LIMITS). The Free starter has no
+// daily cap: a teacher may make all its papers in one sitting.
 DAILY_LIMITS.trial = 6;
 
-// Length of the free teacher trial granted on signup (functions/teacherTrial/).
-// Canonical value — the client mirror (src/engines/payment-engine/teacherPlans.js)
-// and the grant trigger both read this one number.
-const TEACHER_TRIAL_DAYS = 3;
+/**
+ * What a teacher on `plan` may make, and how it is counted.
+ *
+ * @param {"free"|"trial"|"pro"|"max"} plan  the LIVE plan (expiry already read)
+ * @param {{trialKind?: string|null, createdAtMs?: number|null}} [facts]
+ * @return {{limits: object, daily: number|null, total: boolean}}
+ *   daily null = no daily cap; total true = counted once, never reset.
+ */
+function teacherAllowance(plan, {trialKind = null, createdAtMs = null} = {}) {
+  if (plan === "trial") {
+    return trialKind === STARTER_KIND ?
+      {limits: PLAN_LIMITS.trial, daily: null, total: true} :
+      {limits: DATED_TRIAL_LIMITS, daily: DAILY_LIMITS.trial, total: false};
+  }
+  if (plan === "pro" || plan === "max") {
+    return {limits: PLAN_LIMITS[plan], daily: DAILY_LIMITS[plan], total: false};
+  }
+  if (keepsOldFreeMonth(createdAtMs)) {
+    return {limits: OLD_FREE_LIMITS, daily: OLD_FREE_DAILY_LIMIT, total: false};
+  }
+  return {limits: PLAN_LIMITS.free, daily: DAILY_LIMITS.free, total: false};
+}
+
+// An account with no readable date is an old one (createdAt has been stamped
+// on every signup for a long time), so it keeps what it had.
+function keepsOldFreeMonth(createdAtMs, closedFor = FREE_MONTH_CLOSED_FOR) {
+  if (closedFor !== "new-teachers") return false;
+  const ms = Number(createdAtMs);
+  return !(Number.isFinite(ms) && ms >= FREE_MONTH_CLOSED_FROM_MS);
+}
+
+/** "2 lesson plans, 1 scheme of work and 1 test paper", for every sentence. */
+function starterPapersText() {
+  const words = {
+    lesson_plan: ["lesson plan", "lesson plans"],
+    scheme_of_work: ["scheme of work", "schemes of work"],
+    assessment: ["test paper", "test papers"],
+  };
+  const parts = Object.entries(STARTER_PAPERS)
+      .map(([tool, n]) => `${n} ${words[tool][n === 1 ? 0 : 1]}`);
+  return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+}
+
+/** Has every starter paper been made? `counters` is the starter meter's. */
+function starterAllUsed(counters) {
+  return Object.entries(STARTER_PAPERS)
+      .every(([tool, count]) => Number((counters || {})[tool] || 0) >= count);
+}
 
 // Tools that count as a "generation" for the daily cap. Micro actions
 // (per-question answer suggestions / revisions) and sub-counters
@@ -241,7 +363,7 @@ const LEGACY_PLAN_ALIASES = {
  * Maps a raw users.teacherPlan value to a canonical plan id ("free" | "trial"
  * | "pro" | "max"), or null when the value is unknown/absent. Callers treat
  * null as "free". "trial" is returned as-is here — resolving whether a trial
- * is still ACTIVE (teacherTrialEndsAt in the future) is the caller's job,
+ * is still ACTIVE (its papers, or teacherTrialEndsAt) is the caller's job,
  * exactly like "pro"/"max" callers separately check teacherPlanExpiresAt.
  * See resolveTeacherPlan() (client) / getUserPlanContext() (server).
  */
@@ -262,7 +384,7 @@ function normalizeTeacherPlan(raw) {
 // explain the preview before the teacher generates.
 // Bumped whenever plan allowances change, so a rollout can be traced from
 // analytics/support reports back to the exact catalogue revision.
-const PLAN_CATALOG_VERSION = "2026-12-free-no-ai-papers-1";
+const PLAN_CATALOG_VERSION = "2026-12-free-starter-1";
 
 const FREE_PREVIEW_LIMITS = {
   schemePreviewWeeks: 2,
@@ -279,7 +401,22 @@ module.exports = {
   DAILY_COUNTED_TOOLS,
   MAX_ONLY_TOOLS,
   LEGACY_PLAN_ALIASES,
-  TEACHER_TRIAL_DAYS,
+  STARTER_NAME,
+  STARTER_KIND,
+  STARTER_PAPERS,
+  STARTER_PERIOD,
+  STARTER_DOWNLOAD_DAYS,
+  STARTER_ONE_PER_SCHOOL,
+  STARTER_FOR_PAST_TRIALS,
+  DATED_TRIAL_LIMITS,
+  OLD_FREE_LIMITS,
+  OLD_FREE_DAILY_LIMIT,
+  FREE_MONTH_CLOSED_FOR,
+  FREE_MONTH_CLOSED_FROM_MS,
+  teacherAllowance,
+  keepsOldFreeMonth,
+  starterAllUsed,
+  starterPapersText,
   normalizeTeacherPlan,
   isDailyCountedTool,
   isMaxOnlyTool,

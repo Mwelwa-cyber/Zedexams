@@ -80,6 +80,15 @@ describe('teacherPlanSummary', () => {
     const p = { role: 'teacher', subscriptionPlan: 'free', teacherPlan: 'trial', teacherTrialEndsAt: at('2026-12-16T09:05:00Z') }
     expect(teacherPlanSummary(p, now)).toEqual({ plan: 'trial', label: 'Trial', endsAtMs: ends, ended: false })
   })
+  it('shows the Free starter: no end while papers are left, then its download date', () => {
+    const p = { role: 'teacher', teacherPlan: 'trial', teacherTrialKind: 'papers', teacherTrialEndsAt: null }
+    expect(teacherPlanSummary(p, now)).toEqual({ plan: 'trial', label: 'Free starter', endsAtMs: null, ended: false })
+    expect(usagePeriod(now, p)).toBe('starter')
+    expect(usagePeriod(now, { role: 'teacher' })).toBe('202612')
+    const done = { ...p, teacherTrialEndsAt: at('2026-12-16T09:05:00Z') }
+    expect(teacherPlanSummary(done, new Date('2026-12-20T00:00:00Z'))).toMatchObject({ plan: 'free', label: 'Free (Free starter ended)', ended: true })
+    expect(planLine(p)).toEqual({ text: 'Free starter', paid: false })
+  })
   it('says when a trial has ended', () => {
     const p = { role: 'teacher', teacherPlan: 'trial', teacherTrialEndsAt: at('2026-12-16T09:05:00Z') }
     expect(teacherPlanSummary(p, new Date('2026-12-20T00:00:00Z'))).toMatchObject({ plan: 'free', label: 'Free (trial ended)', ended: true })
