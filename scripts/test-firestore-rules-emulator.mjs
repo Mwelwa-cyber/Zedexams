@@ -3525,8 +3525,8 @@ async function main() {
     await assertFails(updateDoc(doc(admin, 'newsletterSignupRateLimit', 'ip_hash_1'), { count: 0 }))
   })
 
-  // ── agentJobs — creator-scoped read, constrained create, admin review ──
-  section('agentJobs — creator/admin read, queued-only create, review-field-only update')
+  // ── agentJobs — creator-scoped read, no client create, admin review ──
+  section('agentJobs — creator/admin read, no client create, review-field-only update')
 
   await test('the creating teacher can read their own job', async () => {
     await assertSucceeds(getDoc(doc(teacherA, 'agentJobs', 'job_teacher_a')))
@@ -3540,59 +3540,16 @@ async function main() {
     await assertSucceeds(getDoc(doc(admin, 'agentJobs', 'job_teacher_a')))
   })
 
-  // Create is ADMIN-ONLY (narrowed 2026-08-05). Both directions are asserted:
-  // the grant that was removed must stay closed, and the admin surface that
-  // genuinely creates jobs — BulkGenerateButton — must keep working. Testing
-  // only the denial would let a later tightening break it without a single
-  // test going red.
-  //
-  // It was TWO surfaces until 2026-08-14, when GenerateFromTopicMenu was
-  // deleted as dead code. If the last one ever goes the same way, this grant
-  // should narrow to server-only rather than outlive its reason.
-  await test('an ADMIN can create a valid queued job (BulkGenerateButton)', async () => {
-    await assertSucceeds(setDoc(doc(admin, 'agentJobs', 'job_new_valid'), {
-      agentId: 'aria', department: 'content', status: 'queued',
-      createdBy: ADMIN, input: { topic: 'Decimals' },
-    }))
-  })
-
-  await test('a teacher CANNOT create a job — the /teacher/agents surface was removed in 2026-06', async () => {
-    await assertFails(setDoc(doc(teacherA, 'agentJobs', 'job_teacher_create'), {
-      agentId: 'aria', department: 'content', status: 'queued',
-      createdBy: TEACHER_A, input: { topic: 'Decimals' },
-    }))
-  })
-
-  await test('a learner CANNOT create a job (paid runners behind the dispatcher)', async () => {
-    await assertFails(setDoc(doc(learnerA, 'agentJobs', 'job_learner'), {
-      agentId: 'aria', department: 'content', status: 'queued',
-      createdBy: LEARNER_A, input: {},
-    }))
-  })
-
-  // These three run as ADMIN on purpose. Run as a teacher they would now pass
-  // because the ROLE is refused, never reaching the field checks — a denial
-  // that proves nothing about the constraint it claims to test.
-  await test('create with a non-queued status is refused (no skipping the pipeline)', async () => {
-    await assertFails(setDoc(doc(admin, 'agentJobs', 'job_pre_approved'), {
-      agentId: 'aria', department: 'content', status: 'approved',
-      createdBy: ADMIN, input: {},
-    }))
-  })
-
-  await test('create smuggling an output field is refused', async () => {
-    await assertFails(setDoc(doc(admin, 'agentJobs', 'job_with_output'), {
-      agentId: 'aria', department: 'content', status: 'queued',
-      createdBy: ADMIN, input: {}, output: { forged: true },
-    }))
-  })
-
-  await test('create under someone else’s createdBy is refused', async () => {
-    await assertFails(setDoc(doc(admin, 'agentJobs', 'job_spoofed'), {
-      agentId: 'aria', department: 'content', status: 'queued',
-      createdBy: TEACHER_B, input: {},
-    }))
-  })
+  // Nothing in the app creates a job since the draft agents were removed
+  // (2026-12), so the grant went with them: Cloud Functions write these.
+  for (const [who, client, uid] of [['an admin', admin, ADMIN], ['a teacher', teacherA, TEACHER_A], ['a learner', learnerA, LEARNER_A]]) {
+    await test(`${who} CANNOT create a job (server-only)`, async () => {
+      await assertFails(setDoc(doc(client, 'agentJobs', `job_new_${uid}`), {
+        agentId: 'aria', department: 'content', status: 'queued',
+        createdBy: uid, input: { topic: 'Decimals' },
+      }))
+    })
+  }
 
   await test('the creator CANNOT approve their own job (update is admin-only)', async () => {
     await assertFails(updateDoc(doc(teacherA, 'agentJobs', 'job_teacher_a'), {

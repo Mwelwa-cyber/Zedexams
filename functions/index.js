@@ -281,25 +281,13 @@ const {
   submitDailyExam: submitDailyExamFn,
 } = require("./dailyExamGradingFns");
 
-// AI agents — Phase 2 dispatcher (Content department: Aria → Cala → Reva → Pubo).
-const {
-  createAgentJobsOnCreate,
-  createAgentJobsOnApproved,
-  runFromCala,
-} = require("./agents/dispatcher");
 // Central Question Bank — Qix reviews every captured question in the background.
 const {createQuestionReviewOnWrite} = require("./agents/questionReview");
-// AI agents — Phase 3 + Phase 5 cron (QA/Eng: nightly Quill, weekly Cala).
+// The scheduled AI agents (Vigil, Till, Echo, Marshal) and the daily FX rate.
 const {
-  nightlyQaSmoke: nightlyQaSmokeCron,
-  weeklyCbcAlignmentAudit: weeklyCbcAlignmentAuditCron,
   hourlyMonitor: hourlyMonitorCron,
   hourlyRevenueReconcile: hourlyRevenueReconcileCron,
   supportTriage: supportTriageCron,
-  contentAutoPublish: contentAutoPublishCron,
-  weeklyProductSignal: weeklyProductSignalCron,
-  weeklyRetentionScan: weeklyRetentionScanCron,
-  deliverDawnBriefings: deliverDawnBriefingsCron,
   hourlyAgentSupervisor: hourlyAgentSupervisorCron,
   dailyFxRefresh: dailyFxRefreshCron,
 } = require("./agents/cron");
@@ -621,7 +609,6 @@ const batch2HandlerDeps = {
   resolvePasswordResetContinueUrl,
   runAutoLabelDiagram,
   runClassListExtraction,
-  runFromCala,
   runFunctionErrorWatch,
   runGenerateNoteSmart,
   runModelExistenceCheck,
@@ -1130,24 +1117,6 @@ exports.sendExpiryReminders = onCall(
   secrets: [...require("./metaWhatsApp").WHATSAPP_SECRETS],
 },
   messagingHandlers.sendExpiryReminders,
-);;
-
-// Dawn — launch the on-demand "morning briefing" Managed Agent from the admin
-// UI instead of a laptop script. This callable only STARTS the run (a couple of
-// fast API calls) and returns the session id; the deliverDawnBriefings poller
-// (functions/agents/cron.js) collects the briefing ~10 min later, emails it, and
-// saves it onto dawnRuns/{sessionId} for the panel to render. The Anthropic key
-// stays a server secret — it never reaches the browser. Config (the agent /
-// environment / vault ids + the recipient email) lives in dawnConfig/default,
-// set once from the same panel; we never put those in client code.
-exports.runDawnBriefing = onCall(
-  {
-  region: "us-central1",
-  timeoutSeconds: 60,
-  memory: "256MiB",
-  secrets: [anthropicApiKey],
-},
-  agentOpsHandlers.runDawnBriefing,
 );;
 
 // ── Daily Quiz ──────────────────────────────────────────────────────
@@ -1833,14 +1802,6 @@ const {
 exports.lessonPlanTemplateOnWrite = createLessonPlanTemplateOnWrite(anthropicApiKey);
 exports.recordTemplateInteraction = createRecordTemplateInteraction();
 
-// AI agents — runs the Content pipeline whenever a queued agentJobs doc
-// lands (Aria → Cala → Reva → awaiting_approval), and runs Pubo when an
-// admin flips status to "approved".
-exports.agentJobsOnCreate = createAgentJobsOnCreate(
-    anthropicApiKey, opsAlertSecrets([emailSmtpUser, emailSmtpPassword]));
-exports.agentJobsOnApproved = createAgentJobsOnApproved(
-    opsAlertSecrets([emailSmtpUser, emailSmtpPassword]));
-
 // Central Question Bank — Qix reviews each captured question (questionBank/{id})
 // in the background and writes a verdict back onto the doc (africa-south1).
 // OpenAI key powers the embedding-based semantic duplicate check (optional —
@@ -1910,12 +1871,8 @@ exports.classifyQuestionGrades = onCall(
 // Platform Health — admin diagnostics for the agent pipeline.
 const {
   createGetPlatformHealth,
-  createInitializeAgentPipeline,
-  createRunSampleAgentJob,
 } = require("./agents/platformHealth");
 exports.getPlatformHealth = createGetPlatformHealth(anthropicApiKey);
-exports.initializeAgentPipeline = createInitializeAgentPipeline();
-exports.runSampleAgentJob = createRunSampleAgentJob();
 
 // CBC KB — extract topics from an admin-uploaded syllabus PDF via Claude.
 // Complements parseSyllabusUpload (XLSX-only Storage trigger) for the
@@ -1936,34 +1893,6 @@ const {
 } = require("./teacherTools/uploadCurriculumModule");
 exports.uploadCurriculumModule = createUploadCurriculumModule(openaiApiKey);
 exports.deleteCurriculumUpload = createDeleteCurriculumUpload();
-
-/**
- * Admin-only callable: re-runs Cala (and Reva) on a job that previously
- * failed at the Cala step. Safe because Cala is deterministic and costs
- * nothing — there is no Anthropic call on the Cala path, so re-running
- * doesn't burn budget. Reva DOES re-run if Cala succeeds, so the daily
- * cap is re-checked against the job owner (not the admin) to keep cost
- * accounting consistent.
- *
- * Preconditions enforced server-side:
- *   - caller is admin
- *   - job exists and status === "failed"
- *   - job.output.aria.draft is present (Aria must have completed)
- *
- * Failures land in agentJobs.error as before; success leaves the job
- * in awaiting_approval for admin review.
- */
-exports.retryAgentJob = onCall(
-  {
-    secrets: [anthropicApiKey],
-    region: "us-central1",
-    timeoutSeconds: 300,
-    memory: "512MiB",
-    enforceAppCheck: shouldEnforceAppCheck("retryAgentJob"),
-  },
-  agentOpsHandlers.retryAgentJob,
-);;
-
 
 // Storage cleanup — cascade-deletes Storage blobs when their parent
 // Firestore docs are deleted, removes orphans left by image/file swaps,
@@ -2043,17 +1972,9 @@ exports.adminFixWipedTotals = onCall(
     (request) => require("./wipedTotalsFix").adminFixWipedTotalsHandler(request),
 );
 
-// Quill — nightly QA smoke (Africa/Lusaka 02:00). Writes a summary
-// agentJobs doc the /admin/agents dashboard surfaces in QA / Eng.
-exports.nightlyQaSmoke = nightlyQaSmokeCron;
-
-// Cala — weekly CBC-alignment audit (Africa/Lusaka Sunday 03:00).
-// Re-runs Cala over a sample of recent aiGenerations to catch drift.
-exports.weeklyCbcAlignmentAudit = weeklyCbcAlignmentAuditCron;
-
 // Vigil — hourly site monitor. Checks pages, Firebase, images, and quizzes;
 // on failure suggests fixes (Haiku) and escalates via email + GitHub bug
-// issue (which Mendi can pick up). Writes an agentJobs rollup each run.
+// issue. Writes an agentJobs rollup each run.
 exports.hourlyMonitor = hourlyMonitorCron;
 
 // Till — hourly payment reconciliation. Re-queries Lenco for stale
@@ -2067,27 +1988,6 @@ exports.hourlyRevenueReconcile = hourlyRevenueReconcileCron;
 // reply (drafts only, never sends). Writes the triage onto each doc and an
 // agentJobs rollup under "support".
 exports.supportTriage = supportTriageCron;
-
-// Content auto-publish gate — every 30 min. Auto-approves content jobs stuck
-// at awaiting_approval that pass a strict Cala+Reva bar (which fires the
-// existing Pubo publish trigger). OFF unless agentControl/content.autoPublish
-// is true — shipping it changes nothing until you opt in.
-exports.contentAutoPublish = contentAutoPublishCron;
-
-// Compass — weekly product signal (Mondays 06:00). Aggregates recent quiz/exam
-// attempts into a ranked "what to build next" backlog (grade/subject areas with
-// demand but weak mastery). Deterministic, no LLM. Writes an agentJobs rollup.
-exports.weeklyProductSignal = weeklyProductSignalCron;
-
-// Anchor — weekly retention scan (Mondays 07:00). Surfaces engaged learners
-// who went quiet 14–45 days ago, ranked by win-back value, with a drafted
-// nudge. Read-only — does not message learners. Writes an agentJobs rollup.
-exports.weeklyRetentionScan = weeklyRetentionScanCron;
-
-// Dawn — delivery poller for on-demand morning briefings (every 5 min). When a
-// run started by the runDawnBriefing callable finishes, this pulls the briefing
-// Dawn wrote, emails it, and saves it onto dawnRuns/{id} for the admin panel.
-exports.deliverDawnBriefings = deliverDawnBriefingsCron;
 
 // Marshal — operations supervisor (every hour). Confirms every scheduled agent
 // ran within its window and surfaces stuck jobs, tripped breakers and recent

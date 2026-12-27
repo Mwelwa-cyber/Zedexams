@@ -8,55 +8,34 @@
 
 Make Zambian Competence-Based Curriculum (CBC) learning and assessment
 delightful, affordable, and trustworthy — by letting AI agents do the
-repeatable work (drafting lesson plans, grading, generating questions, QA)
-while a human owner approves what reaches learners and teachers.
+repeatable work (checking questions, watching the site and payments, sorting
+messages) while a human owner decides what reaches learners and teachers.
 
 ## Operating Principles
 
-1. **Human-in-the-loop.** Every artifact that ships to learners, teachers,
-   parents, or social channels passes through `awaiting_approval` first.
-2. **KB-grounded.** Content agents must cite the verified CBC knowledge base
-   (`functions/teacherTools/cbcKnowledge.js`). No hallucinated outcomes.
+1. **Human-in-the-loop.** No agent publishes lessons, notes or quizzes. An
+   agent checks, reports or drafts; a person decides.
+2. **Off means gone.** An agent that is off, or whose report nobody reads, is
+   removed rather than kept (see the 2026-12-27 changelog entry).
 3. **Cost-bounded.** Each agent has a daily Anthropic token cap enforced in
    `usageMeter.js`. Crossing 80% of cap pauses the agent.
 4. **Reversible.** Published artifacts can be soft-deleted by an admin.
    No agent has destructive privileges.
-5. **One queue.** All agent work flows through the `agentJobs` Firestore
-   collection. No side channels, no shadow state.
+5. **One place to look.** Scheduled agents file their reports in the
+   `agentJobs` Firestore collection, shown at `/admin/agents`.
 
 ## Org Chart
 
-```
-                       ┌──────────────────────┐
-                       │   Human Owner (you)  │
-                       └──────────┬───────────┘
-                                  │ approves / pauses / sets policy
-            ┌─────────────────────┴─────────────────────┐
-            │                                           │
-   ┌────────▼─────────┐                       ┌─────────▼──────────┐
-   │  Content Dept.   │                       │   QA / Eng Dept.   │
-   │                  │                       │                    │
-   │  Aria   (Author) │                       │  Quill  (QA Smoke) │
-   │  Cala   (CBC)    │                       │  Rex    (Code Rev) │
-   │  Reva   (Review) │                       │  Ledger (Releases) │
-   │  Pubo   (Publish)│                       │  Vex    (Quiz QA)  │
-   │                  │                       │  Mendi  (Bug Fix)  │
-   │                  │                       │  Vigil  (Monitor)  │
-   └──────────────────┘                       └────────────────────┘
-```
-
-The chart above is the V1 skeleton. The company has since grown to five
-departments — Revenue, Support and Growth shipped once the queue and
-approval flow were proven. Current authoritative roster (mirrored for the
-HQ in `src/utils/companyOrg.js`):
+Current roster (source of truth `src/config/agents.js`, mirrored for the HQ in
+`src/features/companyHQ/lib/companyOrg.js`):
 
 | Department | Agents | Trigger |
 |---|---|---|
-| **Content** | Aria, Cala, Reva, Pubo, Qix, Compass, Gate | agentJobs pipeline + cron + questionBank trigger |
-| **QA & Engineering** | Vex, Quill, Vigil, Marshal, Rex, Ledger, Mendi | sync / cron / CI / on-demand (Rex) |
+| **Content** | Qix | questionBank trigger |
+| **QA & Engineering** | Vex, Vigil, Marshal, Ledger | sync callable / hourly cron / GitHub Action |
 | **Revenue** | Till | hourly cron (Lenco reconcile) |
 | **Support** | Echo, Bonga | 2-hourly cron (feedback triage) + WhatsApp webhook |
-| **Growth** | Anchor, Dawn, Posta | weekly cron / on-demand managed agent / daily cron (email drafts) |
+| **Growth** | Posta | daily cron (email drafts) |
 
 Finance is not a department of agents but a *function*: the nightly
 `ai-cost-daily-summary` cron feeds the Treasury, and the revenue-linked
@@ -65,42 +44,6 @@ budget governor (below) is the company's CFO.
 ## Agent Cards
 
 ### Content Department
-
-#### Aria — Content Author
-- **Mission:** Draft a CBC-aligned artifact (lesson plan, worksheet, scheme
-  of work, rubric, flashcards, notes) from a brief.
-- **Inputs:** `{ tool, grade, subject, topic, term, brief }`
-- **Outputs:** `agentJobs.output.draft` — JSON shaped by the matching tool
-  schema in `functions/teacherTools/*Schema.js`.
-- **Wraps:** existing `runLessonPlan`, `runWorksheet`, `runFlashcards`,
-  `runSchemeOfWork`, `runRubric`, `runNotes`.
-- **Escalates to:** Cala when draft is ready.
-- **Human owner:** Content lead.
-
-#### Cala — CBC Alignment Officer
-- **Mission:** Validate Aria's draft against the verified Zambian CBC KB;
-  flag drift, attach citations, mark gaps.
-- **Inputs:** Draft + `{ topic, grade }`.
-- **Outputs:** `{ aligned: bool, citations: [...], gaps: [...] }`.
-- **Wraps:** `functions/teacherTools/cbcKnowledge.js` `resolveCbcContext()`.
-- **Escalates to:** Reva when alignment is good; back to Aria on gaps.
-
-#### Reva — Content Reviewer
-- **Mission:** Pedagogy + tone + age-appropriateness review. Suggests edits
-  but never auto-applies them.
-- **Inputs:** Aligned draft.
-- **Outputs:** `{ verdict: 'approve' | 'revise' | 'reject', edits, severity }`.
-- **Wraps:** `functions/aiService.js` `callAnthropic()` (Sonnet 4.6).
-- **Escalates to:** sets parent job status to `awaiting_approval` so the
-  human owner can decide in `/admin/agents`.
-
-#### Pubo — Publisher
-- **Mission:** On admin approval, write the final artifact into
-  `aiGenerations` and any cross-collections (e.g. `quizzes`).
-- **Inputs:** Approved `agentJobs` doc.
-- **Outputs:** `aiGenerations` doc + `agentJobs.publishedRefs`.
-- **Wraps:** the existing admin-SDK write path used by the teacher tool
-  Cloud Functions. Pubo is the **only** agent with publish privileges.
 
 #### Qix — Question Bank Reviewer
 - **Mission:** Review every captured question for the Central Question Bank —
@@ -117,33 +60,6 @@ budget governor (below) is the company's CFO.
   Circuit breaker: `agentControl/qix.paused`.
 
 ### QA / Engineering Department
-
-#### Quill — QA Smoke Runner
-- **Mission:** Refresh `.auth-qa-report.json` and `.authoring-qa-report.json`
-  (local run outputs — untracked/gitignored since Phase 6, 2026-08-15) every
-  night; surface regressions as queued `agentJobs`.
-- **Schedule:** `every day 02:00` (Africa/Lusaka).
-- **Wraps:** `scripts/check-file-integrity.mjs`,
-  `scripts/test-question-schema.mjs`, `npm run smoke`.
-
-#### Rex — Code Reviewer
-- **Mission:** Review a PR diff for repo conventions, schema/rule changes,
-  secrets, and Anthropic cost regressions.
-- **Trigger:** On demand only — invoke the `code-reviewer` subagent with a
-  diff. There is no automatic per-PR run.
-- **Outputs:** Review notes back to whoever invoked him.
-- **Wraps:** `.claude/agents/code-reviewer.md`.
-- **Why there is no GitHub Action (2026-08):** there was one, on
-  `pull_request: [opened, synchronize]` — so it billed the Anthropic API on
-  *every push to a PR branch*, not once per PR. It was never a required
-  check, so it could not block a bad merge, and four of its five checks are
-  already enforced deterministically by required CI: secrets by
-  `test:secret-hygiene`, rules/indexes by `test:rules-text`, the
-  `callAnthropic`-without-`usageMeter` cost regression by
-  `test:ai-provider-inventory` (which auto-discovers new provider-backed
-  endpoints, so it is *stronger* than reading a diff), and conventions by
-  `test:ai-dev-guide`. Paying per push for a weaker copy of free checks is
-  what got cut. Rex himself still exists — he is just called when wanted.
 
 #### Ledger — Release Notes
 - **Mission:** Once a day, summarize the PRs that landed on `main` into a
@@ -176,22 +92,6 @@ budget governor (below) is the company's CFO.
   changelog commits. Selection rules are pure and tested:
   `scripts/agents/releaseNotesCore.mjs`, `npm run test:release-notes`.
 
-#### Mendi — Bug Fixer
-- **Mission:** Turn a reported breakage into a permanent fix plus the
-  regression test that stops it recurring. Fixes the root cause, never the
-  symptom; leaves the codebase more defensive than it was found.
-- **Trigger:** GitHub Action on `issues: [labeled]` (the `bug` label) or a
-  `/mendi` comment from a maintainer.
-- **Outputs:** A **draft** PR with the fix + a regression test, linked back
-  on the issue. Never pushes to `main`.
-- **Wraps:** `anthropics/claude-code-action` (Sonnet) driven by the
-  `.claude/agents/bug-fixer.md` contract, with `ANTHROPIC_API_KEY` GitHub
-  repo secret.
-- **Notable exception:** like Ledger, Mendi runs in CI rather than
-  through the `agentJobs` queue — it needs real file/Bash tools to reproduce,
-  edit, and verify, which a queued runner can't provide. Every change still
-  lands behind human review as a draft PR.
-
 #### Vigil — Site Monitor
 - **Mission:** Every hour, sweep four surfaces and catch breakage before a
   learner does: **pages** (hosting origin + key routes respond, not 5xx),
@@ -203,14 +103,10 @@ budget governor (below) is the company's CFO.
 - **Outputs:** An `agentJobs` rollup (`output.vigil`) the `/admin/agents`
   dashboard surfaces. On failure it asks Haiku for likely causes + fixes,
   then escalates — **de-duplicated to once per failure per 24h** — via an
-  alert email to `OPS_ALERT_EMAILS` and a GitHub **`bug`** issue, which **Mendi**
-  can pick up and turn into a draft fix PR.
+  alert email to `OPS_ALERT_EMAILS` and a GitHub **`bug`** issue.
 - **Wraps:** `functions/agents/runners/monitor.js`; Anthropic Haiku 4.5 for
   the (failure-only) fix suggestions. Deterministic checks run free every
   hour; tokens are spent only when something is actually wrong.
-- **Notable exception:** like the other QA/Eng agents that need to reach out
-  of Firestore, Vigil runs as a cron rather than through the `agentJobs`
-  queue, but it still writes its result there for visibility.
 
 #### Vex — Quiz Verifier
 - **Mission:** Pre-publish quality check on quizzes — answer accuracy,
@@ -223,8 +119,7 @@ budget governor (below) is the company's CFO.
 - **Wraps:** `functions/agents/runners/vex.js` (Anthropic Haiku 4.5)
   layered on top of deterministic structural checks (empty / duplicate
   / out-of-range options).
-- **Notable exception:** Vex is the **only** agent that does not flow
-  through the `agentJobs` queue. Quiz authors expect Grammarly-style
+- **Not in `agentJobs`:** quiz authors expect Grammarly-style
   instant feedback; queueing breaks that loop. Cost is metered through
   the existing `aiUsage/{uid}_{day}` per-user daily limit.
 
@@ -234,10 +129,9 @@ budget governor (below) is the company's CFO.
   jobs (running/queued far too long), tripped `agentControl` breakers, and
   recent failures — rolled into one company-health verdict.
 - **Schedule:** `every 1 hours` (`hourlyAgentSupervisor`, Africa/Lusaka).
-- **Watches (fixed-cadence rollups only):** Vigil, Till (hourly), Echo (2h),
-  Quill (daily), Cala-audit, Compass, Anchor (weekly). Event-driven /
-  on-demand agents (the content Gate, Dawn, the Aria-Reva pipeline, Vex) have
-  no fixed cadence and are deliberately not freshness-checked.
+- **Watches (fixed-cadence reports only):** Vigil, Till (hourly), Echo (2h).
+  Agents with no fixed cadence are not checked for freshness. A pause left on a
+  removed agent is ignored.
 - **Outputs:** an `agentJobs` rollup (`output.marshal`, status
   `awaiting_approval` when something is wrong so it joins the approvals badge),
   surfaced as the health strip on `/admin/company`.
@@ -245,62 +139,18 @@ budget governor (below) is the company's CFO.
   secrets, only indexed reads. `assessFleet` is pure + unit-tested
   (`marshal.test.js`). db injected.
 
-## Handoff: Lesson-Plan Pipeline
-
-```
-teacher submits brief
-        │
-        ▼
-   agentJobs (queued, agentId=aria)
-        │  dispatcher trigger
-        ▼
-   Aria runs ─► writes output.draft ─► enqueues child {agentId=cala}
-        │
-        ▼
-   Cala validates ─► writes output.alignment ─► enqueues {agentId=reva}
-        │
-        ▼
-   Reva reviews ─► sets parent status=awaiting_approval
-        │
-        ▼  (admin clicks Approve in /admin/agents)
-        │
-   Pubo runs ─► writes aiGenerations doc ─► sets agentJobs.status=done
-                                            with publishedRefs
-```
-
-## Invocation Cheatsheet
-
-| Where | How to invoke |
-|---|---|
-| Claude Code (dev workstation) | `Use the content-author subagent to draft a Grade 6 Maths lesson on fractions.` |
-| App (teacher-facing brief form) | Posts to `agentJobs` collection; dispatcher does the rest. |
-| PR review (Rex) | On demand: `Use the code-reviewer subagent on this diff.` No automatic per-PR run. |
-| GitHub issue (Mendi) | Add the `bug` label, or comment `/mendi`. Opens a draft fix PR. |
-| Cron (Quill nightly, weekly Cala audit, Vigil hourly) | Scheduled Firebase Function. |
-
 ## Escalation Paths
 
-- **Agent error:** dispatcher sets `status=failed, error=<msg>`. Surfaced in
-  `/admin/agents` with a Retry button. Three failures in one hour pauses
-  the agent via `agentControl/{agentId}.paused = true`.
-- **Cost cap hit:** `usageMeter.js` returns 429-style; agent goes to
-  `awaiting_approval` so a human can lift the cap or wait until tomorrow.
-- **Bad output published:** admins soft-delete via the existing
-  `aiGenerations` admin update rule. The originating `agentJobs` doc keeps
-  the audit trail.
+- **Agent error:** the run is filed with `status=failed, error=<msg>` and shown
+  in `/admin/agents`. The agent runs again at its next time. An admin can pause
+  it on its own page (`agentControl/{agentId}.paused`).
+- **An agent stops running:** Marshal reports it within the hour.
 
 ## Owner-Of Matrix
 
 | Area | Owning agent | Human reviewer |
 |---|---|---|
-| `functions/teacherTools/*` runners | Aria | Content lead |
-| `functions/teacherTools/cbcKnowledge.js` | Cala | Curriculum lead |
-| Editorial voice / tone | Reva | Content lead |
-| `aiGenerations` writes | Pubo | Admin on duty |
-| `.auth-qa-report.json`, `.authoring-qa-report.json` | Quill | Eng lead |
-| PR reviews | Rex | Eng lead |
 | `docs/CHANGELOG.md` | Ledger | Eng lead |
-| Bug fixes (draft PRs) | Mendi | Eng lead |
 | Site health (pages, Firebase, images, quizzes) | Vigil | Eng lead |
 | Cloud Functions error volume (Cloud Logging) | `functionErrorWatch` (not an agent) | Eng lead |
 
@@ -308,14 +158,7 @@ teacher submits brief
 
 | Agent | Daily Anthropic input/output cap | Notes |
 |---|---|---|
-| Aria | 1,000,000 / 200,000 tokens | Heaviest agent; serves real briefs |
-| Cala | 200,000 / 50,000 tokens | KB grounding only |
-| Reva | 300,000 / 100,000 tokens | Editorial review |
-| Pubo | 0 / 0 tokens | No LLM call; deterministic write |
-| Quill | 50,000 / 10,000 tokens | Mostly script orchestration |
-| Rex | n/a — no API spend | Subagent only; runs on the caller's session, not the agents key |
 | Ledger | 0 / 0 tokens | No LLM call; deterministic assembly from commit subjects |
-| Mendi | 500,000 / 100,000 tokens | One multi-turn fix per bug issue |
 | Vigil | 50,000 / 20,000 tokens | One small Haiku call only on failed hours |
 | Vex | 100,000 / 30,000 tokens | One Haiku call per Verify & publish |
 | Qix | 200,000 / 40,000 tokens | One Haiku review per new question; dedup hits skip the call |
@@ -400,6 +243,11 @@ agent pause/resume controls stay in `/admin/agents`.
 
 ## Changelog of the Org Itself
 
+- **2026-12-27** — Eleven agents removed on the owner's word, because they were
+  switched off or their work was not used: Aria, Cala, Reva, Pubo, Gate, Quill, Compass, Dawn, Mendi, Rex and Anchor
+  (its weekly report; the quiet-learner search stays for Posta). The
+  draft-and-approve line, "Draft lesson plans" and the auto-publish gate went
+  with them. Nine agents remain. Entries below are history.
 - **2026-05-08** — Operating model bootstrapped. Roster: Aria, Cala, Reva,
   Pubo, Quill, Rex, Ledger. Phase 1 skeleton landed.
 - **2026-05-09** — Vex (Quiz Verifier) added to QA / Eng. Synchronous

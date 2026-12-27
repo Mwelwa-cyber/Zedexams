@@ -18,7 +18,7 @@ name: Security Review
 # or a new external surface.
 #
 # Uses the dedicated ANTHROPIC_AGENTS_KEY Actions secret shared by the
-# GitHub-agent workflows (agent-bug-fixer.yml / agent-release-notes.yml),
+# GitHub-agent workflows (agent-release-notes.yml),
 # so Console spend separates agent/Opus from the app
 # runtime. Falls back to ANTHROPIC_API_KEY when unset, so this is safe to run
 # before the dedicated key is provisioned. The key must be enabled for both the

@@ -39,7 +39,7 @@ ok("spreading keeps from, replyTo and envelope", merged.from.includes(SUPPORT_AD
 // Every email a learner, parent or teacher receives must use the helper.
 // These files each set their own From (the SMTP login) and a `sender` header
 // that showed it again, until December 2026. Admin-only mail (opsAlert,
-// Vigil, the AI cost summary, Dawn) is deliberately not on this list.
+// Vigil, the AI cost summary) is deliberately not on this list.
 const fs = require("node:fs");
 const path = require("node:path");
 const CUSTOMER_MAIL = {

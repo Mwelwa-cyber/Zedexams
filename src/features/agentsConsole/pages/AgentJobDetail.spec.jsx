@@ -4,7 +4,6 @@ import AgentJobDetail from './AgentJobDetail.jsx'
 
 // The job the mocked onSnapshot serves. Set per test before rendering.
 let currentJob
-const called = []
 const updateDocMock = vi.fn(() => Promise.resolve())
 
 // Mock the Firebase layer so this never touches a live app. onSnapshot
@@ -17,10 +16,6 @@ vi.mock('firebase/firestore', () => ({
   },
   serverTimestamp: () => '__ts__',
   updateDoc: (...args) => updateDocMock(...args),
-}))
-vi.mock('firebase/functions', () => ({
-  getFunctions: () => ({}),
-  httpsCallable: (_f, name) => (p) => { called.push([name, p]); return Promise.resolve({}) },
 }))
 vi.mock('../../../firebase/config', () => ({ default: {}, db: {} }))
 vi.mock('../../../contexts/AuthContext', () => ({
@@ -48,7 +43,7 @@ const AUDIT_JOB = {
   createdAt,
 }
 
-// A content-line draft awaiting approval (the real publish gate).
+// A content-line draft awaiting approval left by an agent that was removed.
 const CONTENT_JOB = {
   id: 'job1',
   agentId: 'aria',
@@ -105,8 +100,6 @@ describe('AgentJobDetail — approval vs acknowledge routing', () => {
     // The content-line publish flow must NOT appear for a read-only audit.
     expect(screen.queryByText(/Publish this\?/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/Approve and publish/i)).not.toBeInTheDocument()
-    // And the audit summary card renders below it.
-    expect(screen.getByText(/Weekly syllabus check: look/i)).toBeInTheDocument()
   })
 
   it('acknowledging writes status=approved with reviewer metadata', async () => {
@@ -122,12 +115,14 @@ describe('AgentJobDetail — approval vs acknowledge routing', () => {
     expect(fields.reviewedAt).toBe('__ts__')
   })
 
-  it('keeps the Approve/Reject publish flow for a content-line draft', async () => {
-    currentJob = CONTENT_JOB
+  it('lets a leftover draft be opened and closed, never published', async () => {
+    currentJob = { ...CONTENT_JOB, output: { ...CONTENT_JOB.output, aria: { generationId: 'gen1', draft: { title: 'x' } } } }
     render(<AgentJobDetail />)
-
-    expect(await screen.findByText(/Publish this\?/i)).toBeInTheDocument()
-    expect(screen.queryByText('Mark as read')).not.toBeInTheDocument()
+    expect(await screen.findByText(/can no longer be published from here/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open the draft' })).toHaveAttribute('href', '/admin/generations/gen1')
+    expect(screen.queryByRole('button', { name: /publish/i })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Close this job' }))
+    await waitFor(() => expect(updateDocMock.mock.calls[0][1].status).toBe('rejected'))
   })
 
   it('shows Acknowledge for an ops rollup carrying input.runType (Vigil)', async () => {
@@ -145,29 +140,13 @@ describe('AgentJobDetail — approval vs acknowledge routing', () => {
     expect(await screen.findByText('Mark as read')).toBeInTheDocument()
     expect(screen.queryByText(/Publish this\?/i)).not.toBeInTheDocument()
   })
-  it('puts the warnings and the draft before the decision, and repeats the warning in it', async () => {
-    currentJob = { ...CONTENT_JOB, output: { ...CONTENT_JOB.output, aria: { generationId: 'gen1', draft: { title: 'x' } } } }
-    render(<AgentJobDetail />)
-    const decision = await screen.findByText('Publish this?')
-    const link = screen.getByRole('link', { name: 'Open the draft' })
-    expect(link).toHaveAttribute('href', '/admin/generations/gen1')
-    expect(link.compareDocumentPosition(decision) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getAllByText(/does not cover this outcome/)).toHaveLength(2)
-    expect(screen.getByRole('button', { name: 'Publish anyway' })).toBeInTheDocument()
-  })
 
-  it('says why a job failed in plain words, with Try again only when the draft was kept', async () => {
-    currentJob = { ...CONTENT_JOB, status: 'failed', error: 'Aria could not write this worksheet. The AI took too long.', output: {} }
-    const { unmount } = render(<AgentJobDetail />)
-    expect(await screen.findByText('The AI was busy or took too long.')).toBeInTheDocument()
-    expect(screen.getByText(/Start the document again/)).toBeInTheDocument()
-    expect(screen.queryByText(/ANTHROPIC_API_KEY/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
-    unmount()
-    currentJob = { ...CONTENT_JOB, status: 'failed', error: 'Reva: the review could not be read.' }
+  it('says why a job failed in plain words', async () => {
+    currentJob = { ...VIGIL_JOB, status: 'failed', error: 'The AI took too long.', output: {} }
     render(<AgentJobDetail />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
-    expect(called).toEqual([['retryAgentJob', { jobId: 'job1' }]])
+    expect(await screen.findByText('The AI was busy or took too long.')).toBeInTheDocument()
+    expect(screen.getByText(/runs again by itself/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
   })
 
   it('says a job that never moved is stuck, and can close it', async () => {

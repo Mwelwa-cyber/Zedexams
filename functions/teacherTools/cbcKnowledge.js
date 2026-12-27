@@ -262,7 +262,7 @@ async function getAllTopics(opts = {}) {
   // been edited over years and contains entries valid for both eras).
   // Until each entry is individually audited and tagged, we keep the seed
   // available to BOTH frameworks so callers that depend on its grounding
-  // (e.g. the Cala matcher) don't regress when the 2023 path is taken.
+  // don't regress when the 2023 path is taken.
   for (const t of SEED_TOPICS) {
     byKey.set(topicKey(t), {...t, _source: "seed"});
   }

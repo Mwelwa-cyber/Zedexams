@@ -12,16 +12,11 @@ import AgentJobsQueue from '../components/AgentJobsQueue'
 import AgentRunHistory from '../components/AgentRunHistory'
 import AgentsDashboard from '../components/AgentsDashboard'
 import BulkAcknowledgeBar from '../components/BulkAcknowledgeBar'
-import WaitingDrafts from '../components/WaitingDrafts'
 import { useToast } from '../../../shared/components/Toast'
 import { seenOrThrow } from '../../../shared/utils/liveRead'
 
-function AgentCostMeter({ agentId }) {
-  // Aggregate over the most recent 50 jobs for this agent. For agents that
-  // produce aiGenerations (Aria via runX runners), join via
-  // publishedRefs[0].docId to pull costUsdCents. Other
-  // agents (Cala, Reva, Quill) typically have no aiGenerations doc; we
-  // fall back to a job count + a note.
+function AgentActivity({ agentId }) {
+  // The most recent 50 jobs of this agent.
   const [stats, setStats] = useState(null)
   const [loading, setLoading] = useState(true)
 
@@ -40,26 +35,7 @@ function AgentCostMeter({ agentId }) {
         )))
         const jobs = jobsSnap.docs.map(d => ({ id: d.id, ...d.data() }))
 
-        // De-dupe + bound aiGenerations reads at one per job (≤50 total).
-        const genIds = [...new Set(
-          jobs
-            .map(j => j.publishedRefs?.[0]?.docId)
-            .filter(Boolean),
-        )]
-        const genSnaps = await Promise.all(
-          genIds.map(id => getDocs(query(
-            collection(db, 'aiGenerations'),
-            where('__name__', '==', id),
-            fsLimit(1),
-          )).catch(() => null)),
-        )
-        const gens = {}
-        genSnaps.forEach((snap, i) => {
-          if (snap && !snap.empty) gens[genIds[i]] = snap.docs[0].data()
-        })
-
         const counts = { done: 0, failed: 0, awaiting_approval: 0, other: 0 }
-        let totalCostCents = 0
         let lastRun = null
         jobs.forEach(j => {
           if (counts[j.status] !== undefined) counts[j.status] += 1
@@ -67,19 +43,12 @@ function AgentCostMeter({ agentId }) {
           if (!lastRun || (j.createdAt && j.createdAt.seconds > (lastRun.seconds || 0))) {
             lastRun = j.createdAt
           }
-          const genId = j.publishedRefs?.[0]?.docId
-          const gen = genId && gens[genId]
-          if (gen) {
-            totalCostCents += Number(gen.costUsdCents || 0)
-          }
         })
 
         if (cancelled) return
         setStats({
           counts,
-          totalCostCents,
           totalJobs: jobs.length,
-          jobsWithCost: genIds.length,
           lastRun,
         })
       } catch (e) {
@@ -97,7 +66,7 @@ function AgentCostMeter({ agentId }) {
   if (!loading && !stats) {
     return (
       <section className="theme-card theme-border rounded-2xl border p-4">
-        <p className="text-sm font-black theme-text">Activity & cost</p>
+        <p className="text-sm font-black theme-text">Activity</p>
         <p className="text-sm theme-text-muted mt-0.5">Could not load this. Check your connection and refresh the page.</p>
       </section>
     )
@@ -106,7 +75,7 @@ function AgentCostMeter({ agentId }) {
   if (loading) {
     return (
       <section className="theme-card theme-border rounded-2xl border p-4">
-        <p className="text-sm font-black theme-text">Activity & cost</p>
+        <p className="text-sm font-black theme-text">Activity</p>
         <p className="text-xs theme-text-muted mt-0.5">Loading…</p>
       </section>
     )
@@ -115,7 +84,7 @@ function AgentCostMeter({ agentId }) {
   if (stats.totalJobs === 0) {
     return (
       <section className="theme-card theme-border rounded-2xl border p-4">
-        <p className="text-sm font-black theme-text">Activity & cost</p>
+        <p className="text-sm font-black theme-text">Activity</p>
         <p className="text-xs theme-text-muted mt-0.5">
           No runs yet. Stats land here once this agent runs.
         </p>
@@ -123,7 +92,6 @@ function AgentCostMeter({ agentId }) {
     )
   }
 
-  const dollars = (stats.totalCostCents / 100).toFixed(2)
   const lastRunFmt = stats.lastRun
     ? (stats.lastRun.toDate
         ? stats.lastRun.toDate()
@@ -136,7 +104,7 @@ function AgentCostMeter({ agentId }) {
   return (
     <section className="theme-card theme-border rounded-2xl border p-4">
       <header className="flex items-baseline justify-between mb-3">
-        <p className="text-sm font-black theme-text">Activity & cost</p>
+        <p className="text-sm font-black theme-text">Activity</p>
         <span className="text-xs theme-text-muted">last 50 runs</span>
       </header>
 
@@ -144,12 +112,6 @@ function AgentCostMeter({ agentId }) {
         <div>
           <dt className="font-black uppercase tracking-wide text-gray-500">Runs</dt>
           <dd className="theme-text mt-0.5 text-lg font-black">{stats.totalJobs}</dd>
-        </div>
-        <div>
-          <dt className="font-black uppercase tracking-wide text-gray-500">Cost</dt>
-          <dd className="theme-text mt-0.5 text-lg font-black">
-            {stats.jobsWithCost > 0 ? `$${dollars}` : '—'}
-          </dd>
         </div>
       </dl>
 
@@ -178,9 +140,6 @@ function AgentCostMeter({ agentId }) {
 
       <p className="theme-text-muted text-xs mt-3">
         Last run {lastRunFmt}
-        {stats.jobsWithCost === 0 && stats.totalJobs > 0 && (
-          <> · cost is shown only for agents that write documents</>
-        )}
       </p>
     </section>
   )
@@ -325,7 +284,6 @@ export function AgentsAllJobs() {
           The newest 100. Tap a button to see only one kind.
         </p>
       </header>
-      <WaitingDrafts />
       <BulkAcknowledgeBar />
       <div className="flex flex-wrap gap-2">
         {JOBS_STATUS_CHIPS.map(chip => {
@@ -399,7 +357,7 @@ export function AgentProfile() {
 
       <AgentControlToggle agentId={agent.id} />
 
-      <AgentCostMeter agentId={agent.id} />
+      <AgentActivity agentId={agent.id} />
 
       <AgentRunHistory agentId={agent.id} />
 

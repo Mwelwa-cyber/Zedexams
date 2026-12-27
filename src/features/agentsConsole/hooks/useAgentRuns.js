@@ -7,15 +7,12 @@ import { AGENTS } from '../../../config/agents'
 
 const SEVEN_DAYS_MS = 7 * 24 * 3600 * 1000
 
-// Cala also has content jobs, so its latest job may not be the weekly audit.
-const LATEST_LIMIT = { cala: 20 }
-
 /**
- * Each agent's own latest run(s) and its 7-day job count.
+ * Each agent's own latest run and its 7-day job count.
  *
  * The dashboard's live list is the newest 200 jobs of EVERY agent, and the
- * hourly ones fill that in about three days, so a weekly agent that ran on
- * Sunday is gone from it by Wednesday. These are asked per agent instead
+ * hourly ones fill that in about three days, so an agent that runs
+ * rarely drops out of it. These are asked per agent instead
  * (agentId + createdAt index), once per visit; the live list stays live.
  *
  * A read that failed is null, never "no runs" and never 0.
@@ -32,7 +29,7 @@ export function useAgentRuns() {
     Promise.all(AGENTS.map(async ({ id }) => {
       const byAgent = where('agentId', '==', id)
       const [latest, count] = await Promise.all([
-        getDocs(query(col, byAgent, orderBy('createdAt', 'desc'), limit(LATEST_LIMIT[id] || 1)))
+        getDocs(query(col, byAgent, orderBy('createdAt', 'desc'), limit(1)))
           .then((snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() })))
           .catch(() => null),
         getCountFromServer(query(col, byAgent, where('createdAt', '>=', since), orderBy('createdAt', 'desc')))

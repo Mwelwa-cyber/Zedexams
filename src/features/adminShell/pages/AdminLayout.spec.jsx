@@ -63,7 +63,6 @@ vi.mock('firebase/firestore', () => ({
     return n === 'fail' ? Promise.reject(new Error('offline')) : Promise.resolve({ data: () => ({ count: n }) })
   },
 }))
-const DRAFTS = 'agentJobs department=content status=awaiting_approval'
 const REPORTS = 'contactMessages status=new'
 const SAFETY = `${REPORTS} category=child_safety`
 
@@ -187,14 +186,13 @@ describe('AdminLayout navigation', () => {
 
   it('puts the pending counts on the tabs, and their sum on the entry', async () => {
     count = 3
-    // 5 content jobs wait, 1 of them a report nobody has to approve.
-    counts = { [DRAFTS]: 5, [`${DRAFTS} input.runType=content-auto-publish,weekly-product-signal`]: 1, [SAFETY]: 0 }
+    counts = { [SAFETY]: 0 }
     renderAt('/admin/approvals')
     // Pending quizzes and pending notes (3 + 3), and questions to review (3).
     await waitFor(() => expect(sidebarLink(/Review queue/)).toHaveTextContent('9'))
     expect(within(tabRow('Review queue')).getByRole('link', { name: /Content queue/ })).toHaveTextContent('6')
     expect(within(tabRow('Review queue')).getByRole('link', { name: /Question review/ })).toHaveTextContent('3')
-    expect(sidebarLink(/AI agents/)).toHaveTextContent('7') // 4 drafts + 3 emails
+    expect(sidebarLink(/AI agents/)).toHaveTextContent('3') // email drafts
     expect(sidebarLink(/Payments/)).toHaveTextContent('6') // to check + open problems
     expect(sidebarLink(/Inbox/)).toHaveTextContent('9')
     expect(sidebar().querySelector('.is-urgent')).toBeNull()

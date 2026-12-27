@@ -47,9 +47,6 @@ export const CLASSIFIED_DIRECT_READERS = Object.freeze({
   'functions/aiOperations.js':
     'Operation administration — reserve/settle/resume. Reads the operation AS '
     + 'an operation, which is what the record is for.',
-  'functions/agents/runners/pubo.js':
-    'The publisher. Flips a reserved generation public after admin approval; '
-    + 'reads it as an operation record, never as a lesson plan to render.',
   // ── Resume paths: a generator reading back its OWN result ──────────────
   // Each reads aiGenerations/{idempotencyKey} — the document IT wrote, keyed
   // by the operation it is resuming — to answer a duplicate request without a

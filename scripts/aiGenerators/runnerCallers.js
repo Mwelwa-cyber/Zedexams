@@ -5,8 +5,8 @@
  *
  * Slice 2 made five generators refuse a request with no idempotency key. That
  * was verified against the generators and against their studio clients — and
- * not against `agents/runners/aria.js`, which calls four of those runners
- * directly and passed no key. Aria's worksheet, flashcards, rubric and
+ * not against `agents/runners/aria.js` (an agent removed in 2026-12), which
+ * called four of those runners directly and passed no key. Aria's worksheet, flashcards, rubric and
  * scheme_of_work jobs failed outright from the moment it merged, and the whole
  * suite stayed green: every Aria test injected a fake runner that never looked
  * at its arguments.
@@ -114,10 +114,4 @@ export function findRunnerCallers(root, runnerName, definingFile) {
  * Aria break survived — and requiring someone to say why each one is safe and
  * where that is proved.
  */
-export const VERIFIED_FORWARDERS = Object.freeze({
-  'functions/agents/runners/aria.js':
-    'Forwards the args object built in runAria(), which derives a deterministic '
-    + 'key from the agentJobs document id. Proved in aria.test.js: a key reaches '
-    + 'the runner, the same job yields the same key, and the key does not move '
-    + 'when the job input does.',
-})
+export const VERIFIED_FORWARDERS = Object.freeze({})

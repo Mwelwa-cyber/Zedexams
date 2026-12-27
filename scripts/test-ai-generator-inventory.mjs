@@ -249,7 +249,7 @@ test('no caller invokes a migrated generator without an idempotency key', () => 
   assert.deepEqual(violations, [],
     `these callers would be REFUSED at the reservation:\n    ${violations.join('\n    ')}\n`
     + '  A server-side caller with no browser should derive a stable key — see\n'
-    + '  agentJobIdempotencyKey() in functions/aiOperationsCore.js.')
+    + '  deterministicIdempotencyKey() in functions/aiOperationsCore.js.')
 })
 
 console.log('\n— what the phase is actually facing —')

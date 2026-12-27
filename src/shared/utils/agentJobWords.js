@@ -126,10 +126,6 @@ export function isStuck(job, now = Date.now()) {
 /** Why a job failed: `short` for a list, `text` for its own page. */
 export function failureWords(error) {
   const s = String(error || '')
-  const paused = s.match(/\b(Aria|Cala|Reva|Pubo) is paused/)
-  if (paused) {
-    return { short: `${paused[1]} is paused`, text: `${paused[1]} was paused, so this job stopped. Press Resume on ${paused[1]}’s page first.` }
-  }
   if (/quota|daily|limit reached|resource.exhausted/i.test(s)) {
     return { short: 'Daily AI limit reached', text: 'The daily AI limit was reached. It starts again tomorrow.' }
   }
@@ -147,12 +143,3 @@ export function failureWords(error) {
   }
   return { short: 'It stopped with an error', text: 'The job stopped with an error.' }
 }
-
-const CHECK_NOTES = {
-  'Topic not found in verified CBC KB.': 'The topic is not in the checked syllabus list.',
-  'KB entry has no outcomes defined.': 'The syllabus list has no outcomes for this topic yet.',
-  'Outcome not covered in draft.': 'The draft does not cover this outcome.',
-  'Code not present in KB entry.': 'This outcome is not in the syllabus for this topic.',
-}
-/** The syllabus check's own notes, in plain words. */
-export const checkNote = (note) => CHECK_NOTES[note] || note || ''

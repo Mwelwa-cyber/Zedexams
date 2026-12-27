@@ -113,7 +113,7 @@ Owner-, role-, tenant-, or server-scoped — never anonymous, never cross-tenant
 - **Family:** `parentLinks`, `familyInviteCodes` (owner read; CF-only writes).
 - **Ops/admin/audit:** `adminAuditLogs`, `visits`, `visitorStats/**`,
   `appCheckHealth/**`, `playBindingHealth`, `newsletterSubscribers`,
-  `newsletterSignupRateLimit`, `dawnConfig`, `dawnRuns`, `promptTemplates/**`,
+  `newsletterSignupRateLimit`, `promptTemplates/**`,
   `schoolLicences`, `downloadTickets` (server-only), `feedback` (admin read).
 
 ## Storage path classification

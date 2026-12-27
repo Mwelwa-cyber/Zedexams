@@ -185,7 +185,7 @@ export const ADMIN_NAV_SECTIONS = [
         icon: Bot,
         label: 'AI agents',
         tabs: [
-          { to: '/admin/agents', label: 'AI agents', badgeKey: 'agents', keywords: 'aria cala reva pubo jobs pipeline' },
+          { to: '/admin/agents', label: 'AI agents', keywords: 'vigil till echo marshal qix vex jobs reports' },
           { to: '/admin/company', label: 'AI Company', keywords: 'hq agents health marshal org' },
           { to: '/admin/generations', label: 'AI generations', keywords: 'output drafts ai library' },
           { to: '/admin/email-drafts', label: 'Email drafts', badgeKey: 'emailDrafts', keywords: 'posta email welcome reminder approve unsubscribe auto manual' },

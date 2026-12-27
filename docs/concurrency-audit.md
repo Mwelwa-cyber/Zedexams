@@ -151,6 +151,8 @@ the authoritative server/database layer.
 
 ### 3.5 Publishing pipeline (Pubo) & question review (Qix) — ✅ FIXED trigger dedup
 
+> The Pubo half was removed with the draft agents in 2026-12. Only the Qix notes below still apply.
+
 - **Invariant:** 6 (published == reviewed), 8 (event affects summary once).
 - **Current protection:** `agentJobsOnApproved` fires only on the
   `→ approved` transition and Pubo refuses any job not `approved`, missing

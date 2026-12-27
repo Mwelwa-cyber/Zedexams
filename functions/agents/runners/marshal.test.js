@@ -64,64 +64,70 @@ console.log("marshal.assessFleet");
 // ── never ran (no first-seen reference → strict default) ─────────────────────
 {
   const last = allFresh();
-  last.anchor = null; // never seen, and no firstWatchedAt passed
+  last.echo = null; // never seen, and no firstWatchedAt passed
   const r = assessFleet({now: NOW, lastRunByAgent: last});
-  ok("agent never seen → neverRan", r.neverRan.includes("anchor"));
+  ok("agent never seen → neverRan", r.neverRan.includes("echo"));
   ok("never-ran → not healthy", r.healthy === false);
-  ok("never state is 'never'", r.agents.find((a) => a.id === "anchor").state === "never");
+  ok("never state is 'never'", r.agents.find((a) => a.id === "echo").state === "never");
 }
 
 // ── never ran but only just deployed → pending, still healthy ────────────────
 {
   const last = allFresh();
-  last.anchor = null;
+  last.echo = null;
   const r = assessFleet({
     now: NOW,
     lastRunByAgent: last,
-    firstWatchedAt: {anchor: NOW - 60_000}, // first watched a minute ago
+    firstWatchedAt: {echo: NOW - 60_000}, // first watched a minute ago
   });
-  ok("just-deployed never-ran agent is 'pending'", r.agents.find((a) => a.id === "anchor").state === "pending");
-  ok("pending agent listed in pendingAgents", r.pendingAgents.includes("anchor"));
-  ok("pending NOT in neverRan", !r.neverRan.includes("anchor"));
+  ok("just-deployed never-ran agent is 'pending'", r.agents.find((a) => a.id === "echo").state === "pending");
+  ok("pending agent listed in pendingAgents", r.pendingAgents.includes("echo"));
+  ok("pending NOT in neverRan", !r.neverRan.includes("echo"));
   ok("pending does NOT break health", r.healthy === true);
   ok("summary notes awaiting first run", /awaiting first run/.test(r.summary));
 }
 
 // ── never ran AND watched past its window → genuine 'never', unhealthy ───────
 {
-  const anchorW = WATCHED.find((w) => w.id === "anchor");
-  const overdue = anchorW.everyMs + anchorW.graceMs + 1;
+  const echoW = WATCHED.find((w) => w.id === "echo");
+  const overdue = echoW.everyMs + echoW.graceMs + 1;
   const last = allFresh();
-  last.anchor = null;
+  last.echo = null;
   const r = assessFleet({
     now: NOW,
     lastRunByAgent: last,
-    firstWatchedAt: {anchor: NOW - overdue}, // watched longer than a full window, still nothing
+    firstWatchedAt: {echo: NOW - overdue}, // watched longer than a full window, still nothing
   });
-  ok("long-watched never-ran agent is 'never'", r.agents.find((a) => a.id === "anchor").state === "never");
-  ok("genuinely-missing agent → neverRan", r.neverRan.includes("anchor"));
+  ok("long-watched never-ran agent is 'never'", r.agents.find((a) => a.id === "echo").state === "never");
+  ok("genuinely-missing agent → neverRan", r.neverRan.includes("echo"));
   ok("genuinely-missing agent → not healthy", r.healthy === false);
 }
 
 // ── pending/never boundary: exactly at the window is still pending ───────────
 {
-  const anchorW = WATCHED.find((w) => w.id === "anchor");
+  const echoW = WATCHED.find((w) => w.id === "echo");
   const last = allFresh();
-  last.anchor = null;
+  last.echo = null;
   const r = assessFleet({
     now: NOW,
     lastRunByAgent: last,
-    firstWatchedAt: {anchor: NOW - (anchorW.everyMs + anchorW.graceMs)}, // exactly at edge
+    firstWatchedAt: {echo: NOW - (echoW.everyMs + echoW.graceMs)}, // exactly at edge
   });
-  ok("exactly at window → still pending (> is never)", r.agents.find((a) => a.id === "anchor").state === "pending");
+  ok("exactly at window → still pending (> is never)", r.agents.find((a) => a.id === "echo").state === "pending");
 }
 
 // ── paused breaker ───────────────────────────────────────────────────────────
 {
-  const r = assessFleet({now: NOW, lastRunByAgent: allFresh(), pausedAgents: ["till", "aria"]});
-  ok("paused agents surfaced (incl. non-watched)", r.pausedAgents.includes("till") && r.pausedAgents.includes("aria"));
+  const r = assessFleet({now: NOW, lastRunByAgent: allFresh(), pausedAgents: ["till", "qix"]});
+  ok("paused agents surfaced (incl. non-watched)", r.pausedAgents.includes("till") && r.pausedAgents.includes("qix"));
   ok("paused watched agent state is 'paused'", r.agents.find((a) => a.id === "till").state === "paused");
   ok("paused → not healthy", r.healthy === false);
+}
+
+// ── a pause left on a removed agent is not a fault ────────────────────────────
+{
+  const r = assessFleet({now: NOW, lastRunByAgent: allFresh(), pausedAgents: ["aria", "dawn", "gate"]});
+  ok("removed agents' old pauses are ignored", r.healthy === true && r.pausedAgents.length === 0);
 }
 
 // ── stuck jobs ───────────────────────────────────────────────────────────────

@@ -138,7 +138,7 @@ for (const name of registry.migrated) {
 // Resolving an export's KIND needs one hop: most scheduled functions are
 // defined in another file (functions/agents/cron.js, opsHeartbeat.js, …) and
 // re-exported from index.js as a bare identifier
-// (`exports.nightlyQaSmoke = nightlyQaSmokeCron;`), so reading the text at
+// (`exports.hourlyMonitor = hourlyMonitorCron;`), so reading the text at
 // the export site alone sees nothing and the guard silently passes everything.
 function collectKinds() {
   const kinds = new Map() // identifier → 'schedule' | 'gen1'
@@ -161,7 +161,7 @@ const identifierKinds = collectKinds()
 
 /**
  * index.js renames most of what it re-exports on the way in
- * (`const { nightlyQaSmoke: nightlyQaSmokeCron } = require("./agents/cron")`),
+ * (`const { hourlyMonitor: hourlyMonitorCron } = require("./agents/cron")`),
  * so the local identifier at the export site is not the name the function was
  * defined under. Resolve the alias back to the original.
  */
@@ -195,8 +195,8 @@ ok(
   exportKind('setUserRole') === 'gen1',
 )
 ok(
-  'the kind resolver recognises a re-exported scheduled function (nightlyQaSmoke)',
-  exportKind('nightlyQaSmoke') === 'schedule',
+  'the kind resolver recognises a re-exported scheduled function (hourlyMonitor)',
+  exportKind('hourlyMonitor') === 'schedule',
 )
 
 for (const name of registry.migrated) {

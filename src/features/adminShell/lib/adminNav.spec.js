@@ -180,7 +180,6 @@ describe('admin menu registry', () => {
     expect(keyed).toEqual([
       ['/admin/approvals', 'content'],
       ['/admin/question-review', 'questions'],
-      ['/admin/agents', 'agents'],
       ['/admin/email-drafts', 'emailDrafts'],
       ['/admin/feedback', 'feedback'],
       ['/admin/reports', 'reports'],
@@ -301,7 +300,6 @@ describe('⌘K over the shipped registry', () => {
   it('carries each pending count to the row that has it', () => {
     const badge = (to) => commands.find((c) => c.to === to)?.badgeKey
     expect(badge('/admin/approvals')).toBe('content')
-    expect(badge('/admin/agents')).toBe('agents')
     expect(badge('/admin/payments')).toBe('payments')
     expect(badge('/admin/feedback')).toBe('feedback')
   })

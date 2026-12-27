@@ -68,7 +68,6 @@ vi.mock('../../../utils/teacherTools', async () => {
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'a1' } }) }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../components/SyllabusPdfUploadPanel', () => ({ default: () => null }))
-vi.mock('../components/BulkGenerateButton', () => ({ default: () => null }))
 vi.mock('../components/BulkPublishQuizzesButton', () => ({ default: () => null }))
 vi.mock('../components/ExamPaperLibraryPanel', () => ({ default: () => null }))
 

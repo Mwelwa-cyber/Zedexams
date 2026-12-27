@@ -59,11 +59,11 @@ describe('CompanyHQ', () => {
     expect(screen.queryByText(/has not run yet/)).toBeNull()
   })
 
-  it('names a job from its brief', async () => {
-    const job = { agentId: 'reva', department: 'content', status: 'done', input: { brief: { tool: 'lesson_plan', topic: 'Types of Soil' } } }
+  it('names a job in plain words', async () => {
+    const job = { agentId: 'till', department: 'revenue', status: 'done', input: { runType: 'hourly-reconcile' } }
     mocks.snap = { docs: [{ id: 'j', data: () => job }], empty: false }
     render(<CompanyHQ />)
-    expect(await screen.findByText(/Lesson Plan: Types of Soil/)).toBeInTheDocument()
+    expect(await screen.findByText(/Payment check/)).toBeInTheDocument()
   })
 
   it('has the same agents as the AI agents page', () => {

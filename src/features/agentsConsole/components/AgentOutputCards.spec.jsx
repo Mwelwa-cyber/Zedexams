@@ -40,30 +40,10 @@ describe('AgentOutput — readable cards (no raw JSON)', () => {
     expect(screen.getByText(/Google Play payments are checked by/i)).toBeInTheDocument()
   })
 
-  it('renders Compass backlog with ranked recommendations', () => {
-    render(<AgentOutput output={{ compass: {
-      sampled: 40, totalAttempts: 120, distinctAreas: 5, struggleCount: 2,
-      backlog: [{
-        grade: '7', subject: 'Mathematics', attempts: 30, learners: 12,
-        avgPercentage: 42, struggle: true, priority: 17,
-        recommendation: 'Build more practice for Grade 7 Mathematics.',
-      }],
-      errors: [],
-    } }} />)
-
-    expect(screen.getByText('What to build next')).toBeInTheDocument()
-    expect(screen.getByText('1. Grade 7 Mathematics')).toBeInTheDocument()
-    expect(screen.getByText(/Build more practice for Grade 7 Mathematics/)).toBeInTheDocument()
-  })
-
-  it('renders Reva verdict + suggested edits', () => {
-    render(<AgentOutput output={{ reva: {
-      verdict: 'revise', severity: 'medium', summary: 'Tone is slightly advanced.',
-      edits: [{ where: 'Intro', suggestion: 'Simplify the opening.', reason: 'Age fit.' }],
-    } }} />)
-
-    expect(screen.getByText(/Review: needs changes/)).toBeInTheDocument()
-    expect(screen.getByText('Simplify the opening.')).toBeInTheDocument()
+  it('still shows an old report from an agent that was removed', () => {
+    render(<AgentOutput output={{ compass: { backlog: [{ grade: '7', recommendation: 'Build more practice.' }] } }} />)
+    expect(screen.getByText('Compass')).toBeInTheDocument()
+    expect(screen.getByText('Build more practice.')).toBeInTheDocument()
   })
 
   it('falls back to a readable panel for an unknown agent key', () => {

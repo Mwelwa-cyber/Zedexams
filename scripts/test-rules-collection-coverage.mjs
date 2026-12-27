@@ -338,7 +338,7 @@ const ACKNOWLEDGED_UNCOVERED = [
   'appCheckHealth', 'approvedSyllabi', 'assessmentBands',
   'assessmentStandards', 'cbcKnowledgeBase',
   'contactMessages', 'curriculumUpdateReports',
-  'curriculumUploads', 'daily_challenges', 'dawnConfig', 'dawnRuns',
+  'curriculumUploads', 'daily_challenges',
   'diagramAssets', 'drafts',
   'examTimetables', 'feedback', 'learnerProgress', 'learnerStats',
   'learnerWeaknessProfiles', 'lessonPlans', 'lessonProgress',
