@@ -490,11 +490,11 @@ const alphabetSlots = ALPHABET.flatMap(({ letter, sounds }) => sounds.map(({ kin
 assert.deepEqual(alphabetSlots.filter((slot) => !recordingFor(slot)), [])
 assert.equal(recordingFor('sound:k'), recordingFor('sound:c:hard'))
 assert.equal(recordingFor('sound:c:soft'), recordingFor('sound:s'))
-// Later spellings of an alphabet sound play the alphabet's file; er (her) and le wait for the owner's pick.
+// Later spellings of an alphabet sound play the alphabet's file.
 assert.equal(recordingFor('sound:ck'), recordingFor('sound:c:hard'))
 assert.equal(recordingFor('sound:g'), recordingFor('sound:g:hard'))
-assert.equal(recordingFor('sound:er'), null)
-assert.equal(recordingFor('sound:le'), null)
+// Digraphs, vowel teams, r sounds and trigraphs: every lesson's own sound has its recording.
+for (const slot of ['sound:sh', 'sound:th-voice', 'sound:oo:short', 'sound:er', 'sound:er-end', 'sound:ure', 'sound:le']) assert.ok(recordingFor(slot), `${slot}: no recording`)
 assert.equal(soundSlot('y', 'at the end'), 'sound:y:at-the-end')
 
 // Tracing: every stroke starts inside the picture, on or above the base line.

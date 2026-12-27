@@ -54,8 +54,7 @@ export const RECORDINGS = Object.freeze({
   'sound:g:soft': at('j'),
   'sound:o:unusual': at('u'),
   'sound:y:at-the-end': at('long-i'),
-  // Later sounds (2026-12-27), the owner's pick again. er as in her and le as
-  // in apple are still silent: the owner turned both voices down.
+  // Later sounds (2026-12-27), the owner's pick again.
   'sound:sh': at('sh'),
   'sound:ch': at('ch'),
   'sound:th': at('th'),
@@ -68,6 +67,7 @@ export const RECORDINGS = Object.freeze({
   'sound:aw': at('aw'),
   'sound:ar': at('ar'),
   'sound:or': at('or'),
+  'sound:er': at('er'),
   'sound:er-end': at('er-end'),
   'sound:air': at('air'),
   'sound:ear': at('ear'),
@@ -76,6 +76,7 @@ export const RECORDINGS = Object.freeze({
   'sound:tion': at('tion'),
   'sound:sion': at('sion'),
   'sound:ture': at('ture'),
+  'sound:le': at('le'),
   'sound:gu': at('gu'),
   // Spellings that say a sound the alphabet already has share its file.
   'sound:ck': at('c'),
