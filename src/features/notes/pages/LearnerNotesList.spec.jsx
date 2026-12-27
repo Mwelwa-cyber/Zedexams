@@ -20,7 +20,7 @@
  *    The Digestive System) onto the "Download all notes for offline"
  *    button below it.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { CONJUNCTIONS_BLOCKS } from '../reader/fixtures/conjunctionsDemo'
@@ -32,6 +32,7 @@ let downloaded = new Set()
 let fullAccess = true
 let homeTerm = 1
 let native = false
+let strands = {} // note id → the topic the subject screen files it under
 const saveNoteOffline = vi.fn()
 const refreshDownloads = vi.fn(async () => {})
 
@@ -72,9 +73,14 @@ vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 // front door (whose hooks reach Firebase). Stand-in: a numbered note sits
 // in the term its number names, as the owner's Grade 7 English plan does;
 // anything else is left unplaced. The real ordering is that feature's to test.
-vi.mock('../../learnerHome', () => ({
+vi.mock('../../learnerHome', async () => ({
+  SubjectNextUp: (await vi.importActual('../../learnerHome/components/SubjectNextUp')).default,
+  LearnerIcon: ({ name }) => <span data-testid={`icon-${name}`} />,
+  subjectIconName: (id) => id,
   orderSubjectNotes: ({ notes: list = [] }) => list
-    .map((n) => ({ id: n.id, term: Number((/^(\d)\./.exec(n.title) || [])[1]) }))
+    .map((n) => ({
+      id: n.id, term: Number((/^(\d)\./.exec(n.title) || [])[1]), strand: strands[n.id] || null, icon: strands[n.id] ? '🦠' : null,
+    }))
     .filter((o) => o.term >= 1 && o.term <= 3),
   subjectIdOf: (s) => String(s || '').toLowerCase(),
   subjectPictureUrl: (id) => (id === 'science' ? '/assets/learner/subject-tiles/integrated-science.webp' : null),
@@ -543,6 +549,89 @@ describe('LearnerNotesList — a term\'s topic list (design A)', () => {
   })
 })
 
+describe('LearnerNotesList — notes under their topics (the owner, 2026-12-27)', () => {
+  beforeEach(() => {
+    notes = [
+      readerNote({ id: 's4', title: '1.4 Separating Substances', subject: 'science' }),
+      readerNote({ id: 's3', title: '1.3 Fruits', subject: 'science' }),
+      readerNote({ id: 's2', title: '1.2 Diseases', subject: 'science' }),
+      readerNote({ id: 's1', title: '1.1 The Digestive System', subject: 'science' }),
+    ]
+    strands = { s1: 'Human Body', s2: 'Health', s3: 'Health', s4: 'Environment' }
+    progress = { s1: { status: 'completed' }, s2: { status: 'in-progress', percent: 13 } }
+    quizScores = new Map()
+    downloaded = new Set()
+    fullAccess = true
+  })
+  afterEach(() => { strands = {} })
+
+  const openTerm = async () => {
+    const view = renderHub('/notes?subject=science&term=1')
+    return { ...view, region: await screen.findByRole('region', { name: 'Integrated Science notes for Term 1' }) }
+  }
+
+  it('puts each topic’s notes under its heading, in number order', async () => {
+    const { region } = await openTerm()
+    expect(within(region).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Human Body', 'Health', 'Environment'])
+    const health = within(region).getByRole('heading', { name: 'Health' }).nextElementSibling
+    expect(within(health).getAllByRole('button', { name: /^1\./ }).map((b) => b.querySelector('.lhx-topic-name').textContent))
+      .toEqual(['1.2 Diseases', '1.3 Fruits'])
+  })
+
+  it('keeps the number, the progress words and the Save button, and adds the picture and mark', async () => {
+    const { region } = await openTerm()
+    const row = within(region).getByRole('button', { name: /^1\.2 Diseases/ })
+    expect(row).toHaveTextContent('Started · 13%')
+    expect(row).toHaveTextContent(/\d+ min/)
+    expect(row.querySelector('.lhx-topic-ic')).toHaveTextContent('🦠')
+    expect(row.querySelector('.lhx-topic-st')).toHaveTextContent('▶')
+    expect(within(region).getByRole('button', { name: /^1\.1 / }).querySelector('.lhx-topic-st')).toHaveTextContent('✓')
+    expect(within(region).getByRole('button', { name: /^1\.4 / }).querySelector('.lhx-topic-st')).toHaveTextContent('○')
+    expect(within(region).getByRole('button', { name: 'Save Diseases for offline' })).toBeInTheDocument()
+  })
+
+  it('offers the first note not learned yet as Next up, and opens it', async () => {
+    render(
+      <MemoryRouter initialEntries={['/notes?subject=science&term=1']}>
+        <Routes>
+          <Route path="/notes" element={<LearnerNotesList />} />
+          <Route path="/notes/:id" element={<OpenedNote />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue: 1.2 Diseases — Health' }))
+    expect(screen.getByTestId('opened')).toHaveTextContent('/notes/s2')
+  })
+
+  it('does not offer a note whose free part is read to a learner without a plan', async () => {
+    fullAccess = false
+    progress = { ...progress, s2: { status: 'in-progress', step: 2, maxStep: 6, percent: 33 } }
+    await openTerm()
+    expect(screen.getByRole('button', { name: 'Start: 1.3 Fruits — Health' })).toBeInTheDocument()
+  })
+
+  it('has no Next up when every note of the term is learned', async () => {
+    progress = Object.fromEntries(['s1', 's2', 's3', 's4'].map((id) => [id, { status: 'completed' }]))
+    await openTerm()
+    expect(screen.queryByText('Next up')).toBeNull()
+  })
+
+  it('says the topic on each row when a topic’s notes do not sit together', async () => {
+    strands = { s1: 'Structure', s2: 'Writing', s3: 'Structure', s4: 'Reading' }
+    const { region } = await openTerm()
+    expect(within(region).queryByRole('heading')).toBeNull()
+    expect(within(region).getByRole('button', { name: /^1\.2 Diseases/ })).toHaveTextContent('Writing')
+    expect(within(region).getAllByRole('button', { name: /^1\./ })).toHaveLength(4)
+  })
+
+  it('still lists a note of no topic', async () => {
+    notes = [...notes, readerNote({ id: 'x', title: 'Revision week', subject: 'science', term: 1 })]
+    const { region } = await openTerm()
+    const more = within(region).getByRole('heading', { name: 'More notes' }).nextElementSibling
+    expect(within(more).getByRole('button', { name: /^Revision week/ })).toBeInTheDocument()
+  })
+})
+
 describe('LearnerNotesList — Maths drawings (the owner\'s picture, 2026-12-21)', () => {
   beforeEach(() => {
     notes = []
@@ -566,21 +655,21 @@ describe('LearnerNotesList — Maths drawings (the owner\'s picture, 2026-12-21)
   it('lists the Maths topics in syllabus order, not A to Z', async () => {
     notes = maths()
     renderHub('/notes?subject=mathematics&term=1')
-    await screen.findByRole('button', { name: /^Operations on Fractions/ })
+    await screen.findByRole('button', { name: /^1\.1 Operations on Fractions/ })
     // The topic rows only, not their Save for offline buttons.
     const names = screen.getAllByRole('button', { name: /^(?!Save ).*(Fractions|Proportion)/ })
       .map((b) => b.getAttribute('aria-label').split(',')[0])
     expect(names).toEqual([
-      'Operations on Fractions', 'Addition of Fractions', 'Subtraction of Fractions',
-      'Multiplication of Fractions', 'Division of Fractions',
-      'Direct Proportion', 'Inverse / Indirect Proportion', 'Graphs in Direct and Indirect Proportion',
+      '1.1 Operations on Fractions', '1.2 Addition of Fractions', '1.3 Subtraction of Fractions',
+      '1.4 Multiplication of Fractions', '1.5 Division of Fractions',
+      '4.1 Direct Proportion', '4.2 Inverse / Indirect Proportion', '4.3 Graphs in Direct and Indirect Proportion',
     ])
   })
 
   it('gives every Maths topic a drawing, and the Maths card its faint drawings', async () => {
     notes = maths()
     const { container } = renderHub('/notes?subject=mathematics&term=1')
-    await screen.findByRole('button', { name: /^Addition of Fractions/ })
+    await screen.findByRole('button', { name: /^1\.2 Addition of Fractions/ })
     expect(container.querySelectorAll('.lhx-topic-drawing svg')).toHaveLength(8)
     const card = screen.getByTestId('subject-card')
     expect(card).toHaveClass('has-art')

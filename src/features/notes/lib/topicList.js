@@ -46,7 +46,7 @@ export function seedTopicNumber(seedKey) {
 
 /** A row's place in the syllabus: the number in its title, else the one its
  * seed key records, else none. */
-function topicPlace(row) {
+export function topicPlace(row) {
   const fromTitle = splitTopicTitle(row?.title)
   if (fromTitle.number) return fromTitle
   return seedTopicNumber(row?.seedKey) || fromTitle
@@ -140,7 +140,8 @@ export function quizScoreLabel(result) {
  *
  * `freeSections` is how many sections a learner without a plan may read (null
  * with a plan). Past them there is nothing more to open, so the row says the
- * free part is read instead of a percentage that can never grow.
+ * free part is read instead of a percentage that can never grow, and `atLock`
+ * marks it as nothing to offer next.
  */
 export function topicState(progress, { freeSections = null } = {}) {
   const status = progress?.status
@@ -148,7 +149,7 @@ export function topicState(progress, { freeSections = null } = {}) {
   if (status === 'in-progress') {
     const step = Number(progress?.step) || 0
     if (freeSections != null && step >= freeSections && (Number(progress?.maxStep) || 0) > freeSections) {
-      return { kind: 'started', label: 'Free part read', percent: Math.round(Number(progress?.percent) || 0) }
+      return { kind: 'started', label: 'Free part read', percent: Math.round(Number(progress?.percent) || 0), atLock: true }
     }
     const percent = Math.max(0, Math.min(99, Math.round(Number(progress?.percent) || 0)))
     return { kind: 'started', label: percent > 0 ? `Started · ${percent}%` : 'Started', percent }

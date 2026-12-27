@@ -18,6 +18,8 @@ export { default as useLearnerDashboard } from './hooks/useLearnerDashboard'
 // on a computer (features/games GameMapFrame, loaded lazily there).
 export { default as LearnerBottomNav } from './components/LearnerBottomNav'
 export { default as LearnerIcon, subjectIconName } from './components/LearnerIcon'
+// The Next up card, so a subject's page under Study notes offers the same one.
+export { default as SubjectNextUp } from './components/SubjectNextUp'
 export {
   EmptyState,
   ErrorState,
