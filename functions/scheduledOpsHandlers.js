@@ -32,6 +32,9 @@ exports.buildScheduledOpsHandlers = (deps) => {
     },
 
     functionErrorWatch: async () => {
+    // First, and apart: a failure of one must not silence the other.
+    await require("./monitoring/backupKeyAlert").sendBackupKeyAlert()
+        .catch((err) => console.error("[backupKeyAlert] failed", err?.message));
     await runFunctionErrorWatch();
   },
 

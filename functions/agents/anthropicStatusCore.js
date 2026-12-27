@@ -6,8 +6,8 @@
 const PING_KEEP_MS = 60 * 60 * 1000;
 const PING_DOC = "opsMonitorState/anthropicPing";
 
-async function anthropicStatus({fresh, ping, db, now = Date.now()}) {
-  const ref = db.doc(PING_DOC);
+async function anthropicStatus({fresh, ping, db, now = Date.now(), doc = PING_DOC}) {
+  const ref = db.doc(doc);
   if (!fresh) {
     const snap = await ref.get().catch(() => null);
     const last = snap && snap.exists ? snap.data() : null;
