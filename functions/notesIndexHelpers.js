@@ -46,11 +46,11 @@ function hasReadableContent(doc) {
 const READER_BLOCK_TYPES = new Set([
   "keypoints", "glossary", "practice", "sectioncheck", "labeldiagram",
   "tapexplore", "flow", "startend", "fractionbars", "guesssteps", "tryit",
-  "proportionlab", "viewslab", "calclab", "handson", "circuitlab",
+  "proportionlab", "viewslab", "calclab", "handson", "circuitlab", "colourlab", "musiclab",
 ]);
 const TASK_BLOCK_TYPES = new Set([
   "practice", "sectioncheck", "labeldiagram", "quickcheck", "fractionbars", "guesssteps",
-  "tryit", "proportionlab", "viewslab", "calclab", "handson", "circuitlab",
+  "tryit", "proportionlab", "viewslab", "calclab", "handson", "circuitlab", "colourlab", "musiclab",
 ]);
 const NOT_IN_REVISE = new Set(["quiz", "practice", "sectioncheck", "tryit"]);
 const NOTE_PICTURE = /\/notes\/[^/]+\.(?:png|jpe?g|webp|gif)$/i;

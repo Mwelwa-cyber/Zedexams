@@ -75,6 +75,8 @@ export const STUDY_BLOCK_LABELS = {
   calclab: '🧮 Calculator card',
   handson: '🛠️ Hands-on card',
   circuitlab: '⚡ Live circuit card',
+  colourlab: '🎨 Live colour card',
+  musiclab: '🎵 Live music card (sound)',
 }
 
 export const STUDY_BLOCK_TYPES = Object.keys(STUDY_BLOCK_LABELS)
@@ -198,6 +200,8 @@ export function newStudyBlock(type) {
     case 'viewslab': return { id: uid(), type, mode: 'explore', solid: 'lblock', angle: 'first', title: '', lead: '', ask: '', options: [], correctNote: '', replaces: [] }
     case 'calclab': return { id: uid(), type, mode: 'use', look: 'computer', start: 'standard', title: '', lead: '', end: '', replaces: [] }
     case 'circuitlab': return { id: uid(), type, load: 'bulb', title: '', lead: '', end: '', asks: [{ q: 'Close the switch.', want: 'on', yes: '' }], replaces: [] }
+    case 'colourlab': return { id: uid(), type, mode: 'wheel', base: 'blue', title: '', lead: '', end: '', asks: [{ q: 'Tap the colour that is opposite red.', want: 'green', yes: '' }], replaces: [] }
+    case 'musiclab': return { id: uid(), type, mode: 'keys', clef: 'treble', labels: 'none', title: '', lead: '', end: '', asks: [{ q: 'Tap middle C.', want: 'C4', yes: '' }], tunes: [], replaces: [] }
     case 'handson': return { id: uid(), type, mode: 'order', title: '', lead: '', frames: [], groups: [], items: [], steps: ['First step', 'Second step', 'Third step'], url: '', alt: '', spots: [], asks: [], correctNote: '', replaces: [] }
     case 'tapexplore': return { id: uid(), type, prompt: 'Tap each part to find out what it does.', items: [{ key: 'part-1', name: 'Part one', url: '', role: 'What this part does.', parts: '' }, { key: 'part-2', name: 'Part two', url: '', role: 'What this part does.', parts: '' }] }
     case 'flow':       return { id: uid(), type, steps: [{ text: 'First step', note: '' }, { text: 'Second step', note: '' }] }

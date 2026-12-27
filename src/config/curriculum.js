@@ -498,7 +498,7 @@ export const TOPICS = {
     4: ['Rhythm & Beats', 'Drawing & Colour', 'Storytelling & Drama', 'Folk Songs & Dance', 'Creative Play', 'Art Materials'],
     5: ['Music Theory Basics', 'Painting Techniques', 'Script & Performance', 'Traditional Dance', 'Sculpture & Craft', 'Cultural Expressions'],
     6: ['Music Composition', 'Advanced Visual Art', 'Theatre Production', 'Contemporary Dance', 'Multimedia Arts', 'Portfolio & Presentation'],
-    7: ['Notation & Performance', 'Drawing & Painting', 'Drama & Improvisation', 'Choreography', 'Crafts & Design', 'Arts in Society'],
+    7: ['Drawing and Colouring', 'Patterns', 'Melody Writing', 'Popular World Music', 'Educational Gymnastics', 'Health and Fitness Management', 'Sports Skills Development', 'Recreation', 'Constructional Crafts', 'Swimming', 'Lettering and Poster Work', 'Learning About Money'],
   },
   technology: {
     4: ['Parts of a Computer', 'Using a Keyboard', 'Digital Safety', 'Simple Machines', 'Technology Around Us', 'Problem Solving'],
@@ -622,6 +622,87 @@ export const SUBTOPICS = {
         'Stages of the Design Process',
         'Making a Portfolio',
         'Making What You Designed',
+      ],
+    },
+  },
+  // Grade 7 Expressive Arts: the eleven units of the 2013 syllabus and of the
+  // pupil's book the owner sent on 2026-12-26, in the book's order. 'Learning
+  // About Money' is a topic of the owner's second book only, so it comes last
+  // and the units keep their numbers. Every note's title ends with its row's
+  // name, so a row opens its note with no entry in SUBTOPIC_NOTES.
+  'expressive-arts': {
+    7: {
+      'Drawing and Colouring': [
+        'Complementary Colours',
+        'Monochromatic Colours',
+        'Imaginative Composition',
+        'Shading and Tonal Variation',
+        'Figure Drawing',
+      ],
+      'Patterns': [
+        'Types of Patterns',
+        'Wax Resist Patterns',
+        'Counter Change Patterns',
+        'Printed Patterns',
+      ],
+      'Melody Writing': [
+        'The Staff and Clefs',
+        'Writing Notes on the Staff',
+        'Translating Melodies',
+        'Transposing Melodies',
+        'Making Melodies from Motifs',
+      ],
+      'Popular World Music': [
+        'Form and Style',
+        'Playing Instruments',
+        'Composing a Pop Song',
+        'Music to Enhance Life',
+      ],
+      'Educational Gymnastics': [
+        'Tumbling',
+        'Stunts',
+      ],
+      'Health and Fitness Management': [
+        'Obstacle Courses',
+        'Developmental Activities',
+        'Circuit Training',
+      ],
+      'Sports Skills Development': [
+        'Basketball',
+        'Soccer',
+        'Relay Races',
+        'Throwing the Discus',
+        'Orienteering and Outdoor Safety',
+        'Traditional Games',
+      ],
+      'Recreation': [
+        'Dances from Different Cultures',
+        'Structured Movement in Dance',
+        'Choreographing a Group Dance',
+        'Games and Dances with Health Messages',
+      ],
+      'Constructional Crafts': [
+        'Weaving, Plaiting and Knotting',
+        'Modelling',
+        'Construction',
+        'Picture Making',
+        'Book Craft',
+        'Carving',
+        'General Crafts',
+      ],
+      'Swimming': [
+        'Swimming Strokes',
+        'Water Games',
+        'Survival Skills',
+        'Pool Hygiene and Treatment',
+      ],
+      'Lettering and Poster Work': [
+        'Block and Roman Letters',
+        'Calligraphy',
+        'Designing Posters',
+      ],
+      'Learning About Money': [
+        'Money and Art',
       ],
     },
   },

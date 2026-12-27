@@ -32,6 +32,10 @@ export const READER_BLOCK_TYPES = [
   'handson',
   // The live circuit (Grade 7 Technology Studies 7.4 Energy): tap the switch, the current flows.
   'circuitlab',
+  // The live colour card (Grade 7 Expressive Arts 1.x): the wheel, mixing paint, tints and shades.
+  'colourlab',
+  // The live music card, with sound (Grade 7 Expressive Arts 3.x): keys, staff, tunes and claps.
+  'musiclab',
 ]
 
 /** True when a study note should render through the new ReaderEngine. */
@@ -364,7 +368,7 @@ export function readerMeta(blocks) {
   for (const b of blocks || []) {
     if (!b) continue
     if (b.type === 'heading' && (b.level ?? 2) === 2) sections += 1
-    if (['practice', 'sectioncheck', 'labeldiagram', 'quickcheck', 'fractionbars', 'guesssteps', 'tryit', 'proportionlab', 'viewslab', 'calclab', 'handson', 'circuitlab'].includes(b.type)) interactive += 1
+    if (['practice', 'sectioncheck', 'labeldiagram', 'quickcheck', 'fractionbars', 'guesssteps', 'tryit', 'proportionlab', 'viewslab', 'calclab', 'handson', 'circuitlab', 'colourlab', 'musiclab'].includes(b.type)) interactive += 1
     const texts = [b.text, b.q, b.caption, ...(b.items || []), ...(b.lines || [])]
     for (const t of texts) if (typeof t === 'string') words += t.split(/\s+/).filter(Boolean).length
   }

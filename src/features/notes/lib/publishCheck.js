@@ -12,10 +12,11 @@ const FINE_AS_THEY_ARE = new Set([
   'SECTION CHECK', 'STARTS IN', 'ENDS IN', 'Part A', 'Part B', 'Part one', 'Part two', '1/2', 'One half',
   'Drag each word onto the right box — or tap a word, then tap a box.', 'Tap each part to find out what it does.',
   'Drag along the bar to shade 1/2.', 'Well done! That is 1/2.', 'What is the first step?', 'Close the switch.',
+  'Tap the colour that is opposite red.', 'Tap middle C.',
   'Packets', 'Cost (K)', '{x} packets cost K {y}.', 'First step', 'Second step', 'Third step', 'Step one', 'Step two',
 ])
 // Settings, not words a learner reads.
-const NOT_WORDS = new Set(['id', 'type', 'key', 'mode', 'solid', 'angle', 'look', 'start', 'load', 'want', 'prefix', 'level', 'url'])
+const NOT_WORDS = new Set(['id', 'type', 'key', 'mode', 'solid', 'angle', 'look', 'start', 'load', 'want', 'base', 'clef', 'labels', 'prefix', 'level', 'url'])
 
 function words(value, fn, key) {
   if (typeof value === 'string') { if (!NOT_WORDS.has(key) || (key === 'start' && value.includes(' '))) fn(value.trim()) }

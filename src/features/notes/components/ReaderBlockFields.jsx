@@ -324,6 +324,8 @@ const MATH_HELP = {
   calclab: 'mode: use | keys | start, look: computer | pocket, start: standard | scientific, title, lead, end. For use: tasks: [{ do: sum | type | copy | paste, q, keys: ["2", "5", "+", …], answer, type, show, yes }] (no tasks = a free calculator), word: the text before the pasted answer. For keys: asks: [{ q, key, also, yes }]. For start: path: old | search.',
   handson: 'mode: steps | sort | order | spot, title, lead, correctNote. steps: frames: [{ url, alt, say }]. sort: groups: [..], items: [{ text, group (0 is the first group), hint }]. order: steps: [..] in the right order. spot: url, alt, spots: [{ name, x, y, hint }] with x and y from 0 to 1, asks: [{ q, spot, yes }].',
   circuitlab: 'load: bulb | heater | fan | bell, title, lead, end. asks: [{ q, want: on | off, yes }]: the card waits until the switch is that way.',
+  colourlab: 'mode: wheel | mix | tone, title, lead, end, base (tone only): red | yellow | blue | orange | green | purple. asks: [{ q, want, yes }]. want for wheel: any of the 12 colours (red, red-orange, orange, …). For mix: orange, green, purple, a tertiary such as blue-green, or brown. For tone: tint | shade.',
+  musiclab: 'mode: keys | staff | tune | rhythm, clef: treble (C4 to A5) | bass (E2 to C4), labels: letters | solfa | none, title, lead, end. For keys and staff: asks: [{ q, want: "G4", yes }] (C4 is middle C). For tune and rhythm: tunes: [{ name, clef: treble | bass | none, notes: [{ n: "G4", or r for a rest, or x for a clap, b: beats (0.25, 0.5, 1, 1.5, 2, 3, 4), w: word }] }]. Bars are 4 beats and must add up.',
 }
 
 function MathBlockFields({ block, patch }) {
@@ -363,7 +365,7 @@ function MathBlockFields({ block, patch }) {
 
 /* ───────────────────────── entry point ───────────────────────── */
 
-export const READER_EDITABLE_TYPES = ['glossary', 'startend', 'flow', 'tapexplore', 'labeldiagram', 'practice', 'sectioncheck', 'fractionbars', 'guesssteps', 'tryit', 'proportionlab', 'viewslab', 'calclab', 'handson', 'circuitlab']
+export const READER_EDITABLE_TYPES = ['glossary', 'startend', 'flow', 'tapexplore', 'labeldiagram', 'practice', 'sectioncheck', 'fractionbars', 'guesssteps', 'tryit', 'proportionlab', 'viewslab', 'calclab', 'handson', 'circuitlab', 'colourlab', 'musiclab']
 
 export default function ReaderBlockFields({ block, patch, ownerUid, assetBatchId, allBlocks }) {
   switch (block.type) {
@@ -382,6 +384,8 @@ export default function ReaderBlockFields({ block, patch, ownerUid, assetBatchId
     case 'calclab': return <MathBlockFields block={block} patch={patch} />
     case 'handson': return <MathBlockFields block={block} patch={patch} />
     case 'circuitlab': return <MathBlockFields block={block} patch={patch} />
+    case 'colourlab': return <MathBlockFields block={block} patch={patch} />
+    case 'musiclab': return <MathBlockFields block={block} patch={patch} />
     default: return null
   }
 }

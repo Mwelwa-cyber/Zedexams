@@ -13,6 +13,8 @@
 //     still renders for learners instead of blanking the page.
 
 import { z } from 'zod'
+import { COLOUR_NAMES, POTS, kindOf } from '../reader/colourCore.js'
+import { BEATS, inRange } from '../reader/musicCore.js'
 
 export const MAX_STUDY_BLOCKS = 600
 
@@ -385,6 +387,52 @@ const blockSchemas = {
     end: str.optional().default(''),
     asks: z.array(z.object({ q: str, want: z.enum(['on', 'off']), yes: str.optional().default('') })).optional().default([]),
     replaces: strArr.optional().default([]),
+  }),
+
+  // Live colour card (Grade 7 Expressive Arts 1.x); see reader/ColourLab.jsx.
+  // `asks` wait until the learner has tapped, mixed or toned what each wants.
+  colourlab: z.object({
+    id: str.optional(),
+    type: z.literal('colourlab'),
+    mode: z.enum(['wheel', 'mix', 'tone']),
+    base: z.enum(POTS).optional().default('blue'),
+    title: str.optional().default(''),
+    lead: str.optional().default(''),
+    end: str.optional().default(''),
+    asks: z.array(z.object({ q: str, want: str, yes: str.optional().default('') })).optional().default([]),
+    replaces: strArr.optional().default([]),
+  }).refine((b) => b.asks.every((a) => (
+    b.mode === 'tone' ? ['tint', 'shade'].includes(a.want)
+      : b.mode === 'wheel' ? COLOUR_NAMES.includes(a.want)
+        : a.want === 'brown' || (COLOUR_NAMES.includes(a.want) && kindOf(a.want) !== 'primary')
+  )), { message: 'an instruction wants a colour this card cannot give' }),
+
+  // Live music card with sound (Grade 7 Expressive Arts 3.x); see
+  // reader/MusicLab.jsx. keys and staff take `asks`, tune and rhythm take `tunes`.
+  musiclab: z.object({
+    id: str.optional(),
+    type: z.literal('musiclab'),
+    mode: z.enum(['keys', 'staff', 'tune', 'rhythm']),
+    clef: z.enum(['treble', 'bass']).optional().default('treble'),
+    labels: z.enum(['letters', 'solfa', 'none']).optional().default('none'),
+    title: str.optional().default(''),
+    lead: str.optional().default(''),
+    end: str.optional().default(''),
+    asks: z.array(z.object({ q: str, want: str, yes: str.optional().default('') })).optional().default([]),
+    tunes: z.array(z.object({
+      name: str,
+      clef: z.enum(['treble', 'bass', 'none']),
+      notes: z.array(z.object({ n: str, b: z.number().refine((b) => BEATS.includes(b), { message: 'a note lasts .25, .5, 1, 1.5, 2, 3 or 4 beats' }), w: str.optional() })).min(1),
+    })).optional().default([]),
+    replaces: strArr.optional().default([]),
+  }).refine((b) => b.asks.every((a) => inRange(a.want, b.clef)), {
+    message: 'an instruction wants a note this clef cannot show',
+  }).refine((b) => !['tune', 'rhythm'].includes(b.mode) || b.tunes.length > 0, {
+    message: 'a tune card needs one or more tunes',
+  }).refine((b) => b.tunes.every((t) => t.notes.every(({ n }) => n === 'r' || (t.clef === 'none' ? n === 'x' : inRange(n, t.clef)))), {
+    message: 'a tune has a note its clef cannot show',
+  }).refine((b) => b.tunes.every((t) => t.notes.reduce((sum, n) => sum + n.b, 0) % 4 === 0), {
+    message: 'the bars of a tune must add up to 4 beats each',
   }),
 
   // Hands-on card (Grade 7 Technology Studies, Construction). Works for any
