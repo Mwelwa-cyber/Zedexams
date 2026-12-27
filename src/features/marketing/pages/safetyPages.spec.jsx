@@ -85,6 +85,7 @@ describe('/privacy and /preferences', () => {
     expect(text()).toMatch(/kept for 90 days/)
     expect(text()).toMatch(/Newsletter — if you ask/)
     expect(text()).toMatch(/a person reads and answers\. We do not give these chats to an AI/)
+    expect(text()).toMatch(/keep the question and the answer for 30 days/)
     expect(text()).toMatch(/AI provider reads contact form messages/)
     expect(text()).not.toMatch(/Learners cannot converse with an AI/)
     expect(text()).not.toMatch(/for a limited period/)

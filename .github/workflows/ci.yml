@@ -412,6 +412,21 @@ jobs:
       # layout), which is why it lives here and not in the Tests job.
       - name: Learner Z-Study Home layout (every width)
         run: npm run smoke:zstudy-home
+      # ZedExams' books: pages turned with a real finger, the lock pushed at
+      # from every side (the real server code answers), every size. The book is
+      # a made-up one. The pictures are kept with the run.
+      - name: Teacher books (reading, turning, the lock)
+        run: npm run smoke:books
+        env:
+          BOOKS_PICTURES: ${{ runner.temp }}/books-pictures
+      - name: Keep the teacher books pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: teacher-books-pictures
+          path: ${{ runner.temp }}/books-pictures
+          if-no-files-found: ignore
+          retention-days: 7
       # WCAG AA in the two dark themes: live-walks the public routes under a
       # saved Midnight theme (also proving navigation keeps the saved theme)
       # and renders each gated teacher/settings route's risk surfaces against

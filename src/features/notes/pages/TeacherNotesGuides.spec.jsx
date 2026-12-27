@@ -2,8 +2,10 @@
  * /teacher/notes-guides — Books & Guides.
  *
  * Pinned here, for a teacher:
- *   • one line says books and guides are coming soon, whatever the address
- *     asks for: no guide, no note, no quiz, and nothing is read.
+ *   • the page is the books' shelf (features/teacherBooks, which has its own
+ *     spec); with no book open to them, one line says books and guides are
+ *     coming soon, whatever the address asks for: no guide, no note, no quiz,
+ *     and nothing is read.
  *
  * And for an admin, who still reads the Teacher's Guides of the learners' notes:
  *   • a topic opens on its Teacher's Guide, and a published learner note is
@@ -42,6 +44,8 @@ vi.mock('../../../contexts/AuthContext', () => ({
 }))
 let teachingProfile
 vi.mock('../../teacherSettings', () => ({ useTeachingProfile: () => teachingProfile }))
+// No book is open: the shelf says what the page gave it to say.
+vi.mock('../../teacherBooks', () => ({ BooksShelf: ({ children = null }) => <div data-testid="books">{children}</div> }))
 let loadFails = false
 vi.mock('../guides/guideIndex', async (orig) => {
   const real = await orig()
@@ -115,7 +119,7 @@ describe('TeacherNotesGuides', () => {
     fetchLearnerNotes.mockClear()
     renderPage(url)
     expect(screen.getByRole('heading', { name: 'Books & Guides' })).toBeTruthy()
-    expect(screen.getByText('Books and guides for your lessons are coming soon.')).toBeTruthy()
+    expect(within(screen.getByTestId('books')).getByText('Books and guides for your lessons are coming soon.')).toBeTruthy()
     await Promise.resolve()
     expect(fetchLearnerNotes).not.toHaveBeenCalled()
     expect(screen.queryByRole('navigation', { name: 'Topics' })).toBeNull()
@@ -131,6 +135,8 @@ describe('TeacherNotesGuides', () => {
     expect(await screen.findByText('Lesson plan, period by period')).toBeTruthy()
     expect(screen.getByText('Rule by the people')).toBeTruthy()
     expect(screen.getByText('Background for you')).toBeTruthy()
+    // The books come first, without the coming-soon line.
+    expect(screen.getByTestId('books').textContent).toBe('')
   })
 
   it('moves between periods and shows every quiz answer', async () => {

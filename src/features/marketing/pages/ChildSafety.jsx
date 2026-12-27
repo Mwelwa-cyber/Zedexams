@@ -53,7 +53,7 @@ export default function ChildSafety() {
         description="ZedExams' standards against child sexual abuse and exploitation, how to report a concern, and how we protect learner data."
         path="/child-safety"
       />
-      <LegalLayout title="Child safety standards" lastUpdated="24 December 2026">
+      <LegalLayout title="Child safety standards" lastUpdated="27 December 2026">
         <P>
           ZedExams is a learning platform used by Zambian children. The learner app is
           currently open to Grade 7, so most learners are about 12 or 13 years old. This page sets out our standards for
@@ -102,7 +102,7 @@ export default function ChildSafety() {
             <a className="underline theme-accent-text" href={CONTACT_WHATSAPP_HREF} target="_blank" rel="noopener noreferrer">
               +260 977 740 465
             </a>. A person reads and answers these messages, not an AI, and it can take
-            time. If a child is in danger now, call Childline 116 first.
+            time. You may get a ready-written message first. If a child is in danger now, call Childline 116 first.
           </li>
         </UL>
         <P>

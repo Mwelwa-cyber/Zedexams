@@ -169,6 +169,7 @@ export const SETTINGS_CATEGORIES = [
     links: [
       { label: 'Announcements', to: '/admin/announcements', description: 'Publish banners and in-app announcements.' },
       { label: 'Feedback inbox', to: '/admin/feedback', description: 'Suggestions from learners and teachers (Echo pre-triages).' },
+      { label: 'WhatsApp chats', to: '/admin/whatsapp-chats', description: 'What parents and teachers asked the WhatsApp helper, and its answers.' },
       { label: 'Problem reports', to: '/admin/reports', description: 'Problem reports, support messages and child safety reports.' },
     ],
   },
@@ -249,6 +250,7 @@ export const SETTINGS_CATEGORIES = [
         description: 'A change here reaches everyone as soon as it is saved.',
         fields: [
           { key: 'featureFlags.universalDrafts', label: 'Universal studio drafts', type: 'toggle', default: true, help: 'Auto-saves teacher studio inputs as drafts. Turning this off disables draft restore everywhere.', keywords: ['drafts', 'autosave', 'studios'] },
+          { key: 'featureFlags.booksForTeachers', label: 'Books open to teachers', type: 'toggle', default: false, help: 'On: teachers read the ZedExams books in Books & Guides. Off: only admins see them, and teachers read that books are coming soon. A change can take a minute.', keywords: ['books', 'guides', 'grade 3', 'reader'] },
         ],
       },
       {

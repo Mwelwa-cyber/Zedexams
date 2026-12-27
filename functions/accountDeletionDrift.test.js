@@ -110,6 +110,12 @@ const RETAINED = new Map([
     "replay window on their own payment webhooks, which is the failure the " +
     "collection exists to prevent. Self-limiting anyway — every row carries a " +
     "30-day expiresAt for a Firestore TTL policy"],
+  ["whatsappChats",
+    "What a parent or teacher wrote to the WhatsApp helper and its answer. " +
+    "Keyed by a WhatsApp number, with no uid and no link to an account, so a " +
+    "uid-keyed purge structurally cannot reach it. Every row is deleted after " +
+    "30 days (agents/whatsappChatLog.js, run by tmpDownloadReaper), and " +
+    "/privacy tells people they can ask for theirs sooner"],
   ["accountDeletionAudit",
     "Append-only trail of every deletion-request transition: who asked, "  +
     "who answered, when it escalated, when the window closed. RETAINED "  +

@@ -1,0 +1,60 @@
+/**
+ * The books' only door on the server: GET /api/teacher/books
+ * (functions/teacherBooks/teacherBooksHandler.js). There is no other way to a
+ * page, no Storage link, and nothing here is kept on the device.
+ */
+import { auth, getAppCheckToken } from '../../../firebase/config'
+import { apiUrl } from '../../../utils/runtime'
+
+/** `reason` is the server's own word: locked, no-book, signed-out, … ('' when it never answered). */
+export class BookError extends Error {
+  constructor(status, reason = '', message = 'The book did not load.') {
+    super(message)
+    this.name = 'BookError'
+    this.status = status
+    this.reason = reason
+  }
+}
+
+async function ask(query, signal) {
+  const user = auth.currentUser
+  if (!user) throw new BookError(401, 'signed-out')
+  const [idToken, appCheck] = await Promise.all([user.getIdToken(), getAppCheckToken()])
+  const headers = { Authorization: `Bearer ${idToken}` }
+  if (appCheck) headers['X-Firebase-AppCheck'] = appCheck
+  const res = await fetch(`${apiUrl('/api/teacher/books')}?${new URLSearchParams(query)}`, { headers, signal, cache: 'no-store' })
+  if (!res.ok) {
+    const said = await res.json().catch(() => ({}))
+    throw new BookError(res.status, said.reason, said.error)
+  }
+  return res
+}
+
+/** The books this account may open, and whether only admins see them for now. */
+export const fetchShelf = async () => (await ask({})).json()
+
+export const fetchContents = async (bookId) => (await ask({ book: bookId })).json()
+
+export const fetchSearch = async (bookId, words, signal) => (await ask({ book: bookId, find: words }, signal)).json()
+
+async function picture(query, signal) {
+  const blob = await (await ask(query, signal)).blob()
+  // An address with no function behind it answers with the site's own page.
+  if (!blob.type.startsWith('image/')) throw new BookError(502, 'not-a-picture')
+  return blob
+}
+
+export const fetchPage = (bookId, page, signal) => picture({ book: bookId, page }, signal)
+
+// The cover and the units' small pictures are seen again and again, and open to
+// every teacher, so they stay in memory until the page is reloaded.
+const small = new Map()
+export function fetchSmallPicture(bookId, name) {
+  const key = `${bookId}/${name}`
+  if (!small.has(key)) {
+    const job = picture({ book: bookId, picture: name }).then((blob) => URL.createObjectURL(blob))
+    job.catch(() => small.delete(key))
+    small.set(key, job)
+  }
+  return small.get(key)
+}

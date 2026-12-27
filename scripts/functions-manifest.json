@@ -626,6 +626,22 @@
       "classification": "audit-surface",
       "batch": null
     },
+    "apiTeacherBooks": {
+      "kind": "onRequest",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": "/api/teacher/books",
+      "rewriteRegion": "us-central1",
+      "classification": "audit-surface",
+      "batch": null
+    },
     "apiTextToSpeech": {
       "kind": "delegated",
       "inline": false,

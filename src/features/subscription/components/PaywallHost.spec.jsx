@@ -73,6 +73,16 @@ describe('PaywallHost conversion analytics', () => {
     )
   })
 
+  it('goes straight to the checkout from a locked unit of a book', async () => {
+    renderHost()
+    act(() => paywall.show('book-locked', { feature: 'A book' }))
+    expect(await screen.findByTestId('upgrade-modal')).toBeTruthy()
+    // The lock in the book has said it all: no second pop-up in between.
+    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull()
+    expect(paywall.isActive()).toBe(false)
+    expect(capture).toHaveBeenCalledWith('paywall_shown', { reason: 'book-locked', feature: 'A book', plan_target: 'pro' })
+  })
+
   it('does not fire for an unknown reason', () => {
     renderHost()
     act(() => paywall.show('not-a-real-scenario', {}))

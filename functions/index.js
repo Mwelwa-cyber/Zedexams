@@ -3082,6 +3082,14 @@ exports.duplicateAssessment = require('./assessmentCopy/duplicateAssessment').cr
 const imageProxy = require('./imageProxy');
 exports.apiImageProxy = imageProxy.apiImageProxy;
 
+// ZedExams' own books, read by teachers page by page. The lock (the first two
+// units for every teacher, the rest for Pro and Max) is kept here on the server.
+// See functions/teacherBooks/.
+exports.apiTeacherBooks = onRequest(
+  {region: "us-central1", timeoutSeconds: 30, memory: "256MiB"},
+  require('./teacherBooks/teacherBooks').handleTeacherBooks,
+);
+
 // Admin dashboard overhaul — user lifecycle callables.
 //
 // These write the server-stamped audit-log entries (adminAuditLogs →

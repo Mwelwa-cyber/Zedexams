@@ -47,6 +47,13 @@ async function fileChildSafetyReport({db, key, now, report}) {
   }
 }
 
+/** How a person can find the sender: a phone number, or what WhatsApp gives in its place. */
+function senderContact(msg) {
+  if (/^\d+$/.test(msg.from)) return {phone: `+${msg.from}`};
+  const username = msg.username ? `@${String(msg.username).replace(/^@/, "")}` : null;
+  return {phone: `WhatsApp ${username || msg.from} (phone number hidden)`, whatsappUserId: msg.from};
+}
+
 function within(promise, ms) {
   let timer;
   const late = new Promise((resolve) => {
@@ -88,7 +95,7 @@ async function handleUnsafeWhatsApp({msg, db, now, send, claim, sendAlert, sendT
   const report = {
     source: "whatsapp",
     name: msg.name || "WhatsApp user",
-    phone: `+${msg.from}`,
+    ...senderContact(msg),
     message: msg.text.slice(0, 4000),
     autoReply: replied,
   };
@@ -113,4 +120,4 @@ async function handleUnsafeWhatsApp({msg, db, now, send, claim, sendAlert, sendT
   return true;
 }
 
-module.exports = {fileChildSafetyReport, handleUnsafeWhatsApp};
+module.exports = {fileChildSafetyReport, handleUnsafeWhatsApp, senderContact};

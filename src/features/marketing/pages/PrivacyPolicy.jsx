@@ -28,7 +28,7 @@ export default function PrivacyPolicy() {
         description="How ZedExams collects, uses and protects learner, teacher and school data, including children's-data handling under the Zambia Data Protection Act."
         path="/privacy"
       />
-      <LegalLayout title="Privacy Policy" lastUpdated="24 December 2026">
+      <LegalLayout title="Privacy Policy" lastUpdated="27 December 2026">
       <P>
         ZedExams ("we", "us", "our") provides an online learning platform for Zambian
         upper-primary learners (Grades 4–7, currently open to Grade 7 while the other
@@ -94,8 +94,12 @@ export default function PrivacyPolicy() {
         </li>
         <li>
           <strong>WhatsApp chats</strong> — if you write to our WhatsApp number, a person reads
-          and answers. We do not give these chats to an AI. We see your number, your WhatsApp
-          name and your messages.
+          and answers. We do not give these chats to an AI. You may first get a ready-written
+          answer that is sent by itself. We see your number, your WhatsApp name and your
+          messages. When a parent or teacher gets a ready-written answer, we keep the question
+          and the answer for 30 days so that our team can check them. The ready-written
+          answers do not save what a learner writes, unless the words say that a child may be in
+          danger: then a person reads them.
         </li>
         <li>
           <strong>Newsletter</strong> — if you ask for our newsletter, we keep your email
@@ -305,8 +309,13 @@ export default function PrivacyPolicy() {
         <li>Account data is kept while your account is active.</li>
         <li>Quiz/exam attempts and progress are kept while your account is active so you can see your history.</li>
         <li>
-          Records of what our AI tools made, and WhatsApp chats, do not have an end date yet.
-          You can ask us to delete yours at any time.
+          Records of what our AI tools made, WhatsApp chats with a person and messages you ask us
+          to pass to a person do not have an end date yet. You can ask us to delete yours at any
+          time.
+        </li>
+        <li>
+          Questions to our WhatsApp number that got a ready-written answer are deleted after 30
+          days. A copy can stay in our backups for a while longer.
         </li>
         <li>Each page visit is kept for 90 days, then only daily totals stay.</li>
         <li>If you opted in to analytics, events are retained by PostHog according to our project settings, and any session replay is automatically deleted after 30 days.</li>
