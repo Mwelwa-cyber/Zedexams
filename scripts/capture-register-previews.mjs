@@ -182,7 +182,7 @@ async function shoot(browser, base, device, route) {
     // case for convenience.
     await page.evaluate(() => {
       const decline = [...document.querySelectorAll('button')]
-        .find((b) => b.textContent.trim() === 'No thanks')
+        .find((b) => b.textContent.trim() === 'No' && b.closest('[aria-label="Cookie consent"]'))
       if (decline) decline.click()
     })
     await new Promise((r) => setTimeout(r, 200))

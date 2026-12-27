@@ -13,9 +13,9 @@
  * user's choice; the analytics bootstrap (utils/analytics.js) reads
  * getConsent() before initialising.
  *
- * Subscribers can listen for changes via the 'zedexams:consent'
- * window event so the analytics bootstrap can flip on/off in
- * response to a user toggling their decision later.
+ * onConsentChange() hears an answer given in this tab and in any other tab
+ * of this browser, so nobody is asked twice and the analytics bootstrap
+ * can flip on/off when the decision changes later.
  */
 
 const STORAGE_KEY = 'zedexams:analytics-consent'
@@ -55,8 +55,14 @@ export function clearConsent() {
 export function onConsentChange(handler) {
   if (typeof window === 'undefined') return () => {}
   function wrapped(e) { handler(e?.detail?.value ?? null) }
+  // The browser sends 'storage' to the OTHER open tabs only.
+  function otherTab(e) { if (e.key === STORAGE_KEY) handler(getConsent()) }
   window.addEventListener(CHANGE_EVENT, wrapped)
-  return () => window.removeEventListener(CHANGE_EVENT, wrapped)
+  window.addEventListener('storage', otherTab)
+  return () => {
+    window.removeEventListener(CHANGE_EVENT, wrapped)
+    window.removeEventListener('storage', otherTab)
+  }
 }
 
 export function isAnalyticsAllowed() {

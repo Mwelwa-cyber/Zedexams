@@ -466,6 +466,7 @@
     "test:learner-wins": "node src/shared/utils/learnerWins.test.js",
     "test:win-upgrade-core": "node src/features/subscription/lib/winUpgradeCore.test.js",
     "test:studio-feedback-core": "node src/features/studioFeedback/lib/studioFeedbackCore.test.js",
+    "test:cookie-box": "node src/utils/cookieBoxCore.test.js",
     "test:whatsapp-help": "node src/shared/utils/whatsAppHelpCore.test.js",
     "test:studio-report": "node src/shared/utils/studioReportCore.test.js",
     "test:unread-badge": "node src/shared/utils/unreadBadgeCore.test.js",
