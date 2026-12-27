@@ -14,7 +14,8 @@
 //
 // Reuses the app's gated write paths:
 //   - questions: standalone item → CSV row → rowToQuestion (same as /admin/import/csv)
-//   - quiz doc:  createQuiz (quizWriteSchema-validated), published directly (admin)
+//   - quiz:      createQuiz (quizWriteSchema-validated), published directly (admin),
+//                in ONE write with its questions, so it is never live without them
 //   - notes:     createNote (noteFormat 'study') + publishNote
 // Quiz/diagram images resolve to /notes/<file> (committed in public/notes/);
 // note pictures are stored as the full site address of that file.
@@ -27,7 +28,7 @@ import { SITE_ORIGIN } from '../../../utils/runtime'
 import { withWebNotePictures } from './noteImageCore'
 import { NOTE_READINGS, webReadingFor } from '../reader/noteReadings'
 import { isHiddenNoteGrade } from '../../../config/curriculum'
-import { fingerprintText } from './seedSyncCore'
+import { SYNC_LOCK_MS, fingerprintText } from './seedSyncCore'
 
 /**
  * Only the new interactive notes are imported.
@@ -58,6 +59,26 @@ const takenOffByAdmin = (note) => !!note && note.isPublished !== true && !!(note
 const quizTakenOffByAdmin = (quiz) => !!quiz && !quiz.isPublished
   && !!(quiz.unpublishedAt || (!quiz.replacedByQuizId && quiz.questionCount > 0))
 
+/** Stamped on every quiz this import makes. Only those are ever repaired: an
+ *  empty quiz somebody else made is theirs to finish. */
+const IMPORT_MODE = 'seed_import'
+
+const quizTitleOf = (note) => `${note.title} — Practice Quiz`
+
+/** Old enough that no other tab can still be half-way through making it: an
+ *  app from before quiz and questions were one write saves them in two. */
+const settled = (quiz, now) => {
+  const at = quiz.createdAt?.toMillis?.()
+  return Number.isFinite(at) && now - at > SYNC_LOCK_MS
+}
+
+/** What takes a quiz out of the learner lists when another one stands in for
+ *  it. Never a delete, and `replacedByQuizId` says it was not an admin's choice. */
+const steppedAside = (byQuizId) => ({
+  isPublished: false, status: 'draft', replacedByQuizId: byQuizId, unpublishedAt: null,
+  quizType: null, isDailyExam: false, dailyExamDate: null,
+})
+
 /** Every bundle the button imports, as one. Quiz banks are keyed by note
  *  title, and no two bundles share a title (test:grade4-seed checks). */
 const seed = {
@@ -73,8 +94,9 @@ export function seedFingerprint() {
   // The shipped readings are part of what the import writes (each note's
   // `reading`), so a new reading re-runs the auto-import too. Raise the first
   // part to run the import once more over notes that something else changed:
-  // 'repair-1' (2026-12) undoes old Android apps putting old notes back.
-  if (!fingerprintMemo) fingerprintMemo = fingerprintText('repair-1' + JSON.stringify(seed) + JSON.stringify(NOTE_READINGS))
+  // 'repair-1' (2026-12) undid old Android apps putting old notes back;
+  // 'repair-2' (2026-12) gives quizzes left live without questions theirs.
+  if (!fingerprintMemo) fingerprintMemo = fingerprintText('repair-2' + JSON.stringify(seed) + JSON.stringify(NOTE_READINGS))
   return fingerprintMemo
 }
 
@@ -102,14 +124,19 @@ export function buildSeedQuestions(items, topic) {
   }).filter((r) => r.status !== 'error').map((r) => r.question)
 }
 
-/** Create a published practice quiz for `note` from bundle bank `quizKey`.
+/** A published practice quiz for `note` from bundle bank `quizKey`: the empty
+ *  quiz `emptyId` given its questions, or else a new one.
  *  A hidden grade's quiz gets no quizType: published, like its note, but outside the learner quiz library, which lists 'practice' only.
  *  Returns { quizId, count } or null when the bank yields no valid questions. */
-async function createNoteQuiz(note, quizKey, { createQuiz, saveQuestions, currentUid }) {
+async function makeNoteQuiz(note, quizKey, { createQuiz, fillEmptyQuiz, currentUid }, emptyId = '') {
   const questions = buildSeedQuestions(seed.quizzes[quizKey], note.title)
   if (!questions.length) return null
+  if (emptyId) {
+    await fillEmptyQuiz(emptyId, questions)
+    return { quizId: emptyId, count: questions.length }
+  }
   const quizId = await createQuiz({
-    title: `${note.title} — Practice Quiz`,
+    title: quizTitleOf(note),
     subject: note.subject, grade: note.grade, term: '', description: '',
     passages: [], parts: [], passageCount: 0,
     totalMarks: questions.reduce((s, q) => s + (q.marks || 1), 0),
@@ -117,9 +144,8 @@ async function createNoteQuiz(note, quizKey, { createQuiz, saveQuestions, curren
     isPublished: true, status: 'published',
     createdBy: currentUid,
     quizType: isHiddenNoteGrade(note.grade) ? null : 'practice',
-    mode: 'seed_import',
-  })
-  await saveQuestions(quizId, questions)
+    mode: IMPORT_MODE,
+  }, questions)
   return { quizId, count: questions.length }
 }
 
@@ -147,6 +173,18 @@ function contentFingerprint(blocks) {
  * quiz can be opened; if not, it is re-created from the bank, unless an admin
  * turned it off (`quizTakenOffByAdmin`), which stays off.
  *
+ * `quizHasQuestions(id)`, `fillEmptyQuiz(id, questions)` and
+ * `listImportQuizzes()` (optional, together) repair quizzes that went live
+ * without their questions, which an import cut short could leave behind while
+ * the quiz and its questions were still two writes:
+ *   - the quiz a note links is given its questions, in place;
+ *   - a copy no note links is used for the note if it still needs a quiz, and
+ *     otherwise unpublished, never deleted, once the note's own quiz is known
+ *     to have questions.
+ * Only live quizzes this import made are touched, and only when the server
+ * says there is not one question in them. `summary.filled` and
+ * `summary.emptyOff` count them.
+ *
  * Only reader-format notes are walked; old flat notes are counted in
  * `summary.old` and never touched (see `importable`).
  *
@@ -159,6 +197,7 @@ function contentFingerprint(blocks) {
  *     learner could open it                 → publishNote               → 'published'
  *   - exists, but an admin unpublished it   → nothing at all            → 'kept'
  *   - exists, identical content, but an admin unpublished its quiz        → 'kept'
+ *   - exists, identical content, but its live quiz had no questions       → 'updated'
  *   - exists, identical content + a healthy published quiz               → 'skipped'
  *
  * A healthy existing quiz is reused (never duplicated); a broken link is
@@ -181,10 +220,34 @@ function contentFingerprint(blocks) {
  * `updateQuiz` when given, never deleted, and counted in `summary.replaced`.
  */
 export async function importGrade7Seed({
-  createQuiz, saveQuestions, createNote, updateNote, publishNote, findBySeedKey, wasDeleted, getQuizById, updateQuiz, currentUid, onProgress,
+  createQuiz, fillEmptyQuiz, createNote, updateNote, publishNote, findBySeedKey, wasDeleted, getQuizById, quizHasQuestions, listImportQuizzes, updateQuiz, currentUid, onProgress,
 }) {
-  const deps = { createQuiz, saveQuestions, currentUid }
-  const summary = { total: (seed.notes || []).length, created: 0, updated: 0, published: 0, skipped: 0, kept: 0, failed: 0, quizzes: 0, repaired: 0, replaced: 0, old: 0 }
+  const deps = { createQuiz, fillEmptyQuiz, currentUid }
+  const summary = { total: (seed.notes || []).length, created: 0, updated: 0, published: 0, skipped: 0, kept: 0, failed: 0, quizzes: 0, repaired: 0, replaced: 0, filled: 0, emptyOff: 0, old: 0 }
+
+  const canRepair = !!(quizHasQuestions && fillEmptyQuiz)
+  // Unread, the list is taken as empty: the copies wait for the next run.
+  const importQuizzes = canRepair && listImportQuizzes ? await listImportQuizzes().catch(() => []) : []
+  const startedAt = Date.now()
+  /** Live, empty copies of this note's quiz that the note does not link. */
+  const emptyCopies = async (note, linkedId) => {
+    const copies = importQuizzes.filter((q) => q.mode === IMPORT_MODE && q.isPublished === true
+      && q.id !== linkedId && q.title === quizTitleOf(note) && String(q.grade) === String(note.grade)
+      && !q.isDailyExam && settled(q, startedAt))
+    const empty = []
+    for (const q of copies) if (!(await quizHasQuestions(q.id))) empty.push(q.id)
+    return empty
+  }
+  /** Take those off, now that the note links `quizId` and it has questions. */
+  const clearEmptyCopies = async (note, quizId) => {
+    if (!updateQuiz) return
+    try {
+      for (const id of await emptyCopies(note, quizId)) {
+        await updateQuiz(id, steppedAside(quizId))
+        summary.emptyOff++
+      }
+    } catch { /* the note is right; the next run looks again */ }
+  }
 
   for (const note of seed.notes || []) {
     if (!importable(note)) {
@@ -232,6 +295,8 @@ export async function importGrade7Seed({
       // Resolve the quiz link: reuse a HEALTHY existing quiz, else (re)create it.
       let createdQuiz = false
       let quizOff = false // an admin unpublished it
+      let quizFilled = false // it was live with no questions
+      let quizReady = false // seen live WITH questions, or made just now
       let replacedQuizId = ''
       if (quizBlock) {
         const existingQuiz = Array.isArray(existing?.blocks) ? existing.blocks.find((b) => b.type === 'quiz') : null
@@ -240,9 +305,21 @@ export async function importGrade7Seed({
         // A link is only healthy if the quiz doc exists AND is published — an
         // orphaned or unpublished id renders as "Quiz not found" for learners.
         let healthy = false
+        let empty = false
         if (existingQuizId) {
           if (!getQuizById) { healthy = true } // no checker → trust it (back-compat)
-          else { const live = await getQuizById(existingQuizId, { strict: true }); healthy = !!live?.isPublished; quizOff = quizTakenOffByAdmin(live) }
+          else {
+            const [live, filled] = await Promise.all([
+              getQuizById(existingQuizId, { strict: true }),
+              canRepair ? quizHasQuestions(existingQuizId) : true,
+            ])
+            healthy = !!live?.isPublished
+            quizOff = quizTakenOffByAdmin(live)
+            // On a note an admin edited, the link may be to another note's quiz.
+            empty = healthy && !filled && live.mode === IMPORT_MODE
+              && (!editedByAdmin || live.title === quizTitleOf(note))
+            quizReady = canRepair && healthy && filled
+          }
         }
 
         // A rewritten question bank carries a higher `quizRev` in the bundle.
@@ -254,9 +331,9 @@ export async function importGrade7Seed({
         const outdated = !!existingQuizId && wantRev != null && existingQuiz?.quizRev !== wantRev
           && (!editedByAdmin || Number.isInteger(existingQuiz?.quizRev))
 
-        if (quizOff || (existingQuizId && healthy && !outdated)) {
+        if (quizOff || (existingQuizId && healthy && !outdated && !(empty && seed.quizzes[quizBlock.quizKey]))) {
           quizBlock.quizId = existingQuizId
-          quizBlock.quizTitle = existingQuiz.quizTitle || quizBlock.quizTitle || `${note.title} — Practice Quiz`
+          quizBlock.quizTitle = existingQuiz.quizTitle || quizBlock.quizTitle || quizTitleOf(note)
           if (existingQuiz.questionCount != null) quizBlock.questionCount = existingQuiz.questionCount
           // Still the old questions: say so, so that a quiz published again is
           // replaced by the rewritten one.
@@ -265,13 +342,17 @@ export async function importGrade7Seed({
           // The admin took the quiz off this note: do not make another.
           quizBlock.quizId = ''
         } else if (quizBlock.quizKey && seed.quizzes[quizBlock.quizKey]) {
-          const made = await createNoteQuiz(note, quizBlock.quizKey, deps)
+          const emptyId = empty ? existingQuizId : (await emptyCopies(note, existingQuizId))[0]
+          const made = await makeNoteQuiz(note, quizBlock.quizKey, deps, emptyId)
           if (made) {
             quizBlock.quizId = made.quizId
-            quizBlock.quizTitle = `${note.title} — Practice Quiz`
+            quizBlock.quizTitle = quizTitleOf(note)
             quizBlock.questionCount = made.count
-            summary.quizzes++; createdQuiz = true
-            if (outdated && healthy) {
+            quizReady = true
+            if (emptyId) { summary.filled++; quizFilled = true } else summary.quizzes++
+            // Filled in place, the note may already say all of this.
+            createdQuiz = !empty || existingQuiz.questionCount !== made.count || existingQuiz.quizRev !== quizBlock.quizRev
+            if (empty) { /* same quiz, same link */ } else if (outdated && healthy) {
               replacedQuizId = existingQuizId
             } else if (existingQuizId) summary.repaired++ // had a (broken) link before
           } else {
@@ -291,8 +372,9 @@ export async function importGrade7Seed({
           ...(reading ? { reading } : {}),
         })
         await publishNote(noteId)
+        if (quizReady) await clearEmptyCopies(note, quizBlock.quizId)
         summary.created++
-        onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'created', quizId: quizBlock?.quizId })
+        onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'created', quizFilled, quizId: quizBlock?.quizId })
         continue
       }
 
@@ -317,14 +399,14 @@ export async function importGrade7Seed({
       }
       if (replacedQuizId) {
         // Take the replaced quiz out of the learner quiz list so learners only
-        // meet the new one. It is unpublished, never deleted, and only now that
-        // the note links the new one, so a failed note write leaves the old
-        // quiz working. `replacedByQuizId` says it was not an admin's choice.
+        // meet the new one. Only now that the note links the new one, so a
+        // failed note write leaves the old quiz working.
         summary.replaced++
         if (updateQuiz) {
-          try { await updateQuiz(replacedQuizId, { isPublished: false, status: 'draft', replacedByQuizId: quizBlock.quizId, unpublishedAt: null, quizType: null, isDailyExam: false, dailyExamDate: null }) } catch { /* the new link stands; the old quiz can be unpublished by hand */ }
+          try { await updateQuiz(replacedQuizId, steppedAside(quizBlock.quizId)) } catch { /* the new link stands; the old quiz can be unpublished by hand */ }
         }
       }
+      if (quizReady) await clearEmptyCopies(note, quizBlock.quizId)
 
       // …and make sure it is actually LEARNER-VISIBLE. createNote always
       // writes `isPublished: false` and only the create path above published
@@ -339,10 +421,10 @@ export async function importGrade7Seed({
       const republished = existing.isPublished !== true
       if (republished) await publishNote(existing.id)
 
-      if (changed) {
+      if (changed || quizFilled) {
         summary.updated++
         if (republished) summary.published++
-        onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'updated', republished, quizOff, quizId: quizBlock?.quizId })
+        onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'updated', republished, quizOff, quizFilled, quizId: quizBlock?.quizId })
       } else if (republished) {
         // Content was already right; what was wrong is that nobody could see
         // it. Reported as its own status so the admin reads what happened.

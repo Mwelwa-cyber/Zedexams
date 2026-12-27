@@ -61,7 +61,7 @@ test('a clean run stores the fingerprint and clears the failure', () => {
   assert.equal(f.failedFingerprint, null)
   assert.equal(f.runningSince, null)
   assert.equal(f.lastRunAuto, true)
-  assert.deepEqual(f.lastSummary, { created: 2, updated: 0, published: 0, quizzes: 3, repaired: 0, replaced: 0, failed: 0 })
+  assert.deepEqual(f.lastSummary, { created: 2, updated: 0, published: 0, quizzes: 3, repaired: 0, replaced: 0, failed: 0, filled: 0, emptyOff: 0 })
   assert.equal(seedSyncDecision(f, 'fp1', NOW + 1000), 'skip')
 })
 
@@ -91,6 +91,8 @@ test('the admin panel line says what the last run did', () => {
   const ok = seedSyncStatusLine(seedSyncResultFields('fp1', { created: 1, updated: 2, quizzes: 1 }, NOW))
   assert.match(ok, /ran by itself/)
   assert.match(ok, /3 notes brought up to date, 1 quiz made/)
+  const repaired = seedSyncStatusLine(seedSyncResultFields('fp1', { updated: 1, filled: 1, emptyOff: 2 }, NOW))
+  assert.match(repaired, /1 empty quiz given questions, 2 empty extra copies unpublished\.$/)
   const same = seedSyncStatusLine(seedSyncResultFields('fp1', {}, NOW, { auto: false }))
   assert.match(same, /from this button.*everything was already up to date/)
   const bad = seedSyncStatusLine(seedSyncResultFields('fp1', { error: 'offline' }, NOW))

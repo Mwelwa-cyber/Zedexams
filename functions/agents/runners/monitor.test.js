@@ -522,6 +522,7 @@ function stubQuizDb(quizzes) {
       collection: () => ({
         // Model the real limit: the driver returns at most n documents.
         limit: (n) => ({async get() {
+          if (quiz.readError) throw new Error(quiz.readError);
           return {docs: quiz.questions.slice(0, n).map((q) => ({data: () => q}))};
         }}),
       }),
@@ -574,6 +575,25 @@ testAsync("checkQuizzes reports a quiz past the ceiling as unchecked rather than
   assert.ok(res.failures[0].message.includes("were not checked"), res.failures[0].message);
   // No question number is claimed, because none would be trustworthy.
   assert.ok(!/Question \d+/.test(res.failures[0].message), res.failures[0].message);
+});
+
+testAsync("checkQuizzes says a quiz is empty only when the read worked", async () => {
+  const res = await checkQuizzes(stubQuizDb([
+    {id: "empty", title: "Empty quiz", questions: []},
+    {id: "unread", title: "Unread quiz", questions: [], readError: "deadline exceeded"},
+  ]));
+  assert.deepStrictEqual(res.failures.map((f) => f.id), ["empty:empty", "unread:unread"]);
+  assert.ok(res.failures[0].message.includes("has no questions"), res.failures[0].message);
+  assert.strictEqual(res.failures[0].escalateAfterRuns, undefined);
+  const unread = res.failures[1];
+  assert.ok(!unread.message.includes("has no questions"), unread.message);
+  // A blip is not emailed; one that lasts three hourly runs is.
+  const hour = 3600 * 1000;
+  const first = planEscalation([unread], {}, 10 * hour);
+  assert.strictEqual(first.newlyEscalated.length, 0);
+  const second = planEscalation([unread], first.next, 11 * hour);
+  assert.strictEqual(second.newlyEscalated.length, 0);
+  assert.strictEqual(planEscalation([unread], second.next, 12 * hour).newlyEscalated.length, 1);
 });
 
 testAsync("checkQuizzes still reads a whole ordinary quiz and reports it clean", async () => {

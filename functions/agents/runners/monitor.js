@@ -52,6 +52,9 @@ const IMAGE_SAMPLE = 20;       // image URLs to HEAD-check per run
 // whole collection is in hand. A 60-question past paper read 30-at-a-time
 // reported its broken question 43 as "Question 23" — see checkQuizzes.
 const MAX_QUESTIONS_PER_QUIZ = 200;
+// A questions read that fails says nothing about the quiz, and usually works on
+// the next hourly run, so it is emailed only when it lasts.
+const UNREAD_QUIZ_ESCALATE_AFTER_RUNS = 3;
 const FETCH_TIMEOUT_MS = 8000;
 // The public origin is served through a CDN/SPA shell that can be slower than
 // a bare API call, so give the page probe a more forgiving budget than the
@@ -359,6 +362,12 @@ async function checkQuizzes(db) {
       // detectable rather than silently truncated.
       const qs = await doc.ref.collection("questions").limit(MAX_QUESTIONS_PER_QUIZ + 1).get().catch(() => null);
       const title = doc.data()?.title || doc.id;
+      if (!qs) {
+        // "Could not look" is not "nothing there": calling this quiz empty sent
+        // an admin to add questions to, or unpublish, a quiz that was fine.
+        failures.push({check: "quizzes", id: `${doc.id}:unread`, severity: "warning", message: `Could not read the questions of quiz "${title}", so they were not checked.`, ref: doc.id, escalateAfterRuns: UNREAD_QUIZ_ESCALATE_AFTER_RUNS});
+        continue;
+      }
       // Sort by the `order` field so "Question N" in a failure matches the
       // editor's numbering. Without this the docs arrive in document-id order,
       // so the reported question number points an admin at the wrong question.
@@ -373,7 +382,7 @@ async function checkQuizzes(db) {
       // 24h. `order` itself is NOT usable as the number: past-paper import
       // writes it 0-based (pastPaperImportHelpers.js) while the editor writes
       // it 1-based, so only the position is meaningful.
-      const questions = qs ? qs.docs.map((d) => d.data()).sort((a, b) => (Number(a?.order ?? 0)) - (Number(b?.order ?? 0))) : [];
+      const questions = qs.docs.map((d) => d.data()).sort((a, b) => (Number(a?.order ?? 0)) - (Number(b?.order ?? 0)));
       if (questions.length === 0) {
         failures.push({check: "quizzes", id: `${doc.id}:empty`, severity: "warning", message: `Published quiz "${title}" has no questions.`, ref: doc.id});
         continue;

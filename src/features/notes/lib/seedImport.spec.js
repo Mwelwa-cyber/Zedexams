@@ -31,7 +31,6 @@ const OLD_FLAT = 'g7sci_n_5_1'
 function deps(existing = {}) {
   const d = {
     createQuiz: vi.fn(async () => 'quiz-new'),
-    saveQuestions: vi.fn(async () => {}),
     createNote: vi.fn(async () => 'note-new'),
     updateNote: vi.fn(async () => {}),
     publishNote: vi.fn(async () => {}),
@@ -241,7 +240,7 @@ describe('importGrade7Seed — rewritten question banks', () => {
 
     const summary = await importGrade7Seed(d)
 
-    expect(d.createQuiz).toHaveBeenCalledWith(expect.objectContaining({ title: '1.1 What is Democracy? — Practice Quiz' }))
+    expect(d.createQuiz).toHaveBeenCalledWith(expect.objectContaining({ title: '1.1 What is Democracy? — Practice Quiz' }), expect.any(Array))
     expect(d.updateQuiz).toHaveBeenCalledWith('quiz-existing', expect.objectContaining({ isPublished: false, quizType: null, replacedByQuizId: 'quiz-new', unpublishedAt: null }))
     expect(d.deleteQuiz).not.toHaveBeenCalled()
     const written = d.updateNote.mock.calls.find((c) => c[0] === 'note-1')[1].blocks.find((b) => b.type === 'quiz')
@@ -255,7 +254,7 @@ describe('importGrade7Seed — rewritten question banks', () => {
 
     await importGrade7Seed(d)
 
-    expect(d.createQuiz).not.toHaveBeenCalledWith(expect.objectContaining({ title: '1.1 What is Democracy? — Practice Quiz' }))
+    expect(d.createQuiz).not.toHaveBeenCalledWith(expect.objectContaining({ title: '1.1 What is Democracy? — Practice Quiz' }), expect.anything())
     expect(d.updateQuiz).not.toHaveBeenCalled()
     expect(eventFor(d, GOVERNANCE)).toMatchObject({ status: 'skipped' })
   })
@@ -360,7 +359,7 @@ describe('importGrade7Seed — never undoes newer or edited work', () => {
     note.blocks = note.blocks.filter((b) => b.type !== 'quiz')
     const d = deps({ [DIGESTION]: note })
     await importGrade7Seed(d)
-    expect(d.createQuiz).not.toHaveBeenCalledWith(expect.objectContaining({ title: expect.stringMatching(/^1\.1 .*(Digest|Aliment)/i) }))
+    expect(d.createQuiz).not.toHaveBeenCalledWith(expect.objectContaining({ title: expect.stringMatching(/^1\.1 .*(Digest|Aliment)/i) }), expect.anything())
     expect(d.updateNote).not.toHaveBeenCalledWith('note-1', expect.anything())
   })
 

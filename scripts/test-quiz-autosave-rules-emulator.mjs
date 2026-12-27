@@ -50,7 +50,7 @@ globalThis.NodeFilter = dom.window.NodeFilter
 globalThis.Element = dom.window.Element
 globalThis.HTMLElement = dom.window.HTMLElement
 
-const { initializeTestEnvironment, assertSucceeds } = await import('@firebase/rules-unit-testing')
+const { initializeTestEnvironment, assertSucceeds, assertFails } = await import('@firebase/rules-unit-testing')
 const { doc, setDoc, updateDoc, writeBatch, serverTimestamp } = await import('firebase/firestore')
 
 // Real production modules — the same code the editor runs in the browser.
@@ -535,6 +535,36 @@ async function main() {
       quizType: 'past_paper',
       updatedAt: serverTimestamp(),
     }, { merge: true }))
+  })
+
+  // The notes import (features/notes/lib/seedImport.js) makes a live quiz and
+  // all its questions in one batch, and fills a live quiz that has none.
+  const questionPayloads = await Promise.all(serialized.questions.map((q, i) => normalizeQuestionPayload(q, i + 1)))
+  const inOneBatch = (db, id, quizWrite) => {
+    const batch = writeBatch(db)
+    quizWrite(batch, doc(db, 'quizzes', id))
+    questionPayloads.forEach((q, i) => batch.set(doc(db, 'quizzes', id, 'questions', `q${i}`), q))
+    return batch.commit()
+  }
+  const seedQuiz = (uid) => ({
+    title: '4.1 Form and Style — Practice Quiz', subject: 'Expressive Arts', grade: '7', mode: 'seed_import',
+    questionCount: questionPayloads.length, totalMarks: questionPayloads.length,
+    isPublished: true, status: 'published', quizType: 'practice', createdBy: uid, createdAt: serverTimestamp(),
+  })
+
+  await test('admin can make a live quiz and all its questions in ONE batch', async () => {
+    await assertSucceeds(inOneBatch(adminDb, 'seed_quiz', (b, ref) => b.set(ref, seedQuiz(ADMIN))))
+  })
+
+  await test('admin can fill a live quiz that has no questions', async () => {
+    await assertSucceeds(setDoc(doc(adminDb, 'quizzes', 'seed_empty'), seedQuiz(ADMIN)))
+    await assertSucceeds(inOneBatch(adminDb, 'seed_empty', (b, ref) => b.update(ref, {
+      questionCount: questionPayloads.length, updatedAt: serverTimestamp(),
+    })))
+  })
+
+  await test('a teacher still cannot make a live quiz that way', async () => {
+    await assertFails(inOneBatch(teacherDb, 'seed_teacher', (b, ref) => b.set(ref, seedQuiz(TEACHER))))
   })
 
   await testEnv.cleanup()
