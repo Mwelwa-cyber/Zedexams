@@ -1293,6 +1293,7 @@
     "test:teacher-books": "node functions/teacherBooks/teacherBooks.test.js",
     "test:teacher-books-core": "node src/features/teacherBooks/lib/bookCore.test.js",
     "test:zedphonics-content": "node src/features/zedphonics/lib/zedphonicsContent.test.js",
+    "test:zedphonics-scope": "node scripts/zedphonics/screenScope.test.js",
     "test:zedphonics-screens": "node src/features/zedphonics/lib/zedphonicsScreens.test.js",
     "test:zedphonics-worksheets": "node src/features/zedphonics/lib/worksheets/sheets.test.js",
     "test:zedphonics-guide": "node src/features/zedphonics/lib/teacher/teacher.test.js",
