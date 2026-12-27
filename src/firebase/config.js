@@ -257,12 +257,28 @@ function reportPlaceholder(surface) {
 // Capacitor plugin handle.
 let jsAppCheck = null
 let nativeAppCheck = null
-// The web reCAPTCHA token source (createInflightTokenSource in
-// appCheckResilient.js). Null until the web path of initAppCheck() runs.
-// ensureAuthAttestation() reads it to tell "reCAPTCHA is still working on a
-// token" apart from "reCAPTCHA failed", so a slow first token on a slow line
-// is waited for instead of refused.
-let webTokenSource = null
+// The real token source (createInflightTokenSource in appCheckResilient.js):
+// reCAPTCHA on the web, Play Integrity in the Android app. Null until
+// initAppCheck() runs. ensureAuthAttestation() reads it to tell "still working
+// on a token" apart from "failed", so a slow first token on a slow line is
+// waited for instead of refused.
+let realTokenSource = null
+let swappingFor = null
+/**
+ * A caller was just given the stand-in token while the real one was still on
+ * its way. The SDK would go on sending the stand-in for about a minute, and
+ * Auth and Storage refuse it. So the moment the real token lands, have the SDK
+ * take it. The check itself is unchanged: with no real token nothing is swapped.
+ */
+function swapInRealToken(source) {
+  if (!source.isFetching()) return
+  const running = source.get()
+  if (running === swappingFor) return
+  swappingFor = running
+  running
+    .then(() => jsAppCheck && getToken(jsAppCheck, /* forceRefresh */ true))
+    .catch(() => { /* it failed: the SDK asks again by itself */ })
+}
 // While a person is waiting on a sign-in/sign-up button, the provider may wait
 // for a real token until this time (ms since epoch) instead of the usual
 // APPCHECK_TOKEN_TIMEOUT_MS. Null the rest of the time, so background Auth /
@@ -388,23 +404,33 @@ async function initAppCheck() {
     // Integrity yields a short-lived placeholder instead of stalling
     // Auth/Firestore (see appCheckResilient.js).
     try {
+      const tokenSource = createInflightTokenSource(async () => {
+        const res = await FirebaseAppCheck.getToken()
+        if (!res || !res.token) return null
+        return {
+          token: res.token,
+          // @capacitor-firebase/app-check documents expireTimeMillis as
+          // Android/iOS-only, so this fallback should not fire on a phone —
+          // but if it ever does, the TTL must still outlive the SDK's
+          // five-minute refresh buffer. A shorter one does NOT merely "make
+          // the SDK re-request sooner", which is what this comment used to
+          // claim: it schedules the next refresh at zero delay, and the SDK
+          // then re-enters this provider in a tight loop across the Capacitor
+          // bridge. See APPCHECK_PLACEHOLDER_TTL_MS.
+          expireTimeMillis: res.expireTimeMillis || Date.now() + APPCHECK_PLACEHOLDER_TTL_MS,
+        }
+      })
+      realTokenSource = tokenSource
       const provider = new CustomProvider({
-        getToken: () => resilientGetToken(async () => {
-          const res = await FirebaseAppCheck.getToken()
-          if (!res || !res.token) return null
-          return {
-            token: res.token,
-            // @capacitor-firebase/app-check documents expireTimeMillis as
-            // Android/iOS-only, so this fallback should not fire on a phone —
-            // but if it ever does, the TTL must still outlive the SDK's
-            // five-minute refresh buffer. A shorter one does NOT merely "make
-            // the SDK re-request sooner", which is what this comment used to
-            // claim: it schedules the next refresh at zero delay, and the SDK
-            // then re-enters this provider in a tight loop across the Capacitor
-            // bridge. See APPCHECK_PLACEHOLDER_TTL_MS.
-            expireTimeMillis: res.expireTimeMillis || Date.now() + APPCHECK_PLACEHOLDER_TTL_MS,
-          }
-        }, { onPlaceholder: reportPlaceholder('play-integrity') }),
+        getToken: async () => {
+          const res = await resilientGetToken(tokenSource.get, {
+            timeoutMs: providerTokenTimeoutMs(),
+            onPlaceholder: reportPlaceholder('play-integrity'),
+          })
+          if (res.token === APPCHECK_PLACEHOLDER_TOKEN) swapInRealToken(tokenSource)
+          else tokenSource.delivered(res)
+          return res
+        },
       })
       jsAppCheck = initializeAppCheck(app, {
         provider,
@@ -476,7 +502,7 @@ async function initAppCheck() {
     // caller timed out is kept for the next caller instead of being dropped
     // (see createInflightTokenSource for the sign-in failure this fixes).
     const tokenSource = createInflightTokenSource(() => recaptcha.getToken())
-    webTokenSource = tokenSource
+    realTokenSource = tokenSource
     const provider = new CustomProvider({
       getToken: async () => {
         if (!recaptchaInitialized) {
@@ -494,6 +520,7 @@ async function initAppCheck() {
           consecutivePlaceholders = 0
           return res
         }
+        swapInRealToken(tokenSource)
         consecutivePlaceholders += 1
         // Two consecutive placeholder cycles (~2 min at the placeholder
         // TTL) a minute or more after init is a stuck widget, not a slow first
@@ -583,7 +610,10 @@ export async function ensureStorageWriteAttestation() {
     configured: Boolean(jsAppCheck || nativeAppCheck),
     placeholderToken: APPCHECK_PLACEHOLDER_TOKEN,
     mintToken: async (forceRefresh) => {
-      if (isNativePlatform() && nativeAppCheck) {
+      // The JS SDK makes the requests, so the token IT holds is the one that
+      // counts. Asking the phone's own plugin said "attested" while the SDK
+      // went on sending a stand-in.
+      if (!jsAppCheck && isNativePlatform() && nativeAppCheck) {
         const res = await nativeAppCheck.getToken({ forceRefresh: Boolean(forceRefresh) })
         return (res && res.token) || ''
       }
@@ -655,7 +685,10 @@ export async function ensureAuthAttestation() {
     configured: Boolean(jsAppCheck || nativeAppCheck),
     placeholderToken: APPCHECK_PLACEHOLDER_TOKEN,
     mintToken: async (forceRefresh) => {
-      if (isNativePlatform() && nativeAppCheck) {
+      // The JS SDK makes the requests, so the token IT holds is the one that
+      // counts. Asking the phone's own plugin said "attested" while the SDK
+      // went on sending a stand-in.
+      if (!jsAppCheck && isNativePlatform() && nativeAppCheck) {
         const res = await nativeAppCheck.getToken({ forceRefresh: Boolean(forceRefresh) })
         return (res && res.token) || ''
       }
@@ -682,9 +715,9 @@ export async function ensureAuthAttestation() {
 export const AUTH_ATTESTATION_PATIENCE_MS = 12_000
 
 /**
- * The forced-refresh step of ensureAuthAttestation(), web only.
+ * The forced-refresh step of ensureAuthAttestation().
  *
- * Opens a patience window so the provider waits for the real reCAPTCHA token
+ * Opens a patience window so the provider waits for the real token
  * instead of giving up at 5s, then forces a refresh. A forced refresh can JOIN
  * a fetch the SDK already had running under the ordinary 5s wait (the warm-up
  * started on page load, or an Auth request) and come back with a placeholder
@@ -703,8 +736,8 @@ async function mintWithPatience(mint) {
     let token = await mint(true)
     for (let extra = 0; extra < 2; extra += 1) {
       if (token && token !== APPCHECK_PLACEHOLDER_TOKEN) break
-      const stillWorking = webTokenSource
-        && (webTokenSource.isFetching() || webTokenSource.peekLate())
+      const stillWorking = realTokenSource
+        && (realTokenSource.isFetching() || realTokenSource.peekLate())
       if (!stillWorking || Date.now() >= attestationPatienceUntil) break
       token = await mint(true)
     }

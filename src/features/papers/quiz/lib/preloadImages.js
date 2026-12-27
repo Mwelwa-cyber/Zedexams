@@ -1,3 +1,5 @@
+import { keepAhead } from '../../../../shared/utils/appFileStore'
+
 /**
  * Start downloading (and decoding) images before they are on screen.
  *
@@ -12,6 +14,7 @@ export function preloadImages(urls) {
   if (typeof Image === 'undefined') return
   ;(Array.isArray(urls) ? urls : []).forEach((url) => {
     if (!url || requested.has(url)) return
+    if (keepAhead(url)) { requested.set(url, null); return }
     const img = new Image()
     img.decoding = 'async'
     img.src = url

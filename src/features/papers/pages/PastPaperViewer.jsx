@@ -24,7 +24,6 @@ import {
   listMyPaperAttempts,
   listPublishedPapers,
   loadPublishedPapers,
-  resolvePaperUrl,
 } from '../../../utils/pastPapers'
 import { paperQuizIsAttached } from '../../../utils/pastPaperQuizStatus'
 import { checkPaperQuiz } from '../services/paperQuizCheck'
@@ -34,12 +33,12 @@ import usePaperResumeSync from '../lib/paperResumeSync'
 import { readArray, writeJson } from '../../../shared/utils/safeStorage'
 import { PAPER_BOOKMARKS_KEY } from '../lib/paperStorageKeys'
 import {
-  getPaperFileUrl,
   isPaperSavedOffline,
   offlineSaveSupported,
   removePaperOffline,
   sourcePaths,
 } from '../lib/paperOfflineStore'
+import { fetchPaperFile, paperFileOnPhone } from '../lib/paperFiles'
 import { savePaper } from '../services/savePaper'
 import { practiseInstead, quizPath, siblingPapers, viewPath } from '../lib/paperNav'
 import { findOutIfGone, insteadLabel } from '../lib/paperGone'
@@ -287,7 +286,7 @@ function PaperViewer({ paperId }) {
         // on the first attempt.
         // A copy saved with "Save offline" is read first: it needs no
         // network and no App Check, which is the point of saving it.
-        const saved = await getPaperFileUrl(paperId, previewSource.path)
+        const saved = await paperFileOnPhone(paperId, previewSource.path)
         if (saved) {
           if (!cancelled) setPaperUrl(saved)
           return
@@ -297,7 +296,7 @@ function PaperViewer({ paperId }) {
           return
         }
         await whenAppCheckReady()
-        const url = await resolvePaperUrl(previewSource.path)
+        const url = await fetchPaperFile(previewSource.path)
         if (!cancelled) setPaperUrl(url)
       } catch (err) {
         console.warn('[PastPaperViewer] pdf URL failed', err)
@@ -339,10 +338,10 @@ function PaperViewer({ paperId }) {
     let settled = 0
     setNoCopy(false)
     assets.forEach((a, idx) => {
-      getPaperFileUrl(paperId, a.path)
+      paperFileOnPhone(paperId, a.path)
         .then((saved) => {
           if (saved) return saved
-          if (navigator.onLine !== false) return resolvePaperUrl(a.path)
+          if (navigator.onLine !== false) return fetchPaperFile(a.path)
           if (!cancelled) setNoCopy(true)
           throw new Error('not saved on this phone')
         })
@@ -401,8 +400,8 @@ function PaperViewer({ paperId }) {
     // just bump the nonce to bust the browser's failed-fetch cache for
     // the existing URL.
     if (page?.path && (!page.url || retryNonces[pageKey])) {
-      getPaperFileUrl(paperId, page.path)
-        .then((saved) => saved || resolvePaperUrl(page.path))
+      paperFileOnPhone(paperId, page.path)
+        .then((saved) => saved || fetchPaperFile(page.path))
         .then((url) => {
           if (!url) return
           setImageAssetUrls((prev) => {

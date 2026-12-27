@@ -49,7 +49,8 @@ import {
   startPaperAttempt,
   submitPaperAttempt,
 } from '../../../utils/pastPapers'
-import { getPaperFileUrl } from '../lib/paperOfflineStore'
+import { fetchPaperFile, paperFileOnPhone } from '../lib/paperFiles'
+import KeptImage from '../../../shared/components/KeptImage'
 import { paperQuizIsAttached } from '../../../utils/pastPaperQuizStatus'
 import { resolveExamSpec } from '../../../utils/paperExamSpec'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -66,13 +67,13 @@ import { useBackTo, useGoBack } from '../../../shared/hooks/useGoBack'
 // continuous vertical stack, whatever the file format.
 const PdfPageStream = lazy(() => import('../../../shared/components/PdfPageStream'))
 
-/** A copy saved with "Save offline" first (no network), else the live address. */
+/** A copy on this phone first (no network), else the live address. */
 async function paperFileUrl(paperId, path) {
-  const saved = await getPaperFileUrl(paperId, path)
+  const saved = await paperFileOnPhone(paperId, path)
   if (saved) return saved
   // Storage would go on trying for minutes with no internet.
   if (navigator.onLine === false) throw new Error('not saved on this phone')
-  return resolvePaperUrl(path)
+  return fetchPaperFile(path)
 }
 
 function fmtClock(totalSeconds) {
@@ -637,6 +638,7 @@ function PaperBody({ previewSource, paperUrl, imageAssetUrls, paperTitle, error,
   const pages = previewSource.assets
     .map((asset, idx) => ({
       key: asset.path || `page-${idx}`,
+      path: asset.path,
       pageNumber: idx + 1,
       width: asset.width || null,
       height: asset.height || null,
@@ -659,8 +661,9 @@ function PaperBody({ previewSource, paperUrl, imageAssetUrls, paperTitle, error,
           </p>
           <div className="w-full bg-white rounded-radius-md overflow-hidden shadow-elev-sm">
             {page.url ? (
-              <img
+              <KeptImage
                 src={page.url}
+                keepAs={page.path}
                 alt={`Question paper page ${page.pageNumber} of ${total}`}
                 loading={page.pageNumber <= 2 ? 'eager' : 'lazy'}
                 decoding="async"

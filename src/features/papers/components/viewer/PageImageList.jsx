@@ -9,6 +9,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import usePinchZoom from '../../../../shared/hooks/usePinchZoom'
 import { stepZoom, FIT_ZOOM, MAX_ZOOM, MIN_ZOOM } from '../../../../shared/utils/pinchZoomCore'
+import KeptImage from '../../../../shared/components/KeptImage'
 import ZoomControl from '../../../../shared/components/ZoomControl'
 import { ImageZoomOverlay } from './lazyOverlays'
 import PaperOutline from './PaperOutline'
@@ -281,6 +282,7 @@ function PageImageList({ pages, totalPages, loading, loadedPages, failedPages, r
                       <PaperPageImage
                         pageKey={page.key}
                         src={src}
+                        path={page.path}
                         alt={`${altPrefix} ${page.pageNumber} of ${totalPages}`}
                         eager={page.pageNumber <= 2}
                         width={page.width || undefined}
@@ -367,7 +369,7 @@ function PageImageList({ pages, totalPages, loading, loadedPages, failedPages, r
  * element. If it's already complete with non-zero natural dimensions,
  * call `onLoad` manually so the overlay clears.
  */
-function PaperPageImage({ pageKey, src, alt, eager, width, height, hasLoaded, onLoad, onError }) {
+function PaperPageImage({ pageKey, src, path, alt, eager, width, height, hasLoaded, onLoad, onError }) {
   const imgRef = useRef(null)
 
   useEffect(() => {
@@ -379,9 +381,10 @@ function PaperPageImage({ pageKey, src, alt, eager, width, height, hasLoaded, on
   }, [src, hasLoaded, pageKey, onLoad])
 
   return (
-    <img
+    <KeptImage
       ref={imgRef}
       src={src}
+      keepAs={path}
       alt={alt}
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"

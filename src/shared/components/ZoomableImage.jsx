@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useBackClosesPopup } from '../hooks/useBackHandler'
 import { smallNotePicture } from '../utils/smallNotePicture'
+import KeptImage from './KeptImage'
 
 // Wraps an <img> with a click-to-zoom lightbox. Used for question and passage
 // illustrations where students need to read fine details (maps, diagrams).
@@ -77,7 +78,7 @@ export default function ZoomableImage({ src: written, alt, className = '', wrapp
         aria-label={`Open ${alt || 'image'} full size`}
         className={`group block w-full cursor-zoom-in border-0 bg-transparent p-0 text-left ${wrapperClassName}`}
       >
-        <img
+        <KeptImage
           src={src}
           alt={alt}
           className={className}
@@ -107,7 +108,7 @@ export default function ZoomableImage({ src: written, alt, className = '', wrapp
           >
             Close ✕
           </button>
-          <img
+          <KeptImage
             src={src}
             alt={alt}
             onClick={event => event.stopPropagation()}
