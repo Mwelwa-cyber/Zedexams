@@ -2282,7 +2282,7 @@
         "document": "\"lessons/{lessonId}\"",
         "region": "\"africa-south1\"",
         "timeoutSeconds": "120",
-        "memory": "\"256MiB\""
+        "memory": "\"512MiB\""
       },
       "optionsFrom": "index.js",
       "optionsUnresolved": null,
@@ -2849,7 +2849,7 @@
         "schedule": "\"every 1 hours\"",
         "region": "\"us-central1\"",
         "timeoutSeconds": "120",
-        "memory": "\"256MiB\""
+        "memory": "\"512MiB\""
       },
       "optionsFrom": "index.js",
       "optionsUnresolved": null,
