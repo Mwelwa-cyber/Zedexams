@@ -503,6 +503,10 @@ for (const lesson of BLEND_LESSONS) assert.ok(recordingFor(lessonSlot(lesson)), 
 for (const lesson of [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS, ...VOWEL_LESSONS, ...R_LESSONS, ...TRIGRAPH_LESSONS, ...OTHER_LESSONS, ...PART_LESSONS]) for (const w of lesson.words || []) assert.ok(recordingFor(`word:${w.text}`), `${w.text}: word with no recording`)
 for (const w of ['I', 'i', 'the', 'said', 'ice cream', 'icecream', 'splash', 'can’t', 'I’m', 'i’m']) assert.ok(recordingFor(`word:${w}`), `${w}: word with no recording`)
 assert.equal(recordingFor('word:zebras'), null)
+// Rule card words, the word a longer word is built on, and the beginnings and endings chosen so far.
+for (const w of ['cape', 'slope', 'it is', 'is not', 'fast', 'lock', 'bow', 'back']) assert.ok(recordingFor(`word:${w}`), `${w}: word with no recording`)
+for (const p of ['ing', 'es', 'ly', 'ful', 'less', 'ness', 'ment', 're', 'dis', 'mis']) assert.ok(recordingFor(`sound:${p}`), `${p}: word part with no recording`)
+for (const p of ['ed-id', 'est', 'un']) assert.equal(recordingFor(`sound:${p}`), null)
 assert.equal(soundSlot('y', 'at the end'), 'sound:y:at-the-end')
 
 // Tracing: every stroke starts inside the picture, on or above the base line.
