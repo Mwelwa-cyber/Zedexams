@@ -40,8 +40,8 @@ export const PRECACHE_GLOB_IGNORES = [
   '**/seedImport-*.js',
   '**/{eng,math,sci,soc}_[0-9a-z]*-*.js',
   '**/heldNotes-*.js',
-  // Zedphonics (src/features/zedphonics) — admin-only while it is being
-  // built, with its own reading font. Take these out when learners get it.
+  // Zedphonics (src/features/zedphonics): few visitors open it, and it has its own
+  // reading font. Whoever does gets them then.
   '**/Zedphonics-*.{js,css}',
   '**/andika-*.woff2',
   // Referenced only by the password-reset EMAIL (functions/index.js), which

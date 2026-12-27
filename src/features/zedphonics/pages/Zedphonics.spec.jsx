@@ -6,11 +6,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { paywall } from '../../../engines/payment-engine/paywall'
+import { LINES } from '../lib/lines'
 import { spotAt, traceStrokes } from '../lib/traceCore'
 import { TRACE_LETTERS } from '../lib/traceLetters'
 import { LESSONS } from '../lib/zedphonicsContent'
 import WordMap from '../components/WordMap'
 import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsEverydayPage, ZedphonicsGuidePage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsPaidOnly, ZedphonicsPicturesPage, ZedphonicsSoundsPage, ZedphonicsStoriesPage, ZedphonicsTeacherPage, ZedphonicsWordsPage, ZedphonicsWorksheetsPage } from './Zedphonics'
+
+const LINE_OF = Object.fromEntries(Object.entries(LINES).map(([text, url]) => [url, text]))
 
 // A learner with a plan, unless a test says otherwise.
 const PAID = vi.hoisted(() => ({ role: 'learner', premium: true, subscriptionLifetime: true }))
@@ -73,6 +76,8 @@ beforeEach(() => {
   spoken.length = 0
   window.SpeechSynthesisUtterance = function Utterance(text) { this.text = text }
   window.speechSynthesis = { speak: (u) => spoken.push(u.text), cancel: () => {}, getVoices: () => [{ lang: 'en-GB' }] }
+  // A recorded line counts as said, like a line in the device's own voice; other recordings only play.
+  vi.stubGlobal('Audio', function Clip(url) { this.play = () => { if (LINE_OF[url]) spoken.push(LINE_OF[url]); this.onplaying?.(); queueMicrotask(() => this.onended?.()); return Promise.resolve() }; this.pause = () => {} })
 })
 afterEach(() => {
   cleanup()
@@ -760,18 +765,21 @@ describe('the birds game', () => {
 
   it('plays a sound once it is recorded, and no longer writes the letter', () => {
     const played = []
-    vi.stubGlobal('Audio', class { constructor(url) { this.url = url } play() { played.push(this.url); return Promise.resolve() } pause() {} })
+    // "Tap on" is a recording too: the sound follows when it ends.
+    const clips = []
+    vi.stubGlobal('Audio', class { constructor(url) { this.url = url; clips.push(this) } play() { played.push(this.url); return Promise.resolve() } pause() {} })
+    const TAP = LINES['Tap on']
     recorded['sound:s'] = '/s.mp3'
     try {
       open('/zedphonics/birds?group=1')
       expect(document.querySelector('.zph-ask')).toBeNull()
-      expect([spoken, played]).toEqual([['Tap on'], []])
-      wait(1600)
-      expect(played).toEqual(['/s.mp3'])
+      expect([spoken, played]).toEqual([[], [TAP]])
+      act(() => clips.at(-1).onended())
+      expect(played).toEqual([TAP, '/s.mp3'])
       wait(3400)
-      expect([spoken, played]).toEqual([['Tap on'], ['/s.mp3', '/s.mp3']])
+      expect(played.at(-1)).toBe('/s.mp3')
       press('Hear what to tap')
-      expect(spoken).toEqual(['Tap on', 'Tap on'])
+      expect([spoken, played.at(-1)]).toEqual([[], TAP])
     } finally {
       delete recorded['sound:s']
       vi.unstubAllGlobals()
