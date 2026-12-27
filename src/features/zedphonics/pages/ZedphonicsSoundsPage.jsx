@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../../../contexts/AuthContext'
 import Desk, { PartWords } from '../components/Desk'
-import { BookIcon, DownIcon } from '../components/Icons'
-import useDesk from '../hooks/useDesk'
-import { lessonPath, storiesPath, toClass } from '../lib/paths'
+import { BookIcon, DownIcon, LockIcon } from '../components/Icons'
+import { askTeacherToPay, mayOpenAll } from '../lib/access'
+import { cardPath, lessonPath, soundsPath, storiesPath, teacherPath, toClass } from '../lib/paths'
 import { storyAfter } from '../lib/stories'
 import { TEACHER_STAGES, lessonOf } from '../lib/teacher/pick'
 import { SOUND_CARDS, cardFor } from '../lib/teacher/soundCards'
@@ -11,12 +12,16 @@ import { STAGES } from '../lib/zedphonicsContent'
 
 const ORDER = ['Listen', 'Say it', 'Slide slowly', 'Slide fast', 'Read']
 
+/** A way into a lesson or a story: a link, or for a teacher who has not paid the upgrade pop-up. */
+const Way = ({ open, to, className = '', children }) => (open
+  ? <Link className={`zph-desk-go ${className}`} to={to}>{children}</Link>
+  : <button type="button" className={`zph-desk-go ${className}`} onClick={askTeacherToPay}><LockIcon size={18} />{children}</button>)
+
 /** How to teach one sound. Only the teacher sees it. */
-function Card({ card }) {
+function Card({ card, open }) {
   const at = SOUND_CARDS.indexOf(card), many = SOUND_CARDS.length
   const navigate = useNavigate()
-  const { open, worded, cardPath, soundsPath } = useDesk()
-  const lesson = !open && lessonOf(card)
+  const lesson = lessonOf(card)
   const turn = (d) => navigate(cardPath(SOUND_CARDS[(at + d + many) % many].id), { replace: true })
   const [game, how] = card.game
   useEffect(() => { document.querySelector('.zph-desk')?.scrollTo?.(0, 0) }, [card])
@@ -27,7 +32,7 @@ function Card({ card }) {
         <div><h1>{card.title || `How to teach ${card.big}`}</h1><p>{card.like} · Stage {card.stage}, {STAGES[card.stage - 1].name}</p></div>
       </header>
       <div className="zph-card-facts">
-        <section><h2>How to say it</h2><p>{worded(card.say)}</p></section>
+        <section><h2>How to say it</h2><p>{card.say}</p></section>
         <section><h2>Mouth and voice</h2><p>{card.mouth}</p></section>
         <section><h2>Words to try, easiest first</h2><PartWords words={card.words} />{card.few && <p className="zph-card-few">{card.few}</p>}</section>
         <section><h2>Watch out for</h2><p>{card.slip}</p></section>
@@ -37,35 +42,32 @@ function Card({ card }) {
       <div className="zph-card-ways">
         <button type="button" className="zph-desk-go" onClick={() => turn(-1)}>The one before</button>
         <button type="button" className="zph-desk-go" onClick={() => turn(1)}>Next sound</button>
-        {lesson && <Link className="zph-desk-go is-main" to={toClass(lessonPath(lesson))}>Show it to the class</Link>}
+        {lesson && <Way open={open} className="is-main" to={toClass(lessonPath(lesson))}>Show it to the class</Way>}
       </div>
     </Desk>
   )
 }
 
 /**
- * Every sound, stage by stage, none of them locked. A tap either shows the
- * lesson to the class or opens the card on how to teach it. Every teacher has the
- * cards; the lessons and the stories are not open to them yet.
+ * Every sound, stage by stage, whatever a learner has passed. A tap either shows
+ * the lesson to the class or opens the card on how to teach it. Every teacher has
+ * the cards; the lessons and the stories are for those who pay.
  */
 export default function ZedphonicsSoundsPage() {
   const [params, setParams] = useSearchParams()
-  const { open: forAll, cardPath, guidePath, teacherPath } = useDesk()
+  const paid = mayOpenAll(useAuth())
   const card = cardFor(params.get('card'))
-  if (card) return <Card card={card} />
-  const show = !forAll && params.get('show') === '1'
+  if (card) return <Card card={card} open={paid} />
+  const show = paid && params.get('show') === '1'
   const open = params.has('stage') ? Number(params.get('stage')) : 1
   const go = (next) => setParams({ ...(show && { show: '1' }), stage: String(open), ...next }, { replace: true })
   return (
-    <Desk
-      {...(forAll ? { back: 'How to teach reading', backTo: guidePath() } : { back: 'For teachers', backTo: teacherPath() })}
-      title="Pick a sound to teach" about={forAll ? 'Tap a sound to read how to teach it.' : 'Every stage is open to you. Nothing here changes a learner’s level.'}
-    >
-      {!forAll && <div className="zph-pick-mode" role="group" aria-label="What a tap does">
-        <button type="button" aria-pressed={show} onClick={() => go({ show: '1' })}>Show it to the class</button>
+    <Desk back="For teachers" backTo={teacherPath()} title="Pick a sound to teach" about="Every sound is here for you. Nothing here changes a learner’s level.">
+      <div className="zph-pick-mode" role="group" aria-label="What a tap does">
+        <button type="button" aria-pressed={show} onClick={paid ? () => go({ show: '1' }) : askTeacherToPay}>{!paid && <LockIcon size={18} />}Show it to the class</button>
         <button type="button" aria-pressed={!show} onClick={() => setParams({ stage: String(open) }, { replace: true })}>How to teach it</button>
         <p>{show ? 'Tap a sound to show it to the class.' : 'Tap a sound to read how to teach it. The class does not see this.'}</p>
-      </div>}
+      </div>
       <div className="zph-pick">
         {TEACHER_STAGES.map(({ n, name, icon, tint, about, lists }) => (
           <section key={n} className={`zph-desk-card${open === n ? ' is-open' : ''}`}>
@@ -76,7 +78,7 @@ export default function ZedphonicsSoundsPage() {
             </button>
             {open === n && lists.map((list, i) => {
               const tiles = show ? list.tiles.filter((t) => t.lesson) : list.tiles
-              const story = !forAll && storyAfter(n, i + 1)
+              const story = storyAfter(n, i + 1)
               return (
                 <div key={list.name}>
                   {list.name && <h2>{list.name}</h2>}
@@ -87,7 +89,7 @@ export default function ZedphonicsSoundsPage() {
                       </Link>
                     ))}
                   </div>
-                  {story && <Link className="zph-desk-go" to={toClass(storiesPath(story.id))}><BookIcon size={22} />Short story: {story.title}</Link>}
+                  {story && <Way open={paid} to={toClass(storiesPath(story.id))}><BookIcon size={22} />Short story: {story.title}</Way>}
                 </div>
               )
             })}

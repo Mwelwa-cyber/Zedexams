@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { STORIES } from '../../lib/stories'
 import { KINDS, doorFor, wordToTry } from '../../lib/doors'
-import { alphabetPath, birdsPath, checkPath, lessonPath, openAlphabetPath, picturesPath, storiesPath, wordsPath } from '../../lib/paths'
+import { alphabetPath, birdsPath, checkPath, lessonPath, picturesPath, storiesPath, wordsPath } from '../../lib/paths'
 import { wideOf } from '../../lib/slideCore'
 import { TRACE_LETTERS } from '../../lib/traceLetters'
 import { STAGES, lessonFor, lessonSlot } from '../../lib/zedphonicsContent'
@@ -12,7 +12,7 @@ import StoryPicture from '../StoryPicture'
 import TraceStep from '../steps/TraceStep'
 import DoorPage from './DoorPage'
 import KindPic from './KindPic'
-import { SOON, Soon } from './Soon'
+import Locked from './Locked'
 import Touch from './Touch'
 
 const Start = ({ to }) => <Touch as={Link} far={90} className="zph-door-start" to={to}><span data-moves="beat"><PlayIcon /></span>Start</Touch>
@@ -59,27 +59,27 @@ export function LearnPage({ done, today, access, voice, onDoor }) {
   )
 }
 
-/** A part that is not open yet: greyed out, with a lock. A touch says so. */
-const Shut = ({ name, voice, pic = '', children }) => (
-  <button type="button" className="zph-way zph-touch is-soon" aria-disabled="true" onClick={() => voice.words(SOON)}>
+/** A part for people who pay: greyed out, with a lock. */
+const Shut = ({ name, onLocked, pic = '', children }) => (
+  <button type="button" className="zph-way zph-touch is-locked" onClick={onLocked}>
     <span className={`zph-way-pic ${pic}`} aria-hidden="true">{children}</span>
-    <span><b>{name}</b><Soon /></span>
+    <span><b>{name}</b><Locked /></span>
   </button>
 )
 
-/** Learn my sounds for everyone: the alphabet is open, and the rest is coming soon. */
-export function SamplePage({ voice, onDoor }) {
+/** Learn my sounds for an account that has not paid: the alphabet is open, and the rest is locked. */
+export function FreeLearnPage({ voice, onDoor, onLocked }) {
   return (
     <DoorPage door={doorFor('learn')} voice={voice} back={() => onDoor(null)} backTo="Back to the front page">
       <section className="zph-door-card zph-today-card is-narrow" aria-label="The alphabet">
         <h2>The alphabet</h2>
         <div className="zph-today-sound" aria-hidden="true"><span className="zph-reading" style={{ '--ems': wideOf('abc') }}>abc</span></div>
-        <Start to={openAlphabetPath()} />
+        <Start to={alphabetPath()} />
       </section>
       <div className="zph-ways">
-        <Shut name="Today’s sound" voice={voice}><span className="zph-abc zph-reading"><i>s</i></span></Shut>
-        <Shut name={KINDS.name} voice={voice} pic="zph-nine">{STAGES.map((s) => <i key={s.n} />)}</Shut>
-        <Shut name="Sound out a word" voice={voice}><span className="zph-way-try"><i className="zph-go" /></span></Shut>
+        <Shut name="Today’s sound" onLocked={onLocked}><span className="zph-abc zph-reading"><i>s</i></span></Shut>
+        <Shut name={KINDS.name} onLocked={onLocked} pic="zph-nine">{STAGES.map((s) => <i key={s.n} />)}</Shut>
+        <Shut name="Sound out a word" onLocked={onLocked}><span className="zph-way-try"><i className="zph-go" /></span></Shut>
       </div>
     </DoorPage>
   )

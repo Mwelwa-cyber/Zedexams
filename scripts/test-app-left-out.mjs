@@ -28,21 +28,21 @@ assert.ok(list.includes('notes/audio'), 'the recordings must stay out: anyone co
 assert.ok(list.includes('workbox-1a2b3c.js') && !list.includes('workbox.css') && !out('boot.js') && !out('index.html'))
 ok('the recordings are out, the app itself is in')
 
-// The alphabet (open to everyone) keeps every picture it can show.
+// The alphabet (free for everyone) keeps every picture it can show.
 for (const { sounds } of ALPHABET) {
   for (const name of sounds.flatMap((s) => s.pics)) {
     const { file } = PICTURES[name]
     if (file) assert.ok(!out(`images/zedphonics/${file}.webp`), `the alphabet shows ${name}`)
   }
 }
-for (const page of ['src/features/zedphonics/pages/ZedphonicsOpenPage.jsx', 'src/features/zedphonics/components/AlphabetRun.jsx']) {
+for (const page of ['src/features/zedphonics/pages/ZedphonicsAlphabetPage.jsx', 'src/features/zedphonics/components/AlphabetRun.jsx']) {
   for (const [, name] of read(page).matchAll(/from '\.\.?\/(?:components\/)?(\w+)'/g)) {
     assert.ok(!/^(PictureGame|SlideStep|StoryRun|CheckRun|WordGame|BirdsGame)$/.test(name), `${page} now uses ${name}: its lesson pictures are left out of the app`)
   }
 }
 ok(`the alphabet and its page keep their pictures; ${LESSON_PICTURES.length} lesson pictures stay out`)
 
-for (const path of LESSON_PICTURES) assert.ok(existsSync(join(ROOT, 'public', path)), `${path} is not on the website, so an admin's app could not fetch it`)
+for (const path of LESSON_PICTURES) assert.ok(existsSync(join(ROOT, 'public', path)), `${path} is not on the website, so the app could not fetch it`)
 ok('every picture left out is on the website')
 
 // No page names a left-out file by its address. sharePicture.js writes addresses

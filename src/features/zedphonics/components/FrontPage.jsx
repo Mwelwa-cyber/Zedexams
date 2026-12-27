@@ -95,18 +95,18 @@ function ShutStage({ stage, access, onAllOpen }) {
       <h2>{stage.name} open{stage.n === 5 ? 's' : ''} after {before.name}</h2>
       <p>A quick check on {before.name} opens {stage.n === 5 ? 'it' : 'them'}.</p>
       <Link className="zph-next" to={checkPath(before.n)}><NextIcon />Quick check</Link>
-      {!access.allOpen && <button type="button" className="zph-soft" onClick={() => onAllOpen(true)}>Admins: open every stage</button>}
+      {onAllOpen && !access.allOpen && <button type="button" className="zph-soft" onClick={() => onAllOpen(true)}>Open every stage</button>}
     </div>
   )
 }
 
-/** The ways on from an open stage: its quick check, and the admins' switch back. */
+/** The ways on from an open stage: its quick check, and the switch back for a teacher or an admin. */
 function StageWays({ stage, access, done, onAllOpen }) {
   const finished = stage.groups.every((g) => g.sounds.every((s) => done.includes(s)))
   return (
     <>
       {stage.n > access.passed && <Link className="zph-soft" to={checkPath(stage.n)}>{finished ? 'Quick check' : 'Already know these?'}</Link>}
-      {access.allOpen && stage.n > access.passed + 1 && <button type="button" className="zph-soft zph-exit" onClick={() => onAllOpen(false)}>Lock again</button>}
+      {onAllOpen && access.allOpen && stage.n > access.passed + 1 && <button type="button" className="zph-soft zph-exit" onClick={() => onAllOpen(false)}>Lock again</button>}
     </>
   )
 }
@@ -153,9 +153,10 @@ function StagePage({ stage, done, today, group: wanted, access, onAllOpen, onBac
  * The Zedphonics front page: five doors, and the page behind each one (`door`).
  * All ten stages are one page further in, and a stage opens as a page of its
  * own (`open`). A stage past `access.openTo` is shut until the quick check of
- * the one before it has been passed.
+ * the one before it has been passed. Only a teacher or an admin gets `onAllOpen`,
+ * the switch that opens them all.
  */
-export default function FrontPage({ done, access, door, open, group, read, onDoor, onOpen, onAllOpen }) {
+export default function FrontPage({ exits, done, access, door, open, group, read, onDoor, onOpen, onAllOpen }) {
   const { wide } = useStage()
   const voice = useVoice()
   const [from, setFrom] = useState(door)
@@ -180,6 +181,6 @@ export default function FrontPage({ done, access, door, open, group, read, onDoo
     case 'games': return <GamesPage {...behind} />
     case 'write': return <WritePage {...behind} />
     case 'stories': return <StoriesPage {...behind} />
-    default: return <FrontDoors from={from} voice={voice} onOpen={go} />
+    default: return <FrontDoors from={from} voice={voice} exits={exits} onOpen={go} />
   }
 }

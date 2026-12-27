@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { questionsFor } from '../lib/quickCheck'
 import { ZedphonicsCheckPage, ZedphonicsClassPage, ZedphonicsLessonPage, ZedphonicsTeacherPage } from './Zedphonics'
 
-const account = vi.hoisted(() => ({ currentUser: { uid: 'teacher' } }))
+const account = vi.hoisted(() => ({ currentUser: { uid: 'teacher' }, isTeacher: true, userProfile: { role: 'teacher', teacherPlan: 'pro' } }))
 const db = vi.hoisted(() => ({ saved: {}, refuse: false, registers: [], rosters: {}, broken: false }))
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => account }))
 vi.mock('../../../firebase/config', () => ({ db: {} }))
@@ -30,12 +30,12 @@ vi.mock('firebase/firestore', () => ({
 const at = (id) => `classRegisters/${id}/records/zedphonics`
 const child = (id, fullName, more) => ({ id, fullName, status: 'active', dateOfBirth: '2019-05-04', parentPhone: '0970000000', ...more })
 const open = (path) => render(
-  <MemoryRouter initialEntries={[`/admin/zedphonics/${path}`]}>
+  <MemoryRouter initialEntries={[`/zedphonics/${path}`]}>
     <Routes>
-      <Route path="/admin/zedphonics/teacher" element={<ZedphonicsTeacherPage />} />
-      <Route path="/admin/zedphonics/teacher/class" element={<ZedphonicsClassPage />} />
-      <Route path="/admin/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
-      <Route path="/admin/zedphonics/check/:stage" element={<ZedphonicsCheckPage />} />
+      <Route path="/zedphonics/teacher" element={<ZedphonicsTeacherPage />} />
+      <Route path="/zedphonics/teacher/class" element={<ZedphonicsClassPage />} />
+      <Route path="/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
+      <Route path="/zedphonics/check/:stage" element={<ZedphonicsCheckPage />} />
     </Routes>
   </MemoryRouter>,
 )
@@ -90,7 +90,7 @@ describe('my class', () => {
     expect(screen.getByRole('button', { name: 'Next letter' })).toBeTruthy()
     press('Back to teacher')
     expect(await screen.findByRole('heading', { name: 'Bwalya Made-up' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Open the lesson' }).getAttribute('href')).toBe('/admin/zedphonics/lesson/a?for=child&class=blue&child=c1')
+    expect(screen.getByRole('link', { name: 'Open the lesson' }).getAttribute('href')).toBe('/zedphonics/lesson/a?for=child&class=blue&child=c1')
     expect(db.saved[at('blue')].learners).toEqual({ c1: { sound: 'a', level: 1 }, c2: { sound: 'sh', level: 3 }, gone: { sound: 't', level: 1 } })
     expect(localStorage.length).toBe(0)
   })

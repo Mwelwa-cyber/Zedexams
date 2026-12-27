@@ -15,12 +15,12 @@ const runs = (files, pkg = false) => decide(files, { drawn, packageMatters: pkg 
 // 1. The files it finds hold every file esbuild puts in the bundle the check draws.
 const harness = readFileSync(join(ROOT, 'scripts/test-zedphonics-layout.mjs'), 'utf8')
 assert.ok(harness.includes(`./${PAGES}`), 'the check draws another entry now: change PAGES')
-for (const said of ['contexts\\/AuthContext$', 'class\\/classStore$']) assert.ok(harness.includes(said), `${said} is no longer a stand-in: change STAND_INS`)
-assert.equal(harness.match(/b\.onResolve\(/g).length, 2, 'the check has another stand-in: look at STAND_INS')
+for (const said of ['contexts\\/AuthContext$', 'class\\/classStore$', 'services\\/entitlements$']) assert.ok(harness.includes(said), `${said} is no longer a stand-in: change STAND_INS`)
+assert.equal(harness.match(/b\.onResolve\(/g).length, 3, 'the check has another stand-in: look at STAND_INS')
 const { metafile } = await esbuild.build({
   entryPoints: [PAGES], absWorkingDir: ROOT, bundle: true, write: false, metafile: true, outdir: '/out', format: 'esm', jsx: 'automatic', logLevel: 'error',
   packages: 'external', loader: { '.js': 'jsx', '.woff2': 'empty', '.webp': 'empty', '.png': 'empty', '.svg': 'empty' }, define: { 'import.meta.env': '{}' },
-  plugins: [{ name: 'stand-ins', setup(b) { b.onResolve({ filter: /contexts\/AuthContext$|class\/classStore$/ }, () => ({ path: 'stand-in', external: true })) } }],
+  plugins: [{ name: 'stand-ins', setup(b) { b.onResolve({ filter: /contexts\/AuthContext$|class\/classStore$|services\/entitlements$/ }, () => ({ path: 'stand-in', external: true })) } }],
 })
 const bundled = Object.keys(metafile.inputs).filter((f) => existsSync(join(ROOT, f)))
 assert.ok(bundled.length > 60, `only ${bundled.length} files in the bundle`)

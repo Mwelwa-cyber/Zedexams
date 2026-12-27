@@ -20,8 +20,7 @@
  *     that does not match costs nothing;
  *   • a swipe turns the everyday words, whichever way the phone is held.
  *
- * Why not the real route: /admin/zedphonics is behind ProtectedRoute and the
- * admin MFA gate. The pages, their CSS and the app's built stylesheet are the
+ * Why not the real route: /zedphonics is behind a sign-in. The pages, their CSS and the app's built stylesheet are the
  * real ones; only the signed-in account and the teacher's class, which would
  * come from the database, are stand-ins. The children's names are made up.
  *
@@ -72,28 +71,23 @@ const SIZES = [
 const ENTRY = `
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsClassPage, ZedphonicsEverydayPage, ZedphonicsGuidePage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsOpenPage, ZedphonicsPicturesPage, ZedphonicsSoundsPage, ZedphonicsStoriesPage, ZedphonicsTeacherPage, ZedphonicsWordsPage, ZedphonicsWorksheetsPage } from './src/features/zedphonics/pages/Zedphonics.js'
+import { ZedphonicsAlphabetPage, ZedphonicsBirdsPage, ZedphonicsCheckPage, ZedphonicsClassPage, ZedphonicsEverydayPage, ZedphonicsGuidePage, ZedphonicsHomePage, ZedphonicsLessonPage, ZedphonicsPicturesPage, ZedphonicsSoundsPage, ZedphonicsStoriesPage, ZedphonicsTeacherPage, ZedphonicsWordsPage, ZedphonicsWorksheetsPage } from './src/features/zedphonics/pages/Zedphonics.js'
 createRoot(document.getElementById('root')).render(
   <BrowserRouter><Routes>
-    <Route path="/admin/zedphonics" element={<ZedphonicsHomePage />} />
-    <Route path="/zedphonics" element={<ZedphonicsOpenPage />} />
-    <Route path="/admin/zedphonics/alphabet" element={<ZedphonicsAlphabetPage />} />
-    <Route path="/admin/zedphonics/birds" element={<ZedphonicsBirdsPage />} />
-    <Route path="/admin/zedphonics/pictures" element={<ZedphonicsPicturesPage />} />
-    <Route path="/admin/zedphonics/words" element={<ZedphonicsWordsPage />} />
-    <Route path="/admin/zedphonics/check/:stage" element={<ZedphonicsCheckPage />} />
-    <Route path="/admin/zedphonics/everyday" element={<ZedphonicsEverydayPage />} />
-    <Route path="/admin/zedphonics/stories" element={<ZedphonicsStoriesPage />} />
-    <Route path="/admin/zedphonics/teacher" element={<ZedphonicsTeacherPage />} />
-    <Route path="/admin/zedphonics/teacher/class" element={<ZedphonicsClassPage />} />
-    <Route path="/admin/zedphonics/teacher/guide" element={<ZedphonicsGuidePage />} />
-    <Route path="/admin/zedphonics/teacher/sounds" element={<ZedphonicsSoundsPage />} />
-    <Route path="/admin/zedphonics/worksheets" element={<ZedphonicsWorksheetsPage />} />
-    <Route path="/admin/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
+    <Route path="/zedphonics" element={<ZedphonicsHomePage />} />
+    <Route path="/zedphonics/alphabet" element={<ZedphonicsAlphabetPage />} />
+    <Route path="/zedphonics/birds" element={<ZedphonicsBirdsPage />} />
+    <Route path="/zedphonics/pictures" element={<ZedphonicsPicturesPage />} />
+    <Route path="/zedphonics/words" element={<ZedphonicsWordsPage />} />
+    <Route path="/zedphonics/check/:stage" element={<ZedphonicsCheckPage />} />
+    <Route path="/zedphonics/everyday" element={<ZedphonicsEverydayPage />} />
+    <Route path="/zedphonics/stories" element={<ZedphonicsStoriesPage />} />
     <Route path="/zedphonics/teacher" element={<ZedphonicsTeacherPage />} />
+    <Route path="/zedphonics/teacher/class" element={<ZedphonicsClassPage />} />
     <Route path="/zedphonics/teacher/guide" element={<ZedphonicsGuidePage />} />
     <Route path="/zedphonics/teacher/sounds" element={<ZedphonicsSoundsPage />} />
     <Route path="/zedphonics/worksheets" element={<ZedphonicsWorksheetsPage />} />
+    <Route path="/zedphonics/lesson/:sound" element={<ZedphonicsLessonPage />} />
   </Routes></BrowserRouter>)
 `
 
@@ -114,6 +108,13 @@ export const passCheck = ({ childId }, stage) => move(childId, (place) => afterC
 export const anyLost = async () => false
 `
 
+/** An admin, who has everything, or the free account a test names in the browser: 'learner' or 'teacher'. */
+const AUTH = `
+const role = localStorage.getItem('smoke-free')
+const me = { currentUser: { uid: 'smoke' }, isAdmin: !role, isTeacher: role === 'teacher', userProfile: { role: role || 'admin' } }
+export const useAuth = () => me
+`
+
 async function bundle() {
   const out = await esbuild.build({
     stdin: { contents: ENTRY, resolveDir: ROOT, loader: 'jsx' },
@@ -126,7 +127,10 @@ async function bundle() {
         b.onResolve({ filter: /contexts\/AuthContext$/ }, () => ({ path: 'auth', namespace: 'stand-in' }))
         b.onResolve({ filter: /class\/classStore$/ }, () => ({ path: 'class', namespace: 'stand-in' }))
         b.onLoad({ filter: /^class$/, namespace: 'stand-in' }, () => ({ contents: CLASS, resolveDir: join(ROOT, 'src/features/zedphonics/lib/class') }))
-        b.onLoad({ filter: /^auth$/, namespace: 'stand-in' }, () => ({ contents: 'const me = { currentUser: { uid: "smoke" }, isAdmin: true }; export const useAuth = () => me' }))
+        b.onLoad({ filter: /^auth$/, namespace: 'stand-in' }, () => ({ contents: AUTH }))
+        // The way to pay talks to the database; here a lock only has to be drawn.
+        b.onResolve({ filter: /services\/entitlements$/ }, () => ({ path: 'pay', namespace: 'stand-in' }))
+        b.onLoad({ filter: /^pay$/, namespace: 'stand-in' }, () => ({ contents: 'export const useUnlockFlow = () => ({ requestUnlock: () => true })' }))
       },
     }],
   })
@@ -136,7 +140,7 @@ async function bundle() {
 
 const TYPES = { '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.css': 'text/css' }
 
-/** Serves the page at every /admin/zedphonics path, and the public pictures. */
+/** Serves the page at every /zedphonics path, and the public pictures. */
 function serve({ js, css }) {
   const app = readdirSync(ASSETS).filter((f) => /^index-.*\.css$/.test(f)).map((f) => readFileSync(join(ASSETS, f), 'utf8')).join('\n')
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -303,7 +307,7 @@ async function playBirds(page, size, { open, look, press }) {
   const problems = []
   const begin = async (group, part) => {
     await page.evaluate((saved) => localStorage.setItem('zedexams:zedphonics:birds:smoke', JSON.stringify(saved)), { [group]: part })
-    await open(`/admin/zedphonics/birds?group=${group}`)
+    await open(`/zedphonics/birds?group=${group}`)
   }
   const said = () => page.evaluate(() => ({ points: Number(document.querySelector('.zph-points span').textContent), glowing: document.querySelectorAll('.is-glowing').length, birds: document.querySelectorAll('.zph-bird').length }))
   // Wherever its wave takes it, a bird keeps its letters inside the sky and off the letters of the others.
@@ -324,7 +328,7 @@ async function playBirds(page, size, { open, look, press }) {
       return out
     })) problems.push(`${what}: ${p}`)
   }
-  await open('/admin/zedphonics/birds')
+  await open('/zedphonics/birds')
   await look('birds')
   for (const { n, parts } of BIRD_GROUPS) {
     for (const part of parts.keys()) {
@@ -392,10 +396,10 @@ async function playWords(page, size, { open, look, press, has }) {
     const [wide, tall] = await page.evaluate(() => { const [game, all] = ['.zph-match, .zph-word-game', '.zph-page'].map((q) => document.querySelector(q)); return [game.offsetWidth / all.offsetWidth, game.offsetHeight / all.offsetHeight] })
     if (wide < 0.94 || tall < 0.76) problems.push(`${what}: the game takes ${Math.round(wide * 100)}% of the width and ${Math.round(tall * 100)}% of the height`)
   }
-  await open('/admin/zedphonics/pictures')
+  await open('/zedphonics/pictures')
   await look('pictures')
   for (const { n, items } of PICTURE_GAME.groups) {
-    await open(`/admin/zedphonics/pictures?group=${n}`)
+    await open(`/zedphonics/pictures?group=${n}`)
     await look(`pictures-${n}`, 500)
     await roomy(`pictures-${n}`)
     // The rest of the round only where it can differ: the group with the longest words.
@@ -429,11 +433,11 @@ async function playWords(page, size, { open, look, press, has }) {
       if (at === 0) await look('pictures-right', 1000)
     }
   }
-  await open('/admin/zedphonics/words')
+  await open('/zedphonics/words')
   await look('words')
   for (const group of WORD_GAME.groups) {
     const { n } = group
-    await open(`/admin/zedphonics/words?group=${n}`)
+    await open(`/zedphonics/words?group=${n}`)
     await look(`words-${n}`)
     await roomy(`words-${n}`)
   }
@@ -460,7 +464,7 @@ async function practiseWords(page, size, { open, look, press }) {
   const begin = async (at, show = '') => {
     const stars = Object.fromEntries(EVERYDAY_GROUPS.slice(0, at).flat().map((w) => [w, 3]))
     await page.evaluate((saved) => localStorage.setItem('zedexams:zedphonics:everyday:smoke', JSON.stringify(saved)), { stars, missed: [EVERYDAY_GROUPS[at][0]], words: EVERYDAY_GROUPS[at], days: 12, last: 'before' })
-    await open(`/admin/zedphonics/everyday${show && `?show=${show}`}`)
+    await open(`/zedphonics/everyday${show && `?show=${show}`}`)
   }
   const count = () => page.evaluate(() => [...document.querySelectorAll('.zph-where')].map((el) => el.textContent).find((t) => / of 5/.test(t)))
   // A group fits by its widest word, so the first and the widest ones are looked at card by card.
@@ -476,7 +480,7 @@ async function practiseWords(page, size, { open, look, press }) {
     await drag(page, size, size.up ? [x, y + 60] : [x + 60, y], size.up ? [x, y - 60] : [x - 60, y])
     if ((await count()) !== '2 of 5') problems.push(`everyday: a swipe shows ${await count()}`)
   }
-  await open('/admin/zedphonics/everyday')
+  await open('/zedphonics/everyday')
   await press('See all the words')
   for (let n = 1; n <= EVERYDAY_GROUPS.length / 5; n += 1) { await look(`everyday-all-${n}`); await press('More groups') }
   for (const at of [0, ...widest]) { await begin(at, 'birds'); await look(`everyday-birds-${at + 1}`) }
@@ -493,7 +497,7 @@ async function practiseWords(page, size, { open, look, press }) {
   await look('everyday-end-back')
   // A good day: the last group again, with every word right and three stars each.
   await page.evaluate((words) => localStorage.setItem('zedexams:zedphonics:everyday:smoke', JSON.stringify({ stars: Object.fromEntries(words.map((w, i) => [w, i < words.length - 5 ? 3 : 2])), missed: [], words: words.slice(-5), days: 12, last: 'before' })), EVERYDAY_GROUPS.flat())
-  await open('/admin/zedphonics/everyday?show=tap')
+  await open('/zedphonics/everyday?show=tap')
   for (const [i, word] of EVERYDAY_GROUPS.at(-1).entries()) { await bar(i + 1, 5); await press(word) }
   await page.waitForSelector('.zph-day-end', { timeout: 6000 })
   await look('everyday-end')
@@ -503,10 +507,10 @@ async function practiseWords(page, size, { open, look, press }) {
 /** Each story from its cover to its end, read with a finger. */
 async function readStoriesThrough(page, size, { open, look, press, has }) {
   const problems = []
-  await open('/admin/zedphonics/stories')
+  await open('/zedphonics/stories')
   await look('stories')
   for (const story of STORIES) {
-    await open(`/admin/zedphonics/stories?story=${story.id}`)
+    await open(`/zedphonics/stories?story=${story.id}`)
     for (const [n, step] of storySteps(story).entries()) {
       const what = `story-${story.id}-${n + 1}-${step.kind}`
       await look(what)
@@ -555,14 +559,16 @@ async function lookAtTeacher(page, size, base) {
     for (const p of await wrong()) problems.push(`${what}: ${p}`)
     if (PICTURES) await page.screenshot({ path: join(PICTURES, `${size.name}--${what}.webp`), type: 'webp', quality: 80 })
   }
-  const visit = async (path, what, at = '/admin/zedphonics') => {
-    await page.goto(`${base}${at}/${path}`, { waitUntil: 'load', timeout: 30_000 })
+  const visit = async (path, what) => {
+    await page.goto(`${base}/zedphonics/${path}`, { waitUntil: 'load', timeout: 30_000 })
     await page.waitForSelector('.zph-desk')
     await look(what)
   }
   await visit('teacher', 'teacher')
-  // What every teacher has: the same pages with fewer ways on, so one of each.
-  for (const [path, what] of [['teacher', 'all'], ['teacher/guide', 'guide'], ['teacher/guide?note=all', 'notes'], ['teacher/guide?note=order', 'note'], ['teacher/sounds', 'sounds'], ['teacher/sounds?card=bl', 'card'], ['worksheets', 'worksheets']]) await visit(path, `open-teacher-${what}`, '/zedphonics')
+  // A teacher who has not paid: the free parts, and a lock on the ways into the rest.
+  await page.evaluate(() => localStorage.setItem('smoke-free', 'teacher'))
+  for (const [path, what] of [['teacher', 'all'], ['teacher/sounds', 'sounds'], ['teacher/sounds?card=bl', 'card']]) await visit(path, `free-teacher-${what}`)
+  await page.evaluate(() => localStorage.removeItem('smoke-free'))
   // My class: nobody yet, a choice of classes, the children, and one child, whose lesson moves them on.
   await visit('teacher/class', 'class-none')
   await page.evaluate(() => [...document.querySelectorAll('.zph-desk button')].find((b) => b.textContent === 'Add from Class List').click())
@@ -570,7 +576,7 @@ async function lookAtTeacher(page, size, base) {
   await page.evaluate(() => localStorage.setItem('smoke-class', JSON.stringify({ c1: { sound: 'e_e', level: 5 }, c2: { sound: 'ough', level: 9 }, c3: { sound: 'thr', level: 4 } })))
   await visit('teacher/class', 'class')
   await visit('teacher/class?class=blue&child=c3', 'class-child')
-  await page.goto(`${base}/admin/zedphonics/lesson/s?for=child&class=blue&child=c0`, { waitUntil: 'load', timeout: 30_000 })
+  await page.goto(`${base}/zedphonics/lesson/s?for=child&class=blue&child=c0`, { waitUntil: 'load', timeout: 30_000 })
   const press = (label) => page.evaluate((want) => { const el = [...document.querySelectorAll('.zph button, .zph-desk a')].find((b) => b.textContent.trim() === want); el?.click(); return Boolean(el) }, label)
   await page.waitForSelector('.zph-page')
   while (await press('Next')) await settle(30)
@@ -663,7 +669,7 @@ async function run(size, part, browser, base) {
 
   const readLessons = async (lessons) => {
     for (const lesson of lessons) {
-      await open(`/admin/zedphonics/lesson/${lesson.sound}`)
+      await open(`/zedphonics/lesson/${lesson.sound}`)
       const steps = lessonSteps(lesson)
       for (const [n, step] of steps.entries()) {
         const what = `lesson-${lesson.sound}-${String(n + 1).padStart(2, '0')}-${step.kind}${step.word ? `-${step.word.text}` : ''}`
@@ -711,7 +717,7 @@ async function run(size, part, browser, base) {
       const after = soundAfter(lesson.sound)
       if (after) {
         await press(lesson.family || lesson.grows ? 'Next words' : lesson.team || lesson.magic || lesson.vowels ? 'Next sound' : lesson.blend ? 'Next blend' : 'Next letter')
-        if (!(await page.waitForFunction((path) => window.location.pathname === path, { timeout: 5000 }, `/admin/zedphonics/lesson/${after}`).catch(() => null))) problems.push(`lesson-${lesson.sound}: its last button does not open ${after}`)
+        if (!(await page.waitForFunction((path) => window.location.pathname === path, { timeout: 5000 }, `/zedphonics/lesson/${after}`).catch(() => null))) problems.push(`lesson-${lesson.sound}: its last button does not open ${after}`)
       }
     }
   }
@@ -727,7 +733,7 @@ async function run(size, part, browser, base) {
     return problems
   }
 
-  await open('/admin/zedphonics')
+  await open('/zedphonics')
   await look('front', DOOR)
   for (const words of ['Back to admin', 'ZedExams home']) {
     if (!(await page.evaluate((want) => [...document.querySelectorAll('.zph a')].some((a) => a.textContent.trim() === want && a.getBoundingClientRect().width), words))) problems.push(`front: no way out that says "${words}"`)
@@ -735,56 +741,59 @@ async function run(size, part, browser, base) {
   if (await page.evaluate(() => document.querySelectorAll('.zph-door').length !== 5)) problems.push('front: not five doors')
   // Every door opens by a tap, onto a page that fits.
   for (const [n, id] of ['learn', 'words', 'games', 'write', 'stories'].entries()) {
-    await open('/admin/zedphonics')
+    await open('/zedphonics')
     const [x, y] = await page.evaluate((i) => { const r = document.querySelectorAll('.zph-door')[i].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] }, n)
     if (size.touch) await page.touchscreen.tap(x, y)
     else await page.mouse.click(x, y)
     if (!(await page.waitForSelector(id === 'words' ? '.zph-day-cards' : `.zph-doors.is-${id} .zph-door-side`, { timeout: 5000 }).catch(() => null))) { problems.push(`front: the door "${id}" does not open`); continue }
     await look(`door-${id}`, DOOR)
   }
-  await open('/admin/zedphonics?door=write')
+  await open('/zedphonics?door=write')
   for (let group = 1; group <= 4; group += 1) { if (group > 1) await press('More letters'); await look(`door-write-${group}`, DOOR) }
   await press('More letters')
   await press('Write c')
   await settle(DOOR)
   for (const p of await trace(page, size, 'c')) problems.push(`door-write-c: ${p}`)
   await look('door-write-c-traced', DOOR)
-  await open('/admin/zedphonics?door=kinds')
+  await open('/zedphonics?door=kinds')
   await look('door-kinds', DOOR)
   const wide = await has('.zph-page.is-wide')
   if (wide === size.touch) problems.push(wide ? 'a computer\u2019s layout on a touch screen' : 'not a computer\u2019s layout on a computer')
   if (!size.touch) console.log(`[zedphonics] ${size.name}: the browser itself ${(await page.evaluate(() => window.realMouse)) ? 'sees' : 'does not see'} a mouse`)
   const turned = await page.evaluate(() => document.querySelector('.zph-window').dataset.turned === 'yes')
   if (turned !== size.up) problems.push(turned ? 'turned when it should not be' : 'not turned on an upright screen')
-  // Shut stages: what a child sees, then an admin's switch that opens them all.
-  await open('/admin/zedphonics/birds')
+  // Shut stages: what a child sees, then a teacher's or an admin's switch that opens them all.
+  await open('/zedphonics/birds')
   await press('Group 9, Other spellings, not open yet')
   await look('birds-shut')
-  await open('/admin/zedphonics?stage=9')
+  await open('/zedphonics?stage=9')
   await look('front-shut')
-  await press('Admins: open every stage')
+  await press('Open every stage')
   await settle(60)
-  if (await has('.zph-shut')) problems.push('front: the admins\u2019 switch does not open a stage')
+  if (await has('.zph-shut')) problems.push('front: the switch does not open a stage')
   if (size.touch) {
-    await open('/admin/zedphonics?stage=1')
+    await open('/zedphonics?stage=1')
     await look('front-letter-sounds')
     for (const group of [2, 3, 4]) { await press('The next group'); await look(`front-letter-sounds-${group}`) }
   }
   for (const stage of STAGES.filter((s) => s.groups && s.n > 1)) {
-    await open(`/admin/zedphonics?stage=${stage.n}`)
+    await open(`/zedphonics?stage=${stage.n}`)
     for (const n of stage.groups.keys()) {
       if (n) await press('The next group')
       await look(`front-stage-${stage.n}-${n + 1}`)
     }
   }
 
-  // What every teacher and learner gets: the alphabet open, the rest greyed out.
+  // An account that has not paid: the alphabet open, a lock on the rest.
+  await page.evaluate(() => localStorage.setItem('smoke-free', 'learner'))
   await open('/zedphonics')
-  await look('open-front', DOOR)
+  if (await page.evaluate(() => document.querySelectorAll('.zph-door.is-locked').length !== 4)) problems.push('free: not four locked doors')
+  await look('free-front', DOOR)
   await open('/zedphonics?door=learn')
-  await look('open-learn', DOOR)
+  await look('free-learn', DOOR)
+  await page.evaluate(() => localStorage.removeItem('smoke-free'))
 
-  await open('/admin/zedphonics/alphabet')
+  await open('/zedphonics/alphabet')
   await look('alphabet-a')
   // Nothing to slide here: a tap on the letter is its sound, and it is done. b has one sound, so no other one comes by itself.
   await press('Next')
@@ -819,7 +828,7 @@ async function run(size, part, browser, base) {
   for (const p of await readStoriesThrough(page, size, { open, look, press, has })) problems.push(p)
 
   // The quick check: one with every question in it, passed; then a short one that isn't.
-  await open('/admin/zedphonics/check/10')
+  await open('/zedphonics/check/10')
   for (const [n, q] of questionsFor(10).entries()) {
     await page.waitForFunction((label) => document.querySelector('.zph-bars')?.getAttribute('aria-label') === label, { timeout: 5000 }, `Question ${n + 1} of ${questionsFor(10).length}`)
     await look(`check-${n + 1}`)
@@ -829,28 +838,28 @@ async function run(size, part, browser, base) {
   await look('check-passed')
   if (!(await page.evaluate(() => document.querySelector('.zph-end-card').textContent.includes('You know every stage')))) problems.push('check: right answers do not pass it')
   await page.evaluate(() => localStorage.removeItem('zedexams:zedphonics:passed:smoke'))
-  await open('/admin/zedphonics/check/2')
+  await open('/zedphonics/check/2')
   for (let n = 0; n < questionsFor(2).length; n += 1) await press('I don\u2019t know yet')
   await look('check-practise')
   await press('Practise letter group 1')
   await page.waitForSelector('.zph-sounds')
   await page.evaluate((all) => localStorage.setItem('zedexams:zedphonics:done:smoke', JSON.stringify(all)), LESSONS.map((l) => l.sound))
-  await open('/admin/zedphonics?door=learn')
+  await open('/zedphonics?door=learn')
   await look('front-check-due', DOOR)
   await page.evaluate(() => localStorage.setItem('zedexams:zedphonics:passed:smoke', '10'))
 
   // The front page of a child who has done it all: every letter, and words with pictures.
   await page.evaluate((all) => localStorage.setItem('zedexams:zedphonics:done:smoke', JSON.stringify(all)), [...LESSONS.map((l) => l.sound), ...lessonsFor(size).map((l) => l.sound)])
-  await open('/admin/zedphonics?door=learn')
+  await open('/zedphonics?door=learn')
   await look('front-later', DOOR)
-  await open('/admin/zedphonics?door=kinds')
+  await open('/zedphonics?door=kinds')
   await look('door-kinds-known', DOOR)
-  await open('/admin/zedphonics?stage=2')
+  await open('/zedphonics?stage=2')
   await look('front-words-later')
   // Today's lesson is the widest of all: squ.
   const done = [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS].map((l) => l.sound)
   await page.evaluate((all) => localStorage.setItem('zedexams:zedphonics:done:smoke', JSON.stringify(all)), done.slice(0, done.indexOf('squ')))
-  await open('/admin/zedphonics?door=learn')
+  await open('/zedphonics?door=learn')
   await look('front-squ', DOOR)
   if (!(await page.evaluate(() => document.querySelector('.zph-today-sound').textContent === 'squ'))) problems.push('front: squ is not today\u2019s blend')
   await page.close()

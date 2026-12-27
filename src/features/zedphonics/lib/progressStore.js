@@ -82,7 +82,7 @@ export function markPassed(uid, stage) {
   if (stage > readPassed(uid)) writeJson(passedKey(uid), stage)
 }
 
-/** An admin's own switch: every stage open, whatever has been passed. */
+/** A teacher's or an admin's own switch: every stage open, whatever has been passed. */
 export const readAllOpen = (uid) => readJson(openKey(uid), false) === true
 export const writeAllOpen = (uid, open) => writeJson(openKey(uid), Boolean(open))
 

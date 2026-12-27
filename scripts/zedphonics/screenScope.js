@@ -26,8 +26,8 @@ export const PAGES = 'src/features/zedphonics/pages/Zedphonics.js'
 /** The app's entry. Its CSS becomes dist/assets/index-*.css, which the check loads. */
 export const APP_ENTRY = 'src/main.jsx'
 
-/** The check draws stand-ins for these two, so what they import is never on a screen it draws. */
-const STAND_INS = [/^src\/contexts\/AuthContext\.jsx?$/, /^src\/features\/zedphonics\/lib\/class\/classStore\.js$/]
+/** The check draws stand-ins for these three, so what they import is never on a screen it draws. */
+const STAND_INS = [/^src\/contexts\/AuthContext\.jsx?$/, /^src\/features\/zedphonics\/lib\/class\/classStore\.js$/, /^src\/services\/entitlements\/index\.jsx?$/]
 
 /** What the imports cannot show: pictures by address, and the tools that build and draw. */
 export const ALWAYS = Object.freeze([
