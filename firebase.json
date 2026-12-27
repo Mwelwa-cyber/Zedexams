@@ -189,6 +189,13 @@
         }
       },
       {
+        "source": "/api/teacher/books",
+        "function": {
+          "functionId": "apiTeacherBooks",
+          "region": "us-central1"
+        }
+      },
+      {
         "source": "/api/track/visit",
         "function": {
           "functionId": "apiTrackVisit",

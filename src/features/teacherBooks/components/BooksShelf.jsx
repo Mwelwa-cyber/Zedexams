@@ -1,0 +1,111 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../../../contexts/AuthContext'
+import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
+import { BookOpen, Lock } from '../../../shared/components/icons'
+import { fillScreen, isTouch } from '../lib/fullScreen'
+import {
+  freeUnitsText, headingAt, isLocked, lastPageOf, nameOf, pageFrom, readPath, readPlace, unitAt, unitsPath,
+} from '../lib/bookCore'
+import { useBook, useStanding } from '../hooks/useBook'
+import { fetchShelf } from '../services/bookApi'
+import BookPicture from './BookPicture'
+import '../teacherBooks.css'
+
+function ContinueReading({ bookId, place }) {
+  const { book } = useBook(bookId)
+  const navigate = useNavigate()
+  if (!book) return null
+  const page = pageFrom(String(place), book)
+  const unit = unitAt(book, page)
+  const last = lastPageOf(book, unit)
+  const locked = isLocked(book, page)
+  const open = () => {
+    if (isTouch() && !locked) fillScreen(true)
+    navigate(readPath(bookId, page))
+  }
+  return (
+    <button type="button" className="tbk-continue" onClick={open}>
+      <span className="tbk-continue-words">
+        <span>Continue reading</span>
+        <strong>{nameOf(unit)}</strong>
+        <span>{headingAt(book, page) === unit.title ? '' : `${headingAt(book, page)}, `}page {page}</span>
+        {locked ? <span>Your place is kept.</span> : null}
+        <span className="tbk-progress"><i style={{ width: `${Math.round(((page - unit.from + 1) / (last - unit.from + 1)) * 100)}%` }} /></span>
+        <span className="tbk-btn is-go">
+          {locked ? <Lock size={18} aria-hidden="true" /> : <BookOpen size={18} aria-hidden="true" />}
+          {locked ? 'Upgrade to open it' : `Open page ${page}`}
+        </span>
+      </span>
+      <BookPicture bookId={bookId} name={unit.n ? `unit-${unit.n}` : 'cover'} />
+    </button>
+  )
+}
+
+/**
+ * ZedExams' own books, on Books & Guides. `children` is what the page says when
+ * there is no book for this account: today, that they are coming soon.
+ *
+ * A teacher's books stay shut until an admin turns them on (Admin → Settings →
+ * Developer → Books open to teachers). While they are off nothing is asked of
+ * the server, which refuses a teacher then anyway.
+ */
+export default function BooksShelf({ children = null }) {
+  const { currentUser, isAdmin } = useAuth()
+  const { settings, live } = usePlatformSettings()
+  const navigate = useNavigate()
+  const uid = currentUser?.uid || ''
+  const on = isAdmin || (live !== false && settings?.featureFlags?.booksForTeachers === true)
+  const standing = useStanding()
+  const [state, setState] = useState({ status: 'loading', books: [] })
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    if (!on) return undefined
+    let alive = true
+    fetchShelf().then(
+      (shelf) => { if (alive) setState({ status: 'ready', ...shelf }) },
+      () => { if (alive) setState({ status: 'error', books: [] }) },
+    )
+    return () => { alive = false }
+  }, [on, standing, attempt])
+
+  if (!on) return children
+  if (state.status === 'loading') return <p className="tbk tbk-muted" aria-busy="true">Opening your books…</p>
+  if (state.status === 'error') {
+    return (
+      <div className="tbk tbk-card tbk-missing" role="alert">
+        <p><b>Your books did not load. Check your connection.</b></p>
+        <button type="button" className="tbk-btn" onClick={() => { setState({ status: 'loading', books: [] }); setAttempt((n) => n + 1) }}>Try again</button>
+      </div>
+    )
+  }
+  if (!state.books.length) return children
+
+  const started = state.books.map((b) => ({ id: b.id, place: readPlace(uid, b.id) })).find((b) => b.place)
+  return (
+    <div className="tbk">
+      {state.forAdminsOnly ? (
+        <p className="tbk-note" role="note">Only admins see these books for now. Teachers see that books are coming soon, until Books open to teachers is turned on in Settings.</p>
+      ) : null}
+      {started ? <ContinueReading bookId={started.id} place={started.place} /> : null}
+      <h2 className="tbk-title">Your books</h2>
+      <div className="tbk-shelf">
+        {state.books.map((b) => (
+          <button key={b.id} type="button" className="tbk-shelf-book" onClick={() => navigate(unitsPath(b.id))}>
+            <BookPicture bookId={b.id} name="cover" className="is-cover" />
+            <span>
+              <b className="tbk-title">{b.title}</b>
+              <span className="tbk-muted">
+                Learner’s Book with answers and notes for the teacher. {b.units} units, {b.pages} pages.
+                {b.whole ? '' : ` ${freeUnitsText(b.freeUnits)} ${b.freeUnits === 1 ? 'is' : 'are'} free to read.`}
+              </span>
+              <span className="tbk-btn is-go">Open the book</span>
+            </span>
+          </button>
+        ))}
+        <div className="tbk-soon"><b>More books are coming</b><span>They will sit here, beside this one.</span></div>
+      </div>
+    </div>
+  )
+}

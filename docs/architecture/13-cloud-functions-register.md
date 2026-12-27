@@ -75,7 +75,7 @@ require('./functions/index.js'); console.log(mb(),'MiB');
 
 ## `/api/*` rewrites (all → us-central1)
 
-`/api/ai/chat`→`apiAiChat` · `/api/teacher/lesson-plan/stream`→`apiGenerateLessonPlan` · `/api/teacher/worksheet/stream`→`apiGenerateWorksheet` · `/api/tts`→`apiTextToSpeech` · `/api/payments/lenco/webhook`→`lencoWebhook` · `/api/whatsapp/webhook`→`apiWhatsAppWebhook` · `/api/teacher/download`→`apiLibraryDownload` · `/api/track/visit`→`apiTrackVisit` · `/api/image-proxy`→`apiImageProxy`
+`/api/ai/chat`→`apiAiChat` · `/api/teacher/lesson-plan/stream`→`apiGenerateLessonPlan` · `/api/teacher/worksheet/stream`→`apiGenerateWorksheet` · `/api/tts`→`apiTextToSpeech` · `/api/payments/lenco/webhook`→`lencoWebhook` · `/api/whatsapp/webhook`→`apiWhatsAppWebhook` · `/api/teacher/download`→`apiLibraryDownload` · `/api/teacher/books`→`apiTeacherBooks` · `/api/track/visit`→`apiTrackVisit` · `/api/image-proxy`→`apiImageProxy`
 
 ## AI generation (learner / marking / micro-tools)
 

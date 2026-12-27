@@ -3,12 +3,12 @@
  * sidebar; it was "Notes & Guides" until 2026-12, and the address and the
  * file keep the old name so saved links work).
  *
- * TEACHERS see one line: books and guides are coming soon (the owner's choice,
- * 2026-12-26). ZedExams' own books, and teacher's guides that go with them,
- * will open here. Until then this page reads nothing for a teacher and names no
- * date.
+ * TEACHERS see ZedExams' own books (features/teacherBooks, BooksShelf), once an
+ * admin has opened them (featureFlags.booksForTeachers). Until then they see one
+ * line, books and guides are coming soon (the owner's choice, 2026-12-26), and
+ * this page reads nothing and names no date.
  *
- * ADMINS keep what was here before, GuidesForAdmins below: the Teacher's Guides
+ * ADMINS see the same shelf, and under it what was here before, GuidesForAdmins: the Teacher's Guides
  * written for the learners' Grade 7 notes, topic by topic. Nothing was deleted
  * when they came off the teacher's side, and this page is where they can still
  * be read. The learner notes themselves, and their practice quizzes, are on the
@@ -39,6 +39,7 @@ import { LEARNER_GRADES } from '../../../config/curriculum'
 import { useAuth } from '../../../contexts/AuthContext'
 import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 import { printLabel, printSavesPdf } from '../../../utils/printDocument'
+import { BooksShelf } from '../../teacherBooks'
 import { useTeachingProfile } from '../../teacherSettings'
 import { fetchLearnerNotes } from '../lib/firestore'
 import { isReaderNote } from '../reader/readerCore'
@@ -124,21 +125,23 @@ function PaperPicker({ value, onPick }) {
   )
 }
 
-function ComingSoon() {
+function BooksForTeachers() {
   return (
     <div className="tng">
       <SeoHelmet title="Books & Guides" path="/teacher/notes-guides" noIndex />
-      <h1 className="tng-title text-3xl">Books &amp; Guides</h1>
-      <div className="tng-card mt-5 p-6">
-        <p className="font-bold">Books and guides for your lessons are coming soon.</p>
-      </div>
+      <h1 className="tng-title mb-5 text-3xl">Books &amp; Guides</h1>
+      <BooksShelf>
+        <div className="tng-card p-6">
+          <p className="font-bold">Books and guides for your lessons are coming soon.</p>
+        </div>
+      </BooksShelf>
     </div>
   )
 }
 
 export default function TeacherNotesGuides() {
   const { isAdmin } = useAuth()
-  return isAdmin ? <GuidesForAdmins /> : <ComingSoon />
+  return isAdmin ? <GuidesForAdmins /> : <BooksForTeachers />
 }
 
 function GuidesForAdmins() {
@@ -301,9 +304,10 @@ function GuidesForAdmins() {
       <SeoHelmet title="Books & Guides" path="/teacher/notes-guides" noIndex />
 
       <header className={`mb-5 ${showTopic ? 'hidden lg:block' : ''}`}>
-        <h1 className="tng-title text-3xl">Books &amp; Guides</h1>
-        <p className="tng-muted mt-1">
-          The Teacher's Guides for the learners' notes. Only admins see them here: teachers see that books and guides are coming soon.
+        <h1 className="tng-title mb-5 text-3xl">Books &amp; Guides</h1>
+        <BooksShelf />
+        <p className="tng-muted mt-5">
+          The Teacher's Guides for the learners' notes are below. Only admins see them here.
         </p>
       </header>
 

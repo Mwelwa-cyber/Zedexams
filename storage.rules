@@ -637,6 +637,18 @@ service firebase.storage {
       allow write: if false;
     }
 
+    // ── teacher-books: ZedExams' own books (2026-12) ─────────────────
+    // Nobody reads or writes these from a browser, an admin included. A page is
+    // part of a paid book, and a download link would open it for whoever holds
+    // the link, so pages go out through apiTeacherBooks, which checks the
+    // teacher's plan for every one (functions/teacherBooks/). The last rule
+    // below already says no; this one keeps it so if a wider rule is ever added
+    // beside it. Do not open these files in the Firebase console: looking at one
+    // there makes a public link to it.
+    match /teacher-books/{filePath=**} {
+      allow read, write: if false;
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

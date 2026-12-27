@@ -249,6 +249,7 @@ export const SETTINGS_CATEGORIES = [
         description: 'A change here reaches everyone as soon as it is saved.',
         fields: [
           { key: 'featureFlags.universalDrafts', label: 'Universal studio drafts', type: 'toggle', default: true, help: 'Auto-saves teacher studio inputs as drafts. Turning this off disables draft restore everywhere.', keywords: ['drafts', 'autosave', 'studios'] },
+          { key: 'featureFlags.booksForTeachers', label: 'Books open to teachers', type: 'toggle', default: false, help: 'On: teachers read the ZedExams books in Books & Guides. Off: only admins see them, and teachers read that books are coming soon. A change can take a minute.', keywords: ['books', 'guides', 'grade 3', 'reader'] },
         ],
       },
       {
