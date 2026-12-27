@@ -42,6 +42,7 @@ import PlanReminder from './PlanReminder'
 import LearnerTrialCard from './LearnerTrialCard'
 import { useNetworkStatus } from '../../../hooks/useNetworkStatus'
 import { useAuth } from '../../../contexts/AuthContext'
+import { readsPapersOnly } from '../../../shared/utils/papersOnly'
 import { canOpenLearnerRoutes, getRoleLandingPath, hasLearnerAccountPages } from '../../../utils/navigation'
 import { PAGE_WIDTH, learnerPageWidth } from '../lib/learnerPageWidth'
 
@@ -107,7 +108,7 @@ export default function LearnerShell({ children }) {
   // refuse, and tapping a learner tab sends them through sign-in and back to
   // the tab they wanted. `homePath` is read only when the answer is no, so a
   // visitor never needs one.
-  const { currentUser, userProfile, authReady } = useAuth()
+  const { currentUser, userProfile, authReady, isTeacher, isAdmin } = useAuth()
   const learnerRoutesOpen = !currentUser || !userProfile || canOpenLearnerRoutes(userProfile)
 
   // Nobody is signed in. A phone that remembers a sign-in is given time to
@@ -163,6 +164,7 @@ export default function LearnerShell({ children }) {
       <LearnerBottomNav
         learnerRoutesOpen={learnerRoutesOpen}
         visitor={visitor}
+        papersOnly={readsPapersOnly({ isTeacher, isAdmin })}
         homePath={getRoleLandingPath(userProfile)}
         grade={currentUser ? userProfile?.grade ?? null : null}
         pickedSubjects={userProfile?.learnerSubjects}

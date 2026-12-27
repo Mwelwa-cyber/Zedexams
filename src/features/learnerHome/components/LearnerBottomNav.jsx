@@ -17,7 +17,7 @@
  * `shared/constants/learnerTabs.js`, which is the one place the learner
  * IA is written down. This file owns how they LOOK in the `.lhx` system
  * and nothing else — including WHO the bar is for, which arrives as
- * `homePath` / `learnerRoutesOpen` from `LearnerShell`. Two of the routes
+ * `homePath` / `learnerRoutesOpen` / `papersOnly` from `LearnerShell`. Two of the routes
  * that mount the shell (`/papers`, `/games`) are public, so this bar is
  * drawn for teachers and guardians too; `resolveLearnerTabs` is what stops
  * it offering them a tab the app would then refuse.
@@ -39,7 +39,7 @@ import scrollPageToTop from '../lib/scrollPageToTop'
 /** A tapped tab stays lit this long if its page never comes. */
 const PRESSED_MS = 8000
 
-export default function LearnerBottomNav({ homePath, learnerRoutesOpen, visitor = false, grade = null, pickedSubjects, accountLinks = false }) {
+export default function LearnerBottomNav({ homePath, learnerRoutesOpen, visitor = false, papersOnly = false, grade = null, pickedSubjects, accountLinks = false }) {
   // LinkedIn-style auto-hide, in step with the topbar: the bar folds down
   // while the learner scrolls into the page and returns on the first
   // scroll up, and at the end of the page. Desktop's sidebar ignores the
@@ -49,7 +49,7 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen, visitor 
   // hardcoded English here, so a Nyanja learner met a translated bar on
   // the legacy-chrome pages and an English one everywhere else.
   const { t } = useTranslation()
-  const tabs = resolveLearnerTabs({ homePath, learnerRoutesOpen, visitor })
+  const tabs = resolveLearnerTabs({ homePath, learnerRoutesOpen, visitor, papersOnly })
   // Tabs do not pile up in history (navHistoryCore.tabNavAction): Home → tab
   // adds one entry, tab → tab replaces it, tab → Home pops back. So from any
   // tab, back goes Home and then out, however many tabs were visited.

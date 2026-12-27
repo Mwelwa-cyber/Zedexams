@@ -1897,7 +1897,11 @@ the paper or the list. In the quiz's place a teacher (and an admin) gets a
 in `lib/markingKeyCore.js`, `test:marking-key`), built from the quiz's own
 questions, answers only until `SHOW_KEY_EXPLANATIONS` is turned on (then one
 nobody approved is marked "Not checked yet"). Learners, visitors and admins are unchanged; nothing is
-deleted.
+deleted. A teacher's menu there is Home and Papers, with no Games (`papersOnly`
+in `resolveLearnerTabs`; a guardian keeps it), and `/papers` and everything
+under it follow the teacher's WORKSPACE theme, light or dark, instead of the
+reading palette they have no control for (`contexts/teacherPapersTheme.js`,
+`test:teacher-papers-theme`).
 
 **Cover pictures on the computer cards (2026-12-20).** On a computer, a paper
 card shows the top of that paper's own front page in place of its coloured

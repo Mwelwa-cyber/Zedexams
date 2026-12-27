@@ -40,6 +40,9 @@ import LearnerShell from './LearnerShell'
 function signedInAs(role, extra = {}) {
   mockAuth.currentUser = { uid: 'u1' }
   mockAuth.userProfile = { role, ...extra }
+  // As AuthContext derives them: an admin counts as a teacher too.
+  mockAuth.isAdmin = ['admin', 'superAdmin'].includes(role)
+  mockAuth.isTeacher = role === 'teacher' || mockAuth.isAdmin
 }
 
 function mount(path = '/papers') {
@@ -60,6 +63,8 @@ beforeEach(() => {
   mockAuth.currentUser = null
   mockAuth.userProfile = null
   mockAuth.authReady = undefined
+  mockAuth.isAdmin = undefined
+  mockAuth.isTeacher = undefined
 })
 
 describe('the learner tab bar, by audience', () => {
@@ -85,7 +90,13 @@ describe('the learner tab bar, by audience', () => {
     // …and Papers is still reachable, so the bar is a way out rather than a
     // wall: hiding it entirely would strand a teacher on a shell that carries
     // no header of its own.
-    expect(tabs.map((t) => t.to)).toEqual(['/teacher', '/papers', '/games'])
+    // No Games: a teacher is here for the past papers (owner, 2026-12-27).
+    expect(tabs.map((t) => t.to)).toEqual(['/teacher', '/papers'])
+  })
+
+  it('keeps Educational games for a guardian', () => {
+    signedInAs('parent')
+    expect(mount('/papers').map((t) => t.to)).toEqual(['/family', '/papers', '/games'])
   })
 
   it('sends a guardian Home to the family portal', () => {

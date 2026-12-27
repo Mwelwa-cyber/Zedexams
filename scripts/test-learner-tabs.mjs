@@ -254,6 +254,24 @@ for (const profile of [
   )
 }
 
+// A teacher reads the past papers only, so their bar has no Games (owner,
+// 2026-12-27). A guardian, above, keeps it. An account that opens the learner
+// app is never trimmed by the flag.
+assert.deepEqual(
+  resolveLearnerTabs({ learnerRoutesOpen: false, homePath: '/teacher', papersOnly: true }).map((t) => t.to),
+  ['/teacher', '/papers'],
+  'a teacher keeps Home and Papers, and is not offered the games',
+)
+assert.equal(resolveLearnerTabs({ learnerRoutesOpen: true, papersOnly: true }), LEARNER_TABS)
+for (const file of [
+  'src/features/learnerHome/components/LearnerShell.jsx',
+  'src/features/games/components/GameMapFrame.jsx',
+  'src/components/layout/Navbar.jsx',
+]) {
+  assert.match(read(file), /papersOnly=\{readsPapersOnly\(\{ isTeacher, isAdmin \}\)\}/,
+    `${file} draws the menu without saying whether it is for a teacher`)
+}
+
 // The registry itself is never mutated by a resolution — both bars call this
 // on every render, and a shared frozen array that a caller could edit is the
 // thing `Object.freeze` is there to stop.

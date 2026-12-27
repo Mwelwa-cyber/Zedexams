@@ -119,7 +119,14 @@ const VISITOR_TABS = Object.freeze(LEARNER_TABS.map((tab) => {
  *     teacher equivalent of the learner Notes hub to point at, and an offer
  *     that ends in a refusal card is worse than no offer.
  *
- * `Papers` and `Games` are public, so they stay for everyone.
+ * `Papers` and `Games` are public, so they are not dropped by that rule.
+ *
+ * ## `papersOnly`
+ *
+ * A teacher comes to this shell for the past papers and nothing else, so their
+ * bar has no Games (owner, 2026-12-27). The caller answers it with
+ * `readsPapersOnly` (shared/utils/papersOnly.js). A guardian keeps Games, and
+ * the games pages themselves stay open to everybody.
  *
  * ## `learnerRoutesOpen`
  *
@@ -133,16 +140,17 @@ const VISITOR_TABS = Object.freeze(LEARNER_TABS.map((tab) => {
  * the page to open next. Sent to `/notes` instead, the guard REPLACED that
  * entry with /login, and Back then skipped the page they were on (2026-12-24).
  *
- * @param {{homePath?: string, learnerRoutesOpen?: boolean, visitor?: boolean}} [audience]
+ * @param {{homePath?: string, learnerRoutesOpen?: boolean, visitor?: boolean, papersOnly?: boolean}} [audience]
  *   `homePath` is consulted ONLY when the account cannot open learner routes,
  *   so a signed-out caller never has to invent one.
  */
-export function resolveLearnerTabs({ homePath = '/dashboard', learnerRoutesOpen = true, visitor = false } = {}) {
+export function resolveLearnerTabs({ homePath = '/dashboard', learnerRoutesOpen = true, visitor = false, papersOnly = false } = {}) {
   if (visitor) return VISITOR_TABS
   if (learnerRoutesOpen) return LEARNER_TABS
   return Object.freeze(
     LEARNER_TABS
       .filter((tab) => tab.id === 'home' || !tab.learnerOnly)
+      .filter((tab) => !(papersOnly && tab.id === 'games'))
       // `end: true` stays right for a retargeted Home: /teacher and /admin are
       // both real pages with children (/teacher/library, /admin/agents), and a
       // Home tab lit on every screen of the portal is the "hardcoded

@@ -24,9 +24,10 @@ export default function MobileBottomNav({
   className = '',
   homePath,
   learnerRoutesOpen,
+  papersOnly = false,
 }) {
   const { t } = useTranslation()
-  const tabs = resolveLearnerTabs({ homePath, learnerRoutesOpen })
+  const tabs = resolveLearnerTabs({ homePath, learnerRoutesOpen, papersOnly })
   // Auto-hide only applies to the floating (fixed) bar; a `static` inline bar
   // scrolls with the page and shouldn't slide away.
   const hidden = useHideOnScroll()
