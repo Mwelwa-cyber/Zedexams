@@ -28,6 +28,7 @@ const {
   pickFingerprintMatches,
   mergeDedupCandidates,
   isReadableReview,
+  isAnswerMissing,
   buildAiReviewUpdate,
   buildDuplicateUpdate,
   buildFailClosedUpdate,
@@ -43,6 +44,25 @@ function ok(name, cond) {
 // A stub for the Firestore server-timestamp sentinel factory.
 const TS = {__ts: true};
 const serverTimestamp = () => TS;
+
+// ── a question with no chosen answer is never auto-approved ────────────────
+ok("a placeholder answer is missing", isAnswerMissing({type: "mcq", correctAnswer: 0, answerKnown: false}));
+ok("an empty answer is missing", isAnswerMissing({type: "mcq", correctAnswer: ""}));
+ok("option A is an answer", !isAnswerMissing({type: "mcq", correctAnswer: 0}));
+ok("a written answer may be left empty", !isAnswerMissing({type: "short_answer"}));
+ok("the trigger holds an unanswered question back from auto-approve",
+  /autoApprove && !isAnswerMissing\(question\)/.test(require("node:fs").readFileSync(require.resolve("./questionReview"), "utf8")));
+
+// ── a missing topic is suggested, never written ────────────────────────────
+{
+  const args = {reviewStatus: "needs_admin", masterEligible: false, serverTimestamp};
+  const parsed = {recommendation: "approve", scores: {}, suggestedTopic: " <b>Nutrition</b> "};
+  const u = buildAiReviewUpdate(parsed, {...args, hasTopic: false});
+  ok("suggested topic is kept on the review", u.aiReview.suggestedTopic === "Nutrition");
+  ok("the question's own topic is not written", !("topic" in u));
+  ok("no suggestion when a topic is stated", !("suggestedTopic" in buildAiReviewUpdate(parsed, {...args, hasTopic: true}).aiReview));
+  ok("no suggestion when none was given", !("suggestedTopic" in buildAiReviewUpdate({scores: {}}, {...args, hasTopic: false}).aiReview));
+}
 
 // ── constants the shim's model call depends on ─────────────────────────────
 ok("MODEL is a non-empty string", typeof MODEL === "string" && MODEL.length > 0);
