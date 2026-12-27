@@ -104779,7 +104779,7 @@
               "cells": [
                 "**Fwandafwanda**",
                 "Lala and neighbours, Central Province",
-                "to have fun together, men and women"
+                "to have fun together, men and women. Also at the Chibwela Mushi ceremony"
               ]
             },
             {
@@ -104787,6 +104787,27 @@
                 "**Mooba**",
                 "Lenje, Central Province",
                 "social gatherings. It entertains people, and it is also a healing dance linked to the ancestors"
+              ]
+            },
+            {
+              "cells": [
+                "**Shonongo**",
+                "Kaonde, North-Western Province",
+                "Nsomo ceremony. People dance it with a partner"
+              ]
+            },
+            {
+              "cells": [
+                "**Mfukutu** (many write Mfunkutu)",
+                "Bemba, Northern Province",
+                "Ukusefya pa Ng'wena, weddings and other happy days"
+              ]
+            },
+            {
+              "cells": [
+                "**Kukwenhya**",
+                "Ila, Southern Province",
+                "Shimunenga ceremony"
               ]
             }
           ]
@@ -104944,6 +104965,20 @@
                 "Bemba, Northern Province",
                 "the journey of the Bemba to their land"
               ]
+            },
+            {
+              "cells": [
+                "**Nsomo**",
+                "Kaonde, North-Western Province",
+                "thanks for the new harvest, in June. The chief blesses the food and the land"
+              ]
+            },
+            {
+              "cells": [
+                "**Chibwela Mushi**",
+                "Lala and neighbours, Central Province",
+                "people come back from the fields to the village and give thanks for the harvest"
+              ]
             }
           ]
         },
@@ -105100,6 +105135,11 @@
           "text": "The story of hip hop starts with music. In 1973 DJ Kool Herc played records at a party in the Bronx, a part of New York. The dancers loved the part of a song where only the drums played. This part is called the **break**. So the DJ used two record players to make the break longer. The people who danced to it were called b-boys and b-girls. In 2024 breaking was a sport at the Olympic Games in Paris."
         },
         {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Hip hop is more than a dance. It is a whole culture with four main parts: **DJs**, who play records on **turntables** (record players), **rap** (speaking in rhymes to the beat), **graffiti art** (pictures and letters in spray paint) and **dance**."
+        },
+        {
           "id": "n2",
           "type": "note",
           "lines": [
@@ -105107,9 +105147,14 @@
           ]
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "Africa has many more. In Rwanda, **Intore** dancers stand in lines like warriors. They leap and hold spears and shields as if they fight an enemy whom nobody can see."
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "**Modern dancing** is a style too. It has no fixed steps like ballet and ballroom dancing. The dancers listen to the music and make up their own steps. So learn four styles for a test: **hip hop, ballroom, modern dancing and ballet**."
         },
         {
           "id": "tb4",
@@ -105186,7 +105231,7 @@
           "id": "t2",
           "type": "tip",
           "lines": [
-            "In an exam, **modern dancing** usually means free dancing in your own steps. On a stage, modern dance is also a trained style with teachers and classes. Both meanings are used."
+            "On a stage, **modern dance** is also a trained style with teachers and classes. In an exam, modern dancing usually means free dancing in your own steps."
           ]
         },
         {
@@ -105266,7 +105311,7 @@
           "text": "Try it yourself: save a dance 📝"
         },
         {
-          "id": "p8",
+          "id": "p10",
           "type": "paragraph",
           "text": "You need a pencil, paper and a helpful older person. Use charcoal on a flat stone if you have no paper."
         },
@@ -105330,7 +105375,8 @@
             "Makishi: Luvale and neighbours, North-Western and Western",
             "Kalela and Umutomboko: Luapula Province",
             "Ingoma: Ngoni, Eastern Province, N'cwala",
-            "Hip hop is informal. Ballet and ballroom dancing are formal",
+            "Shonongo: Kaonde, North-Western. Mfukutu: Bemba, Northern. Kukwenhya: Ila, Southern",
+            "Hip hop and modern dancing are informal. Ballet and ballroom dancing are formal",
             "Ask before you copy a dance"
           ]
         },
@@ -108393,15 +108439,58 @@
           "id": "h5",
           "type": "heading",
           "level": 2,
-          "text": "Alcohol and drugs: say no 🚫"
+          "text": "Three more diseases for a dance 🩺"
         },
         {
           "id": "p6",
           "type": "paragraph",
-          "text": "To use a drug in a way that harms you is called [[drug abuse]]. Alcohol, cigarettes and drugs such as dagga or heroin can harm the brain, the liver, the heart and the lungs. A young brain is still growing, so it is hurt more easily. It is also hard to stop, because the body begins to want more."
+          "text": "You now know malaria, cholera, and HIV and AIDS. Other communities have other health dangers. If a test asks for four diseases, add one of these."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Disease",
+            "True facts",
+            "Message for a dance"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Ebola**",
+                "You can get it when you touch the blood, the vomit or other body fluids of a person who is ill with it or has died of it.",
+                "Do not touch. Call a health worker!"
+              ]
+            },
+            {
+              "cells": [
+                "**Tuberculosis (TB)**",
+                "The germs go through the air when a person with TB coughs. Medicine can cure TB. The patient must take it for months.",
+                "Long cough? Go for a test!"
+              ]
+            },
+            {
+              "cells": [
+                "**Cancer**",
+                "It does **not** spread from one person to another. Many cancers can be cured if they are found early.",
+                "Never smoke. Go to the clinic early!"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Alcohol and drugs: say no 🚫"
         },
         {
           "id": "p7",
+          "type": "paragraph",
+          "text": "To use a drug in a way that harms you is called [[drug abuse]]. Alcohol, cigarettes and drugs such as dagga or heroin can harm the brain, the liver, the heart and the lungs. A young brain is still growing, so it is hurt more easily. It is also hard to stop, because the body begins to want more."
+        },
+        {
+          "id": "p8",
           "type": "paragraph",
           "text": "A dance can show how to refuse. **Shake your head and say no** (2 counts). **Turn away** (2 counts). **Walk to your friends** (4 counts). In real life, tell an adult you trust afterwards."
         },
@@ -108437,7 +108526,28 @@
           "correctNote": "✓ Correct! It is short, it is true and it tells him what to do."
         },
         {
-          "id": "h6",
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Every child has the right to be safe 🧡"
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "Dances and games can also teach **children's rights**. Every child has the right to be safe, to go to school, to play and to be heard. To hurt a child, or to touch a child in a wrong way, is called **child abuse**. No adult and no other child is allowed to do it."
+        },
+        {
+          "id": "ki3",
+          "type": "keyidea",
+          "text": "Does somebody hurt you, or touch you in a way that feels wrong? **It is never your fault.** Tell an adult you trust. If that adult does not help, tell another one. You can also call **116**, the free line for children, day and night."
+        },
+        {
+          "id": "p10",
+          "type": "paragraph",
+          "text": "A message for a dance: **You have the right to be safe. Speak up, we will listen!**"
+        },
+        {
+          "id": "h8",
           "type": "heading",
           "level": 2,
           "text": "Turn a message into a dance 🔁"
@@ -108662,13 +108772,13 @@
           ]
         },
         {
-          "id": "h7",
+          "id": "h9",
           "type": "heading",
           "level": 2,
           "text": "A game that beats the myths 🏃"
         },
         {
-          "id": "p8",
+          "id": "p11",
           "type": "paragraph",
           "text": "Perhaps you know the chase game **Kalambe**. Here is a kind way to play it. Each chaser is a [[myth]], an idea that is not true. **Nobody plays a sick person**, because people are never the danger. False stories are."
         },
@@ -108694,7 +108804,7 @@
           ]
         },
         {
-          "id": "tb3",
+          "id": "tb4",
           "type": "table",
           "headers": [
             "A MYTH says ...",
@@ -108764,7 +108874,7 @@
           "correctNote": "✓ Correct! Knowledge beats a myth. That is the message of the game."
         },
         {
-          "id": "h8",
+          "id": "h10",
           "type": "heading",
           "level": 2,
           "text": "Try it yourself: a health show 🎤"
@@ -108782,7 +108892,7 @@
           ]
         },
         {
-          "id": "h9",
+          "id": "h11",
           "type": "heading",
           "level": 2,
           "text": "Words to know 📖"
@@ -108834,7 +108944,9 @@
             "Malaria: treated net every night, test, take all the medicine",
             "HIV does not spread by touch, food, cups, coughs or mosquitoes",
             "Be kind to people living with HIV and keep secrets safe",
+            "Other diseases for a dance: Ebola, TB and cancer. Cancer does not spread from person to person",
             "Say no to alcohol, cigarettes and drugs",
+            "Every child has the right to be safe. The free line for children is 116",
             "Games, songs and dances help people to remember"
           ]
         },
@@ -108850,7 +108962,7 @@
           ]
         },
         {
-          "id": "h10",
+          "id": "h12",
           "type": "heading",
           "level": 2,
           "text": "Check yourself ✅"
@@ -109300,7 +109412,12 @@
               "correct": true
             }
           ],
-          "correctNote": "✓ Correct! Good grass is long, strong and smooth. Ask a basket maker which grass is best in your area."
+          "correctNote": "✓ Correct! Good grass is long, strong and smooth."
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "**Who can teach you?** Ask the people who know the traditional crafts: basket makers, grandparents and your teacher. They can tell you which grass is best in your area, and they can show you how to work with it."
         },
         {
           "id": "h2",
@@ -109309,7 +109426,7 @@
           "text": "Weaving: warp and weft 🧺"
         },
         {
-          "id": "p4",
+          "id": "p5",
           "type": "paragraph",
           "text": "Every woven thing has two sets of strips. The [[warp]] stands still. The [[weft]] goes in and out, **over one, under one**. In the next row you do the **opposite**. This is called **plain weave**."
         },
@@ -109463,7 +109580,7 @@
           "text": "Start with a paper mat 📄"
         },
         {
-          "id": "p5",
+          "id": "p6",
           "type": "paragraph",
           "text": "Paper is cheap, so practise with it first. Use old magazine pages or painted paper."
         },
@@ -109531,7 +109648,7 @@
           "text": "Now a reed mat 🎋"
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "A sleeping mat uses the same pattern, but it is big. Work with a friend. An adult must do the cutting and splitting with the knife."
         },
@@ -109587,7 +109704,7 @@
           ]
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "Make the same mat smaller, with sisal, wool or raffia, and you have a **table mat**. Use bright colours and hang it up, and you have a **wall mat**."
         },
@@ -109622,7 +109739,7 @@
           "text": "Plaiting three strands 🪢"
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "In [[plaiting]] there is no warp. All the [[strand]] pieces move. Remember only this: **an outside strand always goes over the middle one**. First the right, then the left, then the right again."
         },
@@ -109646,7 +109763,7 @@
           ]
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "One plait makes a belt, a bag handle or a skipping rope. Many long plaits sewn side by side make a very **strong mat**."
         },
@@ -109757,7 +109874,7 @@
           "text": "Four useful knots 🔗"
         },
         {
-          "id": "p10",
+          "id": "p11",
           "type": "paragraph",
           "text": "A [[knot]] ends a plait, joins two strings or ties a rope to a pole. Take two pieces of string, one red and one blue if you can. Tap each knot and tie it."
         },
@@ -109855,7 +109972,7 @@
           "text": "The coil basket and the fish trap 🐟"
         },
         {
-          "id": "p11",
+          "id": "p12",
           "type": "paragraph",
           "text": "A **coil basket** has no warp and no weft. A long bunch of grass goes round and round. A binding strip of raffia or palm wraps the bunch and sews each [[coil]] to the one before it."
         },
@@ -109918,7 +110035,7 @@
           ]
         },
         {
-          "id": "p12",
+          "id": "p13",
           "type": "paragraph",
           "text": "A **fish trap** is a long basket of split reeds. The reeds are tied to rings. The mouth has a **funnel**, which is wide outside and narrow inside."
         },
@@ -109967,7 +110084,7 @@
           "text": "Make it to sell 💰"
         },
         {
-          "id": "p13",
+          "id": "p14",
           "type": "paragraph",
           "text": "Look at the market first. What do people buy? Make it neat, because nobody pays for loose ends. Then add up your costs. The **selling price** must be **more than the cost**. The extra money is your **profit**."
         },
@@ -110769,6 +110886,11 @@
           "text": "You can put the [[seedling]] into the ground **with its pot**. The paper rots in the wet soil and the roots grow through it. The roots are not hurt. Plain newspaper is best. Shiny magazine paper rots very slowly."
         },
         {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Paper pots are cheap and **good for the environment**. They are made of waste paper, and they rot in the soil, so no rubbish is left. Another word for good for the environment is **environmentally friendly**."
+        },
+        {
           "id": "ki1",
           "type": "keyidea",
           "text": "Do not forget the **flour**. Pulp without flour falls apart when it is dry. The flour is the glue."
@@ -110886,7 +111008,7 @@
           "text": "The armature: bones for your model 🦴"
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "A bowl does not need bones. A tall animal, a person or a car does. An [[armature]] is the strong frame **inside** the model. Build it first. Then cover it. Tap each one."
         },
@@ -111028,7 +111150,7 @@
           ]
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "Do you want passengers? Make wire people. Measure first, so that they fit inside the car. Bend them so that they sit. Wrap the arms and legs with very narrow strips, and make the heads from pulp. Dress them in scraps of chitenge."
         },
@@ -111883,6 +112005,11 @@
           ]
         },
         {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "Why is a plastic bottle good for a boat? It is **light**, so it floats well. It is **waterproof**, which means that water cannot get in. It is also **cheap** and **easy to find**."
+        },
+        {
           "id": "img5",
           "type": "image",
           "url": "/notes/g7-ea-9-3-ball4.png",
@@ -111934,7 +112061,7 @@
           ]
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "A **skipping rope** is a long plait. Cut washed bags into strips 10 cm wide. Tie three strips together and plait them tightly: right over middle, left over middle. When a strip gets short, lay in a new one with an overlap of 5 cm and tie it. Pull each end of the rope through a short tube, such as an old marker pen without its ends. Tie a big knot so that the rope cannot slip back."
         },
@@ -111946,7 +112073,7 @@
           "size": "small"
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "The rope must be about **one metre longer than you are**. Stand on the middle with both feet. Pull the ends up. They must reach your **armpits**."
         },
@@ -112006,7 +112133,7 @@
           "text": "Soft toys 🧸"
         },
         {
-          "id": "p10",
+          "id": "p11",
           "type": "paragraph",
           "text": "A [[soft toy]] is made from cloth. Old T-shirts, socks and scraps of chitenge are good. Fill it with small scraps, dry grass or cotton."
         },
@@ -112093,7 +112220,7 @@
           "text": "A kite that flies 🪁"
         },
         {
-          "id": "p11",
+          "id": "p12",
           "type": "paragraph",
           "text": "A kite is construction with sticks and plastic. The frame is two light sticks tied in a cross. One stick is longer. The cover is thin plastic or paper. The tail keeps the kite steady."
         },
@@ -112598,7 +112725,8 @@
           "type": "note",
           "lines": [
             "Collage and montage are close relatives. Both use pieces that you stick down. Ask yourself: is it made of **cut pictures** that give one new idea? Then call it a montage. Is it made of **different materials**, such as cloth, grass and seeds? Then call it a collage.",
-            "One school book also says **montage** when bits of paper or small objects are put together to make one new image, for example a face. If a test question says so, choose montage."
+            "One school book also says **montage** when bits of paper or small objects are put together to make one new image, for example a face. If a test question says so, choose montage.",
+            "Another school book explains the difference like this. In a **collage** each piece is important. In a **montage** the meaning of the whole picture is more important than the parts."
           ]
         },
         {
@@ -115160,7 +115288,7 @@
         {
           "id": "p9",
           "type": "paragraph",
-          "text": "To carve a mask, a carver shapes the front, hollows out the back with an adze so that a face fits behind it, and then cuts the eyes, nose, mouth and pattern."
+          "text": "To carve a mask, a carver shapes the front, hollows out the back with an adze so that a face fits behind it, and then cuts the eyes, nose, mouth and pattern. To **finish** the mask, the carver smooths it with a rasp and then with sandpaper, along the grain. Last, the carver rubs in oil."
         },
         {
           "id": "img5",
@@ -116670,6 +116798,11 @@
           "size": "small"
         },
         {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Art gives **jobs**, helps to **teach** people, and creates cultural and financial **wealth**."
+        },
+        {
           "id": "p3",
           "type": "paragraph",
           "text": "Art is also **useful** and **beautiful**. You can sit on a carved stool, and you can admire it too."
@@ -116974,7 +117107,7 @@
           "size": "small"
         },
         {
-          "id": "ki1",
+          "id": "ki2",
           "type": "keyidea",
           "text": "**Profit = selling price − cost.** If the selling price is lower than the cost, you make a **loss**. **Loss = cost − selling price.**"
         },
@@ -117358,6 +117491,11 @@
           "text": "**Found materials** are free, so your cost is low. They also keep the place clean, because rubbish is used again."
         },
         {
+          "id": "p13",
+          "type": "paragraph",
+          "text": "What happens if materials **cost too much**? Then little profit is left, and the artist may not be able to live from the work. One school book tells of a basket maker who bought raffia, but it was expensive. Now she collects grass and weaves with old plastic bags, which cost nothing. So she makes more profit."
+        },
+        {
           "id": "img5",
           "type": "image",
           "url": "/notes/g7-ea-12-1-found.png",
@@ -117438,6 +117576,11 @@
           "lines": [
             "**Broken glass and broken plates.** Some artists make a **mosaic**, a picture from small pieces, with them. That is a job for a trained adult with thick gloves and eye protection. You can make a mosaic from seeds, small smooth stones, coloured paper, washed shells of **boiled** eggs, or bottle tops. Wash what you find. Never collect from a rubbish pit, and never pick up needles or batteries."
           ]
+        },
+        {
+          "id": "p14",
+          "type": "paragraph",
+          "text": "**Tin cans** are found materials too. You can **construct** things from them, such as a toy car or a pencil holder. To construct means to build by joining parts. The edge of a cut can is as sharp as a knife. So **an adult cuts the cans** and folds or tapes the edges. You plan, help to join the parts and paint."
         },
         {
           "id": "img6",
