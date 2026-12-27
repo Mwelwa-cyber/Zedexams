@@ -101,6 +101,15 @@ export { AUTH_HINT_KEY, hasAuthSessionHint }
 // that outlasts its own backoff would stretch a 12 s ladder into a minute.
 export const AUTH_INIT_PROBE_MS = 2000
 
+// The app opened as the person saved on this device before the server had
+// confirmed them. When to ask, counted from the last answer: soon, so a session
+// ended elsewhere closes quickly, then with room for a weak connection. After
+// the last one, coming back to the tab asks again (useAuthRecovery).
+export const SESSION_CONFIRM_DELAYS_MS = Object.freeze([2_000, 10_000, 30_000, 60_000])
+
+// When to re-read a profile that was refused while it is already on screen.
+export const PROFILE_RETRY_DELAYS_MS = Object.freeze([5_000, 15_000, 30_000])
+
 // How long to wait before each re-drive of Firebase's initialisation after the
 // guard rescued a session the SDK gave up on now lives with the budget that
 // bounds it — see SESSION_RESCUE_DELAYS_MS in hooks/authInitRecoveryPolicy.
@@ -914,6 +923,15 @@ export function AuthProvider({ children }) {
     // persistent permission-denied can't spin getIdToken()/Firestore in a tight
     // error → refresh → re-subscribe → error loop.
     let lastProfileRefreshAt = 0
+    // Set while the signed-in user is the one saved on this device and the
+    // server has not confirmed them yet (a slow connection: see the boot limit
+    // in firebase/authSessionGuard.js).
+    let awaitingConfirmation = false
+    let confirmTimer = null
+    // The person whose profile is on screen, and the retry that keeps it there.
+    let shownProfileUid = null
+    let profileRetry = 0
+    let profileRetryTimer = null
     disposedRef.current = false
     // Watchdog: if Firebase auth doesn't emit its first event within this
     // window, drop the loading gate so the user sees *something*. The window
@@ -1147,6 +1165,25 @@ export function AuthProvider({ children }) {
         try { unsubProfile() } catch { /* listener already torn down */ }
         unsubProfile = null
       }
+      clearTimeout(profileRetryTimer)
+      profileRetryTimer = null
+      // The app opened from what is saved here, so the first live read can be
+      // refused only because this device is not attested yet, or because the
+      // connection dropped. Their profile is already on screen: leave it there
+      // and ask again, a few times, before the "could not load your account"
+      // page takes the place of what they are reading.
+      const keepShownProfile = () => {
+        if (shownProfileUid !== user.uid) return false
+        if (!awaitingConfirmation && !attestationDegraded()) return false
+        const delayMs = PROFILE_RETRY_DELAYS_MS[profileRetry]
+        if (!delayMs) return false
+        profileRetry += 1
+        profileRetryTimer = setTimeout(() => {
+          if (!disposedRef.current && auth.currentUser?.uid === user.uid) subscribeProfile(user)
+        }, delayMs)
+        setLoading(false)
+        return true
+      }
       const settle = (profile) => {
         const blocked = blockedReason(profile)
         if (blocked) {
@@ -1154,6 +1191,7 @@ export function AuthProvider({ children }) {
           return
         }
         setAccountBlocked(null)
+        shownProfileUid = user.uid
         setUserProfile(profile)
         setProfileIssue(null)
         setLoading(false)
@@ -1174,6 +1212,8 @@ export function AuthProvider({ children }) {
         (snap) => {
           if (disposedRef.current) return
           newest = snap
+          // The server answered: the next refusal gets every retry again.
+          if (snap.metadata && !snap.metadata.fromCache) profileRetry = 0
           if (snap.exists()) {
             repairHeldRef.current = false
             const saved = toUserProfile(user.uid, snap.data())
@@ -1285,6 +1325,7 @@ export function AuthProvider({ children }) {
             // failed transiently: keep the session and surface a recoverable
             // state instead of a logout.
             if (disposedRef.current) return
+            if (keepShownProfile()) return
             setUserProfile(null)
             setProfileIssue('unreadable')
             setLoading(false)
@@ -1292,6 +1333,7 @@ export function AuthProvider({ children }) {
           }
           // Transient / network errors: surface a recoverable state rather
           // than nuking the session. The recovery hook retries on resume.
+          if (keepShownProfile()) return
           setUserProfile(null)
           setProfileIssue('unreadable')
           setLoading(false)
@@ -1302,6 +1344,37 @@ export function AuthProvider({ children }) {
 
     subscribeProfileRef.current = () => {
       if (auth.currentUser) subscribeProfile(auth.currentUser)
+    }
+
+    // The rest of the check Firebase gave up waiting for at start-up. A server
+    // that rejects the session still ends it here, a few seconds later than it
+    // used to; anything else leaves the person where they are and asks again.
+    const confirmSession = (user, attempt = 0) => {
+      clearTimeout(confirmTimer)
+      const delayMs = SESSION_CONFIRM_DELAYS_MS[attempt]
+      if (delayMs === undefined) return
+      const stillThem = () => !disposedRef.current && auth.currentUser?.uid === user.uid
+      confirmTimer = setTimeout(async () => {
+        if (!stillThem()) return
+        try {
+          // Auth refuses an unattested device, and that refusal says nothing
+          // about the account. This waits for a real token, or gives up.
+          await ensureAuthAttestation().catch(() => null)
+          if (!stillThem()) return
+          await user.reload()
+          if (!stillThem()) return
+          awaitingConfirmation = false
+          setEmailVerified(user.emailVerified)
+        } catch (e) {
+          if (!stillThem()) return
+          const online = typeof navigator !== 'undefined' ? navigator.onLine : true
+          if (shouldExpireSession(e?.code, online, { attestationDegraded: attestationDegraded() })) {
+            expireSession(`confirm-${e.code}`)
+            return
+          }
+          confirmSession(user, attempt + 1)
+        }
+      }, delayMs)
     }
 
     // Deleting an account tears this listener down BEFORE the callable runs,
@@ -1346,7 +1419,7 @@ export function AuthProvider({ children }) {
       // Read-once: disarming returns the outcome AND clears it, so a later
       // deliberate sign-out on this same listener can never be mistaken for a
       // rescue (see disarmAuthSessionGuard).
-      const { preserved: sessionRescued, verdict: rescueVerdict } = disarmAuthSessionGuard()
+      const { preserved: sessionRescued, verdict: rescueVerdict, unverified } = disarmAuthSessionGuard()
       const recoveryStorage = typeof window !== 'undefined' ? window.sessionStorage : null
       if (!user && sessionRescued && hasAuthSessionHint()) {
         // A BUDGET OF ITS OWN — see AUTH_SESSION_RESCUE_KEY. This used to spend
@@ -1440,6 +1513,12 @@ export function AuthProvider({ children }) {
         try { unsubProfile() } catch { /* listener already torn down */ }
         unsubProfile = null
       }
+      clearTimeout(profileRetryTimer)
+      clearTimeout(confirmTimer)
+      profileRetry = 0
+      if (shownProfileUid !== user?.uid) shownProfileUid = null
+      awaitingConfirmation = Boolean(user && unverified)
+      if (awaitingConfirmation) confirmSession(user)
       setCurrentUser(user)
       setEmailVerified(user ? user.emailVerified : null)
       setProfileIssue(null)
@@ -1505,6 +1584,8 @@ export function AuthProvider({ children }) {
       disposedRef.current = true
       clearTimeout(timeout)
       clearTimeout(retryTimer)
+      clearTimeout(confirmTimer)
+      clearTimeout(profileRetryTimer)
       if (recoveryVisibilityListener) {
         document.removeEventListener('visibilitychange', recoveryVisibilityListener)
         recoveryVisibilityListener = null

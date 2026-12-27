@@ -1535,3 +1535,116 @@ describe('AuthProvider — why an account was signed out', () => {
     expect(sessionStorage.getItem('auth:accountBlocked')).toBeNull()
   })
 })
+
+// On a slow connection Firebase hands over the person saved on the device
+// before the server has confirmed them (the boot limit in authSessionGuard).
+describe('AuthProvider: opened before the server confirmed the session', () => {
+  let user
+  let api
+  let quiet
+
+  function ApiProbe() {
+    api = useAuth()
+    return null
+  }
+  const profile = { exists: () => true, data: () => ({ role: 'learner' }), metadata: { fromCache: true } }
+  const denied = Object.assign(new Error('denied'), { code: 'permission-denied' })
+  const after = (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    h.signOut.mockReset().mockResolvedValue()
+    quiet = ['warn', 'error'].map((level) => vi.spyOn(console, level).mockImplementation(() => {}))
+    h.ensureAuthAttestation.mockReset().mockResolvedValue({ ok: true })
+    h.disarmGuard.mockReset().mockReturnValue({ preserved: false, verdict: null, unverified: true })
+    user = {
+      uid: 'u1',
+      emailVerified: false,
+      getIdToken: vi.fn(() => Promise.resolve('token')),
+      reload: vi.fn(() => Promise.resolve()),
+    }
+    auth.currentUser = user
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    for (const spy of quiet) spy.mockRestore()
+    auth.currentUser = null
+    h.disarmGuard.mockReset().mockReturnValue({ preserved: false, verdict: null })
+  })
+
+  const open = async () => {
+    render(<AuthProvider><ApiProbe /></AuthProvider>)
+    await act(async () => { h.onAuthCb.current(user) })
+    await act(async () => { h.snap.next(profile) })
+  }
+
+  it('shows them their page at once and finishes the check in the background', async () => {
+    user.reload.mockImplementation(async () => { user.emailVerified = true })
+    await open()
+    expect(api.loading).toBe(false)
+    expect(api.userProfile.role).toBe('learner')
+    expect(user.reload).not.toHaveBeenCalled()
+
+    await after(2_000)
+    expect(h.ensureAuthAttestation).toHaveBeenCalled()
+    expect(user.reload).toHaveBeenCalledTimes(1)
+    expect(api.emailVerified).toBe(true)
+    await after(120_000)
+    expect(user.reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps asking, a few times, while the network cannot answer', async () => {
+    user.reload.mockRejectedValue(Object.assign(new Error('net'), { code: 'auth/network-request-failed' }))
+    await open()
+    await after(300_000)
+    expect(user.reload).toHaveBeenCalledTimes(4)
+    expect(h.signOut).not.toHaveBeenCalled()
+    expect(api.userProfile.role).toBe('learner')
+  })
+
+  it('ends a session the server rejects', async () => {
+    user.reload.mockRejectedValue(Object.assign(new Error('gone'), { code: 'auth/user-disabled' }))
+    await open()
+    await after(2_000)
+    expect(h.signOut).toHaveBeenCalledTimes(1)
+    expect(api.userProfile).toBeNull()
+  })
+
+  it('leaves a session Firebase did confirm alone', async () => {
+    h.disarmGuard.mockReturnValue({ preserved: false, verdict: 'ok', unverified: false })
+    await open()
+    await after(120_000)
+    expect(user.reload).not.toHaveBeenCalled()
+  })
+
+  it('keeps the page they are reading when the first live read is refused, then reads again', async () => {
+    user.reload.mockRejectedValue(Object.assign(new Error('net'), { code: 'auth/network-request-failed' }))
+    await open()
+    // Refused, a fresh token, refused again: this used to replace the page.
+    await act(async () => { await h.snap.error(denied) })
+    await act(async () => { await h.snap.error(denied) })
+    expect(api.userProfile.role).toBe('learner')
+    expect(api.profileIssue).toBeNull()
+
+    const before = h.snap.next
+    await after(5_000)
+    expect(h.snap.next).not.toBe(before)
+    await act(async () => { h.snap.next({ ...profile, data: () => ({ role: 'learner', grade: 7 }), metadata: { fromCache: false } }) })
+    expect(api.userProfile.grade).toBe(7)
+  })
+
+  it('says it could not load the account once every retry is refused', async () => {
+    user.reload.mockRejectedValue(Object.assign(new Error('net'), { code: 'auth/network-request-failed' }))
+    await open()
+    await act(async () => { await h.snap.error(denied) })
+    for (const ms of [5_000, 15_000, 30_000]) {
+      await act(async () => { await h.snap.error(denied) })
+      expect(api.profileIssue).toBeNull()
+      await after(ms)
+    }
+    // Half a minute on, one more fresh token is tried first.
+    await act(async () => { await h.snap.error(denied) })
+    await act(async () => { await h.snap.error(denied) })
+    expect(api.profileIssue).toBe('unreadable')
+  })
+})

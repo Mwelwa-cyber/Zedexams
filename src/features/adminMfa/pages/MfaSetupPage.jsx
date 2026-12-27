@@ -18,6 +18,7 @@ import {
 import { mfaErrorMessage } from '../../../utils/mfaErrors'
 import { friendlyAuthMessage } from '../../../utils/friendlyErrors'
 import { choseToSignOut, signInPage } from '../../../shared/utils/signedOutPage'
+import { useGooglePopupReady } from '../../../hooks/useGooglePopupReady'
 
 /**
  * MfaSetupPage — mandatory authenticator-app (TOTP) enrolment for administrator
@@ -50,6 +51,7 @@ export default function MfaSetupPage() {
   const submitLockRef = useRef(false)
 
   const provider = primaryProviderId(currentUser)
+  useGooglePopupReady(currentUser, provider === 'google.com')
 
   // Wipe any in-memory secret material when leaving the page.
   useEffect(() => () => {

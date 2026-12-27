@@ -8,6 +8,7 @@ import {
 import { useAuth } from '../../../contexts/AuthContext'
 import { deleteMyAccount, pickReauthMethod } from '../../../utils/accountService'
 import { canSubmitDeletion, deletionErrorMessage } from '../../../utils/accountReauth'
+import { useGooglePopupReady } from '../../../hooks/useGooglePopupReady'
 import { MIN_PASSWORD_LENGTH, passwordIssue } from '../../../utils/passwordPolicy'
 import SettingsDetailShell from '../components/SettingsDetailShell'
 import FieldRow from '../components/fields/FieldRow'
@@ -179,6 +180,7 @@ export default function SecurityPanel() {
   // Deleting is irreversible, so the server requires a recent re-auth: password
   // accounts confirm with their password, Google accounts via a popup.
   const reauthMethod = pickReauthMethod(currentUser?.providerData)
+  useGooglePopupReady(currentUser, reauthMethod === 'oauth')
   const canDelete = canSubmitDeletion({
     method: reauthMethod,
     password: deletePassword,

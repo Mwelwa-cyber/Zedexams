@@ -21,7 +21,8 @@ import { getStorage } from 'firebase/storage'
 import { isNativePlatform } from '../utils/runtime'
 import { resolveAuthDomain } from './authDomain'
 import { hardenAuthPersistenceLifecycle } from './authPersistenceLifecycle'
-import { installAuthSessionGuard } from './authSessionGuard'
+import { BOOT_CHECK_LIMIT_MS, installAuthSessionGuard, limitAttestationWait } from './authSessionGuard'
+import { deferPopupHelper, warmPopupHelper } from './authPopupHelper'
 import { hasAuthSessionHint } from './authSessionHint'
 import { envValue } from './envValue'
 
@@ -75,9 +76,18 @@ const app = initializeApp(firebaseConfig)
 // keeping the session.
 installAuthSessionGuard({
   persistences: [indexedDBLocalPersistence, browserLocalPersistence],
+  // Nothing renders for a signed-in person until the check is over, so on a
+  // slow connection it gets this long and then finishes in the background.
+  limitMs: BOOT_CHECK_LIMIT_MS,
 })
 
 export const auth    = getAuth(app)
+// Both must run in this same tick: the SDK starts on its next microtask.
+limitAttestationWait(auth)
+// A phone browser otherwise downloads the Google pop-up helper and waits for
+// it on EVERY open before it even looks at the stored session. Someone already
+// signed in does not need it, and the Android app never uses a pop-up.
+if (isNativePlatform() || hasAuthSessionHint()) deferPopupHelper(auth)
 // Firestore offline persistence (audit A1.1) is configured here via the
 // modern cache API rather than the deprecated
 // enableMultiTabIndexedDbPersistence(). Cached reads survive reload/
@@ -729,6 +739,9 @@ async function mintWithPatience(mint) {
 export function warmAuthAttestation() {
   if (typeof window === 'undefined') return
   const go = () => {
+    // The Google button on the same page needs its pop-up helper, which is not
+    // loaded at start-up on every device (see deferPopupHelper).
+    if (!isNativePlatform()) warmPopupHelper(auth)
     whenAppCheckReady()
       .then(() => getAppCheckToken())
       .catch(() => { /* best effort — the button press tries again */ })
@@ -928,6 +941,11 @@ function scheduleAppCheckInit() {
 // fine". Native attests through Play Integrity; the web build attests only
 // when a reCAPTCHA site key shipped.
 setAttestationExpected(isNativePlatform() || Boolean(APPCHECK_RECAPTCHA_KEY))
+// The app now opens before attestation is done (see the boot limit above), so
+// the first live reads can arrive while reCAPTCHA is still downloading. For a
+// signed-in device, give that first token the longer wait: a placeholder is
+// kept for minutes, and Auth refuses to renew an hour-old session with one.
+if (hasAuthSessionHint()) attestationPatienceUntil = Date.now() + AUTH_ATTESTATION_PATIENCE_MS
 scheduleAppCheckInit()
 
 // Firebase Cloud Messaging — initialised only when Firebase's own
