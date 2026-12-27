@@ -407,7 +407,7 @@ function starterPapers(planState) {
 
 /**
  * Chip text: `Free · 2 of 3 left` or `0 left` (teacher) / `Trial · 4 days left`
- * / `Free starter · 3 of 4 left` / `Grace · 2 days left` / `Premium`. `''` means "draw no chip".
+ * / `Free starter · 3 left` / `Grace · 2 days left` / `Premium`. `''` means "draw no chip".
  *
  * A teacher's chip counts documents made with AI and says "of N" so the cap is visible
  * without opening anything; "Grace" alone told nobody what it meant.
@@ -421,7 +421,8 @@ export function planChipLabel(planState, now = new Date()) {
   if (planState.starter) {
     const { cap, left } = starterPapers(planState)
     if (!cap) return STARTER_NAME
-    return left > 0 ? `${STARTER_NAME} · ${left} of ${cap} left` : `${STARTER_NAME} · all made`
+    // Short: the chip shares a phone header with the bell and the menu.
+    return `${STARTER_NAME} · ${left} left`
   }
   if (planState.plan === 'trial') {
     const hours = trialHoursLeft(planState, now)

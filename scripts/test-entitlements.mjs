@@ -192,12 +192,12 @@ test('a teacher on the Free starter reads papers left, never days', () => {
   const at = (used, over = {}) => resolvePlanState({ ...profile, ...over }, { now: NOW, used: { aiGenerationsThisMonth: used }, quotas: { aiGenerationsThisMonth: 4 } })
   assert.equal(at(1).plan, 'trial')
   assert.equal(at(1).unlocked, true)
-  assert.equal(planChipLabel(at(1), NOW), 'Free starter · 3 of 4 left')
+  assert.equal(planChipLabel(at(1), NOW), 'Free starter · 3 left')
   assert.equal(planChipTone(at(1)), 'free')
   assert.doesNotMatch(planChipHint(at(1), NOW), /month|Pro limits/)
   // The last paper is made: the end date is only when its downloads close.
   const done = at(4, { teacherTrialEndsAt: new Date(NOW.getTime() + 5 * DAY) })
-  assert.equal(planChipLabel(done, NOW), 'Free starter · all made')
+  assert.equal(planChipLabel(done, NOW), 'Free starter · 0 left')
   assert.equal(at(4, { teacherTrialEndsAt: new Date(NOW.getTime() - DAY) }).plan, 'free')
   // Before the counts load there is nothing true to count.
   assert.equal(planChipLabel(resolvePlanState(profile, { now: NOW }), NOW), 'Free starter')
