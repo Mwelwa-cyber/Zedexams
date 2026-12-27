@@ -163,7 +163,7 @@ export default function ResultsAnalysisView({ record, register = {}, marks = nul
   const picked = analysis.questions.find((q) => q.key === openQuestion) || null
 
   async function handlePrint() {
-    // Downloads and print are for trial, Pro and Max teachers (teacherDownloads.js).
+    // Downloads and print are for Pro and Max teachers (teacherDownloads.js).
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'register' })) return
     setPrinting(printSavesPdf())
     try {

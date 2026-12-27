@@ -25,14 +25,21 @@ import {
   planChipHint,
   planChipLabel,
   planChipTone,
+  STARTER_NAME,
   activeTeacherTrialEndsAt,
+  onTeacherStarter,
   quotaLeft,
   isGuardianPayer,
   mayShowPrice,
   resolveAgeBand,
   resolvePlanState,
 } from '../src/services/entitlements/planState.js'
-import { resolveTeacherPlan } from '../src/engines/payment-engine/teacherPlans.js'
+import {
+  STARTER_KIND,
+  STARTER_NAME as ENGINE_STARTER_NAME,
+  isOnStarter,
+  resolveTeacherPlan,
+} from '../src/engines/payment-engine/teacherPlans.js'
 import { openFeatureKeys } from '../src/services/entitlements/openTeacherTools.js'
 import {
   FEATURE_GATES,
@@ -180,12 +187,34 @@ test('an ENDED teacher trial is the Free plan, not a lapse and not grace', () =>
   assert.equal(planChipLabel(s, NOW), 'Free · 9 of 10 left')
 })
 
+test('a teacher on the Free starter reads papers left, never days', () => {
+  const profile = { role: 'teacher', teacherPlan: 'trial', teacherTrialKind: 'papers', teacherTrialEndsAt: null }
+  const at = (used, over = {}) => resolvePlanState({ ...profile, ...over }, { now: NOW, used: { aiGenerationsThisMonth: used }, quotas: { aiGenerationsThisMonth: 4 } })
+  assert.equal(at(1).plan, 'trial')
+  assert.equal(at(1).unlocked, true)
+  assert.equal(planChipLabel(at(1), NOW), 'Free starter · 3 of 4 left')
+  assert.equal(planChipTone(at(1)), 'free')
+  assert.doesNotMatch(planChipHint(at(1), NOW), /month|Pro limits/)
+  // The last paper is made: the end date is only when its downloads close.
+  const done = at(4, { teacherTrialEndsAt: new Date(NOW.getTime() + 5 * DAY) })
+  assert.equal(planChipLabel(done, NOW), 'Free starter · all made')
+  assert.equal(at(4, { teacherTrialEndsAt: new Date(NOW.getTime() - DAY) }).plan, 'free')
+  // Before the counts load there is nothing true to count.
+  assert.equal(planChipLabel(resolvePlanState(profile, { now: NOW }), NOW), 'Free starter')
+})
+
+test('a Free teacher, who makes nothing with AI, reads "Free" and no count', () => {
+  const s = resolvePlanState({ role: 'teacher' }, { now: NOW, used: { aiGenerationsThisMonth: 0 }, quotas: { aiGenerationsThisMonth: 0 } })
+  assert.equal(planChipLabel(s, NOW), 'Free')
+  assert.equal(planChipTone(s), 'free')
+})
+
 test('only a TEACHER can be on the teacher trial', () => {
   const learner = { role: 'learner', isMinor: false, teacherPlan: 'trial', teacherTrialEndsAt: new Date(NOW.getTime() + 4 * DAY) }
   assert.equal(resolvePlanState(learner, { now: NOW }).plan, 'free')
 })
 
-test('activeTeacherTrialEndsAt agrees with resolveTeacherPlan on every trial shape', () => {
+test('the restated trial rules agree with resolveTeacherPlan on every shape', () => {
   // planState may not import the engine (services/ sits below engines/), so it
   // restates the trial rule; this is what keeps the two from drifting.
   const shapes = [
@@ -193,6 +222,10 @@ test('activeTeacherTrialEndsAt agrees with resolveTeacherPlan on every trial sha
     { teacherPlan: 'trial', teacherTrialEndsAt: new Date(NOW.getTime() - DAY) },
     { teacherPlan: 'trial', teacherTrialEndsAt: null },
     { teacherPlan: 'trial' },
+    { teacherPlan: 'trial', teacherTrialKind: STARTER_KIND, teacherTrialEndsAt: null },
+    { teacherPlan: 'trial', teacherTrialKind: STARTER_KIND, teacherTrialEndsAt: new Date(NOW.getTime() + DAY) },
+    { teacherPlan: 'trial', teacherTrialKind: STARTER_KIND, teacherTrialEndsAt: new Date(NOW.getTime() - DAY) },
+    { teacherPlan: 'free', teacherTrialKind: STARTER_KIND },
     { teacherPlan: 'pro', teacherPlanExpiresAt: new Date(NOW.getTime() + DAY) },
     { teacherPlan: 'free' },
     {},
@@ -200,11 +233,13 @@ test('activeTeacherTrialEndsAt agrees with resolveTeacherPlan on every trial sha
   for (const shape of shapes) {
     const profile = { role: 'teacher', ...shape }
     assert.equal(
-      activeTeacherTrialEndsAt(profile, NOW) != null,
+      activeTeacherTrialEndsAt(profile, NOW) != null || onTeacherStarter(profile, NOW),
       resolveTeacherPlan(profile, NOW) === 'trial',
       `disagree on ${JSON.stringify(shape)}`,
     )
+    assert.equal(onTeacherStarter(profile, NOW), isOnStarter(profile, NOW), JSON.stringify(shape))
   }
+  assert.equal(STARTER_NAME, ENGINE_STARTER_NAME)
 })
 
 test('the day after expiry the account is expired, with no grace (2026-12)', () => {

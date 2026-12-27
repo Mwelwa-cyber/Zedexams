@@ -878,7 +878,7 @@ story, then find each missing last word.
   data in `sheets.js`, one layout per kind in `sheetDraw.js`, and the preview,
   PDF and print are the same SVG, made on the device, so no finished file sits
   at a public address. Saving and printing go through `requireTeacherDownload`
-  (trial, Pro, Max); looking is free, and the browser's own Print leaves the
+  (Pro, Max); looking is free, and the browser's own Print leaves the
   sheets blank. Pictures are our own black outlines (`pictures.js`); the words
   from the owner's Book 2 are for the sheets only, never the lessons.
 
@@ -2071,10 +2071,15 @@ profile is more personal data for one saved tap.
 ### One gating service — `src/services/entitlements/`
 
 Every lock, quota, chip and unlock sheet reads from here, and nothing else may
-decide gating. The mount-time "Your Premium has ended" interstitial is **gone**
+decide gating. A new teacher's free taste is a **number of papers in total, not
+days** (`STARTER_PAPERS`, its own usage meter `periods/starter`), and the Free
+plan makes nothing with AI; both live in `functions/teacherTools/teacherPlans.js`
+and its client mirror, so change them there and never write "3-day trial" or
+"every month" for Free in a page. The mount-time "Your Premium has ended" interstitial is **gone**
 — deleted outright, not delayed or shrunk. The one exception is the owner's:
 `PlanEndingPopup` tells somebody whose plan ended, once a day (learners
-2026-12-21, teachers 2026-12-23; a teacher's ended free trial for 7 days). It
+2026-12-21, teachers 2026-12-23; a teacher's Free starter for 7 days after
+its downloads close). It
 keeps its own count (`OWN_CADENCE_SURFACES`), so the upsell cooldowns cannot hide
 it, and a teacher meets it only on `/teacher`. Nothing else may open on mount.
 

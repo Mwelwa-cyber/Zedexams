@@ -68,7 +68,7 @@ describe('useTeacherUsage', () => {
     expect(onSnapshot).toHaveBeenCalledTimes(1)
   })
 
-  it('projects a free-plan meter: caps from the free catalogue + daily 2', () => {
+  it('projects a free-plan meter: what was made this month, and nothing more to make with AI', () => {
     setPlan({ teacherPlan: 'free' })
     const { result } = renderHook(() => useTeacherUsage('t1'))
     act(() => nextCb(snap({ counters: { lesson_plan: 2, worksheet: 1 } })))
@@ -79,16 +79,9 @@ describe('useTeacherUsage', () => {
     expect(data.planLabel).toBe('Free')
     expect(data.used.plans).toBe(2)
     expect(data.used.worksheets).toBe(1)
-    expect(data.caps.plans).toBe(2) // free lesson_plan allowance
-    // The free-preview tier (dashboard redesign §12) opens the weekly loop
-    // in limited form: worksheets/homework carry small monthly
-    // caps and schemes a 2-week preview. Studios outside the loop stay
-    // locked to a read-only sample (cap 0) until the teacher upgrades.
-    expect(data.caps.worksheets).toBe(4) // free-preview allowance
-    expect(data.caps.assessments).toBe(0) // AI papers need Pro or a top-up credit
-    expect(data.caps.exams).toBe(0) // exam_paper locked → sample only
-    expect(data.caps.notes).toBe(0) // notes locked → sample only
-    expect(data.daily).toBe(2)
+    expect(Object.values(data.caps).every((n) => n === 0)).toBe(true)
+    expect(data.daily).toBe(0)
+    expect(data.total).toBe(false)
   })
 
   it('uses the LIVE plan for caps even when the meter doc snapshot is stale', () => {
@@ -114,6 +107,29 @@ describe('useTeacherUsage', () => {
     expect(result.current.data.caps.plans).toBe(2) // trial lesson_plan, not Pro's 40
     expect(result.current.data.caps.schemes).toBe(1) // trial scheme_of_work, not Pro's 6
     expect(result.current.data.daily).toBe(6)
+  })
+
+  it('counts the Free starter on its own meter, in total', () => {
+    setPlan({ teacherPlan: 'trial', teacherTrialKind: 'papers', teacherTrialEndsAt: null })
+    const { result } = renderHook(() => useTeacherUsage('t1'))
+    expect(onSnapshot.mock.calls[0][0].path).toBe('usageMeters/t1/periods/starter')
+    act(() => nextCb(snap({ counters: { lesson_plan: 1 }, daily: { date: todayKey(), count: 1 } })))
+    expect(result.current.data).toMatchObject({ plan: 'trial', planLabel: 'Free starter', total: true, daily: null, resetDays: null })
+    expect(result.current.data.caps).toMatchObject({ plans: 2, schemes: 1, assessments: 1, worksheets: 0 })
+    expect(result.current.data.used.plans).toBe(1)
+  })
+
+  it('shows no count between two meters when the starter begins', () => {
+    setPlan({ teacherPlan: 'free' })
+    const { result, rerender } = renderHook(() => useTeacherUsage('t1'))
+    act(() => nextCb(snap({ counters: { lesson_plan: 2 } })))
+    expect(result.current.data.used.plans).toBe(2)
+    setPlan({ teacherPlan: 'trial', teacherTrialKind: 'papers', teacherTrialEndsAt: null })
+    rerender()
+    // Last month's 2 must not read as 2 starter papers already made.
+    expect(result.current).toMatchObject({ loading: true, data: null })
+    act(() => nextCb(snap(null)))
+    expect(result.current.data.used.plans).toBe(0)
   })
 
   it('counts today only when the daily date matches the current UTC day', () => {

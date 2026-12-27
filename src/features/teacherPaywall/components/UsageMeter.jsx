@@ -5,7 +5,7 @@ import { paywall } from '../../../engines/payment-engine/paywall'
 import { topup } from '../../../utils/topup'
 import { recoverMyPendingPayments } from '../../../utils/lenco'
 import { isNativePlatform } from '../../../utils/runtime'
-import { MAX_ONLY_TOOLS, PLAN_LIMITS, upgradeTargetFor } from '../../../engines/payment-engine/teacherPlans'
+import { MAX_ONLY_TOOLS, PLAN_LIMITS, STARTER_NAME, isStarterOffered, upgradeTargetFor } from '../../../engines/payment-engine/teacherPlans'
 import { formatResetClock } from '../../../utils/usageReset'
 import { ensureProFonts } from '../../../utils/proFonts'
 import useStudioAvailability from '../../../hooks/useStudioAvailability'
@@ -69,7 +69,7 @@ function MeterRow({ feature, used, cap, plan, onUnlockClick }) {
           <span className="zum-icon" aria-hidden="true">{feature.icon}</span>{feature.label}
         </div>
         <div className="zum-meter-count">
-          Not on {plan === 'free' ? 'Free' : 'this plan'} ·{' '}
+          {plan === 'free' ? 'Needs a plan' : plan === 'trial' ? 'Not in your free papers' : 'Not on this plan'} ·{' '}
           <button type="button" className="zum-link" onClick={onUnlockClick}>unlock</button>
         </div>
       </div>
@@ -95,7 +95,7 @@ function MeterRow({ feature, used, cap, plan, onUnlockClick }) {
 }
 
 export default function UsageMeter() {
-  const { currentUser } = useAuth()
+  const { currentUser, userProfile } = useAuth()
   const navigate = useNavigate()
   const { isRouteAvailable } = useStudioAvailability()
   const visibleFeatures = FEATURES.filter((f) => isRouteAvailable(FEATURE_ROUTE[f.key]))
@@ -146,6 +146,9 @@ export default function UsageMeter() {
   const planChipClass = `zum-plan-chip zum-plan-${data.plan}`
   const upgradeLabel = data.plan === 'free' ? 'Go Pro →' : 'Upgrade →'
   const showUpgrade = data.plan !== 'max'
+  // Counted once (the Free starter): no month, no day. Free makes none with AI.
+  const starter = Boolean(data.total)
+  const monthly = !starter && data.daily > 0
 
   const cappedFeature = visibleFeatures.find(
     (f) => data.caps[f.key] > 0 && data.used[f.key] >= data.caps[f.key]
@@ -183,13 +186,18 @@ export default function UsageMeter() {
       limit: data.caps[featureKey] || 0,
       upgradeTo,
       upgradeLimit: upgradeTo && tool ? PLAN_LIMITS[upgradeTo]?.[tool] || null : null,
+      total: starter,
       resetDays: data.resetDays,
     })
   }
 
   function openLockedFeature(featureKey) {
+    const tool = Object.keys(TOOL_TO_FEATURE).find((t) => TOOL_TO_FEATURE[t] === featureKey)
     paywall.show('feature-locked', {
       feature: FEATURE_LABELS[featureKey].replace(/^./, (c) => c.toUpperCase()),
+      tool,
+      plan: data.plan,
+      starterOffered: isStarterOffered(userProfile),
     })
   }
 
@@ -200,8 +208,8 @@ export default function UsageMeter() {
         <div className="zum-head">
           <div className="zum-head-left">
             <div>
-              <div className="zum-head-title">Your monthly usage</div>
-              <div className="zum-head-sub">{monthName} · resets in {data.resetDays} day{data.resetDays === 1 ? '' : 's'}</div>
+              <div className="zum-head-title">{starter ? `Your ${STARTER_NAME}` : 'Your monthly usage'}</div>
+              {monthly && <div className="zum-head-sub">{monthName} · resets in {data.resetDays} day{data.resetDays === 1 ? '' : 's'}</div>}
             </div>
             <span className={planChipClass}>
               <span className="zum-dot" />{data.planLabel}
@@ -215,7 +223,9 @@ export default function UsageMeter() {
         </div>
 
         <div className="zum-reset-banner">
-          <span>Counts reset on the <strong>1st of every month</strong>. Saved work stays forever.</span>
+          {monthly
+            ? <span>Counts reset on the <strong>1st of every month</strong>. Saved work stays forever.</span>
+            : <span>{starter ? 'These are counted once.' : 'Making something new with AI needs a plan.'} Saved work stays forever.</span>}
         </div>
 
         <div className="zum-meter-list">
@@ -231,7 +241,7 @@ export default function UsageMeter() {
           ))}
         </div>
 
-        <div className="zum-daily">
+        {monthly && <div className="zum-daily">
           <span>
             Made with AI today: <strong>{data.today}</strong> of <strong>{data.daily}</strong>.
             {' '}The next day starts at {formatResetClock()}.
@@ -239,7 +249,7 @@ export default function UsageMeter() {
           <div className="zum-daily-bar">
             <div className="zum-daily-fill" style={{ width: `${data.daily > 0 ? Math.min(100, (data.today / data.daily) * 100) : 0}%` }} />
           </div>
-        </div>
+        </div>}
 
         {/* A purchased K25 top-up lands as users/{uid}.generationCredits and
             reaches this widget live via the profile snapshot. Acknowledge it
@@ -271,7 +281,7 @@ export default function UsageMeter() {
         {cappedFeature && data.credits === 0 && (
           <div className="zum-limit-banner">
             <div className="zum-limit-msg">
-              <strong>You've used all {data.caps[cappedFeature.key]} {FEATURE_LABELS[cappedFeature.key]} for this month.</strong><br />
+              <strong>You've used all {data.caps[cappedFeature.key]} {FEATURE_LABELS[cappedFeature.key]} {starter ? `in your ${STARTER_NAME}` : 'for this month'}.</strong><br />
               {cappedCanUpgrade
                 ? (native ? 'Upgrade to keep working.' : 'Upgrade to keep working, or pay K25 for one extra now.')
                 : (native

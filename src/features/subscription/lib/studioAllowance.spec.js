@@ -17,7 +17,7 @@ const pro = {
 describe('describeStudioAllowance', () => {
   it('states the plan, today against the daily cap, and the monthly allowance', () => {
     const line = describeStudioAllowance(pro, { feature: 'schemes', label: 'schemes of work', resetClock: '02:00' })
-    expect(line.planLabel).toBe('Pro')
+    expect(line.planLabel).toBe('Pro plan')
     expect(line.dailyText).toBe('Made with AI today: 3 of 10 (the next day starts at 02:00)')
     expect(line.monthText).toBe('Schemes of work this month: 4 of 6')
     expect(line.dailyFull).toBe(false)
@@ -41,6 +41,16 @@ describe('describeStudioAllowance', () => {
   it('mentions banked extra generations', () => {
     expect(describeStudioAllowance({ ...pro, credits: 2 }, { feature: 'schemes' }).creditText).toBe('2 extra documents ready')
     expect(describeStudioAllowance({ ...pro, credits: 1 }, { feature: 'schemes' }).creditText).toBe('1 extra document ready')
+  })
+
+  it('counts the Free starter in total, with no day and no month', () => {
+    const line = describeStudioAllowance({ plan: 'trial', planLabel: 'Free starter', total: true, daily: null, today: 1, used: { plans: 2 }, caps: { plans: 2 } }, { feature: 'plans', label: 'lesson plans', resetClock: '02:00' })
+    expect(line).toMatchObject({ planLabel: 'Free starter', dailyText: null, dailyFull: false, monthText: 'Lesson plans: 2 of 2', monthFull: true })
+  })
+
+  it('tells a Free teacher before Generate that making one needs a plan', () => {
+    const line = describeStudioAllowance({ plan: 'free', planLabel: 'Free', daily: 0, used: {}, caps: { plans: 0 } }, { feature: 'plans', label: 'lesson plans' })
+    expect(line).toMatchObject({ planLabel: 'Free plan', dailyText: null, monthText: 'Making new lesson plans with AI needs a plan. Everything you made stays open.' })
   })
 
   it('renders nothing while loading, for admins, for unknown studios and for studios not on the plan', () => {

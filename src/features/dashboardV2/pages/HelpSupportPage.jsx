@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
-import { PLAN_LIMITS, FREE_PREVIEW_LIMITS, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
+import { STARTER_DOWNLOAD_DAYS, STARTER_NAME, starterPapersText } from '../../../engines/payment-engine/teacherPlans'
 import { ContactDialog } from '../../marketing'
 import { FeedbackDialog } from '../../feedback'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -74,9 +74,8 @@ const FAQS = [
     id: 'free-plan',
     q: 'What can I do on the Free plan?',
     // Built from the plan constants the server mirrors, so the answer cannot
-    // drift from what the meter enforces. It used to say "Lesson Plan Studio
-    // only" while Free carried worksheets, homework, tests and schemes too.
-    a: `Every month the Free plan includes ${PLAN_LIMITS.free.lesson_plan} lesson plans and ${PLAN_LIMITS.free.scheme_of_work} scheme of work previews (${FREE_PREVIEW_LIMITS.schemePreviewWeeks} weeks each). You can also build test papers yourself and preview them; having Zed write one comes with Pro. Studios not on Free show read-only samples. New teachers can also start a ${TEACHER_TRIAL_DAYS}-day Pro trial whenever they choose (it starts only when you tap Start Free Trial), and upgrading unlocks every studio and full-length papers.`,
+    // drift from what the meter enforces.
+    a: `You start with the ${STARTER_NAME}: ${starterPapersText()} made with AI, in total. No days are counted, there is no payment, and it starts only when you tap Start free. You can download those papers until ${STARTER_DOWNLOAD_DAYS} days after the last one. After that, making something new with AI needs Pro or Max. On the Free plan you can always open everything you made, write your own test papers and preview them, and keep your class register. Other studios show read-only samples.`,
   },
   {
     id: 'pay',

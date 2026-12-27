@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import LegalLayout from '../components/LegalLayout'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { STARTER_DOWNLOAD_DAYS } from '../../../engines/payment-engine/teacherPlans'
+import { FREE_TEACHER_PAPERS } from '../lib/freeTeacherPlan'
 
 const CONTACT_WHATSAPP_HREF = 'https://wa.me/260977740465'
 const CONTACT_EMAIL = 'support@zedexams.com'
@@ -28,7 +30,7 @@ export default function Terms() {
         description="The terms governing how learners, teachers and schools use ZedExams, including AI-output disclaimers and how to cancel."
         path="/terms"
       />
-      <LegalLayout title="Terms & Conditions" lastUpdated="21 December 2026">
+      <LegalLayout title="Terms & Conditions" lastUpdated="27 December 2026">
       <P>
         Welcome to ZedExams. These Terms & Conditions ("Terms") govern your use of
         zedexams.com and any associated mobile or desktop apps (the "Service"). By creating
@@ -85,7 +87,7 @@ export default function Terms() {
       <UL>
         <li>Some features are free; some require an upgrade. We'll show the price clearly before you pay.</li>
         <li>Payments are processed by third parties: Lenco (MTN, Airtel and Zamtel mobile money) on the website, and Google Play in the Android app. Their terms apply to the payment itself.</li>
-        <li>Free trials: a teacher can start one free 3-day trial (one per school), and a learner who has never had a paid plan can start one free 1-day trial. A trial starts only when you choose to start it, costs nothing, and does not turn into a paid plan; when it ends, the account goes back to the Free plan.</li>
+        <li>Free use: a teacher can make {FREE_TEACHER_PAPERS} with AI free, in total and once (one teacher per school). There is no limit in days, and those papers can be downloaded until {STARTER_DOWNLOAD_DAYS} days after the last one is made. A learner who has never had a paid plan can start one free 1-day trial. Each starts only when you choose to start it, costs nothing, and does not turn into a paid plan; when it ends, the account goes back to the Free plan and keeps its saved work.</li>
         <li>Plans bought on the website are paid in advance and do not renew by themselves. Weekly, monthly and yearly plans bought in the Android app are Google Play subscriptions that renew until you cancel them in Google Play; day and term passes bought there do not renew.</li>
         <li>We may change prices in future, but we'll give you reasonable notice before any change affects an active subscription.</li>
         <li>Unless required by law, we don't refund partially-used subscription periods. Get in touch if you think your situation is exceptional and we'll see what we can do.</li>

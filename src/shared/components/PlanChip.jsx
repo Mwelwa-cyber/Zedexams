@@ -1,8 +1,8 @@
 /**
  * PlanChip — Tier 0. The whole of the ambient pressure.
  *
- * A slim chip beside the bell showing what is left: a teacher's month of AI
- * generations (`Free · 2 of 3 left`, `0 left`) or a trial's time (`Trial · 23
+ * A slim chip beside the bell showing what is left: what a teacher
+ * can still make for free (`Free starter · 3 of 4 left`) or a trial's time (`Trial · 23
  * hours left`). A learner on the free plan gets no chip at all, because nothing
  * on that plan counts down (planChipLabel returns ''). It never animates, never
  * pulses, never blocks and never asks permission from the interruption budget,

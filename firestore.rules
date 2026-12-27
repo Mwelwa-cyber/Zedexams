@@ -687,6 +687,9 @@ service cloud.firestore {
         && incoming().get('teacherTrialEndsAt', null) == null
         && incoming().get('teacherTrialStartedAt', null) == null
         && incoming().get('teacherTrialReminderSentAt', null) == null
+        // "papers" = the Free starter, which has no end date: self-written, it
+        // would open the starter's papers and downloads without the server.
+        && incoming().get('teacherTrialKind', null) == null
         // One-trial-per-school stamp (teacherTrialOnUserCreated, admin SDK).
         && incoming().get('teacherTrialSchoolKey', null) == null
         && incoming().get('teacherTrialLastDayReminderSentAt', null) == null
@@ -874,6 +877,9 @@ service cloud.firestore {
           // teacherTrialReminderSentAt are blocked alongside it on the same
           // principle even though neither gates access on its own.
           'teacherTrialEndsAt', 'teacherTrialStartedAt', 'teacherTrialReminderSentAt',
+          // "papers" = the Free starter (no end date), written only by
+          // activateExistingTeacherTrialOffer (admin SDK).
+          'teacherTrialKind',
           // One-trial-per-school stamp — a self-writable key would let a
           // teacher block colleagues' trials or dodge the school check.
           'teacherTrialSchoolKey', 'teacherTrialLastDayReminderSentAt',

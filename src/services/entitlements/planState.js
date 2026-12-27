@@ -65,10 +65,9 @@ export const GRACE_DAYS = 0
 /**
  * Is this a teacher inside the free teacher trial (functions/teacherTrial/)?
  *
- * The trial is the Pro tier for TEACHER_TRIAL_DAYS, stamped as
- * `teacherPlan: 'trial'` + `teacherTrialEndsAt`. `teacherPlan` stays the
- * literal string 'trial' after it ends — nothing resets it — so the date is the
- * whole test. This is the trial half of `resolveTeacherPlan`
+ * Stamped as `teacherPlan: 'trial'` + `teacherTrialEndsAt`. `teacherPlan` stays
+ * the literal string 'trial' after it ends — nothing resets it — so the date is
+ * the whole test. The Free starter below has no date while papers are left. This is the trial half of `resolveTeacherPlan`
  * (src/engines/payment-engine/teacherPlans.js), restated because services/ sits
  * below engines/ in the layering and may not import it; test:entitlements fails
  * if the two ever disagree.
@@ -81,6 +80,20 @@ export function activeTeacherTrialEndsAt(profile, now = new Date()) {
   if (profile?.role !== 'teacher' || profile?.teacherPlan !== 'trial') return null
   const ends = toDate(profile?.teacherTrialEndsAt)
   return ends && ends > now ? ends : null
+}
+
+/** The Free starter's name and kind, restated for the same layering reason. */
+export const STARTER_NAME = 'Free starter'
+const STARTER_KIND = 'papers'
+
+/**
+ * Is this teacher on the Free starter (counted papers, not days)? True while
+ * papers are left, and for the days its downloads stay open after the last.
+ */
+export function onTeacherStarter(profile, now = new Date()) {
+  if (profile?.role !== 'teacher' || profile?.teacherPlan !== 'trial') return false
+  if (profile?.teacherTrialKind !== STARTER_KIND) return false
+  return !toDate(profile?.teacherTrialEndsAt) || Boolean(activeTeacherTrialEndsAt(profile, now))
 }
 
 /**
@@ -241,6 +254,7 @@ export function resolvePlanState(profile, opts = {}) {
   // account "Trial". A teacher's trial needs no such check, because paying
   // replaces teacherPlan 'trial' itself.
   const livePaid = paid && !!expiresAt && expiresAt > now
+  const starter = onTeacherStarter(profile, now)
   const trialEndsAt = activeTeacherTrialEndsAt(profile, now) ||
     (livePaid ? null : activeLearnerTrialEndsAt(profile, now))
 
@@ -254,8 +268,9 @@ export function resolvePlanState(profile, opts = {}) {
   if (isStaff || lifetime) {
     status = PLAN_STATUS.ACTIVE
     plan = 'term'
-  } else if (trialEndsAt) {
-    // A live teacher trial is the Pro tier: active, nothing gated. It is
+  } else if (trialEndsAt || starter) {
+    // A live teacher trial or Free starter: active, no gate here (the server
+    // counts its papers). It is
     // checked before the paid branch because a trial account carries no paid
     // flag, and before everSubscribed so a trial is never read as a lapse.
     status = PLAN_STATUS.ACTIVE
@@ -312,6 +327,7 @@ export function resolvePlanState(profile, opts = {}) {
     expiresAt,
     graceEndsAt,
     trialEndsAt,
+    starter,
     role,
     ageBand: resolveAgeBand(profile),
     unlocked,
@@ -382,9 +398,16 @@ export function trialDaysLeft(planState, now = new Date()) {
   return Math.max(1, Math.ceil((ends.getTime() - from.getTime()) / MS_PER_DAY))
 }
 
+/** Papers of the Free starter: how many it has and how many are left. */
+function starterPapers(planState) {
+  const cap = Number(planState.quotas?.aiGenerationsThisMonth) || 0
+  const used = Number(planState.used?.aiGenerationsThisMonth) || 0
+  return { cap, left: Math.max(0, cap - used) }
+}
+
 /**
  * Chip text: `Free · 2 of 3 left` or `0 left` (teacher) / `Trial · 4 days left`
- * / `Grace · 2 days left` / `Premium`. `''` means "draw no chip".
+ * / `Free starter · 3 of 4 left` / `Grace · 2 days left` / `Premium`. `''` means "draw no chip".
  *
  * A teacher's chip counts documents made with AI and says "of N" so the cap is visible
  * without opening anything; "Grace" alone told nobody what it meant.
@@ -395,6 +418,11 @@ export function trialDaysLeft(planState, now = new Date()) {
  */
 export function planChipLabel(planState, now = new Date()) {
   if (!planState) return ''
+  if (planState.starter) {
+    const { cap, left } = starterPapers(planState)
+    if (!cap) return STARTER_NAME
+    return left > 0 ? `${STARTER_NAME} · ${left} of ${cap} left` : `${STARTER_NAME} · all made`
+  }
   if (planState.plan === 'trial') {
     const hours = trialHoursLeft(planState, now)
     if (hours != null && hours < 24) return `Trial · ${hours} ${hours === 1 ? 'hour' : 'hours'} left`
@@ -408,7 +436,7 @@ export function planChipLabel(planState, now = new Date()) {
   }
   if (planState.unlocked) return 'Premium'
   if (planState.role !== 'teacher') return ''
-  // Until the counts load the cap is 0, and "0 left" would be untrue.
+  // The Free plan makes nothing with AI, so there is no count to show.
   if (!teacherCapLoaded(planState)) return 'Free'
   const left = quotaLeft(planState, 'aiGenerationsThisMonth')
   if (!Number.isFinite(left)) return 'Free'
@@ -437,6 +465,11 @@ export function planChipHint(planState, now = new Date()) {
   if (planState.plan === 'trial' && planState.role !== 'teacher') {
     return 'Free trial: every past paper, note and result for your grade is open. After that you go back to the free plan unless you choose one.'
   }
+  if (planState.starter) {
+    const { cap, left } = starterPapers(planState)
+    if (cap && left <= 0) return 'You have made all your free papers. Your work is saved. To make more, pick a plan.'
+    return 'Papers you can still make with AI for free. They are counted once, and no days are counted.'
+  }
   if (planState.plan === 'trial') {
     const days = trialDaysLeft(planState, now)
     const when = days == null ? 'for a few more days' : `for ${days} more ${days === 1 ? 'day' : 'days'}`
@@ -454,7 +487,7 @@ export function planChipHint(planState, now = new Date()) {
     : 'You are on the Free plan.'
 }
 
-/** The Free plan always allows something, so a cap of 0 means "not loaded". */
+/** 0 on the Free plan, which makes nothing with AI, and while counts load. */
 function teacherCapLoaded(planState) {
   return Number(planState?.quotas?.aiGenerationsThisMonth) > 0
 }
@@ -463,7 +496,7 @@ function teacherCapLoaded(planState) {
 export function planChipTone(planState) {
   if (!planState) return 'neutral'
   // Not 'premium': PlanChip hides a premium-toned chip, and a trial is the one
-  // unlocked state that has a countdown worth showing.
+  // unlocked state with a count worth showing.
   if (planState.plan === 'trial') return 'free'
   if (planState.status === PLAN_STATUS.GRACE) return 'warn'
   if (planState.unlocked) return 'premium'

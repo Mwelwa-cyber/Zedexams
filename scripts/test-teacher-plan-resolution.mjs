@@ -23,7 +23,25 @@ const {
   DAILY_LIMITS,
   FREE_PREVIEW_LIMITS,
   PLAN_CATALOG_VERSION,
-  TEACHER_TRIAL_DAYS,
+  DATED_TRIAL_LIMITS,
+  FREE_MONTH_CLOSED_FOR,
+  FREE_MONTH_CLOSED_FROM_MS,
+  OLD_FREE_DAILY_LIMIT,
+  OLD_FREE_LIMITS,
+  STARTER_DOWNLOAD_DAYS,
+  STARTER_FOR_PAST_TRIALS,
+  STARTER_KIND,
+  STARTER_NAME,
+  STARTER_ONE_PER_SCHOOL,
+  STARTER_PAPERS,
+  STARTER_PERIOD,
+  allowanceFor,
+  isOnStarter,
+  isStarterOffered,
+  keepsOldFreeMonth,
+  opensStudio,
+  starterAllUsed,
+  starterPapersText,
   upgradeTargetFor,
 } = await import('../src/engines/payment-engine/teacherPlans.js')
 
@@ -110,7 +128,7 @@ test('a lapsed trial falls back to free — never to pro/max', () => {
   )
 })
 
-test('a trial with no teacherTrialEndsAt stamped at all is free, not indefinitely trial', () => {
+test('an old trial with no teacherTrialEndsAt stamped at all is free, not indefinitely trial', () => {
   assert.equal(resolveTeacherPlan({ teacherPlan: 'trial' }), 'free')
 })
 
@@ -121,8 +139,92 @@ test('PLAN_LIMITS.trial is its own allowance, matching the server', () => {
   assert.equal(PLAN_LIMITS.trial.lesson_plan, 2)
 })
 
-test('TEACHER_TRIAL_DAYS matches the server', () => {
-  assert.equal(TEACHER_TRIAL_DAYS, server.TEACHER_TRIAL_DAYS)
+// ── the Free starter ──────────────────────────────────────────────────────
+const DAY = 24 * 60 * 60 * 1000
+const starter = (over = {}) => ({ role: 'teacher', teacherPlan: 'trial', teacherTrialKind: STARTER_KIND, teacherTrialEndsAt: null, ...over })
+
+test('every starter and Free-month setting matches the server', () => {
+  const mine = {
+    DATED_TRIAL_LIMITS, FREE_MONTH_CLOSED_FOR, FREE_MONTH_CLOSED_FROM_MS, OLD_FREE_LIMITS,
+    STARTER_DOWNLOAD_DAYS, STARTER_FOR_PAST_TRIALS, STARTER_KIND, STARTER_NAME,
+    STARTER_ONE_PER_SCHOOL, STARTER_PAPERS, STARTER_PERIOD,
+  }
+  for (const [name, value] of Object.entries(mine)) assert.deepEqual(value, server[name], name)
+  assert.equal(OLD_FREE_DAILY_LIMIT, server.OLD_FREE_DAILY_LIMIT)
+  assert.equal(starterPapersText(), server.starterPapersText())
+})
+
+test('the starter is 2 lesson plans, 1 scheme of work and 1 test paper', () => {
+  assert.deepEqual({ ...STARTER_PAPERS }, { lesson_plan: 2, scheme_of_work: 1, assessment: 1 })
+  assert.equal(starterPapersText(), '2 lesson plans, 1 scheme of work and 1 test paper')
+})
+
+test('it has no end while papers are left, then its downloads close by date', () => {
+  assert.equal(resolveTeacherPlan(starter()), 'trial')
+  assert.equal(isOnStarter(starter()), true)
+  assert.equal(resolveTeacherPlan(starter({ teacherTrialEndsAt: new Date(Date.now() + DAY) })), 'trial')
+  assert.equal(resolveTeacherPlan(starter({ teacherTrialEndsAt: new Date(Date.now() - DAY) })), 'free')
+  assert.equal(isOnStarter({ role: 'teacher', teacherPlan: 'trial', teacherTrialEndsAt: new Date(Date.now() + DAY) }), false)
+})
+
+test('starterAllUsed needs every paper, and agrees with the server', () => {
+  for (const counters of [null, {}, { lesson_plan: 2, scheme_of_work: 1 }, { lesson_plan: 1, scheme_of_work: 1, assessment: 1 }, { lesson_plan: 2, scheme_of_work: 1, assessment: 1 }]) {
+    assert.equal(starterAllUsed(counters), server.starterAllUsed(counters), JSON.stringify(counters))
+  }
+  assert.equal(starterAllUsed({ lesson_plan: 2, scheme_of_work: 1, assessment: 1 }), true)
+})
+
+test('allowanceFor gives the server its own answer for every kind of teacher', () => {
+  const soon = new Date(Date.now() + DAY)
+  const rows = [
+    [{ role: 'teacher' }, 'free', null],
+    [starter(), 'trial', STARTER_KIND],
+    [{ role: 'teacher', teacherPlan: 'trial', teacherTrialEndsAt: soon }, 'trial', null],
+    [{ role: 'teacher', teacherPlan: 'pro', teacherPlanExpiresAt: soon }, 'pro', null],
+    [{ role: 'teacher', teacherPlan: 'max', teacherPlanExpiresAt: soon }, 'max', null],
+  ]
+  for (const [profile, plan, trialKind] of rows) {
+    const a = allowanceFor(profile)
+    const b = server.teacherAllowance(plan, { trialKind })
+    assert.equal(a.plan, plan)
+    assert.deepEqual({ limits: a.limits, daily: a.daily, total: a.total }, { limits: b.limits, daily: b.daily, total: b.total }, plan)
+  }
+  assert.equal(allowanceFor(starter()).daily, null)
+  assert.equal(allowanceFor(starter()).total, true)
+})
+
+test('Free makes nothing with AI, and the one setting can spare older teachers', () => {
+  assert.ok(Object.values(PLAN_LIMITS.free).every((n) => n === 0))
+  assert.equal(DAILY_LIMITS.free, 0)
+  const before = FREE_MONTH_CLOSED_FROM_MS - DAY
+  for (const [made, closedFor, keeps] of [
+    [before, 'everyone', false], [before, 'new-teachers', true], [null, 'new-teachers', true],
+    [FREE_MONTH_CLOSED_FROM_MS, 'new-teachers', false],
+  ]) {
+    assert.equal(keepsOldFreeMonth(made, closedFor), keeps, `${made}/${closedFor}`)
+    assert.equal(server.keepsOldFreeMonth(made, closedFor), keeps, `server ${made}/${closedFor}`)
+  }
+})
+
+test('the starter is offered once, to a teacher who has not had it and never paid', () => {
+  const offered = { role: 'teacher', teacherTrialOffer: { status: 'available' } }
+  assert.equal(isStarterOffered(offered), true)
+  assert.equal(isStarterOffered({ ...offered, role: 'learner' }), false)
+  assert.equal(isStarterOffered({ ...offered, teacherPlanActivatedAt: new Date() }), false)
+  assert.equal(isStarterOffered(starter()), false)
+  assert.equal(isStarterOffered(starter({ teacherTrialEndsAt: new Date(Date.now() - DAY) })), false)
+  const pastTrial = { role: 'teacher', teacherPlan: 'trial', teacherTrialStartedAt: new Date(Date.now() - 9 * DAY), teacherTrialEndsAt: new Date(Date.now() - 6 * DAY) }
+  assert.equal(isStarterOffered(pastTrial), STARTER_FOR_PAST_TRIALS)
+  assert.equal(isStarterOffered({ ...pastTrial, teacherTrialEndsAt: new Date(Date.now() + DAY) }), false)
+})
+
+test('studios that hold saved work open on every plan; the rest need Pro', () => {
+  for (const profile of [{ role: 'teacher' }, starter()]) {
+    for (const tool of ['lesson_plan', 'scheme_of_work', 'assessment', 'worksheet', 'homework']) assert.equal(opensStudio(tool, profile), true, tool)
+    for (const tool of ['sba_task', 'notes', 'weekly_forecast', 'mark_schedule', 'exam-paper']) assert.equal(opensStudio(tool, profile), false, tool)
+  }
+  assert.equal(opensStudio('weekly_forecast', { role: 'teacher', teacherPlan: 'pro' }), true)
+  assert.equal(opensStudio('weekly_forecast', { role: 'admin' }), true)
 })
 
 // ── normalizeTeacherPlan parity with the server ───────────────────────────
@@ -170,6 +272,7 @@ test('upgradeTargetFor never suggests a plan that does not raise the limit', () 
   assert.equal(upgradeTargetFor('max', 'worksheet', 'daily'), null)
   assert.equal(upgradeTargetFor('pro', 'scheme_of_work', 'monthly'), 'max')
   assert.equal(upgradeTargetFor('trial', 'worksheet', 'daily'), 'pro')
+  assert.equal(upgradeTargetFor('trial', 'assessment', 'monthly'), 'pro')
   assert.equal(upgradeTargetFor('trial', 'scheme_of_work', 'monthly'), 'pro')
   assert.equal(upgradeTargetFor('trial', 'exam_paper', 'monthly'), 'pro')
   assert.equal(upgradeTargetFor('free', 'scheme_of_work', 'monthly'), 'pro')

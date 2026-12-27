@@ -2046,7 +2046,7 @@ export default function LessonPlanStudio() {
     toForm()
   }
 
-  // Word and PDF (print) downloads are for trial, Pro and Max teachers
+  // Word and PDF (print) downloads are for Free starter, Pro and Max teachers
   // (engines/payment-engine/teacherDownloads.js).
   const allowDownload = useCallback(
     () => requireTeacherDownload({ userProfile, isAdmin, tool: 'lesson_plan' }),
