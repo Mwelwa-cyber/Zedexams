@@ -499,10 +499,10 @@ assert.equal(recordingFor('sound:sc'), recordingFor('sound:sk'))
 for (const slot of ['sound:bl', 'sound:st', 'sound:nch', 'sound:spl', 'sound:squ', 'sound:cl', 'sound:shr']) assert.ok(recordingFor(slot), `${slot}: no recording`)
 for (const slot of ['sound:br', 'sound:cr', 'sound:dr', 'sound:fr', 'sound:gr', 'sound:pr', 'sound:scr', 'sound:thr']) assert.ok(recordingFor(slot), `${slot}: no recording`)
 for (const lesson of BLEND_LESSONS) assert.ok(recordingFor(lessonSlot(lesson)), `${lesson.shown || lesson.sound}: blend with no recording`)
-// Whole words: the first stages are recorded, a later word is still left to the device's voice.
-for (const lesson of [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS]) for (const w of lesson.words || []) assert.ok(recordingFor(`word:${w.text}`), `${w.text}: word with no recording`)
-for (const w of ['I', 'i', 'the', 'said', 'ice cream', 'icecream']) assert.ok(recordingFor(`word:${w}`), `${w}: word with no recording`)
-assert.equal(recordingFor('word:splash'), null)
+// Whole words: every word of a lesson is recorded, any other is left to the device's voice.
+for (const lesson of [...LESSONS, ...WORD_LESSONS, ...TEAM_LESSONS, ...BLEND_LESSONS, ...MAGIC_LESSONS, ...VOWEL_LESSONS, ...R_LESSONS, ...TRIGRAPH_LESSONS, ...OTHER_LESSONS, ...PART_LESSONS]) for (const w of lesson.words || []) assert.ok(recordingFor(`word:${w.text}`), `${w.text}: word with no recording`)
+for (const w of ['I', 'i', 'the', 'said', 'ice cream', 'icecream', 'splash', 'can’t', 'I’m', 'i’m']) assert.ok(recordingFor(`word:${w}`), `${w}: word with no recording`)
+assert.equal(recordingFor('word:zebras'), null)
 assert.equal(soundSlot('y', 'at the end'), 'sound:y:at-the-end')
 
 // Tracing: every stroke starts inside the picture, on or above the base line.

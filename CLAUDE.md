@@ -804,9 +804,9 @@ story, then find each missing last word.
   games, not played yet); r is the owner's own recording. The digraphs, vowel
   teams, r sounds and a few other spellings are in too (2026-12-27), and so are the
   42 blends (the eight with r are the owner's own recording). Whole words have
-  recordings too for the alphabet, stages 1 to 3, the stories and the everyday
-  words (the `SPOKEN` list, files in `public/sounds/zedphonics/words/`); any other
-  word is still read by the device voice. The word parts are still to do. A letter with no recording is silent and the screen says so;
+  recordings too: all 874 of the alphabet, the ten stages, the stories and the
+  everyday words (the `SPOKEN` list, files in `public/sounds/zedphonics/words/`); a
+  new word is read by the device voice until it is added there. The word parts are still to do. A letter with no recording is silent and the screen says so;
   it must not fall back to the device voice, which reads "t" as "tee". The
   device voice reads whole words and instructions only.
 - **The birds are small, many, and fly like birds** (the owner's ask).
