@@ -803,7 +803,10 @@ story, then find each missing last word.
   owner's pick clip by clip from two made voices; `hooray.mp3` is there for the
   games, not played yet); r is the owner's own recording. The digraphs, vowel
   teams, r sounds and a few other spellings are in too (2026-12-27), and so are the
-  42 blends (the eight with r are the owner's own recording); the word parts are still to do. A letter with no recording is silent and the screen says so;
+  42 blends (the eight with r are the owner's own recording). Whole words have
+  recordings too: all 874 of the alphabet, the ten stages, the stories and the
+  everyday words (the `SPOKEN` list, files in `public/sounds/zedphonics/words/`); a
+  new word is read by the device voice until it is added there. The word parts are still to do. A letter with no recording is silent and the screen says so;
   it must not fall back to the device voice, which reads "t" as "tee". The
   device voice reads whole words and instructions only.
 - **The birds are small, many, and fly like birds** (the owner's ask).
