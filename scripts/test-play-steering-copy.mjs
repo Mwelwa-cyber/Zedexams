@@ -146,6 +146,7 @@ const ALLOWED = {
   'src/features/subscription/components/PremiumUpgradeUI.jsx': { gate: /hidePrices \?[\s\S]*!hidePrices &&[\s\S]*\{!native && \(/ },
   'src/features/subscription/components/PremiumGate.jsx': { gate: /isNativePlatform\(\) \? 'Go Premium' :/ },
   'src/features/subscription/lib/planEndingReminder.js': { gate: /!native && priceZMW != null/ },
+  'src/features/teacherBooks/components/BookLock.jsx': { gate: /price = isNativePlatform\(\) \? 0 :[\s\S]{0,1800}\{price \? \([\s\S]{0,250}MoMo/ },
   'src/features/subscription/components/RenewalBanner.jsx': { gate: /\{isNativePlatform\(\)\s*\?/ },
   'src/features/teacherPaywall/components/UsageMeter.jsx': { gate: /\{!native && \(/ },
   'src/features/teacherSettings/panels/SubscriptionPanel.jsx': { gate: /\{!native && plan !== 'free'/ },

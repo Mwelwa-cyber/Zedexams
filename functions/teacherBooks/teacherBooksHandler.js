@@ -1,0 +1,165 @@
+"use strict";
+
+/**
+ * GET /api/teacher/books — the only way to a book's pages (rules: teacherBooksCore.js).
+ *
+ *   (nothing)                 the shelf: what each open book is called
+ *   ?book=<id>                its contents, without the headings of locked units
+ *   ?book=<id>&page=<n>       one page, as a picture
+ *   ?book=<id>&picture=<name> the cover or a unit's small picture
+ *   ?book=<id>&find=<words>   search
+ *
+ * The bytes go through this function, never through a Storage link: a link can
+ * be sent on to somebody who has not paid. Every answer is `no-store`, so
+ * neither Hosting nor the next person on a shared computer keeps a page.
+ *
+ * A book is hidden from teachers until settings/global.featureFlags
+ * .booksForTeachers is on (Admin → Settings → Developer). Admins read it as
+ * soon as its files are in the bucket, so it can be tried first. With no files
+ * the shelf is empty and the page says books are coming soon.
+ *
+ * Everything it needs from Firebase is passed in, so the tests run the real
+ * handler with plain node.
+ */
+
+const core = require("./teacherBooksCore");
+
+// How long an instance trusts that somebody has the whole book. Only that
+// answer is kept: a teacher who has just paid is asked about again at once.
+const STANDING_TTL_MS = 60 * 1000;
+const SHELF_TTL_MS = 60 * 1000;
+
+const notFound = (err) => err && (err.code === 404 || err.code === "storage/object-not-found");
+
+function createTeacherBooksHandler({
+  applyCors, verifyIdToken, assertDecodedVerified, softVerifyAppCheckHttp, guardHttpRateLimit,
+  readRole, readPlan, readSwitch, readFile, now = Date.now,
+}) {
+  const standings = new Map(); // uid → {at, standing}
+  const books = new Map(); // folder → {at, book} | {at, book: null}
+  const texts = new Map(); // folder → string[]
+
+  async function standingOf(decoded) {
+    const kept = standings.get(decoded.uid);
+    if (kept && now() - kept.at < STANDING_TTL_MS) return kept.standing;
+    standings.delete(decoded.uid);
+    // Side by side: the database is far from this function. The first decides.
+    const [ok, role, plan] = await Promise.allSettled([
+      assertDecodedVerified(decoded), readRole(decoded.uid), readPlan(decoded.uid),
+    ]);
+    if (ok.status === "rejected") throw ok.reason;
+    if (role.status === "rejected") throw role.reason;
+    if (plan.status === "rejected") throw plan.reason;
+    const who = core.readerRole(role.value);
+    const standing = {who, whole: Boolean(who) && (who === "admin" || core.readsWholeBook(plan.value))};
+    if (standing.whole) {
+      if (standings.size > 2000) standings.clear();
+      standings.set(decoded.uid, {at: now(), standing});
+    }
+    return standing;
+  }
+
+  /** The book's contents, or null when its files are not in the bucket (yet). */
+  async function loadBook(entry) {
+    const kept = books.get(entry.folder);
+    if (kept && (kept.book || now() - kept.at < SHELF_TTL_MS)) return kept.book;
+    let book = null;
+    try {
+      book = JSON.parse(String(await readFile(core.contentsPath(entry.folder))));
+    } catch (err) {
+      if (!notFound(err)) throw err;
+    }
+    books.set(entry.folder, {at: now(), book});
+    return book;
+  }
+
+  async function loadText(entry) {
+    if (!texts.has(entry.folder)) texts.set(entry.folder, JSON.parse(String(await readFile(core.textPath(entry.folder)))));
+    return texts.get(entry.folder);
+  }
+
+  return async function handleTeacherBooks(req, res) {
+    applyCors(req, res);
+    res.set("Cache-Control", "private, no-store");
+    res.set("X-Content-Type-Options", "nosniff");
+    if (req.method === "OPTIONS") return res.status(204).send("");
+    if (req.method !== "GET") return res.status(405).json({error: "GET only"});
+    const refuse = (status, reason, error) => res.status(status).json({error, reason});
+
+    try {
+      const decoded = await verifyIdToken(req);
+      if (!decoded) return refuse(401, "signed-out", "Please sign in first.");
+      let standing;
+      try {
+        standing = await standingOf(decoded);
+      } catch (err) {
+        // The guard's own refusals (email not verified, suspended, deleted) carry a code; anything else is ours.
+        if (!err || !err.code || !["permission-denied", "failed-precondition"].includes(err.code)) throw err;
+        return refuse(403, (err.details && err.details.reason) || "account", err.message);
+      }
+      if (!standing.who) return refuse(403, "not-a-teacher", "These books are for teachers.");
+      try {
+        await softVerifyAppCheckHttp(req, "apiTeacherBooks");
+      } catch {
+        return refuse(403, "app-check", "App Check verification failed.");
+      }
+
+      const open = standing.who === "admin" || await readSwitch();
+      const query = req.query || {};
+      // A repeated parameter arrives as a list; only plain text is ever used.
+      const ask = (name) => (typeof query[name] === "string" ? query[name] : undefined);
+
+      if (query.book === undefined) {
+        const shelf = [];
+        for (const entry of open ? core.BOOKS : []) {
+          const book = await loadBook(entry);
+          if (!book) continue;
+          shelf.push({
+            id: entry.id, title: book.title, pages: book.pages, units: book.units.length,
+            freeUnits: entry.freeUnits, whole: standing.whole,
+          });
+        }
+        return res.status(200).json({books: shelf, forAdminsOnly: standing.who === "admin" && !(await readSwitch())});
+      }
+
+      const entry = core.bookById(ask("book"));
+      const book = entry && open ? await loadBook(entry) : null;
+      if (!book) return refuse(404, "no-book", "This book is not here.");
+
+      if (query.page !== undefined) {
+        const page = core.pageNumber(ask("page"), book);
+        if (!page) return refuse(404, "no-page", "This book has no such page.");
+        if (core.isLocked(page, core.lastFreePage(book, entry.freeUnits), standing.whole)) {
+          return refuse(403, "locked", "This page comes with Pro.");
+        }
+        return sendPicture(res, core.pagePath(entry.folder, page));
+      }
+
+      if (query.picture !== undefined) {
+        const path = core.picturePath(entry.folder, ask("picture"), book);
+        if (!path) return refuse(404, "no-picture", "This book has no such picture.");
+        return sendPicture(res, path);
+      }
+
+      if (query.find !== undefined) {
+        if (await guardHttpRateLimit(req, res, {action: "teacher-books-find", uid: decoded.uid, userPerMin: 60, ipPerMin: 600})) return undefined;
+        return res.status(200).json(core.searchBook({
+          entry, book, text: await loadText(entry), query: ask("find"), whole: standing.whole,
+        }));
+      }
+
+      return res.status(200).json(core.contentsFor(entry, book, standing.whole));
+    } catch (err) {
+      console.error("[apiTeacherBooks] failed", err && (err.message || err));
+      return refuse(500, "failed", "The book could not open. Please try again.");
+    }
+  };
+
+  async function sendPicture(res, path) {
+    const bytes = await readFile(path);
+    res.set("Content-Type", "image/webp");
+    return res.status(200).send(bytes);
+  }
+}
+
+module.exports = {createTeacherBooksHandler, STANDING_TTL_MS};

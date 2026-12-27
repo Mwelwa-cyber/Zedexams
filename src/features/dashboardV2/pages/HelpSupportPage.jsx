@@ -102,7 +102,7 @@ const FAQS = [
   {
     id: 'notes-guides',
     q: 'What is in Books & Guides?',
-    a: 'Books and guides for your lessons are coming soon, and they will open from there (sidebar → Manage → Books & Guides). Learners read their notes and take the quizzes in their own accounts.',
+    a: 'ZedExams’ own books for your lessons open there as they are ready, to read on your phone or computer (sidebar → Manage → Books & Guides). Learners read their notes and take the quizzes in their own accounts.',
   },
 ]
 

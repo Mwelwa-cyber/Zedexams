@@ -509,6 +509,14 @@ test('note-audio (Listen readings) needs a plan, trial or staff, and is never cl
   assert(/allow write:\s*if false;/.test(body), 'note-audio is written only by the deploy (admin SDK)')
 })
 
+test('teacher-books is closed to every browser: pages go out through apiTeacherBooks only', () => {
+  const start = rules.indexOf('match /teacher-books/{filePath=**}')
+  assert(start >= 0, 'teacher-books match block not found')
+  const body = rules.slice(start, rules.indexOf('match /', start + 10))
+  assert(/allow read, write:\s*if false;/.test(body), 'teacher-books must refuse every read and write')
+  assert((body.match(/allow /g) || []).length === 1, 'teacher-books must have no other allow line')
+})
+
 // ── Report ──────────────────────────────────────────────────────
 
 console.log('')
