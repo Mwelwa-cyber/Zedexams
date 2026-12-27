@@ -14,6 +14,7 @@ import {
   lessonSlot, sentenceWords, soundAfter, soundLabel, soundSlot, stageOf, wordParts,
 } from './zedphonicsContent.js'
 import { CHEERS, RECORDINGS, recordingFor } from './recordings.js'
+import { LINES, lineFor, spoken } from './lines.js'
 import { BIRD_GROUPS } from './birds.js'
 import { EARLY_WORDS, EVERYDAY_GROUPS, EVERYDAY_WORDS, everydayBirds, hasMarks, marksOf } from './everydayWords.js'
 import { ASKS, passes, practiseFirst, questionsFor } from './quickCheck.js'
@@ -507,6 +508,23 @@ assert.equal(recordingFor('word:zebras'), null)
 for (const w of ['cape', 'slope', 'it is', 'is not', 'fast', 'lock', 'bow', 'back']) assert.ok(recordingFor(`word:${w}`), `${w}: word with no recording`)
 for (const p of ['ing', 'es', 'ly', 'ful', 'less', 'ness', 'ment', 're', 'dis', 'mis']) assert.ok(recordingFor(`sound:${p}`), `${p}: word part with no recording`)
 for (const p of ['ed-id', 'est', 'un']) assert.equal(recordingFor(`sound:${p}`), null)
+// Whole lines: every reading sentence, story line and quick-check question has its recording, and its file is there.
+{
+  const here = dirname(fileURLToPath(import.meta.url))
+  const wordFor = (w) => recordingFor(`word:${w}`)
+  for (const line of [...Object.values(SENTENCES).flat(), ...STORIES.flatMap((s) => s.lines), ...Object.values(ASKS), 'Tap on', 'Try again', 'Hooray!']) assert.ok(lineFor(line), `${line}: line with no recording`)
+  for (const story of STORIES) for (const line of story.lines) assert.ok(lineFor(withGap(line).start), `${line}: no recording without its last word`)
+  for (const url of Object.values(LINES)) assert.ok(existsSync(join(here, '../../../../public', url)), `${url}: file missing`)
+  assert.equal(new Set(Object.values(LINES)).size, Object.keys(LINES).length)
+  // A line made of recordings: a question and its word, a word and its cheer, a story sentence by sentence.
+  assert.deepEqual(spoken('What is the first sound in cat?', wordFor), [lineFor('What is the first sound in'), wordFor('cat')])
+  assert.deepEqual(spoken('cat. Hooray!', wordFor), [wordFor('cat'), lineFor('Hooray!')])
+  assert.equal(spoken(STORIES[0].lines.join(' '), wordFor).length, STORIES[0].lines.length)
+  assert.deepEqual(spoken('cat', wordFor), [wordFor('cat')])
+  // Anything else is left to the device's own voice.
+  assert.equal(spoken('Tap on this one, as in cow', wordFor), null)
+  assert.equal(spoken('What is the first sound in zebras?', wordFor), null)
+}
 assert.equal(soundSlot('y', 'at the end'), 'sound:y:at-the-end')
 
 // Tracing: every stroke starts inside the picture, on or above the base line.

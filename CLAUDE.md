@@ -808,7 +808,13 @@ story, then find each missing last word.
   everyday words (the `SPOKEN` list, files in `public/sounds/zedphonics/words/`); a
   new word is read by the device voice until it is added there. So are the rule card words and the words longer words are built on (`SPOKEN_TOO`), and ten word parts (`public/sounds/zedphonics/parts/`); ed, est and un are still to do. A letter with no recording is silent and the screen says so;
   it must not fall back to the device voice, which reads "t" as "tee". The
-  device voice reads whole words and instructions only.
+  device voice reads whole words and instructions only. The instructions,
+  questions, cheers, reading sentences and story lines are recorded too
+  (2026-12-27): `lib/lines.js` finds a line's recording by its exact words
+  (`public/sounds/zedphonics/lines/`), and `useVoice().words()` plays it, or the
+  recordings it is made of one after another ("What is the first sound in", then
+  the word). A line that is reworded, or new, is read by the device voice until
+  its recording is added.
 - **The birds are small, many, and fly like birds** (the owner's ask).
   `FlyingBird.jsx` is our own drawing; `flightOf` in `lib/birdsCore.js` gives each bird its own timing, and
   the climb with beating wings, the glide, the loop after a right tap and the
