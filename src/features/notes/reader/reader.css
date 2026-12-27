@@ -1180,6 +1180,7 @@ body.lhx-listening .lhx-organ-sheet { padding-bottom: calc(110px + env(safe-area
 .lhx-ho-spot {
   position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; padding: 0; border-radius: 50%;
   border: 3px dashed var(--lhx-action); background: rgb(194 65 12 / 0.08); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.85), inset 0 0 0 2px rgb(255 255 255 / 0.85); /* so the ring shows on a busy photo */
 }
 .lhx-ho-spot:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
 .lhx-ho-spot.is-ok { border: 4px solid #1f9d55; background: rgb(31 157 85 / 0.2); }

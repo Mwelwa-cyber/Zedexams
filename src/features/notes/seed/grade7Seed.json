@@ -73338,7 +73338,7 @@
             {
               "key": "village",
               "name": "Village scenery",
-              "url": "/notes/g7-ea-1-3-village.png",
+              "url": "/notes/g7-ea-1-3-village.jpg",
               "role": "Life in a village: huts, crops, animals and people at work.",
               "parts": "Ideas: pounding maize, making baskets, drawing water, children playing."
             },
@@ -73647,7 +73647,7 @@
         {
           "id": "img7",
           "type": "image",
-          "url": "/notes/g7-ea-1-3-village.png",
+          "url": "/notes/g7-ea-1-3-village.jpg",
           "caption": "Life in a village.",
           "size": "small"
         },
@@ -73657,31 +73657,31 @@
           "mode": "spot",
           "title": "Find the three parts",
           "lead": "Tap the right place in the village picture.",
-          "url": "/notes/g7-ea-1-3-village.png",
+          "url": "/notes/g7-ea-1-3-village.jpg",
           "alt": "A village scene with two children pounding maize, hens, huts, a maize field, a tree, hills and the sun",
           "spots": [
             {
               "name": "the children",
-              "x": 0.28,
-              "y": 0.72,
+              "x": 0.274,
+              "y": 0.655,
               "hint": "The children stand on the brown ground at the bottom. They are the biggest."
             },
             {
               "name": "the huts",
-              "x": 0.743,
-              "y": 0.56,
+              "x": 0.754,
+              "y": 0.53,
               "hint": "The huts are behind the children and in front of the hills."
             },
             {
               "name": "the hills",
-              "x": 0.47,
-              "y": 0.32,
+              "x": 0.49,
+              "y": 0.31,
               "hint": "The hills are behind the huts, below the sky."
             },
             {
               "name": "the hens",
-              "x": 0.66,
-              "y": 0.87,
+              "x": 0.725,
+              "y": 0.85,
               "hint": "The hens are at the bottom, near the children."
             }
           ],
@@ -75332,7 +75332,7 @@
             {
               "key": "jump",
               "name": "Jumping",
-              "url": "/notes/g7-ea-1-5-jump.png",
+              "url": "/notes/g7-ea-1-5-jump.jpg",
               "role": "Both feet are off the ground.",
               "parts": "Leave a space between the feet and the ground."
             }
@@ -75599,7 +75599,7 @@
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-ea-1-5-heads.png",
+          "url": "/notes/g7-ea-1-5-heads.jpg",
           "caption": "The red numbers count heads from top to bottom. A small child has a big head for its body.",
           "size": "small"
         },
@@ -76634,7 +76634,7 @@
         {
           "id": "img3",
           "type": "image",
-          "url": "/notes/g7-ea-2-1-zambia.png",
+          "url": "/notes/g7-ea-2-1-zambia.jpg",
           "caption": "Four places where you find patterns in Zambia",
           "size": "small"
         },
@@ -76644,31 +76644,31 @@
           "mode": "spot",
           "title": "Find the pattern",
           "lead": "Four things you can find in Zambia. Tap the answer to each question.",
-          "url": "/notes/g7-ea-2-1-zambia.png",
+          "url": "/notes/g7-ea-2-1-zambia.jpg",
           "alt": "Four pictures: a blue cloth with yellow circles on a line, a round basket, a clay pot and a round house with a grass roof",
           "spots": [
             {
               "name": "the chitenge",
-              "x": 0.255,
-              "y": 0.257,
+              "x": 0.246,
+              "y": 0.245,
               "hint": "This is the cloth on the line."
             },
             {
               "name": "the basket",
-              "x": 0.745,
-              "y": 0.257,
+              "x": 0.754,
+              "y": 0.245,
               "hint": "This is round and woven."
             },
             {
               "name": "the pot",
-              "x": 0.255,
-              "y": 0.743,
+              "x": 0.246,
+              "y": 0.755,
               "hint": "This is made of clay."
             },
             {
               "name": "the house",
-              "x": 0.745,
-              "y": 0.743,
+              "x": 0.754,
+              "y": 0.755,
               "hint": "This has a grass roof."
             }
           ],
