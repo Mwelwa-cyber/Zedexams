@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { extractRichTextPlain as plain } from '../../../utils/quizRichText.js'
 import {
   canEditAsPlainText, plainTextInShapeOf, aiSaysApprove, gradeLabel, hasTopic, matchesQueueFilter, readableLabel, recommendationLabel, summarizeQueue,
-  sourceLabel,
+  sourceLabel, answerInDoubt, suggestedTopic,
 } from './reviewQueueCore.js'
 
 const noTopicApprove = { reviewStatus: 'needs_admin', aiReview: { recommendation: 'approve' } }
@@ -23,7 +23,17 @@ describe('reviewQueueCore', () => {
     expect(rows.filter((r) => matchesQueueFilter(r, 'no_topic'))).toEqual([noTopicApprove])
     expect(rows.filter((r) => matchesQueueFilter(r, 'duplicate'))).toEqual([dup])
     expect(rows.filter((r) => matchesQueueFilter(r, 'all')).length).toBe(3)
-    expect(summarizeQueue(rows)).toEqual({ all: 3, no_topic: 1, ai_approve: 1, duplicate: 1 })
+    expect(summarizeQueue(rows)).toEqual({ all: 3, doubt: 0, no_topic: 1, ai_approve: 1, duplicate: 1 })
+  })
+
+  it('spots a doubted answer and a suggested topic', () => {
+    const scored = (answerCorrectness, accuracy) => ({ reviewStatus: 'needs_admin', aiReview: { scores: { answerCorrectness, accuracy } } })
+    expect(answerInDoubt(scored(95, 95))).toBe(false)
+    expect(answerInDoubt(scored(40, 95))).toBe(true)
+    expect(answerInDoubt(scored(95, 60))).toBe(true)
+    expect(answerInDoubt(noTopicApprove)).toBe(false)
+    expect(suggestedTopic({ aiReview: { suggestedTopic: 'Nutrition' } })).toBe('Nutrition')
+    expect(suggestedTopic({ topic: 'Health', aiReview: { suggestedTopic: 'Nutrition' } })).toBe('')
   })
 
   it('writes labels in words', () => {

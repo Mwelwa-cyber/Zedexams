@@ -9,7 +9,7 @@
 import {
   collection, query, where, limit, getDocs, doc, getDoc, updateDoc,
   serverTimestamp, increment, orderBy, startAfter, documentId,
-  getCountFromServer,
+  getCountFromServer, writeBatch,
 } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import { parseBankQuestion, bumpQuestionUsage } from '../../../utils/questionBankService'
@@ -17,6 +17,7 @@ import { seenOrThrow } from '../../../shared/utils/liveRead.js'
 import { bankPreview, REVIEW_STATUS } from '../../../utils/questionBankCore.js'
 import { extractRichTextPlain } from '../../../utils/quizRichText.js'
 import { canEditAsPlainText, plainTextInShapeOf } from './reviewQueueCore'
+import { isSameQuestion, queueStep } from './clearQueueCore'
 
 export const QUEUE_LIMIT = 200
 const QUEUE_STATUSES = ['needs_admin', 'duplicate']
@@ -77,9 +78,10 @@ export async function loadBankQuestion(id) {
   return snap.exists() ? { id: snap.id, ...snap.data() } : null
 }
 
-/** Approve a question into the Master Bank. */
-export async function approveQuestion(id, adminUid) {
+/** Approve a question into the Master Bank, filing it under `topic` when one is given. */
+export async function approveQuestion(id, adminUid, topic = '') {
   await updateDoc(doc(db, 'questionBank', id), {
+    ...(topic ? { topic } : {}),
     reviewStatus: 'approved',
     masterEligible: true,
     duplicateOf: null,
@@ -199,4 +201,93 @@ export async function mergeWithExisting(id, targetId, adminUid) {
     usageCount: increment(1),
     updatedAt: serverTimestamp(),
   }).catch(() => bumpQuestionUsage(targetId))
+}
+
+// How far to follow "duplicate of" links: the original is often itself a copy.
+const MAX_LINKS = 5
+
+/** The question in the shared bank that `startId` leads to, or null. */
+async function sharedOriginal(startId, selfId, cache) {
+  const seen = new Set([selfId])
+  let id = startId
+  for (let i = 0; i < MAX_LINKS && id && !seen.has(id); i += 1) {
+    seen.add(id)
+    if (!cache.has(id)) {
+      const row = await loadBankQuestion(id)
+      // Only what is needed: a row also carries a long list of numbers.
+      cache.set(id, row && {
+        id, shared: row.masterEligible === true, next: row.duplicateOf || null, question: parseBankQuestion(row),
+      })
+    }
+    const found = cache.get(id)
+    if (!found || found.shared) return found
+    id = found.next
+  }
+  return null
+}
+
+/**
+ * Go through the whole waiting list once: approve what the checker did not
+ * doubt, then put away exact copies of a question the shared bank already has.
+ * Rules are in clearQueueCore; everything else is left for a person.
+ *
+ * `onProgress({ looked, approved, merged, kept })` runs after each page, and
+ * `shouldStop()` is asked between pages. Stopping, or losing the connection,
+ * keeps what was saved; running it again carries on with what is left.
+ */
+export async function clearReviewQueue({ adminUid, onProgress = () => {}, shouldStop = () => false }) {
+  const tally = { looked: 0, approved: 0, merged: 0, kept: 0 }
+  const reviewed = () => ({ reviewedBy: adminUid || null, reviewedAt: serverTimestamp(), updatedAt: serverTimestamp() })
+  const report = () => onProgress({ ...tally })
+  const copies = []
+
+  let cursor = null
+  for (;;) {
+    if (shouldStop()) return { ...tally, stopped: true }
+    const page = await loadReviewQueue({ cursor })
+    if (page.error) throw new Error(page.error)
+    const batch = writeBatch(db)
+    let approving = 0
+    for (const row of page.rows) {
+      const question = parseBankQuestion(row)
+      const step = queueStep(row, question)
+      if (step === 'duplicate') copies.push({ id: row.id, duplicateOf: row.duplicateOf, question })
+      else if (step === 'approve') {
+        approving += 1
+        batch.update(doc(db, 'questionBank', row.id), {
+          reviewStatus: REVIEW_STATUS.APPROVED, masterEligible: true, duplicateOf: null, similarity: null, ...reviewed(),
+        })
+      } else tally.kept += 1
+    }
+    if (approving) await batch.commit()
+    tally.approved += approving
+    tally.looked += page.rows.length
+    report()
+    cursor = page.cursor
+    if (page.done) break
+  }
+
+  // After the approvals, because a copy's original may have been waiting too.
+  // The checker already counted the use when it flagged the copy.
+  const cache = new Map()
+  for (let i = 0; i < copies.length; i += 50) {
+    if (shouldStop()) return { ...tally, stopped: true }
+    const group = copies.slice(i, i + 50)
+    const originals = await Promise.all(group.map((c) => sharedOriginal(c.duplicateOf, c.id, cache)))
+    const batch = writeBatch(db)
+    let merging = 0
+    group.forEach((copy, n) => {
+      const original = originals[n]
+      if (!original || !isSameQuestion(copy.question, original.question)) return
+      merging += 1
+      batch.update(doc(db, 'questionBank', copy.id), {
+        reviewStatus: REVIEW_STATUS.MERGED, masterEligible: false, duplicateOf: original.id, ...reviewed(),
+      })
+    })
+    if (merging) await batch.commit()
+    tally.merged += merging
+    tally.kept += group.length - merging
+    report()
+  }
+  return { ...tally, stopped: false }
 }

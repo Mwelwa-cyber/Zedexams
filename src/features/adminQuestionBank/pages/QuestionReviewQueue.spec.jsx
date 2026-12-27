@@ -23,6 +23,7 @@ const mockCount = vi.fn()
 const mockEdit = vi.fn(async () => {})
 const mockApprove = vi.fn(async () => {})
 const mockMerge = vi.fn(async () => {})
+const mockClear = vi.fn()
 const mockOriginal = vi.fn(async () => null)
 vi.mock('../lib/adminQuestionBankService', () => ({
   QUEUE_LIMIT: 2,
@@ -30,6 +31,7 @@ vi.mock('../lib/adminQuestionBankService', () => ({
   countReviewQueue: (...a) => mockCount(...a),
   approveQuestion: (...a) => mockApprove(...a), editAndApproveQuestion: (...a) => mockEdit(...a), rejectQuestion: vi.fn(),
   archiveQuestion: vi.fn(), keepPrivateQuestion: vi.fn(), mergeWithExisting: (...a) => mockMerge(...a),
+  clearReviewQueue: (...a) => mockClear(...a),
   loadBankQuestion: (...a) => mockOriginal(...a),
 }))
 
@@ -150,5 +152,24 @@ describe('QuestionReviewQueue', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Approve 2' }))
     expect(await screen.findByText('2 questions approved.')).toBeInTheDocument()
     expect(mockApprove.mock.calls.map(c => c[0])).toEqual(['1', '2'])
+  })
+
+  it('files a question under the suggested topic only when asked', async () => {
+    mockApprove.mockClear()
+    page([{ ...q1, aiReview: { recommendation: 'approve', suggestedTopic: 'Nutrition', scores: { answerCorrectness: 30, accuracy: 90 } } }])
+    renderPage()
+    expect(await screen.findByText(/Check the marked answer/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Approve under this topic' }))
+    expect(mockApprove).toHaveBeenCalledWith('a', 'admin1', 'Nutrition')
+  })
+
+  it('clears the waiting list only after asking, and says what is left', async () => {
+    mockClear.mockResolvedValueOnce({ looked: 3, approved: 1, merged: 1, kept: 1, stopped: false })
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Clear the waiting list' }))
+    expect(mockClear).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Clear the list' }))
+    expect(await screen.findByText(/1 approved, 1 copies put away\. 1 left for you/)).toBeInTheDocument()
+    expect(mockClear.mock.calls[0][0].adminUid).toBe('admin1')
   })
 })

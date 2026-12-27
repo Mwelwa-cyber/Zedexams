@@ -49,6 +49,7 @@ const {
   pickFingerprintMatches,
   mergeDedupCandidates,
   isReadableReview,
+  isAnswerMissing,
   buildAiReviewUpdate,
   buildDuplicateUpdate,
   buildFailClosedUpdate,
@@ -210,9 +211,11 @@ async function reviewQuestion({db, jobRef, questionId, docData, anthropicApiKeyS
     return;
   }
 
-  const {reviewStatus, masterEligible} = recommendationToStatus(parsed.recommendation, autoApprove);
+  const {reviewStatus, masterEligible} = recommendationToStatus(
+    parsed.recommendation, autoApprove && !isAnswerMissing(question),
+  );
   await jobRef.set(
-    buildAiReviewUpdate(parsed, {reviewStatus, masterEligible, questionEmbedding, serverTimestamp}),
+    buildAiReviewUpdate(parsed, {hasTopic: Boolean(String(docData.topic || "").trim()), reviewStatus, masterEligible, questionEmbedding, serverTimestamp}),
     {merge: true},
   );
 }

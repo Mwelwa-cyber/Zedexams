@@ -15,8 +15,24 @@ export function aiSaysApprove(row) {
   return row?.reviewStatus !== 'duplicate' && text(row?.aiReview?.recommendation).toLowerCase() === 'approve'
 }
 
+/** Below this, the checker doubts the marked answer or the facts. */
+export const ANSWER_FLOOR = 70
+
+/** True when the checker scored the marked answer or the facts low: look at these first. */
+export function answerInDoubt(row) {
+  const scores = row?.aiReview?.scores
+  if (!scores || row.reviewStatus === 'duplicate') return false
+  return !(Number(scores.answerCorrectness) >= ANSWER_FLOOR && Number(scores.accuracy) >= ANSWER_FLOOR)
+}
+
+/** The topic the checker suggests for a question that has none, or ''. */
+export function suggestedTopic(row) {
+  return hasTopic(row) ? '' : text(row?.aiReview?.suggestedTopic)
+}
+
 export const QUEUE_FILTERS = [
   { value: 'all', label: 'All' },
+  { value: 'doubt', label: 'Answer may be wrong' },
   { value: 'no_topic', label: 'No topic' },
   { value: 'ai_approve', label: 'Checker says approve' },
   { value: 'duplicate', label: 'Possible duplicates' },
@@ -24,6 +40,7 @@ export const QUEUE_FILTERS = [
 
 export function matchesQueueFilter(row, filter) {
   switch (filter) {
+    case 'doubt': return answerInDoubt(row)
     case 'no_topic': return !hasTopic(row)
     case 'ai_approve': return aiSaysApprove(row)
     case 'duplicate': return row?.reviewStatus === 'duplicate'
@@ -33,9 +50,10 @@ export function matchesQueueFilter(row, filter) {
 
 /** Counts for the filter chips, over the questions loaded so far. */
 export function summarizeQueue(rows = []) {
-  const out = { all: 0, no_topic: 0, ai_approve: 0, duplicate: 0 }
+  const out = { all: 0, doubt: 0, no_topic: 0, ai_approve: 0, duplicate: 0 }
   for (const r of rows) {
     out.all += 1
+    if (answerInDoubt(r)) out.doubt += 1
     if (!hasTopic(r)) out.no_topic += 1
     if (aiSaysApprove(r)) out.ai_approve += 1
     if (r?.reviewStatus === 'duplicate') out.duplicate += 1

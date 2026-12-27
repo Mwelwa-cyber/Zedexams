@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
@@ -17,11 +17,12 @@ import { parseBankQuestion } from '../../../utils/questionBankService'
 import { extractRichTextPlain } from '../../../utils/quizRichText.js'
 import {
   loadReviewQueue, countReviewQueue, QUEUE_LIMIT, approveQuestion, editAndApproveQuestion, rejectQuestion,
-  archiveQuestion, keepPrivateQuestion, loadBankQuestion, mergeWithExisting,
+  archiveQuestion, keepPrivateQuestion, loadBankQuestion, mergeWithExisting, clearReviewQueue,
 } from '../lib/adminQuestionBankService'
 import {
-  QUEUE_FILTERS, canEditAsPlainText, gradeLabel, hasTopic, matchesQueueFilter, readableLabel, recommendationLabel, sourceLabel, summarizeQueue,
+  QUEUE_FILTERS, answerInDoubt, canEditAsPlainText, gradeLabel, hasTopic, matchesQueueFilter, readableLabel, recommendationLabel, sourceLabel, suggestedTopic, summarizeQueue,
 } from '../lib/reviewQueueCore'
+import { isSameQuestion } from '../lib/clearQueueCore'
 
 /**
  * Live toggle for agentControl/qix.autoApprove. When ON, Qix promotes any
@@ -80,13 +81,80 @@ function AutoApproveToggle() {
       open={asking}
       variant="primary"
       title="Approve new questions without you?"
-      message="Every new question the checker does not reject goes straight to the shared Question Bank, where every teacher can use it. Questions it is not sure about will no longer wait here. You can turn this off again."
+      message="Every new question the checker does not reject goes straight to the shared Question Bank, where every teacher can use it. Questions it is not sure about will no longer wait here. Questions already waiting stay until you clear the waiting list, and possible duplicates still wait for you. You can turn this off again."
       confirmLabel="Turn it on"
       loading={saving}
       onConfirm={() => turn(true)}
       onCancel={() => setAsking(false)}
     />
     </>
+  )
+}
+
+/**
+ * Auto-approve never goes back to questions already waiting, so the list can
+ * hold thousands with the switch on. This clears them in one go.
+ */
+function ClearWaitingList({ waiting, disabled, onRunning, onFinished }) {
+  const { currentUser } = useAuth()
+  const toast = useToast()
+  const [asking, setAsking] = useState(false)
+  const [progress, setProgress] = useState(null) // null = not running
+  const [result, setResult] = useState(null)
+  const stop = useRef(false)
+  // Leaving the page stops it at the next page of questions.
+  useEffect(() => { stop.current = false; return () => { stop.current = true } }, [])
+
+  async function run() {
+    setAsking(false)
+    setResult(null)
+    stop.current = false
+    setProgress({ looked: 0, approved: 0, merged: 0, kept: 0 })
+    onRunning(true)
+    try {
+      setResult(await clearReviewQueue({
+        adminUid: currentUser?.uid, onProgress: setProgress, shouldStop: () => stop.current,
+      }))
+    } catch (e) {
+      console.warn('clearing the review queue failed', e)
+      toast.error('It stopped before the end. What was done is saved. Check your connection and press it again to carry on.')
+    }
+    setProgress(null)
+    onRunning(false)
+    onFinished()
+  }
+
+  const n = (v) => v.toLocaleString()
+  return (
+    <div className="bg-white rounded-2xl border theme-border p-4 flex flex-wrap items-center gap-3">
+      <ConfirmDialog
+        open={asking}
+        variant="primary"
+        title="Clear the waiting list?"
+        message="Questions the checker did not reject go to the shared Question Bank, where every teacher can use them and the Daily Quiz can pick them. Exact copies of a question already there are put away. What stays for you: questions where the checker doubts the answer, questions with no answer, and copies that are not exactly the same."
+        confirmLabel="Clear the list"
+        onConfirm={run}
+        onCancel={() => setAsking(false)}
+      />
+      <div className="min-w-0 flex-1 basis-72 text-sm text-gray-600" role="status">
+        {progress ? (
+          <p>
+            Checked {n(progress.looked)} of {n(Math.max(waiting, progress.looked))}. {n(progress.approved)} approved, {n(progress.merged)} copies
+            put away, {n(progress.kept)} left for you. Keep this page open.
+          </p>
+        ) : result ? (
+          <p>
+            {result.stopped ? 'Stopped.' : 'Done.'} {n(result.approved)} approved, {n(result.merged)} copies put
+            away.{result.stopped ? ' Press the button to carry on.' : ` ${n(result.kept)} left for you.`}
+          </p>
+        ) : (
+          <p>Auto-approve only works on new questions as they come in. It does not go back to questions already waiting here.</p>
+        )}
+      </div>
+      {progress
+        ? <Button variant="secondary" size="md" onClick={() => { stop.current = true }}>Stop</Button>
+        : <Button variant="primary" size="md" disabled={disabled} onClick={() => setAsking(true)}>Clear the waiting list</Button>}
+    </div>
   )
 }
 
@@ -142,6 +210,8 @@ function ReviewCard({ row, busy, onAction }) {
   const ai = row.aiReview || {}
   const isDup = row.reviewStatus === 'duplicate'
   const original = useOriginal(isDup ? row.duplicateOf : null)
+  const topicIdea = suggestedTopic(row)
+  const exact = original.status === 'ready' && isSameQuestion(q, parseBankQuestion(original.row))
   const canMerge = isDup && original.status === 'ready'
   const noAnswer = Boolean(q) && isAnswerMissing(q)
   const seeded = {
@@ -175,7 +245,7 @@ function ReviewCard({ row, busy, onAction }) {
             {row.subject && <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-full">{readableLabel(row.subject)}</span>}
             {hasTopic(row)
               ? <span className="bg-gray-100 text-gray-600 text-xs font-bold px-2 py-0.5 rounded-full">{row.topic}</span>
-              : <span className="bg-red-50 text-red-700 border border-red-200 text-xs font-bold px-2 py-0.5 rounded-full" title="The checker marks a question down when it has no topic. Add one in the quiz it came from.">No topic</span>}
+              : <span className="bg-red-50 text-red-700 border border-red-200 text-xs font-bold px-2 py-0.5 rounded-full" title="Teachers find questions by topic. Add one in the quiz it came from.">No topic</span>}
             {row.type && <span className="bg-purple-100 text-purple-700 text-xs font-bold px-2 py-0.5 rounded-full">{row.type === 'mcq' ? 'Multiple choice' : readableLabel(row.type)}</span>}
             <span className="bg-gray-100 text-gray-600 text-xs font-bold px-2 py-0.5 rounded-full">{row.marks || 1} mark{(row.marks || 1) === 1 ? '' : 's'}</span>
             {row.source && <span className="bg-amber-50 text-amber-700 text-xs font-bold px-2 py-0.5 rounded-full">{sourceLabel(row.source)}</span>}
@@ -200,6 +270,8 @@ function ReviewCard({ row, busy, onAction }) {
             {ai.confidenceScore != null && <span className="ml-1 text-gray-500">· confidence {ai.confidenceScore}%</span>}
           </span>
         </div>
+        {answerInDoubt(row) && <p className="text-xs font-black text-red-700">Check the marked answer: the checker is not sure it is right.</p>}
+        {topicIdea && <p className="text-xs text-gray-700">Suggested topic: <span className="font-bold">{topicIdea}</span></p>}
         {ai.summary && <p className="text-xs text-gray-600">{ai.summary}</p>}
         {ai.scores && (
           <div className="flex gap-1 flex-wrap">
@@ -212,9 +284,12 @@ function ReviewCard({ row, busy, onAction }) {
           </div>
         )}
         {Array.isArray(ai.issues) && ai.issues.length > 0 && (
-          <ul className="text-xs text-red-600 list-disc list-inside">
+          <details className="text-xs text-gray-700">
+          <summary className="min-h-[32px] cursor-pointer py-1.5 font-bold">What it noticed ({Math.min(ai.issues.length, 5)})</summary>
+          <ul className="space-y-1">
             {ai.issues.slice(0, 5).map((i, idx) => <li key={idx}><span className="font-bold">{i.category}:</span> {i.message}</li>)}
           </ul>
+          </details>
         )}
       </div>
       )}
@@ -225,6 +300,9 @@ function ReviewCard({ row, busy, onAction }) {
             It looks like this question, already in the bank
             {row.similarity != null && ` (${Math.round(row.similarity * 100)}% alike)`}
           </p>
+          {original.status === 'ready' && (
+            <p>{exact ? 'The words, choices and answer are the same.' : 'They are not exactly the same. Compare them before you merge.'}</p>
+          )}
           {original.status === 'loading' && <p>Finding the other question…</p>}
           {original.status === 'gone' && <p>The other question is no longer in the bank.</p>}
           {original.status === 'failed' && <p>The other question could not be loaded. Check your connection.</p>}
@@ -302,6 +380,12 @@ function ReviewCard({ row, busy, onAction }) {
           <Button variant={canMerge ? 'secondary' : 'primary'} size="sm" disabled={busy || noAnswer} onClick={act(approveQuestion, 'Approved.')}>
             {isDup ? 'Different, approve it' : 'Approve'}
           </Button>
+          {topicIdea && !isDup && (
+            <Button variant="secondary" size="sm" disabled={busy || noAnswer}
+              onClick={act((id, uid) => approveQuestion(id, uid, topicIdea), `Approved under ${topicIdea}.`)}>
+              Approve under this topic
+            </Button>
+          )}
           <Button variant="secondary" size="sm" disabled={busy} onClick={() => setMode('reject')}>Reject</Button>
           <ActionMenu
             label="More"
@@ -328,6 +412,8 @@ export default function QuestionReviewQueue() {
   const [busy, setBusy] = useState(false)
   const toast = useToast()
   const [askAll, setAskAll] = useState(false)
+  const [clearing, setClearing] = useState(false)
+  const [cleared, setCleared] = useState(false) // its result stays on show
   // The whole queue's size (an aggregate count), so the badge stops showing
   // the page size. null until counted, or when it can't be.
   const [total, setTotal] = useState(null)
@@ -462,6 +548,15 @@ export default function QuestionReviewQueue() {
         </div>
       )}
 
+      {(clearing || cleared || (!loading && waiting > 0)) && (
+        <ClearWaitingList
+          waiting={waiting}
+          disabled={busy || loading || loadingMore}
+          onRunning={setClearing}
+          onFinished={() => { setCleared(true); load() }}
+        />
+      )}
+
       {!loading && rows.length > 0 && (
         <LoadedCountBar
           loaded={rows.length}
@@ -492,7 +587,7 @@ export default function QuestionReviewQueue() {
           ))}
           {counts.no_topic > 0 && (
             <span className="text-xs text-gray-500">
-              {counts.no_topic.toLocaleString()} of the loaded questions have no topic, which lowers their score.
+              {counts.no_topic.toLocaleString()} of the loaded questions have no topic.
             </span>
           )}
         </div>
@@ -514,9 +609,9 @@ export default function QuestionReviewQueue() {
         ) : (
           <div className="space-y-3">
             {ready.length > 1 && (
-              <Button variant="primary" size="md" disabled={busy} onClick={() => setAskAll(true)}>Approve all {ready.length}</Button>
+              <Button variant="primary" size="md" disabled={busy || clearing} onClick={() => setAskAll(true)}>Approve all {ready.length}</Button>
             )}
-            {shown.map(row => <ReviewCard key={row.id} row={row} busy={busy} onAction={handleAction} />)}
+            {shown.map(row => <ReviewCard key={row.id} row={row} busy={busy || clearing} onAction={handleAction} />)}
             <ShowMore {...more} />
           </div>
         )

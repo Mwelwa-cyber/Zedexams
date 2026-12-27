@@ -68,6 +68,16 @@ const SYSTEM_PROMPT = [
   "ambiguity; MCQ option quality (plausible distractors, no duplicates); and",
   "mathematical / scientific accuracy. Score each 0-100.",
   "",
+  "A missing topic, sub-topic or difficulty (shown as ?) is a filing gap, not",
+  "a fault in the question. Do not list it as an issue, lower any score or",
+  "withhold approval because of it: judge curriculum alignment from the grade",
+  "and subject. When the topic is ?, name the one that fits in suggestedTopic,",
+  "using the wording of the CBC context where it has one. Leave it out if you",
+  "are not sure.",
+  "",
+  "Write the summary and issues in short, plain English for a busy teacher.",
+  "List only problems worth fixing.",
+  "",
   "Call submit_review exactly once.",
 ].join("\n");
 
@@ -114,6 +124,8 @@ const REVIEW_TOOL = {
         },
       },
       summary: {type: "string", description: "One sentence summarising the verdict."},
+      suggestedTopic: {type: "string",
+        description: "Only when no topic is stated: the syllabus topic this question belongs to."},
     },
   },
 };
@@ -329,6 +341,19 @@ function isReadableReview(parsed) {
     typeof parsed.recommendation === "string");
 }
 
+/**
+ * True when nobody has chosen this question's answer. The importer marks one
+ * with `answerKnown: false` and a placeholder answer, so auto-approve would
+ * otherwise share a guess as the right answer. Mirrors isAnswerMissing in
+ * src/utils/quizValidation.js.
+ */
+function isAnswerMissing(question) {
+  if (!question || typeof question !== "object") return false;
+  if (!["mcq", "tf", "numeric"].includes(question.type || "mcq")) return false;
+  if (question.answerKnown === false) return true;
+  return String(question.correctAnswer ?? "").trim() === "";
+}
+
 /* ---------------------------- verdict payloads ---------------------------- */
 
 /**
@@ -336,7 +361,7 @@ function isReadableReview(parsed) {
  * from questionDedupCore's recommendationToStatus (the caller resolves them);
  * `serverTimestamp` is a function returning the timestamp sentinel.
  */
-function buildAiReviewUpdate(parsed, {reviewStatus, masterEligible, questionEmbedding, serverTimestamp}) {
+function buildAiReviewUpdate(parsed, {hasTopic = true, reviewStatus, masterEligible, questionEmbedding, serverTimestamp}) {
   return {
     reviewStatus,
     masterEligible,
@@ -357,6 +382,9 @@ function buildAiReviewUpdate(parsed, {reviewStatus, masterEligible, questionEmbe
         }))
         : [],
       summary: clampStr(parsed.summary, 600),
+      // A suggestion only: a person files the question under it on approving.
+      ...(!hasTopic && plainText(parsed.suggestedTopic) ?
+        {suggestedTopic: clampStr(plainText(parsed.suggestedTopic), 120)} : {}),
       modelUsed: MODEL,
       reviewedAt: serverTimestamp(),
     },
@@ -428,6 +456,7 @@ module.exports = {
   pickFingerprintMatches,
   mergeDedupCandidates,
   isReadableReview,
+  isAnswerMissing,
   buildAiReviewUpdate,
   buildDuplicateUpdate,
   buildFailClosedUpdate,
