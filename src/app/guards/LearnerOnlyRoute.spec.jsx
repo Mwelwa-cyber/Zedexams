@@ -74,6 +74,8 @@ describe('LearnerOnlyRoute', () => {
   })
 
   it.each([
+    ['/dashboard', '/teacher'],
+    ['/dashboard-preview', '/teacher'],
     ['/school-calendar', '/teacher/calendar'],
     ['/notifications', '/teacher'],
   ])('sends a teacher at %s to %s', (from, to) => {
@@ -88,8 +90,9 @@ describe('LearnerOnlyRoute', () => {
         </Routes>
       </MemoryRouter>,
     )
-    expect(screen.getByTestId('where')).toHaveTextContent(to)
+    expect(screen.getByTestId('where').textContent).toBe(to)
     expect(screen.queryByText(CHILD)).not.toBeInTheDocument()
+    expect(screen.queryByText(/teacher accounts stay/i)).not.toBeInTheDocument()
   })
 
   it('keeps a teacher who opens a learner note on the card: notes have no teacher page', () => {

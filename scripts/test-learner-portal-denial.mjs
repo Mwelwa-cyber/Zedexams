@@ -19,6 +19,7 @@ import assert from 'node:assert/strict'
 import {
   LEARNER_PORTAL_DENIALS,
   resolveLearnerPortalDenial,
+  teacherTwinFor,
 } from '../src/app/guards/learnerPortalDenial.js'
 import { isLearnerOnlyPath, getRoleLandingPath } from '../src/utils/navigation.js'
 import { LEARNER_ROLES, isLearnerRole } from '../src/utils/permissions.js'
@@ -76,6 +77,14 @@ for (const denial of Object.values(LEARNER_PORTAL_DENIALS)) {
     false,
     `${denial.audience}'s "${denial.actionLabel}" goes to ${denial.actionPath}, which is a learner-only route — the button would come straight back to this card`,
   )
+}
+
+// ── A teacher on the learners' Home goes to their own home ───────────
+// Same rule for a redirect as for the button: never onto a learner-only path.
+assert.equal(teacherTwinFor('/dashboard'), '/teacher')
+assert.equal(teacherTwinFor('/quizzes'), null, 'a page with no teacher twin keeps the card')
+for (const path of ['/dashboard', '/dashboard-preview', '/school-calendar', '/notifications']) {
+  assert.equal(isLearnerOnlyPath(teacherTwinFor(path)), false, `${path} must not send a teacher to another learner page`)
 }
 
 // ── The loop closes ONE HOP OUT, so the check has to follow it ───────

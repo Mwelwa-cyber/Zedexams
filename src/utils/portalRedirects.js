@@ -53,9 +53,11 @@
  *
  * Deliberately SHORT, and the shortness is the design. It lists only the
  * routes that would otherwise draw a learner screen around a teacher —
- * not every learner route. `/dashboard`, `/notes`, `/quizzes` and the
- * rest are `<LearnerOnlyRoute>` pages that answer a teacher with the
- * refusal card, and that stays: `src/utils/navigation.js` records the
+ * not every learner route. `/notes`, `/quizzes` and the rest are
+ * `<LearnerOnlyRoute>` pages that answer a teacher with the refusal card
+ * (or, for the few with a teacher page of the same kind, `/dashboard`
+ * among them, send them there: `TEACHER_TWINS` in
+ * `src/app/guards/learnerPortalDenial.js`), and that stays: `src/utils/navigation.js` records the
  * rule those two halves share — the card is right when somebody TYPES or
  * bookmarks a learner URL, and wrong when the app itself put them there.
  * A silent redirect off a URL a teacher deliberately typed would trade a
