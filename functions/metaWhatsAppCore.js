@@ -66,6 +66,74 @@ function verifyWebhookSignature({rawBody, signature, appSecret}) {
 }
 
 /**
+ * A WhatsApp user id ("ZM.13491208655302741918"). Meta sends it with every
+ * message, and since usernames came to WhatsApp it can be the ONLY address a
+ * message carries: the phone number is left out for a person who uses a
+ * username and has not been in touch lately. It must be used whole.
+ */
+const WHATSAPP_USER_ID = /^[A-Z]{2}\.(?:ENT\.)?[A-Za-z0-9]{1,128}$/;
+const isWhatsAppUserId = (id) => WHATSAPP_USER_ID.test(String(id || ""));
+
+/** Who a message is from: the phone number (digits), else the user id, else "". */
+function senderOf(msg) {
+  const phone = String(msg?.from || "").replace(/[^\d]/g, "");
+  if (phone) return phone;
+  return isWhatsAppUserId(msg?.from_user_id) ? msg.from_user_id : "";
+}
+
+/** The free-form text message Meta is asked to send, to a number or a user id. */
+function buildTextPayload({to, body}) {
+  return {
+    messaging_product: "whatsapp",
+    recipient_type: "individual",
+    ...(isWhatsAppUserId(to) ? {recipient: to} : {to}),
+    type: "text",
+    text: {body: String(body).slice(0, 1600), preview_url: false},
+  };
+}
+
+/** Every `value` in a webhook body whose change is for `field` (messages: no field needed). */
+function changeValues(body, field) {
+  const entries = Array.isArray(body?.entry) ? body.entry : [];
+  return entries.flatMap((entry) => (Array.isArray(entry?.changes) ? entry.changes : []))
+      .filter((change) => !field || change?.field === field)
+      .map((change) => change?.value || {});
+}
+
+const WORDLESS_TYPES = new Set(["audio", "image", "video", "document"]);
+
+/**
+ * Voice messages, photos and files that came with no words. Nobody can read or
+ * check them here, so the sender is told to type instead.
+ *
+ * @param {Object} body  Parsed JSON webhook body.
+ * @returns {Array<{from: string, messageId: string, type: string}>}
+ */
+function parseWordlessMessages(body) {
+  return changeValues(body)
+      .flatMap((value) => (Array.isArray(value.messages) ? value.messages : []))
+      .filter((msg) => WORDLESS_TYPES.has(msg?.type) && !String(msg[msg.type]?.caption || "").trim())
+      .map((msg) => ({from: senderOf(msg), messageId: String(msg.id || ""), type: msg.type}))
+      .filter((msg) => msg.from);
+}
+
+/**
+ * Who a person at ZedExams has just written to from the WhatsApp Business app
+ * on the phone, when the number is used by the app and by this webhook at the
+ * same time. The helper leaves those chats alone for a while.
+ *
+ * @param {Object} body  Parsed JSON webhook body.
+ * @returns {string[]}
+ */
+function parseStaffReplies(body) {
+  const to = changeValues(body, "smb_message_echoes")
+      .flatMap((value) => (Array.isArray(value.message_echoes) ? value.message_echoes : []))
+      .map((echo) => senderOf({from: echo?.to, from_user_id: echo?.to_user_id}))
+      .filter(Boolean);
+  return [...new Set(to)];
+}
+
+/**
  * Flatten a Meta webhook POST body into the inbound text messages we act on.
  * Meta nests events as entry[].changes[].value.messages[]; the sender's display
  * name lives in the sibling `contacts[]` array. Keeps `text` messages, and the
@@ -74,8 +142,10 @@ function verifyWebhookSignature({rawBody, signature, appSecret}) {
  * not). Ignores status callbacks (delivered/read) and media with no words.
  *
  * @param {Object} body  Parsed JSON webhook body.
+ * `from` is the phone number, or the WhatsApp user id when Meta gives no number.
  * @returns {Array<{from: string, messageId: string, text: string,
- *                  timestamp: number|null, name: string|null, type: string}>}
+ *                  timestamp: number|null, name: string|null,
+ *                  username: string|null, type: string}>}
  */
 function parseInboundMessages(body) {
   const out = [];
@@ -86,24 +156,26 @@ function parseInboundMessages(body) {
       const value = change?.value || {};
       const messages = Array.isArray(value.messages) ? value.messages : [];
       if (!messages.length) continue;
-      const names = {};
+      const people = {};
       const contacts = Array.isArray(value.contacts) ? value.contacts : [];
       for (const c of contacts) {
-        if (c?.wa_id) names[c.wa_id] = c?.profile?.name || null;
+        for (const id of [c?.wa_id, c?.user_id]) if (id) people[id] = c?.profile || {};
       }
       for (const msg of messages) {
         if (!msg) continue;
         const text = String((msg.type === "text" ? msg.text?.body : msg[msg.type]?.caption) || "").trim();
         if (!text) continue;
-        const from = String(msg.from || "").replace(/[^\d]/g, "");
+        const from = senderOf(msg);
         if (!from) continue;
+        const who = people[from] || people[msg.from_user_id] || {};
         const tsSec = Number(msg.timestamp);
         out.push({
           from,
           messageId: String(msg.id || ""),
           text,
           timestamp: Number.isFinite(tsSec) ? tsSec * 1000 : null,
-          name: names[from] || null,
+          name: who.name || null,
+          username: who.username || null,
           type: msg.type,
         });
       }
@@ -115,5 +187,9 @@ function parseInboundMessages(body) {
 module.exports = {
   verifyWebhookSubscriptionMatch,
   verifyWebhookSignature,
+  isWhatsAppUserId,
+  buildTextPayload,
   parseInboundMessages,
+  parseWordlessMessages,
+  parseStaffReplies,
 };

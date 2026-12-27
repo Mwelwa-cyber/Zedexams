@@ -54,6 +54,19 @@ beforeEach(() => {
 })
 
 describe('ReportsInbox reply', () => {
+  it('opens the WhatsApp chat of somebody who asked the helper for a person', () => {
+    const asked = { ...REPORT, source: 'whatsapp', email: undefined, phone: '+260970000001' }
+    reportDocs = [
+      { ...asked, id: 'w1' },
+      { ...asked, id: 'w2', phone: 'WhatsApp @chanda.m (phone number hidden)' },
+      { ...asked, id: 'w3', category: 'child_safety', priority: 'urgent' },
+    ]
+    open()
+    const links = screen.getAllByRole('link', { name: 'Answer on WhatsApp' })
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['https://wa.me/260970000001'])
+    expect(screen.queryByRole('link', { name: /chanda/ })).toBeNull()
+  })
+
   it('sends the edited reply to the report address after the admin confirms', async () => {
     open()
     fireEvent.click(screen.getByRole('button', { name: 'Show suggested reply' }))

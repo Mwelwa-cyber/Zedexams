@@ -7,7 +7,12 @@
  * points to the notes and quizzes: no AI reads what they wrote and none of
  * their words are kept.
  *
- * For a parent or teacher it covers three lanes:
+ * Common questions get a READY ANSWER with no AI (bongaAnswers.js, owner,
+ * 2026-12-27), and anything it cannot answer gets the menu and a way to a
+ * person. The AI half below is a second switch, `aiReplies`, off by default:
+ * it is asked only what no ready answer covers.
+ *
+ * With the AI on it covers three lanes for a parent or teacher:
  *   • question — how ZedExams works, their child's grade, a teacher's tools
  *   • support  — login/account/technical "it's not working" messages
  *   • sales    — pricing, plans, and subscription questions
@@ -66,17 +71,31 @@ function isHelperOn(control) {
   return Boolean(control) && control.enabled === true && control.paused !== true;
 }
 
-const ASK_WHO = "Hello, this is ZedExams. Who is writing, please? Reply with" +
-  " one number:\n1 = parent or guardian\n2 = teacher\n3 = learner";
+/**
+ * May the AI answer what no ready answer covers? A second, separate yes: being
+ * switched on is not enough, because it costs money for every message and the
+ * Privacy, Child Safety and learner Help pages say that no AI answers.
+ *
+ * @param {Object|null|undefined} control  agentControl/bonga
+ * @returns {boolean}
+ */
+function mayUseAi(control) {
+  return isHelperOn(control) && control.aiReplies === true;
+}
+
+const ASK_WHO = "Hello, this is the ZedExams automatic helper. Who is writing," +
+  " please? Reply with one number:\n1 = parent or guardian\n2 = teacher\n3 = learner";
 
 // Sent when the last thing we said was the question above.
 const ASK_AGAIN = "Please reply with only the number 1, 2 or 3, so that we know" +
   " who is writing:\n1 = parent or guardian\n2 = teacher\n3 = learner";
 
-const THANK_ADULT = "Thank you. Please send your question.";
-
+// No prices here: nothing on ZedExams shows a price to a learner under 18.
 const LEARNER_REPLY = "Hello! This number is only for parents and teachers. For" +
   " your schoolwork, open zedexams.com: it has notes, quizzes and past papers." +
+  "\n\nNew here? Make a free account at zedexams.com/register. Forgot your" +
+  " password? Go to zedexams.com/login and tap Forgot password. For anything" +
+  " else, ask your parent or teacher to write to us." +
   "\n\nIf somebody is hurting you or you feel unsafe, tell an adult you trust" +
   " and call Childline on 116. It is free." +
   "\n\nIf you are a parent or a teacher, please email support@zedexams.com.";
@@ -304,9 +323,9 @@ async function runBongaReply({inbound, history = [], draftReply}) {
 
 module.exports = {
   isHelperOn,
+  mayUseAi,
   ASK_WHO,
   ASK_AGAIN,
-  THANK_ADULT,
   LEARNER_REPLY,
   runBongaReply,
   classifyInbound,
