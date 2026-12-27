@@ -8,7 +8,7 @@
  *   "diÛerent places … (School Î pupils, teachers … priestÈ)"
  *   "how do I get to the police station?Ó ÒWhere can I Ünd a hospital?"
  *
- * which reached the weekly CBC audit (Cala) verbatim. The mapping, read off
+ * which reached the old weekly syllabus audit verbatim. The mapping, read off
  * real stored outcomes:
  *
  *   Û  the fi / ff ligature   ("Ûrst" → "first", "diÛerent" → "different")

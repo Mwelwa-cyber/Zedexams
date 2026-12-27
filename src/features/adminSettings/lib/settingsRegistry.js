@@ -107,7 +107,7 @@ export const SETTINGS_CATEGORIES = [
     ],
     links: [
       { label: 'AI costs', to: '/admin/ai-costs', description: 'Daily spend, per-tool breakdown, top consumers.' },
-      { label: 'AI agents', to: '/admin/agents', description: 'Agent fleet, approvals, pause switches, auto-publish gate.' },
+      { label: 'AI agents', to: '/admin/agents', description: 'Every agent, its reports and its pause switch.' },
       { label: 'AI company HQ', to: '/admin/company', description: 'Marshal’s hourly fleet-health verdict.' },
       { label: 'AI generations', to: '/admin/generations', description: 'Everything the generators have produced.' },
     ],

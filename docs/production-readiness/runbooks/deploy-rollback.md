@@ -65,8 +65,7 @@ There is **no one-click functions rollback**, and manual `firebase deploy
    are already gated at runtime — flip them instead of rolling back the whole
    deploy:
    - Pause a misbehaving agent: set `agentControl/{agentId}.paused = true`.
-   - Disable a gated feature: `settings/global.featureFlags.*` (e.g. passkeys,
-     `content.autoPublish`, region routing).
+   - Disable a gated feature: `settings/global.featureFlags.*` (e.g. region routing).
    - Turn off learner moderation blocking: `LEARNER_MODERATION_ENABLED=false`
      (env) if a false-positive is blocking chat.
 2. **`git revert` → PR → merge.** `deploy-firebase.yml` redeploys the reverted

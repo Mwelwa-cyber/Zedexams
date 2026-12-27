@@ -20,12 +20,6 @@ const count = async (name, ...conditions) => {
   return snap.data().count
 }
 
-// The two weekly/half-hourly reports the content agents file about their own
-// runs. They are read, not decided, so they are taken out of the drafts
-// number: the same split as the Acknowledge bar on the AI agents page
-// (BulkAcknowledgeBar.isBulkAcknowledgeable).
-const CONTENT_REPORT_RUNS = ['content-auto-publish', 'weekly-product-signal']
-
 const COUNTS = {
   content: async () => {
     const [quizzes, notes] = await Promise.all([
@@ -33,15 +27,6 @@ const COUNTS = {
       count('lessons', where('status', '==', 'pending')),
     ])
     return quizzes + notes
-  },
-  // Only drafts a person has to approve or refuse.
-  agents: async () => {
-    const drafts = [where('department', '==', 'content'), where('status', '==', 'awaiting_approval')]
-    const [all, reports] = await Promise.all([
-      count('agentJobs', ...drafts),
-      count('agentJobs', ...drafts, where('input.runType', 'in', CONTENT_REPORT_RUNS)),
-    ])
-    return Math.max(0, all - reports)
   },
   // A payment whose amount did not match needs checking as much as a waiting one.
   payments: () => count('payments', where('status', 'in', ['pending', 'amount_mismatch'])),

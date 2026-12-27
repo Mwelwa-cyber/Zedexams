@@ -63,7 +63,7 @@ describe('AdminNotificationBell', () => {
   })
 
   it('shows a plain dot when nothing is unread but work is waiting', () => {
-    renderBell({ agents: 1 })
+    renderBell({ emailDrafts: 1 })
     expect(screen.getByRole('button')).toHaveAccessibleName('Notifications, 1 waiting on you')
     expect(screen.getByTestId('admin-bell-waiting-dot')).toBeInTheDocument()
   })

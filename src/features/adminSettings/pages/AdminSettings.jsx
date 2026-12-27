@@ -484,7 +484,6 @@ function StatStrip({ vitals, loading, androidBuild }) {
     { label: 'AI spend today', value: fmtUsd(vitals.aiTodayUsd), icon: Sparkles, tint: '#f5f3ff', color: '#7c3aed', to: '/admin/ai-costs' },
     { label: 'AI spend, 30 days', value: fmtUsd(vitals.aiMonthUsd), icon: TrendingUp, tint: '#f5f3ff', color: '#7c3aed', to: '/admin/ai-costs' },
     { label: 'Pending payments', value: fmtNum(vitals.pendingPayments), icon: CreditCard, tint: '#fefce8', color: '#ca8a04', to: '/admin/payments' },
-    { label: 'AI drafts waiting', value: fmtNum(vitals.agentQueue), icon: Bot, tint: '#eff6ff', color: '#2563eb', to: '/admin/agents' },
     { label: 'Android version', value: androidBuild ? `v${androidBuild}` : '—', icon: ComputerDesktop, tint: '#f0fdf4', color: '#16a34a', to: '/admin/settings?section=android' },
   ]
   return (

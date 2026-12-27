@@ -1,13 +1,12 @@
 /**
  * AgentsDashboard — /admin/agents.
  *
- * On top, in plain words: one status line and the drafts waiting for a
- * decision. Everything else (every agent, the platform check, the schedule)
+ * On top, in plain words: one status line. Everything else (every agent, the platform check, the schedule)
  * is under "Technical details" and is read only when that is opened, because
  * it costs about a hundred reads.
  *
  * One Firestore subscription on the most recent 200 agentJobs powers the
- * live widgets (stats row, pipeline flow, activity feed, recent grid).
+ * live widgets (stats row, activity feed, recent grid).
  * That list only reaches back about three days, so anything about a
  * week or an agent's LAST run (agents table, workload, scheduled jobs)
  * comes from useAgentRuns, asked per agent.
@@ -26,47 +25,17 @@ import { settleBlind } from '../../../shared/utils/liveList'
 import {
   extraAgentName, isReportJob, isStuck, isWorking, jobResult, jobStatusWords, jobTitle, tsMs,
 } from '../../../shared/utils/agentJobWords'
-import WaitingDrafts from './WaitingDrafts'
 import PlatformHealthPanel from './PlatformHealthPanel'
-import DawnBriefingPanel from './DawnBriefingPanel'
 import { useAgentRuns } from '../hooks/useAgentRuns'
 
 const JOBS_WINDOW = 200
 
-// Pipeline ordering for content jobs. Aria → Cala → Reva → Pubo.
-const CONTENT_PHASES = [
-  { id: 'aria',  label: 'Drafting',     emoji: 'A' },
-  { id: 'cala',  label: 'Syllabus check',    emoji: 'C' },
-  { id: 'reva',  label: 'Review',       emoji: 'R' },
-  { id: 'pubo',  label: 'Publishing',   emoji: 'P' },
-]
-
+// runType matches the agentJobs doc each cron writes (functions/agents/cron.js).
 const SCHEDULED_JOBS = [
-  {
-    id: 'hourlyMonitor',
-    label: 'Site check',
-    schedule: 'Every hour',
-    timezone: 'Africa/Lusaka',
-    agent: 'vigil',
-    runType: 'hourly-monitor',
-  },
-  {
-    id: 'nightlyQaSmoke',
-    label: 'Nightly check',
-    schedule: 'Every day 02:00',
-    timezone: 'Africa/Lusaka',
-    agent: 'quill',
-    // Matches the agentJobs doc the cron writes (functions/agents/cron.js).
-    runType: 'nightly-smoke',
-  },
-  {
-    id: 'weeklyCbcAlignmentAudit',
-    label: 'Weekly syllabus check',
-    schedule: 'Every Sunday 03:00',
-    timezone: 'Africa/Lusaka',
-    agent: 'cala',
-    runType: 'weekly-cbc-audit',
-  },
+  { id: 'hourlyMonitor', label: 'Site check', schedule: 'Every hour', timezone: 'Africa/Lusaka', agent: 'vigil', runType: 'hourly-monitor' },
+  { id: 'hourlyRevenueReconcile', label: 'Payment check', schedule: 'Every hour', timezone: 'Africa/Lusaka', agent: 'till', runType: 'hourly-reconcile' },
+  { id: 'supportTriage', label: 'Messages sorted', schedule: 'Every 2 hours', timezone: 'Africa/Lusaka', agent: 'echo', runType: 'support-triage' },
+  { id: 'hourlyAgentSupervisor', label: 'Check of the agents', schedule: 'Every hour', timezone: 'Africa/Lusaka', agent: 'marshal', runType: 'hourly-supervisor' },
 ]
 
 const STATUS_COLORS = {
@@ -80,15 +49,14 @@ const STATUS_COLORS = {
 }
 
 const AGENT_DOT = {
-  aria:   '#d97757',
-  cala:   '#22d3ee',
-  reva:   '#a855f7',
-  pubo:   '#10b981',
-  quill:  '#facc15',
-  rex:    '#ec4899',
-  ledger: '#60a5fa',
-  mendi:  '#f43f5e',
-  vigil:  '#34d399',
+  qix:     '#d97757',
+  till:    '#22d3ee',
+  marshal: '#a855f7',
+  posta:   '#10b981',
+  echo:    '#facc15',
+  vex:     '#ec4899',
+  ledger:  '#60a5fa',
+  vigil:   '#34d399',
 }
 
 function fmtRel(ts) {
@@ -245,65 +213,6 @@ function StatsRow({ jobs }) {
         accent={stats.recentFailed > 0 ? 'text-rose-300' : 'text-slate-100'}
       />
     </div>
-  )
-}
-
-function PipelineFlow({ jobs }) {
-  // Active jobs (queued + running) grouped by current agentId.
-  const counts = useMemo(() => {
-    const out = {}
-    jobs.forEach(j => {
-      if (isWorking(j)) {
-        out[j.agentId] = (out[j.agentId] || 0) + 1
-      }
-    })
-    return out
-  }, [jobs])
-
-  return (
-    <section className="rounded-2xl border border-slate-700/50 bg-slate-800/40 p-4 sm:p-5 shadow-lg shadow-slate-950/30">
-      <header className="mb-3 sm:mb-4 flex items-baseline justify-between">
-        <p className="text-sm font-black text-slate-100">How a draft is made</p>
-        <span className="text-xs uppercase tracking-wider text-slate-400">live</span>
-      </header>
-      <ol className="grid grid-cols-4 gap-1.5 sm:flex sm:items-center sm:gap-2 sm:overflow-x-auto sm:pb-1">
-        {CONTENT_PHASES.map((phase, i) => {
-          const n = counts[phase.id] || 0
-          const dot = AGENT_DOT[phase.id]
-          const active = n > 0
-          return (
-            <li key={phase.id} className="flex items-center gap-1.5 sm:gap-2">
-              <Link
-                to={`/admin/agents/${phase.id}`}
-                className={`flex w-full sm:min-w-[140px] flex-col items-center rounded-xl border px-1.5 py-2 sm:px-3 sm:py-3 text-center no-underline transition-all ${
-                  active
-                    ? 'border-slate-500 bg-slate-700/40 shadow-lg shadow-slate-950/40'
-                    : 'border-slate-700 bg-slate-800/30 hover:bg-slate-700/30'
-                }`}
-              >
-                <span
-                  className={`flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-xs sm:text-xs font-black text-slate-900 ${
-                    active ? 'animate-live-dot' : ''
-                  }`}
-                  style={{ backgroundColor: dot, '--live-ring': dot }}
-                >
-                  {phase.emoji}
-                </span>
-                <p className="mt-1 sm:mt-1.5 text-xs sm:text-xs font-black text-slate-200 leading-tight">
-                  {phase.label}
-                </p>
-                <p className={`text-xs ${active ? 'text-slate-200' : 'text-slate-500'}`}>
-                  {n} now
-                </p>
-              </Link>
-              {i < CONTENT_PHASES.length - 1 && (
-                <span className="hidden sm:inline text-slate-600" aria-hidden>→</span>
-              )}
-            </li>
-          )
-        })}
-      </ol>
-    </section>
   )
 }
 
@@ -669,11 +578,7 @@ function TechnicalDetails({ jobs }) {
     <div className="mt-3 space-y-4 overflow-hidden rounded-2xl bg-slate-900 p-3 text-slate-100 sm:p-5">
       <StatsRow jobs={jobs} />
       <PlatformHealthPanel />
-      <DawnBriefingPanel />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="min-w-0 lg:col-span-2"><PipelineFlow jobs={jobs} /></div>
-        <ActivityFeed jobs={jobs} />
-      </div>
+      <ActivityFeed jobs={jobs} />
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2"><AgentsTable jobs={jobs} runs={runs} /></div>
         <div className="min-w-0 space-y-4">
@@ -724,7 +629,7 @@ export default function AgentsDashboard() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-black theme-text">AI agents</h1>
-          <p className="mt-0.5 text-sm theme-text-muted">Helpers that write drafts and check the site by themselves.</p>
+          <p className="mt-0.5 text-sm theme-text-muted">Helpers that check the site, payments, messages and questions by themselves.</p>
         </div>
         <Link
           to="/admin/agents/jobs"
@@ -741,8 +646,6 @@ export default function AgentsDashboard() {
       ) : (
         <VerdictBanner verdict={verdict} />
       )}
-
-      <WaitingDrafts />
 
       {jobs && (
         <section>

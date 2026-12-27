@@ -2,33 +2,22 @@
  * PlatformHealthPanel — admin diagnostics for the AI agent pipeline.
  *
  * Under "Technical details" on AI agents. Shows whether the AI answers, the
- * syllabus topic count and the recent jobs, with two actions: Set up (writes
- * the missing agentControl docs) and Run a test job (a real brief). A missing
- * agentControl doc means "on", so it is a quiet set-up line and not a fault.
+ * syllabus topic count, the recent jobs and which agents are paused. A missing
+ * agentControl doc means "on".
  *
  * The AI test is a paid message, so opening the page asks for the last answer
  * (the server keeps it for an hour) and only Refresh asks for a new one.
  */
 
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app from '../../../firebase/config'
 
 const functions = getFunctions(app, 'us-central1')
 const getPlatformHealthCallable = httpsCallable(functions, 'getPlatformHealth', { timeout: 30_000 })
-const initializeAgentPipelineCallable = httpsCallable(functions, 'initializeAgentPipeline', { timeout: 30_000 })
-const runSampleAgentJobCallable = httpsCallable(functions, 'runSampleAgentJob', { timeout: 30_000 })
 const importBuiltInCbcTopicsCallable = httpsCallable(functions, 'importBuiltInCbcTopics', { timeout: 60_000 })
 
-const AGENT_LABELS = {
-  aria: 'Aria',
-  cala: 'Cala',
-  reva: 'Reva',
-  pubo: 'Pubo',
-  quill: 'Quill',
-  vex: 'Vex',
-}
+const AGENT_LABELS = { qix: 'Qix', vigil: 'Vigil', marshal: 'Marshal', till: 'Till', echo: 'Echo' }
 
 const STATUS_WORDS = {
   queued: 'not started', running: 'working', awaiting_approval: 'waiting for you',
@@ -73,11 +62,8 @@ export default function PlatformHealthPanel() {
   const [health, setHealth] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [initBusy, setInitBusy] = useState(false)
-  const [sampleBusy, setSampleBusy] = useState(false)
   const [seedBusy, setSeedBusy] = useState(false)
   const [actionMsg, setActionMsg] = useState(null)
-  const [sampleJobId, setSampleJobId] = useState(null)
 
   const refresh = useCallback(async (fresh = false) => {
     setLoading(true)
@@ -100,25 +86,6 @@ export default function PlatformHealthPanel() {
     refresh()
   }, [refresh])
 
-  async function handleInitialize() {
-    setInitBusy(true)
-    setActionMsg(null)
-    try {
-      const res = await initializeAgentPipelineCallable({})
-      const created = res?.data?.created || []
-      setActionMsg(
-        created.length
-          ? `Set up: ${created.map((id) => AGENT_LABELS[id] || id).join(', ')}.`
-          : 'Everything was already set up.',
-      )
-      await refresh()
-    } catch (e) {
-      setActionMsg('Set-up did not finish. Check your connection and try again.')
-    } finally {
-      setInitBusy(false)
-    }
-  }
-
   async function handleSeedTopics() {
     setSeedBusy(true)
     setActionMsg(null)
@@ -135,26 +102,9 @@ export default function PlatformHealthPanel() {
     }
   }
 
-  async function handleRunSample() {
-    setSampleBusy(true)
-    setActionMsg(null)
-    setSampleJobId(null)
-    try {
-      const res = await runSampleAgentJobCallable({})
-      const jobId = res?.data?.jobId
-      setSampleJobId(jobId)
-      setActionMsg('Test job started (Grade 6 English, Reading Comprehension).')
-    } catch (e) {
-      setActionMsg('The test job did not start. Check your connection and try again.')
-    } finally {
-      setSampleBusy(false)
-    }
-  }
-
   const anthropic = health?.anthropic
   const backup = health?.backup
   const agentControl = health?.agentControl || {}
-  const missingControl = health?.missingAgentControlDocs || []
   const kb = health?.kb
   const recent = health?.recentJobs
 
@@ -259,7 +209,7 @@ export default function PlatformHealthPanel() {
             snapshotUnavailable
               ? 'Could not check'
               : kb
-                ? 'Used to check every draft'
+                ? 'Used by the teacher tools'
                 : 'Loading…'
           }
         />
@@ -310,53 +260,20 @@ export default function PlatformHealthPanel() {
       )}
 
       {/* Actions */}
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        {missingControl.length > 0 && (
-          <button
-            type="button"
-            onClick={handleInitialize}
-            disabled={initBusy}
-            className="min-h-[44px] rounded-xl border border-slate-600 px-4 text-sm font-black text-slate-200 hover:bg-slate-700 disabled:opacity-50"
-          >
-            {initBusy ? 'Setting up…' : `Set up ${missingControl.length} agent${missingControl.length === 1 ? '' : 's'}`}
-          </button>
-        )}
-        {!snapshotUnavailable && (kb?.totalTopics || 0) === 0 && (
-          <button
-            type="button"
-            onClick={handleSeedTopics}
-            disabled={seedBusy}
-            className="rounded-xl bg-violet-600 min-h-[44px] px-4 text-sm font-black text-white hover:bg-violet-700 disabled:opacity-50"
-                      >
-            {seedBusy ? 'Adding…' : 'Add the 90 built-in topics'}
-          </button>
-        )}
+      {!snapshotUnavailable && !loading && (kb?.totalTopics || 0) === 0 && (
         <button
           type="button"
-          onClick={handleRunSample}
-          disabled={sampleBusy || !anthropic?.ok}
-          className="rounded-xl bg-sky-600 min-h-[44px] px-4 text-sm font-black text-white hover:bg-sky-700 disabled:opacity-50"
+          onClick={handleSeedTopics}
+          disabled={seedBusy}
+          className="mt-4 rounded-xl bg-violet-600 min-h-[44px] px-4 text-sm font-black text-white hover:bg-violet-700 disabled:opacity-50"
         >
-          {sampleBusy ? 'Starting…' : 'Run a test job'}
+          {seedBusy ? 'Adding…' : 'Add the 90 built-in topics'}
         </button>
-        {sampleJobId && (
-          <Link
-            to={`/admin/agents/jobs/${sampleJobId}`}
-            className="text-xs font-black text-sky-300 hover:text-sky-200 no-underline"
-          >
-            Open the test job
-          </Link>
-        )}
-      </div>
+      )}
 
       {actionMsg && (
         <p className="mt-2 text-xs text-slate-300">{actionMsg}</p>
       )}
-
-      <p className="mt-3 text-xs text-slate-400">
-        {missingControl.length > 0 && 'An agent that is not set up still works. Setting it up only lets you pause it. '}
-        A test job writes a Grade 6 English lesson plan and leaves it for you to approve.
-      </p>
     </section>
   )
 }

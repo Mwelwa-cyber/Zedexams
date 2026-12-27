@@ -10,7 +10,7 @@
 
 const assert = require("node:assert");
 const crypto = require("node:crypto");
-const {runStructuralChecks, extractPlainText, failureKey, planEscalation, notifyFailures, isMendiEligible, makeAppJwt, normalizePem, resolveGithubToken, checkQuizzes, checkDailyQuiz, checkPlayBilling, dailyQuizCheckWindow} = require("./monitor");
+const {runStructuralChecks, extractPlainText, failureKey, planEscalation, notifyFailures, isIssueWorthy, makeAppJwt, normalizePem, resolveGithubToken, checkQuizzes, checkDailyQuiz, checkPlayBilling, dailyQuizCheckWindow} = require("./monitor");
 const {lusakaDayString} = require("../../lusakaTime");
 
 let passed = 0;
@@ -226,16 +226,16 @@ test("failureKey differs across checks", () => {
   );
 });
 
-// ── Mendi routing ────────────────────────────────────────────────────
-test("code/infra failures are Mendi-eligible", () => {
-  assert.strictEqual(isMendiEligible({check: "pages"}), true);
-  assert.strictEqual(isMendiEligible({check: "firebase"}), true);
+// ── issue routing ────────────────────────────────────────────────────
+test("code/infra failures become a GitHub issue", () => {
+  assert.strictEqual(isIssueWorthy({check: "pages"}), true);
+  assert.strictEqual(isIssueWorthy({check: "firebase"}), true);
 });
 
-test("content/data failures are NOT routed to Mendi", () => {
-  assert.strictEqual(isMendiEligible({check: "images"}), false);
-  assert.strictEqual(isMendiEligible({check: "quizzes"}), false);
-  assert.strictEqual(isMendiEligible({}), false);
+test("content/data failures do NOT become an issue", () => {
+  assert.strictEqual(isIssueWorthy({check: "images"}), false);
+  assert.strictEqual(isIssueWorthy({check: "quizzes"}), false);
+  assert.strictEqual(isIssueWorthy({}), false);
 });
 
 // ── GitHub App JWT minting ───────────────────────────────────────────
@@ -464,8 +464,8 @@ test("checkDailyQuiz never throws — a query error becomes a critical failure",
   assert.ok(res.failures[0].message.includes("firestore down"));
 });
 
-test("dailyQuiz failures are NOT routed to Mendi (ops/data, not code)", () => {
-  assert.strictEqual(isMendiEligible({check: "dailyQuiz"}), false);
+test("dailyQuiz failures do NOT become an issue (ops/data, not code)", () => {
+  assert.strictEqual(isIssueWorthy({check: "dailyQuiz"}), false);
 });
 
 

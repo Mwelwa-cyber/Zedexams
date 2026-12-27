@@ -18,7 +18,7 @@
  *      reject. Fail-closed to needs_admin on any error — nothing reaches the
  *      Master Bank without a clean pass.
  *
- * Region: africa-south1 (collocated with Firestore, like the agent dispatcher).
+ * Region: africa-south1 (collocated with Firestore).
  *
  * This file is the I/O shim: Firestore trigger wiring, the Haiku model call,
  * and the circuit-breaker read. Every pure decision (prompt/payload shaping,
@@ -239,7 +239,7 @@ async function failClosed(jobRef, summary) {
   await jobRef.set(buildFailClosedUpdate(summary, serverTimestamp), {merge: true});
 }
 
-// Cached snapshot of the agentControl/qix doc (mirrors dispatcher.js). Holds
+// Cached snapshot of the agentControl/qix doc. Holds
 // both the pause breaker and the opt-in auto-approve flag so we read the doc
 // once per minute instead of on every question.
 let controlCache = {expiresAt: 0, paused: false, autoApprove: false};

@@ -1,15 +1,12 @@
 /**
  * BulkPublishQuizzesButton — "Draft N quizzes": makes and saves a quiz for
- * each topic on the open level. Unlike BulkGenerateButton (which queues agent
- * briefs producing teacher artifacts), this one writes to the quizzes
- * collection itself, always UNPUBLISHED. It never published anything, whatever
+ * each topic on the open level. It writes to the
+ * quizzes collection itself, always UNPUBLISHED. It never published anything, whatever
  * its file is called, so no word on screen may say that it does.
  *
  * Why this exists: the project owner asked for "agents that produce
- * quizzes I review and approve". The agent pipeline doesn't drive the
- * quiz path (quizzes go through the synchronous generateQuizQuestions
- * callable + Vex verifier), so a separate bulk action is needed to
- * close that gap.
+ * quizzes I review and approve". Quizzes go through the synchronous
+ * generateQuizQuestions callable + Vex verifier.
  *
  * Workflow:
  *   1. For each topic (capped at MAX_BATCH to limit cost):

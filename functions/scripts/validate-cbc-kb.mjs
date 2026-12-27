@@ -3,7 +3,7 @@
  * CBC knowledge base — seed validation.
  *
  * Walks the in-code seed (`functions/teacherTools/cbcTopics.js`) and asserts
- * the invariants Cala's matcher relies on:
+ * the invariants the teacher tools rely on:
  *
  *   - every entry has `id`, `grade`, `subject`, `topic`
  *   - every entry has a non-empty `specificOutcomes` array of strings
@@ -60,7 +60,7 @@ for (const t of TOPICS) {
     (o) => typeof o === "string" && o.trim().length > 0
   );
   if (cleanOutcomes.length === 0) {
-    fail(t, "specificOutcomes is empty — Cala has nothing to cite");
+    fail(t, "specificOutcomes is empty — the generators have nothing to cite");
   }
   if (cleanOutcomes.length !== outcomes.length) {
     fail(t, "specificOutcomes contains non-string or empty entries");

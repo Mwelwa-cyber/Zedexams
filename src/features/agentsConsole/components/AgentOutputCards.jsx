@@ -2,25 +2,15 @@
  * Human-readable renderers for an agentJobs document's `output`.
  *
  * Every agent writes its result under a single key on `job.output`
- * (`output.till`, `output.echo`, `output.compass`, …); a content-line job
- * carries several (`{ aria, cala, reva }`). Before this module the job
- * detail page rendered only Cala nicely and dumped everything else as raw
- * JSON — the "the agents show me raw output" complaint.
- *
- * `AgentOutput` sniffs which keys are present and routes each to a purpose
- * built card. Cala keeps its existing renderer (CbcAlignmentCard); the
- * ops/growth agents get stat tiles + readable lists; anything unrecognised
- * (a brand-new agent, an odd shape) falls back to `ReadableValue`, which
- * turns any nested object/array into headings, lists, and key/value rows
- * instead of JSON.
+ * (`output.till`, `output.echo`, …). `AgentOutput` sniffs which keys are
+ * present and routes each to a purpose-built card; anything it has no card for
+ * (a new agent, or a report from one that was removed) falls back to
+ * `ReadableValue`, which turns any nested object/array into headings, lists and
+ * key/value rows instead of JSON.
  *
  * Deliberately free of Firebase / auth imports so it unit-tests with
  * @testing-library without mocking the SDK.
  */
-
-import { Link } from 'react-router-dom'
-import { CalaOutput } from './CbcAlignmentCard'
-import { failureWords } from '../../../shared/utils/agentJobWords'
 
 /* ────────────────────────────── helpers ────────────────────────────── */
 
@@ -265,63 +255,6 @@ export function ReadablePanel({ label, value }) {
 
 /* ──────────────────────────── per-agent cards ───────────────────────── */
 
-// Aria — the generated draft. It is read in the library's own viewer, where it
-// looks like the document it is; the plain list of its parts stays for a job
-// whose document cannot be opened.
-function AriaCard({ value, openDraft }) {
-  if (!value || typeof value !== 'object') return null
-  const { draft } = value
-  if (!draft) return <Card title="The draft"><p className="text-sm theme-text-muted">No draft was written.</p></Card>
-  return (
-    <Card title="The draft" subtitle={openDraft ? 'Read it as the finished document before you decide.' : undefined}>
-      {openDraft && (
-        <Link
-          to={openDraft}
-          className="inline-flex min-h-[44px] items-center rounded-full bg-gray-800 px-5 text-sm font-black text-white no-underline"
-        >
-          Open the draft
-        </Link>
-      )}
-      <details open={!openDraft}>
-        <summary className="min-h-[24px] cursor-pointer text-sm font-bold theme-text-muted">Show every part here</summary>
-        <div className="mt-3"><ReadableValue value={draft} /></div>
-      </details>
-    </Card>
-  )
-}
-
-// Reva — content review verdict + suggested edits.
-function RevaCard({ value }) {
-  if (!value || typeof value !== 'object') return null
-  const { verdict, summary, edits = [] } = value
-  const tone = verdict === 'approve' ? 'good' : verdict === 'reject' ? 'bad' : 'warn'
-  const verdictLabel = { approve: 'ready to publish', revise: 'needs changes', reject: 'do not publish' }[verdict] || verdict || '—'
-  const editList = Array.isArray(edits) ? edits : []
-  return (
-    <Card
-      tone={tone}
-      title={`Review: ${verdictLabel}`}
-    >
-      {summary && <p className="text-sm theme-text">{summary}</p>}
-      {editList.length > 0 && (
-        <Section title="Suggested edits" count={editList.length}>
-          <ItemList
-            items={editList}
-            tone="warn"
-            render={(e) => (
-              <div className="space-y-0.5">
-                {e.where && <p className="text-xs font-black text-amber-900">{e.where}</p>}
-                {e.suggestion && <p className="theme-text">{e.suggestion}</p>}
-                {e.reason && <p className="theme-text-muted italic">{e.reason}</p>}
-              </div>
-            )}
-          />
-        </Section>
-      )}
-    </Card>
-  )
-}
-
 // Vigil — hourly site health check.
 function VigilCard({ value }) {
   if (!value || typeof value !== 'object') return null
@@ -491,194 +424,6 @@ function EchoCard({ value }) {
   )
 }
 
-// Compass — weekly "what to build next" backlog.
-function CompassCard({ value }) {
-  if (!value || typeof value !== 'object') return null
-  const {
-    sampled = 0, totalAttempts = 0, distinctAreas = 0,
-    struggleCount = 0, backlog = [], errors = [],
-  } = value
-  const list = Array.isArray(backlog) ? backlog : []
-  return (
-    <Card
-      tone="info"
-      title="What to build next"
-      subtitle={list.length === 0 ? 'No areas met the demand threshold this week.' : `${list.length} ranked area${list.length === 1 ? '' : 's'} to expand.`}
-    >
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat label="Attempts" value={totalAttempts} />
-        <Stat label="Sampled" value={sampled} />
-        <Stat label="Areas" value={distinctAreas} />
-        <Stat label="Struggling" value={struggleCount} accent={struggleCount > 0 ? 'text-amber-700' : undefined} />
-      </div>
-      {list.length > 0 && (
-        <Section title="Backlog" count={list.length}>
-          <ol className="space-y-1.5">
-            {list.map((b, i) => (
-              <li key={`${b.grade}-${b.subject}-${i}`} className={`rounded-lg px-3 py-2 text-xs ${b.struggle ? ITEM_TONES.warn : ITEM_TONES.neutral}`}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-black theme-text">
-                    {i + 1}. Grade {b.grade || '?'} {b.subject}
-                  </span>
-                  {b.struggle && <Pill tone="warn">struggling</Pill>}
-                </div>
-                <p className="mt-0.5 text-xs theme-text-muted">
-                  {b.attempts} attempts · {b.learners} learners · avg {b.avgPercentage}%
-                </p>
-                {b.recommendation && <p className="mt-1 theme-text">{b.recommendation}</p>}
-              </li>
-            ))}
-          </ol>
-        </Section>
-      )}
-      <ErrorList errors={errors} />
-    </Card>
-  )
-}
-
-// Anchor — weekly at-risk learner scan.
-function AnchorCard({ value }) {
-  if (!value || typeof value !== 'object') return null
-  const { scanned = 0, atRisk = 0, buckets = {}, sample = [], errors = [] } = value
-  const list = Array.isArray(sample) ? sample : []
-  return (
-    <Card
-      tone={atRisk > 0 ? 'warn' : 'neutral'}
-      title="Quiet learners"
-      subtitle={atRisk === 0 ? 'No lapsed-but-recoverable learners found.' : `${atRisk} learner${atRisk === 1 ? '' : 's'} went quiet but are worth winning back.`}
-    >
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <Stat label="Scanned" value={scanned} />
-        <Stat label="At risk" value={atRisk} accent={atRisk > 0 ? 'text-amber-700' : undefined} />
-        <Stat label="Sampled" value={list.length} />
-      </div>
-      {Object.keys(buckets).length > 0 && (
-        <Section title="Days inactive">
-          <CountChips data={buckets} />
-        </Section>
-      )}
-      {list.length > 0 && (
-        <Section title="Win-back sample" count={list.length}>
-          <ItemList
-            items={list}
-            tone="warn"
-            render={(l) => (
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs theme-text-muted truncate">{l.uid || '—'}</span>
-                  <Pill tone="warn">{l.daysInactive}d quiet</Pill>
-                </div>
-                <p className="mt-1 theme-text">
-                  {l.xp > 0 && `${l.xp} XP · `}
-                  {l.examsCompleted > 0 && `${l.examsCompleted} exams · best ${l.bestPercentage}% · `}
-                  streak {l.longestStreak}
-                </p>
-                {l.nudge && <p className="mt-0.5 theme-text-muted italic">{l.nudge}</p>}
-              </div>
-            )}
-          />
-        </Section>
-      )}
-      <ErrorList errors={errors} />
-    </Card>
-  )
-}
-
-// Quill — nightly QA smoke over Firestore.
-function QuillCard({ value }) {
-  if (!value || typeof value !== 'object') return null
-  const {
-    ok, statusCounts = {}, stuck = [], failures = [],
-    recentGenerations, kb = {}, regressions = [],
-  } = value
-  const regList = Array.isArray(regressions) ? regressions : []
-  const stuckList = Array.isArray(stuck) ? stuck : []
-  const failList = Array.isArray(failures) ? failures : []
-  return (
-    <Card
-      tone={ok ? 'good' : 'warn'}
-      title={`Nightly check: ${ok ? 'everything is working' : `${regList.length} problem${regList.length === 1 ? '' : 's'}`}`}
-      subtitle={value.ranAt ? `Ran ${ranWhen(value.ranAt)}` : undefined}
-    >
-      {regList.length > 0 && (
-        <Section title="Problems" count={regList.length}>
-          <ul className="space-y-1">
-            {regList.map((r, i) => (
-              <li key={i} className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{r}</li>
-            ))}
-          </ul>
-        </Section>
-      )}
-      <Section title="Job status snapshot">
-        <CountChips data={statusCounts} />
-      </Section>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat label="Stuck >2h" value={stuckList.length} accent={stuckList.length > 0 ? 'text-amber-700' : undefined} />
-        <Stat label="Failures 24h" value={failList.length} accent={failList.length > 0 ? 'text-red-700' : undefined} />
-        <Stat label="New content 24h" value={recentGenerations ?? '—'} />
-        <Stat label="KB topics" value={kb.topicsLatest ?? '—'} accent={kb.ok ? 'text-emerald-700' : 'text-red-700'} />
-      </div>
-      {failList.length > 0 && (
-        <Section title="Recent failures" count={failList.length}>
-          <ItemList
-            items={failList}
-            tone="bad"
-            render={(f) => (
-              <div>
-                <p className="font-black text-red-800">{f.agentId || 'agent'}</p>
-                {f.error && <p className="mt-0.5 theme-text-muted break-words" title={f.error}>{failureWords(f.error).text}</p>}
-              </div>
-            )}
-          />
-        </Section>
-      )}
-    </Card>
-  )
-}
-
-// Gate — auto-publish gate sweep.
-function GateCard({ value }) {
-  if (!value || typeof value !== 'object') return null
-  const { enabled, evaluated = 0, autoApproved = [], held = [], errors = [] } = value
-  const approved = Array.isArray(autoApproved) ? autoApproved : []
-  const heldList = Array.isArray(held) ? held : []
-  return (
-    <Card
-      tone={approved.length > 0 ? 'good' : 'neutral'}
-      title="Automatic publishing"
-      subtitle={enabled ? `Evaluated ${evaluated} draft${evaluated === 1 ? '' : 's'}.` : 'Auto-publish is off — nothing evaluated.'}
-      badge={<Pill tone={enabled ? 'good' : 'neutral'}>{enabled ? 'enabled' : 'disabled'}</Pill>}
-    >
-      <div className="grid grid-cols-3 gap-2">
-        <Stat label="Evaluated" value={evaluated} />
-        <Stat label="Auto-approved" value={approved.length} accent={approved.length > 0 ? 'text-emerald-700' : undefined} />
-        <Stat label="Held" value={heldList.length} accent={heldList.length > 0 ? 'text-amber-700' : undefined} />
-      </div>
-      {approved.length > 0 && (
-        <Section title="Auto-approved" count={approved.length}>
-          <ItemList items={approved} tone="good" render={(a) => (
-            <div>
-              <span className="font-black theme-text">{a.tool ? humanizeKey(a.tool) : 'draft'}</span>
-              {a.reason && <span className="theme-text-muted"> — {a.reason}</span>}
-            </div>
-          )} />
-        </Section>
-      )}
-      {heldList.length > 0 && (
-        <Section title="Held back" count={heldList.length}>
-          <ItemList items={heldList} tone="warn" render={(h) => (
-            <div>
-              <span className="font-black theme-text">{h.tool ? humanizeKey(h.tool) : 'draft'}</span>
-              {h.reason && <span className="theme-text-muted"> — {h.reason}</span>}
-            </div>
-          )} />
-        </Section>
-      )}
-      <ErrorList errors={errors} />
-    </Card>
-  )
-}
-
 // Marshal — fleet watchdog (watches the other watchdogs).
 function MarshalCard({ value }) {
   if (!value || typeof value !== 'object') return null
@@ -712,23 +457,15 @@ function MarshalCard({ value }) {
 /* ──────────────────────────── dispatcher ────────────────────────────── */
 
 const RENDERERS = {
-  aria: AriaCard,
-  cala: ({ value }) => <CalaOutput alignment={value} />,
-  reva: RevaCard,
   vigil: VigilCard,
   till: TillCard,
   echo: EchoCard,
-  compass: CompassCard,
-  anchor: AnchorCard,
-  quill: QuillCard,
-  gate: GateCard,
   marshal: MarshalCard,
 }
 
-// Read order: what the checks found, then the draft, then ops/growth.
-const ORDER = ['cala', 'reva', 'aria', 'vigil', 'till', 'echo', 'compass', 'anchor', 'quill', 'gate', 'marshal']
+const ORDER = ['vigil', 'till', 'echo', 'marshal']
 
-export default function AgentOutput({ output, openDraft = '' }) {
+export default function AgentOutput({ output }) {
   if (!output || typeof output !== 'object') return null
 
   const known = ORDER.filter((k) => RENDERERS[k] && output[k] != null)
@@ -748,7 +485,7 @@ export default function AgentOutput({ output, openDraft = '' }) {
     <div className="space-y-4">
       {known.map((k) => {
         const R = RENDERERS[k]
-        return <R key={k} value={output[k]} openDraft={openDraft} />
+        return <R key={k} value={output[k]} />
       })}
       {unknown.map((k) => (
         <Card key={k} title={humanizeKey(k)} subtitle={`${humanizeKey(k)} result`}>

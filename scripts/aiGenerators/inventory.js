@@ -511,11 +511,10 @@ export const INVENTORY = Object.freeze([
 
   // ── Agents: autonomous, no waiting user ───────────────────────────────
   ...[
-    ['functions/agents/cron.js', 'The scheduled ops/growth agents (Echo, Gate, Compass, Anchor, …)'],
+    ['functions/agents/cron.js', 'The scheduled ops/growth agents (Vigil, Till, Echo, Marshal)'],
     ['functions/agents/platformHealth.js', 'Platform health summarisation for Vigil'],
     ['functions/agents/questionReview.js', 'Qix — questionBank review trigger'],
     ['functions/agents/runners/monitor.js', 'Vigil — hourly monitor'],
-    ['functions/agents/runners/reva.js', 'Reva — content review in the agentJobs pipeline'],
     ['functions/agents/runners/vex.js', 'Vex — synchronous quiz verification'],
   ].map(([file, note]) => ({
     file, class: CLASSES.agent, tier: null, state: 'out-of-scope', note,

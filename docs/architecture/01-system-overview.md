@@ -111,7 +111,7 @@ CSP `connect-src` (`firebase.json`) whitelists the external hosts the SPA may co
 
 ## The "AI company" (internal agents)
 
-Beyond direct user features, a fleet of internal agents runs the content pipeline and ops. The content line flows through the `agentJobs` Firestore collection (Aria → Cala → Reva → approval → Pubo). Ops/growth agents run on schedules (`functions/agents/cron.js`). **Bonga** (WhatsApp) and the payments-recovery agent **Till** are the only agents that touch users/money directly. Full roster: [`ORG.md`](../../ORG.md) and `src/config/agents.js`; see also [`09-ai-architecture.md`](./09-ai-architecture.md) and [`13-cloud-functions-register.md`](./13-cloud-functions-register.md).
+Beyond direct user features, a few internal agents watch the site, payments, messages and questions. They run on schedules (`functions/agents/cron.js`). **Bonga** (WhatsApp) and the payments-recovery agent **Till** are the only agents that touch users/money directly. Full roster: [`ORG.md`](../../ORG.md) and `src/config/agents.js`; see also [`09-ai-architecture.md`](./09-ai-architecture.md) and [`13-cloud-functions-register.md`](./13-cloud-functions-register.md).
 
 ## Where to go next
 

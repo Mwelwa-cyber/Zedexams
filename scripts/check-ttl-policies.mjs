@@ -197,9 +197,7 @@ const REGISTRY = [
     notes:
       'Per-day session markers behind the `sessions` counter, written beside ' +
       'the `visitors` markers in the same transaction and expiring on the ' +
-      'same 7-day window. Unique as a Firestore collection name — the other ' +
-      '/sessions/ paths in this repo are Claude Managed Agent HTTP endpoints ' +
-      'in agents/runners/dawn.js, not collections.',
+      'same 7-day window. Unique as a Firestore collection name.',
   },
 ];
 

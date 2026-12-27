@@ -146,7 +146,6 @@ MFA (second-factor) is now required by these privileged callables:
 | `getAiBudgetEnforcement` | `aiBudgetEnforcement.js` | AI financial report |
 | `bulkGrantDemoTrials` | `index.js` | bulk account creation |
 | `classifyQuestionGrades` | `index.js` | bulk content classification |
-| `retryAgentJob` | `index.js` | content-agent pipeline |
 | `activateSyllabusVersion` / `rollbackSyllabusVersion` | `teacherTools/` | publish/rollback global curriculum |
 
 `logAdminMfaEvent` is admin-gated but intentionally does **not** require MFA

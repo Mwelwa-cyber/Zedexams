@@ -137,9 +137,6 @@ async function main() {
   await test("no file sends an anthropic-version header without anthropicFetch", () => {
     // The policy only works if it stays the one choke point. A new caller that
     // calls fetch() directly would send `temperature` to Sonnet 5 and 400.
-    // The Managed Agents runner (dawn.js) talks to a different API and sends
-    // no Messages body, so it is the one named exception.
-    const EXEMPT = new Set(["agents/runners/dawn.js"]);
     const offenders = [];
     const walk = (dir) => {
       for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
@@ -153,7 +150,7 @@ async function main() {
           // Keyed on the version header, which only Anthropic callers send —
           // not on the host name, which would make this a URL check.
           if (src.includes("anthropic-version") &&
-              !src.includes("anthropicFetch") && !EXEMPT.has(rel)) offenders.push(rel);
+              !src.includes("anthropicFetch")) offenders.push(rel);
         }
       }
     };

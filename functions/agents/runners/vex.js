@@ -1,8 +1,7 @@
 /**
  * Vex — Quiz Verifier runner.
  *
- * Synchronous pre-publish quality check on a quiz. Unlike the Aria→Cala→
- * Reva→Pubo content pipeline, Vex is NOT queued through agentJobs. The
+ * Synchronous pre-publish quality check on a quiz. It is not queued: the
  * verifyQuiz callable invokes runVex directly so the teacher gets
  * Grammarly-style instant feedback before publishing.
  *

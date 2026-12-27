@@ -61,8 +61,6 @@ const LIMITED = [
   {name: "structureImportedNote", file: "noteAiHandlers.js", check: 'action: "structureImportedNote"'},
   {name: "classifyQuestionGrades", file: "agentOpsHandlers.js", check: 'action: "classifyQuestionGrades"'},
   {name: "nameBankPictures", file: "visualAiHandlers.js", check: 'action: "nameBankPictures"'},
-  {name: "retryAgentJob", file: "agentOpsHandlers.js", check: 'action: "retryAgentJob"'},
-  {name: "runDawnBriefing", file: "agentOpsHandlers.js", check: 'action: "runDawnBriefing"'},
   {name: "generateStudyPlan", file: "studentAgents.js", check: 'action: "generateStudyPlan"'},
   {name: "extractAssessmentFormat", file: "teacherTools/extractAssessmentFormat.js", check: 'action: "extractAssessmentFormat"'},
   {name: "importPastPaperQuestions", file: "teacherTools/pastPaperImport.js", check: 'action: "past-paper-import"'},
@@ -111,8 +109,7 @@ const EXEMPT = [
   // entry point). Listed for documentation only.
   {name: "questionReviewOnWrite", reason: "Firestore trigger (Qix) on questionBank writes"},
   {name: "lessonPlanTemplateOnWrite", reason: "Firestore trigger"},
-  {name: "agentJobsOnCreate", reason: "Firestore trigger (agent dispatcher)"},
-  {name: "scheduled agents (Vigil/Marshal/Echo/Gate/Dawn/…)", reason: "cron; no user entry point"},
+  {name: "scheduled agents (Vigil/Marshal/Echo/…)", reason: "cron; no user entry point"},
 ];
 
 module.exports = {LIMITED, EXEMPT};

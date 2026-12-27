@@ -233,9 +233,8 @@ const FIELD_TYPES = new Set(['text', 'email', 'url', 'number', 'textarea', 'togg
   )
   assert(!muted.some((i) => i.id.startsWith('ai-')), 'cost alerts toggle silences AI insights')
 
-  const busy = deriveInsights(buildDefaults(), { pendingPayments: 2, agentQueue: 1, pendingContent: 3, health: { healthy: false, summary: '1 agent late' } })
+  const busy = deriveInsights(buildDefaults(), { pendingPayments: 2, pendingContent: 3, health: { healthy: false, summary: '1 agent late' } })
   assert(busy.some((i) => i.id === 'payments'), 'pending payments surface')
-  assert(busy.some((i) => i.id === 'agents'), 'agent queue surfaces')
   assert(busy.some((i) => i.id === 'content'), 'content queue surfaces')
   assert(busy.some((i) => i.id === 'fleet' && i.tone === 'alert'), 'unhealthy Marshal verdict alerts')
   assert(!busy.some((i) => i.id === 'all-clear'), 'all-clear only shows when nothing else does')

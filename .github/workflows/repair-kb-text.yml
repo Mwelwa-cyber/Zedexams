@@ -2,8 +2,8 @@ name: Repair KB text (manual)
 
 # Runs scripts/repair-kb-text.mjs against production Firestore: it rewrites the
 # PDF glyph damage (Û/Ü for fi/ff, Î for a dash, È for "…", Ò/Ó for quotes)
-# stored in cbcKnowledgeBase/{version}/topics/**, which is what Cala's weekly
-# audit printed as "diÛerent" and "School Î pupils".
+# stored in cbcKnowledgeBase/{version}/topics/**, which the old weekly
+# syllabus audit printed as "diÛerent" and "School Î pupils".
 #
 # Started by hand only. "dry" (the default) changes nothing and lists every
 # field it would rewrite. "live" writes, after backing each document up to

@@ -11,7 +11,7 @@
  *     splits SPECIFIC OUTCOMES / KNOWLEDGE / SKILLS / VALUES correctly.
  *   - getAllTopics({ framework }) returns disjoint Studio rows per era
  *     while keeping the seed available to both (backward compat for
- *     Cala matcher etc.).
+ *     existing callers).
  *   - resolveCbcContext accepts a `framework` arg and surfaces it on
  *     the result + names the era in the fallback prompt.
  *
@@ -159,7 +159,7 @@ check("2023 Studio rows are all framework='2023'",
   studio2023.every((t) => t.framework === "2023"));
 check("2013 Studio rows are all framework='2013'",
   studio2013.every((t) => t.framework === "2013"));
-// Seed must still be present in BOTH (backward compat for Cala matcher).
+// Seed must still be present in BOTH (backward compat for existing callers).
 const seed2023 = all2023.filter((t) => t._source === "seed");
 const seed2013 = all2013.filter((t) => t._source === "seed");
 check("seed entries appear in 2023 result (backward-compat)", seed2023.length > 0,

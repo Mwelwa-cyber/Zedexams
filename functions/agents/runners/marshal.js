@@ -2,8 +2,8 @@
  * Marshal — operations supervisor (deterministic; drafts nothing; writes only
  * its own watch bookkeeping).
  *
- * The fleet has watchdogs for slices of the platform — Quill checks job health
- * nightly, Vigil checks the site hourly — but nobody checks the WATCHDOGS. If a
+ * The fleet has watchdogs for slices of the platform — Vigil checks the
+ * site hourly — but nobody checks the WATCHDOGS. If a
  * scheduled agent silently stops firing (a broken deploy, a tripped breaker, a
  * Cloud Scheduler hiccup), today only a human eyeballing /admin/agents would
  * ever notice. Marshal closes that gap.
@@ -22,21 +22,21 @@
  */
 
 const HOUR = 3600_000;
-const DAY = 24 * HOUR;
+
+// Agents removed in 2026-12. A pause left on one of their agentControl docs has
+// no page to clear it any more, so it must not read as a fault for ever.
+const REMOVED_AGENTS = new Set([
+  "aria", "cala", "reva", "pubo", "gate", "quill", "compass", "anchor", "dawn",
+]);
 
 // Scheduled agents that write a predictable agentJobs rollup EVERY run, with
 // the interval Marshal expects between runs and a grace allowance before it
-// calls one "late". Deliberately excluded: event-driven agents (the content
-// gate / Pubo, which write only when they publish) and on-demand / pipeline /
-// sync agents (Aria-Reva, Vex, Dawn) — they have no fixed cadence to check.
+// calls one "late". Deliberately excluded: event-driven and on-demand agents
+// (Qix, Vex, Bonga) — they have no fixed cadence to check.
 const WATCHED = [
   {id: "vigil", label: "Site monitor", everyMs: HOUR, graceMs: 0.75 * HOUR},
   {id: "till", label: "Revenue reconciler", everyMs: HOUR, graceMs: 0.75 * HOUR},
   {id: "echo", label: "Support triage", everyMs: 2 * HOUR, graceMs: HOUR},
-  {id: "quill", label: "QA smoke", everyMs: DAY, graceMs: 12 * HOUR},
-  {id: "cala", label: "CBC alignment audit", everyMs: 7 * DAY, graceMs: 2 * DAY},
-  {id: "compass", label: "Product signal", everyMs: 7 * DAY, graceMs: 2 * DAY},
-  {id: "anchor", label: "Retention scan", everyMs: 7 * DAY, graceMs: 2 * DAY},
 ];
 
 const STUCK_MS = 15 * 60_000; // a job running/queued longer than this is stuck
@@ -77,7 +77,7 @@ function assessFleet({
   stuckJobs = [],
   recentFailures = [],
 } = {}) {
-  const pausedSet = new Set(pausedAgents);
+  const pausedSet = new Set(pausedAgents.filter((id) => !REMOVED_AGENTS.has(id)));
   const agents = watched.map((w) => {
     const last = lastRunByAgent[w.id];
     let state;
@@ -107,8 +107,7 @@ function assessFleet({
   // visibility but deliberately NOT a health failure — that's the whole point
   // of this state: a fresh agent shouldn't read as an outage.
   const pendingAgents = agents.filter((a) => a.state === "pending").map((a) => a.id);
-  // Every paused agent — including content agents a breaker may have tripped,
-  // not just the scheduled ones Marshal watches for freshness.
+  // Every paused agent, not just the scheduled ones Marshal watches.
   const pausedList = [...pausedSet];
 
   const healthy =
@@ -217,7 +216,7 @@ async function runMarshal({db, now = Date.now()} = {}) {
     lastRunByAgent[w.id] = await lastRunMs(db, w.id);
   }));
 
-  // 2. Paused agents — mirrors the dispatcher's circuit-breaker query.
+  // 2. Paused agents — set by an admin on /admin/agents/<id>.
   let pausedAgents = [];
   try {
     const snap = await db.collection("agentControl").where("paused", "==", true).get();
