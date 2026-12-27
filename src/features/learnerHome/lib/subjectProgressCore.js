@@ -459,9 +459,10 @@ export function subjectIdOf(value) {
  * Term 3's, each row resolved to its note by the same {@link findNoteForRow}
  * the screen uses, so "next" here is the row below on that screen. A note no
  * row opens (a study-tips note, say) is not in the list, and a note is listed
- * once even when an unplaced row repeats on every term.
+ * once even when an unplaced row repeats on every term. `strand` and `icon` are
+ * the heading and the small picture the screen gives that row, or null.
  *
- * @returns {Array<{id:string,title:string,topic:string,term:number}>}
+ * @returns {Array<{id:string,title:string,topic:string,term:number,strand:string|null,icon:string|null}>}
  */
 export function orderSubjectNotes({ subjectId, grade, notes = [] } = {}) {
   if (!subjectId || !Array.isArray(notes) || notes.length === 0) return []
@@ -479,7 +480,10 @@ export function orderSubjectNotes({ subjectId, grade, notes = [] } = {}) {
       const note = findNoteForRow(row, termNotes, subjectNotes, stems)
       if (!note || seen.has(note.id)) continue
       seen.add(note.id)
-      out.push({ id: note.id, title: clean(note.title) || row.name, topic: row.name, term })
+      out.push({
+        id: note.id, title: clean(note.title) || row.name, topic: row.name, term,
+        strand: row.strand || null, icon: row.icon || null,
+      })
     }
   }
   return out

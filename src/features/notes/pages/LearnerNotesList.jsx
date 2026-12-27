@@ -64,13 +64,20 @@
 // the row's right edge, where a tick and "Saved" go once the note is saved. A screen
 // reader still hears every fact (the row's aria-label).
 //
-// Maths topics carry a small drawing of the topic in place of the number
-// badge (a fraction, a little graph), and the Maths card has faint maths
-// drawings behind it in its empty space: the owner's picture of 2026-12-21
-// (lib/topicDrawings.js, components/TopicDrawings.jsx). The other subjects
-// are unchanged. The Maths titles carry no topic number, so the list takes
-// their syllabus place from each note's seed key (lib/topicList.js).
-import { useEffect, useMemo, useRef, useState } from 'react'
+// A subject's own page takes the look of the subject screen the left bar opens
+// (the owner, 2026-12-27): a Next up card, then the term's notes under their
+// topic headings, each row with a small picture and a tick, play or ring mark
+// (lib/topicGroups.js). It keeps this page's numbers, facts line and Save
+// buttons: the number leads the name instead of filling the tile. Search
+// results keep the number badge, having no topic headings to sit under.
+//
+// Maths topics carry a small drawing of the topic as their picture (a
+// fraction, a little graph), and the Maths card has faint maths drawings
+// behind it in its empty space: the owner's picture of 2026-12-21
+// (lib/topicDrawings.js, components/TopicDrawings.jsx). The Maths titles carry
+// no topic number, so the list takes their syllabus place, and the number it
+// shows, from each note's seed key (lib/topicList.js).
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../notesHub.css'
@@ -81,11 +88,12 @@ import { useNoteProgressMap } from '../hooks/useNoteProgressMap'
 import { useDownloadedNotes } from '../hooks/useDownloadedNotes'
 import { useNoteQuizScores } from '../hooks/useNoteQuizScores'
 import {
-  quizScoreLabel, searchTopicSections, sortTopicRows, splitTopicTitle, termProgress, topicHref, topicState,
+  quizScoreLabel, searchTopicSections, sortTopicRows, splitTopicTitle, termProgress, topicHref, topicPlace, topicState,
 } from '../lib/topicList'
 import {
   comingSoonSubjects, offlineMegabytes, offlineSummary, subjectCardTone, subjectCompleted, subjectKeyOf,
 } from '../lib/subjectCards'
+import { groupByTopic, noteTopics } from '../lib/topicGroups'
 import { hasSubjectCardArt, topicDrawingKind } from '../lib/topicDrawings'
 import { SubjectCardArt, TopicDrawing } from '../components/TopicDrawings'
 import { hubNote } from '../lib/hubNote'
@@ -376,16 +384,25 @@ export function LearnerNotesList() {
     setSaving(null)
   }
 
-  const renderRow = (row) => {
-    const state = topicState(progressById[row.id], { freeSections: canAccessFullContent ? null : FREE_NOTE_SECTIONS })
+  const stateOf = (row) => topicState(progressById[row.id], { freeSections: canAccessFullContent ? null : FREE_NOTE_SECTIONS })
+  // The demo row keeps its fixed link; every real note opens by its state.
+  const openNote = (row) => { keepSearch(); navigate(row.to || topicHref(row.id, stateOf(row))) }
+
+  /**
+   * One note's row. `place` is given on a subject's own page and makes the row
+   * the subject screen's: `{ picture, topic, next }` — its small picture, the
+   * topic's name when no heading above says it, and whether it is Next up.
+   * Without it (search results) the row keeps the number badge.
+   */
+  const renderRow = (row, place = null) => {
+    const state = stateOf(row)
     const downloaded = downloadedIds.has(row.id)
-    const { number, name } = splitTopicTitle(row.title)
+    const { name, ...title } = splitTopicTitle(row.title)
+    const number = place ? topicPlace(row).number : title.number
     // The owner's 2026-12-21 picture: a small drawing of the topic (a
-    // fraction, a graph) in place of the number badge. Maths only for now.
+    // fraction, a graph). Maths only for now.
     const drawing = topicDrawingKind(subjectKeyOf(row.subject), row)
     const best = (row.quizIds || []).map((qid) => quizScores.get(qid)).find(Boolean)
-    // The demo row keeps its fixed link; every real note opens by its state.
-    const to = row.to || topicHref(row.id, state)
     // Reading a new topic and going over a learned one take different times.
     const time = state.kind === 'learned' ? `${row.reviseMinutes} min to revise` : `${row.minutes} min`
     const saveFailedHere = failedId === row.id && downloadingId !== row.id && !downloaded
@@ -393,6 +410,7 @@ export function LearnerNotesList() {
     // shows fewer: see `facts` below.
     const spoken = [
       number ? `${number} ${name}` : name,
+      place?.topic,
       state.label,
       time,
       best ? `quiz ${quizScoreLabel(best)}` : null,
@@ -409,21 +427,27 @@ export function LearnerNotesList() {
           type="button"
           className="lhx-topic-row"
           aria-label={spoken}
-          onClick={() => { keepSearch(); navigate(to) }}
+          onClick={() => openNote(row)}
         >
           {drawing ? (
             <span className="lhx-topic-num lhx-topic-drawing" aria-hidden="true"><TopicDrawing kind={drawing} /></span>
+          ) : place ? (
+            <span className="lhx-topic-ic" aria-hidden="true">{place.picture || row.icon}</span>
           ) : number ? (
             <span className="lhx-topic-num" aria-hidden="true">{number}</span>
           ) : (
             <span className="lhx-topic-ic" aria-hidden="true">{row.icon}</span>
           )}
           <span className="lhx-note-row-text">
-            <span className="lhx-topic-name">{name}</span>
+            <span className="lhx-topic-name">
+              {place && number && <span className="lhx-topic-code">{number} </span>}{name}
+            </span>
             <span className="lhx-topic-sub lhx-topic-meta">
+              {place?.topic && <span>{place.topic}</span>}
               {state.kind !== 'new' && (
                 <span className={`lhx-topic-state is-${state.kind}`}>
-                  {state.kind === 'learned' && <CheckIcon />}{state.label}
+                  {/* The mark at the row's edge is the tick on a subject's page. */}
+                  {state.kind === 'learned' && !place && <CheckIcon />}{state.label}
                 </span>
               )}
               {showTime && <span>{time}</span>}
@@ -433,6 +457,7 @@ export function LearnerNotesList() {
               <span className="lhx-note-save-failed" role="status">{phoneFull ? PHONE_FULL : 'Not saved. Check your internet and tap Save again.'}</span>
             )}
           </span>
+          {place && <StatusMark kind={state.kind === 'new' && place.next ? 'started' : state.kind} />}
           {/* The right edge holds one thing. Saved: a tick and the word, in
               the place Save had. A note that cannot be saved: the arrow. */}
           {downloaded ? (
@@ -472,6 +497,9 @@ export function LearnerNotesList() {
           next.set('term', String(t))
           setParams(next, { replace: true })
         }}
+        order={order}
+        stateOf={stateOf}
+        onOpen={openNote}
         renderRow={renderRow}
         picture={order?.subjectPictureUrl?.(order?.subjectIdOf?.(openSection.key) || openSection.key) || null}
         progressById={progressById}
@@ -528,7 +556,7 @@ export function LearnerNotesList() {
                     <h2 className="lhx-section-title">{section.label}</h2>
                   </div>
                   <div className="lhx-note-grid lhx-note-list">
-                    {section.rows.map(renderRow)}
+                    {section.rows.map((row) => renderRow(row))}
                   </div>
                 </section>
               ))}
@@ -670,8 +698,17 @@ const listInWords = (names) => (names.length <= 1
   ? names.join('')
   : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
 
+/** The mark at a row's edge: learned, started (or next up), not started. */
+const STATUS_MARKS = { learned: ['lhx-st-done', '✓'], started: ['lhx-st-now', '▶'], new: ['lhx-st-todo', '○'] }
+function StatusMark({ kind }) {
+  const [tone, mark] = STATUS_MARKS[kind]
+  return <span className={`lhx-topic-st ${tone}`} aria-hidden="true">{mark}</span>
+}
+
 /** Step two: one subject, the Term 1/2/3 tabs, and the chosen term's notes. */
-function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, loading, onRetry, picture = null }) {
+function SubjectTerms({
+  section, grade, term, onTerm, order, stateOf, onOpen, renderRow, progressById, loading, onRetry, picture = null,
+}) {
   const back = useBackTo('/notes')
   // Textbook order: 1.1 first. The rows arrive newest-published first.
   const termRows = sortTopicRows(section.rows.filter((r) => r.term === term))
@@ -682,6 +719,29 @@ function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, l
   const bar = termProgress(realRows, progressById)
   // Faint subject drawings behind the card (Maths only for now).
   const art = hasSubjectCardArt(section.key)
+  // The topic each note sits under and its picture, as the subject screen has them.
+  const topics = useMemo(
+    () => noteTopics({ rows: section.rows, subject: section.key, grade, order }),
+    [section.rows, section.key, grade, order],
+  )
+  const { groups, more, named } = groupByTopic(termRows, topics)
+  // What to open now: the first note not learned yet. One whose free part is
+  // read has nothing more for a learner without a plan, so it is not offered.
+  const nextRow = [...groups.flatMap((g) => g.rows), ...more]
+    .find((r) => r.downloadable && stateOf(r).kind !== 'learned' && !stateOf(r).atLock)
+  const nextNumber = nextRow && topicPlace(nextRow).number
+  const NextUp = order?.SubjectNextUp
+  const SubjectIcon = order?.LearnerIcon
+  const subjectMark = SubjectIcon ? <SubjectIcon name={order.subjectIconName(section.key)} size={20} /> : null
+  const list = (rows) => (
+    <div className="lhx-note-grid lhx-note-list lhx-note-topics">
+      {rows.map((row) => renderRow(row, {
+        picture: topics.get(row.id)?.icon || subjectMark,
+        topic: named ? null : topics.get(row.id)?.topic,
+        next: row === nextRow,
+      }))}
+    </div>
+  )
   return (
     <>
       <SeoHelmet title={`${section.label} notes`} path="/notes" noIndex />
@@ -744,10 +804,32 @@ function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, l
       {loading ? (
         <LearnerLoading shape="list" label="Loading the notes…" onRetry={onRetry} />
       ) : (
+      <>
+      {nextRow && NextUp && (
+        <NextUp
+          topic={{
+            name: [nextNumber, splitTopicTitle(nextRow.title).name].filter(Boolean).join(' '),
+            strand: topics.get(nextRow.id)?.topic,
+            status: stateOf(nextRow).kind === 'started' ? 'in-progress' : 'available',
+          }}
+          onOpen={() => onOpen(nextRow)}
+        />
+      )}
       <section className="lhx-section" aria-label={`${section.label} notes for Term ${term}`}>
         {termRows.length > 0 ? (
-          <div className="lhx-note-grid lhx-note-list">
-            {termRows.map(renderRow)}
+          <div className="lhx-note-groups">
+            {groups.map((group) => (
+              <Fragment key={group.rows[0].id}>
+                {group.heading && <h2 className="lhx-note-topic">{group.heading}</h2>}
+                {list(group.rows)}
+              </Fragment>
+            ))}
+            {more.length > 0 && (
+              <>
+                {groups.length > 0 && <h2 className="lhx-note-topic">More notes</h2>}
+                {list(more)}
+              </>
+            )}
           </div>
         ) : (
           <>
@@ -766,6 +848,7 @@ function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, l
           </>
         )}
       </section>
+      </>
       )}
 
       {!loading && otherRows.length > 0 && (
@@ -773,9 +856,7 @@ function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, l
           <div className="lhx-section-head">
             <h2 className="lhx-section-title">Other notes</h2>
           </div>
-          <div className="lhx-note-grid lhx-note-list">
-            {otherRows.map(renderRow)}
-          </div>
+          {list(otherRows)}
         </section>
       )}
     </>

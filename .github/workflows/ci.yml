@@ -427,6 +427,21 @@ jobs:
           path: ${{ runner.temp }}/books-pictures
           if-no-files-found: ignore
           retention-days: 7
+      # A subject's notes under their topics (/notes?subject=): nothing cut off or
+      # overlapping, every note listed, every width, light and Night. The pictures
+      # are kept with the run.
+      - name: Study notes by topic (every width)
+        run: npm run smoke:study-notes
+        env:
+          STUDY_NOTES_PICTURES: ${{ runner.temp }}/study-notes-pictures
+      - name: Keep the Study notes pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: study-notes-pictures
+          path: ${{ runner.temp }}/study-notes-pictures
+          if-no-files-found: ignore
+          retention-days: 7
       # WCAG AA in the two dark themes: live-walks the public routes under a
       # saved Midnight theme (also proving navigation keeps the saved theme)
       # and renders each gated teacher/settings route's risk surfaces against

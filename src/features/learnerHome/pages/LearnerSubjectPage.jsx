@@ -54,6 +54,7 @@ import { resolveLearnerCalendar, whenPhrase } from '../../../utils/learnerCalend
 import useDayKey, { dayKeyDate } from '../../../hooks/useDayKey'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerIcon, { subjectIconName } from '../components/LearnerIcon'
+import SubjectNextUp from '../components/SubjectNextUp'
 import { EmptyState, ErrorState, ProgressBar } from '../components/LearnerPrimitives'
 import {
   resolveActiveTerm, calendarTermInputs, normalizeTerm, deriveTopicTerms,
@@ -324,7 +325,7 @@ export default function LearnerSubjectPage() {
             </div>
           )}
 
-          {nextUp && <NextUp topic={nextUp} onOpen={(topic) => openTopic(topic, 'subject_next_up')} />}
+          {nextUp && <SubjectNextUp topic={nextUp} onOpen={(topic) => openTopic(topic, 'subject_next_up')} />}
 
           {/* Three identical tabs with no explanation reads as a broken
               switcher. Say which case this is instead. */}
@@ -417,27 +418,6 @@ export default function LearnerSubjectPage() {
         </>
       )}
     </>
-  )
-}
-
-/** The one thing to open now. The whole card answers a tap; it has one button. */
-function NextUp({ topic, onOpen }) {
-  const action = topic.status === 'in-progress' ? 'Continue' : 'Start'
-  return (
-    <section className="lhx-card lhx-subj-next" aria-labelledby="lhx-subj-next-k">
-      <div className="lhx-subj-next-main">
-        <p id="lhx-subj-next-k" className="lhx-kicker">Next up</p>
-        <p className="lhx-subj-next-name">{topic.name}</p>
-      </div>
-      <button
-        type="button"
-        className="lhx-btn lhx-btn-primary lhx-subj-next-btn"
-        aria-label={`${action}: ${[topic.name, topic.strand].filter(Boolean).join(' — ')}`}
-        onClick={() => onOpen(topic)}
-      >
-        {action}
-      </button>
-    </section>
   )
 }
 
