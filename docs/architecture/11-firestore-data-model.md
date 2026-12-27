@@ -35,6 +35,7 @@
 | `classes` | auto | `teacherUid` | `learners[]`,`pendingLearners[]`,`active` | rules | server (`classManagement`) | teacherUid+active; array-contains learners |
 | `assignments` | auto | `teacherUid` | `classId`,`active` | rules | server (`classManagement`,`classAnalytics`) | classId+active; teacherUid+active |
 | `whatsappConversations` | `{phone}` | — | Bonga log | **no rules → server-only** | `index.js:3919` | — |
+| `whatsappChats` | hash of the message id | — | `chat`,`contact`,`name`,`role`,`question`,`answer`,`kind`,`status`,`at` | admin; write:false | `apiWhatsAppWebhook`; deleted after 30 days by `tmpDownloadReaper` | — |
 | `feedback` / `contactMessages` | auto | `uid` / anon | `role`,`type`,`message`,`status` / `name`,`email`,`message` | admin read; verified/anon create | client dialogs; Echo | — |
 
 **Treasury/budget (all server-only, no client rules):** `aiUsageMonthly/{month}/shards`, `aiBudgetBuckets`+`buckets`+`reservations` (indexes provider+status, status+expiresAt), `aiUsageDaily`, `aiDailyLimits`/`rateLimits` (read/write:false). **`pastPaperImportLocks/{paperId}`** (2026-12, server-only both ways): the one-import-per-paper lease `importPastPaperQuestions` claims before spending anything (`leaseId`, `startedAtMs`, `expiresAtMs` = start + 10 min; no uid, so no personal data, i.e. past the function's 540 s timeout); deleted when the import finishes or fails, so a doc that remains is either a running import or an expired lease from a killed one.

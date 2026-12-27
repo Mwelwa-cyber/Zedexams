@@ -19,6 +19,7 @@ const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 
 const {getUserRole, isAdminRole} = require("../aiService");
 const {anthropicFetch} = require("../anthropicFetch");
+const {getBackupKey} = require("../anthropicBackup");
 const {anthropicStatus} = require("./anthropicStatusCore");
 const {
   getActiveKbState,
@@ -81,6 +82,10 @@ async function pingAnthropic(anthropicApiKeySecret) {
       error: "ANTHROPIC_API_KEY secret is not set in Firebase Functions.",
     };
   }
+  return pingWithKey(apiKey);
+}
+
+async function pingWithKey(apiKey) {
   const model = process.env.ANTHROPIC_MODEL || "claude-haiku-4-5-20251001";
   try {
     const res = await anthropicFetch(ANTHROPIC_URL, {
@@ -95,7 +100,7 @@ async function pingAnthropic(anthropicApiKeySecret) {
         max_tokens: 1,
         messages: [{role: "user", content: "ping"}],
       }),
-    }, {maxRetries: 0, label: "platformHealth.ping"});
+    }, {maxRetries: 0, label: "platformHealth.ping", backup: false});
     if (!res.ok) {
       const txt = await res.text().catch(() => "");
       return {
@@ -115,6 +120,22 @@ async function pingAnthropic(anthropicApiKeySecret) {
         .slice(0, 200)}`,
     };
   }
+}
+
+/**
+ * The backup Claude account: `{set: false}` when no key is saved (or the
+ * functions cannot read it), otherwise the same kept one-token test as the main
+ * account's.
+ */
+async function backupStatus({fresh, db}) {
+  const key = await getBackupKey({fresh});
+  if (!key) return {set: false};
+  return {
+    set: true,
+    ...(await anthropicStatus({
+      fresh, db, ping: () => pingWithKey(key), doc: "opsMonitorState/anthropicBackupPing",
+    })),
+  };
 }
 
 async function readAgentControl() {
@@ -201,12 +222,14 @@ function createGetPlatformHealth(anthropicApiKeySecret) {
   }, async (request) => {
     await requireAdmin(request);
     await assertCallableRateLimit(request, {action: "getPlatformHealth", userPerMin: 30});
-    const [anthropic, agentControl, kb, recentJobs] = await Promise.all([
+    const fresh = Boolean(request.data && request.data.fresh === true);
+    const [anthropic, backup, agentControl, kb, recentJobs] = await Promise.all([
       anthropicStatus({
-        fresh: Boolean(request.data && request.data.fresh === true),
+        fresh,
         ping: () => pingAnthropic(anthropicApiKeySecret),
         db: getFirestore(),
       }),
+      backupStatus({fresh, db: getFirestore()}),
       readAgentControl(),
       summariseKb(),
       summariseRecentJobs(),
@@ -217,6 +240,7 @@ function createGetPlatformHealth(anthropicApiKeySecret) {
     return {
       checkedAt: Date.now(),
       anthropic,
+      backup,
       agentControl,
       missingAgentControlDocs,
       kb,

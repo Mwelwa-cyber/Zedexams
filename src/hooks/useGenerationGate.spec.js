@@ -90,10 +90,11 @@ describe('useGenerationGate', () => {
   })
 
   it('asks a Free teacher for a plan on every studio, and offers the starter if they can take it', () => {
-    const plain = mountGate({ role: 'teacher' }, { counters: {} })
+    // Has paid before, so there is no starter to offer.
+    const plain = mountGate({ role: 'teacher', teacherPlanActivatedAt: new Date('2026-01-01') }, { counters: {} })
     expect(plain.result.current.ensureCanGenerate('lesson_plan')).toBe(false)
     expect(paywall.show).toHaveBeenLastCalledWith('feature-locked', expect.objectContaining({ tool: 'lesson_plan', plan: 'free', starterOffered: false }))
-    const offered = mountGate({ role: 'teacher', teacherTrialOffer: { status: 'available' } }, { counters: {} })
+    const offered = mountGate({ role: 'teacher' }, { counters: {} })
     expect(offered.result.current.ensureCanGenerate('lesson_plan')).toBe(false)
     expect(paywall.show).toHaveBeenLastCalledWith('feature-locked', expect.objectContaining({ starterOffered: true }))
   })

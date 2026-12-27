@@ -102,4 +102,17 @@ describe('PlatformHealthPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     await waitFor(() => expect(asked).toEqual([{}, { fresh: true }]))
   })
+
+  it('shows whether the backup account is set and answers', async () => {
+    healthImpl = () => Promise.resolve({ data: { ...HEALTHY_SNAPSHOT, backup: { set: false } } })
+    const { unmount } = render(<PlatformHealthPanel />)
+    expect(await screen.findByText('Not set')).toBeInTheDocument()
+    // No backup is not a fault.
+    expect(screen.getByText('Ready')).toBeInTheDocument()
+    unmount()
+
+    healthImpl = () => Promise.resolve({ data: { ...HEALTHY_SNAPSHOT, backup: { set: true, ok: true } } })
+    render(<PlatformHealthPanel />)
+    await waitFor(() => expect(screen.getAllByText('Answers')).toHaveLength(2))
+  })
 })

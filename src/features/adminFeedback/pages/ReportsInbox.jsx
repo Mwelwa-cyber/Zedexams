@@ -76,6 +76,10 @@ function ReportCard({ item, onSetStatus, busy }) {
   const [askSort, setAskSort] = useState(false)
   const status = reportStatus(item)
   const safety = isChildSafety(item)
+  // Somebody who asked the WhatsApp helper for a person left a number, no email.
+  const whatsAppChat = !safety && item.source === 'whatsapp' && /^\+\d+$/.test(item.phone || '')
+    ? `https://wa.me/${item.phone.slice(1)}`
+    : null
 
   return (
     <div
@@ -100,8 +104,12 @@ function ReportCard({ item, onSetStatus, busy }) {
       <p className="text-sm theme-text-muted">
         From <span className="font-bold">{item.name || 'Unknown'}</span>
         {item.email && <> · {safety ? <span className="break-all">{item.email}</span> : <a className="break-all underline theme-accent-text" href={`mailto:${item.email}`}>{item.email}</a>}</>}
-        {item.phone && <> · <a className="underline theme-accent-text" href={`tel:${item.phone}`}>{item.phone}</a></>}
+        {item.phone && <> · {/^\+?\d/.test(item.phone) ? <a className="underline theme-accent-text" href={`tel:${item.phone}`}>{item.phone}</a> : item.phone}</>}
       </p>
+
+      {whatsAppChat && (
+        <p className="text-sm"><a className="underline theme-accent-text" href={whatsAppChat} target="_blank" rel="noopener noreferrer">Answer on WhatsApp</a></p>
+      )}
 
       {item.autoReply === 'sent' && <p className="text-sm theme-text-muted">They were sent the Childline 116 number straight away.</p>}
       {item.autoReply === 'failed' && <p className="text-sm font-bold text-red-700">The automatic reply with Childline 116 did not go out. Please contact them now.</p>}

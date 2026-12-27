@@ -76,10 +76,13 @@ describe('TeacherTrialOfferCard — visibility', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('a teacher with no teacherTrialOffer at all sees nothing', () => {
+  it('a teacher shut out at signup because of a colleague is offered it, once per teacher', () => {
+    // The old one-per-school rule left these teachers with no offer stamp.
     useAuth.mockReturnValue({ userProfile: profile() })
-    const { container } = render(<TeacherTrialOfferCard />)
-    expect(container).toBeEmptyDOMElement()
+    render(<TeacherTrialOfferCard />)
+    fireEvent.click(screen.getByRole('button', { name: /start free/i }))
+    expect(screen.getByText(/Once per teacher\./)).toBeInTheDocument()
+    expect(screen.queryByText(/per school/)).toBeNull()
   })
 
   it('a paid Pro subscriber never sees the offer, even with a stale available flag', () => {
@@ -226,10 +229,11 @@ describe('TeacherTrialOfferCard — an old 3-day trial still running', () => {
     expect(screen.getByRole('button', { name: /Upgrade to Teacher Pro/ })).toBeInTheDocument()
   })
 
-  it('a lapsed trial (server has already moved teacherPlan on) shows nothing here', () => {
+  it('a lapsed trial whose teacher has paid before shows nothing here', () => {
     useAuth.mockReturnValue({
       userProfile: profile({
         teacherPlan: 'trial',
+        teacherPlanActivatedAt: { toDate: () => new Date(Date.now() - 30 * 86400000) },
         teacherTrialEndsAt: { toDate: () => new Date(Date.now() - 86400000) },
       }),
     })

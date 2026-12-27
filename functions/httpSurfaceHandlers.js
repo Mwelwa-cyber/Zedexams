@@ -121,14 +121,19 @@ exports.buildHttpSurfaceHandlers = (deps) => {
       // exception is when we could not save who is writing (503, claims released).
       try {
         const inbound = meta.parseInboundMessages(req.body || {});
-        if (!inbound.length) {
-          // Status callbacks (delivered/read) and non-text messages land here.
+        // Voice messages and photos with no words, and what a person at ZedExams
+        // sent from the phone app on the same number.
+        const wordless = meta.parseWordlessMessages(req.body || {});
+        const staffReplies = meta.parseStaffReplies(req.body || {});
+        if (!inbound.length && !wordless.length && !staffReplies.length) {
+          // Status callbacks (delivered/read) land here.
           res.status(200).send("ok");
           return;
         }
 
         const db = getFirestore();
         const {normalizeToWhatsApp, sendWhatsAppText} = meta;
+        const chatOf = (phone) => db.collection("whatsappConversations").doc(phone);
 
         // Child safety first, for every message and before anything about the AI
         // helper is read: a child who writes that they are being hurt gets the
@@ -147,9 +152,13 @@ exports.buildHttpSurfaceHandlers = (deps) => {
         // Off unless an admin has switched it on. A setting that cannot be read
         // is off. While it is off nothing is answered and nothing is kept.
         const {
-          isHelperOn, runBongaReply, ASK_WHO, ASK_AGAIN, THANK_ADULT, LEARNER_REPLY,
+          isHelperOn, mayUseAi, runBongaReply, ASK_WHO, ASK_AGAIN, LEARNER_REPLY,
         } = require("./agents/runners/bonga");
+        const {
+          readyAnswer, menuText, NOT_SURE, CANNOT_OPEN, PERSON_FAILED, STAFF_QUIET_MS,
+        } = require("./agents/runners/bongaAnswers");
         const {resolveAudience, isOnlyAnswer} = require("./agents/runners/bongaAudience");
+        const {COLLECTION: CHAT_LOG, chatRow, forgetSitting} = require("./agents/whatsappChatLog");
         let control = null;
         try {
           const snap = await db.collection("agentControl").doc("bonga").get();
@@ -161,10 +170,27 @@ exports.buildHttpSurfaceHandlers = (deps) => {
           return;
         }
 
+        // A person at ZedExams is writing to these numbers: note it, so that the
+        // helper does not talk over them.
+        const now = Date.now();
+        for (const phone of staffReplies) {
+          try {
+            await db.runTransaction(async (tx) => {
+              const snap = await tx.get(chatOf(phone));
+              tx.set(chatOf(phone), {...((snap.exists && snap.data()) || {}), phone, staffAt: now});
+            });
+          } catch (err) {
+            console.error("[whatsappWebhook] a staff reply could not be noted", err);
+          }
+        }
+        const withStaff = (live) => now - (Number(live.staffAt) || 0) < STAFF_QUIET_MS;
+
+        // The AI is a second switch. Without it no key is read.
+        const aiOn = mayUseAi(control);
         // Resolve the Anthropic key once; degrade to the templated reply if unbound.
         let apiKey = "";
         try {
-          apiKey = getAnthropicApiKey(anthropicApiKey) || "";
+          apiKey = (aiOn && getAnthropicApiKey(anthropicApiKey)) || "";
         } catch (_e) { apiKey = ""; }
 
         const draftReply = async ({systemPrompt, messages}) => {
@@ -189,7 +215,7 @@ exports.buildHttpSurfaceHandlers = (deps) => {
         let deliverAgain = false;
 
         for (const [phone, sentNow] of byPhone) {
-          const convRef = db.collection("whatsappConversations").doc(phone);
+          const convRef = chatOf(phone);
           const claims = [];
           const fresh = [];
           for (const msg of sentNow) {
@@ -210,7 +236,6 @@ exports.buildHttpSurfaceHandlers = (deps) => {
             const settle = () => db.runTransaction(async (tx) => {
               const snap = await tx.get(convRef);
               const live = (snap.exists && snap.data()) || {};
-              const now = Date.now();
               // For the time the ledger is down: the last id at least is known.
               const texts = sentNow.filter((m) => m.unsafe || (fresh.includes(m) && !(m.messageId && m.messageId === live.lastInboundId)));
               if (!texts.length) return null;
@@ -225,7 +250,7 @@ exports.buildHttpSurfaceHandlers = (deps) => {
               // After a cry for help the helper keeps quiet and forgets a parent's
               // answer: whoever writes next is asked first.
               const audience = unsafeHere && who.audience !== "learner" ? null : who.audience;
-              const toAnswer = unsafeHere ? [] : texts.filter((m) => m.type === "text");
+              const toAnswer = unsafeHere || withStaff(live) ? [] : texts;
               const record = {
                 phone,
                 audience,
@@ -233,12 +258,13 @@ exports.buildHttpSurfaceHandlers = (deps) => {
                 seenAt: now,
                 askedAt: !audience && toAnswer.length ? now : null,
                 lastInboundId: texts[texts.length - 1].messageId || null,
+                ...(live.staffAt ? {staffAt: live.staffAt} : {}),
               };
               // Nothing said by a learner or a stranger is kept, nor what was
               // kept before; a parent's or teacher's chat carries on.
               const known = audience === "parent" || audience === "teacher";
               tx.set(convRef, known ? {...live, ...record} : record);
-              return {audience, toAnswer, askedBefore: Boolean(live.askedAt)};
+              return {audience, toAnswer, askedBefore: Boolean(live.askedAt), saidNow: who.saidNow};
             });
             settled = await settle().catch(settle);
           } catch (err) {
@@ -250,9 +276,16 @@ exports.buildHttpSurfaceHandlers = (deps) => {
             deliverAgain = true;
             continue;
           }
+          // They answered "parent" a moment ago and are a learner after all: what
+          // this sitting left on the chats page goes.
+          if (settled?.audience === "learner" && settled.saidNow) {
+            await forgetSitting({db, phone, now}).catch((err) => {
+              console.error("[whatsappWebhook] a learner's sitting could not be removed", (err && err.message) || err);
+            });
+          }
           if (!settled || !settled.toAnswer.length) continue;
 
-          const {audience, toAnswer, askedBefore} = settled;
+          const {audience, toAnswer, askedBefore, saidNow} = settled;
           const to = normalizeToWhatsApp(phone);
           const say = async (body) => (to ? await sendWhatsAppText({to, body}) : {status: "skipped", reason: "no-recipient"});
 
@@ -276,44 +309,101 @@ exports.buildHttpSurfaceHandlers = (deps) => {
             }
           };
 
+          // Hand a message to the team: a row in the Reports inbox, once.
+          const passOn = async (msg) => {
+            const {fileWhatsAppMessage} = require("./agents/bongaHandover");
+            try {
+              await fileWhatsAppMessage({db, msg, audience, now: FieldValue.serverTimestamp()});
+              return true;
+            } catch (err) {
+              console.error("[whatsappWebhook] a message could not be passed to a person", (err && err.message) || err);
+              return false;
+            }
+          };
+
           for (const msg of toAnswer.slice(0, left)) {
             left -= 1;
             const conv = await stillThem();
             if (!conv) break;
-            const {kind, reply, usedFallback} = isOnlyAnswer(msg.text) ?
-              {kind: "answered", reply: THANK_ADULT, usedFallback: true} :
-              await runBongaReply({inbound: msg, history: Array.isArray(conv.history) ? conv.history : [], draftReply});
+            const typed = msg.type === "text";
+            // A ready answer first: it is free and always says the same thing.
+            // Then the AI, when that is on, but never for words under a photo it
+            // cannot see. Then the menu.
+            const ready = readyAnswer({
+              text: msg.text, audience, now,
+              justSaidWho: saidNow && isOnlyAnswer(msg.text),
+              personAskedAt: conv.personAskedAt || null,
+            });
+            const {kind, reply, usedFallback} = ready ? {...ready, usedFallback: true} :
+              !typed ? {kind: "picture", reply: CANNOT_OPEN, usedFallback: true} :
+              aiOn ? await runBongaReply({inbound: msg, history: Array.isArray(conv.history) ? conv.history : [], draftReply}) :
+              {kind: "unsure", reply: menuText(NOT_SURE), usedFallback: true};
             if (!(await stillThem())) break;
-            const sent = await say(reply);
+            const passedOn = ready?.toPerson ? await passOn(msg) : null;
+            const answer = passedOn === false ? PERSON_FAILED : reply;
+            const sent = answer ? await say(answer) : {status: "not-needed"};
 
             try {
               await db.runTransaction(async (tx) => {
                 const snap = await tx.get(convRef);
                 const live = (snap.exists && snap.data()) || {};
                 if (live.audience !== audience) return;
+                // For the admin's chats page, in the same step as the check above
+                // that this is still a parent or teacher.
+                const row = chatRow({msg, audience, kind, answer, status: sent.status, now: Date.now()});
+                tx.set(db.collection(CHAT_LOG).doc(row.id), row.data);
                 tx.set(convRef, {
                   ...live,
-                  name: msg.name || live.name || null,
-                  lastInboundText: msg.text.slice(0, 500),
+                  // The next message is for a person, or no longer is.
+                  personAskedAt: ready?.askingPerson || passedOn === false ? now : null,
                   lastInboundAt: FieldValue.serverTimestamp(),
                   lastKind: kind,
-                  lastReplyText: reply.slice(0, 1000),
                   lastReplyStatus: sent.status,
                   lastReplyError: sent.error || null,
                   lastReplyUsedFallback: Boolean(usedFallback),
                   lastReplyAt: FieldValue.serverTimestamp(),
-                  // Both turns, trimmed, so the next message has context.
-                  history: [
-                    ...(Array.isArray(live.history) ? live.history : []),
-                    {role: "user", text: msg.text, at: msg.timestamp || Date.now()},
-                    {role: "assistant", text: reply, at: Date.now()},
-                  ].slice(-16),
+                  // Words are kept HERE only for the AI, which needs the last few turns.
+                  ...(aiOn ? {
+                    name: msg.name || live.name || null,
+                    lastInboundText: msg.text.slice(0, 500),
+                    lastReplyText: answer.slice(0, 1000),
+                    history: [
+                      ...(Array.isArray(live.history) ? live.history : []),
+                      {role: "user", text: msg.text, at: msg.timestamp || Date.now()},
+                      {role: "assistant", text: answer, at: Date.now()},
+                    ].filter((turn) => turn.text).slice(-16),
+                  } : {}),
                 });
               });
             } catch (err) {
               console.error("[whatsappWebhook] conversation write failed", err);
             }
             console.log("[whatsappWebhook] replied", {kind, status: sent.status, usedFallback});
+          }
+        }
+
+        // A voice message or a photo with no words: say it cannot be opened, once
+        // in ten minutes, because an album arrives as many messages.
+        const typedToo = new Set(byPhone.keys());
+        for (const msg of wordless) {
+          if (typedToo.has(msg.from)) continue;
+          typedToo.add(msg.from);
+          if (!(await claimMessage(db, msg)).shouldProcess) continue;
+          try {
+            const tell = await db.runTransaction(async (tx) => {
+              const snap = await tx.get(chatOf(msg.from));
+              const live = (snap.exists && snap.data()) || {};
+              if (withStaff(live) || now - (Number(live.wordlessAt) || 0) < 10 * 60 * 1000) return false;
+              tx.set(chatOf(msg.from), {...live, phone: msg.from, wordlessAt: now});
+              return true;
+            });
+            const to = normalizeToWhatsApp(msg.from);
+            if (tell && to) {
+              const sent = await sendWhatsAppText({to, body: CANNOT_OPEN});
+              console.log("[whatsappWebhook] fixed reply", {kind: "wordless", status: sent.status});
+            }
+          } catch (err) {
+            console.error("[whatsappWebhook] a wordless message could not be answered", err);
           }
         }
 
