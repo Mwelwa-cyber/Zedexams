@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { deviceVoiceUsable } from '../../../utils/deviceVoice'
+import { lineFor, spoken } from '../lib/lines'
 import { recordingFor } from '../lib/recordings'
+
+const wordFor = (text) => recordingFor(`word:${text}`)
 
 /**
  * Everything Zedphonics says.
@@ -8,11 +11,13 @@ import { recordingFor } from '../lib/recordings'
  *   sound(slot)       one letter sound. Plays its recording; without one it is
  *                     silent and `waiting` shows the "sound to come" note. A part
  *                     that is a whole word, as jump in jumping, is said as one.
- *   words(text, slot) a whole word or an instruction: its recording, or
- *                     the device's own voice, which reads whole words well
- *                     enough. Silent on a device with no voice.
- *   tell(text, slot)  the device's own voice says the text, then the recording plays:
- *                     "Tap on", and the sound.
+ *   words(text, slot) a whole word, an instruction or a sentence: its recording,
+ *                     or the recordings it is made of, one after another ("What
+ *                     is the first sound in", then the word). Without them, the
+ *                     device's own voice, which reads whole words well enough.
+ *                     Silent on a device with no voice.
+ *   tell(text, slot)  the text is said, then the recording plays: "Tap on", and
+ *                     the sound.
  *   hush()            stops it, and answers whether it was still talking.
  *
  * While it talks the page wears `data-zph-talking`, and the waves of the speaker
@@ -37,17 +42,27 @@ export default function useVoice() {
     return talking
   }, [])
 
-  const play = useCallback((slot) => {
-    const url = slot ? recordingFor(slot) : null
-    if (!url || typeof Audio === 'undefined') return false
+  /** Plays the recordings one after another. */
+  const run = useCallback((urls) => {
+    if (!urls?.length || typeof Audio === 'undefined') return false
+    const [url, ...rest] = urls
     const playing = new Audio(url)
     clip.current = playing
     playing.onplaying = () => { if (clip.current === playing) talk(true) }
-    playing.onended = () => { if (clip.current === playing) talk(false) }
+    playing.onended = () => {
+      if (clip.current !== playing) return
+      if (rest.length) run(rest)
+      else talk(false)
+    }
     // A browser may refuse a sound before the first tap; the screen carries on.
     clip.current.play()?.catch(() => {})
     return true
   }, [])
+
+  const play = useCallback((slot) => {
+    const url = slot ? recordingFor(slot) : null
+    return url ? run([url]) : false
+  }, [run])
 
   const sound = useCallback((slot) => {
     hush()
@@ -69,20 +84,24 @@ export default function useVoice() {
 
   const words = useCallback((text, slot) => {
     hush()
-    if (!play(slot) && deviceVoiceUsable()) speak(text)
-  }, [hush, play, speak])
+    if (play(slot) || run(spoken(text, wordFor))) return
+    if (deviceVoiceUsable()) speak(text)
+  }, [hush, play, run, speak])
 
   const part = useCallback((slot) => (slot?.startsWith('word:') ? words(slot.slice(5), slot) : sound(slot)), [sound, words])
 
   const tell = useCallback((text, slot) => {
     hush()
+    const said = lineFor(text)
+    const then = slot ? recordingFor(slot) : null
+    if (said && then && run([said, then])) return
     if (!deviceVoiceUsable()) { play(slot); return }
     // Some phones never say that they have finished.
     let gone = false
     const go = () => { talk(false); clearTimeout(lead.current.timer); if (gone || lead.current.go !== go) return; gone = true; play(slot) }
     lead.current = { go, timer: setTimeout(go, 1600) }
     speak(text).onend = go
-  }, [hush, play, speak])
+  }, [hush, play, run, speak])
 
   useEffect(() => () => {
     clearTimeout(timer.current)
