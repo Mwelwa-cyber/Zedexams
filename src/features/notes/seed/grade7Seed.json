@@ -73559,7 +73559,7 @@
         {
           "id": "img4",
           "type": "image",
-          "url": "/notes/g7-ea-1-3-profile.png",
+          "url": "/notes/g7-ea-1-3-profile.jpg",
           "caption": "The same learner from the front and from the side. A portrait from the side is called a profile.",
           "size": "small"
         },
@@ -73782,7 +73782,7 @@
         {
           "id": "img8",
           "type": "image",
-          "url": "/notes/g7-ea-1-3-balance.png",
+          "url": "/notes/g7-ea-1-3-balance.jpg",
           "caption": "Left: everything is pushed to one side. Right: the hut is the focus, and there is something on each side.",
           "size": "small"
         },
@@ -74377,7 +74377,7 @@
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-ea-1-4-parts.png",
+          "url": "/notes/g7-ea-1-4-parts.jpg",
           "caption": "The sun is on the left. So the highlight is on the left, and both shadows are on the right.",
           "size": "small"
         },
@@ -75311,21 +75311,21 @@
             {
               "key": "sit",
               "name": "Sitting",
-              "url": "/notes/g7-ea-1-5-sit.png",
+              "url": "/notes/g7-ea-1-5-sit.jpg",
               "role": "The hips and knees are bent. The thighs lie flat.",
               "parts": "The figure is shorter now, but the legs are still just as long."
             },
             {
               "key": "bend",
               "name": "Bending",
-              "url": "/notes/g7-ea-1-5-bend.png",
+              "url": "/notes/g7-ea-1-5-bend.jpg",
               "role": "The back leans forward from the hips.",
               "parts": "Here the person is hoeing. Both hands hold the handle."
             },
             {
               "key": "run",
               "name": "Running",
-              "url": "/notes/g7-ea-1-5-run.png",
+              "url": "/notes/g7-ea-1-5-run.jpg",
               "role": "The body leans forward. One leg is in front and the other is behind.",
               "parts": "Look at the arms. The elbows are bent."
             },
@@ -77409,7 +77409,7 @@
               "say": "**Dye.** When the wax is hard, the cloth goes into **cool** dye. Hot dye would melt the wax."
             },
             {
-              "url": "/notes/g7-ea-2-2-batik4.png",
+              "url": "/notes/g7-ea-2-2-batik4.jpg",
               "alt": "An iron on paper over the cloth. The wax soaks into the paper",
               "say": "**Remove the wax.** When the cloth is dry, an adult puts it between sheets of old paper and irons it. The wax melts into the paper. Hot water can also melt the wax out."
             },
@@ -77499,33 +77499,33 @@
         {
           "id": "ld1",
           "type": "labeldiagram",
-          "url": "/notes/g7-ea-2-2-boiler.png",
+          "url": "/notes/g7-ea-2-2-boiler.jpg",
           "alt": "A tin of wax stands in a pan of water on a hot plate. A lid lies beside it. There are four empty boxes.",
           "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check.",
           "items": [
             {
               "key": "wax",
               "label": "wax",
-              "x": 0.467,
-              "y": 0.091
+              "x": 0.476,
+              "y": 0.095
             },
             {
               "key": "water",
               "label": "water",
-              "x": 0.848,
-              "y": 0.392
+              "x": 0.857,
+              "y": 0.385
             },
             {
               "key": "heat",
               "label": "low heat",
-              "x": 0.467,
-              "y": 0.916
+              "x": 0.476,
+              "y": 0.909
             },
             {
               "key": "lid",
               "label": "lid",
-              "x": 0.848,
-              "y": 0.559
+              "x": 0.857,
+              "y": 0.545
             }
           ]
         },
@@ -79187,7 +79187,7 @@
             {
               "key": "potato",
               "name": "Potato stamp",
-              "url": "/notes/g7-ea-2-4-potato.png",
+              "url": "/notes/g7-ea-2-4-potato.jpg",
               "role": "Cut a raised shape on half a potato. Paint it and press.",
               "parts": "A sweet potato works too. Use a small one, or one that is too old to eat. Artists also cut printing blocks from wood, and you can use a bar of soap."
             },
@@ -79208,14 +79208,14 @@
             {
               "key": "string",
               "name": "String on a block",
-              "url": "/notes/g7-ea-2-4-string.png",
+              "url": "/notes/g7-ea-2-4-string.jpg",
               "role": "Glue string on a piece of wood or thick card. Paint the string and press.",
               "parts": "Look carefully: the print turns the other way round. You will learn why."
             },
             {
               "key": "stencil",
               "name": "Stencil",
-              "url": "/notes/g7-ea-2-4-stencil.png",
+              "url": "/notes/g7-ea-2-4-stencil.jpg",
               "role": "Cut holes in card. Hold it flat and dab paint through the holes.",
               "parts": "It is not a stamp. The holes let the paint through, so here the cut-out parts make the positive section."
             }
@@ -80183,7 +80183,7 @@
         {
           "id": "img2",
           "type": "image",
-          "url": "/notes/g7-ea-3-1-hand.png",
+          "url": "/notes/g7-ea-3-1-hand.jpg",
           "caption": "Carry a staff with you! Hold up your left hand with the palm towards you. The fingers are the lines and the gaps are the spaces.",
           "size": "small"
         },
