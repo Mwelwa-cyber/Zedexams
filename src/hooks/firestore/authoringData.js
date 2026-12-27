@@ -40,7 +40,16 @@ function questionUpdate(q, payload) {
   return { ...payload, ...Object.fromEntries(cleared) }
 }
 
-export async function createQuiz(data) {
+// Firestore's own limit on one write batch.
+const MAX_BATCH_WRITES = 500
+
+/**
+ * Make a quiz. Pass `questions` to save the quiz AND its questions in one
+ * write: they arrive together or not at all, so a quiz made live this way can
+ * never be seen without its questions. Without them only the quiz document is
+ * written, and the caller saves the questions afterwards (drafts only).
+ */
+export async function createQuiz(data, questions = null) {
   // Validate the full payload before it hits Firestore. quizWriteSchema is
   // permissive on unknown fields (passthrough) but strict on the ones we
   // know — a typo or wrong-type value fails loudly on the form instead of
@@ -51,8 +60,41 @@ export async function createQuiz(data) {
     const path = first?.path?.join('.') || '(root)'
     throw new Error(`Invalid quiz payload at "${path}": ${first?.message || 'schema violation'}`)
   }
-  const ref = await addDoc(collection(db, 'quizzes'), { ...parsed.data, createdAt: serverTimestamp() })
+  const quiz = { ...parsed.data, createdAt: serverTimestamp() }
+  if (questions) {
+    const ref = doc(collection(db, 'quizzes'))
+    await commitQuizWithQuestions(batch => batch.set(ref, quiz), questions,
+      () => doc(collection(db, 'quizzes', ref.id, 'questions')))
+    return ref.id
+  }
+  const ref = await addDoc(collection(db, 'quizzes'), quiz)
   return ref.id
+}
+
+// One batch: the quiz write, then every question. The questions are prepared
+// first, because that loads the editor code and can fail on a weak connection.
+async function commitQuizWithQuestions(writeQuiz, questions, questionRef) {
+  if (questions.length >= MAX_BATCH_WRITES) throw new Error('Too many questions to save with the quiz in one go')
+  const payloads = []
+  for (const [i, q] of questions.entries()) payloads.push(await normalizeQuestionPayload(q, i + 1))
+  const batch = writeBatch(db)
+  writeQuiz(batch)
+  payloads.forEach((payload, i) => batch.set(questionRef(i), payload))
+  await batch.commit()
+}
+
+/**
+ * Put `questions` into a quiz that has NONE. The caller must have checked that
+ * on the server. The question ids are fixed, so two admin tabs repairing the
+ * same quiz write the same documents instead of doubling the questions.
+ */
+export async function fillEmptyQuiz(quizId, questions) {
+  if (!questions?.length) throw new Error('No questions to add')
+  await commitQuizWithQuestions(batch => batch.update(doc(db, 'quizzes', quizId), {
+    questionCount: questions.length,
+    totalMarks: questions.reduce((s, q) => s + (q.marks || 1), 0),
+    updatedAt: serverTimestamp(),
+  }), questions, i => doc(db, 'quizzes', quizId, 'questions', `seed_q${String(i + 1).padStart(3, '0')}`))
 }
 
 export async function updateQuiz(quizId, data) {

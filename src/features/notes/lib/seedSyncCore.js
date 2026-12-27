@@ -90,6 +90,7 @@ export function seedSyncResultFields(fingerprint, summary, now = Date.now(), { a
   const counts = {
     created: num(s.created), updated: num(s.updated), published: num(s.published),
     quizzes: num(s.quizzes), repaired: num(s.repaired), replaced: num(s.replaced), failed: num(s.failed),
+    filled: num(s.filled), emptyOff: num(s.emptyOff),
   }
   const base = { runningSince: null, lastRunAt: now, lastRunAuto: !!auto, lastSummary: counts }
   if (s.error || counts.failed > 0) {
@@ -111,5 +112,7 @@ export function seedSyncStatusLine(marker) {
   const what = changed || quizzes
     ? `${changed} ${changed === 1 ? 'note' : 'notes'} brought up to date, ${quizzes} ${quizzes === 1 ? 'quiz' : 'quizzes'} made`
     : 'everything was already up to date'
-  return `Last import ran ${how} on ${when}: ${what}.`
+  const filled = num(s.filled) ? `, ${num(s.filled)} empty ${num(s.filled) === 1 ? 'quiz' : 'quizzes'} given questions` : ''
+  const off = num(s.emptyOff) ? `, ${num(s.emptyOff)} empty extra ${num(s.emptyOff) === 1 ? 'copy' : 'copies'} unpublished` : ''
+  return `Last import ran ${how} on ${when}: ${what}${filled}${off}.`
 }

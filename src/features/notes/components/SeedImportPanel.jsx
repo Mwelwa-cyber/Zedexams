@@ -8,10 +8,9 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
-import { useFirestore } from '../../../hooks/useFirestore'
 import { Loader2, Check, X as XIcon } from '../../../shared/components/icons'
 import { createNote, updateNote, publishNote } from '../lib/firestore'
-import { findNoteBySeedKey, forgetDeletedNotes, readSeedSyncMarker, recordSeedSync, wasNoteDeleted } from '../lib/seedAutoSync'
+import { findNoteBySeedKey, forgetDeletedNotes, loadQuizDeps, readSeedSyncMarker, recordSeedSync, wasNoteDeleted } from '../lib/seedAutoSync'
 import { seedSyncStatusLine } from '../lib/seedSyncCore'
 
 const STATUS_META = {
@@ -28,7 +27,6 @@ const STATUS_META = {
 
 export function SeedImportPanel({ open, onClose }) {
   const { currentUser } = useAuth()
-  const { createQuiz, saveQuestions, getQuizById, updateQuiz } = useFirestore()
   const [summary, setSummary] = useState(null)
   const [running, setRunning] = useState(false)
   const [log, setLog] = useState([])
@@ -72,7 +70,7 @@ export function SeedImportPanel({ open, onClose }) {
     try {
       if (restore) await forgetDeletedNotes()
       const res = await modRef.current.importGrade7Seed({
-        createQuiz, saveQuestions, getQuizById, updateQuiz, createNote, updateNote, publishNote,
+        ...(await loadQuizDeps()), createNote, updateNote, publishNote,
         findBySeedKey: findNoteBySeedKey,
         wasDeleted: wasNoteDeleted,
         currentUid: currentUser.uid,
@@ -136,6 +134,7 @@ export function SeedImportPanel({ open, onClose }) {
                           <span className="text-neutral-800">{e.title}</span>
                           {e.status === 'published' && <span className="block text-xs text-emerald-700">was not published — learners could not open it</span>}
                           {e.status === 'updated' && e.republished && <span className="block text-xs text-emerald-700">also published — learners could not open it</span>}
+                          {e.quizFilled && <span className="block text-xs text-emerald-700">its quiz had no questions — they are in now</span>}
                           {e.quizOff && <span className="block text-xs text-neutral-500">its quiz was left unpublished — an admin took it off</span>}
                           {e.status === 'kept' && e.reason !== 'quiz-unpublished' && <span className="block text-xs text-neutral-500">{e.reason === 'deleted' ? 'left deleted — an admin deleted it' : e.reason === 'unpublished' ? 'left unpublished — an admin took it off' : e.reason === 'newer' ? 'left as it is — the live note is newer than this page. Refresh and try again' : 'left as it is — it was edited in Notes Studio'}</span>}
                           {e.status === 'failed' && e.error && <span className="block text-xs text-red-600 truncate">{e.error}</span>}
@@ -157,7 +156,9 @@ export function SeedImportPanel({ open, onClose }) {
                       {result.updated ? <>, <strong>{result.updated}</strong> updated</> : ''}
                       {result.published ? <>, <strong>{result.published}</strong> published</> : ''}
                       {', '}{result.skipped} skipped{result.kept ? <>, {result.kept} kept as they are</> : ''}{result.old ? <>, {result.old} old-style left as they are</> : ''}{result.failed ? <>, <span className="text-red-600">{result.failed} failed</span></> : ''}
-                      {result.quizzes ? <> · {result.quizzes} quizzes created{result.repaired ? <> ({result.repaired} relinked)</> : ''}{result.replaced ? <> ({result.replaced} replaced older quizzes, now unpublished)</> : ''}</> : ''}.
+                      {result.quizzes ? <> · {result.quizzes} quizzes created{result.repaired ? <> ({result.repaired} relinked)</> : ''}{result.replaced ? <> ({result.replaced} replaced older quizzes, now unpublished)</> : ''}</> : ''}
+                      {result.filled ? <> · {result.filled} empty {result.filled === 1 ? 'quiz' : 'quizzes'} given questions</> : ''}
+                      {result.emptyOff ? <> · {result.emptyOff} empty extra {result.emptyOff === 1 ? 'copy' : 'copies'} unpublished</> : ''}.
                     </p>
                   )}
                 </div>

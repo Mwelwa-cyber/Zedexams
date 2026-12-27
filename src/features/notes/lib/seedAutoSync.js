@@ -29,6 +29,19 @@ export async function wasNoteDeleted(key) {
   return snap.exists() && (snap.data().deletedSeedKeys || []).includes(key)
 }
 
+/** Does this quiz have any question at all? Asked of the server, and rejects
+ * when it cannot tell: a guess of "no" would write questions into a full quiz. */
+export async function quizHasQuestions(quizId) {
+  const snap = await getDocsFromServer(query(collection(db, 'quizzes', quizId, 'questions'), limit(1)))
+  return !snap.empty
+}
+
+/** Every quiz this import has ever made, live or not. Asked of the server. */
+export async function listImportQuizzes() {
+  const snap = await getDocsFromServer(query(collection(db, 'quizzes'), where('mode', '==', 'seed_import')))
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+}
+
 /** Let the next import make the deleted built-in notes again. */
 export async function forgetDeletedNotes() {
   await setDoc(markerRef(), { deletedSeedKeys: [] }, { merge: true })
@@ -53,21 +66,23 @@ export async function recordSeedSync(fingerprint, summary, { auto = true } = {})
 }
 
 /**
- * The quiz functions the button gets from useFirestore(), loaded here only
- * when a run happens. useFirestore's module pulls the whole authoring and
- * admin graph, which every visitor would otherwise download, because the
- * auto-import is mounted at the app root.
+ * The quiz functions the importer needs, for the auto-import and the button
+ * alike. Loaded only when a run happens: the authoring module is heavy, and
+ * every visitor would otherwise download it, because the auto-import is
+ * mounted at the app root.
  */
-async function loadQuizDeps() {
+export async function loadQuizDeps() {
   const [authoring, learner] = await Promise.all([
     import('../../../hooks/firestore/authoringData.js'),
     import('../../../hooks/firestore/learnerData.js'),
   ])
   return {
     createQuiz: authoring.createQuiz,
-    saveQuestions: authoring.saveQuestions,
+    fillEmptyQuiz: authoring.fillEmptyQuiz,
     updateQuiz: authoring.updateQuiz,
     getQuizById: learner.getQuizById,
+    quizHasQuestions,
+    listImportQuizzes,
   }
 }
 

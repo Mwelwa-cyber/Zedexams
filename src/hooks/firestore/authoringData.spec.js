@@ -1,6 +1,7 @@
 /**
  * What a paper save sends to Firestore: removed questions go in the same batch
  * as the last question writes, and one still in the paper is never deleted.
+ * A quiz made with its questions is ONE batch, so it is never live without them.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
@@ -23,10 +24,12 @@ vi.mock('firebase/firestore', () => ({
 }))
 vi.mock('../../firebase/config', () => ({ db: {} }))
 vi.mock('../../utils/questionWritePayload.js', () => ({
-  normalizeQuestionPayload: async q => q, clearedQuestionFields: () => [],
+  normalizeQuestionPayload: vi.fn(async q => q), clearedQuestionFields: () => [],
 }))
 
-import { updateAssessmentWithQuestions } from './authoringData.js'
+import { addDoc } from 'firebase/firestore'
+import { normalizeQuestionPayload } from '../../utils/questionWritePayload.js'
+import { createQuiz, fillEmptyQuiz, updateAssessmentWithQuestions } from './authoringData.js'
 
 const question = (localId, _id = null) => ({ localId, _id, text: localId })
 const many = (count, prefix) => Array.from({ length: count }, (_, i) => `${prefix}${i}`)
@@ -50,5 +53,40 @@ describe('updateAssessmentWithQuestions', () => {
   it('deletes them when no question is left', async () => {
     await updateAssessmentWithQuestions('p', {}, [], ['OLD'])
     expect(batches).toEqual([[['delete', 'OLD']]])
+  })
+})
+
+describe('a quiz and its questions', () => {
+  const quiz = { title: 'A quiz', subject: 'Mathematics', grade: '7', isPublished: true, status: 'published' }
+  beforeEach(() => { batches.length = 0; addDoc.mockReset() })
+
+  it('are made in one batch, quiz first', async () => {
+    expect(await createQuiz(quiz, [question('a'), question('b')])).toBe('new-id')
+    expect(batches).toEqual([[['set', 'new-id'], ['set', 'new-id'], ['set', 'new-id']]])
+    expect(addDoc).not.toHaveBeenCalled()
+  })
+
+  it('leave nothing behind when a question cannot be prepared', async () => {
+    normalizeQuestionPayload.mockRejectedValueOnce(new Error('offline'))
+    await expect(createQuiz(quiz, [question('a')])).rejects.toThrow('offline')
+    expect(batches).toEqual([])
+    expect(addDoc).not.toHaveBeenCalled()
+  })
+
+  it('are refused rather than split when they do not fit in one batch', async () => {
+    await expect(createQuiz(quiz, many(500, 'q').map(id => question(id)))).rejects.toThrow('Too many questions')
+    expect(batches).toEqual([])
+  })
+
+  it('without questions, only the quiz is written, as before', async () => {
+    addDoc.mockResolvedValue({ id: 'plain' })
+    expect(await createQuiz(quiz)).toBe('plain')
+    expect(batches).toEqual([])
+  })
+
+  it('an empty quiz is filled under fixed ids, so doing it twice adds nothing', async () => {
+    await fillEmptyQuiz('E', [question('a'), question('b')])
+    expect(batches).toEqual([[['update', 'E'], ['set', 'seed_q001'], ['set', 'seed_q002']]])
+    await expect(fillEmptyQuiz('E', [])).rejects.toThrow('No questions')
   })
 })
