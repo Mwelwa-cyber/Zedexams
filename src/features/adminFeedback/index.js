@@ -3,7 +3,8 @@
  * Suggestions at `/admin/feedback` (the `feedback` collection), Problem
  * reports at `/admin/reports` (`contactMessages`: problem reports, support
  * messages and child safety reports), each with Echo's triage beside it,
- * Surveys at `/admin/surveys`, and Question reports at
+ * WhatsApp chats at `/admin/whatsapp-chats` (`whatsappChats`: what the
+ * WhatsApp helper told parents and teachers), Surveys at `/admin/surveys`, and Question reports at
  * `/admin/question-reports` (`questionReports`: "Report a mistake" from the
  * quiz screens; the learner button lives in src/features/questionReports).
  *

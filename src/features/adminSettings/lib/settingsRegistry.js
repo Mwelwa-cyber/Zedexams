@@ -169,6 +169,7 @@ export const SETTINGS_CATEGORIES = [
     links: [
       { label: 'Announcements', to: '/admin/announcements', description: 'Publish banners and in-app announcements.' },
       { label: 'Feedback inbox', to: '/admin/feedback', description: 'Suggestions from learners and teachers (Echo pre-triages).' },
+      { label: 'WhatsApp chats', to: '/admin/whatsapp-chats', description: 'What parents and teachers asked the WhatsApp helper, and its answers.' },
       { label: 'Problem reports', to: '/admin/reports', description: 'Problem reports, support messages and child safety reports.' },
     ],
   },

@@ -344,6 +344,7 @@ const ImportQuestionBankPanel = lazy(() => import('../features/adminQuestionBank
 const FeedbackInbox = lazy(() => import('../features/adminFeedback/pages/FeedbackInbox'))
 const ReportsInbox = lazy(() => import('../features/adminFeedback/pages/ReportsInbox'))
 const SurveysAdmin = lazy(() => import('../features/adminFeedback/pages/SurveysAdmin'))
+const WhatsAppChats = lazy(() => import('../features/adminFeedback/pages/WhatsAppChats'))
 const QuestionReports = lazy(() => import('../features/adminFeedback/pages/QuestionReports'))
 const PaymentsPanel = lazy(() => import('../features/adminPayments/pages/PaymentsPanel'))
 const PlanRemindersPanel = lazy(() => import('../features/adminPayments/pages/PlanRemindersPanel'))
@@ -1195,6 +1196,7 @@ export default function App() {
           <Route path="/admin/import-questions"         element={<AdminRoute><ImportQuestionBankPanel /></AdminRoute>} />
           <Route path="/admin/feedback"                 element={<AdminRoute><FeedbackInbox /></AdminRoute>} />
           <Route path="/admin/reports"                  element={<AdminRoute><ReportsInbox /></AdminRoute>} />
+          <Route path="/admin/whatsapp-chats"           element={<AdminRoute><WhatsAppChats /></AdminRoute>} />
           <Route path="/admin/surveys"                  element={<AdminRoute><SurveysAdmin /></AdminRoute>} />
           <Route path="/admin/question-reports"         element={<AdminRoute><QuestionReports /></AdminRoute>} />
           <Route path="/admin/generations"              element={<AdminRoute><GenerationsAdmin /></AdminRoute>} />

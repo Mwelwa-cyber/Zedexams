@@ -284,6 +284,14 @@ jobs:
         if: contains(steps.target.outputs.only, 'firestore')
         run: node scripts/deploy/stripFirestoreRulesComments.mjs firestore.rules
 
+      # The backup Claude key is optional, so no function binds it and
+      # firebase-tools never grants the runtime account access to it. This makes
+      # that one grant once the key is saved. It can never hold back a deploy.
+      - name: Let the functions read the backup Claude key, if one is saved
+        continue-on-error: true
+        timeout-minutes: 2
+        run: node scripts/deploy/grantBackupKeyAccess.mjs
+
       # Deploy once, fail fast, never trust a 0 exit code.
       #
       # Deploying the Gen 2 functions can make Cloud Functions return

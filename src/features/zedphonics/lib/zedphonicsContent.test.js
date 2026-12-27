@@ -495,6 +495,10 @@ assert.equal(recordingFor('sound:ck'), recordingFor('sound:c:hard'))
 assert.equal(recordingFor('sound:g'), recordingFor('sound:g:hard'))
 // Digraphs, vowel teams, r sounds and trigraphs: every lesson's own sound has its recording.
 for (const slot of ['sound:sh', 'sound:th-voice', 'sound:oo:short', 'sound:er', 'sound:er-end', 'sound:ure', 'sound:le']) assert.ok(recordingFor(slot), `${slot}: no recording`)
+assert.equal(recordingFor('sound:sc'), recordingFor('sound:sk'))
+for (const slot of ['sound:bl', 'sound:st', 'sound:nch', 'sound:spl', 'sound:squ', 'sound:cl', 'sound:shr']) assert.ok(recordingFor(slot), `${slot}: no recording`)
+for (const slot of ['sound:br', 'sound:cr', 'sound:dr', 'sound:fr', 'sound:gr', 'sound:pr', 'sound:scr', 'sound:thr']) assert.ok(recordingFor(slot), `${slot}: no recording`)
+for (const lesson of BLEND_LESSONS) assert.ok(recordingFor(lessonSlot(lesson)), `${lesson.shown || lesson.sound}: blend with no recording`)
 assert.equal(soundSlot('y', 'at the end'), 'sound:y:at-the-end')
 
 // Tracing: every stroke starts inside the picture, on or above the base line.

@@ -96,7 +96,11 @@ const {defineSecret} = require("firebase-functions/params");
 const {
   verifyWebhookSubscriptionMatch,
   verifyWebhookSignature,
+  isWhatsAppUserId,
+  buildTextPayload,
   parseInboundMessages,
+  parseWordlessMessages,
+  parseStaffReplies,
 } = require("./metaWhatsAppCore");
 
 const metaWhatsAppToken = defineSecret("META_WHATSAPP_TOKEN");
@@ -134,7 +138,8 @@ const WHATSAPP_WEBHOOK_SECRETS = [
   metaWhatsAppPhoneNumberId,
 ];
 
-const META_GRAPH_VERSION = "v21.0";
+// v21.0 stops working on 21 January 2027; v25.0 is good until July 2028.
+const META_GRAPH_VERSION = "v25.0";
 
 function readSecret(secret) {
   try {
@@ -168,6 +173,8 @@ function isConfigured() {
  */
 function normalizeToWhatsApp(rawPhone, {defaultCountryCode = "260"} = {}) {
   if (!rawPhone) return null;
+  // A WhatsApp user id stands in for a hidden phone number; use it whole.
+  if (isWhatsAppUserId(rawPhone)) return String(rawPhone);
   const digits = String(rawPhone).replace(/[^\d]/g, "");
   if (!digits) return null;
 
@@ -358,7 +365,7 @@ async function sendViaTemplateOrText({to, templateName, contentVariables, fallba
  * just-received message, so the window is always open. Soft-fails the same way.
  *
  * @param {Object} args
- * @param {string} args.to    Normalised E.164 digits (no `+`).
+ * @param {string} args.to    Normalised E.164 digits (no `+`), or a WhatsApp user id.
  * @param {string} args.body  Reply text.
  * @returns {Promise<{status: 'sent'|'skipped'|'failed', messageId?: string,
  *                    messageStatus?: string, httpStatus?: number,
@@ -371,19 +378,14 @@ async function sendWhatsAppText({to, body}) {
   if (!token || !phoneNumberId) {
     return {status: "skipped", reason: "meta-not-configured"};
   }
-  if (!to || !/^[1-9]\d{6,14}$/.test(to)) {
+  if (!to || !(isWhatsAppUserId(to) || /^[1-9]\d{6,14}$/.test(to))) {
     return {status: "skipped", reason: "invalid-to-address"};
   }
   if (!body || !String(body).trim()) {
     return {status: "skipped", reason: "empty-body"};
   }
 
-  const payload = {
-    messaging_product: "whatsapp",
-    to,
-    type: "text",
-    text: {body: String(body).slice(0, 1600), preview_url: false},
-  };
+  const payload = buildTextPayload({to, body});
   const url = `https://graph.facebook.com/${META_GRAPH_VERSION}/${encodeURIComponent(phoneNumberId)}/messages`;
 
   let res;
@@ -499,4 +501,6 @@ module.exports = {
   verifyWebhookSignature,
   verifyInboundSignature,
   parseInboundMessages,
+  parseWordlessMessages,
+  parseStaffReplies,
 };

@@ -162,8 +162,8 @@ const PRICING = [
     title: 'Teachers',
     price: `Start free, then K${PRO_MONTHLY}/mo`,
     priceNative: 'Start free',
-    note: `Make ${FREE_TEACHER_PAPERS} with AI before you pay. Once per school. Pro is also K${PRO_YEARLY}/yr.`,
-    noteNative: `Make ${FREE_TEACHER_PAPERS} with AI before you pay. Once per school.`,
+    note: `Make ${FREE_TEACHER_PAPERS} with AI before you pay. Once per teacher. Pro is also K${PRO_YEARLY}/yr.`,
+    noteNative: `Make ${FREE_TEACHER_PAPERS} with AI before you pay. Once per teacher.`,
     bullets: ['AI lesson plans & schemes of work', 'Assessments & exam papers', 'Class register & DOCX / PDF export'],
     cta: { label: 'See teacher plans', to: '/pricing' },
     primary: false,
@@ -173,7 +173,7 @@ const PRICING = [
 const FAQ = [
   {
     q: 'What do I get for free?',
-    a: `The Daily Quiz every day, plus a taste of the quiz library, lessons and games. Learners can also tap to start ${LEARNER_TRIAL_WORDS} of full access when they're ready. Teachers can make ${FREE_TEACHER_PAPERS} with AI, once per school, and keep everything they make.`,
+    a: `The Daily Quiz every day, plus a taste of the quiz library, lessons and games. Learners can also tap to start ${LEARNER_TRIAL_WORDS} of full access when they're ready. Teachers can make ${FREE_TEACHER_PAPERS} with AI, once per teacher, and keep everything they make.`,
   },
   {
     q: 'What does upgrading unlock?',

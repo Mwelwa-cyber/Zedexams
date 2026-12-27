@@ -235,17 +235,30 @@ async function main() {
       (e) => e.code === "failed-precondition" && e.details.reason === "not-a-teacher",
   );
 
-  // ── one trial per school name, checked when the trial starts ────────
+  // ── every teacher gets one, whatever a colleague has used ───────────
   store = {
     "users/t4": {role: "teacher", school: "Sanga Secondary School", teacherTrialSchoolKey: "sanga secondary"},
     "users/t5": {role: "teacher", school: "SANGA SECONDARY", teacherTrialOffer: {status: "available"}},
   };
-  await rejects(
-      "a second teacher at a school that already had a trial is refused",
-      () => activateExistingTeacherTrialOffer({auth: {uid: "t5"}, data: {}}),
-      (e) => e.code === "failed-precondition" && e.details.reason === "school-already-trialled",
-  );
-  ok("the refused teacher's plan is untouched", store["users/t5"].teacherPlan === undefined);
+  await activateExistingTeacherTrialOffer({auth: {uid: "t5"}, data: {}});
+  ok("a second teacher at the same school gets their own free papers", store["users/t5"].teacherTrialKind === "papers");
+
+  // Shut out at signup by the old one-per-school rule: no offer was stamped.
+  store["users/t7"] = {role: "teacher", school: "Sanga Secondary"};
+  await activateExistingTeacherTrialOffer({auth: {uid: "t7"}, data: {}});
+  ok("a teacher refused only because of a colleague can start now", store["users/t7"].teacherTrialKind === "papers");
+
+  // Signing up beside a colleague who had it: the offer is stamped.
+  const {teacherTrialOnUserCreatedHandler} = require("./onUserCreated");
+  let stamped = null;
+  await teacherTrialOnUserCreatedHandler({data: {
+    id: "t8",
+    data: () => ({role: "teacher", school: "Sanga Secondary"}),
+    ref: {set: async (d) => {
+      stamped = d;
+    }},
+  }});
+  ok("a new teacher at the same school is offered it at signup", stamped && stamped.teacherTrialOffer.status === "available");
 
   store = {"users/t6": {role: "teacher", school: "Kabulonga Primary School"}};
   await activateExistingTeacherTrialOffer({auth: {uid: "t6"}, data: {}});

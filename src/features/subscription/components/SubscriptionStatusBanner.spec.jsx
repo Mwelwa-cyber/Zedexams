@@ -78,6 +78,8 @@ describe('SubscriptionStatusBanner', () => {
   })
 
   it('speaks to a Free teacher about teacher tools, not "your grade"', () => {
+    // Has paid before, so there are no free papers to offer.
+    mockAuth = { userProfile: { ...ADULT, role: 'teacher', teacherPlanActivatedAt: new Date('2026-01-01') } }
     mockReminder = { status: 'free', shouldRemind: true, isExpired: false }
     const { container } = renderBanner()
     expect(screen.getByText('Your saved work is open. Pro makes more.')).toBeInTheDocument()

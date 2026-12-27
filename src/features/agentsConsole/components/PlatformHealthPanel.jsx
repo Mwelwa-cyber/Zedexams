@@ -152,6 +152,7 @@ export default function PlatformHealthPanel() {
   }
 
   const anthropic = health?.anthropic
+  const backup = health?.backup
   const agentControl = health?.agentControl || {}
   const missingControl = health?.missingAgentControlDocs || []
   const kb = health?.kb
@@ -214,7 +215,9 @@ export default function PlatformHealthPanel() {
           <p className="mt-1 text-rose-200/90">
             {anthropic.keyMissing
               ? 'No agent can write until it is set on the server. This needs a technical fix.'
-              : 'It is most likely busy for a moment. Press Refresh in a few minutes. If it stays like this, ask for technical help.'}
+              : backup?.ok
+                ? 'The backup account answers, so most tools keep working. Check the main account at platform.claude.com.'
+                : 'It is most likely busy for a moment. Press Refresh in a few minutes. If it stays like this, ask for technical help.'}
           </p>
         </div>
       )}
@@ -233,6 +236,19 @@ export default function PlatformHealthPanel() {
               ? 'Ready to write'
               : 'The agents cannot write until it answers'}
         />
+        {backup && (
+          <Row
+            label="Backup AI account"
+            ok={!!backup.ok}
+            unknown={!backup.set}
+            value={!backup.set ? 'Not set' : backup.ok ? 'Answers' : 'No answer'}
+            hint={!backup.set
+              ? 'No key saved, or it cannot be read yet'
+              : backup.ok
+                ? 'Takes over if the main account cannot pay or its key fails'
+                : 'Check its key and credit at platform.claude.com'}
+          />
+        )}
         <Row
           label="Syllabus topics"
           ok={(kb?.totalTopics || 0) > 0}

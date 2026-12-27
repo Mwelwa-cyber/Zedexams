@@ -148,7 +148,7 @@ require('./functions/index.js'); console.log(mb(),'MiB');
 | `agentJobsOnApproved` | onDocumentUpdated (agentJobs) | africa-south1 | Pubo | dispatcher.js:361 |
 | `questionReviewOnWrite` | onDocumentWritten (questionBank) | africa-south1 | **Qix** | questionReview.js:463 |
 | `retryAgentJob`, `classifyQuestionGrades`, `getPlatformHealth`, `initializeAgentPipeline`, `runSampleAgentJob`, `runDawnBriefing` | onCall | us-central1 | — / Dawn | index.js / platformHealth.js |
-| `functionErrorWatch` (Cloud Functions error watch, every 5 min) + `sendTestFunctionErrorAlert` (admin drill) | onSchedule / onCall | us-central1 | monitoring | monitoring/functionErrorWatch.js |
+| `functionErrorWatch` (Cloud Functions error watch, every 5 min; also sends the "using the backup Claude account" alert, monitoring/backupKeyAlert.js) + `sendTestFunctionErrorAlert` (admin drill) | onSchedule / onCall | us-central1 | monitoring | monitoring/functionErrorWatch.js |
 | `modelExistenceCheck` (daily 05:11 Lusaka — asks Anthropic / OpenAI / Gemini whether every configured model still exists; heartbeat watched by `opsHeartbeatCheck`) | onSchedule | us-central1 | monitoring | monitoring/modelExistenceWatch.js |
 | `nightlyQaSmoke` (Quill), `weeklyCbcAlignmentAudit` (Cala), `hourlyMonitor` (Vigil), `hourlyRevenueReconcile` (Till), `supportTriage` (Echo), `contentAutoPublish` (Gate), `weeklyProductSignal` (Compass), `weeklyRetentionScan` (Anchor), `deliverDawnBriefings` (Dawn), `hourlyAgentSupervisor` (Marshal) | onSchedule | us-central1 | ops/growth | agents/cron.js |
 
