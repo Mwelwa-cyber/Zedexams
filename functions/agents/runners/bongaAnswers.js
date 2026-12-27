@@ -62,7 +62,7 @@ const parentAnswers = {
       "2. Open Settings, then My plan, and choose a plan.",
       "3. Type your Airtel, MTN or Zamtel number and approve the payment on your phone with your PIN.",
       "",
-      "If the learner is under 18, first approve the email we sent you when they joined.",
+      "If the learner is under 18, you can pay even if you have not approved our email yet.",
       "",
       "You pay once and it stops by itself. In the Android app you pay through Google Play, and that renews until you" +
         " cancel it there.",
