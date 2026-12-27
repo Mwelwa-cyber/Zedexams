@@ -115,10 +115,13 @@ const metaWhatsAppPhoneNumberId = defineSecret("META_WHATSAPP_PHONE_NUMBER_ID");
 //                                 X-Hub-Signature-256 HMAC on every inbound
 //                                 POST so a stranger can't forge messages that
 //                                 trigger an auto-reply.
-// These are read from process.env rather than defineSecret() so Firebase CLI
-// does not require them to exist in Secret Manager before deploy. Set them
-// via `firebase functions:secrets:set` and add them back as defineSecret()
-// once they are stored.
+// Both hold a value in Secret Manager (2026-12-27) and are bound below. Never
+// destroy or disable their last version while they are bound: a bound secret
+// with no value fails EVERY functions deploy. Take the binding out first.
+const metaWhatsAppVerifyToken = defineSecret("META_WHATSAPP_VERIFY_TOKEN");
+const metaWhatsAppAppSecret = defineSecret("META_WHATSAPP_APP_SECRET");
+// A bound secret reaches the function as process.env[name]. An empty one still
+// fails closed (403) in both checks.
 function readEnvSecret(name) { return String(process.env[name] || "").trim(); }
 
 // Exported so the consuming function can declare them in its
@@ -128,14 +131,13 @@ const WHATSAPP_SECRETS = [
   metaWhatsAppPhoneNumberId,
 ];
 
-// The inbound webhook uses the two outbound secrets plus the verify token +
-// app secret when available. The inbound secrets are intentionally NOT bound
-// here so the deploy succeeds before they are stored in Secret Manager.
-// readSecret() returns "" for an unbound secret, causing the handshake and
-// HMAC checks to fail-closed (403) until the secrets are configured.
+// The inbound webhook uses the two outbound secrets plus the verify token
+// (GET handshake) and the app secret (signature check on every POST).
 const WHATSAPP_WEBHOOK_SECRETS = [
   metaWhatsAppToken,
   metaWhatsAppPhoneNumberId,
+  metaWhatsAppVerifyToken,
+  metaWhatsAppAppSecret,
 ];
 
 // v21.0 stops working on 21 January 2027; v25.0 is good until July 2028.
