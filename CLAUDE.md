@@ -801,8 +801,9 @@ story, then find each missing last word.
 - **Sounds, never letter names.** `lib/recordings.js` maps a sound's slot to its
   file in `public/sounds/zedphonics/`. The alphabet's sounds are in (2026-12, the
   owner's pick clip by clip from two made voices; `hooray.mp3` is there for the
-  games, not played yet); r is the owner's own recording, and
-  every later sound is still to do. A letter with no recording is silent and the screen says so;
+  games, not played yet); r is the owner's own recording. The digraphs, vowel
+  teams, r sounds and a few other spellings are in too (2026-12-27); er as in her,
+  le, the blends and the word parts are still to do. A letter with no recording is silent and the screen says so;
   it must not fall back to the device voice, which reads "t" as "tee". The
   device voice reads whole words and instructions only.
 - **The birds are small, many, and fly like birds** (the owner's ask).

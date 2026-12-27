@@ -13,6 +13,7 @@
  * from two made voices; r is the owner's own recording. Where two
  * letters share a sound they share its file (k and hard c, soft c and s,
  * soft g and j, the o in monkey and short u, the y in fly and long i).
+ * The same goes for later spellings: ck, ss, ff, ll, zz, wh and the gh in ghost.
  */
 const at = (name) => `/sounds/zedphonics/${name}.mp3`
 
@@ -53,6 +54,37 @@ export const RECORDINGS = Object.freeze({
   'sound:g:soft': at('j'),
   'sound:o:unusual': at('u'),
   'sound:y:at-the-end': at('long-i'),
+  // Later sounds (2026-12-27), the owner's pick again. er as in her and le as
+  // in apple are still silent: the owner turned both voices down.
+  'sound:sh': at('sh'),
+  'sound:ch': at('ch'),
+  'sound:th': at('th'),
+  'sound:th-voice': at('th-voice'),
+  'sound:ng': at('ng'),
+  'sound:oo': at('oo'),
+  'sound:oo:short': at('oo-short'),
+  'sound:ow': at('ow'),
+  'sound:oi': at('oi'),
+  'sound:aw': at('aw'),
+  'sound:ar': at('ar'),
+  'sound:or': at('or'),
+  'sound:er-end': at('er-end'),
+  'sound:air': at('air'),
+  'sound:ear': at('ear'),
+  'sound:ure': at('ure'),
+  'sound:zh': at('zh'),
+  'sound:tion': at('tion'),
+  'sound:sion': at('sion'),
+  'sound:ture': at('ture'),
+  'sound:gu': at('gu'),
+  // Spellings that say a sound the alphabet already has share its file.
+  'sound:ck': at('c'),
+  'sound:ss': at('s'),
+  'sound:ff': at('f'),
+  'sound:ll': at('l'),
+  'sound:zz': at('z'),
+  'sound:wh': at('w'),
+  'sound:g': at('g'),
 })
 
 /** The cheer after a right answer, for the games to use. Nothing plays it yet. */
