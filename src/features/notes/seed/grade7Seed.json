@@ -80210,7 +80210,7 @@
           "id": "img2",
           "type": "image",
           "url": "/notes/g7-ea-3-1-hand.jpg",
-          "caption": "Carry a staff with you! Hold up your left hand with the palm towards you. The fingers are the lines and the gaps are the spaces.",
+          "caption": "Carry a staff with you! Hold your left hand in front of you with the palm towards you. Point the fingers to the right, so that the thumb is on top. The fingers are the lines and the gaps are the spaces.",
           "size": "small"
         },
         {
@@ -80364,7 +80364,7 @@
               "correct": false
             }
           ],
-          "correctNote": "✓ Correct! Pitch is only about high and low. The shape of the note shows how long it lasts. You learn that in the next note."
+          "correctNote": "✓ Correct! Pitch is only about high and low. The shape of the note shows how long it lasts. You learn that in the next lesson."
         },
         {
           "id": "mk1",
@@ -80723,7 +80723,8 @@
           "items": [
             "Make a round dot on line 4",
             "Curve up to the top line",
-            "Bend round to the right and sweep down to the left",
+            "Bend round to the right",
+            "Sweep down to the left",
             "Put one small dot above line 4 and one below it"
           ]
         },
@@ -80736,10 +80737,11 @@
           "steps": [
             "Make a round dot on line 4",
             "Curve up to the top line",
-            "Bend round to the right and sweep down to the left",
+            "Bend round to the right",
+            "Sweep down to the left",
             "Put one small dot above line 4 and one below it"
           ],
-          "correctNote": "✓ Yes! Dot, up, round and down, two small dots.",
+          "correctNote": "✓ Yes! Dot, up, round, down, two small dots.",
           "replaces": [
             "nm3"
           ]
@@ -80835,7 +80837,7 @@
           "id": "nm4",
           "type": "numbers",
           "items": [
-            "Draw five long parallel lines in the sand. Leave one foot between them.",
+            "Draw five long parallel lines in the sand. Leave the length of your own foot between them.",
             "Draw a big treble clef at the left end. Walk along it as you draw.",
             "One learner calls “Line 3!” or “Space 2!”. Another learner jumps there.",
             "Put a stone on each place. Sing higher when the next stone is higher, and lower when it is lower.",
@@ -81145,7 +81147,7 @@
         {
           "id": "p1",
           "type": "paragraph",
-          "text": "You can now rule a staff and draw a clef. The house is ready. In this note the people move in: the **notes**. To write down music that you hear is to [[transcribe]] it."
+          "text": "You can now rule a staff and draw a clef. The house is ready. In this lesson the people move in: the **notes**. To write down music that you hear is to [[transcribe]] it."
         },
         {
           "id": "th1",
@@ -81276,7 +81278,7 @@
               "yes": "Yes. G is on line 2, where the clef curls."
             },
             {
-              "q": "Tap the note in space 2: F, A, ...",
+              "q": "Tap the note in space 2. Remember: the spaces spell F A C E.",
               "want": "A4",
               "yes": "Yes. The spaces are F A C E, so space 2 is A."
             },
@@ -81361,7 +81363,7 @@
               "yes": "Yes. F is on line 4."
             },
             {
-              "q": "Tap the lowest line. Good Boys Do ...",
+              "q": "Tap the lowest line. It is the G of “Good”.",
               "want": "G2",
               "yes": "Yes. Line 1 is G in the bass clef."
             },
@@ -81669,7 +81671,7 @@
         {
           "id": "p9",
           "type": "paragraph",
-          "text": "You say crotchet as “kro-chet”. Two quavers side by side are often joined with a thick line in place of their tails. The line is called a **beam**."
+          "text": "You say crotchet as “krotch-it”. Two quavers side by side are often joined with a thick line in place of their tails. The line is called a **beam**."
         },
         {
           "id": "ki3",
@@ -81834,7 +81836,7 @@
         {
           "id": "p10",
           "type": "paragraph",
-          "text": "Long music is hard to read. So we cut it into small boxes. Each box is a [[bar]]. The line between two bars is a **bar line**. A double line marks the end."
+          "text": "Long music is hard to read. So we cut it into small boxes. Each box is a [[bar]]. The line between two bars is a **bar line**. A double line, one thin and one thick, marks the end."
         },
         {
           "id": "img11",
@@ -81976,7 +81978,7 @@
         {
           "id": "p13",
           "type": "paragraph",
-          "text": "Choose a short tune that you know well. You need a pencil and your manuscript paper. In the sand, use stones for black heads and bottle tops for open heads."
+          "text": "Choose a short tune that you know well. Clap it first. It must count in fours, and the first word must fall on beat 1. You need a pencil and your manuscript paper. In the sand, use stones for black heads and bottle tops for open heads."
         },
         {
           "id": "nm1",
@@ -82245,7 +82247,7 @@
             },
             {
               "word": "syllable",
-              "meaning": "One beat of a spoken word",
+              "meaning": "One part of a word that you say with one clap",
               "how": "Lu-sa-ka has three syllables. Doh, re and mi are syllables too.",
               "examples": [
                 "Write the first letter of each **syllable**."
@@ -82366,13 +82368,13 @@
         {
           "id": "p3",
           "type": "paragraph",
-          "text": "A [[scale]] is a ladder of sounds. In this note doh is always the note **C**. This is called the scale of **C**, or C major."
+          "text": "A [[scale]] is a ladder of sounds. In this lesson doh is always the note **C**. This is called the scale of **C**, or C major."
         },
         {
           "id": "img1",
           "type": "image",
           "url": "/notes/g7-ea-3-3-stairs.gif",
-          "caption": "Climb the ladder. Two steps are small: from mi to fa, and from ti to doh'.",
+          "caption": "Climb the stairs. Two steps are small: from mi to fa, and from ti to doh'.",
           "size": "small"
         },
         {
@@ -82617,8 +82619,8 @@
         {
           "id": "mk1",
           "type": "mistake",
-          "wrong": "After | l : t : | comes d, so I write the note below the staff.",
-          "correct": "After la and ti the tune goes **up** to the **high** doh. Write **d'** and put the note in space 3."
+          "wrong": "In | s : l : t : d' | the last note is doh, so I write it below the staff.",
+          "correct": "The small mark shows the **high** doh. Put it in space 3. Some books forget the mark and print only **d**. If the tune climbs up through la and ti, it is the high doh."
         },
         {
           "id": "nm1",
@@ -83845,7 +83847,7 @@
           "id": "img5",
           "type": "image",
           "url": "/notes/g7-ea-3-4-anthem.png",
-          "caption": "The tune in the treble clef. Notice the B just below middle C.",
+          "caption": "The tune in the treble clef. Notice the B: it hangs just under the short line of middle C.",
           "size": "small"
         },
         {
@@ -84497,7 +84499,7 @@
             },
             {
               "word": "syllable",
-              "meaning": "One beat of a spoken word",
+              "meaning": "One part of a word",
               "how": "Clap the word. Each clap is one syllable.",
               "examples": [
                 "Ki-twe has two **syllables**."
@@ -85586,7 +85588,7 @@
           "items": [
             "Use short, clear words.",
             "Give **one note** to each syllable at first.",
-            "Put the strong syllables on beat 1 and beat 3.",
+            "Try to put the important words on beat 1 or beat 3.",
             "Let the last word fall on **doh**. It sounds finished."
           ]
         },
@@ -86128,7 +86130,7 @@
         {
           "id": "p4",
           "type": "paragraph",
-          "text": "Between about 1500 and the 1800s, millions of Africans were taken from their homes by force. They were carried across the ocean in ships and sold as slaves in America and on the islands near it. This was a great wrong. They lost their homes and their freedom, but they kept their music in their hearts."
+          "text": "Between about 1500 and the 1800s, millions of Africans were taken from their homes by force. They were carried across the ocean in ships and sold as slaves in North and South America and on the Caribbean islands. This was a great wrong. They lost their homes and their freedom, but they kept their music in their hearts."
         },
         {
           "id": "img1",
@@ -86213,14 +86215,14 @@
               "key": "hiphop",
               "name": "Rap and hip hop",
               "url": "/notes/g7-ea-4-1-hiphop.png",
-              "role": "It began in New York, in the USA, in the 1970s. The words are spoken fast to a beat.",
+              "role": "It began in New York, in the USA, in the 1970s. The words are spoken in rhyme to a beat.",
               "parts": "Rap is the speaking in rhyme. Hip hop is the whole style with its music, dance and art. Slapdee, Chef 187 and Macky 2 are known for Zambian hip hop."
             },
             {
               "key": "jazz",
               "name": "Jazz",
               "url": "/notes/g7-ea-4-1-jazz.png",
-              "role": "It grew in New Orleans, in the USA, about 100 years ago.",
+              "role": "It grew in New Orleans, in the USA, more than 100 years ago.",
               "parts": "You often hear a saxophone and a trumpet. Players make up new tunes while they play."
             },
             {
@@ -86461,7 +86463,7 @@
           "id": "img3",
           "type": "image",
           "url": "/notes/g7-ea-4-1-place.png",
-          "caption": "The same song without names. Colours show which parts have the same tune.",
+          "caption": "The same song without names. The colours help you to find the verses and the choruses.",
           "size": "small"
         },
         {
@@ -86469,7 +86471,7 @@
           "type": "handson",
           "mode": "spot",
           "title": "Read the plan",
-          "lead": "The names are gone. Blocks of the same colour have the same tune. Tap the right block.",
+          "lead": "The names are gone. Blue blocks have the same tune. Orange blocks have the same tune. Tap the right block.",
           "url": "/notes/g7-ea-4-1-place.png",
           "alt": "Eight coloured blocks in a row: purple, blue, orange, blue, orange, green, orange, purple",
           "spots": [
@@ -87324,7 +87326,7 @@
           "type": "quickcheck",
           "level": "Easy",
           "q": "Give two styles of popular music that you can hear in Zambia.",
-          "a": "Any two of these: kalindula, Zamrock, reggae, rhythm and blues, hip hop, rap, gospel, rock, Afrobeats."
+          "a": "Any two of these: kalindula, Zamrock, reggae, rhythm and blues, hip hop, rap, gospel, jazz, rock, Afrobeats."
         },
         {
           "id": "qc2",
@@ -87678,7 +87680,7 @@
               "name": "Silimba or malimba (xylophone)",
               "url": "/notes/g7-ea-4-2-silimba.png",
               "role": "Strike the wooden keys with mallets.",
-              "parts": "The Lozi of Western Province play the silimba. Dry gourds hang under the keys and make the sound louder. Long keys are low. Short keys are high."
+              "parts": "The Lozi and the Nkoya of Western Province play the silimba. Dry gourds hang under the keys and make the sound louder. Long keys are low. Short keys are high."
             },
             {
               "key": "kankobela",
@@ -88968,32 +88970,32 @@
           "id": "ld1",
           "type": "labeldiagram",
           "url": "/notes/g7-ea-4-3-sheet.png",
-          "alt": "A song sheet with five parts and four empty boxes",
+          "alt": "A song sheet with six parts and four empty boxes. The last part is the chorus again.",
           "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check.",
           "items": [
             {
               "key": "v1",
               "label": "verse 1",
               "x": 0.127,
-              "y": 0.127
+              "y": 0.11
             },
             {
               "key": "ch",
               "label": "chorus",
               "x": 0.127,
-              "y": 0.306
+              "y": 0.265
             },
             {
               "key": "v2",
               "label": "verse 2",
               "x": 0.127,
-              "y": 0.486
+              "y": 0.42
             },
             {
               "key": "br",
               "label": "bridge",
               "x": 0.127,
-              "y": 0.844
+              "y": 0.73
             }
           ]
         },
@@ -89132,7 +89134,7 @@
         {
           "id": "ki1",
           "type": "keyidea",
-          "text": "Put the **strong** syllables on the **strong** beats: 1 and 3. Then the words are easy to sing."
+          "text": "Try to put the most important word of a line on a **strong** beat: 1 or 3. Then the words are easy to sing."
         },
         {
           "id": "ti1",
@@ -89323,7 +89325,7 @@
           "mode": "tune",
           "clef": "treble",
           "title": "Verse against chorus",
-          "lead": "Play the verse, then the chorus. Listen for the jump. Then sing with the whole song.",
+          "lead": "Play the verse, then the chorus. Listen for the jump. Then sing with the whole song. The rap has only one note there: speak it, do not sing it.",
           "end": "The song ends on doh. It sounds finished.",
           "labels": "none",
           "asks": [],
@@ -89516,7 +89518,7 @@
               ]
             },
             {
-              "name": "Verse 1, chorus, verse 2, chorus",
+              "name": "The whole song: verse 1, chorus, verse 2, chorus, rap, chorus",
               "clef": "treble",
               "notes": [
                 {
@@ -89793,6 +89795,151 @@
                   "n": "C4",
                   "b": 2,
                   "w": "you!"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "Un-"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "der"
+                },
+                {
+                  "n": "A4",
+                  "b": 1,
+                  "w": "the"
+                },
+                {
+                  "n": "G4",
+                  "b": 2,
+                  "w": "net,"
+                },
+                {
+                  "n": "E4",
+                  "b": 0.5,
+                  "w": "un-"
+                },
+                {
+                  "n": "E4",
+                  "b": 0.5,
+                  "w": "der"
+                },
+                {
+                  "n": "G4",
+                  "b": 1,
+                  "w": "the"
+                },
+                {
+                  "n": "E4",
+                  "b": 2,
+                  "w": "net,"
+                },
+                {
+                  "n": "F4",
+                  "b": 1,
+                  "w": "that"
+                },
+                {
+                  "n": "E4",
+                  "b": 1,
+                  "w": "is"
+                },
+                {
+                  "n": "D4",
+                  "b": 1,
+                  "w": "where"
+                },
+                {
+                  "n": "E4",
+                  "b": 1,
+                  "w": "I"
+                },
+                {
+                  "n": "E4",
+                  "b": 1,
+                  "w": "sleep"
+                },
+                {
+                  "n": "D4",
+                  "b": 1,
+                  "w": "to-"
+                },
+                {
+                  "n": "C4",
+                  "b": 2,
+                  "w": "night!"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "Check"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "it,"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "hang"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "it,"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "tuck"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "it,"
+                },
+                {
+                  "n": "G4",
+                  "b": 1,
+                  "w": "sleep!"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "Check"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "it,"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "hang"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "it,"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "tuck"
+                },
+                {
+                  "n": "G4",
+                  "b": 0.5,
+                  "w": "it,"
+                },
+                {
+                  "n": "G4",
+                  "b": 1,
+                  "w": "sleep!"
                 },
                 {
                   "n": "G4",
@@ -90279,7 +90426,7 @@
             "Choose a theme: our clean school, planting trees, road safety, children's rights, cholera or friendship.",
             "Brainstorm for five minutes. Write down every idea.",
             "Write four lines for a verse and two short lines for a chorus. Try to rhyme.",
-            "Clap the words. Put the strong syllables on beats 1 and 3.",
+            "Clap the words. Try to put the important words on beat 1 or beat 3.",
             "Hum a tune for the chorus first. Then make a lower one for the verse.",
             "Add a groove with feet, hands, tins and shakers.",
             "Sing it through. Change one thing that is weak. Sing it again.",
@@ -90296,7 +90443,7 @@
           "type": "table",
           "headers": [
             "What we look at",
-            "Most marks"
+            "Highest mark"
           ],
           "rows": [
             {
@@ -90415,7 +90562,7 @@
           "items": [
             "Theme → ideas → lyrics → rhythm → melody → groove → change → perform",
             "The chorus is short and carries the main message",
-            "Strong syllables fall on beats 1 and 3",
+            "Important words fit best on the strong beats: 1 and 3",
             "Contrast keeps a song interesting",
             "Your own words, your own tune, and respect for everybody"
           ]
@@ -90708,7 +90855,7 @@
               "name": "It comforts",
               "url": "/notes/g7-ea-4-4-comfort.png",
               "role": "Soft music can make people calm when they are sad, afraid or tired.",
-              "parts": "A lullaby helps a baby to sleep. At funerals people sing together, and nobody feels alone."
+              "parts": "A lullaby helps a baby to sleep. At funerals people sing together, so that the family does not feel alone."
             },
             {
               "key": "message",
@@ -91166,8 +91313,8 @@
           "id": "nm1",
           "type": "numbers",
           "items": [
-            "Ask the head teacher for permission",
-            "Choose the good cause, the date and the place",
+            "Choose a good cause",
+            "Ask the head teacher for permission and agree on the date and the place",
             "Write down what everything will cost",
             "Practise, make posters and sell tickets",
             "Hold the concert",
@@ -91182,8 +91329,8 @@
           "title": "Before, during and after",
           "lead": "Tap the jobs in the right order.",
           "steps": [
-            "Ask the head teacher for permission",
-            "Choose the good cause, the date and the place",
+            "Choose a good cause",
+            "Ask the head teacher for permission and agree on the date and the place",
             "Write down what everything will cost",
             "Practise, make posters and sell tickets",
             "Hold the concert",
@@ -91247,7 +91394,7 @@
         {
           "id": "p9",
           "type": "paragraph",
-          "text": "**People must be safe too.** Hold the concert in the daytime, so that learners can walk home before dark. Keep the doors clear. Do not let too many people into one room. Keep cables dry and away from feet."
+          "text": "**People must be safe too.** Hold the concert in the daytime, so that learners can walk home before dark. Keep the doors clear. Do not let too many people into one room. Keep cables dry and away from feet. A generator must run outside, far from doors and windows, because its smoke can kill. Only an adult may fill it or start it."
         },
         {
           "id": "h6",
@@ -91335,13 +91482,6 @@
           "text": "**Profit = income − expenditure.** If the expenditure is bigger than the income, you make a **loss**."
         },
         {
-          "id": "img2",
-          "type": "image",
-          "url": "/notes/g7-ea-4-4-money.png",
-          "caption": "K1 500 came in. K450 went out. K1 050 is left for the water pump.",
-          "size": "small"
-        },
-        {
           "id": "ti1",
           "type": "tryit",
           "q": "What is the profit of “Voices for Water”, in kwacha?",
@@ -91365,6 +91505,13 @@
           ],
           "hint": "Income − expenditure = profit.",
           "correctNote": "✓ Correct! K1 500 − K450 = K1 050."
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-ea-4-4-money.png",
+          "caption": "K1 500 came in. K450 went out. K1 050 is left for the water pump.",
+          "size": "small"
         },
         {
           "id": "tb4",
@@ -91571,6 +91718,7 @@
           "type": "numbers",
           "items": [
             "Choose a good cause near you. Ask what the people really need.",
+            "Ask your teacher and the head teacher for permission.",
             "Share the jobs: singers, players, poster makers, ticket sellers, helpers at the door.",
             "Use instruments you made from tins, seeds and rubber. Expenditure: almost nothing!",
             "Write a plan with two lists: income and expenditure.",
@@ -106603,7 +106751,7 @@
           "D"
         ],
         "answer": 2,
-        "explanation": "The bass clef has two dots. A is the treble clef.",
+        "explanation": "The bass clef has two dots, one above and one below line 4.",
         "image": "q_g7ea_clefs.png"
       },
       {
@@ -107845,7 +107993,7 @@
         "image": ""
       },
       {
-        "q": "Where should the strong syllables of the words fall in a bar of four beats?",
+        "q": "Where is the best place for the most important words in a bar of four beats?",
         "options": [
           "after the bar line only",
           "between the beats",
@@ -107955,7 +108103,7 @@
         "image": ""
       },
       {
-        "q": "What should a class do FIRST when it wants to hold a concert at school?",
+        "q": "A class wants to hold a concert at school. Which of these must it do FIRST?",
         "options": [
           "ask for permission",
           "buy new clothes",
@@ -107963,7 +108111,7 @@
           "sell the tickets"
         ],
         "answer": 0,
-        "explanation": "The head teacher must agree before you plan the date and the place.",
+        "explanation": "The head teacher must agree before you spend money or sell tickets.",
         "image": ""
       },
       {
