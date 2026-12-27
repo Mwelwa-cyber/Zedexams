@@ -25,7 +25,7 @@
  * Set BOOKS_PICTURES=<folder> to keep pictures of the screens.
  */
 import { createServer } from 'node:http'
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -303,7 +303,6 @@ async function main() {
   const browser = await puppeteer.launch({
     headless: true, executablePath: process.env.PUPPETEER_EXECUTABLE_PATH || undefined, args: ['--no-sandbox', '--disable-setuid-sandbox'],
   })
-  const drawn = [] // where each picture of the book sits in each screenshot
 
   try {
     const artist = await browser.newPage()
@@ -313,7 +312,7 @@ async function main() {
     for (const size of SIZES) {
       const page = await browser.newPage()
       page.on('pageerror', (err) => check(size.name, false, `the page broke: ${err.message}`))
-      await page.setViewport({ width: size.width, height: size.height, isMobile: size.touch, hasTouch: size.touch, deviceScaleFactor: size.touch && PICTURES ? 2 : 1 })
+      await page.setViewport({ width: size.width, height: size.height, isMobile: size.touch, hasTouch: size.touch, deviceScaleFactor: 1 })
       const cdp = await page.createCDPSession()
 
       const go = async (path) => {
@@ -332,15 +331,6 @@ async function main() {
         if (!PICTURES) return
         await wait(500)
         await page.screenshot({ path: join(PICTURES, `${size.name}-${name}.png`) })
-        drawn.push({
-          file: `${size.name}-${name}.png`,
-          scale: size.touch ? 2 : 1,
-          pages: await page.evaluate(() => [...document.querySelectorAll('.is-on [data-page]')].map((el) => ({
-            page: Number(el.dataset.page), box: el.getBoundingClientRect().toJSON(),
-            pieces: [...el.querySelectorAll('i')].map((i) => ({ box: i.getBoundingClientRect().toJSON(), size: i.style.backgroundSize, at: i.style.backgroundPosition })),
-          }))),
-          small: await page.evaluate(() => [...document.querySelectorAll('.tbk-pic img')].filter((i) => i.checkVisibility({ visibilityProperty: true })).map((i) => ({ box: i.getBoundingClientRect().toJSON(), unit: i.closest('[aria-label]')?.getAttribute('aria-label') || i.closest('.tbk-lock-card, .tbk-end')?.textContent.slice(0, 60) || '', shape: i.naturalHeight > i.naturalWidth ? 'cover' : 'unit' }))),
-        })
       }
       // One finger, or the mouse. `ending` is how the finger leaves: up, cancel, or lost.
       const finger = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y]) => ({ x, y })) })
@@ -375,6 +365,13 @@ async function main() {
       const start = await seen()
       check(size.name, start.page === (size.by === 2 ? 19 : 20) && !start.left.length, `opens on the page in the address, not ${JSON.stringify(start)}`)
       await picture('3-reading')
+      if (['phone', 'computer'].includes(size.name)) {
+        await wait(3600) // the bars slip away
+        check(size.name, await page.evaluate(() => document.querySelector('.tbk-read').matches('.is-quiet')), 'the bars slip away while reading')
+        await picture('3-reading-quiet')
+        await page.keyboard.press('Tab')
+        await wait(400)
+      }
       await page.click('.tbk-parts button')
       await wait(400)
       await fits('contents')
@@ -535,7 +532,6 @@ async function main() {
     check('server', asked.length <= 4, `the browser asked for ${asked.length} locked pages (only the plan that ended may)`)
     check('server', sent.some((s) => s.status === 200 && s.page > FREE_TO), 'a paid teacher was sent pages past the lock')
   } finally {
-    if (PICTURES) writeFileSync(join(PICTURES, 'where.json'), JSON.stringify(drawn))
     await browser.close()
     server.close()
   }
