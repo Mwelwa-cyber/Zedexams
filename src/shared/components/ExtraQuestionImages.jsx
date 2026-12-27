@@ -10,6 +10,7 @@
  * are no extras, so single-image questions are completely unaffected.
  */
 
+import KeptImage from './KeptImage'
 import ZoomableImage from './ZoomableImage'
 
 /** Normalised extra images for a question (drops empty/invalid entries). */
@@ -42,7 +43,7 @@ export default function ExtraQuestionImages({ question, zoomable = true, classNa
             key={img.url || i}
             className="theme-border theme-bg-subtle overflow-hidden rounded-2xl border p-3"
           >
-            <img
+            <KeptImage
               src={img.url}
               alt={img.alt || 'Additional figure'}
               className="mx-auto max-h-72 w-full rounded-xl object-contain"

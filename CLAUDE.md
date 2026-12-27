@@ -3957,6 +3957,13 @@ Web uses reCAPTCHA Enterprise (via `ReCaptchaEnterpriseProvider`, silent unless 
 
 ### Android app: rules (2026-12-24)
 
+- **The app keeps the papers and quiz pictures it downloads** (`shared/utils/appFileStore.js`,
+  `test:app-file-store`): it has no service worker, so each open went back to the network.
+  60 MB, 200 files, 30 days, oldest out first; not "Save offline". Show an uploaded learner
+  picture with `<KeptImage>`, and get a paper file through `features/papers/lib/paperFiles.js`.
+- **A slow Play Integrity check** gives the JS SDK a stand-in token that Auth and Storage refuse.
+  `swapInRealToken` (`firebase/config.js`) replaces it the moment the real one lands, and
+  `ensureAuthAttestation` judges the token the JS SDK holds, not the plugin's.
 - **Taps from outside the page** (push, reminder, widget) go through `inAppLink` /
   `tapIsFor` (`src/shared/utils/appLink.js`; Java twins `StudyReminderScheduler.isSafeLink`,
   `StudyWidgets.safeRoute`). A push carries `data.uid` and a reminder its owner, so a tap

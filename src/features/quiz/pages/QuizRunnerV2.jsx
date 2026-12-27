@@ -72,6 +72,8 @@ import ErrorState from '../../../shared/components/ErrorState'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import useBackHandler, { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
 import { useBackTo } from '../../../shared/hooks/useGoBack'
+import KeptImage from '../../../shared/components/KeptImage'
+import { keepAhead } from '../../../shared/utils/appFileStore'
 import { smallNotePicture } from '../../../shared/utils/smallNotePicture'
 import { friendlyTemplate, toFriendlyError } from '../../../utils/friendlyErrors'
 import { ReportMistakeButton } from '../../questionReports'
@@ -153,7 +155,7 @@ function OptionButton({ label, selected, revealed, correct, wrong, onClick, imag
             className="quiz-option-image"
           />
         ) : imageUrl ? (
-          <img
+          <KeptImage
             src={imageUrl}
             alt={imageAlt || ''}
             className="quiz-option-image"
@@ -481,7 +483,7 @@ export default function QuizRunnerV2() {
     if (dataSaver || !sections.length) return
     if (typeof window === 'undefined' || typeof Image === 'undefined') return
     const nextSection = sections[activeSectionIndex + 1]
-    const urls = collectSectionImageUrls(nextSection)
+    const urls = collectSectionImageUrls(nextSection).filter((url) => !keepAhead(url))
     if (!urls.length) return
     // Hold references until unmount so the GC can't reclaim the in-flight
     // requests before the bytes land in cache.
@@ -1259,7 +1261,7 @@ export default function QuizRunnerV2() {
                       if (actionError) setActionError('')
                     }}
                   >
-                    <img
+                    <KeptImage
                       src={question.imageUrl}
                       alt="Click the answer"
                       draggable={false}
@@ -1371,7 +1373,7 @@ export default function QuizRunnerV2() {
                 <div className="p-3">
                   {question.imageUrl ? (
                     <div className="relative w-full overflow-hidden rounded-xl border-2 theme-border">
-                      <img
+                      <KeptImage
                         src={question.imageUrl}
                         alt="Label the parts of this diagram"
                         draggable={false}

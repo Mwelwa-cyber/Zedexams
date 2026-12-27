@@ -36,6 +36,7 @@ import '../quizTheme.css'
 import { useBackTo } from '../../../shared/hooks/useGoBack'
 import useTapGuard from '../../../shared/hooks/useTapGuard'
 import ErrorState from '../../../shared/components/ErrorState'
+import KeptImage from '../../../shared/components/KeptImage'
 
 // How long the next step may stay "Finding…" before the page offers what it
 // already has. The two reads behind it can take far longer on a weak network.
@@ -402,7 +403,7 @@ export default function QuizResultsV2() {
                       className="quiz-option-image"
                     />
                   ) : media?.imageUrl && (
-                    <img
+                    <KeptImage
                       src={media.imageUrl}
                       alt={media.alt || ''}
                       className="quiz-option-image"
@@ -535,7 +536,7 @@ export default function QuizResultsV2() {
                         <RichContent value={section.passage.instructions} className="theme-accent-text mt-1 text-sm font-bold" />
                       )}
                       {section.passage.imageUrl
-                        ? <img src={section.passage.imageUrl} alt={section.passage.imageAlt || 'Passage illustration'} className="mt-3 max-h-72 w-full rounded-2xl object-contain" />
+                        ? <KeptImage src={section.passage.imageUrl} alt={section.passage.imageAlt || 'Passage illustration'} className="mt-3 max-h-72 w-full rounded-2xl object-contain" />
                         : section.passage.imageDiagram?.libraryKey
                           ? <div className="mt-3"><DiagramSvg libraryKey={section.passage.imageDiagram.libraryKey} params={section.passage.imageDiagram.params || {}} alt="Passage diagram" /></div>
                           : null}

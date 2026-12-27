@@ -3,20 +3,19 @@
  * the page saves them with the paper.
  */
 import { Suspense, useEffect, useMemo, useState } from 'react'
-import { resolvePaperUrl } from '../../../../utils/pastPapers'
-import { getPaperFileUrl } from '../../lib/paperOfflineStore'
+import { fetchPaperFile, paperFileOnPhone } from '../../lib/paperFiles'
 import { whenAppCheckReady } from '../../../../firebase/config'
 import FullBleed from './FullBleed'
 import PageImageList from './PageImageList'
 import { PdfPageStream } from './lazyOverlays'
 
-/** A copy saved with "Save offline" first (no network), else the live address. */
+/** A copy on this phone first (no network), else the live address. */
 async function answerFileUrl(paperId, path) {
-  const saved = await getPaperFileUrl(paperId, path)
+  const saved = await paperFileOnPhone(paperId, path)
   if (saved) return saved
   // Storage would go on trying for minutes with no internet.
   if (navigator.onLine === false) throw new Error('not saved on this phone')
-  return resolvePaperUrl(path)
+  return fetchPaperFile(path)
 }
 
 /**
@@ -50,7 +49,7 @@ function AnswersPanel({ source, paperId, offlineVersion = 0, paperTitle }) {
     async function resolve() {
       try {
         if (source.kind === 'pdf') {
-          const savedCopy = await getPaperFileUrl(paperId, source.path)
+          const savedCopy = await paperFileOnPhone(paperId, source.path)
           if (!savedCopy) await whenAppCheckReady()
           const u = savedCopy || await answerFileUrl(paperId, source.path)
           if (!cancelled) setUrl(u)

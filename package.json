@@ -462,6 +462,7 @@
     "test:route-targets": "node scripts/test-route-targets.mjs",
     "test:dashboard-v2-tour": "node src/features/dashboardV2/lib/onboardingTourCore.test.js",
     "test:welcome-first-win": "node src/shared/utils/welcomeFirstWinCore.test.js",
+    "test:app-file-store": "node src/shared/utils/appFileStore.test.js",
     "test:survey-core": "node src/shared/utils/surveyCore.test.js",
     "test:learner-wins": "node src/shared/utils/learnerWins.test.js",
     "test:win-upgrade-core": "node src/features/subscription/lib/winUpgradeCore.test.js",

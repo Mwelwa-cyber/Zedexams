@@ -137,6 +137,42 @@ describe('Native App Check bridge (firebase/config.js)', () => {
     expect(bridged.token).toBe(APPCHECK_PLACEHOLDER_TOKEN)
   })
 
+  it('hands the real token over as soon as it lands, after a slow check', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    try {
+      const { getToken } = await import('firebase/app-check')
+      getToken.mockClear()
+      let land
+      pluginGetToken.mockImplementation(() => new Promise((resolve) => { land = resolve }))
+      await loadConfigAndRunDeferredInit()
+      const [, options] = initializeAppCheck.mock.calls[0]
+
+      const first = options.provider._opts.getToken()
+      await vi.advanceTimersByTimeAsync(5_100)
+      expect((await first).token).toBe(APPCHECK_PLACEHOLDER_TOKEN)
+      expect(getToken).not.toHaveBeenCalled()
+
+      // The SDK is asked to take it, and asking the provider again gives the
+      // token that just landed instead of starting another check.
+      land({ token: 'late-token', expireTimeMillis: Date.now() + 3_600_000 })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(getToken).toHaveBeenCalledWith({ __appCheck: true }, true)
+      expect((await options.provider._opts.getToken()).token).toBe('late-token')
+      expect(pluginGetToken).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not call a phone checked while its requests carry the stand-in token', async () => {
+    const { getToken } = await import('firebase/app-check')
+    const mod = await loadConfigAndRunDeferredInit()
+    getToken.mockResolvedValue({ token: APPCHECK_PLACEHOLDER_TOKEN })
+    expect((await mod.ensureAuthAttestation()).ok).toBe(false)
+    getToken.mockResolvedValue({ token: 'tok' })
+    expect((await mod.ensureAuthAttestation()).ok).toBe(true)
+  })
+
   it('skips the JS bridge entirely when native plugin init fails', async () => {
     pluginInitialize.mockImplementation(async () => {
       throw new Error('no google services')
