@@ -1,7 +1,8 @@
 /**
  * The voice slots. Every sound and word Zedphonics can say has an id
  * (`sound:t`, `sound:a:short`, `word:sat`). To give one a voice, add a
- * line here pointing at its file; no screen changes.
+ * line here pointing at its file; no screen changes. A whole word goes in
+ * the SPOKEN list below.
  *
  *   'sound:t': '/sounds/zedphonics/t.mp3',
  *
@@ -16,6 +17,41 @@
  * The same goes for later spellings: ck, ss, ff, ll, zz, wh and the gh in ghost.
  */
 const at = (name) => `/sounds/zedphonics/${name}.mp3`
+
+/**
+ * Whole words with a recording (2026-12-27): the alphabet's pictures, the words
+ * of stages 1 to 3, the stories and the everyday words, 337 in all, in the made
+ * voice the owner chose. A word that is not here is still read by the device's
+ * own voice, as before. A file is the word in small letters, a space as a dash.
+ */
+const SPOKEN = [
+  'a', 'add', 'after', 'all', 'am', 'an', 'and', 'ant', 'ape', 'apple', 'are', 'as', 'at', 'axe', 'bad', 'bag',
+  'ball', 'be', 'because', 'bed', 'before', 'beg', 'bell', 'big', 'bin', 'bit', 'bonnet', 'boss', 'box', 'bug',
+  'bun', 'bus', 'but', 'button', 'buzz', 'by', 'cake', 'came', 'can', 'cannot', 'cap', 'car', 'carrot', 'cat',
+  'chair', 'cheese', 'chin', 'chips', 'chop', 'city', 'clock', 'coffee', 'come', 'common', 'cotton', 'could', 'cow',
+  'cross', 'cub', 'cuff', 'cup', 'cut', 'dad', 'day', 'did', 'dig', 'dip', 'dish', 'do', 'dog', 'doll', 'dot',
+  'down', 'dress', 'drum', 'duck', 'eagle', 'egg', 'elephant', 'every', 'fan', 'fat', 'fed', 'first', 'fish', 'fix',
+  'fizz', 'fly', 'fog', 'for', 'fox', 'from', 'fun', 'fuzz', 'gate', 'get', 'giraffe', 'go', 'goat', 'good', 'got',
+  'had', 'hammock', 'happen', 'has', 'hat', 'have', 'he', 'heart', 'help', 'hen', 'her', 'here', 'hidden', 'hill',
+  'him', 'his', 'hit', 'hop', 'hot', 'house', 'huff', 'hug', 'hut', 'i', 'ice cream', 'if', 'igloo', 'in', 'insect',
+  'is', 'it', 'jam', 'jazz', 'jet', 'job', 'jog', 'jug', 'juice', 'just', 'key', 'kick', 'kid', 'king', 'kiss',
+  'kit', 'kite', 'kitten', 'lap', 'leaf', 'led', 'leg', 'like', 'lion', 'lip', 'little', 'log', 'long', 'look',
+  'made', 'make', 'man', 'mango', 'many', 'map', 'mat', 'me', 'men', 'mess', 'met', 'miss', 'mix', 'monkey', 'moon',
+  'mop', 'moth', 'much', 'mud', 'mug', 'my', 'nap', 'neck', 'nest', 'net', 'new', 'no', 'nod', 'not', 'now',
+  'nugget', 'nut', 'ocean', 'octopus', 'odd', 'of', 'off', 'on', 'one', 'or', 'orange', 'out', 'over', 'pan',
+  'parrot', 'pat', 'peg', 'pen', 'people', 'pig', 'pin', 'pit', 'play', 'pod', 'pop', 'pot', 'puff', 'puppet', 'put',
+  'puzzle', 'quail', 'queen', 'quit', 'quiz', 'rabbit', 'rag', 'rainbow', 'ran', 'rat', 'red', 'ribbon', 'rich',
+  'ring', 'rock', 'rod', 'rub', 'rubbish', 'run', 'rush', 'sad', 'said', 'sam', 'sat', 'see', 'she', 'shed', 'sheep',
+  'shell', 'ship', 'shoe', 'shop', 'sing', 'sip', 'sit', 'six', 'snake', 'so', 'sock', 'some', 'song', 'sudden',
+  'summit', 'sun', 'swing', 'tag', 'tap', 'ted', 'ten', 'tennis', 'that', 'the', 'their', 'them', 'then', 'there',
+  'they', 'thick', 'thin', 'thing', 'this', 'three', 'thumb', 'time', 'tin', 'tip', 'to', 'tomato', 'took', 'top',
+  'tree', 'truck', 'tub', 'two', 'umbrella', 'under', 'uniform', 'up', 'use', 'van', 'vest', 'vet', 'volcano', 'wag',
+  'want', 'was', 'watch', 'we', 'web', 'well', 'went', 'were', 'wet', 'whack', 'whale', 'what', 'wheel', 'when',
+  'where', 'which', 'whip', 'who', 'wig', 'will', 'win', 'wing', 'with', 'would', 'yam', 'yarn', 'yes', 'yet',
+  'yoghurt', 'you', 'your', 'zap', 'zebra', 'zigzag', 'zip',
+]
+const word = (text) => `/sounds/zedphonics/words/${text.replace(/ /g, '-')}.mp3`
+const WORDS = Object.fromEntries(SPOKEN.map((text) => [`word:${text}`, word(text)]))
 
 export const RECORDINGS = Object.freeze({
   'sound:s': at('s'),
@@ -98,6 +134,11 @@ export const RECORDINGS = Object.freeze({
   'sound:scr': at('scr'), 'sound:thr': at('thr'),
   // sc says the same sound as sk.
   'sound:sc': at('sk'),
+  ...WORDS,
+  // The word I is asked for both as written and in small letters, and the quick
+  // check asks for a picture by its file name.
+  'word:I': word('i'),
+  'word:icecream': word('ice cream'),
 })
 
 /** The cheer after a right answer, for the games to use. Nothing plays it yet. */
