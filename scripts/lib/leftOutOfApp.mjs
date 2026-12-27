@@ -9,10 +9,10 @@
  *                     (noteAudioStore.js).
  *   note pictures     the full-size ones: the app shows the small copy beside
  *                     each (bigNotePictures.mjs).
- *   Zedphonics        pictures of the words in the lessons, which only admins can
- *                     open. The alphabet is open to everyone and keeps every
- *                     picture it shows. An admin's app takes the others from the
- *                     website (src/utils/sitePicture.js).
+ *   Zedphonics        pictures of the words in the lessons, which are for people
+ *                     who pay. The alphabet is free for everyone and keeps every
+ *                     picture it shows. The app takes the others from the website
+ *                     (src/utils/sitePicture.js).
  *   website files     for search engines, shared links and the service worker,
  *                     which the app does not register.
  */

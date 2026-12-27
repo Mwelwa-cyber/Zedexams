@@ -1,8 +1,8 @@
 import { SITE_ORIGIN } from './runtime.js'
 
 /**
- * Android app only. Pictures of lessons that only admins can open are left out
- * of the app (scripts/lib/leftOutOfApp.mjs), so the app stays small. When one of
+ * Android app only. Pictures of Zedphonics lessons, which are for people who pay,
+ * are left out of the app (scripts/lib/leftOutOfApp.mjs), so the app stays small. When one of
  * them is asked for, take it from the website. Once only: with no internet the
  * picture stays missing, as any other would.
  */

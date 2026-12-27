@@ -30,7 +30,8 @@ const QUIET_PATHS = [
   /^\/topics\/[^/]+\/[^/]+\/[^/]/,
   /^\/games\/(play|duel|daily)(\/|$)/,
   /^\/games\/bee\/[^/]+\/play$/,
-  /^\/zedphonics\/alphabet$/,
+  // A child on a Zedphonics screen; its front page and the teacher's pages are not quiet.
+  /^\/zedphonics\/(?!teacher(\/|$)|worksheets$)/,
   // The page with the same choice on it.
   /^\/preferences$/,
 ]

@@ -179,6 +179,15 @@ export const FEATURE_GATES = {
     body: 'Read every note to the end, and listen to the notes that are read aloud.',
   },
 
+  // Zedphonics: the alphabet is free and the rest is on the plan (owner,
+  // 2026-12-27). Opened by a TAP on a locked door of its front page.
+  ZEDPHONICS: {
+    tier: TIER.CONTEXTUAL,
+    icon: '🐢',
+    title: 'Open all of Zedphonics',
+    body: 'The alphabet stays free. A plan opens the reading lessons, games, everyday words and stories.',
+  },
+
   LIVE_CHALLENGE: {
     tier: TIER.CONTEXTUAL,
     icon: '⚡',

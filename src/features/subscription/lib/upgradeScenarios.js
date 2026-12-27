@@ -121,6 +121,8 @@ const TOOL_DESCRIPTIONS = {
     'Your saved work is safe. Upgrade to continue creating homework, lesson plans and other teaching materials.',
   notes:
     'Your saved work is safe. Upgrade to continue preparing teacher notes and other teaching materials.',
+  zedphonics:
+    'Show any sound to your class, keep each child’s sound and level in My class, and open the lessons, games and stories. The alphabet, the guide and the phonics notes stay free.',
 }
 
 function proScenario(overrides) {

@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import Desk, { PartWord, PartWords } from '../components/Desk'
 import { DownIcon } from '../components/Icons'
 import { Note, NoteList } from '../components/PhonicsNotes'
-import useDesk from '../hooks/useDesk'
+import { notesPath, soundsPath, teacherPath } from '../lib/paths'
 import { GUIDE_PARTS, TRY_WORDS } from '../lib/teacher/guideParts'
 import { partsOf, wordOf } from '../lib/teacher/parts'
 import { NOTES, noteFor } from '../lib/teacher/phonicsNotes'
@@ -45,7 +45,6 @@ function TryIt() {
  */
 export default function ZedphonicsGuidePage() {
   const [params, setParams] = useSearchParams()
-  const { worded, notesPath, soundsPath, teacherPath } = useDesk()
   const open = GUIDE_PARTS.find((p) => p.id === params.get('part')) || GUIDE_PARTS[0]
   const here = useRef(null)
   const tapped = useRef(false)
@@ -69,7 +68,7 @@ export default function ZedphonicsGuidePage() {
               {on && (
                 <div className="zph-guide-part">
                   <h2>{part.title}</h2>
-                  {part.say.map(([kind, text, words]) => <Line key={text} kind={kind} text={worded(text)} words={words} n={kind === 'step' ? n += 1 : 0} />)}
+                  {part.say.map(([kind, text, words]) => <Line key={text} kind={kind} text={text} words={words} n={kind === 'step' ? n += 1 : 0} />)}
                   {part.tryIt && <TryIt />}
                 </div>
               )}

@@ -729,7 +729,7 @@ stacked underneath on a computer as on a phone (the side-by-side computer
 grid is gone). The soft answer edge applies in every quiz reading theme; High
 contrast keeps a thin black edge. `test:quiz-game-look` holds both, as text.
 
-### Zedphonics is admin-only until the owner opens it (2026-12)
+### Zedphonics: the alphabet is free, the rest is for people who pay (2026-12)
 
 Reading lessons for young children (`src/features/zedphonics/`). So far: the
 front page, the alphabet, a lesson for each of the 26 letters in four groups
@@ -756,23 +756,21 @@ The short stories (`StoryRun.jsx`, `lib/stories.js`) follow letter groups 1
 and 2: read each sentence, and only then see its picture, then read the whole
 story, then find each missing last word.
 
-- **Hidden.** Every route under `/admin/zedphonics`, `ProtectedRoute` +
-  `AdminMfaGate`, no `AdminLayout` (each screen fills the window). The only
-  link is a tab in `adminNav.js`. Nothing a learner, parent or teacher opens
-  may link to it. `lib/paths.js` holds the base path and the ways out
-  (`ZEDPHONICS_EXITS`: words on the front page, never an arrow alone), and
-  `swPrecacheIgnores.mjs` keeps its chunk and font off every other phone.
-- **What everyone has is `/zedphonics`**: any signed-in teacher or learner, of any
-  grade, opens the alphabet free (`ZedphonicsOpenPage.jsx`), and sees every other
-  part greyed out as "Coming soon". It reads and saves nothing. The way in is
-  `ZedphonicsCard`, on the learner's Home. The whole of Zedphonics stays under
-  `/admin/zedphonics` until the owner opens it.
-- **What every teacher has is `/zedphonics/teacher`** (the side menu; `/zedphonics`
-  sends a teacher there): the alphabet, the worksheets, the phonics notes and the
-  guide with its sound cards, `requiredRole="teacher"`. The same page components
-  serve both addresses; `hooks/useDesk.js` gives the paths, and with `open` true
-  leaves out the lessons, the stories and My class. A new link on a teacher's page
-  must be checked against `open`.
+- **One address, `/zedphonics`**, for learners of any grade, teachers and admins.
+  Old `/admin/zedphonics` links go there. Each screen fills the window, so there is
+  no shell; `lib/paths.js` holds the paths and the ways out (`exitsFor`: words on the
+  front page, never an arrow alone), and `swPrecacheIgnores.mjs` keeps its chunk and
+  font out of every visitor's first download.
+- **Who may open what is `lib/access.js`**, nowhere else (the owner, 2026-12-27). Free
+  with an account: the alphabet, and for a teacher (`/zedphonics/teacher`, from the side
+  menu) the guide, the sound cards, the phonics notes and a look at the worksheets.
+  `mayOpenAll` opens the rest by the site's own plans: `hasPremiumAccess` for a learner
+  (their free trial counts), `canDownloadTeacherFiles` for a teacher (Pro, Max; not the
+  Free starter). There is no Zedphonics price. The paid routes sit inside
+  `ZedphonicsPaidOnly` in `App.jsx` (`test:zedphonics-screens` holds the list), and what is
+  locked is shown with a lock whose tap is the way to pay: the unlock sheet's
+  `ZEDPHONICS` gate, or the teachers' upgrade pop-up. The lessons are files in the
+  build, so this is a lock on the screen, not a secret.
 - **The front page is five doors** (the owner's ask: a front page with everything
   on it was too much for a child): Learn my sounds, Everyday words, Games (only
   the games), Write it and Stories (`components/doors/`, sizes in
@@ -854,8 +852,8 @@ story, then find each missing last word.
   (`readAccess` in `progressStore.js`). A child may take a check at any time, and
   a harder one passes every stage before it. Each question is in
   `lib/quickCheck.js`; a sound is asked for through a picture, because it has no
-  recording, and no answer is ever called wrong. "Admins: open every stage" is a
-  switch for looking around: take it out when Zedphonics opens to learners.
+  recording, and no answer is ever called wrong. "Open every stage" on
+  the front page is a switch for looking around, and only a teacher or an admin has it.
 - **Everyday words come back until they are known.** `lib/everydayCore.js`: five a
   day, last time's misses first; right first time earns a star, one a day, and
   three stars is known. The hundred words are in `lib/everydayWords.js`; group 1
@@ -897,7 +895,7 @@ story, then find each missing last word.
   (`soundCards.js`, 187 of them) and the worksheets, and all but the worksheet
   downloads are free. The guide also holds 38 phonics notes for a teacher who has
   never studied phonics (`phonicsNotes.js`, `PhonicsNotes.jsx`, at `?note=`).
-  Nothing a teacher opens is locked. `?for=class` on a
+  No stage is locked for a teacher whose plan opens the lessons. `?for=class` on a
   lesson, the alphabet or the stories shows it to a class: nothing is saved,
   and leaving goes back to the teacher. A long vowel is "its long sound", never
   "its name".

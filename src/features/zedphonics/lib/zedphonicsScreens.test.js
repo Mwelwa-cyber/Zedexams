@@ -18,7 +18,7 @@ import { ALPHABET, PICTURES, STAGES, lessonFor, lessonSteps } from './zedphonics
 import { doorFit, wordToTry } from './doors.js'
 import { TRACE_LETTERS } from './traceLetters.js'
 import { freshTrace, pathPoints, roomOf, spotAt, traceStep, traceStrokes, traceTo, tracedOf } from './traceCore.js'
-import { TEACHER_DESK, ZEDPHONICS_BASE, alphabetPath, birdsPath, checkPath, everydayPath, lessonPath, stagePath, storiesPath } from './paths.js'
+import { ZEDPHONICS_BASE, alphabetPath, birdsPath, checkPath, classPath, everydayPath, guidePath, lessonPath, picturesPath, soundsPath, stagePath, storiesPath, teacherPath, wordsPath, worksheetsPath } from './paths.js'
 import { BIRD_GROUPS } from './birds.js'
 import { SONG, songOf } from './birdSong.js'
 import { A_DAY, KNOWN, NO_DAYS, dayKey, dayNumber, finishDay, nextWord, optionsOf, startWords, tapWord, wordsOn } from './everydayCore.js'
@@ -180,11 +180,18 @@ assert.equal(openLetter(99).i, ALL_LETTERS)
 assert.equal(openLetter(-1).i, 0)
 assert.equal(ALPHABET.length, ALL_LETTERS)
 
-// ── Where it lives: under /admin until it opens to learners ────────────────────
-for (const path of [ZEDPHONICS_BASE, alphabetPath(), lessonPath('t')]) assert.match(path, /^\/admin\/zedphonics/)
-// Every teacher has these four, not only an admin; a learner has none of them.
+// ── Where it lives, and who the routes let in ─────────────────────────────────
+for (const path of [ZEDPHONICS_BASE, alphabetPath(), lessonPath('t')]) assert.match(path, /^\/zedphonics/)
 const app = readFileSync(new URL('../../../app/App.jsx', import.meta.url), 'utf8')
-for (const path of [TEACHER_DESK.teacherPath(), TEACHER_DESK.guidePath(), TEACHER_DESK.soundsPath(), TEACHER_DESK.worksheetsPath()]) {
+// Only these are outside ZedphonicsPaidOnly: the free ones, and the front page that shows the locks.
+const paidRoutes = app.slice(app.indexOf('<ZedphonicsPaidOnly />'), app.indexOf('path="/admin/zedphonics/*"'))
+const every = [...app.matchAll(/path="(\/zedphonics[^"]*)"/g)].map(([, path]) => path)
+assert.deepEqual(every.filter((path) => !paidRoutes.includes(`path="${path}"`)), [
+  ZEDPHONICS_BASE, alphabetPath(), teacherPath(), guidePath(), soundsPath(), worksheetsPath(),
+])
+for (const path of [lessonPath(':sound'), checkPath(':stage'), birdsPath(), picturesPath(), wordsPath(), everydayPath(), storiesPath(), classPath()]) assert.ok(paidRoutes.includes(`path="${path}"`), path)
+// Every teacher has these four; a learner has none of them.
+for (const path of [teacherPath(), guidePath(), soundsPath(), worksheetsPath()]) {
   assert.match(app, new RegExp(`path="${path}"\\s+element=\\{<ProtectedRoute requiredRole="teacher"><Zedphonics\\w+ /></ProtectedRoute>\\}`), path)
 }
 
