@@ -71,16 +71,16 @@ for (const path of [
 }
 
 // ── Learner-only pages are NOT in this table, on purpose ─────────────
-// They are answered by LearnerOnlyRoute's refusal card, which is the right
-// answer for a URL somebody typed or bookmarked. Silently redirecting a
-// typed /dashboard would trade a clear "no" for a confusing "somewhere
-// else" — see src/utils/navigation.js, which states the rule both halves
-// share.
+// LearnerOnlyRoute answers them: with the refusal card, or, for the few with a
+// teacher page of the same kind (/dashboard is one), by sending the teacher
+// there (TEACHER_TWINS in src/app/guards/learnerPortalDenial.js). Silently
+// redirecting a typed /notes would trade a clear "no" for a confusing
+// "somewhere else".
 for (const learnerOnly of ['/dashboard', '/notes', '/notes/abc', '/quizzes', '/daily', '/progress']) {
   assert.ok(isLearnerOnlyPath(learnerOnly), `fixture drift: ${learnerOnly} is no longer learner-only`)
   assert.equal(
     resolveTeacherRedirect(learnerOnly), null,
-    `${learnerOnly} is refused by LearnerOnlyRoute; redirecting it too would hide the refusal`,
+    `${learnerOnly} is answered by LearnerOnlyRoute; a second rule here could disagree with it`,
   )
 }
 

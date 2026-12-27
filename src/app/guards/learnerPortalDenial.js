@@ -82,8 +82,14 @@ export const LEARNER_PORTAL_DENIALS = Object.freeze({
  * one (an old link, a guessed address) is sent to their own page; every other
  * learner page keeps the card above. /notes is not here: the learners' notes
  * have no teacher page since 2026-12-26.
+ *
+ * Home is a twin like the others: a teacher who opens the learners' Home (an
+ * old tab, a notification with no page of its own, a "Home" link) wants their
+ * own home, and the card's only button went there anyway.
  */
 const TEACHER_TWINS = Object.freeze([
+  ['/dashboard', '/teacher'],
+  ['/dashboard-preview', '/teacher'],
   ['/school-calendar', '/teacher/calendar'],
   ['/notifications', '/teacher'],
 ])
