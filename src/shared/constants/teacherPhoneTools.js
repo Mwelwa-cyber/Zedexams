@@ -1,35 +1,32 @@
 /**
- * What the phone's All Teacher Tools adds to the studio registry.
+ * Where a phone keeps the pages that only the computer's sidebar lists.
  *
- * A phone has no side menu (owner, 2026-12-28), so every page the computer's
- * sidebar lists must be a card on the phone's Home or it cannot be found.
- * The list is WORKED OUT from the sidebar's own config: a page added to
- * TEACHER_NAV_GROUPS that no studio card opens becomes a card here by itself.
+ * A phone has no side menu (owner, 2026-12-28). A sidebar page that no studio
+ * card opens goes to one of two places: the tools on Home, or, for the
+ * sidebar's Settings group, the My profile page behind the picture in the
+ * corner, which is where a learner finds theirs.
+ * Both lists are WORKED OUT from the sidebar's own config, so a page added to
+ * TEACHER_NAV_GROUPS cannot go missing on a phone.
  */
-import { ShieldCheck } from 'lucide-react'
 import { TEACHER_NAV_GROUPS } from './dashboardV2Config'
-import { STUDIO_CATEGORIES, TEACHER_STUDIOS } from './teacherStudios'
+import { TEACHER_STUDIOS } from './teacherStudios'
 import { studioIdForPath } from '../utils/teacherLauncherCore'
 
-/** The phone's groups: the studios' own, then the sidebar's Settings group. */
-export const PHONE_TOOL_CATEGORIES = [
-  ...STUDIO_CATEGORIES,
-  { id: 'settings', label: 'Settings' },
-]
+/** The page the picture in the phone header's corner opens. */
+export const TEACHER_ACCOUNT_PATH = '/teacher/account'
 
-/** The words and the icon colour of each card, by address. */
-const CARD_DETAILS = {
+/** The words and the icon colour of each, by address. */
+const DETAILS = {
   '/teacher/library': { description: 'Everything you have saved, in one place.', tint: 'orange', keywords: ['saved', 'documents', 'files'] },
   '/zedphonics/teacher': { description: 'Letter sounds and first words, for learners who can’t read yet.', tint: 'green', keywords: ['phonics', 'reading', 'sounds'] },
-  '/teacher/subscription': { description: 'Your plan and your payments.', tint: 'orange', keywords: ['plan', 'pay', 'upgrade'] },
-  '/settings/profile': { description: 'Your name and photo.', tint: 'teal', keywords: ['account', 'name', 'photo'] },
-  '/settings': { description: 'Your school, classes, timetable and preferences.', tint: 'purple', keywords: ['preferences', 'school', 'classes', 'notifications'] },
-  '/teacher/help': { description: 'Answers, and ways to reach us.', tint: 'blue', keywords: ['whatsapp', 'contact', 'support', 'problem'] },
+  '/settings/profile': { description: 'Your name and photo', tint: 'teal', order: 1 },
+  '/teacher/subscription': { description: 'Your plan and your payments', tint: 'orange', order: 2 },
+  '/settings': { description: 'Your school, classes, timetable and preferences', tint: 'purple', order: 3 },
+  '/teacher/help': { description: 'Answers, and ways to reach us', tint: 'blue', order: 4 },
 }
 
-/** Every sidebar page that no studio card opens, as a card. */
-export const MENU_ONLY_TOOLS = TEACHER_NAV_GROUPS.flatMap((group) => group.items
-  // The Dashboard is the page the cards are on.
+const menuOnly = TEACHER_NAV_GROUPS.flatMap((group) => group.items
+  // The Dashboard is the phone's Home.
   .filter((item) => item.to !== '/teacher' && !studioIdForPath(item.to, TEACHER_STUDIOS))
   .map((item) => ({
     id: `menu-${item.id}`,
@@ -37,22 +34,17 @@ export const MENU_ONLY_TOOLS = TEACHER_NAV_GROUPS.flatMap((group) => group.items
     route: item.to,
     isPage: true,
     icon: item.icon,
-    category: group.id === 'settings' ? 'settings' : 'materials',
+    category: group.id === 'settings' ? 'account' : 'materials',
     description: '',
     tint: 'teal',
     keywords: [],
-    ...CARD_DETAILS[item.to],
+    order: 9,
+    ...DETAILS[item.to],
   })))
 
-/** The way back to the admin panel, for an admin only. */
-export const ADMIN_PANEL_TOOL = {
-  id: 'menu-admin',
-  title: 'Admin Panel',
-  route: '/admin',
-  isPage: true,
-  icon: ShieldCheck,
-  category: 'settings',
-  description: 'Go back to the admin side.',
-  tint: 'rose',
-  keywords: ['admin'],
-}
+/** Cards beside the studios in All Teacher Tools. */
+export const PHONE_ONLY_TOOLS = menuOnly.filter((page) => page.category !== 'account')
+
+/** Rows of the My profile page. */
+export const ACCOUNT_PAGES = menuOnly.filter((page) => page.category === 'account')
+  .sort((a, b) => a.order - b.order)

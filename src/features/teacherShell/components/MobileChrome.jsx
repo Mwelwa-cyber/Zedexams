@@ -21,10 +21,11 @@
 
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, CalendarDays, CircleHelp, FolderOpen, Home, ListChecks, Search, UsersRound } from 'lucide-react'
+import { Bell, CalendarDays, FolderOpen, Home, ListChecks, Search, UsersRound } from 'lucide-react'
 import { useNotifications } from '../../../contexts/NotificationContext'
 import useHideOnScroll from '../../../hooks/useHideOnScroll'
 import { teacherPageTitle } from '../lib/pageTitle'
+import { TEACHER_ACCOUNT_PATH } from '../../../shared/constants/teacherPhoneTools'
 import { formatUnreadBadge } from '../../../shared/utils/unreadBadgeCore'
 import { openTeacherSearch } from '../../../shared/utils/teacherSearchOpener'
 import { studioNameForPath } from '../../../shared/utils/studioReportCore'
@@ -106,16 +107,18 @@ function Logo() {
 }
 
 /**
- * Compact mobile header — the logo, the name of the page (ZedExams on the
- * dashboard), search, the bell, and ONE help button: "Report a problem"
- * inside a tool, Help & Support everywhere else.
+ * Compact mobile header — the logo and ZedExams on Home, the page's name
+ * elsewhere, then search, the bell, "Report a problem" inside a tool, and the
+ * teacher's picture in the corner.
  *
- * There is no menu button: a phone has no side menu (owner, 2026-12-28), and
- * every page the computer's sidebar lists is a card on Home. So the logo goes
- * Home from every other page. It is the only way there when the phone is held
- * sideways, where the dock is not shown.
+ * There is no menu button: a phone has no side menu (owner, 2026-12-28). The
+ * picture opens My profile, as a learner's does, with Settings, Help & Support
+ * and Log out; the tools are cards on Home.
+ *
+ * Held sideways the phone shows no dock, so there the logo also shows beside a
+ * page's name (dashboardV2.css) and goes Home.
  */
-export function MobileHeader() {
+export function MobileHeader({ initials = 'T' }) {
   const { unreadCount, setOpen: setNotifOpen } = useNotifications()
   const { pathname } = useLocation()
   const pageTitle = teacherPageTitle(pathname)
@@ -155,7 +158,11 @@ export function MobileHeader() {
       {pathname === '/teacher' ? (
         <span className="tdv2-logo-chip tdv2m-logo"><Logo /></span>
       ) : (
-        <Link {...tabLink('/teacher')} className="tdv2-logo-chip tdv2m-logo" aria-label="Go to Home">
+        <Link
+          {...tabLink('/teacher')}
+          className={`tdv2-logo-chip tdv2m-logo ${pageTitle ? 'is-sideways-only' : ''}`}
+          aria-label="Go to Home"
+        >
           <Logo />
         </Link>
       )}
@@ -183,11 +190,16 @@ export function MobileHeader() {
           </span>
         ) : null}
       </button>
-      {studioNameForPath(pathname) ? <StudioReportButton compact /> : (
-        <Link to="/teacher/help" className="tdv2m-iconbtn tdv2m-help-btn" aria-label="Help and support">
-          <CircleHelp size={21} strokeWidth={1.75} aria-hidden="true" />
-        </Link>
-      )}
+      {studioNameForPath(pathname) ? <StudioReportButton compact /> : null}
+      <Link
+        to={TEACHER_ACCOUNT_PATH}
+        replace={pathname === TEACHER_ACCOUNT_PATH}
+        className="tdv2-avatar tdv2m-me"
+        aria-label="My profile"
+        aria-current={pathname === TEACHER_ACCOUNT_PATH ? 'page' : undefined}
+      >
+        <span aria-hidden="true">{initials}</span>
+      </Link>
     </header>
   )
 }

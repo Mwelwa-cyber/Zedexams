@@ -80,9 +80,9 @@ const FAQS = [
   {
     id: 'pay',
     q: 'How do I upgrade or pay?',
-    a: 'Go to Subscription: it is in the sidebar on a computer, and at the end of Home on a phone. You pay in Kwacha with MTN, Airtel or Zamtel mobile money. On the Android app you can also subscribe through Google Play.',
+    a: 'Go to Subscription: it is in the sidebar on a computer. On a phone, press your profile in the top corner. You pay in Kwacha with MTN, Airtel or Zamtel mobile money. On the Android app you can also subscribe through Google Play.',
     // Google's rule for the app: no other way to pay is named inside it.
-    aNative: 'Go to Subscription, at the end of Home (in the sidebar on a tablet), and choose a plan. You pay through Google Play, and Google Play shows the price before you pay. The plan renews by itself. Cancel any time in Google Play.',
+    aNative: 'Press your profile in the top corner (on a tablet, look in the sidebar), go to Subscription and choose a plan. You pay through Google Play, and Google Play shows the price before you pay. The plan renews by itself. Cancel any time in Google Play.',
   },
   {
     id: 'teaching-profile',

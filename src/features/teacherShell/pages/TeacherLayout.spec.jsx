@@ -267,9 +267,14 @@ describe('TeacherLayout (V2 shell sidebar)', () => {
     expect(screen.queryByRole('button', { name: 'Open menu' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Teacher navigation')).not.toBeInTheDocument()
     expect(document.querySelector('.tdv2m-drawer-root')).toBeNull()
+    // The picture in the corner opens My profile, as a learner's does.
+    const me = screen.getByRole('link', { name: 'My profile' })
+    expect(me).toHaveAttribute('href', '/teacher/account')
+    expect(me).toHaveTextContent('BC')
   })
 
   // Held sideways the phone shows no dock, so this is the way back to the tools.
+  // dashboardV2.css hides it upright, where the dock has Home.
   it('the logo in the phone header goes Home from every other page', async () => {
     const user = userEvent.setup()
     mobile = true

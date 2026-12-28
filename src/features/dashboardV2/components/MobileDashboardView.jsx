@@ -10,8 +10,9 @@
  * one is what a teacher came to the page to do; the week's status is one tap
  * away instead of three screens of scrolling.
  *
- * The tools include what a computer keeps in its sidebar (`usePhoneTools`): a
- * phone has no side menu, so this page is where everything is found.
+ * The tools include the sidebar's My Library and Zedphonics (`usePhoneTools`):
+ * a phone has no side menu. Settings and the rest are behind the picture in the
+ * header's corner (`TeacherAccountPage`).
  *
  * A CONTENT decision only; the header and bottom bar around it belong to
  * `TeacherLayout` at every width and live in `MobileChrome.jsx`.
@@ -30,7 +31,6 @@ import MobileToolsScreen from './MobileToolsScreen'
 import TodayCard from './TodayCard'
 import StudioGroupPanels, { groupStudiosByCategory } from './StudioGroupPanels'
 import usePhoneTools from '../hooks/usePhoneTools'
-import { PHONE_TOOL_CATEGORIES } from '../../../shared/constants/teacherPhoneTools'
 import { iconForTool } from '../../../shared/constants/dashboardV2Config'
 import { progressFraction } from '../lib/dashboardV2Core'
 
@@ -526,7 +526,7 @@ export default function MobileDashboardContent({
   const [toolsOpen, setToolsOpen] = useState(false)
   const closeTools = useCallback(() => setToolsOpen(false), [])
   const tools = usePhoneTools()
-  const groups = useMemo(() => groupStudiosByCategory(tools, PHONE_TOOL_CATEGORIES), [tools])
+  const groups = useMemo(() => groupStudiosByCategory(tools), [tools])
 
   return (
     <div className="tdv2m">

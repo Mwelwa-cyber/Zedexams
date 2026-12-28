@@ -9,6 +9,7 @@ import TeacherDashboardV2 from '../pages/TeacherDashboardV2'
 import MobileDashboardContent from './MobileDashboardView'
 import { TOUR_STORAGE_KEY } from '../lib/onboardingTourCore'
 import { TEACHER_NAV_GROUPS } from '../../../shared/constants/dashboardV2Config'
+import { ACCOUNT_PAGES } from '../../../shared/constants/teacherPhoneTools'
 
 // Every teacher navigation surface now asks studioAvailability which studios
 // are on offer, and that reads settings/global. Stubbed to the LAUNCH state
@@ -217,9 +218,8 @@ describe('MobileDashboardView (via preview page)', () => {
     expect(screen.queryByRole('dialog', { name: 'All Teacher Tools' })).not.toBeInTheDocument()
   })
 
-  // The owner took the side menu off the phone (2026-12-28): what only it had
-  // is now among the tools.
-  it('has no side menu; its pages are cards among the tools', () => {
+  // The owner took the side menu off the phone (2026-12-28).
+  it('has no side menu; My Library and Zedphonics are among the tools', () => {
     renderMobile()
     expect(screen.queryByRole('button', { name: 'Open menu' })).not.toBeInTheDocument()
     expect(document.querySelector('.tdv2m-drawer-root')).toBeNull()
@@ -228,17 +228,10 @@ describe('MobileDashboardView (via preview page)', () => {
     expect(within(materials).getByRole('link', { name: 'My Library' })).toHaveAttribute('href', '/teacher/library')
     expect(within(materials).getByRole('link', { name: 'Zedphonics' })).toHaveAttribute('href', '/zedphonics/teacher')
 
-    const settings = screen.getByRole('region', { name: 'Settings' })
-    for (const [name, href] of [
-      ['Subscription', '/teacher/subscription'],
-      ['Profile', '/settings/profile'],
-      ['Settings', '/settings'],
-      ['Help & Support', '/teacher/help'],
-    ]) {
-      expect(within(settings).getByRole('link', { name })).toHaveAttribute('href', href)
-    }
-    // Only an admin has the way back to the admin side.
-    expect(within(settings).queryByRole('link', { name: 'Admin Panel' })).toBeNull()
+    // Settings and the rest are behind the picture, not at the end of the tools.
+    const tools = screen.getByRole('region', { name: 'All Teacher Tools' })
+    expect(within(tools).queryByText('Subscription')).toBeNull()
+    expect(screen.getByRole('link', { name: 'My profile' })).toHaveAttribute('href', '/teacher/account')
   })
 
   it('every page the computer sidebar lists is on the phone', () => {
@@ -247,42 +240,10 @@ describe('MobileDashboardView (via preview page)', () => {
     const cards = within(tools).getAllByRole('link').map((a) => a.getAttribute('href'))
     const dock = screen.getByRole('navigation', { name: 'Quick navigation' })
     const tabs = within(dock).getAllByRole('link').map((a) => a.getAttribute('href'))
+    const reached = [...cards, ...tabs, ...ACCOUNT_PAGES.map((page) => page.route)]
     const missing = TEACHER_NAV_GROUPS.flatMap((g) => g.items).map((item) => item.to)
-      .filter((to) => !cards.includes(to) && !tabs.includes(to))
+      .filter((to) => !reached.includes(to))
     expect(missing).toEqual([])
-  })
-
-  it('the dark colours card switches the page and says how to switch back', async () => {
-    const user = userEvent.setup()
-    renderMobile()
-    const settings = screen.getByRole('region', { name: 'Settings' })
-    await user.click(within(settings).getByRole('button', { name: 'Dark colours' }))
-    expect(document.querySelector('.tdv2-page')).toHaveClass('is-dark')
-    await user.click(within(settings).getByRole('button', { name: 'Light colours' }))
-    expect(document.querySelector('.tdv2-page')).not.toHaveClass('is-dark')
-  })
-
-  it('Log out in the tools search closes the search, then asks', async () => {
-    const user = userEvent.setup()
-    renderMobile()
-    await user.click(screen.getByRole('button', { name: 'Search tools' }))
-    const toolsScreen = screen.getByRole('dialog', { name: 'All Teacher Tools' })
-    await user.type(within(toolsScreen).getByLabelText('Search teacher tools'), 'sign out')
-    await user.click(within(toolsScreen).getByRole('button', { name: 'Log out' }))
-    expect(screen.queryByRole('dialog', { name: 'All Teacher Tools' })).not.toBeInTheDocument()
-    expect(screen.getByRole('alertdialog', { name: 'Log out of ZedExams?' })).toBeInTheDocument()
-  })
-
-  it('Log out requires confirmation', async () => {
-    const user = userEvent.setup()
-    renderMobile()
-    const settings = screen.getByRole('region', { name: 'Settings' })
-    await user.click(within(settings).getByRole('button', { name: 'Log out' }))
-    const dialog = screen.getByRole('alertdialog', { name: 'Log out of ZedExams?' })
-    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    // Still on the dashboard — no logout happened without confirmation
-    expect(screen.getByRole('heading', { level: 1, name: /Mahenga/ })).toBeInTheDocument()
   })
 
   it('says the library did not load, with a Retry, and draws no conclusions from it', async () => {

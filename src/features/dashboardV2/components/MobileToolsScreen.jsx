@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Search, SearchX } from 'lucide-react'
-import { PHONE_TOOL_CATEGORIES } from '../../../shared/constants/teacherPhoneTools'
+import { STUDIO_CATEGORIES } from '../../../shared/constants/teacherStudios'
 import { searchStudios } from '../../../shared/utils/teacherLauncherCore'
 import usePhoneTools from '../hooks/usePhoneTools'
 import StudioGroupPanels, { groupStudiosByCategory } from './StudioGroupPanels'
@@ -41,11 +41,7 @@ export default function MobileToolsScreen({ onClose, savedCounts = null, warning
     }
   }, [onClose])
 
-  const phoneTools = usePhoneTools()
-  // Log out asks first, in a dialog that opens under this screen.
-  const tools = useMemo(() => phoneTools.map((tool) => (tool.onSelect
-    ? { ...tool, onSelect: () => { onClose(); tool.onSelect() } }
-    : tool)), [phoneTools, onClose])
+  const tools = usePhoneTools()
 
   const searching = query.trim().length > 0
   const groups = useMemo(() => {
@@ -53,8 +49,8 @@ export default function MobileToolsScreen({ onClose, savedCounts = null, warning
       return [{ id: 'results', label: 'Search results', studios: searchStudios(tools, query) }]
     }
     const cats = category === 'all'
-      ? PHONE_TOOL_CATEGORIES
-      : PHONE_TOOL_CATEGORIES.filter((c) => c.id === category)
+      ? STUDIO_CATEGORIES
+      : STUDIO_CATEGORIES.filter((c) => c.id === category)
     return groupStudiosByCategory(tools, cats)
   }, [searching, query, category, tools])
 
@@ -99,7 +95,7 @@ export default function MobileToolsScreen({ onClose, savedCounts = null, warning
           >
             All
           </button>
-          {PHONE_TOOL_CATEGORIES.map((c) => (
+          {STUDIO_CATEGORIES.map((c) => (
             <button
               key={c.id}
               type="button"

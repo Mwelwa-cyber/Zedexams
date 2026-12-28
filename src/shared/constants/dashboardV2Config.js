@@ -40,8 +40,8 @@ import {
  * configs was never one sidebar.
  *
  * Consumed by Sidebar (computer and tablet) through TeacherLayout. A phone has
- * no side menu: teacherPhoneTools.js turns the pages here that no studio card
- * opens into cards on the phone's Home.
+ * no side menu: teacherPhoneTools.js puts the pages here that no studio card
+ * opens on the phone's Home or behind the picture in its header.
  *
  * Worksheet Studio and Homework Studio are deliberately absent: they stay
  * reachable from Quick Create and the all-tools grid (asserted by

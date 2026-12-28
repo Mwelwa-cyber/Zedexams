@@ -2986,6 +2986,64 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .reg-savebar {
   height: 34px;
 }
 
+/* The way Home when the phone is held sideways and shows no dock; upright, the
+   page's name needs the room. Turned on in the sideways rules below. */
+.tdv2 .tdv2m-logo.is-sideways-only {
+  display: none;
+}
+
+/* The teacher's picture in the corner: opens My profile. */
+.tdv2 .tdv2m-me {
+  width: 44px;
+  height: 44px;
+  font-size: 14.5px;
+}
+.tdv2 .tdv2m-me[aria-current] {
+  outline: 2px solid var(--copper);
+  outline-offset: 2px;
+}
+
+/* ── My profile (TeacherAccountPage) ─────────────────────────────────── */
+.tdv2 .tdv2m-acct-who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+}
+.tdv2 .tdv2m-acct-avatar {
+  width: 60px;
+  height: 60px;
+  font-size: 21px;
+}
+.tdv2m-acct-name {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.25;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.tdv2m-acct-about {
+  display: block;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.tdv2m-acct-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tdv2 .tdv2m-acct-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+}
+.tdv2 .tdv2m-acct-btn {
+  width: 100%;
+  text-align: start;
+}
+
 .tdv2m-title {
   display: flex;
   flex-direction: column;
@@ -4010,14 +4068,6 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .cl-addbar {
   }
 }
 
-/* Under 390px the header has no room for the name and four buttons. Help &
-   Support is a card on Home. */
-@media (max-width: 389px) {
-  .tdv2 .tdv2m-help-btn {
-    display: none;
-  }
-}
-
 /* Narrow phones (≤ 350px): tighter padding, smaller dock labels */
 @media (max-width: 350px) {
   .tdv2m-content {
@@ -4079,7 +4129,7 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .cl-addbar {
 /* ── A phone held sideways ────────────────────────────────────────────
    About 360px is left for the whole screen, and the header and the dock took
    half of it from the register or the mark table being read. The header is
-   thin and there is no dock: the logo goes Home, where every page is a card.
+   thin and there is no dock: the logo shows on every page and goes Home.
    `!important` because MobileChrome writes the dock's height on <html>. */
 @media (max-width: 767px) and (max-height: 480px) and (orientation: landscape) {
   .tdv2m-header {
@@ -4088,6 +4138,7 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .cl-addbar {
     padding: calc(2px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) 2px calc(16px + env(safe-area-inset-left, 0px));
   }
   .tdv2m-dockbar { display: none; }
+  .tdv2 .tdv2m-logo.is-sideways-only { display: grid; }
   html[data-teacher-mobile-header] { --teacher-dock-h: 0px !important; }
   .reg-savebar,
   .cl-addbar { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }

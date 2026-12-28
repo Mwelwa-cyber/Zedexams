@@ -132,7 +132,7 @@ export default function Sidebar({
   dark = false,
   onToggleTheme,
   // One menu for the whole teacher area, plus the admin shortcut. A phone has
-  // no menu: its Home shows these pages as cards (teacherPhoneTools.js).
+  // no menu: teacherPhoneTools.js says where it keeps these pages.
   groups = TEACHER_NAV_GROUPS,
   // Collapsed = the icon rail. Owned by TeacherLayout (useSidebarCollapsed)
   // because the shell column has to shrink with the panel; the sidebar itself
