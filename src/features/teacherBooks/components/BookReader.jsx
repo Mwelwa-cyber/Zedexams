@@ -312,7 +312,7 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
                 <>
                   {pagesText(book, pair)}{' '}
                   {/* The two print sizes have different pages, so the reader is told which one this is. */}
-                  <small>{onFront || (workbook && unitAt(book, pair[0]).plain) ? '' : `of ${lastNumberOf(book)}`}{book.edition ? `, ${book.edition} print` : ''}</small>
+                  {onFront ? null : <small>{[workbook && unitAt(book, pair[0]).plain ? '' : `of ${lastNumberOf(book)}`, book.edition ? `${book.edition} print` : ''].filter(Boolean).join(', ')}</small>}
                 </>
               ) : null}
             </span>
