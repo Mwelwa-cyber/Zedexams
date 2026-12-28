@@ -2986,6 +2986,7 @@ exports.apiImageProxy = imageProxy.apiImageProxy;
 
 // ZedExams' own books, read by teachers page by page. The lock (the first two
 // units for every teacher, the rest for Pro and Max) is kept here on the server.
+// Workbooks too: their pages, answers and print files, by plan.
 // See functions/teacherBooks/.
 exports.apiTeacherBooks = onRequest(
   {region: "us-central1", timeoutSeconds: 30, memory: "256MiB"},

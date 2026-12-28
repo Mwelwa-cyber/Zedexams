@@ -11,11 +11,17 @@ export const BOOKS_HOME = '/teacher/notes-guides'
 // Under Books & Guides, so the sidebar, the page title and "open where I was" know them.
 export const unitsPath = (bookId) => `${BOOKS_HOME}/${bookId}`
 export const readPath = (bookId, page) => `${BOOKS_HOME}/${bookId}/read?page=${page}`
+export const printPath = (bookId, paper = '') => `${unitsPath(bookId)}?print=${paper || 'paper'}`
 export const findPath = (bookId, words = '') => `${BOOKS_HOME}/${bookId}/find${words ? `?q=${encodeURIComponent(words)}` : ''}`
 
 /** Unit 0 is the cover and the contents pages; the back cover follows the last unit. */
 export function frontOf(book) {
   return { n: 0, title: 'Cover and contents', from: 1, to: book.units[0].from - 1, headings: [[1, 'Front cover'], [2, 'What is in this book']] }
+}
+
+/** The unit before (-1) or after (1). A workbook's units are not numbered one after another. */
+export function besideOf(book, unit, step) {
+  return book.units[book.units.findIndex((u) => u.n === unit.n) + step] || null
 }
 
 const lastUnit = (book) => book.units[book.units.length - 1]
@@ -31,14 +37,62 @@ export const lastPageOf = (book, unit) => (unit.n === lastUnit(book).n ? book.pa
 
 export const isLocked = (book, page) => !book.whole && page > book.freeTo
 export const isUnitLocked = (book, unit) => isLocked(book, unit.from)
-export const nameOf = (unit) => (unit.n ? `Unit ${unit.n}: ${unit.title}` : unit.title)
+/** "Unit 4", or "Week 4" in an early childhood workbook, or the title of a part with no number. */
+export const shortNameOf = (unit) => (unit.n && !unit.plain ? `${unit.word || 'Unit'} ${unit.n}` : unit.title)
+export const nameOf = (unit) => (unit.n && !unit.plain ? `${shortNameOf(unit)}: ${unit.title}` : unit.title)
 export const colourOf = (book, unit) => book.topics.find((t) => t.n === unit.topic)?.colour || 'var(--zt-sidebar-bg)'
 export const freeUnitsText = (count) => (count === 1 ? 'Unit 1' : `Units 1${count > 2 ? ' to ' : ' and '}${count}`)
+
+// ── Workbooks ───────────────────────────────────────────────────────────
+
+export const isWorkbook = (book) => book.kind === 'workbook'
+/** The last page of the unit this reader may open: in a workbook the free pages can end inside a unit. */
+export const lastOpenOf = (book, unit) => (book.whole ? lastPageOf(book, unit) : Math.min(lastPageOf(book, unit), book.freeTo))
+/** A book's first and last page are its covers; a workbook's cover is not among its pages. */
+export const isCover = (book, page) => !isWorkbook(book) && (page === 1 || page === book.pages)
+
+/** The number printed on a page. The notes at the end of a workbook have none ('' ). */
+export function numberOf(book, page) {
+  if (!isWorkbook(book)) return page
+  return unitAt(book, page).plain ? '' : page + (book.add || 0)
+}
+export const lastNumberOf = (book) => (isWorkbook(book) ? book.numbered + (book.add || 0) : book.pages)
+
+/** "Page 5", "Pages 5 and 6", or the name of an unnumbered part. */
+export function pagesText(book, pages) {
+  const numbers = pages.map((p) => numberOf(book, p)).filter(Boolean)
+  if (!numbers.length) return unitAt(book, pages[0]).title
+  return numbers.length > 1 ? `Pages ${numbers[0]} and ${numbers[1]}` : `Page ${numbers[0]}`
+}
+
+/** 1, 4, 22 → "Units 1, 4 and 22" */
+export function unitsText(units) {
+  if (units.length < 2) return units.length ? `Unit ${units[0]}` : ''
+  return `Units ${units.slice(0, -1).join(', ')} and ${units[units.length - 1]}`
+}
+
+/** The shelf: each book with the workbooks that go with it by term, and the books of their own. */
+export function shelfOf(list) {
+  const workbooks = list.filter(isWorkbook)
+  const books = list.filter((b) => !isWorkbook(b)).map((book) => ({ book, workbooks: workbooks.filter((w) => w.goesWith === book.id) }))
+  const placed = new Set(books.flatMap((b) => b.workbooks))
+  return {
+    books,
+    early: workbooks.filter((w) => w.section === 'early-childhood'),
+    // A workbook whose book is not on the shelf is still found.
+    others: workbooks.filter((w) => !placed.has(w) && w.section !== 'early-childhood'),
+  }
+}
+
+/** Term 1 first. */
+export function termsOf(workbooks) {
+  return [...new Set(workbooks.map((w) => w.term))].sort((a, b) => a - b).map((term) => ({ term, workbooks: workbooks.filter((w) => w.term === term) }))
+}
 
 /** The lesson a page belongs to. A locked unit has no headings to tell. */
 export function headingAt(book, page) {
   const unit = unitAt(book, page)
-  if (page === book.pages) return 'Back cover'
+  if (page === book.pages && isCover(book, page)) return 'Back cover'
   if (unit.n && unit.answers && page >= unit.answers) return 'Answers for the teacher'
   if (unit.n && unit.test && page >= unit.test) return `Unit ${unit.n} test`
   let heading = unit.title
@@ -65,6 +119,9 @@ export function pageFrom(text, book) {
 export const RATIO = 1421 / 1001
 export const FOOT = 1360 / 1421
 export const TRIM = 0.07
+const SHAPE = { ratio: RATIO, foot: FOOT, trim: TRIM }
+/** A workbook's pages have another shape, told by its contents. */
+const shapeOf = (book) => ({ ...SHAPE, ...book.shape })
 
 /**
  * two:    a computer, two pages side by side
@@ -83,29 +140,31 @@ export function boxFor(W, H) {
  */
 export function sizeOf(page, box, book) {
   const { W, H, mode } = box
-  const trim = page === 1 || page === book.pages ? 0 : TRIM
+  const shape = shapeOf(book)
+  const trim = isCover(book, page) ? 0 : shape.trim
   if (mode === 'two') {
-    const S = H / RATIO
+    const S = H / shape.ratio
     if (S * (1 - 2 * trim) > W / 2) return { S: W / 2 / (1 - 2 * trim), vis: W / 2, h: H }
     return { S, vis: Math.min(S, W / 2), h: H }
   }
   if (mode === 'scroll') {
     const vis = Math.min(W, 900)
     const S = vis / (1 - 2 * trim)
-    return { S, vis, h: S * RATIO }
+    return { S, vis, h: S * shape.ratio }
   }
   const S = W / (1 - 2 * trim)
-  if (S * RATIO > H) return { S: H / RATIO, vis: Math.min(W, H / RATIO), h: H }
+  if (S * shape.ratio > H) return { S: H / shape.ratio, vis: Math.min(W, H / shape.ratio), h: H }
   return { S, vis: W, h: H }
 }
 
 /** The page's box and its two pieces, body and foot, at zoom `z`. Numbers are pixels. */
 export function faceOf(page, box, book, z = 1) {
   const { S, vis, h } = sizeOf(page, box, book)
+  const { ratio, foot } = shapeOf(book)
   const wide = S * z
-  const tall = wide * RATIO
+  const tall = wide * ratio
   const spare = Math.max(0, h * z - tall)
-  const cover = page === 1 || page === book.pages
+  const cover = isCover(book, page)
   const opensUnit = book.units.some((u) => u.from === page)
   return {
     width: vis * z,
@@ -113,8 +172,8 @@ export function faceOf(page, box, book, z = 1) {
     cover,
     picture: [wide, tall],
     left: -(wide - vis * z) / 2,
-    body: { top: cover ? spare : opensUnit ? 0 : spare * 0.2, height: tall * FOOT + (cover ? 1 : 0) },
-    foot: { height: tall * (1 - FOOT), from: -tall * FOOT },
+    body: { top: cover ? spare : opensUnit ? 0 : spare * 0.2, height: tall * foot + (cover ? 1 : 0) },
+    foot: { height: tall * (1 - foot), from: -tall * foot },
   }
 }
 
@@ -122,9 +181,10 @@ export function faceOf(page, box, book, z = 1) {
 export function sheetsOf(book, unit, mode) {
   if (isUnitLocked(book, unit)) return []
   const by = mode === 'two' ? 2 : 1
+  const last = lastOpenOf(book, unit)
   const sheets = []
-  for (let p = unit.from; p <= lastPageOf(book, unit); p += by) {
-    sheets.push(by === 2 && p + 1 <= lastPageOf(book, unit) ? [p, p + 1] : [p])
+  for (let p = unit.from; p <= last; p += by) {
+    sheets.push(by === 2 && p + 1 <= last ? [p, p + 1] : [p])
   }
   return sheets
 }

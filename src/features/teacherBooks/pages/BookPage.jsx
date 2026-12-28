@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useNavigationType, useParams } from 'react-router-dom'
+import { useNavigate, useNavigationType, useParams, useSearchParams } from 'react-router-dom'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useGoUp } from '../../../shared/hooks/useGoBack'
@@ -7,20 +7,28 @@ import { ArrowLeft, BookOpen, List, Lock, Search } from '../../../shared/compone
 import BookMissing from '../components/BookMissing'
 import BookPicture from '../components/BookPicture'
 import ProTag from '../components/ProTag'
+import Workbook from '../components/Workbook'
+import WorkbookPrint from '../components/WorkbookPrint'
+import WorkbookShelf from '../components/WorkbookShelf'
 import { useBook } from '../hooks/useBook'
 import { fillScreen, isTouch } from '../lib/fullScreen'
 import {
-  BOOKS_HOME, findPath, freeUnitsText, isLocked, isUnitLocked, nameOf, pageFrom, readPath, readPlace, unitAt, unitsPath,
+  BOOKS_HOME, findPath, freeUnitsText, isLocked, isUnitLocked, isWorkbook, nameOf, pageFrom, readPath, readPlace, unitAt, unitsPath,
 } from '../lib/bookCore'
 import '../teacherBooks.css'
 
-/** /teacher/notes-guides/:bookId — the book's units, topic by topic. */
+/**
+ * /teacher/notes-guides/:bookId — the book's units, topic by topic, or a workbook.
+ * `?print=` on a workbook is its printing screen: `paper` until a size is chosen, then `a3` or `a4`.
+ */
 export default function BookPage() {
   const { bookId } = useParams()
+  const [params] = useSearchParams()
   const navigate = useNavigate()
   const { currentUser } = useAuth()
   const { status, book, reload } = useBook(bookId)
   const back = useGoUp(BOOKS_HOME)
+  const backToWorkbook = useGoUp(unitsPath(bookId))
   const [place] = useState(() => readPlace(currentUser?.uid || '', bookId))
   const [topic, setTopic] = useState(null)
   const root = useRef(null)
@@ -37,7 +45,7 @@ export default function BookPage() {
 
   // The topic on the screen is the one marked in the row above.
   useEffect(() => {
-    if (!book) return undefined
+    if (!book || isWorkbook(book)) return undefined
     const mark = () => {
       const line = (tabs.current?.getBoundingClientRect().bottom || 0) + 24
       const sections = [...root.current.querySelectorAll('[data-topic]')]
@@ -56,6 +64,17 @@ export default function BookPage() {
         {status === 'loading'
           ? <p className="tbk-muted" aria-busy="true">Opening the book…</p>
           : <BookMissing status={status} onRetry={reload} onLeave={back} />}
+      </div>
+    )
+  }
+
+  if (isWorkbook(book)) {
+    return (
+      <div className="tbk tbk-book" ref={root}>
+        <SeoHelmet title={book.title} path={unitsPath(bookId)} noIndex />
+        {params.has('print')
+          ? <WorkbookPrint book={book} paper={params.get('print')} onLeave={backToWorkbook} onRefused={reload} />
+          : <Workbook book={book} place={place ? pageFrom(String(place), book) : 0} onLeave={back} />}
       </div>
     )
   }
@@ -101,6 +120,9 @@ export default function BookPage() {
       <button type="button" className="tbk-find" onClick={() => navigate(findPath(book.id))}>
         <Search size={20} aria-hidden="true" />Search the book, for example “mixtures”
       </button>
+
+
+      <WorkbookShelf workbooks={book.workbooks || []} title="Workbooks for this book" />
 
       <div className="tbk-topics" role="group" aria-label="Topics" ref={tabs}>
         {book.topics.map((t) => (

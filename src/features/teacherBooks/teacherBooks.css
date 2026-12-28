@@ -63,15 +63,81 @@
 .tbk-progress i { display: block; height: 100%; border-radius: 9px; background: #F2B08F; }
 .tbk > h2.tbk-title { font-size: 23px; margin: 30px 0 14px; }
 .tbk > h2.tbk-title:first-child { margin-top: 0; }
-.tbk-shelf { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 20px; }
+.tbk-shelf { display: grid; gap: 28px; }
+/* A book and, in the same card, the workbooks that go with it. */
+.tbk-shelf-set { max-width: 620px; padding: 18px; background: var(--zt-card); border: 1px solid var(--zt-line); border-radius: 18px; }
+.tbk-shelf-set.has-workbooks { max-width: none; }
 .tbk-shelf-book {
-  display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 22px; align-items: center; padding: 18px;
-  background: var(--zt-card); border: 1px solid var(--zt-line); border-radius: 18px;
-  transition: transform .16s var(--tbk-ease), box-shadow .2s;
+  display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 22px; align-items: center; width: 100%;
+  transition: transform .16s var(--tbk-ease);
 }
-.tbk-shelf-book:hover { box-shadow: 0 14px 32px rgba(46, 42, 36, .13); }
 .tbk-shelf-book b { display: block; font-size: 23px; }
 .tbk-shelf-book .tbk-muted { display: block; margin: 6px 0 16px; }
+
+/* ── The workbooks ──────────────────────────────────────────────────── */
+.tbk-workbooks, .tbk-print-title, .tbk-ask, .tbk-term { font-variant-numeric: lining-nums; }
+.tbk-workbooks > h2 { font-size: 21px; }
+.tbk-workbooks.is-own > h2 { font-size: 23px; }
+.tbk-shelf-set .tbk-workbooks { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--zt-line); }
+.tbk-book > .tbk-workbooks { margin-top: 26px; }
+.tbk-term { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 15px; }
+:where(.tbk) .tbk-term { margin: 10px 0 12px; }
+.tbk-term i { padding: 3px 13px; border-radius: 99px; background: var(--zt-sidebar-bg); color: #fff; font-style: normal; font-size: 14px; font-weight: 700; }
+.tbk-wb-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.tbk-wb-card {
+  display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 14px 16px; align-items: start; max-width: 460px; padding: 16px;
+  background: var(--zt-card); border: 1px solid var(--zt-line); border-radius: 16px;
+}
+.tbk-wb-card b { display: block; line-height: 1.35; }
+.tbk-wb-card .tbk-muted { display: block; margin-top: 3px; font-size: 15px; }
+.tbk-wb-acts { display: grid; grid-template-columns: 118px minmax(0, 1fr); grid-column: 1 / -1; gap: 16px; }
+.tbk-pic.is-workbook { background: #fff; border-radius: 4px 8px 8px 4px; box-shadow: 0 6px 16px rgba(20, 30, 45, .2); }
+.tbk-pic.is-workbook::after { width: 0; }
+
+.tbk-wb-main .tbk-btn { min-width: 220px; }
+.tbk-parent { display: flex; align-items: center; gap: 14px; width: min(560px, 100%); margin-top: 18px; padding: 10px 14px; border-radius: 14px; background: var(--tbk-tint); }
+.tbk-parent .tbk-pic { width: 34px; border-radius: 2px 4px 4px 2px; box-shadow: none; }
+.tbk-parent small, .tbk-parent b { display: block; }
+.tbk-parent small { font-size: 14px; color: var(--zt-text-muted); }
+:where(.tbk) .tbk-inside { margin: 26px 0 4px; font-size: 22px; }
+.tbk-parts-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-top: 14px; }
+.tbk-part { display: flex; gap: 12px; padding: 14px; background: var(--zt-card); border: 1px solid var(--zt-line); border-radius: 14px; }
+.tbk-part > i { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 12px; color: #fff; font-style: normal; font-size: 18px; font-weight: 700; }
+.tbk-part > div { flex: 1; min-width: 0; }
+.tbk-part b { display: block; line-height: 1.35; }
+.tbk-part .tbk-muted { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; }
+.tbk-part .tbk-tag { margin: 0; }
+.tbk-part-acts { display: flex; flex-wrap: wrap; gap: 0 20px; margin-bottom: -8px; }
+.tbk-part-acts button { min-height: 44px; color: var(--zt-accent-text); font-weight: 700; }
+.tbk-part-acts button:hover { text-decoration: underline; }
+
+:where(.tbk) .tbk-print-title { margin-top: 6px; font-size: 30px; }
+:where(.tbk) .tbk-ask { margin: 22px 0 12px; font-size: 18px; font-weight: 700; }
+.tbk-papers { display: grid; grid-template-columns: repeat(2, minmax(0, 270px)); gap: 12px; }
+.tbk-paper { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: 16px 14px; background: var(--zt-card); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--zt-line); transition: box-shadow .14s, background .14s; }
+.tbk-paper:hover { background: var(--tbk-tint); }
+.tbk-paper[aria-pressed='true'] { background: var(--tbk-tint); box-shadow: inset 0 0 0 2.5px var(--zt-accent); }
+.tbk-paper b { margin-top: 8px; font-size: 19px; }
+.tbk-paper span { font-weight: 600; font-size: 15px; line-height: 1.35; }
+.tbk-paper small { margin-top: 2px; font-size: 14px; line-height: 1.4; color: var(--zt-text-muted); }
+.tbk-paper > i { position: absolute; top: 9px; inset-inline-end: 9px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--zt-accent); color: var(--zt-on-accent); }
+.tbk-fold-pic { max-width: 100%; color: #1E3247; }
+.tbk-papers + .tbk-note { width: min(552px, 100%); margin: 14px 0 0; }
+.tbk-prints { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.tbk-print { padding: 14px; background: var(--zt-card); border: 1px solid var(--zt-line); border-radius: 14px; }
+.tbk-print p:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+.tbk-print .tbk-muted { font-size: 15px; }
+.tbk-print .tbk-acts { gap: 10px; margin-top: 12px; }
+.tbk-print .tbk-btn { flex: 1; min-width: 120px; padding-inline: 10px; }
+.tbk-print-bad { min-height: 24px; margin-top: 8px; font-weight: 600; }
+.tbk-how { width: min(560px, 100%); margin-top: 8px; padding: 16px 18px; }
+.tbk-how h2 { font-size: 17px; font-weight: 700; }
+.tbk-no-print { margin-top: 18px; }
+.tbk-no-print h2 { display: flex; align-items: center; gap: 8px; }
+.tbk-no-print p { margin-top: 8px; }
+.tbk-btn .tbk-tag { margin: 0; }
+.tbk-how ul { margin: 8px 0; padding-inline-start: 20px; list-style: disc; }
+.tbk-how li { margin: 5px 0; }
 .tbk-soon {
   display: grid; place-content: center; justify-items: center; text-align: center; padding: 24px;
   border: 2px dashed var(--zt-line); border-radius: 18px; color: var(--zt-text-muted);
@@ -267,7 +333,6 @@
 
 /* ── Smaller screens ────────────────────────────────────────────────── */
 @media (max-width: 1080px) {
-  .tbk-shelf { grid-template-columns: minmax(0, 1fr); }
   .tbk-soon { padding: 18px; }
   .tbk-head { grid-template-columns: 140px minmax(0, 1fr); }
 }
@@ -277,7 +342,21 @@
   .tbk-continue-words { padding: 18px 18px 20px; }
   .tbk-continue-words > strong { font-size: 25px; }
   .tbk-continue-words > .tbk-btn { width: 100%; }
-  .tbk-shelf-book { grid-template-columns: 116px minmax(0, 1fr); gap: 16px; padding: 14px; }
+  .tbk-shelf-set { padding: 14px; }
+  .tbk-shelf-book { grid-template-columns: 116px minmax(0, 1fr); gap: 16px; }
+  /* Two workbooks side by side: the cover on top, one button. Printing is one tap further, on the workbook. */
+  .tbk-wb-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .tbk-wb-card { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
+  .tbk-wb-card .tbk-pic { width: min(150px, 84%); margin: auto; }
+  .tbk-wb-card > div:nth-child(2) { flex: 1; }
+  .tbk-wb-card b { font-size: 15px; overflow-wrap: break-word; }
+  .tbk-wb-card .tbk-muted { font-size: 14px; }
+  .tbk-wb-acts { display: block; }
+  .tbk-wb-acts .tbk-btn { width: 100%; }
+  .tbk-wb-acts .is-print { display: none; }
+  .tbk-wb-main { display: grid; }
+  .tbk-parts-list, .tbk-prints { grid-template-columns: minmax(0, 1fr); }
+  :where(.tbk) .tbk-print-title { font-size: 26px; }
   .tbk-shelf-book b { font-size: 20px; }
   .tbk-shelf-book .tbk-muted { margin: 4px 0 12px; font-size: 15px; }
   .tbk-head { grid-template-columns: 104px minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -294,6 +373,10 @@
   .tbk-unit-words small { font-size: 13px; }
   .tbk-unit-n { min-width: 40px; height: 40px; inset-inline-start: 9px; font-size: 19px; }
 }
+@media (min-width: 1240px) {
+  .tbk-shelf-set.has-workbooks { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 26px; align-items: center; }
+  .tbk-shelf-set .tbk-workbooks { margin: 0; padding: 0 0 0 26px; border-top: 0; border-inline-start: 1px solid var(--zt-line); }
+}
 /* One row only where all of it fits: an upright tablet keeps the phone's three lines. */
 @media (min-width: 1000px) {
   .tbk-bar.is-foot { flex-direction: row; align-items: center; gap: 20px; padding: 6px 18px calc(6px + env(safe-area-inset-bottom)); }
@@ -309,6 +392,12 @@
   .tbk-bar.is-foot .tbk-parts { order: 2; flex: none; }
   .tbk-parts button { flex: none; width: auto; padding: 4px 12px; }
   .tbk-count small { display: none; }
+}
+/* A small phone held sideways: a workbook's three buttons have longer words. */
+@media (max-width: 759px) and (max-height: 500px) {
+  .tbk-bar.is-foot .tbk-line { min-width: 0; }
+  .tbk-parts.is-workbook { gap: 4px; }
+  .tbk-parts.is-workbook button { padding: 4px 8px; font-size: 13px; }
 }
 @media (min-width: 760px) and (max-height: 500px) {
   .tbk-bar.is-foot .tbk-line:first-child { flex: 0 0 220px; }

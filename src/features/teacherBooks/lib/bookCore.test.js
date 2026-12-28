@@ -57,6 +57,62 @@ ok('lessons, test, answers', () => {
   assert.deepEqual([7, 11, 13].map((p) => core.partAt(paid.units[0], p)), ['lessons', 'test', 'answers'])
   assert.equal(core.partAt(core.frontOf(paid), 2), '')
 })
+// A made-up workbook: no cover among its pages, units that are not 1, 2, 3, and notes at the end.
+const workbook = (whole) => ({
+  id: 'w', kind: 'workbook', title: 'A workbook', pages: 24, numbered: 20, add: 2, whole, freeTo: whole ? 24 : 6,
+  shape: { ratio: 1.4, foot: 0.93, trim: 0.05 }, topics: [{ n: 1, colour: '' }],
+  units: [
+    { n: 1, word: 'Week', title: 'One', topic: 1, from: 1, to: 10, headings: [[1, 'First work']] },
+    { n: 4, title: 'Four', topic: 1, from: 11, to: 20, headings: [] },
+    { n: 90, title: 'Notes for the teacher', plain: true, topic: 1, from: 21, to: 24, headings: [] },
+  ],
+})
+ok('a workbook says the number printed on the page, and none for the notes', () => {
+  const w = workbook(true)
+  assert.equal(core.numberOf(w, 1), 3)
+  assert.equal(core.numberOf(w, 21), '')
+  assert.equal(core.lastNumberOf(w), 22)
+  assert.equal(core.pagesText(w, [1, 2]), 'Pages 3 and 4')
+  assert.equal(core.pagesText(w, [21, 22]), 'Notes for the teacher')
+  assert.equal(core.numberOf(paid, 7), 7)
+  assert.equal(core.lastNumberOf(paid), 40)
+})
+ok('a workbook: names, neighbours, and no covers', () => {
+  const w = workbook(true)
+  assert.deepEqual(w.units.map(core.nameOf), ['Week 1: One', 'Unit 4: Four', 'Notes for the teacher'])
+  assert.equal(core.besideOf(w, w.units[0], 1).n, 4)
+  assert.equal(core.besideOf(w, w.units[0], -1), null)
+  assert.equal(core.besideOf(paid, core.frontOf(paid), 1).n, 1)
+  assert.equal(core.isCover(w, 1), false)
+  assert.equal(core.headingAt(w, 1), 'First work')
+  assert.equal(core.headingAt(w, 24), 'Notes for the teacher')
+})
+ok('a workbook: the free pages end inside a unit, and nothing past them is drawn or asked for', () => {
+  const w = workbook(false)
+  const sheets = core.sheetsOf(w, w.units[0], 'one')
+  assert.deepEqual(sheets.flat(), [1, 2, 3, 4, 5, 6])
+  assert.deepEqual(core.sheetsOf(w, w.units[1], 'one'), [])
+  for (let at = 0; at <= sheets.length; at += 1) assert.ok(core.pagesToLoad(sheets, at).every((p) => p <= 6))
+  assert.equal(core.lastOpenOf(w, w.units[0]), 6)
+  assert.equal(core.lastOpenOf(unpaid, unpaid.units[0]), 14)
+})
+ok("a workbook's page is drawn by its own shape, and its foot meets its body", () => {
+  const w = workbook(true)
+  const f = core.faceOf(5, core.boxFor(390, 844), w)
+  assert.ok(Math.abs(f.picture[0] * 0.9 - 390) < 0.01)
+  assert.ok(Math.abs(f.picture[1] / f.picture[0] - 1.4) < 1e-9)
+  assert.ok(f.body.top + f.body.height <= f.height - f.foot.height + 0.01)
+})
+ok('the shelf puts each workbook under its book, the early ones apart, and loses none', () => {
+  const w = (id, more) => ({ id, kind: 'workbook', term: 1, ...more })
+  const list = [{ id: 'b' }, w('m', { goesWith: 'b' }), w('s', { goesWith: 'b', term: 2 }), w('e', { section: 'early-childhood' }), w('x', { goesWith: 'gone' })]
+  const { books, early, others } = core.shelfOf(list)
+  assert.deepEqual(books[0].workbooks.map((x) => x.id), ['m', 's'])
+  assert.deepEqual([early, others].map((l) => l.map((x) => x.id)), [['e'], ['x']])
+  assert.deepEqual(core.termsOf(books[0].workbooks).map((t) => t.term), [1, 2])
+  assert.equal(core.unitsText([1, 4, 22]), 'Units 1, 4 and 22')
+  assert.equal(core.unitsText([7]), 'Unit 7')
+})
 ok('a page from the address stays inside the book', () => {
   assert.deepEqual(['7', '0', '-3', '999', '1e3', 'x', null, '7.5', '99999'].map((t) => core.pageFrom(t, paid)), [7, 1, 1, 40, 1, 1, 1, 1, 1])
 })
