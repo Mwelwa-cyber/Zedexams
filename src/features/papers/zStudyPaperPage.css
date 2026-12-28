@@ -9,23 +9,24 @@
  * single 1.5px grey edge and no shadow, and rounded outlined pills.
  *
  * Contrast (WCAG AA, measured):
- *   white on --accent #c2410c ............ 5.2:1  (Start quiz, Sign in)
- *   --accent-fg #b23a0b on white ......... 6.0:1, on the orange wash 4.9:1
- *   Night --accent-fg #ff9a6b on #2A2A2C . 6.9:1
- * Orange marks a pressed pill and the main button; nothing else.
+ *   white on the theme colour ........ 5.6:1 in Teal (Start quiz, Sign in)
+ *   the theme's words on white ....... 6.1:1 in Teal, on its wash 5.3:1
+ *   Night words on #2A2A2C ........... 6.8:1 or more
+ * The learner's theme colour (shared/styles/learnerThemes.css) marks a pressed
+ * pill and the main button; nothing else.
  *
  * Scoped by class and imported only by PastPaperViewer. No color-mix().
  */
 
 .papers-proto.zs-paper {
-  --accent: #c2410c;
-  --accent-bg: #fff0e8;
-  --accent-fg: #b23a0b;
+  --accent: var(--lt-action);
+  --accent-bg: var(--lt-soft);
+  --accent-fg: var(--lt-ink);
   --accent-text: #ffffff;
-  --zs-orange: #c2410c;
+  --zs-orange: var(--lt-bar);
   --zs-outline: #d5dae3;
   /* The edge of a pill button: 3:1 on the page (`--lhx-second-line`). */
-  --zs-control: #828ca1;
+  --zs-control: #778197;
   --zs-ring: #1c2230;
   --zs-row-shadow: none;
 
@@ -50,13 +51,9 @@
 }
 
 :is(body.theme-midnight, html[data-theme='night'] body) .papers-proto.zs-paper {
-  --accent: #c2410c;
-  --accent-bg: rgba(255, 122, 47, 0.2);
-  --accent-fg: #ff9a6b;
-  --zs-orange: #f06122;
   --zs-outline: rgba(255, 255, 255, 0.16);
   --zs-control: rgba(255, 255, 255, 0.16);
-  --zs-ring: #f06122;
+  --zs-ring: var(--lt-bar);
   --zs-row-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
   --zs-ok-bg: #173327;
   --zs-ok-ink: #7bd9a3;

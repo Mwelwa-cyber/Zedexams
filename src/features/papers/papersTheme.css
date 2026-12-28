@@ -13,9 +13,9 @@
 
 .papers-proto {
   /* The shared loading placeholders, in this page's own colours. */
-  --skeleton-base: #e3e6ec;
+  --skeleton-base: #d3d9e2;
   --skeleton-hi: #f6f7f9;
-  --bg: #f6f7f9;
+  --bg: #e6eaf0;
   --bg-subtle: #eef0f4;
   --card: #ffffff;
   --card-hover: #f6f7f9;
@@ -28,16 +28,14 @@
   --text-muted: #586172;
   --border: #d5dae3;
 
-  /* The one action orange, the same value as `--lhx-action` in
-     learnerTheme.css: white on it is 5.2:1, and `contrast:routes` gates
-     /papers on it. */
-  --accent: #c2410c;
-  --accent-bg: #fff0e8;
-  /* The accent as INK — a link, a "Paper available" label, the breadcrumb.
-     #e8622f is 3.38:1 on a card and 3.04:1 on its own --accent-bg chip,
-     which is the surface it is most often drawn on. Twin of
-     `--lhx-coral-soft-text`. */
-  --accent-fg: #b8441f;
+  /* The learner's theme colour (shared/styles/learnerThemes.css), the same
+     as `--lhx-action`: white on it is 5.6:1 in Teal, and `contrast:routes`
+     gates /papers on it. */
+  --accent: var(--lt-action);
+  --accent-bg: var(--lt-soft);
+  /* The accent as INK: a link, a "Paper available" label, the breadcrumb.
+     Twin of `--lhx-coral-soft-text`. */
+  --accent-fg: var(--lt-ink);
   --accent-text: #ffffff;
 
   --input-bg: #ffffff;
@@ -83,8 +81,6 @@
   --text-muted: #b0b0b6;
   --border: #3d3d40;
 
-  --accent-bg: rgba(255, 154, 107, 0.16);
-  --accent-fg: #ff9a6b;
 
   --input-bg: #2A2A2C;
   --input-border: #3d3d40;

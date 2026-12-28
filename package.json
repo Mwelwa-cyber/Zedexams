@@ -1095,7 +1095,7 @@
     "test:study-timetable-phone-reminders": "node src/features/studyTimetable/lib/phoneReminders.test.js",
     "test:notes-topics": "node src/shared/utils/notesTopics.test.js",
     "test:learner-background": "node src/shared/utils/learnerBackground.test.js",
-    "test:learner-menu-colour": "node src/shared/utils/learnerMenuColour.test.js",
+    "test:learner-theme-colour": "node src/shared/utils/learnerThemeColour.test.js",
     "test:navbar-audience": "node scripts/test-navbar-audience.mjs",
     "test:learner-link-audience": "node scripts/test-learner-link-audience.mjs",
     "test:quiz-surface-theme": "node scripts/test-quiz-surface-theme.mjs",

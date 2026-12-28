@@ -140,6 +140,11 @@ describe('LearnerSettingsRoute', () => {
     }
   })
 
+  it('the old Menu colour address opens Theme colour, which replaced it', () => {
+    renderAt('/settings/menu-colour')
+    expect(at()).toBe('/settings/theme')
+  })
+
   it('an unknown settings PATH lands on the index, not on a 404', () => {
     renderAt('/settings/nonsense')
     expect(at()).toBe('/settings')

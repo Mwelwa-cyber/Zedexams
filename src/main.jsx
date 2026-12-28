@@ -25,10 +25,16 @@ import './index.css'
 // because its `:root` tempo/easing tokens are read from several stylesheets,
 // and because a route fallback must not wait on a feature chunk to be styled.
 import './shared/styles/zxLoading.css'
+// The learners' theme colours (Teal, Royal blue, Purple, Green), and the one
+// this learner picked, on <html> before anything is drawn. Global because a
+// quiz, a paper and some pop-ups are drawn outside the learner shell.
+import './shared/styles/learnerThemes.css'
+import { applyLearnerTheme } from './shared/utils/learnerThemeColour.js'
 
 // For the web page part of an old Android phone: at(), replaceAll() and a few
 // more that the app uses and it does not have.
 addBrowserStandIns()
+applyLearnerTheme()
 initNativeShell()
 // Phones and the Android app: keep the box being typed in above the keyboard.
 initKeyboardAvoidance()

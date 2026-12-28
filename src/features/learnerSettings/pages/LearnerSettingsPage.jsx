@@ -51,8 +51,8 @@ import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import useLearnerBackground from '../../../shared/hooks/useLearnerBackground.js'
 import { backgroundName } from '../../../shared/utils/learnerBackground.js'
-import useLearnerMenuColour from '../../../shared/hooks/useLearnerMenuColour.js'
-import { menuColourName } from '../../../shared/utils/learnerMenuColour.js'
+import useLearnerTheme from '../../../shared/hooks/useLearnerTheme.js'
+import { learnerThemeName } from '../../../shared/utils/learnerThemeColour.js'
 
 const CHILDLINE = 'Childline Zambia · 116 · free call'
 
@@ -98,12 +98,12 @@ function ToggleRow({ icon, title, desc, checked, onChange, disabled, note, actio
   )
 }
 
-function LinkRow({ icon, title, desc, value, onClick, href, danger = false, className = '' }) {
+function LinkRow({ icon, title, desc, value, onClick, href, danger = false }) {
   const Tag = href ? 'a' : 'button'
   return (
     <Tag
       {...(href ? { href } : { type: 'button', onClick })}
-      className={`lhx-set-row ${danger ? 'lhx-set-danger' : ''} ${className}`}
+      className={`lhx-set-row ${danger ? 'lhx-set-danger' : ''}`}
     >
       <span className="lhx-set-ic" aria-hidden="true">{icon}</span>
       <span className="lhx-set-txt">
@@ -148,7 +148,7 @@ const SECTION_ANCHORS = {
 export default function LearnerSettingsPage() {
   const navigate = useNavigate()
   const [background] = useLearnerBackground()
-  const [menuColour] = useLearnerMenuColour()
+  const [theme] = useLearnerTheme()
   const back = useBackTo('/profile')
   const { userProfile, currentUser, updateProfileFields } = useAuth()
   const { theme, setThemeMode } = useTheme()
@@ -246,10 +246,8 @@ export default function LearnerSettingsPage() {
           onClick={() => navigate('/settings/background')}
         />
         <LinkRow
-          // It colours the side menu, which starts at 1000px.
-          className="lhx-set-wide"
-          icon="🎨" title="Menu colour" value={menuColourName(menuColour)}
-          onClick={() => navigate('/settings/menu-colour')}
+          icon="🎨" title="Theme colour" value={learnerThemeName(theme)}
+          onClick={() => navigate('/settings/theme')}
         />
       </SettingsGroup>
 

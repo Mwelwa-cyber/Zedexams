@@ -32,8 +32,6 @@ import '../../../shared/styles/zStudyBackgrounds.css'
 import { TAP_GUARD_MS, tapClock } from '../../../shared/hooks/useTapGuard.js'
 import useLearnerBackground from '../../../shared/hooks/useLearnerBackground.js'
 import { backgroundClass } from '../../../shared/utils/learnerBackground.js'
-import useLearnerMenuColour from '../../../shared/hooks/useLearnerMenuColour.js'
-import { menuColourClass } from '../../../shared/utils/learnerMenuColour.js'
 import LearnerBottomNav from './LearnerBottomNav'
 import { VisitorTopRow } from './VisitorSignIn'
 import { hasAuthSessionHint } from '../../../firebase/authSessionHint'
@@ -100,9 +98,9 @@ export default function LearnerShell({ children }) {
   // The learner's Z-Study background (Settings > Background), behind every
   // learner page: full on Home and the Background screen, soft elsewhere.
   const [backgroundChoice] = useLearnerBackground()
-  // The side menu's colour on a computer (Settings > Menu colour).
-  const [menuColour] = useLearnerMenuColour()
-  const rootClass = ['lhx', backgroundClass(pathname, backgroundChoice), menuColourClass(menuColour)]
+  // `zs-menu`: the side menu takes the learner's theme colour, which is on
+  // <html> (Settings > Theme colour, shared/utils/learnerThemeColour.js).
+  const rootClass = ['lhx', 'zs-menu', backgroundClass(pathname, backgroundChoice)]
     .filter(Boolean).join(' ')
   // A signed-out visitor is "open": there is no account for the guard to
   // refuse, and tapping a learner tab sends them through sign-in and back to

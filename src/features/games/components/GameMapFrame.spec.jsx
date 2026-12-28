@@ -39,7 +39,6 @@ vi.mock('../../learnerHome/index.js', () => {
 })
 
 import GameMapFrame, { MENU_MIN_WIDTH } from './GameMapFrame'
-import { MENU_COLOUR_KEY } from '../../../shared/utils/learnerMenuColour.js'
 
 /** Say how wide the screen is. jsdom has no matchMedia of its own. */
 function screenIs(width) {
@@ -101,20 +100,12 @@ describe('GameMapFrame', () => {
     // Not bare: `.lhx` alone is what reserves the sidebar's gutter.
     expect(root().classList.contains('lhx-bare')).toBe(false)
     expect(root().classList.contains('lhx-game-map')).toBe(true)
-    // New learners get Light navy, as in the shell.
-    expect(root().classList.contains('zs-menu-navy')).toBe(true)
+    // The side menu wears the learner's theme here too, as in the shell.
+    expect(root().classList.contains('zs-menu')).toBe(true)
     const nav = await screen.findByRole('navigation', { name: 'Learner navigation' })
     expect(nav.getAttribute('data-grade')).toBe('7')
     expect(nav.getAttribute('data-open')).toBe('true')
     expect(screen.getByText('map')).toBeInTheDocument()
-  })
-
-  it('wears the menu colour the learner chose in Settings', () => {
-    screenIs(1280)
-    window.localStorage.setItem(MENU_COLOUR_KEY, 'orange')
-    render(<GameMapFrame menu><p>map</p></GameMapFrame>)
-    expect(root().classList.contains('zs-menu-orange')).toBe(true)
-    expect(root().classList.contains('zs-menu-navy')).toBe(false)
   })
 
   it('a signed-out visitor gets the menu with no grade', async () => {

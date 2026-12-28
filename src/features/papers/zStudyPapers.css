@@ -16,7 +16,7 @@
      else on the list is neutral: a card has ONE 1.5px grey edge and no
      shadow, tags and "not started" are grey, green is a score, amber is a
      paper still waiting to be finished. */
-  --zs-orange: var(--lhx-action);
+  --zs-orange: var(--lt-bar);
   --zs-orange-ink: var(--lhx-coral-text);
   --zs-orange-wash: var(--lhx-coral-soft);
   --zs-link: var(--lhx-link);
@@ -264,9 +264,6 @@
 
 /* ── Night ──────────────────────────────────────────────────────── */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-pp {
-  --zs-orange-ink: #ff9a6b;
-  --zs-orange-wash: rgba(255, 122, 47, 0.2);
-  --zs-link: #ff9a6b;
   --zs-soft: #333336;
   --zs-soft-ink: #d0d0d6;
   --zs-outline: rgba(255, 255, 255, 0.16);
@@ -282,7 +279,6 @@
   --zs-read-ink: #b0b0b6;
   --zs-prog-ink: #ff9a6b;
   --zs-prog-bg: rgba(255, 122, 47, 0.2);
-  --zs-orange: #f06122;
   --zs-control: rgba(255, 255, 255, 0.16);
 }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-pp-seg button[aria-pressed='true'] { background: #55555a; }

@@ -31,18 +31,18 @@
 
 .pq {
   /* The shared loading placeholders, in this page's own colours. */
-  --skeleton-base: #e3e6ec;
+  --skeleton-base: #d3d9e2;
   --skeleton-hi: #f6f7f9;
 
   /* ── Surfaces ── */
-  --pq-bg: #f6f7f9;
+  --pq-bg: #e6eaf0;
   --pq-surface: #ffffff;
   --pq-surface-2: #f6f7f9;
   --pq-sunk: #eef0f4;
   /* `line` is the edge of a card; `line-strong` is the edge of something to
      tap (an answer, a mode, a switch) and is 3:1 on white. */
   --pq-line: #d5dae3;
-  --pq-line-strong: #828ca1;
+  --pq-line-strong: #778197;
 
   /* ── Ink ── (ink-3 is not lighter than ink-2: #586172 is the lightest
      colour words may have) */
@@ -50,22 +50,24 @@
   --pq-ink-2: #586172;
   --pq-ink-3: #586172;
 
-  /* ── The one orange ──
-     `indigo` is the orange as INK (a link, a label): 6.0:1 on white, 5.3:1
-     on the wash. `exam-fill` is the fill under white words (5.2:1), the same
-     value as `--lhx-action`. `pick` is the edge of the chosen thing. */
-  --pq-indigo: #b23a0a;
-  --pq-indigo-600: #9a3412;
-  --pq-indigo-100: #fff0e8;
-  --pq-pick: #c2410c;
-  --pq-exam-fill: #c2410c;
+  /* ── The learner's theme colour ── (shared/styles/learnerThemes.css)
+     `indigo` is the colour as INK (a link, a label), `exam-fill` the fill
+     under white words, the same as `--lhx-action`. `pick` is the edge of the
+     chosen thing and `pick-fill` its letter: slate in the Green theme, where
+     a green answer would read as a correct one. */
+  --pq-indigo: var(--lt-ink);
+  --pq-indigo-600: var(--lt-press);
+  --pq-indigo-100: var(--lt-pick-soft);
+  --pq-pick: var(--lt-pick);
+  --pq-pick-fill: var(--lt-pick-fill);
+  --pq-exam-fill: var(--lt-action);
   /* A switch that is on is green on every learner page (= --lhx-green-btn). */
   --pq-switch-on: #0e7a3e;
-  --pq-exam-fill-600: #9a3412;
-  /* Practice is the same orange as Exam. */
-  --pq-coral: #c2410c;
-  --pq-coral-600: #b23a0a;
-  --pq-coral-100: #fff0e8;
+  --pq-exam-fill-600: var(--lt-press);
+  /* Practice is the same colour as Exam. */
+  --pq-coral: var(--lt-bar);
+  --pq-coral-600: var(--lt-ink);
+  --pq-coral-100: var(--lt-soft);
   --pq-violet: #2a3142;
   /* A dark slate fill under white words: an answered question in the grid. */
   --pq-slate: #2a3142;
@@ -131,19 +133,11 @@
   --pq-ink-2: #d0d0d6;
   --pq-ink-3: #b0b0b6;
 
-  --pq-indigo: #ff9a6b;
-  --pq-indigo-600: #ff8a50;
-  --pq-indigo-100: rgba(255, 122, 47, .2);
-  --pq-pick: #ff9a6b;
-  --pq-exam-fill: #c2410c;
+  --pq-indigo-600: var(--lt-bar);
   --pq-switch-on: #2ec06a;
-  --pq-exam-fill-600: #9a3412;
-  --pq-coral: #ff9a6b;
-  --pq-coral-600: #ff9a6b;
-  --pq-coral-100: rgba(255, 122, 47, .2);
   --pq-violet: #5b5b62;
   --pq-slate: #5b5b62;
-  --pq-ring: #ff9a6b;
+  --pq-ring: var(--lt-ink);
 
   --pq-amber: #ffc93f;
   --pq-amber-100: #3a2e12;
@@ -584,7 +578,7 @@
 .pq-opt .pq-mark { flex: none; opacity: 0; transition: opacity .15s; }
 
 .pq-opt.is-chosen { border-color: var(--pq-pick); background: var(--pq-indigo-100); }
-.pq-opt.is-chosen .pq-k { border-color: var(--pq-exam-fill); background: var(--pq-exam-fill); color: var(--pq-on-brand); }
+.pq-opt.is-chosen .pq-k { border-color: var(--pq-pick-fill); background: var(--pq-pick-fill); color: var(--pq-on-brand); }
 .pq-opt.is-correct { border-color: var(--pq-green); background: var(--pq-green-100); }
 .pq-opt.is-correct .pq-k { border-color: var(--pq-green); background: var(--pq-green); color: var(--pq-on-brand); }
 .pq-opt.is-correct .pq-mark { opacity: 1; color: var(--pq-green); }
@@ -903,7 +897,7 @@
 .pq-qbadge {
   flex: none; display: inline-flex; align-items: center; justify-content: center;
   min-width: 44px; height: 30px; padding: 0 9px; margin-top: 1px; border-radius: 10px;
-  background: var(--lhx-action, #c2410c); color: #fff;
+  background: var(--lhx-action, var(--lt-action)); color: #fff;
   font-size: 14px; font-weight: 900; line-height: 1; letter-spacing: .02em;
 }
 .pq-stem.has-badge { display: flex; align-items: flex-start; gap: 12px; }
@@ -975,7 +969,7 @@
 .pq-tick-page img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
 .pq-tick-zone {
   position: absolute; transform: translate(-50%, -50%); aspect-ratio: 1; min-width: 12px; padding: 0;
-  border-radius: 50%; border: 2.5px solid var(--pq-exam-fill); background: rgba(194, 65, 12, .06);
+  border-radius: 50%; border: 2.5px solid rgb(var(--lt-pick-rgb)); background: rgba(var(--lt-pick-rgb), .06);
   display: grid; place-items: center; color: var(--pq-on-brand); touch-action: manipulation;
   transition: background .12s, border-color .12s;
 }
@@ -991,8 +985,8 @@
    cannot be: this invisible ring around it is part of the button, so the tap
    target stays ~34px without the mark growing over the print. */
 .pq-tick-zone::after { content: ''; position: absolute; inset: -11px; border-radius: inherit; }
-.pq-tick-zone:not([disabled]):hover { background: rgba(194, 65, 12, .22); }
-.pq-tick-zone.is-chosen { background: rgba(194, 65, 12, .38); border-width: 3.5px; box-shadow: 0 0 0 3px rgba(194, 65, 12, .3); }
+.pq-tick-zone:not([disabled]):hover { background: rgba(var(--lt-pick-rgb), .22); }
+.pq-tick-zone.is-chosen { background: rgba(var(--lt-pick-rgb), .38); border-width: 3.5px; box-shadow: 0 0 0 3px rgba(var(--lt-pick-rgb), .3); }
 .pq-tick-zone.is-correct { border-color: var(--pq-green); background: var(--pq-green); box-shadow: 0 0 0 3px rgba(18, 161, 80, .35); }
 .pq-tick-zone.is-wrong { border-color: var(--pq-red); background: var(--pq-red); box-shadow: 0 0 0 3px rgba(224, 59, 59, .35); }
 .pq-tick-zone.is-dim { opacity: .35; }

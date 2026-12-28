@@ -1649,7 +1649,7 @@ learner who has read a locked note's free part is not offered that note again.
 - **Learner buttons and Back.** One button family in `learnerTheme.css`:
   `lhx-btn` with `-primary` (one per screen, the next step), `-second`, `-quiet`
   or `-danger`; `-sm` is 44px. Colours are tokens on `:root` (`--lhx-action`).
-  White words never sit on bright orange; the counts in `test:learner-contrast`
+  White words never sit on a bright, light fill; the counts in `test:learner-contrast`
   only go down. A learner page's back button is `useBackTo(fallback)`: its words
   and its action come together. It returns to the page behind when that page is
   in `BACK_PAGES` (`navHistoryCore.js`), else to the fallback, so a new page a
@@ -1676,18 +1676,19 @@ learner who has read a locked note's free part is not offered that note again.
 - "Make a week for me" on an empty timetable saves nothing until "Use this week".
 - Words use `--lhx-indigo-text`, never `--lhx-indigo2` (a fill with no Night
   value): `test:learner-contrast`.
-- **The learner look is white, grey and one orange (2026-12-24, owner picked
-  option A).** Page `#f6f7f9`, white cards with a 1px grey edge
+- **The learner look is white cards on grey and ONE theme colour (2026-12-24,
+  one orange; since 2026-12-28 teal, or the learner's own theme).** Page
+  `#e6eaf0` (owner's "deeper grey", light look only), white cards with a 1px grey edge
   (`--lhx-shadow` is that edge, not a drop shadow; never add a border beside
   it), no gradients, solid top and tab bars. The `--lhx-indigo*` tokens are now
-  a neutral slate: the names stayed because hundreds of rules read them. Orange
-  means "tap here" (`--lhx-action`), "picked" (`--lhx-sel-line` /
+  a neutral slate: the names stayed because hundreds of rules read them. The
+  theme colour means "tap here" (`--lhx-action`), "picked" (`--lhx-sel-line` /
   `--lhx-sel-fill` / `--lhx-sel-ink`) or the streak. Green is done, correct,
   progress and a switch that is on; red is wrong; amber is waiting. Only a
   thing that floats (sheet, dialog, toast, menu) casts `--lhx-shadow-float`.
-  Kept on purpose: the orange Continue card, the orange tab pill, one soft
+  Kept on purpose: the Continue card and tab pill in the theme colour, one soft
   colour per subject on the Games and Notes hubs (English is teal), paper
-  covers, the Background and Menu colour options, the ruled note page.
+  covers, the Background and Theme colour options, the ruled note page.
 - **Less crowded (2026-12-24, the pass after the colours).** What the learner
   came for is on the first phone screen (360x740): `test-games-hub-layout`
   holds a whole game row there, and the hub's level and stickers sit BELOW the
@@ -1958,17 +1959,20 @@ own full-page background still covers it. Text straight on the page
 page colour behind it so no line runs through a word. The choice is saved
 on the device (`zs:bg`), not on the account.
 
-**Z-Study menu colour (2026-12).** Settings > Menu colour
-(`/settings/menu-colour`, `learnerSettings/pages/MenuColourPage.jsx`) colours
-the learner's side menu on a computer: Light navy (the default, also for every
-learner who never picks), Soft orange, or White (the plain menu as it was).
-The owner picked the first two from the side menu mockup. The learner shell
-adds `zs-menu-<id>` to its `.lhx` root (`menuColourClass` in
-`shared/utils/learnerMenuColour.js`, `test:learner-menu-colour`); the rules in
-`shared/styles/zStudyChrome.css` apply from 1000px only, re-point the menu's
-`--lhx-*` tokens inside `.lhx-nav` and draw the current page as a solid orange
-pill with white words. The phone bottom bar is unchanged. Saved on the device
-(`zs:menu`), not on the account.
+**Learner theme colours (2026-12-28).** Teal is the learner side's main colour
+(owner's pick, in place of orange). Settings > Theme colour (`/settings/theme`,
+`learnerSettings/pages/ThemeColourPage.jsx`) also offers Royal blue, Purple and
+Green, on phones too. The colours live once, in
+`shared/styles/learnerThemes.css`: `data-learner-theme` on `<html>` picks a
+theme (`shared/utils/learnerThemeColour.js`, `test:learner-theme-colour`, set
+in `main.jsx` before the first paint; none = Teal) and the `--lt-*` names carry
+it in light and Night. Learner CSS reads `--lhx-action` or `--lt-*`, never a
+theme's hex. The side menu follows the theme (`--lt-menu-*`, `zs-menu` on the
+`.lhx` root, from 1000px). In Green, `--lt-pick*` is slate, so a picked answer
+never looks correct. `test:learner-contrast` measures all four themes. Saved on
+the device (`zs:theme`), not on the account. It replaced Settings > Menu
+colour; the old choice (`zs:menu`) is not read and those learners start on
+Teal; `/settings/menu-colour` redirects.
 
 **Z-Study My progress (2026-12).** `/progress` (`MyProgressPage`) is the
 Z-Study mockup's screen: three tiles (Overall, the same done-of-total figure

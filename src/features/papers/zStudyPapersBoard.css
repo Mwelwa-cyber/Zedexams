@@ -90,7 +90,7 @@
 
 /* ── Night ──────────────────────────────────────────────────────── */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-pb {
-  --zs-pb-orange: #f06122;
+  --zs-pb-orange: var(--lt-bar);
   --zs-pb-orange-ink: #ff9a6b;
   --zs-pb-soft: #333336;
   --zs-pb-outline: rgba(255, 255, 255, 0.16);

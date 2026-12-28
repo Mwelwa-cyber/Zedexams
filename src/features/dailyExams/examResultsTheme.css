@@ -8,16 +8,16 @@
  * may not import another feature's files (scripts/test-import-boundaries.mjs).
  */
 .exam-results-proto {
-  --bg: #f6f7f9;
+  --bg: #e6eaf0;
   --bg-subtle: #eef0f4;
   --card: #ffffff;
   --card-hover: #f6f7f9;
   --text: #1c2230;
   --text-muted: #586172;
   --border: #d5dae3;
-  --accent: #c2410c;
-  --accent-bg: #fff0e8;
-  --accent-fg: #b8441f;
+  --accent: var(--lt-action);
+  --accent-bg: var(--lt-soft);
+  --accent-fg: var(--lt-ink);
   --accent-text: #ffffff;
   --shadow-sm: none;
   --shadow-md: none;
@@ -35,8 +35,6 @@
   --text: #f2f2f4;
   --text-muted: #b0b0b6;
   --border: #3d3d40;
-  --accent-bg: rgba(255, 154, 107, 0.16);
-  --accent-fg: #ff9a6b;
   --success: #2ec06a; --success-bg: #173327; --success-fg: #7bd9a3;
   --warning-bg: #332c18; --warning-fg: #e6c473;
   --danger-bg: rgba(239, 90, 95, 0.16); --danger-fg: #f4a5a8;
