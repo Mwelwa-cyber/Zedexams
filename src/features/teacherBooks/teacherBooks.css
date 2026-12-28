@@ -132,6 +132,10 @@
 .tbk-print-bad { min-height: 24px; margin-top: 8px; font-weight: 600; }
 .tbk-how { width: min(560px, 100%); margin-top: 8px; padding: 16px 18px; }
 .tbk-how h2 { font-size: 17px; font-weight: 700; }
+.tbk-no-print { margin-top: 18px; }
+.tbk-no-print h2 { display: flex; align-items: center; gap: 8px; }
+.tbk-no-print p { margin-top: 8px; }
+.tbk-btn .tbk-tag { margin: 0; }
 .tbk-how ul { margin: 8px 0; padding-inline-start: 20px; list-style: disc; }
 .tbk-how li { margin: 5px 0; }
 .tbk-soon {

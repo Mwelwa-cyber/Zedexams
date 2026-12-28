@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { Printer } from '../../../shared/components/icons'
 import { printPath, termsOf, unitsPath, unitsText } from '../lib/bookCore'
 import BookPicture from './BookPicture'
+import ProTag from './ProTag'
 
 /**
  * Workbooks side by side, by term: under the book they go with, or as books of
@@ -29,7 +30,7 @@ export default function WorkbookShelf({ workbooks, title, note = '', ownBooks = 
                   </div>
                   <div className="tbk-wb-acts">
                     <button type="button" className="tbk-btn is-go" aria-label={`Open ${name}`} onClick={() => navigate(unitsPath(w.id))}>Open</button>
-                    <button type="button" className="tbk-btn is-print" aria-label={`Print ${name}`} onClick={() => navigate(printPath(w.id))}><Printer size={18} aria-hidden="true" />Print</button>
+                    <button type="button" className="tbk-btn is-print" aria-label={`Print ${name}${w.canPrint ? '' : `, comes with ${w.printWith}`}`} onClick={() => navigate(printPath(w.id))}><Printer size={18} aria-hidden="true" />Print{w.canPrint ? null : <ProTag plan={w.printWith} />}</button>
                   </div>
                 </div>
               )

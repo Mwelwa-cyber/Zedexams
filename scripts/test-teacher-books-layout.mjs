@@ -529,12 +529,16 @@ async function main() {
       await go(work)
       await fits('a workbook')
       await picture('7-workbook')
-      await go(`${work}?print=paper`)
-      await fits('choosing the paper')
-      check(size.name, !(await downloads()).length && (await page.$$('.tbk-paper')).length === 2, 'nothing can be downloaded before the paper is chosen')
-      await go(`${work}?print=a4`)
-      await fits('printing, not paid')
-      check(size.name, !(await downloads()).length, 'a teacher who has not paid is offered no file')
+      for (const uid of ['unpaid', 'paid']) {
+        await as(uid)
+        for (const paper of ['paper', 'a4']) {
+          await go(`${work}?print=${paper}`)
+          await fits(`printing, ${uid}`)
+          check(size.name, !(await downloads()).length && !(await page.$('.tbk-paper')) && await page.evaluate(() => /Printing comes with Max/.test(document.body.textContent)), `${uid}: told that printing comes with Max, before any paper, and offered no file`)
+        }
+      }
+      await picture('7-printing-not-max')
+      await as('unpaid')
       await go(`${work}/read?page=5`)
       await ready()
       await page.keyboard.press('Tab')
@@ -548,6 +552,9 @@ async function main() {
       check(size.name, (await seen()).lock === 'The rest of the workbook comes with Pro', `after the sample comes the lock: ${JSON.stringify(await seen())}`)
       await fits('the lock of a workbook')
       await as('best')
+      await go(`${work}?print=paper`)
+      await fits('choosing the paper')
+      check(size.name, !(await downloads()).length && (await page.$$('.tbk-paper')).length === 2, 'nothing can be downloaded before the paper is chosen')
       for (const paper of ['a3', 'a4']) {
         await go(`${work}?print=${paper}`)
         await fits(`printing on ${paper}`)

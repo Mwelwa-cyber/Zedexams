@@ -37,7 +37,7 @@ export default function Workbook({ book, place, onLeave }) {
           {isLocked(book, from) ? <Lock size={18} aria-hidden="true" /> : <BookOpen size={18} aria-hidden="true" />}
           {place > 1 && numberOf(book, place) ? `Continue on page ${numberOf(book, place)}` : 'Open the workbook'}
         </button>
-        <button type="button" className="tbk-btn" onClick={() => navigate(printPath(book.id))}><Printer size={18} aria-hidden="true" />Print it on A3 or A4</button>
+        <button type="button" className="tbk-btn" onClick={() => navigate(printPath(book.id))}><Printer size={18} aria-hidden="true" />Print it on A3 or A4{book.canPrint ? null : <ProTag plan={book.printWith} />}</button>
       </div>
       {book.parent ? (
         <button type="button" className="tbk-parent" onClick={() => navigate(unitsPath(book.parent.id))}>

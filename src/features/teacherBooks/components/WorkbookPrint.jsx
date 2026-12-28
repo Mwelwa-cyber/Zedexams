@@ -29,7 +29,8 @@ function Fold({ paper }) {
 }
 
 /**
- * Printing a workbook. The paper is chosen first, every time, because the two
+ * Printing a workbook. A teacher whose plan prints nothing is told so first, and
+ * is not asked about paper. For the others the paper is chosen first, every time, because the two
  * sizes are two editions with different pages: nothing can be downloaded before
  * that, and what follows is of that one size, each workbook with its own cover.
  *
@@ -76,12 +77,36 @@ export default function WorkbookPrint({ book, paper, onLeave, onRefused }) {
     </button>
   )
   const bad = Object.values(files).includes('bad')
-
-  return (
+  const top = (
     <>
       <button type="button" className="tbk-back" onClick={onLeave}><ArrowLeft size={20} aria-hidden="true" />{book.short}</button>
       <h1 className="tbk-title tbk-print-title">Print the workbook</h1>
       <p className="tbk-muted">{book.title}, Term {book.term}{book.forWhom ? `, ${book.forWhom}` : ''}</p>
+    </>
+  )
+
+  if (!book.canPrint) {
+    return (
+      <>
+        {top}
+        <div className="tbk-card tbk-how tbk-no-print">
+          <h2><Lock size={18} aria-hidden="true" />Printing comes with {book.printWith}</h2>
+          <p>
+            With {book.printWith} you download every workbook with its cover{book.answers.has ? ', and the teacher’s copy with the answers' : ''}. You choose the paper: A3 folds into an A4 book, and A4 folds into an A5 book.
+          </p>
+          {book.whole ? <p>On your plan you read every page here{book.answers.open ? ', with the answers' : ''}.</p> : null}
+          <div className="tbk-acts">
+            <button type="button" className="tbk-btn is-go" onClick={() => upgrade(book.printWith)}>See the {book.printWith} plan</button>
+            <button type="button" className="tbk-btn" onClick={onLeave}>Go back</button>
+          </div>
+        </div>
+      </>
+    )
+  }
+
+  return (
+    <>
+      {top}
       <h2 className="tbk-ask" id="tbk-paper">Which paper will you print on?</h2>
       <div className="tbk-papers" role="group" aria-labelledby="tbk-paper">
         {book.prints.map((p) => (

@@ -124,7 +124,7 @@ function createTeacherBooksHandler({
           const book = await loadBook(entry);
           if (!book) continue;
           if (core.isWorkbook(entry)) {
-            shelf.push({...workbooks.cardFor(entry, book), section: entry.section || null});
+            shelf.push({...workbooks.cardFor(entry, book, workbooks.rulesFor(standing.plan)), section: entry.section || null});
             continue;
           }
           shelf.push({
@@ -165,7 +165,7 @@ function createTeacherBooksHandler({
       const under = [];
       for (const one of core.workbooksOf(entry.id)) {
         const its = await loadBook(one);
-        if (its) under.push(workbooks.cardFor(one, its));
+        if (its) under.push(workbooks.cardFor(one, its, workbooks.rulesFor(standing.plan)));
       }
       return res.status(200).json({...core.contentsFor(entry, book, standing.whole), workbooks: under});
     } catch (err) {

@@ -24,7 +24,8 @@
  */
 
 /**
- * WHO MAY READ AND WHO MAY PRINT. The one place where it is decided: the page
+ * WHO MAY READ AND WHO MAY PRINT (the owner's choice, 2026-12-28: only Max
+ * prints). The one place where it is decided: the page
  * only draws what the server says. An admin has what `max` has, and a trial or
  * a Free starter what `free` has.
  *
@@ -36,7 +37,7 @@
 const ALL = Infinity;
 const WORKBOOK_RULES = Object.freeze({
   free: Object.freeze({pages: 6, answers: false, print: 0, key: false}),
-  pro: Object.freeze({pages: ALL, answers: true, print: 1, key: false}),
+  pro: Object.freeze({pages: ALL, answers: true, print: 0, key: false}),
   max: Object.freeze({pages: ALL, answers: true, print: ALL, key: true}),
 });
 const PLAN_NAMES = Object.freeze([["pro", "Pro"], ["max", "Max"]]);
@@ -93,10 +94,12 @@ function printsFor(rules, book) {
 }
 
 /** A workbook on the shelf, and under its book. */
-const cardFor = (entry, book) => ({
+const cardFor = (entry, book, rules) => ({
   id: entry.id, kind: "workbook", title: book.title, short: book.short, forWhom: book.forWhom || "", term: book.term,
   goesWith: entry.goesWith || null, units: entry.goesWith ? book.units.filter((u) => !u.plain).map((u) => u.n) : [],
   papers: PAPERS.filter((p) => book.print && book.print[p]),
+  canPrint: rules.print > 0,
+  printWith: rules.print > 0 ? null : comesWith((r) => r.print > 0),
 });
 
 /**
@@ -107,7 +110,7 @@ function workbookFor({entry, book, rules, parent}) {
   const whole = rules.pages >= book.pages;
   const freeTo = Math.min(rules.pages, book.pages);
   return {
-    ...cardFor(entry, book),
+    ...cardFor(entry, book, rules),
     pages: book.pages,
     whole,
     freeTo,

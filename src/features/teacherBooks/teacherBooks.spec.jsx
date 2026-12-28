@@ -222,9 +222,9 @@ describe('the search', () => {
 
 // ── A made-up workbook ──────────────────────────────────────────────────
 const printing = (plan) => {
-  const last = { free: 0, pro: 1, max: 9 }[plan]
+  const last = plan === 'max' ? 9 : 0
   const one = (paper, n, from, to, cover) => ({
-    id: `${paper}-${n}`, n, title: `Unit ${n}`, from, to, sheets: 3, saveAs: `Example ${paper} ${n}.pdf`, open: n <= last, comesWith: n <= last ? null : n === 1 ? 'Pro' : 'Max',
+    id: `${paper}-${n}`, n, title: `Unit ${n}`, from, to, sheets: 3, saveAs: `Example ${paper} ${n}.pdf`, open: n <= last, comesWith: n <= last ? null : 'Max',
     cover: cover ? { id: `${paper}-${n}-cover`, saveAs: `Example ${paper} ${n} cover.pdf` } : null,
   })
   const key = (paper) => ({ id: `${paper}-answers`, saveAs: `Example ${paper} answers.pdf`, open: plan === 'max', comesWith: plan === 'max' ? null : 'Max' })
@@ -233,10 +233,11 @@ const printing = (plan) => {
     { paper: 'a4', folds: 'A5', books: [one('a4', 1, 1, 10, true), one('a4', 2, 11, 20, false)], answers: key('a4') },
   ]
 }
-const card = { id: 'made-up-work', kind: 'workbook', title: 'An example workbook', short: 'Example Workbook', forWhom: '', term: 1, goesWith: 'made-up', units: [1, 3], papers: ['a3', 'a4'], section: null }
+const card = { id: 'made-up-work', kind: 'workbook', title: 'An example workbook', short: 'Example Workbook', forWhom: '', term: 1, goesWith: 'made-up', units: [1, 3], papers: ['a3', 'a4'], section: null, canPrint: true, printWith: null }
 const early = { ...card, id: 'made-up-early', title: 'An early workbook', short: 'Early Workbook', forWhom: '3 to 4 years', goesWith: null, units: [], section: 'early-childhood' }
 const workbook = (plan) => ({
   ...card, pages: 24, numbered: 20, add: 0, edition: 'A4', whole: plan !== 'free', freeTo: plan === 'free' ? 6 : 24, shape: null, middle: false,
+  canPrint: plan === 'max', printWith: plan === 'max' ? null : 'Max',
   answers: { has: true, open: plan !== 'free', comesWith: 'Pro' }, parent: { id: 'made-up', title: 'An example book' },
   topics: [{ n: 1, title: '', colour: '' }],
   units: [
@@ -304,25 +305,30 @@ describe('the workbooks', () => {
     expect(disk.saveBlob).not.toHaveBeenCalled()
   })
 
-  it('say what a workbook comes with, and never ask for a file that is not open', async () => {
-    api.fetchContents.mockResolvedValue(workbook('pro'))
-    open(`${WORK}?print=a4`)
-    expect(await screen.findByRole('button', { name: 'Download: Workbook 1, A4, pages 1 to 10' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'The teacher’s copy, A4: comes with Max' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Workbook 2, A4, pages 11 to 20: comes with Max' }))
+  it.each(['free', 'pro'])('tell a teacher on %s that printing comes with Max, before any paper is chosen', async (plan) => {
+    api.fetchContents.mockResolvedValue(workbook(plan))
+    open(WORK)
+    fireEvent.click(await screen.findByRole('button', { name: /Print it on A3 or A4\s*Max/ }))
+    expect(where).toBe(`${WORK}?print=paper`)
+    expect(screen.getByRole('heading', { name: 'Printing comes with Max' })).toBeTruthy()
+    expect(screen.queryByText('Which paper will you print on?')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Download/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'See the Max plan' }))
     expect(where).toBe('/pricing')
     expect(api.fetchFile).not.toHaveBeenCalled()
   })
 
-  it('offer Pro to a teacher who has not paid', async () => {
-    const seen = vi.fn()
-    const off = paywall.subscribe((s) => seen(s?.reason))
-    api.fetchContents.mockResolvedValue(workbook('free'))
+  it('an address with a paper in it opens nothing for a teacher who does not print', async () => {
+    api.fetchContents.mockResolvedValue(workbook('pro'))
     open(`${WORK}?print=a4`)
-    fireEvent.click(await screen.findByRole('button', { name: 'Workbook 1, A4, pages 1 to 10: comes with Pro' }))
-    expect(seen).toHaveBeenLastCalledWith('book-locked')
-    off()
-    expect(api.fetchFile).not.toHaveBeenCalled()
+    expect(await screen.findByRole('heading', { name: 'Printing comes with Max' })).toBeTruthy()
+    expect(screen.queryByText(/Workbook 1/)).toBeNull()
+  })
+
+  it('mark printing on the shelf with the plan it comes with', async () => {
+    api.fetchShelf.mockResolvedValue({ books: [onShelf(true), { ...card, canPrint: false, printWith: 'Max' }], forAdminsOnly: false })
+    open(HOME)
+    expect(await screen.findByRole('button', { name: 'Print An example workbook, comes with Max' })).toBeTruthy()
   })
 
   it('a file that does not come says so and can be tried again; a refused one reads the plan again', async () => {

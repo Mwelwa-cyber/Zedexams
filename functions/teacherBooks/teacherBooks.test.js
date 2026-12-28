@@ -359,7 +359,6 @@ const reset = () => {
   const NO_ANSWERS = {...WORKBOOK, title: "A made-up first workbook", forWhom: "3 to 4 years", answers: false,
     print: {a4: size("A5", [[1, 1, 20, false]], null)}};
   const FILES = ["a3-1", "a3-1-cover", "a3-answers", "a4-1", "a4-1-cover", "a4-2", "a4-3", "a4-answers"];
-  const FIRST = ["a3-1", "a3-1-cover", "a4-1", "a4-1-cover"];
   const withWorkbooks = new Map(files);
   for (const [entry, made] of [[WB, WORKBOOK], [EARLY, NO_ANSWERS]]) {
     withWorkbooks.set(core.contentsPath(entry.folder), JSON.stringify(made));
@@ -404,19 +403,21 @@ const reset = () => {
   }
 
   for (const who of PRO) {
-    await test(`workbooks, ${who}: every page, the answers, and Workbook 1 to print with its own cover`, async () => {
+    await test(`workbooks, ${who}: every page and the answers on the screen, and NO file: printing comes with Max`, async () => {
       const d = wdoor();
       assert.equal(String((await d.ask(who, {book: WB.id, page: "24"})).body), "learner page 24");
       assert.equal(String((await d.ask(who, {book: WB.id, page: "24", answers: "1"})).body), "answers 24");
       for (const file of FILES) {
-        const res = await d.ask(who, {book: WB.id, file});
-        if (FIRST.includes(file)) assert.equal(String(res.body), `pdf ${file}`);
-        else assert.equal(res.body.reason, "locked", file);
+        assert.equal((await d.ask(who, {book: WB.id, file})).body.reason, "locked", file);
       }
+      assert.ok(!d.reads.some((f) => f.includes("/print/")), "no file is ever read from the bucket");
       const {body} = await d.ask(who, {book: WB.id});
       const a4 = body.prints.find((p) => p.paper === "a4");
-      assert.deepEqual(a4.books.map((b) => [b.id, b.open, b.comesWith]), [["a4-1", true, null], ["a4-2", false, "Max"], ["a4-3", false, "Max"]]);
+      assert.deepEqual(a4.books.map((b) => [b.id, b.open, b.comesWith]), [["a4-1", false, "Max"], ["a4-2", false, "Max"], ["a4-3", false, "Max"]]);
       assert.equal(a4.answers.comesWith, "Max");
+      assert.deepEqual([body.canPrint, body.printWith], [false, "Max"]);
+      const card = (await d.ask(who)).body.books.find((b) => b.id === WB.id);
+      assert.deepEqual([card.canPrint, card.printWith], [false, "Max"], "the shelf knows it too");
     });
   }
 
@@ -430,6 +431,7 @@ const reset = () => {
         assert.equal(res.headers["Cache-Control"], "private, no-store");
       }
       const {body} = await d.ask(who, {book: WB.id});
+      assert.equal(body.canPrint, true);
       assert.ok(body.prints.every((p) => p.answers.open && p.books.every((b) => b.open)));
     });
   }
