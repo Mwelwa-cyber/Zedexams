@@ -1,10 +1,5 @@
 /**
- * Route-derived active state for the teacher sidebar and its mobile drawer.
- *
- * Both surfaces used to carry their own copy of this rule, which is how they
- * drifted: the drawer's copy was a hand-kept mirror of the sidebar's, and a
- * comment saying "mirrors isNavActive in Sidebar.jsx" is not a mechanism.
- * One module, two callers.
+ * Route-derived active state for the teacher sidebar.
  *
  * The rule is LONGEST MATCH WINS, not first match. Prefix matching alone is
  * ambiguous the moment one nav destination is a prefix of another: on
@@ -82,7 +77,7 @@ export function flattenNavItems(groups = []) {
 }
 
 /**
- * Convenience for the two renderers: `to` → true for the winning item only.
+ * Convenience for the sidebar: `to` → true for the winning item only.
  * Built once per render and read per item, so the O(n) scan doesn't become
  * O(n²) across the list.
  */

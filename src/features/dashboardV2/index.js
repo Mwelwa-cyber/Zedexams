@@ -24,7 +24,7 @@
  * ## Where the seam runs
  *
  * Shell (stays next to `TeacherLayout`, imported by it directly):
- *   `Sidebar` · `LogoutDialog` · `MobileChrome` (NavDrawer, MobileHeader,
+ *   `Sidebar` · `LogoutDialog` · `MobileChrome` (MobileHeader,
  *   MobileBottomNav) · `teacherNavActive` · `useDashboardTheme` ·
  *   `useSidebarCollapsed` + `sidebarCollapseCore` · `useRecordStudioVisit`
  *

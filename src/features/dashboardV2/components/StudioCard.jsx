@@ -25,6 +25,9 @@ import './teacherWorkspaceSection.css'
  * glow in the section's accent. A rounded box behind a cut-out icon puts a
  * second, harder-edged tile inside the glass one — the tile the artwork was
  * re-cut to stop drawing.
+ *
+ * `studio.isPage` (My Library on a phone) is a page, so it is not called a
+ * studio aloud.
  */
 export default function StudioCard({ studio, badge, pending = false, compact = false, locked = false }) {
   const Icon = studio.icon
@@ -35,7 +38,7 @@ export default function StudioCard({ studio, badge, pending = false, compact = f
       ref={tileRef}
       to={studio.route}
       className={`tws-card glass-tile${compact ? ' is-compact' : ''}`}
-      aria-label={`${studio.title}${badgeLabel}. Open studio`}
+      aria-label={studio.isPage ? studio.title : `${studio.title}${badgeLabel}. Open studio`}
     >
       <span className="glass-sheen" aria-hidden="true" />
       <span className="tws-card-top">

@@ -10,11 +10,12 @@ import { isImmersiveStudioPath } from '../lib/immersiveStudioRoutes'
 import Sidebar from '../components/Sidebar'
 import LogoutDialog from '../components/LogoutDialog'
 import TeacherNotifications from '../components/TeacherNotifications'
-import { MobileHeader, MobileBottomNav, NavDrawer } from '../components/MobileChrome'
+import { MobileHeader, MobileBottomNav } from '../components/MobileChrome'
 import { TEACHER_NAV_GROUPS } from '../../../shared/constants/dashboardV2Config'
 import { teacherFromAuth } from '../../../shared/utils/dashboardV2Data'
 import { keepTeacherPages } from '../../../utils/swFirstInstall'
 import { TEACHER_SEARCH_EVENT } from '../../../shared/utils/teacherSearchOpener'
+import { TEACHER_LOGOUT_EVENT, TEACHER_THEME_TOGGLE_EVENT } from '../../../shared/utils/teacherShellActions'
 import useDashboardTheme from '../hooks/useDashboardTheme'
 import useIsMobile from '../../../shared/hooks/useIsMobile'
 import useSidebarCollapsed from '../hooks/useSidebarCollapsed'
@@ -86,10 +87,8 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
   const { pathname } = useLocation()
   const [logoutOpen, setLogoutOpen] = useState(false)
   const [logoutFailed, setLogoutFailed] = useState(false)
-  const [drawerOpen, setDrawerOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const closeSearch = useCallback(() => setSearchOpen(false), [])
-  const closeDrawer = useCallback(() => setDrawerOpen(false), [])
   const { dark, toggleTheme } = useDashboardTheme()
   // ONE navigation system is mounted at a time — the other is absent from the
   // DOM, not hidden, not moved off-screen. The CSS rules that also hide each
@@ -148,7 +147,7 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
       if (e.defaultPrevented || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return
       if (e.key?.toLowerCase() !== 'k') return
       e.preventDefault()
-      if (!document.querySelector('[aria-modal="true"]:not(.tdv2m-drawer)')) openSearch()
+      if (!document.querySelector('[aria-modal="true"]')) openSearch()
     }
     window.addEventListener(TEACHER_SEARCH_EVENT, openSearch)
     document.addEventListener('keydown', onKey)
@@ -208,6 +207,18 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
     if (confirmShellNavigation()) setLogoutOpen(true)
   }
 
+  // Log out and the dark/light switch are on the phone's My profile, a page
+  // inside this shell, so they arrive as events (teacherShellActions.js).
+  useEffect(() => {
+    const askToLogOut = () => { if (confirmShellNavigation()) setLogoutOpen(true) }
+    window.addEventListener(TEACHER_LOGOUT_EVENT, askToLogOut)
+    window.addEventListener(TEACHER_THEME_TOGGLE_EVENT, toggleTheme)
+    return () => {
+      window.removeEventListener(TEACHER_LOGOUT_EVENT, askToLogOut)
+      window.removeEventListener(TEACHER_THEME_TOGGLE_EVENT, toggleTheme)
+    }
+  }, [toggleTheme])
+
   async function confirmLogout() {
     setLogoutOpen(false)
     setLogoutFailed(false)
@@ -259,23 +270,14 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
         </div>
       )}
 
-      {/* ── Mobile chrome (< 768px) — header, slide-out drawer and floating
-             dock. The cut-over is 768px, the same point the sidebar appears,
-             so a teacher never sees BOTH or NEITHER. It used to be 1024px
-             here and 768px on the dashboard, which is why an iPad showed the
+      {/* ── Mobile chrome (< 768px) — header and floating dock. No side menu:
+             its pages are on Home and behind the picture in the corner. The
+             cut-over is 768px, the same point the sidebar appears, so a
+             teacher never sees BOTH or NEITHER. It used to be 1024px here and 768px on the dashboard, which is why an iPad showed the
              dashboard an icon rail and every studio page a bottom dock. ── */}
       {isMobile && (
         <div className={`tdv2 tdv2-bare tdv2-mchrome ${dark ? 'is-dark' : ''}`}>
-          <MobileHeader drawerOpen={drawerOpen} onOpenMenu={() => setDrawerOpen(true)} />
-          <NavDrawer
-            open={drawerOpen}
-            onClose={closeDrawer}
-            teacher={teacher}
-            groups={groups}
-            dark={dark}
-            onToggleTheme={toggleTheme}
-            onLogout={requestLogout}
-          />
+          <MobileHeader initials={teacher.initials} />
           {/* Suppressed on a full-screen studio that pins a bar of its own to
               the bottom — two stacked bars collide. No route is one today (the
               assessment studio's tabs are pinned at the top); see

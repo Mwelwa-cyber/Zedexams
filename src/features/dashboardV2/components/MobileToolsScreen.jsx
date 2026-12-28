@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Search, SearchX } from 'lucide-react'
 import { STUDIO_CATEGORIES } from '../../../shared/constants/teacherStudios'
 import { searchStudios } from '../../../shared/utils/teacherLauncherCore'
-import StudioGroupPanels, { groupStudiosByCategory, usePermittedStudios } from './StudioGroupPanels'
+import usePhoneTools from '../hooks/usePhoneTools'
+import StudioGroupPanels, { groupStudiosByCategory } from './StudioGroupPanels'
 
 /**
  * "All Teacher Tools" — the full-screen mobile screen opened from "Search
- * tools" above the phone dashboard's tool panels. A presentation layer over the canonical
- * studio registry (teacherStudios.js): every route, permission and saved
- * count is the existing one; nothing is re-declared here.
+ * tools" above the phone dashboard's tool panels, listing the same cards
+ * (`usePhoneTools`): every route, permission and saved count is the existing
+ * one; nothing is re-declared here.
  *
  * TWO COLUMNS OF CARDS, grouped by category, with search and filter chips.
  * It was a four-column icon launcher — bare artwork with the name and a
@@ -40,18 +41,18 @@ export default function MobileToolsScreen({ onClose, savedCounts = null, warning
     }
   }, [onClose])
 
-  const permitted = usePermittedStudios()
+  const tools = usePhoneTools()
 
   const searching = query.trim().length > 0
   const groups = useMemo(() => {
     if (searching) {
-      return [{ id: 'results', label: 'Search results', studios: searchStudios(permitted, query) }]
+      return [{ id: 'results', label: 'Search results', studios: searchStudios(tools, query) }]
     }
     const cats = category === 'all'
       ? STUDIO_CATEGORIES
       : STUDIO_CATEGORIES.filter((c) => c.id === category)
-    return groupStudiosByCategory(permitted, cats)
-  }, [searching, query, category, permitted])
+    return groupStudiosByCategory(tools, cats)
+  }, [searching, query, category, tools])
 
   const empty = groups.every((g) => g.studios.length === 0)
 

@@ -131,9 +131,8 @@ export default function Sidebar({
   onRequestLogout,
   dark = false,
   onToggleTheme,
-  // One menu for the whole teacher area. TeacherLayout passes the same
-  // groups it gives the mobile drawer (plus the admin shortcut), so the
-  // desktop panel and the drawer cannot list different things.
+  // One menu for the whole teacher area, plus the admin shortcut. A phone has
+  // no menu: teacherPhoneTools.js says where it keeps these pages.
   groups = TEACHER_NAV_GROUPS,
   // Collapsed = the icon rail. Owned by TeacherLayout (useSidebarCollapsed)
   // because the shell column has to shrink with the panel; the sidebar itself

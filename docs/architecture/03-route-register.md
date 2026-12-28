@@ -177,6 +177,7 @@ learners and admins get the standalone page), `/subscription` → `/my-subscript
 |---|---|---|
 | `/teacher` | `TeacherDashboardLive` | `page(…, 'dashboard')` |
 | `/teacher/help` | `HelpSupportPage` | `page(…, 'dashboard')` |
+| `/teacher/account` | `TeacherAccountPage` | `page(…, 'dashboard')` |
 | `/teacher/subscription` | `MySubscriptionPage inShell` | `page` |
 | `/teacher/classic` | `TeacherDashboard` | `page` — pre-V2 dashboard, transition fallback |
 | `/teacher/welcome-to-pro` | redirect → `/teacher/subscription` | The page was removed 2026-12; the address is kept for old links |

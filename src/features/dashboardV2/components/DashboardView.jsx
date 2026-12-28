@@ -82,7 +82,7 @@ export default function DashboardView({
   // architecture — hero, compact checklist, app-style tool tiles — rather
   // than the desktop cards squeezed down. This is a CONTENT decision; the
   // navigation around it is TeacherLayout's either way, which is why the
-  // swap no longer drags a second header, drawer and dock along with it.
+  // swap no longer drags a second header and dock along with it.
   if (isMobile) {
     return (
       <>

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
@@ -8,6 +8,8 @@ import { TeacherLayout } from '../../teacherShell'
 import TeacherDashboardV2 from '../pages/TeacherDashboardV2'
 import MobileDashboardContent from './MobileDashboardView'
 import { TOUR_STORAGE_KEY } from '../lib/onboardingTourCore'
+import { TEACHER_NAV_GROUPS } from '../../../shared/constants/dashboardV2Config'
+import { ACCOUNT_PAGES } from '../../../shared/constants/teacherPhoneTools'
 
 // Every teacher navigation surface now asks studioAvailability which studios
 // are on offer, and that reads settings/global. Stubbed to the LAUNCH state
@@ -34,8 +36,7 @@ vi.mock('../../../shared/hooks/useIsMobile', () => ({ default: () => true }))
 vi.mock('../../teacherShell/components/TeacherTopBar', () => ({ default: () => <div data-testid="topbar" /> }))
 vi.mock('../../teacherShell/components/TeacherNotifications', () => ({ default: () => null }))
 vi.mock('../../teacherShell/hooks/useLoginSessionRecorder', () => ({ default: () => {} }))
-// The drawer's profile card belongs to the shell, so it shows the SIGNED-IN
-// teacher (auth) — not mockData's TEACHER, which only drives the page content.
+// The signed-in teacher; mockData's TEACHER only drives the page content.
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({
     isTeacher: true,
@@ -49,7 +50,7 @@ vi.mock('../../../contexts/NotificationContext', () => ({
   useNotifications: () => ({ unreadCount: 3, open: false, setOpen: () => {} }),
 }))
 
-// The mobile header, drawer and dock are TeacherLayout's; the dashboard
+// The mobile header and dock are TeacherLayout's; the dashboard
 // supplies only the content below them. Rendered together exactly as the
 // route composes them.
 function renderMobile() {
@@ -217,61 +218,32 @@ describe('MobileDashboardView (via preview page)', () => {
     expect(screen.queryByRole('dialog', { name: 'All Teacher Tools' })).not.toBeInTheDocument()
   })
 
-  it('drawer opens from the hamburger, keeps Dashboard above CREATE, closes on Escape', async () => {
-    const user = userEvent.setup()
+  // The owner took the side menu off the phone (2026-12-28).
+  it('has no side menu; My Library and Zedphonics are among the tools', () => {
     renderMobile()
+    expect(screen.queryByRole('button', { name: 'Open menu' })).not.toBeInTheDocument()
+    expect(document.querySelector('.tdv2m-drawer-root')).toBeNull()
 
-    const drawerRoot = document.querySelector('.tdv2m-drawer-root')
-    expect(drawerRoot).not.toHaveClass('is-open')
+    const materials = screen.getByRole('region', { name: 'Teaching Materials' })
+    expect(within(materials).getByRole('link', { name: 'My Library' })).toHaveAttribute('href', '/teacher/library')
+    expect(within(materials).getByRole('link', { name: 'Zedphonics' })).toHaveAttribute('href', '/zedphonics/teacher')
 
-    await user.click(screen.getByRole('button', { name: 'Open menu' }))
-    expect(drawerRoot).toHaveClass('is-open')
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Close menu' })).toHaveFocus())
-    // Page behind must not scroll while open
-    expect(document.body.style.overflow).toBe('hidden')
-
-    const nav = screen.getByRole('navigation', { name: 'Primary' })
-    const html = nav.innerHTML
-    expect(html.indexOf('Dashboard')).toBeGreaterThan(-1)
-    expect(html.indexOf('Dashboard')).toBeLessThan(html.indexOf('Create'))
-    expect(html.indexOf('Create')).toBeLessThan(html.indexOf('Manage'))
-    expect(html.indexOf('Manage')).toBeLessThan(html.indexOf('Settings'))
-
-    await user.keyboard('{Escape}')
-    expect(drawerRoot).not.toHaveClass('is-open')
-    expect(document.body.style.overflow).toBe('')
-    expect(screen.getByRole('button', { name: 'Open menu' })).toHaveFocus()
+    // Settings and the rest are behind the picture, not at the end of the tools.
+    const tools = screen.getByRole('region', { name: 'All Teacher Tools' })
+    expect(within(tools).queryByText('Subscription')).toBeNull()
+    expect(screen.getByRole('link', { name: 'My profile' })).toHaveAttribute('href', '/teacher/account')
   })
 
-  it('drawer closes when a navigation item is selected', async () => {
-    const user = userEvent.setup()
+  it('every page the computer sidebar lists is on the phone', () => {
     renderMobile()
-    await user.click(screen.getByRole('button', { name: 'Open menu' }))
-    const nav = screen.getByRole('navigation', { name: 'Primary' })
-    await user.click(within(nav).getByText('My Library'))
-    expect(document.querySelector('.tdv2m-drawer-root')).not.toHaveClass('is-open')
-  })
-
-  it('profile card opens the account panel; Log out requires confirmation', async () => {
-    const user = userEvent.setup()
-    renderMobile()
-    await user.click(screen.getByRole('button', { name: 'Open menu' }))
-
-    const profile = screen.getByRole('button', { name: /Mahenga Mwelwa/ })
-    expect(profile).toHaveAttribute('aria-haspopup', 'menu')
-    expect(profile).toHaveAttribute('aria-expanded', 'false')
-
-    await user.click(profile)
-    const menu = screen.getByRole('menu', { name: 'Account' })
-    expect(within(menu).getByText('mahenga@example.com')).toBeInTheDocument()
-    expect(within(menu).getByRole('menuitemcheckbox', { name: /switch to dark/ })).toBeInTheDocument()
-
-    await user.click(within(menu).getByRole('menuitem', { name: 'Log out' }))
-    const dialog = screen.getByRole('alertdialog', { name: 'Log out of ZedExams?' })
-    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    // Still on the dashboard — no logout happened without confirmation
-    expect(screen.getByRole('heading', { level: 1, name: /Mahenga/ })).toBeInTheDocument()
+    const tools = screen.getByRole('region', { name: 'All Teacher Tools' })
+    const cards = within(tools).getAllByRole('link').map((a) => a.getAttribute('href'))
+    const dock = screen.getByRole('navigation', { name: 'Quick navigation' })
+    const tabs = within(dock).getAllByRole('link').map((a) => a.getAttribute('href'))
+    const reached = [...cards, ...tabs, ...ACCOUNT_PAGES.map((page) => page.route)]
+    const missing = TEACHER_NAV_GROUPS.flatMap((g) => g.items).map((item) => item.to)
+      .filter((to) => !reached.includes(to))
+    expect(missing).toEqual([])
   })
 
   it('says the library did not load, with a Retry, and draws no conclusions from it', async () => {
