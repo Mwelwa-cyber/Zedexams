@@ -72,6 +72,8 @@ await test('isChunkLoadError detects the production Vite/Chrome message', () => 
 await test('isChunkLoadError detects Firefox / Safari / Webpack variants', () => {
   assert.equal(isChunkLoadError(new Error('error loading dynamically imported module')), true)
   assert.equal(isChunkLoadError(new Error('Importing a module script failed.')), true)
+  // Safari, when an old file is answered with the app's web page.
+  assert.equal(isChunkLoadError(new TypeError("'text/html' is not a valid JavaScript MIME type.")), true)
   assert.equal(isChunkLoadError(new Error('Loading chunk 42 failed.')), true)
   assert.equal(isChunkLoadError(new Error('Loading CSS chunk 7 failed.')), true)
   // Vite's message when a lazy page's stylesheet 404s after a deploy.

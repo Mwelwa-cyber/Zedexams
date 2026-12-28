@@ -1,6 +1,7 @@
 import { Component, createRef } from 'react'
 import { reportClientError } from '../../utils/clientErrorReporting'
 import { isChunkLoadError, recoverFromChunkError, handleChunkLoadFailure, CHUNK_GIVE_UP } from '../../utils/swRecovery'
+import { holdNothingToLose } from '../../utils/nothingToLose'
 
 // After a Firebase Hosting release, the previous build's hashed JS chunks stop
 // resolving on zedexams.com. Any user mid-session who triggers a lazy import
@@ -28,6 +29,11 @@ import { isChunkLoadError, recoverFromChunkError, handleChunkLoadFailure, CHUNK_
  *              the next render can succeed (handy for a route-keyed reset so
  *              navigating away from a broken page recovers without a full
  *              page reload).
+ *              It also marks the boundary as holding a WHOLE page: once that page
+ *              has crashed there is nothing on it to lose, so if the crash came
+ *              from an old saved copy the new version is looked for and loaded
+ *              at once (see leaveOldVersion). Never pass it to a boundary around
+ *              part of a page somebody is typing in.
  *   inline   — render a compact recovery card instead of the full-screen one,
  *              so nested boundaries don't blow away the surrounding shell.
  *   fallback — optional ReactNode (or function returning one) rendered in
@@ -73,9 +79,32 @@ export default class ErrorBoundary extends Component {
       const action = handleChunkLoadFailure()
       if (action === CHUNK_GIVE_UP) this.setState({ updating: false })
     }
+    if (this.props.resetKey !== undefined) this.leaveOldVersion()
+  }
+
+  // The page has crashed for some other reason. If this is an old copy of the
+  // site, the crash may be fixed already: ask for the new version now instead of
+  // at the next half-hourly check, and let UpdatePrompt load it without a tap.
+  leaveOldVersion() {
+    this.releaseHold ??= holdNothingToLose()
+    try {
+      navigator.serviceWorker?.getRegistration?.()
+        .then((registration) => registration?.update())
+        .catch(() => {})
+    } catch { /* no service worker here */ }
+  }
+
+  letGo() {
+    this.releaseHold?.()
+    this.releaseHold = null
+  }
+
+  componentWillUnmount() {
+    this.letGo()
   }
 
   componentDidUpdate(prevProps, prevState) {
+    if (!this.state.hasError) this.letGo()
     if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
       this.setState({ hasError: false, error: null, updating: false })
       return
