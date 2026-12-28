@@ -3,7 +3,7 @@
  *
  * The Class Register's unsaved-marks guard (registerUnsavedGuard.jsx) is a React
  * context scoped to ClassRegisterDetail's subtree. But every register route is
- * wrapped by TeacherLayout, whose sidebar / mobile drawer / bottom dock / account
+ * wrapped by TeacherLayout, whose sidebar / phone header / bottom dock / account
  * menu are rendered ABOVE (outside) that provider — so a teacher clicking a shell
  * destination like Dashboard or Library performs an SPA navigation that unmounts
  * the grid and silently discards the marks, with no React path to intercept it

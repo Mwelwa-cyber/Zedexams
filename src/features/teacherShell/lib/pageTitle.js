@@ -16,6 +16,7 @@ const NAMES = [
   ['/teacher/generate/sba-tracker', 'SBA Mark Tracker'],
   ['/teacher/generate/sba-secondary', 'Secondary SBA'],
   ['/teacher/drafts', 'Drafts'],
+  ['/teacher/account', 'My profile'],
 ].filter(([to]) => to && to !== '/teacher').sort((a, b) => b[0].length - a[0].length)
 
 export function teacherPageTitle(pathname = '') {

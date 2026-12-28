@@ -20,6 +20,7 @@ describe('teacherPageTitle', () => {
     ['/teacher/generate/sba-secondary', 'Secondary SBA'],
     ['/teacher/lessons', 'Slide lessons'],
     ['/teacher/drafts', 'Drafts'],
+    ['/teacher/account', 'My profile'],
   ])('%s → %s', (path, title) => {
     expect(teacherPageTitle(path)).toBe(title)
   })

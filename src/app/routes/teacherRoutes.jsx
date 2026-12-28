@@ -44,6 +44,7 @@ const TeacherDashboard = lazyWithPreload(() => import('../../features/teacherHom
 const TeacherDashboardLive = lazyWithPreload(() => import('../../features/dashboardV2/pages/TeacherDashboardLive'))
 const TeacherDashboardV2 = lazyWithPreload(() => import('../../features/dashboardV2/pages/TeacherDashboardV2'))
 const TeacherHelpSupport = lazyWithPreload(() => import('../../features/dashboardV2/pages/HelpSupportPage'))
+const TeacherAccountPage = lazyWithPreload(() => import('../../features/dashboardV2/pages/TeacherAccountPage'))
 const MySubscriptionPage = lazyWithPreload(() => import('../../features/subscription/pages/MySubscriptionPage'))
 
 const TeacherNotFound = lazyWithPreload(() => import('./TeacherNotFound'))
@@ -237,6 +238,8 @@ export const TEACHER_ROUTES = [
   // navigation — hence variant, not an exemption.
   page('/teacher', <TeacherDashboardLive />, 'dashboard'),
   page('/teacher/help', <TeacherHelpSupport />, 'dashboard'),
+  // What the picture in the phone header opens (a phone has no side menu).
+  page('/teacher/account', <TeacherAccountPage />, 'dashboard'),
   // Subscription moved here from /my-subscription so it sits in the teacher
   // area like every other teacher destination (App.jsx forwards teachers).
   page('/teacher/subscription', <MySubscriptionPage inShell />),

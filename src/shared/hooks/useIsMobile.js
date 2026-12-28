@@ -8,7 +8,7 @@ const QUERY = '(max-width: 767px)'
  * desktop layout. Live-updates on rotate/resize.
  *
  * The canonical breakpoints for this surface:
- *   • mobile  < 768px   — mobile IA (bottom nav, drawer), desktop sidebar
+ *   • mobile  < 768px   — mobile IA (bottom nav, no side menu), sidebar
  *                          removed from layout entirely
  *   • tablet  768–1023  — desktop DOM with the compact icon rail (CSS)
  *   • desktop ≥ 1024    — full desktop sidebar (CSS)
