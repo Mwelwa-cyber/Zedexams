@@ -124,7 +124,7 @@ function createTeacherBooksHandler({
           const book = await loadBook(entry);
           if (!book) continue;
           if (core.isWorkbook(entry)) {
-            shelf.push({...workbooks.cardFor(entry, book, workbooks.rulesFor(standing.plan)), section: entry.section || null});
+            shelf.push({...workbooks.cardFor(entry, book, workbooks.rulesFor(standing.plan, book)), section: entry.section || null});
             continue;
           }
           shelf.push({
@@ -165,7 +165,7 @@ function createTeacherBooksHandler({
       const under = [];
       for (const one of core.workbooksOf(entry.id)) {
         const its = await loadBook(one);
-        if (its) under.push(workbooks.cardFor(one, its, workbooks.rulesFor(standing.plan)));
+        if (its) under.push(workbooks.cardFor(one, its, workbooks.rulesFor(standing.plan, its)));
       }
       return res.status(200).json({...core.contentsFor(entry, book, standing.whole), workbooks: under});
     } catch (err) {
@@ -175,7 +175,7 @@ function createTeacherBooksHandler({
   };
 
   async function answerWorkbook({req, res, refuse, ask, query, entry, book, decoded, standing}) {
-    const rules = workbooks.rulesFor(standing.plan);
+    const rules = workbooks.rulesFor(standing.plan, book);
 
     if (query.page !== undefined) {
       const page = core.pageNumber(ask("page"), book);
@@ -198,7 +198,7 @@ function createTeacherBooksHandler({
       if (!file) return refuse(404, "no-file", "This workbook has no such file.");
       // The plan is read again before a no: a teacher who has just moved from Pro to Max is let in at once.
       const open = workbooks.fileOpen(rules, file) ||
-        workbooks.fileOpen(workbooks.rulesFor((await standingOf(decoded, {afresh: true})).plan), file);
+        workbooks.fileOpen(workbooks.rulesFor((await standingOf(decoded, {afresh: true})).plan, book), file);
       if (!open) return refuse(403, "locked", "This file comes with a plan.");
       if (await guardHttpRateLimit(req, res, {action: "teacher-books-file", uid: decoded.uid, userPerMin: 20, ipPerMin: 200})) return undefined;
       const bytes = await readFile(core.printPath(entry.folder, workbooks.fileId(file)));

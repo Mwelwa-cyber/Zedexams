@@ -80,7 +80,8 @@ const TEXT = Array.from({ length: PAGES }, (_, i) => `Example words for page ${i
 
 // ── A made-up workbook that goes with it, and an early childhood one ────
 const [WORK] = core.workbooksOf(ENTRY.id)
-const EARLY = core.BOOKS.find((b) => b.section === 'early-childhood')
+const EARLY = core.BOOKS.filter((b) => b.section === 'early-childhood')
+const SETS = EARLY.filter((b) => b.id.endsWith('-worksheets'))
 const WORK_PAGES = 26
 const printSize = (folds, count) => ({
   folds, answers: `Example ${folds} answers.pdf`,
@@ -95,6 +96,22 @@ const WORKBOOK = {
     { n: 90, title: 'Notes for the teacher', plain: true, from: 25, to: 26, headings: [] },
   ],
   print: { a3: printSize('A4', 3), a4: printSize('A5', 5) },
+}
+
+// ── A made-up set of worksheets: 26 loose sheets under 7 topics ─────────
+const TOPICS = [4, 5, 3, 4, 2, 5, 3]
+const SHEETS = {
+  title: 'Pre-Example and Sample Worksheets', short: 'Pre-Example and Sample Worksheets', forWhom: '3 to 4 years', term: 1, pages: WORK_PAGES, numbered: WORK_PAGES, answers: false,
+  shape: { ratio: 1.4142, foot: 0.96, trim: 0.04 },
+  units: TOPICS.map((count, i) => {
+    const from = 1 + TOPICS.slice(0, i).reduce((a, b) => a + b, 0)
+    return {
+      n: i + 1, word: 'Topic', title: i % 2 ? 'Example' : 'A longer example of a topic', from, to: from + count - 1,
+      headings: Array.from({ length: count }, (_, k) => [from + k, k % 2 ? 'Example' : 'Look at the example and draw a longer line']),
+    }
+  }),
+  worksheets: { kids: Array.from({ length: WORK_PAGES }, (_, i) => i + 3), pages: 40, root: 41, size: 42, xref: 9 },
+  print: { a4: { folds: null, answers: null, books: [{ n: 1, title: '', from: 1, to: WORK_PAGES, sheets: WORK_PAGES, saveAs: 'Example worksheets.pdf', cover: null }] } },
 }
 
 // ── The server: the real handler, with this process as its database ─────
@@ -260,10 +277,12 @@ async function drawBook(page) {
     files.set(core.pagePath(WORK.folder, p), work[p - 1])
     files.set(core.answersPath(WORK.folder, p), work[WORK_PAGES + p - 1])
   }
-  for (const [entry, more] of [[WORK, {}], [EARLY, { forWhom: '3 to 4 years', answers: false }]]) {
-    files.set(core.contentsPath(entry.folder), JSON.stringify({ ...WORKBOOK, ...more }))
+  for (const [entry, more] of [[WORK, {}], ...EARLY.map((entry) => [entry, { forWhom: '3 to 4 years', answers: false, cards: true }])]) {
+    files.set(core.contentsPath(entry.folder), JSON.stringify(SETS.includes(entry) ? SHEETS : { ...WORKBOOK, ...more }))
     files.set(core.picturePath(entry.folder, 'cover', WORKBOOK), cover)
   }
+  for (let p = 1; p <= WORK_PAGES; p += 1) files.set(core.pagePath(SETS[0].folder, p), work[p - 1])
+  files.set(core.printPath(SETS[0].folder, 'a4-1'), Buffer.from('%PDF-1.4 example'))
   for (const paper of ['a3', 'a4']) {
     files.set(core.printPath(WORK.folder, `${paper}-answers`), Buffer.from('%PDF-1.4 example'))
     for (const b of WORKBOOK.print[paper].books) for (const end of ['', '-cover']) files.set(core.printPath(WORK.folder, `${paper}-${b.n}${end}`), Buffer.from('%PDF-1.4 example'))
@@ -391,6 +410,7 @@ async function main() {
       await wait(400)
       await fits('shelf')
       check(size.name, await page.evaluate(() => /Units 1 and 2 are free to read/.test(document.body.textContent) && /Open page 21/.test(document.body.textContent)), 'the shelf shows the free units and the kept place')
+      check(size.name, await page.evaluate((names) => { const all = [...document.querySelectorAll('.tbk-workbooks.is-own .tbk-wb-card b')].map((b) => b.textContent); return all.length === names.length && names.every((n, i) => all[i].startsWith(`${n}: `)) }, EARLY.map((e) => e.className)), 'the early childhood workbooks say which class each is for')
       await picture('1-shelf')
       await go(`${HOME}/${ENTRY.id}`)
       await fits('units')
@@ -594,6 +614,35 @@ async function main() {
         await page.waitForFunction(() => /^Saved/.test(document.querySelector('.tbk-print .tbk-btn.is-go').getAttribute('aria-label')), { timeout: 8000 }).catch(() => {})
         check(size.name, (await labels()).some((t) => t.startsWith('Saved')) && !(await page.evaluate(() => window.wentToStorage)), 'a file is fetched and saved, and not by way of Storage')
       }
+      // ── The worksheets: looked at, ticked, and saved as one file ──
+      const set = `${HOME}/${SETS[0].id}`
+      const ticks = () => page.$$eval('.tbk-ws-row input', (all) => all.length)
+      for (const uid of ['unpaid', 'paid']) {
+        await as(uid)
+        await go(set)
+        await fits(`worksheets, ${uid}`)
+        check(size.name, !(await ticks()) && !(await downloads()).length && (await page.$$('.tbk-ws-row')).length === (uid === 'paid' ? WORK_PAGES : 6), `${uid}: sees the sheets to look at, and none to print`)
+      }
+      await as('best')
+      await go(set)
+      check(size.name, (await ticks()) === WORK_PAGES && !(await page.$('.tbk-ws-bar')), 'every sheet can be ticked, and nothing is offered before one is')
+      await page.evaluate(() => { [...document.querySelectorAll('.tbk-ws-row input')].slice(1, 4).forEach((box) => box.click()) })
+      await wait(300)
+      await fits('worksheets, ticked')
+      const bar = await page.evaluate(() => { const r = document.querySelector('.tbk-ws-bar').getBoundingClientRect(); return { said: document.querySelector('.tbk-ws-bar b').textContent, top: r.top, bottom: r.bottom, H: window.innerHeight } })
+      check(size.name, bar.said === '3 sheets' && bar.top >= 0 && bar.bottom <= bar.H + 1, `the bar with the ticked sheets is on the screen: ${JSON.stringify(bar)}`)
+      await picture('10-worksheets')
+      await page.evaluate(() => document.querySelector('.tbk-ws-bar .is-go').click())
+      await page.waitForFunction(() => /Saved on your device/.test(document.querySelector('.tbk-ws-bar').textContent), { timeout: 8000 }).catch(() => {})
+      check(size.name, await page.evaluate(() => /Saved on your device/.test(document.querySelector('.tbk-ws-bar').textContent) && !window.wentToStorage), 'the ticked sheets are saved, and not by way of Storage')
+      await page.evaluate(() => document.querySelectorAll('.tbk-ws-row button')[4].click())
+      await page.waitForSelector('.tbk-sheet.is-on', { timeout: 8000 })
+      await ready()
+      const looked = await seen()
+      check(size.name, looked.page === 5 && !looked.left.length && await page.evaluate(() => /^Sheets? 5/.test(document.querySelector('.tbk-count').textContent)), `a tap on a name opens that sheet: ${JSON.stringify(looked)}`)
+      await fits('a worksheet')
+      await picture('10-worksheet')
+
       await go(`${work}/read?page=20`)
       await ready()
       await page.evaluate(() => [...document.querySelectorAll('.tbk-parts button')].find((b) => /With answers/.test(b.textContent)).click())

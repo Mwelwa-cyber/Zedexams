@@ -10,10 +10,11 @@ import ProTag from '../components/ProTag'
 import Workbook from '../components/Workbook'
 import WorkbookPrint from '../components/WorkbookPrint'
 import WorkbookShelf from '../components/WorkbookShelf'
+import Worksheets from '../components/Worksheets'
 import { useBook } from '../hooks/useBook'
 import { fillScreen, isTouch } from '../lib/fullScreen'
 import {
-  BOOKS_HOME, findPath, freeUnitsText, isLocked, isUnitLocked, isWorkbook, nameOf, pageFrom, readPath, readPlace, unitAt, unitsPath,
+  BOOKS_HOME, findPath, freeUnitsText, isLocked, isUnitLocked, isWorkbook, isWorksheets, nameOf, pageFrom, readPath, readPlace, unitAt, unitsPath,
 } from '../lib/bookCore'
 import '../teacherBooks.css'
 
@@ -64,6 +65,15 @@ export default function BookPage() {
         {status === 'loading'
           ? <p className="tbk-muted" aria-busy="true">Opening the book…</p>
           : <BookMissing status={status} onRetry={reload} onLeave={back} />}
+      </div>
+    )
+  }
+
+  if (isWorksheets(book)) {
+    return (
+      <div className="tbk tbk-book" ref={root}>
+        <SeoHelmet title={book.title} path={unitsPath(bookId)} noIndex />
+        <Worksheets book={book} onLeave={back} onRefused={reload} />
       </div>
     )
   }

@@ -32,7 +32,12 @@ const BOOK_ROOT = "teacher-books";
  * together.
  *
  * A workbook (workbooksCore.js) stands under the book it `goesWith`. One with no
- * learner's book is a book of its own, in a `section` of the shelf.
+ * learner's book is a book of its own, in a `section` of the shelf. Its
+ * `className` stands before its title, because two classes can be the same age.
+ *
+ * A set of WORKSHEETS is an entry like a workbook's (its book.json says that it
+ * is one: workbooksCore.js). The shelf keeps the order of this list, so a set
+ * stands right after the workbook of its class; to move it, move its entry.
  */
 const BOOKS = Object.freeze([
   Object.freeze({
@@ -55,14 +60,44 @@ const BOOKS = Object.freeze([
   Object.freeze({
     id: "early-childhood-3-to-4-term-1",
     kind: "workbook",
-    folder: "early-childhood-3-to-4-term-1-2026-12-28",
+    folder: "early-childhood-nursery-one-term-1-2026-12-28",
     section: "early-childhood",
+    className: "Nursery One",
+  }),
+  Object.freeze({
+    id: "early-childhood-nursery-one-worksheets",
+    kind: "workbook",
+    folder: "early-childhood-nursery-one-worksheets-2026-12-28",
+    section: "early-childhood",
+    className: "Nursery One",
+  }),
+  Object.freeze({
+    id: "early-childhood-nursery-two-term-1",
+    kind: "workbook",
+    folder: "early-childhood-nursery-two-term-1-2026-12-28",
+    section: "early-childhood",
+    className: "Nursery Two",
+  }),
+  Object.freeze({
+    id: "early-childhood-nursery-two-worksheets",
+    kind: "workbook",
+    folder: "early-childhood-nursery-two-worksheets-2026-12-28",
+    section: "early-childhood",
+    className: "Nursery Two",
   }),
   Object.freeze({
     id: "early-childhood-4-to-5-term-1",
     kind: "workbook",
-    folder: "early-childhood-4-to-5-term-1-2026-12-28",
+    folder: "early-childhood-reception-term-1-2026-12-28",
     section: "early-childhood",
+    className: "Reception",
+  }),
+  Object.freeze({
+    id: "early-childhood-reception-worksheets",
+    kind: "workbook",
+    folder: "early-childhood-reception-worksheets-2026-12-28",
+    section: "early-childhood",
+    className: "Reception",
   }),
 ]);
 

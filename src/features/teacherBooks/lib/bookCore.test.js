@@ -1,6 +1,7 @@
 /** test:teacher-books-core: units, the lock as it is drawn, and the size of a page. */
 import assert from 'node:assert/strict'
 import * as core from './bookCore.js'
+import { pickPages } from './pickPages.js'
 
 let checks = 0
 const ok = (name, fn) => { fn(); checks += 1; console.log(`  ok ${name}`) }
@@ -139,6 +140,36 @@ ok('the shelf puts each workbook under its book, the early ones apart, and loses
   assert.deepEqual(core.termsOf(books[0].workbooks).map((t) => t.term), [1, 2])
   assert.equal(core.unitsText([1, 4, 22]), 'Units 1, 4 and 22')
   assert.equal(core.unitsText([7]), 'Unit 7')
+})
+// Loose worksheets: 9 of them under 3 topics.
+const sheets = (whole) => ({
+  id: 's', kind: 'workbook', worksheets: 9, title: 'Sheets', pages: 9, numbered: 9, whole, freeTo: whole ? 9 : 4, topics: [{ n: 1, title: '', colour: '' }],
+  units: [1, 4, 7].map((from, i) => ({ n: i + 1, word: 'Topic', title: `Made-up ${i + 1}`, topic: 1, from, to: from + 2, headings: [[from, `Sheet ${from}`]] })),
+})
+ok('worksheets have no cover: they begin at sheet 1 and end at the last', () => {
+  const s = sheets(true)
+  assert.deepEqual([core.isWorksheets(s), core.isWorksheets(workbook(true)), core.isWorksheets(paid)], [true, false, false])
+  assert.deepEqual([core.firstPageOf(s), core.startOf(s, s.units[0]), core.pageFrom(null, s), core.pageFrom('0', s)], [1, 1, 1, 1])
+  assert.deepEqual([0, 1, 9].map((p) => core.isCover(s, p)), [false, false, false])
+  assert.deepEqual(core.sheetsOf(s, s.units[0], 'one'), [[1], [2], [3]])
+  assert.deepEqual(core.sheetsOf(sheets(false), s.units[1], 'one'), [[4]])
+  assert.deepEqual([core.pagesText(s, [4]), core.pagesText(s, [4, 5]), core.nameOf(s.units[1])], ['Sheet 4', 'Sheets 4 and 5', 'Topic 2: Made-up 2'])
+  assert.deepEqual([core.kindName(s), core.kindName(workbook(true))], ['worksheets', 'workbook'])
+})
+ok('the picked worksheets come as a file of those pages only, in the order asked for', () => {
+  const text = (bytes) => new TextDecoder('latin1').decode(bytes)
+  const whole = new TextEncoder().encode('%PDF-1.4\nmade-up\nstartxref\n8\n%%EOF\n')
+  const inFile = { kids: [3, 5, 8, 9], pages: 20, root: 19, size: 21, xref: 8 }
+  const out = pickPages(whole, inFile, [2, 4])
+  assert.equal(text(out.slice(0, whole.length)), text(whole), 'the file itself is left as it is')
+  const said = text(out)
+  assert.match(said, /20 0 obj\n<< \/Type \/Pages \/Count 2 \/Kids \[ 5 0 R 9 0 R \] >>/)
+  // Every place it names is where the thing is.
+  const table = Number(/startxref\n(\d+)\n%%EOF\n$/.exec(said)[1])
+  assert.ok(said.slice(table).startsWith('xref\n0 1\n0000000000 65535 f \n20 1\n'))
+  assert.ok(said.slice(Number(/20 1\n(\d{10}) 00000 n \n/.exec(said)[1])).startsWith('20 0 obj'))
+  assert.match(said, /trailer\n<< \/Size 21 \/Root 19 0 R \/Prev 8 >>/)
+  for (const bad of [[], [0], [5], [1, 7]]) assert.throws(() => pickPages(whole, inFile, bad))
 })
 ok('a page from the address stays inside the book', () => {
   assert.deepEqual(['7', '0', '-3', '999', '1e3', 'x', null, '7.5', '99999'].map((t) => core.pageFrom(t, paid)), [7, 1, 1, 40, 1, 1, 1, 1, 1])

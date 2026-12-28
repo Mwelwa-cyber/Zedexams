@@ -167,6 +167,7 @@ export default function WorkbookPrint({ book, paper, onLeave, onRefused }) {
               <li>Cover: thin card if you have it{size.books.some((b) => b.cover) ? ', one side only' : ''}.</li>
               <li>Fold once in the middle and staple in the fold.</li>
               {book.middle ? <li>The middle sheet is for you: lift it out before the child gets the book.</li> : null}
+              {book.cards ? <li>The last page before the back cover has cards to cut out. Cut along the cards and leave the page in: it is one sheet with the first pages.</li> : null}
             </ul>
             <p className="tbk-muted">Print one workbook first, as a test.</p>
           </div>
