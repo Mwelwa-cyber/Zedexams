@@ -7,6 +7,8 @@
  *   • when the server refuses a page after all, the contents are read again;
  *   • a page that did not load says so and can be tried again;
  *   • the search tells an unpaid teacher what it looked through;
+ *   • a workbook opens on its front cover with the answers off, wherever the
+ *     teacher was before, and a page on its way says that it is loading;
  *   • a workbook: the paper is chosen before anything can be downloaded, each
  *     size gives its own pages and its own cover, a file never goes through a
  *     Storage link, and the answers are asked for only by somebody who has them.
@@ -24,7 +26,7 @@ vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => account }))
 let flags
 vi.mock('../../contexts/PlatformSettingsContext', () => ({ usePlatformSettings: () => ({ settings: { featureFlags: flags }, live: true }) }))
 vi.mock('../../shared/components/SeoHelmet', () => ({ default: () => null }))
-const api = vi.hoisted(() => ({ fetchShelf: vi.fn(), fetchContents: vi.fn(), fetchPage: vi.fn(), fetchFile: vi.fn(), fetchSearch: vi.fn(), fetchSmallPicture: vi.fn() }))
+const api = vi.hoisted(() => ({ fetchShelf: vi.fn(), fetchContents: vi.fn(), fetchPage: vi.fn(), fetchCover: vi.fn(), fetchFile: vi.fn(), fetchSearch: vi.fn(), fetchSmallPicture: vi.fn() }))
 vi.mock('./services/bookApi', () => api)
 const disk = vi.hoisted(() => ({ saveFileHere: vi.fn(), saveBlob: vi.fn() }))
 vi.mock('../../utils/saveBlob', () => disk)
@@ -73,6 +75,7 @@ beforeEach(() => {
   api.fetchShelf.mockResolvedValue({ books: [onShelf(false)], forAdminsOnly: false })
   api.fetchContents.mockResolvedValue(contents(false))
   api.fetchPage.mockImplementation(async (_book, page) => new Blob([`page ${page}`], { type: 'image/webp' }))
+  api.fetchCover.mockImplementation(async () => new Blob(['cover'], { type: 'image/webp' }))
   api.fetchSmallPicture.mockResolvedValue('blob:small')
   api.fetchSearch.mockResolvedValue({ total: 0, split: false, units: [], hits: [] })
   let n = 0
@@ -342,6 +345,59 @@ describe('the workbooks', () => {
     api.fetchFile.mockRejectedValueOnce(Object.assign(new Error('no'), { reason: 'locked' }))
     fireEvent.click(screen.getByText('Try again'))
     await waitFor(() => expect(api.fetchContents.mock.calls.length).toBe(reads + 1))
+  })
+
+  // 22 is a page of the notes at the end: the button used to go back there and show nothing else.
+  it.each([null, 5, 22])('open on the front cover with the answers off, when the kept page is %s', async (kept) => {
+    if (kept) localStorage.setItem(`zedexams:book-place:${account.currentUser.uid}:made-up-work`, String(kept))
+    api.fetchContents.mockResolvedValue(workbook('pro'))
+    open(WORK)
+    // The picture of the cover, and the button.
+    const ways = await screen.findAllByRole('button', { name: 'Open the workbook' })
+    expect(ways).toHaveLength(2)
+    fireEvent.click(ways[1])
+    expect(where).toBe(`${WORK}/read?page=0`)
+    await waitFor(() => expect(api.fetchCover).toHaveBeenCalled())
+    expect(document.querySelector('.tbk-sheet.is-on [data-page]').dataset.page).toBe('0')
+    expect(screen.getByRole('button', { name: 'Learner’s page' }).getAttribute('aria-pressed')).toBe('true')
+    await waitFor(() => expect(asked()).toEqual(expect.arrayContaining([1, 2])))
+    expect(asked()).not.toContain(0)
+    expect(asked()).not.toContain(22)
+    expect(api.fetchPage.mock.calls.every((c) => !c[3])).toBe(true)
+  })
+
+  it('offer the kept page beside it, and looking at the cover does not lose it', async () => {
+    const key = `zedexams:book-place:${account.currentUser.uid}:made-up-work`
+    localStorage.setItem(key, '12')
+    api.fetchContents.mockResolvedValue(workbook('pro'))
+    const first = open(`${WORK}/read`)
+    await waitFor(() => expect(api.fetchCover).toHaveBeenCalled())
+    expect(localStorage.getItem(key)).toBe('12')
+    first.unmount()
+    open(WORK)
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue on page 12' }))
+    expect(where).toBe(`${WORK}/read?page=12`)
+  })
+
+  it('open one unit on that unit, and start again with the answers off', async () => {
+    api.fetchContents.mockResolvedValue(workbook('pro'))
+    const first = open(`${WORK}/read?page=12`)
+    fireEvent.click(await screen.findByRole('button', { name: 'With answers' }))
+    await waitFor(() => expect(api.fetchPage.mock.calls.some((c) => c[3] === true)).toBe(true))
+    first.unmount()
+    api.fetchPage.mockClear()
+    open(WORK)
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Unit 3: Example three' }))
+    expect(where).toBe(`${WORK}/read?page=11`)
+    await waitFor(() => expect(asked()).toContain(11))
+    expect(api.fetchPage.mock.calls.every((c) => !c[3])).toBe(true)
+  })
+
+  it('say that a page is loading, in the notes too', async () => {
+    api.fetchContents.mockResolvedValue(workbook('pro'))
+    api.fetchPage.mockImplementation(() => new Promise(() => {}))
+    open(`${WORK}/read?page=22`)
+    await waitFor(() => expect(document.querySelector('.tbk-sheet.is-on .tbk-wait')).toHaveTextContent(/Loading…\s*Notes for the teacher/))
   })
 
   it('show the same page with the answers, and back', async () => {

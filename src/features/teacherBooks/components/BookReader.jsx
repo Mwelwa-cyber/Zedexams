@@ -4,12 +4,12 @@ import {
 } from '../../../shared/components/icons'
 import {
   besideOf, boxFor, headingAt, isCover, isUnitLocked, isWorkbook, lastNumberOf, lastOpenOf, lastPageOf, nameOf, pagesText, pagesToLoad,
-  partAt, sheetsOf, shortNameOf, unitAt,
+  partAt, sheetsOf, shortNameOf, startOf, unitAt,
 } from '../lib/bookCore'
 import { createPageStore } from '../lib/pageStore'
 import { createPageTurner } from '../lib/pageTurner'
 import { canFillScreen, fillScreen, isTouch } from '../lib/fullScreen'
-import { fetchPage } from '../services/bookApi'
+import { fetchCover, fetchPage } from '../services/bookApi'
 import { paywall } from '../../../engines/payment-engine/paywall'
 import BookContents from './BookContents'
 import BookLock from './BookLock'
@@ -30,7 +30,7 @@ function Page({ book, page, store, onAgain }) {
   const cover = isCover(book, page)
   const name = pagesText(book, [page])
   return (
-    <div className={`tbk-page${cover ? ' is-cover' : ''}`} data-page={page} role="img" aria-label={`${name}: ${headingAt(book, page)}`}>
+    <div className={`tbk-page${cover ? isWorkbook(book) ? ' is-front' : ' is-cover' : ''}`} data-page={page} role="img" aria-label={`${name}: ${headingAt(book, page)}`}>
       <i style={style} />
       <i style={style} />
       {ready ? null : (
@@ -40,7 +40,7 @@ function Page({ book, page, store, onAgain }) {
               <span>{name} did not load. Check your connection.</span>
               <button type="button" className="tbk-btn" onClick={onAgain}><RotateCw size={18} aria-hidden="true" />Try again</button>
             </>
-          ) : <><span className="tbk-spin" />{name}</>}
+          ) : <><span className="tbk-spin" /><b>Loading…</b><span>{name}</span></>}
         </div>
       )}
     </div>
@@ -115,7 +115,7 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
   const [store, setStore] = useState(null)
   useEffect(() => {
     const made = createPageStore({
-      load: (n, signal) => fetchPage(book.id, n, signal, answers),
+      load: (n, signal) => (workbook && isCover(book, n) ? fetchCover(book.id, signal) : fetchPage(book.id, n, signal, answers)),
       onRefused: () => {
         if (Date.now() - refusedAt.current < REFUSED_AGAIN_MS) return
         refusedAt.current = Date.now()
@@ -124,7 +124,7 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
     })
     setStore(made)
     return () => made.close()
-  }, [book.id, answers])
+  }, [book.id, answers]) // eslint-disable-line react-hooks/exhaustive-deps -- a book is a workbook or not for good
 
   // ── The size of the screen ──
   useLayoutEffect(() => {
@@ -153,7 +153,7 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
         setAt(i)
         setPage(n)
         setSliding(null)
-        if (n) {
+        if (n !== null) {
           here.current = n
           live.current.onPage(n)
           store.want(pagesToLoad(live.current.sheets, i))
@@ -171,8 +171,9 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
     const sameUnit = shownUnit.current === unit.n
     shownUnit.current = unit.n
     if (!sameUnit) here.current = asked
-    turner.current.show({ book, box, sheets, isFront: !unit.n, page: here.current })
-    if (!sameUnit) turner.current.wake(3500)
+    turner.current.show({ book, box, sheets, isFront: startOf(book, unit) <= 1, page: here.current })
+    // A workbook's menu holds the button for the answers, so it stays a little longer.
+    if (!sameUnit) turner.current.wake(workbook ? 6000 : 3500)
     // `asked` is only where a unit opens: later it follows the reader.
   }, [book, box, store, sheets, unit]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -256,11 +257,13 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
     return () => window.removeEventListener('keydown', onKey)
   }, [contents, onLeave])
 
-  const shown = sliding || (shut ? null : page)
-  const pair = shown && sheets.find((s) => s.includes(shown))
+  // A page, or null at the lock and at the end. The cover of a workbook is page 0.
+  const shown = sliding ?? (shut ? null : page)
+  const pair = shown === null ? null : sheets.find((s) => s.includes(shown))
+  const onFront = workbook && shown !== null && isCover(book, shown)
   const part = workbook ? '' : partAt(unit, shown)
   const again = () => store.want(pagesToLoad(sheets, at))
-  const label = shown ? headingAt(book, shown) : shut ? 'Comes with Pro' : 'End of the unit'
+  const label = shown !== null ? headingAt(book, shown) : shut ? 'Comes with Pro' : 'End of the unit'
 
   return (
     <section
@@ -271,8 +274,10 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
         {store ? sheets.map((pages) => (
           <div className="tbk-sheet" key={`${unit.n}-${mode}-${pages[0]}`}>
             <div className="tbk-pair">
+              {/* A shut workbook lies on the right, with nothing beside it, and opens to the left. */}
+              {mode === 'two' && workbook && isCover(book, pages[0]) ? <div className="tbk-page is-none" data-like={pages[0]} /> : null}
               {pages.map((n) => <Page key={n} book={book} page={n} store={store} onAgain={again} />)}
-              {mode === 'two' && pages.length === 1 ? <div className="tbk-page" data-like={pages[0]} /> : null}
+              {mode === 'two' && pages.length === 1 && !(workbook && isCover(book, pages[0])) ? <div className="tbk-page" data-like={pages[0]} /> : null}
             </div>
           </div>
         )) : null}
@@ -289,7 +294,7 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
 
       <div className="tbk-bar is-head" data-bar onPointerDown={stay}>
         <button type="button" className="tbk-icon" aria-label={workbook ? 'Back to the workbook' : 'Back to all units'} onClick={onLeave}><ArrowLeft size={22} aria-hidden="true" /></button>
-        <div className="tbk-bar-name"><b>{nameOf(unit)}</b><small>{label}</small></div>
+        <div className="tbk-bar-name"><b>{onFront ? book.title : nameOf(unit)}</b><small>{label}</small></div>
         {workbook ? null : <button type="button" className="tbk-icon" aria-label="Search the book" onClick={onFind}><Search size={22} aria-hidden="true" /></button>}
         {canFillScreen() ? (
           <button type="button" className="tbk-icon" aria-label={filled ? 'Leave full screen' : 'Full screen'} onClick={() => fillScreen(!filled)}>
@@ -307,7 +312,7 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
                 <>
                   {pagesText(book, pair)}{' '}
                   {/* The two print sizes have different pages, so the reader is told which one this is. */}
-                  <small>{workbook && unitAt(book, pair[0]).plain ? '' : `of ${lastNumberOf(book)}`}{book.edition ? `, ${book.edition} print` : ''}</small>
+                  {onFront ? null : <small>{[workbook && unitAt(book, pair[0]).plain ? '' : `of ${lastNumberOf(book)}`, book.edition ? `${book.edition} print` : ''].filter(Boolean).join(', ')}</small>}
                 </>
               ) : null}
             </span>
@@ -316,7 +321,7 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
           <div className="tbk-line">
             <input
               ref={slider} type="range" aria-label="Move through this unit"
-              min={unit.from} max={lastOpenOf(book, unit)} value={shown || lastOpenOf(book, unit)}
+              min={startOf(book, unit)} max={lastOpenOf(book, unit)} value={shown ?? lastOpenOf(book, unit)}
               onChange={(e) => { setSliding(Number(e.target.value)); stay() }}
             />
           </div>
@@ -345,6 +350,7 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
       {hint && !shut ? (
         <div className="tbk-hint" data-aside>
           <span>
+            {workbook && book.answers?.has ? 'These are the learner’s pages. “With answers”, at the foot of the menu, shows the answers. ' : ''}
             {touch
               ? 'Slide left to turn the page, right to go back. Tap the middle to show or hide the menu. Pinch, or tap twice, to zoom.'
               : 'Turn the page with the arrows, or hold the mouse and slide it left. Move the mouse to show the menu. Double-click to zoom.'}
@@ -355,7 +361,7 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
       <div className="tbk-say" role="status">{said ? <span>{said}</span> : null}</div>
 
       {contents ? (
-        <BookContents book={book} unit={unit} page={page || lastPageOf(book, unit)} onOpen={open} onAllUnits={onLeave} onClose={closeContents} />
+        <BookContents book={book} unit={unit} page={page ?? lastPageOf(book, unit)} onOpen={open} onAllUnits={onLeave} onClose={closeContents} />
       ) : null}
     </section>
   )

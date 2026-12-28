@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { X } from '../../../shared/components/icons'
-import { besideOf, headingAt, isLocked, isWorkbook, nameOf, numberOf } from '../lib/bookCore'
+import { besideOf, firstPageOf, headingAt, isLocked, isWorkbook, nameOf, numberOf } from '../lib/bookCore'
 import ProTag from './ProTag'
 
 /** What is in the open unit, and the units on each side of it. */
@@ -52,6 +52,7 @@ export default function BookContents({ book, unit, page, onOpen, onAllUnits, onC
           {workbook ? (
             <>
               <h3>In this workbook</h3>
+              {row(firstPageOf(book), 'Front cover', page === firstPageOf(book))}
               {book.units.map((u) => row(u.from, nameOf(u), false))}
             </>
           ) : (

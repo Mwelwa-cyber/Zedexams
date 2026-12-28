@@ -47,6 +47,9 @@ async function picture(query, signal) {
 /** A page. `answers` asks for the same page of a workbook with the answers on it. */
 export const fetchPage = (bookId, page, signal, answers = false) => picture({ book: bookId, page, ...(answers ? { answers: 1 } : {}) }, signal)
 
+/** The cover, as a page of the reader: the reader lets go of its pictures, so it is not the one kept below. */
+export const fetchCover = (bookId, signal) => picture({ book: bookId, picture: 'cover' }, signal)
+
 /** A workbook's PDF, by the id its contents gave: a size and a number together, such as "a4-2". */
 export async function fetchFile(bookId, file) {
   const blob = await (await ask({ book: bookId, file })).blob()

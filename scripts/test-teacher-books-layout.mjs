@@ -18,6 +18,7 @@
  *   • an unpaid teacher is stopped after Unit 2 by the lock, at every door, and
  *     the browser is never sent (nor asks for) a page past it;
  *   • paying opens Unit 3 at once, and a plan that ends closes it again;
+ *   • a workbook opens on its cover, which turns over to page 1;
  *   • a workbook reads, shows its answers and offers its files on every screen:
  *     none before the paper is chosen, and none a plan does not open.
  *
@@ -537,6 +538,33 @@ async function main() {
         }
       }
       await picture('7-printing-not-max')
+      // It opens on its cover, also for a teacher whose kept page is in the notes at the end.
+      await as('paid')
+      await page.evaluate((id) => localStorage.setItem(`zedexams:book-place:paid:${id}`, '25'), WORK.id)
+      await go(work)
+      await page.evaluate(() => [...document.querySelectorAll('.tbk-btn')].find((b) => b.textContent === 'Open the workbook').click())
+      await page.waitForSelector('.tbk-sheet.is-on', { timeout: 8000 })
+      await ready()
+      await wait(400)
+      const front = () => page.evaluate(() => {
+        const el = document.querySelector('.tbk-sheet.is-on [data-page="0"]')
+        if (!el) return null
+        const r = el.getBoundingClientRect()
+        return { drawn: /url/.test(el.querySelector('i').style.backgroundImage), left: r.left, right: r.right, W: window.innerWidth, said: document.querySelector('.tbk-count').textContent.trim(), off: document.querySelector('.tbk-parts button').getAttribute('aria-pressed') }
+      })
+      const shut = await front()
+      check(size.name, shut && shut.drawn && /^Front cover/.test(shut.said) && !/of 24/.test(shut.said) && shut.off === 'true', `a workbook opens on its cover, with the answers off: ${JSON.stringify(shut)}`)
+      check(size.name, shut && (size.by === 2 ? shut.left > shut.W / 2 - 2 : shut.left >= -1 && shut.right <= shut.W + 1), `the cover lies where a shut book lies: ${JSON.stringify(shut)}`)
+      await fits('the cover of a workbook')
+      await picture('8-workbook-cover')
+      if (size.turns) await slide([[size.width * 0.7, size.height * 0.5], [size.width * 0.7 - 30, size.height * 0.5, 30], [size.width * 0.7 - 60, size.height * 0.5, 30]])
+      else { await page.keyboard.press('ArrowRight'); await wait(SETTLED) }
+      const turned = await seen()
+      check(size.name, turned.page === 1 && turned.address === 1 && !turned.left.length, `the cover turns over to page 1: ${JSON.stringify(turned)}`)
+      await page.keyboard.press('ArrowLeft')
+      await wait(SETTLED)
+      const back = await seen()
+      check(size.name, Boolean(await front()) && !back.left.length, `and back to the cover: ${JSON.stringify(back)}`)
       await as('unpaid')
       await go(`${work}/read?page=5`)
       await ready()

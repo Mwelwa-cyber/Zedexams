@@ -6,7 +6,7 @@ import { useGoUp } from '../../../shared/hooks/useGoBack'
 import BookReader from '../components/BookReader'
 import BookMissing from '../components/BookMissing'
 import { useBook } from '../hooks/useBook'
-import { findPath, pageFrom, readPath, unitsPath, writePlace } from '../lib/bookCore'
+import { findPath, isCover, isWorkbook, pageFrom, readPath, unitsPath, writePlace } from '../lib/bookCore'
 import '../teacherBooks.css'
 
 /**
@@ -24,11 +24,13 @@ export default function BookReaderPage() {
   const leave = useGoUp(unitsPath(bookId))
   const asked = book ? pageFrom(params.get('page'), book) : 0
 
+  const onFront = useCallback((page) => isWorkbook(book) && isCover(book, page), [book])
   const goTo = useCallback((page) => navigate(readPath(bookId, page), { replace: true }), [navigate, bookId])
   const onPage = useCallback((page) => {
-    writePlace(uid, bookId, page)
+    // Looking at the cover of a workbook does not lose the page the teacher was on.
+    if (!onFront(page)) writePlace(uid, bookId, page)
     if (page !== asked) goTo(page)
-  }, [uid, bookId, asked, goTo])
+  }, [uid, bookId, asked, goTo, onFront])
   const onFind = useCallback(() => navigate(findPath(bookId)), [navigate, bookId])
 
   // Nothing behind the book scrolls while it is open.
