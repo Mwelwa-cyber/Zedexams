@@ -99,6 +99,7 @@
   gap: 10px;
   min-height: 172px;
   padding: 18px 18px 20px;
+  text-align: start; /* a card that is a button would centre its words */
   text-decoration: none;
   color: var(--ink);
 }

@@ -2908,8 +2908,7 @@ a.tdv2-check-row:hover {
 /* A full-screen modal (fixed inset-0, z-50) sits BELOW the dock (z-70), so the
    dock would paint over the modal's bottom action bar and cover its confirm
    button on a phone. Slide the dock away while one is open. Matches only
-   full-screen layers: the nav drawer is always mounted with aria-modal, even
-   closed, and must not hide the dock. (:has is unsupported in very old
+   full-screen layers. (:has is unsupported in very old
    browsers, which simply keep the previous behaviour.) */
 body:has(.fixed.inset-0[aria-modal="true"]) .tdv2m-dockbar {
   transform: translateY(160%);
@@ -3912,7 +3911,7 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .cl-addbar {
   flex-direction: column;
 }
 
-/* ── Drawer ──────────────────────────────────────────────────────────── */
+/* ── Drawer (the admin side's; a teacher's phone has no side menu) ──────────────────────────────────────────────────────────── */
 .tdv2m-drawer-root {
   position: fixed;
   inset: 0;
@@ -4012,7 +4011,7 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .cl-addbar {
 }
 
 /* Under 390px the header has no room for the name and four buttons. Help &
-   Support stays in the menu. */
+   Support is a card on Home. */
 @media (max-width: 389px) {
   .tdv2 .tdv2m-help-btn {
     display: none;
@@ -4080,7 +4079,7 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .cl-addbar {
 /* ── A phone held sideways ────────────────────────────────────────────
    About 360px is left for the whole screen, and the header and the dock took
    half of it from the register or the mark table being read. The header is
-   thin and there is no dock: the menu button holds every page the dock does.
+   thin and there is no dock: the logo goes Home, where every page is a card.
    `!important` because MobileChrome writes the dock's height on <html>. */
 @media (max-width: 767px) and (max-height: 480px) and (orientation: landscape) {
   .tdv2m-header {

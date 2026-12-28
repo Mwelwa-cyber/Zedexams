@@ -100,7 +100,7 @@ const STEPS = [
     title: 'Find everything else',
     body: 'The menu holds the rest: your Class Register, library, calendar and settings. Help & Support is there too.',
     bodyMobile:
-      'The bar at the bottom goes to Home, your Class Register, Library, Assessments and the School Calendar. Everything else is in the menu at the top left.',
+      'The bar at the bottom goes to Home, your Class Register, Library, Assessments and the School Calendar. Everything else is on Home: Settings, Help & Support and Log out are at the end of your tools.',
   },
 ]
 

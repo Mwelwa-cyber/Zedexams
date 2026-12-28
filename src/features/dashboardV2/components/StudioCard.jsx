@@ -25,17 +25,24 @@ import './teacherWorkspaceSection.css'
  * glow in the section's accent. A rounded box behind a cut-out icon puts a
  * second, harder-edged tile inside the glass one — the tile the artwork was
  * re-cut to stop drawing.
+ *
+ * A studio with `onSelect` instead of a `route` does something in place (the
+ * phone's Log out card), so it is a button; one with `isPage` (Profile, Help)
+ * is not called a studio aloud. They look the same.
  */
 export default function StudioCard({ studio, badge, pending = false, compact = false, locked = false }) {
   const Icon = studio.icon
   const badgeLabel = locked ? ', needs the Pro plan' : badge ? `, ${badge.label}` : ''
   const tileRef = useGlassTile()
+  const Tile = studio.onSelect ? 'button' : Link
+  const tileProps = studio.onSelect
+    ? { type: 'button', onClick: studio.onSelect, 'aria-label': studio.title }
+    : { to: studio.route, 'aria-label': studio.isPage ? studio.title : `${studio.title}${badgeLabel}. Open studio` }
   return (
-    <Link
+    <Tile
       ref={tileRef}
-      to={studio.route}
+      {...tileProps}
       className={`tws-card glass-tile${compact ? ' is-compact' : ''}`}
-      aria-label={`${studio.title}${badgeLabel}. Open studio`}
     >
       <span className="glass-sheen" aria-hidden="true" />
       <span className="tws-card-top">
@@ -74,6 +81,6 @@ export default function StudioCard({ studio, badge, pending = false, compact = f
       {compact ? null : (
         <ArrowRight size={16} strokeWidth={2} className="tws-card-arrow" aria-hidden="true" />
       )}
-    </Link>
+    </Tile>
   )
 }

@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import TeacherLayout from './TeacherLayout'
 import { setActiveShellNavGuard, __resetShellNavGuard } from '../../../shared/utils/shellNavGuardCore'
+import { requestTeacherLogout } from '../../../shared/utils/teacherShellActions'
 
 // Every teacher navigation surface now asks studioAvailability which studios
 // are on offer, and that reads settings/global. Stubbed to the LAUNCH state
@@ -257,21 +258,41 @@ describe('TeacherLayout (V2 shell sidebar)', () => {
     })
   })
 
-  it('renders the V2 mobile chrome: header, bottom nav, and a drawer with the full map', async () => {
-    const user = userEvent.setup()
+  it('renders the V2 mobile chrome: header and bottom nav, and no side menu', () => {
     mobile = true
     renderLayout()
-    // V2 mobile header + bottom nav replace the old glass header + tab bar
-    expect(screen.getByRole('button', { name: 'Open menu' })).toBeInTheDocument()
     const bottom = screen.getByRole('navigation', { name: 'Quick navigation' })
     expect(within(bottom).getByText('Home')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Open menu' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Teacher navigation')).not.toBeInTheDocument()
+    expect(document.querySelector('.tdv2m-drawer-root')).toBeNull()
+  })
 
-    await user.click(screen.getByRole('button', { name: 'Open menu' }))
-    const drawerRoot = document.querySelector('.tdv2m-drawer-root')
-    expect(drawerRoot).toHaveClass('is-open')
-    // The drawer carries the same full teacher map as the desktop panel
-    const drawer = within(screen.getByRole('dialog', { name: 'Navigation' }))
-    expect(drawer.getByText('School Calendar')).toBeInTheDocument()
-    expect(drawer.getByText('Class Register')).toBeInTheDocument()
+  // Held sideways the phone shows no dock, so this is the way back to the tools.
+  it('the logo in the phone header goes Home from every other page', async () => {
+    const user = userEvent.setup()
+    mobile = true
+    render(
+      <MemoryRouter initialEntries={['/settings/profile']}>
+        <Routes>
+          <Route path="*" element={<TeacherLayout><LocationSink /></TeacherLayout>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await user.click(screen.getByRole('link', { name: 'Go to Home' }))
+    expect(screen.getByTestId('loc')).toHaveTextContent('/teacher')
+    expect(screen.queryByRole('link', { name: 'Go to Home' })).not.toBeInTheDocument()
+  })
+
+  it('Log out from the phone waits for the unsaved-work question', () => {
+    mobile = true
+    renderLayout('/teacher')
+    setActiveShellNavGuard(() => false)
+    act(() => requestTeacherLogout())
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    __resetShellNavGuard()
+    act(() => requestTeacherLogout())
+    expect(screen.getByRole('alertdialog', { name: 'Log out of ZedExams?' })).toBeInTheDocument()
   })
 })

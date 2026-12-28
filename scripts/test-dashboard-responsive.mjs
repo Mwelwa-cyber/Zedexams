@@ -98,7 +98,7 @@ function snapshotPage() {
   const planPill = document.querySelector('.tdv2m-greet-pill')
   const weekBar = document.querySelector('.tdv2m-week-bar')
   const allTools = document.querySelector('.tdv2m-alltools-list')
-  const tiles = allTools ? [...allTools.querySelectorAll('.tdv2m-tool-grid a')] : []
+  const tiles = allTools ? [...allTools.querySelectorAll('.tdv2m-tool-grid > *')] : []
   return {
     viewportWidth: doc.clientWidth,
     overflowPx: doc.scrollWidth - doc.clientWidth,
@@ -121,6 +121,7 @@ function snapshotPage() {
     planPillRect: rect(planPill),
     weekBarRect: rect(weekBar),
     allToolsRect: rect(allTools),
+    menuButton: !!document.querySelector('.tdv2m-header [aria-label="Open menu"]'),
     allToolsText: allTools ? allTools.innerText : '',
     tileRects: tiles.map((t) => {
       const r = t.getBoundingClientRect()
@@ -179,6 +180,11 @@ function checkSnapshot(snap, { width, kind }, problems) {
     if (snap.tileRects.length < 10) problems.push(`only ${snap.tileRects.length} tool cards on the front page`)
     for (const r of snap.tileRects) {
       if (r.right > vw + 1 || r.left < -1) problems.push(`tool card clipped at ${Math.round(r.left)}–${Math.round(r.right)}px`)
+    }
+    // A phone has no side menu, so what only the menu had must be here.
+    if (snap.menuButton) problems.push('the phone header still has a menu button')
+    for (const kept of ['My Library', 'Zedphonics', 'Subscription', 'Profile', 'Help & Support', 'Log out']) {
+      if (!snap.allToolsText.includes(kept)) problems.push(`"${kept}" is missing from the tool panels`)
     }
     // Tools taken off the teacher tools (and admin-only Visual Studio) must
     // not reappear on the phone front page.
