@@ -82,6 +82,8 @@ for (const denial of Object.values(LEARNER_PORTAL_DENIALS)) {
 // ── A teacher on the learners' Home goes to their own home ───────────
 // Same rule for a redirect as for the button: never onto a learner-only path.
 assert.equal(teacherTwinFor('/dashboard'), '/teacher')
+assert.equal(teacherTwinFor('/dashboard/'), '/teacher')
+assert.equal(teacherTwinFor('/Dashboard'), '/teacher', 'the router ignores capitals, so this must too')
 assert.equal(teacherTwinFor('/quizzes'), null, 'a page with no teacher twin keeps the card')
 for (const path of ['/dashboard', '/dashboard-preview', '/school-calendar', '/notifications']) {
   assert.equal(isLearnerOnlyPath(teacherTwinFor(path)), false, `${path} must not send a teacher to another learner page`)

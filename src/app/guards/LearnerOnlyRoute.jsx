@@ -1,15 +1,16 @@
+import { useEffect } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import Button from '../../shared/components/Button'
 import Icon from '../../shared/components/Icon'
 import FullScreenLoader from '../../shared/components/FullScreenLoader'
 import { Sparkles, ArrowLeft } from '../../shared/components/icons'
+import { holdNothingToLose } from '../../utils/nothingToLose'
 import LearnerGradeGate from './LearnerGradeGate'
 import { resolveLearnerPortalDenial, teacherTwinFor } from './learnerPortalDenial'
 
 export default function LearnerOnlyRoute({ children }) {
   const { userProfile, loading, authReady, isAdmin, isLearner, isTeacher, canAccessLearnerPortal } = useAuth()
-  const navigate = useNavigate()
   const { pathname } = useLocation()
 
   // Wait for auth AND the profile before evaluating role. `authReady` first:
@@ -43,7 +44,14 @@ export default function LearnerOnlyRoute({ children }) {
   // away, so a parent was told their account was a teacher's and given a
   // button to a portal they cannot open. `resolveLearnerPortalDenial` answers
   // both from one look at the role — see the header there.
-  const denial = resolveLearnerPortalDenial({ role: userProfile?.role, isTeacher })
+  return <RefusalCard denial={resolveLearnerPortalDenial({ role: userProfile?.role, isTeacher })} isTeacher={isTeacher} />
+}
+
+function RefusalCard({ denial, isTeacher }) {
+  const navigate = useNavigate()
+  // A phone on its saved copy may show this card for a page the live site has
+  // since opened or moved. The new version loads the moment it is ready.
+  useEffect(holdNothingToLose, [])
 
   return (
     // A teacher's card covers the learner menu, which has nothing for them.

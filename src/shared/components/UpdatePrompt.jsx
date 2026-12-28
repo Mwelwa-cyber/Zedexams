@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useLocation } from 'react-router-dom'
 import { usePwaUpdate } from '../../hooks/usePwaUpdate'
 import { pwaReloadOnNavigate } from '../../hooks/pwaAutoReload'
 import { isCriticalWorkInFlight, subscribeCriticalWork } from '../../utils/criticalWork'
+import { isNothingToLose, subscribeNothingToLose } from '../../utils/nothingToLose'
 import Icon from './Icon'
 import { RefreshCw, XMarkIcon } from './icons'
 
@@ -13,12 +14,13 @@ import { RefreshCw, XMarkIcon } from './icons'
  * SW activates + claims clients automatically, and public/sw-reload-clients.js
  * posts SW_RELOAD_REQUEST so usePwaUpdate flips `updateReady`. We deliberately
  * do NOT hard-reload the instant that happens — a reload mid-operation (e.g. a
- * 15-30 s document import) would destroy the work. So crossover happens two
- * ways, both at safe moments:
+ * 15-30 s document import) would destroy the work. So crossover happens three
+ * ways, all at safe moments:
  *   1. Auto: on the user's NEXT in-app navigation (a route teardown point) —
  *      see the pwaReloadOnNavigate effect below. This reaches returning users
  *      without any tap. Long-running ops don't navigate, so they're safe.
  *   2. Manual: this toast ("Refresh now") for users who stay on one screen.
+ *   3. At once, on a screen with nothing to lose (utils/nothingToLose.js).
  *
  * The toast is dismissible — "Later" hides it for the session (and also opts
  * out of the auto-reload, since updateReady goes false); the next deploy
@@ -43,15 +45,17 @@ export default function UpdatePrompt() {
   const [busy, setBusy] = useState(isCriticalWorkInFlight())
   useEffect(() => subscribeCriticalWork(setBusy), [])
 
+  const nothingToLose = useSyncExternalStore(subscribeNothingToLose, isNothingToLose)
+
   // Apply a pending update on the next in-app navigation. Arms at the location
   // where the update became ready, then reloads on the following route change —
   // but stays disarmed while critical work is in flight, so the swap waits for
   // the operation to finish and the user to navigate.
   useEffect(() => {
-    const { armed, reload } = pwaReloadOnNavigate({ armed: armedRef.current, updateReady, busy })
+    const { armed, reload } = pwaReloadOnNavigate({ armed: armedRef.current, updateReady, busy, nothingToLose })
     armedRef.current = armed
     if (reload) updateRef.current()
-  }, [updateReady, location.pathname, busy])
+  }, [updateReady, location.pathname, busy, nothingToLose])
 
   if (!updateReady) return null
 

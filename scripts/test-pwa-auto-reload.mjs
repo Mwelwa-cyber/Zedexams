@@ -86,5 +86,15 @@ test('busy defaults to false → existing (non-busy) behaviour is unchanged', ()
   assert(r.armed === true && r.reload === true, `expected unchanged reload, got ${JSON.stringify(r)}`)
 })
 
+test('a screen with nothing to lose takes the update at once', () => {
+  const r = pwaReloadOnNavigate({ armed: false, updateReady: true, nothingToLose: true })
+  assert(r.reload === true, `expected reload, got ${JSON.stringify(r)}`)
+})
+
+test('nothing to lose never reloads without an update, or over work in flight', () => {
+  assert(!pwaReloadOnNavigate({ armed: true, updateReady: false, nothingToLose: true }).reload, 'no update')
+  assert(!pwaReloadOnNavigate({ armed: true, updateReady: true, busy: true, nothingToLose: true }).reload, 'busy')
+})
+
 console.log(`\n─── ${pass + fail} tests · ${pass} passed · ${fail} failed ───`)
 if (fail > 0) { for (const f of failures) console.error(`\n✖ ${f.name}\n  ${f.err.stack || f.err.message}`); process.exit(1) }
