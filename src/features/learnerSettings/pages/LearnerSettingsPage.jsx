@@ -148,7 +148,7 @@ const SECTION_ANCHORS = {
 export default function LearnerSettingsPage() {
   const navigate = useNavigate()
   const [background] = useLearnerBackground()
-  const [theme] = useLearnerTheme()
+  const [themeColour] = useLearnerTheme()
   const back = useBackTo('/profile')
   const { userProfile, currentUser, updateProfileFields } = useAuth()
   const { theme, setThemeMode } = useTheme()
@@ -246,7 +246,7 @@ export default function LearnerSettingsPage() {
           onClick={() => navigate('/settings/background')}
         />
         <LinkRow
-          icon="🎨" title="Theme colour" value={learnerThemeName(theme)}
+          icon="🎨" title="Theme colour" value={learnerThemeName(themeColour)}
           onClick={() => navigate('/settings/theme')}
         />
       </SettingsGroup>
