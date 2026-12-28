@@ -184,6 +184,7 @@ export async function initSentry() {
         /Failed to fetch dynamically imported module/i,
         /Loading chunk .* failed/i,
         /Importing a module script failed/i,
+        /is not a valid JavaScript MIME type/i,
         /ResizeObserver loop limit exceeded/i,
         // Benign Google reCAPTCHA SDK noise from App Check: a redundant
         // reCAPTCHA render (bfcache restore / a second init attempt) throws

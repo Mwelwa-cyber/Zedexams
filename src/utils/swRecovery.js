@@ -50,6 +50,10 @@ export function isChunkLoadError(err) {
     /Failed to fetch dynamically imported module/i.test(msg) ||
     /error loading dynamically imported module/i.test(msg) ||
     /Importing a module script failed/i.test(msg) ||
+    // Safari, when the missing file is answered with a web page. The site did
+    // that for every old file, so on an iPhone or iPad a new release showed
+    // "We hit a snag" instead of loading the new version (2026-12).
+    /is not a valid JavaScript MIME type/i.test(msg) ||
     /Loading chunk .* failed/i.test(msg) ||
     /Loading CSS chunk .* failed/i.test(msg) ||
     // Vite's own error when a lazy page's STYLESHEET is gone after a deploy

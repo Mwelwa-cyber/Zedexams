@@ -235,6 +235,10 @@
         "destination": "/ard.json"
       },
       {
+        "source": "/assets/**",
+        "destination": "/assets-file-not-found"
+      },
+      {
         "source": "**",
         "destination": "/app.html"
       }

@@ -20,7 +20,7 @@
  *
  * Run: npm run test:sw-navigate-fallback   (also via npm run test:all)
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -153,6 +153,20 @@ test('a query string cannot make a route look like a file', () => {
   for (const p of ['/papers?q=notes.pdf', '/blog?tag=grade-7.2', '/games/leaderboard?from=a.b']) {
     assert(!denied(p), `${p} is a route with a dotted query — must still get the shell`)
   }
+})
+
+console.log('\na file from an old build')
+
+test('is answered "not found", never with the app page', () => {
+  // The app page (200, text/html) in place of a missing script reads as a
+  // broken file, and was kept for a year under the script's address. The rule
+  // points at a file that does not exist, which Hosting answers with a 404. It
+  // must come before "**" and must cover nothing but /assets/.
+  const { rewrites } = JSON.parse(readFileSync(new URL('../firebase.json', import.meta.url), 'utf8')).hosting
+  const at = rewrites.findIndex((r) => r.source === '/assets/**')
+  const all = rewrites.findIndex((r) => r.source === '**')
+  assert(at >= 0 && at < all, 'firebase.json: the /assets/** rule must come before "**"')
+  assert(!existsSync(new URL(`../public${rewrites[at].destination}`, import.meta.url)), 'its destination must not exist')
 })
 
 console.log('\nthe denylist itself stays honest')
