@@ -96,7 +96,8 @@ const TEACHER_TWINS = Object.freeze([
 
 /** @returns {string|null} the teacher page for this learner path, or null. */
 export function teacherTwinFor(pathname) {
-  const path = String(pathname || '')
+  // The router opens /Dashboard as /dashboard, so this must know it too.
+  const path = String(pathname || '').toLowerCase()
   const hit = TEACHER_TWINS.find(([from]) => path === from || path.startsWith(`${from}/`))
   return hit ? hit[1] : null
 }
