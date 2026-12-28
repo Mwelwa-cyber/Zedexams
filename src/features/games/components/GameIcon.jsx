@@ -16,7 +16,7 @@
 
 function Letter({ x, y, size = 9, fill = '#fff', children }) {
   return (
-    <text x={x} y={y} fontSize={size} fontWeight="900" fill={fill} textAnchor="middle" fontFamily="Nunito, ui-sans-serif, sans-serif">
+    <text x={x} y={y} fontSize={size} fontWeight="900" fill={fill} textAnchor="middle" fontFamily="Lexend, ui-sans-serif, sans-serif">
       {children}
     </text>
   )

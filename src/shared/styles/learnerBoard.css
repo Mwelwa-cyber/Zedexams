@@ -11,7 +11,7 @@
   padding: 12px 6px; text-align: center;
 }
 .lhx-rank-stat + .lhx-rank-stat { border-left: 1px solid var(--lhx-line); }
-.lhx-rank-stat dt { font-size: var(--lhx-fs-label); font-weight: 600; line-height: 1.25; color: var(--lhx-muted); }
+.lhx-rank-stat dt { font-size: var(--lhx-fs-label); font-weight: 400; line-height: 1.25; color: var(--lhx-muted); }
 .lhx-rank-stat dd { margin: 0; font-size: 20px; font-weight: 900; line-height: 1.2; color: var(--lhx-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 /* Second, first, third: first in the middle and tallest, so the order can be
@@ -53,9 +53,9 @@
 .lhx-rank-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .lhx-rank-name { font-size: 15px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
 .lhx-rank-step .lhx-rank-name { max-width: 100%; font-size: 14px; }
-.lhx-rank-sub { font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--lhx-muted); }
+.lhx-rank-sub { font-size: 13px; font-weight: 400; line-height: 1.35; color: var(--lhx-muted); }
 .lhx-rank-pts { flex: none; font-size: 15px; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.lhx-rank-gap { padding: 2px 0; text-align: center; font-weight: 900; color: var(--lhx-muted); }
+.lhx-rank-gap { padding: 2px 0; text-align: center; font-weight: 600; color: var(--lhx-muted); }
 
 .lhx-rank-face {
   flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;

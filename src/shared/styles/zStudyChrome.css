@@ -94,7 +94,7 @@
   .lhx .lhx-nav-item:is(.is-active, .is-owner) { flex-grow: 1.6; gap: 4px; padding: 0 5px; font-size: 12.5px; }
   .lhx .lhx-nav-item { letter-spacing: -0.03em; }
 }
-@media (max-width: 340px) {
+@media (max-width: 352px) {
   .lhx .lhx-nav-item:is(.is-active, .is-owner) { gap: 2px; padding: 0 2px; font-size: 12px; }
   .lhx .lhx-nav-item { letter-spacing: -0.05em; }
 }
@@ -144,7 +144,7 @@
     font-size: 14.5px; font-weight: 900; color: var(--lhx-ink);
   }
   .lhx .zs-terms-head {
-    margin: 10px 4px 4px; font-size: 12px; font-weight: 900;
+    margin: 10px 4px 4px; font-size: 12px; font-weight: 600;
     letter-spacing: 0.06em; text-transform: uppercase; color: var(--lhx-muted);
   }
   .lhx .zs-terms-list { display: flex; flex-direction: column; gap: 2px; }
@@ -240,13 +240,13 @@
 .lhx .zs-themep-page i { display: block; flex: 1; border-radius: 6px; background: var(--lhx-card); }
 .lhx .zs-themep-page i:first-child { flex: 1.4; background: var(--sw-main); }
 .lhx .zs-themep-name { font-size: 14px; font-weight: 900; color: var(--lhx-ink); }
-.lhx .zs-themep-desc { font-size: 12px; font-weight: 700; color: var(--lhx-muted); line-height: 1.35; }
+.lhx .zs-themep-desc { font-size: 12px; font-weight: 400; color: var(--lhx-muted); line-height: 1.35; }
 .lhx .zs-themep-tick {
   position: absolute; top: 12px; right: 12px; width: 24px; height: 24px; border-radius: 50%;
   background: var(--lhx-action); color: #fff; font-size: 13px; font-weight: 900;
   display: flex; align-items: center; justify-content: center; border: 2px solid #fff; box-sizing: content-box;
 }
-.lhx .zs-themep-note { margin: 12px 0 0; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); line-height: 1.5; }
+.lhx .zs-themep-note { margin: 12px 0 0; font-size: 12.5px; font-weight: 400; color: var(--lhx-muted); line-height: 1.5; }
 
 /* ── Night ──────────────────────────────────────────────────────── */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) {

@@ -10,11 +10,9 @@ import { ACCOUNT_PAGES, TEACHER_ACCOUNT_PATH } from '../../../shared/constants/t
 import { teacherFromAuth } from '../../../shared/utils/dashboardV2Data'
 import { declarePageParent } from '../../../shared/utils/navHistoryCore.js'
 import { requestTeacherLogout, toggleTeacherTheme } from '../../../shared/utils/teacherShellActions'
-import ensureDashboardFonts from '../lib/dashboardFonts'
 import '../../../shared/styles/dashboardV2.css'
 import '../components/teacherWorkspaceSection.css'
 
-ensureDashboardFonts()
 
 const ADMIN_ROW = {
   id: 'admin', title: 'Admin Panel', description: 'Go back to the admin side', icon: ShieldCheck, tint: 'rose', route: '/admin',

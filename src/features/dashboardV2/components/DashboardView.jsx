@@ -12,10 +12,7 @@ import OnboardingTour from './OnboardingTour'
 import { Toast } from './PreviewChrome'
 import useIsMobile from '../../../shared/hooks/useIsMobile'
 import MobileDashboardContent from './MobileDashboardView'
-import ensureDashboardFonts from '../lib/dashboardFonts'
 import '../../../shared/styles/dashboardV2.css'
-
-ensureDashboardFonts()
 
 /**
  * Teacher Dashboard V2 page CONTENT — shared by the live /teacher dashboard

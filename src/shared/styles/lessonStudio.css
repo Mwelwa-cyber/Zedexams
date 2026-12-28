@@ -762,7 +762,7 @@
   animation: lp-live-pulse 1.4s ease-out infinite;
 }
 .lp-live-label {
-  font: 700 13px/1.2 'Plus Jakarta Sans', system-ui, sans-serif;
+  font: 700 13px/1.2 var(--zx-font-ui);
   color: #0f1b2d;
   letter-spacing: 0.005em;
   white-space: nowrap;
@@ -781,7 +781,7 @@
   border-radius: 9px;
   background: #fff;
   color: #0f1b2d;
-  font: 700 12px/1 'Plus Jakarta Sans', system-ui, sans-serif;
+  font: 700 12px/1 var(--zx-font-ui);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
@@ -838,7 +838,7 @@
 .lp-live-foot {
   margin: 10px 2px 0;
   text-align: center;
-  font: 500 12px/1.4 'Plus Jakarta Sans', system-ui, sans-serif;
+  font: 500 12px/1.4 var(--zx-font-ui);
   /* 4.39:1 at #7a6d5d — just under, and this is the line that says which step
      of the generation is running. */
   color: #6e6253;

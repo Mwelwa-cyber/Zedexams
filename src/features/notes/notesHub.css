@@ -13,7 +13,7 @@
   width: 100%;
   border: none; outline: none;
   border-radius: 16px; padding: 14px 16px;
-  font: inherit; font-weight: 600; font-size: 15px;
+  font: inherit; font-weight: 400; font-size: 15px;
   background: var(--lhx-card); color: var(--lhx-ink);
   box-shadow: var(--lhx-shadow);
 }
@@ -23,7 +23,7 @@
 
 /* Nothing matched: what to try instead. */
 .lhx-note-none { text-align: center; }
-.lhx-note-none p { margin: 0 0 12px; font-size: var(--lhx-fs-body); font-weight: 600; line-height: 1.45; color: var(--lhx-muted); overflow-wrap: anywhere; }
+.lhx-note-none p { margin: 0 0 12px; font-size: var(--lhx-fs-body); font-weight: 400; line-height: 1.45; color: var(--lhx-muted); overflow-wrap: anywhere; }
 .lhx-note-none .lhx-btn-row { justify-content: center; }
 .lhx-note-none .lhx-btn { flex: 0 1 auto; min-width: 140px; }
 /* A computer's search box starts at the left edge, so this does too. */
@@ -79,7 +79,7 @@
   font-size: 16px; line-height: 1;
 }
 .lhx-note-dl svg { width: 18px; height: 18px; }
-.lhx-note-dl-label { font-size: var(--lhx-fs-label); font-weight: 700; }
+.lhx-note-dl-label { font-size: var(--lhx-fs-label); font-weight: 500; }
 .lhx-note-dl:active { background: var(--lhx-second-press); }
 .lhx-pick-dl:active:not(:disabled) { transform: scale(0.98); }
 .lhx-note-dl:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: -3px; }
@@ -132,7 +132,7 @@
 }
 .lhx-subject-card-ic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .lhx-subject-card-title { margin: 0; font-size: 22px; font-weight: 900; line-height: 1.15; color: inherit; }
-.lhx-subject-card-sub { font-size: 13px; font-weight: 600; color: var(--lhx-muted); }
+.lhx-subject-card-sub { font-size: 13px; font-weight: 400; color: var(--lhx-muted); }
 
 .lhx-term-progress { display: flex; flex-direction: column; gap: 6px; }
 .lhx-term-progress-line {
@@ -174,11 +174,11 @@
 .lhx-topic-meta > span::before {
   content: '·'; position: absolute; left: 0; top: 0; bottom: 0; width: 12px;
   display: flex; align-items: center; justify-content: center;
-  color: var(--lhx-faint); font-weight: 600;
+  color: var(--lhx-faint); font-weight: 400;
 }
-.lhx-topic-state { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: var(--lhx-ink); }
+.lhx-topic-state { display: inline-flex; align-items: center; gap: 3px; font-weight: 500; color: var(--lhx-ink); }
 .lhx-topic-state.is-learned { color: var(--lhx-green-dark); }
-.lhx-topic-quiz { font-weight: 600; }
+.lhx-topic-quiz { font-weight: 400; }
 /* Saved for offline: the same shape and place as the Save button it replaces. */
 .lhx-note-offline-badge {
   flex-shrink: 0; width: 44px; margin-right: -6px;
@@ -188,7 +188,7 @@
 .lhx-note-offline-badge svg { width: 16px; height: 16px; }
 /* As wide as the Save button, so the marks before both stay in one column. */
 .lhx-note-topics .lhx-note-offline-badge { width: 56px; margin-right: -12px; }
-.lhx-note-save-failed { margin-top: 2px; font-size: var(--lhx-fs-label); font-weight: 700; line-height: 1.35; color: var(--lhx-red-ink, var(--lhx-red)); }
+.lhx-note-save-failed { margin-top: 2px; font-size: var(--lhx-fs-label); font-weight: 500; line-height: 1.35; color: var(--lhx-red-ink, var(--lhx-red)); }
 .lhx-term-count { margin-left: 6px; font-size: 12px; font-weight: 700; opacity: 0.75; }
 .lhx-pick-stop { align-self: center; min-width: 140px; }
 
@@ -215,7 +215,7 @@
    everything is mixed over --lhx-card, so Night mode needs no rules of
    its own: the card darkens and the theme's inks lighten. The fill is one
    flat soft colour and the tinted border is the card's only edge. */
-.lhx-pick-soon { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.45; color: var(--lhx-muted); }
+.lhx-pick-soon { margin: 0; font-size: 13.5px; font-weight: 400; line-height: 1.45; color: var(--lhx-muted); }
 
 .lhx-pick-card {
   display: flex; align-items: center; gap: 12px; width: 100%;
@@ -241,7 +241,7 @@
 /* The name, and under it one quiet line: how many notes, how many done. */
 .lhx-pick-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 108px; }
 .lhx-pick-name { font-size: 16.5px; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; color: var(--lhx-ink); }
-.lhx-pick-meta { font-size: 13.5px; font-weight: 600; color: var(--lhx-muted); font-variant-numeric: tabular-nums; }
+.lhx-pick-meta { font-size: 13.5px; font-weight: 400; color: var(--lhx-muted); font-variant-numeric: tabular-nums; }
 .lhx-pick-chev { flex-shrink: 0; display: flex; color: var(--lhx-pick-ink); opacity: 0.7; }
 .lhx-pick-chev svg { width: 18px; height: 18px; }
 

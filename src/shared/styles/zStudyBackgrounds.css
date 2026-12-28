@@ -90,13 +90,13 @@
   background-size: 180px auto; border: 1px solid var(--lhx-line);
 }
 .lhx .zs-bgp-name { font-size: 14px; font-weight: 900; color: var(--lhx-ink); }
-.lhx .zs-bgp-desc { font-size: 12px; font-weight: 700; color: var(--lhx-muted); line-height: 1.35; }
+.lhx .zs-bgp-desc { font-size: 12px; font-weight: 400; color: var(--lhx-muted); line-height: 1.35; }
 .lhx .zs-bgp-tick {
   position: absolute; top: 12px; right: 12px; width: 24px; height: 24px; border-radius: 50%;
   background: var(--lhx-action); color: #fff; font-size: 13px; font-weight: 900;
   display: flex; align-items: center; justify-content: center;
 }
-.lhx .zs-bgp-note { margin: 12px 0 0; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); line-height: 1.5; }
+.lhx .zs-bgp-note { margin: 12px 0 0; font-size: 12.5px; font-weight: 400; color: var(--lhx-muted); line-height: 1.5; }
 @media (min-width: 640px) {
   .lhx .zs-bgp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

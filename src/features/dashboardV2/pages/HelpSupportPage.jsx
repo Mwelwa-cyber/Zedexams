@@ -28,10 +28,7 @@ import { isNativePlatform } from '../../../utils/runtime'
 import { HELPER_WHATSAPP_NUMBER, SUPPORT_GREETING, whatsAppHelpUrl } from '../../../shared/utils/whatsAppHelpCore.js'
 import TopHeader from '../components/TopHeader'
 import useIsMobile from '../../../shared/hooks/useIsMobile'
-import ensureDashboardFonts from '../lib/dashboardFonts'
 import '../../../shared/styles/dashboardV2.css'
-
-ensureDashboardFonts()
 
 // The number Bonga answers, with a greeting already typed. Teachers have no floating
 // WhatsApp button (that is for signed-out visitors only), so this card is

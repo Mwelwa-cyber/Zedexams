@@ -123,7 +123,6 @@ function serve({ js, css }) {
   const app = readdirSync(join(DIST, 'assets')).filter((f) => /^index-.*\.css$/.test(f)).map((f) => readFileSync(join(DIST, 'assets', f), 'utf8')).join('\n')
   const html = (theme) => `<!doctype html><html lang="en"${theme.html ? ` data-theme="${theme.html}"` : ''}><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/smoke.css"></head>
 <body class="${theme.body}"><div id="root"></div>
 <script>window.smoke = ${JSON.stringify({ notes: NOTES, progress: PROGRESS, saved: SAVED }).replace(/</g, '\\u003c')}</script>

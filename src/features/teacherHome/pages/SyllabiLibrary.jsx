@@ -393,20 +393,6 @@ export default function SyllabiLibrary() {
     return () => { cancelled = true }
   }, [needLegacy, legacyData, legacyAttempt])
 
-  // Inject Playfair Display once — used for the brand serif headings to
-  // match the uploaded design. The app's global font stack (Fraunces /
-  // Outfit / Nunito) doesn't ship the right weights, so we add the link
-  // only when this page renders.
-  useEffect(() => {
-    const id = 'syllabi-studio-playfair'
-    if (document.getElementById(id)) return
-    const link = document.createElement('link')
-    link.id = id
-    link.rel = 'stylesheet'
-    link.href = 'https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&display=swap'
-    document.head.appendChild(link)
-  }, [])
-
   // Debounce the global search box so we don't iterate ~thousands of rows
   // on every keystroke.
   useEffect(() => {
@@ -1375,7 +1361,7 @@ function SyllabiStudioStyles() {
      studio (see the effect in SyllabiLibrary). The literal here is only the
      value used for the first paint, before the measurement lands. */
   --ss-vh-offset: 160px;
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: var(--zx-font-ui);
   background: var(--ss-cream);
   color: var(--ss-text);
   overflow: hidden;
@@ -1434,7 +1420,7 @@ function SyllabiStudioStyles() {
   min-width: 0; flex: 0 1 auto;
 }
 .ss-root .ss-logo-text {
-  font-family: 'Playfair Display', 'Fraunces', Georgia, serif;
+  font-family: var(--zx-font-title);
   font-size: 20px; font-weight: 700;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -1682,7 +1668,7 @@ function SyllabiStudioStyles() {
   margin-bottom: 8px;
 }
 .ss-root .ss-hero-title {
-  font-family: 'Playfair Display', 'Fraunces', Georgia, serif;
+  font-family: var(--zx-font-title);
   font-size: 30px; font-weight: 900; line-height: 1.1;
   margin: 0 0 6px;
 }
@@ -1703,7 +1689,7 @@ function SyllabiStudioStyles() {
   border-left: 4px solid var(--ss-orange);
 }
 .ss-root .ss-stat-num {
-  font-family: 'Playfair Display', 'Fraunces', Georgia, serif;
+  font-family: var(--zx-font-title);
   font-size: 28px; font-weight: 900;
   color: var(--ss-ink-strong);
 }
@@ -1717,7 +1703,7 @@ function SyllabiStudioStyles() {
 /* ── HOME — YOUR SUBJECTS ─────────────────────────────────────────────── */
 .ss-root .ss-mine { margin-bottom: 28px; }
 .ss-root .ss-mine-title {
-  font-family: 'Playfair Display', 'Fraunces', Georgia, serif;
+  font-family: var(--zx-font-title);
   font-size: 22px; font-weight: 900;
   color: var(--ss-ink-strong);
   margin: 0 0 12px;
@@ -1757,7 +1743,7 @@ function SyllabiStudioStyles() {
   background: var(--ss-orange); border-radius: 2px;
 }
 .ss-root .ss-sh-title {
-  font-family: 'Playfair Display', 'Fraunces', Georgia, serif;
+  font-family: var(--zx-font-title);
   font-size: 22px; font-weight: 900;
   color: var(--ss-ink-strong);
   margin: 0;
@@ -1794,7 +1780,7 @@ function SyllabiStudioStyles() {
   margin-bottom: 12px;
 }
 .ss-root .ss-card-name {
-  font-family: 'Playfair Display', 'Fraunces', Georgia, serif;
+  font-family: var(--zx-font-title);
   font-size: 15px; font-weight: 700;
   color: var(--ss-ink-strong);
   line-height: 1.3;
@@ -1840,7 +1826,7 @@ function SyllabiStudioStyles() {
   flex-shrink: 0;
 }
 .ss-root .ss-dh-text h1 {
-  font-family: 'Playfair Display', 'Fraunces', Georgia, serif;
+  font-family: var(--zx-font-title);
   font-size: 22px; font-weight: 900;
   margin: 0 0 4px;
 }
@@ -2032,7 +2018,7 @@ function SyllabiStudioStyles() {
 /* ── SEARCH RESULTS ──────────────────────────────────────────────────── */
 .ss-root .ss-search-results .ss-sr-header { margin-bottom: 20px; }
 .ss-root .ss-sr-header h2 {
-  font-family: 'Playfair Display', 'Fraunces', Georgia, serif;
+  font-family: var(--zx-font-title);
   font-size: 24px; font-weight: 900;
   color: var(--ss-ink-strong);
   margin: 0 0 4px;
@@ -2268,7 +2254,7 @@ function SyllabiStudioStyles() {
 }
 .ss-root .ss-rb-title { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
 .ss-root .ss-rb-title strong {
-  font-family: 'Playfair Display', 'Fraunces', Georgia, serif;
+  font-family: var(--zx-font-title);
   font-size: 15px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }

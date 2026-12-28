@@ -27,7 +27,7 @@
   --shadow-sm: none;
   --shadow-md: none;
   --shadow-xl: 0 8px 24px rgba(20, 24, 34, 0.18);
-  font-family: 'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--zx-font-ui);
   color: var(--text);
 }
 :is(body.theme-midnight, html[data-theme='night'] body) .learner-palette {

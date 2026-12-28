@@ -42,7 +42,7 @@
   scroll-margin-top: 80px;
 }
 
-.lhx .zs-tq-note { margin: 0; font-size: 14px; font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-tq-note { margin: 0; font-size: 14px; font-weight: 400; color: var(--lhx-muted); }
 
 .lhx .zs-tq-setup, .lhx .zs-tq-results { display: flex; flex-direction: column; gap: 16px; }
 .lhx .zs-tq-card { background: var(--lhx-card); border-radius: 22px; box-shadow: var(--lhx-shadow); padding: 18px; min-width: 0; }
@@ -80,7 +80,7 @@
   min-height: 48px; font: inherit; color: var(--lhx-ink); text-align: left;
 }
 .lhx .zs-tq-topic:active { background: var(--lhx-second-press); }
-.lhx .zs-tq-sub { margin: 14px 0 0; font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-tq-sub { margin: 14px 0 0; font-size: 13px; font-weight: 400; color: var(--lhx-muted); }
 .lhx .zs-tq-showall {
   width: 100%; min-height: 44px; margin-top: 4px; border: 0; background: none; cursor: pointer;
   font: inherit; font-size: 14px; font-weight: 800; color: var(--lhx-link);
@@ -90,16 +90,16 @@
 .lhx .zs-tq-topic-name { font-size: 14.5px; font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
 .lhx .zs-tq-topic.is-on .zs-tq-topic-name { font-weight: 800; }
 .lhx .zs-tq-topic-side { display: inline-flex; align-items: baseline; gap: 6px; flex: none; }
-.lhx .zs-tq-topic-meta { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); flex: none; }
+.lhx .zs-tq-topic-meta { font-size: 12.5px; font-weight: 400; color: var(--lhx-muted); flex: none; }
 .lhx .zs-tq-topic-score { font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
 .lhx .zs-tq-topic-score.is-weak { color: var(--zs-warn-ink); font-weight: 800; }
 .lhx .zs-tq-topic-score.is-strong { color: var(--zs-green-ink); font-weight: 800; }
 /* Words, not a pill: the score beside it carries the colour. */
-.lhx .zs-tq-needs { font-size: 12.5px; font-weight: 600; color: var(--zs-warn-ink); }
+.lhx .zs-tq-needs { font-size: 12.5px; font-weight: 400; color: var(--zs-warn-ink); }
 
 /* ── Step 3: how many, and Start ────────────────────────────────── */
 .lhx .zs-tq-startbar .zs-tq-note, .lhx .zs-tq-startbar .zs-tq-mixed { margin: 10px 0 0; }
-.lhx .zs-tq-start-line { margin: 10px 0 0; font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--lhx-muted); overflow-wrap: anywhere; }
+.lhx .zs-tq-start-line { margin: 10px 0 0; font-size: 13px; font-weight: 400; line-height: 1.35; color: var(--lhx-muted); overflow-wrap: anywhere; }
 .lhx .zs-tq-startrow { display: flex; align-items: stretch; gap: 10px; margin-top: 10px; }
 .lhx .zs-tq-counts { display: flex; gap: 6px; flex: none; }
 .lhx .zs-tq-count {
@@ -114,7 +114,7 @@
 /* A topic with no questions of its own: the honest line about mixed questions. */
 .lhx .zs-tq-mixed {
   margin: 8px 0 0; padding: 8px 12px; border-radius: 12px;
-  font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--lhx-ink);
+  font-size: 13px; font-weight: 400; line-height: 1.4; color: var(--lhx-ink);
   background: var(--lhx-soft, var(--lhx-card)); border: 1px dashed var(--lhx-line, var(--lhx-muted));
 }
 .lhx .zs-tq-run > .zs-tq-mixed { margin: 0; }
@@ -124,7 +124,7 @@
 .lhx .zs-tq-run { display: flex; flex-direction: column; gap: 12px; }
 .lhx .zs-tq-run-what { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .lhx .zs-tq-run-what > p { margin: 0; display: flex; flex-direction: column; min-width: 0; }
-.lhx .zs-tq-run-subject { font-size: 12px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-tq-run-subject { font-size: 12px; font-weight: 400; color: var(--lhx-muted); }
 .lhx .zs-tq-run-topic { font-size: 15px; font-weight: 900; color: var(--lhx-ink); overflow-wrap: anywhere; }
 /* While a question is up nothing else is on the page: no menu to touch by
    mistake, and no plan or trial note above the question. */
@@ -186,7 +186,7 @@
 .lhx .zs-tq-q .pq-opt.is-wrong .pq-k { background: var(--zs-red); color: #fff; }
 .lhx .zs-tq-q .pq-opt.is-dim { opacity: 0.6; }
 
-.lhx .zs-tq-hint { margin: 14px 0 0; text-align: center; font-size: 13px; font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-tq-hint { margin: 14px 0 0; text-align: center; font-size: 13px; font-weight: 400; color: var(--lhx-muted); }
 
 /* Z under the answers, with the speech bubble. In the page, not over it: held
    to the bottom of the screen it covered the question on a small phone. */
@@ -212,13 +212,13 @@
 .lhx .zs-tq-z.is-again .zs-tq-z-bubble::before { border-color: var(--zs-orange); }
 .lhx .zs-tq-z-title { margin: 0; font-size: 16px; font-weight: 900; color: var(--zs-green-ink); }
 .lhx .zs-tq-z.is-again .zs-tq-z-title { color: var(--zs-orange-ink); }
-.lhx .zs-tq-z-msg { margin: 4px 0 0; font-size: 14px; font-weight: 700; color: var(--lhx-ink); line-height: 1.4; }
+.lhx .zs-tq-z-msg { margin: 4px 0 0; font-size: 14px; font-weight: 500; color: var(--lhx-ink); line-height: 1.4; }
 .lhx .zs-tq-z-right { margin: 8px 0 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 14px; font-weight: 800; color: var(--lhx-ink); }
 .lhx .zs-tq-z-badge {
   display: inline-block; font-size: 12px; font-weight: 900; color: #fff; background: #15803d;
   border-radius: 99px; padding: 2px 8px;
 }
-.lhx .zs-tq-z-why { margin: 8px 0 0; font-size: 13.5px; font-weight: 600; color: var(--lhx-ink); line-height: 1.45; }
+.lhx .zs-tq-z-why { margin: 8px 0 0; font-size: 13.5px; font-weight: 400; color: var(--lhx-ink); line-height: 1.45; }
 .lhx .zs-tq-next { margin-top: 12px; }
 
 .lhx .zs-tq-report { align-self: center; }
@@ -234,13 +234,13 @@
 .lhx .zs-tq-weak li + li { border-top: 1px solid var(--lhx-line); }
 .lhx .zs-tq-weak li > div { display: flex; flex-direction: column; min-width: 0; }
 .lhx .zs-tq-weak-name { font-size: 14px; font-weight: 800; color: var(--lhx-ink); overflow-wrap: anywhere; }
-.lhx .zs-tq-weak-meta { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-tq-weak-meta { font-size: 12.5px; font-weight: 400; color: var(--lhx-muted); }
 .lhx .zs-tq-againlist li { display: flex; gap: 10px; align-items: flex-start; }
 .lhx .zs-tq-again-mark {
   flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
   background: var(--zs-orange-wash); color: var(--zs-orange-ink); font-size: 13px; font-weight: 900;
 }
-.lhx .zs-tq-again-q { margin: 0; font-size: 14px; font-weight: 600; color: var(--lhx-ink); overflow-wrap: anywhere; }
+.lhx .zs-tq-again-q { margin: 0; font-size: 14px; font-weight: 400; color: var(--lhx-ink); overflow-wrap: anywhere; }
 .lhx .zs-tq-again-a { margin: 4px 0 0; font-size: 13px; font-weight: 700; color: var(--lhx-ink); }
 
 .lhx .zs-tq :is(button, a):focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }

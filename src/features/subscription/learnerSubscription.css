@@ -18,17 +18,17 @@
 }
 .lhx .zs-sub-kicker { margin: 0; font-size: 12.5px; font-weight: 800; opacity: 0.9; }
 .lhx .zs-sub-name { margin: 0; font-size: 26px; font-weight: 900; line-height: 1.15; }
-.lhx .zs-sub-when { margin: 0; font-size: 14px; font-weight: 700; opacity: 0.95; }
+.lhx .zs-sub-when { margin: 0; font-size: 14px; font-weight: 500; opacity: 0.95; }
 
 .lhx .zs-sub-facts { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 @media (min-width: 520px) { .lhx .zs-sub-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .lhx .zs-sub-fact { background: var(--lhx-indigo-soft); border-radius: 14px; padding: 8px 12px; }
-.lhx .zs-sub-fact dt { font-size: 12px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-sub-fact dt { font-size: 12px; font-weight: 400; color: var(--lhx-muted); }
 .lhx .zs-sub-fact dd { margin: 2px 0 0; font-size: 14px; font-weight: 900; color: var(--lhx-ink); }
 
 .lhx .zs-sub-list-h { margin: 0 0 6px; font-size: 15px; font-weight: 900; color: var(--lhx-ink); }
 .lhx .zs-sub-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.lhx .zs-sub-li { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; font-size: 14px; font-weight: 700; color: var(--lhx-ink); }
+.lhx .zs-sub-li { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; font-size: 14px; font-weight: 500; color: var(--lhx-ink); }
 .lhx .zs-sub-li.is-locked { color: var(--lhx-muted); }
 .lhx .zs-sub-tick {
   width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%;
@@ -39,9 +39,9 @@
 
 .lhx .zs-sub-actions { display: flex; flex-direction: column; gap: 10px; }
 
-.lhx .zs-sub-note { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.5; color: var(--lhx-ink); }
+.lhx .zs-sub-note { margin: 0; font-size: 14px; font-weight: 500; line-height: 1.5; color: var(--lhx-ink); }
 .lhx .zs-sub-note:empty { display: none; }
 
 /* The grade has not opened: one line, and the papers they can use now. */
-.lhx .zs-sub-closed { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.5; color: var(--lhx-ink); }
+.lhx .zs-sub-closed { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.5; color: var(--lhx-ink); }
 .lhx .zs-sub-closed a { color: var(--lhx-indigo-text); font-weight: 900; text-decoration: underline; display: inline-block; padding: 10px 0; }

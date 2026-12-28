@@ -4,7 +4,7 @@
  * utilities read (theme-bg / theme-card / theme-accent-* / shadow-elev-*),
  * so the hub and viewer reskin without structural markup changes:
  * a light grey canvas, white 24px cards with a 1px grey edge, one orange
- * accent, Nunito. It replaces the fixed cream `admin-game-theme` on the
+ * accent, Lexend. It replaces the fixed cream `admin-game-theme` on the
  * hub — and, unlike that skin, carries a Night variant, so Midnight
  * readers finally get dark papers surfaces.
  *
@@ -61,12 +61,12 @@
   --danger: #ef5a5f;  --danger-bg: #fdeaea;  --danger-fg: #b8353b;
   --info: #2a3142;    --info-bg: #eef0f4;    --info-fg: #2a3142;
 
-  font-family: 'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--zx-font-ui);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
 
-/* The prototype is all-Nunito — fold the display face into it. */
+/* The prototype is one font — fold the display face into it. */
 .papers-proto :is(h1, h2, h3, h4, .font-display) { font-family: inherit; }
 
 /* Night (prototype `#phone.night`) — same triggers as the learner shell. */

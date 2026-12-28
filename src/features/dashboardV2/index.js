@@ -56,8 +56,8 @@
  *   components/ the dashboard's own views, incl. the page half of
  *              `MobileDashboardView` and the six cards
  *   launcher/  the app launcher UI
- *   lib/       `dashboardV2Core`, `onboardingTourCore`, `mockData`,
- *              `dashboardFonts` — pure, node-tested
+ *   lib/       `dashboardV2Core`, `onboardingTourCore`, `mockData`
+ *              — pure, node-tested
  *   hooks/     `useTeacherDashboardData`
  *
  * `useIsMobile` went to `src/shared/hooks/` in the preparatory commit: three

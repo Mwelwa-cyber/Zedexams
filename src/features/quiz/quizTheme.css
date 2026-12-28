@@ -76,7 +76,7 @@
      (--lhx-sel-* in learnerTheme.css), slate in the Green theme. */
   --quiz-pick: var(--lt-pick); --quiz-pick-bg: var(--lt-pick-soft); --quiz-pick-key: var(--lt-pick-fill); --quiz-pick-key-ink: #ffffff;
 
-  font-family: 'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--zx-font-ui);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
@@ -229,7 +229,7 @@
 /* What this quiz is. It scrolls away: the bar keeps to what is needed. */
 .quiz-proto .quiz-about {
   display: flex; align-items: center; gap: 8px; width: 100%; max-width: 52rem; margin: 0 auto 10px;
-  font-size: 13px; font-weight: 700; color: var(--text-muted);
+  font-size: 13px; font-weight: 400; color: var(--text-muted);
 }
 .quiz-proto .quiz-mode-chip {
   display: inline-flex; align-items: center; height: 26px; padding: 0 10px;
@@ -310,7 +310,7 @@
   margin: 0 0 6px; padding: 10px 14px; border-radius: 16px 16px 16px 4px;
   background: var(--card); color: var(--text); border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
-  font-size: 14px; font-weight: 700; line-height: 1.4;
+  font-size: 14px; font-weight: 500; line-height: 1.4;
 }
 
 /* Bottom bar: the main button is the wide one and never moves; the way back
@@ -344,7 +344,7 @@
   font-weight: 800;
   line-height: calc(var(--quiz-line-height, 1.5) - 0.15);
 }
-.quiz-proto .quiz-answers .answer-text { font-weight: 600; }
+.quiz-proto .quiz-answers .answer-text { font-weight: 400; }
 
 .quiz-proto[data-quiz-theme] .zx-opt {
   border-width: 2px;
@@ -404,7 +404,7 @@
 .quiz-cover-head { display: flex; align-items: center; gap: 14px; }
 .quiz-cover-pic { width: 64px; height: 64px; flex: none; }
 .quiz-cover-size { margin: 0; font-size: var(--lhx-fs-section, 17px); font-weight: 900; color: var(--lhx-ink); }
-.quiz-cover-about { margin: 2px 0 0; font-size: 14px; font-weight: 700; color: var(--lhx-muted); }
+.quiz-cover-about { margin: 2px 0 0; font-size: 14px; font-weight: 400; color: var(--lhx-muted); }
 .quiz-cover-modes { display: grid; gap: 12px; margin: 20px 0; }
 .quiz-cover-mode {
   position: relative; display: flex; flex-direction: column; gap: 4px; width: 100%; min-height: 72px; padding: 14px 52px 14px 16px;
@@ -414,8 +414,8 @@
 .quiz-cover-mode:active { background: var(--lhx-second-press); }
 .quiz-cover-mode:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
 .quiz-cover-mode-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 17px; font-weight: 900; }
-.quiz-cover-mode-sub { font-size: 14px; font-weight: 700; line-height: 1.4; color: var(--lhx-muted); }
-.quiz-cover-lock { padding: 3px 10px; border-radius: 99px; background: var(--lhx-second-press); color: var(--lhx-second-ink); font-size: 13px; font-weight: 900; }
+.quiz-cover-mode-sub { font-size: 14px; font-weight: 400; line-height: 1.4; color: var(--lhx-muted); }
+.quiz-cover-lock { padding: 3px 10px; border-radius: 99px; background: var(--lhx-second-press); color: var(--lhx-second-ink); font-size: 13px; font-weight: 600; }
 /* Picked or not: a ring round the card and a tick in the dot, never colour alone. */
 .quiz-cover-dot {
   position: absolute; right: 16px; top: 50%; display: grid; place-items: center; width: 24px; height: 24px; margin-top: -12px;
@@ -425,16 +425,16 @@
 .quiz-cover-mode.is-on .quiz-cover-dot { border-color: transparent; background: var(--lhx-action, var(--lt-action)); }
 .quiz-cover-mode.is-on .quiz-cover-dot::after { content: '✓'; }
 .quiz-cover-empty h2 { margin: 0; font-size: var(--lhx-fs-section, 17px); font-weight: 900; }
-.quiz-cover-empty p { margin: 4px 0 16px; font-size: 15px; font-weight: 700; color: var(--lhx-muted); }
+.quiz-cover-empty p { margin: 4px 0 16px; font-size: 15px; font-weight: 400; color: var(--lhx-muted); }
 
 /* ── The result ───────────────────────────────────────────────────── */
 .quiz-results-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .quiz-share { margin-top: 12px; }
-.quiz-note { padding: 12px 16px; border-radius: 16px; background: var(--lhx-card); color: var(--lhx-ink); font-size: 14px; font-weight: 700; line-height: 1.45; }
+.quiz-note { padding: 12px 16px; border-radius: 16px; background: var(--lhx-card); color: var(--lhx-ink); font-size: 14px; font-weight: 500; line-height: 1.45; }
 .quiz-note.is-warn { background: var(--warning-bg); color: var(--warning-fg); }
 .quiz-topics h2 { margin: 0 0 12px; font-size: var(--lhx-fs-section, 17px); font-weight: 900; }
 .quiz-topics ul { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.quiz-topics li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; font-size: 14px; font-weight: 700; }
+.quiz-topics li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; font-size: 14px; font-weight: 500; }
 .quiz-topics li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .quiz-topics li > i { flex: 1 0 100%; height: 10px; border-radius: 99px; overflow: hidden; background: var(--lhx-line); }
 /* Under 70%: amber, a topic to look at again. From 70%: green. */
@@ -443,7 +443,7 @@
 .quiz-notfound { text-align: center; }
 .quiz-notfound img { margin: 0 auto 8px; width: 96px; height: auto; }
 .quiz-notfound h1 { margin: 0; font-size: var(--lhx-fs-title, 22px); font-weight: 900; line-height: 1.2; }
-.quiz-notfound p { margin: 6px 0 18px; font-size: 15px; font-weight: 700; color: var(--lhx-muted); }
+.quiz-notfound p { margin: 6px 0 18px; font-size: 15px; font-weight: 400; color: var(--lhx-muted); }
 /* Each choice in "Review answers", readable in light and Night. */
 .quiz-ans.is-right { background: var(--success-bg); color: var(--success-fg); font-weight: 800; }
 /* No strike-through: a struck answer is hard for a child to read. The tint
