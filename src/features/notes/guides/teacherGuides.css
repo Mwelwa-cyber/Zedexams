@@ -145,7 +145,7 @@ html[data-theme='night'] .tng {
   color: var(--zt-text-muted);
   font: inherit;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
 }
 .tng-paper-choice[aria-checked='true'] {

@@ -3,7 +3,7 @@
  *
  * The learner palette (2026-12): a light grey page, white cards with one
  * grey edge, dark slate ink and ONE orange, the same values as the `--lhx-*`
- * tokens in shared/styles/learnerTheme.css. Nunito, big rounded cards, and a
+ * tokens in shared/styles/learnerTheme.css. Lexend, big rounded cards, and a
  * two-state light/Night look. The cover, the question screen and the results
  * all read this one block, so the journey from the Papers list is one palette.
  *
@@ -115,7 +115,7 @@
   --pq-opt-size: calc(17px * var(--pq-fs));
 
   color: var(--pq-ink);
-  font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--zx-font-ui);
   line-height: 1.45;
 }
 
@@ -225,7 +225,7 @@
   padding: 14px; display: flex; align-items: center; gap: 14px; width: 100%; text-align: left;
 }
 .pq-best-text { flex: 1; min-width: 0; }
-.pq-best-text p { margin: 0; font-size: 14px; color: var(--pq-ink-2); font-weight: 600; line-height: 1.4; }
+.pq-best-text p { margin: 0; font-size: 14px; color: var(--pq-ink-2); font-weight: 400; line-height: 1.4; }
 .pq-best-text p b { color: var(--pq-ink); font-weight: 800; }
 .pq-best-link {
   display: inline-block; margin-top: 6px; font-size: 14px; font-weight: 800;
@@ -330,7 +330,7 @@
 .pq-setup .pq-title {
   font-size: clamp(25px, 6vw, 38px); line-height: 1.12; text-align: center; text-wrap: balance;
 }
-.pq-sub { margin: 6px 0 0; font-size: 15.5px; font-weight: 600; color: var(--pq-ink-2); }
+.pq-sub { margin: 6px 0 0; font-size: 15.5px; font-weight: 400; color: var(--pq-ink-2); }
 
 .pq-setup .pq-best { margin-top: 18px; box-shadow: none; background: var(--pq-surface-2); }
 
@@ -363,7 +363,7 @@
 }
 .pq-mode-li {
   position: relative; display: block; padding-left: 16px;
-  font-size: calc(13.5px * var(--pq-fs)); line-height: 1.35; font-weight: 600; color: var(--pq-ink-2);
+  font-size: calc(13.5px * var(--pq-fs)); line-height: 1.35; font-weight: 400; color: var(--pq-ink-2);
 }
 .pq-mode-li::before {
   content: ""; position: absolute; left: 2px; top: .5em; width: 6px; height: 6px;
@@ -376,7 +376,7 @@
   display: flex; align-items: flex-start; gap: 11px; margin: 16px 0 0; padding: 12px 14px;
   /* A rule the learner must not miss (the clock keeps running): amber. */
   background: var(--pq-amber-100); border: 1px solid transparent; border-radius: var(--pq-r-md);
-  font-size: 14px; line-height: 1.45; font-weight: 600; color: var(--pq-ink);
+  font-size: 14px; line-height: 1.45; font-weight: 400; color: var(--pq-ink);
 }
 .pq-note b { color: var(--pq-ink); font-weight: 800; }
 .pq-note svg { flex: none; margin-top: 1px; color: var(--pq-amber-ink); }
@@ -396,7 +396,7 @@
 .pq-ring-value span {
   /* 13px, the smallest a learner reads (was 8.5px). The cover's ring says
      "BEST" and the results ring "YOUR SCORE", which both fit at this size. */
-  font-size: 13px; font-weight: 900; color: var(--pq-ink-3); margin-top: 3px; white-space: nowrap;
+  font-size: 13px; font-weight: 400; color: var(--pq-ink-3); margin-top: 3px; white-space: nowrap;
 }
 .pq-ring-track { stroke: var(--pq-sunk); }
 
@@ -430,7 +430,7 @@
    "ExamJust like the real thing." — and `.pq-mode-p`'s margin-top was silently
    dropped too, because a vertical margin does nothing on an inline box. */
 .pq-mode-h { display: block; font-weight: 800; font-size: 18px; color: var(--pq-ink); line-height: 1.1; }
-.pq-mode-p { display: block; font-size: 14px; color: var(--pq-ink-2); margin-top: 4px; font-weight: 600; line-height: 1.35; }
+.pq-mode-p { display: block; font-size: 14px; color: var(--pq-ink-2); margin-top: 4px; font-weight: 400; line-height: 1.35; }
 .pq-mode-p b { color: var(--pq-ink); font-weight: 800; }
 .pq-radio {
   width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--pq-line-strong); flex: none;
@@ -504,13 +504,13 @@
 .pq-progress-fill { height: 100%; background: var(--pq-grad-hero); border-radius: 0 3px 3px 0; transition: width .3s ease; }
 
 /* The free-questions line (FreeSetMeter), in from the edge like the header. */
-.pq-freemeter { margin: 0; padding: 8px 16px 0; text-align: right; font-size: 13px; font-weight: 800; color: var(--pq-ink-2); }
+.pq-freemeter { margin: 0; padding: 8px 16px 0; text-align: right; font-size: 13px; font-weight: 400; color: var(--pq-ink-2); }
 
 .pq-qmeta {
   display: flex; align-items: center; gap: 8px; padding: 11px 16px 0;
   /* Quiet sentence-case words: the Q badge on the card is the number the
      learner reads; this line only says how far along they are. */
-  font-size: 13px; font-weight: 600; color: var(--pq-ink-2);
+  font-size: 13px; font-weight: 400; color: var(--pq-ink-2);
 }
 .pq-qmeta .pq-part { color: var(--pq-ink-2); }
 .pq-flag-btn {
@@ -537,10 +537,10 @@
 }
 .pq-instruction {
   border-left: 4px solid var(--pq-line); padding: 8px 12px; margin: 0 0 14px;
-  font-size: calc(15px * var(--pq-fs)); font-weight: 600; line-height: 1.5; color: var(--pq-ink-2);
+  font-size: calc(15px * var(--pq-fs)); font-weight: 400; line-height: 1.5; color: var(--pq-ink-2);
 }
 .pq-instruction p { margin: 0; }
-.pq-ans-stem { font-size: 15px; font-weight: 700; line-height: 1.45; margin: 0 0 12px; color: var(--pq-ink); }
+.pq-ans-stem { font-size: 15px; font-weight: 500; line-height: 1.45; margin: 0 0 12px; color: var(--pq-ink); }
 .pq-ans-stem p { margin: 0 0 .4em; }
 .pq-ans-detail .pq-opt-figure { max-width: 200px; margin: 0 0 10px; }
 .pq-figure {
@@ -645,7 +645,7 @@
 .pq-foot-inner { max-width: 640px; margin: 0 auto; width: 100%; display: flex; gap: 10px; align-items: center; }
 /* The step on takes the rest of the row, so it never moves under the thumb. */
 .pq-foot-go { flex: 1; }
-.pq-hint-foot { flex: 1; text-align: center; font-size: 13.5px; font-weight: 700; color: var(--pq-ink-3); }
+.pq-hint-foot { flex: 1; text-align: center; font-size: 13.5px; font-weight: 400; color: var(--pq-ink-3); }
 
 .pq-resume-banner {
   display: flex; align-items: center; gap: 10px; background: var(--pq-sunk); color: var(--pq-ink);
@@ -700,7 +700,7 @@
 .pq-results { min-height: 100dvh; background: var(--pq-bg); padding-bottom: calc(34px + var(--pq-safe-b)); }
 .pq-res-body { max-width: 720px; margin: 0 auto; padding: calc(var(--pq-safe-t) + 12px) 16px 0; }
 .pq-res-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.pq-res-what { margin: 14px 0 10px; text-align: center; font-size: 14px; font-weight: 600; color: var(--pq-ink-2); }
+.pq-res-what { margin: 14px 0 10px; text-align: center; font-size: 14px; font-weight: 400; color: var(--pq-ink-2); }
 .pq-res-go { margin-top: 14px; }
 .pq-card {
   background: var(--pq-surface); border-radius: var(--pq-r-lg); box-shadow: var(--pq-shadow-sm);
@@ -713,7 +713,7 @@
 .pq-bar-row:last-child { margin-bottom: 0; }
 .pq-bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
 .pq-bar-head .pq-name { font-size: 14.5px; font-weight: 800; }
-.pq-bar-head .pq-val { font-size: 13px; font-weight: 900; color: var(--pq-ink-2); font-variant-numeric: tabular-nums; }
+.pq-bar-head .pq-val { font-size: 13px; font-weight: 600; color: var(--pq-ink-2); font-variant-numeric: tabular-nums; }
 .pq-bar-track { height: 9px; border-radius: 6px; background: var(--pq-sunk); overflow: hidden; }
 .pq-bar-fill { height: 100%; border-radius: 6px; transition: width .6s cubic-bezier(.2, .8, .3, 1); }
 .pq-bar-fill.is-strong { background: var(--pq-green); }
@@ -750,14 +750,14 @@
 .pq-ans-head .pq-t b { display: block; font-size: 14.5px; font-weight: 800; line-height: 1.35; }
 .pq-ans-head .pq-t span {
   /* The topic, in plain quiet words (was small tracked capitals). */
-  display: block; font-size: 13px; color: var(--pq-ink-2); margin-top: 3px; font-weight: 600;
+  display: block; font-size: 13px; color: var(--pq-ink-2); margin-top: 3px; font-weight: 400;
 }
 .pq-ans-chev { flex: none; color: var(--pq-ink-3); transition: transform .2s; }
 .pq-ans-row.is-open .pq-ans-chev { transform: rotate(180deg); }
 .pq-ans-detail { padding: 0 2px 14px; }
 .pq-ans-line { display: flex; gap: 8px; align-items: center; font-size: 14px; margin-bottom: 7px; }
 .pq-ans-line .pq-lab {
-  font-size: 12px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase;
+  font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
   color: var(--pq-ink-3); width: 86px; flex: none;
 }
 .pq-ans-line .pq-v { font-weight: 800; }
@@ -951,7 +951,7 @@
 .pq-tick { margin: 0 0 16px; }
 .pq-tick-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  font-size: calc(13px * var(--pq-fs)); font-weight: 700; color: var(--pq-ink-2); margin-bottom: 8px;
+  font-size: calc(13px * var(--pq-fs)); font-weight: 400; color: var(--pq-ink-2); margin-bottom: 8px;
 }
 .pq-tick-zoom {
   flex: none; border: 1.5px solid var(--pq-line-strong); background: var(--pq-surface); color: var(--pq-ink);
@@ -965,7 +965,7 @@
 .pq-tick-scroll.is-enlarged .pq-tick-page { width: 190%; }
 .pq-tick-page.is-loading { min-height: 240px; background: #eef0f4; }
 .pq-tick-page.is-loading .pq-tick-zone { visibility: hidden; }
-.pq-tick-loading { position: absolute; inset: 0; display: grid; place-items: center; place-content: center; gap: 10px; margin: 0; font-size: 13px; font-weight: 700; color: #4a5160; }
+.pq-tick-loading { position: absolute; inset: 0; display: grid; place-items: center; place-content: center; gap: 10px; margin: 0; font-size: 13px; font-weight: 500; color: #4a5160; }
 .pq-tick-page img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
 .pq-tick-zone {
   position: absolute; transform: translate(-50%, -50%); aspect-ratio: 1; min-width: 12px; padding: 0;

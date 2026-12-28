@@ -8,5 +8,5 @@
 .zph-home-card img { flex: none; width: 52px; height: 42px; object-fit: contain; }
 .zph-home-card > span { flex: 1; min-width: 0; }
 .zph-home-card b { display: block; font-size: 16px; line-height: 1.25; font-weight: 800; }
-.zph-home-card small { display: block; font-size: 13px; line-height: 1.35; font-weight: 600; color: var(--lhx-muted, #5b6472); }
-.zph-home-card em { flex: none; font-size: 13px; font-weight: 700; font-style: normal; color: var(--lhx-green-dark, #1f6b3a); }
+.zph-home-card small { display: block; font-size: 13px; line-height: 1.35; font-weight: 400; color: var(--lhx-muted, #5b6472); }
+.zph-home-card em { flex: none; font-size: 13px; font-weight: 500; font-style: normal; color: var(--lhx-green-dark, #1f6b3a); }

@@ -183,8 +183,8 @@ export const MIN_LABEL_PX = 11
 export const MIN_MARK_PX = 12
 
 /* How wide a name is taken to be, per character, as a share of its font
-   size. Nunito Black averages a little under this across the ten province
-   names; erring wide means a name the estimate calls clear really is. */
+   size. Lexend at 600 averages a little under this across the ten province
+   names (0.614 at most); erring wide means a name the estimate calls clear really is. */
 export const LABEL_CHAR_EM = 0.62
 const LABEL_LINE_EM = 1.08
 const LABEL_ASCENT_EM = 0.78

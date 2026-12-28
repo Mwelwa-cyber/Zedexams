@@ -14,7 +14,7 @@
 .lhx-lb-when {
   margin: -4px 2px 0;
   display: flex; flex-wrap: wrap; gap: 2px 16px;
-  font-size: 13px; font-weight: 600; line-height: 1.5;
+  font-size: 13px; font-weight: 400; line-height: 1.5;
   color: var(--lhx-muted);
 }
 .lhx-lb-when > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -38,7 +38,7 @@
   border: 1px solid var(--lhx-line);
   color: var(--lhx-ink);
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.5;
 }
 .lhx-lb-why a { color: var(--lhx-indigo-text); font-weight: 900; text-decoration: underline; }
@@ -47,7 +47,7 @@
   margin: 6px 0 0;
   text-align: center;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.55;
   color: var(--lhx-muted);
 }
@@ -64,5 +64,5 @@
 
 .lhx-lb-panel-em { font-size: 38px; line-height: 1; }
 .lhx-lb-panel h2 { margin: 10px 0 0; font-size: 16.5px; font-weight: 900; color: var(--lhx-ink); }
-.lhx-lb-panel p { margin: 7px 0 0; font-size: 13px; font-weight: 600; line-height: 1.55; color: var(--lhx-muted); }
+.lhx-lb-panel p { margin: 7px 0 0; font-size: 13px; font-weight: 400; line-height: 1.55; color: var(--lhx-muted); }
 .lhx-lb-panel .lhx-btn { margin-top: 15px; }

@@ -45,9 +45,9 @@
 
 .lhx .zs-tt-card { background: var(--lhx-card); border-radius: 22px; box-shadow: var(--lhx-shadow); padding: 16px; min-width: 0; }
 .lhx .zs-tt-title { margin: 0; font-size: 17px; font-weight: 800; color: var(--lhx-ink); outline: none; }
-.lhx .zs-tt-cap { margin: 6px 0 0; font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); line-height: 1.5; }
+.lhx .zs-tt-cap { margin: 6px 0 0; font-size: 12.5px; font-weight: 400; color: var(--lhx-muted); line-height: 1.5; }
 .lhx .zs-tt-empty { display: flex; flex-direction: column; gap: 12px; }
-.lhx .zs-tt-empty p { margin: 0; font-size: 14px; font-weight: 600; color: var(--lhx-ink); line-height: 1.5; }
+.lhx .zs-tt-empty p { margin: 0; font-size: 14px; font-weight: 400; color: var(--lhx-ink); line-height: 1.5; }
 .lhx .zs-tt-when { display: grid; gap: 10px; }
 @media (min-width: 640px) { .lhx .zs-tt-when { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
@@ -68,10 +68,10 @@
 .lhx .zs-tt-day-name { font-size: 14.5px; font-weight: 800; color: var(--lhx-ink); }
 .lhx .zs-tt-day.is-past .zs-tt-day-name { color: var(--lhx-muted); }
 .lhx .zs-tt-day.is-today .zs-tt-day-name { color: var(--zs-orange-ink); }
-.lhx .zs-tt-day-sum { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: 13px; font-weight: 600; color: var(--lhx-muted); line-height: 1.4; }
+.lhx .zs-tt-day-sum { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: 13px; font-weight: 400; color: var(--lhx-muted); line-height: 1.4; }
 .lhx .zs-tt-sum-item b { font-weight: 700; font-variant-numeric: tabular-nums; }
 .lhx .zs-tt-day-chev {
-  position: absolute; right: 4px; top: 50%; font-size: 20px; font-weight: 700; line-height: 1; color: var(--lhx-muted);
+  position: absolute; right: 4px; top: 50%; font-size: 20px; font-weight: 600; line-height: 1; color: var(--lhx-muted);
   transform: translateY(-50%) rotate(90deg); transition: transform 0.15s;
 }
 .lhx .zs-tt-day-line[aria-expanded='true'] .zs-tt-day-chev { transform: translateY(-50%) rotate(-90deg); }
@@ -84,12 +84,12 @@
 .lhx .zs-tt-row:is(.is-break, .is-busy) { background: transparent; padding-top: 3px; padding-bottom: 3px; }
 .lhx .zs-tt-time { display: flex; flex-direction: column; min-width: 56px; }
 .lhx .zs-tt-time b { font-size: 14px; font-weight: 800; color: var(--lhx-ink); font-variant-numeric: tabular-nums; }
-.lhx .zs-tt-time span { font-size: 12px; font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-tt-time span { font-size: 12px; font-weight: 400; color: var(--lhx-muted); }
 .lhx .zs-tt-row.is-break .zs-tt-time b { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); }
 .lhx .zs-tt-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .lhx .zs-tt-what-t { font-size: 14px; font-weight: 800; color: var(--lhx-ink); overflow-wrap: anywhere; }
-.lhx .zs-tt-row.is-busy .zs-tt-what-t { font-weight: 700; }
-.lhx .zs-tt-what-s { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-tt-row.is-busy .zs-tt-what-t { font-weight: 500; }
+.lhx .zs-tt-what-s { font-size: 12.5px; font-weight: 400; color: var(--lhx-muted); }
 /* 44px to tap; the row keeps its height. */
 .lhx .zs-tt-what-s a { display: inline-flex; align-items: center; min-height: 44px; margin: -13px -8px; padding: 0 8px; color: var(--lhx-link); font-weight: 800; text-decoration: none; }
 .lhx .zs-tt-what-s a:hover { text-decoration: underline; }
@@ -107,7 +107,7 @@
   margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--lhx-line); scroll-margin: 90px 0 120px;
 }
 .lhx .zs-tt-field { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
-.lhx .zs-tt-label { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-tt-label { font-size: 12.5px; font-weight: 400; color: var(--lhx-muted); }
 .lhx .zs-tt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .lhx .zs-tt-chip {
   border: 1.5px solid var(--zs-control); background: var(--lhx-card); border-radius: 99px; min-height: 44px; padding: 0 14px;
@@ -116,7 +116,7 @@
 .lhx .zs-tt-chip[aria-checked='true'] { border-color: var(--zs-orange); background: var(--zs-orange-wash); color: var(--zs-orange-ink); }
 .lhx .zs-tt-select {
   width: 100%; min-height: 48px; border: 1.5px solid var(--zs-control); border-radius: 12px; padding: 10px 12px;
-  font: inherit; font-size: 16px; font-weight: 700; color: var(--lhx-ink); background: var(--lhx-card);
+  font: inherit; font-size: 16px; font-weight: 500; color: var(--lhx-ink); background: var(--lhx-card);
 }
 .lhx .zs-tt-step { display: inline-flex; align-items: center; gap: 10px; }
 .lhx .zs-tt-step button {
@@ -161,7 +161,7 @@
 /* ── Reminders ──────────────────────────────────────────────────── */
 .lhx .zs-tt-rem-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .lhx .zs-tt-rem-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--lhx-line); }
-.lhx .zs-tt-rem-label { font-size: 13px; font-weight: 700; color: var(--lhx-ink); }
+.lhx .zs-tt-rem-label { font-size: 13px; font-weight: 500; color: var(--lhx-ink); }
 .lhx .zs-tt-rem-row .lhx-btn { flex-shrink: 0; }
 .lhx .zs-tt-rem-open { margin-top: 10px; }
 .lhx .zs-tt-switch {

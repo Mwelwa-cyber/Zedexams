@@ -10,10 +10,10 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans:    ['Plus Jakarta Sans', 'Nunito', 'sans-serif'],
-        // Phase 0 — display font for headlines, body for reading copy
-        display: ['Outfit', 'Plus Jakarta Sans', 'sans-serif'],
-        body:    ['Plus Jakarta Sans', 'Nunito', 'sans-serif'],
+        sans:    ['var(--zx-font-ui)'],
+        // Lexend for both; the names are set in src/shared/styles/fonts.css
+        display: ['var(--zx-font-display)'],
+        body:    ['var(--zx-font-ui)'],
       },
       colors: {
         // ── Teacher workspace theme tokens ──────────────────────────────

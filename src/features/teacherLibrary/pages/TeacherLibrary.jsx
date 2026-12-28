@@ -796,7 +796,7 @@ function PageHeading({ subtitle, crumbs, onCrumb, section }) {
           >
             ← Home
           </Link>
-          <h1 style={{ fontFamily: "'Fraunces', serif", fontWeight: 800, fontSize: 32, color: COLORS.ink, margin: 0, letterSpacing: '-.3px' }}>
+          <h1 style={{ fontFamily: 'var(--zx-font-title)', fontWeight: 800, fontSize: 32, color: COLORS.ink, margin: 0, letterSpacing: '-.3px' }}>
             Library
           </h1>
           {subtitle && (
@@ -1017,7 +1017,7 @@ function DocumentCard({ item, section, onMove, displayTitle }) {
       >
         <Icon as={itemIcon} size="md" />
       </div>
-      <p style={{ fontFamily: "'Fraunces', serif", fontWeight: 800, fontSize: 15, color: COLORS.ink, margin: '0 0 4px', lineHeight: 1.25 }} className="line-clamp-2">
+      <p style={{ fontFamily: 'var(--zx-font-title)', fontWeight: 800, fontSize: 15, color: COLORS.ink, margin: '0 0 4px', lineHeight: 1.25 }} className="line-clamp-2">
         {title}
       </p>
       {metaLine && (
@@ -1135,7 +1135,7 @@ function FolderCard({ icon, palette, title, subtitle, onClick }) {
         <span className="flex flex-col min-w-0 flex-1 self-stretch">
           <span
             className="line-clamp-2"
-            style={{ fontFamily: "'Fraunces', serif", fontWeight: 800, fontSize: 'clamp(15px, 2.2vw, 17px)', color: 'var(--folder-ink)', lineHeight: 1.2 }}
+            style={{ fontFamily: 'var(--zx-font-title)', fontWeight: 800, fontSize: 'clamp(15px, 2.2vw, 17px)', color: 'var(--folder-ink)', lineHeight: 1.2 }}
           >
             {title}
           </span>
@@ -1294,7 +1294,7 @@ function ErrorState({ message, onRetry }) {
       <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full" style={{ background: '#fee2e2', color: '#b91c1c' }}>
         <Icon as={AlertTriangle} size="lg" />
       </div>
-      <p style={{ fontFamily: "'Fraunces', serif", fontWeight: 800, fontSize: 16, color: COLORS.ink, marginBottom: 6 }}>
+      <p style={{ fontFamily: 'var(--zx-font-title)', fontWeight: 800, fontSize: 16, color: COLORS.ink, marginBottom: 6 }}>
         Could not load your library
       </p>
       <p style={{ fontSize: 13, color: COLORS.faint, margin: 0 }}>{message}</p>

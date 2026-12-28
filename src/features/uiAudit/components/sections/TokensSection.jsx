@@ -103,8 +103,8 @@ const TYPOGRAPHY = [
   { cls: 'text-body-lg', sample: 'Work out the answer and show your working.' },
   { cls: 'text-body', sample: 'Work out the answer and show your working.' },
   { cls: 'text-body-sm', sample: 'Work out the answer and show your working.' },
-  { cls: 'font-display', sample: 'Outfit — display face' },
-  { cls: 'font-body', sample: 'Plus Jakarta Sans — reading face' },
+  { cls: 'font-display', sample: 'Lexend — display face' },
+  { cls: 'font-body', sample: 'Lexend — body face' },
 ]
 
 const RADII = [

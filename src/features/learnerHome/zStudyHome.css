@@ -36,7 +36,7 @@
 /* A slim strip on a phone: the Continue card under it is the first big thing. */
 .lhx .zs-home .zs-greet { display: flex; flex-direction: column; gap: 10px; }
 .lhx .zs-home .zs-greet-title { margin: 0; font-size: 21px; font-weight: 800; color: var(--lhx-ink); line-height: 1.2; }
-.lhx .zs-home .zs-greet-line { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-home .zs-greet-line { margin: 4px 0 0; font-size: 14px; font-weight: 400; color: var(--lhx-sub); }
 .lhx .zs-home .zs-greet-chips { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 10px 8px; align-items: center; }
 .lhx .zs-home .zs-greet-chips .lhx-term-chip { margin: 0; }
 @media (max-width: 639px) {
@@ -60,7 +60,7 @@
 .lhx .zs-home .zs-exam-chip::before { content: ''; position: absolute; inset: -6px 0; }
 .lhx .zs-home .zs-exam-chip svg { flex-shrink: 0; }
 .lhx .zs-home .zs-exam-lead { white-space: nowrap; }
-.lhx .zs-home .zs-exam-sub { display: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.lhx .zs-home .zs-exam-sub { display: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
 
 /* The three numbers: a 3-up strip on a phone (number over label), a row of
    icon tiles on a computer. */
@@ -86,7 +86,7 @@
 .lhx .zs-home .zs-stat + .zs-stat { border-left: 1px solid var(--lhx-line); }
 .lhx .zs-home .zs-stat-ic { display: none; }
 .lhx .zs-home .zs-stat-body { display: flex; flex-direction: column-reverse; min-width: 0; }
-.lhx .zs-home .zs-stat dt { font-size: var(--lhx-fs-label); font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-home .zs-stat dt { font-size: var(--lhx-fs-label); font-weight: 400; color: var(--lhx-sub); }
 .lhx .zs-home .zs-stat dd { margin: 0; font-size: 16px; line-height: 1.2; font-weight: 800; color: var(--lhx-ink); }
 .lhx .zs-home .zs-stat dd.is-coral { color: var(--lhx-coral-text); }
 .lhx .zs-home .zs-stat-long { display: none; }
@@ -119,7 +119,7 @@
 .lhx .zs-home .zs-continue-ic img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .lhx .zs-home .zs-continue-main { min-width: 0; }
 /* Sentence case and one line on a phone: it names the card, it is not a headline. */
-.lhx .zs-home .zs-continue-kicker { margin: 0; font-size: var(--lhx-fs-small); font-weight: 700; }
+.lhx .zs-home .zs-continue-kicker { margin: 0; font-size: var(--lhx-fs-small); font-weight: 500; }
 @media (max-width: 639px) {
   .lhx .zs-home .zs-continue { gap: 10px 12px; padding: 14px; }
   .lhx .zs-home .zs-continue-kicker { font-size: var(--lhx-fs-label); }
@@ -128,7 +128,7 @@
   margin: 2px 0 0; font-size: 19px; font-weight: 800; line-height: 1.22; letter-spacing: -0.01em; color: inherit;
   overflow-wrap: anywhere;
 }
-.lhx .zs-home .zs-continue-sub { margin: 3px 0 0; font-size: var(--lhx-fs-small); font-weight: 600; }
+.lhx .zs-home .zs-continue-sub { margin: 3px 0 0; font-size: var(--lhx-fs-small); font-weight: 400; }
 .lhx .zs-home .zs-continue-progress { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
 .lhx .zs-home .zs-continue-bar { flex: 1; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.3); overflow: hidden; }
 .lhx .zs-home .zs-continue-bar > i { display: block; height: 100%; border-radius: 99px; background: #fff; }
@@ -144,7 +144,7 @@
 /* ── 3. Today's plan + Study tools ──────────────────────────────── */
 .lhx .zs-home .zs-row { display: flex; flex-direction: column; gap: 18px; }
 
-.lhx .zs-home .zs-plan-count { font-size: 13px; font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-home .zs-plan-count { font-size: 13px; font-weight: 400; color: var(--lhx-sub); }
 .lhx .zs-home .zs-plan-toggle {
   margin-left: auto; min-height: 44px; padding: 0 4px; border: 0; background: none;
   font: inherit; font-size: 13.5px; font-weight: 700; color: var(--lhx-link); cursor: pointer;
@@ -168,16 +168,16 @@
 }
 .lhx .zs-home .zs-plan-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .lhx .zs-home .zs-plan-title { font-size: 15px; font-weight: 800; color: var(--lhx-ink); }
-.lhx .zs-home .zs-plan-detail { font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--lhx-muted); overflow-wrap: anywhere; }
+.lhx .zs-home .zs-plan-detail { font-size: 13px; font-weight: 400; line-height: 1.35; color: var(--lhx-sub); overflow-wrap: anywhere; }
 /* Why this row was picked: wraps, never cut, under the detail line. */
-.lhx .zs-home .zs-plan-why { margin-top: 2px; font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--lhx-muted); }
+.lhx .zs-home .zs-plan-why { margin-top: 2px; font-size: 12.5px; font-weight: 400; line-height: 1.35; color: var(--lhx-muted); }
 .lhx .zs-home .zs-plan-row.is-done .zs-plan-why { display: none; }
-.lhx .zs-home .zs-plan-note { margin: 4px 0 0; font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--lhx-muted); }
+.lhx .zs-home .zs-plan-note { margin: 4px 0 0; font-size: 13px; font-weight: 400; line-height: 1.4; color: var(--lhx-muted); }
 .lhx .zs-home .zs-plan-end { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
 .lhx .zs-home .zs-plan-done { font-size: 14px; font-weight: 800; color: var(--lhx-green-dark); }
 .lhx .zs-home .zs-plan-again {
   display: inline-flex; align-items: center; min-height: 44px; margin: -6px 0; padding: 0 6px;
-  font-size: var(--lhx-fs-small); font-weight: 700; color: var(--lhx-link); text-decoration: underline; text-underline-offset: 3px;
+  font-size: var(--lhx-fs-small); font-weight: 500; color: var(--lhx-link); text-decoration: underline; text-underline-offset: 3px;
 }
 .lhx .zs-home .zs-plan-start { flex-shrink: 0; }
 .lhx .zs-home .zs-plan-alldone {
@@ -197,12 +197,12 @@
 }
 .lhx .zs-home .zs-plan-tt-row:hover .zs-plan-tt-subject { text-decoration: underline; }
 .lhx .zs-home .zs-plan-tt-row:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 1px; }
-.lhx .zs-home .zs-plan-tt-chev { color: var(--lhx-muted); font-size: 17px; font-weight: 900; line-height: 1; }
+.lhx .zs-home .zs-plan-tt-chev { color: var(--lhx-muted); font-size: 17px; font-weight: 600; line-height: 1; }
 .lhx .zs-home .zs-plan-tt-row.is-now { background: var(--lhx-indigo-soft); }
 .lhx .zs-home .zs-plan-tt-row.is-earlier { color: var(--lhx-muted); }
 .lhx .zs-home .zs-plan-tt-time { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.lhx .zs-home .zs-plan-tt-subject { flex: 1; min-width: 0; font-weight: 600; }
-.lhx .zs-home .zs-plan-tt-topic { font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-home .zs-plan-tt-subject { flex: 1; min-width: 0; font-weight: 400; }
+.lhx .zs-home .zs-plan-tt-topic { font-weight: 400; color: var(--lhx-muted); }
 .lhx .zs-home .zs-plan-tt-when { font-size: 12.5px; font-weight: 800; color: var(--lhx-ink); }
 /* A phone gives the subject and topic their own line, under the time. */
 @media (max-width: 599px) {
@@ -232,6 +232,8 @@
   .lhx .zs-home .zs-plan-start svg { display: none; }
   .lhx .zs-home .zs-stat { padding: 4px 2px; }
   .lhx .zs-home .zs-stat dd { font-size: 15px; white-space: nowrap; }
+  /* "timetable" is the longest single word: 56.8px in a 56px tile at 320px. */
+  .lhx .zs-home .zs-tool-label { letter-spacing: -0.02em; }
 }
 
 /* Phone, closed: only the next row not yet done; all done, only the line.
@@ -262,12 +264,12 @@
 .lhx .zs-home .zs-tool img { width: 44px; height: 44px; border-radius: 13px; display: block; }
 .lhx .zs-home .zs-tool-label {
   display: block; width: 100%; min-height: 2.5em;
-  font-size: 12px; font-weight: 700; line-height: 1.25; text-wrap: balance;
+  font-size: 12px; font-weight: 500; line-height: 1.25; text-wrap: balance;
 }
 
 /* ── 5. My subjects ─────────────────────────────────────────────── */
 .lhx .zs-home .zs-subjects-head { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
-.lhx .zs-home .zs-subjects-sum { font-size: 12.5px; font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-home .zs-subjects-sum { font-size: 12.5px; font-weight: 400; color: var(--lhx-muted); }
 .lhx .zs-home .zs-subjects-link { position: relative; margin-left: auto; font-size: 13.5px; font-weight: 700; color: var(--lhx-link); text-decoration: none; }
 /* A 44px tap area; the line keeps its height. */
 .lhx .zs-home .zs-subjects-link::before { content: ''; position: absolute; inset: -12px -8px; }
@@ -305,7 +307,7 @@
 .lhx .zs-home .zs-subject-progress .lhx-track { flex: 1; min-width: 0; height: 7px; }
 .lhx .zs-home .zs-subject-pct { font-size: 12.5px; font-weight: 800; color: var(--lhx-ink); background: none; padding: 0; }
 .lhx .zs-home .zs-subject-status { margin: 0; padding: 3px 10px; font-size: 12px; align-self: flex-start; color: var(--lhx-muted); background: var(--lhx-indigo-soft); }
-.lhx .zs-home .zs-subject-meta { margin: 0; font-size: var(--lhx-fs-label); font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-home .zs-subject-meta { margin: 0; font-size: var(--lhx-fs-label); font-weight: 400; color: var(--lhx-sub); }
 
 /* Text that sits straight on the page, not on a card. */
 .lhx .zs-home .zs-on-page { position: relative; }
@@ -391,7 +393,7 @@
 
   .lhx .zs-home .zs-subjects-head { margin-bottom: 0; }
   .lhx .zs-home .zs-card-title.zs-on-page { font-size: 20px; }
-  .lhx .zs-home .zs-subjects-sum { font-size: 15px; font-weight: 600; }
+  .lhx .zs-home .zs-subjects-sum { font-size: 15px; font-weight: 400; }
   .lhx .zs-home .zs-subjects-link { font-size: 14.5px; }
 }
 @media (hover: hover) and (min-width: 1100px) {

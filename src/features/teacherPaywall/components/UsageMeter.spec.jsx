@@ -50,7 +50,6 @@ vi.mock('../../../contexts/AuthContext', () => ({
 }))
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
-vi.mock('../../../utils/proFonts', () => ({ ensureProFonts: vi.fn() }))
 // utils/lenco pulls in firebase/config; stub the one function the widget uses.
 vi.mock('../../../utils/lenco', () => ({ recoverMyPendingPayments: vi.fn() }))
 

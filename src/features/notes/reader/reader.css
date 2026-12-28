@@ -48,7 +48,7 @@
 .lhx-note-where-words small { font-size: var(--lhx-fs-label); font-weight: 700; color: var(--lhx-muted); }
 .lhx-note-where-words b { font-size: var(--lhx-fs-small); font-weight: 900; }
 .lhx-note-where-name { display: none; }
-.lhx-note-where-line { margin: 14px 8px 0; font-size: var(--lhx-fs-small); font-weight: 700; color: var(--lhx-muted); }
+.lhx-note-where-line { margin: 14px 8px 0; font-size: var(--lhx-fs-small); font-weight: 400; color: var(--lhx-muted); }
 @media (max-width: 345px) {
   .lhx-note-top-in { padding-inline: 8px; gap: 5px; }
   .lhx-note-top .lhx-back-pill { padding: 0 8px 0 7px; gap: 4px; font-size: var(--lhx-fs-small); }
@@ -76,11 +76,11 @@
 /* The words above the note are kept short so the note itself starts high
    on a phone: a quiet subject line, the title, then ONE row with the
    reading time on the left and Learn / Revise on the right. */
-.lhx-note-kicker { font-size: 13px; font-weight: 600; color: var(--lhx-muted); margin-bottom: 2px; }
+.lhx-note-kicker { font-size: 13px; font-weight: 400; color: var(--lhx-muted); margin-bottom: 2px; }
 .lhx-note-title { font-size: 22px; font-weight: 900; line-height: 1.2; margin-bottom: 8px; }
 .lhx-note-headrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
-.lhx-note-meta { font-size: 13px; color: var(--lhx-muted); font-weight: 600; margin: 0; }
-.lhx-note-hint { font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--lhx-muted); margin: 8px 0 0; }
+.lhx-note-meta { font-size: 13px; color: var(--lhx-muted); font-weight: 400; margin: 0; }
+.lhx-note-hint { font-size: 13px; font-weight: 400; line-height: 1.4; color: var(--lhx-muted); margin: 8px 0 0; }
 
 /* Learn / Revise segment — sized like the prototype's compact seg. */
 .lhx-note-mode { flex: 0 0 auto; width: 172px; padding: 3px; border-radius: 14px; }
@@ -88,7 +88,7 @@
 
 /* ── Body text + keywords ──────────────────────────────────────── */
 
-.lhx-note-p { font-size: 16px; line-height: 1.75; font-weight: 600; margin-bottom: 16px; }
+.lhx-note-p { font-size: 16px; line-height: 1.75; font-weight: 400; margin-bottom: 16px; }
 .lhx-note-p b, .lhx-note-p strong { font-weight: 900; }
 .lhx-kw {
   display: inline-block; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
@@ -123,7 +123,7 @@
   display: flex; gap: 10px; align-items: center;
   border-left: 3px solid var(--lhx-second-line);
   padding: 2px 0 2px 12px; margin-bottom: 16px;
-  font-size: 14px; font-weight: 600; line-height: 1.55;
+  font-size: 14px; font-weight: 400; line-height: 1.55;
 }
 .lhx-tipbox b { font-weight: 900; }
 /* Only the box's own label is darker than the tip's words. */
@@ -133,7 +133,7 @@
 
 .lhx-ex-card {
   background: var(--lhx-indigo-soft); border-left: 4px solid var(--lhx-second-line); border-radius: 14px;
-  padding: 13px 15px; font-size: 15px; font-weight: 700; line-height: 1.6; margin-bottom: 16px;
+  padding: 13px 15px; font-size: 15px; font-weight: 500; line-height: 1.6; margin-bottom: 16px;
 }
 
 /* Term rows (prototype .mean-row). */
@@ -157,7 +157,7 @@
 }
 /* Beside a long word on a narrow phone the meaning has no room, so it goes
    on the next line instead of running off the page. */
-.lhx-mean-row .lhx-mean-def { flex: 1 1 130px; min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; font-weight: 600; color: var(--lhx-muted); }
+.lhx-mean-row .lhx-mean-def { flex: 1 1 130px; min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; font-weight: 400; color: var(--lhx-muted); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-mean-row .lhx-mean-term.is-word { background: #3a3a3d; color: var(--lhx-indigo-text); }
 
 /* Key points (revise mode; prototype .keypoints). */
@@ -165,8 +165,8 @@
   background: var(--lhx-indigo-soft); border-left: 4px solid var(--lhx-second-line);
   border-radius: 14px; padding: 13px 15px; margin-bottom: 16px;
 }
-.lhx-kp-label { font-size: 12px; font-weight: 900; letter-spacing: 0.12em; color: var(--lhx-muted); margin-bottom: 6px; }
-.lhx-kp-body { font-size: 14px; font-weight: 700; line-height: 1.75; }
+.lhx-kp-label { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; color: var(--lhx-muted); margin-bottom: 6px; }
+.lhx-kp-body { font-size: 14px; font-weight: 500; line-height: 1.75; }
 
 /* ── Interactive cards ─────────────────────────────────────────── */
 
@@ -186,7 +186,7 @@
   background: var(--lhx-card); border-radius: 20px; box-shadow: var(--lhx-shadow);
   padding: 16px; margin-bottom: 16px;
 }
-.lhx-try-label { font-size: 12px; font-weight: 900; letter-spacing: 0.12em; color: var(--lhx-muted); margin-bottom: 8px; }
+.lhx-try-label { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; color: var(--lhx-muted); margin-bottom: 8px; }
 .lhx-try-q { font-size: 16px; font-weight: 800; line-height: 1.6; margin-bottom: 12px; }
 .lhx-try-chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .lhx-try-chips button {
@@ -213,7 +213,7 @@
 .lhx-remed { margin-top: 14px; border-top: 2px dashed var(--lhx-line); padding-top: 13px; animation: lhx-fadein 0.35s ease; }
 .lhx-remed-head { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 900; margin-bottom: 8px; color: var(--lhx-indigo-text); }
 .lhx-remed-zed { width: 34px; height: 42px; object-fit: contain; border-radius: 8px; }
-.lhx-remed-p { font-size: 14px; font-weight: 700; line-height: 1.65; margin-bottom: 10px; }
+.lhx-remed-p { font-size: 14px; font-weight: 500; line-height: 1.65; margin-bottom: 10px; }
 
 /* ── Label-the-diagram (prototype .lbl-*) ──────────────────────── */
 
@@ -251,7 +251,7 @@
   background: #2a3142; color: #fff;
   font-weight: 900; font-size: 13.5px; border-radius: 12px; padding: 9px 14px;
   box-shadow: 0 8px 24px rgba(20, 24, 34, 0.18);
-  font-family: 'Nunito', ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--zx-font-ui);
 }
 .lhx-lbl-actions { margin-top: 14px; }
 .lhx-lbl-score { text-align: center; font-weight: 900; font-size: 15px; line-height: 1.4; margin: 12px 0 0; }
@@ -287,11 +287,11 @@
 }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-ws-word { background: #3a3a3d; color: var(--lhx-indigo-text); }
 .lhx-ws-meaning { font-weight: 900; font-size: 14.5px; margin-bottom: 5px; }
-.lhx-ws-how { font-size: 13.5px; font-weight: 700; color: var(--lhx-muted); line-height: 1.6; margin-bottom: 10px; }
+.lhx-ws-how { font-size: 13.5px; font-weight: 400; color: var(--lhx-muted); line-height: 1.6; margin-bottom: 10px; }
 
 /* ── Reader lists / tables reused from study content ───────────── */
 
-.lhx-note-ul, .lhx-note-ol { margin: 0 0 16px; padding-left: 22px; font-size: 15px; font-weight: 600; line-height: 1.7; }
+.lhx-note-ul, .lhx-note-ol { margin: 0 0 16px; padding-left: 22px; font-size: 15px; font-weight: 400; line-height: 1.7; }
 .lhx-note-ol { list-style: decimal; }
 .lhx-note-ul { list-style: disc; }
 .lhx-note-table-wrap { overflow-x: auto; margin-bottom: 16px; border-radius: 14px; box-shadow: var(--lhx-shadow); }
@@ -306,22 +306,22 @@
 /* `size: 'small'` keeps a picture modest on wide screens: at most 480px wide
    and 420px tall, centred, so a tall poster does not fill the page. */
 .lhx-note-img--small { display: block; width: auto; max-width: min(100%, 480px); max-height: 420px; margin: 0 auto 6px; }
-.lhx-note-figcap { text-align: center; font-size: 12px; color: var(--lhx-muted); font-weight: 600; margin-bottom: 16px; }
+.lhx-note-figcap { text-align: center; font-size: 12px; color: var(--lhx-muted); font-weight: 400; margin-bottom: 16px; }
 
 /* ── Starts-in / ends-in (`startend`) ─────────────────────────────── */
 .lhx-startend { display: flex; align-items: stretch; gap: 10px; margin-bottom: 16px; }
 .lhx-se-box { flex: 1; border-radius: 14px; padding: 8px 10px; text-align: center; }
 .lhx-se-start { background: var(--lhx-indigo-soft); }
 .lhx-se-end { background: var(--lhx-indigo-soft); }
-.lhx-se-lab { font-size: 12px; font-weight: 700; letter-spacing: 0.4px; color: var(--lhx-muted); }
+.lhx-se-lab { font-size: 12px; font-weight: 400; letter-spacing: 0.4px; color: var(--lhx-muted); }
 .lhx-se-org { font-size: 15px; font-weight: 900; color: var(--lhx-ink); margin-top: 2px; }
-.lhx-se-arrow { align-self: center; font-size: 18px; font-weight: 900; color: var(--lhx-muted); }
+.lhx-se-arrow { align-self: center; font-size: 18px; font-weight: 600; color: var(--lhx-muted); }
 
 /* ── Journey of food (`flow`) ─────────────────────────────────────── */
 .lhx-flow { list-style: none; margin: 0 0 16px; padding: 0; }
 .lhx-flow-step {
   position: relative; display: flex; align-items: flex-start; gap: 11px;
-  padding: 7px 0; font-size: 14px; font-weight: 600; line-height: 1.5;
+  padding: 7px 0; font-size: 14px; font-weight: 400; line-height: 1.5;
   color: var(--lhx-ink);
 }
 /* The line joining the numbers is the whole point of `flow` over a plain
@@ -386,9 +386,9 @@
 .lhx-organ-grid--big .lhx-organ-pic { width: 56px; height: 56px; border-radius: 13px; }
 .lhx-organ-hero--big { width: 165px; }
 .lhx-organ-title { font-size: 18px; font-weight: 900; text-align: center; margin: 0 0 8px; }
-.lhx-organ-role { font-size: 13.5px; font-weight: 700; line-height: 1.6; color: var(--lhx-ink); margin: 0 0 12px; }
+.lhx-organ-role { font-size: 13.5px; font-weight: 500; line-height: 1.6; color: var(--lhx-ink); margin: 0 0 12px; }
 .lhx-organ-parts {
-  font-size: 13px; font-weight: 700; line-height: 1.55;
+  font-size: 13px; font-weight: 500; line-height: 1.55;
   background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
   border-radius: 14px; padding: 11px 13px; margin: 0 0 14px;
 }
@@ -427,7 +427,7 @@
   font-size: 12px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
   color: var(--lhx-indigo-text); margin-bottom: 6px;
 }
-.lhx-resume-where { font-size: 15px; font-weight: 700; line-height: 1.4; margin: 0 0 8px; }
+.lhx-resume-where { font-size: 15px; font-weight: 500; line-height: 1.4; margin: 0 0 8px; }
 .lhx-resume-recap {
   font-size: 13.5px; line-height: 1.5; color: var(--lhx-muted); margin: 0 0 14px;
   padding: 10px 12px; border-radius: 12px; background: var(--lhx-indigo-soft);
@@ -446,7 +446,7 @@
   padding: 14px 16px; margin: 6px 0 12px;
 }
 .lhx-first-try-line { font-size: 15px; font-weight: 800; line-height: 1.4; margin: 0; }
-.lhx-first-try-sub { font-size: 13px; font-weight: 700; color: var(--lhx-muted); margin: 8px 0 2px; }
+.lhx-first-try-sub { font-size: 13px; font-weight: 400; color: var(--lhx-muted); margin: 8px 0 2px; }
 .lhx-first-try-link {
   display: block; width: 100%; min-height: 44px; padding: 8px 0; text-align: left;
   background: none; border: 0; cursor: pointer; font-family: inherit;
@@ -542,7 +542,7 @@
   padding: 16px 12px 12px;
 }
 .lhx-note-side-label {
-  font-size: 12px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+  font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--lhx-muted); padding: 0 6px;
 }
 .lhx-note-side-prog { font-size: 14px; font-weight: 900; color: var(--lhx-indigo-text); margin: 6px 6px 6px; }
@@ -596,7 +596,7 @@
   box-shadow: var(--lhx-shadow-float);
   display: flex; flex-direction: column; gap: 14px;
 }
-.lhx-rs-label { font-size: 12px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: var(--lhx-muted); margin-bottom: 7px; }
+.lhx-rs-label { font-size: 12px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--lhx-muted); margin-bottom: 7px; }
 .lhx-rs-choices { display: flex; gap: 6px; }
 .lhx-rs-choice {
   flex: 1; min-height: 44px; border-radius: 12px; border: 2px solid var(--lhx-line);
@@ -632,9 +632,17 @@
   --rp-margin: rgba(240, 112, 112, 0.5);
 }
 
-/* Fonts. Rounded is the app's own Nunito (no class). Book is a classic
+/* Fonts. Rounded is the app's own pair (no class): Andika for what is read
+   and answered, Lexend for the headings and buttons. Book is a classic
    serif that most phones carry; Clear is a wide, plain sans. Buttons in
    the note use `font-family: inherit`, so they follow the choice. */
+.lhx-note-body:not(.rp-font-book):not(.rp-font-clear) :is(
+  .lhx-note-p, .lhx-note-ul, .lhx-note-ol, .lhx-note-table td, .lhx-note-figcap,
+  .lhx-tipbox, .lhx-ex-card, .lhx-kp-body, .lhx-mean-def, .lhx-flow-step,
+  .lhx-reveal-q, .lhx-reveal-a, .lhx-try-q, .lhx-try-chips, .lhx-remed-p
+) { font-family: var(--zx-font-read); }
+/* The word "Rounded" in the settings panel, drawn as the note will be. */
+.rp-font-rounded { font-family: var(--zx-font-read); }
 .rp-font-book { font-family: Georgia, 'Times New Roman', Times, serif; }
 .rp-font-clear { font-family: Verdana, Tahoma, 'Segoe UI', Roboto, Arial, sans-serif; }
 
@@ -669,14 +677,15 @@
    text size and in any font. Cards, tables and pictures keep their own
    backgrounds and sit on the plain paper between.
    The baseline sits at line/2 + k x font size from the top of a line,
-   where k comes from the font's own shape (about 0.33 for Nunito and
-   0.35 to 0.4 for the serif and plain fallbacks); the rule goes a
+   where k comes from the font's own shape (0.44 for Andika as it is drawn
+   here, 0.375 for Lexend in the headings, and 0.35 to 0.4 for the serif
+   and plain fallbacks); the rule goes a
    little under it so the letters rest on it. */
 .lhx-note-body:is(.rp-page-lines, .rp-page-squares) {
   --rp-line: calc(28px * var(--rp-scale, 1));
   --rp-gut-l: 14px;
   --rp-gut-r: 14px;
-  --rp-k: 0.33;
+  --rp-k: 0.44;
   --rp-sit: calc(var(--rp-line) / 2 + (var(--rp-k) + 0.1) * 1em);
   background-color: var(--rp-paper);
   border-radius: 6px;
@@ -694,6 +703,10 @@
 }
 .lhx-note-body.rp-font-book,
 .lhx-note-body.rp-font-clear { --rp-k: 0.37; }
+/* --rp-sit is worked out on the body, so a heading in Lexend needs its own. */
+.lhx-note-body:is(.rp-page-lines, .rp-page-squares):not(.rp-font-book):not(.rp-font-clear) > :is(.lhx-note-h2, .lhx-note-h3) {
+  --rp-sit: calc(var(--rp-line) / 2 + 0.475em);
+}
 
 .lhx-note-body:is(.rp-page-lines, .rp-page-squares) > :is(.lhx-note-p, .lhx-note-h2, .lhx-note-h3, .lhx-note-ul, .lhx-note-ol) {
   line-height: var(--rp-line);
@@ -798,7 +811,7 @@
 .lhx-listen-icon { font-size: 20px; line-height: 1; }
 .lhx-listen-top { align-self: flex-start; }
 .lhx-listen-text { display: flex; flex-direction: column; line-height: 1.2; }
-.lhx-listen-text small { font-weight: 600; font-size: 12px; opacity: 0.8; }
+.lhx-listen-text small { font-weight: 400; font-size: 12px; opacity: 0.8; }
 /* The page's inline bottom padding is set by the engine; the player bar
    needs more while it is open. */
 body.lhx-listening .lhx .lhx-page { padding-bottom: 120px !important; }
@@ -821,7 +834,7 @@ body.lhx-listening .lhx .lhx-page { padding-bottom: 120px !important; }
 .lhx-listen-play { background: var(--lhx-indigo-text); color: var(--lhx-card); font-size: 15px; }
 .lhx-listen-x { background: transparent; color: var(--lhx-muted); font-size: 16px; }
 .lhx-listen-caption {
-  flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 1.4; font-weight: 600;
+  flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 1.4; font-weight: 400;
   max-height: 2.8em; overflow: hidden; color: var(--lhx-muted);
 }
 .lhx-listen-caption .is-on { background: #ffe27a; border-radius: 4px; color: #1d1f3a; }
@@ -849,7 +862,7 @@ body.lhx-listening .lhx-organ-sheet { padding-bottom: calc(110px + env(safe-area
 .lhx-gs-tag { font-size: 12px; font-weight: 900; letter-spacing: 0.1em; color: var(--lhx-indigo-text); margin-bottom: 8px; }
 .lhx-fb-eq { font-size: 18px; font-weight: 900; line-height: 1.5; margin-bottom: 10px; }
 .lhx-fb-barwrap { margin-bottom: 12px; }
-.lhx-fb-lab { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); margin-bottom: 5px; }
+.lhx-fb-lab { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 400; color: var(--lhx-muted); margin-bottom: 5px; }
 .lhx-fb-lab strong { color: var(--lhx-ink); font-weight: 900; }
 
 /* One bar: a row of equal pieces. Drag along it (finger or mouse), tap a
@@ -881,19 +894,19 @@ body.lhx-listening .lhx-organ-sheet { padding-bottom: calc(110px + env(safe-area
 .lhx-fb-bar span i { font-style: normal; font-size: 11px; font-weight: 900; color: var(--lhx-card); }
 .lhx-fb-bar.is-result { height: 34px; margin-bottom: 6px; }
 .lhx-fb-total { margin-bottom: 8px; animation: lhx-fadein 0.3s ease; }
-.lhx-fb-say { font-size: 14px; font-weight: 700; line-height: 1.6; margin: 8px 0 4px; animation: lhx-fadein 0.3s ease; }
+.lhx-fb-say { font-size: 14px; font-weight: 500; line-height: 1.6; margin: 8px 0 4px; animation: lhx-fadein 0.3s ease; }
 .lhx-fb-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .lhx-gs-skip { margin-top: 10px; }
 
 /* Guess the next step. */
-.lhx-gs-lead { font-size: 14px; font-weight: 700; line-height: 1.6; margin: 0 0 10px; }
+.lhx-gs-lead { font-size: 14px; font-weight: 500; line-height: 1.6; margin: 0 0 10px; }
 .lhx-gs-step { border-top: 2px dashed var(--lhx-line); padding-top: 12px; margin-top: 12px; animation: lhx-fadein 0.3s ease; }
 .lhx-gs-step:first-of-type { border-top: 0; margin-top: 0; }
 .lhx-gs-num { font-size: 12px; font-weight: 900; letter-spacing: 0.08em; color: var(--lhx-muted); margin-bottom: 4px; }
 .lhx-gs-ask { font-size: 15px; font-weight: 800; line-height: 1.55; margin-bottom: 10px; }
 .lhx-gs-show {
   margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--lhx-indigo-soft);
-  font-size: 14.5px; font-weight: 700; line-height: 1.6; animation: lhx-fadein 0.3s ease;
+  font-size: 14.5px; font-weight: 500; line-height: 1.6; animation: lhx-fadein 0.3s ease;
 }
 .lhx-gs-step .lhx-try-chips button { min-height: 44px; }
 
@@ -940,12 +953,12 @@ body.lhx-listening .lhx-organ-sheet { padding-bottom: calc(110px + env(safe-area
 }
 .lhx-pl-table td button:focus-visible { outline: 3px solid var(--lhx-ring); }
 .lhx-pl-rule { font-size: 14.5px; font-weight: 800; line-height: 1.6; margin-bottom: 10px; }
-.lhx-pl-rule small { display: block; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx-pl-rule small { display: block; font-size: 12.5px; font-weight: 400; color: var(--lhx-muted); }
 .lhx-pl-graph { margin: 6px 0 0; }
 .lhx-pl-graph svg { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto; }
 .lhx-pl-grid { stroke: var(--lhx-line); stroke-width: 1; }
 .lhx-pl-axis { stroke: var(--lhx-ink); stroke-width: 2; }
-.lhx-pl-tick { fill: var(--lhx-muted); font-size: 10.5px; font-weight: 700; }
+.lhx-pl-tick { fill: var(--lhx-muted); font-size: 10.5px; font-weight: 500; }
 .lhx-pl-axlab { fill: var(--lhx-ink); font-size: 11.5px; font-weight: 800; }
 .lhx-pl-curve { fill: none; stroke: var(--lhx-indigo-text); stroke-width: 3; stroke-linecap: round; }
 .lhx-pl-curve.is-inverse { stroke: var(--lhx-coral-text); }
@@ -955,11 +968,11 @@ body.lhx-listening .lhx-organ-sheet { padding-bottom: calc(110px + env(safe-area
 
 /* Try it with a typed number: optional K before, unit after. */
 .lhx-ty-num { width: 120px; }
-.lhx-ty-unit { font-size: 16px; font-weight: 800; color: var(--lhx-muted); }
+.lhx-ty-unit { font-size: 16px; font-weight: 400; color: var(--lhx-muted); }
 .lhx-note-body .lhx-pl-rule { font-size: calc(14.5px * var(--rp-scale, 1)); }
 .lhx-note-body .lhx-pl-now { font-size: calc(17px * var(--rp-scale, 1)); }
 .lhx-pl-now > span:not(.lhx-pl-arrow) { display: inline-flex; flex-direction: column; line-height: 1.25; }
-.lhx-pl-now small { font-size: 12px; font-weight: 800; color: var(--lhx-muted); }
+.lhx-pl-now small { font-size: 12px; font-weight: 400; color: var(--lhx-muted); }
 
 /* ── Drawing explorer (ViewsLab.jsx) ───────────────────────────────
    The paper stays white in Midnight as well: it stands for the learner's
@@ -990,7 +1003,7 @@ body.lhx-listening .lhx-organ-sheet { padding-bottom: calc(110px + env(safe-area
 .lhx-vl-f-go-front { fill: #1c64b8; }
 .lhx-vl-f-go-end { fill: #b85a00; }
 .lhx-vl-f-go-plan { fill: #1f7a35; }
-.lhx-vl-t { fill: #1d2440; font-weight: 700; font-family: inherit; paint-order: stroke; stroke: #fff; stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.lhx-vl-t { fill: #1d2440; font-weight: 500; font-family: inherit; paint-order: stroke; stroke: #fff; stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .lhx-vl-t.label { font-weight: 900; }
 .lhx-vl-t.letter { font-weight: 900; }
 .lhx-vl-t.is-front { fill: #1c64b8; }
@@ -1043,12 +1056,12 @@ body.lhx-listening .lhx-organ-sheet { padding-bottom: calc(110px + env(safe-area
 .lhx-cl-drop button { display: flex; justify-content: space-between; gap: 12px; width: 100%; min-height: 42px; padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: #1d2440; font: inherit; font-size: 14px; font-weight: 700; text-align: left; align-items: center; cursor: pointer; }
 .lhx-cl-drop button:hover:not(:disabled) { background: #dceafb; }
 .lhx-cl-drop button:disabled { opacity: 0.4; cursor: default; }
-.lhx-cl-drop small { font-size: 12px; font-weight: 600; opacity: 0.75; }
+.lhx-cl-drop small { font-size: 12px; font-weight: 400; opacity: 0.75; }
 .lhx-cl-solar { display: flex; gap: 2px; width: 88px; height: 20px; margin: 0 0 8px auto; padding: 2px; border-radius: 4px; background: #1f1614; }
 .lhx-cl-solar i { flex: 1; background: #5c3c33; }
 .lhx-cl-show { display: flex; flex-direction: column; align-items: flex-end; margin-bottom: 8px; padding: 4px 10px 6px; border-radius: 8px; background: #fff; border: 1.5px solid #9db8d8; color: #1d2440; overflow: hidden; }
 .is-pocket .lhx-cl-show { background: #c4d2bd; border-color: #23272c; color: #14180f; }
-.lhx-cl-line { max-width: 100%; min-height: 18px; font-size: 12.5px; font-weight: 600; opacity: 0.8; overflow-wrap: anywhere; text-align: right; }
+.lhx-cl-line { max-width: 100%; min-height: 18px; font-size: 12.5px; font-weight: 400; opacity: 0.8; overflow-wrap: anywhere; text-align: right; }
 .lhx-cl-line b { margin-right: 8px; }
 .lhx-cl-big { max-width: 100%; font-size: 28px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: right; }
 .lhx-cl-big.is-long { font-size: 18px; line-height: 1.8; }
@@ -1070,7 +1083,7 @@ body.lhx-listening .lhx-organ-sheet { padding-bottom: calc(110px + env(safe-area
 .lhx-cl-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
 .lhx-cl-chips kbd { min-width: 30px; padding: 4px 7px; border-radius: 7px; border: 1.5px solid var(--lhx-line); border-bottom-width: 3px; background: var(--lhx-card); color: var(--lhx-ink); font: inherit; font-size: 15px; font-weight: 800; text-align: center; }
 .lhx-cl-chips kbd.is-next { background: #ffd34d; border-color: #b07a00; color: #1d2440; }
-.lhx-cl-lost { margin: 4px 0; font-size: 14px; font-weight: 700; color: var(--lhx-coral-text); }
+.lhx-cl-lost { margin: 4px 0; font-size: 14px; font-weight: 500; color: var(--lhx-coral-text); }
 .lhx-cl-word { max-width: 340px; margin: 0 auto 10px; border: 2px solid #2b579a; border-radius: 10px; background: #e8eef7; overflow: hidden; padding-bottom: 8px; }
 .lhx-cl-wordbar { padding: 5px 10px; background: #2b579a; color: #fff; font-size: 13px; font-weight: 800; }
 .lhx-cl-page { display: block; width: calc(100% - 16px); min-height: 74px; margin: 8px 8px 0; padding: 12px; border: 1px solid #c3cede; border-radius: 4px; background: #fff; color: #1d2440; font: inherit; font-size: 15px; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
@@ -1192,7 +1205,7 @@ body.lhx-listening .lhx-organ-sheet { padding-bottom: calc(110px + env(safe-area
 .lhx-ho-bin > b { display: block; font-weight: 900; color: var(--lhx-indigo-text); }
 .lhx-ho-bin ul, .lhx-ho-done { list-style: none; margin: 4px 0 0; padding: 0; }
 .lhx-ho-done { margin: 0 0 10px; }
-.lhx-ho-done li { display: flex; gap: 9px; align-items: baseline; padding: 7px 0; font-size: 14px; font-weight: 700; line-height: 1.5; border-bottom: 1px solid var(--lhx-line); }
+.lhx-ho-done li { display: flex; gap: 9px; align-items: baseline; padding: 7px 0; font-size: 14px; font-weight: 500; line-height: 1.5; border-bottom: 1px solid var(--lhx-line); }
 .lhx-ho-done li span:first-child { flex: 0 0 auto; min-width: 24px; text-align: center; border-radius: 8px; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); font-weight: 900; }
 .lhx-ho-pick { display: grid; gap: 8px; }
 .lhx-ho-pick button { min-height: 44px; text-align: left; font-size: 14px; line-height: 1.45; }

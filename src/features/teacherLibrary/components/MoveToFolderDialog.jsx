@@ -93,7 +93,7 @@ export default function MoveToFolderDialog({ row, section, onCancel, onMove }) {
       <div className="p-5 pt-3">
         <h2
           id="move-to-folder-title"
-          style={{ fontFamily: "'Fraunces', serif", fontWeight: 800, fontSize: 18, margin: '0 0 4px' }}
+          style={{ fontFamily: 'var(--zx-font-title)', fontWeight: 800, fontSize: 18, margin: '0 0 4px' }}
           className="theme-text"
         >
           Move to folder

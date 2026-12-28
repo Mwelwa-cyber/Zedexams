@@ -80,7 +80,7 @@
 
 /* ── Quiz editor page shell ──────────────────────────────────── */
 .qe-page {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--zx-font-ui);
   background: #f0eef9;
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
@@ -153,7 +153,7 @@
   padding: 7px 11px;
   border: 1.5px solid var(--sl3);
   border-radius: 8px;
-  font: 14px 'Plus Jakarta Sans', sans-serif;
+  font: 14px var(--zx-font-ui);
   color: var(--ink);
   background: #fff;
   transition: .15s;
@@ -178,7 +178,7 @@
   border: none;
   background: none;
   cursor: pointer;
-  font: 600 11px 'Plus Jakarta Sans', sans-serif;
+  font: 600 11px var(--zx-font-ui);
   color: var(--sl4);
   text-transform: uppercase;
   letter-spacing: .4px;
@@ -194,7 +194,7 @@
   border: none;
   border-radius: 8px;
   padding: 8px 17px;
-  font: 600 13px 'Plus Jakarta Sans', sans-serif;
+  font: 600 13px var(--zx-font-ui);
   cursor: pointer;
   transition: .15s;
   display: inline-flex;
@@ -260,7 +260,7 @@
   cursor: pointer;
   color: var(--sl6);
   font-size: 12.5px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--zx-font-ui);
   transition: .1s;
   padding: 0 5px;
   white-space: nowrap;
@@ -333,7 +333,7 @@
   padding: 12px 14px;
   font-size: 14px;
   line-height: 1.8;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--zx-font-ui);
   color: var(--ink);
   cursor: text;
   background: #fff;
@@ -362,7 +362,7 @@
 .editor-area ul li { list-style: disc; }
 .editor-area ol li { list-style: decimal; }
 .editor-area h1 { font-family: 'Lora', serif; font-size: 18px; font-weight: 700; margin: 7px 0 4px; }
-.editor-area h2 { font: 700 15px 'Plus Jakarta Sans', sans-serif; margin: 7px 0 3px; }
+.editor-area h2 { font: 700 15px var(--zx-font-ui); margin: 7px 0 3px; }
 .editor-area blockquote {
   border-left: 3px solid var(--vi4);
   padding-left: 12px;
@@ -502,7 +502,7 @@
 .arow input[type="radio"] { width: 15px; height: 15px; accent-color: var(--vi2); cursor: pointer; flex-shrink: 0; }
 .addopt {
   border: 1.5px dashed var(--sl3); border-radius: 7px;
-  padding: 7px; font: 600 12px 'Plus Jakarta Sans', sans-serif; color: var(--sl4);
+  padding: 7px; font: 600 12px var(--zx-font-ui); color: var(--sl4);
   cursor: pointer; background: none; width: 100%; transition: .15s; margin-top: 3px;
 }
 .addopt:hover { border-color: var(--vi2); color: var(--vi2); background: var(--vi3); }
@@ -582,7 +582,7 @@
   transform: translateX(-50%);
   background: var(--ink2); color: #fff;
   padding: 9px 20px; border-radius: 30px;
-  font: 600 13px 'Plus Jakarta Sans', sans-serif;
+  font: 600 13px var(--zx-font-ui);
   z-index: 1000;
   box-shadow: 0 4px 20px rgba(0,0,0,.25);
   animation: qeToast .2s ease;
@@ -841,7 +841,7 @@
   border-radius: 999px;
   background: #fff;
   cursor: pointer;
-  font: 600 11px 'Plus Jakarta Sans', sans-serif;
+  font: 600 11px var(--zx-font-ui);
   transition: .12s;
 }
 .nb-base-chip:hover { border-color: var(--vi2); color: var(--vi2); }
@@ -878,7 +878,7 @@
   flex: 1 0 auto;
   min-width: 64px;
   padding: 6px 12px;
-  font: 600 12px 'Plus Jakarta Sans', sans-serif;
+  font: 600 12px var(--zx-font-ui);
   color: var(--ink2, #2d2548);
   background: transparent;
   border: none;

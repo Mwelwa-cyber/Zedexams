@@ -17,7 +17,7 @@
 .lhx .notes-welcome-card { margin-top: 20px; text-align: left; padding: 18px; }
 .lhx .notes-welcome-label {
   display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px;
-  font-size: 12.5px; font-weight: 800; color: var(--lhx-muted);
+  font-size: 12.5px; font-weight: 400; color: var(--lhx-muted);
 }
 .lhx .notes-welcome-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
 .lhx .notes-welcome-grid.is-soon { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 0; }
@@ -40,11 +40,11 @@
   background: var(--lhx-red-wash); color: var(--lhx-red-ink); font-size: 13.5px; font-weight: 700;
 }
 .lhx .notes-welcome .lhx-btn { margin-top: 18px; }
-.lhx .notes-welcome-who { margin: 14px 0 0; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .notes-welcome-who { margin: 14px 0 0; font-size: 12.5px; font-weight: 400; color: var(--lhx-muted); }
 
 /* The reader footer's save-offline chip. */
 .lhx .notes-offline-chip .is-saved { color: var(--lhx-green-dark); }
 
 /* Under the Save button when the phone has no room. */
-.notes-offline-full { margin: 6px 0 0; font-size: 14px; font-weight: 700; line-height: 1.4; color: var(--lhx-red-ink, #b42318); }
+.notes-offline-full { margin: 6px 0 0; font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--lhx-red-ink, #b42318); }
 .notes-offline-full a { color: inherit; text-decoration: underline; }

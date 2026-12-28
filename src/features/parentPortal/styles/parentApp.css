@@ -90,7 +90,7 @@
 .pax-greet-sub {
   font-size: 13px;
   color: var(--lhx-muted);
-  font-weight: 700;
+  font-weight: 400;
   margin-bottom: 16px;
 }
 
@@ -160,7 +160,7 @@
   align-items: flex-start;
   gap: 9px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   margin-bottom: 8px;
 }
 
@@ -235,7 +235,7 @@
    bottom gap rather than adding to it. */
 .pax-pay-detected {
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 400;
   color: var(--lhx-muted);
   line-height: 1.5;
   margin: -4px 0 10px;
@@ -256,7 +256,7 @@
   border-radius: var(--lhx-radius-sm);
   padding: 13px 15px;
   font-family: inherit;
-  font-weight: 700;
+  font-weight: 500;
   font-size: 14.5px;
   color: var(--lhx-ink);
   outline: none;
@@ -269,7 +269,7 @@
   text-align: center;
   font-size: 11px;
   color: var(--lhx-muted);
-  font-weight: 800;
+  font-weight: 400;
   margin-top: 10px;
   line-height: 1.5;
 }
