@@ -44,7 +44,7 @@ export default function Worksheets({ book, onLeave, onRefused }) {
       const pages = [...picked].sort((a, b) => a - b)
       const whole = await fetchFile(book.id, file.id)
       const all = pages.length === book.pages
-      const made = all ? whole : new Blob([pickPages(new Uint8Array(await new Response(whole).arrayBuffer()), book.inFile, pages)], { type: 'application/pdf' })
+      const made = all ? whole : new Blob([pickPages(new Uint8Array(await whole.arrayBuffer()), book.inFile, pages)], { type: 'application/pdf' })
       const name = file.saveAs.replace(/\.pdf$/, '')
       await saveFileHere(made, all ? file.saveAs : `${name}, ${pages.length === 1 ? `${pages[0]} ${titles.get(pages[0])}` : countText(pages.length)}.pdf`)
       setState('saved')

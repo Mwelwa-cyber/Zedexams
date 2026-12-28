@@ -304,7 +304,9 @@ function faults() {
     const r = el.getBoundingClientRect()
     if (!r.width || el.closest('.tbk-topics')) continue
     if (r.left < -1 || r.right > W + 1) out.push(`${name(el)} is cut off at the side`)
-    if (el.matches('button, input') && r.height < (el.closest('.tbk-lock-foot') ? 30 : 40)) out.push(`${name(el)} is only ${Math.round(r.height)}px high`)
+    // A tick box is as big as the label around it: a tap anywhere on that ticks it.
+    const tap = (el.matches('input') && el.closest('label')?.getBoundingClientRect()) || r
+    if (el.matches('button, input') && tap.height < (el.closest('.tbk-lock-foot') ? 30 : 40)) out.push(`${name(el)} is only ${Math.round(tap.height)}px high`)
     if (el.matches('button') && el.scrollWidth > el.clientWidth + 2) out.push(`${name(el)} spills ${el.scrollWidth - el.clientWidth}px`)
   }
   const read = document.querySelector('.tbk-read')

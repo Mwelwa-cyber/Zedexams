@@ -353,7 +353,8 @@ describe('the workbooks', () => {
 
     it('are ticked by topic and come as one file with only those pages, and no paper is asked about', async () => {
       api.fetchContents.mockResolvedValue(set('max'))
-      api.fetchFile.mockImplementation(async () => pdf())
+      const whole = Object.assign(pdf(), { arrayBuffer: async () => new TextEncoder().encode('the whole pdf').buffer })
+      api.fetchFile.mockResolvedValue(whole)
       open(SET)
       expect(await screen.findByRole('heading', { name: 'Another topic' })).toBeTruthy()
       expect(screen.queryByText(/A3/)).toBeNull()
@@ -367,6 +368,7 @@ describe('the workbooks', () => {
       const [blob, name] = disk.saveFileHere.mock.calls[0]
       expect(name).toBe('Example worksheets, 3 sheets.pdf')
       expect(blob.type).toBe('application/pdf')
+      expect(blob.size).toBeGreaterThan(whole.size)
       expect(disk.saveBlob).not.toHaveBeenCalled()
     })
 
