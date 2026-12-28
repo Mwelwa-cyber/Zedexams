@@ -7,7 +7,6 @@ describe('the sidebar pages no studio card opens', () => {
   it('are cards on Home, or rows behind the profile', () => {
     expect(PHONE_ONLY_TOOLS.map((t) => [t.title, t.route])).toEqual([
       ['My Library', '/teacher/library'],
-      ['Zedphonics', '/zedphonics/teacher'],
     ])
     expect(ACCOUNT_PAGES.map((t) => [t.title, t.route])).toEqual([
       ['Profile', '/settings/profile'],

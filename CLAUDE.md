@@ -763,7 +763,7 @@ story, then find each missing last word.
   font out of every visitor's first download.
 - **Who may open what is `lib/access.js`**, nowhere else (the owner, 2026-12-27). Free
   with an account: the alphabet, and for a teacher (`/zedphonics/teacher`, from the side
-  menu) the guide, the sound cards, the phonics notes and a look at the worksheets.
+  menu or its card under Teaching Materials) the guide, the sound cards, the phonics notes and a look at the worksheets.
   `mayOpenAll` opens the rest by the site's own plans: `hasPremiumAccess` for a learner
   (their free trial counts), `canDownloadTeacherFiles` for a teacher (Pro, Max; not the
   Free starter). There is no Zedphonics price. The paid routes sit inside

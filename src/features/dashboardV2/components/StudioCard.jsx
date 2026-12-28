@@ -26,7 +26,7 @@ import './teacherWorkspaceSection.css'
  * second, harder-edged tile inside the glass one — the tile the artwork was
  * re-cut to stop drawing.
  *
- * `studio.isPage` (My Library on a phone) is a page, so it is not called a
+ * `studio.isPage` (Zedphonics; My Library on a phone) is a page, so it is not called a
  * studio aloud.
  */
 export default function StudioCard({ studio, badge, pending = false, compact = false, locked = false }) {

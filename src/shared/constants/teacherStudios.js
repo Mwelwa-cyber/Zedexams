@@ -31,6 +31,7 @@ import {
   Layers,
   LayoutTemplate,
   NotebookPen,
+  Turtle,
   Users,
 } from 'lucide-react'
 
@@ -83,6 +84,8 @@ export const STUDIO_CATEGORIES = [
  *  - tint      icon-tile colour token (see teacherAppLauncher.css)
  *  - permission role gate ('teacher'); filtered by filterStudiosByPermission
  *  - keywords  extra search terms beyond title/description
+ *  - isPage    a page rather than a studio: not read aloud as one, and after
+ *              the studios on a phone
  */
 export const TEACHER_STUDIOS = [
   // ── Planning ─────────────────────────────────────────────────────────
@@ -287,6 +290,23 @@ export const TEACHER_STUDIOS = [
     badge: null,
     permission: 'teacher',
     keywords: ['template', 'bank', 'reuse', 'lesson plan'],
+  },
+  {
+    // The teachers' page of the reading lessons, not a studio. Last in the
+    // group, so it takes the place beside Template Bank (owner, 2026-12-29).
+    id: 'zedphonics',
+    title: 'Zedphonics',
+    description: 'Letter sounds and first words, for learners who can’t read yet.',
+    route: '/zedphonics/teacher',
+    savedWorkTo: null,
+    isPage: true,
+    category: 'materials',
+    icon: Turtle,
+    tint: 'green',
+    countKey: null,
+    badge: null,
+    permission: 'teacher',
+    keywords: ['phonics', 'reading', 'sounds'],
   },
 
   // ── Assessment ───────────────────────────────────────────────────────
