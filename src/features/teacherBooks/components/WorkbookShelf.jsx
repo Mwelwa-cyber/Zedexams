@@ -18,19 +18,22 @@ export default function WorkbookShelf({ workbooks, title, note = '', ownBooks = 
         <div key={term}>
           <p className="tbk-term"><i>Term {term}</i><span className="tbk-muted">Print them on A3 or A4 paper</span></p>
           <div className="tbk-wb-cards">
-            {these.map((w) => (
-              <div key={w.id} className="tbk-wb-card">
-                <BookPicture bookId={w.id} name="cover" className="is-cover is-workbook" />
-                <div>
-                  <b>{w.short}</b>
-                  <span className="tbk-muted">{w.forWhom || unitsText(w.units)}</span>
+            {these.map((w) => {
+              const name = w.forWhom ? `${w.title}, ${w.forWhom}` : w.title
+              return (
+                <div key={w.id} className="tbk-wb-card">
+                  <BookPicture bookId={w.id} name="cover" className="is-cover is-workbook" />
+                  <div>
+                    <b>{w.short}</b>
+                    <span className="tbk-muted">{w.forWhom || unitsText(w.units)}</span>
+                  </div>
+                  <div className="tbk-wb-acts">
+                    <button type="button" className="tbk-btn is-go" aria-label={`Open ${name}`} onClick={() => navigate(unitsPath(w.id))}>Open</button>
+                    <button type="button" className="tbk-btn is-print" aria-label={`Print ${name}`} onClick={() => navigate(printPath(w.id))}><Printer size={18} aria-hidden="true" />Print</button>
+                  </div>
                 </div>
-                <div className="tbk-wb-acts">
-                  <button type="button" className="tbk-btn is-go" aria-label={`Open ${w.title}`} onClick={() => navigate(unitsPath(w.id))}>Open</button>
-                  <button type="button" className="tbk-btn is-print" aria-label={`Print ${w.title}`} onClick={() => navigate(printPath(w.id))}><Printer size={18} aria-hidden="true" />Print</button>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       ))}

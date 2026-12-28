@@ -321,7 +321,7 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
             />
           </div>
           {workbook ? (
-            <div className="tbk-line tbk-parts">
+            <div className="tbk-line tbk-parts is-workbook">
               {book.answers?.has ? (
                 <>
                   <button type="button" className={answers ? '' : 'is-here'} aria-pressed={!answers} onClick={() => setWithAnswers(false)}>Learner’s page</button>

@@ -389,6 +389,12 @@
   .tbk-parts button { flex: none; width: auto; padding: 4px 12px; }
   .tbk-count small { display: none; }
 }
+/* A small phone held sideways: a workbook's three buttons have longer words. */
+@media (max-width: 759px) and (max-height: 500px) {
+  .tbk-bar.is-foot .tbk-line { min-width: 0; }
+  .tbk-parts.is-workbook { gap: 4px; }
+  .tbk-parts.is-workbook button { padding: 4px 8px; font-size: 13px; }
+}
 @media (min-width: 760px) and (max-height: 500px) {
   .tbk-bar.is-foot .tbk-line:first-child { flex: 0 0 220px; }
 }
