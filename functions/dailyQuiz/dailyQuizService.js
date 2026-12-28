@@ -46,6 +46,7 @@ const {
   optionForClient,
 } = require("./dailyQuizCore");
 const pastPapers = require("./pastPaperPoolCore");
+const {forEachDoc, mapInBatches} = require("./boundedReadCore");
 
 const QUIZZES = "dailyQuizzes";
 const ATTEMPTS = "dailyAttempts";
@@ -128,13 +129,14 @@ async function logEvent(db, entry) {
  * nothing and would report every grade as starved.
  */
 async function fetchBankPool(db, grade) {
-  const snap = await db.collection(BANK)
+  const query = db.collection(BANK)
       .where("masterEligible", "==", true)
-      .where("grade", "==", String(grade))
-      .get();
+      .where("grade", "==", String(grade));
   const rows = [];
   const skipped = {};
-  for (const d of snap.docs) {
+  // A page at a time: each row carries its whole question, and only the short
+  // fields below are kept.
+  await forEachDoc(query, (d) => {
     const data = d.data() || {};
     // The daily runner draws a stem and options and nothing else. A bank row
     // that carries a picture, or whose words point at one ("Identify the
@@ -149,7 +151,7 @@ async function fetchBankPool(db, grade) {
     const verdict = pastPapers.bankRowEligibility(data, question);
     if (!verdict.ok) {
       skipped[verdict.reason] = (skipped[verdict.reason] || 0) + 1;
-      continue;
+      return;
     }
     rows.push({
       id: d.id,
@@ -158,7 +160,7 @@ async function fetchBankPool(db, grade) {
       topic: data.topic,
       grade: data.grade,
     });
-  }
+  });
   return {rows, skipped};
 }
 
@@ -192,13 +194,16 @@ async function fetchPastPaperPool(db, grade) {
   const quizSnaps = await db.getAll(...papers.map((p) => db.collection(QUIZ_DOCS).doc(String(p.quizId))));
   const quizById = new Map(quizSnaps.filter((s) => s.exists).map((s) => [s.id, s.data() || {}]));
 
-  const perPaper = await Promise.all(papers.map(async (paper) => {
+  // A few papers at a time, and only each paper's free set (the first N in
+  // paper order): poolRowsForPaper draws from nothing past it.
+  const perPaper = await mapInBatches(papers, async (paper) => {
     const quiz = quizById.get(String(paper.quizId));
     if (!quiz || quiz.isPublished !== true) return [];
     if (quiz.subject && normalizeSubject(quiz.subject) !== normalizeSubject(paper.subject)) return [];
     try {
       const snap = await db.collection(QUIZ_DOCS).doc(String(paper.quizId))
-          .collection("questions").orderBy("order", "asc").get();
+          .collection("questions").orderBy("order", "asc")
+          .limit(pastPapers.freeSetLimit(paper)).get();
       return pastPapers.poolRowsForPaper({
         paper,
         quizId: paper.quizId,
@@ -210,7 +215,7 @@ async function fetchPastPaperPool(db, grade) {
       console.warn("[dailyQuiz] past-paper questions unreadable:", paper.id, err?.message || err);
       return [];
     }
-  }));
+  });
   return perPaper.flat();
 }
 
