@@ -25,7 +25,7 @@ export const READING_SIZES = Object.freeze([
   Object.freeze({ id: 'xl', label: 'Extra large', scale: 1.3 }),
 ])
 
-/** Typefaces. 'rounded' is the app's own Nunito, so it adds no class. */
+/** Typefaces. 'rounded' is the app's own pair, Andika and Lexend, so it adds no class. */
 export const READING_FONTS = Object.freeze([
   Object.freeze({ id: 'rounded', label: 'Rounded' }),
   Object.freeze({ id: 'book', label: 'Book' }),

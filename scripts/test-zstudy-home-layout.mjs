@@ -42,6 +42,8 @@ import { fileURLToPath } from 'node:url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
+// Lexend itself, so every width is measured in the font a learner gets.
+const FONTS_CSS = join(ROOT, 'src/shared/styles/fonts.css')
 const THEME_CSS = join(ROOT, 'src/shared/styles/learnerTheme.css')
 const HOME_CSS = join(ROOT, 'src/features/learnerHome/zStudyHome.css')
 const SECTIONS_PATH = join(ROOT, 'src/features/learnerHome/sections/ZStudySections.jsx')
@@ -81,6 +83,7 @@ function buildFixture(tools) {
   return `<!doctype html>
 <html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="${new URL(`file://${FONTS_CSS}`).href}">
 <link rel="stylesheet" href="${new URL(`file://${THEME_CSS}`).href}">
 <link rel="stylesheet" href="${new URL(`file://${HOME_CSS}`).href}">
 <style>body { margin: 0 }</style>

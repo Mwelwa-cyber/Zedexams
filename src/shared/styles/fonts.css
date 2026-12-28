@@ -1,0 +1,104 @@
+/*
+ * The two ZedExams fonts, for learners and teachers alike (28 Dec 2026).
+ *
+ *   Lexend   titles, buttons, menus and every small word
+ *   Andika   what a learner reads and answers: passages, questions, notes
+ *
+ * Use the names below, never a font's own name:
+ *
+ *   --zx-font-ui       the words of a page
+ *   --zx-font-title    its titles
+ *   --zx-font-display  the big `.font-display` titles
+ *   --zx-font-read     a passage, a question, an answer, a note
+ *
+ * WEIGHTS. Titles and buttons 600, small headings 500, everything else 400.
+ * Both files stop where the design stops, so an 800 or a 900 in a stylesheet
+ * draws 600 here, and nothing can be drawn heavier by accident:
+ *
+ *   Lexend   one variable file, 400 to 600.
+ *   Andika   has only regular and bold. 400 to 600 draw regular, 700 and up bold.
+ *
+ * The files are in the build, so they are saved with the app and work offline.
+ * They are Google's Latin subsets (SIL Open Font Licence, ../fonts/OFL.txt).
+ * Lexend's was cut to 400 to 600: 22.6 KB. Andika's files are unchanged.
+ * A letter from latin-ext (ŋ, ŵ) loads the second Lexend file; Andika borrows
+ * it, because its own is 81 KB.
+ *
+ * Andika is drawn 6% larger (size-adjust), or it reads smaller than Lexend.
+ */
+@font-face {
+  font-family: 'Lexend';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('../fonts/lexend-latin-400-600.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Lexend';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('../fonts/lexend-latin-ext-400-600.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* Named 'Andika Reading': Zedphonics declares its own 'Andika'. */
+@font-face {
+  font-family: 'Andika Reading';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  size-adjust: 106%;
+  src: url('../fonts/andika-latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Andika Reading';
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  size-adjust: 106%;
+  src: url('../fonts/andika-latin-700.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --zx-font-ui: 'Lexend', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --zx-font-title: 'Lexend', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --zx-font-display: 'Lexend', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --zx-font-read: 'Andika Reading', 'Lexend', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Kept as they were: the admin side, the public pages and the Assessment
+   Studio (its own Geist and Fraunces are in assessmentStudio.css). They share
+   stylesheets with the teachers' pages, so the names are given their old
+   values here. No weight of its own (:where), so a page's own rule wins. */
+:where(.admin-game-theme, .marketing-page, .studio-v2) {
+  --zx-font-ui: 'Plus Jakarta Sans', 'Nunito', sans-serif;
+  --zx-font-title: 'Fraunces', serif;
+  --zx-font-display: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--zx-font-ui);
+}
+.admin-game-theme .tdv2 {
+  --font-ui: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+}
+
+/* The learner's reading text. Only on the learner's own pages: a teacher's
+   studio draws some of these classes on a test paper. */
+:is(.lhx, .quiz-proto, .exam-results-proto, .papers-proto) :is(.question-text, .answer-text, .passage-text),
+.pq :is(.pq-stem, .pq-passage, .pq-t, .pq-ans-stem),
+.dq :is(.dq-stem, .dq-opt-text, .dq-row-text) {
+  font-family: var(--zx-font-read);
+}
+
+/* The "easier to read" letters (Settings) reach the reading text too. */
+body[data-a11y-dyslexia="on"] {
+  --zx-font-read: 'Atkinson Hyperlegible', 'Comic Sans MS', 'Trebuchet MS', Verdana, system-ui, sans-serif;
+}
+
+/* A quiet line is a quiet line: words in the muted colour under a title are
+   regular, so the title above them stands out. Not a button or a link. */
+:is(.lhx, .quiz-proto, .exam-results-proto, .papers-proto, .learner-palette, .tshell-root) :is(p, span, small, li, dt, dd, time, div).theme-text-muted {
+  font-weight: 400;
+}

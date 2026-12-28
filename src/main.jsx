@@ -20,6 +20,8 @@ import './i18n'
 // Puts the saved text size, contrast and motion on <body> for every page (it
 // applies itself when loaded). public/boot.js does the same before first paint.
 import './utils/accessibility'
+// Lexend and Andika, and the names every stylesheet uses for them.
+import './shared/styles/fonts.css'
 import './index.css'
 // The loading system (tokens + top line + skeletons + button states). Global
 // because its `:root` tempo/easing tokens are read from several stylesheets,

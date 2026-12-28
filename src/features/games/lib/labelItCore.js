@@ -212,18 +212,18 @@ export const SLOT = Object.freeze({
   refWidth: 280,
   gapShare: 0.9, // a box takes at most this share of the gap to its nearest neighbour
   edge: 0.005, // keep this share of the picture clear at its edges
-  textSafety: 1.08, // headroom over Nunito's widths for a fallback font
+  textSafety: 1.08, // headroom over Lexend's widths for a fallback font
 })
 
-// Advance widths of Nunito ExtraBold (the box's font), in em, read from the
+// Advance widths of Lexend at 500 (the box's font), in em, read from the
 // font file. Anything else counts as a wide glyph.
 const GLYPH_EM = {
-  a: 0.557, b: 0.61, c: 0.478, d: 0.61, e: 0.549, f: 0.382, g: 0.615, h: 0.595, i: 0.268, j: 0.273,
-  k: 0.558, l: 0.333, m: 0.889, n: 0.595, o: 0.589, p: 0.61, q: 0.61, r: 0.412, s: 0.492, t: 0.404,
-  u: 0.59, v: 0.534, w: 0.861, x: 0.559, y: 0.533, z: 0.48,
-  A: 0.753, B: 0.695, C: 0.684, D: 0.774, E: 0.605, F: 0.57, G: 0.742, H: 0.78, I: 0.297, J: 0.372,
-  K: 0.688, L: 0.573, M: 0.876, N: 0.753, O: 0.796, P: 0.664, Q: 0.796, R: 0.696, S: 0.641, T: 0.632,
-  U: 0.743, V: 0.727, W: 1.12, X: 0.685, Y: 0.631, Z: 0.615, ' ': 0.279, '-': 0.44, "'": 0.256,
+  a: 0.642, b: 0.64, c: 0.539, d: 0.641, e: 0.586, f: 0.393, g: 0.656, h: 0.609, i: 0.293, j: 0.283,
+  k: 0.589, l: 0.27, m: 0.936, n: 0.609, o: 0.624, p: 0.641, q: 0.64, r: 0.421, s: 0.485, t: 0.389,
+  u: 0.618, v: 0.584, w: 0.812, x: 0.578, y: 0.595, z: 0.507,
+  A: 0.698, B: 0.688, C: 0.684, D: 0.757, E: 0.625, F: 0.608, G: 0.771, H: 0.768, I: 0.505, J: 0.65,
+  K: 0.734, L: 0.602, M: 0.869, N: 0.798, O: 0.793, P: 0.644, Q: 0.793, R: 0.697, S: 0.627, T: 0.604,
+  U: 0.749, V: 0.714, W: 0.995, X: 0.692, Y: 0.67, Z: 0.668, ' ': 0.294, '-': 0.413, "'": 0.221,
 }
 const OTHER_GLYPH_EM = 0.9
 

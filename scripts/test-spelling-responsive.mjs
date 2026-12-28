@@ -271,7 +271,12 @@ const SCREENS = [
 
 /* ── the page ───────────────────────────────────────────────────────── */
 
-const css = [
+// Lexend and Andika inlined: setContent has no folder to load a file from.
+const STYLES = join(ROOT, 'src/shared/styles')
+const fontCss = readFileSync(join(STYLES, 'fonts.css'), 'utf8').replace(/url\('([^')]+\.woff2)'\)/g, (_, file) =>
+  `url(data:font/woff2;base64,${readFileSync(join(STYLES, file)).toString('base64')})`)
+
+const css = fontCss + [
   join(ROOT, 'src/shared/styles/learnerTheme.css'),
   join(ROOT, 'src/shared/styles/learnerSheet.css'),
   join(ROOT, 'src/shared/components/finishCard.css'),

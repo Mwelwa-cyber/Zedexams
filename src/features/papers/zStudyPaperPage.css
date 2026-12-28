@@ -86,7 +86,7 @@
 .zs-paper .zs-paper-card.is-quiet { box-shadow: none; }
 .zs-paper .zs-paper-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .zs-paper .zs-paper-card-h { margin: 0; font-size: 17px; font-weight: 900; color: var(--text); letter-spacing: -0.01em; }
-.zs-paper .zs-paper-card-p { margin: 0; font-size: 14.5px; font-weight: 700; line-height: 1.45; color: var(--text-muted); }
+.zs-paper .zs-paper-card-p { margin: 0; font-size: 14.5px; font-weight: 400; line-height: 1.45; color: var(--text-muted); }
 
 .zs-paper .zs-paper-badge {
   width: 34px; height: 34px; border-radius: 12px; flex: none;
@@ -102,7 +102,7 @@
 .zs-paper .zs-paper-stat {
   border-radius: 14px; background: var(--bg-subtle); padding: 8px 10px; text-align: center;
 }
-.zs-paper .zs-paper-stat dt { font-size: 13px; font-weight: 800; color: var(--text-muted); }
+.zs-paper .zs-paper-stat dt { font-size: 13px; font-weight: 400; color: var(--text-muted); }
 .zs-paper .zs-paper-stat dd { margin: 2px 0 0; font-size: 18px; font-weight: 900; color: var(--text); white-space: nowrap; }
 
 .zs-paper .zs-paper-gap { margin-top: 14px; }
@@ -110,11 +110,11 @@
 /* The paper could not be opened, or is not there. */
 .zs-paper .zs-paper-gone { padding-top: 48px; text-align: center; }
 .zs-paper .zs-paper-gone h1 { font-size: var(--lhx-fs-title); font-weight: 900; color: var(--text); }
-.zs-paper .zs-paper-gone p { margin-top: 8px; font-size: var(--lhx-fs-body); font-weight: 700; color: var(--text-muted); }
+.zs-paper .zs-paper-gone p { margin-top: 8px; font-size: var(--lhx-fs-body); font-weight: 400; color: var(--text-muted); }
 .zs-paper .zs-paper-gone .lhx-btn-stack { max-width: 360px; margin: 20px auto 0; }
 
 /* Inside the shared pop-up, which is drawn on <body>. */
-.zs-paper-ask { margin: 0; font-size: var(--lhx-fs-body); font-weight: 700; line-height: 1.5; }
+.zs-paper-ask { margin: 0; font-size: var(--lhx-fs-body); font-weight: 500; line-height: 1.5; }
 
 /* ── Marking key (teachers only) ─────────────────────────────────── */
 .zs-paper .zs-key { list-style: none; margin: 14px 0 0; padding: 0; }

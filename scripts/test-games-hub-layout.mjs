@@ -69,43 +69,17 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
 const OUT = join(ROOT, 'node_modules/.cache/games-hub')
 
-const NUNITO_HREF =
-  'https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=block'
-
 /**
- * Nunito, INLINED — fetched here in node and embedded as data URIs, never
- * linked from the page.
- *
- * Same rule the §4.6 screen stage holds: a `.woff2` left as a URL is a
- * request, and a request that fails leaves the page laid out in a fallback
- * face. That is not a hypothetical here — headless Chromium in this
- * container has no route to fonts.gstatic.com even where node does, so a
- * linked stylesheet hangs the page load rather than degrading it.
- *
- * A failure is REPORTED and the run continues: the box rules (chrome
- * collision, overflow, row heights) are font-independent, and the text
- * rules are then measuring a face the product does not ship, which the
- * summary says out loud rather than counting as a pass.
+ * The app's own font sheet with its files INLINED as data URIs, never linked
+ * from the page: a `.woff2` left as a URL is a request, and a request that
+ * fails leaves the page laid out in a fallback face, which the text rules
+ * would then measure as if it were the product's.
  */
-async function inlineNunito() {
-  try {
-    const res = await fetch(NUNITO_HREF, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/126 Safari/537.36' },
-      signal: AbortSignal.timeout(20_000),
-    })
-    if (!res.ok) return { css: '', ok: false, why: `google fonts returned ${res.status}` }
-    let css = await res.text()
-    const urls = [...new Set([...css.matchAll(/url\((https:\/\/[^)]+)\)/g)].map((m) => m[1]))]
-    for (const url of urls) {
-      const font = await fetch(url, { signal: AbortSignal.timeout(20_000) })
-      if (!font.ok) return { css: '', ok: false, why: `font file ${url} returned ${font.status}` }
-      const b64 = Buffer.from(await font.arrayBuffer()).toString('base64')
-      css = css.split(url).join(`data:font/woff2;base64,${b64}`)
-    }
-    return { css, ok: true, why: null }
-  } catch (err) {
-    return { css: '', ok: false, why: String(err?.message || err) }
-  }
+function inlineFonts() {
+  const dir = join(ROOT, 'src/shared/styles')
+  return readFileSync(join(dir, 'fonts.css'), 'utf8')
+    .replace(/url\('([^')]+\.woff2)'\)/g, (_, file) =>
+      `url(data:font/woff2;base64,${readFileSync(join(dir, file)).toString('base64')})`)
 }
 
 /* ── The fixture ──────────────────────────────────────────────────────
@@ -395,7 +369,7 @@ const notes = []
 function check(ok, message) { if (!ok) failures.push(message) }
 
 const { js, css } = await buildBundle()
-const nunito = await inlineNunito()
+const fontCss = inlineFonts()
 
 const browser = await puppeteer.launch({
   headless: true,
@@ -403,7 +377,7 @@ const browser = await puppeteer.launch({
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--font-render-hinting=none'],
 })
 
-let nunitoLoaded = null
+let lexendLoaded = null
 
 try {
   for (const theme of THEMES) {
@@ -461,8 +435,8 @@ try {
       })
       await p.evaluate(() => document.fonts.ready)
 
-      if (nunitoLoaded === null) {
-        nunitoLoaded = await p.evaluate(() => document.fonts.check('700 16px Nunito'))
+      if (lexendLoaded === null) {
+        lexendLoaded = await p.evaluate(() => document.fonts.check('600 16px Lexend'))
       }
 
       const where = `${vp.id} ${theme.id}`
@@ -675,13 +649,7 @@ try {
 
 console.log('\n/games layout harness')
 console.log(notes.join('\n'))
-console.log(
-  nunitoLoaded
-    ? '  Nunito inlined and loaded — text measurements are against the shipped face.'
-    : `  ⚠ Nunito UNAVAILABLE (${nunito.why || 'not applied'}) — the one-line checks ran against a\n` +
-      '    fallback face. Box rules (chrome collision, overflow, row heights) are\n' +
-      '    font-independent and still hold; the text ones measured the wrong metrics.',
-)
+check(lexendLoaded, 'Lexend did not load, so the text was measured in a fallback face')
 console.log(`  screenshots → ${OUT}`)
 
 if (failures.length) {

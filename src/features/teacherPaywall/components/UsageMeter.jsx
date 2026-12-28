@@ -7,9 +7,8 @@ import { recoverMyPendingPayments } from '../../../utils/lenco'
 import { isNativePlatform } from '../../../utils/runtime'
 import { MAX_ONLY_TOOLS, PLAN_LIMITS, STARTER_NAME, isStarterOffered, upgradeTargetFor } from '../../../engines/payment-engine/teacherPlans'
 import { formatResetClock } from '../../../utils/usageReset'
-import { ensureProFonts } from '../../../utils/proFonts'
 import useStudioAvailability from '../../../hooks/useStudioAvailability'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 // One row per metered studio the teacher can reach. Keys map 1:1 to
 // TOOL_TO_FEATURE in useTeacherUsage.js so each bar reads the right counter.
@@ -106,7 +105,6 @@ export default function UsageMeter() {
   const [recovering, setRecovering] = useState(false)
   const [recoverMsg, setRecoverMsg] = useState('')
 
-  useEffect(() => { ensureProFonts() }, [])
 
   // "I already paid — restore my credit." Re-runs the server-side payment
   // reconciliation for THIS user on demand, so a paid-but-stuck top-up (closed
@@ -326,14 +324,14 @@ const styles = `
   background:#fff;border:1px solid var(--line);border-radius:22px;padding:24px 26px;
   box-shadow:0 1px 0 rgba(15,27,27,.02), 0 8px 24px rgba(15,27,27,.04);
   margin-bottom:22px;
-  font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:15px;line-height:1.5;color:var(--ink);
+  font-family:var(--zx-font-ui);font-size:15px;line-height:1.5;color:var(--ink);
 }
 .zum-card *{box-sizing:border-box}
 .zum-card-skeleton{min-height:240px;background:var(--cream-2);animation:zum-pulse 1.4s ease-in-out infinite}
 @keyframes zum-pulse{0%,100%{opacity:.4}50%{opacity:.7}}
 .zum-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
 .zum-head-left{display:flex;gap:14px;align-items:center}
-.zum-head-title{font-family:'Fraunces',serif;font-size:20px;font-weight:600;color:var(--ink)}
+.zum-head-title{font-family:var(--zx-font-title);font-size:20px;font-weight:600;color:var(--ink)}
 .zum-head-sub{font-size:13px;color:var(--muted);margin-top:2px}
 .zum-plan-chip{display:inline-flex;align-items:center;gap:7px;background:var(--cream-2);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;color:var(--ink-2)}
 .zum-plan-chip .zum-dot{width:6px;height:6px;border-radius:50%;background:var(--orange)}

@@ -207,7 +207,6 @@ function serve({ js, css }) {
   const app = readdirSync(join(DIST, 'assets')).filter((f) => /^index-.*\.css$/.test(f)).map((f) => readFileSync(join(DIST, 'assets', f), 'utf8')).join('\n')
   const html = `<!doctype html><html lang="en" data-theme="terracotta"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/smoke.css"></head>
 <body><div id="root"></div><script src="/smoke.js"></script></body></html>`
   const made = { '/smoke.js': [js, 'text/javascript'], '/smoke.css': [css, 'text/css'], '/app.css': [app, 'text/css'] }

@@ -70,7 +70,7 @@
 .lset--bare .lset-panel { margin-top: 14px; }
 .lset--bare .lset-panel__head > .lset-badge,
 .lset--bare .lset-panel__title { display: none; }
-.lset--bare .lset-panel__desc { margin: 0; font-size: var(--lhx-fs-body); font-weight: 700; }
+.lset--bare .lset-panel__desc { margin: 0; font-size: var(--lhx-fs-body); font-weight: 500; }
 .lset--bare .lset-section,
 .lset--bare .lset-slot > section { box-shadow: var(--lhx-shadow); border-width: 0; }
 .lset--bare .lset-section__title { font-family: inherit; font-size: var(--lhx-fs-section); font-weight: 900; }
@@ -143,7 +143,7 @@
 /* A slot holds a panel that brings its own card, or draws nothing at all. */
 .lset-slot { margin-bottom: 16px; }
 .lset-slot:empty { display: none; }
-.lset-saved-details { margin: 0 0 12px; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.lset-saved-details { margin: 0 0 12px; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
 
 /* ── Hero ─────────────────────────────────────────────────────── */
 .lset-hero {
@@ -175,7 +175,7 @@
 .lset-hero__info { flex: 1 1 200px; min-width: 0; }
 .lset-hero__name {
   margin: 0 0 4px;
-  font-family: var(--font-display, 'Sora', system-ui, sans-serif);
+  font-family: var(--zx-font-title);
   font-size: clamp(20px, 5vw, 26px);
   font-weight: 800;
   line-height: 1.12;
@@ -214,7 +214,7 @@
   line-height: 1.05;
 }
 .lset-ring__pct { font-size: 17px; font-weight: 800; }
-.lset-ring__cap { font-size: 8.5px; font-weight: 700; letter-spacing: .08em; opacity: .8; }
+.lset-ring__cap { font-size: 8.5px; font-weight: 500; letter-spacing: .08em; opacity: .8; }
 
 /* ── Search box ───────────────────────────────────────────────── */
 .lset-search {
@@ -391,7 +391,7 @@
 .lset-panel__head .lset-badge { width: 42px; height: 42px; }
 .lset-panel__title {
   margin: 0;
-  font-family: var(--font-display, 'Sora', system-ui, sans-serif);
+  font-family: var(--zx-font-title);
   font-size: clamp(19px, 4.5vw, 23px);
   font-weight: 800;
   line-height: 1.1;
@@ -408,7 +408,7 @@
 .lset-section { padding: clamp(16px, 3.5vw, 22px); margin-bottom: 16px; }
 .lset-section__title {
   margin: 0 0 4px;
-  font-family: var(--font-display, 'Sora', system-ui, sans-serif);
+  font-family: var(--zx-font-title);
   font-size: 16px;
   font-weight: 800;
 }
@@ -427,7 +427,7 @@
   display: block;
   margin-bottom: 6px;
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 400;
   color: var(--text-muted);
 }
 .lset-field__hint { margin: 5px 0 0; font-size: 12px; color: var(--text-muted); line-height: 1.4; }
@@ -605,7 +605,7 @@
   border: 1px solid var(--border);
   color: var(--text-muted);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 500;
   letter-spacing: .04em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -620,12 +620,12 @@
   border: 1.5px solid var(--border);
 }
 .lset-stat__value {
-  font-family: var(--font-display, 'Sora', system-ui, sans-serif);
+  font-family: var(--zx-font-title);
   font-size: 24px;
   font-weight: 800;
   line-height: 1.05;
 }
-.lset-stat__label { margin-top: 3px; font-size: 12px; font-weight: 700; color: var(--text-muted); }
+.lset-stat__label { margin-top: 3px; font-size: 12px; font-weight: 400; color: var(--text-muted); }
 
 /* ── Go Premium (prototype view-plans upper half) ─────────────────
    The Weekly/Monthly cycle toggle, the price card, and the two pass tiles.
@@ -676,7 +676,7 @@
 }
 .lset-go-name { font-weight: 900; font-size: 15px; margin-bottom: 6px; }
 .lset-go-price {
-  font-family: var(--font-display, 'Sora', system-ui, sans-serif);
+  font-family: var(--zx-font-title);
   font-size: 34px;
   font-weight: 900;
   line-height: 1;
@@ -731,7 +731,7 @@
 .lset-pring__fill { stroke: var(--lset-accent); stroke-linecap: round; transition: stroke-dashoffset .9s cubic-bezier(.22, 1, .36, 1); }
 .lset-pring__center { position: relative; display: grid; place-items: center; }
 .lset-pring__num { position: absolute; font-size: 18px; font-weight: 800; }
-.lset-pring__label { font-size: 12px; font-weight: 700; color: var(--text-muted); text-align: center; }
+.lset-pring__label { font-size: 12px; font-weight: 400; color: var(--text-muted); text-align: center; }
 
 /* Strength meter (security). */
 .lset-meter { display: flex; gap: 6px; margin: 10px 0; }
@@ -880,7 +880,7 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
 .lset-head { margin-bottom: clamp(14px, 2.4vw, 20px); }
 .lset-head__title {
   margin: 0;
-  font-family: var(--font-display, 'Sora', system-ui, sans-serif);
+  font-family: var(--zx-font-title);
   font-size: clamp(26px, 5vw, 36px);
   font-weight: 900;
   letter-spacing: -0.02em;
@@ -1028,7 +1028,7 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
 .lset-scard__titles { min-width: 0; flex: 1 1 auto; }
 .lset-scard__title {
   margin: 0;
-  font-family: var(--font-display, 'Sora', system-ui, sans-serif);
+  font-family: var(--zx-font-title);
   font-size: 17px;
   font-weight: 900;
   line-height: 1.15;
@@ -1089,8 +1089,8 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px 20px;
 }
-.lset-kv__k { font-size: 12px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--text-muted); }
-.lset-kv__v { margin-top: 2px; font-size: 14.5px; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.lset-kv__k { font-size: 12px; font-weight: 500; letter-spacing: .03em; text-transform: uppercase; color: var(--text-muted); }
+.lset-kv__v { margin-top: 2px; font-size: 14.5px; font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
 .lset-profilecard__action { flex: 0 0 auto; align-self: flex-start; }
 
 /* Change-password strip. */
@@ -1153,13 +1153,13 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
   font-size: 19px;
 }
 .lset-stattile__val {
-  font-family: var(--font-display, 'Sora', system-ui, sans-serif);
+  font-family: var(--zx-font-title);
   font-size: clamp(20px, 3.4vw, 26px);
   font-weight: 900;
   line-height: 1;
   color: var(--text);
 }
-.lset-stattile__lab { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+.lset-stattile__lab { font-size: 12px; font-weight: 400; color: var(--text-muted); }
 
 /* Insight cards (deterministic smart nudges). */
 .lset-insights { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
@@ -1169,7 +1169,7 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
   border-radius: 14px;
   background: var(--bg-subtle);
   border: 1px solid var(--border);
-  font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.4;
+  font-size: 13px; font-weight: 400; color: var(--text); line-height: 1.4;
 }
 .lset-insight__emoji { font-size: 17px; flex: 0 0 auto; }
 
@@ -1209,7 +1209,7 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
   margin: 0;
   padding: 0 0 12px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.55;
   color: var(--text-muted);
 }
@@ -1257,11 +1257,11 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
 .lset-premium__plan { margin: 4px 0 12px; }
 .lset-premium__planlabel { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
 .lset-premium__planname {
-  font-family: var(--font-display, 'Sora', system-ui, sans-serif);
+  font-family: var(--zx-font-title);
   font-size: 26px; font-weight: 900; line-height: 1;
 }
 .lset-premium__benefits { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 7px; }
-.lset-premium__benefit { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; }
+.lset-premium__benefit { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 400; }
 .lset-premium__benefit::before { content: '✓'; color: #4ade80; font-weight: 900; }
 .lset-btn--gold {
   background: #fbbf24;
@@ -1283,7 +1283,7 @@ body[data-a11y-motion='reduced'] .lset-toast { animation: none; }
 .lset-airow:hover { background: color-mix(in srgb, var(--lset-accent) 8%, transparent); }
 .lset-airow[disabled] { cursor: default; opacity: .72; }
 .lset-airow__emoji { font-size: 16px; flex: 0 0 auto; width: 22px; text-align: center; }
-.lset-airow__label { flex: 1 1 auto; font-size: 13.5px; font-weight: 700; }
+.lset-airow__label { flex: 1 1 auto; font-size: 13.5px; font-weight: 500; }
 
 /* ── Floating AI assistant button ─────────────────────────────── */
 .lset-fab {

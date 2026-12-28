@@ -9,10 +9,10 @@
 
 .lhx .zs-lp-page { display: flex; flex-direction: column; gap: 14px; max-width: 980px; }
 .lhx .zs-lp-head { display: flex; flex-direction: column; gap: 4px; }
-.lhx .zs-lp-kicker { margin: 0; font-size: 13px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-lp-kicker { margin: 0; font-size: 13px; font-weight: 400; color: var(--lhx-muted); }
 .lhx .zs-lp-h1 { margin: 0; font-size: 22px; font-weight: 900; line-height: 1.25; color: var(--lhx-ink); }
 @media (min-width: 1000px) { .lhx .zs-lp-h1 { font-size: 28px; } }
-.lhx .zs-lp-sub { margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.5; color: var(--lhx-muted); }
+.lhx .zs-lp-sub { margin: 0; font-size: 13.5px; font-weight: 400; line-height: 1.5; color: var(--lhx-muted); }
 
 .lhx .zs-lp-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 .lhx .zs-lp-tools .lhx-btn-white { color: var(--lhx-indigo-text); }
@@ -27,7 +27,7 @@
 
 .lhx .zs-lp-notes { margin-top: 10px; background: var(--lhx-indigo-soft); border-radius: 16px; padding: 12px 14px; }
 .lhx .zs-lp-notes-h { margin: 0; font-size: 12px; font-weight: 900; color: var(--lhx-indigo-text); }
-.lhx .zs-lp-notes-p { margin: 4px 0 0; font-size: 14px; font-weight: 700; line-height: 1.5; color: var(--lhx-ink); }
+.lhx .zs-lp-notes-p { margin: 4px 0 0; font-size: 14px; font-weight: 500; line-height: 1.5; color: var(--lhx-ink); }
 
 .lhx .zs-lp-nav { display: flex; flex-wrap: wrap; gap: 8px; }
 .lhx .zs-lp-nav .lhx-btn { flex: 1 1 140px; }

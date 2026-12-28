@@ -8,7 +8,7 @@
 // fails only leaves the fallback faces (Georgia, system-ui).
 //
 // The service worker keeps the sheet and the font files once they have loaded.
-// Same pattern as features/dashboardV2/lib/dashboardFonts.js. Safe to call often.
+// Safe to call often.
 
 const FONT_HREF =
   'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap'

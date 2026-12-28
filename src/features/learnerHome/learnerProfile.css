@@ -3,7 +3,7 @@
 .lhx .lhx-badge-chip { text-decoration: none; border-radius: 14px; }
 .lhx .lhx-prof-xp-left {
   display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  margin-top: 8px; font-size: var(--lhx-fs-label); font-weight: 600; color: var(--lhx-muted);
+  margin-top: 8px; font-size: var(--lhx-fs-label); font-weight: 400; color: var(--lhx-muted);
 }
 
 /* The identity card is a plain white card (its base rules are in
@@ -15,7 +15,7 @@
 /* Level, XP and streak sit inside the identity card, under a hairline, so the
    page has one card for "me" and not a card, three tiles and a second card. */
 .lhx .lhx-prof-level { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--lhx-line); text-align: left; }
-.lhx .lhx-prof-sub { font-weight: 600; }
+.lhx .lhx-prof-sub { font-weight: 400; }
 
 /* The link beside a section heading: a full 44px to tap, drawn small. */
 .lhx .lhx-prof-more { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; text-decoration: none; }
@@ -25,7 +25,7 @@
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0;
   background: var(--lhx-card); border-radius: 18px; box-shadow: var(--lhx-shadow);
   padding: 12px 0; text-align: center;
-  font-size: var(--lhx-fs-small); font-weight: 600; color: var(--lhx-muted);
+  font-size: var(--lhx-fs-small); font-weight: 400; color: var(--lhx-muted);
 }
 .lhx .lhx-prof-week span + span { border-left: 1px solid var(--lhx-line); }
 .lhx .lhx-prof-week b { color: var(--lhx-ink); font-size: var(--lhx-fs-section); font-weight: 800; }

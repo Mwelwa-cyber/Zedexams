@@ -59,7 +59,7 @@
 .lhx-ob-sub {
   font-size: 15px;
   color: var(--lhx-muted);
-  font-weight: 700;
+  font-weight: 400;
   line-height: 1.5;
   margin-bottom: 18px;
 }
@@ -113,7 +113,7 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.lhx-ob-note { margin: 12px 2px 10px; font-size: 13px; font-weight: 700; line-height: 1.45; color: var(--lhx-muted); }
+.lhx-ob-note { margin: 12px 2px 10px; font-size: 13px; font-weight: 400; line-height: 1.45; color: var(--lhx-muted); }
 
 /* ── School, under the grade grid (moved from sign-up, 2026-12-20) ── */
 .lhx-ob-field { display: block; margin-top: 18px; }
@@ -136,11 +136,11 @@
   color: var(--lhx-ink);
   font-family: inherit;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 500;
 }
 .lhx-ob-input:focus { outline: none; border-color: var(--lhx-ring); box-shadow: none; }
-.lhx-ob-input::placeholder { color: var(--lhx-muted); font-weight: 600; }
-.lhx-ob-field-hint { display: block; font-size: 13px; font-weight: 700; color: var(--lhx-muted); margin-top: 6px; }
+.lhx-ob-input::placeholder { color: var(--lhx-muted); font-weight: 400; }
+.lhx-ob-field-hint { display: block; font-size: 13px; font-weight: 400; color: var(--lhx-muted); margin-top: 6px; }
 
 /* ── Subject chips (prototype .subj-grid) ──────────────────────── */
 
