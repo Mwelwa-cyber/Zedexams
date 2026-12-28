@@ -321,6 +321,68 @@ describe('the workbooks', () => {
     expect(api.fetchFile).not.toHaveBeenCalled()
   })
 
+  it('say where the cards to cut out are, in a workbook that has them at the end', async () => {
+    api.fetchContents.mockResolvedValue({ ...workbook('max'), cards: true })
+    open(`${WORK}?print=a4`)
+    expect(await screen.findByText(/The last page before the back cover has cards to cut out/)).toBeTruthy()
+    expect(screen.queryByText(/The middle sheet is for you/)).toBeNull()
+  })
+
+  describe('worksheets', () => {
+    const SET = `${HOME}/made-up-sheets`
+    const set = (plan) => ({
+      ...workbook(plan), id: 'made-up-sheets', title: 'Class: Example worksheets', short: 'Class: Worksheets', forWhom: '3 to 4 years', goesWith: null, parent: null, worksheets: 5, pages: 5, numbered: 5,
+      freeTo: plan === 'free' ? 3 : 5, whole: plan !== 'free', edition: '', answers: { has: false, open: false, comesWith: 'Pro' },
+      units: [
+        { n: 1, word: 'Topic', title: 'Example topic', topic: 1, from: 1, to: 2, headings: [[1, 'Draw it'], [2, 'Trace it']] },
+        { n: 2, word: 'Topic', title: 'Another topic', topic: 1, from: 3, to: 5, headings: [[3, 'Match it'], [4, 'Count it'], [5, 'Colour it']].slice(0, plan === 'free' ? 1 : 3) },
+      ],
+      prints: [{ paper: 'a4', folds: null, answers: null, books: [{ id: 'a4-1', n: 1, title: '', from: 1, to: 5, sheets: 5, saveAs: 'Example worksheets.pdf', cover: null, open: plan === 'max', comesWith: plan === 'max' ? null : 'Max' }] }],
+      inFile: plan === 'max' ? { kids: [3, 4, 5, 6, 7], pages: 8, root: 9, size: 10, xref: 1 } : null,
+    })
+
+    it('stand on the shelf with one button, to choose from', async () => {
+      api.fetchShelf.mockResolvedValue({ books: [onShelf(true), early, { ...early, id: 'made-up-sheets', title: 'Class: Example worksheets', short: 'Class: Worksheets', worksheets: 5 }], forAdminsOnly: false })
+      open(HOME)
+      const shelf = await screen.findByRole('region', { name: 'Early childhood' })
+      expect(shelf).toHaveTextContent('5 sheets to choose from, on A4')
+      expect(screen.queryByRole('button', { name: /^Print Class: Example worksheets/ })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Choose from Class: Example worksheets, 3 to 4 years' }))
+      expect(where).toBe(SET)
+    })
+
+    it('are ticked by topic and come as one file with only those pages, and no paper is asked about', async () => {
+      api.fetchContents.mockResolvedValue(set('max'))
+      const whole = Object.assign(pdf(), { arrayBuffer: async () => new TextEncoder().encode('the whole pdf').buffer })
+      api.fetchFile.mockResolvedValue(whole)
+      open(SET)
+      expect(await screen.findByRole('heading', { name: 'Another topic' })).toBeTruthy()
+      expect(screen.queryByText(/A3/)).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Download' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Tick all: Another topic' }))
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Print sheet 1: Draw it' }))
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Print sheet 4: Count it' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Download' }))
+      await screen.findByText('Saved on your device.')
+      expect(api.fetchFile.mock.calls).toEqual([['made-up-sheets', 'a4-1']])
+      const [blob, name] = disk.saveFileHere.mock.calls[0]
+      expect(name).toBe('Example worksheets, 3 sheets.pdf')
+      expect(blob.type).toBe('application/pdf')
+      expect(blob.size).toBeGreaterThan(whole.size)
+      expect(disk.saveBlob).not.toHaveBeenCalled()
+    })
+
+    it.each(['free', 'pro'])('can be looked at but not printed on %s', async (plan) => {
+      api.fetchContents.mockResolvedValue(set(plan))
+      open(SET)
+      expect(await screen.findByRole('note')).toHaveTextContent('Printing comes with Max')
+      expect(screen.queryByRole('checkbox')).toBeNull()
+      expect(screen.queryByText('Colour it') === null).toBe(plan === 'free')
+      fireEvent.click(screen.getByRole('button', { name: 'Look at sheet 3: Match it' }))
+      expect(where).toBe(`${SET}/read?page=3`)
+    })
+  })
+
   it('an address with a paper in it opens nothing for a teacher who does not print', async () => {
     api.fetchContents.mockResolvedValue(workbook('pro'))
     open(`${WORK}?print=a4`)

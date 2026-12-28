@@ -3,7 +3,7 @@ import {
   ArrowLeft, ChevronLeft, ChevronRight, Lock, Maximize2, Minimize2, RotateCw, Search, ZoomIn, ZoomOut,
 } from '../../../shared/components/icons'
 import {
-  besideOf, boxFor, headingAt, isCover, isUnitLocked, isWorkbook, lastNumberOf, lastOpenOf, lastPageOf, nameOf, pagesText, pagesToLoad,
+  besideOf, boxFor, headingAt, isCover, isUnitLocked, isWorkbook, isWorksheets, kindName, lastNumberOf, lastOpenOf, lastPageOf, nameOf, pagesText, pagesToLoad,
   partAt, sheetsOf, shortNameOf, startOf, unitAt,
 } from '../lib/bookCore'
 import { createPageStore } from '../lib/pageStore'
@@ -58,8 +58,8 @@ function UnitEnd({ book, unit, next, onOpen, onLeave }) {
           <span>Next is {nameOf(next)}</span>
           <button type="button" className="tbk-btn is-go" onClick={() => onOpen(next.from)}>Open {shortNameOf(next)}</button>
         </>
-      ) : <span>{workbook ? 'It is the end of the workbook.' : 'It is the last unit in the book.'}</span>}
-      <button type="button" className="tbk-btn" onClick={onLeave}>{workbook ? 'About this workbook' : 'All units'}</button>
+      ) : <span>{workbook ? `It is the end of the ${kindName(book)}.` : 'It is the last unit in the book.'}</span>}
+      <button type="button" className="tbk-btn" onClick={onLeave}>{workbook ? isWorksheets(book) ? 'All the worksheets' : 'About this workbook' : 'All units'}</button>
     </div>
   )
 }
@@ -293,7 +293,7 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
       <button type="button" className="tbk-edge is-right" aria-label="Next page" disabled={shut || at >= sheets.length} onClick={() => step(1)}><ChevronRight size={26} aria-hidden="true" /></button>
 
       <div className="tbk-bar is-head" data-bar onPointerDown={stay}>
-        <button type="button" className="tbk-icon" aria-label={workbook ? 'Back to the workbook' : 'Back to all units'} onClick={onLeave}><ArrowLeft size={22} aria-hidden="true" /></button>
+        <button type="button" className="tbk-icon" aria-label={workbook ? `Back to the ${kindName(book)}` : 'Back to all units'} onClick={onLeave}><ArrowLeft size={22} aria-hidden="true" /></button>
         <div className="tbk-bar-name"><b>{onFront ? book.title : nameOf(unit)}</b><small>{label}</small></div>
         {workbook ? null : <button type="button" className="tbk-icon" aria-label="Search the book" onClick={onFind}><Search size={22} aria-hidden="true" /></button>}
         {canFillScreen() ? (

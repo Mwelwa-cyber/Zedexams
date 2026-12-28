@@ -5,7 +5,7 @@ import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import { BookOpen, Lock } from '../../../shared/components/icons'
 import { fillScreen, isTouch } from '../lib/fullScreen'
 import {
-  freeUnitsText, headingAt, isLocked, isWorkbook, lastPageOf, nameOf, pageFrom, readPath, readPlace, shelfOf, unitAt, unitsPath,
+  freeUnitsText, headingAt, isLocked, isWorkbook, isWorksheets, lastPageOf, nameOf, pageFrom, readPath, readPlace, shelfOf, unitAt, unitsPath,
 } from '../lib/bookCore'
 import { useBook, useStanding } from '../hooks/useBook'
 import { fetchShelf } from '../services/bookApi'
@@ -111,7 +111,7 @@ export default function BooksShelf({ children = null }) {
           </div>
         ))}
         <WorkbookShelf workbooks={shelf.others} title="Workbooks" />
-        <WorkbookShelf workbooks={shelf.early} title="Early childhood" note="Each of these is the whole book for the term." ownBooks />
+        <WorkbookShelf workbooks={shelf.early} title="Early childhood" note={`Each workbook is the whole book for the term.${shelf.early.some(isWorksheets) ? ' The worksheets are loose pages: choose the ones you need.' : ''}`} ownBooks />
         <div className="tbk-soon"><b>More books are coming</b><span>They will sit here.</span></div>
       </div>
     </div>

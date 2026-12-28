@@ -46,6 +46,9 @@ export const freeUnitsText = (count) => (count === 1 ? 'Unit 1' : `Units 1${coun
 // ── Workbooks ───────────────────────────────────────────────────────────
 
 export const isWorkbook = (book) => book.kind === 'workbook'
+/** A set of worksheets: loose A4 pages under topics, with no cover, to pick from. */
+export const isWorksheets = (book) => isWorkbook(book) && Boolean(book.worksheets)
+const hasFront = (book) => isWorkbook(book) && !isWorksheets(book)
 /** The last page of the unit this reader may open: in a workbook the free pages can end inside a unit. */
 export const lastOpenOf = (book, unit) => (book.whole ? lastPageOf(book, unit) : Math.min(lastPageOf(book, unit), book.freeTo))
 /**
@@ -53,11 +56,11 @@ export const lastOpenOf = (book, unit) => (book.whole ? lastPageOf(book, unit) :
  * page 1, as page 0, on a sheet of its own in front of the first unit.
  */
 export const WORKBOOK_COVER = 0
-export const firstPageOf = (book) => (isWorkbook(book) ? WORKBOOK_COVER : 1)
+export const firstPageOf = (book) => (hasFront(book) ? WORKBOOK_COVER : 1)
 /** A book's first and last page are its covers; a workbook has its front cover only. */
-export const isCover = (book, page) => (isWorkbook(book) ? page === WORKBOOK_COVER : page === 1 || page === book.pages)
+export const isCover = (book, page) => (isWorkbook(book) ? hasFront(book) && page === WORKBOOK_COVER : page === 1 || page === book.pages)
 /** Where the slider of this unit begins: at the cover, when the unit stands behind it. */
-export const startOf = (book, unit) => (isWorkbook(book) && unit.n === book.units[0].n ? WORKBOOK_COVER : unit.from)
+export const startOf = (book, unit) => (hasFront(book) && unit.n === book.units[0].n ? WORKBOOK_COVER : unit.from)
 
 /** The number printed on a page. The notes at the end of a workbook have none ('' ). */
 export function numberOf(book, page) {
@@ -70,7 +73,8 @@ export const lastNumberOf = (book) => (isWorkbook(book) ? book.numbered + (book.
 export function pagesText(book, pages) {
   const numbers = pages.map((p) => numberOf(book, p)).filter(Boolean)
   if (!numbers.length) return isWorkbook(book) && isCover(book, pages[0]) ? 'Front cover' : unitAt(book, pages[0]).title
-  return numbers.length > 1 ? `Pages ${numbers[0]} and ${numbers[1]}` : `Page ${numbers[0]}`
+  const word = isWorksheets(book) ? 'Sheet' : 'Page'
+  return numbers.length > 1 ? `${word}s ${numbers[0]} and ${numbers[1]}` : `${word} ${numbers[0]}`
 }
 
 /** 1, 4, 22 → "Units 1, 4 and 22" */
@@ -78,6 +82,9 @@ export function unitsText(units) {
   if (units.length < 2) return units.length ? `Unit ${units[0]}` : ''
   return `Units ${units.slice(0, -1).join(', ')} and ${units[units.length - 1]}`
 }
+
+/** What a reader calls it: "the workbook", "the worksheets". */
+export const kindName = (book) => (isWorksheets(book) ? 'worksheets' : 'workbook')
 
 /** The shelf: each book with the workbooks that go with it by term, and the books of their own. */
 export function shelfOf(list) {

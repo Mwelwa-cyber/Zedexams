@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { X } from '../../../shared/components/icons'
-import { besideOf, firstPageOf, headingAt, isLocked, isWorkbook, nameOf, numberOf } from '../lib/bookCore'
+import { besideOf, firstPageOf, headingAt, isLocked, isWorkbook, isWorksheets, nameOf, numberOf } from '../lib/bookCore'
 import ProTag from './ProTag'
 
 /** What is in the open unit, and the units on each side of it. */
@@ -51,8 +51,8 @@ export default function BookContents({ book, unit, page, onOpen, onAllUnits, onC
           {unit.n && unit.notes ? row(unit.notes, 'Notes for the teacher', hasNotes && page >= unit.notes) : null}
           {workbook ? (
             <>
-              <h3>In this workbook</h3>
-              {row(firstPageOf(book), 'Front cover', page === firstPageOf(book))}
+              <h3>{isWorksheets(book) ? 'All the topics' : 'In this workbook'}</h3>
+              {isWorksheets(book) ? null : row(firstPageOf(book), 'Front cover', page === firstPageOf(book))}
               {book.units.map((u) => row(u.from, nameOf(u), false))}
             </>
           ) : (
@@ -62,7 +62,7 @@ export default function BookContents({ book, unit, page, onOpen, onAllUnits, onC
               {after ? row(after.from, nameOf(after)) : null}
             </>
           )}
-          <button type="button" className="tbk-row" onClick={onAllUnits}><span>{workbook ? 'About this workbook, and printing' : `All ${book.units.length} units`}</span></button>
+          <button type="button" className="tbk-row" onClick={onAllUnits}><span>{workbook ? isWorksheets(book) ? 'All the worksheets, and printing' : 'About this workbook, and printing' : `All ${book.units.length} units`}</span></button>
         </div>
       </div>
     </div>

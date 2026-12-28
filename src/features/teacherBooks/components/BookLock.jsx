@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { paywall } from '../../../engines/payment-engine/paywall'
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
 import { isNativePlatform } from '../../../utils/runtime'
-import { freeUnitsText, isWorkbook, shortNameOf } from '../lib/bookCore'
+import { freeUnitsText, isWorkbook, isWorksheets, kindName, shortNameOf } from '../lib/bookCore'
 import BookPicture from './BookPicture'
 
 /**
@@ -21,10 +21,10 @@ export default function BookLock({ book, unit, onLeave }) {
         <BookPicture bookId={book.id} name={workbook ? 'cover' : `unit-${unit.n}`} className="is-locked" />
         <span className="tbk-lock-mark" aria-hidden="true">🔒</span>
         <p className="tbk-lock-tag">✦ Pro and Max</p>
-        <h2>{workbook ? 'The rest of the workbook' : shortNameOf(unit)} comes with Pro</h2>
+        <h2>{workbook ? `The rest of the ${kindName(book)}` : shortNameOf(unit)} {isWorksheets(book) ? 'come' : 'comes'} with Pro</h2>
         <p>
           {workbook
-            ? `You have seen the first ${book.freeTo} pages. Upgrade to Pro to read every page${book.answers?.has ? ', with the answers' : ''}.`
+            ? `You have seen the first ${book.freeTo} ${isWorksheets(book) ? 'worksheets. Upgrade to Pro to see every one' : 'pages. Upgrade to Pro to read every page'}${book.answers?.has ? ', with the answers' : ''}.`
             : `You can read ${freeUnitsText(book.freeUnits)} in full. Upgrade to Pro to open all ${book.units.length} units, with their tests and answers.`}
         </p>
         {price ? <p className="tbk-lock-plan"><b>Teacher Pro</b>: K{price}/month</p> : null}

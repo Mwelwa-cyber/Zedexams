@@ -344,7 +344,10 @@ const reset = () => {
 
   // ── The workbooks ─────────────────────────────────────────────────────
   const [WB, WB2] = core.workbooksOf(ID);
-  const EARLY = core.BOOKS.find((b) => b.section === "early-childhood");
+  const EARLIES = core.BOOKS.filter((b) => b.section === "early-childhood");
+  const EARLY = EARLIES[0];
+  const ofClass = (name) => EARLIES.filter((b) => b.className === name);
+  const [EARLY2, SHEETS2] = ofClass("Nursery Two");
   const wbUnit = (n, from, to, more = {}) => ({n, title: `Made-up ${n}`, from, to, headings: [[from, `First work ${n}`], [from + 7, `Later work ${n}`]], ...more});
   const size = (folds, books, answers) => ({folds, answers, books: books.map(([n, from, to, cover]) => ({
     n, title: `Unit ${n}`, from, to, sheets: 3, saveAs: `Made-up ${folds} ${n}.pdf`, cover: cover ? `Made-up ${folds} ${n}, cover.pdf` : null}))});
@@ -469,6 +472,69 @@ const reset = () => {
     assert.deepEqual(body.parent, {id: ID, title: "A made-up book"});
     assert.deepEqual(body.units.map((u) => u.inBook), [5, 25, 0], "a unit knows where it starts in the book");
     assert.equal((await d.ask("admin", {book: WB2.id})).code, 404);
+  });
+
+  await test("workbooks: two classes of one age are told apart by the class name, on the shelf and inside", async () => {
+    assert.deepEqual([...new Set(EARLIES.map((b) => b.className))], ["Nursery One", "Nursery Two", "Reception"]);
+    assert.equal(new Set(core.BOOKS.map((b) => b.id)).size, core.BOOKS.length);
+    assert.equal(new Set(core.BOOKS.map((b) => b.folder)).size, core.BOOKS.length);
+    const bucket = new Map(withWorkbooks);
+    bucket.set(core.contentsPath(EARLY2.folder), JSON.stringify({...NO_ANSWERS, cards: true}));
+    const d = door({bucket});
+    const early = (await d.ask("admin")).body.books.filter((b) => b.section === "early-childhood");
+    assert.deepEqual(early.map((b) => [b.title, b.short, b.forWhom]), [
+      ["Nursery One: A made-up first workbook", "Nursery One: Workbook", "3 to 4 years"],
+      ["Nursery Two: A made-up first workbook", "Nursery Two: Workbook", "3 to 4 years"],
+    ], "and Reception waits for its files");
+    const {body} = await d.ask("admin", {book: EARLY2.id});
+    assert.deepEqual([body.title, body.cards, body.middle], ["Nursery Two: A made-up first workbook", true, false]);
+    assert.equal((await d.ask("admin", {book: WB.id})).body.title, WORKBOOK.title, "a workbook of a grade keeps its title");
+  });
+
+  // ── The worksheets ──────────────────────────────────────────────────
+  const SET = {
+    title: "Made-up worksheets", short: "Worksheets", forWhom: "3 to 4 years", term: 1, pages: 9, numbered: 9, answers: false,
+    units: [1, 4, 7].map((from, i) => ({n: i + 1, word: "Topic", title: `Made-up topic ${i + 1}`, from, to: from + 2, headings: [0, 1, 2].map((k) => [from + k, `Made-up sheet ${from + k}`])})),
+    worksheets: {kids: [3, 5, 6, 7, 8, 9, 10, 11, 12], pages: 20, root: 19, size: 21, xref: 999},
+    print: {a4: {folds: null, answers: null, books: [{n: 1, title: "", from: 1, to: 9, sheets: 9, saveAs: "Made-up worksheets.pdf", cover: null}]}},
+  };
+  const setDoor = () => {
+    const bucket = new Map(withWorkbooks);
+    bucket.set(core.contentsPath(SHEETS2.folder), JSON.stringify(SET));
+    for (let p = 1; p <= 9; p++) bucket.set(core.pagePath(SHEETS2.folder, p), Buffer.from(`sheet ${p}`));
+    bucket.set(core.printPath(SHEETS2.folder, "a4-1"), Buffer.from("pdf of every sheet"));
+    return door({bucket});
+  };
+
+  await test("worksheets: each class has a set, right after its workbook, with the class name", async () => {
+    for (const name of ["Nursery One", "Nursery Two", "Reception"]) {
+      const [workbook, set, ...more] = ofClass(name);
+      assert.deepEqual([workbook.id.endsWith("worksheets"), set.id.endsWith("worksheets"), more.length], [false, true, 0], name);
+      assert.equal(core.BOOKS.indexOf(set), core.BOOKS.indexOf(workbook) + 1, name);
+    }
+    const {books} = (await setDoor().ask("admin")).body;
+    const card = books.find((b) => b.id === SHEETS2.id);
+    assert.deepEqual([card.short, card.worksheets, card.section], ["Nursery Two: Worksheets", 9, "early-childhood"]);
+    assert.ok(books.filter((b) => b.kind === "workbook" && b.id !== SHEETS2.id).every((b) => b.worksheets === 0));
+  });
+
+  await test("worksheets: they have a rule of their own, today the same as the workbooks'", async () => {
+    for (const plan of ["free", "pro", "max", "admin", "trial"]) assert.deepEqual(workbooks.rulesFor(plan, SET), workbooks.rulesFor(plan, WORKBOOK), plan);
+    const {free, pro, max} = workbooks.WORKSHEET_RULES;
+    const d = setDoor();
+    const seen = async (who) => (await d.ask(who, {book: SHEETS2.id})).body;
+    for (const [who, rules] of [["unpaid teacher", free], ["Pro teacher", pro], ["Max teacher", max], ["admin", max]]) {
+      const body = await seen(who);
+      const prints = rules.print > 0;
+      assert.equal(body.canPrint, prints, who);
+      assert.equal(Boolean(body.inFile), prints, `${who}: where the sheets are in the file`);
+      assert.equal((await d.ask(who, {book: SHEETS2.id, file: "a4-1"})).code, prints ? 200 : 403, who);
+      for (let p = 1; p <= 9; p++) assert.equal((await d.ask(who, {book: SHEETS2.id, page: String(p)})).code, p <= rules.pages ? 200 : 403, `${who}, sheet ${p}`);
+      assert.equal(body.units.flatMap((u) => u.headings).length, Math.min(9, rules.pages), `${who}: a locked sheet's title is not told`);
+      assert.equal(body.answers.has, false);
+    }
+    assert.equal((await d.ask("admin", {book: EARLY.id})).body.inFile, null, "a workbook is not taken apart");
+    for (const file of ["a3-1", "a4-2", "a4-answers", "a4-1-cover"]) assert.equal((await d.ask("admin", {book: SHEETS2.id, file})).code, 404, file);
   });
 
   await test("workbooks: closed to every teacher while the switch is off", async () => {
