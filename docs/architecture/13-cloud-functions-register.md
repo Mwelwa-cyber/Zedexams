@@ -42,8 +42,24 @@ require('./functions/index.js'); console.log(mb(),'MiB');
 "
 ```
 
+**Re-measured 2026-12-29 (Node 22, one machine, that day's packages):**
+2026-08-17 119 MiB, 2026-10-01 118, 2026-12-01 117, 2026-12-28 121. The drop from
+148 is #2404, which made five heavy packages load only where they are used
+(`test:cold-start` keeps them out). It has stayed flat since, so the memory kills
+of December 2026 were NOT startup growing: they were jobs that read whole
+collections into memory (see below).
+
 ### Consequences
 
+- **A job that reads a whole collection needs its own memory setting, and its
+  read should be bounded.** Startup takes about half of the 256MiB default. What
+  is left is spent on whatever the job reads, and that grows with the content:
+  `questionReviewOnWrite` (up to 200 bank rows at once), `notesIndexOnWrite`
+  (every note of a grade), `getTtsControlRoom` (a whole voice catalogue) and
+  `buildDailyQuizzes` (every approved bank row and past paper of Grade 7; 268 of
+  256 MiB on 2026-12-29) were each killed this way. The Daily Quiz builders now
+  declare 512MiB and `test:function-memory-floor` pins that by name, because a
+  missing setting is invisible to its scan.
 - **A function provisioned below ~148 MiB cannot start.** `apiTrackVisit`
   declared `memory: "128MiB"` — the only declaration in the codebase below
   256MiB — and produced 80 ERRORs in a 2h window ("Memory limit of 128 MiB

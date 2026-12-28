@@ -142,7 +142,8 @@
       "inline": false,
       "options": {
         "region": "\"us-central1\"",
-        "timeoutSeconds": "60"
+        "timeoutSeconds": "60",
+        "memory": "\"512MiB\""
       },
       "optionsFrom": "index.js",
       "optionsUnresolved": null,
@@ -286,7 +287,8 @@
       "inline": false,
       "options": {
         "region": "\"us-central1\"",
-        "timeoutSeconds": "300"
+        "timeoutSeconds": "300",
+        "memory": "\"512MiB\""
       },
       "optionsFrom": "index.js",
       "optionsUnresolved": null,
@@ -817,7 +819,8 @@
         "schedule": "\"5 0 * * *\"",
         "timeZone": "\"Africa/Lusaka\"",
         "region": "\"us-central1\"",
-        "timeoutSeconds": "300"
+        "timeoutSeconds": "300",
+        "memory": "\"512MiB\""
       },
       "optionsFrom": "index.js",
       "optionsUnresolved": null,
@@ -1854,7 +1857,8 @@
       "inline": false,
       "options": {
         "region": "\"us-central1\"",
-        "timeoutSeconds": "60"
+        "timeoutSeconds": "60",
+        "memory": "\"512MiB\""
       },
       "optionsFrom": "index.js",
       "optionsUnresolved": null,
@@ -1977,7 +1981,7 @@
         "timeZone": "\"Africa/Lusaka\"",
         "region": "\"us-central1\"",
         "timeoutSeconds": "300",
-        "memory": "\"256MiB\"",
+        "memory": "\"512MiB\"",
         "secrets": "[ anthropicApiKey, emailSmtpUser, emailSmtpPassword, githubBotToken, githubAppId, githubAppPrivateKey, githubAppInstallationId, googlePlaySaJson, ]"
       },
       "optionsFrom": "./agents/cron",
@@ -2778,7 +2782,8 @@
       "inline": false,
       "options": {
         "region": "\"us-central1\"",
-        "timeoutSeconds": "60"
+        "timeoutSeconds": "60",
+        "memory": "\"512MiB\""
       },
       "optionsFrom": "index.js",
       "optionsUnresolved": null,

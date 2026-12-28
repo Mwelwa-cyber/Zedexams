@@ -214,6 +214,35 @@ if (unresolved.length > 0) {
   process.exit(1)
 }
 
+// ── Functions that build the Daily Quiz ──────────────────────────────────────
+// Building a day reads the grade's whole question pool on top of the startup
+// cost. buildDailyQuizzes had no `memory`, so it ran on the 256MiB default and
+// was killed at 268 (2026-12-29). An ABSENT setting is invisible to the scan
+// above, so these are looked up by name in the functions manifest (kept true to
+// the source by test:functions-manifest).
+const DAILY_QUIZ_BUILDERS = [
+  'buildDailyQuizzes', // the 00:05 job
+  'getTodaysQuiz', // builds a missing day for the first learner
+  'quizWidget', // the same, from the Android widget
+  'hourlyMonitor', // builds a day the job missed, after 01:00
+  'adminRunDailyQuizNow',
+  'adminDailyQuizFunnel', // reads the same pool to explain the pick
+]
+const DAILY_QUIZ_MIN_MIB = 512
+const manifest = JSON.parse(readFileSync(join(ROOT, 'scripts/functions-manifest.json'), 'utf8')).exports
+const short = DAILY_QUIZ_BUILDERS.filter((name) => {
+  const declared = manifest[name]?.options?.memory
+  const [found] = declared ? scanMemoryDeclarations(`memory: ${declared}`) : []
+  return !found?.resolved || found.mib < DAILY_QUIZ_MIN_MIB
+})
+if (short.length > 0) {
+  console.error(
+    `\n✗ ${short.join(', ')}: reads the Daily Quiz's whole question pool, so needs an explicit ` +
+    `memory of at least ${DAILY_QUIZ_MIN_MIB}MiB (functions/dailyQuiz/dailyQuizService.js#fetchDailyPool)\n`,
+  )
+  process.exit(1)
+}
+
 const lowest = declarations.reduce((a, b) => (b.mib < a.mib ? b : a))
 console.log(
   `function memory floor: ${declarations.length} declarations (all resolved), ` +

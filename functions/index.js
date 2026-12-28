@@ -1127,8 +1127,15 @@ exports.sendExpiryReminders = onCall(
 // The BUILDERS stay here and only the bodies live in functions/dailyQuiz/ —
 // the shape `test:functions-manifest` requires, so that region, schedule and
 // timeout stay inside the frozen surface it reads from this file.
+//
+// 512MiB on the ones that can read the grade's WHOLE question pool (every
+// approved bank row and every published past paper): the 00:05 build was killed
+// at 268 MiB of the 256 default on 2026-12-29. getTodaysQuiz and quizWidget are
+// included because they build a missing day themselves, with the same read,
+// so at 256 the safety net could fail the same way as the job it covers for.
+// test:function-memory-floor pins the list.
 exports.getTodaysQuiz = onCall(
-    {region: "us-central1", timeoutSeconds: 60},
+    {region: "us-central1", timeoutSeconds: 60, memory: "512MiB"},
     dailyQuizFns.getTodaysQuizHandler,
 );
 exports.answerDailyQuizQuestion = onCall(
@@ -1142,13 +1149,13 @@ exports.issueQuizWidgetKey = onCall(
     quizWidgetFns.issueQuizWidgetKeyHandler,
 );
 exports.quizWidget = onCall(
-    {region: "us-central1", timeoutSeconds: 60},
+    {region: "us-central1", timeoutSeconds: 60, memory: "512MiB"},
     quizWidgetFns.quizWidgetHandler,
 );
 // 00:05 Lusaka. Nine small documents a night at most — but it reads the whole
 // approved bank per grade, so it gets a generous timeout.
 exports.buildDailyQuizzes = onSchedule(
-    {maxInstances: 1, schedule: "5 0 * * *", timeZone: "Africa/Lusaka", region: "us-central1", timeoutSeconds: 300},
+    {maxInstances: 1, schedule: "5 0 * * *", timeZone: "Africa/Lusaka", region: "us-central1", timeoutSeconds: 300, memory: "512MiB"},
     dailyQuizFns.buildDailyQuizzesHandler,
 );
 exports.adminDailyQuizOverview = onCall(
@@ -1156,11 +1163,11 @@ exports.adminDailyQuizOverview = onCall(
     dailyQuizFns.adminDailyQuizOverviewHandler,
 );
 exports.adminDailyQuizFunnel = onCall(
-    {region: "us-central1", timeoutSeconds: 60},
+    {region: "us-central1", timeoutSeconds: 60, memory: "512MiB"},
     dailyQuizFns.adminDailyQuizFunnelHandler,
 );
 exports.adminRunDailyQuizNow = onCall(
-    {region: "us-central1", timeoutSeconds: 300},
+    {region: "us-central1", timeoutSeconds: 300, memory: "512MiB"},
     dailyQuizFns.adminRunDailyQuizNowHandler,
 );
 exports.adminSwapDailyQuizQuestion = onCall(
