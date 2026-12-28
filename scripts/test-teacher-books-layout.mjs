@@ -17,7 +17,9 @@
  *     phone that skips the animation, many wild slides one after another;
  *   • an unpaid teacher is stopped after Unit 2 by the lock, at every door, and
  *     the browser is never sent (nor asks for) a page past it;
- *   • paying opens Unit 3 at once, and a plan that ends closes it again.
+ *   • paying opens Unit 3 at once, and a plan that ends closes it again;
+ *   • a workbook reads, shows its answers and offers its files on every screen:
+ *     none before the paper is chosen, and none a plan does not open.
  *
  * Needs a real Chromium and a `dist/` build, so it is NOT a `test:*` script.
  * CI runs it in "Build + mobile smoke". Locally:
@@ -75,17 +77,38 @@ const BOOK = {
 }
 const TEXT = Array.from({ length: PAGES }, (_, i) => `Example words for page ${i + 1}, with ${i % 2 ? 'odd' : 'even'} things and ${i + 1 > FREE_TO ? 'lockedword' : 'openword'} ≡ here.`)
 
+// ── A made-up workbook that goes with it, and an early childhood one ────
+const [WORK] = core.workbooksOf(ENTRY.id)
+const EARLY = core.BOOKS.find((b) => b.section === 'early-childhood')
+const WORK_PAGES = 26
+const printSize = (folds, count) => ({
+  folds, answers: `Example ${folds} answers.pdf`,
+  books: Array.from({ length: count }, (_, i) => ({ n: i + 1, title: `Unit ${i + 1}, a longer example name`, from: i * 5 + 1, to: i * 5 + 5, sheets: i + 1, saveAs: `Example ${folds} ${i + 1}.pdf`, cover: i % 2 ? null : `Example ${folds} ${i + 1} cover.pdf` })),
+})
+const WORKBOOK = {
+  title: 'Example Workbook with a Longer Name', short: 'Pre-Example and Sample Workbook', term: 1, edition: 'A4', pages: WORK_PAGES, numbered: 24, answers: true,
+  shape: { ratio: 1.4142, foot: 0.93, trim: 0.05 },
+  units: [
+    { n: 1, title: 'Example words', from: 1, to: 12, headings: [[1, 'Work 1: example'], [5, 'Work 2: a longer example of a name']] },
+    { n: 11, title: 'A longer example name for a unit', from: 13, to: 24, headings: [[13, 'Work 1: example']] },
+    { n: 90, title: 'Notes for the teacher', plain: true, from: 25, to: 26, headings: [] },
+  ],
+  print: { a3: printSize('A4', 3), a4: printSize('A5', 5) },
+}
+
 // ── The server: the real handler, with this process as its database ─────
 const people = {
   unpaid: { role: 'teacher', plan: 'free' },
   trial: { role: 'teacher', plan: 'trial' },
   paid: { role: 'teacher', plan: 'pro' },
+  best: { role: 'teacher', plan: 'max' },
   admin: { role: 'admin', plan: 'free' },
   learner: { role: 'learner', plan: 'pro' },
 }
 const clock = { ahead: 0 }
 const files = new Map()
 const sent = [] // every page asked for: { uid, page, status, whole }
+const workSent = [] // the same for the workbook's pages, answers and files
 
 const handler = createTeacherBooksHandler({
   applyCors: () => {},
@@ -114,7 +137,8 @@ async function books(req, res, url) {
     send(b) { res.statusCode = out.code; res.end(b); return out },
   }
   await handler({ method: req.method, query, token: uid }, out)
-  if (query.page) sent.push({ uid, page: Number(query.page), status: out.code, plan: people[uid]?.plan })
+  if (query.page && query.book === ENTRY.id) sent.push({ uid, page: Number(query.page), status: out.code, plan: people[uid]?.plan })
+  if (query.book === WORK.id && (query.page || query.file)) workSent.push({ uid, ...query, status: out.code, plan: people[uid]?.plan })
 }
 
 const ENTRY_POINT = `
@@ -153,6 +177,8 @@ const STAND_INS = [
   [/contexts\/PlatformSettingsContext$/, 'settings', 'const on = { settings: { featureFlags: { booksForTeachers: true } }, live: true }; export const usePlatformSettings = () => on'],
   [/firebase\/config$/, 'firebase', 'import { whoIsIt } from "smoke-account"; export const auth = { get currentUser() { return { getIdToken: async () => whoIsIt() } } }; export const getAppCheckToken = async () => ""'],
   [/components\/SeoHelmet$/, 'head', 'export default () => null'],
+  // The upload that saveBlob makes on a phone's browser. A workbook's file must never go that way.
+  [/stampedDownload\.js$/, 'upload', 'export const saveViaStampedUrl = async () => { window.wentToStorage = true; return false }'],
 ]
 
 async function bundle() {
@@ -206,12 +232,12 @@ function serve({ js, css }) {
 async function drawBook(page) {
   const draw = (jobs) => page.evaluate(async (list) => {
     const out = []
-    for (const { w, h, words, paper, foot } of list) {
+    for (const { w, h, words, paper, foot, ink } of list) {
       const c = Object.assign(document.createElement('canvas'), { width: w, height: h })
       const g = c.getContext('2d')
       g.fillStyle = paper; g.fillRect(0, 0, w, h)
       if (foot) { g.fillStyle = foot; g.fillRect(0, h * (1360 / 1421), w, h) }
-      g.fillStyle = foot ? '#DCE3EC' : 'rgba(255,255,255,.8)'
+      g.fillStyle = ink || foot ? ink || '#DCE3EC' : 'rgba(255,255,255,.8)'
       g.font = `700 ${h / 4}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'
       g.fillText(words, w / 2, h / 2)
       const blob = await new Promise((done) => { c.toBlob(done, 'image/webp', 0.8) })
@@ -229,6 +255,19 @@ async function drawBook(page) {
   units.forEach((bytes, i) => files.set(core.picturePath(ENTRY.folder, `unit-${i + 1}`, BOOK), bytes))
   const [cover] = await draw([{ w: 480, h: 681, words: 'Book', paper: '#1D91DC' }])
   files.set(core.picturePath(ENTRY.folder, 'cover', BOOK), cover)
+  const work = await draw(Array.from({ length: WORK_PAGES * 2 }, (_, i) => ({ w: 500, h: 707, words: String((i % WORK_PAGES) + 1), paper: '#ffffff', ink: i < WORK_PAGES ? '#333333' : '#C8342B' })))
+  for (let p = 1; p <= WORK_PAGES; p += 1) {
+    files.set(core.pagePath(WORK.folder, p), work[p - 1])
+    files.set(core.answersPath(WORK.folder, p), work[WORK_PAGES + p - 1])
+  }
+  for (const [entry, more] of [[WORK, {}], [EARLY, { forWhom: '3 to 4 years', answers: false }]]) {
+    files.set(core.contentsPath(entry.folder), JSON.stringify({ ...WORKBOOK, ...more }))
+    files.set(core.picturePath(entry.folder, 'cover', WORKBOOK), cover)
+  }
+  for (const paper of ['a3', 'a4']) {
+    files.set(core.printPath(WORK.folder, `${paper}-answers`), Buffer.from('%PDF-1.4 example'))
+    for (const b of WORKBOOK.print[paper].books) for (const end of ['', '-cover']) files.set(core.printPath(WORK.folder, `${paper}-${b.n}${end}`), Buffer.from('%PDF-1.4 example'))
+  }
   files.set(core.contentsPath(ENTRY.folder), JSON.stringify(BOOK))
   files.set(core.textPath(ENTRY.folder), JSON.stringify(TEXT))
 }
@@ -483,6 +522,55 @@ async function main() {
       await wait(900)
       check(size.name, !(await page.$('.tbk-hit')) && await page.evaluate(() => /No page in Units 1 and 2 has/.test(document.body.textContent)), 'a word that stands only in locked units is not found, and nothing says where it is')
 
+      // ── The workbook ──
+      const work = `${HOME}/${WORK.id}`
+      const labels = () => page.$$eval('.tbk button', (all) => all.map((b) => b.getAttribute('aria-label') || b.textContent))
+      const downloads = async () => (await labels()).filter((t) => t.startsWith('Download'))
+      await go(work)
+      await fits('a workbook')
+      await picture('7-workbook')
+      await go(`${work}?print=paper`)
+      await fits('choosing the paper')
+      check(size.name, !(await downloads()).length && (await page.$$('.tbk-paper')).length === 2, 'nothing can be downloaded before the paper is chosen')
+      await go(`${work}?print=a4`)
+      await fits('printing, not paid')
+      check(size.name, !(await downloads()).length, 'a teacher who has not paid is offered no file')
+      await go(`${work}/read?page=5`)
+      await ready()
+      await page.keyboard.press('Tab')
+      await fits('a workbook page')
+      check(size.name, await page.evaluate(() => /Pages? 5/.test(document.querySelector('.tbk-count').textContent) && /of 24, A4 print/.test(document.querySelector('.tbk-count').textContent)), 'the reader says the printed number and which size it is')
+      await picture('8-workbook-page')
+      await page.evaluate(() => [...document.querySelectorAll('.tbk-parts button')].find((b) => /With answers/.test(b.textContent)).click())
+      await wait(300)
+      check(size.name, await page.evaluate(() => window.askedToPay) === 'book-locked', 'the answers ask for Pro')
+      for (let i = 0; i < 2; i += 1) { await page.keyboard.press('ArrowRight'); await wait(SETTLED) }
+      check(size.name, (await seen()).lock === 'The rest of the workbook comes with Pro', `after the sample comes the lock: ${JSON.stringify(await seen())}`)
+      await fits('the lock of a workbook')
+      await as('best')
+      for (const paper of ['a3', 'a4']) {
+        await go(`${work}?print=${paper}`)
+        await fits(`printing on ${paper}`)
+        const offered = await downloads()
+        check(size.name, offered.length === (paper === 'a3' ? 6 : 9) && offered.every((t) => t.includes(paper.toUpperCase())), `everything offered is for ${paper}: ${offered.length}`)
+      }
+      await picture('9-printing')
+      if (size.touch || size.name === 'computer') {
+        await page.evaluate(() => document.querySelector('.tbk-print .tbk-btn.is-go').click())
+        await page.waitForFunction(() => /^Saved/.test(document.querySelector('.tbk-print .tbk-btn.is-go').getAttribute('aria-label')), { timeout: 8000 }).catch(() => {})
+        check(size.name, (await labels()).some((t) => t.startsWith('Saved')) && !(await page.evaluate(() => window.wentToStorage)), 'a file is fetched and saved, and not by way of Storage')
+      }
+      await go(`${work}/read?page=20`)
+      await ready()
+      await page.evaluate(() => [...document.querySelectorAll('.tbk-parts button')].find((b) => /With answers/.test(b.textContent)).click())
+      await wait(500)
+      await ready()
+      const answered = await seen()
+      check(size.name, answered.page === (size.by === 2 ? 19 : 20) && !answered.left.length && workSent.some((s) => s.uid === 'best' && s.answers === '1' && Number(s.page) === 20 && s.status === 200), `the answers come on the same page: ${JSON.stringify(answered)}`)
+      await fits('the answers')
+      await picture('9-answers')
+      await as('unpaid')
+
       if (size.name === 'phone') {
         // A trial opens no more than nothing paid; a learner opens nothing.
         await as('trial')
@@ -532,6 +620,8 @@ async function main() {
     const asked = sent.filter((s) => s.status === 403)
     check('server', asked.length <= 4, `the browser asked for ${asked.length} locked pages (only the plan that ended may)`)
     check('server', sent.some((s) => s.status === 200 && s.page > FREE_TO), 'a paid teacher was sent pages past the lock')
+    const loose = workSent.filter((s) => s.uid !== 'best' && (s.answers || s.file || Number(s.page) > 6))
+    check('server', !loose.length, `the browser asked for workbook pages, answers or files that are not open: ${JSON.stringify(loose.slice(0, 5))}`)
   } finally {
     await browser.close()
     server.close()

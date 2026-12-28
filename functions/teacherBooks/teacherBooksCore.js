@@ -21,7 +21,7 @@
  *   every other teacher, trial included   the first `freeUnits` units
  *   anyone else                           nothing
  * This is NOT the download rule (assertCanDownloadTeacherFiles), which lets a
- * trial through.
+ * trial through. A workbook has rules of its own: workbooksCore.js.
  */
 
 const BOOK_ROOT = "teacher-books";
@@ -30,6 +30,9 @@ const BOOK_ROOT = "teacher-books";
  * The books on the shelf. A new edition goes into a NEW folder and changes
  * `folder` here, so the pages, the contents and the search always belong
  * together.
+ *
+ * A workbook (workbooksCore.js) stands under the book it `goesWith`. One with no
+ * learner's book is a book of its own, in a `section` of the shelf.
  */
 const BOOKS = Object.freeze([
   Object.freeze({
@@ -37,7 +40,34 @@ const BOOKS = Object.freeze([
     folder: "grade-3-maths-science-2026-12-27",
     freeUnits: 2,
   }),
+  Object.freeze({
+    id: "grade-3-maths-workbook-term-1",
+    kind: "workbook",
+    folder: "grade-3-maths-workbook-term-1-2026-12-28",
+    goesWith: "grade-3-maths-science",
+  }),
+  Object.freeze({
+    id: "grade-3-science-workbook-term-1",
+    kind: "workbook",
+    folder: "grade-3-science-workbook-term-1-2026-12-28",
+    goesWith: "grade-3-maths-science",
+  }),
+  Object.freeze({
+    id: "early-childhood-3-to-4-term-1",
+    kind: "workbook",
+    folder: "early-childhood-3-to-4-term-1-2026-12-28",
+    section: "early-childhood",
+  }),
+  Object.freeze({
+    id: "early-childhood-4-to-5-term-1",
+    kind: "workbook",
+    folder: "early-childhood-4-to-5-term-1-2026-12-28",
+    section: "early-childhood",
+  }),
 ]);
+
+const isWorkbook = (entry) => entry.kind === "workbook";
+const workbooksOf = (id) => BOOKS.filter((b) => isWorkbook(b) && b.goesWith === id);
 
 const WHOLE_BOOK_PLANS = new Set(["pro", "max"]);
 
@@ -59,6 +89,8 @@ function readerRole(role) {
 
 const pad = (n, size) => String(n).padStart(size, "0");
 const pagePath = (folder, page) => `${BOOK_ROOT}/${folder}/pages/${pad(page, 4)}.webp`;
+const answersPath = (folder, page) => `${BOOK_ROOT}/${folder}/answers/${pad(page, 4)}.webp`;
+const printPath = (folder, fileId) => `${BOOK_ROOT}/${folder}/print/${fileId}.pdf`;
 const contentsPath = (folder) => `${BOOK_ROOT}/${folder}/book.json`;
 const textPath = (folder) => `${BOOK_ROOT}/${folder}/text.json`;
 
@@ -67,7 +99,8 @@ function picturePath(folder, name, book) {
   if (name === "cover") return `${BOOK_ROOT}/${folder}/cover.webp`;
   const m = /^unit-(\d{1,2})$/.exec(String(name || ""));
   const unit = m && book.units.find((u) => u.n === Number(m[1]));
-  return unit ? `${BOOK_ROOT}/${folder}/units/${pad(unit.n, 2)}.webp` : null;
+  // Only a book has a small picture for each unit.
+  return unit && !book.print ? `${BOOK_ROOT}/${folder}/units/${pad(unit.n, 2)}.webp` : null;
 }
 
 /** The page number asked for, or null when it is not a page of this book. */
@@ -204,9 +237,13 @@ module.exports = {
   BOOK_ROOT,
   MAX_HITS,
   bookById,
+  isWorkbook,
+  workbooksOf,
   readsWholeBook,
   readerRole,
   pagePath,
+  answersPath,
+  printPath,
   picturePath,
   contentsPath,
   textPath,

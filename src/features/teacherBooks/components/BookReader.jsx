@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import {
-  ArrowLeft, ChevronLeft, ChevronRight, Maximize2, Minimize2, RotateCw, Search, ZoomIn, ZoomOut,
+  ArrowLeft, ChevronLeft, ChevronRight, Lock, Maximize2, Minimize2, RotateCw, Search, ZoomIn, ZoomOut,
 } from '../../../shared/components/icons'
 import {
-  boxFor, headingAt, isUnitLocked, lastPageOf, nameOf, pagesToLoad, partAt, sheetsOf, unitAt,
+  besideOf, boxFor, headingAt, isCover, isUnitLocked, isWorkbook, lastNumberOf, lastOpenOf, lastPageOf, nameOf, pagesText, pagesToLoad,
+  partAt, sheetsOf, shortNameOf, unitAt,
 } from '../lib/bookCore'
 import { createPageStore } from '../lib/pageStore'
 import { createPageTurner } from '../lib/pageTurner'
 import { canFillScreen, fillScreen, isTouch } from '../lib/fullScreen'
 import { fetchPage } from '../services/bookApi'
+import { paywall } from '../../../engines/payment-engine/paywall'
 import BookContents from './BookContents'
 import BookLock from './BookLock'
 import BookPicture from './BookPicture'
@@ -25,19 +27,20 @@ function Page({ book, page, store, onAgain }) {
   const shown = useSyncExternalStore(store.subscribe, () => store.get(page))
   const ready = shown !== 'loading' && shown !== 'bad'
   const style = ready ? { backgroundImage: `url("${shown}")` } : undefined
-  const cover = page === 1 || page === book.pages
+  const cover = isCover(book, page)
+  const name = pagesText(book, [page])
   return (
-    <div className={`tbk-page${cover ? ' is-cover' : ''}`} data-page={page} role="img" aria-label={`Page ${page}: ${headingAt(book, page)}`}>
+    <div className={`tbk-page${cover ? ' is-cover' : ''}`} data-page={page} role="img" aria-label={`${name}: ${headingAt(book, page)}`}>
       <i style={style} />
       <i style={style} />
       {ready ? null : (
         <div className="tbk-wait">
           {shown === 'bad' ? (
             <>
-              <span>Page {page} did not load. Check your connection.</span>
+              <span>{name} did not load. Check your connection.</span>
               <button type="button" className="tbk-btn" onClick={onAgain}><RotateCw size={18} aria-hidden="true" />Try again</button>
             </>
-          ) : <><span className="tbk-spin" />Page {page}</>}
+          ) : <><span className="tbk-spin" />{name}</>}
         </div>
       )}
     </div>
@@ -45,17 +48,18 @@ function Page({ book, page, store, onAgain }) {
 }
 
 function UnitEnd({ book, unit, next, onOpen, onLeave }) {
+  const workbook = isWorkbook(book)
   return (
     <div className="tbk-end">
-      <h2>{unit.n ? `That is the end of Unit ${unit.n}` : 'Ready to start?'}</h2>
+      <h2>{unit.n ? `That is the end of ${shortNameOf(unit)}` : 'Ready to start?'}</h2>
       {next ? (
         <>
-          <BookPicture bookId={book.id} name={`unit-${next.n}`} />
+          {workbook ? null : <BookPicture bookId={book.id} name={`unit-${next.n}`} />}
           <span>Next is {nameOf(next)}</span>
-          <button type="button" className="tbk-btn is-go" onClick={() => onOpen(next.from)}>Open Unit {next.n}</button>
+          <button type="button" className="tbk-btn is-go" onClick={() => onOpen(next.from)}>Open {shortNameOf(next)}</button>
         </>
-      ) : <span>It is the last unit in the book.</span>}
-      <button type="button" className="tbk-btn" onClick={onLeave}>All units</button>
+      ) : <span>{workbook ? 'It is the end of the workbook.' : 'It is the last unit in the book.'}</span>}
+      <button type="button" className="tbk-btn" onClick={onLeave}>{workbook ? 'About this workbook' : 'All units'}</button>
     </div>
   )
 }
@@ -91,11 +95,13 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
   const [hint, setHint] = useState(() => !hintSeen())
   const [said, setSaid] = useState('')
   const [filled, setFilled] = useState(false)
+  const [withAnswers, setWithAnswers] = useState(false)
   const touch = useMemo(isTouch, [])
 
   const unitN = unitAt(book, asked).n
   const unit = useMemo(() => unitAt(book, asked), [book, unitN]) // eslint-disable-line react-hooks/exhaustive-deps -- the unit, not the page
-  const next = book.units.find((u) => u.n === unit.n + 1) || null
+  const workbook = isWorkbook(book)
+  const next = besideOf(book, unit, 1)
   const shut = isUnitLocked(book, unit)
   const mode = box?.mode
   const sheets = useMemo(() => (mode ? sheetsOf(book, unit, mode) : []), [book, unit, mode])
@@ -104,10 +110,12 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
   const live = useRef({})
   live.current = { sheets, onPage, onRefused, busy: contents || (hint && !shut) }
 
+  // With the answers it is another set of pictures of the same pages.
+  const answers = withAnswers && Boolean(book.answers?.open)
   const [store, setStore] = useState(null)
   useEffect(() => {
     const made = createPageStore({
-      load: (n, signal) => fetchPage(book.id, n, signal),
+      load: (n, signal) => fetchPage(book.id, n, signal, answers),
       onRefused: () => {
         if (Date.now() - refusedAt.current < REFUSED_AGAIN_MS) return
         refusedAt.current = Date.now()
@@ -116,7 +124,7 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
     })
     setStore(made)
     return () => made.close()
-  }, [book.id])
+  }, [book.id, answers])
 
   // ── The size of the screen ──
   useLayoutEffect(() => {
@@ -170,13 +178,18 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
 
   // Paid while standing at the lock after Unit 2: go on into Unit 3.
   const atEnd = !shut && sheets.length > 0 && at >= sheets.length
-  const lockedNext = Boolean(next && isUnitLocked(book, next))
+  // A workbook's free pages can end inside a unit.
+  const cut = lastOpenOf(book, unit) < lastPageOf(book, unit)
+  const lockedNext = cut || Boolean(next && isUnitLocked(book, next))
+  const lockedFrom = cut ? book.freeTo + 1 : next?.from || 0
   useEffect(() => {
-    if (!book.whole) { goal.current = atEnd && lockedNext ? next.from : 0; return }
+    if (!book.whole) { goal.current = atEnd && lockedNext ? lockedFrom : 0; return }
     const to = goal.current
     goal.current = 0
-    if (to) onOpen(to)
-  }, [book, atEnd, lockedNext, next, onOpen])
+    if (!to) return
+    if (unitAt(book, to).n === unit.n) turner.current?.jumpTo(to)
+    else onOpen(to)
+  }, [book, unit, atEnd, lockedNext, lockedFrom, onOpen])
 
   const open = useCallback((to) => {
     setContents(false)
@@ -187,6 +200,11 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
   const step = (dir) => turner.current?.step(dir)
   const zoom = (k) => turner.current?.zoomBy(k)
   const stay = () => turner.current?.wake(6000)
+  const showAnswers = () => {
+    stay()
+    if (book.answers.open) setWithAnswers(true)
+    else paywall.show('book-locked', { feature: book.title })
+  }
   const closeContents = useCallback(() => { setContents(false); turner.current?.wake(2500) }, [])
   const closeHint = () => { markHintSeen(); setHint(false); live.current.busy = false; turner.current?.wake(1500); strip.current.focus({ preventScroll: true }) }
 
@@ -240,7 +258,7 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
 
   const shown = sliding || (shut ? null : page)
   const pair = shown && sheets.find((s) => s.includes(shown))
-  const part = partAt(unit, shown)
+  const part = workbook ? '' : partAt(unit, shown)
   const again = () => store.want(pagesToLoad(sheets, at))
   const label = shown ? headingAt(book, shown) : shut ? 'Comes with Pro' : 'End of the unit'
 
@@ -261,7 +279,7 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
         {/* After the last sheet: the way on, or the lock. */}
         <div className="tbk-sheet" key={`${unit.n}-after`}>
           {shut || lockedNext
-            ? <BookLock book={book} unit={shut ? unit : next} onLeave={onLeave} />
+            ? <BookLock book={book} unit={shut || cut ? unit : next} onLeave={onLeave} />
             : <UnitEnd book={book} unit={unit} next={next} onOpen={open} onLeave={onLeave} />}
         </div>
       </div>
@@ -270,9 +288,9 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
       <button type="button" className="tbk-edge is-right" aria-label="Next page" disabled={shut || at >= sheets.length} onClick={() => step(1)}><ChevronRight size={26} aria-hidden="true" /></button>
 
       <div className="tbk-bar is-head" data-bar onPointerDown={stay}>
-        <button type="button" className="tbk-icon" aria-label="Back to all units" onClick={onLeave}><ArrowLeft size={22} aria-hidden="true" /></button>
+        <button type="button" className="tbk-icon" aria-label={workbook ? 'Back to the workbook' : 'Back to all units'} onClick={onLeave}><ArrowLeft size={22} aria-hidden="true" /></button>
         <div className="tbk-bar-name"><b>{nameOf(unit)}</b><small>{label}</small></div>
-        <button type="button" className="tbk-icon" aria-label="Search the book" onClick={onFind}><Search size={22} aria-hidden="true" /></button>
+        {workbook ? null : <button type="button" className="tbk-icon" aria-label="Search the book" onClick={onFind}><Search size={22} aria-hidden="true" /></button>}
         {canFillScreen() ? (
           <button type="button" className="tbk-icon" aria-label={filled ? 'Leave full screen' : 'Full screen'} onClick={() => fillScreen(!filled)}>
             {filled ? <Minimize2 size={22} aria-hidden="true" /> : <Maximize2 size={22} aria-hidden="true" />}
@@ -285,22 +303,42 @@ export default function BookReader({ book, asked, onPage, onOpen, onLeave, onFin
           <div className="tbk-line">
             <button type="button" className="tbk-icon" aria-label="Make the page smaller" onClick={() => zoom(1 / 1.4)}><ZoomOut size={22} aria-hidden="true" /></button>
             <span className="tbk-count" aria-live="polite">
-              {pair ? <>{pair.length > 1 ? `Pages ${pair[0]} and ${pair[1]}` : `Page ${shown}`} <small>of {book.pages}</small></> : null}
+              {pair ? (
+                <>
+                  {pagesText(book, pair)}{' '}
+                  {/* The two print sizes have different pages, so the reader is told which one this is. */}
+                  <small>{workbook && unitAt(book, pair[0]).plain ? '' : `of ${lastNumberOf(book)}`}{book.edition ? `, ${book.edition} print` : ''}</small>
+                </>
+              ) : null}
             </span>
             <button type="button" className="tbk-icon" aria-label="Make the page bigger" onClick={() => zoom(1.4)}><ZoomIn size={22} aria-hidden="true" /></button>
           </div>
           <div className="tbk-line">
             <input
               ref={slider} type="range" aria-label="Move through this unit"
-              min={unit.from} max={lastPageOf(book, unit)} value={shown || lastPageOf(book, unit)}
+              min={unit.from} max={lastOpenOf(book, unit)} value={shown || lastOpenOf(book, unit)}
               onChange={(e) => { setSliding(Number(e.target.value)); stay() }}
             />
           </div>
-          <div className="tbk-line tbk-parts">
-            <button type="button" className={part === 'lessons' ? 'is-here' : ''} onClick={() => setContents(true)}>{unit.n ? 'Lessons' : 'Contents'}</button>
-            {unit.n ? <button type="button" className={part === 'test' ? 'is-here' : ''} onClick={() => open(unit.test)}>Test</button> : null}
-            {unit.n ? <button type="button" className={part === 'answers' ? 'is-here' : ''} onClick={() => open(unit.answers)}>Answers</button> : null}
-          </div>
+          {workbook ? (
+            <div className="tbk-line tbk-parts">
+              {book.answers?.has ? (
+                <>
+                  <button type="button" className={answers ? '' : 'is-here'} aria-pressed={!answers} onClick={() => setWithAnswers(false)}>Learner’s page</button>
+                  <button type="button" className={answers ? 'is-here' : ''} aria-pressed={answers} onClick={showAnswers}>
+                    {book.answers.open ? null : <Lock size={15} aria-hidden="true" />}With answers
+                  </button>
+                </>
+              ) : null}
+              <button type="button" onClick={() => setContents(true)}>Contents</button>
+            </div>
+          ) : (
+            <div className="tbk-line tbk-parts">
+              <button type="button" className={part === 'lessons' ? 'is-here' : ''} onClick={() => setContents(true)}>{unit.n ? 'Lessons' : 'Contents'}</button>
+              {unit.n ? <button type="button" className={part === 'test' ? 'is-here' : ''} onClick={() => open(unit.test)}>Test</button> : null}
+              {unit.n ? <button type="button" className={part === 'answers' ? 'is-here' : ''} onClick={() => open(unit.answers)}>Answers</button> : null}
+            </div>
+          )}
         </div>
       )}
 

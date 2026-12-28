@@ -44,7 +44,15 @@ async function picture(query, signal) {
   return blob
 }
 
-export const fetchPage = (bookId, page, signal) => picture({ book: bookId, page }, signal)
+/** A page. `answers` asks for the same page of a workbook with the answers on it. */
+export const fetchPage = (bookId, page, signal, answers = false) => picture({ book: bookId, page, ...(answers ? { answers: 1 } : {}) }, signal)
+
+/** A workbook's PDF, by the id its contents gave: a size and a number together, such as "a4-2". */
+export async function fetchFile(bookId, file) {
+  const blob = await (await ask({ book: bookId, file })).blob()
+  if (blob.type !== 'application/pdf') throw new BookError(502, 'not-a-file')
+  return blob
+}
 
 // The cover and the units' small pictures are seen again and again, and open to
 // every teacher, so they stay in memory until the page is reloaded.

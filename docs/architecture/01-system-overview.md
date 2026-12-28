@@ -102,7 +102,7 @@ flowchart TB
 | `/api/whatsapp/webhook` → `apiWhatsAppWebhook` | HTTPS GET/POST | `X-Hub-Signature-256` HMAC | `functions/metaWhatsApp*.js`, `agents/runners/bonga.js` | WhatsApp handshake + messages. |
 | `/api/teacher/download` → `apiLibraryDownload` | HTTPS | ID token | `functions/libraryDownload.js` | Document download stream. |
 | `/api/track/visit` → `apiTrackVisit` | HTTPS | best-effort/consent | `functions/visitorTracking*.js` | First-party page-view. |
-| `/api/teacher/books` → `apiTeacherBooks` | HTTPS | ID token | `functions/teacherBooks/` | ZedExams books: contents, page pictures and search, with the lock after Unit 2. |
+| `/api/teacher/books` → `apiTeacherBooks` | HTTPS | ID token | `functions/teacherBooks/` | ZedExams books: contents, page pictures and search, with the lock after Unit 2; workbooks: pages, answers and PDFs to print, by plan. |
 | `/api/image-proxy` → `apiImageProxy` | HTTPS | — | `functions/imageProxy*.js` | Image proxy (CORS bytes). |
 | `httpsCallable(...)` | Firebase callable | ID token + App Check | `functions/index.js` | All non-SSE function calls. |
 | Firestore/Storage SDK | WebChannel/HTTPS | Rules + App Check | `firestore.rules`, `storage.rules` | Direct client reads/writes. |

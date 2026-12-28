@@ -5,11 +5,12 @@ import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import { BookOpen, Lock } from '../../../shared/components/icons'
 import { fillScreen, isTouch } from '../lib/fullScreen'
 import {
-  freeUnitsText, headingAt, isLocked, lastPageOf, nameOf, pageFrom, readPath, readPlace, unitAt, unitsPath,
+  freeUnitsText, headingAt, isLocked, isWorkbook, lastPageOf, nameOf, pageFrom, readPath, readPlace, shelfOf, unitAt, unitsPath,
 } from '../lib/bookCore'
 import { useBook, useStanding } from '../hooks/useBook'
 import { fetchShelf } from '../services/bookApi'
 import BookPicture from './BookPicture'
+import WorkbookShelf from './WorkbookShelf'
 import '../teacherBooks.css'
 
 function ContinueReading({ bookId, place }) {
@@ -82,7 +83,9 @@ export default function BooksShelf({ children = null }) {
   }
   if (!state.books.length) return children
 
-  const started = state.books.map((b) => ({ id: b.id, place: readPlace(uid, b.id) })).find((b) => b.place)
+  // Only a book is gone on with from here: a workbook is opened for one page or for printing.
+  const started = state.books.filter((b) => !isWorkbook(b)).map((b) => ({ id: b.id, place: readPlace(uid, b.id) })).find((b) => b.place)
+  const shelf = shelfOf(state.books)
   return (
     <div className="tbk">
       {state.forAdminsOnly ? (
@@ -91,20 +94,25 @@ export default function BooksShelf({ children = null }) {
       {started ? <ContinueReading bookId={started.id} place={started.place} /> : null}
       <h2 className="tbk-title">Your books</h2>
       <div className="tbk-shelf">
-        {state.books.map((b) => (
-          <button key={b.id} type="button" className="tbk-shelf-book" onClick={() => navigate(unitsPath(b.id))}>
-            <BookPicture bookId={b.id} name="cover" className="is-cover" />
-            <span>
-              <b className="tbk-title">{b.title}</b>
-              <span className="tbk-muted">
-                Learner’s Book with answers and notes for the teacher. {b.units} units, {b.pages} pages.
-                {b.whole ? '' : ` ${freeUnitsText(b.freeUnits)} ${b.freeUnits === 1 ? 'is' : 'are'} free to read.`}
+        {shelf.books.map(({ book: b, workbooks }) => (
+          <div key={b.id} className={`tbk-shelf-set${workbooks.length ? ' has-workbooks' : ''}`}>
+            <button type="button" className="tbk-shelf-book" onClick={() => navigate(unitsPath(b.id))}>
+              <BookPicture bookId={b.id} name="cover" className="is-cover" />
+              <span>
+                <b className="tbk-title">{b.title}</b>
+                <span className="tbk-muted">
+                  Learner’s Book with answers and notes for the teacher. {b.units} units, {b.pages} pages.
+                  {b.whole ? '' : ` ${freeUnitsText(b.freeUnits)} ${b.freeUnits === 1 ? 'is' : 'are'} free to read.`}
+                </span>
+                <span className="tbk-btn is-go">Open the book</span>
               </span>
-              <span className="tbk-btn is-go">Open the book</span>
-            </span>
-          </button>
+            </button>
+            <WorkbookShelf workbooks={workbooks} title="Workbooks for this book" />
+          </div>
         ))}
-        <div className="tbk-soon"><b>More books are coming</b><span>They will sit here, beside this one.</span></div>
+        <WorkbookShelf workbooks={shelf.others} title="Workbooks" />
+        <WorkbookShelf workbooks={shelf.early} title="Early childhood" note="Each of these is the whole book for the term." ownBooks />
+        <div className="tbk-soon"><b>More books are coming</b><span>They will sit here.</span></div>
       </div>
     </div>
   )

@@ -9,6 +9,10 @@
  *   ?book=<id>&picture=<name> the cover or a unit's small picture
  *   ?book=<id>&find=<words>   search
  *
+ * and for a workbook (its rules: workbooksCore.js)
+ *   ?book=<id>&page=<n>&answers=1  the same page with the answers
+ *   ?book=<id>&file=<name>         a PDF to print
+ *
  * The bytes go through this function, never through a Storage link: a link can
  * be sent on to somebody who has not paid. Every answer is `no-store`, so
  * neither Hosting nor the next person on a shared computer keeps a page.
@@ -23,6 +27,7 @@
  */
 
 const core = require("./teacherBooksCore");
+const workbooks = require("./workbooksCore");
 
 // How long an instance trusts that somebody has the whole book. Only that
 // answer is kept: a teacher who has just paid is asked about again at once.
@@ -39,9 +44,9 @@ function createTeacherBooksHandler({
   const books = new Map(); // folder → {at, book} | {at, book: null}
   const texts = new Map(); // folder → string[]
 
-  async function standingOf(decoded) {
+  async function standingOf(decoded, {afresh = false} = {}) {
     const kept = standings.get(decoded.uid);
-    if (kept && now() - kept.at < STANDING_TTL_MS) return kept.standing;
+    if (!afresh && kept && now() - kept.at < STANDING_TTL_MS) return kept.standing;
     standings.delete(decoded.uid);
     // Side by side: the database is far from this function. The first decides.
     const [ok, role, plan] = await Promise.allSettled([
@@ -51,7 +56,11 @@ function createTeacherBooksHandler({
     if (role.status === "rejected") throw role.reason;
     if (plan.status === "rejected") throw plan.reason;
     const who = core.readerRole(role.value);
-    const standing = {who, whole: Boolean(who) && (who === "admin" || core.readsWholeBook(plan.value))};
+    const standing = {
+      who,
+      whole: Boolean(who) && (who === "admin" || core.readsWholeBook(plan.value)),
+      plan: who === "admin" ? "admin" : plan.value,
+    };
     if (standing.whole) {
       if (standings.size > 2000) standings.clear();
       standings.set(decoded.uid, {at: now(), standing});
@@ -114,6 +123,10 @@ function createTeacherBooksHandler({
         for (const entry of open ? core.BOOKS : []) {
           const book = await loadBook(entry);
           if (!book) continue;
+          if (core.isWorkbook(entry)) {
+            shelf.push({...workbooks.cardFor(entry, book), section: entry.section || null});
+            continue;
+          }
           shelf.push({
             id: entry.id, title: book.title, pages: book.pages, units: book.units.length,
             freeUnits: entry.freeUnits, whole: standing.whole,
@@ -125,6 +138,7 @@ function createTeacherBooksHandler({
       const entry = core.bookById(ask("book"));
       const book = entry && open ? await loadBook(entry) : null;
       if (!book) return refuse(404, "no-book", "This book is not here.");
+      if (core.isWorkbook(entry)) return await answerWorkbook({req, res, refuse, ask, query, entry, book, decoded, standing});
 
       if (query.page !== undefined) {
         const page = core.pageNumber(ask("page"), book);
@@ -148,12 +162,57 @@ function createTeacherBooksHandler({
         }));
       }
 
-      return res.status(200).json(core.contentsFor(entry, book, standing.whole));
+      const under = [];
+      for (const one of core.workbooksOf(entry.id)) {
+        const its = await loadBook(one);
+        if (its) under.push(workbooks.cardFor(one, its));
+      }
+      return res.status(200).json({...core.contentsFor(entry, book, standing.whole), workbooks: under});
     } catch (err) {
       console.error("[apiTeacherBooks] failed", err && (err.message || err));
       return refuse(500, "failed", "The book could not open. Please try again.");
     }
   };
+
+  async function answerWorkbook({req, res, refuse, ask, query, entry, book, decoded, standing}) {
+    const rules = workbooks.rulesFor(standing.plan);
+
+    if (query.page !== undefined) {
+      const page = core.pageNumber(ask("page"), book);
+      if (!page) return refuse(404, "no-page", "This workbook has no such page.");
+      if (!workbooks.pageOpen(rules, page)) return refuse(403, "locked", "This page comes with a plan.");
+      if (query.answers === undefined) return sendPicture(res, core.pagePath(entry.folder, page));
+      if (!book.answers || ask("answers") !== "1") return refuse(404, "no-page", "This workbook has no such page.");
+      if (!rules.answers) return refuse(403, "locked", "The answers come with a plan.");
+      return sendPicture(res, core.answersPath(entry.folder, page));
+    }
+
+    if (query.picture !== undefined) {
+      const path = core.picturePath(entry.folder, ask("picture"), book);
+      if (!path) return refuse(404, "no-picture", "This workbook has no such picture.");
+      return sendPicture(res, path);
+    }
+
+    if (query.file !== undefined) {
+      const file = workbooks.printFile(ask("file"), book);
+      if (!file) return refuse(404, "no-file", "This workbook has no such file.");
+      // The plan is read again before a no: a teacher who has just moved from Pro to Max is let in at once.
+      const open = workbooks.fileOpen(rules, file) ||
+        workbooks.fileOpen(workbooks.rulesFor((await standingOf(decoded, {afresh: true})).plan), file);
+      if (!open) return refuse(403, "locked", "This file comes with a plan.");
+      if (await guardHttpRateLimit(req, res, {action: "teacher-books-file", uid: decoded.uid, userPerMin: 20, ipPerMin: 200})) return undefined;
+      const bytes = await readFile(core.printPath(entry.folder, workbooks.fileId(file)));
+      res.set("Content-Type", "application/pdf");
+      res.set("Content-Disposition", "attachment");
+      return res.status(200).send(bytes);
+    }
+
+    if (query.find !== undefined) return refuse(404, "no-search", "A workbook is not searched.");
+
+    const parentEntry = entry.goesWith ? core.bookById(entry.goesWith) : null;
+    const parent = parentEntry ? await loadBook(parentEntry) : null;
+    return res.status(200).json(workbooks.workbookFor({entry, book, rules, parent}));
+  }
 
   async function sendPicture(res, path) {
     const bytes = await readFile(path);

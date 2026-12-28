@@ -39,6 +39,7 @@ const {assertDecodedVerified} = require("../authGuard");
 const {getUserPlanContext} = require("../teacherTools/usageMeter");
 const {applyCors} = require("../cors");
 const core = require("./teacherBooksCore");
+const workbooks = require("./workbooksCore");
 const {createTeacherBooksHandler, STANDING_TTL_MS} = require("./teacherBooksHandler");
 
 let passed = 0;
@@ -339,6 +340,162 @@ const reset = () => {
     assert.deepEqual(hit.words.filter(([, on]) => on), [["string", true]]);
     assert.equal(find("kites").hits.length, 0);
     assert.deepEqual(find("kites").units, [{n: 1, title: [["Kites", true]]}]);
+  });
+
+  // ── The workbooks ─────────────────────────────────────────────────────
+  const [WB, WB2] = core.workbooksOf(ID);
+  const EARLY = core.BOOKS.find((b) => b.section === "early-childhood");
+  const wbUnit = (n, from, to, more = {}) => ({n, title: `Made-up ${n}`, from, to, headings: [[from, `First work ${n}`], [from + 7, `Later work ${n}`]], ...more});
+  const size = (folds, books, answers) => ({folds, answers, books: books.map(([n, from, to, cover]) => ({
+    n, title: `Unit ${n}`, from, to, sheets: 3, saveAs: `Made-up ${folds} ${n}.pdf`, cover: cover ? `Made-up ${folds} ${n}, cover.pdf` : null}))});
+  const WORKBOOK = {
+    title: "A made-up workbook", short: "Workbook", term: 1, edition: "A4", pages: 24, answers: true,
+    units: [wbUnit(1, 1, 10), wbUnit(3, 11, 20), wbUnit(90, 21, 24, {plain: true, title: "Notes"})],
+    print: {
+      a3: size("A4", [[1, 1, 12, true]], "Made-up A3 answers.pdf"),
+      a4: size("A5", [[1, 1, 10, true], [2, 11, 20, false], [3, 21, 24, false]], "Made-up A4 answers.pdf"),
+    },
+  };
+  const NO_ANSWERS = {...WORKBOOK, title: "A made-up first workbook", forWhom: "3 to 4 years", answers: false,
+    print: {a4: size("A5", [[1, 1, 20, false]], null)}};
+  const FILES = ["a3-1", "a3-1-cover", "a3-answers", "a4-1", "a4-1-cover", "a4-2", "a4-3", "a4-answers"];
+  const FIRST = ["a3-1", "a3-1-cover", "a4-1", "a4-1-cover"];
+  const withWorkbooks = new Map(files);
+  for (const [entry, made] of [[WB, WORKBOOK], [EARLY, NO_ANSWERS]]) {
+    withWorkbooks.set(core.contentsPath(entry.folder), JSON.stringify(made));
+    withWorkbooks.set(`teacher-books/${entry.folder}/cover.webp`, Buffer.from("its cover"));
+    for (let p = 1; p <= 24; p++) {
+      withWorkbooks.set(core.pagePath(entry.folder, p), Buffer.from(`learner page ${p}`));
+      withWorkbooks.set(core.answersPath(entry.folder, p), Buffer.from(`answers ${p}`));
+    }
+    for (const f of FILES) withWorkbooks.set(core.printPath(entry.folder, f), Buffer.from(`pdf ${f}`));
+  }
+  const wdoor = (more = {}) => door({bucket: withWorkbooks, ...more});
+  const PRO = ["Pro teacher", "teacher on the old name of Pro"];
+  const ALL_OF_IT = ["Max teacher", "admin", "super admin"];
+  const SAMPLE = workbooks.WORKBOOK_RULES.free.pages;
+
+  await test("workbooks: signed out, a learner, a parent and an account with no role get nothing, and no file is looked at", async () => {
+    const d = wdoor();
+    const asks = [{book: WB.id}, {book: WB.id, page: "1"}, {book: WB.id, page: "1", answers: "1"}, {book: WB.id, picture: "cover"},
+      ...FILES.map((file) => ({book: WB.id, file}))];
+    for (const q of asks) {
+      assert.equal((await d.ask(null, q)).code, 401);
+      for (const who of NOBODY) assert.equal((await d.ask(who, q)).body.reason, "not-a-teacher");
+    }
+    assert.deepEqual(d.reads, []);
+  });
+
+  for (const who of PART) {
+    await test(`workbooks, ${who}: the sample pages, no answers, no file`, async () => {
+      const d = wdoor();
+      for (let p = 1; p <= 24; p++) {
+        assert.equal((await d.ask(who, {book: WB.id, page: String(p)})).code, p <= SAMPLE ? 200 : 403, `page ${p}`);
+        assert.equal((await d.ask(who, {book: WB.id, page: String(p), answers: "1"})).body.reason, "locked", `answers ${p}`);
+      }
+      for (const file of FILES) assert.equal((await d.ask(who, {book: WB.id, file})).body.reason, "locked", file);
+      assert.ok(!d.reads.some((f) => /\/(answers|print)\//.test(f)), "neither the answers nor a file is ever read from the bucket");
+      const {body} = await d.ask(who, {book: WB.id});
+      assert.equal(body.whole, false);
+      assert.equal(body.freeTo, SAMPLE);
+      assert.equal(body.answers.open, false);
+      assert.ok(!JSON.stringify(body).includes("Later work"), "a heading past the sample is not told");
+    });
+  }
+
+  for (const who of PRO) {
+    await test(`workbooks, ${who}: every page, the answers, and Workbook 1 to print with its own cover`, async () => {
+      const d = wdoor();
+      assert.equal(String((await d.ask(who, {book: WB.id, page: "24"})).body), "learner page 24");
+      assert.equal(String((await d.ask(who, {book: WB.id, page: "24", answers: "1"})).body), "answers 24");
+      for (const file of FILES) {
+        const res = await d.ask(who, {book: WB.id, file});
+        if (FIRST.includes(file)) assert.equal(String(res.body), `pdf ${file}`);
+        else assert.equal(res.body.reason, "locked", file);
+      }
+      const {body} = await d.ask(who, {book: WB.id});
+      const a4 = body.prints.find((p) => p.paper === "a4");
+      assert.deepEqual(a4.books.map((b) => [b.id, b.open, b.comesWith]), [["a4-1", true, null], ["a4-2", false, "Max"], ["a4-3", false, "Max"]]);
+      assert.equal(a4.answers.comesWith, "Max");
+    });
+  }
+
+  for (const who of ALL_OF_IT) {
+    await test(`workbooks, ${who}: every page and every file, in both sizes`, async () => {
+      const d = wdoor();
+      for (const file of FILES) {
+        const res = await d.ask(who, {book: WB.id, file});
+        assert.equal(String(res.body), `pdf ${file}`);
+        assert.equal(res.headers["Content-Type"], "application/pdf");
+        assert.equal(res.headers["Cache-Control"], "private, no-store");
+      }
+      const {body} = await d.ask(who, {book: WB.id});
+      assert.ok(body.prints.every((p) => p.answers.open && p.books.every((b) => b.open)));
+    });
+  }
+
+  await test("workbooks: a file's name opens that file only, and a cover is its own size's and number's", async () => {
+    const d = wdoor();
+    for (const file of ["", "a4", "a4-0", "a4-9", "a4-10", "a5-1", "A4-1", "a4-2-cover", "a4-1-answers", "a4-1.pdf", "../book.json", "a4-1/../a4-2", " a4-1", ["a4-1"], {a: "a4-1"}, "__proto__", "constructor"]) {
+      assert.equal((await d.ask("admin", {book: WB.id, file})).code, 404, JSON.stringify(file));
+    }
+    const {body} = await d.ask("admin", {book: WB.id});
+    for (const p of body.prints) for (const b of p.books) if (b.cover) assert.equal(b.cover.id, `${p.paper}-${b.n}-cover`);
+    assert.equal(body.prints.find((p) => p.paper === "a4").books[1].cover, null, "a cover inside the file is not offered apart");
+  });
+
+  await test("workbooks: a book has no files and no answer pages, and a workbook with no teacher's copy says so", async () => {
+    const d = wdoor();
+    assert.equal(String((await d.ask("unpaid teacher", {book: ID, page: "30", answers: "1"})).body.reason), "locked");
+    assert.equal((await d.ask("admin", {book: ID, file: "a4-1"})).headers["Content-Type"], undefined);
+    assert.equal((await d.ask("admin", {book: EARLY.id, page: "1", answers: "1"})).code, 404);
+    assert.equal((await d.ask("admin", {book: EARLY.id, file: "a4-answers"})).code, 404);
+    assert.equal((await d.ask("admin", {book: EARLY.id, file: "a3-1"})).code, 404);
+    for (const answers of ["0", "true", "", ["1"]]) assert.equal((await d.ask("admin", {book: WB.id, page: "1", answers})).code, 404);
+    assert.equal((await d.ask("admin", {book: WB.id, find: "words"})).code, 404);
+    assert.equal((await d.ask("admin", {book: WB.id, picture: "unit-1"})).code, 404);
+  });
+
+  await test("workbooks: each stands under its own book, the early ones on their own, and only when its files are there", async () => {
+    const d = wdoor();
+    const {books} = (await d.ask("unpaid teacher")).body;
+    assert.deepEqual(books.map((b) => b.id), [ID, WB.id, EARLY.id]);
+    assert.deepEqual([books[1].goesWith, books[1].units, books[1].papers], [ID, [1, 3], ["a3", "a4"]]);
+    assert.deepEqual([books[2].goesWith, books[2].section, books[2].forWhom], [null, "early-childhood", "3 to 4 years"]);
+    assert.deepEqual((await d.ask("unpaid teacher", {book: ID})).body.workbooks.map((w) => w.id), [WB.id]);
+    const {body} = await d.ask("Pro teacher", {book: WB.id});
+    assert.deepEqual(body.parent, {id: ID, title: "A made-up book"});
+    assert.deepEqual(body.units.map((u) => u.inBook), [5, 25, 0], "a unit knows where it starts in the book");
+    assert.equal((await d.ask("admin", {book: WB2.id})).code, 404);
+  });
+
+  await test("workbooks: closed to every teacher while the switch is off", async () => {
+    const d = wdoor({open: false});
+    for (const q of [{book: WB.id}, {book: WB.id, page: "1"}, {book: WB.id, file: "a4-1"}, {book: WB.id, picture: "cover"}]) {
+      assert.equal((await d.ask("Max teacher", q)).code, 404);
+      assert.equal((await d.ask("admin", q)).code, 200);
+    }
+  });
+
+  await test("workbooks: moving from Pro to Max opens the rest at once; an ended plan closes the files", async () => {
+    const clock = {ms: 1000};
+    const d = wdoor({clock});
+    const second = {book: WB.id, file: "a4-2"};
+    assert.equal((await d.ask("Pro teacher", second)).code, 403);
+    store[userPath("Pro teacher")] = PEOPLE["Max teacher"];
+    assert.equal((await d.ask("Pro teacher", second)).code, 200);
+    store[userPath("Pro teacher")] = PEOPLE["teacher whose Max ended"];
+    clock.ms += STANDING_TTL_MS;
+    assert.equal((await d.ask("Pro teacher", second)).code, 403);
+    assert.equal((await d.ask("Pro teacher", {book: WB.id, page: "24", answers: "1"})).code, 403);
+    reset();
+  });
+
+  await test("workbooks: too many files are slowed down, and a missing file breaks nothing", async () => {
+    assert.equal((await wdoor({limited: true}).ask("Max teacher", {book: WB.id, file: "a4-1"})).code, 429);
+    const bucket = new Map(withWorkbooks);
+    bucket.delete(core.printPath(WB.folder, "a4-1"));
+    assert.equal((await wdoor({bucket}).ask("Max teacher", {book: WB.id, file: "a4-1"})).code, 500);
   });
 
   console.log(`\n${passed} checks passed.`);

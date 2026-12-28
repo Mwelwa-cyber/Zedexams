@@ -1,0 +1,39 @@
+import { useNavigate } from 'react-router-dom'
+import { Printer } from '../../../shared/components/icons'
+import { printPath, termsOf, unitsPath, unitsText } from '../lib/bookCore'
+import BookPicture from './BookPicture'
+
+/**
+ * Workbooks side by side, by term: under the book they go with, or as books of
+ * their own (`ownBooks`: early childhood, where the workbook IS the book).
+ */
+export default function WorkbookShelf({ workbooks, title, note = '', ownBooks = false }) {
+  const navigate = useNavigate()
+  if (!workbooks.length) return null
+  return (
+    <section className={`tbk-workbooks${ownBooks ? ' is-own' : ''}`} aria-label={title}>
+      <h2 className="tbk-title">{title}</h2>
+      {note ? <p className="tbk-muted">{note}</p> : null}
+      {termsOf(workbooks).map(({ term, workbooks: these }) => (
+        <div key={term}>
+          <p className="tbk-term"><i>Term {term}</i><span className="tbk-muted">Print them on A3 or A4 paper</span></p>
+          <div className="tbk-wb-cards">
+            {these.map((w) => (
+              <div key={w.id} className="tbk-wb-card">
+                <BookPicture bookId={w.id} name="cover" className="is-cover is-workbook" />
+                <div>
+                  <b>{w.short}</b>
+                  <span className="tbk-muted">{w.forWhom || unitsText(w.units)}</span>
+                </div>
+                <div className="tbk-wb-acts">
+                  <button type="button" className="tbk-btn is-go" aria-label={`Open ${w.title}`} onClick={() => navigate(unitsPath(w.id))}>Open</button>
+                  <button type="button" className="tbk-btn is-print" aria-label={`Print ${w.title}`} onClick={() => navigate(printPath(w.id))}><Printer size={18} aria-hidden="true" />Print</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  )
+}
