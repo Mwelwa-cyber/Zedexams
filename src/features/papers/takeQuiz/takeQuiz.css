@@ -14,7 +14,7 @@
 .lhx .zs-tq {
   /* One orange, for the chosen subject, topic and length, and the main
      button. A topic that needs work is amber; everything else is neutral. */
-  --zs-orange: var(--lhx-action);
+  --zs-orange: var(--lt-bar);
   --zs-orange-ink: var(--lhx-coral-text);
   --zs-orange-wash: var(--lhx-coral-soft);
   --zs-warn-ink: var(--lhx-amber-ink);
@@ -262,9 +262,6 @@
 
 /* ── Night ──────────────────────────────────────────────────────── */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-tq {
-  --zs-orange: #f06122;
-  --zs-orange-ink: #ffb38a;
-  --zs-orange-wash: #3a2214;
   --zs-warn-ink: #ffb38a;
   --zs-warn-wash: #3a2214;
   --zs-warn-line: rgba(240, 97, 34, 0.35);

@@ -35,6 +35,7 @@ vi.mock('./LearnerSettingsPage', () => ({
 vi.mock('./NameAvatarPage', () => ({ default: () => <div>NAME AND AVATAR</div> }))
 vi.mock('./DeleteAccountPage', () => ({ default: () => <div>DELETE ACCOUNT</div> }))
 vi.mock('./YourDataPage', () => ({ default: () => <div>YOUR DATA</div> }))
+vi.mock('./ThemeColourPage', () => ({ default: () => <div>THEME COLOUR</div> }))
 
 import LearnerSettingsRoute from './LearnerSettingsRoute'
 import { SETTINGS_ROUTES } from '../lib/settingsRoutes'
@@ -138,6 +139,13 @@ describe('LearnerSettingsRoute', () => {
       expect(screen.getByText('V6 SETTINGS SCREEN')).toBeInTheDocument()
       unmount()
     }
+  })
+
+  it('the old Menu colour address opens Theme colour, which replaced it', async () => {
+    renderAt('/settings/menu-colour')
+    // The address changes once the page it opens has loaded.
+    expect(await screen.findByText('THEME COLOUR')).toBeInTheDocument()
+    expect(at()).toBe('/settings/theme')
   })
 
   it('an unknown settings PATH lands on the index, not on a 404', () => {

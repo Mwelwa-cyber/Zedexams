@@ -12,7 +12,7 @@
 .lhx .zs-st {
   /* One orange (the action token), kept for the selected choice only.
      --zs-outline edges a row; --zs-control edges something you choose. */
-  --zs-orange: var(--lhx-action);
+  --zs-orange: var(--lt-bar);
   --zs-orange-wash: var(--lhx-coral-soft);
   --zs-green-ink: var(--lhx-green-dark);
   --zs-green-wash: var(--lhx-green-soft);
@@ -104,10 +104,8 @@
 
 /* ── Night ──────────────────────────────────────────────────────── */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-st {
-  --zs-orange-wash: #3a2214;
   --zs-green-ink: #86efac;
   --zs-green-wash: #12331f;
-  --zs-orange: #f06122;
   --zs-outline: rgba(255, 255, 255, 0.16);
   --zs-control: rgba(255, 255, 255, 0.16);
 }

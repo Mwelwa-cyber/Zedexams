@@ -93,7 +93,7 @@ export default function LearnerTrialConfirm({ days = 1, gives = [], onStart, onS
         onClick={start}
         disabled={busy}
         aria-busy={busy || undefined}
-        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#c2410c] px-5 py-3 text-sm font-black text-white transition-colors hover:bg-[#a83608] disabled:cursor-not-allowed disabled:opacity-70"
+        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[color:var(--lt-action)] px-5 py-3 text-sm font-black text-white transition-colors hover:bg-[color:var(--lt-press)] disabled:cursor-not-allowed disabled:opacity-70"
       >
         {busy ? (<><Icon as={RotateCw} size="sm" className="animate-spin" />Starting trial…</>) : 'Start my free trial'}
       </button>

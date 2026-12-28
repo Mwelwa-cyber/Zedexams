@@ -53,6 +53,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
+import { LEARNER_THEMES } from '../utils/learnerThemeColour.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '../../..')
@@ -174,6 +175,21 @@ const NIGHT = {
   ...readBlock(css, /:is\(body\.theme-midnight, html\[data-theme='night'\] body\) \.lhx:where\(:not\(\.lhx-day\)\) \{/, 'the Night override'),
 }
 
+/**
+ * THE FOUR THEMES (2026-12). learnerThemes.css writes each theme's colours once,
+ * as `--lt-d-*` (light) and `--lt-n-*` (Night), and names the one in use
+ * `--lt-*`. Every palette below reads those names, so each is measured in each
+ * theme: `themed(palette, id, night)` is that palette with one theme on.
+ */
+const themesCss = readFileSync(resolve(root, 'src/shared/styles/learnerThemes.css'), 'utf8')
+const THEMES = Object.fromEntries(LEARNER_THEMES.map(({ id }) => {
+  const raw = readBlock(themesCss, new RegExp(`^(?::root, )?\\[data-learner-theme='${id}'\\] \\{`, 'm'), `the ${id} theme`)
+  const look = (n) => Object.fromEntries(Object.entries(raw)
+    .filter(([k]) => k.startsWith(`--lt-${n}-`)).map(([k, v]) => [k.replace(`--lt-${n}-`, '--lt-'), v]))
+  return [id, { day: look('d'), night: look('n') }]
+}))
+const themed = (palette, id, night) => ({ ...palette, ...THEMES[id][night ? 'night' : 'day'] })
+
 const QUIZ_DAY = readBlock(quizCss, /^\.quiz-proto \{/m, 'the `.quiz-proto` palette')
 const QUIZ_NIGHT = {
   ...QUIZ_DAY,
@@ -294,7 +310,13 @@ function check(look, palette, fg, on, threshold, what, cardToken) {
   }
 }
 
-for (const [look, palette] of [['lhx light', DAY], ['lhx Night', NIGHT]]) {
+/** `[look, palette]` for every theme, in light and in Night. */
+const inEveryTheme = (name, day, night) => LEARNER_THEMES.flatMap(({ id }) => [
+  [`${name} light, ${id}`, themed(day, id, false)],
+  [`${name} Night, ${id}`, themed(night, id, true)],
+])
+
+for (const [look, palette] of inEveryTheme('lhx', DAY, NIGHT)) {
   for (const [token, surfaces, what] of INK) {
     // A nav wash is painted on the BAR, not on a card — compositing it
     // over the wrong ground would measure a colour never drawn.
@@ -317,8 +339,8 @@ for (const [look, palette] of [['lhx light', DAY], ['lhx Night', NIGHT]]) {
 }
 
 for (const [look, palette] of [
-  ['papers light', PAPERS_DAY], ['papers Night', PAPERS_NIGHT],
-  ['quiz light', QUIZ_DAY], ['quiz Night', QUIZ_NIGHT],
+  ...inEveryTheme('papers', PAPERS_DAY, PAPERS_NIGHT),
+  ...inEveryTheme('quiz', QUIZ_DAY, QUIZ_NIGHT),
 ]) {
   for (const [token, surfaces, what] of PAPERS_INK) {
     for (const on of surfaces) check(look, palette, token, on, BODY, what, '--card')
@@ -375,17 +397,37 @@ const LOOK = [
   ['--lhx-danger-ink', ['--lhx-second-bg', '--lhx-danger-press'], 'the danger button'],
   ['--lhx-off-ink', ['--lhx-off-bg', '--lhx-card', '--lhx-bg'], 'a switched-off button'],
 ]
-for (const [look, palette] of [['light', LOOK_DAY], ['Night', LOOK_NIGHT]]) {
+for (const [look, palette] of inEveryTheme('shared look', LOOK_DAY, LOOK_NIGHT)) {
   for (const [ink, surfaces, what] of LOOK) {
-    for (const on of surfaces) check(`shared look ${look}`, palette, ink, on, BODY, what, '--lhx-card')
+    for (const on of surfaces) check(look, palette, ink, on, BODY, what, '--lhx-card')
   }
-  for (const on of ['--lhx-card', '--lhx-bg']) check(`shared look ${look}`, palette, '--lhx-ring', on, LARGE, 'the keyboard ring', '--lhx-card')
-  // Every colour in the orange gradient carries white words.
-  for (const hex of palette['--lhx-action-fill'].match(/#[0-9a-f]{6}/gi)) {
-    checked += 1
-    assert.ok(contrast(WHITE, hex) >= BODY - 0.05, `${look}: white on ${hex} in --lhx-action-fill`)
+  for (const on of ['--lhx-card', '--lhx-bg']) check(look, palette, '--lhx-ring', on, LARGE, 'the keyboard ring', '--lhx-card')
+  // The older name for the same fill carries white words too.
+  check(look, palette, '--lhx-action-ink', '--lhx-action-fill', BODY, 'white words on --lhx-action-fill', '--lhx-card')
+  // What a learner has picked: its words, its letter (white), and its edge.
+  check(look, palette, '--lhx-sel-ink', '--lhx-sel-fill', BODY, 'the words on a picked chip', '--lhx-card')
+  check(look, palette, '--lhx-action-ink', '--lt-pick-fill', BODY, 'the letter of a picked answer', '--lhx-card')
+  check(look, palette, '--lhx-sel-line', '--lhx-card', LARGE, 'the edge of a picked thing', '--lhx-card')
+  check(look, palette, '--lt-bar', '--lhx-card', LARGE, 'a ring or an edge in the theme colour', '--lhx-card')
+  // The side menu.
+  for (const on of ['--lt-menu-bg', '--lt-menu-soft']) check(look, palette, '--lt-menu-ink', on, BODY, 'the side menu words', '--lhx-card')
+  check(look, palette, '--lt-menu-muted', '--lt-menu-bg', BODY, 'the small words in the side menu', '--lhx-card')
+}
+
+/**
+ * Green on an answer means "correct", so a picked answer is never green. In a
+ * green picture of a colour, green is the largest of its three parts by a
+ * clear way; slate, teal, blue and purple are not.
+ */
+for (const { id } of LEARNER_THEMES) {
+  for (const [r, g, b] of [THEMES[id].day, THEMES[id].night].map((t) => parseColor(t['--lt-pick']).rgb)) {
+    assert.ok(g - Math.max(r, b) < 20, `${id}: a picked answer is green, which reads as correct`)
   }
 }
+
+/** The cards are white and the page is a grey they can be seen on. */
+assert.equal(resolveToken(DAY, '--lhx-card'), WHITE)
+assert.ok(contrast(WHITE, DAY['--lhx-bg']) >= 1.2, 'the page is so light that the white cards cannot be seen on it')
 assert.deepEqual(failures, [], `\n  ${failures.join('\n  ')}\n`)
 
 const plain = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -399,8 +441,10 @@ assert.match(rule('.lhx-btn-primary'), /background: var\(--lhx-action\)/, 'the m
 assert.ok(!/\.lhx-btn[^{}]*\{[^}]*font-size:\s*[\d.]+px/.test(themeRules), 'a button size is written loose; use --lhx-fs-btn or --lhx-fs-body')
 assert.ok(!/\.lhx-btn[^{}]*\{[^}]*opacity:\s*0?\.\d/.test(themeRules), 'a switched-off button is a readable grey, never a faded one')
 
-// Screens built from the generic utilities press the same orange.
-assert.match(readFileSync(resolve(root, 'src/shared/styles/learnerPalette.css'), 'utf8'), new RegExp(`--accent: ${LOOK_DAY['--lhx-action']}`), 'learnerPalette.css --accent must be --lhx-action')
+// Screens built from the generic utilities press the same colour.
+assert.match(readFileSync(resolve(root, 'src/shared/styles/learnerPalette.css'), 'utf8'), /--accent: var\(--lt-action\);/, 'learnerPalette.css --accent must be the theme colour')
+assert.equal(LOOK_DAY['--lhx-action'], 'var(--lt-action)')
+assert.equal(LOOK_NIGHT['--lhx-action'], 'var(--lt-action)')
 
 /**
  * The pressed look every tap gets by default must weigh nothing. Written with
@@ -513,4 +557,4 @@ for (const [look, lhx, other, name] of [
   }
 }
 
-console.log(`learner theme contrast: ${checked} pairs across 3 stylesheets × 2 looks — all pass`)
+console.log(`learner theme contrast: ${checked} pairs across 3 stylesheets × 2 looks × ${LEARNER_THEMES.length} themes — all pass`)

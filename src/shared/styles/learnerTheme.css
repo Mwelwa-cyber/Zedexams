@@ -32,27 +32,26 @@
  * On :root and not on `.lhx`, because a finished quiz, a paper and the
  * "Leave?" question are drawn outside `.lhx` and must look the same there.
  *
- * TO PUT THE OLD ORANGE BACK, change the four --lhx-action values here:
- * --lhx-action #f06122, -press #d94f14, -edge #b93f0c, and -fill to the same
- * orange. Then `--accent` in learnerPalette.css (it was #c94418).
- * test:learner-contrast will fail, because white words on that orange are only
- * 3.2 to 1; that is why it was changed.
+ * The main colour is the learner's THEME (Teal, Royal blue, Purple or Green),
+ * written once in learnerThemes.css as the `--lt-*` names. Change a colour
+ * there, never here. It was one orange until 2026-12, so a few names below
+ * still say `coral`.
  *
  * --lhx-action is the ONE colour behind the main button's words (white on it
- * is 5.2 to 1). --lhx-action-fill is the same flat orange under an older name
+ * is 4.8 to 1 or more in every theme). --lhx-action-fill is the same flat colour under an older name
  * (2026-12 calm look: it was a two-stop fade), for a card or badge with white
  * words. Bright orange (--lhx-coral1/2, --lhx-orange) is for rings, bars and
  * pictures, never behind words.
  */
 :root, .lhx-day {
-  --lhx-action: #c2410c;
-  --lhx-action-press: #a83608;
-  --lhx-action-edge: #872b06;
-  --lhx-action-fill: #c2410c;
+  --lhx-action: var(--lt-action);
+  --lhx-action-press: var(--lt-press);
+  --lhx-action-edge: var(--lt-edge);
+  --lhx-action-fill: var(--lt-action);
   --lhx-action-ink: #ffffff;
   --lhx-second-bg: #ffffff;
   --lhx-second-press: #eef0f4;
-  --lhx-second-line: #828ca1;
+  --lhx-second-line: #778197;
   --lhx-second-ink: #1c2230;
   --lhx-danger-line: #e5a5a4;
   --lhx-danger-press: #fdecec;
@@ -62,12 +61,12 @@
   --lhx-off-ink: #586172;
   --lhx-ring: #1c2230;
   /* THE PICKED LOOK: one for every chip, option, tile and card a learner
-     has chosen. The orange edge (--lhx-action), the soft orange fill
-     (--lhx-coral-soft) and orange words (--lhx-coral-text, 4.7:1 on the
-     fill). On :root because quizzes and papers draw outside `.lhx`. */
-  --lhx-sel-line: #c2410c;
-  --lhx-sel-fill: #fff0e8;
-  --lhx-sel-ink: #c0400f;
+     has chosen: the theme's edge, soft fill and words. Slate in the Green
+     theme, because green on an answer means "correct" (learnerThemes.css).
+     On :root because quizzes and papers draw outside `.lhx`. */
+  --lhx-sel-line: var(--lt-pick);
+  --lhx-sel-fill: var(--lt-pick-soft);
+  --lhx-sel-ink: var(--lt-pick-ink);
 }
 :is(body.theme-midnight, html[data-theme='night'] body) {
   --lhx-second-bg: #333336;
@@ -80,9 +79,14 @@
   --lhx-off-bg: #3a3a3d;
   --lhx-off-ink: #b9bac6;
   --lhx-ring: #f2f2f4;
-  --lhx-sel-line: #ff9a6b;
-  --lhx-sel-fill: rgba(255, 154, 107, 0.16);
-  --lhx-sel-ink: #ff9a6b;
+  /* Said again here: a value read on <html> is the light one. */
+  --lhx-action: var(--lt-action);
+  --lhx-action-press: var(--lt-press);
+  --lhx-action-edge: var(--lt-edge);
+  --lhx-action-fill: var(--lt-action);
+  --lhx-sel-line: var(--lt-pick);
+  --lhx-sel-fill: var(--lt-pick-soft);
+  --lhx-sel-ink: var(--lt-pick-ink);
 }
 :root {
   /* Text sizes. `tiny` is for the words in the menu bar only. */
@@ -104,7 +108,10 @@
 
 .lhx {
   /* ── Prototype tokens ─────────────────────────────────────────── */
-  --lhx-bg: #f6f7f9;
+  /* The page. A clear step below the white cards (1.21:1), at the owner's
+     word (2026-12): the old #f6f7f9 was so close to white that the cards
+     could not be seen on it. */
+  --lhx-bg: #e6eaf0;
   --lhx-card: #ffffff;
   --lhx-ink: #1c2230;
   /* ── The two grey tiers, and why they are not interchangeable ──
@@ -120,7 +127,7 @@
      leaderboard's own empty line) now reads --lhx-muted instead. Do
      not put words back on --lhx-faint; put them on --lhx-muted. */
   --lhx-muted: #586172;
-  --lhx-faint: #828ca1;
+  --lhx-faint: #778197;
   --lhx-line: #d5dae3;
   /* The unfilled part of a progress bar. Was a bare #eef0fc at the rule,
      which is the one hex the Night block could not reach — see the
@@ -147,7 +154,7 @@
      indicator and the gradient buttons (both still use --lhx-coral1/2),
      unreadable as the 11-13px labels that were drawn in it. The brand
      coral is not lost: it is above this line, on the fills. */
-  --lhx-coral-text: #c0400f;
+  --lhx-coral-text: var(--lt-ink);
   --lhx-yellow: #ffc542;
   /* Ink on a brand fill (indigo / coral gradients, the hero buttons).
      Named rather than written as `#fff` at each call site so the one
@@ -177,7 +184,7 @@
   /* Soft washes (chip/tile backgrounds) straight from the prototype. */
   --lhx-indigo-soft: #eef0f4;
   --lhx-indigo-text: #2a3142;
-  --lhx-link: #b23a0a;
+  --lhx-link: var(--lt-ink);
   --lhx-green-soft: #e0f8ea;
   --lhx-green-wash: #f0faf4;
   /* Red washes — the destructive family's backgrounds. Added for the
@@ -195,8 +202,8 @@
      fill and the danger heading. */
   --lhx-red-ink: #b8353b;
   --lhx-red-btn: #b8353b;
-  --lhx-coral-soft: #fff0e8;
-  --lhx-coral-soft-text: #b8441f;
+  --lhx-coral-soft: var(--lt-soft);
+  --lhx-coral-soft-text: var(--lt-ink);
 
   /* Amber — the "something needs you" family. Introduced for the parent
      app's approval card (docs/learner/zedexams-parent-prototype.html),
@@ -205,8 +212,8 @@
      so both surfaces flip together in Night mode. */
   --lhx-amber-wash: #fff2d6;
   --lhx-amber-line: #ffd488;
-  --lhx-coral-wash: #fff0e8;
-  --lhx-coral-line: #ffc4a8;
+  --lhx-coral-wash: var(--lt-soft);
+  --lhx-coral-line: var(--lt-line);
   --lhx-amber-ink: #8a5610;
   --lhx-amber-row: rgba(255, 255, 255, 0.7);
 
@@ -234,9 +241,10 @@
      subject in five. The two jobs are now two values: the bright hue
      here, the readable ink in --lhx-orange-deep below. */
   --lhx-orange: #ff6b3d;
-  --lhx-orange-deep: var(--lhx-coral-text);
+  /* A subject's own ink, so it stays orange in every theme. */
+  --lhx-orange-deep: #b23a0a;
   --lhx-orange-soft: #ffe1d3;
-  --lhx-orange-wash: var(--lhx-coral-soft);
+  --lhx-orange-wash: #fff0e8;
   --lhx-pink: #d4548a;
   --lhx-pink-deep: #b23b6f;
   --lhx-pink-soft: #fde8ef;
@@ -292,8 +300,8 @@
      composited glass: 5.35:1 and 4.56:1 (the active one measured over
      its own coral wash, which is the darker of its two grounds). */
   --lhx-nav-ink: #586172;
-  --lhx-nav-ink-active: #b23a0a;
-  --lhx-nav-active-wash: rgba(194, 65, 12, 0.1);
+  --lhx-nav-ink-active: var(--lt-ink);
+  --lhx-nav-active-wash: var(--lt-soft);
   /* --lhx-nav-h is declared on :root (see the block above this rule) and
      inherited here. It is NOT redeclared: a custom property that reads
      itself is a cycle, which makes it invalid at computed-value time and
@@ -304,7 +312,7 @@
   /* The shared <Skeleton> and .lhx-skel both paint from these two. On <body>
      they are mixed from the reading theme, which put brown blocks on this
      lavender page. */
-  --skeleton-base: #e3e6ec;
+  --skeleton-base: #d3d9e2;
   --skeleton-hi: rgba(255, 255, 255, 0.85);
 
   background-color: var(--lhx-bg);
@@ -333,12 +341,6 @@
   --lhx-faint: #8e8e94;
   --lhx-line: #3d3d40;
   --lhx-track: #3a3a3d;
-  /* Night keeps the BRIGHT coral as ink. On a dark card #ff6b3d is
-     5.22:1 — the deepened day value would be 2.7:1 here, so the two
-     looks genuinely want different colours rather than one compromise.
-     Same reasoning as --lhx-red-ink / --lhx-red-btn further down. */
-  --lhx-coral-text: #ff6b3d;
-  --lhx-link: #ff9a6b;
 
   /* The slate fills need a Night value: the light ones (#3d4658 / #2a3142)
      are the colour of a Night card, so a selected pill drawn in them
@@ -362,13 +364,12 @@
   --lhx-green-wash: #1d3328;
   --lhx-green-dark: #7bd9a3;
   --lhx-green-ink: #7bd9a3;
-  --lhx-coral-soft: rgba(255, 154, 107, 0.16);
-  --lhx-coral-soft-text: #ff9a6b;
   --lhx-blue-soft: rgba(59, 130, 246, 0.22);
   --lhx-blue-wash: rgba(59, 130, 246, 0.1);
   --lhx-blue-deep: #93c5fd;
   --lhx-teal-deep: #8fe0da;
   --lhx-orange-soft: rgba(255, 144, 87, 0.22);
+  --lhx-orange-wash: rgba(255, 154, 107, 0.16);
   --lhx-pink-soft: #3a2434;
   --lhx-pink-wash: rgba(212, 84, 138, 0.12);
   --lhx-pink-deep: #f4a0c4;
@@ -382,8 +383,6 @@
   --lhx-red-btn: #c9414a;
   --lhx-amber-wash: #3a3320;
   --lhx-amber-line: #5a4d2a;
-  --lhx-coral-wash: #3b2a26;
-  --lhx-coral-line: #6a4338;
   --lhx-amber-ink: #ffcf8a;
   --lhx-amber-row: rgba(0, 0, 0, 0.18);
 
@@ -399,8 +398,6 @@
   --lhx-glass-edge: rgba(255, 255, 255, 0.1);
   --lhx-glass-hairline: rgba(255, 255, 255, 0.09);
   --lhx-nav-ink: #b4b4ba;
-  --lhx-nav-ink-active: #ff9a6b;
-  --lhx-nav-active-wash: rgba(255, 92, 57, 0.16);
 }
 
 /*

@@ -13,7 +13,7 @@
      Start button is the page's one filled orange thing. The study ring is
      neutral and the break ring green. --zs-outline edges a row;
      --zs-control edges something you choose. */
-  --zs-orange: var(--lhx-action);
+  --zs-orange: var(--lt-bar);
   --zs-orange-ink: var(--lhx-coral-text);
   --zs-orange-wash: var(--lhx-coral-soft);
   --zs-green: var(--lhx-green);
@@ -208,10 +208,7 @@
 
 /* ── Night ──────────────────────────────────────────────────────── */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-focus {
-  --zs-orange-ink: #ffb38a;
-  --zs-orange-wash: #3a2214;
   --zs-green-ink: #86efac;
-  --zs-orange: #f06122;
   --zs-green: #16a34a;
   --zs-ring: #b9bac6;
   --zs-on: var(--lhx-green);

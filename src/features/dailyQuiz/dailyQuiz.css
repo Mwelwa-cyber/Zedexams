@@ -120,15 +120,15 @@
   place-items: center;
   font-size: 14px;
   font-weight: 900;
-  background: var(--lhx-bg, #f6f7f9);
+  background: var(--lhx-bg, #e6eaf0);
   color: var(--lhx-muted, #586172);
 }
 /* `min-width: 0` is what lets a long option wrap instead of forcing the flex
    row wider than the card — a flex item's default min-width is its content. */
 .dq-opt-text { flex: 1 1 auto; min-width: 0; }
 /* Tapped, and not marked: waiting for the verdict, or practice. */
-.dq-opt.is-picked { border-color: var(--lhx-sel-line, #c2410c); background: var(--lhx-sel-fill, #fff0e8); }
-.dq-opt.is-picked .dq-opt-letter { background: var(--lhx-action, #c2410c); color: #fff; }
+.dq-opt.is-picked { border-color: var(--lhx-sel-line, var(--lt-pick)); background: var(--lhx-sel-fill, var(--lt-pick-soft)); }
+.dq-opt.is-picked .dq-opt-letter { background: var(--lt-pick-fill); color: #fff; }
 .dq-opt.is-correct { border-color: var(--dq-ok); background: var(--dq-ok-soft); }
 .dq-opt.is-correct .dq-opt-letter { background: var(--dq-ok); color: #fff; }
 .dq-opt.is-wrong { border-color: var(--dq-bad); background: var(--dq-bad-soft); }

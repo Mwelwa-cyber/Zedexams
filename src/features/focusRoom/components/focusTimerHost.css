@@ -24,14 +24,14 @@
   min-height: 44px;
   padding: 8px 16px;
   border-radius: 999px;
-  background: #c2410c;
+  background: var(--lt-action);
   color: #fff;
   text-decoration: none;
   font-weight: 900;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
 }
 .zs-ftimer-pill.is-break { background: #0e7a3e; }
-.zs-ftimer-pill:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px #c2410c; }
+.zs-ftimer-pill:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px var(--lt-action); }
 .zs-ftimer-word { font-size: 13px; }
 .zs-ftimer-clock { font-size: 16px; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
 .zs-ftimer-cue {

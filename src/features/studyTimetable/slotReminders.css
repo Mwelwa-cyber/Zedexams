@@ -19,7 +19,7 @@
   padding: 0 18px; border-radius: 99px; font: inherit; font-size: 14px; font-weight: 900;
   text-decoration: none; cursor: pointer;
 }
-.zs-rem-open { background: #c2410c; color: #ffffff; border: 0; }
+.zs-rem-open { background: var(--lt-action); color: #ffffff; border: 0; }
 .zs-rem-close { background: transparent; color: #1c2230; border: 1.5px solid #828ca1; }
 .zs-rem :is(a, button):focus-visible { outline: 3px solid #1c2230; outline-offset: 2px; }
 @media (min-width: 1000px) {

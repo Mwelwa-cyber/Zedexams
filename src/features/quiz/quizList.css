@@ -7,8 +7,8 @@
  */
 
 .lhx .zs-ql {
-  --zs-orange-ink: #c2410c;
-  --zs-orange-wash: #fff0e8;
+  --zs-orange-ink: var(--lt-ink);
+  --zs-orange-wash: var(--lt-soft);
   --zs-green-ink: #0e7a3e;
   --zs-green-wash: #e0f8ea;
   --zs-outline: #d5dae3;
@@ -141,8 +141,6 @@
 
 /* ── Night ─────────────────────────────────────────────────────── */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-ql {
-  --zs-orange-ink: #ffb38a;
-  --zs-orange-wash: #3a2214;
   --zs-green-ink: #86efac;
   --zs-green-wash: rgba(34, 197, 94, 0.16);
   --zs-outline: rgba(255, 255, 255, 0.16);

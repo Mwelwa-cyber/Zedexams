@@ -64,13 +64,13 @@ const DEFAULT_CARD_LOOK = {
   ribbon: 'bg-gradient-to-r from-purple-600 to-indigo-600 shadow-sm',
   tick: 'bg-purple-600',
 }
-// The learner palette: the picked card is the orange edge on the soft orange
-// (--lhx-action / --lhx-coral-soft), the ribbon a flat slate (--lhx-indigo2).
+// The learner palette: the picked card is the theme's edge on its soft wash
+// (--lt-bar / --lt-soft, shared/styles/learnerThemes.css), the ribbon a flat slate (--lhx-indigo2).
 const LEARNER_CARD_LOOK = {
-  active: 'border-[#c2410c] bg-[#fff0e8]',
+  active: 'border-[color:var(--lt-bar)] bg-[color:var(--lt-soft)]',
   popular: 'border-[#828ca1] bg-white hover:border-[#586172] hover:-translate-y-0.5',
   ribbon: 'bg-[#2a3142]',
-  tick: 'bg-[#c2410c]',
+  tick: 'bg-[color:var(--lt-action)]',
 }
 
 /**

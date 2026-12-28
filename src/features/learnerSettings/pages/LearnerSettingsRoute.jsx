@@ -8,7 +8,7 @@
 //   /settings/notifications   channels, categories, quiet hours
 //   /settings/learning        grade, subjects, sound, language
 //   /settings/background      the Z-Study picture behind Home
-//   /settings/menu-colour     the side menu's colour on a computer
+//   /settings/theme           the theme colour (was /settings/menu-colour)
 //   /settings/guardian        who is linked, requests to answer, "is this my grown-up?"
 //   /settings/data            download a copy, privacy choices
 //   /settings/help            FAQ, contact support, Childline 116
@@ -48,7 +48,7 @@ const NameAvatarPage = lazy(() => import('./NameAvatarPage'))
 const DeleteAccountPage = lazy(() => import('./DeleteAccountPage'))
 const YourDataPage = lazy(() => import('./YourDataPage'))
 const BackgroundPage = lazy(() => import('./BackgroundPage'))
-const MenuColourPage = lazy(() => import('./MenuColourPage'))
+const ThemeColourPage = lazy(() => import('./ThemeColourPage'))
 const LearnerSettings = lazy(() => import('../LearnerSettings'))
 
 /** One of the existing detail panels, alone inside the learner shell. */
@@ -83,7 +83,9 @@ export default function LearnerSettingsRoute() {
         <Route path="delete" element={<DeleteAccountPage />} />
         <Route path="data" element={<YourDataPage />} />
         <Route path="background" element={<BackgroundPage />} />
-        <Route path="menu-colour" element={<MenuColourPage />} />
+        <Route path="theme" element={<ThemeColourPage />} />
+        {/* The page Theme colour took the place of. */}
+        <Route path="menu-colour" element={<Navigate to="/settings/theme" replace />} />
         <Route path="security" element={<BarePanel section="security" />} />
         <Route path="notifications" element={<BarePanel section="notifications" />} />
         <Route path="learning" element={<BarePanel section="learning" />} />

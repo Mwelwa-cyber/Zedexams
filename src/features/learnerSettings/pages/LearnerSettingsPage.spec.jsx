@@ -55,7 +55,7 @@ function renderSettings() {
         <Route path="/settings/learning" element={<div>LEARNING ROUTE</div>} />
         <Route path="/settings/help" element={<Help />} />
         <Route path="/settings/background" element={<div>BACKGROUND ROUTE</div>} />
-        <Route path="/settings/menu-colour" element={<div>MENU COLOUR ROUTE</div>} />
+        <Route path="/settings/theme" element={<div>THEME COLOUR ROUTE</div>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -348,11 +348,11 @@ describe('LearnerSettingsPage (prototype-v6)', () => {
     window.localStorage.removeItem('zs:bg')
   })
 
-  it('Menu colour names the picked colour (Light navy at first) and opens its screen', () => {
+  it('Theme colour names the picked theme (Teal at first) and opens its screen', () => {
     renderSettings()
-    const row = screen.getByText('Menu colour').closest('button')
-    expect(row).toHaveTextContent('Light navy')
+    const row = screen.getByText('Theme colour').closest('button')
+    expect(row).toHaveTextContent('Teal')
     fireEvent.click(row)
-    expect(screen.getByText('MENU COLOUR ROUTE')).toBeInTheDocument()
+    expect(screen.getByText('THEME COLOUR ROUTE')).toBeInTheDocument()
   })
 })

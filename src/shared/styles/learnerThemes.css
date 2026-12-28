@@ -1,0 +1,104 @@
+/*
+ * The learners' theme colours (2026-12): Teal (the main colour), Royal blue,
+ * Purple and Green. A learner picks one in Settings > Theme colour.
+ *
+ * This file is the ONLY place the four are written. Every learner stylesheet
+ * reads the `--lt-*` names at the foot: the button and its pressed and bottom
+ * edge colours, `ink` (coloured words), `soft` (the pale wash), `line`, `bar`
+ * (a ring or edge that must show on a Night card), and the side menu.
+ *
+ * `pick` is the answer or chip a learner has chosen. In Green it is slate, not
+ * green, because green on an answer means "correct".
+ *
+ * Loaded by main.jsx on every page, because a quiz, a paper and some pop-ups
+ * are drawn outside the learner shell. It names no `--lhx-*` token on purpose:
+ * several shared dialogs tell a learner's page from a teacher's by whether
+ * `--lhx-action` exists. Teacher pages and the front page read none of this.
+ *
+ * `data-learner-theme` on <html> is set by shared/utils/learnerThemeColour.js.
+ * Teal needs no attribute there. The picker puts it on each of its swatches. test:learner-contrast measures all four, in light
+ * and in Night. To add a theme: a block here and a line in that file.
+ */
+:root, [data-learner-theme='teal'] {
+  --lt-d-action: #0b7285; --lt-d-press: #096171; --lt-d-edge: #074e5a; --lt-d-ink: #0b6b7d;
+  --lt-d-soft: #e1f1f8; --lt-d-line: #9dc7ce; --lt-d-bar: #0b7285; --lt-d-pick: #0b7285;
+  --lt-d-pick-fill: #0b7285; --lt-d-pick-soft: #e1f1f8; --lt-d-pick-ink: #0b6b7d; --lt-d-menu-bg: #cbe7ee;
+  --lt-d-menu-ink: #083f4a; --lt-d-menu-muted: #2b5d68; --lt-d-menu-line: #b0cfd7; --lt-d-menu-soft: #b8d6de;
+  --lt-d-pick-rgb: 11, 114, 133;
+  --lt-n-action: #0b7d91; --lt-n-press: #096a7b; --lt-n-edge: #074e5a; --lt-n-ink: #5cd0e0;
+  --lt-n-soft: rgba(92, 208, 224, 0.16); --lt-n-line: #3e6c74; --lt-n-bar: #2fa2b5; --lt-n-pick: #5cd0e0;
+  --lt-n-pick-fill: #0b7d91; --lt-n-pick-soft: rgba(92, 208, 224, 0.16); --lt-n-pick-ink: #5cd0e0; --lt-n-menu-bg: #12303a;
+  --lt-n-menu-ink: #d3f1f6; --lt-n-menu-muted: #a3c1c7; --lt-n-menu-line: #314f58; --lt-n-menu-soft: #25434d;
+}
+[data-learner-theme='blue'] {
+  --lt-d-action: #1d4ed8; --lt-d-press: #1942b8; --lt-d-edge: #143593; --lt-d-ink: #1d4ed8;
+  --lt-d-soft: #e8efff; --lt-d-line: #a5b8ef; --lt-d-bar: #1d4ed8; --lt-d-pick: #1d4ed8;
+  --lt-d-pick-fill: #1d4ed8; --lt-d-pick-soft: #e8efff; --lt-d-pick-ink: #1d4ed8; --lt-d-menu-bg: #d3dffd;
+  --lt-d-menu-ink: #14286b; --lt-d-menu-muted: #364985; --lt-d-menu-line: #b8c5e9; --lt-d-menu-soft: #c0cdee;
+  --lt-d-pick-rgb: 29, 78, 216;
+  --lt-n-action: #2a5fe6; --lt-n-press: #2451c3; --lt-n-edge: #1a3b8f; --lt-n-ink: #8fb2ff;
+  --lt-n-soft: rgba(143, 178, 255, 0.16); --lt-n-line: #526080; --lt-n-bar: #5784f1; --lt-n-pick: #8fb2ff;
+  --lt-n-pick-fill: #2a5fe6; --lt-n-pick-soft: rgba(143, 178, 255, 0.16); --lt-n-pick-ink: #8fb2ff; --lt-n-menu-bg: #1b2743;
+  --lt-n-menu-ink: #dbe6ff; --lt-n-menu-muted: #abb6d0; --lt-n-menu-line: #3a4661; --lt-n-menu-soft: #2e3a56;
+}
+[data-learner-theme='purple'] {
+  --lt-d-action: #7e22ce; --lt-d-press: #6b1daf; --lt-d-edge: #56178c; --lt-d-ink: #7e22ce;
+  --lt-d-soft: #f5ebff; --lt-d-line: #cba7eb; --lt-d-bar: #7e22ce; --lt-d-pick: #7e22ce;
+  --lt-d-pick-fill: #7e22ce; --lt-d-pick-soft: #f5ebff; --lt-d-pick-ink: #7e22ce; --lt-d-menu-bg: #e6d7fb;
+  --lt-d-menu-ink: #43136f; --lt-d-menu-muted: #603688; --lt-d-menu-line: #cfbce7; --lt-d-menu-soft: #d6c3ed;
+  --lt-d-pick-rgb: 126, 34, 206;
+  --lt-n-action: #9340e3; --lt-n-press: #7d36c1; --lt-n-edge: #5b288d; --lt-n-ink: #cda4ff;
+  --lt-n-soft: rgba(205, 164, 255, 0.16); --lt-n-line: #6b5b80; --lt-n-bar: #ad6df0; --lt-n-pick: #cda4ff;
+  --lt-n-pick-fill: #9340e3; --lt-n-pick-soft: rgba(205, 164, 255, 0.16); --lt-n-pick-ink: #cda4ff; --lt-n-menu-bg: #2c203e;
+  --lt-n-menu-ink: #ecdcff; --lt-n-menu-muted: #bcadcf; --lt-n-menu-line: #4b3e5d; --lt-n-menu-soft: #3f3351;
+}
+[data-learner-theme='green'] {
+  --lt-d-action: #166534; --lt-d-press: #13562c; --lt-d-edge: #0f4523; --lt-d-ink: #166534;
+  --lt-d-soft: #e6f6ea; --lt-d-line: #a2c1ae; --lt-d-bar: #166534; --lt-d-pick: #2a3142;
+  --lt-d-pick-fill: #2a3142; --lt-d-pick-soft: #e9ecf2; --lt-d-pick-ink: #2a3142; --lt-d-menu-bg: #cfe8d6;
+  --lt-d-menu-ink: #123f24; --lt-d-menu-muted: #345d44; --lt-d-menu-line: #b5d0bd; --lt-d-menu-soft: #bcd7c4;
+  --lt-d-pick-rgb: 42, 49, 66;
+  --lt-n-action: #1b7a40; --lt-n-press: #176836; --lt-n-edge: #114c28; --lt-n-ink: #86dfa0;
+  --lt-n-soft: rgba(134, 223, 160, 0.16); --lt-n-line: #4f725a; --lt-n-bar: #4ba76b; --lt-n-pick: #c9ccd4;
+  --lt-n-pick-fill: #5c6474; --lt-n-pick-soft: rgba(201, 204, 212, 0.16); --lt-n-pick-ink: #e3e6ec; --lt-n-menu-bg: #19301f;
+  --lt-n-menu-ink: #d8f3df; --lt-n-menu-muted: #a8c2af; --lt-n-menu-line: #384f3e; --lt-n-menu-soft: #2c4432;
+}
+
+/* What a rule reads: the light value, or the Night one. */
+:root, .lhx-day {
+  --lt-action: var(--lt-d-action);
+  --lt-press: var(--lt-d-press);
+  --lt-edge: var(--lt-d-edge);
+  --lt-ink: var(--lt-d-ink);
+  --lt-soft: var(--lt-d-soft);
+  --lt-line: var(--lt-d-line);
+  --lt-bar: var(--lt-d-bar);
+  --lt-pick: var(--lt-d-pick);
+  --lt-pick-fill: var(--lt-d-pick-fill);
+  --lt-pick-soft: var(--lt-d-pick-soft);
+  --lt-pick-ink: var(--lt-d-pick-ink);
+  --lt-menu-bg: var(--lt-d-menu-bg);
+  --lt-menu-ink: var(--lt-d-menu-ink);
+  --lt-menu-muted: var(--lt-d-menu-muted);
+  --lt-menu-line: var(--lt-d-menu-line);
+  --lt-menu-soft: var(--lt-d-menu-soft);
+  --lt-pick-rgb: var(--lt-d-pick-rgb);
+}
+:is(body.theme-midnight, html[data-theme='night'] body) {
+  --lt-action: var(--lt-n-action);
+  --lt-press: var(--lt-n-press);
+  --lt-edge: var(--lt-n-edge);
+  --lt-ink: var(--lt-n-ink);
+  --lt-soft: var(--lt-n-soft);
+  --lt-line: var(--lt-n-line);
+  --lt-bar: var(--lt-n-bar);
+  --lt-pick: var(--lt-n-pick);
+  --lt-pick-fill: var(--lt-n-pick-fill);
+  --lt-pick-soft: var(--lt-n-pick-soft);
+  --lt-pick-ink: var(--lt-n-pick-ink);
+  --lt-menu-bg: var(--lt-n-menu-bg);
+  --lt-menu-ink: var(--lt-n-menu-ink);
+  --lt-menu-muted: var(--lt-n-menu-muted);
+  --lt-menu-line: var(--lt-n-menu-line);
+  --lt-menu-soft: var(--lt-n-menu-soft);
+}

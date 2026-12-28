@@ -43,5 +43,5 @@
   font-weight: 900;
   cursor: pointer;
 }
-.lhx-tour-btn.is-main { border-color: #c2410c; background: #c2410c; color: #fff; }
+.lhx-tour-btn.is-main { border-color: var(--lhx-action, #c2410c); background: var(--lhx-action, #c2410c); color: #fff; }
 .lhx-tour-btn:focus-visible { outline: 3px solid var(--lhx-indigo2, #5158d0); outline-offset: 2px; }

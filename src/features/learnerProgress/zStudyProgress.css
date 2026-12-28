@@ -168,7 +168,6 @@
 
 /* ── Night ──────────────────────────────────────────────────────── */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-prog {
-  --zs-orange-ink: #ffb38a;
   --zs-bar: #b9bac6;
   --zs-green-wash: #12331f;
   --zs-green-ink: #86efac;

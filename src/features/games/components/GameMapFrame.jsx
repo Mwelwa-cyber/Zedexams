@@ -24,8 +24,6 @@
  */
 import { Suspense, lazy, useEffect, useState } from 'react'
 import '../../../shared/styles/zStudyChrome.css'
-import useLearnerMenuColour from '../../../shared/hooks/useLearnerMenuColour.js'
-import { menuColourClass } from '../../../shared/utils/learnerMenuColour.js'
 import { useAuth } from '../../../contexts/AuthContext'
 import { readsPapersOnly } from '../../../shared/utils/papersOnly'
 import { canOpenLearnerRoutes, getRoleLandingPath, hasLearnerAccountPages } from '../../../utils/navigation'
@@ -63,14 +61,13 @@ function useWideScreen() {
 
 export default function GameMapFrame({ menu = false, children }) {
   const wide = useWideScreen()
-  const [menuColour] = useLearnerMenuColour()
   const { currentUser, userProfile, isTeacher, isAdmin } = useAuth()
   const withMenu = menu && wide
   if (!withMenu) return <div className="lhx lhx-bare">{children}</div>
   // The same things LearnerShell hands the menu.
   const learnerRoutesOpen = !currentUser || !userProfile || canOpenLearnerRoutes(userProfile)
   return (
-    <div className={['lhx', 'lhx-game-map', menuColourClass(menuColour)].filter(Boolean).join(' ')}>
+    <div className="lhx lhx-game-map zs-menu">
       {children}
       <Suspense fallback={null}>
         <LearnerMenu

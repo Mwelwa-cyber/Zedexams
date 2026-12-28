@@ -159,7 +159,7 @@ export default function LockedFeatureModal() {
             <button
               type="button"
               onClick={() => openUpgrade(null)}
-              className={`flex w-full items-center justify-center gap-1.5 rounded-xl min-h-[48px] px-4 py-2.5 text-base font-black text-white transition-transform hover:scale-[1.02] active:scale-95 ${isTeacher ? 'animate-premium-glow bg-gradient-to-r from-purple-600 to-indigo-600' : 'bg-[#c2410c] shadow-none'}`}
+              className={`flex w-full items-center justify-center gap-1.5 rounded-xl min-h-[48px] px-4 py-2.5 text-base font-black text-white transition-transform hover:scale-[1.02] active:scale-95 ${isTeacher ? 'animate-premium-glow bg-gradient-to-r from-purple-600 to-indigo-600' : 'bg-[color:var(--lt-action)] shadow-none'}`}
             >
               🚀 Upgrade to Premium
               <Icon as={ArrowRight} size="xs" />

@@ -10,7 +10,7 @@
   /* One orange (the action token), kept for today and the selected choice.
      A study row is a neutral fill, a busy time an outline, a break plain.
      --zs-outline edges a row; --zs-control edges something you choose. */
-  --zs-orange: var(--lhx-action);
+  --zs-orange: var(--lt-bar);
   --zs-orange-ink: var(--lhx-coral-text);
   --zs-orange-wash: var(--lhx-coral-soft);
   --zs-grey-wash: var(--lhx-indigo-soft);
@@ -196,9 +196,6 @@
 
 /* ── Night ──────────────────────────────────────────────────────── */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-tt {
-  --zs-orange-ink: #ffb38a;
-  --zs-orange-wash: #3a2214;
-  --zs-orange: #f06122;
   --zs-grey-wash: rgba(255, 255, 255, 0.06);
   --zs-outline: rgba(255, 255, 255, 0.16);
   --zs-control: rgba(255, 255, 255, 0.16);
