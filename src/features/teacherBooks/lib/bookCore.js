@@ -29,7 +29,7 @@ const lastUnit = (book) => book.units[book.units.length - 1]
 export function unitAt(book, page) {
   let found = null
   for (const unit of book.units) if (unit.from <= page) found = unit
-  return found || frontOf(book)
+  return found || (isWorkbook(book) ? book.units[0] : frontOf(book))
 }
 
 /** The unit's last page; the last unit also holds the back cover. */
@@ -48,20 +48,28 @@ export const freeUnitsText = (count) => (count === 1 ? 'Unit 1' : `Units 1${coun
 export const isWorkbook = (book) => book.kind === 'workbook'
 /** The last page of the unit this reader may open: in a workbook the free pages can end inside a unit. */
 export const lastOpenOf = (book, unit) => (book.whole ? lastPageOf(book, unit) : Math.min(lastPageOf(book, unit), book.freeTo))
-/** A book's first and last page are its covers; a workbook's cover is not among its pages. */
-export const isCover = (book, page) => !isWorkbook(book) && (page === 1 || page === book.pages)
+/**
+ * A workbook's front cover is not among its numbered pages, so it stands before
+ * page 1, as page 0, on a sheet of its own in front of the first unit.
+ */
+export const WORKBOOK_COVER = 0
+export const firstPageOf = (book) => (isWorkbook(book) ? WORKBOOK_COVER : 1)
+/** A book's first and last page are its covers; a workbook has its front cover only. */
+export const isCover = (book, page) => (isWorkbook(book) ? page === WORKBOOK_COVER : page === 1 || page === book.pages)
+/** Where the slider of this unit begins: at the cover, when the unit stands behind it. */
+export const startOf = (book, unit) => (isWorkbook(book) && unit.n === book.units[0].n ? WORKBOOK_COVER : unit.from)
 
 /** The number printed on a page. The notes at the end of a workbook have none ('' ). */
 export function numberOf(book, page) {
   if (!isWorkbook(book)) return page
-  return unitAt(book, page).plain ? '' : page + (book.add || 0)
+  return isCover(book, page) || unitAt(book, page).plain ? '' : page + (book.add || 0)
 }
 export const lastNumberOf = (book) => (isWorkbook(book) ? book.numbered + (book.add || 0) : book.pages)
 
 /** "Page 5", "Pages 5 and 6", or the name of an unnumbered part. */
 export function pagesText(book, pages) {
   const numbers = pages.map((p) => numberOf(book, p)).filter(Boolean)
-  if (!numbers.length) return unitAt(book, pages[0]).title
+  if (!numbers.length) return isWorkbook(book) && isCover(book, pages[0]) ? 'Front cover' : unitAt(book, pages[0]).title
   return numbers.length > 1 ? `Pages ${numbers[0]} and ${numbers[1]}` : `Page ${numbers[0]}`
 }
 
@@ -92,6 +100,7 @@ export function termsOf(workbooks) {
 /** The lesson a page belongs to. A locked unit has no headings to tell. */
 export function headingAt(book, page) {
   const unit = unitAt(book, page)
+  if (isWorkbook(book) && isCover(book, page)) return 'Front cover'
   if (page === book.pages && isCover(book, page)) return 'Back cover'
   if (unit.n && unit.answers && page >= unit.answers) return 'Answers for the teacher'
   if (unit.n && unit.test && page >= unit.test) return `Unit ${unit.n} test`
@@ -107,10 +116,11 @@ export function partAt(unit, page) {
   return page >= unit.test ? 'test' : 'lessons'
 }
 
-/** A page number from the address, kept inside the book. */
+/** A page number from the address, kept inside the book. With none, the book opens at its front cover. */
 export function pageFrom(text, book) {
-  const page = /^\d{1,4}$/.test(text || '') ? Number(text) : 1
-  return Math.min(book.pages, Math.max(1, page))
+  const first = firstPageOf(book)
+  const page = /^\d{1,4}$/.test(text || '') ? Number(text) : first
+  return Math.min(book.pages, Math.max(first, page))
 }
 
 // ── How a page is drawn ─────────────────────────────────────────────────
@@ -165,6 +175,13 @@ export function faceOf(page, box, book, z = 1) {
   const tall = wide * ratio
   const spare = Math.max(0, h * z - tall)
   const cover = isCover(book, page)
+  if (cover && isWorkbook(book)) {
+    // White to its edges and drawn whole: what is left of a tall phone is white above and below it.
+    return {
+      width: vis * z, height: h * z, cover, picture: [wide, tall], left: -(wide - vis * z) / 2,
+      body: { top: spare / 2, height: tall }, foot: { height: 0, from: -tall },
+    }
+  }
   const opensUnit = book.units.some((u) => u.from === page)
   return {
     width: vis * z,
@@ -182,7 +199,7 @@ export function sheetsOf(book, unit, mode) {
   if (isUnitLocked(book, unit)) return []
   const by = mode === 'two' ? 2 : 1
   const last = lastOpenOf(book, unit)
-  const sheets = []
+  const sheets = startOf(book, unit) === WORKBOOK_COVER ? [[WORKBOOK_COVER]] : []
   for (let p = unit.from; p <= last; p += by) {
     sheets.push(by === 2 && p + 1 <= last ? [p, p + 1] : [p])
   }

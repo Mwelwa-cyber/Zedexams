@@ -212,6 +212,9 @@
 .tbk-pair { display: flex; flex: none; margin: auto; }
 .tbk-page { position: relative; flex: none; overflow: hidden; background: #fff; }
 .tbk-page.is-cover { background: var(--tbk-cover); }
+/* The empty side of a shut workbook: the colour of the screen, over the page that is under it. */
+.tbk-page.is-none { background: #1E3247; }
+.tbk-pair .tbk-page.is-none + .tbk-page::before { content: none; }
 .tbk-pair .tbk-page + .tbk-page::before { content: ''; position: absolute; inset: 0 auto 0 0; z-index: 1; width: 26px; background: linear-gradient(90deg, rgba(20, 30, 45, .2), transparent); }
 .tbk-page i { position: absolute; inset-inline: 0; background-repeat: no-repeat; pointer-events: none; }
 .tbk-wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 16px; color: #5b6675; font-size: 15px; text-align: center; pointer-events: none; }

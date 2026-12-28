@@ -57,7 +57,7 @@ ok('lessons, test, answers', () => {
   assert.deepEqual([7, 11, 13].map((p) => core.partAt(paid.units[0], p)), ['lessons', 'test', 'answers'])
   assert.equal(core.partAt(core.frontOf(paid), 2), '')
 })
-// A made-up workbook: no cover among its pages, units that are not 1, 2, 3, and notes at the end.
+// A made-up workbook: its cover before page 1, units that are not 1, 2, 3, and notes at the end.
 const workbook = (whole) => ({
   id: 'w', kind: 'workbook', title: 'A workbook', pages: 24, numbered: 20, add: 2, whole, freeTo: whole ? 24 : 6,
   shape: { ratio: 1.4, foot: 0.93, trim: 0.05 }, topics: [{ n: 1, colour: '' }],
@@ -77,7 +77,7 @@ ok('a workbook says the number printed on the page, and none for the notes', () 
   assert.equal(core.numberOf(paid, 7), 7)
   assert.equal(core.lastNumberOf(paid), 40)
 })
-ok('a workbook: names, neighbours, and no covers', () => {
+ok('a workbook: names, neighbours, and page 1 is no cover', () => {
   const w = workbook(true)
   assert.deepEqual(w.units.map(core.nameOf), ['Week 1: One', 'Unit 4: Four', 'Notes for the teacher'])
   assert.equal(core.besideOf(w, w.units[0], 1).n, 4)
@@ -90,11 +90,38 @@ ok('a workbook: names, neighbours, and no covers', () => {
 ok('a workbook: the free pages end inside a unit, and nothing past them is drawn or asked for', () => {
   const w = workbook(false)
   const sheets = core.sheetsOf(w, w.units[0], 'one')
-  assert.deepEqual(sheets.flat(), [1, 2, 3, 4, 5, 6])
+  assert.deepEqual(sheets.flat(), [0, 1, 2, 3, 4, 5, 6])
   assert.deepEqual(core.sheetsOf(w, w.units[1], 'one'), [])
   for (let at = 0; at <= sheets.length; at += 1) assert.ok(core.pagesToLoad(sheets, at).every((p) => p <= 6))
   assert.equal(core.lastOpenOf(w, w.units[0]), 6)
   assert.equal(core.lastOpenOf(unpaid, unpaid.units[0]), 14)
+})
+ok('a workbook opens on its front cover, alone on its sheet, and the numbers stay as printed', () => {
+  const w = workbook(true)
+  assert.equal(core.pageFrom(null, w), 0)
+  assert.equal(core.pageFrom('0', w), 0)
+  assert.equal(core.pageFrom('5', w), 5)
+  assert.equal(core.pageFrom('99', w), 24)
+  assert.equal(core.pageFrom('0', paid), 1)
+  assert.deepEqual(core.sheetsOf(w, w.units[0], 'two').slice(0, 3), [[0], [1, 2], [3, 4]])
+  assert.deepEqual(core.sheetsOf(w, w.units[1], 'two')[0], [11, 12])
+  assert.equal(core.unitAt(w, 0).n, 1)
+  assert.deepEqual([core.isCover(w, 0), core.isCover(w, 24)], [true, false])
+  assert.equal(core.isLocked(workbook(false), 0), false)
+  assert.equal(core.headingAt(w, 0), 'Front cover')
+  assert.equal(core.pagesText(w, [0]), 'Front cover')
+  assert.equal(core.numberOf(w, 0), '')
+  assert.deepEqual([core.startOf(w, w.units[0]), core.startOf(w, w.units[1]), core.startOf(paid, paid.units[0])], [0, 11, paid.units[0].from])
+})
+ok("a workbook's cover is drawn whole on every screen", () => {
+  const w = workbook(true)
+  for (const [W, H] of [[360, 740], [390, 844], [820, 1180], [844, 390], [1366, 768]]) {
+    const f = core.faceOf(0, core.boxFor(W, H), w)
+    assert.equal(f.foot.height, 0)
+    assert.ok(Math.abs(f.body.height - f.picture[1]) < 0.01, `${W}x${H}: in one piece`)
+    assert.ok(f.width <= W + 0.01 && f.picture[0] <= f.width + 0.01, `${W}x${H}: not cut at the sides`)
+    assert.ok(f.body.top >= 0 && f.body.top + f.body.height <= f.height + 0.01, `${W}x${H}: not cut above or below`)
+  }
 })
 ok("a workbook's page is drawn by its own shape, and its foot meets its body", () => {
   const w = workbook(true)
