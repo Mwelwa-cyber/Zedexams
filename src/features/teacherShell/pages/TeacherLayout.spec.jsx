@@ -149,16 +149,16 @@ describe('TeacherLayout (V2 shell sidebar)', () => {
       expect(await screen.findByText('The search')).toBeInTheDocument()
     })
 
-    it('has one help button: a report inside a tool, Help & Support elsewhere', () => {
+    it('reports a problem inside a tool; Help & Support is behind the picture', () => {
       const { unmount } = renderLayout('/teacher/library')
       let header = document.querySelector('.tdv2m-header')
       expect(within(header).getByRole('button', { name: /^Report a problem/ })).toBeInTheDocument()
-      expect(within(header).queryByRole('link', { name: 'Help and support' })).toBeNull()
       unmount()
       renderLayout('/teacher/subscription')
       header = document.querySelector('.tdv2m-header')
       expect(within(header).queryByRole('button', { name: /^Report a problem/ })).toBeNull()
-      expect(within(header).getByRole('link', { name: 'Help and support' })).toHaveAttribute('href', '/teacher/help')
+      expect(within(header).queryByRole('link', { name: 'Help and support' })).toBeNull()
+      expect(within(header).getByRole('link', { name: 'My profile' })).toHaveAttribute('href', '/teacher/account')
     })
 
     it('tells fixed things how much room the bottom bar takes, and clears it after', () => {
