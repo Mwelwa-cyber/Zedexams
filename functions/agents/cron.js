@@ -105,7 +105,9 @@ const HOURLY_MONITOR_OPTS = {
   timeZone: "Africa/Lusaka",
   region: "us-central1",
   timeoutSeconds: 300,
-  memory: "256MiB",
+  // Builds the day's quiz when the 00:05 job missed it, which reads the grade's
+  // whole question pool: the read that killed that job at 256MiB.
+  memory: "512MiB",
   secrets: [
     anthropicApiKey, emailSmtpUser, emailSmtpPassword,
     githubBotToken, githubAppId, githubAppPrivateKey, githubAppInstallationId,
