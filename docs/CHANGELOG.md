@@ -5,6 +5,21 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-27
+
+### Changed
+
+- Android app: keep downloaded papers and pictures, and use the real device check as soon as it lands (#3444)
+- Question review: clear the waiting list, and a smarter checker (#3442)
+- Open ZedExams from the saved session when the network is slow (#3440)
+- Books & Guides: admins see the same page as teachers (#3443)
+- Daily quiz: draw stored formatting instead of printing it, and keep tables out (#3441)
+- Give the notes list updater more memory (#3439)
+- Study notes: group a subject's notes under topic headings (#3437)
+- Open all of Zedphonics to people who pay (#3438)
+- Zedphonics: recorded voice for the instructions, questions, cheers and sentences (#3436)
+- Teachers who open the learners' Home go to their own home (#3435)
+
 ## 2026-12-26
 
 ### Changed
