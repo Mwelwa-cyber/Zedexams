@@ -138,7 +138,7 @@ check('later starts: the animation too, no minimum, gone in 200ms', later.wait =
 check('an app that cannot say does not wait for the end', openApp({}).wait === 0)
 check("the phone's own opening screen is told only once this one shows", later.said[0] === 'drawn:false')
 const heard = openApp({ full: false, hide: false })
-const again = (at) => { heard.splash.hides = 0; heard.window.ZedSplash.seen(at); return heard.splash.hides === 1 && !heard.splash.hidden }
+const again = (at) => { heard.splash.hides = 0; heard.window.ZedSplash.uncover(at); return heard.splash.hides === 1 && !heard.splash.hidden }
 check('it starts again when the phone uncovers it late', again(Date.now() + 150) && !again(Date.now() - 1000))
 check('nothing on the website', openApp({ native: false }).splash.gone && !openApp({ native: false }).window.ZedSplash)
 check('no start turns the animation off', !/animation:\s*none/.test(splashStyle))
@@ -153,7 +153,7 @@ check(
 )
 check('no keyframes hold one value from start to end (the browser then waits for the busy page)', !/from\s*,\s*to\s*\{/.test(splashStyle))
 check('10s failsafe hide', /setTimeout\(hide,\s*10000\)/.test(controller))
-check('exposes window.ZedSplash.hide', /window\.ZedSplash\s*=\s*\{\s*hide:\s*hide,\s*seen:\s*seen\s*\}/.test(controller))
+check('exposes window.ZedSplash.hide', /window\.ZedSplash\s*=\s*\{\s*hide:\s*hide,\s*uncover:\s*uncover\s*\}/.test(controller))
 
 console.log('src/app/App.jsx')
 check('App signals ready via window.ZedSplash?.hide?.()', appJsx.includes('window.ZedSplash?.hide?.()'))

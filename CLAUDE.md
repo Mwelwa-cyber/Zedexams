@@ -4036,7 +4036,9 @@ Web uses reCAPTCHA Enterprise (via `ReCaptchaEnterpriseProvider`, silent unless 
   through `window.ZedOpening`). Every
   other start leaves when `src/app/firstPageDrawn.js` sees a drawn page, so a new full-page
   loader needs `aria-busy="true"` from its first frame. The logo moves by `transform` and
-  `opacity` alone: anything else stands still while the phone reads the app's code.
+  `opacity` alone: anything else stands still while the phone reads the app's code. The app's
+  copy of `index.html` has the page's stylesheets after the opening screen (`openingFirst`,
+  `test:app-left-out`); the opening screen must therefore need none of them.
 - **Festive launcher icons** (owner, 29 Dec 2026; `test:android-festive-icons`): dates in
   `FestiveSeasons.java`, switching in `FestiveIcon.java`, never while the app is on screen. The
   screen is `AppActivity`; `.MainActivity` in the manifest is the everyday icon's alias. Code that

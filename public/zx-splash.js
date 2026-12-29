@@ -101,17 +101,17 @@
     }, wait);
   }
 
-  // The phone took its own opening screen away at `at` (MainActivity). What
-  // played behind it nobody saw, so start again, unless the page was too busy to
-  // hear it in time: then part of the animation has been watched already.
-  function seen(at) {
-    if (done || at - t0 < 100 || Date.now() - at > 200) return;
+  // The phone asked at `at` to take its own opening screen away (MainActivity).
+  // What played behind it nobody saw, so start again. Not when the page was too
+  // busy to hear it in time: the phone waits 100 ms, and then people are watching.
+  function uncover(at) {
+    if (done || at - t0 < 100 || Date.now() - at > 90) return;
     splash.hidden = true;
     void splash.offsetWidth;
     splash.hidden = false;
     t0 = Date.now();
   }
 
-  window.ZedSplash = { hide: hide, seen: seen };
+  window.ZedSplash = { hide: hide, uncover: uncover };
   setTimeout(hide, 10000);           // failsafe: never block the app
 })();

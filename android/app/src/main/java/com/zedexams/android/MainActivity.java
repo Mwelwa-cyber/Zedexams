@@ -15,6 +15,7 @@ import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.core.content.ContextCompat;
 import androidx.core.splashscreen.SplashScreen;
+import androidx.core.splashscreen.SplashScreenViewProvider;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
@@ -37,6 +38,10 @@ public class MainActivity extends BridgeActivity {
     // never fires (e.g. a WebView load failure). Matches the boot-skeleton's own
     // slow-network expectations without being long enough to feel stuck.
     private static final long SPLASH_TIMEOUT_MS = 5000;
+
+    // How long the phone's opening screen waits for the page to start its animation.
+    // public/zx-splash.js ignores the word when it comes later than this.
+    private static final long UNCOVER_WAIT_MS = 100;
 
     // The extra Firebase puts on the intent of a tapped notification.
     private static final String EXTRA_PUSH = "google.message_id";
@@ -72,23 +77,9 @@ public class MainActivity extends BridgeActivity {
 
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
         splashScreen.setKeepOnScreenCondition(() -> keepSplashOnScreen);
-        // Gone at once: the page's own opening screen is behind it, on the same
-        // navy, and Android's way of leaving would hide half a second of it.
-        splashScreen.setOnExitAnimationListener(phoneSplash -> {
-            // remove() puts the bar icons back to the theme's colour, and by now
-            // the page may have chosen its own (statusBarManager.js).
-            WindowInsetsControllerCompat bars =
-                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-            boolean darkStatus = bars.isAppearanceLightStatusBars();
-            boolean darkNavigation = bars.isAppearanceLightNavigationBars();
-            phoneSplash.remove();
-            bars.setAppearanceLightStatusBars(darkStatus);
-            bars.setAppearanceLightNavigationBars(darkNavigation);
-            if (getBridge() != null) {
-                getBridge().getWebView().evaluateJavascript(
-                    "window.ZedSplash && window.ZedSplash.seen(" + System.currentTimeMillis() + ")", null);
-            }
-        });
+        // Gone at once, not in Android's own half second: the page's opening
+        // screen is behind it, on the same navy.
+        splashScreen.setOnExitAnimationListener(this::uncoverPage);
 
         // Enable native edge-to-edge so the WebView draws under fully
         // transparent system bars. @capacitor-community/safe-area then bridges
@@ -174,6 +165,39 @@ public class MainActivity extends BridgeActivity {
         }
 
         new Handler(Looper.getMainLooper()).postDelayed(this::dismissSplash, SPLASH_TIMEOUT_MS);
+    }
+
+    /**
+     * Takes the phone's opening screen away. The page is told first, so that its
+     * animation starts when it can be seen; a page too busy to answer is not
+     * waited for.
+     */
+    private void uncoverPage(SplashScreenViewProvider phoneSplash) {
+        boolean[] gone = {false};
+        Runnable takeAway = () -> {
+            if (gone[0]) {
+                return;
+            }
+            gone[0] = true;
+            // remove() puts the bar icons back to the theme's colour, and by now
+            // the page may have chosen its own (statusBarManager.js).
+            WindowInsetsControllerCompat bars =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+            boolean darkStatus = bars.isAppearanceLightStatusBars();
+            boolean darkNavigation = bars.isAppearanceLightNavigationBars();
+            phoneSplash.remove();
+            bars.setAppearanceLightStatusBars(darkStatus);
+            bars.setAppearanceLightNavigationBars(darkNavigation);
+        };
+        if (getBridge() == null) {
+            takeAway.run();
+            return;
+        }
+        WebView page = getBridge().getWebView();
+        page.evaluateJavascript(
+            "window.ZedSplash && window.ZedSplash.uncover(" + System.currentTimeMillis() + ")",
+            done -> page.postOnAnimation(takeAway));
+        page.postDelayed(takeAway, UNCOVER_WAIT_MS);
     }
 
     /**
