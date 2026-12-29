@@ -4,6 +4,7 @@ import QRCode from 'qrcode'
 import { ShieldCheck, Copy, Check, Key, LogOut, AlertTriangle } from '../../../shared/components/icons'
 import Logo from '../../../shared/components/Logo'
 import Button from '../../../shared/components/Button'
+import CheckingSignIn from '../../../shared/components/CheckingSignIn'
 import Icon from '../../../shared/components/Icon'
 import { OtpInput, GoogleSignInButton } from '../../auth'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -29,6 +30,13 @@ import { useGooglePopupReady } from '../../../hooks/useGooglePopupReady'
  * state), is never logged or persisted, and is cleared on success/unmount.
  */
 export default function MfaSetupPage() {
+  // Until the server answers, an admin who finished long ago looks like one who
+  // never started. Asking them to set it up again would be wrong.
+  const { mfaUnknown } = useAuth()
+  return mfaUnknown ? <CheckingSignIn /> : <MfaSetup />
+}
+
+function MfaSetup() {
   const { currentUser, isAdmin, mfaEnrolled, logout } = useAuth()
   const navigate = useNavigate()
 

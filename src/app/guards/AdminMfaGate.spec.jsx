@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { MemoryRouter, Navigate, Routes, Route } from 'react-router-dom'
 
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: vi.fn() }))
@@ -33,6 +33,25 @@ describe('AdminMfaGate', () => {
     renderAt('/admin', { mfaEnrolled: false })
     expect(screen.queryByText('ADMIN CONTENT')).not.toBeInTheDocument()
     expect(screen.getByText('SETUP PAGE')).toBeInTheDocument()
+  })
+
+  it('waits, and opens nothing, while it is not known whether MFA is on', () => {
+    renderAt('/admin', { mfaEnrolled: false, mfaUnknown: true })
+    expect(screen.getByText('Checking your sign-in…')).toBeInTheDocument()
+    expect(screen.queryByText('ADMIN CONTENT')).not.toBeInTheDocument()
+    expect(screen.queryByText('SETUP PAGE')).not.toBeInTheDocument()
+  })
+
+  it('offers Try again when the answer does not come', () => {
+    vi.useFakeTimers()
+    try {
+      renderAt('/admin', { mfaEnrolled: false, mfaUnknown: true })
+      expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+      act(() => { vi.advanceTimersByTime(8_000) })
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('does NOT loop on the setup route: renders it even without MFA', () => {

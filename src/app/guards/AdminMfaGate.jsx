@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
+import CheckingSignIn from '../../shared/components/CheckingSignIn'
 import { resolveAdminRouteAccess, MFA_SETUP_PATH } from '../../utils/adminMfaAccess'
 
 /**
@@ -17,12 +18,12 @@ import { resolveAdminRouteAccess, MFA_SETUP_PATH } from '../../utils/adminMfaAcc
  * Auth (AuthContext.mfaEnrolled), never a client-written Firestore boolean.
  */
 export default function AdminMfaGate({ children }) {
-  const { mfaEnrolled } = useAuth()
+  const { mfaEnrolled, mfaUnknown } = useAuth()
   const location = useLocation()
 
   // ProtectedRoute has already established the other preconditions, so the only
-  // decisions the shared helper can return here are 'allow' or a redirect to the
-  // setup path. Using it keeps the policy in one tested place.
+  // decisions the shared helper can return here are 'allow', a redirect to the
+  // setup path, or 'loading' while the server has not said if MFA is on. Using it keeps the policy in one tested place.
   const decision = resolveAdminRouteAccess({
     loading: false,
     hasUser: true,
@@ -30,9 +31,11 @@ export default function AdminMfaGate({ children }) {
     profileIssue: false,
     needsVerification: false,
     mfaEnrolled,
+    mfaUnknown,
     isSetupRoute: location.pathname === MFA_SETUP_PATH,
   })
 
+  if (decision.action === 'loading') return <CheckingSignIn />
   if (decision.action === 'redirect' && decision.to === MFA_SETUP_PATH) {
     return <Navigate to={MFA_SETUP_PATH} replace />
   }

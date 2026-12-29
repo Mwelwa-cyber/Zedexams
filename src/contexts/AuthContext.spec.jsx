@@ -55,6 +55,7 @@ vi.mock('../firebase/config', () => ({
 }))
 
 vi.mock('firebase/auth', () => ({
+  multiFactor: (user) => ({ enrolledFactors: user.factors || [] }),
   onAuthStateChanged: (_auth, cb) => { h.onAuthCb.current = cb; return () => {} },
   signOut: (...a) => h.signOut(...a),
   createUserWithEmailAndPassword: vi.fn(),
@@ -1591,6 +1592,23 @@ describe('AuthProvider: opened before the server confirmed the session', () => {
     expect(api.emailVerified).toBe(true)
     await after(120_000)
     expect(user.reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not call two-step sign-in off before the server has said so', async () => {
+    user.reload.mockImplementation(async () => { user.factors = [{ uid: 'totp' }] })
+    await open()
+    expect(api.mfaEnrolled).toBe(false)
+    expect(api.mfaUnknown).toBe(true)
+    await after(2_000)
+    expect(api.mfaEnrolled).toBe(true)
+    expect(api.mfaUnknown).toBe(false)
+  })
+
+  it('says two-step sign-in is off once the server confirms there is none', async () => {
+    await open()
+    await after(2_000)
+    expect(api.mfaEnrolled).toBe(false)
+    expect(api.mfaUnknown).toBe(false)
   })
 
   it('keeps asking, a few times, while the network cannot answer', async () => {
