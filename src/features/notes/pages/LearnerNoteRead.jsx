@@ -38,6 +38,7 @@ import TopLine from '../../../shared/components/TopLine'
 import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 import LearnerBackButton, { HomeButton } from '../../../shared/components/LearnerBackButton'
 import LearnerLoading from '../../../shared/components/LearnerLoading'
+import PuffFriend from '../../../shared/characters/PuffFriend'
 
 /** The page when there is no note to read yet, or none at all. */
 function NoteShell({ title, back, children }) {
@@ -305,12 +306,7 @@ function NoteRead({ id }) {
   return (
     <NoteShell title={note.title || 'Note'} back={back}>
       <div className="lhx-card" style={{ padding: 20, textAlign: 'center' }}>
-        <img
-          src="/images/characters/poses/zed-thinking.webp"
-          alt=""
-          aria-hidden="true"
-          style={{ width: 96, height: 120, objectFit: 'contain', margin: '0 auto 10px' }}
-        />
+        <div style={{ display: 'grid', placeItems: 'center', height: 120, marginBottom: 10 }}><PuffFriend act="ponder" /></div>
         <h1 className="lhx-back-title" style={{ marginBottom: 6 }}>{note.title || 'This note'}</h1>
         <p className="lhx-back-sub" style={{ maxWidth: 300, margin: '0 auto' }}>
           This note is being rebuilt into the new reading experience — it

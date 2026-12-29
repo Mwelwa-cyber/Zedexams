@@ -1,6 +1,6 @@
 /**
  * NoteEnd: the one card at the end of a note (FinishCard), with one main next
- * step.
+ * step. Puff, the friend in the notes, jumps for joy on it.
  *
  * Learn: take the quiz; once the learner has a score on it, the next note.
  * Revise: test yourself again. When the quiz is not open to this learner the
@@ -8,6 +8,7 @@
  * way back to where they came from.
  */
 import FinishCard from '../../../shared/components/FinishCard'
+import PuffFriend from '../../../shared/characters/PuffFriend'
 
 const FINDING = { label: 'Finding your next note…', disabled: true, 'aria-busy': true }
 
@@ -48,6 +49,7 @@ export default function NoteEnd({
     <div className="lhx-note-end" data-testid="note-end">
       <FinishCard
         name={name}
+        face={<PuffFriend act="done" />}
         title={learn ? undefined : endQuiz && !locked ? 'Test yourself' : 'That is the whole note'}
         line={line}
         next={main || back}

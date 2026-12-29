@@ -37,7 +37,8 @@ import {
   readerMeta,
 } from './readerCore'
 import { blockTexts, containsPhrase, sectionStarts, startForSection, textNorms, upcomingPhrases } from './readAlongCore'
-import ReaderBlock, { InlineText, ZED_ART } from './ReaderBlock'
+import ReaderBlock, { InlineText } from './ReaderBlock'
+import PuffFriend from '../../../shared/characters/PuffFriend'
 import NoteSidePanel, { noteSectionId, noteSections } from './NoteSidePanel'
 import NoteBar from './NoteBar'
 import NoteEnd from './NoteEnd'
@@ -86,7 +87,7 @@ function WordSheet({ entry, clipUrl = null, onClose, onReadFrom = null, voice = 
         <>
           <button type="button" className="lhx-word-sheet-x" aria-label="Close word meaning" onClick={onClose}>✕</button>
           <div style={{ display: 'flex', gap: 13, alignItems: 'flex-start' }}>
-            <img src={ZED_ART} alt="" aria-hidden="true" style={{ width: 48, height: 60, objectFit: 'contain', flexShrink: 0, borderRadius: 10 }} />
+            <PuffFriend act="example" />
             <div style={{ flex: 1, minWidth: 0 }}>
               <span className="lhx-ws-word">{entry.word}</span>
               <div className="lhx-ws-meaning"><InlineText text={entry.meaning} /></div>

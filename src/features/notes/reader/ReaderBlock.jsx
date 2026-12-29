@@ -4,7 +4,7 @@
  * (ReaderEngine.jsx) owns modes, paced reveal and the word sheet.
  *
  * Covers the FULL study vocabulary — the legacy authoring types render
- * in reader styling (tips → Zed tipboxes, keyterms → meaning rows,
+ * in reader styling (tips → tipboxes with Puff beside them, keyterms → meaning rows,
  * quickchecks → tap-to-reveal cards) so a regenerated note can mix old
  * and new blocks freely.
  */
@@ -23,12 +23,6 @@ import ColourLab from './ColourLab'
 import MusicLab from './MusicLab'
 import NoteImage from '../components/NoteImage'
 import PuffFriend from '../../../shared/characters/PuffFriend'
-
-// Zed's poses (step 8, from the uploaded pack): the tip box gets the
-// map-pointing "let's go" energy; remediation gets the thinking pose
-// ("Let's look at it again").
-export const ZED_ART = '/images/characters/poses/zed-waving.webp'
-export const ZED_THINKING = '/images/characters/poses/zed-thinking.webp'
 
 /** Plain text with any `3/4` or `2 3/4` drawn as a stacked fraction. */
 export function MathText({ text }) {
@@ -69,13 +63,11 @@ export function InlineText({ text, onWord }) {
   })
 }
 
-/** `icon` is 'zed', or a mark that stands there until Puff comes to do `puff`. */
-function Tipbox({ icon = null, puff, lead, lines, onWord }) {
+/** `icon` stands there until Puff comes to do `puff`. */
+function Tipbox({ icon, puff, lead, lines, onWord }) {
   return (
     <div className="lhx-tipbox">
-      {icon === 'zed'
-        ? <img className="lhx-tip-zed" src={ZED_ART} alt="" aria-hidden="true" />
-        : <PuffFriend act={puff}>{icon}</PuffFriend>}
+      <PuffFriend act={puff}>{icon}</PuffFriend>
       <div>
         {lead && <b className="lhx-tip-lead">{lead} </b>}
         {lines.map((l, i) => (
@@ -237,7 +229,7 @@ function SectionCheck({ block, onWord, onAnswer }) {
           <p className="lhx-try-fb is-no" role="status">✗ Not quite — let’s learn it a bit more, then try again 👇</p>
           <div className="lhx-remed">
             <div className="lhx-remed-head">
-              <img className="lhx-remed-zed" src={ZED_THINKING} alt="" aria-hidden="true" />
+              <PuffFriend act="ponder" />
               Let’s look at it again
             </div>
             <p className="lhx-remed-p"><InlineText text={rem.explain} onWord={onWord} /></p>
@@ -334,7 +326,7 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, h
         </div>
       )
     case 'tip':
-      return <Tipbox icon="zed" lead="Zed’s tip:" lines={block.lines || []} onWord={onWord} />
+      return <Tipbox icon="💡" puff="key" lead="Puff’s tip:" lines={block.lines || []} onWord={onWord} />
     case 'note':
       return <Tipbox icon="🧠" puff="remember" lead="Remember:" lines={(block.lines || []).map((l, i) => (i === 0 ? stripCalloutLabel(l, ['Note', 'Remember']) : l))} onWord={onWord} />
     case 'think':
@@ -342,7 +334,8 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, h
     case 'exam':
       return (
         <Tipbox
-          icon="zed"
+          icon="📌"
+          puff="remember"
           lead="Exam alert!"
           lines={[stripCalloutLabel(block.q, ['Exam alert']), block.a].filter(Boolean)}
           onWord={onWord}

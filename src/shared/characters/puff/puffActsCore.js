@@ -16,12 +16,14 @@
  *   tx ty0 an       pencil tip and angle
  *   hx hy U0        front hand, and how far that arm reaches across, 0 to 1
  *   ax ay           hand at its side
+ *   bxx byy         its other hand
+ *   hop             height off the ground
  *   fin fa          finger out, 0 to 1, and its angle
  *   rot             the whole figure, turned about the feet
  */
 export const PLACES = [
   'top', 'lean', 'lx', 'ly', 'rx', 'ry', 'elx', 'ely', 'erx', 'ery', 'plx', 'ply', 'prx', 'pry', 'br', 'nar',
-  'mx', 'my', 'mw', 'mu', 'ml', 'op', 'bx', 'by', 'cr', 'tx', 'ty0', 'an', 'hx', 'hy', 'U0', 'ax', 'ay', 'fin', 'fa', 'rot',
+  'mx', 'my', 'mw', 'mu', 'ml', 'op', 'bx', 'by', 'cr', 'tx', 'ty0', 'an', 'hx', 'hy', 'U0', 'ax', 'ay', 'bxx', 'byy', 'fin', 'fa', 'rot', 'hop',
 ]
 
 // The clip, picture by picture: seconds, pull (0 = comes to rest there), then:
@@ -43,7 +45,7 @@ const CLIP = [
   [1.86, 0.7, 190, -1, 327, 98, 629, 112, 384, 386, 610, 392, 421, 384, 575, 384, -8, 496, 492, 62, 22, 100, 0.9, -2, -5, 260, 676, 58, 184, 624, 0],
   [2.1, 0, 205, 0, 339, 114, 641, 133, 383, 412, 608, 418, 417, 420, 573, 421, 0, 492, 532, 56, 50, 50, 0, 0, 0, 272, 712, 58, 185, 662, 0],
 ]
-const NOWHERE = { nar: 0, cr: 0, fin: 0, fa: 0, rot: 0, ax: 172, ay: 690 }
+const NOWHERE = { nar: 0, cr: 0, fin: 0, fa: 0, rot: 0, ax: 172, ay: 690, bxx: 764, byy: 694, hop: 0 }
 const clip = CLIP.map(([, , ...row]) => ({ ...NOWHERE, ...Object.fromEntries(CLIP_COLUMNS.map((name, i) => [name, row[i]])) }))
 
 /** Standing still, looking at the child. */
@@ -72,6 +74,7 @@ const thinking = {
 const pointing = {
   ...face(rest, -26, 22, -22, 24), mw: 46, mu: 38, ml: 38, top: 208, lean: -14, ax: 62, ay: 606, fin: 1, fa: 172, lx: 312, rx: 614, br: 6,
 }
+const cheering = { ...rest, ...glad, br: 16 }
 const fingerUp = { ...rest, ...glad, fin: 1, fa: -84 }
 
 /**
@@ -154,6 +157,22 @@ export const PUFF_ACTS = {
       [1.5, 0.7, { ...rest, ...calm(), ely: 402, ery: 408, ply: 408, pry: 409, my: 524, top: 197, hx: 448, hy: 734, U0: 1, bx: 0, by: 6, cr: -5, lx: 334, rx: 636, ly: 102, ry: 122 }],
       [1.74, 0.6, { ...face(rest, 2, 16, 0, -4), ...calm(18), top: 214, hx: 448, hy: 742, U0: 1, bx: 0, by: 14, cr: -5, lx: 344, rx: 646, ly: 124, ry: 142 }],
       [2.05, 0, { ...rest, ...calm(), hx: 448, hy: 738, U0: 1, bx: 0, by: 10, cr: -5 }],
+    ],
+  },
+
+  /** The child has finished: a small crouch, a jump with both hands up, and a smile. */
+  done: {
+    has: ['arms'], blink: 1.5, still: 0.46,
+    keys: [
+      [0, 0, rest],
+      [0.18, 0.5, { ...face(rest, 0, 18, 0, 4), top: 224, ax: 196, ay: 716, bxx: 742, byy: 720, lx: 350, ly: 134, rx: 630, ry: 152 }],
+      [0.4, 0.8, { ...cheering, hop: 70, top: 186, ax: 128, ay: 398, bxx: 812, byy: 402, lx: 322, ly: 96, rx: 658, ry: 114 }],
+      [0.52, 0.6, { ...cheering, hop: 66, top: 188, ax: 120, ay: 384, bxx: 820, byy: 388, lx: 330, ly: 88, rx: 650, ry: 108 }],
+      [0.7, 0.5, { ...cheering, top: 222, ely: 424, ery: 430, ply: 422, pry: 423, my: 532, ax: 124, ay: 436, bxx: 816, byy: 440, lx: 350, ly: 134, rx: 630, ry: 152 }],
+      [0.88, 0.5, { ...cheering, top: 198, ax: 118, ay: 404, bxx: 822, byy: 408, rot: -2.5, lx: 330, ly: 104, rx: 634, ry: 122 }],
+      [1.1, 0.5, { ...cheering, ax: 126, ay: 420, bxx: 814, byy: 402, rot: 2.5, lx: 348, rx: 652 }],
+      [1.32, 0.6, { ...cheering, top: 202, ax: 132, ay: 430, bxx: 808, byy: 436, rot: -1 }],
+      [1.75, 0, { ...rest, ...glad }],
     ],
   },
 }

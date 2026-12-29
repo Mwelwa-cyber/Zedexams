@@ -118,7 +118,7 @@
 /* ── Callouts ──────────────────────────────────────────────────── */
 
 /* A note in the margin, not another box on the paper: a line down its left
-   side and Zed beside the words. */
+   side and Puff beside the words. */
 .lhx-tipbox {
   display: flex; gap: 10px; align-items: center;
   border-left: 3px solid var(--lhx-second-line);
@@ -128,7 +128,6 @@
 .lhx-tipbox b { font-weight: 900; }
 /* Only the box's own label is darker than the tip's words. */
 .lhx-tipbox .lhx-tip-lead { color: var(--lhx-indigo-text); }
-.lhx-tip-zed { width: 38px; height: 48px; object-fit: contain; flex-shrink: 0; border-radius: 10px; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-tipbox .lhx-tip-lead { color: var(--lhx-indigo-text); }
 
 /* Puff, the purple friend (shared/characters/PuffFriend.jsx), beside a box and
@@ -148,6 +147,8 @@
 @media (min-width: 640px) {
   .puff-friend { width: 76px; height: 76px; }
 }
+/* At the end of a note, as big as the face of any other finish card. */
+.lhx-note-end .puff-friend { width: 100%; height: 100%; }
 
 .lhx-ex-card {
   background: var(--lhx-indigo-soft); border-left: 4px solid var(--lhx-second-line); border-radius: 14px;
@@ -230,7 +231,8 @@
 .lhx-check-label { font-size: 12px; font-weight: 900; letter-spacing: 0.12em; color: var(--lhx-indigo-text); margin-bottom: 8px; }
 .lhx-remed { margin-top: 14px; border-top: 2px dashed var(--lhx-line); padding-top: 13px; animation: lhx-fadein 0.35s ease; }
 .lhx-remed-head { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 900; margin-bottom: 8px; color: var(--lhx-indigo-text); }
-.lhx-remed-zed { width: 34px; height: 42px; object-fit: contain; border-radius: 8px; }
+.lhx-remed-head .puff-friend { width: 44px; height: 44px; }
+.lhx-word-sheet .puff-friend { width: 60px; height: 60px; }
 .lhx-remed-p { font-size: 14px; font-weight: 500; line-height: 1.65; margin-bottom: 10px; }
 
 /* ── Label-the-diagram (prototype .lbl-*) ──────────────────────── */

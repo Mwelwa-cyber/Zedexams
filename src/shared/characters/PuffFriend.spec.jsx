@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act, cleanup, render, waitFor } from '@testing-library/react'
 
-const puff = { play: vi.fn(), pause: vi.fn(), destroy: vi.fn() }
+const puff = { play: vi.fn(), pause: vi.fn(), leave: vi.fn(), destroy: vi.fn() }
 const createPuff = vi.fn(() => puff)
 vi.mock('./puff/puffPlayer.js', () => ({ createPuff: (...args) => createPuff(...args) }))
 let dataSaver = false
@@ -57,8 +57,11 @@ describe('PuffFriend', () => {
     await comeNear()
     watchers[1].see(1)
     expect(puff.play).toHaveBeenCalledTimes(1)
-    watchers[1].see(0)
+    watchers[1].see(0.3)
     expect(puff.pause).toHaveBeenCalled()
+    expect(puff.leave).not.toHaveBeenCalled()
+    watchers[1].see(0)
+    expect(puff.leave).toHaveBeenCalledTimes(1)
   })
 
   it.each([
