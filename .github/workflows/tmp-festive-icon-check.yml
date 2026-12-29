@@ -1,0 +1,46 @@
+name: Temporary - festive icon check
+# Only on its own branch, never merged: runs the app on Android emulators and
+# writes down which launcher icon is on.
+on:
+  push:
+    branches: [claude/festive-icon-check]
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 34]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: "22", cache: "npm" }
+      - uses: actions/setup-java@v6
+        with: { distribution: "temurin", java-version: "21" }
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools emulator platforms;android-36 build-tools;36.0.0 system-images;android-${{ matrix.api }};google_apis;x86_64"
+      - run: npm ci
+      - name: Build
+        run: |
+          mkdir -p dist && echo '<!doctype html><html><head></head><body>hi</body></html>' > dist/index.html
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon -q
+      - name: Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          echo no | avdmanager create avd -n t -k "system-images;android-${{ matrix.api }};google_apis;x86_64" -d pixel_4
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > emu.log 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          adb root; sleep 4; adb wait-for-device
+          bash scripts/tmp-festive-icon-check.sh "${{ matrix.api }}" > out.txt 2>&1 || true
+          cat out.txt
+          python3 - <<'P'
+          t=open('out.txt').read()
+          for i in range(0,min(len(t),24000),3500):
+              print('::notice title=part%02d::'%(i//3500)+t[i:i+3500].replace('%','%25').replace('\r','').replace('\n','%0A'))
+          P
