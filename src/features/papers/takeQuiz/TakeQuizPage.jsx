@@ -53,7 +53,7 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import QuizTopBar from '../../../shared/components/QuizTopBar'
 import FinishCard from '../../../shared/components/FinishCard'
-import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import LeaveQuestion from '../../../shared/components/LeaveQuestion'
 import ShareWithParent from '../../../shared/components/ShareWithParent'
 import QuizReaction from '../../../shared/components/quizReaction/QuizReaction'
 import { useBackTo } from '../../../shared/hooks/useGoBack.js'
@@ -675,16 +675,12 @@ export default function TakeQuizPage() {
               />
             )}
           </div>
-          <ConfirmDialog
+          <LeaveQuestion
             open={asking}
-            emphasis="cancel"
-            variant="primary"
             title="Leave this quiz?"
             message="Your answers so far will not be saved."
-            confirmLabel="Leave"
-            cancelLabel="Keep going"
-            onConfirm={stop}
-            onCancel={() => setAsking(false)}
+            onLeave={stop}
+            onStay={() => setAsking(false)}
           />
         </div>
       )}

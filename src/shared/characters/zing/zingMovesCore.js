@@ -3,7 +3,7 @@
  * what it holds. Pure (see drawnFigureCore.js). The poses are the owner's own
  * drawings.
  */
-import { mean, track } from '../drawnFigureCore.js'
+import { mean, track, turnLimb } from '../drawnFigureCore.js'
 
 export const ZING_COLOURS = {
   a: '#ff8000', d: '#e96700', b: '#ffad24', h: '#ffc873', ink: '#33130a', brow: '#160703',
@@ -17,7 +17,10 @@ const RIGHT = [42, 73, 57]
 const SHUT_EYES = 4
 const SMILE = 0
 
-const move = ({ look, brow, smile, shut, sway, hop, squash, ...rest }) => ({
+// The two feelers are the last 36 + 10 + 36 points of the outline.
+const FEELERS = 82
+
+const move = ({ look, brow, smile, frown, shut, sway, hop, squash, droop, arm, ...rest }) => ({
   ...rest,
   sway: (t) => track(sway, t),
   hop: (t) => track(hop, t),
@@ -25,6 +28,16 @@ const move = ({ look, brow, smile, shut, sway, hop, squash, ...rest }) => ({
   brow: (t) => track(brow, t),
   ...(look && { look: (t) => [track(look[0], t) * 15, track(look[1], t) * 17] }),
   ...(smile && { mouth: { pose: SMILE, at: (t) => track(smile, t) } }),
+  ...(frown && { mouth: { pose: SMILE, down: true, at: (t) => track(frown, t) } }),
+  ...((droop || arm) && {
+    limbs: (outline, t) => {
+      const from = outline.length - FEELERS
+      const by = track(droop, t)
+      if (by) { turnLimb(outline, from, from + 35, -by); turnLimb(outline, from + 46, from + 81, by) }
+      const swing = track(arm, t)
+      if (swing) turnLimb(outline, RIGHT[0], RIGHT[1], swing)
+    },
+  }),
   ...(shut && { shut: { pose: SHUT_EYES, at: (t) => track(shut, t) > 0.5 } }),
 })
 
@@ -91,6 +104,42 @@ export const ZING_ACTS = {
     brow: [[0.1, 0], [0.35, -0.25], [1, -0.25], [1.3, -0.1]],
     sway: [[0.2, 0], [0.45, 0.03], [0.95, 0.03], [1.2, 0]],
     holds: [['watch', 'body', 250, 0.5, 8, 0.2, 1.05]],
+  }),
+  /**
+   * Someone is about to leave: a shiver, then a sad little face. From
+   * `loopFrom` it goes round again, looking down and up, until they choose.
+   */
+  sad: move({
+    plan: [[0, 0, 0], [0, 6, 0]],
+    loopFrom: 1.2,
+    sway: [[0, 0], [0.05, 0.035], [0.11, -0.035], [0.17, 0.03], [0.23, -0.026], [0.3, 0.018], [0.38, -0.01], [0.5, 0], [6, 0]],
+    squash: [[0.3, 0], [0.75, -0.075], [1.2, -0.06], [2.2, -0.045], [3.2, -0.06], [4.2, -0.045], [5, -0.08], [6, -0.06]],
+    brow: [[0.05, 0], [0.45, 1.5], [6, 1.5]],
+    frown: [[0.1, 0], [0.45, 1], [6, 1]],
+    droop: [[0.2, 0], [0.8, 0.62], [1.2, 0.55], [2.4, 0.5], [3.6, 0.58], [5, 0.62], [6, 0.55]],
+    look: [
+      [[0, 0], [1.2, -0.5], [2.1, -0.5], [2.4, 0], [3.9, 0], [4.3, 0.5], [5.4, 0.5], [6, -0.5]],
+      [[0.3, 0], [0.7, 1.3], [2.1, 1.3], [2.4, -0.35], [3.9, -0.35], [4.3, 1.3], [6, 1.3]],
+    ],
+    shut: [[0, 0], [2.18, 0], [2.24, 1], [2.32, 1], [2.38, 0], [4.0, 0], [4.06, 1], [4.14, 1], [4.2, 0]],
+  }),
+  /** They stay: straight from the sad face into its happiest jump. */
+  glad: move({
+    plan: [[0, 0, 0], [4, 0.2, 0.9], [5, 0.34, 0], [6, 0.44, 1], [7, 0.56, 0.4], [8, 0.74, 0.5], [9, 0.86, 1], [10, 0.96, 0], [3, 1.16, 0.3], [3, 1.6, 0], [15, 1.85, 0], [15, 1.9, 0]],
+    hop: [[0.4, 0], [0.63, 60], [0.9, 0]],
+    squash: [[0, -0.06], [0.2, 0], [0.34, -0.06], [0.48, 0.07], [0.8, 0.02], [0.97, -0.06], [1.1, 0.02], [1.9, 0]],
+    brow: [[0, 1.5], [0.2, 0]],
+    frown: [[0, 1], [0.14, 0]],
+    droop: [[0, 0.55], [0.3, 0]],
+  }),
+  /** They go: a friendly wave, and no sad face after them. */
+  bye: move({
+    plan: [[0, 0, 0], [11, 0.3, 0], [11, 1.15, 0], [15, 1.5, 0], [15, 1.6, 0]],
+    squash: [[0, -0.06], [0.3, 0.02], [1.6, 0]],
+    brow: [[0, 1.5], [0.25, 0]],
+    frown: [[0, 1], [0.2, 0]],
+    droop: [[0, 0.55], [0.35, 0]],
+    arm: [[0.3, 0], [0.42, -0.28], [0.57, 0.28], [0.72, -0.28], [0.87, 0.28], [1.02, -0.1], [1.15, 0]],
   }),
 }
 

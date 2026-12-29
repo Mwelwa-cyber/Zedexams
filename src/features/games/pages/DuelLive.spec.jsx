@@ -14,7 +14,7 @@ vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('firebase/firestore', () => ({ serverTimestamp: () => 'SERVER_TS' }))
 vi.mock('../lib/gameSounds', () => ({
-  playCorrect: vi.fn(), playWrong: vi.fn(), playWin: vi.fn(), primeSounds: vi.fn(),
+  playCorrect: vi.fn(), playWrong: vi.fn(), playWin: vi.fn(), primeSounds: vi.fn(), isMuted: () => false,
 }))
 
 let mockUser

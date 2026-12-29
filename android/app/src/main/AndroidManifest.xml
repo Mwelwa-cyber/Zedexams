@@ -288,6 +288,10 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <!-- The short buzz of a page (navigator.vibrate): an answer in a game, and
+         "Leave this quiz?". Without it the app stays silent where the website
+         on the same phone buzzes. Granted at install, nothing is asked. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Android 13+ (API 33) requires this runtime permission before any
          notification is shown. The @capacitor-firebase/messaging plugin's
          requestPermissions() prompts for it; declaring it here is what makes
