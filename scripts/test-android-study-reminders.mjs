@@ -44,6 +44,7 @@ const receiver = read(`${JAVA}/StudyReminderReceiver.java`)
 const restore = read(`${JAVA}/StudyReminderRestoreReceiver.java`)
 const plugin = read(`${JAVA}/StudyRemindersPlugin.java`)
 const focus = read(`${JAVA}/StudyReminderFocus.java`)
+const bell = read(`${JAVA}/NotificationBell.java`)
 const bridge = read('src/features/studyTimetable/lib/phoneRing.js')
 const phone = read('src/services/notifications/phoneNotifications.js')
 
@@ -90,9 +91,9 @@ check(/boolean onScreen = StudyRemindersPlugin\.isOnScreen\(\)/.test(scheduler)
 check(/addAction\(new Notification\.Action\.Builder\([\s\S]{0,160}"Stop", stopIntent\(app, index\)\)/.test(scheduler),
   'it has a Stop button that ends the ring without opening the app')
 check(/IMPORTANCE_HIGH/.test(scheduler), 'its channel is high importance')
-check(/USAGE_NOTIFICATION_EVENT/.test(scheduler) && !/USAGE_ALARM/.test(scheduler),
+check(/USAGE_NOTIFICATION_EVENT/.test(bell) && !/USAGE_ALARM/.test(scheduler + bell),
   'it rings on the notification stream, not the alarm stream, so silent mode and Do Not Disturb still apply')
-check(/R\.raw\.zx_study_ring/.test(scheduler), 'it rings with res/raw/zx_study_ring')
+check(/NotificationBell\.replace\(app, nm, OLD_CHANNEL_ID, channel\)/.test(scheduler) && /R\.raw\.zx_bell/.test(bell), 'it rings with res/raw/zx_bell')
 check(/canScheduleExactAlarms\(\)/.test(scheduler) && /setExactAndAllowWhileIdle/.test(scheduler)
   && /setAndAllowWhileIdle/.test(scheduler), 'exact when allowed, otherwise inexact')
 check(/TimeZone\.getTimeZone\("Africa\/Lusaka"\)/.test(scheduler), 'times are Zambian time, like the website')
@@ -120,10 +121,21 @@ check(focus !== '' && !/notification\.flags|\.flags \|=/.test(focus) && /setSmal
 check(!/call\.getDouble\(/.test(plugin), 'its time is read as a long (getDouble answers the default for a time in ms)')
 
 // The channel server pushes arrive on.
-check(/PUSH_CHANNEL_ID = "zx_push_v1"/.test(scheduler) && /ensurePushChannel\(getContext\(\)\)/.test(plugin)
+check(/PUSH_CHANNEL_ID = "zx_push_v2"/.test(scheduler) && /ensurePushChannel\(getContext\(\)\)/.test(plugin)
   && /ensurePushChannel\(/.test(restore), 'the push channel exists from the first start, and after an update')
 
-const sound = 'android/app/src/main/res/raw/zx_study_ring.ogg'
+// One bell on all three channels. A phone keeps a channel's sound for good, so
+// each has a new id, and the learner's own choices move over from the old one.
+check([[scheduler, 'zx_study_ring'], [scheduler, 'zx_push'], [focus, 'zx_focus']]
+  .every(([src, id]) => src.includes(`"${id}_v2"`) && src.includes(`"${id}_v1"`)), 'each channel has a new id and knows its old one')
+check(/setImportance\(old\.getImportance\(\)\)/.test(bell) && /if \(!isOurs\(app, sound\)\) fresh\.setSound\(sound/.test(bell)
+  && /if \(!old\.shouldVibrate\(\)\)/.test(bell) && /createNotificationChannel\(fresh\);\s+if \(old != null\) nm\.deleteNotificationChannel\(oldId\)/.test(bell),
+'off, silent, own sound and no vibration are carried over before the old channel goes')
+check(/getNotificationChannel\(OLD_CHANNEL_ID\) != null\) ensureChannel\(app\)/.test(scheduler)
+  && /getNotificationChannel\(StudyReminderFocus\.OLD_CHANNEL_ID\) != null/.test(scheduler), 'an update moves all three, not only the next one to ring')
+check(/"\/raw\/" \+ app\.getResources\(\)\.getResourceEntryName/.test(bell), 'the sound is named, because raw file numbers change between builds')
+
+const sound = 'android/app/src/main/res/raw/zx_bell.ogg'
 check(existsSync(join(root, sound)), 'the ring sound file exists in res/raw')
 if (existsSync(join(root, sound))) {
   const size = statSync(join(root, sound)).size
