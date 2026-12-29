@@ -18,7 +18,6 @@ export const TEACHER_ACCOUNT_PATH = '/teacher/account'
 /** The words and the icon colour of each, by address. */
 const DETAILS = {
   '/teacher/library': { description: 'Everything you have saved, in one place.', tint: 'orange', keywords: ['saved', 'documents', 'files'] },
-  '/zedphonics/teacher': { description: 'Letter sounds and first words, for learners who can’t read yet.', tint: 'green', keywords: ['phonics', 'reading', 'sounds'] },
   '/settings/profile': { description: 'Your name and photo', tint: 'teal', order: 1 },
   '/teacher/subscription': { description: 'Your plan and your payments', tint: 'orange', order: 2 },
   '/settings': { description: 'Your school, classes, timetable and preferences', tint: 'purple', order: 3 },

@@ -49,24 +49,25 @@ afterEach(() => { vi.useRealTimers() })
 const lessonIcon = () => screen.getByLabelText(/^Lesson Plans.*Open studio$/)
 
 describe('registry integrity', () => {
-  it('has 21 unique studios across the four categories with real routes', () => {
+  it('has 22 unique studios across the four categories with real routes', () => {
     // 21 until Rubric Studio was retired and the Question Bank stopped being a
     // destination of its own (both 2026-08); Books & Guides joined in 2026-12,
-    // and Past Papers, whose page is the public archive.
+    // and Past Papers, whose page is the public archive, and Zedphonics.
     // Worksheets, Notes, Homework and Flashcards are still here: they were
     // taken off the teacher tools, and the launcher filters them at render —
     // the registry keeps them so bringing one back is a one-line change.
-    expect(TEACHER_STUDIOS).toHaveLength(21)
+    expect(TEACHER_STUDIOS).toHaveLength(22)
     const ids = new Set(TEACHER_STUDIOS.map((s) => s.id))
-    expect(ids.size).toBe(21)
+    expect(ids.size).toBe(22)
     expect(ids.has('notes-guides')).toBe(true)
     expect(ids.has('rubrics')).toBe(false)
     // The bank is a VIEW of the Assessment Paper Studio, not a studio tile.
     expect(ids.has('question-bank')).toBe(false)
     expect(ids.has('worksheets')).toBe(true)
     const cats = new Set(STUDIO_CATEGORIES.map((c) => c.id))
+    const elsewhere = { 'past-papers': '/papers', zedphonics: '/zedphonics/teacher' }
     for (const s of TEACHER_STUDIOS) {
-      expect(s.id === 'past-papers' ? s.route === '/papers' : s.route.startsWith('/teacher')).toBe(true)
+      expect(elsewhere[s.id] ? s.route === elsewhere[s.id] : s.route.startsWith('/teacher')).toBe(true)
       expect(cats.has(s.category)).toBe(true)
       expect(s.description.length).toBeGreaterThan(10)
       expect(s.icon).toBeTruthy()

@@ -9,7 +9,7 @@
  *  - the expander section gets the neutral "more" modifier.
  */
 import { beforeEach, describe, it, expect, vi } from 'vitest'
-import { render } from '@testing-library/react'
+import { render, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import TeacherWorkspaceSection from './TeacherWorkspaceSection'
 
@@ -46,6 +46,27 @@ describe('the Pro tag', () => {
     unmount()
     auth = { userProfile: { role: 'teacher', teacherPlan: 'pro' } }
     expect(renderSection().container.querySelector('.kind-pro')).toBeNull()
+  })
+})
+
+describe('Teaching Materials', () => {
+  // The owner asked for Zedphonics beside Template Bank (2026-12-29).
+  it('shows Zedphonics after Template Bank, once, whether or not the extra tools are open', () => {
+    for (const allToolsOpen of [false, true]) {
+      const { container, getAllByRole, unmount } = renderSection({ allToolsOpen })
+      const panel = within(container.querySelector('.glass-panel--materials'))
+      const cards = panel.getAllByRole('link').filter((a) => a.classList.contains('tws-card'))
+      expect(cards.map((a) => a.getAttribute('href'))).toEqual([
+        '/teacher/notes-guides', '/papers', '/teacher/templates', '/zedphonics/teacher',
+      ])
+      expect(getAllByRole('link', { name: 'Zedphonics' })).toHaveLength(1)
+      unmount()
+    }
+  })
+
+  it('needs no plan', () => {
+    auth = { userProfile: { role: 'teacher', teacherPlan: 'free' } }
+    expect(renderSection().getByRole('link', { name: 'Zedphonics' }).querySelector('.kind-pro')).toBeNull()
   })
 })
 

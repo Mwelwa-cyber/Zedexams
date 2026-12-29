@@ -28,6 +28,7 @@ describe('teacher search entries', () => {
   it.each([
     ['lesson', '/teacher/lesson-plans/new'],
     ['past papers', '/papers'],
+    ['zedphonics', '/zedphonics/teacher'],
     ['password', '/settings/security'],
     ['timetable', '/teacher/generate/class-timetable'],
     ['homework', '/teacher/assessment-papers/new'],

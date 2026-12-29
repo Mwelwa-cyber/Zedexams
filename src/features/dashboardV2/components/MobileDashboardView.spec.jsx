@@ -227,6 +227,10 @@ describe('MobileDashboardView (via preview page)', () => {
     const materials = screen.getByRole('region', { name: 'Teaching Materials' })
     expect(within(materials).getByRole('link', { name: 'My Library' })).toHaveAttribute('href', '/teacher/library')
     expect(within(materials).getByRole('link', { name: 'Zedphonics' })).toHaveAttribute('href', '/zedphonics/teacher')
+    // Once each, and in this order.
+    expect(within(materials).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([
+      '/teacher/notes-guides', '/papers', '/teacher/templates', '/teacher/library', '/zedphonics/teacher',
+    ])
 
     // Settings and the rest are behind the picture, not at the end of the tools.
     const tools = screen.getByRole('region', { name: 'All Teacher Tools' })
