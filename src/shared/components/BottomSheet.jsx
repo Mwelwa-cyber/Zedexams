@@ -21,6 +21,9 @@ import '../styles/learnerSheet.css'
  *     <div className="lhx-popup-actions"><button className="lhx-btn lhx-btn-primary">…</button></div>
  *   </BottomSheet>
  *
+ * `topper` (learner look): something that stands on the panel's top edge, such
+ * as Blop. It moves with the panel, and is left out on a very short screen.
+ *
  * `busy`: something is on its way that must not be cut off (a payment, a send).
  * Every way out waits until it is false again.
  */
@@ -29,7 +32,7 @@ const LOOKS = {
   learner: { root: 'lhx lhx-bare lhx-popup-root', part: 'lhx-popup' },
 }
 
-export default function BottomSheet({ open, onClose, title, children, look = 'teacher', busy = false }) {
+export default function BottomSheet({ open, onClose, title, children, look = 'teacher', busy = false, topper = null }) {
   const panelRef = useRef(null)
   const closeRef = useRef(null)
   const returnFocus = useRef(null)
@@ -108,13 +111,14 @@ export default function BottomSheet({ open, onClose, title, children, look = 'te
           lets that tap fall through to an answer on the page behind. */}
       <div className={`${part}-backdrop`} onClick={close} />
       <div
-        className={part}
+        className={topper ? `${part} has-topper` : part}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         ref={panelRef}
         style={dragY ? { transform: `translateY(${dragY}px)`, transition: 'none' } : undefined}
       >
+        {topper && <div className={`${part}-topper`}>{topper}</div>}
         <div
           className={`${part}-grip`}
           onPointerDown={onDragStart}

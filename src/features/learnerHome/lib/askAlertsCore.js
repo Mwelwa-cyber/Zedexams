@@ -70,14 +70,16 @@ export function homeIsQuiet(now = {}) {
  *   • weeklyRevisionReminder (functions/notifications/reminderCrons.js), Sunday 17:00
  *   • spelling_bee_invite / _result (functions/spellingBee), Grade 7, unless a
  *     guardian switched challenges off
+ *
+ * @returns {{kind: 'daily'|'weekly'|'bee', title: string, text: string}[]}
  */
 export function alertLines(profile) {
   const lines = [
-    'A reminder at about 4 in the afternoon, if you studied yesterday and not yet today',
-    'A revision reminder on Sundays, in a week when you have studied',
+    { kind: 'daily', title: 'About 4 in the afternoon', text: 'If you studied yesterday and not yet today' },
+    { kind: 'weekly', title: 'Sundays', text: 'Time to revise, in a week when you have studied' },
   ]
   if (Number(profile?.grade) === SPELLING_BEE_GRADE && profile?.guardianControls?.challenges !== false) {
-    lines.push('When another learner challenges you to a Spelling Bee, and when the result is in')
+    lines.push({ kind: 'bee', title: 'Spelling Bee', text: 'When a learner challenges you, and when the result is in' })
   }
   return lines
 }

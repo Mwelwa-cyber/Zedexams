@@ -1,0 +1,75 @@
+/* BlopPeek: every part runs on the same 3.2 seconds, once, and ends where the
+   drawing stands by itself, so without movement it is simply there.
+   Lengths are in the drawing's own units; origins are points in it. */
+.blop-peek { display: block; width: 100%; height: 100%; overflow: visible; }
+/* The raised arm waits behind the body until it waves. */
+.blop-peek-arm { transform-origin: 640px 606px; transform: rotate(20deg) scale(0.22); }
+.blop-peek-all { transform-origin: 450px 880px; }
+.blop-peek-feelers { transform-origin: 470px 236px; }
+.blop-peek-eyes { transform-origin: 470px 440px; }
+.blop-peek-hand { transform-origin: 0 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .blop-peek-all { animation: blop-peek-up 3.2s ease-in-out both; }
+  .blop-peek-feelers { animation: blop-peek-feelers 3.2s ease-in-out both; }
+  .blop-peek-look { animation: blop-peek-look 3.2s ease-in-out both; }
+  .blop-peek-eyes { animation: blop-peek-blink 3.2s linear both; }
+  .blop-peek-arm { animation: blop-peek-arm 3.2s ease-in-out both; }
+  .blop-peek-hand { animation: blop-peek-hand 3.2s ease-in-out both; }
+  .blop-peek-hand.is-waving { animation-name: blop-peek-wave; }
+}
+@keyframes blop-peek-up {
+  0%, 10.6% { transform: translateY(570px); }
+  19.4% { transform: translateY(-46px); }
+  25% { transform: translateY(18px); }
+  29.5%, 42.5% { transform: none; }
+  50%, 76% { transform: rotate(-3deg); }
+  84%, 100% { transform: none; }
+}
+@keyframes blop-peek-feelers {
+  0%, 17% { transform: scaleY(1.12); }
+  27% { transform: scaleY(0.82); }
+  33%, 47% { transform: none; }
+  54% { transform: rotate(4deg); }
+  61% { transform: rotate(-3deg); }
+  68% { transform: rotate(4deg); }
+  76% { transform: rotate(-2deg); }
+  86%, 100% { transform: none; }
+}
+@keyframes blop-peek-look {
+  0%, 29.5% { transform: none; }
+  35%, 42.5% { transform: translate(-6px, 24px); }
+  50%, 100% { transform: none; }
+}
+@keyframes blop-peek-blink {
+  0%, 89% { transform: none; }
+  91.8% { transform: scaleY(0.08); }
+  94.6%, 100% { transform: none; }
+}
+@keyframes blop-peek-arm {
+  0%, 42.5% { transform: rotate(20deg) scale(0.22); }
+  50% { transform: none; }
+  53% { transform: rotate(7deg); }
+  59% { transform: rotate(-7deg); }
+  65% { transform: rotate(7deg); }
+  71% { transform: rotate(-7deg); }
+  76% { transform: none; }
+  84%, 100% { transform: rotate(20deg) scale(0.22); }
+}
+@keyframes blop-peek-hand {
+  0%, 2.5% { transform: scale(0); }
+  6% { transform: scale(1.12); }
+  8%, 100% { transform: none; }
+}
+@keyframes blop-peek-wave {
+  0%, 2.5% { transform: scale(0); }
+  6% { transform: scale(1.12); }
+  8%, 42.5% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate(118px, -224px) rotate(200deg) scale(1.14); }
+  53% { transform: translate(141px, -204px) rotate(207deg) scale(1.14); }
+  59% { transform: translate(92px, -242px) rotate(193deg) scale(1.14); }
+  65% { transform: translate(141px, -204px) rotate(207deg) scale(1.14); }
+  71% { transform: translate(92px, -242px) rotate(193deg) scale(1.14); }
+  76% { transform: translate(118px, -224px) rotate(200deg) scale(1.14); }
+  84%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+}

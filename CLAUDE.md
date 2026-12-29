@@ -4048,7 +4048,8 @@ Web uses reCAPTCHA Enterprise (via `ReCaptchaEnterpriseProvider`, silent unless 
   to `signInPage()` (`shared/utils/signedOutPage.js`).
 - **Learners are asked once for notifications**, after two Lusaka days of study and never
   while guardian approval is missing (`learnerHome/lib/askAlertsCore.js`, `test:ask-alerts`). Its
-  lines must stay true to what `functions/` sends. A pop-up that is due calls
+  lines must stay true to what `functions/` sends. Blop asks it from the sheet's top edge
+  (`BottomSheet`'s `topper`; `smoke:reminder-sheet` measures it at every size). A pop-up that is due calls
   `holdPopupTurn(name)` (`shared/utils/popupsWaiting.js`) so the question lets it go first.
 - **zedexams.com links open in the app only for the paths listed in `AndroidManifest.xml`**
   (`src/app/SiteLinkListener.jsx`, `test:app-links`); sign-in, email, guardian and selling pages

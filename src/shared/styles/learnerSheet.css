@@ -33,11 +33,29 @@
 }
 .lhx-popup-actions { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
 
+/* Something stands on the panel's top edge: room for it above, a bigger title. */
+.lhx-popup.has-topper { max-height: calc(100vh - 124px); max-height: calc(100dvh - 124px); }
+.lhx-popup.has-topper .lhx-popup-title { font-size: 23px; line-height: 1.2; }
+.lhx-popup-topper { position: absolute; left: 0; right: 0; bottom: 100%; z-index: 1; pointer-events: none; }
+
 @media (min-width: 768px) {
   .lhx.lhx-popup-root { align-items: center; padding: 24px; }
   .lhx-popup { border-radius: 24px; }
   .lhx-popup-handle { display: none; }
   .lhx-popup-head { padding-top: 14px; }
+  .lhx-popup.has-topper .lhx-popup-title { font-size: 26px; }
+  /* The two together are in the middle, so what stands on top is never cut off. */
+  .lhx-popup.has-topper { margin-top: 104px; max-height: calc(100vh - 152px); max-height: calc(100dvh - 152px); }
+  /* In the middle of the screen it is clear of the phone's or tablet's own
+     buttons, so the room kept for them would only be a gap. */
+  .lhx-popup-body { padding-bottom: 20px; }
+}
+@media (max-width: 767px) and (max-height: 720px) {
+  .lhx-popup.has-topper { max-height: calc(100vh - 104px); max-height: calc(100dvh - 104px); }
+}
+@media (max-height: 480px) {
+  .lhx-popup.has-topper { margin-top: 0; max-height: 88vh; max-height: 88dvh; }
+  .lhx-popup-topper { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .lhx-popup-backdrop { animation: lhx-popup-fade 0.18s ease; }

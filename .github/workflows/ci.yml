@@ -427,6 +427,21 @@ jobs:
           path: ${{ runner.temp }}/app-welcome-pictures
           if-no-files-found: ignore
           retention-days: 7
+      # The app's "Shall I remind you?" sheet with Blop on its edge: nothing cut
+      # off, both answers in sight, no gap under them on a tablet, every size,
+      # light and Night. The pictures are kept with the run.
+      - name: Reminder sheet (every size)
+        run: npm run smoke:reminder-sheet
+        env:
+          REMINDER_SHEET_PICTURES: ${{ runner.temp }}/reminder-sheet-pictures
+      - name: Keep the reminder sheet pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reminder-sheet-pictures
+          path: ${{ runner.temp }}/reminder-sheet-pictures
+          if-no-files-found: ignore
+          retention-days: 7
       # ZedExams' books: pages turned with a real finger, the lock pushed at
       # from every side (the real server code answers), every size. The book is
       # a made-up one. The pictures are kept with the run.
