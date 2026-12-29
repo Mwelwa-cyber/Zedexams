@@ -1,6 +1,6 @@
 /**
- * AskAlertsSheet — Android app only: asks a learner, once, whether this phone
- * may show their reminders. Android itself asks only after "Turn on".
+ * AskAlertsSheet — Android app only: Blop asks a learner, once, whether this
+ * phone or tablet may show their reminders. Android itself asks only after "Turn on".
  *
  * When it may open is ../lib/askAlertsCore.js. It is marked as asked the moment
  * it opens, so closing the app on it counts as an answer too; after that
@@ -21,7 +21,7 @@ import { ringWasOffered } from '../../studyTimetable'
 import { capture } from '../../../utils/analytics'
 import { isNativePlatform } from '../../../utils/runtime'
 import { ASKED_KEY_PREFIX, accountMayBeAsked, alertLines, homeIsQuiet, phoneMayBeAsked } from '../lib/askAlertsCore'
-import './askAlertsSheet.css'
+import AskAlertsQuestion, { BLOP_SAYS_HELLO } from './AskAlertsQuestion'
 
 export const SURFACE = 'ask-alerts'
 const REQUEST = {
@@ -100,7 +100,7 @@ function Ask({ uid, profile, may, fresh, streakNote }) {
     const answer = await requestPushPermission(uid).catch(() => 'error')
     capture('learner_alerts_answer', { answer })
     if (answer === 'granted') {
-      toast.success('Reminders are on for this phone.')
+      toast.success('Reminders are on.')
       setStep('done')
     } else {
       setStep(answer === 'error' ? 'later' : 'off')
@@ -116,35 +116,22 @@ function Ask({ uid, profile, may, fresh, streakNote }) {
       open={open}
       onClose={close}
       busy={asking}
-      title={step === 'off' ? 'Reminders are off' : step === 'later' ? 'Nearly done' : 'Want reminders on this phone?'}
+      topper={answered ? null : BLOP_SAYS_HELLO}
+      title={step === 'off' ? 'Reminders are off' : step === 'later' ? 'Nearly done' : 'Shall I remind you?'}
     >
       {answered ? (
         <>
           <p className="zs-ask-p" role="status">
             {step === 'off'
               ? 'That is fine. To turn them on later, open Settings, then Notifications.'
-              : 'Your phone said yes, but we could not connect it. We will try again the next time you open ZedExams.'}
+              : 'You said yes, but we could not connect your reminders. We will try again the next time you open ZedExams.'}
           </p>
           <div className="lhx-popup-actions">
             <button type="button" className="lhx-btn lhx-btn-primary" onClick={close}>OK</button>
           </div>
         </>
       ) : (
-        <>
-          <p className="zs-ask-p">ZedExams can send you:</p>
-          <ul className="zs-ask-list">
-            {alertLines(profile).map((line) => <li key={line}>{line}</li>)}
-          </ul>
-          <p className="zs-ask-p zs-ask-small">
-            Now and then, other news from ZedExams too. You can change this any time in Settings, under Notifications.
-          </p>
-          <div className="lhx-popup-actions">
-            <button type="button" className="lhx-btn lhx-btn-primary" onClick={turnOn} disabled={asking}>
-              {asking ? 'Turning on…' : 'Turn on'}
-            </button>
-            <button type="button" className="lhx-btn lhx-btn-second" onClick={close} disabled={asking}>Not now</button>
-          </div>
-        </>
+        <AskAlertsQuestion lines={alertLines(profile)} asking={asking} onTurnOn={turnOn} onNotNow={close} />
       )}
     </BottomSheet>
   )

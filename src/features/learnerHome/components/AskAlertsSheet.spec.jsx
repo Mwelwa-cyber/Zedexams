@@ -61,8 +61,16 @@ afterEach(() => { vi.useRealTimers() })
 describe('AskAlertsSheet', () => {
   it('says what comes and where to change it, and does not ask the phone yet', async () => {
     await show()
-    expect(sheet()).toHaveAccessibleName('Want reminders on this phone?')
-    expect(sheet()).toHaveTextContent('about 4 in the afternoon')
+    expect(sheet()).toHaveAccessibleName('Shall I remind you?')
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'About 4 in the afternoon If you studied yesterday and not yet today',
+      'Sundays Time to revise, in a week when you have studied',
+      'Spelling Bee When a learner challenges you, and when the result is in',
+    ])
+    expect(sheet()).toHaveTextContent('Hi, I’m Blop!')
+    expect(sheet().querySelector('svg.blop-peek')).toHaveAttribute('aria-hidden', 'true')
+    // The same words on a phone and on a tablet.
+    expect(sheet()).not.toHaveTextContent(/phone|tablet/i)
     expect(sheet()).toHaveTextContent('Settings, under Notifications')
     expect(mockRequest).not.toHaveBeenCalled()
   })
@@ -72,7 +80,7 @@ describe('AskAlertsSheet', () => {
     await tap('Turn on')
     expect(mockRequest).toHaveBeenCalledExactlyOnceWith('l1')
     expect(sheet()).toBeNull()
-    expect(screen.getByText('Reminders are on for this phone.')).toBeInTheDocument()
+    expect(screen.getByText('Reminders are on.')).toBeInTheDocument()
   })
 
   it.each([
@@ -85,6 +93,7 @@ describe('AskAlertsSheet', () => {
     await tap('Turn on')
     expect(sheet()).toHaveAccessibleName(title)
     expect(sheet()).toHaveTextContent(words)
+    expect(sheet().querySelector('svg.blop-peek')).toBeNull()
     await tap('OK')
     expect(sheet()).toBeNull()
   })
