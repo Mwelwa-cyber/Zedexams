@@ -24,7 +24,9 @@ import android.util.Log;
  */
 final class StudyReminderFocus {
     static final String ACTION_FOCUS = "com.zedexams.android.FOCUS_ALARM";
-    static final String CHANNEL_ID = "zx_focus_v1";
+    static final String CHANNEL_ID = "zx_focus_v2";
+    /** Rang with the opening sound, until the bell of December 2026. */
+    static final String OLD_CHANNEL_ID = "zx_focus_v1";
 
     // Clear of StudyReminderScheduler's REQUEST_BASE + MAX_ENTRIES.
     private static final int REQUEST = 7600;
@@ -70,6 +72,16 @@ final class StudyReminderFocus {
         return PendingIntent.getBroadcast(app, REQUEST, intent, flags | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    /** The Focus room's channel (Android 8+). Creating it again is harmless. */
+    static void ensureChannel(Context app, NotificationManager nm) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationChannel channel = new NotificationChannel(
+                CHANNEL_ID, "Focus room timer", NotificationManager.IMPORTANCE_DEFAULT);
+        channel.setDescription("Rings once when study time or a break ends.");
+        channel.enableVibration(true);
+        NotificationBell.replace(app, nm, OLD_CHANNEL_ID, channel);
+    }
+
     /** The alarm went off. With the app on screen the page sounds the cue itself. */
     static void ring(Context app, Intent alarm) {
         if (StudyRemindersPlugin.isOnScreen()) return;
@@ -80,17 +92,12 @@ final class StudyReminderFocus {
             if (nm == null) return;
             Notification.Builder builder;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                NotificationChannel channel = new NotificationChannel(
-                        CHANNEL_ID, "Focus room timer", NotificationManager.IMPORTANCE_DEFAULT);
-                channel.setDescription("Rings once when study time or a break ends.");
-                channel.setSound(StudyReminderScheduler.soundUri(app), StudyReminderScheduler.soundAttributes());
-                channel.enableVibration(true);
-                nm.createNotificationChannel(channel);
+                ensureChannel(app, nm);
                 builder = new Notification.Builder(app, CHANNEL_ID);
                 builder.setTimeoutAfter(StudyReminderScheduler.RING_TIMEOUT_MS);
             } else {
                 builder = new Notification.Builder(app)
-                        .setSound(StudyReminderScheduler.soundUri(app), StudyReminderScheduler.soundAttributes())
+                        .setSound(NotificationBell.uri(app), NotificationBell.attributes())
                         .setVibrate(new long[] {0, 400});
             }
             builder.setSmallIcon(R.drawable.ic_stat_study_reminder)

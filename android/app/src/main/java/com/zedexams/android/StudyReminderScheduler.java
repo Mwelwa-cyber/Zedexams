@@ -8,9 +8,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.media.AudioAttributes;
 import android.graphics.drawable.Icon;
-import android.net.Uri;
 import android.os.Build;
 import android.util.Log;
 
@@ -56,8 +54,8 @@ import java.util.regex.Pattern;
  *
  * HOW IT RINGS
  * ────────────
- * Its own notification channel, high importance, with the ZedExams sound
- * (res/raw/zx_study_ring.ogg) on the notification-event stream, so silent
+ * Its own notification channel, high importance, with the ZedExams bell
+ * ({@link NotificationBell}) on the notification-event stream, so silent
  * mode, vibrate and Do Not Disturb can still keep it quiet. The notification
  * is FLAG_INSISTENT: the sound repeats until the learner taps it or its Stop
  * button, opens the notification shade, or RING_TIMEOUT_MS passes (then it is
@@ -65,14 +63,17 @@ import java.util.regex.Pattern;
  * ZedExams on screen it rings once: the page shows its own card.
  *
  * A channel's sound cannot be changed once the channel exists on a phone, so a
- * new sound file needs a new CHANNEL_ID (bump the _v number).
+ * new sound file needs new channel ids (bump the _v numbers here and in
+ * StudyReminderFocus, and in the manifest for the push channel).
  *
  * Every failure is caught and logged: a reminder must never crash the app.
  */
 final class StudyReminderScheduler {
     static final String TAG = "ZedStudyReminders";
 
-    static final String CHANNEL_ID = "zx_study_ring_v1";
+    static final String CHANNEL_ID = "zx_study_ring_v2";
+    /** Rang with the opening sound, until the bell of December 2026. */
+    private static final String OLD_CHANNEL_ID = "zx_study_ring_v1";
     static final String EXTRA_INDEX = "zx_study_index";
     static final String EXTRA_KEY = "zx_study_key";
     static final String EXTRA_PATH = "zx_study_path";
@@ -81,9 +82,11 @@ final class StudyReminderScheduler {
     static final String ACTION_STOP = "com.zedexams.android.STUDY_REMINDER_STOP";
 
     /** The channel of pushes from our server, also named in the manifest. */
-    static final String PUSH_CHANNEL_ID = "zx_push_v1";
-    /** The one Firebase made for them before, called "Miscellaneous". */
-    private static final String OLD_PUSH_CHANNEL_ID = "fcm_fallback_notification_channel";
+    static final String PUSH_CHANNEL_ID = "zx_push_v2";
+    /** Played the phone's own notification sound, until the bell of December 2026. */
+    private static final String OLD_PUSH_CHANNEL_ID = "zx_push_v1";
+    /** The one Firebase made for them before that, called "Miscellaneous". */
+    private static final String FIREBASE_CHANNEL_ID = "fcm_fallback_notification_channel";
 
     static final int REQUEST_BASE = 7300;
     static final int MAX_ENTRIES = 280; // 40 slots x 7 days, the timetable's own limit
@@ -282,17 +285,6 @@ final class StudyReminderScheduler {
 
     // ── The ring ────────────────────────────────────────────────────
 
-    static Uri soundUri(Context app) {
-        return Uri.parse("android.resource://" + app.getPackageName() + "/" + R.raw.zx_study_ring);
-    }
-
-    static AudioAttributes soundAttributes() {
-        return new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build();
-    }
-
     /** The study reminders channel (Android 8+). Creating it again is harmless. */
     static void ensureChannel(Context app) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
@@ -302,32 +294,36 @@ final class StudyReminderScheduler {
             NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID, "Study reminders", NotificationManager.IMPORTANCE_HIGH);
             channel.setDescription("Rings when a study slot in My timetable starts.");
-            channel.setSound(soundUri(app), soundAttributes());
             channel.enableVibration(true);
             channel.setVibrationPattern(new long[] {0, 400, 300, 400});
-            nm.createNotificationChannel(channel);
+            NotificationBell.replace(app, nm, OLD_CHANNEL_ID, channel);
         } catch (Throwable t) {
             Log.w(TAG, "Could not create the study reminders channel", t);
         }
     }
 
     /**
-     * The channel server pushes arrive on (Android 8+). Firebase used to make
-     * one called "Miscellaneous"; if the learner had turned that one down or
-     * off, this one starts the same way.
+     * The channel server pushes arrive on (Android 8+). It takes the place of
+     * the one before the bell, or of Firebase's own "Miscellaneous"; if the
+     * learner had turned that one down or off, this one starts the same way.
+     *
+     * Runs on every start and after an app update, so it also moves the other
+     * two channels to the bell, on a phone that has them.
      */
     static void ensurePushChannel(Context app) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         try {
             NotificationManager nm = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
-            NotificationChannel old = nm.getNotificationChannel(OLD_PUSH_CHANNEL_ID);
             NotificationChannel channel = new NotificationChannel(
-                    PUSH_CHANNEL_ID, "ZedExams news and reminders",
-                    old != null ? old.getImportance() : NotificationManager.IMPORTANCE_DEFAULT);
+                    PUSH_CHANNEL_ID, "ZedExams news and reminders", NotificationManager.IMPORTANCE_DEFAULT);
             channel.setDescription("Study and exam reminders, your account, and app news.");
-            nm.createNotificationChannel(channel);
-            if (old != null) nm.deleteNotificationChannel(OLD_PUSH_CHANNEL_ID);
+            boolean hadPush = nm.getNotificationChannel(OLD_PUSH_CHANNEL_ID) != null;
+            NotificationBell.replace(app, nm, hadPush ? OLD_PUSH_CHANNEL_ID : FIREBASE_CHANNEL_ID, channel);
+            if (nm.getNotificationChannel(OLD_CHANNEL_ID) != null) ensureChannel(app);
+            if (nm.getNotificationChannel(StudyReminderFocus.OLD_CHANNEL_ID) != null) {
+                StudyReminderFocus.ensureChannel(app, nm);
+            }
         } catch (Throwable t) {
             Log.w(TAG, "Could not create the push channel", t);
         }
@@ -401,7 +397,7 @@ final class StudyReminderScheduler {
             } else {
                 // Before channels, sound and priority are set on the notification.
                 builder.setPriority(Notification.PRIORITY_HIGH)
-                        .setSound(soundUri(app), soundAttributes())
+                        .setSound(NotificationBell.uri(app), NotificationBell.attributes())
                         .setVibrate(new long[] {0, 400, 300, 400});
             }
             Notification notification = builder.build();

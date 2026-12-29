@@ -247,7 +247,7 @@
             android:resource="@color/zed_widget_button" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="zx_push_v1" />
+            android:value="zx_push_v2" />
 
         <!-- My timetable study reminders, set by the phone itself (see
              StudyReminderScheduler). The alarm receiver is private to the app;
