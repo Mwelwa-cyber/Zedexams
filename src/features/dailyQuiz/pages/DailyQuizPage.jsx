@@ -405,28 +405,36 @@ export default function DailyQuizPage() {
         </div>
 
         <div className="dq-opts" role="group" aria-label={`Question ${index + 1} options`}>
-          {q.options.map((opt, i) => (
-            <button
-              key={i}
-              type="button"
-              className={`dq-opt${optionClass(feedback, picked, i)}`}
-              disabled={answered || busy}
-              onClick={() => choose(q, i)}
-            >
-              <span className="dq-opt-letter">{optionLabel(i)}</span>
-              {/* An option is FLATTENED rather than rendered, and that is about
-                  the tap and not about the text. RichContent paints plain text
-                  first and replaces its own element once the renderer has
-                  loaded — a swap that is invisible on a page but not under a
-                  finger, because the node being tapped is gone by the time the
-                  tap lands. A stem can afford that; a button cannot. What is
-                  given up is a stacked fraction inside a four-option list; the
-                  extractor still reads maths leaves as "1/32". optionPlainText
-                  also reads an option stored as HTML, which getRichPlainText
-                  would print with its tags on. */}
-              <span className="dq-opt-text">{optionPlainText(opt)}</span>
-            </button>
-          ))}
+          {q.options.map((opt, i) => {
+            const state = optionClass(feedback, picked, i)
+            return (
+              <button
+                key={i}
+                type="button"
+                className={`dq-opt${state}`}
+                disabled={answered || busy}
+                aria-pressed={picked === i}
+                onClick={() => choose(q, i)}
+              >
+                <span className="dq-opt-letter">{optionLabel(i)}</span>
+                {/* An option is FLATTENED rather than rendered, and that is about
+                    the tap and not about the text. RichContent paints plain text
+                    first and replaces its own element once the renderer has
+                    loaded — a swap that is invisible on a page but not under a
+                    finger, because the node being tapped is gone by the time the
+                    tap lands. A stem can afford that; a button cannot. What is
+                    given up is a stacked fraction inside a four-option list; the
+                    extractor still reads maths leaves as "1/32". optionPlainText
+                    also reads an option stored as HTML, which getRichPlainText
+                    would print with its tags on. */}
+                <span className="dq-opt-text">{optionPlainText(opt)}</span>
+                {/* A mark with its own words, so right and wrong are never told
+                    by colour alone. A picked, unmarked answer gets none. */}
+                {state === ' is-correct' && <span className="dq-opt-mark" role="img" aria-label="Right answer">✓</span>}
+                {state === ' is-wrong' && <span className="dq-opt-mark" role="img" aria-label="Your answer, wrong">✗</span>}
+              </button>
+            )
+          })}
         </div>
 
         {error && started && !feedback && (

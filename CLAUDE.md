@@ -2346,6 +2346,10 @@ view for all of the passage's questions; maps and pictures are never capped.
 the results review and Take a quiz keep theirs. Exam and practice behave as
 before. `test:paper-quiz-game-look` holds it, as text.
 
+The "Question N of M" line is the page's `h1` and takes the focus on each new
+question; a practice answer moves the focus on to Continue. Without that the
+tapped answer locks and the focus falls to the top of the page.
+
 ### Picture papers are answered ON the page — tick-on-the-paper (2026-12)
 
 ECZ Special Papers ("which one comes next?") are all pictures, and re-drawing

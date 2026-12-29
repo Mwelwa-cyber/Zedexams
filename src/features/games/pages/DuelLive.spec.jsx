@@ -227,6 +227,24 @@ describe('DuelLive', () => {
     expect(screen.getByText(/server keeps score/)).toBeInTheDocument()
   })
 
+  it('marks a wrong pick and the right answer with a cross and a tick, not colour alone', () => {
+    vi.useFakeTimers()
+    try {
+      mount()
+      act(() => { svc.onMatched('m1') })
+      act(() => { svc.onMatchChange(MATCH) })
+      for (let i = 0; i < 5; i += 1) act(() => { vi.advanceTimersByTime(1000) })
+      expect(document.querySelector('.lhx-opt-mark')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: /36/ }))
+      expect(screen.getByRole('button', { name: /36/ })).toHaveTextContent('✗')
+      expect(screen.getByRole('button', { name: /42/ })).toHaveTextContent('✓')
+      expect(screen.getByRole('img', { name: 'Your answer, wrong' })).toBeInTheDocument()
+      expect(screen.getByRole('img', { name: 'Right answer' })).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('submits RAW answer indexes — never a score', async () => {
     await raceToEnd()
     expect(svc.submitted).toEqual({ matchId: 'm1', answers: [0, 0] })

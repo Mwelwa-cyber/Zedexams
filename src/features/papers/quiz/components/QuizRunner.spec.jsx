@@ -15,6 +15,7 @@
  * real one drifted.
  */
 
+import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, act, cleanup, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -300,6 +301,76 @@ describe('QuizRunner — practice mode', () => {
     await userEvent.click(screen.getByRole('button', { name: /Leave practice/ }))
     expect(props.onExit).toHaveBeenCalled()
     expect(props.onAbandon).not.toHaveBeenCalled()
+  })
+})
+
+describe('QuizRunner — the keyboard stays with the learner', () => {
+  // A page that keeps the answers and the place, as PaperQuizPage does.
+  function Paper({ mode, startAt = 0, startRevealed = {}, startAnswers = {} }) {
+    const [currentIndex, setCurrentIndex] = useState(startAt)
+    const [answers, setAnswers] = useState(startAnswers)
+    const [revealed, setRevealed] = useState(startRevealed)
+    const practice = mode === QUIZ_MODE.PRACTICE
+    return (
+      <MemoryRouter>
+        <QuizRunner
+          mode={mode}
+          questions={practice ? QUESTIONS : STRIPPED}
+          attempt={practice ? null : { attemptId: 'a1', expiresAtMs: Date.now() + 5_400_000 }}
+          clockOffsetMs={0}
+          answers={answers}
+          flags={{}}
+          revealed={revealed}
+          currentIndex={currentIndex}
+          readAloud={{ enabled: false }}
+          onChoose={(q, i) => {
+            setAnswers((a) => ({ ...a, [q.id]: i }))
+            if (practice) setRevealed((r) => ({ ...r, [q.id]: true }))
+            return false
+          }}
+          onNavigate={setCurrentIndex}
+          onToggleFlag={vi.fn()} onSubmit={vi.fn()} onAbandon={vi.fn()} onSwitchToPractice={vi.fn()} onExit={vi.fn()}
+        />
+      </MemoryRouter>
+    )
+  }
+  const count = (n) => screen.getByRole('heading', { level: 1, name: `Question ${n} of 2` })
+
+  it('practice: an answer moves on to Continue, and Continue to the next question', async () => {
+    render(<Paper mode={QUIZ_MODE.PRACTICE} />)
+    expect(count(1)).toHaveFocus()
+    await userEvent.click(screen.getByRole('button', { name: /^A\. a$/ }))
+    expect(screen.getByRole('button', { name: /Continue/ })).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    expect(count(2)).toHaveFocus()
+  })
+
+  it('exam: Next moves to the next question, and an answer leaves the focus on it', async () => {
+    render(<Paper mode={QUIZ_MODE.EXAM} />)
+    const first = screen.getByRole('button', { name: /^A\. a$/ })
+    await userEvent.click(first)
+    expect(first).toHaveFocus()
+    await userEvent.click(screen.getByRole('button', { name: /^Next$/ }))
+    expect(count(2)).toHaveFocus()
+  })
+
+  it('going back to an answered question starts at the question, not at Continue', async () => {
+    render(<Paper mode={QUIZ_MODE.PRACTICE} startAt={1} startAnswers={{ q1: 1 }} startRevealed={{ q1: true }} />)
+    await userEvent.click(screen.getByRole('button', { name: /^Back$/ }))
+    expect(screen.getByRole('button', { name: /Continue/ })).toBeInTheDocument()
+    expect(count(1)).toHaveFocus()
+  })
+
+  it('says which answer is chosen, before marking and after', async () => {
+    render(<Paper mode={QUIZ_MODE.EXAM} />)
+    await userEvent.click(screen.getByRole('button', { name: /^B\. an$/ }))
+    expect(screen.getByRole('button', { name: /^B\. an$/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /^A\. a$/ })).toHaveAttribute('aria-pressed', 'false')
+    cleanup()
+    render(<Paper mode={QUIZ_MODE.PRACTICE} />)
+    await userEvent.click(screen.getByRole('button', { name: /^A\. a$/ }))
+    expect(screen.getByRole('button', { name: /Your answer, wrong/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /Correct answer/ })).toHaveAttribute('aria-pressed', 'false')
   })
 })
 

@@ -54,4 +54,12 @@ const proto = read('src/features/games/gamesProto.css')
 assert.match(proto, /\.lhx-vs-wrap > \.lhx-skel,\s*\.lhx-vs-wrap > \.lhx-btn-block \{ width: 100%; max-width: 420px; \}/,
   'the race screens lost their one readable width for the searching bar and buttons')
 
+// 6. (2026-12-29) The keyboard's place shows on the answers, the bookmark and
+//    the timer. They set `box-shadow`, so the app-wide ring (a shadow in
+//    index.css) never draws on them; they need an outline of their own.
+for (const sel of ['.quiz-proto .zx-opt', '.quiz-proto button.quiz-card-shadow', '.quiz-proto .quiz-topbar .zx-timer']) {
+  assert.match(css, new RegExp(`${sel.replace(/\./g, '\\.')}:focus-visible[^{}]*\\{ outline: 3px solid var\\(--text\\)`),
+    `${sel} lost its keyboard outline`)
+}
+
 console.log('quiz game look + Spelling Bee + bare game page layout guards: ok')
