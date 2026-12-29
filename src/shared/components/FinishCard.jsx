@@ -30,6 +30,8 @@
  *   tucked     anything else that belongs behind "More" and not on the first
  *              look: a share button, a footnote, a third choice
  *   home       the same shape. Left out: "Home". null: no home link
+ *   face       a character of the page's own (Puff at the end of a note), or
+ *              leave it out and one takes its turn
  *   seed       picks whose turn it is to appear (Zed, Chipo, Madam Mwila)
  *   calm       true: no falling paper, whatever the score
  *   headingLevel  1 when this is the page's own title, else 2
@@ -59,7 +61,7 @@ function Choice({ choice, look }) {
 
 export default function FinishCard({
   percent, result, name, title, line, facts = [],
-  next, more = [], home = HOME,
+  next, more = [], home = HOME, face = null,
   seed = 0, calm = false, headingLevel = 2, focusTitle = false,
   className = '', tucked, children,
 }) {
@@ -97,7 +99,7 @@ export default function FinishCard({
       <div className="lhx-finish-top">
         {!noFace && (
           <span className="lhx-finish-face" onErrorCapture={() => setNoFace(true)}>
-            <QuizReaction pose={finishPose(p)} seed={seed} />
+            {face || <QuizReaction pose={finishPose(p)} seed={seed} />}
           </span>
         )}
         {p !== null && (

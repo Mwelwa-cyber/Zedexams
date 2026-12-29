@@ -25,7 +25,7 @@ function pass(ms) {
 const drawn = (host) => [...host.querySelectorAll('path')].map((p) => p.getAttribute('d')).join()
 
 describe('createPuff', () => {
-  it('moves once, then keeps still however often it is seen again', () => {
+  it('moves once, then keeps still while it stays on the screen', () => {
     const host = document.createElement('span')
     const puff = createPuff(host, 'remember')
     const start = drawn(host)
@@ -42,6 +42,24 @@ describe('createPuff', () => {
     pass(500)
     expect(frames.size).toBe(0)
     expect(drawn(host)).toBe(rest)
+  })
+
+  it('moves again each time it comes back on the screen', () => {
+    const host = document.createElement('span')
+    const puff = createPuff(host, 'remember')
+    const start = drawn(host)
+    puff.play()
+    pass(2500)
+    for (let visit = 0; visit < 2; visit++) {
+      puff.pause()
+      puff.leave()
+      expect(drawn(host)).toBe(start)
+      expect(frames.size).toBe(0)
+      puff.play()
+      pass(700)
+      expect(drawn(host)).not.toBe(start)
+      expect(frames.size).toBe(1)
+    }
   })
 
   it('carries on from where it was paused', () => {
@@ -65,6 +83,9 @@ describe('createPuff', () => {
     createPuff(moving, 'key')
     expect(drawn(still)).not.toBe(drawn(moving))
     puff.play()
+    const picture = drawn(still)
+    puff.leave()
+    expect(drawn(still)).toBe(picture)
     expect(frames.size).toBe(0)
   })
 

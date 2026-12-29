@@ -1,6 +1,6 @@
 /**
  * Puff, the purple friend, standing beside a box in the notes. It moves once
- * when it comes into view, then keeps still while the child reads.
+ * each time it comes into view, then keeps still while the child reads.
  *
  * Purely decorative, so it is aria-hidden and takes no taps. It arrives as
  * Blop does (friendArrival.js): after the page, only near the screen, stopped
@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useDataSaver } from '../../contexts/DataSaverContext'
 import { playInView, staysStill, useComesNear } from './friendArrival'
 
-/** @param {'example'|'check'|'ponder'|'key'|'remember'} props.act */
+/** @param {'example'|'check'|'ponder'|'key'|'remember'|'done'} props.act */
 export default function PuffFriend({ act, className = '', children = null }) {
   const box = useRef(null)
   const stage = useRef(null)

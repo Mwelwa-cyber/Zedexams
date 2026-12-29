@@ -53,11 +53,16 @@ export function useComesNear(box) {
   return near
 }
 
-/** Plays a friend while at least half of it is on screen. Returns the way to stop. */
+/**
+ * Plays a friend while at least half of it is on screen, and tells it when it
+ * has left the screen altogether. Returns the way to stop.
+ */
 export function playInView(box, friend) {
   const watcher = new IntersectionObserver((entries) => {
-    if (entries[entries.length - 1].intersectionRatio >= 0.5) friend.play()
+    const { intersectionRatio } = entries[entries.length - 1]
+    if (intersectionRatio >= 0.5) friend.play()
     else friend.pause()
+    if (intersectionRatio === 0) friend.leave?.()
   }, { threshold: [0, 0.5] })
   watcher.observe(box)
   return () => watcher.disconnect()

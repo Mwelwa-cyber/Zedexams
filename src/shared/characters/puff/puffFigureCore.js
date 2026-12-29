@@ -210,7 +210,7 @@ export function puffShapes(act, t) {
   const sideArm = (from, x, y) => `M${round(from + lean * 0.4)} ${round(606 + (top - 205) * 0.4)}Q${round((from + x) / 2)} ${round((606 + y) / 2 - 6)} ${round(x)} ${round(y)}`
   if (has('arms')) {
     if (!atChin) out.armL = sideArm(262, p.ax, p.ay)
-    out.armR = sideArm(682, 764, 694)
+    out.armR = sideArm(682, p.bxx, p.byy)
   }
   if (has('pointer') && !atChin) pointingHand(out, p, has('up'))
 
@@ -251,7 +251,7 @@ export function puffShapes(act, t) {
     card: `${held} rotate(${round(p.cr)} 735 757)`,
     bulb: `translate(${round(p.ax + 26)} ${round(p.ay - 262)}) rotate(6) scale(${bulbSize(t - act.lit)})`,
   }
-  out.whole = `translate(${act.shiftX ?? 0} 0) rotate(${round(p.rot)} 450 880)`
+  out.whole = `translate(${act.shiftX ?? 0} ${round(-p.hop)}) rotate(${round(p.rot)} 450 880)`
   return out
 }
 

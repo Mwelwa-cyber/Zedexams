@@ -78,13 +78,15 @@ export function createPuff(host, name, { still = false } = {}) {
     frame = t < length ? requestAnimationFrame(tick) : 0
   }
   return {
-    /** Moves once, from where it was paused. After that it keeps still while the child reads. */
+    /** Moves once, from where it was paused. Then it keeps still while the child reads, until it has left the screen. */
     play() {
       if (frame || still || t >= length) return
       last = performance.now()
       frame = requestAnimationFrame(tick)
     },
     pause() { cancelAnimationFrame(frame); frame = 0 },
+    /** It is off the screen: ready to move again when it comes back. */
+    leave() { if (!still) { t = 0; draw(0) } },
     destroy() { cancelAnimationFrame(frame); frame = 0; svg.remove() },
   }
 }
