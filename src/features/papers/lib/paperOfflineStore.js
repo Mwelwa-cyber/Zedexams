@@ -53,20 +53,26 @@ export async function putPaperFile(paperId, path, blob, { title = '' } = {}) {
   return true
 }
 
-/**
- * An object URL for a saved file, or null when it was not saved. The caller
- * owns the URL; revoke it with URL.revokeObjectURL when finished with it.
- */
-export async function getPaperFileUrl(paperId, path) {
+/** A saved file (a Blob), or null when it was not saved. */
+export async function getPaperFile(paperId, path) {
   if (!offlineSaveSupported() || !paperId || !path) return null
   try {
     const cache = await caches.open(CACHE_NAME)
     const hit = await cache.match(keyFor(paperId, path))
-    if (!hit) return null
-    return URL.createObjectURL(await hit.blob())
+    return hit ? await hit.blob() : null
   } catch {
     return null
   }
+}
+
+/** Put a good file in place of a saved one, keeping its name. Does nothing for a file that is not saved. */
+export async function replacePaperFile(paperId, path, blob) {
+  if (!offlineSaveSupported()) return
+  try {
+    const hit = await (await caches.open(CACHE_NAME)).match(keyFor(paperId, path))
+    if (!hit) return
+    await putPaperFile(paperId, path, blob, { title: decodeURIComponent(hit.headers?.get(TITLE_HEADER) || '') })
+  } catch { /* tried again at the next open */ }
 }
 
 /** The ids of every paper on this device. Reads names only, never the files. */

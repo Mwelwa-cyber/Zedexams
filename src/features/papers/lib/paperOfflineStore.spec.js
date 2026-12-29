@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
-  getPaperFileUrl,
+  getPaperFile,
   isPaperSavedOffline,
   putPaperFile,
+  listSavedPapers,
   removePaperOffline,
+  replacePaperFile,
   sourcePaths,
 } from './paperOfflineStore'
 
@@ -24,30 +26,40 @@ function installFakeCaches() {
       }
     },
   }
-  globalThis.URL.createObjectURL = () => 'blob:saved'
   // jsdom's Blob is not a stream node's Response accepts; the store only needs
   // a Response it can hand back and call .blob() on.
-  globalThis.Response = class { constructor(b) { this.b = b } blob() { return Promise.resolve(this.b) } }
+  globalThis.Response = class { constructor(b, { headers } = {}) { this.b = b; this.headers = new Headers(headers) } blob() { return Promise.resolve(this.b) } }
 }
 
 beforeEach(installFakeCaches)
 
 describe('paperOfflineStore', () => {
   it('saves, reads back and removes a paper without touching another', async () => {
-    await putPaperFile('p1', 'papers/a/p1/paper.pdf', new Blob(['x'], { type: 'application/pdf' }))
+    const file = new Blob(['x'], { type: 'application/pdf' })
+    await putPaperFile('p1', 'papers/a/p1/paper.pdf', file)
     await putPaperFile('p2', 'papers/a/p2/paper.pdf', new Blob(['y']))
     expect(await isPaperSavedOffline('p1')).toBe(true)
-    expect(await getPaperFileUrl('p1', 'papers/a/p1/paper.pdf')).toBe('blob:saved')
-    expect(await getPaperFileUrl('p1', 'papers/a/p1/other.pdf')).toBeNull()
+    expect(await getPaperFile('p1', 'papers/a/p1/paper.pdf')).toBe(file)
+    expect(await getPaperFile('p1', 'papers/a/p1/other.pdf')).toBeNull()
     await removePaperOffline('p1')
     expect(await isPaperSavedOffline('p1')).toBe(false)
     expect(await isPaperSavedOffline('p2')).toBe(true)
   })
 
+  it('mends a saved file and keeps its name, and never saves one the learner did not', async () => {
+    const good = new Blob(['good'])
+    await putPaperFile('p1', 'a.pdf', new Blob(['']), { title: 'Maths 2026' })
+    await replacePaperFile('p1', 'a.pdf', good)
+    expect(await getPaperFile('p1', 'a.pdf')).toBe(good)
+    expect(await listSavedPapers()).toEqual([{ id: 'p1', title: 'Maths 2026', size: 4 }])
+    await replacePaperFile('p2', 'a.pdf', good)
+    expect(await isPaperSavedOffline('p2')).toBe(false)
+  })
+
   it('degrades to "not saved" when Cache Storage is missing', async () => {
     delete globalThis.caches
     expect(await isPaperSavedOffline('p1')).toBe(false)
-    expect(await getPaperFileUrl('p1', 'x')).toBeNull()
+    expect(await getPaperFile('p1', 'x')).toBeNull()
     expect(await putPaperFile('p1', 'x', new Blob(['z']))).toBe(false)
   })
 

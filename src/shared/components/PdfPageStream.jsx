@@ -46,8 +46,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { loadPdfjs } from '../../utils/pdfjsLoader'
-import { friendlyMessage } from '../../utils/friendlyErrors'
+import { friendlyMessage, looksOffline } from '../../utils/friendlyErrors'
 import { isNativePlatform } from '../../utils/runtime'
+import { deviceFile } from '../utils/deviceFile'
 import usePinchZoom from '../hooks/usePinchZoom'
 import { stepZoom, FIT_ZOOM, MAX_ZOOM, MIN_ZOOM } from '../utils/pinchZoomCore'
 import GlassPageNavigation from './GlassPageNavigation'
@@ -169,6 +170,38 @@ async function fetchPdfBuffer(url, { retries = 1 } = {}) {
   throw lastErr || new Error('PDF fetch failed')
 }
 
+const COPY_BAD = 'The saved copy did not open, and we could not get a new one. Check your internet and try again.'
+const NOT_DOWNLOADED = 'The paper did not download. Your internet may be slow. Please try again.'
+
+/** Blames the internet only when the device itself says it has none. */
+function whyNotOpened(err) {
+  if (navigator.onLine !== false && looksOffline(err)) return NOT_DOWNLOADED
+  return friendlyMessage(err, 'Please try again.')
+}
+
+/**
+ * The document behind a file, a saved copy's address or a live one. A saved
+ * copy that will not open is downloaded again, which also mends it.
+ */
+async function openDocument({ url, blob }) {
+  const onDevice = blob ? null : deviceFile(url)
+  const held = blob || onDevice?.blob
+  const [{ getDocument }, buffer] = await Promise.all([
+    loadPdfjs(),
+    held ? held.arrayBuffer() : fetchPdfBuffer(url),
+  ])
+  try {
+    return await getDocument({ data: buffer }).promise
+  } catch (err) {
+    if (!onDevice) throw err
+    let fresh = null
+    if (navigator.onLine !== false) fresh = await onDevice.renew().catch(() => null)
+    if (!fresh) throw Object.assign(err, { copyBad: true })
+    onDevice.blob = fresh
+    return getDocument({ data: await fresh.arrayBuffer() }).promise
+  }
+}
+
 export default function PdfPageStream({
   url,
   blob,
@@ -246,13 +279,7 @@ export default function PdfPageStream({
     restoredRef.current = false
     ;(async () => {
       try {
-        const [pdfjs, buffer] = await Promise.all([
-          loadPdfjs(),
-          blob ? blob.arrayBuffer() : fetchPdfBuffer(url),
-        ])
-        if (cancelled) return
-        const { getDocument } = pdfjs
-        const doc = await getDocument({ data: buffer }).promise
+        const doc = await openDocument({ url, blob })
         if (cancelled) {
           doc.destroy?.()
           return
@@ -272,7 +299,7 @@ export default function PdfPageStream({
         setPdf(doc)
       } catch (err) {
         console.warn('[PdfPageStream] load failed', err)
-        if (!cancelled) setError(friendlyMessage(err, 'We could not open this paper.'))
+        if (!cancelled) setError(err?.copyBad ? COPY_BAD : whyNotOpened(err))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -696,7 +723,7 @@ export default function PdfPageStream({
           menu, so no small tap targets sit over exam content. */}
       <div className="flex items-center justify-between gap-2 mb-2">
         <span className="text-xs font-black theme-text-muted uppercase tracking-widest tabular-nums">
-          {pageCount ? `${pageCount} ${pageCount === 1 ? 'page' : 'pages'}` : 'Loading…'}
+          {pageCount ? `${pageCount} ${pageCount === 1 ? 'page' : 'pages'}` : !error && 'Loading…'}
         </span>
         <div className="relative" ref={menuRef}>
           <button
@@ -793,7 +820,7 @@ export default function PdfPageStream({
               >
                 Try again
               </button>
-              {outside && (
+              {outside && error !== COPY_BAD && (
                 // Inline rendering can be blocked (cross-origin fetch, iOS
                 // Safari, App Check) even when the file itself is fine.
                 <a

@@ -14,7 +14,9 @@ async function fetchFile(url, signal) {
   const get = async (cache) => {
     const res = await fetch(url, { mode: 'cors', cache, signal })
     if (!res.ok) throw new Error(`Download fetch failed: ${res.status}`)
-    return res.blob()
+    const blob = await res.blob()
+    if (blob.size === 0) throw new Error('Download was empty.')
+    return blob
   }
   try {
     return await get('force-cache')
