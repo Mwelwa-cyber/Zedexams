@@ -17,7 +17,7 @@ export function finishPercent(percent) {
   return Math.min(100, Math.max(0, Math.round(n)))
 }
 
-/** The character's pose (quizReactionCore). `oops` is a kind wave, not a frown. */
+/** The character's pose (quizReactionCore). `oops` is a kind "go again", not a frown. */
 export function finishPose(percent) {
   const p = finishPercent(percent)
   return p === null || p >= 60 ? 'celebrate' : 'oops'

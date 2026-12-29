@@ -92,6 +92,16 @@ describe('FinishCard', () => {
     expect(container.querySelector('.lhx-finish-fill')).toBeNull()
   })
 
+  it.each([
+    [100, 'six'], [80, 'six'], [79, 'right'], [60, 'right'], [59, 'again'], [0, 'again'], [undefined, 'right'],
+  ])('is Zing at the end of every quiz, whatever the seed: %s percent', (percent, act) => {
+    for (const seed of [0, 1, 2]) {
+      const { container, unmount } = show({ percent, seed })
+      expect(container.querySelector('.lhx-finish-face .zing-friend')).toHaveAttribute('data-act', act)
+      unmount()
+    }
+  })
+
   it('leaves no hole when the picture of the character cannot be fetched', () => {
     const { container } = show({ percent: 90, seed: 0 })
     fireEvent.error(container.querySelector('.lhx-finish-face img'))
