@@ -279,6 +279,36 @@ async function test(name, fn) {
     assert.ok(/can start a purchase/.test(said) && /payment as a parent or guardian's approval/.test(said));
   });
 
+  await test("a grown-up's own sign-up address: the message says what is true for that account", () => {
+    const args = {childName: "Chanda", approveUrl: "https://z.test/a", declineUrl: "https://z.test/d", expiryDays: 7};
+    const page = (extra) => renderDecisionPage({childName: "Chanda", token: "t", actionUrl: "/c", viaEmail: true, ...extra});
+    // Closed: nothing opens until they answer, so nothing may say it is open.
+    const closed = {sharedAddress: true, closed: true};
+    for (const said of [buildConsentEmail({...args, ...closed}).text, page(closed)]) {
+      assert.ok(/signed up with this email address and told us it is yours/.test(said));
+      assert.ok(/stays closed until you approve it/.test(said));
+      for (const line of BEFORE_APPROVAL) assert.ok(!said.includes(line) && !said.includes(esc(line)));
+      assert.ok(/confirms this\s+email address is yours/.test(said));
+    }
+    // Google checked the address already: the account is open in limited mode.
+    const open = buildConsentEmail({...args, sharedAddress: true, closed: false}).text;
+    for (const line of BEFORE_APPROVAL) assert.ok(open.includes(line));
+    assert.ok(!/stays closed/.test(open));
+    // Still a question with a no, and still the same tick.
+    assert.ok(buildConsentEmail({...args, ...closed}).text.includes(args.declineUrl));
+    assert.ok(/name="confirm"[^>]*value="yes"/.test(page(closed)));
+    // An ordinary request says nothing about a shared address.
+    assert.ok(!/signed up with this email/.test(buildConsentEmail(args).text + page()));
+  });
+
+  await test("the guardian is told, before saying yes, that a yes can be taken back", () => {
+    // Zambia's Data Protection Act 2021, section 15(3).
+    const email = buildConsentEmail({childName: "C", approveUrl: "a", declineUrl: "d", expiryDays: 7}).text;
+    for (const said of [email, renderDecisionPage({childName: "C", token: "t", actionUrl: "/c"})]) {
+      assert.ok(/take your approval back at any time/.test(said));
+    }
+  });
+
   await test("approving requires saying you are the guardian; declining does not", () => {
     // The tick is what makes the hand-the-phone-over route honest: it skips
     // the message, not the question. Decline carries no box on purpose —
@@ -554,6 +584,73 @@ async function test(name, fn) {
     assert.strictEqual(res.statusCode, 200);
     const userWrite = db.__state.writes.find((w) => w.ref === "user");
     assert.strictEqual(userWrite.data.guardian.consentStatus, "granted");
+  });
+
+  function fakeAuth(account) {
+    const calls = [];
+    return {
+      calls,
+      getUser: async () => account,
+      updateUser: async (uid, patch) => { calls.push({uid, patch}); Object.assign(account, patch); },
+    };
+  }
+  const approve = async (db, auth) => {
+    const res = fakeRes();
+    db.doc = ((userDoc) => () => ({...userDoc(), update: async () => {}, get: async () => ({exists: false})}))(db.doc);
+    await handleConsent(
+        fakeReq({method: "POST", body: {token: "a".repeat(64), decision: "approve", confirm: "yes"}}),
+        res, {...deps(db), auth});
+    return res;
+  };
+  // guardianMethod "none" keeps the parent-account link (a real Auth read) out of these.
+  const sharedRequest = () => ({
+    ...live(), method: "none", channel: "email", contact: "mum@family.zm", sharedAddress: true, closed: true,
+  });
+
+  await test("one approval gives consent and confirms the sign-in address", async () => {
+    const db = fakeDb({record: sharedRequest()});
+    const auth = fakeAuth({email: "Mum@Family.zm", emailVerified: false});
+    const res = await approve(db, auth);
+    assert.deepStrictEqual(auth.calls, [{uid: "u1", patch: {emailVerified: true}}]);
+    assert.match(res.body, /start now\. There is no other email to answer/);
+    const {guardian} = db.__state.writes.find((w) => w.ref === "user").data;
+    assert.strictEqual(guardian.consentStatus, "granted");
+    // The record says the learner signs in with the address that approved.
+    assert.strictEqual(guardian.evidence.sharedAddress, true);
+  });
+
+  await test("an ordinary approval never touches the sign-in address", async () => {
+    const db = fakeDb({record: {...sharedRequest(), sharedAddress: undefined}});
+    const auth = fakeAuth({email: "mum@family.zm", emailVerified: false});
+    await approve(db, auth);
+    assert.deepStrictEqual(auth.calls, []);
+    const {evidence} = db.__state.writes.find((w) => w.ref === "user").data.guardian;
+    assert.ok(!("sharedAddress" in evidence));
+  });
+
+  await test("an address changed since the request is not confirmed by it", async () => {
+    const db = fakeDb({record: sharedRequest()});
+    const auth = fakeAuth({email: "someone@else.zm", emailVerified: false});
+    const res = await approve(db, auth);
+    assert.deepStrictEqual(auth.calls, []);
+    assert.strictEqual(res.statusCode, 200, "the consent itself still stands");
+    assert.ok(!/start now\. There is no other email/.test(res.body));
+  });
+
+  await test("declining a shared address confirms nothing", async () => {
+    const db = fakeDb({record: sharedRequest()});
+    const auth = fakeAuth({email: "mum@family.zm", emailVerified: false});
+    await handleConsent(fakeReq({method: "POST", body: {token: "a".repeat(64), decision: "decline"}}), fakeRes(),
+        {...deps(db), auth, revokeSessions: async () => {}, sendOpsAlert: async () => {}});
+    assert.deepStrictEqual(auth.calls, []);
+  });
+
+  await test("an Auth failure never undoes or hides an approval", async () => {
+    const db = fakeDb({record: sharedRequest()});
+    const res = await approve(db, {getUser: async () => { throw new Error("auth down"); }});
+    assert.strictEqual(res.statusCode, 200);
+    assert.match(res.body, /fully active/);
+    assert.strictEqual(db.__state.record.outcome, "granted");
   });
 
   await test("handing the phone over writes the same record as the emailed link", async () => {

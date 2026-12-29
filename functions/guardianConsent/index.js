@@ -34,6 +34,12 @@
  *     MTN and Airtel payments. The channel lives on the user document beside
  *     the contact so a resend goes out the way the first message did.
  *
+ *   • When the learner signed up with a grown-up's own address, that address
+ *     gets this one message instead of two: Approve records the consent and
+ *     then confirms the address on the Auth account (confirmSignInAddress).
+ *     Only the emailed link does that; a yes given on the child's phone, or by
+ *     a payment, shows us no inbox.
+ *
  *   • `dryRun` validates and returns the real outbound message WITHOUT
  *     sending it, minting a token, or spending a send. The child confirms
  *     what the adult will receive before it goes.
@@ -181,7 +187,8 @@ async function assertContactIsNotTheLearner(db, core, {uid, user, contact}) {
   // A failed lookup must not block a real guardian: the check is a courtesy
   // that catches the sibling's account, not a security boundary.
   if (!matches) return;
-  const clash = matches.docs.some((d) => d.id !== uid && d.data()?.role === "learner");
+  const clash = matches.docs.some((d) =>
+    d.id !== uid && d.data()?.role === "learner" && !core.isApprovedSharedAddress(d.data()));
   if (clash) {
     throw new HttpsError(
         "invalid-argument",
@@ -254,6 +261,36 @@ async function sendEmailMessage({to, subject, text}) {
   });
 }
 
+/**
+ * Confirm the sign-in address a grown-up has just approved from.
+ *
+ * The approval link only ever went to that inbox, so opening it proves the
+ * same thing the ordinary verification link does. The address on the Auth
+ * account is compared again here: the account may have changed it since.
+ *
+ * Never throws. The consent is already recorded, and asking again from the
+ * learner's waiting screen repeats this step (sendGuardianConsent).
+ *
+ * @return {Promise<boolean>} whether the address is confirmed now
+ */
+async function confirmSignInAddress(db, {uid, address}, deps = {}) {
+  try {
+    const auth = deps.auth || getAuth();
+    const account = await auth.getUser(uid);
+    if (account.emailVerified) return true;
+    if (!address || String(account.email || "").trim().toLowerCase() !== address) return false;
+    await auth.updateUser(uid, {emailVerified: true});
+    // Display only, for the admin list; the rules read the Auth token.
+    await db.doc(`users/${uid}`)
+        .update({emailVerified: true, emailVerifiedAt: FieldValue.serverTimestamp()})
+        .catch(() => null);
+    return true;
+  } catch (err) {
+    console.error("[guardianConsent] confirming the sign-in address failed:", err?.message || err);
+    return false;
+  }
+}
+
 const DECLINED_MESSAGE =
   "A parent or guardian said no to this account, so we cannot send another request. " +
   "If that was a mistake, please contact support@zedexams.com.";
@@ -302,6 +339,10 @@ async function filePendingRequest(db, {uid, requestRef, request, guardian}) {
  *
  *   email     sent by us, as before.
  *
+ *   signInAddress: true  the email goes to the address the learner signs in
+ *             with, because they said it is a grown-up's. The address is read
+ *             from their Auth account, never from the request.
+ *
  *   same_device  mint the token and return the consent URL. Nobody is
  *             messaged; the adult standing next to the child decides on this
  *             phone. It lands on the SAME page the emailed link lands on, so
@@ -328,6 +369,10 @@ exports.sendGuardianConsent = onCall(
         throw new HttpsError("failed-precondition", "This account does not need guardian approval.");
       }
       if (user.guardian?.consentStatus === "granted") {
+        const {via, sharedAddress} = user.guardian.evidence || {};
+        if (via === "link" && sharedAddress === true) {
+          await confirmSignInAddress(db, {uid, address: user.guardian.contact});
+        }
         return {ok: true, alreadyGranted: true};
       }
       // A guardian's "no" is final here. Checked before anything is minted.
@@ -400,12 +445,31 @@ exports.sendGuardianConsent = onCall(
       // way to delete the account. Changing an address once approval is
       // pending is allowed for the same reason it is not a security boundary:
       // refusing would only strand the honest case of a mistyped address.
-      const supplied = resolveSuppliedContact(core, request.data);
-      if (supplied) {
-        await assertContactIsNotTheLearner(db, core, {uid, user, contact: supplied});
+      const stored = user.guardian || {};
+      const account = request.data?.signInAddress === true || stored.sharedAddress === true ?
+        await getAuth().getUser(uid) :
+        null;
+      let supplied = null;
+      if (request.data?.signInAddress === true) {
+        if (!core.mayAskAtSignInAddress(stored)) {
+          throw new HttpsError(
+              "invalid-argument",
+              core.CONTACT_REJECTION_MESSAGE[core.CONTACT_REJECTION.ALREADY_ANSWERED],
+              {reason: core.CONTACT_REJECTION.ALREADY_ANSWERED},
+          );
+        }
+        supplied = resolveSuppliedContact(core, {
+          contact: account.email, channel: core.CONTACT_CHANNEL.EMAIL,
+        });
+      } else {
+        supplied = resolveSuppliedContact(core, request.data);
+        // Sending again to the shared address already on file is not a new claim.
+        const sameShared = stored.sharedAddress === true && supplied?.key === stored.contactKey;
+        if (supplied && !sameShared) {
+          await assertContactIsNotTheLearner(db, core, {uid, user, contact: supplied});
+        }
       }
 
-      const stored = user.guardian || {};
       const contact = supplied || (stored.contact ? core.normalizeGuardianContact({
         contact: stored.contact,
         channel: stored.channel || stored.method,
@@ -417,6 +481,11 @@ exports.sendGuardianConsent = onCall(
             "Please add a parent or guardian's email address.",
         );
       }
+
+      const signInKey = String(account?.email || "").trim().toLowerCase();
+      const sharedAddress = contact.channel === core.CONTACT_CHANNEL.EMAIL &&
+        Boolean(signInKey) && contact.key === signInKey;
+      const closed = sharedAddress && account.emailVerified !== true;
 
       // Pacing. Every reset — a corrected number, a quiet day — is the shared
       // core's to decide, including what the counters BECOME, so the screen
@@ -489,6 +558,7 @@ exports.sendGuardianConsent = onCall(
         // does not close it — the two canonicalisations answer different
         // questions and are free to diverge.
         contactEmailKey,
+        ...(sharedAddress ? {sharedAddress, closed} : {}),
         createdAt: FieldValue.serverTimestamp(),
         expiresAt: expiryFrom(),
         used: false,
@@ -506,6 +576,7 @@ exports.sendGuardianConsent = onCall(
           channel: contact.channel,
           // `method` is what every existing reader of this document looks at.
           method: contact.channel,
+          sharedAddress,
           requestedAt: FieldValue.serverTimestamp(),
           lastSentAt: FieldValue.serverTimestamp(),
           sendCount: decision.nextSendCount,
@@ -518,9 +589,20 @@ exports.sendGuardianConsent = onCall(
 
       if (contact.channel === core.CONTACT_CHANNEL.EMAIL) {
         const {subject, text} = buildConsentEmail({
-          childName, approveUrl, declineUrl, expiryDays: TOKEN_TTL_DAYS,
+          childName, approveUrl, declineUrl, expiryDays: TOKEN_TTL_DAYS, sharedAddress, closed,
         });
-        await sendEmailMessage({to: contact.value, subject, text});
+        try {
+          await sendEmailMessage({to: contact.value, subject, text});
+        } catch (err) {
+          // Nothing reached the inbox, so the next try must not be told to wait.
+          console.error("[guardianConsent] send failed:", err?.code || "", err?.message || err);
+          await db.doc(`users/${uid}`).set({guardian: {
+            lastSentAt: stored.lastSentAt || null,
+            sendCount: Number(stored.sendCount || 0),
+            sendTotal: Number(stored.sendTotal || 0),
+          }}, {merge: true}).catch(() => null);
+          throw new HttpsError("unavailable", "We could not send that just now. Please try again.");
+        }
         return {ok: true, sent: "email", contactDisplay: contact.display};
       }
 
@@ -580,6 +662,7 @@ async function applyDecision(db, docRef, decision) {
       ip: record.clickIp || "",
       userAgent: record.clickUserAgent || "",
       tokenId: docRef.id,
+      ...(record.sharedAddress === true ? {sharedAddress: true} : {}),
     };
 
     if (decision === "decline") {
@@ -620,6 +703,8 @@ async function applyDecision(db, docRef, decision) {
       // shown a success page for.
       learnerUid: record.uid,
       sameDevice: record.channel === "same_device",
+      sharedAddress: record.sharedAddress === true,
+      closed: record.closed === true,
       guardianContact: record.contact || "",
       guardianMethod: record.method || "email",
       evidence: {
@@ -727,6 +812,8 @@ async function handleConsent(req, res, deps = {}) {
         token,
         actionUrl: CONSENT_URL,
         viaEmail: (record.channel || record.method) === "email",
+        sharedAddress: record.sharedAddress === true,
+        closed: record.closed === true,
       }));
     }
 
@@ -751,6 +838,8 @@ async function handleConsent(req, res, deps = {}) {
 
     const result = await applyDecision(db, docRef, decision);
     if (result.outcome === "approved") {
+      const confirmed = result.sharedAddress && await confirmSignInAddress(
+          db, {uid: result.learnerUid, address: result.guardianContact}, deps);
       // Converge on ONE guardian account. If a parent account already
       // holds this verified address, the link is created now; if not, a
       // claim is left so the account that signs up with it later arrives
@@ -765,7 +854,9 @@ async function handleConsent(req, res, deps = {}) {
         });
       }
       return send(200, renderApprovedPage({
-        childName: safeName(result.childName), sameDevice: result.sameDevice,
+        childName: safeName(result.childName),
+        sameDevice: result.sameDevice,
+        opened: result.closed && confirmed === true,
       }));
     }
     if (result.outcome === "declined") {
@@ -864,6 +955,7 @@ exports.recordAgeGateAttempt = onCall(
 // Exported for unit tests. The deployed surfaces are the three above.
 exports.handleConsent = handleConsent;
 exports.applyDecision = applyDecision;
+exports.confirmSignInAddress = confirmSignInAddress;
 exports.filePendingRequest = filePendingRequest;
 exports.CONSENT_URL = CONSENT_URL;
 exports.REQUESTS = REQUESTS;

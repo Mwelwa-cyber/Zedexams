@@ -29,6 +29,8 @@ import {
   contactMatchesLearner,
   describeWait,
   displayContact,
+  isApprovedSharedAddress,
+  mayAskAtSignInAddress,
   normalizeGuardianContact,
   resolveSendDecision,
   toE164,
@@ -261,6 +263,23 @@ test('the wait is described to a child, and never invites a refused retry', () =
   assert.equal(describeWait(14.2 * 60 * 1000), '15 minutes')  // rounds UP
   assert.equal(describeWait(90 * 60 * 1000), '2 hours')
   assert.equal(describeWait(24 * 60 * 60 * 1000), 'a day')
+})
+
+console.log('\na sign-in address that is a grown-up\'s')
+
+test('a learner may say so once, before naming anybody else', () => {
+  assert.equal(mayAskAtSignInAddress(undefined), true)
+  assert.equal(mayAskAtSignInAddress({ consentStatus: 'pending', contact: '' }), true)
+  assert.equal(mayAskAtSignInAddress({ contact: 'mum@family.zm', sharedAddress: true }), true)
+  assert.equal(mayAskAtSignInAddress({ contact: 'dad@family.zm' }), false)
+})
+
+test('only an approval made at that address lets a brother or sister use it', () => {
+  const guardian = { consentStatus: 'granted', evidence: { via: 'link', sharedAddress: true } }
+  assert.equal(isApprovedSharedAddress({ guardian }), true)
+  assert.equal(isApprovedSharedAddress({ guardian: { ...guardian, consentStatus: 'pending' } }), false)
+  assert.equal(isApprovedSharedAddress({ guardian: { ...guardian, evidence: { via: 'link' } } }), false)
+  assert.equal(isApprovedSharedAddress({}), false)
 })
 
 console.log(`\n${passed} passed`)

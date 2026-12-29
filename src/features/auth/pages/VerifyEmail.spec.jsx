@@ -21,6 +21,11 @@ vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: vi.fn(),
 }))
 
+const mockAsk = vi.fn()
+vi.mock('../../../utils/ageGateService', () => ({
+  sendGuardianConsentRequest: (...a) => mockAsk(...a),
+}))
+
 import { useAuth } from '../../../contexts/AuthContext'
 import VerifyEmail from './VerifyEmail'
 
@@ -278,5 +283,65 @@ describe('VerifyEmail — while they wait', () => {
     setAuth()
     renderPage()
     expect(screen.getByRole('link', { name: /past papers/i })).toHaveAttribute('href', '/papers')
+  })
+})
+
+describe('VerifyEmail — signed up with a grown-up\'s address', () => {
+  const state = { parentsEmail: true }
+  const again = () => fireEvent.click(screen.getByRole('button', { name: /send it again/i }))
+
+  it('waits for the grown-up, and asks for no second email', async () => {
+    setAuth()
+    renderPage({ state })
+    expect(screen.getByRole('heading', { name: /ask your grown-up/i })).toBeInTheDocument()
+    expect(screen.getByText(/we sent one email to your parent or guardian/i)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /they said yes/i }))
+    expect(await screen.findByText(/they have not said yes yet/i)).toBeInTheDocument()
+  })
+
+  it('still knows on another visit, from the profile', () => {
+    setAuth({ userProfile: { id: 'u1', role: 'learner', guardian: { sharedAddress: true } } })
+    renderPage()
+    expect(screen.getByRole('heading', { name: /ask your grown-up/i })).toBeInTheDocument()
+  })
+
+  it('sends the same one message again, not the ordinary link', async () => {
+    setAuth()
+    mockAsk.mockResolvedValue({ ok: true, sent: 'email' })
+    renderPage({ state })
+    again()
+    expect(await screen.findByText(/ask your grown-up to check their email/i)).toBeInTheDocument()
+    expect(mockAsk).toHaveBeenCalledWith({ signInAddress: true })
+    expect(mockResend).not.toHaveBeenCalled()
+  })
+
+  it('falls back to the ordinary link when our message cannot go', async () => {
+    setAuth()
+    mockAsk.mockRejectedValue({ code: 'functions/unavailable' })
+    renderPage({ state })
+    again()
+    expect(await screen.findByText(/open the link we sent to/i)).toBeInTheDocument()
+    expect(mockResend).toHaveBeenCalledTimes(1)
+  })
+
+  it('a wait is a wait: it never sends the other email to get round it', async () => {
+    setAuth()
+    mockAsk.mockRejectedValue({ code: 'functions/resource-exhausted', message: 'Please wait 15 minutes.' })
+    renderPage({ state })
+    again()
+    expect(await screen.findByText('Please wait 15 minutes.')).toBeInTheDocument()
+    expect(mockResend).not.toHaveBeenCalled()
+  })
+
+  it('after a yes, sends the link only if the address is still not confirmed', async () => {
+    setAuth()
+    mockAsk.mockResolvedValue({ ok: true, alreadyGranted: true })
+    renderPage({ state })
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalled())
+    mockRefresh.mockResolvedValue(true)
+    again()
+    await waitFor(() => expect(mockAsk).toHaveBeenCalled())
+    await waitFor(() => expect(screen.getByRole('button', { name: /send it again/i })).toBeEnabled())
+    expect(mockResend).not.toHaveBeenCalled()
   })
 })

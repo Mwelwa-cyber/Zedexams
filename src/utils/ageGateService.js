@@ -103,6 +103,8 @@ export async function releaseAgeGateDevice() {
  * @param {object} payload
  * @param {string} [payload.contact]  Their WhatsApp number or email address.
  * @param {string} [payload.channel]  'whatsapp' | 'email' | 'same_device'.
+ * @param {boolean} [payload.signInAddress] Ask at the address they signed up
+ *   with, which they said is a grown-up's. The server reads it from the account.
  * @return {Promise<{ok: boolean, sent?: string, waLink?: string,
  *                   consentUrl?: string, contactDisplay?: string}>}
  */

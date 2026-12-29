@@ -50,8 +50,9 @@ const {
   PRIVACY_URL,
   TERMS_URL,
   DELETE_URL,
-  BEFORE_APPROVAL,
   LEARNER_DATA_SUMMARY,
+  TAKE_IT_BACK,
+  whileYouDecide,
 } = require("./consentMessages");
 
 /**
@@ -135,7 +136,9 @@ function nextButton(sameDevice) {
  * The decision page. Approve POSTs; the remove button is a GET that opens
  * renderRemovePage, which decides nothing by itself.
  */
-function renderDecisionPage({childName, token, actionUrl, viaEmail = false}) {
+function renderDecisionPage({
+  childName, token, actionUrl, viaEmail = false, sharedAddress = false, closed = false,
+}) {
   const name = esc(childName);
   // Only a guardian who reached this page from the emailed link has shown us
   // the inbox is theirs; the hand-the-phone-over route messaged nobody.
@@ -149,13 +152,14 @@ function renderDecisionPage({childName, token, actionUrl, viaEmail = false}) {
   <p>${name} created a learner account on ${esc(APP_NAME)}, a Zambian learning
      platform for the CBC curriculum. Because they are under 18, we need a parent
      or guardian to approve it.</p>
-  <p class="muted">${BEFORE_APPROVAL.map(esc).join(" ")}</p>
+  <p class="muted">${whileYouDecide({sharedAddress, closed}, childName).map(esc).join(" ")}</p>
 
   <h2>What we store about ${name}</h2>
   <ul>${LEARNER_DATA_SUMMARY.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
   <p class="muted">We do not show them advertising, sell their data, record their
      screen, or track their location. You can ask us to show, correct or delete
-     any of it at any time — <a href="${DELETE_URL}">zedexams.com/delete-account</a>.</p>
+     any of it at any time — <a href="${DELETE_URL}">zedexams.com/delete-account</a>.
+     ${esc(TAKE_IT_BACK)}</p>
 
   <p>Please read our <a href="${TERMS_URL}">Terms &amp; Conditions</a> and
      <a href="${PRIVACY_URL}">Privacy Policy</a> before you agree.</p>
@@ -198,7 +202,7 @@ function renderRemovePage({childName, token, actionUrl}) {
 </div>`);
 }
 
-function renderApprovedPage({childName, sameDevice = false}) {
+function renderApprovedPage({childName, sameDevice = false, opened = false}) {
   const name = esc(childName);
   // The spare wording ("your child") starts this sentence.
   const start = name === "your child" ? "Your child" : name;
@@ -206,6 +210,7 @@ function renderApprovedPage({childName, sameDevice = false}) {
 <div class="card ok">
   <h1>Thank you</h1>
   <p><strong>${start}'s account is now fully active.</strong></p>
+  ${opened ? `<p>They can open ${esc(APP_NAME)} and start now. There is no other email to answer.</p>` : ""}
   <p>As a parent or guardian you can, at any time, review or correct what we hold
      about ${name}, or delete the account entirely — in the app under
      Settings → Account, or at <a href="${DELETE_URL}">zedexams.com/delete-account</a>.</p>

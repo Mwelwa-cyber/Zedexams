@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { resolvePostAuthPath } from '../../../utils/navigation'
 import { friendlyVerificationError } from '../../../utils/verification'
+import { sendGuardianConsentRequest } from '../../../utils/ageGateService'
 import { requiresGuardianConsent } from '../../../utils/guardianConsent'
 import { clearReturnTo } from '../../../utils/returnTo'
 import { lockAgeAnswer, writeSignupFlow } from '../../../utils/signupOnboarding'
@@ -29,7 +30,7 @@ function answersToKeep(profile) {
     role,
     displayName,
     ...(role === 'learner' && dob ? { dob, dobSource, isMinor: requiresGuardianConsent(dob) } : {}),
-    ...(guardian?.channel === 'email' && guardian.contact ? { guardianDraft: guardian.contact } : {}),
+    ...(guardian?.channel === 'email' && guardian.contact && !guardian.sharedAddress ? { guardianDraft: guardian.contact } : {}),
   }
 }
 
@@ -39,6 +40,9 @@ function answersToKeep(profile) {
  * away, so the two can never loop. Renders without a Firestore profile on
  * purpose — a user whose profile read failed must still be able to verify,
  * resend, or sign out.
+ *
+ * A learner who signed up with a grown-up's address waits here for one message
+ * to be answered instead: Approve confirms the address with the okay.
  */
 export default function VerifyEmail() {
   const {
@@ -61,6 +65,7 @@ export default function VerifyEmail() {
   // Set by Register when the sign-up email could not be sent. Kept in the
   // history entry, so a refresh does not turn it back into "We sent it".
   const sendFailed = location.state?.verificationSendFailed === true
+  const parentsEmail = location.state?.parentsEmail === true || userProfile?.guardian?.sharedAddress === true
 
   useEffect(() => {
     if (cooldown <= 0) return
@@ -129,7 +134,9 @@ export default function VerifyEmail() {
       if (!verified) {
         setFeedback({
           kind: 'err',
-          text: 'Your email has not been verified yet. Open the verification email and click the verification link, then try again.',
+          text: parentsEmail
+            ? 'They have not said yes yet. Ask them to open the email and tap Approve, then try again.'
+            : 'Your email has not been verified yet. Open the verification email and click the verification link, then try again.',
         })
       }
     } catch (err) {
@@ -139,11 +146,29 @@ export default function VerifyEmail() {
     }
   }
 
+  /**
+   * Ask the grown-up again. When our own message cannot go, or they have said
+   * yes and the address is still not confirmed, the ordinary link goes to the
+   * same inbox: nobody is left worse off than before there was one message.
+   */
+  async function askAgain() {
+    try {
+      const result = await sendGuardianConsentRequest({ signInAddress: true })
+      if (!result?.alreadyGranted) return 'asked'
+      if (await refreshEmailVerification()) return 'verified'
+    } catch (err) {
+      if (err?.code === 'functions/resource-exhausted') throw err
+    }
+    await resendVerificationEmail()
+    return 'link'
+  }
+
   async function handleResend() {
     setResending(true)
     setFeedback(null)
     try {
-      await resendVerificationEmail()
+      const sent = parentsEmail ? await askAgain() : await resendVerificationEmail()
+      if (sent === 'verified') return
       setCooldown(60)
       if (sendFailed) {
         navigate('/verify-email', {
@@ -153,7 +178,11 @@ export default function VerifyEmail() {
       }
       setFeedback({
         kind: 'ok',
-        text: `Sent! Check ${currentUser.email || 'your inbox'} — and the spam or junk folder.`,
+        text: !parentsEmail
+          ? `Sent! Check ${currentUser.email || 'your inbox'} — and the spam or junk folder.`
+          : sent === 'link'
+            ? `Sent! Ask your grown-up to open the link we sent to ${currentUser.email || 'their inbox'}.`
+            : 'Sent! Ask your grown-up to check their email, and the spam or junk folder.',
       })
     } catch (err) {
       setFeedback({ kind: 'err', text: friendlyVerificationError(err) })
@@ -186,7 +215,7 @@ export default function VerifyEmail() {
   const busy = checking || resending
 
   return (
-    <AuthShell title="Verify your email" logoLink={false}>
+    <AuthShell title={parentsEmail ? 'Ask your grown-up' : 'Verify your email'} logoLink={false}>
       <SeoHelmet
         title="Verify your email"
         description="Confirm your email address to start using ZedExams."
@@ -196,7 +225,9 @@ export default function VerifyEmail() {
 
         <div className="text-center mb-6 text-[15px] leading-relaxed text-[color:var(--text-muted)]">
           <p>
-            {sendFailed ? 'We could not send the link to' : 'We sent a verification link to'}
+            {parentsEmail
+              ? (sendFailed ? 'We could not send the email to' : 'We sent one email to your parent or guardian at')
+              : (sendFailed ? 'We could not send the link to' : 'We sent a verification link to')}
             {' '}
             <span className="font-semibold text-[color:var(--text)] break-all">
               {currentUser.email || 'your email address'}
@@ -205,7 +236,10 @@ export default function VerifyEmail() {
           </p>
           <p className="mt-2">
             {sendFailed ? (
-              <>Your account is made. Check your internet, then tap <strong>Send the link</strong> to try again.</>
+              <>Your account is made. Check your internet, then tap <strong>{parentsEmail ? 'Send the email' : 'Send the link'}</strong> to try again.</>
+            ) : parentsEmail ? (
+              <>When they open it and tap <strong>Approve</strong>, you can start.
+                If they can&apos;t find it, ask them to check the <strong>spam or junk</strong> folder.</>
             ) : (
               <>Open the email and click the link, then come back here. If you
                 can&apos;t find it, check your <strong>spam or junk</strong> folder.</>
@@ -235,7 +269,7 @@ export default function VerifyEmail() {
             disabled={busy}
             onClick={handleConfirmVerified}
           >
-            {checking ? 'Checking…' : 'I have verified my email'}
+            {checking ? 'Checking…' : parentsEmail ? 'They said yes' : 'I have verified my email'}
           </Button>
           <Button
             variant={sendFailed ? 'primary' : 'secondary'}
@@ -248,8 +282,10 @@ export default function VerifyEmail() {
             {resending
               ? 'Sending…'
               : cooldown > 0
-                ? `Resend verification email (${cooldown}s)`
-                : sendFailed ? 'Send the link' : 'Resend verification email'}
+                ? `${parentsEmail ? 'Send it again' : 'Resend verification email'} (${cooldown}s)`
+                : parentsEmail
+                  ? (sendFailed ? 'Send the email' : 'Send it again')
+                  : sendFailed ? 'Send the link' : 'Resend verification email'}
           </Button>
         </div>
 

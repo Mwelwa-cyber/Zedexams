@@ -55,6 +55,9 @@ function grantedRecord({now, evidence = {}} = {}) {
         ip: evidence.ip || "",
         userAgent: evidence.userAgent || "",
         ...(evidence.tokenId ? {tokenId: evidence.tokenId} : {}),
+        // The adult was asked at the address the learner signs in with, because
+        // the learner said it is the adult's.
+        ...(evidence.sharedAddress === true ? {sharedAddress: true} : {}),
         ...(evidence.guardianUid ? {guardianUid: evidence.guardianUid} : {}),
         ...(evidence.guardianEmail ? {guardianEmail: evidence.guardianEmail} : {}),
         ...(evidence.code ? {code: evidence.code} : {}),
