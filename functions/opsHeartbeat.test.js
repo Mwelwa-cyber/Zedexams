@@ -89,7 +89,7 @@ ok("recentUtcDateKeys returns N newest-first UTC dates",
 
 ok("HEARTBEATS registry covers the ops subsystems and every scheduled agent",
   HEARTBEATS.map((h) => h.name).sort().join(",") ===
-    "echo,firestore-backup,function-error-watch,marshal,model-existence-check,posta,ratelimit-health," +
+    "echo,firestore-backup,function-error-watch,marshal,model-existence-check,posta,question-sweep,ratelimit-health," +
     "storage-backup,till,vigil");
 
 // ── the scheduled agents ───────────────────────────────────────────────────
@@ -150,7 +150,7 @@ ok("the error-watch heartbeat is tighter than the backup ones, matching its cade
   // Ages in HOURS. The error watch runs every 5 minutes with a 1h maxAge, so a
   // fresh value for it is well under an hour — 0.1 is six minutes.
   const allFresh = {"firestore-backup": 5, "storage-backup": 3, "ratelimit-health": 1,
-    "function-error-watch": 0.1, "model-existence-check": 6,
+    "function-error-watch": 0.1, "model-existence-check": 6, "question-sweep": 0.5,
     "vigil": 0.5, "till": 0.5, "marshal": 0.5, "echo": 1.5, "posta": 20};
 
   // ── all heartbeats fresh → healthy, no alert ─────────────────────────────
@@ -188,7 +188,7 @@ ok("the error-watch heartbeat is tighter than the backup ones, matching its cade
   }
 
   // ── agents: stopped → alert in words; paused → quiet ─────────────────────
-  for (const [name, hours] of [["vigil", 4], ["till", 4], ["marshal", 4], ["echo", 7], ["posta", 31]]) {
+  for (const [name, hours] of [["vigil", 4], ["till", 4], ["marshal", 4], ["echo", 7], ["posta", 31], ["question-sweep", 4]]) {
     const alerts = [];
     const res = await runOpsHeartbeatCheck({
       db: fakeDb("healthy", []), now: NOW, alert: async (a) => alerts.push(a),

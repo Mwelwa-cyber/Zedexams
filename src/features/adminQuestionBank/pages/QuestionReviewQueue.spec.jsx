@@ -10,9 +10,10 @@ import { MemoryRouter } from 'react-router-dom'
 import { ToastProvider } from '../../../shared/components/Toast'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {}, storage: {} }))
+const mockControl = vi.hoisted(() => ({ value: {} }))
 vi.mock('firebase/firestore', () => ({
   doc: vi.fn(), setDoc: vi.fn(), serverTimestamp: vi.fn(),
-  onSnapshot: (_ref, next) => { next({ exists: () => false, data: () => ({}) }); return () => {} },
+  onSnapshot: (_ref, next) => { next({ exists: () => true, data: () => mockControl.value }); return () => {} },
 }))
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'admin1' } }) }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
@@ -24,6 +25,7 @@ const mockEdit = vi.fn(async () => {})
 const mockApprove = vi.fn(async () => {})
 const mockMerge = vi.fn(async () => {})
 const mockClear = vi.fn()
+const mockAside = vi.fn()
 const mockOriginal = vi.fn(async () => null)
 vi.mock('../lib/adminQuestionBankService', () => ({
   QUEUE_LIMIT: 2,
@@ -32,6 +34,7 @@ vi.mock('../lib/adminQuestionBankService', () => ({
   approveQuestion: (...a) => mockApprove(...a), editAndApproveQuestion: (...a) => mockEdit(...a), rejectQuestion: vi.fn(),
   archiveQuestion: vi.fn(), keepPrivateQuestion: vi.fn(), mergeWithExisting: (...a) => mockMerge(...a),
   clearReviewQueue: (...a) => mockClear(...a),
+  loadSetAside: (...a) => mockAside(...a),
   loadBankQuestion: (...a) => mockOriginal(...a),
 }))
 
@@ -45,6 +48,7 @@ const q2 = { id: 'b', preview: 'Crop question', grade: '7', subject: 'special-pa
 const q3 = { id: 'c', preview: 'Uniform question', reviewStatus: 'duplicate', duplicateOf: 'x', topic: 'Logic' }
 
 beforeEach(() => {
+  mockControl.value = {}
   mockLoad.mockReset()
   mockCount.mockResolvedValue(3)
   mockLoad
@@ -171,5 +175,36 @@ describe('QuestionReviewQueue', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Clear the list' }))
     expect(await screen.findByText(/1 approved, 1 copies put away\. 1 left for you/)).toBeInTheDocument()
     expect(mockClear.mock.calls[0][0].adminUid).toBe('admin1')
+  })
+
+  it('says what the checker did by itself, and offers the button only when it is not working', async () => {
+    const at = { toMillis: () => Date.now() - 60e3, toDate: () => new Date() }
+    mockControl.value = { autoApprove: true, sweep: { lastRunAt: at, today: { approved: 1200, merged: 30, aside: 4 }, held: 'day' } }
+    const { unmount } = renderPage()
+    expect(await screen.findByText(/1,200 approved, 30 copies put away, 4 not shared/)).toBeInTheDocument()
+    expect(screen.getByText(/carries on with the rest tomorrow/)).toBeInTheDocument()
+    expect(await screen.findByText('3 to review')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Clear the waiting list' })).not.toBeInTheDocument()
+    unmount()
+    page([q1])
+    mockControl.value = { ...mockControl.value, paused: true }
+    renderPage()
+    expect(await screen.findByRole('button', { name: 'Clear the waiting list' })).toBeInTheDocument()
+    expect(screen.getByText(/The checker is paused/)).toBeInTheDocument()
+  })
+
+  it('lists what was not shared, with the reason, and can share one after all', async () => {
+    mockApprove.mockClear()
+    mockAside.mockResolvedValueOnce({ rows: [{ id: 'k', preview: 'Kept question', reviewStatus: 'private_saved', question: mcq, autoReview: { reason: 'Its picture is no longer there.' } }], cursor: 'k', done: true })
+    page([])
+    mockCount.mockResolvedValue(0)
+    renderPage()
+    const summary = await screen.findByText('Questions the checker did not share')
+    expect(mockAside).not.toHaveBeenCalled()
+    await userEvent.click(summary)
+    expect(await screen.findByText('Its picture is no longer there.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Approve' }))
+    expect(mockApprove).toHaveBeenCalledWith('k', 'admin1')
+    await waitFor(() => expect(screen.queryByText('Its picture is no longer there.')).not.toBeInTheDocument())
   })
 })

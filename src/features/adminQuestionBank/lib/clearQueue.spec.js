@@ -35,6 +35,8 @@ vi.mock('../../../utils/questionBankService', () => ({
 
 import { clearReviewQueue } from './adminQuestionBankService'
 import { isSameQuestion, queueStep } from './clearQueueCore'
+import { ANSWER_FLOOR, sweepHeldNote, sweepState } from './reviewQueueCore'
+import sweepCore from '../../../../functions/agents/questionSweepCore.js'
 
 const mcq = { type: 'mcq', text: 'Which nutrient repairs tissues?', options: ['Proteins', 'Fats'], correctAnswer: 0 }
 const good = { answerCorrectness: 95, accuracy: 95 }
@@ -55,6 +57,25 @@ describe('queueStep', () => {
     expect(queueStep(waiting(), { ...mcq, answerKnown: false })).toBe('keep')
     expect(queueStep(waiting(), null)).toBe('keep')
     expect(queueStep(waiting({ aiReview: { recommendation: 'reject', scores: good } }), mcq)).toBe('keep')
+  })
+})
+
+describe('the checker working by itself', () => {
+  it('doubts an answer at the same score on the page and on the server', () => {
+    expect(sweepCore.ANSWER_FLOOR).toBe(ANSWER_FLOOR)
+  })
+  it('never says it is working when it is not', () => {
+    const ran = (ago) => ({ autoApprove: true, sweep: { lastRunAt: { toMillis: () => 1e9 - ago } } })
+    expect(sweepState(null, 1e9)).toBe('off')
+    expect(sweepState({ ...ran(0), autoApprove: false }, 1e9)).toBe('off')
+    expect(sweepState({ ...ran(0), paused: true }, 1e9)).toBe('paused')
+    expect(sweepState({ autoApprove: true }, 1e9)).toBe('starting')
+    expect(sweepState(ran(3 * 3600e3), 1e9)).toBe('late')
+    expect(sweepState(ran(60e3), 1e9)).toBe('working')
+  })
+  it('has words for every reason AI work is held back', () => {
+    for (const held of ['budget', 'day', 'ai_down']) expect(sweepHeldNote({ held })).not.toBe('')
+    expect(sweepHeldNote({ held: null })).toBe('')
   })
 })
 

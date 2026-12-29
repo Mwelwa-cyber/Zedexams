@@ -26,9 +26,9 @@ export const AGENTS = [
     mission: 'Reviews every captured question for the Central Question Bank — dedup, answer/curriculum/grade/quality checks — and gates it into the Master Bank.',
     inputs: 'A questionBank/{id} doc (status pending_review)',
     outputs: '{ reviewStatus, masterEligible, duplicateOf, aiReview }',
-    wraps: 'functions/agents/questionReview.js + questionDedupCore.js (Haiku)',
+    wraps: 'functions/agents/questionReview.js + questionDedupCore.js + questionSweep.js (Haiku)',
     runtime: ['cloud-function'],
-    invocation: 'Auto-runs in the background whenever a teacher creates/imports a question. Verdicts surface in /admin/question-review.',
+    invocation: 'Auto-runs in the background whenever a teacher creates/imports a question, and every 30 minutes on the waiting list while Auto-approve is on. Verdicts surface in /admin/question-review.',
   },
   {
     id: 'ledger',

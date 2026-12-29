@@ -57,6 +57,9 @@ const HEARTBEATS = Object.freeze([
   // an outage, two is.
   {name: "model-existence-check", collection: "opsMonitorState", doc: "modelExistenceHeartbeat",
     kind: "doc", maxAgeHours: 30, cron: "modelExistenceCheck (daily, 05:11 Lusaka)"},
+  // Stamped on every run, also when Auto-approve is off and there is nothing to do.
+  {name: "question-sweep", label: "Qix (question waiting list)", collection: "opsMonitorState", doc: "questionSweepHeartbeat",
+    kind: "doc", maxAgeHours: 3, runs: "every 30 minutes", cron: "questionReviewSweep (every 30 minutes)"},
   // The scheduled AI agents. Marshal compares the others with their timetable,
   // but only files a report in the admin, and nothing at all watched Marshal or
   // Posta. The hourly ones get three missed runs, as does Echo.

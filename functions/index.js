@@ -1815,6 +1815,10 @@ exports.recordTemplateInteraction = createRecordTemplateInteraction();
 // review degrades gracefully without it).
 exports.questionReviewOnWrite = createQuestionReviewOnWrite(anthropicApiKey, openaiApiKey);
 
+// Qix again, every 30 minutes, on the questions already waiting for review.
+// Works only while Auto-approve is on. See functions/agents/questionSweep.js.
+exports.questionReviewSweep = require("./agents/questionSweep").createQuestionReviewSweep(anthropicApiKey);
+
 // A bank row owns its pictures: copies them into question-bank-images/{id}/
 // so deleting the paper question they came from — or the author's account —
 // can no longer take the picture out of the bank. See functions/questionBankImages/.

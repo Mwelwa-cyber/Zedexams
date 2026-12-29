@@ -61,6 +61,24 @@ export async function loadReviewQueue({ cursor = null, pageSize = QUEUE_LIMIT } 
   }
 }
 
+/**
+ * Questions the checker kept out of the shared bank by itself, a page at a
+ * time. They stay in their owner's own bank and can still be approved.
+ */
+export async function loadSetAside({ cursor = null, pageSize = 50 } = {}) {
+  const snap = await getDocs(query(
+    collection(db, 'questionBank'),
+    where('reviewStatus', '==', REVIEW_STATUS.PRIVATE_SAVED),
+    where('autoReview.outcome', '==', 'aside'),
+    orderBy(documentId()),
+    ...(cursor ? [startAfter(cursor)] : []),
+    limit(pageSize),
+  ))
+  seenOrThrow(snap)
+  const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+  return { rows, cursor: rows.length ? rows[rows.length - 1].id : cursor, done: rows.length < pageSize }
+}
+
 /** How many questions are waiting in all (one aggregate read), or null if it can't be counted. */
 export async function countReviewQueue() {
   try {
