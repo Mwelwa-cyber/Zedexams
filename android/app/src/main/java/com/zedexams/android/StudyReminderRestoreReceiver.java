@@ -25,6 +25,7 @@ public class StudyReminderRestoreReceiver extends BroadcastReceiver {
             case Intent.ACTION_TIME_CHANGED:
             case Intent.ACTION_TIMEZONE_CHANGED:
             case "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED":
+                FestiveIcon.check(context); // its alarm is dropped with the others
                 try {
                     // Before the first push after an update, not only once the app is opened.
                     StudyReminderScheduler.ensurePushChannel(context.getApplicationContext());

@@ -22,11 +22,11 @@ const manifest = read('android/app/src/main/AndroidManifest.xml').split('<!--')
   .map((part, i) => (i ? part.slice(part.indexOf('-->') + 3) : part)).join('')
 
 // ── The filter ───────────────────────────────────────────────────────────────
-const main = manifest.match(/<activity[^>]*android:name="\.MainActivity"[\s\S]*?<\/activity>/)[0]
+const main = manifest.match(/<activity[^>]*android:name="\.AppActivity"[\s\S]*?<\/activity>/)[0]
 const filters = [...manifest.matchAll(/<intent-filter[^>]*autoVerify="true"[\s\S]*?<\/intent-filter>/g)].map((m) => m[0])
 assert.equal(filters.length, 1, 'one autoVerify filter')
 const [filter] = filters
-assert.ok(main.includes(filter), 'links open MainActivity')
+assert.ok(main.includes(filter), 'links open AppActivity')
 assert.match(main, /android:launchMode="singleTask"/, 'a link comes to the app that is open, not to a second one')
 for (const part of ['action.VIEW', 'category.DEFAULT', 'category.BROWSABLE']) assert.ok(filter.includes(`android.intent.${part}"`), part)
 const data = [...filter.matchAll(/<data\s+android:(\w+)="([^"]*)"\s*\/>/g)].map(([, key, value]) => ({ key, value }))

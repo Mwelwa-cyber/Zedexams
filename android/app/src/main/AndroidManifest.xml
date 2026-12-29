@@ -19,17 +19,12 @@
 
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
-            android:name=".MainActivity"
+            android:name=".AppActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
             android:exported="true">
-
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
 
             <!-- Links to zedexams.com open here (src/app/SiteLinkListener.jsx).
                  The phone checks https://zedexams.com/.well-known/assetlinks.json,
@@ -101,6 +96,69 @@
             </intent-filter>
 
         </activity>
+
+        <!-- The launcher icons, one of them on at a time (FestiveIcon.java; dates in
+             FestiveSeasons.java). ".MainActivity" is the everyday one: the name the
+             screen itself had up to 1.6.0, which icons on home screens point to.
+             NEVER REMOVE OR RENAME ONE, even when its season is over for good: a
+             phone that shows it while it updates would have no ZedExams icon left. -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:targetActivity=".AppActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconIndependence"
+            android:targetActivity=".AppActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_independence"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_independence_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconChristmas"
+            android:targetActivity=".AppActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_christmas"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_christmas_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconNewYear"
+            android:targetActivity=".AppActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_new_year"
+            android:label="@string/title_activity_main"
+            android:roundIcon="@mipmap/ic_launcher_new_year_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- The alarm that looks for the next icon date. -->
+        <receiver
+            android:name=".FestiveIcon"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

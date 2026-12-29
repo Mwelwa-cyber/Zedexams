@@ -1305,6 +1305,7 @@
     "test:zedphonics-worksheets": "node src/features/zedphonics/lib/worksheets/sheets.test.js",
     "test:zedphonics-guide": "node src/features/zedphonics/lib/teacher/teacher.test.js",
     "test:android-launch": "node scripts/test-android-launch.mjs",
+    "test:android-festive-icons": "node scripts/test-android-festive-icons.mjs",
     "test:ask-alerts": "node src/features/learnerHome/lib/askAlertsCore.test.js",
     "test:app-links": "node scripts/test-app-links.mjs",
     "test:play-rollout": "node scripts/test-play-rollout.mjs",

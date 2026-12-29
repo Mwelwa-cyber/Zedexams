@@ -37,7 +37,7 @@ import java.util.regex.Pattern;
  * The widgets redraw every 30 minutes (updatePeriodMillis, the system's
  * shortest), on every new snapshot, and when added.
  *
- * TAPS open MainActivity with an in-app path in EXTRA_ROUTE; StudyWidgetPlugin
+ * TAPS open AppActivity with an in-app path in EXTRA_ROUTE; StudyWidgetPlugin
  * hands it to the web app (src/app/StudyWidgetLink.jsx), which navigates. Only
  * pages of the app are ever put in or followed (safeRoute).
  *
@@ -356,7 +356,7 @@ final class StudyWidgets {
 
     /** Open the app on an in-app page. Also used by the question of the day widget (QuizWidgets). */
     static PendingIntent open(Context context, String route, int requestCode) {
-        Intent intent = new Intent(context, MainActivity.class);
+        Intent intent = new Intent(context, AppActivity.class);
         intent.setAction(ACTION_OPEN);
         intent.putExtra(EXTRA_ROUTE, safeRoute(route));
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);

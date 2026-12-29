@@ -347,7 +347,7 @@ final class StudyReminderScheduler {
 
     /** A tap that opens the app on `path`, and says whose reminder it was. */
     static PendingIntent openIntent(Context app, int requestCode, String path, String owner) {
-        Intent open = new Intent(app, MainActivity.class);
+        Intent open = new Intent(app, AppActivity.class);
         open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         if (isSafeLink(path)) open.putExtra(EXTRA_PATH, path);
         if (owner != null) open.putExtra(EXTRA_OWNER, owner);
