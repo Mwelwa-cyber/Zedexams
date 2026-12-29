@@ -7,6 +7,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { WELCOME_EVENTS, WELCOME_STORAGE_KEYS } from '../../../shared/utils/welcomeFirstWinCore'
+import { markFirstQuizWaiting } from '../../../shared/utils/firstQuiz'
 import { CONSENT_ACCEPTED, clearConsent, setConsent } from '../../../utils/analyticsConsent'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -49,6 +50,13 @@ describe('WelcomeFirstWin', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     act(() => setConsent(CONSENT_ACCEPTED))
     expect(await screen.findByRole('dialog', { name: 'Welcome to ZedExams, Lydia!' })).toBeInTheDocument()
+  })
+
+  it('stays away from a learner whose set-up already led into the first quiz', () => {
+    markFirstQuizWaiting('l1')
+    asLearner({ createdAt: { toMillis: () => Date.now() - DAY } })
+    renderSheet()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('greets a new learner by name and records that it was shown', () => {

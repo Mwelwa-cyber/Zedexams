@@ -11,6 +11,9 @@
  * it. Every exit records which way they went in analytics — the light
  * measure of whether the first step was taken. It waits for the cookie
  * banner to be answered, because the banner paints over its buttons.
+ *
+ * A learner whose set-up led into the first quiz has already been asked, so
+ * this never asks again.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -18,6 +21,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { capture } from '../../../utils/analytics'
 import { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
 import useConsentAnswered from '../../../shared/hooks/useConsentAnswered'
+import { readFirstQuiz } from '../../../shared/utils/firstQuiz'
 import {
   WELCOME_EVENTS,
   WELCOME_STORAGE_KEYS,
@@ -60,11 +64,12 @@ export default function WelcomeFirstWin() {
   useEffect(() => {
     if (decidedRef.current || createdAtMs == null || !consentAnswered) return
     decidedRef.current = true
+    if (readFirstQuiz(currentUser?.uid)) return
     if (shouldShowWelcome({ stored: readStored(), createdAtMs, nowMs: Date.now() })) {
       setOpen(true)
       capture(WELCOME_EVENTS.shown, { role: 'learner' })
     }
-  }, [createdAtMs, consentAnswered])
+  }, [createdAtMs, consentAnswered, currentUser?.uid])
 
   const start = useCallback(() => {
     writeStored('started')

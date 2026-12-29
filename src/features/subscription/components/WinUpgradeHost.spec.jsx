@@ -206,6 +206,29 @@ describe('stays away', () => {
   })
 })
 
+describe('a new account', () => {
+  const madeAgo = (ms) => { mockProfile = { role: 'learner', createdAt: new Date(Date.now() - ms) } }
+
+  it('is asked nothing on its first day', () => {
+    madeAgo(DAY / 24)
+    mount()
+    win()
+    visit('/dashboard')
+    wait(30_000)
+    expect(popup()).toBeNull()
+    expect(capture).not.toHaveBeenCalledWith('paywall_shown', expect.anything())
+  })
+
+  it('is asked after a win on a later day', () => {
+    madeAgo(2 * DAY)
+    mount()
+    win()
+    visit('/dashboard')
+    wait(12_000)
+    expect(popup()).toBeInTheDocument()
+  })
+})
+
 describe('a learner whose plan has ended', () => {
   const ended = () => ({
     role: 'learner', premium: true, subscriptionPlan: 'monthly', subscriptionExpiry: new Date(Date.now() - 5 * DAY),

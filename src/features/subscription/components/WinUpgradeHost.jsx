@@ -14,6 +14,9 @@
  * does not happen within ten minutes the win is forgotten. The rules are in
  * ../lib/winUpgradeCore.js; how often is the interruption budget's.
  *
+ * Not on an account's first day: that day is for the first quiz (owner,
+ * 2026-12-29).
+ *
  * Mounted once in App.jsx. Mounting it, signing in or changing page shows
  * nothing without a win.
  */
@@ -31,6 +34,7 @@ import { paywall } from '../../../engines/payment-engine/paywall'
 import useConsentAnswered from '../../../shared/hooks/useConsentAnswered'
 import { subscribeLearnerWins } from '../../../shared/utils/learnerWins'
 import { holdPopupTurn } from '../../../shared/utils/popupsWaiting'
+import { accountCreatedMs, isNewAccount } from '../../../shared/utils/welcomeFirstWinCore'
 import { resolvePlanEnding, wasShown } from '../lib/planEndingReminder'
 import {
   isCalmAfterWin,
@@ -86,6 +90,7 @@ export default function WinUpgradeHost() {
     return subscribeLearnerWins((next) => setWin({ ...next, path: pathRef.current }))
   }, [uid])
 
+  const createdAtMs = accountCreatedMs({ profile: userProfile, user: currentUser })
   const waiting = Boolean(win) && !showing && onFreePlan && consentAnswered &&
     isCalmAfterWin(pathname, win?.path)
 
@@ -93,7 +98,7 @@ export default function WinUpgradeHost() {
     if (!waiting) return undefined
     function tryOpen() {
       const now = Date.now()
-      if (winHasPassed(win, now)) { setWin(null); return }
+      if (winHasPassed(win, now) || isNewAccount({ createdAtMs, nowMs: now, windowDays: 1 })) { setWin(null); return }
       if (!winIsSettled(win, now) || somethingElseIsOpen() || planEndingIsNext(userProfile)) return
       const request = { tier: TIER.FULL_SCREEN, surface: SURFACE, context: null }
       const verdict = interruptionBudget.evaluate(request)
@@ -110,7 +115,7 @@ export default function WinUpgradeHost() {
     const first = setTimeout(tryOpen, FIRST_TRY_MS)
     const timer = setInterval(tryOpen, RETRY_MS)
     return () => { clearTimeout(first); clearInterval(timer) }
-  }, [waiting, win, userProfile])
+  }, [waiting, win, userProfile, createdAtMs])
 
   const due = waiting || Boolean(showing)
   useEffect(() => (due ? holdPopupTurn(SURFACE) : undefined), [due])

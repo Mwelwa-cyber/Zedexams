@@ -13,6 +13,8 @@ import {
   buildPips,
   buildResultSummary,
   canPlay,
+  firstQuizLine,
+  firstQuizStart,
   resumePoint,
   buildWeekSummary,
   rankEntries,
@@ -321,6 +323,38 @@ test('the board names its week by dates, on the Lusaka clock', () => {
   assert.equal(weekDates(new Date('2026-12-21T09:00:00Z')), '21 to 27 December')
   // 22:30 UTC on Sunday is already Monday in Lusaka.
   assert.equal(weekDates(new Date('2026-12-27T22:30:00Z')), '28 December to 3 January')
+})
+
+const row = (subject, topic, correct, extra = {}) => ({ subject, topic, correct, to: `${subject}/${topic}`, ...extra })
+
+test('a first quiz names the place with the most to put right', () => {
+  const rows = [
+    row('English', 'Verbs', false), row('Mathematics', 'Fractions', false),
+    row('Science', '', true), row('Mathematics', 'Fractions', false), row('Social Studies', '', true),
+  ]
+  const start = firstQuizStart(rows)
+  assert.deepEqual(start, { label: 'Fractions', to: 'Mathematics/Fractions', misses: 2 })
+  assert.equal(firstQuizLine(rows, start),
+    'You did well in Science and Social Studies. Start with Fractions: 2 questions to put right.')
+})
+
+test('an untagged question starts at its subject; a named topic goes first on a tie', () => {
+  const untagged = [row('Science', '', false)]
+  assert.equal(firstQuizStart(untagged).label, 'Science')
+  assert.equal(firstQuizLine(untagged, firstQuizStart(untagged)), 'Start with Science: 1 question to put right.')
+  assert.equal(firstQuizStart([row('Science', '', false), row('English', 'Verbs', false)]).label, 'Verbs')
+})
+
+test('a subject with a miss in it is never praised', () => {
+  const rows = [row('Mathematics', 'Fractions', false), row('Mathematics', '', true), row('English', '', true)]
+  assert.match(firstQuizLine(rows, firstQuizStart(rows)), /^You did well in English\. /)
+})
+
+test('nothing missed, or only a removed question, has nowhere to start', () => {
+  assert.equal(firstQuizStart([row('English', '', true)]), null)
+  assert.equal(firstQuizStart([row('English', '', false, { voided: true })]), null)
+  assert.equal(firstQuizStart(undefined), null)
+  assert.match(firstQuizLine([], null), /past paper/)
 })
 
 if (failures) {

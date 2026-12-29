@@ -1,42 +1,18 @@
 /**
- * setupWizardCore — the first-run setup wizard, as rules rather than as JSX.
+ * setupWizardCore — the first-run setup screen, as rules rather than as JSX.
  *
- * The mockup's onboarding is two halves and only one of them was missing.
- * The half that already exists is the COMPLIANCE half — role picker, the
- * neutral age gate, the guardian-email hand-off — and it lives in
- * `src/utils/signupFlowCore.js` with its own tests. Nothing here re-decides
- * any of that; a learner reaches this wizard only once that flow has already
- * produced an account.
+ * The COMPLIANCE half of joining — role picker, the neutral age gate, the
+ * guardian-email hand-off — lives in `src/utils/signupFlowCore.js` with its
+ * own tests. Nothing here re-decides any of that; a learner reaches this
+ * screen only once that flow has already produced an account.
  *
- * What this owns is the half after the account exists: grade, then subjects.
- * The prototype had two more screens, Meet Zed and a reminder question. The
- * owner took them out (2026-12-24): neither was needed to start learning, and
- * reminders are in Settings.
- *
- * Written as pure rules, for the same two reasons signupFlowCore is:
- *
- *   1. THE GUARANTEE IS "NO SCREEN IS REACHED BEFORE IT IS EARNED", not "the
- *      button is disabled". A deep link to ?step=subjects, a refresh that
- *      loses React state and the browser back button all have to land
- *      somewhere legal, and each of those is a component-level `if` waiting
- *      to be forgotten. `resolveSetupStep` answers all three with one rule.
- *
- *   2. It is checkable under plain `node`, without a browser.
+ * What this owns is the one answer the learner side cannot run without: the
+ * grade. School and subjects were asked here too until 2026-12-29. The owner
+ * wanted a new learner in their first quiz sooner, so both are now only in
+ * Settings (Profile, Learning), and nobody is held up by them.
  *
  * Pure: no DOM, no storage, no React, no Firebase.
  */
-
-/** The two screens, in order. */
-export const SETUP_STEP = Object.freeze({
-  GRADE: 'grade',
-  SUBJECTS: 'subjects',
-})
-
-/** Step order — also the order of the progress marks. */
-export const SETUP_STEPS = Object.freeze([
-  SETUP_STEP.GRADE,
-  SETUP_STEP.SUBJECTS,
-])
 
 /**
  * Is this a grade the learner side can actually serve?
@@ -89,86 +65,30 @@ export function needsSetup(profile, allowed) {
 }
 
 /**
- * The step the learner may actually be on.
+ * Does saving this grade lead into the first quiz?
  *
- * Total: every requested value, including garbage and undefined, resolves to
- * a legal step. The one ordering rule is that SUBJECTS cannot be reached
- * before a grade exists, because the subject list is derived from the grade —
- * a subjects screen with no grade behind it has nothing to offer.
- *
- * An old link to one of the two screens that were taken out opens the first.
+ * Only for a learner who had no open grade before: one who has just joined, or
+ * one whose grade was waiting to open. Someone who is already learning and only
+ * looks in here goes back Home. Asked of the profile as it was when the screen
+ * opened, because saving changes it.
  */
-export function resolveSetupStep({ requested, grade } = {}) {
-  const step = SETUP_STEPS.includes(requested) ? requested : SETUP_STEP.GRADE
-  if (step === SETUP_STEP.GRADE) return SETUP_STEP.GRADE
-  if (grade === null || grade === undefined || grade === '') return SETUP_STEP.GRADE
-  return step
-}
-
-/** 0-based position, for the progress dots. -1 for an unknown step. */
-export function stepIndex(step) {
-  return SETUP_STEPS.indexOf(step)
-}
-
-/** The next/previous step, or null at either end. */
-export function nextStep(step) {
-  const i = stepIndex(step)
-  return i < 0 || i >= SETUP_STEPS.length - 1 ? null : SETUP_STEPS[i + 1]
-}
-export function prevStep(step) {
-  const i = stepIndex(step)
-  return i <= 0 ? null : SETUP_STEPS[i - 1]
+export function startsWithFirstQuiz(profile, openGrades) {
+  return Boolean(profile) && normalizeGrade(profile.grade, openGrades) === null
 }
 
 /**
- * May the learner leave this step?
+ * The profile patch the screen writes.
  *
- * Only the grade blocks. Subjects deliberately do NOT: "pick your subjects"
- * is a preference that narrows what we show first, not a gate, and a child
- * who taps Continue without choosing gets the grade's full set rather than an
- * empty app. Making it required would also make it a second way to be stuck
- * behind a screen, for an answer we can infer perfectly well.
+ * `learnerSubjects` and `school` are left out, not blanked: a learner who comes
+ * back to change their grade keeps what they chose in Settings, and
+ * `resolveSetupSubjects` reads a missing list as every subject and drops one the
+ * new grade does not sit.
  */
-export function canAdvance(step, draft = {}) {
-  if (step === SETUP_STEP.GRADE) return draft.grade !== null && draft.grade !== undefined && draft.grade !== ''
-  return true
+export function buildSetupPatch({ grade } = {}) {
+  return { grade: String(grade), learnerSetup: { version: 1 } }
 }
 
-/**
- * The profile patch the wizard writes when it finishes.
- *
- * `subjects: []` is written as "no narrowing", never as "no subjects" — the
- * reader is `resolveSetupSubjects` (shared/utils/learnerSubjects.js), and the two have to agree or an
- * empty pick would read as an empty app.
- *
- * Nothing about reminders is written here. A profile with no reminder choice
- * reads the same defaults Settings shows, and the phone itself is asked only
- * when the learner turns phone reminders on there.
- */
-export function buildSetupPatch({ grade, subjects, school } = {}) {
-  const patch = {
-    grade: String(grade),
-    learnerSetup: { version: 1 },
-  }
-  // The school moved here from the sign-up form (2026-12-20). Optional: a
-  // blank answer writes nothing, so it never wipes a school saved elsewhere.
-  const schoolName = cleanSchoolName(school)
-  if (schoolName) patch.school = schoolName
-  const picked = Array.isArray(subjects) ? subjects.filter((s) => typeof s === 'string' && s) : []
-  patch.learnerSubjects = picked
-  return patch
-}
-
-/** The longest school name the wizard keeps. */
-export const SCHOOL_NAME_MAX_LENGTH = 120
-
-/** Trim, collapse inner whitespace and cap a typed school name; '' when blank. */
-export function cleanSchoolName(value) {
-  if (typeof value !== 'string') return ''
-  return value.replace(/\s+/g, ' ').trim().slice(0, SCHOOL_NAME_MAX_LENGTH)
-}
-
-// The pair to `buildSetupPatch`: how a stored pick is read back. It lives in
+// How the subjects picked in Settings are read back. It lives in
 // shared/ because Home, Notes and Settings read it too.
 export { resolveSetupSubjects } from '../../../shared/utils/learnerSubjects.js'
 
