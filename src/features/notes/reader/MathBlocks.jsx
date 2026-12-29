@@ -16,6 +16,7 @@
  * live in mathBlocksCore.js so they run under plain `node`.
  */
 import { useEffect, useRef, useState } from 'react'
+import PuffFriend from '../../../shared/characters/PuffFriend'
 import { InlineText } from './ReaderBlock'
 import {
   barCells, barFine, cutApplies, checkTypedFraction, combinedRows, fractionText, matchTypedHint,
@@ -292,9 +293,14 @@ export function GuessSteps({ block, onWord, revealed = false }) {
   const [opened, setOpened] = useState(revealed ? steps.length : 0)
   return (
     <div className="lhx-gs-card">
-      <div className="lhx-gs-tag">🔍 WORKED EXAMPLE · GUESS THE NEXT STEP</div>
-      {block.title ? <div className="lhx-fb-eq"><span><InlineText text={block.title} /></span></div> : null}
-      {block.lead ? <p className="lhx-gs-lead"><InlineText text={block.lead} onWord={onWord} /></p> : null}
+      <div className="lhx-with-puff">
+        <div>
+          <div className="lhx-gs-tag">🔍 WORKED EXAMPLE · GUESS THE NEXT STEP</div>
+          {block.title ? <div className="lhx-fb-eq"><span><InlineText text={block.title} /></span></div> : null}
+          {block.lead ? <p className="lhx-gs-lead"><InlineText text={block.lead} onWord={onWord} /></p> : null}
+        </div>
+        <PuffFriend act="example" />
+      </div>
       {steps.map((s, i) => (i <= opened && i < steps.length ? (
         <GuessStep
           key={i}

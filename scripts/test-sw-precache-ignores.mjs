@@ -38,7 +38,7 @@ assert.ok(ignored('studio/vendor/html-docx.js'))
 
 // Teacher and admin screens are worked out from the build: test-sw-staff-files.mjs.
 for (const chunk of ['assets/seedImport-BpmIOUCr.js', 'assets/Zedphonics-B1OjMJsW.js', 'assets/heldNotes-BMZU9Hgz.js',
-  'assets/Zedphonics-B25C64B0.css', 'assets/andika-latin-700-normal-CEI3Ihzt.woff2']) {
+  'assets/puffPlayer-DmY0gNEh.js', 'assets/Zedphonics-B25C64B0.css', 'assets/andika-latin-700-normal-CEI3Ihzt.woff2']) {
   assert.ok(ignored(chunk), `${chunk} should not be precached`)
 }
 // Every Teacher's Guide file is covered, so a new one cannot slip in by its name.

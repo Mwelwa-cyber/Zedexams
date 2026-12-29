@@ -22,6 +22,7 @@ import CircuitLab from './CircuitLab'
 import ColourLab from './ColourLab'
 import MusicLab from './MusicLab'
 import NoteImage from '../components/NoteImage'
+import PuffFriend from '../../../shared/characters/PuffFriend'
 
 // Zed's poses (step 8, from the uploaded pack): the tip box gets the
 // map-pointing "let's go" energy; remediation gets the thinking pose
@@ -68,12 +69,13 @@ export function InlineText({ text, onWord }) {
   })
 }
 
-function Tipbox({ icon = null, lead, lines, onWord }) {
+/** `icon` is 'zed', or a mark that stands there until Puff comes to do `puff`. */
+function Tipbox({ icon = null, puff, lead, lines, onWord }) {
   return (
     <div className="lhx-tipbox">
       {icon === 'zed'
         ? <img className="lhx-tip-zed" src={ZED_ART} alt="" aria-hidden="true" />
-        : <span aria-hidden="true" style={{ fontSize: 22, flexShrink: 0 }}>{icon}</span>}
+        : <PuffFriend act={puff}>{icon}</PuffFriend>}
       <div>
         {lead && <b className="lhx-tip-lead">{lead} </b>}
         {lines.map((l, i) => (
@@ -173,7 +175,10 @@ function PracticeCard({ block, onWord, onAnswer }) {
         <p className="lhx-try-fb is-ok" role="status"><InlineText text={block.correctNote || '✓ Correct!'} /></p>
       )}
       {state === 'wrong' && (
-        <p className="lhx-try-fb is-no" role="status">Not quite — try another answer.</p>
+        <p className="lhx-try-fb is-no lhx-with-puff" role="status">
+          <span>Not quite — try another answer.</span>
+          <PuffFriend act="check" />
+        </p>
       )}
     </div>
   )
@@ -309,9 +314,12 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, h
       return <p className="lhx-note-p">{inline(block.text)}</p>
     case 'keyidea':
       return (
-        <div className="lhx-keypoints">
-          <div className="lhx-kp-label">⚡ KEY IDEA</div>
-          <div className="lhx-kp-body">{inline(block.text)}</div>
+        <div className="lhx-keypoints lhx-with-puff">
+          <div>
+            <div className="lhx-kp-label">⚡ KEY IDEA</div>
+            <div className="lhx-kp-body">{inline(block.text)}</div>
+          </div>
+          <PuffFriend act="key" />
         </div>
       )
     case 'keypoints':
@@ -328,9 +336,9 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, h
     case 'tip':
       return <Tipbox icon="zed" lead="Zed’s tip:" lines={block.lines || []} onWord={onWord} />
     case 'note':
-      return <Tipbox icon="🧠" lead="Remember:" lines={(block.lines || []).map((l, i) => (i === 0 ? stripCalloutLabel(l, ['Note', 'Remember']) : l))} onWord={onWord} />
+      return <Tipbox icon="🧠" puff="remember" lead="Remember:" lines={(block.lines || []).map((l, i) => (i === 0 ? stripCalloutLabel(l, ['Note', 'Remember']) : l))} onWord={onWord} />
     case 'think':
-      return <Tipbox icon="💭" lead="Think first:" lines={block.lines || []} onWord={onWord} />
+      return <Tipbox icon="💭" puff="ponder" lead="Think first:" lines={block.lines || []} onWord={onWord} />
     case 'exam':
       return (
         <Tipbox

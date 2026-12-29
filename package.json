@@ -1251,6 +1251,7 @@
     "test:learner-avatars": "node src/shared/components/learnerAvatarManifest.test.js",
     "test:quiz-reaction": "node src/shared/components/quizReaction/quizReactionCore.test.js",
     "test:blop-friend": "node src/shared/characters/blop/blopMovesCore.test.js",
+    "test:puff-friend": "node src/shared/characters/puff/puffFigureCore.test.js",
     "test:name-avatar-form": "node src/features/learnerSettings/lib/nameAvatarFormCore.test.js",
     "test:learner-settings-routes": "node src/features/learnerSettings/lib/settingsRoutes.test.js",
     "test:deletion-request-core": "node functions/deletionFlow/deletionRequestCore.test.js",

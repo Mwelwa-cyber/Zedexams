@@ -131,6 +131,24 @@
 .lhx-tip-zed { width: 38px; height: 48px; object-fit: contain; flex-shrink: 0; border-radius: 10px; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-tipbox .lhx-tip-lead { color: var(--lhx-indigo-text); }
 
+/* Puff, the purple friend (shared/characters/PuffFriend.jsx), beside a box and
+   never over its words. The box keeps its size before Puff comes, so nothing
+   moves when it does. */
+.puff-friend {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: 64px; height: 64px; flex-shrink: 0; font-size: 22px; pointer-events: none;
+}
+.puff-friend-stage { position: absolute; inset: 0; display: block; }
+/* Its dark outline needs something light behind it at night. */
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .puff-friend.is-here::before {
+  content: ''; position: absolute; inset: 1%; border-radius: 50%; background: #e4d5f5;
+}
+.lhx-with-puff { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lhx-with-puff > :first-child { flex: 1; min-width: 0; }
+@media (min-width: 640px) {
+  .puff-friend { width: 76px; height: 76px; }
+}
+
 .lhx-ex-card {
   background: var(--lhx-indigo-soft); border-left: 4px solid var(--lhx-second-line); border-radius: 14px;
   padding: 13px 15px; font-size: 15px; font-weight: 500; line-height: 1.6; margin-bottom: 16px;

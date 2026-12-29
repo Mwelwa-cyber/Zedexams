@@ -44,6 +44,8 @@ export const PRECACHE_GLOB_IGNORES = [
   // reading font. Whoever does gets them then.
   '**/Zedphonics-*.{js,css}',
   '**/andika-*.woff2',
+  // The part that draws Puff in the notes (src/shared/characters/puff): notes only.
+  '**/puffPlayer-*.js',
   // Referenced only by the password-reset EMAIL (functions/index.js), which
   // loads it from https://zedexams.com — never by the app itself.
   '**/password-reset-logo.png',
