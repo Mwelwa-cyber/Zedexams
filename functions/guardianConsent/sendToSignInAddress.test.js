@@ -114,6 +114,15 @@ async function test(name, fn) {
     assert.ok(!/stays closed/.test(world.sent[0].text));
   });
 
+  await test("a learner from before parents were asked can say so too, and hears the same words", async () => {
+    setUp({emailVerified: true, guardian: undefined});
+    delete world.user.guardian;
+    await call({signInAddress: true});
+    assert.strictEqual(world.sent[0].to, "mum@family.zm");
+    assert.match(world.sent[0].text, /told us it is yours/);
+    assert.match(world.sent[0].text, /TO APPROVE/);
+  });
+
   await test("typing your own address as a grown-up's is still refused", async () => {
     setUp();
     await assert.rejects(call({contact: "mum@family.zm", channel: "email"}), /your own contact/);
