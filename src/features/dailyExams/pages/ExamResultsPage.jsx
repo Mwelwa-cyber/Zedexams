@@ -383,7 +383,7 @@ export default function ExamResultsPage() {
   const [loadingQs, setLoadingQs] = useState(false)
   const [correctionsError, setCorrectionsError] = useState('')
   const [celebration, setCelebration] = useState(null) // { result, myRank, totalParticipants }
-  const { isMuted, toggleMute, playSuccess, playClick, playWarning, primeSounds } = useSoundEffects()
+  const { isMuted, toggleMute, playFinish, playClick, primeSounds } = useSoundEffects()
 
   useEffect(() => {
     if (!attemptId) return
@@ -404,13 +404,12 @@ export default function ExamResultsPage() {
     return () => { cancelled = true }
   }, [attemptId])
 
-  // Soft success / warning chime once the result is on screen.
+  // The same finish sounds as every other quiz (finishCue), once the result is
+  // on screen.
   useEffect(() => {
     if (!attempt) return
-    const pct = attempt.percentage ?? 0
-    if (pct < 50) playWarning()
-    else playSuccess()
-  }, [attempt, playSuccess, playWarning])
+    playFinish(attempt.percentage ?? undefined)
+  }, [attempt, playFinish])
 
   // After a submitted attempt loads, award XP + update streak (idempotent).
   // Look up the viewer's rank from today's leaderboard so the celebration

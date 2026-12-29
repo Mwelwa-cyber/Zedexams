@@ -165,14 +165,15 @@ export default function QuizResultsV2() {
     return () => { stale = true }
   }, [resultId])
 
-  // The finish cheer once the result is on screen — for every score, because
-  // finishing a quiz is worth cheering and a low score already has its own
-  // kind words below. (It used to be a warning tone under 50%.) Wrapped in
-  // try/catch upstream — autoplay blocks fail silently.
-  // A full score leads the cheer with Level up.
+  // The finish sound once the result is on screen: Winning run for full marks,
+  // the kind notes under half (a hopeful sound, not the warning tone this once
+  // was), the cheer in between (finishCue). A result still being marked has no
+  // final score yet, so it cheers. Wrapped in try/catch upstream — autoplay
+  // blocks fail silently.
   useEffect(() => {
     if (!result) return
-    playFinish(result.percentage ?? 0)
+    const pending = result.gradingStatus === 'pending' || result.scoreStatus === 'provisional'
+    playFinish(pending ? undefined : result.percentage)
   }, [result, playFinish])
 
   // Two reads, made only when this result has a weak topic and is final: one

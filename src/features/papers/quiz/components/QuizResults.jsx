@@ -227,7 +227,7 @@ export default function QuizResults({
   const [showAll, setShowAll] = useState(false)
   // The finish cheer, once, as the results open, and never for an old result
   // opened again (`review`). Muted by the runner's speaker button.
-  // A full score leads the cheer with Level up.
+  // finishCue picks the sound from the score.
   const { playFinish } = useSoundEffects()
   const finishPercent = marked.percent
   const cheer = !review
