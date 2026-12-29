@@ -79,11 +79,21 @@
     // it. A device with no mode stored has one INFERRED from its saved
     // palette, which is the migration that carries an existing choice across
     // (readingThemeCore.inferReadingThemeMode). Nothing saved at all is
-    // genuinely unanswered and follows the OS, exactly as it always has.
+    // genuinely unanswered and follows the OS, exactly as it always has,
+    // except in an Android app that was installed new: that one opens light
+    // until somebody chooses (owner, 29 Dec 2026). A new install is an app
+    // with nothing at all in its storage. This key is the only thing this file
+    // writes about themes, and it is not a choice
+    // (readingThemeCore.unansweredReadingThemeMode).
+    var native = window.Capacitor;
+    if (localStorage.length === 0 && native && native.isNativePlatform && native.isNativePlatform()) {
+      localStorage.setItem('examprep:appStartsLight', '1');
+    }
+    var unanswered = localStorage.getItem('examprep:appStartsLight') === '1' ? 'light' : 'system';
     var modes = ['light', 'dark', 'system'];
     var mode = localStorage.getItem('examprep:themeMode');
     if (modes.indexOf(mode) === -1) {
-      mode = saved ? (saved === 'midnight' ? 'dark' : 'light') : 'system';
+      mode = saved ? (saved === 'midnight' ? 'dark' : 'light') : unanswered;
     }
 
     // WHICH light palette the answer means. The `lhx:last-light-theme` key is

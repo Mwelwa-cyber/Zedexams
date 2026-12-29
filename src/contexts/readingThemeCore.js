@@ -110,6 +110,9 @@ export function seededDarkness() {
   try {
     saved = localStorage.getItem(READING_THEME_STORAGE_KEY)
   } catch { /* storage unavailable — the OS alone decides */ }
+  // An app that starts light is light in both palettes, or the workspace one
+  // would paint the page dark over it.
+  if (!saved && unansweredReadingThemeMode() === 'light') return false
   return seededWorkspaceDarkness({ readingTheme: saved, osDark: prefersDarkColorScheme() })
 }
 
@@ -176,9 +179,27 @@ export const READING_THEME_MODES = Object.freeze(['light', 'dark', 'system'])
  * dark-mode device should still be met in dark. What changed is that this
  * is now the state you are in only until you answer — an answer is
  * recorded, and a recorded answer is not re-litigated by the OS on the next
- * cold start.
+ * cold start. A newly installed Android app is the one exception, below.
  */
 export const DEFAULT_READING_THEME_MODE = 'system'
+
+/**
+ * Set to '1' by boot.js the first time a newly installed Android app opens:
+ * until somebody chooses, that app is light whatever the phone is set to
+ * (owner, 29 Dec 2026). The website never sets it, nor does an app that was in
+ * use before, so both keep following the device. It is not a choice: a saved
+ * one always wins, 'system' included, and it never goes to the account.
+ */
+export const APP_STARTS_LIGHT_STORAGE_KEY = 'examprep:appStartsLight'
+
+/** The mode of a device where nobody has chosen. */
+export function unansweredReadingThemeMode() {
+  try {
+    return localStorage.getItem(APP_STARTS_LIGHT_STORAGE_KEY) === '1' ? 'light' : DEFAULT_READING_THEME_MODE
+  } catch {
+    return DEFAULT_READING_THEME_MODE
+  }
+}
 
 /** The one dark reading palette. */
 export const DARK_READING_THEME_ID = 'midnight'
@@ -197,10 +218,10 @@ export function isReadingThemeMode(mode) {
  * would throw away the very choice being rescued. A saved Midnight is read
  * as 'dark' for the same reason.
  *
- * Nothing saved is genuinely unanswered, and stays 'system'.
+ * Nothing saved is genuinely unanswered: see unansweredReadingThemeMode.
  */
 export function inferReadingThemeMode(savedTheme) {
-  if (!savedTheme) return DEFAULT_READING_THEME_MODE
+  if (!savedTheme) return unansweredReadingThemeMode()
   return isDarkReadingThemeId(savedTheme) ? 'dark' : 'light'
 }
 

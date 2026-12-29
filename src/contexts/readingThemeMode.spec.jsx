@@ -25,7 +25,7 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, act } from '@testing-library/react'
-import { ThemeProvider, useTheme } from './ThemeContext'
+import { ThemeProvider, readStoredThemeChoice, useTheme } from './ThemeContext'
 import { resetTeacherThemeStore } from './teacherThemeStore'
 
 const PALETTE_KEY = 'examprep:theme'
@@ -81,6 +81,40 @@ afterEach(() => {
   localStorage.clear()
   listeners.clear()
   resetTeacherThemeStore()
+})
+
+describe('a newly installed Android app (boot.js has marked it)', () => {
+  beforeEach(() => { localStorage.setItem('examprep:appStartsLight', '1'); setOsDark(true) })
+
+  it('is light on a dark phone, in both palettes, and records no choice', () => {
+    coldStart()
+    expect(api.theme).toBe('oatmeal')
+    expect(api.themeMode).toBe('light')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('terracotta')
+    expect(readStoredThemeChoice()).toBeNull()
+  })
+
+  it('goes dark when dark is picked, and follows the phone when that is picked', () => {
+    coldStart().unmount()
+    const first = coldStart()
+    act(() => api.setThemeMode('dark'))
+    first.unmount()
+    const second = coldStart()
+    expect(api.theme).toBe('midnight')
+    act(() => api.setThemeMode('system'))
+    second.unmount()
+    coldStart()
+    expect(api.themeMode).toBe('system')
+    expect(api.theme).toBe('midnight')
+    flipOsTo(false)
+    expect(api.theme).toBe('oatmeal')
+  })
+
+  it('takes the account’s saved choice', () => {
+    coldStart()
+    act(() => api.hydrateTheme({ theme: 'midnight', mode: 'dark' }))
+    expect(api.theme).toBe('midnight')
+  })
 })
 
 describe('an explicit answer outranks the machine', () => {

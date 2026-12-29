@@ -25,6 +25,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
+import vm from 'node:vm'
+import { APP_STARTS_LIGHT_STORAGE_KEY } from './readingThemeCore.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '../..')
@@ -193,7 +195,7 @@ assert.ok(
 // 'system' would throw away the very choice this change exists to make
 // durable, and would put every one of them back on the OS.
 assert.ok(
-  boot.includes("mode = saved ? (saved === 'midnight' ? 'dark' : 'light') : 'system';"),
+  boot.includes("mode = saved ? (saved === 'midnight' ? 'dark' : 'light') : unanswered;"),
   'public/boot.js no longer infers a mode from an already-saved palette — every '
     + 'device that chose a palette before modes existed would fall back to the OS',
 )
@@ -222,6 +224,52 @@ for (const key of ['examprep:theme', 'examprep:themeMode', 'examprep:lightTheme'
     `public/boot.js must never write '${key}' — resolving a palette pre-paint is not a choice`,
   )
 }
+
+/* ── 4. A new install of the Android app opens light ─────────────────────
+ * boot.js itself, run on a phone that is set to dark. */
+
+function openOn({ app = false, stored = {}, osDark = true } = {}) {
+  const kept = new Map(Object.entries(stored))
+  const classes = () => { const on = new Set(); return { add: (c) => on.add(c), contains: (c) => on.has(c), on } }
+  const element = () => ({ classList: classes(), attrs: {}, setAttribute(k, v) { this.attrs[k] = v }, addEventListener() {}, appendChild() {} })
+  const document = {
+    documentElement: element(), body: element(), head: element(),
+    querySelector: () => null, getElementById: () => null, createElement: element, addEventListener() {},
+  }
+  const localStorage = {
+    get length() { return kept.size },
+    getItem: (k) => (kept.has(k) ? kept.get(k) : null),
+    setItem: (k, v) => { kept.set(k, String(v)) },
+  }
+  const window = {
+    matchMedia: (q) => ({ matches: q === '(prefers-color-scheme: dark)' && osDark }),
+    addEventListener() {}, ...(app ? { Capacitor: { isNativePlatform: () => true } } : {}),
+  }
+  vm.runInNewContext(boot, {
+    window, document, localStorage, location: { pathname: '/' }, navigator: { userAgent: '' }, setTimeout() {}, clearTimeout() {},
+  })
+  return {
+    reading: [...document.body.classList.on].find((c) => c.startsWith('theme-')),
+    workspace: document.documentElement.attrs['data-theme'],
+    stored: Object.fromEntries(kept),
+  }
+}
+const LIGHT = { reading: 'theme-oatmeal', workspace: 'terracotta' }
+const DARK = { reading: 'theme-midnight', workspace: 'night' }
+const opens = (how, look, why) => {
+  const { reading, workspace, stored } = openOn(how)
+  assert.deepEqual({ reading, workspace }, look, why)
+  return stored
+}
+const afterFirst = opens({ app: true }, LIGHT, 'a new install must open light on a dark phone')
+assert.deepEqual(afterFirst, { [APP_STARTS_LIGHT_STORAGE_KEY]: '1' }, 'it must remember that it started light, and record no choice')
+opens({ app: true, stored: { ...afterFirst, 'zx:anything': '1' } }, LIGHT, 'it must stay light the next time')
+opens({ app: true, stored: { ...afterFirst, 'examprep:themeMode': 'dark' } }, DARK, 'a dark choice must win')
+opens({ app: true, stored: { ...afterFirst, 'examprep:themeMode': 'system' } }, DARK, 'choosing to follow the phone must follow it')
+opens({ app: true, stored: { ...afterFirst, 'examprep:themeMode': 'system' }, osDark: false }, LIGHT, 'and in light too')
+const inUse = opens({ app: true, stored: { 'zx:anything': '1' } }, DARK, 'an app already in use must keep following the phone')
+assert.ok(!(APP_STARTS_LIGHT_STORAGE_KEY in inUse), 'an app already in use is not a new install')
+assert.deepEqual(opens({}, DARK, 'the website must keep following the device'), {}, 'the website must write nothing')
 
 console.log(
   `✓ reading theme mirror — ${THEME_IDS.length} themes and ${Object.keys(RETIRED).length} retirements match across ThemeContext, index.css and boot.js`,

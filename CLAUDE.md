@@ -4031,6 +4031,9 @@ Web uses reCAPTCHA Enterprise (via `ReCaptchaEnterpriseProvider`, silent unless 
   `FestiveSeasons.java`, switching in `FestiveIcon.java`, never while the app is in use. The
   screen is `AppActivity`; `.MainActivity` in the manifest is the everyday icon's alias. Code that
   opens the app uses `AppActivity.class`, and no `<activity-alias>` is ever removed.
+- **A newly installed app opens light** whatever the phone is set to (owner, 29 Dec 2026), until
+  somebody picks dark or System in Settings: `boot.js` marks an app whose storage is empty
+  (`examprep:appStartsLight`). The website, and an app already in use, still follow the device.
 - **`/` for a signed-out person in the app is `AppWelcome`**, never the website's home page: no
   prices, fits 320x568. A Sign out button calls `choseToSignOut()` before `logout()` and goes
   to `signInPage()` (`shared/utils/signedOutPage.js`).
