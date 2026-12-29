@@ -1254,6 +1254,7 @@
     "test:blop-friend": "node src/shared/characters/blop/blopMovesCore.test.js",
     "test:blop-taps": "node src/shared/characters/blop/blopTapsCore.test.js",
     "test:blop-walk": "node src/shared/characters/blop/blopWalkCore.test.js",
+    "test:zing-friend": "node src/shared/characters/zing/zingMovesCore.test.js",
     "test:puff-friend": "node src/shared/characters/puff/puffFigureCore.test.js",
     "test:name-avatar-form": "node src/features/learnerSettings/lib/nameAvatarFormCore.test.js",
     "test:learner-settings-routes": "node src/features/learnerSettings/lib/settingsRoutes.test.js",

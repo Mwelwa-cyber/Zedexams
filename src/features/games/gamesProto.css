@@ -847,13 +847,13 @@
    wrong one. */
 .lhx-wp-next { margin-top: 14px; }
 
-/* Z says it (ZSays): Z stands at the left and the game's own feedback block
-   is his speech bubble. The block keeps its colours; this only stands Z
+/* Zing says it (ZSays): it stands at the left and the game's own feedback block
+   is its speech bubble. The block keeps its colours; this only stands Zing
    beside it and draws the bubble's tail. */
 .lhx-zs { display: flex; align-items: flex-end; gap: 8px; margin-top: 16px; }
 /* Room under the bubble when it scrolls itself into view. */
 .lhx-zs { scroll-margin: 12px 0 18px; }
-.lhx-zs-z { flex: 0 0 auto; width: 46px; height: 60px; object-fit: contain; }
+.lhx-zs .lhx-zs-z { flex: 0 0 auto; width: 56px; height: 56px; }
 .lhx-zs-bubble { flex: 1; min-width: 0; position: relative; }
 .lhx-zs-bubble > .lhx-wp-feedback,
 .lhx-zs-bubble > .lhx-kz-fb,

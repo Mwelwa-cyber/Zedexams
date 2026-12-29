@@ -32,7 +32,7 @@
  *   home       the same shape. Left out: "Home". null: no home link
  *   face       a character of the page's own (Puff at the end of a note), or
  *              leave it out and one takes its turn
- *   seed       picks whose turn it is to appear (Zed, Chipo, Madam Mwila)
+ *   seed       picks whose turn it is to appear (Zing, Chipo, Madam Mwila)
  *   calm       true: no falling paper, whatever the score
  *   headingLevel  1 when this is the page's own title, else 2
  *   focusTitle true when the card replaces the last question on the same page,
@@ -68,7 +68,7 @@ export default function FinishCard({
   const p = finishPercent(percent)
   const Heading = headingLevel === 1 ? 'h1' : 'h2'
   const titleRef = useRef(null)
-  // Zed is a picture. If it cannot be fetched, show no hole where he was.
+  // If the character's picture cannot be fetched, show no hole where it was.
   const [noFace, setNoFace] = useState(false)
 
   useEffect(() => {

@@ -1,6 +1,7 @@
 /**
- * A character reacting to a quiz answer: Zed, Chipo or Madam Mwila, taking
- * turns by `seed` (see quizReactionCore.js).
+ * A character reacting to a quiz answer: Zing, Chipo or Madam Mwila, taking
+ * turns by `seed` (see quizReactionCore.js). `act` is another of Zing's moves
+ * for the same moment (three right answers in a row).
  *
  * Chipo and Madam Mwila are animated SVGs. They are inlined (Vite `?raw`) and
  * not shown through <img>, because the browser shares one animation clock
@@ -13,6 +14,7 @@
  * whole thing is aria-hidden. Each SVG holds its own prefers-reduced-motion
  * rule and shows a still pose instead.
  */
+import ZingFriend from '../../characters/ZingFriend'
 import { reactionFor } from './quizReactionCore'
 import chipoCorrect from './art/chipo-correct.svg?raw'
 import chipoWrong from './art/chipo-wrong.svg?raw'
@@ -27,14 +29,14 @@ const ART = {
   'mwila-wrong': mwilaWrong,
 }
 
-export default function QuizReaction({ pose = 'neutral', seed = 0, character, className = '' }) {
+export default function QuizReaction({ pose = 'neutral', seed = 0, character, act, className = '' }) {
   const r = reactionFor({ pose, seed, character })
   const cls = `qr qr-${r.character} qr-${r.pose} ${className}`.trim()
 
-  if (r.kind === 'image') {
+  if (r.kind === 'zing') {
     return (
       <span className={cls} aria-hidden="true" data-character={r.character}>
-        <img key={`${r.src}-${seed}`} src={r.src} alt="" decoding="async" draggable="false" />
+        <ZingFriend key={seed} act={act || r.act} />
       </span>
     )
   }

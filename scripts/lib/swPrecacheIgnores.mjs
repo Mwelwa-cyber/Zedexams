@@ -49,6 +49,9 @@ export const PRECACHE_GLOB_IGNORES = [
   // Blop's walk, for a tablet that is turned, and the parts it shares with Puff.
   '**/blopWalk-*.js',
   '**/{puffParts,puffFigureCore}-*.js',
+  // The part that moves Zing in quizzes, past papers and games. Offline, its still
+  // picture stands there.
+  '**/zingPlayer-*.js',
   // Referenced only by the password-reset EMAIL (functions/index.js), which
   // loads it from https://zedexams.com — never by the app itself.
   '**/password-reset-logo.png',

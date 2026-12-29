@@ -488,6 +488,27 @@ describe('QuizRunnerV2 — answering', () => {
     expect(await screen.findByText('Review your answers')).toBeInTheDocument()
   })
 
+  it('gives the third right answer in a row to Zing, and starts again after a wrong one', async () => {
+    mockGetQuizById.mockResolvedValue(quizDoc())
+    mockGetQuestions.mockResolvedValue(['q1', 'q2', 'q3', 'q4'].map((id, order) => mcq({ id, order, text: `Sum ${id}` })))
+    const { container } = renderRunner()
+    fireEvent.click(await screen.findByRole('button', { name: /Start Practice/i }))
+    const answer = async (id, option) => {
+      await screen.findByText(`Sum ${id}`)
+      fireEvent.click(optionButtons(container)[option])
+      return container.querySelector(`#quiz-feedback-${id}`)
+    }
+    expect(await answer('q1', 1)).not.toHaveTextContent(/in a row/)
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await answer('q2', 1)).not.toHaveTextContent(/in a row/)
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    const third = await answer('q3', 1)
+    expect(third).toHaveTextContent('Correct! Well done! 3 in a row!')
+    expect(third.querySelector('.zing-friend')).toHaveAttribute('data-act', 'three')
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(await answer('q4', 0)).not.toHaveTextContent(/in a row/)
+  })
+
   it('lets the learner skip an unanswered question and submit from anywhere', async () => {
     mockGetQuizById.mockResolvedValue(quizDoc())
     mockGetQuestions.mockResolvedValue([

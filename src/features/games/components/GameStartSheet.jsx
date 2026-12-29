@@ -14,7 +14,6 @@
  */
 import './spelling.css'
 import BottomSheet from '../../../shared/components/BottomSheet'
-import { ZED_POSES } from './protoGameChrome'
 
 const STAR_ROWS = [
   { stars: 3, label: '3 stars', filled: '★★★', empty: '' },
@@ -81,7 +80,7 @@ export default function GameStartSheet({
 
         {tip && (
           <div className="lhx-sp-sheet-tip">
-            <img src={ZED_POSES.say} alt="" aria-hidden="true" width="40" height="52" />
+            <img src="/images/characters/friends/zing-start.webp" alt="" aria-hidden="true" width="44" height="44" />
             <p><b>Tip from Z</b>{tip}</p>
           </div>
         )}

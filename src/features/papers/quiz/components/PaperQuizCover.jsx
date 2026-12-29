@@ -34,6 +34,7 @@ import {
 import { EXAM_ACCESS_COPY } from '../lib/examAccess'
 import { joinLink } from '../../../../utils/returnTo'
 import { useTheme } from '../../../../contexts/ThemeContext'
+import ZingFriend from '../../../../shared/characters/ZingFriend'
 import LearnerBackButton from '../../../../shared/components/LearnerBackButton'
 import ProgressRing from './ProgressRing'
 import { EndExamSheet, StartAgainSheet } from './QuizSheets'
@@ -281,6 +282,8 @@ export default function PaperQuizCover({
         <div className="pq-setup-card">
           {/* 2 · What this paper is */}
           <div className="pq-setup-head">
+            {/* A stopwatch for the exam, a jump for practice. */}
+            <div className="pq-setup-friend"><ZingFriend act={isExam ? 'timed' : 'go'} /></div>
             <p className="pq-pill">{`Past-paper quiz · ${sourceLine}`}</p>
             <h1 className="pq-title">{heading}</h1>
             <p className="pq-sub">{factsLine}</p>

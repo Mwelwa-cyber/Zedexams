@@ -147,6 +147,8 @@ export default function QuizRunner({
   const [shakingIndex, setShakingIndex] = useState(null)
   const [celebrateToken, setCelebrateToken] = useState(0)
   const [streak, setStreak] = useState(0)
+  // The question that made it this long: the only one that says so.
+  const [streakAt, setStreakAt] = useState(null)
   const [showResumed, setShowResumed] = useState(resumed)
   const scrollRef = useRef(null)
   const { playRight, playWrong, playCue } = useSoundEffects()
@@ -281,13 +283,14 @@ export default function QuizRunner({
         if (shouldCelebrateStreak(next)) setCelebrateToken((t) => t + 1)
         return next
       })
+      setStreakAt(currentIndex)
       setCelebrateToken((t) => t + 1)
     } else {
       setStreak(0)
       setShakingIndex(index)
       setTimeout(() => setShakingIndex(null), 480)
     }
-  }, [question, isRevealed, marking, timeUp, onChoose, exam, playRight, playWrong, playCue, streak])
+  }, [question, isRevealed, marking, timeUp, onChoose, exam, playRight, playWrong, playCue, streak, currentIndex])
 
   // The A / B / C / D keys, for a learner on a laptop: the same press as a tap
   // on that answer. Enter is left alone, because it presses whatever button is
@@ -469,6 +472,7 @@ export default function QuizRunner({
                 <CoachingPanel
                   coaching={coaching}
                   seed={currentIndex}
+                  run={streakAt === currentIndex ? streak : 0}
                   noteHref={coaching.noteRef ? `/notes?topic=${encodeURIComponent(coaching.noteRef)}` : ''}
                   gameHref={coaching.gameSlug ? `/games/${encodeURIComponent(coaching.gameSlug)}` : ''}
                   gameLabel={coaching.gameSlug ? coaching.gameSlug.replace(/-/g, ' ') : ''}

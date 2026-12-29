@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { questionPositionLabel, zedNudgeText } from './quizRunnerLook'
+import { questionPositionLabel, nudgeText } from './quizRunnerLook'
 
 describe('questionPositionLabel', () => {
   const all = ['a', 'b', 'c', 'd', 'e']
@@ -18,16 +18,16 @@ describe('questionPositionLabel', () => {
   })
 })
 
-describe('zedNudgeText', () => {
+describe('nudgeText', () => {
   it('starts calm before any answer', () => {
-    expect(zedNudgeText(0, 10)).toBe('Take your time. Read every choice before you pick.')
+    expect(nudgeText(0, 10)).toBe('Take your time. Read every choice before you pick.')
   })
 
   it('counts answers part way through, without any verdict', () => {
-    expect(zedNudgeText(3, 10)).toBe('Keep going! You have answered 3 of 10.')
+    expect(nudgeText(3, 10)).toBe('Keep going! You have answered 3 of 10.')
   })
 
   it('points to the finish once everything has an answer', () => {
-    expect(zedNudgeText(10, 10)).toBe('Every question has an answer. Check them, or finish the quiz.')
+    expect(nudgeText(10, 10)).toBe('Every question has an answer. Check them, or finish the quiz.')
   })
 })

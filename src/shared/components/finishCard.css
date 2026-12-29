@@ -13,7 +13,7 @@
 }
 .lhx-finish-top { display: flex; align-items: center; justify-content: center; gap: 18px; }
 .lhx-finish-face { width: 104px; height: 104px; flex-shrink: 0; }
-/* Data Saver hides pictures; do not leave a hole where Zed was. */
+/* Data Saver hides pictures; do not leave a hole where the character was. */
 body.data-saver .lhx-finish-face:has(img) { display: none; }
 .lhx-finish-ring { position: relative; width: 104px; height: 104px; flex-shrink: 0; display: grid; place-items: center; }
 .lhx-finish-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }

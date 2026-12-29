@@ -51,6 +51,7 @@ import { refreshQuizWidget } from '../../../utils/quizWidgetBridge'
 import ShareWithParent from '../../../shared/components/ShareWithParent'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import QuizReaction from '../../../shared/components/quizReaction/QuizReaction'
+import { runMoment } from '../../../shared/components/quizReaction/quizReactionCore'
 import SoundToggle from '../../../shared/components/SoundToggle'
 import useSoundEffects from '../../../hooks/useSoundEffects'
 import { streakCue } from '../../../utils/soundEffects'
@@ -96,6 +97,13 @@ function Frame({ back, top, title = 'Today’s Quiz', children }) {
       </main>
     </div>
   )
+}
+
+/** How many questions just before this one were answered right, in a row. */
+function rightBefore(marks, index) {
+  let run = 0
+  for (let i = index - 1; i >= 0 && marks[i] === 1; i -= 1) run += 1
+  return run
 }
 
 function firstName(profile) {
@@ -271,9 +279,7 @@ export default function DailyQuizPage() {
         if (res?.correct) {
           playRight()
           // Sparkle on 3 right in a row, counted back from this answer.
-          let run = 1
-          for (let i = index - 1; i >= 0 && marks[i] === 1; i -= 1) run += 1
-          const sparkle = streakCue(run)
+          const sparkle = streakCue(1 + rightBefore(marks, index))
           if (sparkle) playCue(sparkle, 0.45)
         } else {
           playWrong()
@@ -355,6 +361,7 @@ export default function DailyQuizPage() {
   const picked = chosen[q.id]
   const answered = picked !== undefined
   const isLast = index === questions.length - 1
+  const inARow = feedback?.correct ? runMoment(1 + rightBefore(marks, index)) : null
 
   return (
     <Frame
@@ -432,13 +439,13 @@ export default function DailyQuizPage() {
           <div className={`dq-fb ${feedback.correct ? 'is-correct' : 'is-wrong'}`} role="status">
             {!feedback.voided && (
               <div className="dq-fb-char">
-                <QuizReaction pose={feedback.correct ? 'celebrate' : 'oops'} seed={index} />
+                <QuizReaction pose={feedback.correct ? 'celebrate' : 'oops'} seed={index} character={inARow?.character} act={inARow?.act} />
               </div>
             )}
             <div className="dq-fb-title">
               {feedback.voided
                 ? 'This question was removed'
-                : feedback.correct ? 'Correct · +10 points' : 'Not this time'}
+                : feedback.correct ? `Correct · +10 points${inARow ? ` · ${inARow.words}` : ''}` : 'Not this time'}
             </div>
             {feedback.voided
               ? 'Everyone gets the points for it.'

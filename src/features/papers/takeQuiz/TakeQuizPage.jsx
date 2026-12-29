@@ -142,7 +142,7 @@ function ZBubble({ question, chosen, correctIndex, index, last, onNext }) {
   return (
     <div ref={boxRef} className={`zs-tq-z ${coaching.correct ? 'is-right' : 'is-again'}`} role="status" aria-live="polite">
       <div className="zs-tq-z-face">
-        <QuizReaction character="zed" pose={coaching.correct ? 'celebrate' : 'oops'} seed={index} />
+        <QuizReaction character="zing" pose={coaching.correct ? 'celebrate' : 'oops'} seed={index} />
       </div>
       <div className="zs-tq-z-bubble">
         <p className="zs-tq-z-title">{said.title}</p>

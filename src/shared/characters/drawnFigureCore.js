@@ -17,6 +17,7 @@
  *   sh  the shadow: left, right, ground line
  *   be  the belly line
  *   f   eL eR (o rim, w white, k pupil, s shine), bL bR brows, mo (o m t) mouth
+ *       with teeth (e) on the figures that show them
  *   p   colour patches a d b h, as cubic curves
  *
  * A plan is a list of [pose, seconds, pull]. A pull of 0 means the figure
@@ -33,6 +34,8 @@ const PARTS = [
   ['eR', 'o'], ['eR', 'w'], ['eR', 'k'],
   ['mo', 'o'], ['mo', 'm'], ['mo', 't'],
 ]
+const TEETH = ['mo', 'e']
+const MOUTH = ['o', 'm', 't', 'e']
 // Spline distances are taken in units of this many drawing units, to keep the
 // matrix well conditioned.
 const UNIT = 300
@@ -133,6 +136,7 @@ const oval = (x, y, rx, ry) => (rx > 1
 export class FigureDrawings {
   constructor(raw) {
     this.keys = raw.map(readDrawing)
+    this.parts = this.keys.some(({ f }) => f.mo.e) ? [...PARTS, TEETH] : PARTS
     this.#closeEyesAndMouths()
     this.bodySize = this.keys[0].X.length - FEELER - FEELER_TIP
     this.marks = this.#pickMarks()
@@ -151,6 +155,14 @@ export class FigureDrawings {
         const lip = shut ? line : mouth.m
         const centre = mean(line)
         mouth.t = Array.from({ length: 32 }, (_, j) => mean([lip[Math.round(24 + 18 * Math.sin((j / 32) * 6.283)) % 48], centre]))
+      }
+      if (this.parts !== PARTS && !mouth.e) {
+        // Teeth not showing: a sliver behind the upper lip.
+        const centre = mean(mouth.m)
+        mouth.e = Array.from({ length: 32 }, (_, j) => {
+          const p = mouth.m[4 + (j < 16 ? j : 31 - j)]
+          return [lerp(p[0], centre[0], 0.1), lerp(p[1], centre[1], 0.1)]
+        })
       }
     }
     // A shut eye has no pupil of its own: it keeps the nearest open one's.
@@ -262,6 +274,9 @@ export class FigureDrawings {
  * move.hop       t => height off the ground
  * move.squash    t => how much taller (+) or flatter (-) it is, from the ground up
  * move.shut      { pose, at: t => true while the eyes are shut }, with that pose's shut eyes
+ * move.look      t => [right, down] the pupils have moved, across the face
+ * move.mouth     { pose, at: t => how much }: the mouth becomes that pose's mouth
+ * move.brow      t => how far the brows are raised and softened
  */
 export class FigureMove {
   constructor(drawings, move) {
@@ -380,6 +395,46 @@ export class FigureMove {
     }
   }
 
+  /** Moves the pupils and trades the mouth, along the way the face is turned. */
+  #look(features, t) {
+    const { look, mouth } = this.move
+    if (!look && !mouth) return
+    const [l, r] = [mean(features.eL.k), mean(features.eR.k)]
+    const turn = Math.atan2(r[1] - l[1], r[0] - l[0])
+    if (look) {
+      const [right, down] = look(t)
+      const x = right * Math.cos(turn) - down * Math.sin(turn)
+      const y = right * Math.sin(turn) + down * Math.cos(turn)
+      for (const e of EYES) for (const layer of ['k', 's']) features[e][layer].forEach((p) => { p[0] += x; p[1] += y })
+    }
+    const share = mouth ? mouth.at(t) : 0
+    if (!share) return
+    const { f } = this.drawings.keys[mouth.pose]
+    const [a, b] = [mean(f.eL.k), mean(f.eR.k)]
+    const by = turn - Math.atan2(b[1] - a[1], b[0] - a[0])
+    const to = mean(features.mo.o)
+    const from = mean(f.mo.o)
+    for (const layer of MOUTH) {
+      features.mo[layer] = features.mo[layer]?.map((p, j) => {
+        const x = f.mo[layer][j][0] - from[0]
+        const y = f.mo[layer][j][1] - from[1]
+        return [
+          lerp(p[0], to[0] + x * Math.cos(by) - y * Math.sin(by), share),
+          lerp(p[1], to[1] + x * Math.sin(by) + y * Math.cos(by), share),
+        ]
+      })
+    }
+  }
+
+  #raiseBrows(features, by) {
+    for (const [name, way] of [['bL', -0.3], ['bR', 0.3]]) {
+      const [cx, cy] = mean(features[name].o)
+      const cos = Math.cos(way * by)
+      const sin = Math.sin(way * by)
+      features[name].o = features[name].o.map(([x, y]) => [cx + (x - cx) * cos - (y - cy) * sin, cy + (x - cx) * sin + (y - cy) * cos - 8 * by])
+    }
+  }
+
   /** Every point of the figure at time t. */
   pose(t) {
     const { move, drawings } = this
@@ -389,7 +444,7 @@ export class FigureMove {
     move.limbs?.(outline, t)
 
     const features = { bL: {}, bR: {}, eL: {}, eR: {}, mo: {} }
-    for (const [name, layer] of PARTS) features[name][layer] = this.#blend(mix.shares, (k) => k.f[name][layer])
+    for (const [name, layer] of drawings.parts) features[name][layer] = this.#blend(mix.shares, (k) => k.f[name][layer])
     const open = this.#blink(features, mix)
     for (const e of EYES) {
       features[e].s = [0, 1].map((j) => this.#blend(mix.shares, ({ f }) => [f[e].s[j] || [...mean(f[e].k), 0, 0]])[0])
@@ -411,6 +466,9 @@ export class FigureMove {
       })
     }
     if (move.shut?.at(t)) this.#shutEyes(features, open, move.shut.pose)
+    this.#look(features, t)
+    const brow = move.brow ? move.brow(t) : 0
+    if (brow) this.#raiseBrows(features, brow)
     const up = move.hop ? move.hop(t) : 0
     const taller = move.squash ? move.squash(t) : 0
     if (up || taller) {
@@ -421,7 +479,7 @@ export class FigureMove {
         p[1] = y0 + (p[1] - y0) * (1 + taller) - up
       })
     }
-    return { mix, outline, features, open, belly, marks: drawings.marksOf(outline, features, belly) }
+    return { mix, outline, features, open, belly, shadow, up, marks: drawings.marksOf(outline, features, belly) }
   }
 
   /** Every shape of one picture as an SVG path, by name; '' = not showing. */
@@ -441,6 +499,7 @@ export class FigureMove {
     out.mo = polygon(features.mo.o)
     out.mm = polygon(features.mo.m)
     out.mt = polygon(features.mo.t)
+    if (features.mo.e) out.me = polygon(features.mo.e)
     return out
   }
 }

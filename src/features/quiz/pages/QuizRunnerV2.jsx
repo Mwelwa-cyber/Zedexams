@@ -8,6 +8,7 @@ import { useSubscription } from '../../../hooks/useSubscription'
 import { buildQuizDisplaySections, shuffleQuizSections } from '../../../utils/quizSections.js'
 import AnswerFeedback, { feedbackBoxId } from '../components/AnswerFeedback'
 import QuizStartCard, { QuizPageFrame } from '../components/QuizStartCard'
+import ZingFriend from '../../../shared/characters/ZingFriend'
 import QuizTopBar from '../../../shared/components/QuizTopBar'
 import LearnerLoading from '../../../shared/components/LearnerLoading'
 import useTapGuard from '../../../shared/hooks/useTapGuard'
@@ -15,7 +16,7 @@ import { useUnlockFlow } from '../../../services/entitlements'
 import ZoomableImage from '../../../shared/components/ZoomableImage'
 import ExtraQuestionImages from '../../../shared/components/ExtraQuestionImages'
 import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg'
-import { questionPositionLabel, zedNudgeText } from '../lib/quizRunnerLook'
+import { questionPositionLabel, nudgeText } from '../lib/quizRunnerLook'
 import { checkAnswerWithAI } from '../../../utils/geminiChecker'
 import { numericMatches, hotspotMatches } from '../../../utils/examService'
 // RichContent renders legacy HTML strings AND Tiptap JSON; getRichPlainText
@@ -185,13 +186,14 @@ function OptionButton({ label, selected, revealed, correct, wrong, onClick, imag
 }
 
 /**
- * Zed under the question: one short line on how far the learner has got.
- * Zed is decoration (`alt=""`); the words carry the meaning.
+ * Zing under the question: one short line on how far the learner has got.
+ * Zing is decoration; the words carry the meaning. It moves once and then
+ * keeps still, so nothing beside a question asks to be watched.
  */
-function ZedNudge({ children }) {
+function ZingNudge({ children }) {
   return (
     <div className="quiz-zed">
-      <img className="quiz-zed-face" src="/images/characters/poses/zed-thinking.webp" alt="" aria-hidden="true" width="44" height="58" />
+      <ZingFriend act="ready" once className="quiz-zed-face" />
       <p className="quiz-zed-bubble">{children}</p>
     </div>
   )
@@ -291,18 +293,18 @@ export default function QuizRunnerV2() {
   const [difficultyState, setDifficultyState] = useState(null)
   // The last verdict shown in practice: which question, right or wrong, and a
   // count that goes up each time, so the effects below run once per verdict.
-  const [verdict, setVerdict] = useState({ turn: 0, questionId: null, correct: null })
+  // `run` is how many right answers in a row that makes, this one included.
+  const [verdict, setVerdict] = useState({ turn: 0, questionId: null, correct: null, run: 0 })
   const showVerdict = (questionId, correct) => {
-    setVerdict(v => ({ turn: v.turn + 1, questionId, correct: Boolean(correct) }))
+    setVerdict(v => ({ turn: v.turn + 1, questionId, correct: Boolean(correct), run: correct ? v.run + 1 : 0 }))
   }
+  const runAt = (questionId) => (verdict.questionId === questionId ? verdict.run : 0)
   // The right / wrong sound: one effect keyed on the turn covers all of them (MCQ, short answer, numeric,
   // hotspot, drag-and-label, fill-in, match, sequence) without a second call
   // to forget at each. Practice only — exam mode shows no verdict, so it makes
   // no sound until the results page.
   const { playRight, playWrong, playCue } = useSoundEffects()
   const lastSoundTurn = useRef(0)
-  // Right answers in a row this run, for Sparkle on every third.
-  const rightStreak = useRef(0)
   // Exam clock: Tick for each of the last 5 seconds, Buzz at zero — once per
   // second value, and only while an exam is actually running.
   const lastClockCue = useRef(null)
@@ -328,11 +330,9 @@ export default function QuizRunnerV2() {
       ?.scrollIntoView?.({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' })
     if (verdict.correct) {
       playRight()
-      rightStreak.current += 1
-      const sparkle = streakCue(rightStreak.current)
+      const sparkle = streakCue(verdict.run)
       if (sparkle) playCue(sparkle, 0.45)
     } else {
-      rightStreak.current = 0
       playWrong()
     }
   }, [verdict, playRight, playWrong, playCue])
@@ -1058,7 +1058,7 @@ export default function QuizRunnerV2() {
 
   const answered = Object.keys(answers).length
   const warn = mode === 'exam' && timeLeft <= 60
-  // The top bar's "Question 3 of 10" and Zed's line under the question.
+  // The top bar's "Question 3 of 10" and Zing's line under the question.
   const pageQuestions = activeSection.kind === 'passage' ? activeSection.questions : [activeSection.question]
   const positionLabel = questionPositionLabel(
     pageQuestions.filter(Boolean).map(q => q.id),
@@ -1066,10 +1066,10 @@ export default function QuizRunnerV2() {
     activeSectionIndex,
     sections.length,
   )
-  // Zed stays quiet once practice has shown a verdict on this page: the
+  // Zing stays quiet once practice has shown a verdict on this page: the
   // verdict panel and its tip are speaking then.
-  const showZed = !(mode === 'practice' && pageQuestions.some(q => q && revealed[q.id]))
-  const zedLine = zedNudgeText(answered, questions.length)
+  const showNudge = !(mode === 'practice' && pageQuestions.some(q => q && revealed[q.id]))
+  const nudgeLine = nudgeText(answered, questions.length)
 
   function renderQuestion(question) {
     const isRevealed = mode === 'practice' && revealed[question.id]
@@ -1312,6 +1312,7 @@ export default function QuizRunnerV2() {
               <AnswerFeedback
                 questionId={question.id}
                 seed={question.questionNumber}
+                run={runAt(question.id)}
                 correct={hotspotResult.correct}
                 title={hotspotResult.correct ? 'Correct!' : 'Not quite.'}
               >
@@ -1440,7 +1441,7 @@ export default function QuizRunnerV2() {
               )}
 
               {dlChecked && mode === 'practice' && (
-                <AnswerFeedback questionId={question.id} seed={question.questionNumber} correct={dlResult.correct} title={dlResult.feedback} />
+                <AnswerFeedback questionId={question.id} seed={question.questionNumber} run={runAt(question.id)} correct={dlResult.correct} title={dlResult.feedback} />
               )}
             </div>
           )
@@ -1549,7 +1550,7 @@ export default function QuizRunnerV2() {
               )}
 
               {fbChecked && mode === 'practice' && (
-                <AnswerFeedback questionId={question.id} seed={question.questionNumber} correct={fbResult.correct} title={fbResult.feedback} />
+                <AnswerFeedback questionId={question.id} seed={question.questionNumber} run={runAt(question.id)} correct={fbResult.correct} title={fbResult.feedback} />
               )}
             </div>
           )
@@ -1659,7 +1660,7 @@ export default function QuizRunnerV2() {
               )}
 
               {mChecked && mode === 'practice' && (
-                <AnswerFeedback questionId={question.id} seed={question.questionNumber} correct={mResult.correct} title={mResult.feedback} />
+                <AnswerFeedback questionId={question.id} seed={question.questionNumber} run={runAt(question.id)} correct={mResult.correct} title={mResult.feedback} />
               )}
             </div>
           )
@@ -1776,7 +1777,7 @@ export default function QuizRunnerV2() {
               )}
 
               {sChecked && mode === 'practice' && (
-                <AnswerFeedback questionId={question.id} seed={question.questionNumber} correct={sResult.correct} title={sResult.feedback} />
+                <AnswerFeedback questionId={question.id} seed={question.questionNumber} run={runAt(question.id)} correct={sResult.correct} title={sResult.feedback} />
               )}
             </div>
           )
@@ -1884,6 +1885,7 @@ export default function QuizRunnerV2() {
               <AnswerFeedback
                 questionId={question.id}
                 seed={question.questionNumber}
+                run={runAt(question.id)}
                 correct={numericResult.correct}
                 title={numericResult.correct ? 'Correct!' : 'Not quite.'}
               >
@@ -2001,6 +2003,7 @@ export default function QuizRunnerV2() {
               <AnswerFeedback
                 questionId={question.id}
                 seed={question.questionNumber}
+                run={runAt(question.id)}
                 correct={aiResult.correct}
                 title={aiResult.correct ? '🌟 Correct! Well done!' : 'Not quite.'}
                 explanation={question.explanation}
@@ -2087,6 +2090,7 @@ export default function QuizRunnerV2() {
               <AnswerFeedback
                 questionId={question.id}
                 seed={question.questionNumber}
+                run={runAt(question.id)}
                 correct={userAnswer === question.correctAnswer}
                 title={userAnswer === question.correctAnswer ? '🌟 Correct! Well done!'
                   : userAnswer === undefined ? 'Not answered' : 'Not quite.'}
@@ -2283,13 +2287,13 @@ export default function QuizRunnerV2() {
                 ↑ Back to passage
               </button>
               {activeSection.questions.map(renderQuestion)}
-              {showZed && <ZedNudge>{zedLine}</ZedNudge>}
+              {showNudge && <ZingNudge>{nudgeLine}</ZingNudge>}
             </div>
           </div>
         ) : (
           <div className="quiz-single mx-auto w-full max-w-3xl">
             {renderQuestion(activeSection.question)}
-            {showZed && <ZedNudge>{zedLine}</ZedNudge>}
+            {showNudge && <ZingNudge>{nudgeLine}</ZingNudge>}
           </div>
         )}
       </div>

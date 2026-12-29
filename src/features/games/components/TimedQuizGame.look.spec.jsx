@@ -161,7 +161,7 @@ describe('a quiz question in the shared game look', () => {
     const note = screen.getByText('Not quite').closest('.zx-card')
     const bubble = note.closest('.lhx-zs')
     expect(bubble).toHaveClass('is-no')
-    expect(bubble.querySelector('img.lhx-zs-z').getAttribute('src')).toMatch(/zed-oops/)
+    expect(bubble.querySelector('.lhx-zs-z')).toHaveAttribute('data-act', 'again')
     expect(within(note).getByText('Right answer: B. 42')).toBeTruthy()
     expect(within(note).getByRole('button', { name: 'Next question' })).toBeTruthy()
   })

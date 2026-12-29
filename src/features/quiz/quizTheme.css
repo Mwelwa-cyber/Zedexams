@@ -305,7 +305,7 @@
 .quiz-proto .quiz-zed {
   display: flex; align-items: flex-end; gap: 10px; margin-top: 16px;
 }
-.quiz-proto .quiz-zed-face { width: 44px; height: auto; flex-shrink: 0; }
+.quiz-proto .quiz-zed-face { width: 54px; height: 54px; flex-shrink: 0; }
 .quiz-proto .quiz-zed-bubble {
   margin: 0 0 6px; padding: 10px 14px; border-radius: 16px 16px 16px 4px;
   background: var(--card); color: var(--text); border: 1px solid var(--border);
@@ -441,7 +441,7 @@
 .quiz-topics li > i > i { display: block; height: 100%; border-radius: inherit; background: #e2a400; }
 .quiz-topics li > i > .is-good { background: var(--success); }
 .quiz-notfound { text-align: center; }
-.quiz-notfound img { margin: 0 auto 8px; width: 96px; height: auto; }
+.quiz-notfound-friend { width: 112px; height: 112px; margin: 0 auto 8px; }
 .quiz-notfound h1 { margin: 0; font-size: var(--lhx-fs-title, 22px); font-weight: 900; line-height: 1.2; }
 .quiz-notfound p { margin: 6px 0 18px; font-size: 15px; font-weight: 400; color: var(--lhx-muted); }
 /* Each choice in "Review answers", readable in light and Night. */

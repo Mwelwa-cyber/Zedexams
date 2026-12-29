@@ -492,7 +492,7 @@ export function StageIntroSheet({
 
         {chapter?.blurb && (
           <div className="lhx-sp-sheet-tip">
-            <img src="/images/characters/poses/zed-thinking.webp" alt="" aria-hidden="true" width="40" height="52" />
+            <img src="/images/characters/friends/zing-start.webp" alt="" aria-hidden="true" width="44" height="44" />
             <p><b>Tip from Z</b>{chapter.blurb}</p>
           </div>
         )}
