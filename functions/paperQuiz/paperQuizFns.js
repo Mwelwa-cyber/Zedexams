@@ -38,6 +38,7 @@ const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 
 const {assertVerifiedAuth} = require("../authGuard");
 const core = require("./paperQuizCore");
+const {freeSetLimit} = require("../dailyQuiz/pastPaperPoolCore");
 
 const ATTEMPTS = "paperQuizAttempts";
 const PROGRESS = "practiceProgress";
@@ -130,15 +131,12 @@ async function assertMayStart(uid, paper, mode, questionCount) {
   // case that keeps a short or demo paper from being gated by a rule aimed at
   // long ones.
   //
-  // Read off the paper directly rather than through the browser's
-  // `services/entitlements/freeSet.js`: `firebase deploy` uploads only the
-  // `functions/` directory, so anything this file reaches for in `src/` exists
-  // on a developer's machine and is ABSENT at runtime — an import that throws
-  // on the first real call and passes every local check. A paper declaring no
-  // free set falls through to the refusal below, which is the safe direction:
-  // it offers practice rather than opening an exam.
-  const declared = Number(paper?.freeSet?.toQuestion);
-  if (Number.isFinite(declared) && declared >= questionCount) return;
+  // `freeSetLimit` is the server's mirror of the browser's
+  // `services/entitlements/freeSet.js` (a Cloud Function cannot import `src/`),
+  // held to it by test:daily-quiz-past-papers. A paper that declares no free
+  // set gets the same default run as on the cover: read as "none", the cover
+  // offered the exam on a 20-question paper and this call then refused it.
+  if (questionCount > 0 && freeSetLimit(paper) >= questionCount) return;
   throw new HttpsError(
       "permission-denied",
       "Exam mode covers the whole paper. Practise the free section for now — your marks and answers are free either way.",

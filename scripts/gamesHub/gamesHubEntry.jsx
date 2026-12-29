@@ -26,6 +26,8 @@
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import '../../src/shared/styles/learnerTheme.css'
+// The app loads the theme colours (`--lt-*`) in main.jsx; the side menu is painted from them.
+import '../../src/shared/styles/learnerThemes.css'
 import LearnerShell from '../../src/features/learnerHome/components/LearnerShell.jsx'
 import GamesHub from '../../src/features/games/pages/GamesHub.jsx'
 

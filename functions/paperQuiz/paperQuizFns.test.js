@@ -255,6 +255,38 @@ async function test(name, fn) {
     assert.equal(isMarkedExam({id: "a1", ...closed}), false);
   });
 
+  await test("a free learner may sit the exam exactly when the cover offers it", async () => {
+    // The cover asks the browser's rule and this call asks the server's. They
+    // disagreed on a short paper that declares no free set: the exam was
+    // offered on the cover and refused once tapped.
+    const {resolveFreeSet} = await import("../../src/services/entitlements/freeSet.js");
+    const {resolveExamAccess} = await import("../../src/features/papers/quiz/lib/examAccess.js");
+    const cases = [[2, undefined], [2, 2], [2, 1], [30, undefined], [31, undefined], [31, 31]];
+    const seen = [];
+    for (const [count, toQuestion] of cases) {
+      seed({status: "abandoned"});
+      store.set("users/u1", {role: "learner"});
+      const paper = {...store.get("pastPapers/p1"), ...(toQuestion ? {freeSet: {toQuestion}} : {})};
+      store.set("pastPapers/p1", paper);
+      for (let i = 0; i < count; i += 1) {
+        store.set(`quizzes/z1/questions/q${i}`, {
+          order: i, type: "mcq", text: "Pick one.", options: ["a", "b"], correctAnswer: 0,
+        });
+      }
+      const offered = resolveExamAccess({
+        signedIn: true, unlocked: false, freeSet: resolveFreeSet(paper, count), totalQuestions: count,
+      }).allowed;
+      const allowed = await startAttemptHandler({auth: {uid: "u1"}, data: {paperId: "p1", mode: "exam"}})
+          .then(() => true, (err) => {
+            assert.equal(err.code, "permission-denied");
+            return false;
+          });
+      assert.equal(allowed, offered, `${count} questions, free set ${toQuestion}`);
+      seen.push(allowed);
+    }
+    assert.deepEqual(seen, [true, true, false, true, false, true]);
+  });
+
   await test("practice after an exam carries on from the unfinished practice run", async () => {
     const start = () => startAttemptHandler({auth: {uid: "u1"}, data: {paperId: "p1", mode: "practice"}});
     seed({status: "abandoned"});
