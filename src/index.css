@@ -4443,19 +4443,22 @@ select {
      others, so Blop is placed on the photo as it is drawn: --p is the drawn
      width of the 4:3 photo (object-fit: cover, anchored 90% across). --x and --y
      are its feet, on the table to the left of the book, never closer than 72px
-     to the photo's own left edge, where the words are. Below 1280px the crop
-     leaves no table beside the words, and a browser without container units
-     can't tell where the table is: neither shows Blop there. */
+     to the photo's own left edge, where the words are. On a tablet held upright
+     (1024 to 1279px) the crop leaves less table: --less, how much narrower the
+     photo is, moves Blop down in front of the book, nearer the edge and
+     smaller. A browser without container units can't tell where the table is,
+     so it shows no Blop there. */
   .marketing-hero-friend { display: none; }
   @supports (width: 1cqw) {
-    @media (min-width: 1280px) {
+    @media (min-width: 1024px) {
       .marketing-hero-photo { container-type: size; }
       .marketing-hero-friend,
       .marketing-hero-fade {
         --p: max(100cqw, 133.334cqh);
-        --x: max(72px, calc((100cqw - var(--p)) * 0.9 + var(--p) * 0.26));
-        --y: calc((100cqh - var(--p) * 0.75) * 0.5 + var(--p) * 0.645);
-        --s: calc(var(--p) * 0.172);
+        --less: max(0px, 808px - 100cqw);
+        --x: max(max(40px, 72px - var(--less) * 0.6), calc((100cqw - var(--p)) * 0.9 + var(--p) * 0.26));
+        --y: calc((100cqh - var(--p) * 0.75) * 0.5 + var(--p) * 0.645 + min(55px, var(--less) * 0.4));
+        --s: max(160px, calc(var(--p) * 0.172 - var(--less) * 0.9));
       }
       .marketing-hero-friend {
         display: block;

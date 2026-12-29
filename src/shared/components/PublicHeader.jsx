@@ -46,7 +46,7 @@ export default function PublicHeader({ register = '/register' }) {
   const learner = !!currentUser && home === '/dashboard'
   return (
     <>
-      <header className="safe-top sticky top-0 z-30 backdrop-blur-md bg-[color:var(--bg)]/85 border-b theme-border">
+      <header className="safe-top sticky top-0 z-30 theme-bg border-b theme-border">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 sm:px-8">
           <Link to="/" aria-label="ZedExams home" className="flex shrink-0 items-center">
             <Logo size="sm" />

@@ -37,6 +37,13 @@ describe('PublicHeader', () => {
     expect(screen.queryByRole('link', { name: 'Get started' })).toBeNull()
   })
 
+  // Tailwind makes no rule for a see-through `bg-[color:var(--bg)]/85`, so the
+  // bar had no colour at all and its words were lost over the main page photo.
+  it('has the page colour behind its words when the page is scrolled', () => {
+    show(<PublicHeader />)
+    expect(screen.getByRole('banner')).toHaveClass('sticky', 'theme-bg')
+  })
+
   it('does not send a signed-in learner to the page for teachers', () => {
     show(<><PublicHeader /><PublicFooter /></>, signedIn('learner'))
     expect(document.body.textContent).not.toMatch(/teacher/i)
