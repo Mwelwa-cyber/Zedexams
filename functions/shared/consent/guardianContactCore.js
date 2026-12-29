@@ -35,6 +35,18 @@
  * but the accidental and the casual cases are most of them, and refusing
  * them out loud tells the child what the step is actually for.
  *
+ * ── When the sign-in address is a grown-up's (2026-12-29) ────────────────
+ *
+ * Most learners here have no inbox and sign up with a parent's. That child was
+ * asked for a second address and refused when they typed the only one there is.
+ * So sign-up asks whose email it is, and a child who says it is a grown-up's
+ * gets ONE message there: Approve gives consent and confirms the address
+ * (`mayAskAtSignInAddress`). It is still the child's word, so three things
+ * hold it: the answer is asked before any message and the first one stands,
+ * the adult's tick on the page is unchanged, and the record says the address
+ * was shared (`sharedAddress`). An address typed as a grown-up's that turns
+ * out to be the learner's own is refused exactly as before.
+ *
  * ── Why sends back off instead of being capped once a day ────────────────
  *
  * A flat 24-hour cooldown makes the honest failure — one mistyped digit —
@@ -84,6 +96,7 @@ export const CONTACT_REJECTION = Object.freeze({
   BAD_PHONE: 'bad_phone',
   OWN_CONTACT: 'own_contact',
   LEARNER_ACCOUNT: 'learner_account',
+  ALREADY_ANSWERED: 'already_answered',
 })
 
 /**
@@ -104,6 +117,8 @@ export const CONTACT_REJECTION_MESSAGE = Object.freeze({
     'This is your own contact. Use a grown-up\'s one — a parent, guardian, or another grown-up who looks after you.',
   [CONTACT_REJECTION.LEARNER_ACCOUNT]:
     'Someone already learns on ZedExams with this contact. Use a grown-up\'s own email instead.',
+  [CONTACT_REJECTION.ALREADY_ANSWERED]:
+    'You already gave us your grown-up\'s email. Ask them to open the message we sent.',
 })
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -231,6 +246,28 @@ export function contactMatchesLearner({ key, channel } = {}, learner = {}) {
     }
   }
   return own.includes(target)
+}
+
+/**
+ * May the approval request go to the address the learner signs in with?
+ *
+ * Only on the learner's first answer. Once a different grown-up's address is
+ * on file, saying "my own one is my parent's after all" is the way round the
+ * refusal above, so it is refused too.
+ */
+export function mayAskAtSignInAddress(guardian) {
+  const g = guardian && typeof guardian === 'object' ? guardian : {}
+  return g.sharedAddress === true || !String(g.contact || '').trim()
+}
+
+/**
+ * Is this other learner's account no reason to refuse the address? True for a
+ * brother or sister whose sign-in address a grown-up has already approved as
+ * theirs: that inbox is the parent's, whichever child signed up with it.
+ */
+export function isApprovedSharedAddress(otherLearner) {
+  const g = otherLearner?.guardian || {}
+  return g.consentStatus === 'granted' && g.evidence?.sharedAddress === true
 }
 
 // ── How often a message may go out ────────────────────────────────────────

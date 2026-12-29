@@ -21,6 +21,7 @@ import GoogleSignInButton from '../components/GoogleSignInButton'
 import FullScreenLoader from '../../../shared/components/FullScreenLoader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import AgeGateStep from '../components/AgeGateStep'
+import EmailOwnerChoice, { EMAIL_OWNER } from '../components/EmailOwnerChoice'
 import GuardianConsentStep from '../components/GuardianConsentStep'
 import GuardianConsentSent from '../components/GuardianConsentSent'
 import {
@@ -40,7 +41,7 @@ import {
   readSignupFlow,
   writeSignupFlow,
 } from '../../../utils/signupOnboarding'
-import { releaseAgeGateDevice } from '../../../utils/ageGateService'
+import { releaseAgeGateDevice, sendGuardianConsentRequest } from '../../../utils/ageGateService'
 
 // Auth-error copy is centralised in src/utils/friendlyErrors.js
 // (friendlyAuthMessage with flow: 'signup') so Login + Register share one
@@ -126,6 +127,8 @@ function startForm(searchParams, flow) {
   return {
     displayName: flow.displayName || '',
     email: flow.email || '',
+    // Learners under 18 only: 'learner' or 'guardian', and never picked for them.
+    emailOwner: flow.emailOwner || '',
     password: '',
     grade: '',
     role: [asked, flow.role].find((r) => SIGNUP_ROLES.includes(r)) || 'learner',
@@ -226,6 +229,7 @@ export default function Register() {
 
   const isTeacher = form.role === 'teacher'
   const isLearner = form.role === 'learner'
+  const askEmailOwner = isLearner && flow.isMinor === true
 
   // ── The step machine ────────────────────────────────────────────────
   // The URL proposes; resolveStep decides. Everything downstream reads
@@ -359,6 +363,7 @@ export default function Register() {
     return {
       displayName: ['required'],
       email: ['required', 'email'],
+      ...(askEmailOwner ? { emailOwner: ['required'] } : {}),
       password: ['required', 'passwordPolicy'],
       // A learner's grade is NOT asked here any more — it is the one question on
       // the setup screen (`/setup`), which leads into the first quiz. The account
@@ -486,6 +491,7 @@ export default function Register() {
       buildSchema(),
       VALIDATION_LABELS,
     )
+    if (errors.emailOwner) errors.emailOwner = 'Please choose one.'
     if (hasErrors(errors)) {
       setFieldErrors(errors)
       setError('')
@@ -494,6 +500,7 @@ export default function Register() {
     }
     setFieldErrors({})
 
+    const parentsEmail = askEmailOwner && form.emailOwner === EMAIL_OWNER.GUARDIAN
     setError(''); setEmailTaken(false); setLoading(true)
     try {
       // Same App Check attestation gate as handleGoogleSignUp above — see
@@ -533,6 +540,7 @@ export default function Register() {
               dobSource: isKnownDobSource(flow.dobSource) ? flow.dobSource : DOB_SOURCE.TYPED,
             }
             : {}),
+          ...(parentsEmail ? { verificationEmail: false } : {}),
           // Teachers and parents attest instead. A boolean, not a date.
           ...(needsAdultConfirmation(form.role)
             ? { ageConfirmed18Plus: form.ageConfirmed18Plus === true }
@@ -545,6 +553,18 @@ export default function Register() {
       ensureUserProfile(cred.user).catch(() => null)
       if (isLearner) releaseAgeLockForNextLearner()
       const verificationSendFailed = cred?.verificationEmailSent === false
+
+      if (parentsEmail) {
+        // One message to the address they gave: the grown-up's okay confirms
+        // it. The waiting page can send it again if it did not go.
+        const asked = await sendGuardianConsentRequest({ signInAddress: true }).then(() => true, () => false)
+        clearSignupFlow()
+        navigate('/verify-email', {
+          replace: true,
+          state: { parentsEmail: true, ...(asked ? {} : { verificationSendFailed: true }) },
+        })
+        return
+      }
 
       if (isLearner && flow.isMinor) {
         // The guardian hand-off comes before the verification page. The
@@ -741,6 +761,15 @@ export default function Register() {
                 guardianContact: '', guardianChannel: '', guardianEmail: '',
               }))}
             />
+          ) : flow.provider === 'google' && currentUser?.email && !flow.emailOwner ? (
+            <GoogleEmailOwnerStep
+              email={currentUser.email}
+              onMine={() => setFlow(writeSignupFlow({ emailOwner: EMAIL_OWNER.LEARNER }))}
+              onAsked={(contact) => setFlow(writeSignupFlow({
+                emailOwner: EMAIL_OWNER.GUARDIAN, guardianContact: contact, guardianChannel: 'email',
+              }))}
+              onSkip={finishSignup}
+            />
           ) : (
             <GuardianConsentStep
               childName={form.displayName || userProfile?.displayName || currentUser?.displayName}
@@ -842,7 +871,7 @@ export default function Register() {
           <p className="text-[13px] text-[color:var(--text-muted)] mt-2 leading-[1.45]">
             {isTeacher
               ? "You'll add your school, subjects and province in Settings after you sign up."
-              : "You'll add your grade and school on the next screens."}
+              : "You'll add your grade on the next screen."}
           </p>
           <div className="flex items-center gap-3 mt-4" aria-hidden="true">
             <span className="h-px flex-1 bg-[#E4E9F0]" />
@@ -889,8 +918,22 @@ export default function Register() {
             autoCapitalize="none"
             icon="✉"
             error={fieldErrors.email}
-            hint="Use an email you can open now. We send it a link to check it is yours. No email? Use Google above."
+            hint={askEmailOwner
+              ? 'Use an email you or a grown-up can open now. No email? Use Google above.'
+              : 'Use an email you can open now. We send it a link to check it is yours. No email? Use Google above.'}
           />
+
+          {askEmailOwner && (
+            <EmailOwnerChoice
+              value={form.emailOwner}
+              error={fieldErrors.emailOwner}
+              onChange={(emailOwner) => {
+                setForm(f => ({ ...f, emailOwner }))
+                setFieldErrors(prev => (prev.emailOwner ? { ...prev, emailOwner: '' } : prev))
+                writeSignupFlow({ emailOwner })
+              }}
+            />
+          )}
 
           <div>
             <label htmlFor="password" className={AUTH_LABEL_CLASS}>Password</label>
@@ -989,6 +1032,49 @@ export default function Register() {
 }
 
 /* ── helpers ─────────────────────────────────────────────── */
+
+/**
+ * The same question for a Google sign-up, whose address we only learn once the
+ * account exists. Google has checked it already, so nothing waits on the answer.
+ */
+function GoogleEmailOwnerStep({ email, onMine, onAsked, onSkip }) {
+  const [owner, setOwner] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function next(event) {
+    event.preventDefault()
+    if (!owner) { setError('Please choose one.'); return }
+    if (owner === EMAIL_OWNER.LEARNER) { onMine(); return }
+    setError(''); setBusy(true)
+    try {
+      const result = await sendGuardianConsentRequest({ signInAddress: true })
+      onAsked(result?.contactDisplay || email)
+    } catch (err) {
+      setError(/^functions\/(invalid-argument|resource-exhausted|failed-precondition|unavailable)$/.test(err?.code)
+        ? err.message
+        : 'We could not send that just now. Please try again.')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form onSubmit={next} noValidate className="space-y-3.5">
+      <EmailOwnerChoice
+        legend={`Whose email is ${email}?`}
+        value={owner}
+        onChange={(value) => { setOwner(value); setError('') }}
+        error={error}
+      />
+      <Button type="submit" variant="primary" size="lg" fullWidth loading={busy}>
+        {busy ? 'Sending…' : 'Continue'}
+      </Button>
+      <button type="button" onClick={onSkip} className={`${AUTH_TEXT_LINK} w-full justify-center text-[14px] text-[#6B6560]`}>
+        I&apos;ll do this later
+      </button>
+    </form>
+  )
+}
 
 function RoleCard({ active, onClick, emoji, name, hint }) {
   return (

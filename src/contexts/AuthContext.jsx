@@ -513,8 +513,10 @@ export function AuthProvider({ children }) {
     // Fire the verification email but don't fail signup if delivery hiccups
     // (e.g. rate-limited, transient Firebase Auth outage). The user lands on
     // /verify-email, which has its own Resend button for the retry.
+    // Not sent when the address is a grown-up's: the one message asking for
+    // their okay confirms it too (extras.verificationEmail === false).
     try {
-      await sendVerificationEmailWithFallback(cred.user)
+      if (extras.verificationEmail !== false) await sendVerificationEmailWithFallback(cred.user)
     } catch (err) {
       console.warn('sendEmailVerification failed:', err)
       // Tagged like isNewAccount below, so the sign-up page can tell the

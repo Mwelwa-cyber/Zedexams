@@ -119,7 +119,7 @@ it('does not ask a learner for their grade — that is the setup wizard\'s first
   expect(screen.queryByLabelText(/^grade$/i)).toBeNull()
   // Nor their school: it is asked beside the grade, in the setup wizard.
   expect(screen.queryByLabelText(/school name/i)).toBeNull()
-  expect(screen.getByText(/add your grade and school on the next screens/i)).toBeInTheDocument()
+  expect(screen.getByText(/add your grade on the next screen/i)).toBeInTheDocument()
 })
 
 it('caps the full name, so a very long name cannot break menus and register rows', async () => {
@@ -324,7 +324,7 @@ describe('Register — teachers (criterion 7)', () => {
 // ── The guardian hand-off ─────────────────────────────────────────
 
 describe('Register — minors (criterion 3)', () => {
-  async function signUpAsMinor() {
+  async function signUpAsMinor({ owner = 'Mine' } = {}) {
     mockRegister.mockResolvedValue({ user: { uid: 'uid-1' } })
     mockEnsureUserProfile.mockResolvedValue({ uid: 'uid-1', role: 'learner' })
     mount()
@@ -332,6 +332,7 @@ describe('Register — minors (criterion 3)', () => {
     await answerAge({ day: 3, month: 6, year: 2015 })
     await waitFor(() => expect(screen.getByLabelText(/full name/i)).toBeInTheDocument())
     fillValidLearner()
+    fireEvent.click(screen.getByRole('radio', { name: owner }))
     fireEvent.click(screen.getByRole('button', { name: /create free account/i }))
     await waitFor(() => expect(mockRegister).toHaveBeenCalledTimes(1))
   }
@@ -404,6 +405,7 @@ describe('Register — minors (criterion 3)', () => {
     await answerAge({ day: 3, month: 6, year: 2015 })
     await waitFor(() => expect(screen.getByLabelText(/full name/i)).toBeInTheDocument())
     fillValidLearner()
+    fireEvent.click(screen.getByRole('radio', { name: 'Mine' }))
     fireEvent.click(screen.getByRole('button', { name: /create free account/i }))
     fireEvent.click(await screen.findByRole('button', { name: /i'll do this later/i }))
     expect(mockNavigate).toHaveBeenCalledWith('/verify-email', {
@@ -416,6 +418,40 @@ describe('Register — minors (criterion 3)', () => {
     const extras = mockRegister.mock.calls[0][6]
     expect(extras.dob).toBe('2015-06-03')
     expect(extras).not.toHaveProperty('guardian')
+    // Their own address: it still gets the ordinary link.
+    expect(extras).not.toHaveProperty('verificationEmail')
+  })
+
+  it('asks whose email it is, with nothing picked, and will not guess', async () => {
+    mount()
+    pickRole('learner')
+    await answerAge({ day: 3, month: 6, year: 2015 })
+    await waitFor(() => expect(screen.getByLabelText(/full name/i)).toBeInTheDocument())
+    for (const choice of screen.getAllByRole('radio')) expect(choice).not.toBeChecked()
+    fillValidLearner()
+    fireEvent.click(screen.getByRole('button', { name: /create free account/i }))
+    expect(await screen.findByText('Please choose one.')).toBeInTheDocument()
+    expect(mockRegister).not.toHaveBeenCalled()
+  })
+
+  it('a grown-up\'s address gets one message, and the grown-up step is skipped', async () => {
+    mockSendGuardianConsent.mockResolvedValue({ ok: true, sent: 'email' })
+    await signUpAsMinor({ owner: /parent.s or guardian.s/i })
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/verify-email', {
+      replace: true, state: { parentsEmail: true },
+    }))
+    expect(mockRegister.mock.calls[0][6].verificationEmail).toBe(false)
+    expect(mockSendGuardianConsent).toHaveBeenCalledTimes(1)
+    expect(mockSendGuardianConsent).toHaveBeenCalledWith({ signInAddress: true })
+    expect(screen.queryByRole('heading', { name: /how can we reach your grown-up/i })).toBeNull()
+  })
+
+  it('says so on the next page when that one message could not be sent', async () => {
+    mockSendGuardianConsent.mockRejectedValue({ code: 'functions/unavailable' })
+    await signUpAsMinor({ owner: /parent.s or guardian.s/i })
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/verify-email', {
+      replace: true, state: { parentsEmail: true, verificationSendFailed: true },
+    }))
   })
 })
 
@@ -501,6 +537,22 @@ describe('Register — an existing account short-circuits (criterion 8)', () => 
     // Google goes straight in, so no email step is counted or mentioned.
     expect(screen.getByText(/step 4 of 4/i)).toBeInTheDocument()
     expect(screen.getByText(/start learning while you wait/i)).toBeInTheDocument()
+  })
+
+  it('asks a minor on Google whose address it is, once the address is known', async () => {
+    setAuth({ currentUser: { uid: 'uid-10', email: 'mum@gmail.com' } })
+    mockLoginWithGoogle.mockResolvedValue({ user: { uid: 'uid-10' }, isNewAccount: true })
+    mockEnsureUserProfile.mockResolvedValue({ uid: 'uid-10', role: 'learner' })
+    mockSendGuardianConsent.mockResolvedValue({ ok: true, sent: 'email', contactDisplay: 'mum@gmail.com' })
+    sessionStorage.setItem('zedexams:signup', JSON.stringify({
+      role: 'learner', step: 'guardian', provider: 'google', isMinor: true, dob: '2015-06-03', accountCreated: true,
+    }))
+    mount()
+    fireEvent.click(await screen.findByRole('radio', { name: /parent.s or guardian.s/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }))
+    await waitFor(() => expect(mockSendGuardianConsent).toHaveBeenCalledWith({ signInAddress: true }))
+    expect(await screen.findByText(/message sent/i)).toBeInTheDocument()
+    expect(screen.getByText('mum@gmail.com')).toBeInTheDocument()
   })
 })
 
@@ -809,6 +861,9 @@ describe('Register — finishing a Google sign-up', () => {
     expect(screen.queryByLabelText(/^password$/i)).toBeNull()
     expect(finishGoogleSignUp).not.toHaveBeenCalled()
     fireEvent.click(create)
+    // Google's address may be a grown-up's, so that is asked first.
+    fireEvent.click(await screen.findByRole('radio', { name: 'Mine' }))
+    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }))
     expect(await screen.findByText(/how can we reach your grown-up/i)).toBeInTheDocument()
     expect(finishGoogleSignUp).toHaveBeenCalledWith({
       role: 'learner', onboarding: { dob: '2014-03-14', dobSource: 'typed' },

@@ -62,6 +62,24 @@ const BEFORE_APPROVAL = Object.freeze([
     "We record a completed payment as a parent or guardian's approval.",
 ]);
 
+/**
+ * The same, for an account made with the guardian's own address: nothing opens
+ * until they answer. `closed` is false for a Google account, whose address
+ * Google has already checked, so it works in limited mode like any other.
+ */
+function whileYouDecide({sharedAddress = false, closed = false} = {}, childName) {
+  const name = safeName(childName);
+  const shared = `${name} signed up with this email address and told us it is yours. ` +
+    "They sign in with it, and emails about their password come to it.";
+  if (sharedAddress && closed) {
+    return [shared, "Their account stays closed until you approve it."];
+  }
+  return sharedAddress ? [shared, ...BEFORE_APPROVAL] : [...BEFORE_APPROVAL];
+}
+
+/** Said before the yes, as section 15(3) of the Data Protection Act asks. */
+const TAKE_IT_BACK = `You can take your approval back at any time: email ${SUPPORT_EMAIL}.`;
+
 function safeName(value) {
   const s = String(value == null ? "" : value).replace(/\s+/g, " ").trim();
   return s.slice(0, 60) || "your child";
@@ -75,9 +93,11 @@ function safeName(value) {
  * @param {string} args.approveUrl  The tokenised approve link.
  * @param {string} args.declineUrl  The tokenised decline link.
  * @param {number} args.expiryDays
+ * @param {boolean} [args.sharedAddress] The child signs in with this address.
+ * @param {boolean} [args.closed] Nothing opens until it is answered.
  * @return {{subject: string, text: string}}
  */
-function buildConsentEmail({childName, approveUrl, declineUrl, expiryDays}) {
+function buildConsentEmail({childName, approveUrl, declineUrl, expiryDays, sharedAddress, closed}) {
   const name = safeName(childName);
   const subject = `${APP_NAME}: please approve ${name}'s learning account`;
 
@@ -88,7 +108,7 @@ function buildConsentEmail({childName, approveUrl, declineUrl, expiryDays}) {
     `platform for the CBC curriculum (zedexams.com). Because they are under 18, `,
     "we need a parent or guardian to approve the account before they can use it fully.",
     "",
-    ...BEFORE_APPROVAL,
+    ...whileYouDecide({sharedAddress, closed}, childName),
     "",
     "TO APPROVE:",
     approveUrl,
@@ -109,6 +129,7 @@ function buildConsentEmail({childName, approveUrl, declineUrl, expiryDays}) {
     "",
     "As a parent or guardian you can, at any time, ask us to show you, correct, or",
     `delete everything we hold about them: ${DELETE_URL}`,
+    TAKE_IT_BACK,
     "",
     `Terms & Conditions: ${TERMS_URL}`,
     `Full privacy policy: ${PRIVACY_URL}`,
@@ -188,6 +209,8 @@ module.exports = {
   DELETE_URL,
   BEFORE_APPROVAL,
   LEARNER_DATA_SUMMARY,
+  TAKE_IT_BACK,
+  whileYouDecide,
   safeName,
   buildConsentEmail,
   buildConsentWhatsAppText,
