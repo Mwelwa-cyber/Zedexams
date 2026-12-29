@@ -1,8 +1,12 @@
 /** Blop costs the page nothing it is waiting for, and is a still picture where it should be. */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { act, cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-const blop = { play: vi.fn(), pause: vi.fn(), destroy: vi.fn() }
+let muted = false
+const blop = {
+  play: vi.fn(), pause: vi.fn(), destroy: vi.fn(), tap: vi.fn(), walkIn: vi.fn(),
+  isMuted: () => muted, toggleMute: vi.fn(() => { muted = !muted; return muted }),
+}
 const createBlop = vi.fn(async () => blop)
 vi.mock('./blop/blopPlayer.js', () => ({ createBlop: (...args) => createBlop(...args) }))
 let dataSaver = false
@@ -13,12 +17,15 @@ import BlopFriend from './BlopFriend'
 let watchers
 let idle
 let quietMotion
+let turnTablet
 beforeEach(() => {
   vi.clearAllMocks()
   watchers = []
   idle = []
   dataSaver = false
   quietMotion = false
+  muted = false
+  turnTablet = null
   vi.stubGlobal('IntersectionObserver', class {
     constructor(cb, options) { this.cb = cb; this.options = options; this.on = false; watchers.push(this) }
     observe() { this.on = true }
@@ -27,7 +34,11 @@ beforeEach(() => {
   })
   vi.stubGlobal('requestIdleCallback', (cb) => { idle.push(cb); return idle.length })
   vi.stubGlobal('cancelIdleCallback', (id) => { idle[id - 1] = () => {} })
-  vi.stubGlobal('matchMedia', (query) => ({ matches: quietMotion && /reduced-motion/.test(query) }))
+  vi.stubGlobal('matchMedia', (query) => ({
+    matches: quietMotion && /reduced-motion/.test(query),
+    addEventListener: (_, cb) => { if (/orientation/.test(query)) turnTablet = () => act(() => cb()) },
+    removeEventListener: () => { turnTablet = null },
+  }))
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); delete navigator.connection; delete navigator.webdriver })
 
@@ -90,6 +101,7 @@ describe('BlopFriend', () => {
     await comeNear()
     expect(picture()).toBeInTheDocument()
     expect(createBlop).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('keeps the still picture when the moving parts do not arrive', async () => {
@@ -107,9 +119,54 @@ describe('BlopFriend', () => {
     expect(idle).toHaveLength(0)
   })
 
-  it('is decoration to a screen reader, and tidies up when it goes', async () => {
+  it('answers a tap, and brings up the sound button for a while', async () => {
+    render(<BlopFriend />)
+    expect(screen.queryByRole('button')).toBeNull()
+    await comeNear()
+    const friend = await screen.findByRole('button', { name: /^Blop/ })
+    expect(screen.queryByRole('button', { name: 'Mute sounds' })).toBeNull()
+    vi.useFakeTimers()
+    fireEvent.click(friend)
+    expect(blop.tap).toHaveBeenCalledTimes(1)
+    const speaker = screen.getByRole('button', { name: 'Mute sounds' })
+    expect(speaker).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(speaker)
+    expect(speaker).toHaveAttribute('aria-pressed', 'true')
+    act(() => { vi.advanceTimersByTime(5000) })
+    fireEvent.click(friend)
+    act(() => { vi.advanceTimersByTime(5000) })
+    expect(screen.getByRole('button', { name: 'Mute sounds' })).toHaveAttribute('aria-pressed', 'true')
+    act(() => { vi.advanceTimersByTime(2000) })
+    expect(screen.queryByRole('button', { name: 'Mute sounds' })).toBeNull()
+    vi.useRealTimers()
+  })
+
+  it('walks to its new place in the photo when the tablet is turned', async () => {
+    render(<BlopFriend look="photo" />)
+    await comeNear()
+    await waitFor(() => expect(watchers).toHaveLength(2))
+    expect(blop.walkIn).not.toHaveBeenCalled()
+    turnTablet()
+    expect(blop.walkIn).toHaveBeenCalledTimes(1)
+    expect(blop.walkIn.mock.calls[0][0]()).toEqual([0.78, 0.125])
+  })
+
+  it('walks in when turning the tablet is what brought it on screen', async () => {
+    render(<BlopFriend look="photo" />)
+    turnTablet()
+    await comeNear()
+    await waitFor(() => expect(blop.walkIn).toHaveBeenCalledTimes(1))
+  })
+
+  it('stays where it is on any other page', async () => {
+    render(<BlopFriend />)
+    await comeNear()
+    expect(turnTablet).toBeNull()
+  })
+
+  it('is one named button to a screen reader, and tidies up when it goes', async () => {
     const { unmount } = render(<BlopFriend className="here" />)
-    expect(document.querySelector('.blop-friend.here')).toHaveAttribute('aria-hidden', 'true')
+    expect(document.querySelector('.blop-friend.here .blop-friend-stage')).toHaveAttribute('aria-hidden', 'true')
     await comeNear()
     await waitFor(() => expect(watchers).toHaveLength(2))
     unmount()

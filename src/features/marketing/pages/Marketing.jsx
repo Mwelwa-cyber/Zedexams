@@ -569,7 +569,11 @@ export default function Marketing() {
                 'linear-gradient(90deg, #0F1B2D 0%, rgba(15,27,45,0.92) 16%, rgba(15,27,45,0.45) 38%, rgba(15,27,45,0) 60%)',
             }}
           />
-          {/* Blop stands on the table in the photo (index.css has the place). */}
+        </div>
+        {/* Blop stands on the table in the photo (index.css has the place). Its
+            layer is as big as the photo, but over the words' box, so a tap
+            reaches Blop; everything else goes through to what is under it. */}
+        <div className="marketing-hero-photo pointer-events-none absolute inset-y-0 right-0 z-20 hidden w-[64%] lg:block">
           <BlopFriend look="photo" className="marketing-hero-friend" />
         </div>
         <Section className="relative z-10 pt-14 pb-16 sm:pt-20 sm:pb-24 lg:pt-28 lg:pb-32">

@@ -4426,6 +4426,9 @@ select {
     aspect-ratio: 1;
     pointer-events: none;
   }
+  /* In a line of its own on a page, in place of a picture. */
+  .blop-friend.blop-own-line { position: relative; flex: none; margin-left: auto; margin-right: auto; }
+  .blop-friend.blop-own-line::before { opacity: 0.4; }
   .blop-friend img,
   .blop-friend-stage { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
   /* The shadow under its feet. */
@@ -4438,6 +4441,34 @@ select {
     height: 12%;
     background: radial-gradient(closest-side, rgba(25,12,5,0.62), rgba(25,12,5,0.34) 55%, transparent);
   }
+  /* Where a tap lands: Blop itself, not the empty corners of its box. */
+  .blop-friend-tap,
+  .blop-friend-sound {
+    position: absolute;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .blop-friend-tap { inset: 10% 14% 4% 14%; border-radius: 42%; background: none; }
+  /* The speaker that comes up beside Blop for a while after a tap. */
+  .blop-friend-sound {
+    top: 2%;
+    left: 84%;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    background: #fff;
+    color: #23381a;
+    box-shadow: 0 0 0 1px rgba(35,56,26,0.22), 0 2px 6px rgba(25,12,5,0.24);
+  }
+  .blop-friend-sound::after { content: ''; position: absolute; inset: -7px; border-radius: 999px; }
 
   /* On a computer the photo is cropped to the band, more on some screens than
      others, so Blop is placed on the photo as it is drawn: --p is the drawn
@@ -4462,6 +4493,7 @@ select {
       }
       .marketing-hero-friend {
         display: block;
+        --blop-walk: 0.78 0.125;
         width: var(--s);
         left: calc(var(--x) - var(--s) * 0.502);
         top: calc(var(--y) - var(--s) * 0.93);
@@ -4475,6 +4507,10 @@ select {
         -webkit-mask-image: var(--fade-open), linear-gradient(90deg, #000, transparent 60px);
         mask-image: var(--fade-open), linear-gradient(90deg, #000, transparent 60px);
       }
+    }
+    /* Blop is smaller there, so the same stretch of table is more of its widths. */
+    @media (min-width: 1024px) and (max-width: 1279px) {
+      .marketing-hero-friend { --blop-walk: 1.24 0.175; }
     }
   }
   .marketing-hero-art {

@@ -53,10 +53,13 @@
 .lhx .zs-home .zs-greet-main { position: relative; padding-right: 100px; }
 .lhx .zs-home .zs-greet-friend { right: -6px; top: 50%; width: 100px; margin-top: -52px; }
 .lhx .zs-home .zs-greet-friend::before { opacity: 0.4; }
+/* Over the corner of its box, so it never leaves the card or reaches the name. */
+.lhx .zs-home .zs-greet-friend .blop-friend-sound { left: auto; right: 2px; top: 0; }
 @media (max-width: 639px) {
   .lhx .zs-home .zs-greet-main { padding-right: 0; }
   .lhx .zs-home .zs-greet-title { display: flex; align-items: center; min-height: 46px; padding-right: 58px; }
   .lhx .zs-home .zs-greet-friend { right: -8px; top: -11px; width: 70px; margin-top: 0; }
+  .lhx .zs-home .zs-greet-friend .blop-friend-sound { width: 24px; height: 24px; }
 }
 
 .lhx .zs-home .zs-exam-chip {

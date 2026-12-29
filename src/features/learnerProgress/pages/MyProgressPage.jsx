@@ -41,6 +41,7 @@ import {
   EmptyState, ErrorState,
   overallPercent, subjectRowParts, orderSubjectsForHome,
 } from '../../learnerHome'
+import BlopFriend from '../../../shared/characters/BlopFriend'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import LearnerLoading from '../../../shared/components/LearnerLoading'
@@ -281,7 +282,7 @@ function StartCard() {
   return (
     <section className="zs-prog-card">
       <EmptyState
-        pose="waving"
+        face={<BlopFriend className="blop-own-line lhx-start-face" />}
         title="Your progress starts here"
         action={(
           <>

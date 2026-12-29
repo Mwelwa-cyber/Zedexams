@@ -182,7 +182,9 @@ describe('LearnerNotificationsPage (prototype-v6)', () => {
 
   it('shows the all-caught-up empty state when the feed is empty', () => {
     mockValue = { ...mockValue, notifications: [], unreadCount: 0 }
-    renderPage()
+    const { container } = renderPage()
+    expect(container.querySelector('.blop-friend')).toBeInTheDocument()
+    expect(container.querySelector('img[src*="zed-"]')).toBeNull()
     expect(screen.getByText(/all caught up/i)).toBeInTheDocument()
   })
 

@@ -11,6 +11,8 @@ export const PUFF_COLOURS = {
   brow: '#3a1763', mouth: '#5a1038', tongue: '#ff6f9c', white: '#ffffff', pupil: '#050805', shade: '#2b2f55',
 }
 const C = PUFF_COLOURS
+/** The proportions its parts are drawn in. Blop walks in the same parts, in its own (blop/blopWalkCore.js). */
+const PUFF_BUILD = { eyes: 1, tips: 1, arms: [262, 682], stalkR: 562, belly: [474, 712, 132, 74], bellyFollows: 0, trunk: (x, y) => [x, y] }
 
 export const puffBox = (act) => (act.shiftX ? '-62 -100 1030 1030' : '-10 -10 940 940')
 
@@ -58,14 +60,13 @@ export const PROPS = {
   bulb: `<g stroke="${C.ink}" stroke-width="12" stroke-linejoin="round"><path d="M-26 34H26V58Q26 70 12 70H-12Q-26 70 -26 58Z" fill="#b9c1cf"/><path d="M-30 38Q-30 18 -46 0A58 58 0 1 1 46 0Q30 18 30 38Z" fill="#ffd34d"/></g><path d="M-26 -34Q-14 -52 8 -52" fill="none" stroke="#fff6d1" stroke-width="12" stroke-linecap="round"/><g stroke="#ffb400" stroke-width="13" stroke-linecap="round"><path d="M0 -112V-138M80 -78L99 -95M-80 -78L-99 -95"/></g>`,
 }
 
-const fill = (shape, colour, inside) => ({ shape, fill: C[colour], ...(inside && { inside }) })
-const edged = (shape, colour, width = 15) => ({ shape, fill: C[colour], stroke: C.ink, width })
-const stroke = (shape, colour, width = 15) => ({ shape, fill: 'none', stroke: C[colour], width })
-/** A limb: a wide dark line with a narrower one in Puff's colour on top. */
-const limb = (shape, outer, inner) => [stroke(shape, 'ink', outer), stroke(shape, 'main', inner)]
-
 /** What to paint for an act, back to front. `prop` is one of PROPS. */
-export function puffLayers(act) {
+export function puffLayers(act, colours = PUFF_COLOURS) {
+  const fill = (shape, colour, inside) => ({ shape, fill: colours[colour], ...(inside && { inside }) })
+  const edged = (shape, colour, width = 15) => ({ shape, fill: colours[colour], stroke: colours.ink, width })
+  const stroke = (shape, colour, width = 15) => ({ shape, fill: 'none', stroke: colours[colour], width })
+  /** A limb: a wide dark line with a narrower one in the friend's colour on top. */
+  const limb = (shape, outer, inner) => [stroke(shape, 'ink', outer), stroke(shape, 'main', inner)]
   const has = (part) => act.has.includes(part)
   const holds = has('book') || has('card')
   const reaches = holds || Boolean(act.chin)
@@ -166,7 +167,8 @@ function pointingHand(out, p, up) {
 /** Every outline of an act at time t. A part that is out of sight is ''. */
 export function puffShapes(act, t) {
   const has = (part) => act.has.includes(part)
-  const p = placeAt(act, t)
+  const p = act.placeAt?.(t) ?? placeAt(act, t)
+  const build = act.build ?? PUFF_BUILD
   const { top, lean, elx, ely, erx, ery } = p
   const atChin = Boolean(act.chin) && t >= act.chin[0] && t < act.chin[1]
   const out = { ...LEGS }
@@ -178,29 +180,32 @@ export function puffShapes(act, t) {
   const handY = p.hy + Math.sin(t * 34) * 3 * writing
 
   // The body stretches and leans from the feet up.
-  const move = (x, y) => {
-    const h = Math.max(0, (820 - y) / 607)
+  const move = (px, py) => {
+    const [x, y] = build.trunk(px, py)
+    const h = Math.max(0, (820 - py) / 607)
     return [x + lean * h, y + (top - 205) * Math.min(1, h)]
   }
   const body = (path) => bend(path, move)
 
   const stalk = (from, to, bow) => `M${round(from[0])} ${round(from[1] + 10)}Q${round(from[0] - bow * 2)} ${round((from[1] + to[1]) / 2 - 4)} ${point(to)}`
   const stalkL = move(405, 226)
-  const stalkR = move(562, 228)
+  const stalkR = move(build.stalkR, 228)
   out.stalkL = stalk(stalkL, [p.lx + 14, p.ly + 24], -8)
   out.stalkR = stalk(stalkR, [p.rx - 18, p.ry + 22], 8)
   out.stalkLShade = stalk([stalkL[0] - 9, stalkL[1]], [p.lx + 5, p.ly + 24], -8)
   out.stalkRShade = stalk([stalkR[0] + 9, stalkR[1]], [p.rx - 9, p.ry + 22], 8)
   for (const [name, x, y] of [['tipL', p.lx, p.ly], ['tipR', p.rx, p.ry]]) {
-    out[name] = oval(x, y, 60, 60)
-    out[`${name}Lit`] = oval(x, y - 13, 60, 58)
-    out[`${name}Light`] = sliver(x, y, 51, -2.75, -0.25)
+    const big = build.tips
+    out[name] = oval(x, y, 60 * big, 60 * big)
+    out[`${name}Lit`] = oval(x, y - 13 * big, 60 * big, 58 * big)
+    out[`${name}Light`] = sliver(x, y, round(51 * big), -2.75, -0.25)
   }
 
   out.body = body(BODY)
   out.bodyShade = out.body + body(BODY_LIT)
   out.rim = body('M222 452C234 330 316 238 442 229') + body('M500 229C612 236 690 318 714 436')
-  out.belly = oval(474 + lean * 0.2, 712 + (top - 205) * 0.15, 132, 74)
+  const [bellyX, bellyY, ...bellySize] = build.belly
+  out.belly = oval(bellyX + lean * 0.2 + (elx - 360) * build.bellyFollows, bellyY + (top - 205) * 0.15, ...bellySize)
 
   const holds = has('book') || has('card')
   if (holds || atChin) reachingArm(out, p, body, { small: !has('pencil'), chin: atChin, card: has('card'), handY })
@@ -209,8 +214,8 @@ export function puffShapes(act, t) {
   }
   const sideArm = (from, x, y) => `M${round(from + lean * 0.4)} ${round(606 + (top - 205) * 0.4)}Q${round((from + x) / 2)} ${round((606 + y) / 2 - 6)} ${round(x)} ${round(y)}`
   if (has('arms')) {
-    if (!atChin) out.armL = sideArm(262, p.ax, p.ay)
-    out.armR = sideArm(682, p.bxx, p.byy)
+    if (!atChin) out.armL = sideArm(build.arms[0], p.ax, p.ay)
+    out.armR = sideArm(build.arms[1], p.bxx, p.byy)
   }
   if (has('pointer') && !atChin) pointingHand(out, p, has('up'))
 
@@ -218,7 +223,7 @@ export function puffShapes(act, t) {
   const lids = sinceBlink > 0 && sinceBlink < 0.18 ? 1 - 0.95 * Math.sin((sinceBlink / 0.18) * Math.PI) : 1
   const eye = (side, x, y, a, b, turn, pupilAt, pupil, glint) => {
     if (lids < 0.42) {
-      const half = side === 'L' ? 66 : 62
+      const half = (side === 'L' ? 66 : 62) * build.eyes
       const lid = `Q${round(x)} ${round(y - 14)}`
       out[`eye${side}`] = `M${round(x - half)} ${round(y + 34)}${lid} ${round(x + half)} ${round(y + 34)}${lid} ${round(x - half)} ${round(y + 34)}Z`
       return
@@ -227,11 +232,12 @@ export function puffShapes(act, t) {
     out[`pupil${side}`] = oval(...pupilAt, ...pupil)
     if (lids > 0.55) out[`glint${side}`] = oval(pupilAt[0] - glint[0], pupilAt[1] - 31, glint[1], glint[2])
   }
-  eye('L', elx, ely, 82, 98, -0.06, insideEye(p.plx, p.ply, elx, ely, 36, 46), [55, 63], [25, 16, 17])
-  eye('R', erx, ery, 77, 97, 0.06, insideEye(p.prx, p.pry, erx, ery, 35, 44), [50, 60], [20, 15, 16])
+  const e = build.eyes
+  eye('L', elx, ely, 82 * e, 98 * e, -0.06, insideEye(p.plx, p.ply, elx, ely, 36 * e, 46 * e), [55 * e, 63 * e], [25, 16, 17])
+  eye('R', erx, ery, 77 * e, 97 * e, 0.06, insideEye(p.prx, p.pry, erx, ery, 35 * e, 44 * e), [50 * e, 60 * e], [20, 15, 16])
 
   const { br, nar, mx, my, mw, mu, ml, op } = p
-  const brow = (x, y, [a, b, c]) => `M${point([x + a[0], y + a[1]])}Q${point([x + b[0], y + b[1]])} ${point([x + c[0], y + c[1]])}`
+  const brow = (x, y, [a, b, c]) => `M${point([x + a[0] * e, y + a[1] * e])}Q${point([x + b[0] * e, y + b[1] * e])} ${point([x + c[0] * e, y + c[1] * e])}`
   out.browL = brow(elx, ely - br, [[-34, -124], [2 + 4 * nar, -158 + 6 * nar], [36 + 8 * nar, -140 + 22 * nar]])
   out.browR = brow(erx, ery - br, [[-36 - 8 * nar, -142 + 22 * nar], [2 - 4 * nar, -152 + 6 * nar], [30, -121]])
   const lipY = round(my + ml * mix(0.67, 0.95, op))

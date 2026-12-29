@@ -3,18 +3,13 @@
  * PuffFriend.jsx): one small file for every act, with no pictures.
  */
 import { PUFF_ACTS, actLength } from './puffActsCore.js'
-import { PROPS, puffBox, puffLayers, puffShapes } from './puffFigureCore.js'
+import { puffBox, puffLayers, puffShapes } from './puffFigureCore.js'
+import { drawParts } from './puffParts.js'
+import { el } from '../svgPart.js'
 
 const SVG = 'http://www.w3.org/2000/svg'
 // After a pause (another tab, a busy phone) carry on, rather than jump ahead.
 const LONGEST_STEP = 1 / 15
-
-function el(parent, name, attrs = {}) {
-  const node = document.createElementNS(SVG, name)
-  for (const [k, v] of Object.entries(attrs)) if (v != null) node.setAttribute(k, v)
-  parent.appendChild(node)
-  return node
-}
 
 function build(act, id) {
   const svg = document.createElementNS(SVG, 'svg')
@@ -22,28 +17,7 @@ function build(act, id) {
   svg.style.cssText = 'display:block;width:100%;height:100%;overflow:visible'
   el(svg, 'path', { fill: '#2b2f55', opacity: 0.2, d: 'M200 874a252 26 0 1 0 504 0a252 26 0 1 0 -504 0Z' })
   const whole = el(svg, 'g')
-  const layers = puffLayers(act)
-  const paths = []
-  const props = []
-  for (const shape of new Set(layers.map((l) => l.inside).filter(Boolean))) {
-    paths.push([el(el(whole, 'clipPath', { id: `${id}-${shape}` }), 'path'), shape])
-  }
-  for (const layer of layers) {
-    if (layer.prop) {
-      const group = el(whole, 'g')
-      group.innerHTML = PROPS[layer.prop]
-      props.push([group, layer.prop])
-      continue
-    }
-    paths.push([el(whole, 'path', {
-      fill: layer.fill,
-      'fill-rule': layer.evenodd && 'evenodd',
-      'clip-path': layer.inside && `url(#${id}-${layer.inside})`,
-      ...(layer.stroke && {
-        stroke: layer.stroke, 'stroke-width': layer.width, 'stroke-linejoin': 'round', 'stroke-linecap': layer.cap ?? 'round',
-      }),
-    }), layer.shape])
-  }
+  const { paths, props } = drawParts(whole, puffLayers(act), id)
   return { svg, whole, paths, props }
 }
 
