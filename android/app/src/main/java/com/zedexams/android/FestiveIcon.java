@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.SystemClock;
 import android.util.Log;
@@ -19,15 +20,22 @@ import android.util.Log;
  * AndroidManifest.xml, all opening the same AppActivity, and exactly one of
  * them is switched on.
  *
- * NEVER WHILE THE APP IS IN USE. When the alias the app was opened by is
+ * NEVER WHILE THE APP IS ON SCREEN. When the alias the app was opened by is
  * disabled, Android removes the app from Recents, and with it what is on
- * screen, even with DONT_KILL_APP. So a switch waits until the app has been off
- * the screen for IDLE_MS, or was closed.
+ * screen, even with DONT_KILL_APP. Only the everyday icon is ever disabled, so
+ * only a switch FROM it (once or twice a year) does that. That one waits until
+ * the app has been left for IDLE_MS, so somebody who only looks at a message
+ * comes back to their page. Every other switch is made as the app is left.
  *
- * WHEN IT LOOKS: each time the app leaves the screen, by one alarm for the next
- * date, and after a restart, an update or a clock change
+ * WHEN IT LOOKS: each time the app leaves the screen, by one alarm (the end of
+ * the wait, or the next date), and after a restart, an update or a clock change
  * (StudyReminderRestoreReceiver). The alarm is inexact and does not wake a
  * sleeping phone.
+ *
+ * PHONES THAT STOP EVERYTHING when the app is swiped away drop the alarm too,
+ * and Android does not call onDestroy() for a swipe. So the wait is written
+ * down: if it was over and the icon is still the old one when the app is next
+ * left, the switch is made there and then.
  *
  * This class is also the alarm's receiver. Every failure is caught and logged:
  * an icon must never crash the app.
@@ -36,7 +44,9 @@ public class FestiveIcon extends BroadcastReceiver {
     private static final String TAG = "ZedFestiveIcon";
     private static final String ACTION_CHECK = "com.zedexams.android.FESTIVE_ICON";
     private static final int REQUEST = 7290; // below StudyReminderScheduler.REQUEST_BASE
-    static final long IDLE_MS = 30L * 60L * 1000L;
+    static final long IDLE_MS = 5L * 60L * 1000L;
+    private static final String PREFS = "zed_festive_icon";
+    private static final String KEY_WAITING = "waiting_since";
 
     // As long as this process lives. A new process has nothing on screen.
     private static volatile boolean onScreen = false;
@@ -55,7 +65,7 @@ public class FestiveIcon extends BroadcastReceiver {
     /** The app left the screen; `closed` when it will not come back as it was. */
     static void left(Context context, boolean closed) {
         onScreen = false;
-        leftAt = closed ? 0 : SystemClock.elapsedRealtime();
+        leftAt = closed || waitedBefore(context) ? 0 : SystemClock.elapsedRealtime();
         check(context);
     }
 
@@ -66,22 +76,39 @@ public class FestiveIcon extends BroadcastReceiver {
             long now = System.currentTimeMillis();
             String due = FestiveSeasons.iconAt(now);
             if (!isShown(app, due)) {
-                long wait = msUntilIdle();
+                long wait = msUntilIdle(isOn(app, FestiveSeasons.NORMAL));
                 if (wait > 0) {
+                    SharedPreferences kept = prefs(app);
+                    if (!kept.contains(KEY_WAITING)) kept.edit().putLong(KEY_WAITING, now).apply();
                     lookAgain(app, now + wait);
                     return;
                 }
                 show(app, due);
             }
+            if (prefs(app).contains(KEY_WAITING)) prefs(app).edit().remove(KEY_WAITING).apply();
             lookAgain(app, FestiveSeasons.nextChange(now));
         } catch (Throwable t) {
             Log.w(TAG, "Could not check the launcher icon", t);
         }
     }
 
-    private static long msUntilIdle() {
+    /** An earlier wait is over and nothing came of it: this phone drops our alarm. */
+    private static boolean waitedBefore(Context context) {
+        try {
+            long since = prefs(context).getLong(KEY_WAITING, 0);
+            return since > 0 && Math.abs(System.currentTimeMillis() - since) >= IDLE_MS;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    private static long msUntilIdle(boolean closesApp) {
         if (onScreen) return IDLE_MS;
-        if (leftAt == 0) return 0;
+        if (!closesApp || leftAt == 0) return 0;
         return Math.max(0, leftAt + IDLE_MS - SystemClock.elapsedRealtime());
     }
 
