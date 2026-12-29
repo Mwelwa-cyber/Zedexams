@@ -38,6 +38,13 @@ describe('savePaper', () => {
     expect(fetch.mock.calls.map(([, o]) => o.cache)).toEqual(['force-cache', 'reload'])
   })
 
+  it('does not call a paper saved when the file came back empty', async () => {
+    fetch.mockResolvedValue({ ok: true, blob: async () => new Blob([]) })
+    await expect(save({ paths: ['a.pdf'] })).rejects.toThrow('empty')
+    expect(m.putPaperFile).not.toHaveBeenCalled()
+    expect(m.removePaperOffline).toHaveBeenCalledWith('m25')
+  })
+
   it('stops at once when the internet goes, and leaves nothing half saved', async () => {
     const stopper = new AbortController()
     m.resolvePaperUrl.mockReturnValueOnce(new Promise(() => {}))

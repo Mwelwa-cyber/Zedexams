@@ -19,7 +19,7 @@
  * ever rasterised here: every page stays in its skeleton state. That is the
  * point — the layout contract is what is under test, not PDF.js.
  */
-import { describe, it, expect, vi, beforeAll } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeAll, beforeEach } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 beforeAll(() => {
@@ -51,21 +51,24 @@ function fakePage() {
   }
 }
 
+// A file whose bytes start with "x" is not a PDF.
 vi.mock('../../utils/pdfjsLoader', () => ({
   loadPdfjs: () =>
     Promise.resolve({
-      getDocument: () => ({
-        promise: Promise.resolve({
-          numPages: PAGE_COUNT,
-          getPage: () => Promise.resolve(fakePage()),
-          destroy() {},
-        }),
+      getDocument: ({ data }) => ({
+        promise: new Uint8Array(data)[0] === 120
+          ? Promise.reject(new Error('Invalid PDF structure.'))
+          : Promise.resolve({
+            numPages: PAGE_COUNT,
+            getPage: () => Promise.resolve(fakePage()),
+            destroy() {},
+          }),
       }),
     }),
 }))
-vi.mock('../../utils/friendlyErrors', () => ({ friendlyMessage: (_e, fallback) => fallback }))
 
 import PdfPageStream from './PdfPageStream'
+import { deviceFileUrl } from '../utils/deviceFile'
 
 /** The page stack is the element the page <article>s live in. */
 function stackEl() {
@@ -197,5 +200,61 @@ describe('PdfPageStream', () => {
     })
     // Timed practice owns the bottom edge (timer + submit) — no dock there.
     expect(screen.queryByLabelText('Next page')).toBeNull()
+  })
+})
+
+describe('PdfPageStream — a copy saved on the device', () => {
+  const file = (text) => ({ arrayBuffer: async () => new TextEncoder().encode(text).buffer })
+  const pageOne = () => document.querySelector('[data-page-number="1"]')
+  let online
+  let liveFetch
+  let made = 0
+
+  beforeEach(() => {
+    online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+    URL.createObjectURL = () => `blob:https://zedexams.com/${made += 1}`
+    liveFetch = globalThis.fetch
+    // What the live site's Content-Security-Policy does to a page that fetches a blob: address.
+    globalThis.fetch = vi.fn(async (url) => {
+      if (url.startsWith('blob:')) throw new TypeError('Failed to fetch')
+      return liveFetch(url)
+    })
+  })
+  afterEach(() => {
+    online.mockRestore()
+    globalThis.fetch = liveFetch
+    delete URL.createObjectURL
+  })
+
+  it('opens without fetching its address, which the live site refuses', async () => {
+    const renew = vi.fn()
+    render(<PdfPageStream url={deviceFileUrl(file('%PDF'), renew)} title="Paper" />)
+    await waitFor(() => expect(pageOne()).not.toBeNull())
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+    expect(renew).not.toHaveBeenCalled()
+  })
+
+  it('gets a new copy by itself when the saved one will not open', async () => {
+    const renew = vi.fn(async () => file('%PDF'))
+    render(<PdfPageStream url={deviceFileUrl(file('x'), renew)} title="Paper" />)
+    await waitFor(() => expect(pageOne()).not.toBeNull())
+    expect(renew).toHaveBeenCalledTimes(1)
+  })
+
+  it('with no internet, says it is the saved copy that failed', async () => {
+    online.mockReturnValue(false)
+    const renew = vi.fn()
+    render(<PdfPageStream url={deviceFileUrl(file('x'), renew)} title="Paper" />)
+    expect(await screen.findByText(/The saved copy did not open/)).toBeInTheDocument()
+    expect(renew).not.toHaveBeenCalled()
+    expect(screen.queryByText('Loading…')).toBeNull()
+    expect(screen.queryByRole('link', { name: /Open the original file/ })).toBeNull()
+  })
+
+  it('does not tell a learner who is online that there is no internet', async () => {
+    globalThis.fetch = vi.fn(async () => { throw new TypeError('Failed to fetch') })
+    render(<PdfPageStream url="https://example.test/paper.pdf" title="Paper" />)
+    expect(await screen.findByText(/The paper did not download/)).toBeInTheDocument()
+    expect(screen.queryByText(/couldn't connect to the internet/)).toBeNull()
   })
 })

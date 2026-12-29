@@ -9,10 +9,11 @@ const h = vi.hoisted(() => ({
   download: vi.fn(),
   drop: vi.fn(),
   keep: vi.fn(),
+  replace: vi.fn(),
 }))
 vi.mock('../../../firebase/config', () => ({ ensureAuthAttestation: h.attest }))
 vi.mock('../../../utils/pastPapers', () => ({ resolvePaperUrl: h.resolve }))
-vi.mock('./paperOfflineStore', () => ({ getPaperFileUrl: async () => h.saved }))
+vi.mock('./paperOfflineStore', () => ({ getPaperFile: async () => h.saved, replacePaperFile: h.replace }))
 vi.mock('../../../shared/utils/appFileStore', () => ({
   appKeepsFiles: () => h.app,
   downloadFile: h.download,
@@ -20,6 +21,7 @@ vi.mock('../../../shared/utils/appFileStore', () => ({
   keepFile: h.keep,
   keptFile: async () => h.kept,
 }))
+import { deviceFile } from '../../../shared/utils/deviceFile'
 import { fetchPaperFile, paperFileOnPhone } from './paperFiles'
 
 const ADDRESS = 'https://firebasestorage.googleapis.com/paper?token=1'
@@ -34,14 +36,17 @@ beforeEach(() => {
   h.download.mockReset().mockResolvedValue(pdf)
   h.drop.mockReset()
   h.keep.mockReset()
+  h.replace.mockReset()
   URL.createObjectURL = vi.fn(() => 'blob:paper')
 })
 afterEach(() => { delete URL.createObjectURL })
 
 describe('a paper file in the Android app', () => {
   it('uses what the learner saved first', async () => {
-    h.saved = 'blob:saved'
-    expect(await paperFileOnPhone('p1', 'papers/a.pdf')).toBe('blob:saved')
+    h.saved = new Blob(['saved'])
+    const url = await paperFileOnPhone('p1', 'papers/a.pdf')
+    expect(deviceFile(url).blob).toBe(h.saved)
+    expect(h.download).not.toHaveBeenCalled()
   })
 
   it('opens the copy it kept, and forgets it when the paper was uploaded again', async () => {
@@ -77,5 +82,29 @@ describe('a paper file in the Android app', () => {
     expect(await fetchPaperFile('papers/a.pdf')).toBe(ADDRESS)
     expect(h.attest).not.toHaveBeenCalled()
     expect(h.download).not.toHaveBeenCalled()
+  })
+})
+
+describe('a saved copy that is no good', () => {
+  beforeEach(() => { h.app = false })
+
+  it('is mended when the reader asks for it again', async () => {
+    h.saved = new Blob(['not a paper'])
+    const { renew } = deviceFile(await paperFileOnPhone('p1', 'papers/a.pdf'))
+    expect(await renew()).toBe(pdf)
+    expect(h.download).toHaveBeenCalledWith(ADDRESS, { cache: 'reload' })
+    expect(h.replace).toHaveBeenCalledWith('p1', 'papers/a.pdf', pdf)
+  })
+
+  it('is mended before it is shown when it is empty, a scanned page too', async () => {
+    h.saved = new Blob([])
+    expect(deviceFile(await paperFileOnPhone('p1', 'papers/page-1.jpg')).blob).toBe(pdf)
+    expect(h.replace).toHaveBeenCalledWith('p1', 'papers/page-1.jpg', pdf)
+  })
+
+  it('counts as not saved when it is empty and cannot be had again', async () => {
+    h.saved = new Blob([])
+    h.download.mockRejectedValue(new TypeError('Failed to fetch'))
+    expect(await paperFileOnPhone('p1', 'papers/a.pdf')).toBeNull()
   })
 })

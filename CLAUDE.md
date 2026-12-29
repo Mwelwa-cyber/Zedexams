@@ -3973,6 +3973,10 @@ Web uses reCAPTCHA Enterprise (via `ReCaptchaEnterpriseProvider`, silent unless 
   `test:app-file-store`): it has no service worker, so each open went back to the network.
   60 MB, 200 files, 30 days, oldest out first; not "Save offline". Show an uploaded learner
   picture with `<KeptImage>`, and get a paper file through `features/papers/lib/paperFiles.js`.
+- **Never `fetch()` a `blob:` address.** The live site's Content-Security-Policy refuses it and
+  the error reads as "no internet"; the app and `npm run dev` send no such header, so it only
+  breaks on the website. Read a file on the device with `deviceFile(url)`
+  (`shared/utils/deviceFile.js`).
 - **A slow Play Integrity check** gives the JS SDK a stand-in token that Auth and Storage refuse.
   `swapInRealToken` (`firebase/config.js`) replaces it the moment the real one lands, and
   `ensureAuthAttestation` judges the token the JS SDK holds, not the plugin's.

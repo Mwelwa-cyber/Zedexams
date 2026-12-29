@@ -8,16 +8,32 @@
 import { ensureAuthAttestation } from '../../../firebase/config'
 import { resolvePaperUrl } from '../../../utils/pastPapers'
 import { appKeepsFiles, downloadFile, dropKeptFile, keepFile, keptFile } from '../../../shared/utils/appFileStore'
-import { getPaperFileUrl } from './paperOfflineStore'
+import { deviceFileUrl } from '../../../shared/utils/deviceFile'
+import { getPaperFile, replacePaperFile } from './paperOfflineStore'
 
 /** An address for the copy on this phone, or null. */
 export async function paperFileOnPhone(paperId, path) {
-  const saved = await getPaperFileUrl(paperId, path)
-  if (saved) return saved
+  const saved = await getPaperFile(paperId, path)
+  if (saved) {
+    const renew = () => downloadAgain(path, (blob) => replacePaperFile(paperId, path, blob))
+    if (saved.size) return deviceFileUrl(saved, renew)
+    // An empty copy: get the file now, and the saved copy is mended with it.
+    return navigator.onLine === false ? null : renew().then((blob) => deviceFileUrl(blob, renew), () => null)
+  }
   const kept = await keptFile(path)
   if (!kept) return null
   void dropIfReplaced(path, kept.from)
-  return URL.createObjectURL(kept.blob)
+  return deviceFileUrl(kept.blob, () => downloadAgain(path, (blob, url) => keepFile(path, blob, url)))
+}
+
+/** The file from the network again, given to `store` to take the place of a copy that cannot be read. */
+async function downloadAgain(path, store) {
+  await ensureAuthAttestation().catch(() => null)
+  const url = await resolvePaperUrl(path)
+  const blob = await downloadFile(url, { cache: 'reload' })
+  if (!blob.size) throw new Error('empty file')
+  await store(blob, url)
+  return blob
 }
 
 /** A paper uploaded again has a new address: forget the old copy, so the next open gets the new one. */
@@ -43,7 +59,7 @@ export async function fetchPaperFile(path) {
   try {
     const blob = await downloadFile(url)
     void keepFile(path, blob, url)
-    return URL.createObjectURL(blob)
+    return deviceFileUrl(blob, () => downloadAgain(path, (again, from) => keepFile(path, again, from)))
   } catch {
     return url // the reader downloads it itself, and says so when it cannot
   }
