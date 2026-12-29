@@ -52,13 +52,15 @@
     return;
   }
 
-  // The whole animation plays only the first time the app is opened after
-  // installing (owner, 24 Dec 2026). The phone keeps that note and plays the
-  // opening sound by the same answer (MainActivity, AppLaunchPlugin). Every
-  // other start shows the finished logo, still, and leaves with the first page.
+  // The animation plays on every start (owner, 30 Dec 2026: from 26 Dec it was
+  // a still logo after the first start, and a still logo feels long). Only the
+  // first start after installing waits for its end and has the opening sound;
+  // the phone keeps that note (MainActivity, AppLaunchPlugin). Every other start
+  // plays it over the loading and leaves with the first page (owner, 24 Dec
+  // 2026: waiting for the end held people about 3 seconds every time).
   var full = false;
-  try { full = window.ZedOpening.takeFull() === true; } catch (e) { /* no answer: short */ }
-  if (!full) splash.classList.add('zx-short');
+  try { full = window.ZedOpening.takeFull() === true; } catch (e) { /* no answer: no waiting */ }
+  if (!full) splash.classList.add('zx-quick');
 
   splash.hidden = false;             // App: show before first paint
   // The phone's own opening screen can lift now: this one is behind it.
@@ -68,7 +70,7 @@
   var done = false;
 
   // ambient drifting specks
-  if (full) (function () {
+  (function () {
     var host = document.getElementById('zx-specks');
     var colors = ['rgba(96,165,250,0.8)', 'rgba(238,244,255,0.7)', 'rgba(253,186,116,0.8)'];
     for (var i = 0; i < 16; i++) {

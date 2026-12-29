@@ -94,10 +94,11 @@ public class MainActivity extends BridgeActivity {
                     || launch.hasExtra(StudyReminderScheduler.EXTRA_PATH)
                     || launch.hasExtra(EXTRA_PUSH)
                     || launch.getData() != null);
-        // The whole opening animation, with its sound, only the first time the
-        // app is opened after installing, and never in front of a page somebody
-        // tapped for (owner, 24 Dec 2026: it held people about 3 seconds every
-        // time). Every other start leaves as soon as the page is ready.
+        // The opening animation plays on every start. Only the first time the
+        // app is opened after installing does it have its sound and play to its
+        // end, and never in front of a page somebody tapped for (owner, 24 Dec
+        // 2026: it held people about 3 seconds every time). Every other start
+        // leaves as soon as the page is ready.
         // OpeningSound itself stays quiet on silent/vibrate/Do Not Disturb/zero
         // media volume, and works off the main thread.
         boolean fullOpening = isFirstOpening() && savedInstanceState == null && !byTap;

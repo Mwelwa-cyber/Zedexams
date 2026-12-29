@@ -278,15 +278,38 @@
         0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); }
       }
 
-      /* Figure (swoosh + gown + arm) — revealed by a sweeping arc mask
-         that travels around the circle and "forms" the graduate */
+      /* Figure (swoosh + gown + arm) — uncovered by an arc that travels around
+         the circle and "forms" the graduate. The arc is made of turning boxes
+         that clip, because turning goes on while the phone reads the app's code;
+         the growing mask it was before stood still until that was over. One box
+         uncovers each half of the way, and what it holds turns back by as much
+         as the box turns, so the figure itself never moves. The whole figure
+         then takes their place. zxShown starts a hair under 1 because the
+         browser leaves an animation that changes nothing to the busy page. */
+      .zx-mark-inner { position: relative; width: 100%; height: 100%; }
+      .zx-mark-inner > svg { position: relative; }
       .zx-figure { filter: drop-shadow(0 0 10px rgba(59,130,246,0.40)); }
-      .zx-sweep {
-        fill: none; stroke: #fff; stroke-width: 72;
-        stroke-dasharray: 1; stroke-dashoffset: 1;
-        animation: zxDrawArc 0.95s cubic-bezier(0.60, 0, 0.30, 1) 0.20s forwards;
+      .zx-whole, .zx-half { opacity: 0; }
+      .zx-whole, .zx-turn { position: absolute; inset: 0; }
+      .zx-whole { animation: zxShown 1ms 1.15s forwards; }
+      .zx-half { position: absolute; left: 0; top: 0; width: 50%; height: 100%; }
+      .zx-half, .zx-turn { overflow: hidden; transform-origin: 100% 51.5%; }
+      .zx-hold { width: 200%; height: 100%; transform-origin: 50% 51.5%; }
+      .zx-half-1 { animation: zxShown 0.95s 0.20s; }
+      .zx-half-2 { animation: zxShown 0.475s 0.675s; transform: rotate(-150deg); }
+      .zx-half-1 > .zx-turn, .zx-half-1 .zx-hold {
+        animation: zxTurn1 0.475s cubic-bezier(0.6, 0, 0.8, 0.6) 0.20s both;
       }
-      @keyframes zxDrawArc { to { stroke-dashoffset: 0; } }
+      .zx-half-2 > .zx-turn, .zx-half-2 .zx-hold {
+        animation: zxTurn2 0.475s cubic-bezier(0.2, 0.4, 0.4, 1) 0.675s both;
+      }
+      .zx-half-1 .zx-hold { animation-name: zxHold1; }
+      .zx-half-2 .zx-hold { animation-name: zxHold2; }
+      @keyframes zxShown { from { opacity: 0.99; } to { opacity: 1; } }
+      @keyframes zxTurn1 { from { transform: rotate(180deg); } to { transform: rotate(29.6deg); } }
+      @keyframes zxHold1 { from { transform: rotate(-180deg); } to { transform: rotate(-29.6deg); } }
+      @keyframes zxTurn2 { from { transform: rotate(180deg); } to { transform: rotate(30deg); } }
+      @keyframes zxHold2 { from { transform: rotate(-30deg); } to { transform: rotate(120deg); } }
 
       .zx-head {
         transform-box: fill-box; transform-origin: center; transform: scale(0);
@@ -375,18 +398,11 @@
         to { opacity: 0; transform: scale(1.06); visibility: hidden; }
       }
 
-      /* Every start but the first after installing: the finished logo, still
-         (public/zx-splash.js). The dots join only when the phone needs a while. */
-      #zx-splash.zx-short * { animation: none; }
-      .zx-short .zx-glow, .zx-short .zx-cap, .zx-short .zx-tagline { opacity: 1; }
-      .zx-short .zx-sweep { stroke-dashoffset: 0; }
-      .zx-short .zx-head, .zx-short .zx-zed { transform: none; }
-      .zx-short .zx-wordmark span { opacity: 1; transform: none; }
-      #zx-splash.zx-short .zx-loader { animation: zxFadeUp 0.4s ease-out 1.2s forwards; }
-      #zx-splash.zx-short .zx-loader i { animation: zxDotPulse 1.2s ease-in-out calc(var(--i) * 0.18s) infinite; }
+      /* Every start but the first after installing leaves the moment the page is
+         ready, wherever the animation is by then (public/zx-splash.js). */
       #zx-splash.zx-exit { pointer-events: none; }
-      #zx-splash.zx-short.zx-exit { animation: zxShortExit 0.16s linear forwards; }
-      @keyframes zxShortExit { to { opacity: 0; } }
+      #zx-splash.zx-quick.zx-exit { animation: zxQuickExit 0.16s linear forwards; }
+      @keyframes zxQuickExit { to { opacity: 0; } }
 
       @media (prefers-reduced-motion: reduce) {
         #zx-splash *, #zx-splash *::before, #zx-splash *::after {
@@ -395,6 +411,8 @@
           animation-iteration-count: 1 !important;
         }
       }
+      /* Less movement, asked for in our own Settings (public/boot.js). */
+      body[data-a11y-motion='reduced'] #zx-splash * { animation-delay: 0ms !important; }
     </style>
 
     <div id="zx-splash" hidden>
@@ -403,28 +421,38 @@
 
       <div class="zx-mark">
         <div class="zx-mark-inner">
+          <!-- Graduate figure traced from the official logo: swoosh tapering
+               into the gown. Uncovered by the travelling arc in two halves. -->
+          <div class="zx-whole" aria-hidden="true">
+            <svg viewBox="0 0 200 200">
+              <defs>
+                <linearGradient id="zxCrescentGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%"  stop-color="#0c62ac"/>
+                  <stop offset="100%" stop-color="#4a9be0"/>
+                </linearGradient>
+                <mask id="zxArcMask">
+                  <path fill="none" stroke="#fff" stroke-width="72" d="M 95.6 53.2 A 50 50 0 1 0 144.6 80.3"/>
+                </mask>
+              </defs>
+              <g id="zxFigure" class="zx-figure" mask="url(#zxArcMask)">
+                <path fill="url(#zxCrescentGrad)" d="M 86.1 38.7 C 49.1 42.0 20.2 75.9 23.3 112.4 C 26.3 147.2 50.4 172.6 85.9 178.8 C 136.8 187.7 178.8 154.2 177.3 105.9 C 176.9 94.4 174.7 85.3 169.4 72.9 C 167.4 68.2 167.0 68.1 167.9 72.3 C 170.4 84.0 170.0 96.9 166.9 103.8 C 163.3 111.8 155.1 115.4 145.7 113.0 C 140.0 111.5 134.7 108.5 124.5 101.0 C 119.4 97.1 118.6 96.8 119.9 98.6 C 127.0 108.9 133.2 124.7 134.3 135.2 C 136.4 155.1 122.5 170.3 100.0 172.7 C 65.5 176.3 35.2 149.7 31.1 112.2 C 27.3 77.2 52.5 45.6 89.0 39.5 C 91.8 39.0 94.1 38.6 94.2 38.5 C 94.4 38.2 89.9 38.4 86.1 38.7 Z"/>
+              </g>
+            </svg>
+          </div>
+          <div class="zx-half zx-half-1" aria-hidden="true"><div class="zx-turn"><div class="zx-hold">
+            <svg viewBox="0 0 200 200"><use href="#zxFigure"/></svg>
+          </div></div></div>
+          <div class="zx-half zx-half-2" aria-hidden="true"><div class="zx-turn"><div class="zx-hold">
+            <svg viewBox="0 0 200 200"><use href="#zxFigure"/></svg>
+          </div></div></div>
           <svg viewBox="0 0 200 200" aria-label="ZedExams logo">
             <defs>
-              <linearGradient id="zxCrescentGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-                <stop offset="0%"  stop-color="#0c62ac"/>
-                <stop offset="100%" stop-color="#4a9be0"/>
-              </linearGradient>
               <linearGradient id="zxZGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%"  stop-color="#fdba74"/>
                 <stop offset="45%" stop-color="#f97316"/>
                 <stop offset="100%" stop-color="#ea580c"/>
               </linearGradient>
-              <mask id="zxSweepMask">
-                <path class="zx-sweep" pathLength="1"
-                      d="M 95.6 53.2 A 50 50 0 1 0 144.6 80.3"/>
-              </mask>
             </defs>
-
-            <!-- Graduate figure traced from the official logo: swoosh tapering
-                 into the gown, revealed by the travelling sweep mask -->
-            <g class="zx-figure" mask="url(#zxSweepMask)">
-              <path fill="url(#zxCrescentGrad)" d="M 86.1 38.7 C 49.1 42.0 20.2 75.9 23.3 112.4 C 26.3 147.2 50.4 172.6 85.9 178.8 C 136.8 187.7 178.8 154.2 177.3 105.9 C 176.9 94.4 174.7 85.3 169.4 72.9 C 167.4 68.2 167.0 68.1 167.9 72.3 C 170.4 84.0 170.0 96.9 166.9 103.8 C 163.3 111.8 155.1 115.4 145.7 113.0 C 140.0 111.5 134.7 108.5 124.5 101.0 C 119.4 97.1 118.6 96.8 119.9 98.6 C 127.0 108.9 133.2 124.7 134.3 135.2 C 136.4 155.1 122.5 170.3 100.0 172.7 C 65.5 176.3 35.2 149.7 31.1 112.2 C 27.3 77.2 52.5 45.6 89.0 39.5 C 91.8 39.0 94.1 38.6 94.2 38.5 C 94.4 38.2 89.9 38.4 86.1 38.7 Z"/>
-            </g>
 
             <!-- head (traced) -->
             <path class="zx-head" fill="#2b83d6" d="M 142.9 72.5 C 143.5 72.8 143.5 72.9 142.4 73.1 C 141.7 73.2 141.0 73.2 140.8 73.1 C 140.3 72.8 138.8 73.4 139.1 73.8 C 139.2 74.0 139.0 74.0 138.7 73.9 C 138.4 73.8 138.1 73.9 138.1 74.1 C 138.1 74.4 138.0 74.5 137.8 74.4 C 137.3 74.0 136.2 74.5 136.4 74.9 C 136.6 75.2 134.7 76.6 134.0 76.6 C 133.7 76.6 133.1 76.9 132.7 77.4 C 132.0 78.2 131.9 78.4 132.3 79.7 L 132.8 81.1 L 134.5 79.5 C 135.4 78.6 136.1 77.7 136.0 77.6 C 135.7 77.1 139.2 75.2 139.6 75.4 C 140.1 75.8 141.2 75.3 141.0 74.9 C 140.8 74.6 141.2 74.6 141.8 74.7 C 142.7 74.9 142.8 74.9 142.3 74.5 C 141.9 74.2 142.1 74.2 143.3 74.3 C 144.4 74.4 144.6 74.4 144.1 74.2 C 143.5 73.9 143.7 73.8 145.2 73.6 C 148.0 73.2 149.1 72.6 147.3 72.6 C 146.5 72.6 145.1 72.5 144.0 72.4 C 142.8 72.2 142.4 72.3 142.9 72.5 Z M 145.1 79.2 C 134.9 80.7 131.3 93.6 139.0 100.5 C 146.0 106.8 157.2 103.3 159.5 94.1 C 161.7 85.6 154.3 77.9 145.1 79.2 Z"/>
