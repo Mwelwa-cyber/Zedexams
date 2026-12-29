@@ -1,0 +1,47 @@
+name: Temporary - opening animation check
+# Only on its own branch, never merged: opens the app on Android emulators and
+# writes what the screen showed into the log.
+on:
+  push:
+    branches: [claude/opening-animation-check]
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: phone-new, api: 34, device: pixel_4, size: "540x1140 210", code: branch }
+          - { name: tablet-new, api: 34, device: pixel_c, size: "1280x800 200", code: branch }
+          - { name: phone11-new, api: 30, device: pixel_4, size: "540x1140 210", code: branch }
+    steps:
+      - uses: actions/checkout@v7
+      - if: matrix.code == 'main'
+        run: git fetch --depth 1 origin main && git checkout FETCH_HEAD -- index.html public/zx-splash.js android/app/src/main/java scripts/lib/leftOutOfApp.mjs scripts/strip-note-audio-from-app.mjs
+      - uses: actions/setup-node@v7
+        with: { node-version: "22", cache: "npm" }
+      - uses: actions/setup-java@v6
+        with: { distribution: "temurin", java-version: "21" }
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools emulator platforms;android-36 build-tools;36.0.0 system-images;android-${{ matrix.api }};google_apis;x86_64"
+      - run: npm ci
+      - name: Build
+        run: |
+          npm run smoke:build
+          node scripts/tmp-opening-marks.mjs
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon -q
+      - name: Emulator
+        run: |
+          sudo apt-get install -y -q ffmpeg > /dev/null
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
+          echo no | avdmanager create avd -n t -k "system-images;android-${{ matrix.api }};google_apis;x86_64" -d ${{ matrix.device }}
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emu.log 2>&1 &
+          timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emu.log; exit 1; }
+          bash scripts/tmp-opening-check.sh "${{ matrix.name }}" ${{ matrix.size }}
