@@ -29,6 +29,11 @@
   .zs-ask-list { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; margin: 12px 0 18px; }
   .zs-ask-card { flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px 15px 17px; }
 }
+/* A small tablet held sideways. */
+@media (min-width: 768px) and (max-height: 640px) {
+  .zs-ask-list { margin: 4px 0 10px; }
+  .zs-ask-actions { margin-top: 12px; }
+}
 /* A short phone: both buttons stay in sight. */
 @media (max-height: 720px) and (max-width: 767px) {
   .zs-ask-blop { left: 22px; bottom: -9px; width: 136px; height: 100px; }
