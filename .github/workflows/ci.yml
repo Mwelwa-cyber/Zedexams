@@ -412,6 +412,21 @@ jobs:
       # layout), which is why it lives here and not in the Tests job.
       - name: Learner Z-Study Home layout (every width)
         run: npm run smoke:zstudy-home
+      # The Android app's first screen: all of it on one screen and in the middle,
+      # on phones, open folding phones and tablets, upright and sideways. The
+      # pictures are kept with the run.
+      - name: App's first screen (every size)
+        run: npm run smoke:app-welcome
+        env:
+          APP_WELCOME_PICTURES: ${{ runner.temp }}/app-welcome-pictures
+      - name: Keep the first screen pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-welcome-pictures
+          path: ${{ runner.temp }}/app-welcome-pictures
+          if-no-files-found: ignore
+          retention-days: 7
       # ZedExams' books: pages turned with a real finger, the lock pushed at
       # from every side (the real server code answers), every size. The book is
       # a made-up one. The pictures are kept with the run.
