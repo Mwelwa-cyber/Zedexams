@@ -18,7 +18,6 @@
 
 const {FieldPath, FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {getStorage} = require("firebase-admin/storage");
-const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {parseStoragePathFromUrl} = require("../storageCleanup/helpers");
 const {questionImageUrls} = require("../questionBankImages/bankImageOwnershipCore");
 const {buildAiReviewUpdate, safeParseJson} = require("./questionReviewCore");
@@ -253,6 +252,8 @@ const SWEEP_OPTS = {
 };
 
 function createQuestionReviewSweep(anthropicApiKeySecret) {
+  // Here, not at the top: CI runs the test without the functions packages.
+  const {onSchedule} = require("firebase-functions/v2/scheduler");
   return onSchedule({...SWEEP_OPTS, secrets: [anthropicApiKeySecret]}, async () => {
     const {askReviewer, askBlind} = require("./questionReview");
     const {getBudgetStatus} = require("../aiCostTracking");
