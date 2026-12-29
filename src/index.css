@@ -4418,6 +4418,62 @@ select {
       linear-gradient(90deg, rgba(15,27,45,0.92) 0%, rgba(15,27,45,0.72) 40%, rgba(15,27,45,0.10) 74%, rgba(15,27,45,0.48) 100%),
       linear-gradient(0deg, rgba(15,27,45,0.34), transparent 34%);
   }
+  /* Blop, the green friend (shared/characters/BlopFriend.jsx). Its box is
+     square; the feet are 93% down it. */
+  .blop-friend {
+    position: absolute;
+    display: block;
+    aspect-ratio: 1;
+    pointer-events: none;
+  }
+  .blop-friend img,
+  .blop-friend-stage { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  /* The shadow under its feet. */
+  .blop-friend.is-here::before {
+    content: '';
+    position: absolute;
+    left: 17%;
+    right: 11%;
+    top: 86%;
+    height: 12%;
+    background: radial-gradient(closest-side, rgba(25,12,5,0.62), rgba(25,12,5,0.34) 55%, transparent);
+  }
+
+  /* On a computer the photo is cropped to the band, more on some screens than
+     others, so Blop is placed on the photo as it is drawn: --p is the drawn
+     width of the 4:3 photo (object-fit: cover, anchored 90% across). --x and --y
+     are its feet, on the table to the left of the book, never closer than 72px
+     to the photo's own left edge, where the words are. Below 1280px the crop
+     leaves no table beside the words, and a browser without container units
+     can't tell where the table is: neither shows Blop there. */
+  .marketing-hero-friend { display: none; }
+  @supports (width: 1cqw) {
+    @media (min-width: 1280px) {
+      .marketing-hero-photo { container-type: size; }
+      .marketing-hero-friend,
+      .marketing-hero-fade {
+        --p: max(100cqw, 133.334cqh);
+        --x: max(72px, calc((100cqw - var(--p)) * 0.9 + var(--p) * 0.26));
+        --y: calc((100cqh - var(--p) * 0.75) * 0.5 + var(--p) * 0.645);
+        --s: calc(var(--p) * 0.172);
+      }
+      .marketing-hero-friend {
+        display: block;
+        width: var(--s);
+        left: calc(var(--x) - var(--s) * 0.502);
+        top: calc(var(--y) - var(--s) * 0.93);
+      }
+      /* The dark fade behind the words opens softly around Blop's feet, so the
+         table shows. The rest of the fade is as it was. */
+      .marketing-hero-fade {
+        --fade-open: radial-gradient(calc(var(--s) * 1.15) calc(var(--s) * 0.62)
+          at calc(var(--x) + var(--s) * 0.35) calc(var(--y) - var(--s) * 0.02),
+          rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.33) 25%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.87) 75%, #000 100%);
+        -webkit-mask-image: var(--fade-open), linear-gradient(90deg, #000, transparent 60px);
+        mask-image: var(--fade-open), linear-gradient(90deg, #000, transparent 60px);
+      }
+    }
+  }
   .marketing-hero-art {
     position: absolute;
     z-index: 0;

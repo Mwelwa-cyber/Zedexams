@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PublicFooter from '../../../shared/components/PublicFooter'
 import PublicHeader from '../../../shared/components/PublicHeader'
+import BlopFriend from '../../../shared/characters/BlopFriend'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Button from '../../../shared/components/Button'
 import Card from '../../../shared/components/Card'
@@ -543,7 +544,7 @@ export default function Marketing() {
             The people sit right of centre in the photo, so it is anchored at
             90% across: both the teacher and the learner stay in frame on wide
             screens instead of the learner being cropped off the right edge. */}
-        <div className="pointer-events-none absolute inset-y-0 right-0 z-[2] hidden w-[64%] lg:block" aria-hidden="true">
+        <div className="marketing-hero-photo pointer-events-none absolute inset-y-0 right-0 z-[2] hidden w-[64%] lg:block" aria-hidden="true">
           {/* lazy: this copy is display:none below lg, and a lazy image that
               isn't rendered is never fetched, so phones don't download it at
               high priority beside the app code. On a computer it is on screen,
@@ -562,12 +563,14 @@ export default function Marketing() {
             decoding="async"
           />
           <div
-            className="absolute inset-0"
+            className="marketing-hero-fade absolute inset-0"
             style={{
               background:
                 'linear-gradient(90deg, #0F1B2D 0%, rgba(15,27,45,0.92) 16%, rgba(15,27,45,0.45) 38%, rgba(15,27,45,0) 60%)',
             }}
           />
+          {/* Blop stands on the table in the photo (index.css has the place). */}
+          <BlopFriend look="photo" className="marketing-hero-friend" />
         </div>
         <Section className="relative z-10 pt-14 pb-16 sm:pt-20 sm:pb-24 lg:pt-28 lg:pb-32">
           <div className="lg:max-w-[46%]">
@@ -613,17 +616,20 @@ export default function Marketing() {
             {/* Below the hero text on a phone, so not the first thing seen:
                 normal priority, and a size picked for the screen instead of
                 the full 1280 px photo. */}
-            <img
-              src="/images/hero/teacher-learner-photo.webp"
-              srcSet={HERO_PHOTO_SRCSET}
-              sizes="(min-width: 640px) 600px, 92vw"
-              alt="A teacher and a learner in school uniform look at a phone together at a desk under a mango tree"
-              className="w-full rounded-3xl shadow-elev-lg ring-1 ring-white/15"
-              width="1280"
-              height="960"
-              loading="eager"
-              decoding="async"
-            />
+            <div className="relative">
+              <img
+                src="/images/hero/teacher-learner-photo.webp"
+                srcSet={HERO_PHOTO_SRCSET}
+                sizes="(min-width: 640px) 600px, 92vw"
+                alt="A teacher and a learner in school uniform look at a phone together at a desk under a mango tree"
+                className="w-full rounded-3xl shadow-elev-lg ring-1 ring-white/15"
+                width="1280"
+                height="960"
+                loading="eager"
+                decoding="async"
+              />
+              <BlopFriend look="photo" className="left-[3.5%] top-[39.4%] w-[31.6%]" />
+            </div>
             <HeroChips className="mt-6 flex" />
           </div>
         </Section>
