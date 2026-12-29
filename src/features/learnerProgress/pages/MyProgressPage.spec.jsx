@@ -262,6 +262,7 @@ describe('MyProgressPage', () => {
     mockDash.data = { ...base, weakTopics: [], recentActivity: [], streak: 0, studyDaysThisWeek: 0, subjects: [{ id: 'science', label: 'Integrated Science', done: 0, total: 4, percent: 0 }], progress: fresh }
     const { unmount } = mount(<MyProgressPage />, '/progress')
     expect(screen.getByRole('heading', { name: 'Your progress starts here' })).toBeInTheDocument()
+    expect(document.querySelector('.blop-friend')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Take a quiz' })).toHaveAttribute('href', '/take-quiz')
     expect(screen.getByRole('link', { name: 'Read a note' })).toHaveAttribute('href', '/notes')
     expect(screen.queryByRole('heading', { name: /My scores|This week|Topics to work on|You’re strong in/ })).toBeNull()

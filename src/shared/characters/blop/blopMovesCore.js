@@ -1,11 +1,14 @@
 /**
- * Blop, the green friend: its two moves, its colours and its school bag.
+ * Blop, the green friend: its moves, its colours and its school bag.
  * Pure (see drawnFigureCore.js). The poses are the owner's own drawings.
  */
 import { mean, track, turnLimb } from '../drawnFigureCore.js'
 
 // Where Blop's waving arm sits on the outline.
 const ARM = [161, 196]
+const OTHER_ARM = [42, 73]
+// The pose whose shut, smiling eyes it laughs with.
+const SMILING_EYES = 7
 // Where the bag's strap crosses the shoulder.
 const SHOULDER = 36
 
@@ -45,10 +48,60 @@ const welcomeBack = {
   limbs: (outline, t) => { const a = track(BACK_ARM, t); if (a) turnLimb(outline, ...ARM, a) },
 }
 
+const FEELERS = 0.8
+const tapMove = ({ plan, sway, hop, squash, shut, arm, otherArm }) => ({
+  plan,
+  feelers: FEELERS,
+  sway: (t) => track(sway, t),
+  hop: (t) => track(hop, t),
+  squash: (t) => track(squash, t),
+  shut: { pose: SMILING_EYES, at: (t) => track(shut, t) > 0.5 },
+  limbs: (outline, t) => {
+    const a = track(arm, t)
+    const b = track(otherArm, t)
+    if (a) turnLimb(outline, ...ARM, a)
+    if (b) turnLimb(outline, ...OTHER_ARM, b)
+  },
+})
+
+/** What it does when someone taps it. Each starts and ends in the pose the other moves end in. */
+export const BLOP_TAPS = {
+  hi: tapMove({
+    plan: [[13, 0, 0], [1, 0.15, 0.9], [2, 0.28, 0.9], [3, 0.42, 0.5], [3, 0.98, 0.5], [7, 1.16, 0], [7, 1.2, 0], [8, 1.36, 0.5], [13, 1.6, 0], [13, 1.66, 0]],
+    arm: [[0.38, 0], [0.48, 0.36], [0.6, -0.3], [0.72, 0.36], [0.84, -0.3], [0.96, 0.2], [1.04, 0]],
+    sway: [[0.38, 0], [0.48, 0.02], [0.6, -0.02], [0.72, 0.02], [0.84, -0.02], [1, 0]],
+  }),
+  /** Crouches, jumps with its eyes shut and lands softly. */
+  jump: tapMove({
+    plan: [[13, 0, 0], [7, 0.17, 0], [4, 0.33, 0.4], [4, 0.5, 0.4], [7, 0.69, 0], [8, 0.86, 0.5], [8, 1.2, 0.3], [13, 1.45, 0], [13, 1.5, 0]],
+    otherArm: [[0.14, 0], [0.3, -0.8], [0.5, -0.9], [0.62, 0]],
+    squash: [[0, 0], [0.17, -0.12], [0.31, 0.1], [0.47, 0.03], [0.61, 0.05], [0.69, -0.13], [0.87, 0.08], [1.03, -0.03], [1.2, 0]],
+    hop: [[0.2, 0], [0.42, 110], [0.64, 0]],
+    shut: [[0, 0], [0.2, 1], [0.74, 0]],
+  }),
+  giggle: tapMove({
+    plan: [[13, 0, 0], [7, 0.14, 0.4], [6, 0.28, 0.3], [6, 1.02, 0.3], [7, 1.22, 0], [13, 1.42, 0], [13, 1.5, 0]],
+    otherArm: [[0.14, 0], [0.3, 0.22], [1, 0.22], [1.2, 0]],
+    squash: [[0, 0], [0.14, -0.05], [0.24, 0.02], [0.33, -0.035], [0.42, 0.02], [0.51, -0.035], [0.6, 0.02], [0.69, -0.035], [0.78, 0.015], [0.87, -0.03], [0.98, 0.01], [1.14, 0]],
+    sway: [[0.1, 0], [0.3, 0.022], [0.5, -0.022], [0.7, 0.022], [0.9, -0.015], [1.1, 0]],
+    shut: [[0, 0], [0.12, 1], [1.24, 0]],
+  }),
+  /** For someone who keeps tapping: it can't stop laughing. */
+  laugh: tapMove({
+    plan: [[13, 0, 0], [7, 0.12, 0.4], [6, 0.24, 0.5], [4, 0.5, 0.4], [6, 0.76, 0.5], [4, 1.02, 0.4], [6, 1.28, 0.5], [6, 1.62, 0.3], [7, 1.86, 0], [9, 2.1, 0.4], [13, 2.35, 0], [13, 2.4, 0]],
+    arm: [[0.2, 0], [0.36, 0.3], [0.62, -0.1], [0.88, 0.3], [1.14, -0.1], [1.4, 0]],
+    otherArm: [[0.2, 0], [0.36, -0.35], [0.62, 0.05], [0.88, -0.35], [1.14, 0.05], [1.4, 0]],
+    squash: [[0, 0], [0.12, -0.08], [0.34, 0.05], [0.48, -0.06], [0.6, 0.05], [0.74, -0.06], [0.86, 0.05], [1, -0.06], [1.12, 0.05], [1.26, -0.06], [1.38, 0.02], [1.47, -0.035], [1.56, 0.015], [1.65, -0.03], [1.76, 0], [2.4, 0]],
+    sway: [[0.2, 0], [0.36, 0.05], [0.62, -0.05], [0.88, 0.05], [1.14, -0.04], [1.4, 0.02], [1.7, 0]],
+    hop: [[0.24, 0], [0.36, 34], [0.48, 0], [0.62, 38], [0.74, 0], [0.88, 38], [1, 0], [1.14, 30], [1.26, 0]],
+    shut: [[0, 0], [0.1, 1], [1.9, 0]],
+  }),
+}
+
 /** The two places Blop appears, each with its move and its colours. */
 export const BLOP_LOOKS = {
-  photo: { move: { ...wave, feelers: 0.8 }, colours: PHOTO_COLOURS },
-  page: { move: { ...welcomeBack, feelers: 0.8 }, colours: PAGE_COLOURS },
+  photo: { move: { ...wave, feelers: FEELERS }, colours: PHOTO_COLOURS },
+  page: { move: { ...welcomeBack, feelers: FEELERS }, colours: PAGE_COLOURS },
 }
 
 /** Where the strap and the bag hang at time t: the bag swings a moment after the body. */

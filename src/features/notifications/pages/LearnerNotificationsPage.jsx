@@ -20,6 +20,7 @@ import '../../../shared/styles/learnerTheme.css'
 import '../learnerNotifications.css'
 import { useNotifications } from '../../../contexts/NotificationContext'
 import { relativeTime } from '../lib/notificationIcons'
+import BlopFriend from '../../../shared/characters/BlopFriend'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerLoading from '../../../shared/components/LearnerLoading'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
@@ -164,12 +165,7 @@ export default function LearnerNotificationsPage() {
         </div>
       ) : empty ? (
         <div className="lhx-card" style={{ padding: 24, textAlign: 'center' }}>
-          <img
-            src="/images/characters/poses/zed-celebrate.webp"
-            alt=""
-            aria-hidden="true"
-            style={{ width: 90, height: 112, objectFit: 'contain', margin: '0 auto 10px' }}
-          />
+          <BlopFriend className="blop-own-line lhx-notif-friend" />
           <p className="lhx-back-title" style={{ fontSize: 16 }}>You&rsquo;re all caught up!</p>
           <p className="lhx-notif-text">
             No new notifications right now. We&rsquo;ll ping you when there&rsquo;s something new.

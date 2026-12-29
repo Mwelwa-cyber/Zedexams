@@ -1,9 +1,9 @@
-/** Blop's two moves, played through the real drawings. Run: npm run test:blop-friend */
+/** Blop's moves, played through the real drawings. Run: npm run test:blop-friend */
 import assert from 'node:assert/strict'
 import { readFileSync, statSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { FigureDrawings, FigureMove, mean, track } from '../drawnFigureCore.js'
-import { BLOP_LOOKS, bagAt } from './blopMovesCore.js'
+import { BLOP_LOOKS, BLOP_TAPS, bagAt } from './blopMovesCore.js'
 
 const file = new URL('./blopDrawings.json', import.meta.url)
 const drawings = new FigureDrawings(JSON.parse(readFileSync(file, 'utf8')))
@@ -69,6 +69,49 @@ for (const [look, { move, colours }] of Object.entries(BLOP_LOOKS)) {
     for (const c of ['a', 'd', 'b', 'h', 'ink', 'brow', 'white', 'pupil', 'mouth', 'tongue']) assert.match(colours[c], /^#[0-9a-f]{3,6}$/)
   })
 }
+
+for (const [name, move] of Object.entries(BLOP_TAPS)) {
+  const figure = new FigureMove(drawings, move)
+  const frames = Array.from({ length: Math.ceil(figure.length / FRAME) + 1 }, (_, i) => Math.min(figure.length, i * FRAME))
+
+  test(`tapped, ${name}: every frame draws every shape, near its box`, () => {
+    for (const t of frames) {
+      const shapes = figure.shapes(figure.pose(t))
+      const { strap, bag } = bagAt(figure, t)
+      for (const d of [...Object.values(shapes), strap, bag]) assert.ok(!/NaN|Infinity|undefined/.test(d), `at ${t.toFixed(2)}s`)
+      for (const v of pathNumbers(shapes.ink)) assert.ok(v >= -140 && v <= 960, `outline reaches ${v} at ${t.toFixed(2)}s`)
+    }
+  })
+
+  test(`tapped, ${name}: flows, and starts and ends as the greeting ended`, () => {
+    let before = null
+    for (const t of frames) {
+      const { outline } = figure.pose(t)
+      if (before) {
+        const furthest = Math.max(...outline.map((p, j) => Math.hypot(p[0] - before[j][0], p[1] - before[j][1])))
+        assert.ok(furthest < 90, `a point moves ${furthest.toFixed(0)} units at ${t.toFixed(2)}s`)
+      }
+      before = outline
+    }
+    for (const { move: greeting } of Object.values(BLOP_LOOKS)) {
+      const standing = new FigureMove(drawings, greeting)
+      const rest = standing.pose(standing.length).outline
+      for (const t of [0, figure.length]) {
+        figure.pose(t).outline.forEach((p, j) => assert.ok(Math.hypot(p[0] - rest[j][0], p[1] - rest[j][1]) < 1, `at ${t}s`))
+      }
+    }
+  })
+}
+
+test('it laughs with its eyes shut', () => {
+  for (const name of ['giggle', 'laugh']) {
+    const figure = new FigureMove(drawings, BLOP_TAPS[name])
+    const eyes = (t) => figure.shapes(figure.pose(t)).eLk
+    assert.ok(eyes(0))
+    assert.equal(eyes(figure.length / 2), '')
+    assert.ok(eyes(figure.length))
+  }
+})
 
 test('the still pictures are there, and everything stays small', () => {
   const kb = (n) => n / 1024

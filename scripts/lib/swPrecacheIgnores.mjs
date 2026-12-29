@@ -46,6 +46,9 @@ export const PRECACHE_GLOB_IGNORES = [
   '**/andika-*.woff2',
   // The part that draws Puff in the notes (src/shared/characters/puff): notes only.
   '**/puffPlayer-*.js',
+  // Blop's walk, for a tablet that is turned, and the parts it shares with Puff.
+  '**/blopWalk-*.js',
+  '**/{puffParts,puffFigureCore}-*.js',
   // Referenced only by the password-reset EMAIL (functions/index.js), which
   // loads it from https://zedexams.com — never by the app itself.
   '**/password-reset-logo.png',

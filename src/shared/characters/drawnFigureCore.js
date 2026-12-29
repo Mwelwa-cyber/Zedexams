@@ -260,6 +260,8 @@ export class FigureDrawings {
  * move.limbs     (outline, t) => void, turns arms on top of the poses
  * move.sway      t => lean from the feet up
  * move.hop       t => height off the ground
+ * move.squash    t => how much taller (+) or flatter (-) it is, from the ground up
+ * move.shut      { pose, at: t => true while the eyes are shut }, with that pose's shut eyes
  */
 export class FigureMove {
   constructor(drawings, move) {
@@ -361,6 +363,23 @@ export class FigureMove {
     return open
   }
 
+  /** Swaps both eyes for the shut ones of a pose, turned the way the face is. */
+  #shutEyes(features, open, pose) {
+    const { f } = this.drawings.keys[pose]
+    const [l, r] = [mean(features.eL.k), mean(features.eR.k)]
+    // 0.04: how far that pose's own eyes are from level.
+    const turn = Math.atan2(r[1] - l[1], r[0] - l[0]) - 0.04
+    for (const e of EYES) {
+      const [cx, cy] = mean(features[e].o)
+      const [sx, sy] = mean(f[e].o)
+      features[e].o = f[e].o.map(([x, y]) => [
+        cx + (x - sx) * Math.cos(turn) - (y - sy) * Math.sin(turn),
+        cy + (x - sx) * Math.sin(turn) + (y - sy) * Math.cos(turn),
+      ])
+      open[e] = false
+    }
+  }
+
   /** Every point of the figure at time t. */
   pose(t) {
     const { move, drawings } = this
@@ -391,8 +410,17 @@ export class FigureMove {
         p[1] += Math.abs(lean) * h * 0.06
       })
     }
+    if (move.shut?.at(t)) this.#shutEyes(features, open, move.shut.pose)
     const up = move.hop ? move.hop(t) : 0
-    if (up) moveAll((p) => { p[1] -= up })
+    const taller = move.squash ? move.squash(t) : 0
+    if (up || taller) {
+      const x0 = (shadow[0] + shadow[1]) / 2
+      const y0 = shadow[2] - 22
+      moveAll((p) => {
+        p[0] = x0 + (p[0] - x0) * (1 - taller * 0.55)
+        p[1] = y0 + (p[1] - y0) * (1 + taller) - up
+      })
+    }
     return { mix, outline, features, open, belly, marks: drawings.marksOf(outline, features, belly) }
   }
 

@@ -1,11 +1,16 @@
-/** The DOM half: draws Blop once, plays to the end, pauses, and leaves nothing behind. */
+/** The DOM half: Blop greets, answers taps, walks when its place moves, pauses, and leaves nothing behind. */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { createBlop } from './blopPlayer.js'
 import raw from './blopDrawings.json'
 
+const sounds = vi.hoisted(() => ({ playBlopSound: vi.fn(), hushBlop: vi.fn() }))
+vi.mock('./blopSounds.js', () => sounds)
+
 let frames
 let clock
 beforeEach(() => {
+  vi.clearAllMocks()
+  localStorage.clear()
   frames = new Map()
   clock = 0
   let id = 0
@@ -25,6 +30,15 @@ function pass(ms) {
   }
 }
 const ink = (host) => host.querySelector('svg > path').getAttribute('d')
+async function rested(look = 'photo') {
+  const box = document.createElement('span')
+  const host = box.appendChild(document.createElement('span'))
+  const blop = await createBlop(host, look)
+  blop.play()
+  pass(3200)
+  expect(frames.size).toBe(0)
+  return { box, host, blop }
+}
 
 describe('createBlop', () => {
   it('plays once, rests, and can play again', async () => {
@@ -68,5 +82,91 @@ describe('createBlop', () => {
     await createBlop(host, 'page')
     const ids = [...host.querySelectorAll('[id]')].map((n) => n.id)
     expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('answers each tap with a move and its sound, and comes back to rest', async () => {
+    const { host, blop } = await rested()
+    const standing = ink(host)
+    for (const sound of ['pop', 'hop', 'giggle']) {
+      blop.tap()
+      expect(sounds.playBlopSound).toHaveBeenLastCalledWith(sound)
+      pass(600)
+      expect(ink(host)).not.toBe(standing)
+      pass(4000)
+      expect(frames.size).toBe(0)
+      expect(ink(host)).toBe(standing)
+    }
+  })
+
+  it('laughs once it has finished its move, for someone who keeps tapping', async () => {
+    const { blop } = await rested()
+    for (let i = 0; i < 5; i++) { blop.tap(); pass(200) }
+    expect(sounds.playBlopSound).not.toHaveBeenCalledWith('laugh')
+    pass(900)
+    expect(sounds.playBlopSound).toHaveBeenLastCalledWith('laugh')
+  })
+
+  it('goes quiet and forgets the taps when it is scrolled away', async () => {
+    const { blop } = await rested()
+    blop.tap()
+    pass(200)
+    blop.pause()
+    expect(sounds.hushBlop).toHaveBeenCalled()
+    expect(frames.size).toBe(0)
+  })
+
+  it('turns the quiz sounds off and on', async () => {
+    const { blop } = await rested()
+    expect(blop.toggleMute()).toBe(true)
+    expect(localStorage.getItem('zedexams_sfx_muted')).toBe('1')
+    expect(blop.isMuted()).toBe(true)
+    expect(blop.toggleMute()).toBe(false)
+  })
+
+  describe('when its place has moved', () => {
+    const from = () => [1.2, 0.2]
+
+    it('leaves, walks in from the right, and waves', async () => {
+      const { box, host, blop } = await rested()
+      const walking = blop.walkIn(from)
+      expect(box.style.visibility).toBe('hidden')
+      blop.tap()
+      await walking
+      expect(box.style.visibility).toBe('')
+      expect(box.style.transform).toBe('translate(120%, 20%)')
+      expect(host.querySelectorAll('svg')).toHaveLength(2)
+      expect(host.firstElementChild.style.visibility).toBe('hidden')
+      pass(1500)
+      expect(Number(box.style.transform.match(/translate\(([\d.]+)%/)[1])).toBeLessThan(90)
+      pass(2200)
+      expect(box.style.transform).toBe('')
+      expect(host.firstElementChild.style.visibility).toBe('')
+      expect(frames.size).toBe(1)
+      pass(3000)
+      expect(frames.size).toBe(0)
+    })
+
+    it('waits where the walk begins until it is on screen', async () => {
+      const { box, blop } = await rested()
+      const walking = blop.walkIn(from)
+      blop.pause()
+      await walking
+      expect(frames.size).toBe(0)
+      expect(box.style.transform).toBe('translate(120%, 20%)')
+      blop.play()
+      expect(frames.size).toBe(1)
+    })
+
+    it('starts again from the new place when it is turned twice', async () => {
+      const { box, host, blop } = await rested()
+      const first = blop.walkIn(from)
+      const second = blop.walkIn(() => [0.8, 0.1])
+      await Promise.all([first, second])
+      expect(box.style.transform).toBe('translate(80%, 10%)')
+      expect(host.querySelectorAll('svg')).toHaveLength(2)
+      blop.destroy()
+      expect(box.style.transform).toBe('')
+      expect(frames.size).toBe(0)
+    })
   })
 })
