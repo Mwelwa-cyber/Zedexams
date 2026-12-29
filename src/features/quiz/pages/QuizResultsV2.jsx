@@ -17,6 +17,7 @@ import { isQuestionCorrect } from '../../../utils/quizScoring'
 import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg'
 import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
+import ZingFriend from '../../../shared/characters/ZingFriend'
 import FinishCard from '../../../shared/components/FinishCard'
 import LearnerBackButton, { HomeButton } from '../../../shared/components/LearnerBackButton'
 import LearnerLoading from '../../../shared/components/LearnerLoading'
@@ -277,7 +278,7 @@ export default function QuizResultsV2() {
     return (
       <Frame resultId={resultId} title="Result not found" back={back}>
         <section className="quiz-cover-card quiz-notfound">
-          <img src="/images/characters/poses/zed-thinking.webp" alt="" width="96" height="126" />
+          <div className="quiz-notfound-friend"><ZingFriend act="ready" /></div>
           <h1>We could not find this result</h1>
           <p>{isLearner ? 'Your other results are in My progress.' : 'It may belong to another account.'}</p>
           <div className="lhx-btn-stack">

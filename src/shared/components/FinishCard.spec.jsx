@@ -92,7 +92,7 @@ describe('FinishCard', () => {
     expect(container.querySelector('.lhx-finish-fill')).toBeNull()
   })
 
-  it('leaves no hole when the picture of Zed cannot be fetched', () => {
+  it('leaves no hole when the picture of the character cannot be fetched', () => {
     const { container } = show({ percent: 90, seed: 0 })
     fireEvent.error(container.querySelector('.lhx-finish-face img'))
     expect(container.querySelector('.lhx-finish-face')).toBeNull()

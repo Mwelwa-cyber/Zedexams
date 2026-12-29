@@ -321,6 +321,8 @@
 .pq-setup .pq-fineprint { font-size: 13px; }
 .pq-setup .pq-chip { min-height: 44px; }
 .pq-setup-head { text-align: center; }
+.pq-setup-friend { width: 92px; height: 92px; margin: 0 auto 6px; }
+@media (min-width: 640px) { .pq-setup-friend { width: 116px; height: 116px; } }
 /* What the paper is, as one quiet line over the title: plain words, no pill
    and no capitals (less crowded pass, 2026-12-24). */
 .pq-pill {

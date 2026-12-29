@@ -26,6 +26,7 @@ import { isMuted, toggleMute } from '../lib/gameSounds'
 import { useGameTextSizeOnPage } from '../lib/gameTextSize'
 import { boardStanding, savedScoreLine, unsavedScoreLine } from '../lib/boardStanding'
 import Confetti from '../../../shared/components/Confetti'
+import ZingFriend from '../../../shared/characters/ZingFriend'
 import FinishCard from '../../../shared/components/FinishCard'
 import { showTop } from '../lib/showTop'
 import { useLeaveSheet } from './LeaveSheet'
@@ -122,13 +123,8 @@ export function LeaveRoundButton({ label = 'Leave the round', onClick }) {
   )
 }
 
-/** Z's poses, by what he is saying. The files ship with the site. */
-export const ZED_POSES = {
-  ok: '/images/characters/poses/zed-celebrate.webp',
-  no: '/images/characters/poses/zed-oops.webp',
-  say: '/images/characters/poses/zed-thinking.webp',
-  go: '/images/characters/poses/zed-lets-go.webp',
-}
+/** Zing's move, by what the bubble is saying. */
+const ZING_ACTS = { ok: 'right', no: 'again', say: 'ready' }
 
 /** Smooth, unless the device asks for less movement. */
 const scrollStyle = () => (
@@ -181,25 +177,25 @@ export function KeepInView({ when, children, ...rest }) {
 }
 
 /**
- * Z says it: the answer feedback, as a speech bubble with Z beside it.
+ * Zing says it: the answer feedback, as a speech bubble with Zing beside it.
  *
  * Every game told the learner "right" or "not quite" in a plain coloured
- * box. The games mock-up has Z say it, the same way in every game, so a
+ * box. The friend says it, the same way in every game, so a
  * learner who moves from one game to the next meets the same helper.
  *
  * It wraps the engine's own feedback block and changes nothing inside it:
  * the words, the role and the Next button stay the engine's. `tone` is
  * 'ok', 'no', or 'say' for a note that is neither.
  *
- * Z is decoration here (`alt=""`): the bubble's words carry the meaning,
- * and a screen reader should hear them once, not after "picture of Z".
+ * Zing is decoration here: the bubble's words carry the meaning, and a
+ * screen reader should hear them once.
  *
  * On a phone the bubble and its Next button mount below the answers, off the
  * screen, so a right or wrong bubble brings itself into view once. `still`
  * turns that off for a game that does its own scrolling.
  */
 export function ZSays({ tone = 'say', still = false, children }) {
-  const pose = ZED_POSES[tone] ? tone : 'say'
+  const pose = ZING_ACTS[tone] ? tone : 'say'
   const ref = useRef(null)
   useEffect(() => {
     if (still || (pose !== 'ok' && pose !== 'no')) return
@@ -207,7 +203,7 @@ export function ZSays({ tone = 'say', still = false, children }) {
   }, [pose, still])
   return (
     <div ref={ref} className={`lhx-zs is-${pose}`}>
-      <img className="lhx-zs-z" src={ZED_POSES[pose]} alt="" aria-hidden="true" width="46" height="60" />
+      <ZingFriend act={ZING_ACTS[pose]} className="lhx-zs-z" />
       <div className="lhx-zs-bubble">{children}</div>
     </div>
   )

@@ -1,0 +1,4 @@
+/* Zing fills the box it is given and keeps its shape (ZingFriend.jsx). */
+.zing-friend { position: relative; display: block; width: 100%; height: 100%; line-height: 0; pointer-events: none; }
+.zing-friend-still { display: block; width: 100%; height: 100%; object-fit: contain; }
+.zing-friend > span { position: absolute; inset: 0; }

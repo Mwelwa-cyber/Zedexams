@@ -372,7 +372,7 @@ export default function GamesHub() {
           variant="quiz"
           avatar={(
             <img
-              src="/images/characters/poses/zed-waving.webp"
+              src="/images/characters/friends/zing-start.webp"
               alt=""
               width="34"
               height="34"

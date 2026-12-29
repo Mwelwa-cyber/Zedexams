@@ -3,11 +3,18 @@ import { render } from '@testing-library/react'
 import QuizReaction from './QuizReaction'
 
 describe('QuizReaction', () => {
-  it('shows Zed\'s real celebrate pose on his turn', () => {
-    const { container } = render(<QuizReaction pose="celebrate" seed={0} />)
-    const img = container.querySelector('img')
-    expect(img.getAttribute('src')).toBe('/images/characters/poses/zed-celebrate.webp')
-    expect(container.firstChild.getAttribute('aria-hidden')).toBe('true')
+  it('shows Zing on its turn, with a move for right and for wrong', () => {
+    const { container, rerender } = render(<QuizReaction pose="celebrate" seed={0} />)
+    expect(container.firstChild).toHaveAttribute('aria-hidden', 'true')
+    expect(container.querySelector('.zing-friend')).toHaveAttribute('data-act', 'right')
+    rerender(<QuizReaction pose="oops" seed={3} />)
+    expect(container.querySelector('.zing-friend')).toHaveAttribute('data-act', 'again')
+  })
+
+  it('gives three in a row to Zing, on anyone’s turn', () => {
+    const { container } = render(<QuizReaction pose="celebrate" seed={1} character="zing" act="three" />)
+    expect(container.firstChild.dataset.character).toBe('zing')
+    expect(container.querySelector('.zing-friend')).toHaveAttribute('data-act', 'three')
   })
 
   it('shows Chipo and Madam Mwila as animated SVGs on their turns', () => {
@@ -21,6 +28,6 @@ describe('QuizReaction', () => {
 
   it('never shows a character with no neutral pose', () => {
     const { container } = render(<QuizReaction pose="neutral" seed={1} />)
-    expect(container.querySelector('img').getAttribute('src')).toBe('/images/characters/poses/zed-thinking.webp')
+    expect(container.querySelector('.zing-friend')).toHaveAttribute('data-act', 'ready')
   })
 })

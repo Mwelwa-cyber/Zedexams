@@ -31,11 +31,11 @@ export function questionPositionLabel(pageIds, allIds, sectionIndex, sectionCoun
 }
 
 /**
- * Zed's line under the question. It speaks about how far the learner has
+ * Zing's line under the question. It speaks about how far the learner has
  * got, never about right or wrong, so it is the same in practice and in an
  * exam (where the runner must not hint at a verdict).
  */
-export function zedNudgeText(answered, total) {
+export function nudgeText(answered, total) {
   const done = Math.max(0, Number(answered) || 0)
   const all = Math.max(0, Number(total) || 0)
   if (done === 0) return 'Take your time. Read every choice before you pick.'

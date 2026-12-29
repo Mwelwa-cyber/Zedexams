@@ -1,10 +1,9 @@
 /**
  * Draws a moving Blop into an element. Loaded on its own, after the page
- * (see BlopFriend.jsx), together with the drawings, which are a data file so
- * that the service worker does not put them in every visitor's first install.
+ * (see BlopFriend.jsx), together with the drawings.
  */
-import { FigureDrawings, FigureMove } from '../drawnFigureCore.js'
-import { el } from '../svgPart.js'
+import { FigureMove } from '../drawnFigureCore.js'
+import { addFigure, drawingsFrom, drawnSvg, prepare } from '../drawnFigureParts.js'
 import { isMuted, toggleMute } from '../../../utils/soundEffects.js'
 import { addBag, addStrap } from './blopBag.js'
 import { BLOP_LOOKS, BLOP_TAPS, bagAt } from './blopMovesCore.js'
@@ -12,14 +11,6 @@ import { hushBlop, playBlopSound } from './blopSounds.js'
 import { createTaps } from './blopTapsCore.js'
 import drawingsUrl from './blopDrawings.json?url'
 
-const SVG = 'http://www.w3.org/2000/svg'
-// Back to front. The third name is the shape a layer is kept inside.
-const LAYERS = [
-  ['ink', 'ink'], ['a', 'a'], ['d', 'd'], ['b', 'b'], ['h', 'h'],
-  ['eLo', 'ink'], ['eLw', 'white'], ['eLk', 'pupil', 'eLw'], ['eLs', 'white', 'eLw'],
-  ['eRo', 'ink'], ['eRw', 'white'], ['eRk', 'pupil', 'eRw'], ['eRs', 'white', 'eRw'],
-  ['bL', 'brow'], ['bR', 'brow'], ['mo', 'ink'], ['mm', 'mouth'], ['mt', 'tongue', 'mm'],
-]
 // After a pause (another tab, a busy phone) carry on, rather than jump ahead.
 const LONGEST_STEP = 1 / 15
 // The picture is this wide: a walk is planned in the same units.
@@ -29,36 +20,8 @@ const PICTURE = 940
 const PAGE_TURNS = 450
 const WALK_ARRIVES_WITHIN = 2500
 
-let drawingsPromise = null
-function loadDrawings() {
-  drawingsPromise ??= fetch(drawingsUrl)
-    .then((res) => { if (!res.ok) throw new Error(`Blop drawings: ${res.status}`); return res.json() })
-    .then((raw) => new FigureDrawings(raw))
-    .catch((err) => { drawingsPromise = null; throw err })
-  return drawingsPromise
-}
-
+const loadDrawings = drawingsFrom(drawingsUrl)
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms) })
-const breathe = () => wait(0)
-
-function build(colours, id) {
-  const svg = document.createElementNS(SVG, 'svg')
-  svg.setAttribute('viewBox', '-10 -10 940 940')
-  svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;overflow:visible'
-  const paths = []
-  const clip = (shape) => { paths.push([el(el(svg, 'clipPath', { id: `${id}-${shape}` }), 'path'), shape]) }
-  ;['eLw', 'eRw', 'mm', 'ink'].forEach(clip)
-  for (const [shape, colour, inside] of LAYERS) {
-    const attrs = { fill: colours[colour] }
-    if (shape === 'a') attrs['fill-rule'] = 'evenodd'
-    if (inside) attrs['clip-path'] = `url(#${id}-${inside})`
-    paths.push([el(svg, 'path', attrs), shape])
-  }
-  const straps = addStrap(svg, `${id}-ink`)
-  const bag = addBag(svg)
-  return { svg, paths, straps, bag }
-}
-
 let made = 0
 
 /**
@@ -69,14 +32,15 @@ export async function createBlop(host, look) {
   const { move, colours } = BLOP_LOOKS[look]
   const drawings = await loadDrawings()
   const figures = { greeting: new FigureMove(drawings, move) }
-  // One pose at a time, so a slow phone never stops answering taps for it.
-  const prepare = async (poses) => { for (const pose of poses) { drawings.prepare(pose); await breathe() } }
-  await prepare(figures.greeting.poses)
+  await prepare(drawings, figures.greeting.poses)
 
-  const { svg, paths, straps, bag } = build(colours, `blop-${++made}`)
+  const id = `blop-${++made}`
+  const svg = drawnSvg()
+  const paint = addFigure(svg, colours, id)
+  const straps = addStrap(svg, `${id}-ink`)
+  const bag = addBag(svg)
   const drawFigure = (figure, t) => {
-    const shapes = figure.shapes(figure.pose(t))
-    for (const [node, shape] of paths) node.setAttribute('d', shapes[shape])
+    paint(figure.shapes(figure.pose(t)))
     const hang = bagAt(figure, t)
     for (const strap of straps) strap.setAttribute('d', hang.strap)
     bag.setAttribute('transform', hang.bag)
@@ -114,7 +78,7 @@ export async function createBlop(host, look) {
     if (next) { start(next.move); playBlopSound(next.sound); return }
     doing = null
     // The poses only a tap needs, made ready while nothing is moving.
-    if (!ready) { ready = true; prepare(new Set(Object.values(BLOP_TAPS).flatMap(({ plan }) => plan.map(([pose]) => pose)))) }
+    if (!ready) { ready = true; prepare(drawings, new Set(Object.values(BLOP_TAPS).flatMap(({ plan }) => plan.map(([pose]) => pose)))) }
   }
   function tick(now) {
     frame = 0

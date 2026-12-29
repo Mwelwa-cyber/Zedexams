@@ -21,7 +21,7 @@ vi.mock('../../../contexts/AuthContext', () => ({
 beforeEach(() => { mocks.profile = learner({ approved: true }) })
 
 import { handleBackPress } from '../../../shared/utils/backHandlerCore'
-import { GameTopBar, KeepInView, QLine, WinScreen, ZED_POSES, ZSays, buildSaveNote, gameTags } from './protoGameChrome'
+import { GameTopBar, KeepInView, QLine, WinScreen, ZSays, buildSaveNote, gameTags } from './protoGameChrome'
 
 const css = readFileSync('src/features/games/gamesProto.css', 'utf8')
 const rule = (selector) => {
@@ -141,7 +141,7 @@ describe('the top bar styles', () => {
 })
 
 describe('ZSays', () => {
-  it('stands Z beside the feedback and keeps the feedback as it was', () => {
+  it('stands Zing beside the feedback and keeps the feedback as it was', () => {
     render(
       <ZSays tone="no">
         <div className="lhx-wp-feedback is-no" role="status">Not quite.</div>
@@ -151,20 +151,20 @@ describe('ZSays', () => {
     expect(feedback).toHaveTextContent('Not quite.')
     const wrap = feedback.closest('.lhx-zs')
     expect(wrap).toHaveClass('is-no')
-    const z = wrap.querySelector('img.lhx-zs-z')
-    expect(z).toHaveAttribute('src', ZED_POSES.no)
+    const zing = wrap.querySelector('.lhx-zs-z')
+    expect(zing).toHaveAttribute('data-act', 'again')
     // Decoration: the bubble's words carry the meaning.
-    expect(z).toHaveAttribute('alt', '')
+    expect(zing).toHaveAttribute('aria-hidden', 'true')
   })
 
-  it('has a pose for right, wrong and a plain note, and falls back to the note', () => {
+  it('has a move for right, wrong and a plain note, and falls back to the note', () => {
     const { container, rerender } = render(<ZSays tone="ok"><p>Right!</p></ZSays>)
-    expect(container.querySelector('img')).toHaveAttribute('src', ZED_POSES.ok)
+    expect(container.querySelector('[data-act]')).toHaveAttribute('data-act', 'right')
     rerender(<ZSays tone="say"><p>Tap a name.</p></ZSays>)
-    expect(container.querySelector('img')).toHaveAttribute('src', ZED_POSES.say)
+    expect(container.querySelector('[data-act]')).toHaveAttribute('data-act', 'ready')
     rerender(<ZSays tone="something-else"><p>Tap a name.</p></ZSays>)
     expect(container.querySelector('.lhx-zs')).toHaveClass('is-say')
-    expect(container.querySelector('img')).toHaveAttribute('src', ZED_POSES.say)
+    expect(container.querySelector('[data-act]')).toHaveAttribute('data-act', 'ready')
   })
 })
 

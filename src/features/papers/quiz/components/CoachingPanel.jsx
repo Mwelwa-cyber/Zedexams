@@ -2,7 +2,7 @@
  * §3 — the coaching panel. The part that actually teaches.
  *
  * Four blocks, in this order:
- *   1. A character reacting (Zed, Chipo or Madam Mwila) + "Nice one!" / "Not quite — the correct answer is B — an"
+ *   1. A character reacting (Zing, Chipo or Madam Mwila) + "Nice one!" / "Not quite — the correct answer is B — an"
  *   2. Why B is right
  *   3. Why YOUR answer is wrong — only when they got it wrong, and specific to
  *      the option they picked. A generic "the answer is B" does not teach.
@@ -21,12 +21,14 @@
 import { Link } from 'react-router-dom'
 
 import { coachingHeadline, coachingSubline } from '../lib/coaching'
-import ZedReaction from './ZedReaction'
+import { runMoment } from '../../../../shared/components/quizReaction/quizReactionCore'
+import PaperReaction from './PaperReaction'
 import { IconBook, IconPlay } from './QuizIcons'
 
-export default function CoachingPanel({ coaching, seed, noteHref, gameHref, gameLabel }) {
+export default function CoachingPanel({ coaching, seed, run = 0, noteHref, gameHref, gameLabel }) {
   if (!coaching) return null
   const { correct, why, mistake, example, answerLetter, chosenLetter } = coaching
+  const inARow = correct ? runMoment(run) : null
 
   return (
     // aria-live: the verdict has to reach a screen reader that is not looking
@@ -36,10 +38,10 @@ export default function CoachingPanel({ coaching, seed, noteHref, gameHref, game
     <div className={`pq-coach ${correct ? 'is-good' : 'is-bad'}`} aria-live="polite">
       <div className="pq-coach-head">
         <div className="pq-zed">
-          <ZedReaction pose={correct ? 'celebrate' : 'oops'} seed={seed} />
+          <PaperReaction pose={correct ? 'celebrate' : 'oops'} seed={seed} character={inARow?.character} act={inARow?.act} />
         </div>
         <div>
-          <h3>{coachingHeadline({ correct, seed })}</h3>
+          <h3>{coachingHeadline({ correct, seed })}{inARow && ` ${inARow.words}`}</h3>
           <p>{coachingSubline(coaching)}</p>
         </div>
       </div>

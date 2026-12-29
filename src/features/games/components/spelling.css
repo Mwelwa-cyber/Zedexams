@@ -375,7 +375,7 @@
   margin: 0 16px 14px; padding: 10px 12px; border-radius: 14px;
   background: var(--lhx-amber-wash); border: 1px solid var(--lhx-amber-line); color: var(--lhx-amber-ink);
 }
-.lhx .lhx-sp-sheet-tip img { flex: 0 0 auto; width: 40px; height: auto; }
+.lhx .lhx-sp-sheet-tip img { flex: 0 0 auto; width: 44px; height: auto; }
 .lhx .lhx-sp-sheet-tip p { margin: 0; font-size: 13px; font-weight: 500; line-height: 1.5; }
 .lhx .lhx-sp-sheet-tip b { display: block; font-weight: 900; }
 

@@ -79,12 +79,9 @@ import {
   streakText,
   totalStars,
 } from '../lib/numberPathCore'
+import ZingFriend from '../../../shared/characters/ZingFriend'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import GameMapFrame from './GameMapFrame'
-
-// The path mascot is the prototype's ZED_GO — the "let's go" pose from
-// the uploaded pose pack (step 8).
-const ZED_ART = '/images/characters/poses/zed-lets-go.webp'
 
 const progressKey = (gameId) => `zx:number-path:${gameId || 'default'}`
 const STORE = { read: (key) => readJson(key, null), write: writeJson }
@@ -225,7 +222,7 @@ function PathScreen({ game, progress, onBack, onStart }) {
             }}
             aria-hidden="true"
           >
-            <img src={ZED_ART} alt="" style={{ width: 48, height: 64, objectFit: 'contain' }} />
+            <div style={{ width: 60, height: 60 }}><ZingFriend act="go" once /></div>
           </div>
         )}
       </div>

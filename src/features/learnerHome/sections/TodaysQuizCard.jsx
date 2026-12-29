@@ -108,7 +108,7 @@ export default function TodaysQuizCard() {
     >
       <span className="lhx-ds-icon" aria-hidden="true">
         <img
-          src="/images/characters/poses/zed-waving.webp"
+          src="/images/characters/friends/zing-start.webp"
           alt=""
           width="40"
           height="40"

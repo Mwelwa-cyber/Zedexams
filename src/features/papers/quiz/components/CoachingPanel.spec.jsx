@@ -43,6 +43,17 @@ function renderPanel(question, { selectedIndex = 0, correctIndex = 1 } = {}) {
 }
 
 describe('CoachingPanel', () => {
+  it('gives the third right answer in a row to Zing, and says so', () => {
+    const coaching = resolveCoaching({ question: QUESTION, selectedIndex: 1, correctIndex: 1 })
+    const panel = (run) => <MemoryRouter><CoachingPanel coaching={coaching} seed={1} run={run} /></MemoryRouter>
+    const { container, rerender } = render(panel(2))
+    expect(container.querySelector('[data-character]').dataset.character).toBe('chipo')
+    expect(screen.queryByText(/in a row/)).toBeNull()
+    rerender(panel(3))
+    expect(container.querySelector('[data-character]').dataset.character).toBe('zing')
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(/3 in a row!$/)
+  })
+
   it('an APPROVED explanation shows all four blocks and the links', () => {
     renderPanel({ ...QUESTION, explanationStatus: 'approved' })
     expect(screen.getByText('Not quite')).toBeInTheDocument()

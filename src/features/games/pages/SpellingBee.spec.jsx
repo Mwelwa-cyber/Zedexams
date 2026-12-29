@@ -207,7 +207,7 @@ describe('Spelling Bee round', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check my spelling' }))
     const miss = screen.getByText(/Not quite/).closest('.lhx-zs')
     expect(miss.className).toContain('is-no')
-    expect(miss.querySelector('img.lhx-zs-z').getAttribute('src')).toMatch(/zed-oops/)
+    expect(miss.querySelector('.lhx-zs-z')).toHaveAttribute('data-act', 'again')
     fireEvent.click(screen.getByRole('button', { name: 'Next word' }))
     await screen.findByText('Word 2 of 2')
     await settled()
