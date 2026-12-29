@@ -1106,6 +1106,9 @@ paper's free set, so a free learner is never handed a premium question. The
 question goes out as stored, never reworded; the learner sees "From the 2019
 past paper" under the subject. The past-paper half is best effort: if it
 fails, the day is built from the bank alone and `pastPaperError` is logged.
+Both halves are read a batch at a time (`functions/dailyQuiz/boundedReadCore.js`):
+read whole, the job needed as much memory as the library is big, and was killed
+at 268 of 256 MiB on 2026-12-29.
 `buildPracticeSet` and the runway alert still count the bank only.
 
 **Bank rows pass the same drawing rules (2026-12-16).** The runner draws a
