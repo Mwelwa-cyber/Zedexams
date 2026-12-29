@@ -72,7 +72,7 @@ function dedupeById(list) {
 }
 
 export function NotificationProvider({ children }) {
-  const { currentUser } = useAuth()
+  const { currentUser, emailVerified } = useAuth()
   const toast = useToast()
   const uid = currentUser?.uid || null
 
@@ -104,7 +104,10 @@ export function NotificationProvider({ children }) {
   const uidRef = useRef(uid)
   uidRef.current = uid
 
-  // Live subscription to the newest page.
+  // Live subscription to the newest page. `emailVerified` is a dependency
+  // because the rules refuse this read until a new account's address is
+  // confirmed, and Firestore never revives a refused listener: without it the
+  // bell stayed dead for the rest of a new account's first visit.
   useEffect(() => {
     if (!uid) {
       setLivePage([])
@@ -142,7 +145,7 @@ export function NotificationProvider({ children }) {
       },
     )
     return () => unsub()
-  }, [uid])
+  }, [uid, emailVerified])
 
   const notifications = useMemo(
     () => dedupeById([...livePage, ...olderPages]),

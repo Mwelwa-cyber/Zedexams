@@ -21,12 +21,14 @@ vi.mock('../services/notifications/fcm', () => ({ onForegroundMessage: () => () 
 vi.mock('../shared/components/Toast', () => ({ useToast: () => vi.fn() }))
 
 let mockUid
+let mockVerified = true
 vi.mock('./AuthContext', () => ({
-  useAuth: () => ({ currentUser: mockUid ? { uid: mockUid } : null }),
+  useAuth: () => ({ currentUser: mockUid ? { uid: mockUid } : null, emailVerified: mockVerified }),
 }))
 
-// The live listener is not what this spec is about; keep it inert.
+// Inert: a test that needs the feed drives the listener's callbacks itself.
 const unsubscribe = vi.fn()
+const onSnapshot = vi.fn(() => unsubscribe)
 
 // Resolve the aggregation by hand so a switch can be staged mid-flight.
 let pendingCount
@@ -39,7 +41,7 @@ vi.mock('firebase/firestore', () => ({
   orderBy: () => ({}),
   limit: () => ({}),
   startAfter: () => ({}),
-  onSnapshot: () => unsubscribe,
+  onSnapshot: (...args) => onSnapshot(...args),
   getDocs: vi.fn(async () => ({ docs: [], size: 0 })),
   getCountFromServer: (...args) => getCountFromServer(...args),
   doc: () => ({}),
@@ -113,5 +115,34 @@ describe('NotificationContext — account isolation', () => {
 
     // child-a's 99 unread must not surface in child-b's session.
     expect(screen.getByTestId('unread').textContent).not.toBe('99')
+  })
+})
+
+describe('NotificationContext — a new account confirms its email', () => {
+  function FeedProbe() {
+    const { feedError, notifications } = useNotifications()
+    return <span data-testid="feed">{feedError ? 'error' : notifications.map((n) => n.id).join(',')}</span>
+  }
+
+  afterEach(() => { mockVerified = true })
+
+  it('listens again once verified, because a refused listener never comes back', () => {
+    mockUid = 'new-child'
+    mockVerified = false
+    onSnapshot.mockClear()
+    const tree = () => <NotificationProvider><FeedProbe /></NotificationProvider>
+    const { rerender } = render(tree())
+    expect(onSnapshot).toHaveBeenCalledTimes(1)
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    act(() => { onSnapshot.mock.calls[0][2](new Error('permission-denied')) })
+    warn.mockRestore()
+    expect(screen.getByTestId('feed').textContent).toBe('error')
+
+    mockVerified = true
+    rerender(tree())
+    expect(onSnapshot).toHaveBeenCalledTimes(2)
+    act(() => { onSnapshot.mock.calls[1][1]({ docs: [{ id: 'n1', data: () => ({}) }], size: 1 }) })
+    expect(screen.getByTestId('feed').textContent).toBe('n1')
   })
 })
