@@ -11,6 +11,9 @@
  * they are known they are a grey bar, and a dash when they could not be read:
  * a learner on a slow phone is never shown 0 days for work they have done.
  *
+ * Blop, the green friend, stands beside the greeting and gives a small wave
+ * (shared/characters/BlopFriend.jsx: decorative, and it loads after Home).
+ *
  * It is a slim strip on a phone, because the next thing to do comes first on
  * Home. Each number answers a tap: Today's goal opens the whole plan further
  * down the page, the streak and this week open My progress.
@@ -28,6 +31,7 @@ import { gradeTermChip } from '../../../utils/learnerCalendar'
 import { greetingNameOf } from '../lib/learnerHomeCore'
 import { greetingFor } from '../lib/zStudyHomeCore'
 import ExamCountdownCard from '../components/ExamCountdownCard'
+import BlopFriend from '../../../shared/characters/BlopFriend'
 
 function planLine(plan) {
   if (!plan) return null
@@ -99,6 +103,7 @@ export default function ZStudyGreeting({
           )}
           <ExamCountdownCard timetables={timetables} grade={userProfile?.grade} />
         </div>
+        <BlopFriend className="zs-greet-friend" />
       </div>
 
       <dl className="zs-stats">

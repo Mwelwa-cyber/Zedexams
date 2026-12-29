@@ -48,6 +48,16 @@
   .lhx .zs-home .zs-greet-chips .lhx-term-chip { position: relative; min-height: 34px; padding-block: 0; }
   .lhx .zs-home .zs-greet-chips .lhx-term-chip::before { content: ''; position: absolute; inset: -5px 0; }
 }
+/* Blop beside the greeting, in a square box. On a phone it stands on the top
+   edge of the chips; a long name takes a second line in the same room. */
+.lhx .zs-home .zs-greet-main { position: relative; padding-right: 100px; }
+.lhx .zs-home .zs-greet-friend { right: -6px; top: 50%; width: 100px; margin-top: -52px; }
+.lhx .zs-home .zs-greet-friend::before { opacity: 0.4; }
+@media (max-width: 639px) {
+  .lhx .zs-home .zs-greet-main { padding-right: 0; }
+  .lhx .zs-home .zs-greet-title { display: flex; align-items: center; min-height: 46px; padding-right: 58px; }
+  .lhx .zs-home .zs-greet-friend { right: -8px; top: -11px; width: 70px; margin-top: 0; }
+}
 
 .lhx .zs-home .zs-exam-chip {
   position: relative; display: inline-flex; align-items: center; gap: 6px;
@@ -343,7 +353,7 @@
     flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between;
     gap: 12px 28px; padding: 14px 20px;
   }
-  .lhx .zs-home .zs-greet-main { flex: 1 1 300px; min-width: 0; }
+  .lhx .zs-home .zs-greet-main { flex: 1 1 390px; min-width: 0; }
   .lhx .zs-home .zs-greet-title { font-size: 22px; }
   .lhx .zs-home .zs-greet-line { font-size: var(--lhx-fs-body); margin-top: 2px; }
   .lhx .zs-home .zs-exam-chip { font-size: 13px; }

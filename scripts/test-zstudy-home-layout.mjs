@@ -14,7 +14,9 @@
  *     and a 2 × 2 grid in their own card on a computer (≥ 1100px);
  *   • on a computer, Today's plan and the Study tools sit side by side;
  *   • on a phone (< 640px), My subjects is a row to swipe — wider than the
- *     screen inside its own box — and from 640px it is a grid that fits.
+ *     screen inside its own box — and from 640px it is a grid that fits;
+ *   • Blop, the friend beside the greeting, stays inside the greeting card and
+ *     off the greeting's words and the three numbers.
  *
  * Why a fixture and not the real route: /dashboard is behind ProtectedRoute +
  * LearnerOnlyRoute, and there is no unguarded learner twin of it. So the
@@ -46,6 +48,7 @@ const ROOT = resolve(__dirname, '..')
 const FONTS_CSS = join(ROOT, 'src/shared/styles/fonts.css')
 const THEME_CSS = join(ROOT, 'src/shared/styles/learnerTheme.css')
 const HOME_CSS = join(ROOT, 'src/features/learnerHome/zStudyHome.css')
+const INDEX_CSS = join(ROOT, 'src/index.css')
 const SECTIONS_PATH = join(ROOT, 'src/features/learnerHome/sections/ZStudySections.jsx')
 const FIXTURE_PATH = join(ROOT, 'node_modules/.cache/zstudy-home-fixture.html')
 
@@ -64,11 +67,18 @@ export function parseTools(src) {
   return labels
 }
 
+/** Blop's own rules. index.css as a whole needs Tailwind, so only these are taken. */
+export function friendCss(src) {
+  const rules = src.match(/\.blop-friend[^{}]*\{[^}]*\}/g)
+  if (!rules) throw new Error('could not find .blop-friend in index.css')
+  return rules.join('\n')
+}
+
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 const SUBJECTS = ['Mathematics', 'English', 'Integrated Science', 'Social Studies', 'Technology Studies', 'Expressive Arts', 'Home Economics']
 
-function buildFixture(tools) {
+function buildFixture(tools, friend) {
   const toolButtons = tools.map((label) => `
           <button type="button" class="zs-tool lhx-press"><img alt="" width="44" height="44"><span class="zs-tool-label">${esc(label)}</span></button>`).join('')
   const planRows = ['Read a note', 'Take a quiz', 'Past papers'].map((t, i) => `
@@ -86,10 +96,15 @@ function buildFixture(tools) {
 <link rel="stylesheet" href="${new URL(`file://${FONTS_CSS}`).href}">
 <link rel="stylesheet" href="${new URL(`file://${THEME_CSS}`).href}">
 <link rel="stylesheet" href="${new URL(`file://${HOME_CSS}`).href}">
-<style>body { margin: 0 }</style>
+<style>body { margin: 0 } * { box-sizing: border-box }
+${friend}</style>
 </head><body>
 <div class="lhx"><div class="lhx-page lhx-page-wide"><div class="zs-home">
-  <section class="zs-card zs-greet"><div class="zs-greet-main"><h1 class="zs-greet-title">Good evening, Chanda</h1></div>
+  <section class="zs-card zs-greet"><div class="zs-greet-main"><h1 class="zs-greet-title"><span id="greeting-words">Good afternoon, Christabel</span></h1>
+    <p class="zs-greet-line">Here is your plan for today.</p>
+    <div class="zs-greet-chips"><button type="button" class="lhx-term-chip"><span class="lhx-term-chip-text">🎓 Grade 7 · Holiday · Term 1 in 13 days</span><span class="lhx-term-chip-caret">›</span></button>
+    <button type="button" class="zs-exam-chip"><svg width="16" height="16"></svg><span class="zs-exam-lead">Grade 7 exams in about 300 days</span><span class="zs-exam-sub">· estimate, 26 Oct 2027</span></button></div>
+    <span class="blop-friend is-here zs-greet-friend"></span></div>
     <dl class="zs-stats"><div class="zs-stat"><div class="zs-stat-body"><dt>Today’s goal</dt><dd>1/3</dd></div></div>
     <div class="zs-stat"><div class="zs-stat-body"><dt>Study streak</dt><dd>6 days</dd></div></div>
     <div class="zs-stat"><div class="zs-stat-body"><dt>This week</dt><dd>4/7 days</dd></div></div></dl></section>
@@ -126,6 +141,11 @@ function measure() {
     toolWidths: tools.map((t) => Math.round(box(t).width * 10) / 10),
     plan: (({ left, right, top }) => ({ left, right, top }))(box(document.querySelector('.zs-plan'))),
     toolsCard: (({ left, right, top }) => ({ left, right, top }))(box(document.querySelector('.zs-tools'))),
+    ...(() => {
+      const pick = ({ left, right, top, bottom, width }) => ({ left, right, top, bottom, width })
+      const at = (sel) => pick(box(document.querySelector(sel)))
+      return { greet: at('.zs-greet'), words: at('#greeting-words'), stats: at('.zs-stats'), friend: at('.zs-greet-friend') }
+    })(),
     subjectsScroll: subjects.scrollWidth - subjects.clientWidth,
   }
 }
@@ -136,6 +156,18 @@ export function check(m, expectedTools) {
   if (m.toolCount !== expectedTools) problems.push(`${m.toolCount} tools rendered, expected ${expectedTools}`)
   const spread = Math.max(...m.toolWidths) - Math.min(...m.toolWidths)
   if (spread > MAX_WIDTH_SPREAD_PX) problems.push(`tool widths uneven by ${spread}px (${m.toolWidths.join(', ')})`)
+  // The furthest Blop reaches in its box over its whole move, outline included
+  // (measured on the drawings): 9% to 87% across, 5% to 94% down.
+  const blop = {
+    left: m.friend.left + m.friend.width * 0.09,
+    right: m.friend.left + m.friend.width * 0.87,
+    top: m.friend.top + m.friend.width * 0.05,
+    bottom: m.friend.top + m.friend.width * 0.94,
+  }
+  const meets = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+  if (blop.left < m.greet.left || blop.right > m.greet.right || blop.top < m.greet.top || blop.bottom > m.greet.bottom) problems.push('Blop is not inside the greeting card')
+  if (meets(blop, m.words)) problems.push('Blop covers the greeting')
+  if (meets(blop, m.stats)) problems.push('Blop covers the three numbers')
   if (m.viewportWidth >= COMPUTER) {
     const expectedRows = Math.ceil(expectedTools / 2)
     if (m.toolRows !== expectedRows) problems.push(`tools in ${m.toolRows} rows, expected a 2-column grid (${expectedRows} rows)`)
@@ -162,7 +194,7 @@ async function main() {
   let failed = 0
   try {
     mkdirSync(dirname(FIXTURE_PATH), { recursive: true })
-    writeFileSync(FIXTURE_PATH, buildFixture(tools))
+    writeFileSync(FIXTURE_PATH, buildFixture(tools, friendCss(readFileSync(INDEX_CSS, 'utf8'))))
     const page = await browser.newPage()
     await page.goto(`file://${FIXTURE_PATH}`, { waitUntil: 'load', timeout: 30_000 })
     for (const width of VIEWPORTS) {
