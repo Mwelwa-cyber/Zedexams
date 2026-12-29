@@ -28,6 +28,7 @@ import '../progress.css'
 import {
   useLearnerDashboard, EmptyState, ErrorState, subjectPictureUrl, subjectPictureForSlug,
 } from '../../learnerHome'
+import BlopFriend from '../../../shared/characters/BlopFriend'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { capture } from '../../../utils/analytics'
 import { termLabelShort } from '../../../utils/learnerCalendar'
@@ -139,7 +140,7 @@ export default function StudyPlanPage() {
             ) : plan.length === 0 ? (
               <div className="lhx-card">
                 <EmptyState
-                  pose="thinking"
+                  face={<BlopFriend className="blop-own-line lhx-start-face" />}
                   title="Nothing to focus on yet"
                   titleAs="h3"
                   action={<Link to="/take-quiz" className="lhx-btn lhx-btn-primary">Take a quiz</Link>}

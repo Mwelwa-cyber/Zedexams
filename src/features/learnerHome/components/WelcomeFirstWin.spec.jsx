@@ -63,6 +63,7 @@ describe('WelcomeFirstWin', () => {
     asLearner({ createdAt: { toMillis: () => Date.now() - DAY } })
     renderSheet()
     expect(screen.getByRole('dialog', { name: 'Welcome to ZedExams, Lydia!' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog').querySelector('.blop-friend')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Play today’s quiz' })).toHaveFocus()
     expect(mockCapture).toHaveBeenCalledWith(WELCOME_EVENTS.shown, { role: 'learner' })
   })

@@ -58,14 +58,14 @@ export function ProgressRing({ percent, size = 56, stroke = 5, tone = 'var(--lhx
 
 /**
  * Nothing here yet. `children` are the words. A page that can say what to do
- * next also passes `pose` (Zed: 'waving', 'thinking'…), a short `title` and
- * `action` (its buttons), and the icon gives way to Zed.
+ * next also passes a `face` (Blop, the friend), a short `title` and `action`
+ * (its buttons), and the icon gives way to the friend.
  */
-export function EmptyState({ icon = 'learn', pose = '', title = '', titleAs: Title = 'h2', action = null, children }) {
-  if (pose || title || action) {
+export function EmptyState({ icon = 'learn', face = null, title = '', titleAs: Title = 'h2', action = null, children }) {
+  if (face || title || action) {
     return (
       <div className="lhx-start">
-        {pose && <img className="lhx-start-zed" src={`/images/characters/poses/zed-${pose}.webp`} alt="" width="104" height="104" decoding="async" />}
+        {face}
         {title && <Title className="lhx-start-title">{title}</Title>}
         {children && <p className="lhx-start-text">{children}</p>}
         {action && <div className="lhx-btn-row lhx-start-actions">{action}</div>}

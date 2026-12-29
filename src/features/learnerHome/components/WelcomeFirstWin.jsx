@@ -19,6 +19,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { capture } from '../../../utils/analytics'
+import BlopFriend from '../../../shared/characters/BlopFriend'
 import { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
 import useConsentAnswered from '../../../shared/hooks/useConsentAnswered'
 import { readFirstQuiz } from '../../../shared/utils/firstQuiz'
@@ -131,13 +132,7 @@ export default function WelcomeFirstWin() {
         ref={sheetRef}
       >
         <div className="lhx-sheet-grab" aria-hidden="true" />
-        <img
-          className="lhx-welcome-zed"
-          src="/images/characters/poses/zed-waving.webp"
-          alt=""
-          width="96"
-          height="96"
-        />
+        <BlopFriend className="blop-own-line lhx-welcome-friend" />
         <h2 id="lhx-welcome-title" className="lhx-welcome-title">
           {welcomeTitle(userProfile?.displayName)}
         </h2>
