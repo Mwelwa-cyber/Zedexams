@@ -57,9 +57,9 @@ assert.match(proto, /\.lhx-vs-wrap > \.lhx-skel,\s*\.lhx-vs-wrap > \.lhx-btn-blo
 // 6. (2026-12-29) The keyboard's place shows on the answers, the bookmark and
 //    the timer. They set `box-shadow`, so the app-wide ring (a shadow in
 //    index.css) never draws on them; they need an outline of their own.
+const outlined = css.match(/([^{}]*)\{ outline: 3px solid var\(--text\); outline-offset: 2px; \}/)?.[1] || ''
 for (const sel of ['.quiz-proto .zx-opt', '.quiz-proto button.quiz-card-shadow', '.quiz-proto .quiz-topbar .zx-timer']) {
-  assert.match(css, new RegExp(`${sel.replace(/\./g, '\\.')}:focus-visible[^{}]*\\{ outline: 3px solid var\\(--text\\)`),
-    `${sel} lost its keyboard outline`)
+  assert.ok(outlined.includes(`${sel}:focus-visible`), `${sel} lost its keyboard outline`)
 }
 
 console.log('quiz game look + Spelling Bee + bare game page layout guards: ok')
