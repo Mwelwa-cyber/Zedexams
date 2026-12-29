@@ -2777,6 +2777,26 @@
       "classification": "secrets-bound",
       "batch": null
     },
+    "questionReviewSweep": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 30 minutes\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "540",
+        "memory": "\"512MiB\"",
+        "secrets": "[anthropicApiKeySecret]"
+      },
+      "optionsFrom": "./agents/questionSweep (factory createQuestionReviewSweep)",
+      "optionsUnresolved": null,
+      "target": "require(\"./agents/questionSweep\").createQuestionReviewSweep(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
     "quizWidget": {
       "kind": "onCall",
       "inline": false,

@@ -108,6 +108,7 @@ const EXEMPT = [
   // user-burstable requirement by KIND (onDocument*/onSchedule have no client
   // entry point). Listed for documentation only.
   {name: "questionReviewOnWrite", reason: "Firestore trigger (Qix) on questionBank writes"},
+  {name: "questionReviewSweep", reason: "cron (Qix) over the waiting list; own daily cap and budget share"},
   {name: "lessonPlanTemplateOnWrite", reason: "Firestore trigger"},
   {name: "scheduled agents (Vigil/Marshal/Echo/…)", reason: "cron; no user entry point"},
 ];

@@ -42,6 +42,9 @@ const {
   safeParseJson,
   readQuestion,
   buildUserContent,
+  BLIND_SYSTEM_PROMPT,
+  BLIND_TOOL,
+  buildBlindContent,
   buildScores,
   embedTextFor,
   shouldReviewQuestion,
@@ -54,6 +57,7 @@ const {
   buildDuplicateUpdate,
   buildFailClosedUpdate,
 } = require("./questionReviewCore");
+const {verdictOf} = require("./questionSweepCore");
 
 const TRIGGER_OPTS = {
   document: "questionBank/{questionId}",
@@ -126,6 +130,64 @@ async function fetchSiblingCandidates(db, docData, selfId) {
   return collectDedupCandidates(rows, selfId);
 }
 
+/* ----------------------------- the model calls ----------------------------- */
+
+/**
+ * The paid review of one question. Returns the parsed verdict, or null when the
+ * reply was unreadable; throws when the model could not be reached. `lookalike`
+ * is a shared question to compare it with (the sweep's use).
+ */
+async function askReviewer({apiKey, questionId, question, docData, lookalike = null}) {
+  let cbcContextBlock = "";
+  try {
+    const {resolveCbcContext} = require("../teacherTools/cbcKnowledge");
+    const cbc = await resolveCbcContext({
+      grade: docData.grade, subject: docData.subject,
+      topic: docData.topic, subtopic: docData.subtopic,
+    });
+    cbcContextBlock = (cbc && cbc.contextBlock) || "";
+  } catch {
+    // CBC context is a nice-to-have; the review still runs without it.
+  }
+
+  // One line per paid review, so Cloud Logging shows which capture path and
+  // owner fed a spike (the cost rollup only records the tool name).
+  console.info("[qix] paid review", {questionId, ownerId: docData.ownerId || null, source: docData.source || null});
+
+  const {callAnthropic} = require("../aiService");
+  const raw = await callAnthropic(apiKey, {
+    systemPrompt: SYSTEM_PROMPT,
+    messages: [{role: "user", content: buildUserContent(question, docData, cbcContextBlock, lookalike)}],
+    model: MODEL,
+    maxTokens: 1500,
+    temperature: 0.1,
+    tools: [REVIEW_TOOL],
+    toolChoice: {type: "tool", name: "submit_review", disable_parallel_tool_use: true},
+    track: {tool: "questionReview"},
+  });
+  const parsed = safeParseJson(raw);
+  if (isReadableReview(parsed)) return parsed;
+  console.warn("[qix] unreadable review response", {questionId, preview: clampStr(raw, 300)});
+  return null;
+}
+
+/**
+ * A second opinion on a doubted answer: the default (stronger) model answers
+ * the question without being shown which choice is marked.
+ */
+async function askBlind({apiKey, question, docData}) {
+  const {callAnthropic} = require("../aiService");
+  return safeParseJson(await callAnthropic(apiKey, {
+    systemPrompt: BLIND_SYSTEM_PROMPT,
+    messages: [{role: "user", content: buildBlindContent(question, docData)}],
+    maxTokens: 600,
+    temperature: 0,
+    tools: [BLIND_TOOL],
+    toolChoice: {type: "tool", name: "submit_answer", disable_parallel_tool_use: true},
+    track: {tool: "questionReview"},
+  }));
+}
+
 /* ------------------------------- the runner ------------------------------- */
 
 async function reviewQuestion({db, jobRef, questionId, docData, anthropicApiKeySecret, openaiApiKeySecret, autoApprove}) {
@@ -169,50 +231,23 @@ async function reviewQuestion({db, jobRef, questionId, docData, anthropicApiKeyS
     return;
   }
 
-  let cbcContextBlock = "";
+  let parsed;
   try {
-    const {resolveCbcContext} = require("../teacherTools/cbcKnowledge");
-    const cbc = await resolveCbcContext({
-      grade: docData.grade, subject: docData.subject,
-      topic: docData.topic, subtopic: docData.subtopic,
-    });
-    cbcContextBlock = (cbc && cbc.contextBlock) || "";
-  } catch {
-    // CBC context is a nice-to-have; the review still runs without it.
-  }
-
-  // One line per paid review, so Cloud Logging shows which capture path and
-  // owner fed a spike (the cost rollup only records the tool name).
-  console.info("[qix] paid review", {questionId, ownerId: docData.ownerId || null, source: docData.source || null});
-
-  const {callAnthropic} = require("../aiService");
-  let raw;
-  try {
-    raw = await callAnthropic(apiKey, {
-      systemPrompt: SYSTEM_PROMPT,
-      messages: [{role: "user", content: buildUserContent(question, docData, cbcContextBlock)}],
-      model: MODEL,
-      maxTokens: 1500,
-      temperature: 0.1,
-      tools: [REVIEW_TOOL],
-      toolChoice: {type: "tool", name: "submit_review", disable_parallel_tool_use: true},
-      track: {tool: "questionReview"},
-    });
+    parsed = await askReviewer({apiKey, questionId, question, docData});
   } catch (err) {
     console.error("[qix] Anthropic call failed", err && err.message);
     await failClosed(jobRef, "AI reviewer could not run — sent to admin review.");
     return;
   }
-
-  const parsed = safeParseJson(raw);
-  if (!isReadableReview(parsed)) {
-    console.warn("[qix] unreadable review response", {questionId, preview: clampStr(raw, 300)});
+  if (!parsed) {
     await failClosed(jobRef, "AI review unreadable — sent to admin review.");
     return;
   }
 
+  // Auto-approve never shares an answer the checker itself doubts: the question
+  // waits, and the sweep (questionSweep.js) gets a second opinion on it.
   const {reviewStatus, masterEligible} = recommendationToStatus(
-    parsed.recommendation, autoApprove && !isAnswerMissing(question),
+    parsed.recommendation, autoApprove && !isAnswerMissing(question) && verdictOf(parsed) !== "doubt",
   );
   await jobRef.set(
     buildAiReviewUpdate(parsed, {hasTopic: Boolean(String(docData.topic || "").trim()), reviewStatus, masterEligible, questionEmbedding, serverTimestamp}),
@@ -296,6 +331,8 @@ function createQuestionReviewOnWrite(anthropicApiKeySecret, openaiApiKeySecret) 
 
 module.exports = {
   createQuestionReviewOnWrite,
+  askReviewer,
+  askBlind,
   // exported for tests
   buildScores,
   readQuestion,

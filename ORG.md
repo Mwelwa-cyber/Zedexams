@@ -56,7 +56,8 @@ budget governor (below) is the company's CFO.
   verdicts surface in `/admin/question-review`.
 - **Wraps:** `functions/agents/questionReview.js` + `questionDedupCore.js` +
   `questionEmbeddingCore.js` (Anthropic Haiku). Runs off the `questionBank`
-  trigger, **not** `agentJobs` (per-question volume would drown the feed).
+  trigger, and every 30 minutes over the waiting list (`questionSweep.js`)
+  while `agentControl/qix.autoApprove` is on; **not** `agentJobs` (per-question volume would drown the feed).
   Circuit breaker: `agentControl/qix.paused`.
 
 ### QA / Engineering Department

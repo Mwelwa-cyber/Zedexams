@@ -25,6 +25,33 @@ export function answerInDoubt(row) {
   return !(Number(scores.answerCorrectness) >= ANSWER_FLOOR && Number(scores.accuracy) >= ANSWER_FLOOR)
 }
 
+/** The sweep runs every 30 minutes; past this it has stopped. */
+const SWEEP_FRESH_MS = 2 * 60 * 60 * 1000
+
+/**
+ * What the checker's own work on the waiting list looks like now, from
+ * agentControl/qix: 'off' | 'paused' | 'starting' (no run yet) | 'late' | 'working'.
+ */
+export function sweepState(control, nowMs) {
+  if (!control?.autoApprove) return 'off'
+  if (control.paused) return 'paused'
+  const last = control.sweep?.lastRunAt
+  const ms = typeof last?.toMillis === 'function' ? last.toMillis() : null
+  if (ms === null) return 'starting'
+  return nowMs - ms > SWEEP_FRESH_MS ? 'late' : 'working'
+}
+
+const HELD = {
+  budget: 'Half of this month’s AI budget is used, so for now it only does what needs no AI.',
+  day: 'It has used today’s AI checks and carries on with the rest tomorrow.',
+  ai_down: 'The AI did not answer on the last run. It tries again on the next one.',
+}
+
+/** Why the last run left AI work for later, in words, or ''. */
+export function sweepHeldNote(sweep) {
+  return HELD[sweep?.held] || ''
+}
+
 /** The topic the checker suggests for a question that has none, or ''. */
 export function suggestedTopic(row) {
   return hasTopic(row) ? '' : text(row?.aiReview?.suggestedTopic)

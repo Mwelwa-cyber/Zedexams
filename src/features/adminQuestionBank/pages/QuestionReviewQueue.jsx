@@ -17,34 +17,35 @@ import { parseBankQuestion } from '../../../utils/questionBankService'
 import { extractRichTextPlain } from '../../../utils/quizRichText.js'
 import {
   loadReviewQueue, countReviewQueue, QUEUE_LIMIT, approveQuestion, editAndApproveQuestion, rejectQuestion,
-  archiveQuestion, keepPrivateQuestion, loadBankQuestion, mergeWithExisting, clearReviewQueue,
+  archiveQuestion, keepPrivateQuestion, loadBankQuestion, mergeWithExisting, clearReviewQueue, loadSetAside,
 } from '../lib/adminQuestionBankService'
 import {
-  QUEUE_FILTERS, answerInDoubt, canEditAsPlainText, gradeLabel, hasTopic, matchesQueueFilter, readableLabel, recommendationLabel, sourceLabel, suggestedTopic, summarizeQueue,
+  QUEUE_FILTERS, answerInDoubt, canEditAsPlainText, gradeLabel, hasTopic, matchesQueueFilter, readableLabel, recommendationLabel, sourceLabel, suggestedTopic, summarizeQueue, sweepHeldNote, sweepState,
 } from '../lib/reviewQueueCore'
 import { isSameQuestion } from '../lib/clearQueueCore'
 
+/** agentControl/qix, live: the switch, the pause and what the last sweep did. Null while loading. */
+function useQixControl() {
+  const [control, setControl] = useState(null)
+  useEffect(() => onSnapshot(
+    doc(db, 'agentControl/qix'),
+    (snap) => setControl((snap.exists() && snap.data()) || {}),
+    () => setControl({}),
+  ), [])
+  return control
+}
+
 /**
- * Live toggle for agentControl/qix.autoApprove. When ON, Qix promotes any
- * question it reviews and doesn't reject straight into the Master Bank, instead
- * of routing the not-fully-confident ones here for a human. Clearly-broken
- * questions (and duplicates) are still held back.
+ * The switch for agentControl/qix.autoApprove. On, the checker shares what it
+ * does not reject or doubt, for new questions and for those already waiting
+ * (functions/agents/questionSweep.js).
  */
-function AutoApproveToggle() {
+function AutoApproveToggle({ control }) {
   const { currentUser } = useAuth()
-  const [on, setOn] = useState(null) // null = loading
+  const on = control ? Boolean(control.autoApprove) : null // null = loading
   const [saving, setSaving] = useState(false)
   const [asking, setAsking] = useState(false)
   const toast = useToast()
-
-  useEffect(() => {
-    const unsub = onSnapshot(
-      doc(db, 'agentControl/qix'),
-      (snap) => setOn(Boolean(snap.exists() && snap.data()?.autoApprove)),
-      () => setOn(false),
-    )
-    return unsub
-  }, [])
 
   async function turn(next) {
     if (on === null || saving) return
@@ -55,7 +56,7 @@ function AutoApproveToggle() {
         updatedBy: currentUser?.uid || null,
         updatedAt: serverTimestamp(),
       }, { merge: true })
-      toast.success(next ? 'New questions are now approved without you.' : 'New questions now wait for you when the checker is not sure.')
+      toast.success(next ? 'The checker now works by itself.' : 'Questions now wait for you.')
     } catch {
       toast.error('That was not saved. Check your connection and try again.')
     }
@@ -80,8 +81,8 @@ function AutoApproveToggle() {
     <ConfirmDialog
       open={asking}
       variant="primary"
-      title="Approve new questions without you?"
-      message="Every new question the checker does not reject goes straight to the shared Question Bank, where every teacher can use it. Questions it is not sure about will no longer wait here. Questions already waiting stay until you clear the waiting list, and possible duplicates still wait for you. You can turn this off again."
+      title="Let the checker work by itself?"
+      message="It shares every question it does not reject or doubt with all teachers, the new ones and the ones waiting here. It puts away exact copies, and it asks for a second opinion when it doubts an answer. A question it cannot confirm stays with its owner and is not shared. Nothing is deleted, and you can turn this off again."
       confirmLabel="Turn it on"
       loading={saving}
       onConfirm={() => turn(true)}
@@ -91,11 +92,32 @@ function AutoApproveToggle() {
   )
 }
 
-/**
- * Auto-approve never goes back to questions already waiting, so the list can
- * hold thousands with the switch on. This clears them in one go.
- */
-function ClearWaitingList({ waiting, disabled, onRunning, onFinished }) {
+/** What the checker has done by itself today, in place of the button it replaces. */
+function SweepStatus({ sweep }) {
+  const n = (v) => (Number(v) || 0).toLocaleString()
+  const today = sweep.today || {}
+  const held = sweepHeldNote(sweep)
+  return (
+    <div className="bg-white rounded-2xl border theme-border p-4 space-y-1 text-sm text-gray-600" role="status">
+      <p className="font-black text-gray-800">The checker is working through this list by itself.</p>
+      <p>
+        Today: {n(today.approved)} approved, {n(today.merged)} copies put away, {n(today.aside)} not
+        shared. It runs every 30 minutes, last at {sweep.lastRunAt.toDate().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.
+      </p>
+      {held && <p>{held}</p>}
+    </div>
+  )
+}
+
+const SWEEP_WORDS = {
+  off: 'Turn Auto-approve on and the checker works through this list by itself. Or clear what needs no second look now.',
+  paused: 'The checker is paused, so nothing here moves by itself. Start it again on its page under AI agents.',
+  starting: 'The checker will work through this list by itself, every 30 minutes. It has not started yet.',
+  late: 'The checker should run every 30 minutes, but it has not run for over two hours.',
+}
+
+/** Clears what needs no second look in one go, for when the checker is not doing it. */
+function ClearWaitingList({ words, waiting, disabled, onRunning, onFinished }) {
   const { currentUser } = useAuth()
   const toast = useToast()
   const [asking, setAsking] = useState(false)
@@ -148,7 +170,7 @@ function ClearWaitingList({ waiting, disabled, onRunning, onFinished }) {
             away.{result.stopped ? ' Press the button to carry on.' : ` ${n(result.kept)} left for you.`}
           </p>
         ) : (
-          <p>Auto-approve only works on new questions as they come in. It does not go back to questions already waiting here.</p>
+          <p>{words}</p>
         )}
       </div>
       {progress
@@ -202,6 +224,53 @@ function useOriginal(id) {
   return state.id === id ? state : { row: null, status: 'loading' }
 }
 
+/** Questions the checker kept out of the shared bank, read only when opened. */
+function SetAsideList({ busy, onAction }) {
+  const [state, setState] = useState({ rows: null, cursor: null, done: false, failed: false })
+  const [loading, setLoading] = useState(false)
+
+  async function load(cursor = null) {
+    if (loading) return
+    setLoading(true)
+    try {
+      const page = await loadSetAside({ cursor })
+      setState(prev => ({ rows: [...(cursor ? prev.rows : []), ...page.rows], cursor: page.cursor, done: page.done, failed: false }))
+    } catch (e) {
+      console.warn('loading the set aside questions failed', e)
+      setState(prev => ({ ...prev, failed: true }))
+    }
+    setLoading(false)
+  }
+
+  async function act(row, fn, said) {
+    if (await onAction(row, fn, said, { waiting: false })) {
+      setState(prev => ({ ...prev, rows: prev.rows.filter(r => r.id !== row.id) }))
+    }
+  }
+
+  const { rows, cursor, done, failed } = state
+  return (
+    <details className="bg-white rounded-2xl border theme-border p-4" onToggle={e => { if (e.currentTarget.open && !rows) load() }}>
+      <summary className="min-h-[32px] cursor-pointer text-sm font-black text-gray-800">Questions the checker did not share</summary>
+      <div className="mt-3 space-y-3">
+        <p className="text-sm text-gray-600">Only the teacher who made each one can use it. Approve one here to share it after all.</p>
+        {rows?.length === 0 && done && <p className="text-sm text-gray-600">None.</p>}
+        {rows?.map(row => (
+          <div key={row.id} className="space-y-2">
+            <p className="text-sm font-bold text-amber-900">{row.autoReview?.reason}</p>
+            <ReviewCard row={row} busy={busy} onAction={act} />
+          </div>
+        ))}
+        {loading && <Skeleton height={120} className="!rounded-2xl" />}
+        {failed && <p role="alert" className="text-sm text-red-700">These could not be loaded. Check your connection.</p>}
+        {!loading && (failed || (rows && !done)) && (
+          <Button variant="secondary" size="sm" onClick={() => load(cursor)}>{failed ? 'Try again' : 'Show more'}</Button>
+        )}
+      </div>
+    </details>
+  )
+}
+
 function ReviewCard({ row, busy, onAction }) {
   const [mode, setMode] = useState(null) // 'reject' | 'edit' | 'merge' | null
   const [reason, setReason] = useState('')
@@ -209,6 +278,7 @@ function ReviewCard({ row, busy, onAction }) {
   const q = parseBankQuestion(row)
   const ai = row.aiReview || {}
   const isDup = row.reviewStatus === 'duplicate'
+  const aside = row.reviewStatus === 'private_saved'
   const original = useOriginal(isDup ? row.duplicateOf : null)
   const topicIdea = suggestedTopic(row)
   const exact = original.status === 'ready' && isSameQuestion(q, parseBankQuestion(original.row))
@@ -254,7 +324,7 @@ function ReviewCard({ row, busy, onAction }) {
         <span className={`inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap flex-shrink-0 ${
           isDup ? 'bg-orange-100 text-orange-700' : 'bg-warning-subtle text-warning'
         }`}>
-          {isDup ? 'Possible duplicate' : 'Needs review'}
+          {isDup ? 'Possible duplicate' : aside ? 'Not shared' : 'Needs review'}
         </span>
       </div>
 
@@ -407,6 +477,8 @@ function ReviewCard({ row, busy, onAction }) {
 
 export default function QuestionReviewQueue() {
   const { currentUser } = useAuth()
+  const control = useQixControl()
+  const sweeping = control ? sweepState(control, Date.now()) : null
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -484,17 +556,20 @@ export default function QuestionReviewQueue() {
     setTotal(t => (t == null ? t : Math.max(0, t - ids.size)))
   }
 
-  async function handleAction(row, fn, said) {
+  async function handleAction(row, fn, said, { waiting: wasWaiting = true } = {}) {
+    let ok = false
     setBusy(true)
     try {
       await fn(row.id, currentUser?.uid)
       toast.success(said)
-      drop(new Set([row.id]))
+      if (wasWaiting) drop(new Set([row.id]))
+      ok = true
     } catch (e) {
       console.warn('question review action failed', e)
       toast.error('That did not work, and the question is still here. Check your connection and try again.')
     }
     setBusy(false)
+    return ok
   }
 
   async function approveAll() {
@@ -532,7 +607,7 @@ export default function QuestionReviewQueue() {
           <p className="text-gray-500 text-sm mt-0.5">Questions the automatic checker wants you to look at. Approve one and every teacher can use it from the shared Question Bank.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <AutoApproveToggle />
+          <AutoApproveToggle control={control} />
           {!loading && (
             <span className={`text-sm font-black px-3 py-1.5 rounded-full whitespace-nowrap ${waiting > 0 ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-500'}`}>
               {waiting.toLocaleString()} to review
@@ -548,8 +623,10 @@ export default function QuestionReviewQueue() {
         </div>
       )}
 
-      {(clearing || cleared || (!loading && waiting > 0)) && (
+      {sweeping === 'working' && !clearing && <SweepStatus sweep={control.sweep} />}
+      {sweeping && (clearing || (sweeping !== 'working' && (cleared || (!loading && waiting > 0)))) && (
         <ClearWaitingList
+          words={SWEEP_WORDS[sweeping]}
           waiting={waiting}
           disabled={busy || loading || loadingMore}
           onRunning={setClearing}
@@ -616,6 +693,7 @@ export default function QuestionReviewQueue() {
           </div>
         )
       )}
+      {!loading && <SetAsideList busy={busy || clearing} onAction={handleAction} />}
     </div>
   )
 }
