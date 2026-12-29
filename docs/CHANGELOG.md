@@ -5,6 +5,25 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-29
+
+### Changed
+
+- Give the daily quiz builders 512 MiB (#3462)
+- Bump the observability group with 2 updates (#3454)
+- Bump the linting group with 2 updates (#3452)
+- Early childhood by class: Nursery Two, and worksheets to pick from (#3461)
+- Bump nodemailer from 10.6.7 to 11.1.0 in /functions (#3451)
+- Bump the build-tooling group with 2 updates (#3450)
+- Workbooks open on their front cover, with the answers off (#3460)
+- Learners and teachers: two fonts, Lexend and Andika (#3459)
+- Bump docx in /functions in the functions-minor-and-patch group (#3449)
+- Teachers' phones have no side menu: Settings and Log out open from the profile picture (#3456)
+- Learner side: teal, with three more themes to pick (#3457)
+- Books & Guides: Term 1 workbooks to read, with answers, and to print on A3 or A4 (#3458)
+- An old copy of the site moves to the new version instead of "We hit a snag" (#3448)
+- A screen with nothing to lose takes a new version at once (#3447)
+
 ## 2026-12-27
 
 ### Changed
