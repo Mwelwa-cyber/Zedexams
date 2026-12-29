@@ -55,7 +55,7 @@
 .lhx .zs-home .zs-greet-friend::before { opacity: 0.4; }
 @media (max-width: 639px) {
   .lhx .zs-home .zs-greet-main { padding-right: 0; }
-  .lhx .zs-home .zs-greet-title { display: flex; align-items: center; min-height: 46px; padding-right: 56px; }
+  .lhx .zs-home .zs-greet-title { display: flex; align-items: center; min-height: 46px; padding-right: 58px; }
   .lhx .zs-home .zs-greet-friend { right: -8px; top: -11px; width: 70px; margin-top: 0; }
 }
 

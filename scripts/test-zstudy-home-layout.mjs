@@ -156,13 +156,13 @@ export function check(m, expectedTools) {
   if (m.toolCount !== expectedTools) problems.push(`${m.toolCount} tools rendered, expected ${expectedTools}`)
   const spread = Math.max(...m.toolWidths) - Math.min(...m.toolWidths)
   if (spread > MAX_WIDTH_SPREAD_PX) problems.push(`tool widths uneven by ${spread}px (${m.toolWidths.join(', ')})`)
-  // Blop fills the middle of its box: 6% is clear on the left even mid-wave, 15%
-  // on the right, and its feet are 93% down.
+  // The furthest Blop reaches in its box over its whole move, outline included
+  // (measured on the drawings): 9% to 87% across, 5% to 94% down.
   const blop = {
-    left: m.friend.left + m.friend.width * 0.06,
-    right: m.friend.right - m.friend.width * 0.15,
+    left: m.friend.left + m.friend.width * 0.09,
+    right: m.friend.left + m.friend.width * 0.87,
     top: m.friend.top + m.friend.width * 0.05,
-    bottom: m.friend.top + m.friend.width * 0.93,
+    bottom: m.friend.top + m.friend.width * 0.94,
   }
   const meets = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
   if (blop.left < m.greet.left || blop.right > m.greet.right || blop.top < m.greet.top || blop.bottom > m.greet.bottom) problems.push('Blop is not inside the greeting card')
