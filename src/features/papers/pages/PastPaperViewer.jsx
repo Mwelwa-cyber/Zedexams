@@ -85,6 +85,8 @@ import {
 const NOT_SAVED = 'Could not save this paper for offline use. Check your connection and try again.'
 const NOT_ON_PHONE = 'This paper is not saved on this phone'
 const OPEN_ONLINE = 'Connect to the internet to open it.'
+/** Settings opens its "What went wrong?" form. A teacher's Settings has no such page. */
+const REPORT_TO = '/settings/help?report=1'
 /** A paper still not here after this long: say so, and let them try again. */
 const SLOW_AFTER_MS = 15_000
 
@@ -112,6 +114,8 @@ function PaperTopRow({ back }) {
 function PaperViewer({ paperId }) {
   const { currentUser, isAdmin, isTeacher } = useAuth()
   const papersOnly = readsPapersOnly({ isTeacher, isAdmin })
+  // `isTeacher` is true for an admin too.
+  const reportTo = isTeacher ? null : REPORT_TO
   const { dataSaver } = useDataSaver()
   const navigate = useNavigate()
   const goToPapers = useGoUp('/papers')
@@ -972,6 +976,7 @@ function PaperViewer({ paperId }) {
                             title={paper.title}
                             storageKey={`paper-pdf-page:${paperId}`}
                             syncHash
+                            reportTo={reportTo}
                           />
                         </Suspense>
                       </FullBleed>
@@ -1006,6 +1011,7 @@ function PaperViewer({ paperId }) {
                   paperId={paperId}
                   offlineVersion={offlineVersion}
                   paperTitle={paper.title}
+                  reportTo={reportTo}
                 />
               </section>
             )}
@@ -1109,6 +1115,7 @@ function PaperViewer({ paperId }) {
                     title={paper.title}
                     storageKey={`paper-pdf-page:${paperId}`}
                     overlay
+                    reportTo={reportTo}
                   />
                 </div>
               ) : (

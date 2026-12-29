@@ -3977,6 +3977,10 @@ Web uses reCAPTCHA Enterprise (via `ReCaptchaEnterpriseProvider`, silent unless 
   the error reads as "no internet"; the app and `npm run dev` send no such header, so it only
   breaks on the website. Read a file on the device with `deviceFile(url)`
   (`shared/utils/deviceFile.js`).
+- **No one downloads a past paper from the paper pages**, teachers and admins included (owner,
+  2026-12-29: "No one should be able to download it"): no Print, no new tab with the file, no save
+  menu, and the pages stay out of the browser's own print (`.zx-paper-pages`). Save offline stays,
+  because it keeps the paper inside ZedExams. The admin Past Paper Studio still opens the files.
 - **A slow Play Integrity check** gives the JS SDK a stand-in token that Auth and Storage refuse.
   `swapInRealToken` (`firebase/config.js`) replaces it the moment the real one lands, and
   `ensureAuthAttestation` judges the token the JS SDK holds, not the plugin's.

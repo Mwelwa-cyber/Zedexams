@@ -23,7 +23,7 @@ async function answerFileUrl(paperId, path) {
  * canvas viewer; image-based answers stack vertically like the question
  * paper, with the same clean error handling per page.
  */
-function AnswersPanel({ source, paperId, offlineVersion = 0, paperTitle }) {
+function AnswersPanel({ source, paperId, offlineVersion = 0, paperTitle, reportTo }) {
   const [url, setUrl] = useState(null)
   const [imageUrls, setImageUrls] = useState([])
   const [loading, setLoading] = useState(true)
@@ -124,7 +124,7 @@ function AnswersPanel({ source, paperId, offlineVersion = 0, paperTitle }) {
               Loading viewer…
             </div>
           }>
-            <PdfPageStream url={url} title={`${paperTitle} — answers`} />
+            <PdfPageStream url={url} title={`${paperTitle} — answers`} reportTo={reportTo} />
           </Suspense>
         </FullBleed>
       </div>

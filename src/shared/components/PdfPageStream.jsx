@@ -40,14 +40,14 @@
  * Mirrors PdfJsViewer's loader/fetch approach (lazy pdfjs-dist through
  * the shared loadPdfjs() — which runs the worker on the main thread so
  * old Android WebViews don't fail at "Setting up fake worker failed" —
- * and an ArrayBuffer fetch for iOS Safari / Capacitor reliability) plus
- * its native-link error fallback.
+ * and an ArrayBuffer fetch for iOS Safari / Capacitor reliability), but not
+ * its links to the file itself: a paper is read inside ZedExams.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { loadPdfjs } from '../../utils/pdfjsLoader'
 import { friendlyMessage, looksOffline } from '../../utils/friendlyErrors'
-import { isNativePlatform } from '../../utils/runtime'
 import { deviceFile } from '../utils/deviceFile'
 import usePinchZoom from '../hooks/usePinchZoom'
 import { stepZoom, FIT_ZOOM, MAX_ZOOM, MIN_ZOOM } from '../utils/pinchZoomCore'
@@ -55,10 +55,8 @@ import GlassPageNavigation from './GlassPageNavigation'
 import PageThumbnailSheet from './PageThumbnailSheet'
 import ZoomControl from './ZoomControl'
 import {
-  Download,
   Maximize2,
   MoreHorizontal,
-  Printer,
   RotateCw,
 } from './icons'
 
@@ -214,6 +212,8 @@ export default function PdfPageStream({
   overlay = false,
   /** Set false on surfaces that own their own navigation (e.g. timed practice). */
   showDock = true,
+  /** Where to report a paper that will not open, offered after a second failure. */
+  reportTo = null,
 }) {
   const rootRef = useRef(null)
   const menuRef = useRef(null)
@@ -232,8 +232,6 @@ export default function PdfPageStream({
   const thumbCacheRef = useRef(new Map())
   const restoredRef = useRef(false)
 
-  // The Android app has no tabs: another window there is one nobody can leave.
-  const outside = url && !isNativePlatform()
   const [pdf, setPdf] = useState(null)
   const [baseSize, setBaseSize] = useState(null)   // page 1, unrotated
   const [pageSizes, setPageSizes] = useState([])   // per page, index 0 = page 1
@@ -247,6 +245,7 @@ export default function PdfPageStream({
   const [failedPages, setFailedPages] = useState(() => new Set())
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [failures, setFailures] = useState(0)
   const [loadNonce, setLoadNonce] = useState(0)
   const [renderNonce, setRenderNonce] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -299,7 +298,10 @@ export default function PdfPageStream({
         setPdf(doc)
       } catch (err) {
         console.warn('[PdfPageStream] load failed', err)
-        if (!cancelled) setError(err?.copyBad ? COPY_BAD : whyNotOpened(err))
+        if (!cancelled) {
+          setError(err?.copyBad ? COPY_BAD : whyNotOpened(err))
+          setFailures((n) => n + 1)
+        }
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -654,11 +656,6 @@ export default function PdfPageStream({
   const zoomIn = useCallback(() => requestZoom(stepZoom(zoom, 1)), [requestZoom, zoom])
   const zoomOut = useCallback(() => requestZoom(stepZoom(zoom, -1)), [requestZoom, zoom])
   const fitWidth = useCallback(() => requestZoom(FIT_ZOOM), [requestZoom])
-  const handlePrint = useCallback(() => {
-    // Native browser viewers print multi-page PDFs reliably; open the
-    // source in a new tab where the reader can Ctrl/⌘-P the full paper.
-    if (url) window.open(url, '_blank', 'noopener,noreferrer')
-  }, [url])
 
   const retryDocument = useCallback(() => setLoadNonce((n) => n + 1), [])
   const retryPage = useCallback((pageNumber) => {
@@ -715,7 +712,10 @@ export default function PdfPageStream({
 
   return (
     <div
-      className="w-full"
+      // A paper is read here and nowhere else (owner, 2026-12-29: "No one should
+      // be able to download it"): no print, no link to the file, no save menu.
+      className="zx-paper-pages w-full"
+      onContextMenu={(e) => e.preventDefault()}
       role="region"
       aria-label={title ? `${title} viewer` : 'PDF viewer'}
     >
@@ -764,16 +764,6 @@ export default function PdfPageStream({
               >
                 <RotateCw size={17} strokeWidth={2.2} /> Rotate
               </button>
-              {outside && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => { handlePrint(); setMenuOpen(false) }}
-                  className="w-full inline-flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-bold theme-text hover:theme-bg-subtle min-h-[44px]"
-                >
-                  <Printer size={17} strokeWidth={2.2} /> Print
-                </button>
-              )}
             </div>
           )}
         </div>
@@ -820,17 +810,13 @@ export default function PdfPageStream({
               >
                 Try again
               </button>
-              {outside && error !== COPY_BAD && (
-                // Inline rendering can be blocked (cross-origin fetch, iOS
-                // Safari, App Check) even when the file itself is fine.
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 theme-card border theme-border rounded-full px-4 py-2.5 text-xs font-black hover:theme-bg-subtle min-h-[44px]"
+              {reportTo && failures > 1 && (
+                <Link
+                  to={reportTo}
+                  className="inline-flex items-center theme-card border theme-border rounded-full px-4 py-2.5 text-xs font-black hover:theme-bg-subtle min-h-[44px]"
                 >
-                  <Download size={14} strokeWidth={2.4} /> Open the original file
-                </a>
+                  Report a problem
+                </Link>
               )}
             </div>
           </div>

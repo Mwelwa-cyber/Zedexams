@@ -67,6 +67,7 @@ vi.mock('../../utils/pdfjsLoader', () => ({
     }),
 }))
 
+import { MemoryRouter } from 'react-router-dom'
 import PdfPageStream from './PdfPageStream'
 import { deviceFileUrl } from '../utils/deviceFile'
 
@@ -248,7 +249,6 @@ describe('PdfPageStream — a copy saved on the device', () => {
     expect(await screen.findByText(/The saved copy did not open/)).toBeInTheDocument()
     expect(renew).not.toHaveBeenCalled()
     expect(screen.queryByText('Loading…')).toBeNull()
-    expect(screen.queryByRole('link', { name: /Open the original file/ })).toBeNull()
   })
 
   it('does not tell a learner who is online that there is no internet', async () => {
@@ -256,5 +256,31 @@ describe('PdfPageStream — a copy saved on the device', () => {
     render(<PdfPageStream url="https://example.test/paper.pdf" title="Paper" />)
     expect(await screen.findByText(/The paper did not download/)).toBeInTheDocument()
     expect(screen.queryByText(/couldn't connect to the internet/)).toBeNull()
+  })
+})
+
+describe('PdfPageStream — a paper stays inside ZedExams', () => {
+  const show = (props) => render(<MemoryRouter><PdfPageStream url="https://example.test/paper.pdf" title="Paper" {...props} /></MemoryRouter>)
+  const openMenu = async () => {
+    await waitFor(() => expect(screen.getByRole('button', { name: 'More viewer options' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: 'More viewer options' }))
+  }
+
+  it('has no Print, and no save menu on the pages', async () => {
+    const { container } = show()
+    await openMenu()
+    expect(screen.getByRole('menuitem', { name: /Rotate/ })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /Print/ })).toBeNull()
+    // false: the browser's own menu was stopped.
+    expect(fireEvent.contextMenu(container.querySelector('canvas'))).toBe(false)
+  })
+
+  it('never links to the file when a paper fails, and offers a report the second time', async () => {
+    const missing = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 404 })
+    const { container } = show({ reportTo: '/settings/help?report=1' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('link', { name: 'Report a problem' })).toHaveAttribute('href', '/settings/help?report=1')
+    expect(container.querySelector('a[target="_blank"], a[href*="paper.pdf"]')).toBeNull()
+    missing.mockRestore()
   })
 })
