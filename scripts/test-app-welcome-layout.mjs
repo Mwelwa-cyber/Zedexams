@@ -105,7 +105,7 @@ function serve({ js, css }) {
   return new Promise((ready) => { server.listen(0, '127.0.0.1', () => ready(server)) })
 }
 
-/** Runs in the page: what is wrong with it. */
+/** Runs in the page: what is wrong with it, and where each part stands. */
 function faults(screen) {
   const out = []
   const root = document.documentElement
@@ -152,7 +152,8 @@ function faults(screen) {
       out.push('a phone held upright no longer has its own sizes')
     }
   }
-  return out
+  const sizes = names.map((name) => `${name} ${['left', 'top', 'width', 'height'].map((k) => Math.round(parts[name][k])).join(',')}`).join(' · ')
+  return { out, sizes }
 }
 
 async function main() {
@@ -180,9 +181,10 @@ async function main() {
     for (const screen of SCREENS) {
       for (const theme of THEMES) {
         await open(screen, theme)
-        const found = await page.evaluate(faults, screen)
+        const { out: found, sizes } = await page.evaluate(faults, screen)
         checks += 1
         for (const fault of found) problems.push(`${screen.id}, ${theme.id}: ${fault}`)
+        if (theme === THEMES[0]) console.log(`[app-welcome] ${screen.id} ${screen.width}x${screen.height} · ${sizes}`)
         if (!PICTURES || !screen.picture) continue
         if (screen.blop) {
           await page.waitForSelector('.blop-friend-stage svg', { timeout: 15_000 })
@@ -195,15 +197,17 @@ async function main() {
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
     await open(SCREENS.find((s) => s.id === 'tablet'), THEMES[1])
     await page.waitForSelector('.blop-friend > img', { timeout: 15_000 })
-    await page.waitForNetworkIdle({ idleTime: 300 })
-    const still = await page.evaluate(() => {
-      const large = window.performance.getEntriesByType('resource').some((r) => r.name.endsWith('/blop-page-large.webp') && r.responseStatus === 200)
-      return { large, moving: Boolean(document.querySelector('.blop-friend-stage svg')) }
-    })
+    // Waited for by name: waiting for a quiet network here never ended in CI.
+    const large = await page.waitForFunction(
+      () => window.performance.getEntriesByType('resource').some((r) => r.name.endsWith('/blop-page-large.webp') && r.responseStatus === 200),
+      { timeout: 10_000 },
+    ).then(() => true, () => false)
     checks += 1
-    if (!still.large) problems.push('still Blop: the large picture did not load')
-    if (still.moving) problems.push('still Blop: it moves')
+    if (!large) problems.push('still Blop: the large picture did not load')
+    if (await page.$('.blop-friend-stage svg')) problems.push('still Blop: it moves')
     if (PICTURES) await page.screenshot({ path: join(PICTURES, 'tablet-still-night.png') })
+  } catch (err) {
+    problems.push(`stopped after ${checks} screens: ${err.message}`)
   } finally {
     await browser.close()
     server.close()
