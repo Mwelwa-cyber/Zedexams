@@ -53,14 +53,14 @@ export async function createBlop(host, look) {
   let doing = 'greeting'
   let t = 0
   let frame = 0
-  let last = 0
+  let last = null // when the frame before this one began, or null when a move sets off
   let inView = false
   let walk = null
   let walks = 0
   let ready = false
 
-  const run = () => { if (!frame && inView) { last = performance.now(); frame = requestAnimationFrame(tick) } }
-  const stop = () => { cancelAnimationFrame(frame); frame = 0 }
+  const run = () => { if (!frame && inView) frame = requestAnimationFrame(tick) }
+  const stop = () => { cancelAnimationFrame(frame); frame = 0; last = null }
   const start = (name) => {
     figures[name] ??= new FigureMove(drawings, BLOP_TAPS[name])
     doing = name
@@ -82,7 +82,10 @@ export async function createBlop(host, look) {
   }
   function tick(now) {
     frame = 0
-    t += Math.min(LONGEST_STEP, (now - last) / 1000)
+    // From the start of one frame to the start of the next, so that a phone that
+    // is slow to draw loses pictures, never time.
+    t += last === null ? 0 : Math.min(LONGEST_STEP, (now - last) / 1000)
+    last = now
     const length = doing === 'walk' ? walk.length : figures[doing].length
     const at = Math.min(t, length)
     if (doing === 'walk') {
@@ -92,6 +95,7 @@ export async function createBlop(host, look) {
     } else drawFigure(figures[doing], at)
     if (t >= length) finish()
     if (doing && doing !== 'turning') run()
+    else last = null
   }
 
   return {
@@ -108,6 +112,7 @@ export async function createBlop(host, look) {
       inView = true
       const { move: next, sound } = taps.tap(performance.now(), doing)
       if (next) start(next)
+      else run()
       if (sound) playBlopSound(sound)
     },
     /**

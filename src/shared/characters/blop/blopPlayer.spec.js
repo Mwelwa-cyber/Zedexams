@@ -76,6 +76,36 @@ describe('createBlop', () => {
     expect(host).toBeEmptyDOMElement()
   })
 
+  it('keeps time on a phone that needs longer than a frame to draw one', async () => {
+    const host = document.createElement('span')
+    const blop = await createBlop(host, 'page')
+    const standing = ink(host)
+    blop.play()
+    const slowly = (ms) => {
+      for (const end = clock + ms; clock < end;) {
+        const [[id, cb]] = frames.size ? frames : [[0, () => {}]]
+        frames.delete(id)
+        const began = clock
+        const drawn = began + 40
+        performance.now.mockImplementation(() => drawn)
+        cb(began)
+        clock = drawn
+      }
+      performance.now.mockImplementation(() => clock)
+    }
+    slowly(500)
+    expect(ink(host)).not.toBe(standing)
+    slowly(1600)
+    expect(frames.size).toBe(0)
+  })
+
+  it('finishes its greeting for someone who taps it at the edge of the screen', async () => {
+    const host = document.createElement('span')
+    const blop = await createBlop(host, 'photo')
+    blop.tap()
+    expect(frames.size).toBe(1)
+  })
+
   it('gives each Blop its own clip names, so two can share a page', async () => {
     const host = document.createElement('span')
     await createBlop(host, 'photo')
