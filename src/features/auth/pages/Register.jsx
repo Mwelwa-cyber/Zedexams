@@ -15,7 +15,7 @@ import { requiresGuardianConsent } from '../../../utils/guardianConsent'
 import { DOB_SOURCE, isKnownDobSource } from '../../../utils/ageAnswerCore'
 import AuthShell, { AUTH_INPUT_CLASS, AUTH_LABEL_CLASS, AUTH_TEXT_LINK } from '../components/AuthShell'
 import Button from '../../../shared/components/Button'
-import { useBackTo } from '../../../shared/hooks/useGoBack'
+import { useGoUp } from '../../../shared/hooks/useGoBack'
 import EyeButton from '../components/EyeButton'
 import GoogleSignInButton from '../components/GoogleSignInButton'
 import FullScreenLoader from '../../../shared/components/FullScreenLoader'
@@ -607,16 +607,16 @@ export default function Register() {
   // "who is joining?" and never to the age question: the first answer to that
   // is the answer, and a Back straight after it would invite another. An age
   // question this device has already answered is only a page to read, so it has
-  // one. Signed in with Google, "who is joining?" has none: every page behind
-  // it sends them here, and "Use another account" is the way out.
-  const leave = useBackTo('/')
+  // one. "Who is joining?" has none: the device has its own, and the logo opens
+  // the front page. Signed in with Google, the way out is "Use another account".
+  // `useGoUp` tells the Android button where to go when nothing is behind it.
+  useGoUp('/')
   const goToRole = useCallback(() => {
     const next = new URLSearchParams(searchParams)
     next.set('step', STEP.ROLE)
     setSearchParams(next, { replace: true })
   }, [searchParams, setSearchParams])
   let back = null
-  if (step === STEP.ROLE && !finishingGoogle) back = leave
   if ((step === STEP.AUTH && !flow.accountCreated) || (step === STEP.AGE && lockedDob)) {
     back = { label: 'Back', go: goToRole }
   }

@@ -57,6 +57,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
 import { useAuth, hasAuthSessionHint } from '../../../contexts/AuthContext'
 import { auth } from '../../../firebase/config'
 import { getResolver, findTotpHint } from '../../../services/adminMfa'
+import { declaredPageParent } from '../../../shared/utils/navHistoryCore.js'
 import Login from './Login'
 
 // Minimal auth mock helpers
@@ -644,19 +645,22 @@ describe('Login — ways back', () => {
     return render(<MemoryRouter initialEntries={[url]}><Login /></MemoryRouter>)
   }
 
-  it('has a Back button to the front page, and the logo opens it too', () => {
+  it('has no Back button on the form: the logo opens the front page', () => {
     at('/login')
     expect(screen.getByRole('link', { name: 'ZedExams home' })).toHaveAttribute('href', '/')
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Home' }))
-    expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true })
+    expect(screen.queryByRole('button', { name: /^back/i })).toBeNull()
   })
 
-  it.each(['/profile', '/settings/guardian', '/dashboard'])('never offers %s, which needs somebody signed in', (behind) => {
-    window.history.replaceState({ idx: 1, behind: { of: 1, path: behind } }, '')
+  it('shows none after a page that was open before it either', () => {
+    window.history.replaceState({ idx: 1, behind: { of: 1, path: '/papers' } }, '')
     at('/login')
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
-    expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true })
+    expect(screen.queryByRole('button', { name: /^back/i })).toBeNull()
     window.history.replaceState(null, '')
+  })
+
+  it('still tells the phone Back button to open the front page when nothing is behind', () => {
+    at('/login')
+    expect(declaredPageParent()).toBe('/')
   })
 
   it('opens Reset password as its own address, keeping where the person was going', () => {

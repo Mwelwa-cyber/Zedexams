@@ -50,6 +50,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
 
 import { useAuth } from '../../../contexts/AuthContext'
 import { auth } from '../../../firebase/config'
+import { declaredPageParent } from '../../../shared/utils/navHistoryCore.js'
 import Register from './Register'
 
 const mockRegister = vi.fn()
@@ -676,10 +677,13 @@ describe('Register — a sign-up somebody else left part-way', () => {
 })
 
 describe('Register — ways back', () => {
-  it('the first step goes back to the front page', () => {
+  it('the first step has no Back button: the logo opens the front page', () => {
     mount()
     expect(screen.getByRole('link', { name: 'ZedExams home' })).toHaveAttribute('href', '/')
-    expect(screen.getByRole('button', { name: 'Back to Home' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^back/i })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/login')
+    // What Android's own Back button opens when nothing is behind the page.
+    expect(declaredPageParent()).toBe('/')
   })
 
   it('the account step goes back to "who is joining", never to the age question', async () => {

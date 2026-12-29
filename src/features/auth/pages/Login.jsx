@@ -4,9 +4,9 @@ import { fetchSignInMethodsForEmail, signOut } from 'firebase/auth'
 import { Mail, Eye, EyeOff } from 'lucide-react'
 import { useAuth, SESSION_EXPIRED_KEY, hasAuthSessionHint } from '../../../contexts/AuthContext'
 import { auth, assertAuthAttested, warmAuthAttestation } from '../../../firebase/config'
-import { isLearnerOnlyPath, resolvePostAuthPath, returnLocationFromSearch } from '../../../utils/navigation'
+import { resolvePostAuthPath, returnLocationFromSearch } from '../../../utils/navigation'
 import { previousPathFor, readHistoryIdx, stepBack } from '../../../shared/utils/navHistoryCore.js'
-import { useBackTo, useGoUp } from '../../../shared/hooks/useGoBack'
+import { useGoUp } from '../../../shared/hooks/useGoBack'
 import { clearReturnTo, joinLink, rememberReturnTo } from '../../../utils/returnTo'
 import { isWithinVerificationGrace, needsEmailVerification as userNeedsVerification } from '../../../utils/verification'
 import { friendlyAuthMessage } from '../../../utils/friendlyErrors'
@@ -68,9 +68,6 @@ const BLOCKED_WORDS = {
   deleted: 'This account is closed. If that is a mistake, message us and we will help.',
   declined: 'Your grown-up said no to this account. Ask them to message us if that was a mistake.',
 }
-
-/** Pages a signed-out person is sent here from, besides the learner-only ones. */
-const NEEDS_SIGN_IN = /^\/(?:profile|settings|my-subscription|offline)(?:[/?#]|$)/
 
 // Shared with sign up (AuthShell), so the two doors keep one look.
 const INPUT_CLASS = AUTH_INPUT_CLASS
@@ -230,14 +227,11 @@ export default function Login() {
   // Straight to the reset view from a link: there is no form behind it.
   const closeReset = useGoUp('/login')
 
-  // Back leaves by the page they came from (a past paper), or the front page.
-  // Never to a learner's own page: signed out, that page sends them here again.
-  const backTo = useBackTo('/')
-  const goFrontPage = useGoUp('/')
-  const cameFrom = previousPathFor(readHistoryIdx())
-  const back = forgotMode
-    ? { label: 'Back to sign in', go: closeReset }
-    : isLearnerOnlyPath(cameFrom) || NEEDS_SIGN_IN.test(cameFrom || '') ? { label: 'Back', go: goFrontPage } : backTo
+  // The sign-in form has no Back button of its own: the device has one, and the
+  // logo opens the front page. This tells the Android button where to go when
+  // nothing is behind the page.
+  useGoUp('/')
+  const back = forgotMode ? { label: 'Back to sign in', go: closeReset } : null
 
   // Shared post-first-factor tail: resolve the profile, honour the verification
   // gate, then land the user. Used by the email/password flow, the Google flow,
