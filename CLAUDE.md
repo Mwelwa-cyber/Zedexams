@@ -4028,7 +4028,7 @@ Web uses reCAPTCHA Enterprise (via `ReCaptchaEnterpriseProvider`, silent unless 
   other start leaves when `src/app/firstPageDrawn.js` sees a drawn page, so a new full-page
   loader needs `aria-busy="true"` from its first frame.
 - **Festive launcher icons** (owner, 29 Dec 2026; `test:android-festive-icons`): dates in
-  `FestiveSeasons.java`, switching in `FestiveIcon.java`, never while the app is in use. The
+  `FestiveSeasons.java`, switching in `FestiveIcon.java`, never while the app is on screen. The
   screen is `AppActivity`; `.MainActivity` in the manifest is the everyday icon's alias. Code that
   opens the app uses `AppActivity.class`, and no `<activity-alias>` is ever removed.
 - **A newly installed app opens light** whatever the phone is set to (owner, 29 Dec 2026), until

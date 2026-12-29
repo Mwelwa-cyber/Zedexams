@@ -95,7 +95,11 @@ for (const file of readdirSync(url(JAVA))) {
 const show = switcher.slice(switcher.indexOf('void show('), switcher.indexOf('// In the manifest'))
 assert.ok(show.indexOf('set(app, icon, true)') > 0 && show.indexOf('set(app, icon, true)') < show.indexOf('false'), 'the new icon goes on before the old one goes off')
 assert.match(switcher, /setComponentEnabledSetting\([^;]*DONT_KILL_APP\)/)
-assert.match(switcher, /if \(wait > 0\) \{\s*lookAgain\(app, now \+ wait\);\s*return;/, 'never while the app is in use')
+assert.match(switcher, /if \(wait > 0\) \{[^}]*lookAgain\(app, now \+ wait\);\s*return;/, 'not at once when it would close the app')
+assert.match(switcher, /if \(onScreen\) return IDLE_MS;/, 'never while the app is on screen')
+// Some phones drop the alarm when the app is swiped away: the next time counts.
+assert.match(switcher, /putLong\(KEY_WAITING, now\)/)
+assert.match(switcher, /leftAt = closed \|\| waitedBefore\(context\) \? 0 :/)
 assert.match(read(`${JAVA}/StudyReminderRestoreReceiver.java`), /FestiveIcon\.check\(context\)/, 'a restart drops the alarm')
 const screen = read(`${JAVA}/AppActivity.java`)
 assert.match(screen, /class AppActivity extends MainActivity/)
