@@ -19,6 +19,7 @@ export const MFA_SETUP_PATH = "/admin/security/mfa-setup";
  *   hasUser           — a Firebase user exists
  *   isAdmin           — resolved admin/superAdmin
  *   mfaEnrolled       — Firebase Auth reports ≥1 enrolled factor
+ *   mfaUnknown        — the server has not said yet whether a factor is enrolled
  *   isSetupRoute      — the current route IS the MFA setup page
  *   needsVerification — unverified email/password account (outside grace)
  *   profileIssue      — profile unreadable/missing
@@ -39,6 +40,9 @@ export function resolveAdminRouteAccess(s) {
   // not-yet-enrolled admin would be redirected to setup and then bounced off it,
   // an infinite loop. Enrolment happens here.
   if (s.isSetupRoute) return { action: "allow", reason: "setup" };
+  // Not known yet is not "no": wait, open nothing, and do not send an admin who
+  // set this up long ago to set it up again.
+  if (!s.mfaEnrolled && s.mfaUnknown) return { action: "loading", reason: "mfa-unknown" };
   if (!s.mfaEnrolled) return { action: "redirect", to: MFA_SETUP_PATH, reason: "mfa-required" };
   return { action: "allow", reason: "ok" };
 }

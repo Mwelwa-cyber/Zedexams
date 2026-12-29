@@ -362,6 +362,9 @@ export function AuthProvider({ children }) {
   // completes mid-session would never re-render the guards without this.
   // null = unknown (no user / still restoring).
   const [emailVerified, setEmailVerified] = useState(null)
+  // True while the signed-in user is the copy saved on this device and the
+  // server has not confirmed them yet. See `mfaUnknown` below.
+  const [sessionUnconfirmed, setSessionUnconfirmed] = useState(false)
   const bootstrapInFlightRef = useRef(new Map())
   // Tracks effect teardown so async recovery paths (forced token refresh,
   // bootstrap) can bail after unmount. A ref rather than a closure boolean
@@ -874,6 +877,10 @@ export function AuthProvider({ children }) {
   // Drives the mandatory-admin-MFA route guard. Derived from currentUser so it
   // recomputes on every sign-in/out without a second listener.
   const mfaEnrolled = readMfaEnrolled(currentUser)
+  // Firebase does not save the enrolled factors with the user on the device, so
+  // until the server has answered, "none" means "not known yet", not "not set
+  // up". The admin guard waits on this; it never lets anybody in because of it.
+  const mfaUnknown = sessionUnconfirmed && !mfaEnrolled
 
   // Admin & superAdmin are equivalent everywhere — both get full access.
   const isSuperAdmin = isSuperAdminRole(userProfile)
@@ -1364,6 +1371,7 @@ export function AuthProvider({ children }) {
           await user.reload()
           if (!stillThem()) return
           awaitingConfirmation = false
+          setSessionUnconfirmed(false)
           setEmailVerified(user.emailVerified)
         } catch (e) {
           if (!stillThem()) return
@@ -1518,6 +1526,7 @@ export function AuthProvider({ children }) {
       profileRetry = 0
       if (shownProfileUid !== user?.uid) shownProfileUid = null
       awaitingConfirmation = Boolean(user && unverified)
+      setSessionUnconfirmed(awaitingConfirmation)
       if (awaitingConfirmation) confirmSession(user)
       setCurrentUser(user)
       setEmailVerified(user ? user.emailVerified : null)
@@ -1625,8 +1634,9 @@ export function AuthProvider({ children }) {
    * their value stops a token refresh re-rendering every consumer of theirs.
    *
    * AuthProvider has no such ancestor. Its only re-render triggers are its own
-   * eight useState values — currentUser, userProfile, loading, authSettled,
-   * authReady, profileIssue, accountBlocked, emailVerified — and every one of them is a dependency of this
+   * nine useState values — currentUser, userProfile, loading, authSettled,
+   * authReady, profileIssue, accountBlocked, emailVerified,
+   * sessionUnconfirmed — and every one of them is a dependency of this
    * object (useAuthRecovery holds refs and effects only, no state). So this memo
    * is invalidated on essentially every render that actually occurs, and it does
    * NOT meaningfully reduce consumer re-renders. Do not cite it as if it did.
@@ -1652,14 +1662,14 @@ export function AuthProvider({ children }) {
     isLearner, isTeacher, isAdmin, isAdminOnly, isSuperAdmin, isPremium, isPaidTeacher, canAccessFullContent, canAccessLearnerPortal,
     permissions,
     userStatus, isSuspended,
-    mfaEnrolled,
+    mfaEnrolled, mfaUnknown,
   }), [
     currentUser, userProfile, loading, authSettled, authReady, profileIssue, accountBlocked, emailVerified,
     refreshEmailVerification, resendVerificationEmail,
     login, loginWithGoogle, finishGoogleSignUp, register, logout, resetPassword,
     fetchUserProfile, ensureUserProfile, refreshProfile, retrySession, updateProfileFields, updateLearnerGrade,
     isLearner, isTeacher, isAdmin, isAdminOnly, isSuperAdmin, isPremium, isPaidTeacher, canAccessFullContent, canAccessLearnerPortal,
-    permissions, userStatus, isSuspended, mfaEnrolled,
+    permissions, userStatus, isSuspended, mfaEnrolled, mfaUnknown,
   ])
 
   return (

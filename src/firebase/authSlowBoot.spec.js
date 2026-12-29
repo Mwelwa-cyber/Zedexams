@@ -19,7 +19,7 @@ const net = vi.hoisted(() => {
 })
 
 import { deleteApp, initializeApp } from 'firebase/app'
-import { initializeAuth, onAuthStateChanged } from 'firebase/auth'
+import { initializeAuth, multiFactor, onAuthStateChanged } from 'firebase/auth'
 import { deferPopupHelper } from './authPopupHelper'
 import {
   __resetAuthSessionGuardForTests,
@@ -126,6 +126,20 @@ describe('opening the app on a slow connection, signed in', () => {
     await user.reload()
     expect(asked.at(-1)).toBe('account')
     expect(await user.getIdToken()).toBe('new')
+  }, 15_000)
+
+  // Why the admin guard waits (`mfaUnknown` in AuthContext).
+  it('does not know about two-step sign-in until the check has finished', async () => {
+    const { user } = await open({
+      fast: true,
+      lookup: () => json(200, { users: [{
+        localId: 'learner-1', email: saved.email, emailVerified: true,
+        mfaInfo: [{ mfaEnrollmentId: 'totp-1', enrolledAt: '2026-08-01T00:00:00Z', totpInfo: {} }],
+      }] }),
+    })
+    expect(multiFactor(user).enrolledFactors).toHaveLength(0)
+    await user.reload()
+    expect(multiFactor(user).enrolledFactors).toHaveLength(1)
   }, 15_000)
 
   it('signs out an account that was disabled, as soon as that answer comes', async () => {

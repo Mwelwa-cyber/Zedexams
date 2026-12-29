@@ -3924,6 +3924,9 @@ twice, the token refresh, the account lookup).
   `user.reload()`, on `SESSION_CONFIRM_DELAYS_MS`). A rejected account is signed
   out then. Until it is confirmed, a refused profile read keeps the profile on
   screen and retries (`PROFILE_RETRY_DELAYS_MS`).
+- **`mfaUnknown`**: Firebase does not save enrolled two-step factors on the device,
+  so until `confirmSession` succeeds "none" means not known. The admin guard and the
+  setup page wait on it (`CheckingSignIn`); never read `mfaEnrolled === false` alone.
 - **The pop-up helper loads where a pop-up can open**, not at start-up
   (`authPopupHelper.js`). A new screen that calls `signInWithPopup` or
   `reauthenticateWithPopup` must call `useGooglePopupReady` or

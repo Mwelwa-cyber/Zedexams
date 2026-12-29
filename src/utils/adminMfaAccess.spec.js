@@ -40,6 +40,11 @@ describe('resolveAdminRouteAccess', () => {
     expect(r).toEqual({ action: 'redirect', to: MFA_SETUP_PATH, reason: 'mfa-required' })
   })
 
+  it('waits while MFA is not known yet, and never allows', () => {
+    const r = resolveAdminRouteAccess({ ...base, mfaEnrolled: false, mfaUnknown: true })
+    expect(r).toEqual({ action: 'loading', reason: 'mfa-unknown' })
+  })
+
   it('allows an admin WITH MFA', () => {
     expect(resolveAdminRouteAccess(base)).toEqual({ action: 'allow', reason: 'ok' })
   })
