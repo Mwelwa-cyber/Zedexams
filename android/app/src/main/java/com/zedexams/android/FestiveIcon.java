@@ -33,9 +33,9 @@ import android.util.Log;
  * sleeping phone.
  *
  * PHONES THAT STOP EVERYTHING when the app is swiped away drop the alarm too,
- * and Android does not call onDestroy() for a swipe. So the wait is written
- * down: if it was over and the icon is still the old one when the app is next
- * left, the switch is made there and then.
+ * and a swipe need not call onDestroy() (Android 14 does, 11 did not). So the
+ * wait is written down: if it was over and the icon is still the old one when
+ * the app is next left, the switch is made there and then.
  *
  * This class is also the alarm's receiver. Every failure is caught and logged:
  * an icon must never crash the app.

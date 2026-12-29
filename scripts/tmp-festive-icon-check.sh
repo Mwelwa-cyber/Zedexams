@@ -7,9 +7,5 @@ swipe() { adb shell input keyevent APP_SWITCH; sleep 3; adb shell input swipe 54
 at() { adb shell date $1 >/dev/null; sleep ${2:-8}; }
 fresh() { adb uninstall $P >/dev/null 2>&1; adb shell settings put global auto_time 0; at 122912002026.00 1; adb install -g $A | tail -1; }
 echo "API $1"; 
-echo "== A: open, Home; a quick return must find the app as it was; then six minutes"; fresh; open; state open; home; state home; open; state "back"; home; at 122912092026.00 20; state "+9 min"
-echo "   opened under the new icon, then the everyday one is due"; open; state open; at 010612002027.00; state "6 Jan, on screen"; home; state "left"; open; state "opened again (same pid?)"
-echo "== B: swiped closed"; fresh; open; swipe; state swiped; at 122912092026.00 20; state "+9 min"
-echo "== C: a phone that stops all: open, stopped, later open and left"; fresh; open; home; adb shell am force-stop $P; at 122915002026.00; state "stopped, +3 h"; open; state open; home; state left; adb shell am force-stop $P; at 011012002027.00; state "10 Jan"; open; home; state "left"
-echo "== D: in use at midnight"; fresh; at 121012002026.00 2; open; home; state "10 Dec"; open; at 121512002026.00; state "15 Dec, on screen"; sleep 3; state "still"
-adb logcat -d | grep -E "ZedFestiveIcon|FATAL" | tail -5
+echo "== real wait"; fresh; open; home; state home; sleep 240; state "4 min"; sleep 330; state "9.5 min"
+open; state "opened under New Year"; at 010612002027.00; state "6 Jan, on screen"; home; state left; open; state "opened again"; home; at 122812002027.00 5; state "28 Dec 2027"
