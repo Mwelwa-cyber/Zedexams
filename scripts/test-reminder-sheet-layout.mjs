@@ -38,6 +38,8 @@ const SCREENS = [
   { id: 'tablet-768', width: 768, height: 1024 },
   { id: 'tablet', width: 1058, height: 1616, picture: true },
   { id: 'tablet-sideways', width: 1280, height: 752, picture: true },
+  { id: 'tablet-7-sideways', width: 1024, height: 600, picture: true },
+  { id: 'open-fold-sideways', width: 841, height: 673 },
   { id: 'phone-sideways', width: 800, height: 360, noBlop: true },
 ]
 
@@ -162,9 +164,12 @@ async function main() {
         await page.evaluate(() => document.fonts.ready.then(() => true))
         const name = `${screen.id}-${night ? 'night' : 'light'}`
         const problems = []
+        let rest = ''
         for (const [moment, ms] of [['waving', WAVING_MS], ['resting', DONE_MS]]) {
           await page.evaluate(holdAt, ms)
-          problems.push(...check(await page.evaluate(measure), screen).map((p) => `${moment}: ${p}`))
+          const m = await page.evaluate(measure)
+          problems.push(...check(m, screen).map((p) => `${moment}: ${p}`))
+          rest = `card ${Math.round(m.panel.width)} by ${Math.round(m.panel.height)}, ${Math.round(m.panel.top)} from the top${m.blop ? `, Blop ${Math.round(m.blop.top)}` : ''}`
           if (PICTURES && screen.picture) await page.screenshot({ path: join(PICTURES, `${name}-${moment}.png`) })
         }
         if (PICTURES && screen.id === 'phone-390' && !night) {
@@ -177,7 +182,7 @@ async function main() {
         if (problems.length) {
           failed += 1
           console.error(`[reminder-sheet] ${name} FAIL\n  - ${problems.join('\n  - ')}`)
-        } else console.log(`[reminder-sheet] ${name} ok`)
+        } else console.log(`[reminder-sheet] ${name} ok · ${rest}`)
       }
     }
   } finally {
