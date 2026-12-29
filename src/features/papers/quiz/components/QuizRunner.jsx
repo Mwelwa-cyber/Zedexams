@@ -63,7 +63,7 @@ function endTime(expiresAtMs, offsetMs) {
 function ExamClock({ expiresAtMs, offsetMs, onExpire, marking = false }) {
   const [seconds, setSeconds] = useState(() => remainingSeconds({ expiresAtMs, nowMs: Date.now(), offsetMs }))
   const firedRef = useRef(false)
-  // Tick for each of the last 5 seconds and Buzz at zero, once per second
+  // Tick for each of the last 5 seconds and Time up at zero, once per second
   // value — a re-read on wake that lands on the same second stays quiet.
   const { playCue } = useSoundEffects()
   const lastCueSecond = useRef(null)

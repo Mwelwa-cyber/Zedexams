@@ -305,7 +305,7 @@ export default function QuizRunnerV2() {
   // no sound until the results page.
   const { playRight, playWrong, playCue } = useSoundEffects()
   const lastSoundTurn = useRef(0)
-  // Exam clock: Tick for each of the last 5 seconds, Buzz at zero — once per
+  // Exam clock: Tick for each of the last 5 seconds, Time up at zero — once per
   // second value, and only while an exam is actually running.
   const lastClockCue = useRef(null)
   useEffect(() => {

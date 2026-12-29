@@ -137,11 +137,11 @@ export default function DailyQuizPage() {
   // finish, so it makes no sound.
   const { playRight, playWrong, playCue, playFinish, primeSounds } = useSoundEffects()
   // The finish waits for the answer's own sound rather than playing over it
-  // (Web Audio schedules it, so there is no timer to clear). A full score
-  // leads the cheer with Level up.
+  // (Web Audio schedules it, so there is no timer to clear). finishCue picks
+  // the sound from the score.
   const finishSoon = (res) => {
     const total = Number(res?.total) || 0
-    const pct = total > 0 ? (Number(res?.correct) / total) * 100 : 0
+    const pct = total > 0 ? (Number(res?.correct) / total) * 100 : undefined
     playFinish(pct, 0.7)
   }
 
@@ -479,8 +479,8 @@ export default function DailyQuizPage() {
             // never made up here as a practice one.
             if (payload?.ranked) { setStarted(false); load(); return }
             setResult(localPracticeResult(questions, chosen))
-            // A practice set is not marked, so it is never a "full score".
-            playFinish(0)
+            // A practice set is not marked, so it is neither a full score nor a fail.
+            playFinish()
           }}
         >
           See your result

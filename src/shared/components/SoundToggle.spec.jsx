@@ -62,7 +62,7 @@ describe('quiz sounds', () => {
 
   it('has every sample sound, each one short', async () => {
     const { sfx } = await freshModules()
-    for (const name of ['right', 'wrong', 'cheer', 'ding', 'sparkle', 'levelup', 'tap', 'tick', 'buzz', 'slide']) {
+    for (const name of ['right', 'wrong', 'cheer', 'ding', 'sparkle', 'fullmarks', 'kind', 'tap', 'tick', 'timeup', 'slide']) {
       expect(sfx.QUIZ_CUES[name], name).toBeTruthy()
       const end = Math.max(...sfx.QUIZ_CUES[name].map(([, start, dur]) => start + dur))
       expect(end, name).toBeLessThanOrEqual(2)
@@ -73,13 +73,19 @@ describe('quiz sounds', () => {
     expect(oscillatorsStarted).toBe(1)
   })
 
-  it('leads the finish cheer with Level up only on a full score', async () => {
+  it('ends a quiz with the sound its score earns, and never fails a set with no mark', async () => {
+    const { sfx } = await freshModules()
+    expect([100, 99.5, 50, 49.9, 0].map(sfx.finishCue)).toEqual(['fullmarks', 'cheer', 'cheer', 'kind', 'kind'])
+    expect([undefined, null, NaN].map(sfx.finishCue)).toEqual(['cheer', 'cheer', 'cheer'])
+  })
+
+  it('plays the finish cheer for a pass and Winning run on a full score', async () => {
     const { sfx } = await freshModules()
     sfx.playFinish(80)
     expect(oscillatorsStarted).toBe(sfx.QUIZ_CUES.cheer.length)
     oscillatorsStarted = 0
     sfx.playFinish(100)
-    expect(oscillatorsStarted).toBe(sfx.QUIZ_CUES.levelup.length + sfx.QUIZ_CUES.cheer.length)
+    expect(oscillatorsStarted).toBe(sfx.QUIZ_CUES.fullmarks.length)
   })
 
   it('sparkles on every third right answer in a row', async () => {
@@ -88,10 +94,10 @@ describe('quiz sounds', () => {
       .toEqual([null, null, 'sparkle', null, null, 'sparkle', null, null, null])
   })
 
-  it('ticks in the last 5 seconds of an exam clock and buzzes at zero', async () => {
+  it('ticks in the last 5 seconds of an exam clock and sounds time up at zero', async () => {
     const { sfx } = await freshModules()
     expect([60, 6, 5, 1, 0, -2, NaN].map(sfx.clockCue))
-      .toEqual([null, null, 'tick', 'tick', 'buzz', 'buzz', null])
+      .toEqual([null, null, 'tick', 'tick', 'timeup', 'timeup', null])
   })
 
   it('plays nothing while muted', async () => {

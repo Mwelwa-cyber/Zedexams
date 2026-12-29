@@ -216,16 +216,34 @@ export const QUIZ_CUES = Object.freeze({
   // Sparkle — quick rising notes: every 3 right answers in a row.
   sparkle: [[1047, 0, 0.25, 'triangle', 0.15], [1319, 0.07, 0.25, 'triangle', 0.15],
     [1568, 0.14, 0.25, 'triangle', 0.15], [2093, 0.21, 0.25, 'triangle', 0.15]],
-  // Level up — a full score, just before the finish cheer.
-  levelup: [[523, 0, 0.2, 'square', 0.08], [659, 0.1, 0.2, 'square', 0.08], [784, 0.2, 0.2, 'square', 0.08],
-    [1047, 0.3, 0.2, 'square', 0.08], [1047, 0.4, 0.5, 'triangle', 0.2]],
+  // Winning run — a full score: seven quick notes climbing to a bright one.
+  // Each note is a low tone with a short high one on top, like a marimba.
+  fullmarks: [
+    [262, 0, 1.1, 'sine', 0.1], [1114, 0, 0.22, 'sine', 0.035],
+    [330, 0.055, 1.1, 'sine', 0.1], [1402, 0.055, 0.22, 'sine', 0.035],
+    [392, 0.11, 1.1, 'sine', 0.1], [1666, 0.11, 0.22, 'sine', 0.035],
+    [440, 0.165, 1.1, 'sine', 0.1], [1870, 0.165, 0.22, 'sine', 0.035],
+    [494, 0.22, 1.1, 'sine', 0.1], [2100, 0.22, 0.22, 'sine', 0.035],
+    [523, 0.275, 1.1, 'sine', 0.1], [2223, 0.275, 0.22, 'sine', 0.035],
+    [659, 0.33, 1.3, 'sine', 0.2], [2801, 0.33, 0.26, 'sine', 0.07],
+  ],
+  // Kind notes — under half marks: two soft notes down, then one hopeful note
+  // up. Never a buzzer or a sad trombone at a child.
+  kind: [
+    [659, 0, 0.6, 'sine', 0.2], [3137, 0, 0.132, 'sine', 0.09], [494, 0, 0.48, 'sine', 0.06],
+    [523, 0.24, 0.6, 'sine', 0.2], [2489, 0.24, 0.132, 'sine', 0.09], [392, 0.24, 0.48, 'sine', 0.06],
+    [784, 0.52, 0.8, 'sine', 0.22], [3732, 0.52, 0.176, 'sine', 0.099], [588, 0.52, 0.64, 'sine', 0.066],
+  ],
   // Tap — choosing an answer where no right/wrong is shown (exams, practice
   // sets that are not marked).
   tap: [[660, 0, 0.08, 'triangle', 0.15]],
-  // Tick — each of the last 5 seconds on an exam clock.
-  tick: [[1000, 0, 0.05, 'square', 0.06]],
-  // Buzz — the exam clock reaching zero. Never used for a wrong answer.
-  buzz: [[180, 0, 0.35, 'square', 0.1]],
+  // Tick — each of the last 5 seconds on an exam clock: a soft wooden tick.
+  tick: [[950, 0, 0.05, 'sine', 0.05], [1900, 0, 0.03, 'sine', 0.02]],
+  // Time up — the exam clock reaching zero: two calm notes stepping down.
+  timeup: [
+    [784, 0, 0.5, 'sine', 0.16], [3136, 0, 0.15, 'sine', 0.032],
+    [622, 0.12, 0.6, 'sine', 0.18], [2488, 0.12, 0.18, 'sine', 0.036],
+  ],
   // Slide down — moving on from a question left blank.
   slide: [[500, 0, 0.45, 'sawtooth', 0.07, 180]],
 })
@@ -251,20 +269,24 @@ export function playRight() { playCue('right') }
 export function playWrong() { playCue('wrong') }
 export function playCheer() { playCue('cheer') }
 
-/** Seconds the Level up cue takes before the cheer can start after it. */
-const LEVEL_UP_LEAD = 0.95
+/** Under this many per cent a finished quiz gets the kind notes, not the cheer. */
+export const FAIL_BELOW = 50
 
 /**
- * The end of a quiz: the finish cheer, led by Level up when every answer was
- * right. `percent` is 0–100; anything else just cheers.
+ * Which cue ends a quiz: Winning run when every answer was right, Kind notes
+ * under half marks, the finish cheer in between. `percent` is 0–100. Leave it
+ * out (or pass null) when there is no final mark, such as an unmarked practice
+ * set or a result still being marked: that is never a fail, so it cheers.
  */
+export function finishCue(percent) {
+  if (typeof percent !== 'number' || !Number.isFinite(percent)) return 'cheer'
+  if (percent >= 100) return 'fullmarks'
+  return percent < FAIL_BELOW ? 'kind' : 'cheer'
+}
+
+/** Play the end of a quiz (see finishCue), `delay` seconds from now. */
 export function playFinish(percent, delay = 0) {
-  if (Number(percent) >= 100) {
-    playCue('levelup', delay)
-    playCue('cheer', delay + LEVEL_UP_LEAD)
-  } else {
-    playCue('cheer', delay)
-  }
+  playCue(finishCue(percent), delay)
 }
 
 /**
@@ -276,11 +298,11 @@ export function streakCue(streak) {
   return Number.isInteger(n) && n > 0 && n % 3 === 0 ? 'sparkle' : null
 }
 
-/** Exam clock: Tick in the last 5 seconds, Buzz at zero. */
+/** Exam clock: Tick in the last 5 seconds, Time up at zero. */
 export function clockCue(secondsLeft) {
   const n = Number(secondsLeft)
   if (!Number.isFinite(n)) return null
-  if (n <= 0) return 'buzz'
+  if (n <= 0) return 'timeup'
   if (n <= 5) return 'tick'
   return null
 }

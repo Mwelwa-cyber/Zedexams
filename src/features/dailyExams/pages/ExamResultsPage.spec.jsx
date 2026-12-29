@@ -42,9 +42,8 @@ vi.mock('../../../hooks/useSoundEffects', () => ({
   default: () => ({
     isMuted: false,
     toggleMute: vi.fn(),
-    playSuccess: vi.fn(),
+    playFinish: vi.fn(),
     playClick: vi.fn(),
-    playWarning: vi.fn(),
     primeSounds: vi.fn(),
   }),
 }))
