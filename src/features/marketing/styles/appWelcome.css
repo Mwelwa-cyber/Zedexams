@@ -1,11 +1,16 @@
 /* The Android app's first screen when nobody is signed in (AppWelcome.jsx).
    Everything on one 320x568 screen between the phone's own bars.
-   The page itself (body) leaves room for the bottom one in a colour of its own,
-   so this screen is pulled down over that room. */
+   The page itself (body) leaves room for the bottom one, and for a bar or a
+   camera at either side, in a colour of its own, so this screen is pulled out
+   over that room. The wider side's room is then left on both sides, or a tablet
+   with one on the right alone draws everything off the middle. */
 .lhx.zx-welcome {
   --bottom: env(safe-area-inset-bottom, 0px);
-  min-height: 100vh; min-height: 100dvh; margin-bottom: calc(-1 * var(--bottom));
-  padding-bottom: 0; display: flex;
+  --left: env(safe-area-inset-left, 0px);
+  --right: env(safe-area-inset-right, 0px);
+  min-height: 100vh; min-height: 100dvh;
+  margin: 0 calc(-1 * var(--right)) calc(-1 * var(--bottom)) calc(-1 * var(--left));
+  padding: 0 max(var(--left), var(--right)); display: flex;
 }
 .zx-welcome-in {
   box-sizing: border-box; width: 100%; max-width: 420px; margin: 0 auto;
@@ -30,3 +35,56 @@
   text-decoration: underline; text-underline-offset: 3px;
 }
 .zx-welcome-help { margin: 0; font-size: 15px; line-height: 1.5; }
+
+/* Blop has a place only where the screen has room for it. */
+.zx-welcome-blop { display: none; }
+
+/* A tablet, or a folding phone that is open. Everything grows with the screen,
+   and Blop takes the height that is left over, so it always fits. */
+@media (min-width: 600px) and (min-height: 600px) {
+  .zx-welcome-in {
+    max-width: min(720px, 86vw); gap: clamp(16px, 2.6vh, 44px);
+    padding-top: calc(clamp(16px, 3.4vh, 56px) + var(--lhx-safe-top));
+    padding-bottom: calc(clamp(8px, 1.6vh, 28px) + var(--bottom));
+  }
+  .zx-welcome-top { gap: clamp(14px, 2.2vh, 36px); }
+  .zx-welcome-top picture img { height: clamp(112px, min(20vw, 13vh), 200px); }
+  .zx-welcome-top h1 { font-size: clamp(20px, min(3.3vw, 2.6vh), 35px); }
+  .zx-welcome-blop {
+    display: block; position: relative; flex: 1 1 0; width: 100%;
+    min-height: 0; max-height: min(600px, 62vw);
+  }
+  .zx-welcome-blop .blop-friend { top: 0; left: 50%; height: 100%; transform: translateX(-50%); }
+  .zx-welcome-blop .blop-friend::before { opacity: 0.4; }
+  /* The same still picture, big enough for this place. */
+  .zx-welcome-blop .blop-friend > img { content: url('/images/characters/friends/blop-page-large.webp'); }
+  .zx-welcome .lhx-btn-stack { gap: clamp(12px, 1.3vh, 20px); }
+  .zx-welcome .lhx-btn {
+    min-height: clamp(52px, min(8vw, 4.8vh), 78px); font-size: clamp(18px, min(2.5vw, 1.8vh), 26px);
+  }
+  .zx-welcome-papers small { font-size: clamp(14px, min(1.8vw, 1.3vh), 20px); }
+  .zx-welcome-more { gap: 0 16px; }
+  .zx-welcome-more > * { font-size: clamp(15px, min(1.8vw, 1.3vh), 20px); }
+}
+
+/* Held sideways: the welcome on the left, the buttons on the right, so a phone
+   shows it all without scrolling. */
+@media (orientation: landscape) and (min-width: 600px) {
+  .zx-welcome-in {
+    max-width: min(1360px, 92vw); display: grid; align-items: center;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr auto 1fr;
+    column-gap: clamp(24px, 6vw, 96px); row-gap: clamp(6px, 2vh, 24px);
+  }
+  .zx-welcome-top { grid-column: 1; grid-row: 1 / 4; align-self: stretch; }
+  .zx-welcome .lhx-btn-stack { grid-column: 2; grid-row: 2; }
+  .zx-welcome-more { grid-column: 2; grid-row: 3; align-self: start; }
+}
+@media (orientation: landscape) and (min-width: 600px) and (min-height: 600px) {
+  .zx-welcome-top picture img { height: clamp(112px, min(15vw, 18vh), 200px); }
+  .zx-welcome-top h1 { font-size: clamp(20px, min(2.5vw, 3.4vh), 34px); }
+  .zx-welcome-blop { max-height: min(560px, 50vh); }
+  .zx-welcome .lhx-btn {
+    min-height: clamp(56px, min(6vw, 8vh), 84px); font-size: clamp(18px, min(2vw, 2.6vh), 26px);
+  }
+  .zx-welcome-papers small, .zx-welcome-more > * { font-size: clamp(14px, min(1.5vw, 2vh), 20px); }
+}

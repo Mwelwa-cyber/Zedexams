@@ -5,13 +5,16 @@
  *
  * App.jsx (RootRedirect) shows it on "/" in the app only, so the website never
  * draws it. It fits a 320x568 phone without scrolling, and it names no price
- * and no way of paying (Play rules, test:play-steering-copy).
+ * and no way of paying (Play rules, test:play-steering-copy). A tablet, an open
+ * folding phone and a phone held sideways have a layout of their own
+ * (appWelcome.css, smoke:app-welcome); Blop stands there only where there is room.
  */
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Logo from '../../../shared/components/Logo'
 import BottomSheet from '../../../shared/components/BottomSheet'
 import SupportLinks from '../../../shared/components/SupportLinks'
+import BlopFriend from '../../../shared/characters/BlopFriend'
 import { welcomeShown } from '../../../shared/utils/signedOutPage'
 import '../../../shared/styles/learnerTheme.css'
 import '../../../shared/styles/learnerPalette.css'
@@ -25,6 +28,7 @@ export default function AppWelcome() {
       <main className="zx-welcome-in">
         <div className="zx-welcome-top">
           <Logo size="lg" />
+          <div className="zx-welcome-blop"><BlopFriend /></div>
           <h1>Past papers, quizzes and notes for Grade 7 learners. Lesson plans and tests for teachers.</h1>
         </div>
         <div className="lhx-btn-stack">
