@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ALPHABET, PICTURES } from '../src/features/zedphonics/lib/zedphonicsContent.js'
-import { LESSON_PICTURES, leftOutOfApp } from './lib/leftOutOfApp.mjs'
+import { LESSON_PICTURES, leftOutOfApp, openingFirst } from './lib/leftOutOfApp.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const list = leftOutOfApp(['index.html', 'workbox-1a2b3c.js', 'workbox.css', 'boot.js'])
@@ -27,6 +27,14 @@ const src = files('src').map((path) => [path.slice(ROOT.length + 1), readFileSyn
 assert.ok(list.includes('notes/audio'), 'the recordings must stay out: anyone could unzip them')
 assert.ok(list.includes('workbox-1a2b3c.js') && !list.includes('workbox.css') && !out('boot.js') && !out('index.html'))
 ok('the recordings are out, the app itself is in')
+
+// The opening screen is drawn before the page's stylesheets are read.
+const built = read('index.html').replace('</head>', '    <link rel="stylesheet" crossorigin href="/assets/a-1.css">\n    <link rel="stylesheet" crossorigin href="/assets/b-2.css">\n  </head>')
+const app = openingFirst(built)
+const order = ['</head>', 'id="zx-splash"', '<script src="/zx-splash.js"></script>\n', '/assets/a-1.css', '/assets/b-2.css', '<div id="root">'].map((part) => app.lastIndexOf(part))
+assert.deepEqual(order, [...order].sort((a, b) => a - b), 'the opening screen, then the stylesheets in their order, then the page')
+assert.equal(app.replace(/\s/g, '').length, built.replace(/\s/g, '').length, 'nothing is lost on the way')
+ok('the app draws its opening screen before it reads the stylesheets')
 
 // The alphabet (free for everyone) keeps every picture it can show.
 for (const { sounds } of ALPHABET) {

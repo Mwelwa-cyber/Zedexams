@@ -28,6 +28,20 @@ const alphabet = new Set(ALPHABET.flatMap(({ sounds }) => sounds.flatMap(({ pics
 export const LESSON_PICTURES = [...new Set(Object.values(PICTURES).map(({ file }) => file).filter((file) => file && !alphabet.has(file)))]
   .map((file) => `images/zedphonics/${file}.webp`)
 
+/**
+ * The app's own index.html: the page's stylesheets come after the opening screen,
+ * which needs none of them. In <head>, as the website has them, they hold it back
+ * until all of them are read, with the phone's still logo on the screen meanwhile.
+ */
+const OPENING = '<script src="/zx-splash.js"></script>'
+export function openingFirst(html) {
+  const styles = []
+  const rest = html.replace(/[ \t]*<link rel="stylesheet"[^>]*href="\/assets\/[^>]*>\n?/g, (tag) => { styles.push(tag); return '' })
+  const at = rest.lastIndexOf(OPENING)
+  if (at < 0) throw new Error('index.html has no opening screen')
+  return `${rest.slice(0, at + OPENING.length)}\n${styles.join('')}${rest.slice(at + OPENING.length)}`
+}
+
 /** Paths under dist/, given the names of the files at its top (Workbox puts a hash in one). */
 export const leftOutOfApp = (topFiles = []) => [
   'notes/audio', ...bigNotePictures(), ...LESSON_PICTURES, ...WEBSITE_FILES, ...topFiles.filter((name) => /^workbox-[\w-]+\.js$/.test(name)),

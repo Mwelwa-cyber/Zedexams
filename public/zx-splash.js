@@ -63,6 +63,8 @@
   if (!full) splash.classList.add('zx-quick');
 
   splash.hidden = false;             // App: show before first paint
+  // Behind it too: this is what a slow phone shows until the splash is drawn.
+  document.documentElement.style.backgroundColor = '#081226';
   // The phone's own opening screen can lift now: this one is behind it.
   try { window.ZedOpening.drawn(); } catch (e) { /* it lifts by itself */ }
   var t0 = Date.now();
@@ -91,6 +93,7 @@
   function hide() {
     if (done) return;
     done = true;
+    document.documentElement.style.backgroundColor = '';
     var wait = Math.max(0, MIN_SHOW - (Date.now() - t0));
     setTimeout(function () {
       splash.classList.add('zx-exit');
@@ -98,6 +101,17 @@
     }, wait);
   }
 
-  window.ZedSplash = { hide: hide };
+  // The phone took its own opening screen away at `at` (MainActivity). What
+  // played behind it nobody saw, so start again, unless the page was too busy to
+  // hear it in time: then part of the animation has been watched already.
+  function seen(at) {
+    if (done || at - t0 < 100 || Date.now() - at > 200) return;
+    splash.hidden = true;
+    void splash.offsetWidth;
+    splash.hidden = false;
+    t0 = Date.now();
+  }
+
+  window.ZedSplash = { hide: hide, seen: seen };
   setTimeout(hide, 10000);           // failsafe: never block the app
 })();

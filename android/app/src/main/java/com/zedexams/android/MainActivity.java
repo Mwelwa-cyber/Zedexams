@@ -13,7 +13,10 @@ import android.view.View;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
+import androidx.core.content.ContextCompat;
 import androidx.core.splashscreen.SplashScreen;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 
@@ -69,6 +72,23 @@ public class MainActivity extends BridgeActivity {
 
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
         splashScreen.setKeepOnScreenCondition(() -> keepSplashOnScreen);
+        // Gone at once: the page's own opening screen is behind it, on the same
+        // navy, and Android's way of leaving would hide half a second of it.
+        splashScreen.setOnExitAnimationListener(phoneSplash -> {
+            // remove() puts the bar icons back to the theme's colour, and by now
+            // the page may have chosen its own (statusBarManager.js).
+            WindowInsetsControllerCompat bars =
+                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+            boolean darkStatus = bars.isAppearanceLightStatusBars();
+            boolean darkNavigation = bars.isAppearanceLightNavigationBars();
+            phoneSplash.remove();
+            bars.setAppearanceLightStatusBars(darkStatus);
+            bars.setAppearanceLightNavigationBars(darkNavigation);
+            if (getBridge() != null) {
+                getBridge().getWebView().evaluateJavascript(
+                    "window.ZedSplash && window.ZedSplash.seen(" + System.currentTimeMillis() + ")", null);
+            }
+        });
 
         // Enable native edge-to-edge so the WebView draws under fully
         // transparent system bars. @capacitor-community/safe-area then bridges
@@ -126,6 +146,9 @@ public class MainActivity extends BridgeActivity {
         // app on launch, masking the underlying plugin-init failure.
         com.getcapacitor.Bridge bridgeRef = getBridge();
         if (bridgeRef != null) {
+            // Until its first picture is ready the page's window is one colour:
+            // navy, not a white flash between the two opening screens.
+            bridgeRef.getWebView().setBackgroundColor(ContextCompat.getColor(this, R.color.zed_splash_bg));
             bridgeRef.addWebViewListener(new WebViewListener() {
                 @Override
                 public void onPageLoaded(WebView webView) {

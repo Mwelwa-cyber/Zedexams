@@ -106,22 +106,27 @@ check('removes splash AND style on the website path', /splash\.remove\(\);\s*\n?
 // people about 3 seconds every time.
 check('the 2600ms minimum is for the first start only', /MIN_SHOW\s*=\s*full\s*\?\s*2600\s*:\s*0;/.test(controller))
 // Run the controller itself, with a phone that answers `full`, or cannot answer.
-function openApp({ full, native = true }) {
+function openApp({ full, native = true, hide = true }) {
   const classes = new Set()
   const timers = []
   const said = []
   const node = () => ({ style: { setProperty() {} }, appendChild() { said.push('speck') } })
-  const splash = { hidden: true, gone: false, remove() { this.gone = true }, classList: { add: (c) => classes.add(c) } }
+  const splash = {
+    hides: 0, covered: true, gone: false,
+    get hidden() { return this.covered },
+    set hidden(v) { this.covered = v; if (v) this.hides++ },
+    remove() { this.gone = true }, classList: { add: (c) => classes.add(c) },
+  }
   const window = { location: { search: '' }, Capacitor: { isNativePlatform: () => native } }
   if (full !== undefined) window.ZedOpening = { takeFull: () => full, drawn: () => said.push(`drawn:${splash.hidden}`) }
   const document = {
-    referrer: '', createElement: node,
+    referrer: '', createElement: node, documentElement: { style: {} },
     getElementById: (id) => (id === 'zx-splash' ? splash : id === 'zx-splash-style' ? { remove() {} } : node()),
   }
   const session = { getItem: () => null, setItem() {} }
   new Function('window', 'document', 'sessionStorage', 'setTimeout', controller)(window, document, session, (fn, ms) => timers.push([fn, ms]))
   timers.length = 0 // the failsafe
-  window.ZedSplash?.hide()
+  if (hide) window.ZedSplash?.hide()
   const wait = timers[0]?.[1]
   timers.shift()?.[0]()
   return { classes, wait, leaving: timers[0]?.[1], specks: said.filter((s) => s === 'speck').length, said, splash, window }
@@ -132,6 +137,9 @@ const later = openApp({ full: false })
 check('later starts: the animation too, no minimum, gone in 200ms', later.wait === 0 && later.classes.has('zx-quick') && later.specks > 0 && later.leaving <= 200)
 check('an app that cannot say does not wait for the end', openApp({}).wait === 0)
 check("the phone's own opening screen is told only once this one shows", later.said[0] === 'drawn:false')
+const heard = openApp({ full: false, hide: false })
+const again = (at) => { heard.splash.hides = 0; heard.window.ZedSplash.seen(at); return heard.splash.hides === 1 && !heard.splash.hidden }
+check('it starts again when the phone uncovers it late', again(Date.now() + 150) && !again(Date.now() - 1000))
 check('nothing on the website', openApp({ native: false }).splash.gone && !openApp({ native: false }).window.ZedSplash)
 check('no start turns the animation off', !/animation:\s*none/.test(splashStyle))
 // While the phone reads the app's code, only transform and opacity keep moving.
@@ -145,7 +153,7 @@ check(
 )
 check('no keyframes hold one value from start to end (the browser then waits for the busy page)', !/from\s*,\s*to\s*\{/.test(splashStyle))
 check('10s failsafe hide', /setTimeout\(hide,\s*10000\)/.test(controller))
-check('exposes window.ZedSplash.hide', /window\.ZedSplash\s*=\s*\{\s*hide:\s*hide\s*\}/.test(controller))
+check('exposes window.ZedSplash.hide', /window\.ZedSplash\s*=\s*\{\s*hide:\s*hide,\s*seen:\s*seen\s*\}/.test(controller))
 
 console.log('src/app/App.jsx')
 check('App signals ready via window.ZedSplash?.hide?.()', appJsx.includes('window.ZedSplash?.hide?.()'))
