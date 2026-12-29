@@ -219,7 +219,7 @@ export default function ImageZoomOverlay({ src, alt, onClose }) {
       role="dialog"
       aria-modal="true"
       aria-label={alt || 'Zoom image'}
-      className="fixed inset-0 z-[120] bg-black"
+      className="zx-paper-pages fixed inset-0 z-[120] bg-black"
     >
       {/* Zoom surface — sized by `inset-0` (not a flex child) so it always
           fills the viewport even on old Android WebViews where a percentage

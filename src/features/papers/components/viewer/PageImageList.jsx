@@ -180,7 +180,10 @@ function PageImageList({ pages, totalPages, loading, loadedPages, failedPages, r
   return (
     <div
       ref={stackRef}
-      className="flex flex-col gap-2 sm:gap-4 relative"
+      className="zx-paper-pages flex flex-col gap-2 sm:gap-4 relative"
+      // No "Save image" menu: a paper is read here, not downloaded. The enlarged
+      // page is a child of this list, so it is covered too.
+      onContextMenu={(e) => e.preventDefault()}
       // The page stack is a normal-flow surface: the document/body owns
       // vertical scrolling (no inner scroll container). `pan-y` guarantees a
       // one-finger swipe anywhere on the paper scrolls the page;

@@ -41,11 +41,9 @@ import '../papersTheme.css'
 import '../zStudyPaperPage.css'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
-import { isNativePlatform } from '../../../utils/runtime'
 import {
   abandonPaperAttempt,
   getPaper,
-  resolvePaperUrl,
   startPaperAttempt,
   submitPaperAttempt,
 } from '../../../utils/pastPapers'
@@ -394,12 +392,8 @@ export default function PastPaperPractice() {
     const answers = paper.markSchemePath
       ? {
         label: 'See the answers',
-        onClick: async () => {
-          // No tabs in the Android app: the paper's own page shows its answers.
-          if (isNativePlatform()) { navigate(`/papers/${paperId}`, { replace: true, state: { showAnswers: true } }); return }
-          const url = await resolvePaperUrl(paper.markSchemePath)
-          if (url) window.open(url, '_blank', 'noopener,noreferrer')
-        },
+        // The paper's own page shows them, so the file is not handed out in a tab.
+        onClick: () => navigate(`/papers/${paperId}`, { replace: true, state: { showAnswers: true } }),
       }
       : null
     const choices = [quiz, answers, toPaper].filter(Boolean)

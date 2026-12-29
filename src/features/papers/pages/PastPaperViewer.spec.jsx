@@ -70,6 +70,10 @@ vi.mock('react-router-dom', async (importOriginal) => {
   return { ...actual, useNavigate: () => mockNavigate, useParams: () => ({ paperId: 'paper-1' }) }
 })
 
+vi.mock('../../../shared/components/PdfPageStream', () => ({
+  default: ({ reportTo }) => <p>{`report ${reportTo}`}</p>,
+}))
+
 import PastPaperViewer from './PastPaperViewer'
 
 function publishedPaper(overrides = {}) {
@@ -617,5 +621,23 @@ describe('PastPaperViewer — mobile scrolling / touch behaviour', () => {
     expect(await screen.findByText(/Page failed to load/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(await screen.findByAltText(/Question paper page 1 of 1/)).toBeInTheDocument()
+  })
+})
+
+describe('PastPaperViewer — a PDF paper that will not open', () => {
+  beforeEach(() => {
+    resolvePaperUrl.mockResolvedValue('https://files.test/a.pdf')
+    mockGetPaper.mockResolvedValue(publishedPaper({ pdfPath: 'papers/a.pdf' }))
+  })
+
+  it('can be reported by a learner', async () => {
+    renderViewer()
+    expect(await screen.findByText('report /settings/help?report=1')).toBeInTheDocument()
+  })
+
+  it('does not send a teacher to a form their Settings does not have', async () => {
+    mockAuth = { currentUser: { uid: 't1' }, isTeacher: true, isAdmin: false }
+    renderViewer()
+    expect(await screen.findByText('report null')).toBeInTheDocument()
   })
 })

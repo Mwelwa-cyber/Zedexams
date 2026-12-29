@@ -161,3 +161,22 @@ describe('timed practice — Android back', () => {
     expect(await screen.findByText('PAPER PAGE')).toBeInTheDocument()
   })
 })
+
+describe('after a timed practice', () => {
+  it('shows the answers on the paper page, never the file in a new tab', async () => {
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null)
+    mocks.getPaper.mockResolvedValue({
+      id: 'p1', status: 'published', title: 'Mathematics 2024', grade: 7, year: 2024,
+      subject: 'mathematics', durationMinutes: 60, markSchemePath: 'papers/a/p1/answers.pdf',
+    })
+    renderRun()
+    await startRun()
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
+    const sure = await screen.findByText('Keep going')
+    fireEvent.click(within(sure.closest('button').parentElement).getByRole('button', { name: 'Finish' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'See the answers' }))
+    expect(await screen.findByText('PAPER PAGE')).toBeInTheDocument()
+    expect(opened).not.toHaveBeenCalled()
+    expect(mocks.resolvePaperUrl).not.toHaveBeenCalled()
+  })
+})

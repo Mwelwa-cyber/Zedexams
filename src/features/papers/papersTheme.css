@@ -172,3 +172,8 @@
 /* A bordered card is set off by its border alone: the small Tailwind drop
    shadow under it drew a second, soft edge. */
 .papers-proto :is(.shadow-sm, .shadow):where([class*='border']) { box-shadow: none; }
+
+/* The pages of a paper are read on screen, not downloaded: the browser's own
+   print (which can save a PDF) leaves them out, and iOS offers no Save Image. */
+.zx-paper-pages { -webkit-touch-callout: none; }
+@media print { .zx-paper-pages { display: none !important; } }
