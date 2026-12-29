@@ -4027,6 +4027,10 @@ Web uses reCAPTCHA Enterprise (via `ReCaptchaEnterpriseProvider`, silent unless 
   open after installing (flag in `MainActivity`, asked through `window.ZedOpening`). Every
   other start leaves when `src/app/firstPageDrawn.js` sees a drawn page, so a new full-page
   loader needs `aria-busy="true"` from its first frame.
+- **Festive launcher icons** (owner, 29 Dec 2026; `test:android-festive-icons`): dates in
+  `FestiveSeasons.java`, switching in `FestiveIcon.java`, never while the app is in use. The
+  screen is `AppActivity`; `.MainActivity` in the manifest is the everyday icon's alias. Code that
+  opens the app uses `AppActivity.class`, and no `<activity-alias>` is ever removed.
 - **`/` for a signed-out person in the app is `AppWelcome`**, never the website's home page: no
   prices, fits 320x568. A Sign out button calls `choseToSignOut()` before `logout()` and goes
   to `signInPage()` (`shared/utils/signedOutPage.js`).

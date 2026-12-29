@@ -70,7 +70,7 @@ import java.util.regex.Pattern;
  * widget measures the question and its answers against its own size (fits());
  * one that does not fit is answered in the app.
  *
- * TAPS that leave the widget (Open app, See the board) open MainActivity with
+ * TAPS that leave the widget (Open app, See the board) open AppActivity with
  * an in-app path, exactly like the study widgets (StudyWidgets.open).
  *
  * Plain RemoteViews and platform classes only, so no new dependency.

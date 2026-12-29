@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Behind the festive launcher icons (FestiveSeasons.java). -->
+<resources>
+    <color name="ic_launcher_christmas_background">#760C1B</color>
+    <color name="ic_launcher_new_year_background">#371164</color>
+    <color name="ic_launcher_independence_background">#044A2B</color>
+</resources>

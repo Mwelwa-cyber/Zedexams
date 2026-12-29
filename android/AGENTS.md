@@ -282,6 +282,8 @@ Test structure exists (`app/src/test/`, `app/src/androidTest/`) but currently em
 | `AndroidManifest.xml` | Permissions, activities, deep links | ✅ Yes (cautiously) |
 | `res/values/styles.xml` | App theme, StatusBar colors | ✅ Yes |
 | `MainActivity.java` | Entry point, splash screen, own plugins | Small changes only |
+| `AppActivity.java` | The name Android knows that screen by. Code that opens the app uses `AppActivity.class`: `.MainActivity` in the manifest is now the everyday launcher icon, off while a festive one shows | Rarely |
+| `FestiveSeasons.java` | Dates of the festive launcher icons (`test:android-festive-icons`). Never remove an `<activity-alias>` from the manifest | ✅ Dates |
 | `capacitor.config.json` | Web layer config (web/ dir in root) | ✅ Yes (then sync) |
 
 ## References
