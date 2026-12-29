@@ -219,6 +219,44 @@ export function buildResultSummary(result, { offBoard = false } = {}) {
   }
 }
 
+const list = (names) => (names.length < 2
+  ? names.join('')
+  : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
+
+/**
+ * The one place to start after a FIRST quiz, or null when nothing was missed.
+ *
+ * `rows` are the result's questions as { correct, voided, subject, topic, to }:
+ * `topic` only where an admin has tagged the question, and `to` where Practise
+ * on it goes. The place with the most to put right wins; a named topic beats a
+ * whole subject on equal counts, and then whichever came first.
+ */
+export function firstQuizStart(rows) {
+  const places = new Map()
+  for (const row of rows || []) {
+    const label = row?.topic || row?.subject
+    if (!label || row.correct || row.voided) continue
+    const place = places.get(row.to) || { label, to: row.to, named: Boolean(row.topic), misses: 0 }
+    place.misses += 1
+    places.set(row.to, place)
+  }
+  const [best] = [...places.values()].sort((a, b) => b.misses - a.misses || b.named - a.named)
+  return best ? { label: best.label, to: best.to, misses: best.misses } : null
+}
+
+/**
+ * The first result's one line. Five questions cannot show that a child is weak
+ * at anything, so it says what went right and where to begin, and no more.
+ */
+export function firstQuizLine(rows, start) {
+  if (!start) return 'You got every one right. A past paper is a good next step.'
+  const missed = new Set((rows || []).filter((r) => !r.correct && !r.voided).map((r) => r.subject))
+  const right = [...new Set((rows || []).filter((r) => r.correct && !r.voided).map((r) => r.subject))]
+    .filter((s) => s && !missed.has(s)).slice(0, 3)
+  const begin = `Start with ${start.label}: ${start.misses} ${start.misses === 1 ? 'question' : 'questions'} to put right.`
+  return right.length ? `You did well in ${list(right)}. ${begin}` : begin
+}
+
 /**
  * Whether the learner may still answer. The server refuses a second attempt
  * regardless; this stops the client offering one.

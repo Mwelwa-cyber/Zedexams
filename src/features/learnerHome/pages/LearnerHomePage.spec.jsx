@@ -7,7 +7,7 @@
  * and Today's-Quiz card, and the bottom-nav information architecture
  * (Games present, Profile absent).
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
@@ -80,6 +80,7 @@ vi.mock('../hooks/useLearnerDashboard', () => ({
 }))
 
 import LearnerHomePage from './LearnerHomePage'
+import { markFirstQuizWaiting } from '../../../shared/utils/firstQuiz'
 import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import LearnerLayout from '../components/LearnerLayout'
 import { PSLE_2026 } from '../../../config/examTimetable2026'
@@ -945,5 +946,42 @@ describe('LearnerHomePage — holiday revision', () => {
     expect(within(card).getByText(/finished every Term 3 topic/)).toBeInTheDocument()
     fireEvent.click(within(card).getByRole('button', { name: 'Open past papers' }))
     expect(screen.getByText('PAPERS ROUTE')).toBeInTheDocument()
+  })
+})
+
+describe('a first quiz still waiting', () => {
+  const profile = mockAuth.userProfile
+  const above = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+  const quiz = async () => (await screen.findByText('2 of 5 answered · tap to finish')).closest('button')
+  const plan = () => document.getElementById('zs-plan-title')
+  const at = (days) => {
+    mockAuth.userProfile = { ...profile, createdAt: new Date(Date.now() - days * 864e5) }
+    const questions = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id }))
+    mockDaily.payload = {
+      ranked: true, alreadyPlayed: true, questions,
+      result: { perQuestion: [{ questionId: 'a', correct: true }, { questionId: 'b', correct: false }] },
+    }
+  }
+
+  beforeEach(() => { localStorage.clear(); mockDashboard = { loading: false, error: null, data: baseData } })
+  afterEach(() => { mockAuth.userProfile = profile; localStorage.clear() })
+
+  it('sits at the top of Home, once, for a new account', async () => {
+    at(1)
+    markFirstQuizWaiting('learner-1')
+    renderHome()
+    expect(above(await quiz(), plan())).toBe(true)
+    expect(screen.getAllByText('Today’s Quiz')).toHaveLength(1)
+  })
+
+  it('stays in its usual place for everybody else, and once the account is not new', async () => {
+    at(1)
+    const { unmount } = renderHome()
+    expect(above(plan(), await quiz())).toBe(true)
+    unmount()
+    at(30)
+    markFirstQuizWaiting('learner-1')
+    renderHome()
+    expect(above(plan(), await quiz())).toBe(true)
   })
 })

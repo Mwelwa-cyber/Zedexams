@@ -16,7 +16,8 @@ vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
 // Signed out: the page's "Report a mistake" button renders nothing, so these
 // tests see the screen as it was.
-vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: null }) }))
+let mockUser = null
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: mockUser }) }))
 
 const mocks = vi.hoisted(() => ({
   getTodaysQuiz: vi.fn(),
@@ -30,6 +31,7 @@ vi.mock('../services/dailyQuizService', () => ({
 }))
 
 import DailyQuizPage from './DailyQuizPage'
+import { FIRST_QUIZ, markFirstQuizWaiting, readFirstQuiz } from '../../../shared/utils/firstQuiz'
 import { tapClock } from '../../../shared/hooks/useTapGuard'
 import { handleBackPress, __resetBackHandlers } from '../../../shared/utils/backHandlerCore'
 
@@ -54,9 +56,9 @@ function expectNoRawRichText(container) {
   expect(container.textContent).not.toContain('[object Object]')
 }
 
-function renderPage() {
+function renderPage(at = '/daily') {
   return render(
-    <MemoryRouter initialEntries={['/daily']}>
+    <MemoryRouter initialEntries={[at]}>
       <Routes>
         <Route path="/daily" element={<DailyQuizPage />} />
         <Route path="/daily/leaderboard" element={<div>BOARD ROUTE</div>} />
@@ -81,6 +83,8 @@ const wait = () => { clock += 1000 }
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mockUser = null
+  localStorage.clear()
   step = 1000
   vi.spyOn(tapClock, 'now').mockImplementation(() => { clock += step; return clock })
   __resetBackHandlers()
@@ -578,5 +582,61 @@ describe('DailyQuizPage', () => {
     await screen.findByText('What is ¾ of 48?')
     expect(container.textContent).not.toMatch(/\d+:\d{2}/)
     expect(container.textContent).not.toMatch(/seconds? left|time left|timer/i)
+  })
+})
+
+describe('a first quiz (/daily?first=1)', () => {
+  const finished = (rows) => ranked({
+    alreadyPlayed: true,
+    result: { correct: rows.filter((r) => r.correct).length, credited: rows.filter((r) => r.correct).length, total: rows.length,
+      points: 10, allCorrect: rows.every((r) => r.correct), ranked: true, submittedAt: 1, perQuestion: rows },
+  })
+
+  it('opens on question 1, with no intro to tap through', async () => {
+    renderPage('/daily?first=1')
+    expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument()
+    expect(screen.queryByText('Start today’s quiz')).toBeNull()
+  })
+
+  it('picks up at the next question when it was left half done', async () => {
+    mocks.getTodaysQuiz.mockResolvedValue(ranked({
+      alreadyPlayed: true, result: { perQuestion: [{ questionId: 'q1', correct: true, chosen: 1 }] },
+    }))
+    renderPage('/daily?first=1')
+    expect(await screen.findByText('Question 2 of 2')).toBeInTheDocument()
+  })
+
+  it('still starts after a failed load is tried again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mocks.getTodaysQuiz.mockRejectedValueOnce(new Error('offline'))
+    renderPage('/daily?first=1')
+    fireEvent.click(await screen.findByText('Try again'))
+    expect(await screen.findByText('Question 1 of 2')).toBeInTheDocument()
+  })
+
+  it('ends on one place to start, with no leaderboard, and settles the waiting quiz', async () => {
+    mockUser = { uid: 'u1' }
+    markFirstQuizWaiting('u1')
+    mocks.getTodaysQuiz.mockResolvedValue({
+      ...finished([
+        { questionId: 'q1', subject: 'Mathematics', correct: false, chosen: 0, correctAnswer: 1 },
+        { questionId: 'q2', subject: 'English', correct: true, chosen: 0, correctAnswer: 0 },
+      ]),
+      questions: [{ ...QUESTIONS[0], topic: '1.2 Fractions' }, QUESTIONS[1]],
+    })
+    renderPage('/daily?first=1')
+    expect(await screen.findByText('You did well in English. Start with Fractions: 1 question to put right.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Practise Fractions' })).toHaveAttribute('href', '/take-quiz?subject=mathematics&topic=fractions')
+    expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument()
+    expect(screen.queryByText(/leaderboard/i)).toBeNull()
+    expect(readFirstQuiz('u1')).toBe(FIRST_QUIZ.DONE)
+  })
+
+  it('all right: the next step is a past paper', async () => {
+    mocks.getTodaysQuiz.mockResolvedValue(finished(
+      QUESTIONS.map((q) => ({ questionId: q.id, subject: q.subject, correct: true, chosen: 0, correctAnswer: 0 })),
+    ))
+    renderPage('/daily?first=1')
+    expect(await screen.findByRole('link', { name: 'Try a past paper' })).toHaveAttribute('href', '/papers')
   })
 })

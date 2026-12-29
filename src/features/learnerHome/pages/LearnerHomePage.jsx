@@ -11,6 +11,9 @@
  *   5. My subjects — tiles on a computer, a swipe row on a phone
  *   6. Zedphonics, last: it is for younger children
  *
+ * A new account that put its first quiz off, or left it half done, finds Today's
+ * Quiz at the top until it is finished.
+ *
  * Between terms a Holiday revision list sits above My subjects, a new account
  * gets WelcomeFirstWin once, and a learner who has never had the free trial is
  * offered it under Continue, never above it.
@@ -48,6 +51,8 @@ import { formatTime } from '../../studyTimetable'
 import { ZedphonicsCard } from '../../zedphonics'
 import useStudyWidgetSync from '../hooks/useStudyWidgetSync'
 import useQuizWidgetKey from '../hooks/useQuizWidgetKey'
+import { FIRST_QUIZ, readFirstQuiz } from '../../../shared/utils/firstQuiz'
+import { accountCreatedMs, isNewAccount } from '../../../shared/utils/welcomeFirstWinCore'
 import '../zStudyHome.css'
 
 // The Android app only: asks once, after two days of study, about reminders.
@@ -119,6 +124,11 @@ export default function LearnerHomePage() {
     subjectLabel,
   })
 
+  // A first quiz still waiting goes to the top. Only while the account is new:
+  // the record is this phone's, and the quiz may have been finished on another.
+  const [firstQuizWaits] = useState(() => readFirstQuiz(currentUser?.uid) === FIRST_QUIZ.WAITING
+    && isNewAccount({ createdAtMs: accountCreatedMs({ profile: userProfile, user: currentUser }), nowMs: Date.now() }))
+
   return (
     <div className="zs-home">
       <SeoHelmet title="Home" path="/dashboard" noIndex />
@@ -148,6 +158,7 @@ export default function LearnerHomePage() {
           {/* Only on the day a missed day can still be forgiven, and only from
               fresh numbers: the learner may have studied on another phone. */}
           <StreakSaveNote streak={data?.streak ?? 0} atRisk={Boolean(data?.streakAtRisk) && !saved} />
+          {firstQuizWaits && <TodaysQuizCard />}
           <ContinueLearningCard
             resume={data?.learningResume}
             startHere={data?.startHere ?? null}
@@ -165,7 +176,7 @@ export default function LearnerHomePage() {
           {/* Fetches its own state from the one daily-quiz read path — it is
               not part of the dashboard view-model, and it renders at every
               stage rather than waiting for the dashboard to finish. */}
-          <TodaysQuizCard />
+          {!firstQuizWaits && <TodaysQuizCard />}
           {/* Between terms only: what to go back over from the term just closed. */}
           <HolidayRevisionCard plan={data?.holidayRevision ?? null} />
           <MySubjectsSection subjects={data?.subjects} activeTerm={subjectsTerm} openTerm={subjectsTerm !== activeTerm ? subjectsTerm : null} loading={loading} overall={overall} />

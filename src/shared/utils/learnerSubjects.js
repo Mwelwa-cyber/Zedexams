@@ -1,7 +1,7 @@
 /**
  * The subjects a learner picked (`users.learnerSubjects`), read one way.
  *
- * Setup asks for them and Settings › Learning changes them. They decide what
+ * Settings › Learning asks for them. They decide what
  * comes FIRST, never what is hidden: an empty or missing pick means "every
  * subject the grade takes".
  *

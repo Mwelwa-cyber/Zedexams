@@ -27,11 +27,14 @@
  *    first answer, so a learner who leaves after two questions already has an
  *    attempt on record. That is a quiz to RESUME (`resumePoint`), never a
  *    result to show — and the Android back button asks before it leaves.
+ *
+ * `/daily?first=1` is the same quiz for a learner who has just joined: it opens
+ * on question 1, and its result names one place to start instead of the board.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { getTodaysQuiz, answerDailyQuizQuestion, warmDailyQuizMarker } from '../services/dailyQuizService'
-import { buildPips, buildResultSummary, canPlay, resumePoint } from '../lib/dailyQuizCore'
+import { buildPips, buildResultSummary, canPlay, firstQuizLine, firstQuizStart, resumePoint } from '../lib/dailyQuizCore'
 import { optionLabel } from '../../../utils/mcqChoices'
 // The bank stores a question's stem, its options and its explanation in
 // whatever shape the editor that authored it produced: a plain string, legacy
@@ -62,6 +65,7 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { normalizeSubject } from '../../../config/curriculum'
 import { isTopicNote } from '../../../shared/utils/notesTopics.js'
 import { bareTopic, practiceQuizPath } from '../../../shared/utils/topicQuizLinks'
+import { markFirstQuizDone } from '../../../shared/utils/firstQuiz'
 import { buildResultMessage } from '../../../shared/utils/parentShare'
 import { useAuth } from '../../../contexts/AuthContext'
 import { ReportMistakeButton } from '../../questionReports'
@@ -78,14 +82,14 @@ const TODAYS_QUIZ_REUSE_MS = 2 * 60 * 1000
  * every other state has the way back. The route sits outside the learner shell
  * on purpose, so there is no bottom menu under a question.
  */
-function Frame({ back, top, children }) {
+function Frame({ back, top, title = 'Today’s Quiz', children }) {
   return (
     <div className="lhx lhx-bare">
       <SeoHelmet title="Today’s Quiz" path="/daily" noIndex />
       <main className="lhx-page dq-page">
         <div className="dq">
           <div className="dq-top">
-            {top || <LearnerPageTop back={back} title="Today’s Quiz" />}
+            {top || <LearnerPageTop back={back} title={title} />}
           </div>
           {children}
         </div>
@@ -102,6 +106,8 @@ function firstName(profile) {
 export default function DailyQuizPage() {
   const { currentUser, userProfile } = useAuth()
   const offBoard = userProfile?.learnerSettings?.privacy?.profileVisibility === 'private'
+  const [params] = useSearchParams()
+  const first = params.get('first') === '1'
   const [payload, setPayload] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -187,6 +193,10 @@ export default function DailyQuizPage() {
     nextRef.current?.scrollIntoView?.({ block: 'nearest', behavior: still ? 'auto' : 'smooth' })
   }, [feedback])
 
+  // Any finished quiz settles a waiting first one, wherever it was opened from.
+  const uid = currentUser?.uid
+  useEffect(() => { if (result) markFirstQuizDone(uid) }, [result, uid])
+
   const begin = () => {
     startedAt.current = Date.now()
     setStarted(true)
@@ -196,8 +206,17 @@ export default function DailyQuizPage() {
     setMarks(resume ? resume.marks : [])
     setChosen(resume ? resume.chosen : {})
     setFeedback(null)
-    capture('daily_quiz_started', { ranked: Boolean(payload?.ranked), resumed: Boolean(resume) })
+    capture('daily_quiz_started', { ranked: Boolean(payload?.ranked), resumed: Boolean(resume), first })
   }
+
+  // A first quiz opens on its question, not on an intro with a second Start.
+  // Once: when the day changes under it, the new day's quiz has its intro.
+  const opened = useRef(false)
+  useEffect(() => {
+    if (!first || opened.current || loading || error || result || !canPlay(payload)) return
+    opened.current = true
+    begin()
+  })
 
   /** After a refused answer: if the day has changed, show the new day's quiz. */
   const openNewDaysQuiz = async (err) => {
@@ -281,6 +300,7 @@ export default function DailyQuizPage() {
         capture('daily_quiz_submitted', {
           points: res.result.points ?? 0,
           ranked: Boolean(res.result.ranked),
+          first,
         })
       }
     } catch (err) {
@@ -309,11 +329,11 @@ export default function DailyQuizPage() {
   }
 
   if (loading) {
-    return <Frame back={back}><LearnerLoading label="Loading today’s quiz…" onRetry={load} /></Frame>
+    return <Frame back={back}><LearnerLoading label={first ? 'Getting your questions…' : 'Loading today’s quiz…'} onRetry={load} /></Frame>
   }
 
   if (result && summary) {
-    return <ResultView summary={summary} result={result} questions={questions} name={firstName(userProfile)} back={back} ready={ready} />
+    return <ResultView summary={summary} result={result} questions={questions} name={firstName(userProfile)} back={back} ready={ready} first={first} />
   }
 
   // An honest failure, with a way out. Never "no quiz today".
@@ -465,7 +485,7 @@ export default function DailyQuizPage() {
         open={showLeave}
         emphasis="cancel"
         variant="primary"
-        title="Leave today’s quiz?"
+        title={first ? 'Leave the quiz?' : 'Leave today’s quiz?'}
         message={payload?.ranked
           ? marks.length || answered
             ? 'Your answers so far are kept. You can finish the other questions any time today.'
@@ -572,8 +592,21 @@ function practiceFor(row, q) {
   }
 }
 
+/** What a first result is built from: each row, with where Practise on it goes. */
+function firstRows(result, byId) {
+  return (result.perQuestion || []).map((row) => {
+    const q = byId.get(row.questionId)
+    const subject = row.subject || q?.subject
+    const topic = isTopicNote({ title: q?.topic }) ? bareTopic(q.topic) : ''
+    return {
+      correct: row.correct, voided: row.voided, subject, topic,
+      to: practiceQuizPath({ subject: normalizeSubject(subject), topic }),
+    }
+  })
+}
+
 /** The result + review screen. Every number comes from the server. */
-function ResultView({ summary, result, questions, name, back, ready }) {
+function ResultView({ summary, result, questions, name, back, ready, first }) {
   const byId = new Map(questions.map((q) => [q.id, q]))
   const { marked } = summary
   // The next step: the first missed topic there is something to practise on.
@@ -584,12 +617,16 @@ function ResultView({ summary, result, questions, name, back, ready }) {
   const link = (label, to) => ({ label, to, onClick: (event) => { if (!ready()) event.preventDefault() } })
   const board = marked && link('See the leaderboard', '/daily/leaderboard')
   const another = link('Take another quiz', '/take-quiz')
-  const choices = practise
+  const rows = first && marked ? firstRows(result, byId) : null
+  const start = rows && firstQuizStart(rows)
+  const choices = first
+    ? [start ? link(`Practise ${start.label}`, start.to) : marked ? link('Try a past paper', '/papers') : another]
+    : practise
     ? [link(`Practise ${practise.topic}`, practise.to), board]
     : summary.onBoard ? [board, another] : [another, board]
 
   return (
-    <Frame back={back}>
+    <Frame back={back} title={first ? 'Your first quiz' : undefined}>
       <FinishCard
         focusTitle
         className="dq-finish"
@@ -598,8 +635,8 @@ function ResultView({ summary, result, questions, name, back, ready }) {
         seed={Number(result.correct) || 0}
         title={marked ? undefined : 'Practice done'}
         result={summary.headline}
-        line={summary.line}
-        facts={[summary.bonus && 'All five right: +10 bonus']}
+        line={rows ? firstQuizLine(rows, start) : summary.line}
+        facts={[!first && summary.bonus && 'All five right: +10 bonus']}
         next={choices[0]}
         more={choices.slice(1)}
       >

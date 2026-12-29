@@ -48,7 +48,7 @@ import { releaseAgeGateDevice } from '../../../utils/ageGateService'
 // there too.
 
 // School, subjects and province are no longer asked here (2026-12-20). A
-// learner adds their school beside their grade in the setup wizard (/setup);
+// learner adds their school in Settings > Profile;
 // a teacher sets school and province in Settings > School and their subjects
 // in the Teaching Profile — the same place the Google route already sent
 // them, so the two sign-up methods now ask for exactly the same things.
@@ -360,11 +360,8 @@ export default function Register() {
       displayName: ['required'],
       email: ['required', 'email'],
       password: ['required', 'passwordPolicy'],
-      // A learner's grade is NOT asked here any more — it is the first step of
-      // the setup wizard (`/setup`), which is where the prototype puts it and
-      // where it belongs: it is a choice with consequences the learner can see
-      // (the subject list on the very next screen changes with it), not a
-      // dropdown buried between "school" and "confirm password". The account
+      // A learner's grade is NOT asked here any more — it is the one question on
+      // the setup screen (`/setup`), which leads into the first quiz. The account
       // is created without one, and `LearnerSetupGate` routes any learner
       // without a grade to the wizard, so there is no window in which a
       // grade-less learner reaches a screen that needs one.
