@@ -9,6 +9,7 @@ import {
   normalizeGuardianContact,
 } from '../../../utils/guardianConsent'
 import { sendGuardianConsentRequest } from '../../../utils/ageGateService'
+import EmailOwnerChoice, { EMAIL_OWNER } from './EmailOwnerChoice'
 
 /**
  * The learner-facing half of limited mode, and the migration prompt for
@@ -32,6 +33,11 @@ import { sendGuardianConsentRequest } from '../../../utils/ageGateService'
  *     prompt, and it is deliberately not blocking: `enforceGuardianConsentMigration`
  *     is off by default, so these learners keep working while the fleet
  *     migrates. The banner is how the fleet migrates.
+ *
+ * Before the add form, a learner nobody has been asked for says whose address
+ * they sign in with (2026-12-29). Most of them use a parent's, and typing it in
+ * the box was refused as their own. A parent's gets the same one email that
+ * sign-up sends (`signInAddress`); nothing goes to anyone until the tap.
  *
  *   denied — a guardian said no. There is no action a child can take, so the
  *     banner offers none; it points at support, which is the only real route.
@@ -74,6 +80,9 @@ export default function GuardianConsentBanner({ initialContact = '' }) {
   // guardianContactCore.
   const [method, setMethod] = useState(DEFAULT_CONTACT_CHANNEL)
   const [adding, setAdding] = useState(false)
+  // Whose address they sign in with, and whether they have said "mine".
+  const [owner, setOwner] = useState('')
+  const [ownEmail, setOwnEmail] = useState(false)
   const contact = typed ?? (method === CONTACT_CHANNEL.EMAIL ? String(initialContact || '') : '')
 
   const access = useMemo(
@@ -123,6 +132,21 @@ export default function GuardianConsentBanner({ initialContact = '' }) {
     send({ contact: checked.value, channel: method })
   }, [contact, method, send])
 
+  function answerOwner(event) {
+    event.preventDefault()
+    if (!owner) { setNote('Please choose one.'); return }
+    setNote('')
+    if (owner === EMAIL_OWNER.LEARNER) { setOwnEmail(true); return }
+    send({ signInAddress: true })
+  }
+
+  function stopAdding() {
+    setAdding(false)
+    setNote('')
+    setOwner('')
+    setOwnEmail(false)
+  }
+
   if (!currentUser || !userProfile) return null
   if (access.reason === 'not-a-learner' || access.reason === 'adult-learner') return null
   if (access.status === CONSENT_STATUS.GRANTED) return null
@@ -141,6 +165,12 @@ export default function GuardianConsentBanner({ initialContact = '' }) {
   // Nobody has been asked yet: an older account, or a learner who chose
   // "I'll do this later" at sign-up.
   const needsGuardian = access.status === CONSENT_STATUS.UNKNOWN || !asked
+  // Not asked when they have already typed a grown-up's address on this page
+  // that is not the one they sign in with.
+  const signInEmail = String(currentUser.email || '').trim()
+  const typedHere = String(initialContact || '').trim().toLowerCase()
+  const askOwner = !asked && !ownEmail && Boolean(signInEmail) &&
+    (!typedHere || typedHere === signInEmail.toLowerCase())
 
   return (
     <div className={`${WRAP} ${AMBER}`} role="status">
@@ -160,7 +190,26 @@ export default function GuardianConsentBanner({ initialContact = '' }) {
         Notes, past papers, quizzes and games still work. Your name shows on the leaderboard once they approve.
       </p>
 
-      {adding ? (
+      {adding && askOwner ? (
+        <form onSubmit={answerOwner} noValidate className="mt-2 space-y-2">
+          <EmailOwnerChoice
+            legend={`You sign in with ${signInEmail}. Whose email is this?`}
+            value={owner}
+            onChange={(value) => { setOwner(value); setNote('') }}
+          />
+          {owner === EMAIL_OWNER.GUARDIAN && (
+            <p className="text-[13px]">We will send them one email, asking if it is okay for you to use ZedExams.</p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={busy} className={MAIN}>
+              {busy ? 'Sending…' : owner === EMAIL_OWNER.GUARDIAN ? 'Send the email' : 'Continue'}
+            </button>
+            <button type="button" disabled={busy} onClick={stopAdding} className={QUIET}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : adding ? (
         <form onSubmit={addGuardian} noValidate className="mt-2 space-y-2">
           {OFFERED_CONTACT_CHANNELS.length > 1 && (
             <div className="flex gap-2">
@@ -195,7 +244,7 @@ export default function GuardianConsentBanner({ initialContact = '' }) {
             <button type="submit" disabled={busy} className={MAIN}>
               {busy ? 'Sending…' : 'Send them a link'}
             </button>
-            <button type="button" disabled={busy} onClick={() => { setAdding(false); setNote('') }} className={QUIET}>
+            <button type="button" disabled={busy} onClick={stopAdding} className={QUIET}>
               Cancel
             </button>
           </div>
