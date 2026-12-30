@@ -9,6 +9,13 @@
 .puff-corner__puff { display: block; width: 100%; height: 100%; }
 @keyframes puff-settle { 0% { transform: scale(1.7); } 70% { transform: scale(.94, .9); } 100% { transform: none; } }
 
+/* Its offer of help, beside it. */
+.puff-offer { --puff: #6a1b9a; position: fixed; z-index: 65; right: 82px; bottom: calc(14px + max(var(--puff-lift, 0px), var(--teacher-dock-h, 0px) + env(safe-area-inset-bottom, 0px))); width: 232px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 8px; border: 2px solid var(--puff); border-radius: 16px; background: #f1e6fd; color: #2e2a24; box-shadow: 0 8px 24px rgba(6, 28, 74, .24); transform-origin: 100% 100%; animation: puff-settle .3s ease-out; }
+.puff-offer::after { content: ""; position: absolute; right: -8px; bottom: 26px; width: 12px; height: 12px; border-right: 2px solid var(--puff); border-top: 2px solid var(--puff); background: #f1e6fd; transform: rotate(45deg); }
+.puff-offer p { flex: 1 0 100%; margin: 0 0 2px; font-size: 15.5px; line-height: 1.4; }
+.puff-offer button { flex: 1 1 0; white-space: nowrap; min-height: 44px; padding: 6px 4px; border: 0; border-radius: 12px; background: none; color: #0b6b7d; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.puff-offer .puff-main { background: var(--zt-accent-deep, #0b6b7d); color: var(--zt-on-accent, #fff); }
+.puff-offer button:focus-visible { outline: 3px solid var(--puff); outline-offset: 2px; }
 /* The bubble and its buttons. */
 .puff-panel { position: fixed; z-index: 1300; left: 10px; right: 10px; bottom: calc(10px + var(--teacher-dock-h, 0px) + env(safe-area-inset-bottom, 0px)); max-width: 560px; max-height: calc(100vh - 90px); overflow: auto; margin: 0 auto; padding: 10px 12px 4px 14px; border-radius: 22px; border: 1px solid var(--zt-line, #cbd2dd); background: var(--zt-card, #fff); box-shadow: 0 12px 36px rgba(6, 28, 74, .28); }
 .puff-panel.is-low { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
@@ -84,6 +91,7 @@ html.zx-kb-open { --puff-room: 0px !important; }
   .puff-say__puff { width: 112px; height: 112px; }
   .puff-bubble { font-size: 16px; }
   .puff-corner { right: 24px; bottom: max(18px, var(--puff-lift, 0px) + 6px); width: 92px; height: 92px; }
+  .puff-offer { right: 126px; bottom: max(28px, var(--puff-lift, 0px) + 16px); }
 }
 /* A tablet on its side is as wide as a computer and not as high: a smaller box covers less of the page. */
 @media (min-width: 1024px) and (max-height: 1000px) and (pointer: coarse) {
@@ -95,5 +103,6 @@ html.zx-kb-open { --puff-room: 0px !important; }
   .puff-panel .puff-answers { gap: 6px; margin-top: 8px; }
   .puff-panel .puff-answers button { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
   .puff-corner { right: 14px; width: 76px; height: 76px; }
+  .puff-offer { right: 100px; }
 }
-@media (prefers-reduced-motion: reduce) { .puff-corner { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .puff-corner, .puff-offer { animation: none; } }
