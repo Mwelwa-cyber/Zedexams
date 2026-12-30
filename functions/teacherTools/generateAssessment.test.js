@@ -476,7 +476,9 @@ async function caught(promise) {
   ok("sourcing summary reports a pure-AI paper", done.sourcing.fromBank === 0 &&
     done.sourcing.generated === 2 && done.sourcing.aiCalled === true);
   ok("no refund on success", calls.refund.length === 0);
-  ok("marks are recomputed from the questions", done.assessment.header.totalMarks === 4);
+  // The reply gave its multiple choice question 2 marks and the written one 2.
+  ok("marks are recomputed from the questions, with 1 for multiple choice",
+      done.assessment.header.totalMarks === 3);
   ok("the operation is reserved exactly once", calls.reserve.length === 1);
   ok("the operation completes with the aiGenerations doc id + one usage charge",
       calls.complete.length === 1 && calls.complete[0].resultDocumentId === IDK &&
@@ -520,13 +522,15 @@ async function caught(promise) {
         answer: "a", markingGuide: "1 mark", marks: 2},
       {type: "true_false", prompt: "Bank Q2", options: ["True", "False"],
         answer: "True", markingGuide: "1 mark", marks: 2},
-      // The plan has one multiple-choice slot, already taken by Bank Q1.
       {type: "multiple_choice", prompt: "Bank Q3", options: ["e", "f", "g", "h"],
         answer: "e", markingGuide: "1 mark", marks: 2},
+      // The plan has two multiple-choice slots, taken by Bank Q1 and Q3.
+      {type: "multiple_choice", prompt: "Bank Q4", options: ["i", "j", "k", "l"],
+        answer: "i", markingGuide: "1 mark", marks: 2},
     ],
-    topics: ["Fractions", "Fractions", "Fractions"],
-    fromBank: 3,
-    marks: 6,
+    topics: ["Fractions", "Fractions", "Fractions", "Fractions"],
+    fromBank: 4,
+    marks: 8,
     scanned: 40,
   });
   claudeImpl = async () => ({
@@ -540,15 +544,15 @@ async function caught(promise) {
       .flatMap((s) => s.questions).map((q) => q.prompt);
   ok("bank questions land in the paper", prompts.includes("Bank Q1") && prompts.includes("Bank Q2"));
   ok("AI questions are still present", prompts.includes("What is 1/2 + 1/4?"));
-  ok("sourcing summary counts the bank share", mixed.sourcing.fromBank === 2 &&
-    mixed.sourcing.marks === 4 && mixed.sourcing.scanned === 40);
+  ok("sourcing summary counts the bank share", mixed.sourcing.fromBank === 3 &&
+    mixed.sourcing.marks === 3 && mixed.sourcing.scanned === 40);
   ok("generated count excludes the bank questions",
-      mixed.sourcing.generated === prompts.length - 2);
+      mixed.sourcing.generated === prompts.length - 3);
   ok("a bank question with no slot in the plan is not added on top",
-      !prompts.includes("Bank Q3"));
+      !prompts.includes("Bank Q4"));
   const mixedPrompt = calls.claude[0].opts.messages[0].content;
   ok("the model is asked for the rest of the plan only, not the whole paper",
-      mixedPrompt.includes("Total: 8 questions, 16 marks") &&
+      mixedPrompt.includes("Total: 8 questions, 17 marks") &&
     genDocs[IDK].blueprint.totalMarks === 20);
   ok("the bank share shrinks the AI marks budget",
       calls.sourced[0].marksBudget === 10); // 50% of the 20 requested marks
@@ -599,7 +603,53 @@ async function caught(promise) {
       freeRun.preview && freeRun.preview.maxQuestions === 5 &&
       freeRun.preview.truncated === true);
   ok("paid runs carry no preview marker", mixed.preview === null);
+  ok("a free preview plans no more questions than it keeps",
+      /Total: 5 questions/.test(calls.claude[0].opts.messages[0].content));
   USAGE.plan = "max";
+
+  // ── A long paper is written in parts ────────────────────────────────────
+  console.log("\nrunAssessment — 40 multiple choice questions come back whole");
+  reset();
+  claudeImpl = async (_key, {messages, maxTokens}) => {
+    const text = messages[0].content;
+    const slots = [...text.matchAll(/^ {2}Q(\d+) · .*sub-topic: ([^·\n]+)/gm)];
+    return {
+      parsed: {
+        header: {...validPaper().header, totalMarks: slots.length},
+        sections: [{title: "SECTION A", instructions: "Answer ALL.", questions: slots.map((m) => ({
+          type: "multiple_choice", prompt: `${m[2].trim()} question ${m[1]} of ${maxTokens}`,
+          // The reply still says 2 marks; the paper must not.
+          marks: 2, options: ["a", "b", "c", "d"], answer: "a", markingGuide: "a",
+          topic: "Fractions", bloomLevel: "remember", difficulty: "recall",
+          activityType: "multiple_choice", learningOutcome: "",
+        }))}],
+      },
+      text: "", usage: {inputTokens: 100, outputTokens: 500}, model: "claude-test",
+    };
+  };
+  const longRun = await runAssessment({
+    uid: "t10", apiKey: "k", idempotencyKey: IDK,
+    rawInputs: {...INPUTS, grade: "G7", totalMarks: 40, questionTypes: ["multiple_choice"],
+      requestedBandTypes: ["multiple_choice"], subtopic: "Adding; Subtracting; Comparing",
+      useQuestionBank: false},
+  });
+  const longQs = longRun.assessment.sections.flatMap((s) => s.questions);
+  ok("a 40 mark multiple choice paper has 40 questions", longQs.length === 40);
+  ok("…each worth 1 mark, and 40 in the header", longQs.every((q) => q.marks === 1) &&
+    longRun.assessment.header.totalMarks === 40);
+  ok("…written by two calls, charged to the teacher once",
+      calls.claude.length === 2 && calls.meter.length === 1);
+  ok("…with no part so long that its reply is cut off",
+      calls.claude.every((c) => /Total: (1[5-9]|2[0-4]) questions/.test(c.opts.messages[0].content) &&
+        c.opts.maxTokens >= 15000));
+  ok("…each told it is a part and what the other covers",
+      /PART 1 OF 2/.test(calls.claude[0].opts.messages[0].content) &&
+      /PART 2 OF 2/.test(calls.claude[1].opts.messages[0].content));
+  ok("…in the order of the plan, sub-topics taking turns",
+      ["Adding", "Subtracting", "Comparing", "Adding"]
+          .every((t, i) => longQs[i].prompt.startsWith(t)));
+  ok("…in one section, and both calls' cost is counted",
+      longRun.assessment.sections.length === 1 && genDocs[IDK].tokensOut === 1000);
 
   // ── Idempotency wiring (request-locking / duplicate-billing initiative) ──
   console.log("\nrunAssessment — idempotency: resume, block-duplicate, refuse-retry");

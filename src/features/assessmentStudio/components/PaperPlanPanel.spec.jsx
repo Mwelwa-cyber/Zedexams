@@ -58,6 +58,13 @@ describe('PaperPlanPanel', () => {
     expect(screen.getByText(/Matching/)).toBeInTheDocument()
   })
 
+  it('says when the paper has fewer marks than were asked for', () => {
+    const { rerender } = render(<PaperPlanPanel blueprint={plan()} />)
+    expect(screen.queryByRole('note')).toBeNull()
+    rerender(<PaperPlanPanel blueprint={plan({ marksNote: 'You asked for 40 marks, but this paper has 25.' })} />)
+    expect(screen.getByRole('note')).toHaveTextContent('You asked for 40 marks, but this paper has 25.')
+  })
+
   it('states what the paper will be before it is written', () => {
     render(<PaperPlanPanel blueprint={plan()} topicsOnFile={6} />)
     expect(screen.getByText(/Here’s the plan for your paper/i)).toBeInTheDocument()

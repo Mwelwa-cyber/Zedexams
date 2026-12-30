@@ -474,6 +474,15 @@ function renderFormatContextBlock(profile, {grade, allowedTypes} = {}) {
       (s.instructions ? `Section instruction text: "${s.instructions}"` : ""),
     );
   }
+  const pickOne = (p.paperStructure || []).slice(0, 6).some((s) =>
+    s.questionTypes.some((t) => t === "multiple_choice" || t === "true_false"));
+  if (pickOne) {
+    lines.push(
+      "Every multiple choice and true or false question is worth exactly 1 mark, " +
+      "whatever the lines above say. A section reaches its marks with more " +
+      "questions, and the written questions carry the larger marks.",
+    );
+  }
   const cover = (p.coverInstructions || []).slice(0, 8);
   if (cover.length > 0) {
     lines.push("", "Front-page instructions (use this wording in header.instructions):");

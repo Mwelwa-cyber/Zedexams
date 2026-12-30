@@ -512,7 +512,7 @@ const FORMAT_PROFILES = [
         questionTypes: ["multiple_choice"],
         questionCountHint: "10",
         marksShare: 30,
-        marksPerQuestionHint: "1-2 marks each",
+        marksPerQuestionHint: "1 mark each",
       },
       {
         name: "SECTION B",
@@ -540,7 +540,7 @@ const FORMAT_PROFILES = [
       "Cover the whole term's work, moving from easy recall in Section A to application in Section C.",
     ],
     marksConventions: [
-      "Section A: 1-2 marks per item. Section B: 2-3 marks. Section C: 4-6 marks per structured question split across parts.",
+      "Section A: 1 mark per item. Section B: 2-3 marks. Section C: 4-6 marks per structured question split across parts.",
       "Calculations earn 1 mark for method and 1 for the correct answer.",
       "Typical total: 40-60 marks.",
     ],

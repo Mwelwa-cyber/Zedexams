@@ -416,4 +416,76 @@ test("a ticked picture task is planned as one, or named as left out", () => {
   assert.ok(!kinds(widened).includes("diagram_labelling"));
 });
 
+/* ── multiple choice is 1 mark ─────────────────────────────────────────── */
+
+const pickOne = (item) => ["multiple_choice", "true_false"].includes(item.activityType);
+
+test("a multiple choice paper has one question for each mark", () => {
+  const bp = blueprint({totalMarks: 40, activityTypes: ["multiple_choice"], paperStructure: [
+    {name: "A", questionTypes: ["multiple_choice"], marksShare: 100,
+      questionCountHint: "6-10", marksPerQuestionHint: "1-2 marks each"},
+  ]});
+  assert.equal(bp.itemCount, 40);
+  assert.equal(bp.totalMarks, 40);
+  assert.ok(bp.sections[0].items.every((i) => i.marks === 1));
+  assert.equal(bp.marksNote, "");
+});
+
+test("beside written questions, multiple choice keeps 1 mark and they carry the rest", () => {
+  const bp = blueprint({totalMarks: 40, activityTypes: ["multiple_choice", "short_answer"],
+    paperStructure: [{name: "A", questionTypes: ["multiple_choice", "short_answer"],
+      marksShare: 100, questionCountHint: "6-8", marksPerQuestionHint: "2-4 marks each"}]});
+  const items = bp.sections[0].items;
+  assert.ok(items.filter(pickOne).every((i) => i.marks === 1));
+  const written = items.filter((i) => !pickOne(i));
+  assert.ok(written.length > 0 && written.every((i) => i.marks >= 2 && i.marks <= 4));
+  assert.equal(bp.totalMarks, 40);
+});
+
+test("no level, paper or total gives a pick-one question more than 1 mark", () => {
+  const {FORMAT_PROFILES} = require("./assessmentFormatSeeds");
+  const bandOf = {lower_primary: "lower_primary", upper_primary: "upper_primary",
+    junior_secondary: "junior_secondary", senior_secondary: "senior_secondary"};
+  for (const profile of FORMAT_PROFILES) {
+    const band = ASSESSMENT_BAND_SEED[bandOf[profile.gradeBand]];
+    for (const totalMarks of [5, 10, 20, 40, 60, 100]) {
+      const bp = buildPaperBlueprint({
+        totalMarks, durationMinutes: 60, topics: ["A", "B"], band,
+        activityTypes: band.questionTypes, paperStructure: profile.paperStructure,
+      });
+      const items = bp.sections.flatMap((s) => s.items);
+      const where = `${profile.id} at ${totalMarks}`;
+      assert.deepEqual(validateBlueprint(bp), [], where);
+      assert.ok(items.filter(pickOne).every((i) => i.marks === 1), where);
+      assert.ok(items.length <= band.structure.maxItems, where);
+      assert.ok(bp.totalMarks === totalMarks || bp.marksNote, where);
+    }
+  }
+});
+
+test("a level's question limit lowers the marks and says so, never 2 marks a question", () => {
+  const grade3 = buildPaperBlueprint({
+    totalMarks: 40, durationMinutes: 60, topics: ["Sets"],
+    band: ASSESSMENT_BAND_SEED.lower_primary, activityTypes: ["multiple_choice"],
+  });
+  assert.equal(grade3.itemCount, 25);
+  assert.equal(grade3.totalMarks, 25);
+  assert.equal(grade3.requestedMarks, 40);
+  assert.match(grade3.marksNote, /asked for 40 marks, but this paper has 25/);
+  // With a written section to carry them, the marks are all there.
+  const mock = buildPaperBlueprint({
+    totalMarks: 100, durationMinutes: 90, topics: ["Sets"],
+    band: ASSESSMENT_BAND_SEED.upper_primary, activityTypes: ["multiple_choice", "short_answer"],
+    paperStructure: [
+      {name: "A", questionTypes: ["multiple_choice"], marksShare: 70, marksPerQuestionHint: "1"},
+      {name: "B", questionTypes: ["short_answer"], marksShare: 30,
+        questionCountHint: "4-6", marksPerQuestionHint: "2-4"},
+    ],
+  });
+  assert.equal(mock.totalMarks, 100);
+  assert.equal(mock.itemCount, 50);
+  assert.equal(mock.marksNote, "");
+  assert.ok(mock.sections[1].items.every((i) => i.marks <= 4));
+});
+
 console.log(`\n✓ paper blueprint — ${passed} tests passed`);

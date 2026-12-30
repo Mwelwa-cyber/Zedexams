@@ -21,7 +21,7 @@
  */
 
 const {
-  buildPaperBlueprint, validateBlueprint, BLUEPRINT_VERSION,
+  buildPaperBlueprint, validateBlueprint, BLUEPRINT_VERSION, ONE_MARK_ACTIVITIES,
 } = require("./paperBlueprint");
 const {resolveGradeSubjectCoverage} = require("./cbcKnowledge");
 const {resolveAssessmentFormatContext} = require("./assessmentFormats");
@@ -107,9 +107,11 @@ async function resolvePlanningContext(inputs) {
  * @param {object} args.coverage    resolveGradeSubjectCoverage result
  * @param {number} [args.totalMarks] override (the free preview plans the gap)
  * @param {string} args.gradeLabel  display label ('Grade 4')
+ * @param {number} [args.maxQuestions] a lower question limit than the level's
  */
 function buildBlueprintForRequest({
   inputs, band, paperStructure = [], coverage = {}, totalMarks, gradeLabel = "",
+  maxQuestions = null,
 }) {
   const requestedBandTypes = inputs.requestedBandTypes || [];
   const questionTypes = inputs.questionTypes || [];
@@ -133,6 +135,7 @@ function buildBlueprintForRequest({
     subtopicsByTopic: coverage.subtopicsByTopic || {},
     competencies: coverage.competencies || [],
     difficultyMix: inputs.difficultyMix || null,
+    maxQuestions,
   });
   // Term is request metadata, not a planning variable, but the filing copy is
   // derived from this blueprint. Carry it alongside the validated plan so PDF
@@ -205,6 +208,8 @@ function blueprintItems(blueprint) {
  *  - internally sound (validateBlueprint: marks reconcile, numbering continuous)
  *  - the same grade, subject, curriculum and assessment type as this request
  *  - the same total marks the header will print
+ *  - 1 mark for each multiple choice and true or false question (a plan made
+ *    before that rule is planned again)
  *  - every slot's activity still permitted by the level's band
  *
  * @returns {{accepted: boolean, reason: string}}
@@ -232,6 +237,10 @@ function acceptClientBlueprint({candidate, inputs, band, expectedMarks}) {
     return {accepted: false, reason: "marks"};
   }
   const items = blueprintItems(candidate);
+  if (items.some((item) => ONE_MARK_ACTIVITIES.has(item.activityType) &&
+    Number(item.marks) !== 1)) {
+    return {accepted: false, reason: "one-mark"};
+  }
   if (band) {
     const forbidden = items.find((item) => !bandPermitsActivity(
         band, item.activityType || item.renderType,
