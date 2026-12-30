@@ -118,7 +118,9 @@ export function buildRegisterExportModel({
     },
     className: register?.className || '',
     grade: register?.grade || '',
-    teacherName: teacherName || '',
+    // The class's own teacher signs the register. Whoever is signed in stands
+    // in only when the class names nobody.
+    teacherName: String(register?.classTeacherName || '').trim() || teacherName || '',
     academicYear: termInfo?.year ?? register?.year ?? '',
     termLabel: termInfo?.termLabel || register?.term || '',
     termWindow,

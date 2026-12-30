@@ -13,7 +13,9 @@
  * marking considerations, and the studio tells the teacher so.
  */
 
-const PROMPT_VERSION = "sba_secondary.v1";
+const {questionShape, sheetRules} = require("./sbaSheetRules");
+
+const PROMPT_VERSION = "sba_secondary.v2";
 
 const KEY_COMPETENCES = [
   "Analytical thinking", "Citizenship", "Collaboration", "Communication",
@@ -123,14 +125,18 @@ function buildUserPrompt(spec, extras = {}) {
     '  "instructions": string,       // LEARNER-facing — printed on the task sheet',
     '  "administration": string,     // TEACHER-facing — set-up, timing, what to observe; NEVER shown to the learner',
     '  "stimulus": string,           // the real-life SCENARIO (and any passage/extract the learner works from)',
-    '  "questions": [ { "number": number, "prompt": string, "marks": number, "answer": string,',
-    '                   "markAllocation": [ { "description": string, "marks": number } ] } ],',
+    ...questionShape(),
     '  "markingScheme": {',
     `    "style": "${spec.marking}",`,
     '    "notes": string,            // overall marking guidance, incl. a reminder to confirm against the ECZ SBA Guidelines',
     '    "criteria": [ { "name": string, "maxMarks": number, "descriptor": string } ]',
     "  }",
     "}",
+    "",
+    ...sheetRules({marks: spec.marks}),
+    /listening|dictation/i.test(spec.taskTypeLabel) ?
+      "- When the teacher reads a passage aloud put the passage ONLY in `stimulus`; the sheet keeps it on the teacher's copy. Do not repeat its words in the questions." :
+      null,
     "",
     "Rules:",
     `- The marks available in the task MUST total exactly ${spec.marks}.`,

@@ -161,7 +161,14 @@ Module._load = function (request, ...rest) {
     return {validateNotes: (parsed) => ({ok: true, value: parsed || {}, errors: []})};
   }
   if (request === "./sbaTaskSchema") {
-    return {validateSbaTask: (parsed) => ({ok: true, value: parsed || {}, errors: []})};
+    return {
+      validateSbaTask: (parsed) => ({ok: true, value: {
+        header: {}, markingScheme: {criteria: []},
+        questions: [{number: 1, prompt: "Say why.", marks: 10, answer: "Because."}],
+        ...(parsed || {}),
+      }, errors: []}),
+      settleMarks: (task) => task,
+    };
   }
   if (request === "./usageMeter") {
     return {
