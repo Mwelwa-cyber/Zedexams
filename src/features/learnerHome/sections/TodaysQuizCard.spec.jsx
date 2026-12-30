@@ -79,7 +79,8 @@ describe('TodaysQuizCard', () => {
     await flush(1600)
     await flush()
     expect(getTodaysQuiz).toHaveBeenCalledTimes(2)
-    expect(screen.getByText('5 questions · once a day')).toBeTruthy()
+    expect(screen.getByText('5 questions. Ready?')).toBeTruthy()
+    expect(document.querySelector('.zing-friend').dataset.act).toBe('hello')
   })
 
   it('says it could not load only after the retry fails too', async () => {
@@ -108,6 +109,18 @@ describe('TodaysQuizCard', () => {
     renderCard()
     await flush()
     expect(recordLearning).toHaveBeenCalledTimes(1)
+  })
+
+  it('cheers a finished quiz, with the score and points in its speech bubble', async () => {
+    getTodaysQuiz.mockResolvedValue({
+      ...READY,
+      alreadyPlayed: true,
+      result: { correct: 3, credited: 3, total: 5, points: 30, ranked: true, submittedAt: '2026-12-21T09:00:00Z', perQuestion: [] },
+    })
+    renderCard()
+    await flush()
+    expect(document.querySelector('.lhx-ds-say').textContent).toBe('3 out of 5! +30 points')
+    expect(document.querySelector('.zing-friend').dataset.act).toBe('right')
   })
 
   it('records nothing for a quiz that is not finished', async () => {

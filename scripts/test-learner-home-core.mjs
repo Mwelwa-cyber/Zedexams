@@ -645,10 +645,20 @@ test('countThisWeek counts only rows dated within the last 7 days', () => {
     assert.equal(plan.done, 1)
     assert.equal(plan.allDone, false)
     assert.deepEqual(plan.items, [
-      { kind: 'weak', title: 'Tenses', subjectLabel: 'English', percent: 42, term: null, to: '/take-quiz?subject=english&topic=tenses' },
-      { kind: 'finish', title: 'Ratio', subjectLabel: 'Mathematics', term: 3, to: '/notes/n-Ratio' },
-      { kind: 'read', title: 'Forces', subjectLabel: 'Integrated Science', term: 3, to: '/notes/n-Forces' },
+      { kind: 'weak', title: 'Tenses', subjectLabel: 'English', subjectId: 'english', percent: 42, term: null, to: '/take-quiz?subject=english&topic=tenses' },
+      { kind: 'finish', title: 'Ratio', subjectLabel: 'Mathematics', subjectId: 'mathematics', term: 3, to: '/notes/n-Ratio' },
+      { kind: 'read', title: 'Forces', subjectLabel: 'Integrated Science', subjectId: 'science', term: 3, to: '/notes/n-Forces' },
     ])
+  })
+
+  test('a quiz score is said kindly, and the number in it stays the real one', () => {
+    const { quizScoreSaid } = core
+    assert.equal(quizScoreSaid(0), 'Get your first marks')
+    assert.equal(quizScoreSaid(13), '13% so far, keep going')
+    assert.equal(quizScoreSaid(42), '42%, nearly halfway')
+    assert.equal(quizScoreSaid(50), '50%, halfway there')
+    assert.equal(quizScoreSaid(58.4), '58%, more than halfway')
+    assert.equal(quizScoreSaid(undefined), 'Get your first marks')
   })
 
   test('a weak topic carries its own term and its own quiz link, not the card’s', () => {

@@ -438,6 +438,15 @@ export function pickStartHere(subjects, { skipNoteIds = new Set() } = {}) {
 
 const HOLIDAY_ITEMS = 3
 
+/** A quiz score in words a learner can use: the number stays true, and it points forward. */
+export function quizScoreSaid(percent) {
+  const p = Math.round(Math.min(Math.max(Number(percent) || 0, 0), 100))
+  if (p === 0) return 'Get your first marks'
+  if (p < 40) return `${p}% so far, keep going`
+  if (p < 50) return `${p}%, nearly halfway`
+  return p === 50 ? '50%, halfway there' : `${p}%, more than halfway`
+}
+
 /**
  * @param {object} args
  * @param {{phase?: string, nextTerm?: {termNumber?: number, daysUntilOpen?: number}}} args.calendar
@@ -455,7 +464,7 @@ const HOLIDAY_ITEMS = 3
  * @returns {null | {term: number, nextTerm: number|null, daysUntilOpen: number|null,
  *   done: number, total: number, allDone: boolean,
  *   items: Array<{kind: 'weak'|'finish'|'read', title: string, subjectLabel: string,
- *     term: number|null, to: string, percent?: number}>}}
+ *     term: number|null, to: string, percent?: number, subjectId: string|null}>}}
  */
 export function buildHolidayRevision({
   calendar, term, subjects, weakTopics, hasHistory = true, skipNoteIds = new Set(), inPlan = null,
@@ -486,6 +495,7 @@ export function buildHolidayRevision({
       title: name,
       subjectLabel: w.subjectLabel || '',
       subjectKey: String(w.subjectLabel || w.subject || ''),
+      subjectId: w.practice?.subjectId || w.subject || null,
       percent: Math.round(Number(w.percent) || 0),
       term: normalizeTerm(w.term),
       to: w.practice?.path || practiceQuizPath({ subject: w.subjectLabel || w.subject, topic: name }),
@@ -503,6 +513,7 @@ export function buildHolidayRevision({
           title: t.noteTarget.title || t.name,
           subjectLabel: s.label || '',
           subjectKey: String(s.label || s.id || ''),
+          subjectId: s.id || null,
           term,
           to: `/notes/${t.noteTarget.id}`,
         })

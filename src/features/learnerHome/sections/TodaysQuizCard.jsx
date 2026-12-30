@@ -1,6 +1,8 @@
 /**
- * TodaysQuizCard — the prototype's slim `.daily-slim` card on Home: Zed's
- * face, "Today's Quiz", what is left, and a coral Play pill.
+ * TodaysQuizCard — the slim card on Home: Zing, "Today's Quiz", what it says
+ * in a speech bubble, and one button. Zing waves before the quiz and cheers a
+ * good score (`friend` and `say` from buildDailyCard), once each time the card
+ * comes into view.
  *
  * ── This card is the reason the whole feature exists ─────────────────
  *
@@ -22,6 +24,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getTodaysQuiz, buildDailyCard, DAILY_CARD_STATE } from '../../dailyQuiz'
+import ZingFriend from '../../../shared/characters/ZingFriend'
 import { capture } from '../../../utils/analytics'
 import { recordLearning } from '../../../utils/learningDay'
 
@@ -107,17 +110,17 @@ export default function TodaysQuizCard() {
       disabled={card.state === DAILY_CARD_STATE.LOADING}
     >
       <span className="lhx-ds-icon" aria-hidden="true">
-        <img
-          src="/images/characters/friends/zing-start.webp"
-          alt=""
-          width="40"
-          height="40"
-          loading="lazy"
-        />
+        <ZingFriend act={card.friend || 'hello'} still={!card.friend} />
       </span>
       <span className="lhx-ds-body">
         <span className="lhx-ds-title">{card.title}</span>
-        <span className="lhx-ds-sub">{card.sub}</span>
+        {card.say ? (
+          <span className="lhx-ds-say">
+            {card.say.lead && <><strong>{card.say.lead}</strong>{' '}</>}{card.say.rest}
+          </span>
+        ) : (
+          <span className="lhx-ds-sub">{card.sub}</span>
+        )}
       </span>
       {card.cta && (
         <span className="lhx-btn lhx-btn-sm lhx-btn-second" aria-hidden="true">{card.cta}</span>

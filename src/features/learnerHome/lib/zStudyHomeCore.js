@@ -112,8 +112,8 @@ const cleanTitle = (value) => (typeof value === 'string' && value.trim() ? value
  * nothing yet, a first topic to begin with), which is what `planNote` says.
  */
 /**
- * Suggested minutes for each row (the Z-Study mockup's "20 min" and the
- * card's "65 min" total). A suggestion for planning the day, not a timer
+ * Suggested minutes for each row (the Z-Study mockup's "20 min" and what
+ * is left of the card's 65). A suggestion for planning the day, not a timer
  * and not a record: nothing measures how long a learner studied.
  */
 export const PLAN_MINUTES = Object.freeze({ note: 20, quiz: 20, paper: 25 })
@@ -167,14 +167,14 @@ function readWhy(resume, startHere, now) {
   return null
 }
 
+/** The weakest topic's score, said kindly: the number is true, the word is not "weakest". */
 function practiseWhy(weakTopic) {
   if (!weakTopic || weakTopic.untagged) return null
   const p = pct(weakTopic.percent)
-  const total = Number(weakTopic.total)
   if (p == null) return null
-  return Number.isFinite(total) && total > 0
-    ? `Your weakest topic: ${p}% of ${total} marks in your quizzes.`
-    : `Your weakest topic: ${p}% in your quizzes.`
+  return p === 0
+    ? 'No marks yet. Let’s get your first!'
+    : `${p}% in your quizzes so far. Let’s bring it up!`
 }
 
 function paperWhy(strongTopic) {
@@ -286,9 +286,14 @@ export function planNote(rows, now = null) {
   return lines.length ? lines.join(' ') : null
 }
 
-/** The plan's total suggested minutes ("65 min"). */
+/** The plan's total suggested minutes. */
 export function planMinutes(rows) {
   return (Array.isArray(rows) ? rows : []).reduce((sum, r) => sum + (Number(r?.mins) || 0), 0)
+}
+
+/** The suggested minutes of the rows not done yet (the card's "45 min left"). */
+export function planMinutesLeft(rows) {
+  return planMinutes((Array.isArray(rows) ? rows : []).filter((r) => r && !r.done))
 }
 
 /** `{ done, total }` for a plan. */

@@ -22,11 +22,11 @@ const picture = (name) => `/images/characters/friends/zing-${name}.webp`
 const START = picture('start')
 const MOMENT = {
   right: picture('right'), three: picture('right'), six: picture('right'), go: picture('right'),
-  again: picture('again'), timed: picture('timed'), ready: START,
+  again: picture('again'), timed: picture('timed'), ready: START, hello: START,
 }
 
 /**
- * @param {'right'|'again'|'three'|'six'|'go'|'ready'|'timed'} props.act
+ * @param {'right'|'again'|'three'|'six'|'go'|'ready'|'timed'|'hello'} props.act
  * @param {boolean} props.once   moves the first time it is seen, and never again
  * @param {boolean} props.still  only ever the picture of the moment
  */
