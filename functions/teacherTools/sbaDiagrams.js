@@ -27,6 +27,14 @@ const EXTRA_LIBRARY = {
   circuit: {params: ["cap"], desc: "a simple electric circuit — battery, bulb, switch"},
   forcearrows: {params: ["up", "down", "left", "right", "cap"], desc: "forces acting on an object as labelled arrows (up, down, left, right)"},
   foodchain: {params: ["a", "b", "c", "d", "cap"], desc: "a food chain of up to four linked items, e.g. Sun → Grass → Goat → Lion"},
+  // Real drawings with a leader line to every part. labels "off" prints numbered
+  // empty boxes in the order given here, for "name the parts" questions.
+  digestivesystem: {params: ["labels", "cap"], desc: "the human digestive system; labels \"on\" prints the names, \"off\" prints numbered empty boxes: 1 mouth, 2 oesophagus, 3 liver, 4 stomach, 5 small intestine, 6 large intestine"},
+  humanheart: {params: ["labels", "cap"], desc: "the human heart; \"on\" names, \"off\" numbered boxes: 1 aorta, 2 vena cava, 3 right atrium, 4 left atrium, 5 right ventricle, 6 left ventricle"},
+  floweringplant: {params: ["labels", "cap"], desc: "a flowering plant; \"on\" names, \"off\" numbered boxes: 1 petal, 2 flower, 3 leaf, 4 stem, 5 roots"},
+  leafstructure: {params: ["labels", "cap"], desc: "the parts of a leaf; \"on\" names, \"off\" numbered boxes: 1 blade (lamina), 2 vein, 3 midrib, 4 petiole, 5 margin"},
+  watercycle: {params: ["labels", "cap"], desc: "the water cycle; \"on\" names, \"off\" numbered boxes: 1 the sun, 2 evaporation, 3 condensation, 4 rain (precipitation), 5 collection"},
+  simplecircuit: {params: ["labels", "cap"], desc: "a circuit; \"on\" names, \"off\" numbered boxes: 1 cell (battery), 2 bulb, 3 switch, 4 wire, 5 resistor"},
   // Geography
   compass: {params: ["cap"], desc: "a compass rose showing N, S, E, W"},
   contourlines: {params: ["cap"], desc: "contour lines representing a hill"},

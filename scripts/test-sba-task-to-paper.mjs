@@ -197,6 +197,36 @@ test('an answer another question gives away is named', () => {
   assert.deepEqual(checkSbaTask(t).map((f) => f.code), ['answer-elsewhere'])
 })
 
+test('a picture never prints the names its question asks for', () => {
+  const ask = (prompt, diagram) => codes(task({ questions: [q(prompt, { diagram })] }))
+  // The Grade 7 test the studio wrote on 30 December 2026.
+  const live = { libraryKey: 'flowchart', params: { a: 'A — Mouth', b: 'B — Stomach', c: 'C — Small Intestine', d: 'D — Large Intestine' } }
+  assert.deepEqual(ask('Study the diagram of the digestive system below. Identify the parts labelled A, B, C and D.', live), ['figure-answers'])
+  assert.deepEqual(ask('Name the parts of the cell shown below.', { libraryKey: 'plantcell', params: {} }), ['figure-answers'])
+  assert.deepEqual(ask('Name the parts labelled A to F in the diagram below.', { libraryKey: 'digestivesystem', params: { labels: 'off' } }), ['figure-letters'])
+  // Reading a picture that is allowed to have words on it.
+  assert.deepEqual(ask('The diagram below shows a food chain. Name the producer.', { libraryKey: 'foodchain', params: { a: 'Grass', b: 'Goat', c: 'Lion' } }), [])
+  assert.deepEqual(ask('Use the diagram of a plant cell below. What does the nucleus do?', { libraryKey: 'plantcell', params: {} }), [])
+  assert.deepEqual(ask('Name the parts numbered 1 to 6 in the diagram below.', { libraryKey: 'digestivesystem', params: { labels: 'on' } }), [])
+})
+
+test('a numbered drawing prints numbers, and a table to write the names in', () => {
+  const at = (prompt) => buildSbaSheet(task({ questions: [q(prompt, { diagram: { libraryKey: 'digestivesystem', params: { labels: 'on' } } })] })).questions[0]
+  const all = at('Name the parts numbered 1 to 6 in the diagram below.')
+  assert.equal(all.figure.params.labels, 'off')
+  assert.deepEqual(all.table.rows.map((r) => r[0]), ['1', '2', '3', '4', '5', '6'])
+  assert.equal(all.space.kind, 'none')
+  assert.deepEqual(at('Identify the organs numbered 2, 4 and 5 in the diagram.').table.rows.map((r) => r[0]), ['2', '4', '5'])
+  assert.equal(at('Name the organ numbered 4 in the diagram.').table, null)
+  const boxed = at('The diagram shows the human digestive system. Write the name of each part, 1 to 6, in its box.')
+  assert.equal(boxed.figure.params.labels, 'off')
+  assert.equal(boxed.table, null)
+  assert.equal(boxed.space.kind, 'none')
+  const reads = at('Look at the diagram below. What happens in the stomach?')
+  assert.equal(reads.figure.params.labels, 'on')
+  assert.equal(reads.table, null)
+})
+
 test('the studio gets the faults as sentences', () => {
   const { stops, looks } = sbaSheetFaults(task({ questions: [q('Complete the table.', { answer: '' })] }))
   assert.deepEqual(stops, ['Question 1 asks learners to fill in a table, but there is no table.'])

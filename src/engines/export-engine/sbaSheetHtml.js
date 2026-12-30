@@ -9,6 +9,7 @@
 
 import { escapeHtml as safe } from '../../utils/htmlPdfExport.js'
 import { renderDiagramSvg } from '../../curriculum/diagrams/diagramCatalog.js'
+import { isNumberedFigure } from '../../../functions/shared/sba/sbaSheetCore.js'
 
 const INK = '#111111'
 const run = (r) => {
@@ -28,8 +29,8 @@ const table = (t) => `<table class="cells">
 
 function figure(f) {
   const svg = f ? renderDiagramSvg(f.libraryKey, f.params, INK) : ''
-  // A drawing with boxes to write in needs the room; a plain shape does not.
-  const wide = f && /label/.test(String(f.params?.labels || '')) ? ' wide' : ''
+  // A drawing with names or numbers round it needs the room; a plain shape does not.
+  const wide = isNumberedFigure(f) || (f && /label/.test(String(f.params?.labels || ''))) ? ' wide' : ''
   return svg ? `<div class="fig${wide}">${svg}</div>` : ''
 }
 

@@ -15,6 +15,7 @@ import {
   PageNumber, Paragraph, Table, TableCell, TableLayoutType, TableRow, TabStopType, TextRun,
   VerticalAlign, WidthType,
 } from 'docx'
+import { isNumberedFigure } from '../../../functions/shared/sba/sbaSheetCore.js'
 import { buildSbaScheme, buildSbaSheet } from '../../shared/utils/sbaTaskToPaper.js'
 import { diagramImageRun, sanitizeXmlText } from '../../utils/assessmentToDocx.js'
 
@@ -34,7 +35,7 @@ const say = (value, opts = {}) => new TextRun({ text: sanitizeXmlText(String(val
 const sans = (value, opts = {}) => say(value, { font: SANS, bold: true, size: 19, ...opts })
 const runsOf = (runs, opts) => runs.map((r) => say(r.text, { bold: r.bold, italics: r.italic, ...opts }))
 const para = (children, opts = {}) => new Paragraph({ children: [children].flat(), spacing: { after: 60 }, ...opts })
-const gap = (after = 0) => new Paragraph({ keepNext: true, children: [say('', { size: 2 })], spacing: { before: 0, after, line: 40, lineRule: LineRuleType.EXACT } })
+const gap = (after = 0, keepNext = true) => new Paragraph({ keepNext, children: [say('', { size: 2 })], spacing: { before: 0, after, line: 40, lineRule: LineRuleType.EXACT } })
 const ruleTo = (from) => ({ tabStops: [{ type: TabStopType.RIGHT, position: WIDTH, leader: LeaderType.UNDERSCORE }], indent: { left: from } })
 
 // 8.5mm from one rule to the next: room for a Grade 4 hand. As space above an
@@ -115,7 +116,7 @@ function grid(headers, rows, { left = 0, weights, size = 22, rowHeight = twip(7)
 
 async function figure(f, stats) {
   if (!f) return []
-  const { run, unresolved } = await diagramImageRun(f, { maxWidth: 520, maxHeight: /label/.test(String(f.params?.labels || '')) ? 340 : 196 })
+  const { run, unresolved } = await diagramImageRun(f, { maxWidth: 520, maxHeight: isNumberedFigure(f) || /label/.test(String(f.params?.labels || '')) ? 340 : 196 })
   if (run) return [para([run], { alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 80, after: 80 } })]
   if (unresolved) stats.missingFigures.push(unresolved)
   return [para([say('[The picture could not be added.]', { italics: true })], { alignment: AlignmentType.CENTER })]
@@ -130,7 +131,7 @@ function blocks(list, left, { size, keepNext } = {}) {
         indent: { left: left + 340, hanging: 340 }, tabStops: [{ type: TabStopType.LEFT, position: left + 340 }], spacing: { after: 30 },
       }))
     }
-    if (b.t === 'table') return [gap(40), grid(b.headers, b.rows, { left }), gap(60)]
+    if (b.t === 'table') return [gap(40), grid(b.headers, b.rows, { left }), gap(60, false)]
     if (b.t === 'field') return [fieldLine(b.label, left)]
     if (b.t === 'lines') return ruledLines(b.n, left)
     return []
@@ -206,7 +207,7 @@ async function sheetChildren(sheet, stats) {
       ...blocks([{ t: 'list', ordered: true, items: sheet.instructions.map((text) => [{ text }]) }], 0, { size: 22 }),
     ]), gap(120))
   }
-  if (sheet.notesBox) out.push(...emptyBox('Notes', 42, 0), gap(60))
+  if (sheet.notesBox) out.push(...emptyBox('Notes', 42, 0), gap(60, false))
   if (sheet.stimulus) {
     out.push(boxTable([...blocks(sheet.stimulus.blocks, 0, { size: 22 }), ...await figure(sheet.stimulus.figure, stats)]), gap(80))
   }
@@ -215,10 +216,10 @@ async function sheetChildren(sheet, stats) {
     if (q.section) out.push(heading(q.section.toUpperCase()))
     out.push(...stem(`${q.number}.`, q.blocks, q.parts.some((p) => p.marks) ? 0 : q.marks, 0, { bold: true }))
     out.push(...await figure(q.figure, stats))
-    if (q.table) out.push(gap(40), grid(q.table.headers, q.table.rows, { left: STEP }), gap(60))
+    if (q.table) out.push(gap(40), grid(q.table.headers, q.table.rows, { left: STEP }), gap(60, false))
     q.parts.forEach((p) => {
       out.push(...stem(`(${p.label})`, p.blocks, p.marks, STEP))
-      if (p.table) out.push(gap(40), grid(p.table.headers, p.table.rows, { left: STEP * 2 }), gap(60))
+      if (p.table) out.push(gap(40), grid(p.table.headers, p.table.rows, { left: STEP * 2 }), gap(60, false))
       out.push(...space(p.space, STEP * 2))
     })
     out.push(...space(q.space, STEP))
