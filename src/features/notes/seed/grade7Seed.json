@@ -1455,8 +1455,9 @@
         {
           "id": "img1",
           "type": "image",
-          "url": "/notes/g7-sci-2-2-fruits.jpg",
-          "caption": "🍇 Different types of fruits"
+          "url": "/notes/g7-sci-2-2-fruitbowl.jpg",
+          "caption": "🍇 Different types of fruits",
+          "size": "small"
         },
         {
           "id": "p2",
