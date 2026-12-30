@@ -41,7 +41,7 @@ is(run('@media print { .a { font-size: 12px } }'), '@media print { .a { font-siz
 is(run('.a { height: 34px; line-height: 34px }'), '.a { height: 34px; line-height: 34px }', 'one line in a fixed box stays centred')
 is(run('.a { --fs: 12px }'), '.a { --fs: 12px }', 'a named size grows where it is used, not twice')
 
-for (const f of ['src/index.css', 'src/features/games/gamesProto.css', 'src/features/notes/reader/reader.css', 'src/shared/styles/learnerTheme.css', 'src/features/papers/quiz/paperQuiz.css']) {
+for (const f of ['src/index.css', 'src/features/games/gamesProto.css', 'src/features/notes/reader/reader.css', 'src/shared/styles/learnerTheme.css', 'src/features/papers/quiz/paperQuiz.css', 'src/features/zedphonics/components/ZedphonicsCard.css']) {
   is(isLearnerStylesheet(`/x/${f}`), true, f)
 }
 for (const f of ['src/features/teacherBooks/teacherBooks.css', 'src/features/adminShell/adminShell.css', 'src/shared/styles/dashboardV2.css', 'src/features/zedphonics/zedphonics.css', 'src/features/notes/guides/teacherGuides.css']) {

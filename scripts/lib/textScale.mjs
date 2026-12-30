@@ -37,7 +37,9 @@ const SCALE = 'var(--tx, 1)'
 /** Stylesheets no learner page uses, or that size their words to the screen. */
 const NOT_LEARNER = [
   /\/src\/editor\//,
-  /\/src\/features\/(admin\w*|assessmentStudio|classTimetable|dashboardV2|lessonPlanStudio|marketing|parentPortal|studioFeedback|teacher\w*|uiAudit|visualStudio|zedphonics)\//,
+  /\/src\/features\/(admin\w*|assessmentStudio|classTimetable|dashboardV2|lessonPlanStudio|marketing|parentPortal|studioFeedback|teacher\w*|uiAudit|visualStudio)\//,
+  // Its card on the learner's Home is a learner card; the rest is Zedphonics.
+  /\/src\/features\/zedphonics\/(?!components\/ZedphonicsCard\.css$)/,
   /\/src\/features\/notes\/guides\//,
   /\/src\/shared\/styles\/(assessmentStudio|dashboardV2|lessonStudio)\.css$/,
   /\/src\/shared\/components\/studio\w*\.css$/,
