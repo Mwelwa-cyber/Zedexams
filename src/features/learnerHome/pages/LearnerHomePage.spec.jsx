@@ -393,7 +393,7 @@ describe('LearnerHomePage', () => {
     mockDashboard = { ...mockDashboard, loading: true, data: null }
     renderHome()
     const greeting = document.querySelector('.zs-greet')
-    expect(greeting.textContent).not.toMatch(/0 days|0 of|0\/3|0\/7/)
+    expect(greeting.textContent).not.toMatch(/(?<!\d)0 days|0 of|0\/3|0\/7/)
     expect(within(greeting).getAllByLabelText('Loading')).toHaveLength(3)
     const plan = screen.getByRole('heading', { name: 'Today’s plan' }).closest('section')
     expect(plan).toHaveAttribute('aria-busy', 'true')
@@ -404,7 +404,7 @@ describe('LearnerHomePage', () => {
     mockDashboard.data = { ...baseData, streak: null, studyDaysThisWeek: null }
     renderHome()
     const greeting = document.querySelector('.zs-greet')
-    expect(greeting.textContent).not.toMatch(/0 days|0 of 7/)
+    expect(greeting.textContent).not.toMatch(/(?<!\d)0 days|0 of 7/)
     expect(within(greeting).getAllByLabelText('Not available')).toHaveLength(2)
   })
 
