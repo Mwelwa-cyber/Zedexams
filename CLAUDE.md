@@ -1181,6 +1181,10 @@ It takes the place of the silent welcome card and the five-step tour, for those 
   buttons it points at. `test:puff-guide` fails when a page loses one of those words, when a new
   teacher route belongs to no part, and when a line has no recording. Change the words there too.
 - It waits: a step goes on once the teacher has chosen, typed or pressed, never before.
+- **One light, on what Puff is naming** (`lib/lamp.js`): out while the page moves, on once the thing
+  stands still in sight, and it follows it. A line that names two things has `looks` in `parts.js`, so
+  the light changes as the voice gets there. `lib/findPlace.js` finds a thing by its words; where a page
+  has no words of its own for it, give it a `data-puff-place`.
 - **The recordings are never in this repository**: `puff-*.mp3` packs in the locked Storage folder
   `note-audio/`, put there by hand, and fetched only for the part that is asked about.
   `lib/voices/*.js` says which bytes are a line. Without a pack the device's own voice reads it.
