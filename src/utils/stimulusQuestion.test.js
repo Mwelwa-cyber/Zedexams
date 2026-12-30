@@ -69,6 +69,12 @@ console.log('\nstimulusDescriptorFromQuestion')
 }
 assert(stimulusDescriptorFromQuestion({ text: 'What is 2 + 2?' }) === null, 'plain question yields no stimulus descriptor')
 
+{
+  const r = splitSubQuestions('Study the bar chart. (a) Which day sold most? [1] (b) Use your answer in (a) to find the total and compare it with part (b). [2] (c) Say why. [1]')
+  assert(r.parts.map(p => p.label).join('') === 'abc', 'a part that is only spoken about does not start a new one')
+  assert(r.parts[1].marks === 2 && /compare it with part \(b\)/.test(r.parts[1].text), 'its words stay together')
+}
+
 console.log('\nsubPartsFromText')
 {
   // A "Fill in the blanks … (a) … (b) … (c)" question — NOT stimulus phrasing —

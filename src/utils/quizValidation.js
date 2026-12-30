@@ -391,8 +391,13 @@ export function collectQuizIssues({ form = {}, sections = [], parts = [], questi
       if (isMap && !passage.imageUrl) {
         push(`passage-map-image-${passage.localId || 'unknown'}`, 'Each map section needs a map image.',
           { localId: passageLocalId })
-      } else if (!isMap && !richTextHasContent(passage.passageText)) {
-        push(`passage-text-${passage.localId || 'unknown'}`, 'Each comprehension passage needs passage text.',
+      } else if (!isMap && !richTextHasContent(passage.passageText)
+        // A picture is a source on its own: "Study the diagram below."
+        && !passage.imageUrl && !passage.imageDiagram?.libraryKey) {
+        push(`passage-text-${passage.localId || 'unknown'}`,
+          passage.passageKind === 'diagram'
+            ? 'These questions need their picture. Add it above them.'
+            : 'Each comprehension passage needs passage text.',
           { localId: passageLocalId })
       }
       if (!Array.isArray(passage.questions) || passage.questions.length === 0) {

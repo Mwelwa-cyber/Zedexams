@@ -32,6 +32,9 @@ const DIAGRAM_WORDS = /\b(diagram|picture|image|figure|photograph|photo|graph|dr
 // We capture the label and the text up to the next marker.
 const SUBPART_SPLIT_RE = /(?:^|\s)\(?([a-hA-H]|i{1,3}|iv|v|vi{0,3})\)\s+/g
 
+// The words before a label that is only being spoken about.
+const NAMES_A_PART = /\b(?:in|and|or|to|from|of|with|using|parts?|questions?|answers?|diagrams?|figures?)$/i
+
 // A trailing mark hint on a sub-part: "(3)", "(3 marks)", "[2]".
 const MARKS_RE = /[([]\s*(\d{1,2})\s*(?:marks?|mks?|m)?\s*[)\]]\s*$/i
 
@@ -71,6 +74,12 @@ export function splitSubQuestions(text) {
   let m
   SUBPART_SPLIT_RE.lastIndex = 0
   while ((m = SUBPART_SPLIT_RE.exec(raw)) !== null) {
+    // "Use your answer in (a)" and "the angle in part (b)" name a part; they do
+    // not start one.
+    if (NAMES_A_PART.test(raw.slice(0, m.index))) {
+      SUBPART_SPLIT_RE.lastIndex = m.index + 1
+      continue
+    }
     markers.push({ index: m.index, matchEnd: SUBPART_SPLIT_RE.lastIndex, label: m[1] })
   }
   if (markers.length < 2) return null

@@ -21,6 +21,7 @@
  */
 
 const {HttpsError} = require("firebase-functions/v2/https");
+const {repairLatexEscapes} = require("./repairLatexEscapes");
 const {anthropicFetch} = require("../anthropicFetch");
 const {buildSystemBlocks} = require("./systemBlocks");
 
@@ -332,7 +333,9 @@ async function callClaude(apiKey, opts = {}) {
     budgetGate.releaseAiCall({reservation: reservationGate.reservation})
         .catch((e) => console.warn("[anthropicClient] release failed", e));
   }
-  return result;
+  // Every generator reads `parsed`, so the maths is put right once, here.
+  return result && result.parsed ?
+    {...result, parsed: repairLatexEscapes(result.parsed)} : result;
 }
 
 // Helper: build the optional reasoning-control fields. Caller passes the
