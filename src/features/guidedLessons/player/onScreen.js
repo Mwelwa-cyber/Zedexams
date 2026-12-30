@@ -26,7 +26,7 @@ import { ICONS } from './icons.js'
 const SIZES = ['', '1', '1 2', '1 2 3']
 const LAST = SIZES.length - 1
 // How much of the height it likes a picture keeps before the rest is made smaller.
-const KEEP = [0.9, 0.8, 0.65, 0]
+const KEEP = [0.9, 0.85, 0.8, 0]
 const startAt = (tall) => (tall <= 560 ? 2 : tall <= 660 ? 1 : 0)
 
 export function keepOnScreen(app) {

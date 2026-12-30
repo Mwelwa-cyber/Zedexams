@@ -263,7 +263,7 @@ async function measure(sizes) {
       const p = picture.getBoundingClientRect()
       const kind = picture.className
       note(kind, p)
-      const enough = { 'gl-cam': 150, 'gl-whole': 230, 'gl-labels': 194 }[kind]
+      const enough = { 'gl-cam': 150, 'gl-whole': 230, 'gl-labels': 175 }[kind]
       if (!size.tight && p.height < enough) say(`the picture is only ${Math.round(p.height)}px tall`)
       const inside = [...picture.querySelectorAll('.gl-spot, .gl-tag, .gl-box')].filter(shown)
       for (const el of inside) {

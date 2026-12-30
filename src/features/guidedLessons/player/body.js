@@ -62,7 +62,7 @@ export function camera(seen = 0.8) {
     const right = x + 34 + wide <= w - 4
     const over = !right && x - 34 - wide < 4
     tag.style.left = `${right ? x + 34 : over ? between(x - wide / 2, 4, w - wide - 4) : x - 34 - wide}px`
-    tag.style.top = `${!over ? y : y > 72 ? y - 52 : y + 52}px`
+    tag.style.top = `${between(!over ? y : y > 72 ? y - 52 : y + 52, 20, h - 20)}px`
   }
   return {
     box,
@@ -139,7 +139,9 @@ export function labelBody(parts, onBox) {
 
   /** The middles of the boxes on one side: level with their parts, never touching. */
   const middles = (side, h) => {
-    const list = parts.filter((p) => BOXES[p][0] === side).sort((a, b) => BOXES[a][1] - BOXES[b][1])
+    // Four boxes need this height. In less, the lowest one goes to the side that has two.
+    const sideOf = (p) => (p === 'anus' && h < 4 * BOX_STEP + 6 ? 'l' : BOXES[p][0])
+    const list = parts.filter((p) => sideOf(p) === side).sort((a, b) => BOXES[a][1] - BOXES[b][1])
     const y = []
     list.forEach((p, i) => { y[i] = Math.max(BOXES[p][1] * h, i ? y[i - 1] + BOX_STEP : BOX_TALL / 2 + 3) })
     for (let i = list.length - 1; i >= 0; i -= 1) y[i] = Math.min(y[i], i === list.length - 1 ? h - BOX_TALL / 2 - 3 : y[i + 1] - BOX_STEP)
@@ -149,7 +151,7 @@ export function labelBody(parts, onBox) {
     box,
     boxOf,
     beside: true,
-    least: 4 * BOX_STEP + 6,
+    least: 175,
     tall: (w) => w * 0.871, // the body in the middle, 47% of the width
     size(width, height) {
       const w = width || NARROW
