@@ -436,7 +436,7 @@ export default function QuizResultsV2() {
           </div>
           {aiExplanations[question.id] && (
             <div className="theme-accent-bg theme-border theme-text mt-2 rounded-xl border px-3 py-2 text-sm leading-relaxed">
-              <p className="theme-accent-text mb-1 text-xs font-black">Zed explains</p>
+              <p className="theme-accent-text mb-1 text-xs font-black">Zing explains</p>
               {aiExplanations[question.id]}
             </div>
           )}

@@ -51,6 +51,9 @@ describe('DailyIntro', () => {
   it('names the actual challenge game, never a question count', async () => {
     mount()
     expect(await screen.findByText('Number Target')).toBeInTheDocument()
+    // Zing hosts it.
+    expect(screen.getByText('Today’s challenge with Zing')).toBeInTheDocument()
+    expect(document.querySelector('.lhx-dq-hero .zing-friend')).not.toBeNull()
     // The rotation can pick any mechanic, so a fixed "5 questions" promise
     // (the mockup's) must not appear.
     expect(screen.queryByText(/\d+\s+(quick\s+)?questions/i)).toBeNull()

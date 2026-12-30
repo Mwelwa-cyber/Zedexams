@@ -4,7 +4,7 @@
  * Built to `docs/learner/zedexams-games-hub-mockup.html`. Renders inside
  * LearnerLayout in the `.lhx` design system. Since the 2026-12-24 "less
  * crowded" pass the order is: a 52px bar (title and a Leaderboard link),
- * today's challenge, ONE "Races and challenges" card (live race, Race Zed,
+ * today's challenge, ONE "Races and challenges" card (live race, Race Zing,
  * Spelling Bee), the "Your games" list, and "Your rewards" (level and
  * stickers) last, so a game list reaches the first phone screen.
  *
@@ -421,7 +421,7 @@ export default function GamesHub() {
                 />
               )}
 
-              {/* Race Zed — the practice race, subordinate to the live card by
+              {/* Race Zing — the practice race, subordinate to the live card by
                   design. It is a ROW because two coral heroes made the real
                   opponent look like a variant of the bot (#2496); it is here at
                   all because that removal's own promise ("/games/duel is still
@@ -430,7 +430,9 @@ export default function GamesHub() {
                   live card, so this is their only race. See zedRaceRow. */}
               {zedRace && (
                 <Link to="/games/duel" className="lhx-gh-practice">
-                  <span className="lhx-gh-practice-ic" aria-hidden="true">🤖</span>
+                  <span className="lhx-gh-practice-ic" aria-hidden="true">
+                    <img src="/images/characters/friends/zing-start.webp" alt="" width="30" height="30" loading="lazy" />
+                  </span>
                   <span className="lhx-gh-practice-body">
                     <b>{zedRace.title}</b>
                     <span>{zedRace.sub}</span>

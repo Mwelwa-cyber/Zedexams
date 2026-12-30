@@ -160,7 +160,7 @@
 .lhx-gh-hero:active { transform: scale(0.99); }
 
 /* ── Hub: the practice race row ───────────────────────────
- * Race Zed (`/games/duel`), one rank below the live race it belongs to.
+ * Race Zing (`/games/duel`), one rank below the live race it belongs to.
  *
  * NOT a `.lhx-gh-hero`, and that is the whole rule this row lives
  * under: a second hero beside the live card is exactly what #2496
@@ -190,6 +190,7 @@
   background: var(--lhx-indigo-soft);
   display: flex; align-items: center; justify-content: center; font-size: 18px;
 }
+.lhx-gh-practice-ic img { width: 30px; height: 30px; object-fit: contain; }
 .lhx-gh-practice-body { flex: 1; min-width: 0; display: block; }
 /* One line each, ellipsed — rule 4 of the layout harness: a long string
    truncates, it never reflows the row. */
@@ -457,8 +458,8 @@
   box-shadow: var(--lhx-shadow);
   margin-bottom: 16px;
 }
-.lhx-dq-hero img {
-  width: 88px; height: 88px; object-fit: contain;
+.lhx-dq-zing {
+  width: 88px; height: 88px; margin: 0 auto;
   position: relative; z-index: 2;
 }
 .lhx-dq-date { font-size: 12px; font-weight: 800; opacity: 0.9; position: relative; z-index: 2; letter-spacing: 0.3px; }
@@ -930,7 +931,7 @@
 .lhx-bpop-nm { font-size: 20px; font-weight: 900; margin-bottom: 4px; }
 .lhx-bpop-desc { font-size: 13px; color: var(--lhx-muted); font-weight: 400; }
 
-/* ── Race Zed! duel (honest robot challenge) ───────────────────── */
+/* ── Race Zing! duel (honest computer challenge) ───────────────────── */
 
 /* Centred in the screen, but never in more than 720px of it: on a tall
    portrait screen (a tablet in desktop mode) the full-height centre put the
@@ -963,8 +964,9 @@
 }
 /* The learner's circle is the dark one; the other side's is soft grey. */
 .lhx-vs-big.is-them { background: var(--lhx-indigo-soft); color: var(--lhx-ink); }
-.lhx-vs-big.is-zed { background: var(--lhx-indigo-soft); overflow: hidden; }
-.lhx-vs-big.is-zed img { width: 64px; height: 78px; object-fit: contain; margin-top: 14px; }
+/* Not clipped to the circle: Zing jumps out of it at "go". */
+.lhx-vs-big.is-zing { background: var(--lhx-indigo-soft); }
+.lhx-vs-big.is-zing .zing-friend { width: 76px; height: 76px; }
 .lhx-vs-label { font-size: 26px; font-weight: 900; color: var(--lhx-coral-text); }
 .lhx-vs-name { font-size: 13.5px; font-weight: 900; margin-top: 8px; }
 .lhx-vs-bot-tag {
@@ -990,6 +992,7 @@
   background: var(--lhx-indigo-soft); color: var(--lhx-ink); font-weight: 900; font-size: 12.5px;
   display: flex; align-items: center; justify-content: center;
 }
+.lhx-duel-av.is-zing img { width: 28px; height: 28px; object-fit: contain; }
 .lhx-duel-av.is-me { background: var(--lhx-indigo2); color: var(--lhx-on-brand); }
 .lhx-duel-row .lhx-gc-bar { flex: 1; height: 9px; }
 .lhx-duel-score { font-weight: 900; font-size: 13.5px; color: var(--lhx-indigo-text); width: 34px; text-align: right; }

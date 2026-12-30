@@ -84,6 +84,7 @@ describe('PlayGame — learner look', () => {
   it('shows the Premium lock with one way back and no doubled breadcrumb', async () => {
     const { container } = renderPage()
     expect(await screen.findByText('This game is part of Premium')).toBeInTheDocument()
+    expect(screen.getByText('With Zing')).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Ratio & Percentage'])
     expect(screen.getByRole('button', { name: 'Upgrade to play' })).toBeInTheDocument()
     // One way back, at the top: the lock card used to repeat it.

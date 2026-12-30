@@ -484,7 +484,7 @@ describe('GamesHub', () => {
     expect(screen.queryByText(/Chipo/)).toBeNull()
   })
 
-  it('offers ONE race HERO — the live one — with Race Zed a rank below it', async () => {
+  it('offers ONE race HERO — the live one — with Race Zing a rank below it', async () => {
     renderHub()
     const live = (await screen.findByText('Race a learner')).closest('a')
     expect(live).toHaveAttribute('href', '/games/duel/live')
@@ -494,7 +494,7 @@ describe('GamesHub', () => {
     expect(within(live).getByText('5 quick questions')).toBeInTheDocument()
     expect(screen.queryByText(/server keeps score/)).toBeNull()
 
-    // #2496 deleted the "CHALLENGE MODE · Race Zed!" HERO because two
+    // #2496 deleted the "CHALLENGE MODE · Race Zing!" HERO because two
     // coral heroes made the real-opponent race read as the bot's variant.
     // That half stands: still exactly one race hero on the page.
     expect(screen.queryByText('CHALLENGE MODE')).toBeNull()
@@ -508,10 +508,10 @@ describe('GamesHub', () => {
     const zed = document.querySelector('a[href="/games/duel"]')
     expect(zed).not.toBeNull()
     expect(zed.className).not.toMatch(/lhx-gh-hero/)
-    expect(within(zed).getByText('Race Zed')).toBeInTheDocument()
-    // And it says which opponent is the robot BEFORE the tap — that is
+    expect(within(zed).getByText('Race Zing')).toBeInTheDocument()
+    // And it says which opponent is not a child BEFORE the tap — that is
     // what earns it a place under a card promising a real learner.
-    expect(within(zed).getByText(/robot/i)).toBeInTheDocument()
+    expect(within(zed).getByText(/not a learner/i)).toBeInTheDocument()
   })
 
   it('a guardian who switched challenges off gets neither race', async () => {
@@ -528,7 +528,7 @@ describe('GamesHub', () => {
     expect(screen.queryByText('Race a learner')).toBeNull()
   })
 
-  it('a signed-out visitor keeps Race Zed — it is the only race they can play', async () => {
+  it('a signed-out visitor keeps Race Zing — it is the only race they can play', async () => {
     // The live card is signed-in only: its queue is written as the
     // learner's own doc. duelAllowed deliberately keeps the bot race for a
     // visitor (/games is public and the duel writes nothing for them), so
@@ -536,7 +536,7 @@ describe('GamesHub', () => {
     // at a games hub with no race on it at all.
     mocks.auth = { currentUser: null, userProfile: null }
     renderHub()
-    await screen.findByText('Race Zed')
+    await screen.findByText('Race Zing')
     expect(document.querySelector('a[href="/games/duel"]')).not.toBeNull()
     expect(screen.queryByText('Race a learner')).toBeNull()
   })
@@ -649,7 +649,7 @@ describe('GamesHub', () => {
   })
 
   describe('the races', () => {
-    it('are one card: the live race, Race Zed and Spelling Bee as its rows', async () => {
+    it('are one card: the live race, Race Zing and Spelling Bee as its rows', async () => {
       mocks.auth = { currentUser: { uid: 'learner-1' }, userProfile: { grade: 7, role: 'learner' } }
       renderHub()
       const card = (await screen.findByRole('heading', { name: 'Races and challenges' }))

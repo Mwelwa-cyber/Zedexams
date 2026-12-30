@@ -1,5 +1,5 @@
 /**
- * DailyIntro — the prototype's view-daily-intro: the Zed-hosted screen a
+ * DailyIntro — the prototype's view-daily-intro: the Zing-hosted screen a
  * learner sees before playing today's challenge, with the facts that make
  * the daily loop legible (same challenge for everyone, points count on the
  * weekly board, the challenge days in a row, once-a-day counting) and the two doors: Play
@@ -28,6 +28,7 @@ import { SectionSkeleton } from '../../learnerHome'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import ZingFriend from '../../../shared/characters/ZingFriend'
 import BackToGames from '../components/BackToGames'
 
 function todayLabel(d = new Date()) {
@@ -87,10 +88,10 @@ export default function DailyIntro() {
       ) : (
         <>
           <div className="lhx-dq-hero">
-            <img src="/images/characters/poses/zed-waving.webp" alt="" aria-hidden="true" />
+            <div className="lhx-dq-zing"><ZingFriend act={done ? 'right' : 'go'} once /></div>
             <div className="lhx-dq-date">{todayLabel()}</div>
             <div className="lhx-dq-title">{game.title}</div>
-            <div className="lhx-dq-sub">{done ? '✅ Done today. Come back tomorrow' : 'Today’s challenge with Zed'}</div>
+            <div className="lhx-dq-sub">{done ? '✅ Done today. Come back tomorrow' : 'Today’s challenge with Zing'}</div>
           </div>
 
           <div className="lhx-dq-facts">

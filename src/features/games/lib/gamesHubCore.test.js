@@ -348,12 +348,12 @@ for (const subject of ['Mathematics', 'English', 'Science', 'Social Studies']) {
 // reachable only by typing the URL while the one card carrying Zed's name
 // opened the daily challenge instead.
 const zed = zedRaceRow({ challengesAllowed: true })
-assert.equal(zed.title, 'Race Zed', 'the row wears the destination\u2019s own title')
+assert.equal(zed.title, 'Race Zing', 'the row wears the destination\u2019s own title')
 
 // The ONE fact that separates this row from the live race card above it.
-// A learner choosing between two races needs to know which opponent is a
-// robot BEFORE they tap, not on the screen after.
-assert.match(zed.sub, /robot/i, 'the row says who the opponent is')
+// A learner choosing between two races needs to know which opponent is
+// not a child BEFORE they tap, not on the screen after.
+assert.match(zed.sub, /our coach/i, 'the row says who the opponent is')
 assert.match(zed.sub, /not a learner/i, 'and says who it is not')
 
 // Guardian controls refuse it, using the SAME predicate the route reads,
@@ -429,5 +429,5 @@ assert.match(progressStarterRow({ signedIn: false }).title, /Sign in/)
 
 console.log(
   '✓ games hub core — grade resolution, catalogue scoping, meta lines, status pills, '
-  + `hero copy, the Race Zed row, progress-block mode (rollout grade ${rollout})`,
+  + `hero copy, the Race Zing row, progress-block mode (rollout grade ${rollout})`,
 )
