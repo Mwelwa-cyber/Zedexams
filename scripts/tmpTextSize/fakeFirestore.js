@@ -58,7 +58,7 @@ export const where = (f, op, v) => ({ k: 'w', f, op, v })
 export const or = (...ws) => ({ k: 'or', ws })
 export const orderBy = (f, d = 'asc') => ({ k: 'o', f, d })
 export const limit = (n) => ({ k: 'l', n })
-export const startAfter = () => ({ k: 'x' })
+export const startAfter = (c) => ({ k: 'after', id: c?.id ?? c })
 export const startAt = () => ({ k: 'x' })
 export const documentId = () => '__id'
 const ok = (d, w) => {
@@ -73,6 +73,7 @@ function run(q) {
   let rows = [...DB.entries()].filter(([p]) => (q.group ? p.split('/').slice(-2)[0] === q.path : p.startsWith(q.path + '/') && p.split('/').length === depth)).map(([p, v]) => ({ p, id: p.split('/').pop(), v }))
   for (const c of q.cs) if (c.k === 'w' || c.k === 'or') rows = rows.filter((d) => ok(d, c))
   for (const c of q.cs.filter((x) => x.k === 'o').reverse()) rows = rows.filter((d) => c.f === '__id' || get(d.v, c.f) !== undefined).sort((a, b) => { const x = norm(get(a.v, c.f)); const y = norm(get(b.v, c.f)); return (x > y ? 1 : x < y ? -1 : 0) * (c.d === 'desc' ? -1 : 1) })
+  const from = q.cs.find((x) => x.k === 'after'); if (from) rows = rows.slice(rows.findIndex((r) => r.id === from.id) + 1)
   const l = q.cs.find((x) => x.k === 'l'); if (l) rows = rows.slice(0, l.n)
   const docs = rows.map((r) => snapOf(r.p))
   return { docs, empty: !docs.length, size: docs.length, forEach: (f) => docs.forEach(f), metadata: meta, docChanges: () => docs.map((d) => ({ type: 'added', doc: d })) }

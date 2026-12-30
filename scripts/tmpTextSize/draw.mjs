@@ -27,6 +27,7 @@ function audit() {
     const t = n.nodeValue.trim(); const el = n.parentElement
     if (!t || !el || el.closest('script,style,noscript,svg,.sr-only,[aria-hidden=true],[inert]')) continue
     const cs = getComputedStyle(el)
+    if (el.checkVisibility && !el.checkVisibility({ contentVisibilityAuto: true, opacityProperty: true, visibilityProperty: true })) continue
     if (cs.visibility === 'hidden' || +cs.opacity === 0 || cs.display === 'none') continue
     const r0 = document.createRange(); r0.selectNodeContents(n)
     const rects = [...r0.getClientRects()].filter((r) => r.width > 1 && r.height > 1)
@@ -53,6 +54,7 @@ function audit() {
     }
     if (hidden) { while (out.length && out[out.length - 1].t === t.slice(0, 40)) out.pop(); continue }
     if (!scrollX && !clipX && (r.r > vw + 1 || r.l < -1)) add('off the side of the screen', el, t, Math.max(r.r - vw, -r.l))
+    for (const m of n.nodeValue.matchAll(/[A-Za-z]{4,}/g)) { const w = document.createRange(); w.setStart(n, m.index); w.setEnd(n, m.index + m[0].length); const q = [...w.getClientRects()].filter((x) => x.width > 1); if (q.length > 1 && q[q.length - 1].top > q[0].top + fs * 0.6) add('word broken in two', el, m[0], 1) }
     if (!clipX && !clipY && !scrollX) texts.push({ el, t, fixed, rects, fs })
   }
   // words on top of other words
