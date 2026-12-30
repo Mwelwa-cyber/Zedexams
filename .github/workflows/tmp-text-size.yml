@@ -8,6 +8,10 @@ jobs:
   draw:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        m: [0, 1, 2]
     env:
       PUPPETEER_SKIP_DOWNLOAD: "false"
     steps:
@@ -22,5 +26,5 @@ jobs:
       - name: Draw
         run: |
           PROBE=yes ONLY='^(home|note|quiz-run)$' PICTURES=no node scripts/tmpTextSize/draw.mjs
-          for n in 1 2 3 4; do SHARD=$n/4 node scripts/tmpTextSize/draw.mjs > /tmp/out$n.txt 2>&1 & done; wait
+          for n in 1 2 3 4; do k=$(( ${{ matrix.m }} * 4 + n )); SHARD=$k/12 node scripts/tmpTextSize/draw.mjs > /tmp/out$n.txt 2>&1 & done; wait
           cat /tmp/out1.txt /tmp/out2.txt /tmp/out3.txt /tmp/out4.txt
