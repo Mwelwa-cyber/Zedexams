@@ -1,0 +1,45 @@
+/**
+ * Puff's recordings. The few words of its own and the welcome are listed with
+ * the page; the list of the rest comes once Puff is asked something, and the
+ * sound of a part only when that part is asked about, then kept on the device.
+ */
+import { createVoices } from '../../../services/friendVoices.js'
+import { GUIDE, WELCOME } from './voices/welcome.js'
+
+/**
+ * @param {() => Promise<Record<string, {packs: string[], lines: object}>>} [load] the list of the parts' recordings
+ * @param {(sets: object[]) => ReturnType<typeof createVoices>} [make]
+ */
+export function createPuffVoices(load = () => import('./voices/parts.js').then((m) => m.default), make = createVoices) {
+  const sets = { guide: GUIDE, welcome: WELCOME }
+  const made = new Map()
+  let last = null // the part that was asked about: a line that two parts share is taken from its sound
+  let listed = null
+  const voicesOf = (id) => {
+    if (!sets[id]) return null
+    if (!made.has(id)) made.set(id, make([sets[id]]))
+    return made.get(id)
+  }
+  const bringList = () => {
+    listed ??= load().then((parts) => { Object.assign(sets, parts) }).catch(() => { listed = null })
+    return listed
+  }
+  /** Fetches some of them one after another, those that are said first first. */
+  const bring = async (...ids) => {
+    for (const id of ids) {
+      if (!sets[id]) await bringList()
+      await voicesOf(id)?.bring()
+    }
+  }
+  return {
+    bringWelcome: () => bring('welcome', 'guide'),
+    /** Puff was pressed: its own words, and the part of this page, which is what most ask about. */
+    async bringGuide(part) { await Promise.all([bring('guide'), bringList()]); if (part) await bring(part, 'shared') },
+    bringPart(part) { last = part; return bring(part, 'shared') },
+    find(who, key) {
+      const has = (id) => Boolean(sets[id]?.lines[who]?.[key])
+      const id = [last, 'guide', 'welcome', ...Object.keys(sets)].find((s) => s && has(s))
+      return id ? voicesOf(id).find(who, key) : null
+    },
+  }
+}

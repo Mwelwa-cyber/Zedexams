@@ -13,7 +13,7 @@ import { setOnceReminder } from '../../studyTimetable'
 import { lessonById } from '../lib/catalogue'
 import { LESSONS_TAB } from '../lib/paths'
 import { haveMet, markDone, markMet, readDone, readPlace, writePlace } from '../lib/progressStore'
-import { createVoices, forgetVoices } from '../lib/voiceStore'
+import { createVoices, forgetVoices } from '../../../services/friendVoices'
 import { createLessonPlayer } from '../player/lessonPlayer'
 
 /**

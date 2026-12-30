@@ -3,10 +3,12 @@ import SettingsHero from './components/SettingsHero'
 import SettingsGroup from './components/SettingsGroup'
 import TipStrip from './components/TipStrip'
 import { SETTINGS_SECTIONS } from './settingsSections'
+import { usePuffAvailable } from '../puffGuide'
 
 // The settings hub: hero + five grouped lists + tip strip. A calm surface —
 // everything that measures or charts lives on the Dashboard, not here.
 export default function SettingsHome() {
+  const puffAvailable = usePuffAvailable()
   return (
     <>
       <SeoHelmet title="Settings" noIndex />
@@ -16,7 +18,10 @@ export default function SettingsHome() {
       </header>
       <SettingsHero />
       {SETTINGS_SECTIONS.map((section) => (
-        <SettingsGroup key={section.id} section={section} />
+        <SettingsGroup
+          key={section.id}
+          section={puffAvailable ? section : { ...section, rows: section.rows.filter((row) => row.id !== 'puff') }}
+        />
       ))}
       <TipStrip />
     </>

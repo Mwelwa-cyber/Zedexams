@@ -368,7 +368,7 @@ export default function TeachingProfilePanel() {
           <Icon as={GraduationCap} size="md" className="tset-tp-warn__icon" aria-hidden="true" />
           <div className="tset-tp-warn__body">
             <p className="tset-tp-warn__title">Continue setting up your Teaching Profile</p>
-            <p className="tset-tp-warn__desc">Your saved assignments are kept. Finish the quick four-step setup so your dashboard and studios use the right teaching context.</p>
+            <p className="tset-tp-warn__desc">Your saved assignments are kept. Finish the quick five-step setup so your dashboard and studios use the right teaching context.</p>
             <button type="button" className="tset-btn tset-btn--sm" onClick={() => setWizardOpen(true)}>Continue setup</button>
           </div>
         </div>

@@ -1168,6 +1168,26 @@ teaches, Zing asks.
 - What is done, the place in a lesson and the one-day reminder (`studyTimetable/lib/onceReminder.js`)
   are kept **on the device**. The reminder shows only while ZedExams is open.
 
+### Puff guides teachers (2026-12-30)
+
+`src/features/puffGuide`. Puff welcomes a new teacher aloud, takes them through the Teaching
+Profile and Home, then stands in the corner of every teacher page and explains any part of the
+teacher side: what it is for, step by step on the real page, one box or button, or a question.
+It takes the place of the silent welcome card and the five-step tour, for those who have it.
+
+- **Off for teachers** until Admin › Settings › Developer › "Puff guides teachers"
+  (`featureFlags.puffForTeachers`). Admins always have it in Teacher view.
+- **Every teacher page is in `lib/parts.js`**, with Puff's words and the words of the boxes and
+  buttons it points at. `test:puff-guide` fails when a page loses one of those words, when a new
+  teacher route belongs to no part, and when a line has no recording. Change the words there too.
+- It waits: a step goes on once the teacher has chosen, typed or pressed, never before.
+- **The recordings are never in this repository**: `puff-*.mp3` packs in the locked Storage folder
+  `note-audio/`, put there by hand, and fetched only for the part that is asked about.
+  `lib/voices/*.js` says which bytes are a line. Without a pack the device's own voice reads it.
+- The voice and lips are shared with the lessons: `shared/characters/voice`, `services/friendVoices.js`.
+- A page can help Puff: `data-puff-sample` (a tool that is only a sample on this plan),
+  `data-puff-step` (which step of the setup is open).
+
 ### Topic quizzes are ten past-paper questions on one topic (2026-12-11)
 
 `/topics` lists, per grade and subject, every topic with at least five usable

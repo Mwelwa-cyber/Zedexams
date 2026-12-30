@@ -27,7 +27,7 @@ let made = 0
  * @param {HTMLElement} host  emptied by destroy()
  * @param {keyof typeof PUFF_ACTS} name
  * @param {{still?: boolean, voice?: () => object|null}} options  still: one picture that shows what the
- *   act is about. voice: how its face is while it speaks (guidedLessons/player/talk.js)
+ *   act is about. voice: how its face is while it speaks (characters/voice/talk.js)
  * @returns {{play: Function, pause: Function, destroy: Function}}
  */
 export function createPuff(host, name, { still = false, voice = () => null } = {}) {

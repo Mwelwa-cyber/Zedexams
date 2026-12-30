@@ -124,7 +124,7 @@ export default function LockedStudio({ tool }) {
   }, [tool])
 
   return (
-    <div className="studio-page">
+    <div className="studio-page" data-puff-sample="">
       <SeoHelmet title={`${eyebrow} — Sample`} noIndex />
       <div className="w-full px-3 sm:px-4">
         <StudioPageHeader

@@ -27,7 +27,7 @@ let made = 0
 /**
  * @param {HTMLElement} host      in Blop's own box (BlopFriend.jsx); emptied by destroy()
  * @param {'photo'|'page'} look
- * @param {() => object|null} voice  how its face is while it speaks (guidedLessons/player/talk.js)
+ * @param {() => object|null} voice  how its face is while it speaks (characters/voice/talk.js)
  */
 export async function createBlop(host, look, voice = () => null) {
   const { move, colours } = BLOP_LOOKS[look]

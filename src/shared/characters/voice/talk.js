@@ -1,7 +1,7 @@
 /**
  * The friends' voices, and the mouth that goes with every word.
  *
- * A recorded line plays its recording (lib/voiceStore.js) and the lips follow
+ * A recorded line plays its recording (services/friendVoices.js) and the lips follow
  * the mouth that was measured with it. A line without one, or whose recording
  * could not be fetched, is read by the device's own voice: it tells us when a
  * sentence starts, on many phones also when each word does, and the mouth is
@@ -10,7 +10,7 @@
  */
 import { isMuted } from '../../../utils/soundEffects.js'
 import { deviceVoiceUsable } from '../../../utils/deviceVoice.js'
-import { recordingsOf, sentencesOf } from '../lib/linesCore.js'
+import { recordingsOf, sentencesOf } from './linesCore.js'
 import { mouthsOf, SHAPES } from './mouths.js'
 
 const BREAK = 0.32 // between two sentences, when nobody is speaking aloud
@@ -31,10 +31,11 @@ function deviceVoice() {
 
 /**
  * @param {{find: Function}} voices  the recordings
- * @param {{noVoice?: Function, blocked?: Function}} tell  noVoice: once, when this device can say
+ * @param {{noVoice?: Function, blocked?: Function, muted?: () => boolean}} tell  muted: whether the sound is off;
+ *   learners have one switch for all sounds, Puff's guide for teachers has its own. noVoice: once, when this device can say
  *   nothing aloud. blocked: when the browser wants a tap before it makes a sound.
  */
-export function createTalk(voices, { noVoice = () => {}, blocked = () => {} } = {}) {
+export function createTalk(voices, { noVoice = () => {}, blocked = () => {}, muted = isMuted } = {}) {
   let line = null // what is being said, or null
   let speaker = null // who spoke last: only that friend's lips move
   let pace = 1 // how much slower this device speaks than we think
@@ -157,7 +158,7 @@ export function createTalk(voices, { noVoice = () => {}, blocked = () => {} } = 
     hush()
     if (!partsOf(words).length) return
     speaker = who
-    if (isMuted()) { quietLine(who, words); return }
+    if (muted()) { quietLine(who, words); return }
     const recordings = recordingsOf(voices.find, who, sentencesOf(words))
     if (recordings) playLine(who, recordings, wait)
     else byDevice(who, words, wait)
