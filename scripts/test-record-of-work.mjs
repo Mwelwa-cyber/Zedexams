@@ -12,6 +12,8 @@ import {
   COVERAGE_OPTIONS,
   coverageLabel,
   blankRecordWeek,
+  printedWorkDone,
+  withWorkDone,
   workDonePrefill,
   buildRecordWeeks,
   printedRemark,
@@ -161,6 +163,31 @@ test('summary counts every state', () => {
 test('summary tolerates junk', () => {
   const s = coverageSummary(null)
   assert(s.total === 0 && s.blank === 0, 'null rows → zeroed summary')
+})
+
+console.log('\nwork done as printed')
+test('a week’s plan prints as work done only once it is marked covered', () => {
+  const [row] = buildRecordWeeks({ schemaVersion: '2.0', weeks: [NEW_WEEK] })
+  assert(row.planned === true, 'the scheme’s activities are marked as a plan')
+  assert(printedWorkDone(row).length === 0, 'not logged: blank')
+  assert(printedWorkDone({ ...row, coverage: 'none' }).length === 0, 'not covered: blank')
+  assert(printedWorkDone({ ...row, coverage: 'partial' }).length === 2, 'partly covered: printed')
+  assert(printedWorkDone({ ...row, coverage: 'full' }).length === 2, 'covered: printed')
+})
+test('what the teacher types always prints', () => {
+  const [row] = buildRecordWeeks({ schemaVersion: '2.0', weeks: [NEW_WEEK] })
+  const typed = withWorkDone(row, ['Sports week'])
+  assert(!('planned' in typed), 'no longer a plan')
+  assert(printedWorkDone(typed).join() === 'Sports week', 'printed before coverage is marked')
+  assert(printedWorkDone({ ...typed, coverage: 'none' }).join() === 'Sports week', 'and when not covered')
+})
+test('in an older record only weeks that have not begun are blank', () => {
+  const today = new Date(2027, 0, 13) // Wednesday
+  const old = (weekEnding, coverage = '') => printedWorkDone({ weekEnding, coverage, workDone: ['x'] }, today).length
+  assert(old('8 Jan 2027') === 1 && old('15 Jan 2027') === 1, 'past and present weeks print')
+  assert(old('22 Jan 2027') === 0 && old('2027-02-05') === 0, 'weeks to come do not')
+  assert(old('5 Feb 2027', 'full') === 1, 'unless the teacher marked them')
+  assert(old('') === 1 && old('Friday') === 1, 'a date it cannot read changes nothing')
 })
 
 console.log('\nblank row')

@@ -57,6 +57,13 @@ const model = buildRegisterExportModel({
   daysWithRecords, roster, policy: undefined, range: null, printedOn: TODAY,
 });
 
+// The class's own teacher is printed; whoever is signed in only when none is named.
+assert.equal(model.teacherName, 'Mr. M. Chisenga');
+assert.equal(buildRegisterExportModel({
+  register: { ...register, classTeacherName: 'Mrs. B. Phiri' }, school, teacherName: 'Head Teacher', termInfo,
+  daysWithRecords, roster, range: null, printedOn: TODAY,
+}).teacherName, 'Mrs. B. Phiri');
+
 // ── model totals ARE the engine's totals (13: print == screen) ──────────────
 const termWindow = { startDate: termInfo.startDate, endDate: termInfo.endDate };
 const engineDays = model.days;

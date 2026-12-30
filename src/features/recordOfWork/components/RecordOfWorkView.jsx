@@ -11,7 +11,7 @@
  * it reads as the printed/exported page, mirroring WeeklyForecastView.
  */
 
-import { printedRemark } from '../../../shared/utils/recordOfWork'
+import { printedRemark, printedWorkDone } from '../../../shared/utils/recordOfWork'
 import { paperLevelHeading } from '../../../utils/paperMetadata'
 
 // White paper with dark ink in every theme: set here, not with classes, because
@@ -19,9 +19,9 @@ import { paperLevelHeading } from '../../../utils/paperMetadata'
 const PAPER = { fontFamily: "Georgia, 'Times New Roman', serif", background: '#fff', color: '#111', borderColor: '#d6d3cd' }
 const TD = 'border border-black p-1.5 align-top text-left'
 
-function CellList({ items }) {
+function CellList({ items, empty = '—' }) {
   const list = Array.isArray(items) ? items.filter(Boolean) : (items ? [items] : [])
-  if (list.length === 0) return <>—</>
+  if (list.length === 0) return <>{empty}</>
   if (list.length === 1) return <>{list[0]}</>
   return (
     <ul className="list-disc pl-3.5 space-y-0.5">
@@ -77,7 +77,7 @@ export default function RecordOfWorkView({ record }) {
                 <td className={TD}>{w.weekEnding || ''}</td>
                 <td className={`${TD} font-bold`}>{w.topic}</td>
                 <td className={TD}>{w.subtopic}</td>
-                <td className={TD}><CellList items={w.workDone} /></td>
+                <td className={TD}><CellList items={printedWorkDone(w)} empty={w.coverage ? '—' : ''} /></td>
                 <td className={TD}>{printedRemark(w)}</td>
               </tr>
             ))}
