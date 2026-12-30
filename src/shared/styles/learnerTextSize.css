@@ -1,0 +1,27 @@
+/*
+ * Settings > Text size (learners). `data-learner-text` is on <html> only while
+ * a learner page is open and the size is not Normal
+ * (shared/utils/learnerTextSize.js).
+ *
+ * `--tx` is what every learner font size is multiplied by. The multiplying is
+ * written into the stylesheets when the site is built (scripts/lib/textScale.mjs):
+ * write a font size as usual and it grows by itself. A size in a component's
+ * own `style` needs textPx().
+ *
+ * Give an element `--tx: 1` here to hold its words at their usual size.
+ */
+html[data-learner-text='large'] { --tx: 1.15; }
+html[data-learner-text='largest'] { --tx: 1.3; }
+
+/* Words drawn inside a picture have a place there and no room to grow. */
+html[data-learner-text] svg { --tx: 1; }
+
+/* The five tabs at the foot of a phone share one row: bigger names would be
+   cut short ("Progr…"). Each has its picture above it. */
+@media (max-width: 999px) {
+  html[data-learner-text] .lhx-nav { --tx: 1; }
+}
+
+@media print {
+  html[data-learner-text] { --tx: 1; }
+}

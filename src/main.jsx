@@ -31,6 +31,8 @@ import './shared/styles/zxLoading.css'
 // this learner picked, on <html> before anything is drawn. Global because a
 // quiz, a paper and some pop-ups are drawn outside the learner shell.
 import './shared/styles/learnerThemes.css'
+// Settings > Text size: how much bigger the words are on learner pages.
+import './shared/styles/learnerTextSize.css'
 import { applyLearnerTheme } from './shared/utils/learnerThemeColour.js'
 
 // For the web page part of an old Android phone: at(), replaceAll() and a few
