@@ -36,7 +36,8 @@ function filled(value) {
       return true;
     }
   }
-  return /<img\b/i.test(text) || Boolean(text.replace(/<[^<>]*>|&nbsp;/g, "").trim());
+  // A picture, or a word outside the tags.
+  return /<img\b/i.test(text) || /(?:^|>)[^<>]*[^\s<>]/.test(text.replace(/&nbsp;/g, " "));
 }
 
 function sharedPartOf(passage) {
