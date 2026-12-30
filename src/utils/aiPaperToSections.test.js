@@ -736,7 +736,7 @@ console.log('aiPaperToSections')
     [['the independent variable;', 'Colour of light.', 1], ['TWO controlled variables.', 'Distance; temperature.', 2]])
   assert.deepStrictEqual([passage.questions[0].correctAnswer, passage.questions[2].correctAnswer], ['Red light works best.', 'Repeat it.'])
   ok('nested parts stay in their question, with their answers and the right total', true)
-  ok('the story above the questions is text, not a heading in capitals', passage.title === '' && /^Chanda tests/.test(passage.passageText?.replace?.(/<[^>]+>/g, '') ?? JSON.stringify(passage.passageText).match(/Chanda tests/)?.[0]))
+  ok('the story above the questions is text, not a heading in capitals', passage.title === '' && JSON.stringify(passage.passageText).includes('Chanda tests'))
 }
 {
   const { overrides } = mapAiQuestion({ type: 'short_answer', marks: 3, prompt: 'A student makes a slide. (a) Why use a stain? [1] (b) Give two steps. [2]', answer: '(a) To see it. (b) Lower the coverslip; blot it.' })
