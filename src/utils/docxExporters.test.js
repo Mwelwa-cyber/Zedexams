@@ -425,10 +425,9 @@ const CASES = [
       const teacher = await unzipDoc(await sbaTaskMod.buildSbaTaskDocument(SBA_TASK, { includeAnswers: true }))
       assert(!teacher.docXml.includes('[object Object]'), 'no cell renders as [object Object]')
     },
-    // The banner lives in a real Word header even on clean exports, so only
-    // the textpath / footer checks apply — those still hold through
-    // paperSectionShell (watermark composed into the banner header).
-    attribution: true,
+    // The standard SBA sheet carries no ZedExams mark on any plan (the owner's
+    // decision, 2026-12-30), so there is nothing for the option to switch on.
+    attribution: false,
   },
   {
     name: 'sbaTrackerToDocx',

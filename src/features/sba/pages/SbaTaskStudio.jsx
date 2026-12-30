@@ -23,7 +23,7 @@ import { downloadSbaTaskDocx } from '../../../engines/export-engine/sbaTaskToDoc
 import { downloadSbaTaskPdf } from '../../../engines/export-engine/sbaTaskToPdf'
 import { buildDownloadName } from '../../../utils/downloadFilename'
 import { checkDownload } from '../../../utils/downloadGuard'
-import { attachLibraryToGeneration, isFreePlanTeacher } from '../../../utils/teacherLibraryService'
+import { attachLibraryToGeneration } from '../../../utils/teacherLibraryService'
 import { LIBRARY_TYPES } from '../../../config/library'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useGenerationGate } from '../../../hooks/useGenerationGate'
@@ -42,6 +42,8 @@ import DraftRecoveryPrompt from '../../../shared/components/DraftRecoveryPrompt'
 import LiveGenerationCanvas from '../../../shared/components/LiveGenerationCanvas'
 import { useToast } from '../../../shared/components/Toast'
 import SbaTaskView from '../components/SbaTaskView'
+import SbaSheetCheck from '../components/SbaSheetCheck'
+import { sbaSheetFaults } from '../../../shared/utils/sbaTaskToPaper'
 import SbaWorkflowNote from '../components/SbaWorkflowNote'
 import SbaCurriculumSwitch from '../components/SbaCurriculumSwitch'
 import { useSbaClass } from '../lib/useSbaClass'
@@ -417,13 +419,14 @@ export default function SbaTaskStudio() {
       await downloadSbaTaskDocx(task, name, {
         includeAnswers,
         schoolName,
-        attribution: isFreePlanTeacher({ userProfile, isAdmin }),
       })
     } catch (err) {
       console.error('[SbaTaskStudio] export failed', err)
       toast.error('Could not create the file. Please try again.')
     }
   }
+
+  const sheetStopped = sbaSheetFaults(task).stops.length > 0
 
   async function onExportPdf(includeAnswers) {
     if (!requireTeacherDownload({ userProfile, isAdmin, tool: 'sba_task' })) return
@@ -439,7 +442,6 @@ export default function SbaTaskStudio() {
       await downloadSbaTaskPdf(task, name, {
         includeAnswers,
         schoolName,
-        attribution: isFreePlanTeacher({ userProfile, isAdmin }),
       })
     } catch (err) {
       console.error('[SbaTaskStudio] pdf export failed', err)
@@ -637,13 +639,13 @@ export default function SbaTaskStudio() {
                     <button type="button" onClick={() => onExport(false)} className="studio-btn-ghost">
                       📄 Learner copy (Word)
                     </button>
-                    <button type="button" onClick={() => onExportPdf(false)} className="studio-btn-ghost">
+                    <button type="button" onClick={() => onExportPdf(false)} disabled={sheetStopped} className="studio-btn-ghost disabled:opacity-50 disabled:cursor-not-allowed">
                       📄 Learner copy (PDF)
                     </button>
                     <button type="button" onClick={() => onExport(true)} className="studio-btn-primary">
                       📄 Teacher copy (Word)
                     </button>
-                    <button type="button" onClick={() => onExportPdf(true)} className="studio-btn-ghost">
+                    <button type="button" onClick={() => onExportPdf(true)} disabled={sheetStopped} className="studio-btn-ghost disabled:opacity-50 disabled:cursor-not-allowed">
                       🔑 Teacher copy (PDF)
                     </button>
                   </div>
@@ -651,6 +653,7 @@ export default function SbaTaskStudio() {
                 <p className="text-xs" style={{ color: 'var(--zt-text-muted)' }}>
                   To change the wording, download the Word copy and edit it there.
                 </p>
+                <SbaSheetCheck task={task} onMakeAgain={() => onGenerate()} />
                 {warning && (
                   <p className="text-xs rounded-lg bg-amber-50 border border-amber-200 text-amber-800 px-3 py-2">
                     {warning}

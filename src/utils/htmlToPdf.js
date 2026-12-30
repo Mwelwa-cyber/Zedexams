@@ -41,8 +41,9 @@ const SHEETS_MM = { a4: [210, 297], a5: [148, 210], letter: [215.9, 279.4], lega
  * `@media print` (the assessment paper, the Table of Specifications, the
  * results report): without it their PDF would touch the edge of the sheet.
  *
- * @returns {{format, orientation, margins: {top,right,bottom,left}, numbered, firstNumbered}}
- *   margins in mm; `numbered` when the rule prints the page number.
+ * @returns {{format, orientation, margins: {top,right,bottom,left}, numbered, numberedBelow, firstNumbered}}
+ *   margins in mm; `numbered` when the rule prints the page number at the top,
+ *   `numberedBelow` when it prints it at the bottom right.
  */
 export function readPageRule(html) {
   const text = String(html || '')
@@ -54,7 +55,8 @@ export function readPageRule(html) {
     format: Object.keys(SHEETS_MM).find((name) => size.startsWith(name)) || 'a4',
     orientation: /\blandscape\b/.test(size) ? 'landscape' : 'portrait',
     margins: { top, right, bottom, left },
-    numbered: /counter\(page\)/.test(rule),
+    numbered: /counter\(page\)/.test(rule.replace(/@bottom-right\s*\{[^{}]*\}/, '')),
+    numberedBelow: /@bottom-right\s*\{[^{}]*counter\(page\)/.test(rule),
     firstNumbered: !/@page\s*:first\s*\{\s*@top-right\s*\{\s*content\s*:\s*none/.test(text),
   }
 }
@@ -412,6 +414,10 @@ function drawPageFurniture(pdf, rule, footer) {
     }
     // 7mm up is the middle of the print footer's own line (paperPageGeometry).
     const y = h - 7 * PT_PER_MM
+    if (rule.numberedBelow) {
+      pdf.setFontSize(8.5)
+      pdf.text(`Page ${n} of ${total}`, w - margins.right * PT_PER_MM, y, { align: 'right', baseline: 'middle' })
+    }
     if (footer?.center) {
       pdf.setFontSize(9.5)
       pdf.text(footer.center, w / 2, y, { align: 'center', baseline: 'middle' })

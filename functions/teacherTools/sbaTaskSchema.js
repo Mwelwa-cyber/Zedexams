@@ -57,6 +57,62 @@ function normalizeDiagram(raw) {
   return {libraryKey: raw.libraryKey, params: clampDiagramParams(raw.params)};
 }
 
+const PART_LETTERS = "abcdefghij";
+const ANSWER_SPACES = new Set(["lines", "working", "drawing", "none"]);
+
+/**
+ * A `{headers, rows}` table, every cell a string. Firestore cannot hold an
+ * array of arrays, so each row is stored as `{cells: [...]}`.
+ */
+function normalizeTable(raw) {
+  if (!raw || typeof raw !== "object" || !Array.isArray(raw.rows)) return null;
+  const cell = (v) => (v === null || v === undefined ? "" : String(v).trim().slice(0, 300));
+  const cells = (row) => (Array.isArray(row) ? row :
+    Array.isArray(row?.cells) ? row.cells : []).map(cell).slice(0, 7);
+  const headers = (Array.isArray(raw.headers) ? raw.headers : []).map(cell).slice(0, 7);
+  const rows = raw.rows.map(cells).filter((r) => r.length).slice(0, 24);
+  const width = Math.max(headers.length, ...rows.map((r) => r.length), 0);
+  if (width < 2 || rows.length === 0) return null;
+  return {headers, rows: rows.map((r) => ({cells: r}))};
+}
+
+function normalizeParts(raw) {
+  if (!Array.isArray(raw)) return [];
+  const parts = raw.filter((p) => p && typeof p === "object").map((p) => {
+    const out = {
+      prompt: str(p.prompt).replace(/^\(?[a-j]\)\s+/i, ""),
+      marks: nonNegInt(p.marks),
+      answer: str(p.answer),
+      markAllocation: normalizeMarkAllocation(p.markAllocation),
+    };
+    if (ANSWER_SPACES.has(p.answerSpace)) out.answerSpace = p.answerSpace;
+    const table = normalizeTable(p.table);
+    if (table) out.table = table;
+    return out;
+  }).filter((p) => p.prompt).slice(0, PART_LETTERS.length);
+  // One part is not a part: it is the question.
+  return parts.length > 1 ? parts : [];
+}
+
+const tableAsText = (table) => [
+  `| ${(table.headers.length ? table.headers : table.rows[0].cells.map(() => "")).join(" | ")} |`,
+  ...table.rows.map((r) => `| ${r.cells.map((c) => c || "______").join(" | ")} |`),
+].join("\n");
+
+/**
+ * The question again as plain text. Phones that have not been updated read only
+ * `prompt` and `answer`, and must still show the parts and the table.
+ */
+function asPlainText(q) {
+  const lines = [q.stem];
+  if (q.table) lines.push(tableAsText(q.table));
+  q.parts.forEach((p, i) => {
+    lines.push(`(${PART_LETTERS[i]}) ${p.prompt}${p.marks ? ` [${p.marks}]` : ""}`);
+    if (p.table) lines.push(tableAsText(p.table));
+  });
+  return lines.filter(Boolean).join("\n");
+}
+
 function normalizeQuestions(raw) {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -71,6 +127,25 @@ function normalizeQuestions(raw) {
       };
       const diagram = normalizeDiagram(q.diagram);
       if (diagram) out.diagram = diagram;
+      const section = str(q.section);
+      if (section) out.section = section;
+      if (ANSWER_SPACES.has(q.answerSpace)) out.answerSpace = q.answerSpace;
+      const table = normalizeTable(q.table);
+      const parts = normalizeParts(q.parts);
+      if (table || parts.length) {
+        out.stem = out.prompt;
+        if (table) out.table = table;
+        if (parts.length) {
+          out.parts = parts;
+          // The parts are what is printed and marked; a stem total that
+          // disagrees with them is the mistake.
+          if (parts.every((p) => p.marks)) out.marks = parts.reduce((s, p) => s + p.marks, 0);
+          if (parts.some((p) => p.answer)) {
+            out.answer = parts.map((p, k) => `(${PART_LETTERS[k]}) ${p.answer}`).join("\n");
+          }
+        }
+        out.prompt = asPlainText({stem: out.stem, table, parts});
+      }
       return out;
     })
     .filter((q) => q.prompt);
@@ -86,6 +161,29 @@ function normalizeCriteria(raw) {
       descriptor: str(c.descriptor),
     }))
     .filter((c) => c.name);
+}
+
+/**
+ * Which half of a task with both questions and a rubric carries its marks.
+ * An experiment's follow-up questions are scored by the ECZ rubric, not on top
+ * of it, so when the rubric is the half that adds up the questions lose theirs.
+ */
+function settleMarks(task, asked) {
+  const {questions, markingScheme, header} = task;
+  const fromQuestions = questions.reduce((s, q) => s + q.marks, 0);
+  const fromCriteria = markingScheme.criteria.reduce((s, c) => s + c.maxMarks, 0);
+  if (!questions.length || !fromCriteria || fromQuestions === asked || fromCriteria !== asked) return task;
+  for (const q of questions) {
+    q.marks = 0;
+    q.markAllocation = q.markAllocation.map((m) => ({...m, marks: 0}));
+    for (const p of q.parts || []) {
+      p.marks = 0;
+      p.markAllocation = p.markAllocation.map((m) => ({...m, marks: 0}));
+    }
+    if (q.parts || q.table) q.prompt = asPlainText({stem: q.stem, table: q.table, parts: q.parts || []});
+  }
+  header.totalMarks = asked;
+  return task;
 }
 
 function validateSbaTask(input) {
@@ -180,4 +278,4 @@ function validateSbaTask(input) {
     {ok: false, errors, value};
 }
 
-module.exports = {SCHEMA_VERSION, validateSbaTask, ALLOWED_MARKING_STYLES};
+module.exports = {SCHEMA_VERSION, validateSbaTask, settleMarks, ALLOWED_MARKING_STYLES};
