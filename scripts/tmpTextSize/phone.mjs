@@ -21,22 +21,22 @@ if (!ws) { console.log(label, 'the app page never came up'); console.log(adb('lo
 ws.onmessage = (m) => { const d = JSON.parse(m.data); wait.get(d.id)?.(d); wait.delete(d.id) }
 const send = (method, params = {}) => new Promise((r) => { const n = ++id; wait.set(n, r); ws.send(JSON.stringify({ id: n, method, params })) })
 const js = async (expression) => { const d = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); return d.result?.result?.value ?? JSON.stringify(d.result?.exceptionDetails || d.error || null) }
-const go = async (path) => { await js(`location.href = ${JSON.stringify('https://localhost' + path)}`).catch(() => {}); await pause(6000) }
+const go = async (path) => { await js(`location.href = ${JSON.stringify('https://localhost' + path)}`).catch(() => {}); await pause(7000) }
 const shot = (name) => { const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 5e7 }); console.log(`PNG ${label}-${name} ${png.toString('base64')}`) }
 const where = () => js('JSON.stringify({at: location.pathname, scale: visualViewport.scale, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, text: document.documentElement.getAttribute("data-learner-text"), words: document.body.innerText.slice(0,80)})')
-const touch = adb('shell', 'getevent', '-pl').split('add device').find((d) => /virtio_input_multi_touch_1"|goldfish|multi_touch/.test(d))?.match(/\/dev\/input\/event\d+/)?.[0]
+const devices = adb('shell', 'getevent', '-pl').split('add device')
+const touch = (devices.find((d) => /"virtio_input_multi_touch_1"/.test(d)) || devices.find((d) => /multi_touch|goldfish/.test(d)))?.match(/\/dev\/input\/event\d+/)?.[0]
+if (label === 'on') console.log(devices.map((d) => d.replace(/\s+/g, ' ').match(/(\/dev\S+) name: "([^"]*)"/)?.slice(1).join(' ')).join(' | '), '\n', devices.find((d) => d.includes(touch + '\n') || d.includes(touch)))
+await js('localStorage.setItem("zs:text","normal"); globalThis.__t = 0')
 console.log(label, 'webview', adb('shell', 'dumpsys', 'webviewupdate').split('\n').find((l) => /Current WebView/.test(l)), 'touch', touch)
 console.log(label, 'start', await where())
 for (const path of ['/notes/g7sci_n_1_1', '/papers/p0/quiz', '/dashboard']) {
   await go(path); const name = path.split('/')[1]
-  const before = JSON.parse(await where()); shot(`${name}-before`)
+  await js('window.__n = 0; window.__m = 0; addEventListener("touchmove", (e) => { window.__n++; window.__m = Math.max(window.__m, e.touches.length) }, { passive: true, capture: true })'); const before = JSON.parse(await where())
   adb('shell', 'sh', '/data/local/tmp/pinch.sh', touch); await pause(1500)
-  const after = JSON.parse(await where()); shot(`${name}-after`)
-  console.log(label, path, 'before', JSON.stringify(before), 'zoomed to', after.scale)
+  const after = JSON.parse(await where()); const felt = await js('window.__n + " moves, " + window.__m + " fingers"'); if (path.startsWith('/notes')) shot(`${name}-after`)
+  console.log(label, path, 'before', JSON.stringify(before), 'zoomed to', after.scale, 'felt', felt)
+  if (after.scale === 1) { const r = await send('Input.synthesizePinchGesture', { x: 196, y: 420, scaleFactor: 2, gestureSourceType: 'touch' }); await pause(800); console.log(label, path, 'second way', JSON.parse(await where()).scale, JSON.stringify(r.error || {})) }
 }
-if (label === 'on') for (const path of ['/dashboard', '/notes/g7sci_n_1_1', '/quizzes', '/papers/p0/quiz', '/settings/text-size', '/games/play/math_integers_g7']) {
-  await js('localStorage.setItem("zs:text","largest")'); await go(path)
-  await js('[...document.querySelectorAll("button")].find((b) => /^(start|begin)/i.test(b.innerText))?.click()'); await pause(1500)
-  console.log(label, 'largest', await where()); shot(`largest-${path.split('/').filter(Boolean).slice(0, 3).join('-')}`)
-}
-process.exit(0)
+await pause(500)
+process.stdout.write('', () => process.exit(0))
