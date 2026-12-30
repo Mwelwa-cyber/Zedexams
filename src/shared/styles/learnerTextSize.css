@@ -30,6 +30,15 @@ html[data-learner-text] .lhx-lsw { --tx: 1; }
    a second line; and tiles stand fewer to a row, so a name is never broken in
    the middle of a word. None of this is on the page at Normal. */
 
+/* The smallest phones: these names are one long word beside something else. */
+@media (max-width: 339px) {
+  html[data-learner-text='largest'] :is(.zs-ql-subject-name, .lhx-kz-card b) { --tx: 1.15; }
+}
+
+/* A back button beside a Home button */
+html[data-learner-text] .lhx-back-pill { flex-shrink: 1; min-width: 0; }
+html[data-learner-text] .lhx-back-pill > span { white-space: normal; }
+
 /* Home */
 html[data-learner-text] .zs-home .zs-exam-chip { border-radius: 16px; padding-block: 5px; line-height: 1.3; }
 html[data-learner-text] .zs-home :is(.zs-exam-lead, .zs-exam-sub) { white-space: normal; }
