@@ -202,6 +202,8 @@ export function summarizePlan(blueprint) {
     difficulty: planDifficultyRows(blueprint),
     activities: planActivityRows(blueprint),
     notes: planNotes(blueprint),
+    // Why the paper has fewer marks than the teacher chose; '' when it does not.
+    marksNote: String(blueprint?.marksNote || ''),
   }
 }
 

@@ -637,7 +637,8 @@ describe('a first quiz (/daily?first=1)', () => {
     expect(screen.getByRole('link', { name: 'Practise Fractions' })).toHaveAttribute('href', '/take-quiz?subject=mathematics&topic=fractions')
     expect(screen.getByRole('link', { name: 'Home' })).toBeInTheDocument()
     expect(screen.queryByText(/leaderboard/i)).toBeNull()
-    expect(readFirstQuiz('u1')).toBe(FIRST_QUIZ.DONE)
+    // The page settles it just after the result is drawn, so a busy machine can read it too early.
+    await waitFor(() => expect(readFirstQuiz('u1')).toBe(FIRST_QUIZ.DONE))
   })
 
   it('all right: the next step is a past paper', async () => {

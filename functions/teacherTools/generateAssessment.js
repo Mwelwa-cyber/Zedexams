@@ -26,7 +26,9 @@ const {
 } = require("./cbcKnowledge");
 const {
   validateBlueprint, renderBlueprintDirective, assignSourcedToSlots, insertPlacedQuestions,
+  oneMarkForPickOne,
 } = require("./paperBlueprint");
+const {splitIntoParts, partDirective, joinParts} = require("./paperParts");
 const {
   buildBlueprintForRequest, acceptClientBlueprint, splitTopicList,
   resolvePermittedActivities,
@@ -98,9 +100,15 @@ const STREAM_RESTART_WINDOW_MS = 120_000;
  * mark on a primary paper. The old 3,000 + 130 a mark gave a 20-mark paper
  * 5,600, and in testing it was cut off every time. Tokens are billed as used, so spare room
  * costs nothing; the cap is what fits in ASSESSMENT_TIMEOUT_SECONDS.
+ *
+ * A 1-mark question carries all of that too, so many short questions need more
+ * room than their marks say.
  */
-function assessmentOutputBudget(marks) {
-  return Math.min(20000, 6000 + Math.max(1, Number(marks) || 1) * 220);
+function assessmentOutputBudget(marks, questions = 0) {
+  return Math.min(20000, 6000 + Math.max(
+      Math.max(1, Number(marks) || 1) * 220,
+      (Number(questions) || 0) * 560,
+  ));
 }
 
 // The structured contract the paper is emitted through (§3.2). Every item's
@@ -514,11 +522,21 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
   // request's marks; otherwise it is rebuilt here. A blueprint is an input, and
   // an input is never trusted.
   const plannedMarks = freePreview ? gapMarks : inputs.totalMarks;
+  //
+  // Its marks can be fewer than were asked for: multiple choice is 1 mark a
+  // question and a level has a question limit. The plan says so on screen.
+  const derived = buildBlueprintForRequest({
+    inputs, band, paperStructure, coverage,
+    totalMarks: plannedMarks,
+    // Only this many questions of a free preview are kept, so plan no more.
+    maxQuestions: freePreview ? FREE_PREVIEW_LIMITS.maxShortTestQuestions : null,
+    gradeLabel: gradeLabelFor(inputs.grade),
+  });
   const confirmed = acceptClientBlueprint({
     candidate: clientBlueprint,
     inputs,
     band,
-    expectedMarks: plannedMarks,
+    expectedMarks: derived.totalMarks,
   });
   let blueprintSource = "derived";
   let blueprint;
@@ -535,11 +553,7 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
           {reason: confirmed.reason, uid});
       blueprintSource = "derived-after-reject";
     }
-    blueprint = buildBlueprintForRequest({
-      inputs, band, paperStructure, coverage,
-      totalMarks: plannedMarks,
-      gradeLabel: gradeLabelFor(inputs.grade),
-    });
+    blueprint = derived;
     const problems = validateBlueprint(blueprint);
     if (problems.length > 0) {
       // A blueprint we cannot vouch for is worse than none: it would constrain
@@ -551,6 +565,7 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
       blueprintSource = "none";
     }
   }
+  if (blueprint) gapMarks = blueprint.totalMarks;
   // A paid paper's plan covers the WHOLE paper, so each bank question has to
   // take one of its slots and the model is asked for the others only. (A free
   // preview's plan covers just the gap, so its bank questions are extra to it.)
@@ -566,9 +581,11 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
       fromBank: placedSourced.length,
       marks: assigned.marks,
     };
-    gapMarks = Math.max(1, inputs.totalMarks - sourced.marks);
+    gapMarks = Math.max(1, blueprint.totalMarks - sourced.marks);
   }
-  const blueprintDirective = renderBlueprintDirective(blueprintToWrite);
+  // One question a mark makes long papers, longer than one reply can hold, so a
+  // big plan is written in parts side by side and joined again below.
+  const parts = blueprintToWrite ? splitIntoParts(blueprintToWrite) : [null];
 
   // ── Distractor quality (§3.3) ───────────────────────────────────────────
   // Mistakes learners at this level have actually made on these topics, recorded
@@ -584,13 +601,15 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
 
   const choiceDirective = answerChoiceDirective(inputs.answerChoiceCount);
 
-  const userPrompt = buildUserPrompt({
-    ...inputs, totalMarks: gapMarks, questionTypes: effectiveTypes,
+  const promptForPart = (part, index) => buildUserPrompt({
+    ...inputs, questionTypes: effectiveTypes,
+    totalMarks: parts.length > 1 ? part.blueprint.totalMarks : gapMarks,
   }) +
     (choiceDirective ? `\n\n${choiceDirective}` : "") +
     (bandDirective ? `\n\n${bandDirective}` : "") +
     (terminologyDirective ? `\n\n${terminologyDirective}` : "") +
-    (blueprintDirective ? `\n\n${blueprintDirective}` : "") +
+    [part && renderBlueprintDirective(part.blueprint), partDirective(parts, index)]
+        .filter(Boolean).map((d) => `\n\n${d}`).join("") +
     (misconceptionDirective ? `\n\n${misconceptionDirective}` : "") +
     buildAvoidNote(sourced.questions);
 
@@ -599,15 +618,17 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
   let usageInfo = {inputTokens: 0, outputTokens: 0};
   let modelUsed = ASSESSMENT_MODEL;
   try {
-    const response = await callClaude(apiKey, {
+    const responses = await Promise.all(parts.map((part, index) => callClaude(apiKey, {
       track: {uid, tool: "assessment"},
       systemPrompt: SYSTEM_PROMPT,
       cbcContextBlock: contextBlock,
       formatContextBlock: formatBlock,
-      messages: [{role: "user", content: userPrompt}],
-      // Output budget scales with the marks the AI actually authors (the gap
-      // after sourcing). See assessmentOutputBudget.
-      maxTokens: assessmentOutputBudget(gapMarks),
+      messages: [{role: "user", content: promptForPart(part, index)}],
+      // Output budget scales with what the AI actually authors (the gap after
+      // sourcing). See assessmentOutputBudget.
+      maxTokens: part ?
+        assessmentOutputBudget(part.blueprint.totalMarks, part.blueprint.itemCount) :
+        assessmentOutputBudget(gapMarks),
       temperature: 0.4,
       model: ASSESSMENT_MODEL,
       // Streamed internally (tool deltas accumulate to the same parsed
@@ -625,11 +646,14 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
         "Emit the complete assessment as a single structured object. Do " +
         "not include any prose or commentary outside this tool call.",
       toolInputSchema: ASSESSMENT_TOOL_SCHEMA,
-    });
-    parsed = response.parsed;
-    raw = response.text || "";
-    usageInfo = response.usage || usageInfo;
-    modelUsed = response.model || modelUsed;
+    })));
+    parsed = joinParts(parts, responses.map((r) => r.parsed), blueprintToWrite);
+    raw = responses.map((r) => r.text || "").filter(Boolean).join("\n");
+    for (const {usage: used} of responses) {
+      usageInfo.inputTokens += Number(used && used.inputTokens) || 0;
+      usageInfo.outputTokens += Number(used && used.outputTokens) || 0;
+    }
+    modelUsed = responses[0].model || modelUsed;
   } catch (err) {
     await genRef.update({
       status: "failed",
@@ -682,6 +706,12 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
   if (preCheck.clustered && preCheck.topicsTagged) {
     mergedParsed.sections = interleaveSections(mergedParsed.sections);
     didReorder = true;
+  }
+
+  // A question of the plain pick-one kinds is worth 1 mark whatever the reply or
+  // the bank says. Early Childhood's "circle the answer" keeps its planned marks.
+  if (!band || band.id !== "early_childhood") {
+    mergedParsed.sections = oneMarkForPickOne(mergedParsed.sections);
   }
 
   const validation = validateAssessment(mergedParsed);

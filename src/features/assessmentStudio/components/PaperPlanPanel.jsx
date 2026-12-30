@@ -138,6 +138,14 @@ export default function PaperPlanPanel({
             : '.'}{' '}
           {topicsOnFile > 0 && `Planned from ${topicsOnFile} topic${topicsOnFile === 1 ? '' : 's'} in the syllabus on file.`}
         </div>
+        {plan.marksNote && (
+          <div role="note" style={{
+            marginTop: 8, borderRadius: 8, border: '1px solid #fcd34d', background: '#fffbeb',
+            padding: '8px 10px', fontSize: 13, color: '#92400e',
+          }}>
+            {plan.marksNote}
+          </div>
+        )}
       </div>
 
       {plan.sections.length > 0 && (

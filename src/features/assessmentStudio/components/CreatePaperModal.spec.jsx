@@ -23,6 +23,7 @@ const SUBTOPICS = ['Adding fractions', 'Subtracting fractions']
 // subjects — the picker must show an empty state, never a hardcoded fallback.
 const syllabusMock = vi.hoisted(() => ({
   subjects: [{ key: 'mathematics', label: 'Mathematics' }],
+  topics: null,
 }))
 
 vi.mock('../../../shared/utils/syllabusTopicOptions', () => ({
@@ -35,7 +36,7 @@ vi.mock('../../../shared/utils/syllabusTopicOptions', () => ({
     loading: false,
   }),
   useSyllabusTopicOptions: () => ({
-    topics: TOPICS,
+    topics: syllabusMock.topics || TOPICS,
     subtopics: SUBTOPICS,
     loading: false,
   }),
@@ -198,6 +199,17 @@ describe('CreatePaperModal — topic checkboxes', () => {
     // Generating is blocked with a clear message rather than sending a stale subject.
     fireEvent.click(screen.getByRole('button', { name: /Plan the paper/i }))
     expect(screen.getByText(/no subjects in the chosen syllabus/i)).toBeInTheDocument()
+  })
+
+  // Seen on the live site: Form 2 was picked while the subject still read
+  // Integrated Science, and Biology's topics then had to be typed.
+  it('brings the tick boxes back once the subject has topics on file', () => {
+    syllabusMock.topics = []
+    const { rerender } = render(<CreatePaperModal onClose={() => {}} onGenerate={() => {}} />)
+    expect(screen.queryByRole('checkbox', { name: 'Fractions' })).toBeNull()
+    syllabusMock.topics = null
+    rerender(<CreatePaperModal onClose={() => {}} onGenerate={() => {}} busy={false} />)
+    expect(screen.getByRole('checkbox', { name: 'Fractions' })).toBeInTheDocument()
   })
 
   it('ticks multiple topics without re-opening a control', () => {

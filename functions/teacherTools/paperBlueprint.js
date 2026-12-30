@@ -61,8 +61,9 @@ const FIGURE_ACTIVITIES = new Set([
  * plainly unanswerable in the time given, not to be exact.
  */
 const MINUTES_PER_MARK = {
-  multiple_choice: 0.6,
-  true_false: 0.4,
+  // One mark is one whole question here: reading it and choosing.
+  multiple_choice: 1.0,
+  true_false: 0.6,
   fill_blanks: 0.6,
   matching: 0.5,
   short_answer: 1.0,
@@ -71,6 +72,13 @@ const MINUTES_PER_MARK = {
   essay: 1.6,
 };
 const DEFAULT_MINUTES_PER_MARK = 1.0;
+
+/**
+ * Kinds of question that are always worth ONE mark: the learner picks one
+ * answer. More marks for a section means more of them, never dearer ones.
+ */
+const ONE_MARK_ACTIVITIES = new Set(["multiple_choice", "true_false"]);
+const isOneMark = (activity) => ONE_MARK_ACTIVITIES.has(activity);
 
 /** Split "6-10" / "8" into a {min,max} item-count range; null when unusable. */
 function parseCountHint(hint) {
@@ -84,12 +92,9 @@ function parseCountHint(hint) {
 
 /** Average marks per item from "1-2 marks each"; null when unusable. */
 function parseMarksHint(hint) {
-  const m = String(hint || "").match(/(\d+)\s*(?:[-–]\s*(\d+))?/);
-  if (!m) return null;
-  const lo = Number(m[1]);
-  const hi = m[2] ? Number(m[2]) : lo;
-  if (!Number.isFinite(lo) || lo <= 0) return null;
-  return (lo + hi) / 2;
+  // A marks hint reads exactly like a count hint: "2-4" or "3".
+  const range = parseCountHint(hint);
+  return range ? (range.min + range.max) / 2 : null;
 }
 
 /**
@@ -139,6 +144,107 @@ function allocateByWeight(count, weights) {
     i += 1;
   }
   return out;
+}
+
+/**
+ * The kind of question in each of a section's `count` places, taking turns. A
+ * section with marks to spare keeps a place for a written question, because a
+ * pick-one question cannot carry them.
+ */
+function activitiesInTurn(activities, count, marks) {
+  const list = Array.from({length: count}, (_v, i) => activities[i % activities.length]);
+  const written = activities.find((a) => !isOneMark(a));
+  if (written && marks > count && list.every(isOneMark)) list[count - 1] = written;
+  return list;
+}
+
+/** Marks for each place: 1 for a pick-one question, the rest shared by the others. */
+function marksInTurn(list, marks) {
+  const written = list.filter((a) => !isOneMark(a)).length;
+  const shared = splitEvenly(marks - (list.length - written), written);
+  return list.map((a) => (isOneMark(a) ? 1 : shared.shift()));
+}
+
+/** How many questions a section needs for its marks. */
+function countForSection(section) {
+  const {activities, marks, marksHint, marksMax, countHint} = section;
+  const picks = activities.filter(isOneMark).length;
+  if (picks === activities.length) return marks;
+  const writtenMarks = marksHint || 2;
+  const average = (picks + (activities.length - picks) * writtenMarks) / activities.length;
+  let count = Math.max(1, Math.round(marks / average));
+  if (countHint) count = Math.min(Math.max(count, countHint.min), countHint.max);
+  // Never more items than marks — a question worth zero marks is not a question.
+  count = Math.max(1, Math.min(count, marks));
+  // The usual count was set for a section where every question shares the marks.
+  // Beside 1-mark questions, add questions before a written one outgrows its range.
+  while (picks > 0 && marksMax && count < marks &&
+    Math.max(...marksInTurn(activitiesInTurn(activities, count, marks), marks)) > marksMax) {
+    count += 1;
+  }
+  return count;
+}
+
+/**
+ * Bring a paper down to the level's question limit without making a pick-one
+ * question dearer. Their marks move to the written sections, which get more
+ * questions as they grow; with no written section the paper has fewer marks.
+ */
+function fitToLimit(sections, limit) {
+  const total = () => sections.reduce((n, s) => n + s.itemCount, 0);
+  const pickOnly = sections.filter((s) => s.activities.every(isOneMark));
+  const written = sections.filter((s) => !pickOnly.includes(s));
+  // A lone composition stays one composition; the others take the marks.
+  const several = written.filter((s) => s.itemCount > 1);
+  const takers = several.length > 0 ? several : written;
+  if (pickOnly.length > 0 && takers.length > 0) {
+    const picks = pickOnly.reduce((n, s) => n + s.marks, 0);
+    const count = takers.reduce((n, s) => n + s.itemCount, 0);
+    const marks = takers.reduce((n, s) => n + s.marks, 0);
+    const most = takers.reduce((n, s) => n + s.itemCount *
+      (s.marksMax || Math.max(3, Math.ceil(s.marks / s.itemCount))), 0) / count;
+    const excess = total() - limit;
+    const spare = picks - pickOnly.length;
+    let move = Math.min(excess, spare);
+    let extra = 0;
+    while (move < spare) {
+      extra = Math.max(0, Math.ceil((marks + move) / most) - count);
+      if (move >= excess + extra) break;
+      move += 1;
+    }
+    extra = Math.max(0, Math.min(extra, move - excess));
+    if (move > 0) {
+      const share = (list, key, amount, keep) => {
+        const sum = list.reduce((n, s) => n + s[key], 0);
+        const parts = allocateByWeight(amount - keep * list.length,
+            Object.fromEntries(list.map((s, i) => [String(i), s[key] / sum])));
+        return list.map((_s, i) => (parts[String(i)] || 0) + keep);
+      };
+      const left = share(pickOnly, "marks", picks - move, 1);
+      const gained = share(takers, "marks", move, 0);
+      const added = share(takers, "itemCount", extra, 0);
+      pickOnly.forEach((s, i) => {
+        s.marks = left[i];
+        s.itemCount = left[i];
+      });
+      takers.forEach((s, i) => {
+        s.marks += gained[i];
+        s.itemCount += added[i];
+      });
+    }
+  }
+  if (total() > limit) {
+    // Scale every section down proportionally rather than truncating the last.
+    const scale = limit / total();
+    for (const section of sections) {
+      section.itemCount = Math.max(1, Math.floor(section.itemCount * scale));
+    }
+    // Rounding down leaves places over: hand them back where they were taken.
+    for (const section of sections) {
+      if (total() >= limit) break;
+      if (section.itemCount < section.marks) section.itemCount += 1;
+    }
+  }
 }
 
 /** Expand {recall: 2, understanding: 1} into ['recall','recall','understanding']. */
@@ -216,6 +322,7 @@ function forTopic(map, topic) {
  *   same module. Only needed when the paper covers more than one topic.
  * @param {string[]} input.competencies  curriculum strands to cover
  * @param {object} input.difficultyMix   optional teacher override
+ * @param {number} input.maxQuestions    a lower question limit than the level's
  * @returns {object} the blueprint
  */
 function buildPaperBlueprint(input = {}) {
@@ -225,7 +332,7 @@ function buildPaperBlueprint(input = {}) {
     topics = [], subtopics = [], activityTypes = [],
     band = null, paperStructure = [], outcomesByTopic = {},
     subtopicsByTopic = {}, competencies = [], difficultyMix = null,
-    askedActivities = null,
+    askedActivities = null, maxQuestions = null,
   } = input;
 
   const warnings = [];
@@ -258,6 +365,7 @@ function buildPaperBlueprint(input = {}) {
       marksShare: 100,
       countHint: null,
       marksHint: null,
+      marksMax: null,
     });
   } else {
     for (const section of paperStructure) {
@@ -280,13 +388,14 @@ function buildPaperBlueprint(input = {}) {
         marksShare: Number(section.marksShare) || 0,
         countHint: parseCountHint(section.questionCountHint),
         marksHint: parseMarksHint(section.marksPerQuestionHint),
+        marksMax: (parseCountHint(section.marksPerQuestionHint) || {}).max || null,
       });
     }
     if (sectionPlans.length === 0) {
       sectionPlans.push({
         name: "", heading: "", instructions: "",
         activities: activities.slice(),
-        marksShare: 100, countHint: null, marksHint: null,
+        marksShare: 100, countHint: null, marksHint: null, marksMax: null,
       });
       warnings.push(
           "The usual paper format for this level uses question types this paper " +
@@ -319,28 +428,30 @@ function buildPaperBlueprint(input = {}) {
   const sections = usable;
 
   // ── Item counts ─────────────────────────────────────────────────────────
-  const maxItems = Number(band && band.structure && band.structure.maxItems) || 60;
-  let plannedTotal = 0;
+  const maxItems = Math.min(
+      Number(band && band.structure && band.structure.maxItems) || 60,
+      Number(maxQuestions) || Infinity,
+  );
+  for (const section of sections) section.itemCount = countForSection(section);
+  const overLimit = sections.reduce((n, s) => n + s.itemCount, 0) > maxItems;
+  if (overLimit) fitToLimit(sections, maxItems);
   for (const section of sections) {
-    const avgMarks = section.marksHint || 2;
-    let count = Math.max(1, Math.round(section.marks / avgMarks));
-    if (section.countHint) {
-      count = Math.min(Math.max(count, section.countHint.min), section.countHint.max);
-    }
-    // Never more items than marks — a question worth zero marks is not a
-    // question.
-    count = Math.min(count, section.marks);
-    section.itemCount = Math.max(1, count);
-    plannedTotal += section.itemCount;
+    section.plannedActivities = activitiesInTurn(
+        section.activities, section.itemCount, section.marks);
+    // Only pick-one questions, and fewer of them than marks: the section is
+    // worth what they add up to.
+    if (section.plannedActivities.every(isOneMark)) section.marks = section.itemCount;
   }
-  if (plannedTotal > maxItems) {
-    // Scale every section down proportionally rather than truncating the last.
-    const scale = maxItems / plannedTotal;
-    plannedTotal = 0;
-    for (const section of sections) {
-      section.itemCount = Math.max(1, Math.round(section.itemCount * scale));
-      plannedTotal += section.itemCount;
-    }
+  const plannedTotal = sections.reduce((n, s) => n + s.itemCount, 0);
+  const plannedMarks = sections.reduce((n, s) => n + s.marks, 0);
+  // Said in words the teacher can act on, and never by quietly giving a
+  // multiple choice question 2 marks to make up the total.
+  const marksNote = plannedMarks < totalMarks ?
+    `You asked for ${totalMarks} marks, but this paper has ${plannedMarks}. ` +
+    "A multiple choice or true or false question is worth 1 mark, and a paper " +
+    `at this level has at most ${maxItems} questions.` +
+    (bandUsesSections ? "" : " For more marks, tick a written kind of question too.") : "";
+  if (overLimit && !marksNote) {
     warnings.push(
         `This level caps a paper at ${maxItems} questions, so the count was ` +
       "reduced to fit.",
@@ -385,7 +496,7 @@ function buildPaperBlueprint(input = {}) {
   }
 
   for (const section of sections) {
-    const itemMarks = splitEvenly(section.marks, section.itemCount);
+    const itemMarks = marksInTurn(section.plannedActivities, section.marks);
     section.items = [];
     for (let i = 0; i < section.itemCount; i += 1) {
       const topic = topicList.length > 0 ?
@@ -398,7 +509,7 @@ function buildPaperBlueprint(input = {}) {
         subtopicCursor[topic] = cursor + 1;
       }
       const outcomes = forTopic(outcomesByTopic, topic);
-      const activity = section.activities[i % section.activities.length];
+      const activity = section.plannedActivities[i];
       const renderType = renderTypeFor(activity);
       number += 1;
       section.items.push({
@@ -502,6 +613,7 @@ function buildPaperBlueprint(input = {}) {
     bandLabel: band ? band.label : "",
     totalMarks: marksTotal,
     requestedMarks: totalMarks,
+    marksNote,
     durationMinutes,
     estimatedMinutes,
     itemCount: allItems.length,
@@ -727,8 +839,18 @@ function insertPlacedQuestions(sections, placed, blueprint) {
   });
 }
 
+/** Give every pick-one question in the sections 1 mark; the others keep theirs. */
+function oneMarkForPickOne(sections) {
+  if (!Array.isArray(sections)) return sections;
+  return sections.map((section) => (!section || !Array.isArray(section.questions) ?
+    section : {...section, questions: section.questions.map((question) => (
+      question && isOneMark(question.type) ? {...question, marks: 1} : question))}));
+}
+
 module.exports = {
   BLUEPRINT_VERSION,
+  ONE_MARK_ACTIVITIES,
+  oneMarkForPickOne,
   assignSourcedToSlots,
   insertPlacedQuestions,
   buildPaperBlueprint,
