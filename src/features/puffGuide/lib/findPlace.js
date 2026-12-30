@@ -174,3 +174,22 @@ export function isChosen(el) {
   if (/^select$/i.test(el.tagName)) return Boolean(el.value)
   return el.matches(CHOSEN) || Boolean(el.querySelector(CHOSEN))
 }
+
+/** Whether more than one is ticked, as the days of a week: then one press is seldom all of it. */
+export const isSeveral = (el) => (el?.querySelectorAll('[aria-pressed=true], [aria-checked=true], input[type=checkbox]:checked').length ?? 0) > 1
+
+/** "Change": it opens a choice that was made, and makes none itself. */
+export const opensAgain = (button) => /^change\b/i.test(own(button).trim())
+
+/** Whether a place of this kind is filled in already, so that a teacher keeps it or changes it. */
+export function isAnswered(el, kind) {
+  if (!el) return false
+  if (kind === 'box') return Boolean(el.value?.trim())
+  // A switch is always one or the other.
+  if (kind === 'toggle') return true
+  // Some pages fold a choice that was made into one line with a Change button.
+  return (kind === 'select' || kind === 'choice') && (isChosen(el) || (kind === 'choice' && [...el.querySelectorAll('button')].some(opensAgain)))
+}
+
+/** Whether a press on `target` is a press on `el`, or on the words that belong to it. */
+export const isPressed = (el, target) => Boolean(el && (el.contains(target) || (el.id && target.closest(`label[for="${CSS.escape(el.id)}"]`))))

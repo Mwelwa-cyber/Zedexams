@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -10,11 +11,12 @@ vi.mock('../../shared/hooks/useConsentAnswered', () => ({ default: () => true })
 vi.mock('../../utils/analytics', () => ({ capture: vi.fn() }))
 vi.mock('../teacherSettings', () => ({ TeacherSetup: ({ onClose }) => <div data-puff-step="name"><button type="button" onClick={onClose}>Exit setup</button></div> }))
 vi.mock('./components/PuffFigure', () => ({ default: () => <i />, PuffResting: () => <i /> }))
-const talk = vi.hoisted(() => ({ said: [], talking: false, share: 0 }))
+const talk = vi.hoisted(() => ({ said: [], talking: false, share: 0, tell: null }))
+const brought = vi.hoisted(() => [])
 vi.mock('../../shared/characters/voice/talk.js', () => ({
-  createTalk: () => ({ speak: (who, words) => { talk.said.push(words) }, hush: () => {}, isTalking: () => talk.talking, said: () => talk.share }),
+  createTalk: (voices, tell) => { talk.tell = tell; return { speak: (who, words) => { talk.said.push(words) }, hush: () => {}, isTalking: () => talk.talking, said: () => talk.share } },
 }))
-vi.mock('../../services/friendVoices.js', () => ({ createVoices: () => ({ bring: async () => {}, find: () => null }) }))
+vi.mock('../../services/friendVoices.js', () => ({ createVoices: (sets) => ({ bring: async () => { brought.push(...sets[0].packs) }, find: () => null }) }))
 
 const { default: PuffGuide } = await import('./components/PuffGuide')
 const { theGuide } = await import('./lib/theGuide')
@@ -47,8 +49,10 @@ function show(path, studio = null) {
 const Scheme = () => (
   <div>
     <fieldset><legend>Curriculum</legend><button type="button" aria-pressed="false">Competency-Based Curriculum (CBC)</button><button type="button" aria-pressed="true">Previous Curriculum</button></fieldset>
-    <label htmlFor="g">Class / Grade</label><select id="g" defaultValue=""><option value="">Choose</option><option value="G5">Grade 5</option></select>
+    <label htmlFor="g">Class / Grade</label><select id="g" defaultValue=""><option value="">Choose</option><option value="G5">Grade 5</option><option value="G6">Grade 6</option></select>
     <label htmlFor="s">Subject</label><select id="s" defaultValue=""><option value="">Choose</option><option value="M">Mathematics</option></select>
+    <button type="button">Review term topics</button>
+    <p>Something of the page</p>
   </div>
 )
 
@@ -106,20 +110,104 @@ describe('Puff in the corner', () => {
     expect(screen.getByRole('button', { name: 'Step by step' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Something else' })).toBeInTheDocument()
   })
-  it('goes on from a choice that is made already, and waits for one that is not', () => {
-    show('/teacher/generate/scheme-of-work', <Scheme />)
-    press('Puff, your guide'); press('Explain Schemes of Work'); press('Step by step')
+  const steps = (path, studio, name) => { show(path, studio); press('Puff, your guide'); press(`Explain ${name}`); press('Step by step') }
+  const choose = (id, value) => fireEvent.change(document.getElementById(id), { target: { value } })
+  it('waits at a choice that is filled in already until the teacher keeps it, and at one that is not', () => {
+    steps('/teacher/generate/scheme-of-work', <Scheme />, 'Schemes of Work')
     expect(bubble()).toBe('Choose the curriculum.')
-    pass(6000)
+    pass(20000)
+    expect(bubble()).toBe('Choose the curriculum.')
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull()
+    press('Keep it')
     expect(bubble()).toBe('Choose your class.')
+    expect(screen.queryByRole('button', { name: 'Keep it' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument()
     pass(20000)
     expect(bubble()).toBe('Choose your class.')
-    fireEvent.change(document.getElementById('g'), { target: { value: 'G5' } })
+    choose('g', 'G5')
+    pass(1500)
+    expect(bubble()).toBe('Choose your class.') // there is time to see it
     pass(1000)
     expect(bubble()).toBe('Choose your subject.')
     expect(screen.getByText('Step 3 of 8')).toBeInTheDocument()
     press('Back')
     expect(bubble()).toBe('Choose your class.')
+    pass(20000)
+    expect(bubble()).toBe('Choose your class.')
+    expect(screen.getByRole('button', { name: 'Keep it' })).toBeInTheDocument()
+  })
+  it('does not go on while a teacher is still changing it', () => {
+    steps('/teacher/generate/scheme-of-work', <Scheme />, 'Schemes of Work')
+    press('Keep it')
+    choose('g', 'G5'); pass(1500)
+    fireEvent.click(document.getElementById('g')); pass(9000)
+    expect(bubble()).toBe('Choose your class.')
+    choose('g', ''); pass(1500)
+    choose('g', 'G5'); pass(2000)
+    expect(bubble()).toBe('Choose your class.')
+    pass(400)
+    expect(bubble()).toBe('Choose your subject.')
+  })
+  it('goes back to a step whose box is pressed, explains it and waits, and goes on from there', () => {
+    steps('/teacher/generate/scheme-of-work', <Scheme />, 'Schemes of Work')
+    press('Keep it')
+    choose('g', 'G5'); pass(2500)
+    expect(bubble()).toBe('Choose your subject.')
+    const chosen = vi.fn()
+    document.getElementById('g').addEventListener('click', chosen)
+    fireEvent.click(document.getElementById('g')); pass(400)
+    expect(chosen).toHaveBeenCalled() // the page has its press too
+    expect(bubble()).toBe('Choose your class.')
+    expect(theGuide.lit().id).toBe('g')
+    pass(20000)
+    expect(bubble()).toBe('Choose your class.')
+    choose('g', 'G6'); pass(2500)
+    expect(bubble()).toBe('Choose your subject.')
+    // A choice that is made by the press itself: it is explained, not taken for the answer.
+    fireEvent.click(screen.getByRole('button', { name: 'Previous Curriculum' })); pass(9000)
+    expect(bubble()).toBe('Choose the curriculum.')
+    press('Keep it')
+    expect(bubble()).toBe('Choose your class.')
+    expect(screen.getByRole('button', { name: 'Keep it' })).toBeInTheDocument()
+  })
+  it('goes along to a later step too, and past a button that was pressed', () => {
+    steps('/teacher/generate/scheme-of-work', <Scheme />, 'Schemes of Work')
+    fireEvent.click(document.getElementById('s')); pass(500)
+    expect(bubble()).toBe('Choose your subject.')
+    fireEvent.click(screen.getByRole('button', { name: 'Review term topics' })); pass(300)
+    expect(screen.getByText('Step 5 of 8')).toBeInTheDocument()
+    pass(1000)
+    expect(bubble()).toBe(partOf('schemes').steps[5][1])
+  })
+  it('leaves a press on anything else alone', () => {
+    steps('/teacher/generate/scheme-of-work', <Scheme />, 'Schemes of Work')
+    fireEvent.click(screen.getByText('Something of the page')); pass(3000)
+    expect(bubble()).toBe('Choose the curriculum.')
+  })
+  it('waits for more where several can be ticked', () => {
+    const Days = () => {
+      const [on, setOn] = useState({ Monday: true, Tuesday: true })
+      return <fieldset><legend>Teaching days this week</legend>{['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((d) => <button key={d} type="button" aria-pressed={Boolean(on[d])} onClick={() => setOn({ ...on, [d]: !on[d] })}>{d}</button>)}</fieldset>
+    }
+    show('/teacher/generate/weekly-focus', <Days />)
+    act(() => theGuide.explain('weekly-focus')); press('Step by step')
+    for (let i = 0; i < 5; i += 1) press('Next')
+    const words = partOf('weekly-focus').steps[5][1]
+    expect(bubble()).toBe(words)
+    fireEvent.click(screen.getByRole('button', { name: 'Wednesday' })); pass(9000)
+    expect(bubble()).toBe(words)
+    fireEvent.click(screen.getByRole('button', { name: 'Thursday' })); pass(9000)
+    expect(bubble()).toBe(words)
+    press('Keep it')
+    expect(bubble()).toBe(partOf('weekly-focus').steps[6][1])
+  })
+  it('does not take "Change" for a choice', () => {
+    const Folded = () => <div><fieldset><legend>Curriculum</legend><span>CBC</span><button type="button">Change</button></fieldset></div>
+    steps('/teacher/generate/scheme-of-work', <Folded />, 'Schemes of Work')
+    pass(9000)
+    fireEvent.click(screen.getByRole('button', { name: 'Change' })); pass(9000)
+    expect(bubble()).toBe('Choose the curriculum.')
+    expect(screen.getByRole('button', { name: 'Keep it' })).toBeInTheDocument()
   })
   it('opens another part and explains it there', () => {
     show('/teacher/library')
@@ -161,6 +249,45 @@ describe('Puff in the corner', () => {
     act(() => setPuffPref('on', false))
     pass(5000)
     expect(screen.queryByRole('button', { name: 'Puff, your guide' })).toBeNull()
+  })
+})
+
+describe('Puff’s voice on a slow network', () => {
+  const note = () => document.querySelector('.puff-note')?.textContent
+  it('says that it is on its way, or did not come, and takes that back as soon as Puff is heard', () => {
+    show('/teacher')
+    press('Puff, your guide')
+    expect(note()).toBeUndefined()
+    act(() => talk.tell.late())
+    expect(note()).toMatch(/on its way/)
+    act(() => talk.tell.heard())
+    expect(note()).toBeUndefined()
+    act(() => { talk.tell.unheard(); talk.tell.noVoice() })
+    expect(note()).toMatch(/did not come through.*press Hear again/)
+    expect(document.body.textContent).not.toMatch(/device has no/)
+    act(() => talk.tell.heard())
+    expect(note()).toBeUndefined()
+  })
+  it('gives time to read a line that is not heard', () => {
+    show('/teacher')
+    act(() => { theGuide.lookAround(); talk.tell.unheard() })
+    const words = bubble()
+    pass(words.split(' ').length * 330 - 400)
+    expect(bubble()).toBe(words)
+    pass(2000)
+    expect(bubble()).not.toBe(words)
+  })
+  it('has its first words before it is pressed, but never before the page itself, nor when the sound is off', () => {
+    show('/teacher')
+    brought.length = 0
+    pass(2000)
+    expect(brought).toEqual([])
+    pass(1000)
+    expect(brought).toEqual([expect.stringMatching(/^puff-guide-/)])
+    brought.length = 0
+    act(() => setPuffPref('aloud', false))
+    pass(9000)
+    expect(brought).toEqual([])
   })
 })
 

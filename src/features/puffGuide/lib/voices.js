@@ -15,13 +15,14 @@ export function createPuffVoices(load = () => import('./voices/parts.js').then((
   const made = new Map()
   let last = null // the part that was asked about: a line that two parts share is taken from its sound
   let listed = null
+  let here = false
   const voicesOf = (id) => {
     if (!sets[id]) return null
     if (!made.has(id)) made.set(id, make([sets[id]]))
     return made.get(id)
   }
   const bringList = () => {
-    listed ??= load().then((parts) => { Object.assign(sets, parts) }).catch(() => { listed = null })
+    listed ??= load().then((parts) => { Object.assign(sets, parts); here = true }).catch(() => { listed = null })
     return listed
   }
   /** Fetches some of them one after another, those that are said first first. */
@@ -32,13 +33,20 @@ export function createPuffVoices(load = () => import('./voices/parts.js').then((
     }
   }
   return {
+    /** Before anyone has pressed Puff: only the few words it says first, so that it can answer at once. */
+    bringFirst: () => bring('guide'),
     bringWelcome: () => bring('welcome', 'guide'),
     /** Puff was pressed: its own words, and the part of this page, which is what most ask about. */
     async bringGuide(part) { await Promise.all([bring('guide'), bringList()]); if (part) await bring(part, 'shared') },
     bringPart(part) { last = part; return bring(part, 'shared') },
+    /** The list of the parts' lines is still on its way: a line that is not found yet may be in it. */
+    coming: () => Boolean(listed) && !here,
+    /** Looking for a line also brings its sound, and brings it again when it did not come before. */
     find(who, key) {
       const has = (id) => Boolean(sets[id]?.lines[who]?.[key])
       const id = [last, 'guide', 'welcome', ...Object.keys(sets)].find((s) => s && has(s))
+      if (id) voicesOf(id).bring()
+      else if (!here) bringList()
       return id ? voicesOf(id).find(who, key) : null
     },
   }

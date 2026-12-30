@@ -17,6 +17,10 @@ const BREAK = 0.32 // between two sentences, when nobody is speaking aloud
 const MOMENT = 2.6 // how long the lips move for a line that makes no sound
 const LATE = 1600 // a device voice that has not started by now is not coming
 const PATIENCE = 4000 // how long a line waits for its recording on a slow network
+const SLOW = 1500 // from here on somebody who waits for a recording is told why
+// A hundredth of a second of nothing. A phone lets an <audio> play later only when a tap has started it,
+// and a recording that is still on its way comes too late for the tap that asked for it.
+const NOTHING = `data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACA${'gICA'.repeat(26)}gA==`
 const STUCK = 6000 // a recording that has not started playing by now is not going to
 const TONES = { blop: { pitch: 1.15, rate: 0.95 }, puff: { pitch: 0.85, rate: 0.88 }, zing: { pitch: 1.4, rate: 1 } }
 const ODD = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley/i
@@ -30,19 +34,30 @@ function deviceVoice() {
 }
 
 /**
- * @param {{find: Function}} voices  the recordings
- * @param {{noVoice?: Function, blocked?: Function, muted?: () => boolean}} tell  muted: whether the sound is off;
- *   learners have one switch for all sounds, Puff's guide for teachers has its own. noVoice: once, when this device can say
- *   nothing aloud. blocked: when the browser wants a tap before it makes a sound.
+ * @param {{find: Function, coming?: () => boolean}} voices  the recordings. coming: the list of them is still on its way
+ * @param {{noVoice?: Function, blocked?: Function, muted?: () => boolean, patience?: number, late?: Function, heard?: Function, unheard?: Function}} tell
+ *   muted: whether the sound is off; learners have one switch for all sounds, Puff's guide for teachers has its own.
+ *   noVoice: a line has no recording here and the device cannot say it either. Never while its recording may still come.
+ *     Once; with `heard`, each time until something is heard.
+ *   blocked: when the browser wants a tap before it makes a sound.
+ *   patience: how long a line waits for its recording before the device reads it, in milliseconds.
+ *   late: a line has waited for a while. heard: a line is heard now. unheard: a line will not be, so that it has to be read.
  */
-export function createTalk(voices, { noVoice = () => {}, blocked = () => {}, muted = isMuted } = {}) {
+export function createTalk(voices, { noVoice = () => {}, blocked = () => {}, muted = isMuted, patience = PATIENCE, late = () => {}, heard = null, unheard = () => {} } = {}) {
   let line = null // what is being said, or null
   let speaker = null // who spoke last: only that friend's lips move
   let pace = 1 // how much slower this device speaks than we think
   let told = false
   let player = null // one for all recordings: a phone lets it go on once a tap has started it
 
-  const cannotSpeak = () => { if (!told) { told = true; noVoice() } }
+  let started = false // whether a tap has started the player
+
+  function cannotSpeak(coming) {
+    unheard()
+    if (coming?.() || (told && !heard)) return
+    told = true
+    noVoice()
+  }
 
   function hush() {
     const was = line
@@ -62,40 +77,57 @@ export function createTalk(voices, { noVoice = () => {}, blocked = () => {}, mut
 
   /* ── The recordings ──────────────────────────────────────────── */
 
-  function playLine(who, list, wait) {
+  /** While the tap is still counted, so that the recording may play when it comes. */
+  function startPlayer() {
+    if (started) return
+    player.onended = player.onerror = player.onplaying = null
+    player.src = NOTHING
+    player.play()?.then?.(() => { started = true }, () => { /* there was no tap: `blocked` tells when the recording is here */ })
+  }
+
+  function playLine(who, words, wait) {
     player ??= new window.Audio()
-    const mine = { who, clip: player, mouth: '', list, n: 0 }
+    const lookUp = () => recordingsOf(voices.find, who, sentencesOf(words))
+    const mine = { who, clip: player, mouth: '', list: lookUp(), n: 0, asked: false, late: false }
     line = mine
     const isMine = () => line === mine
     const after = (ms, what) => { clearTimeout(mine.timer); mine.timer = setTimeout(what, ms) }
     const next = (n, asked = clock()) => {
       if (!isMine()) return
-      if (n === list.length) { line = null; return }
+      const list = mine.list ??= lookUp()
+      if (n === list?.length) { line = null; return }
       mine.n = n
-      const { line: said } = list[n]
-      const instead = () => { if (isMine()) byDevice(who, list.slice(n).map((c) => c.words).join(' ')) }
-      const url = said.url()
+      const said = list?.[n].line
+      const rest = list ? list.slice(n).map((c) => c.words).join(' ') : words
+      const coming = () => Boolean(said ? said.coming : voices.coming?.())
+      const instead = () => { if (isMine()) byDevice(who, rest, 0, coming) }
+      const url = said?.url()
       if (!url) {
-        if (said.coming && (clock() - asked) * 1000 < PATIENCE) after(120, () => next(n, asked))
-        else instead()
+        const waited = (clock() - asked) * 1000
+        if (!coming() || waited >= patience) { instead(); return }
+        if (!mine.asked) { mine.asked = true; startPlayer() }
+        if (waited > SLOW && !mine.late) { mine.late = true; late() }
+        after(120, () => next(n, asked))
         return
       }
       mine.mouth = said.mouth
-      player.onended = () => { if (isMine()) { mine.mouth = ''; if (n + 1 === list.length) { clearTimeout(mine.timer); line = null } else after(130, () => next(n + 1)) } }
+      player.onended = () => { if (isMine()) { mine.mouth = ''; if (n + 1 === mine.list.length) { clearTimeout(mine.timer); line = null } else after(130, () => next(n + 1)) } }
       player.onerror = instead
-      player.onplaying = () => { if (isMine()) clearTimeout(mine.timer) }
+      player.onplaying = () => { if (isMine()) { clearTimeout(mine.timer); started = true; heard?.() } }
       player.src = url
       after(STUCK, instead)
       player.play()?.catch?.((e) => {
         if (!isMine() || e.name === 'AbortError') return
         if (e.name !== 'NotAllowedError') { instead(); return }
         clearTimeout(mine.timer)
-        quietLine(who, list.slice(n).map((c) => c.words).join(' '))
+        quietLine(who, rest)
+        unheard()
         blocked()
       })
     }
-    if (wait) after(wait, () => next(0))
-    else next(0)
+    if (!wait) { next(0); return }
+    if (!mine.list?.[0].line.url()) { mine.asked = true; startPlayer() }
+    after(wait, () => next(0))
   }
 
   /* ── The device's own voice ──────────────────────────────────── */
@@ -108,11 +140,11 @@ export function createTalk(voices, { noVoice = () => {}, blocked = () => {}, mut
   }
   const quietLine = (who, words) => quietly(newLine(who, words))
 
-  function byDevice(who, words, wait = 0) {
+  function byDevice(who, words, wait = 0, coming = null) {
     const busy = line?.aloud
     const mine = newLine(who, words)
     const voice = engine()
-    if (!voice) { quietly(mine); cannotSpeak(); return }
+    if (!voice) { quietly(mine); cannotSpeak(coming); return }
     mine.aloud = true
     const start = () => {
       if (line !== mine) return
@@ -124,7 +156,7 @@ export function createTalk(voices, { noVoice = () => {}, blocked = () => {}, mut
         u.lang = chosen?.lang ?? 'en-GB'
         Object.assign(u, TONES[who])
         const isMine = () => line === mine
-        u.onstart = () => { if (isMine()) { clearTimeout(mine.timer); mine.silent = false; mine.part = i; mine.began = clock(); mine.heard = false } }
+        u.onstart = () => { if (isMine()) { clearTimeout(mine.timer); mine.silent = false; mine.part = i; mine.began = clock(); mine.heard = false; heard?.() } }
         u.onboundary = (e) => {
           if (!isMine() || (e.name && e.name !== 'word')) return
           const word = part.words.filter(([place]) => place <= e.charIndex).pop()
@@ -141,13 +173,12 @@ export function createTalk(voices, { noVoice = () => {}, blocked = () => {}, mut
         u.onerror = (e) => {
           if (!isMine() || e.error === 'canceled' || e.error === 'interrupted') return
           quietly(mine)
-          if (e.error === 'not-allowed') blocked()
-          else cannotSpeak()
+          if (e.error === 'not-allowed') { unheard(); blocked() } else cannotSpeak(coming)
         }
         return u
       })
-      mine.timer = setTimeout(() => { if (line === mine && !mine.began) { quietly(mine); cannotSpeak() } }, LATE)
-      try { mine.said.forEach((u) => voice.speak(u)) } catch { quietly(mine); cannotSpeak() }
+      mine.timer = setTimeout(() => { if (line === mine && !mine.began) { quietly(mine); cannotSpeak(coming) } }, LATE)
+      try { mine.said.forEach((u) => voice.speak(u)) } catch { quietly(mine); cannotSpeak(coming) }
     }
     // Straight from the tap where we can: a phone may not speak otherwise.
     if (wait || busy) mine.timer = setTimeout(start, Math.max(wait, busy ? 60 : 0))
@@ -160,8 +191,7 @@ export function createTalk(voices, { noVoice = () => {}, blocked = () => {}, mut
     if (!partsOf(words).length) return
     speaker = who
     if (muted()) { quietLine(who, words); return }
-    const recordings = recordingsOf(voices.find, who, sentencesOf(words))
-    if (recordings) playLine(who, recordings, wait)
+    if (recordingsOf(voices.find, who, sentencesOf(words)) || voices.coming?.()) playLine(who, words, wait)
     else byDevice(who, words, wait)
   }
 
@@ -237,6 +267,7 @@ export function createTalk(voices, { noVoice = () => {}, blocked = () => {}, mut
       const long = (all) => all.reduce((n, p) => n + (p.words.length ?? 0), 0)
       if (line.clip) {
         const { list, n } = line
+        if (!list) return 0
         const part = line.mouth ? Math.min(1, (line.clip.currentTime * 50) / line.mouth.length) : 0
         return (long(list.slice(0, n)) + part * list[n].words.length) / long(list)
       }

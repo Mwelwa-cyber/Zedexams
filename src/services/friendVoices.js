@@ -55,7 +55,8 @@ export async function forgetVoices() {
  * The recordings of one lesson. `sets` are voices/ lists: the friends' own
  * lines and the lesson's.
  *
- *   bring()          fetches the packs one after another, the ones said first first
+ *   bring()          fetches the packs one after another, the ones said first first. Asked again,
+ *                    it tries once more those that did not come
  *   ready(ms)        resolves once what the lesson begins with is here, or after ms
  *   find(who, key)   { url(), mouth, coming } or null when the line has no recording:
  *                    url() is null until its pack is here, and `coming` says it still may be
@@ -78,19 +79,24 @@ export function createVoices(sets, fetchOne = fetchPack) {
   const settled = () => first.every((name) => packs.get(name).over)
   const bring = () => {
     bringing ??= (async () => {
+      let missed = false
+      const again = order.filter((name) => packs.get(name).over && !packs.get(name).blob)
+      again.forEach((name) => { packs.get(name).over = false })
       for (const name of order) {
         if (stopped) return
         const pack = packs.get(name)
+        if (pack.over) continue
         try {
           const blob = await fetchOne(name)
           // A tool that saves a sound file may write a note in front of it (who made it, that it is
           // AI): the lines are at the end. A file that is too short is not ours to cut up.
           pack.before = blob.size - endOf(name)
           if (pack.before >= 0) pack.blob = blob
-        } catch { /* the device's voice reads these lines */ }
+        } catch { missed = true /* the device's voice reads these lines */ }
         pack.over = true
         if (settled()) { told.forEach((tell) => tell()); told.clear() }
       }
+      if (missed) bringing = null
     })()
     return bringing
   }
