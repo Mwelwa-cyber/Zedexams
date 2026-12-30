@@ -52,6 +52,7 @@ import { useReadingPrefs } from './useReadingPrefs'
 import { readingClassName, readingScale } from './readingPrefsCore'
 import ReadAlong, { ReadFocusContext, WordClipContext, useWordClip } from './ReadAlong'
 import { clipKey } from './noteReadings'
+import { textPx } from '../../../shared/utils/learnerTextSize.js'
 
 // The "tap an underlined word" line is an instruction, so it goes once the
 // learner has opened a word on this device. Storage that cannot be read
@@ -95,7 +96,7 @@ function WordSheet({ entry, clipUrl = null, onClose, onReadFrom = null, voice = 
               <div className="lhx-ws-meaning"><InlineText text={entry.meaning} /></div>
               {entry.how && <div className="lhx-ws-how"><InlineText text={entry.how} /></div>}
               {(entry.examples || []).length > 0 && (
-                <div className="lhx-ex-card" style={{ fontSize: '13.5px', marginBottom: 0 }}>
+                <div className="lhx-ex-card" style={{ fontSize: textPx(13.5), marginBottom: 0 }}>
                   {entry.examples.map((ex, i) => (
                     <div key={i}><InlineText text={ex} /></div>
                   ))}

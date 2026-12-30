@@ -24,6 +24,7 @@ import MusicLab from './MusicLab'
 import PuffBoxes from './PuffBoxes'
 import NoteImage from '../components/NoteImage'
 import PuffFriend from '../../../shared/characters/PuffFriend'
+import { textPx } from '../../../shared/utils/learnerTextSize.js'
 
 /** Plain text with any `3/4` or `2 3/4` drawn as a stacked fraction. */
 export function MathText({ text }) {
@@ -217,11 +218,11 @@ function SectionCheck({ block, onWord, onAnswer }) {
             </div>
             <p className="lhx-remed-p"><InlineText text={rem.explain} onWord={onWord} /></p>
             {rem.example && (
-              <div className="lhx-ex-card" style={{ fontSize: '13.5px' }}>
+              <div className="lhx-ex-card" style={{ fontSize: textPx(13.5) }}>
                 <InlineText text={rem.example} onWord={onWord} />
               </div>
             )}
-            <div className="lhx-try-q" style={{ fontSize: 15 }}>
+            <div className="lhx-try-q" style={{ fontSize: textPx(15) }}>
               <InlineText text={rem.retryQ} onWord={onWord} />
             </div>
             <OptionChips
