@@ -19,6 +19,8 @@
 
 const {repeatIdentity} = require("../agents/questionRepeatCore");
 const {knowsShared} = require("../agents/questionSweepCore");
+const {questionImageUrls} = require("../questionBankImages/bankImageOwnershipCore");
+const {refersToFigure} = require("../dailyQuiz/pastPaperPoolCore");
 
 const WAITING = Object.freeze(["needs_admin", "duplicate"]);
 
@@ -38,27 +40,46 @@ const isWaiting = (row) => WAITING.includes(row.reviewStatus);
 const isShared = (row) => row.masterEligible === true;
 const topicOf = (row) => String(row.topic || "").trim();
 
+const LETTER = /^\s*(?:<[^<>]*>\s*)*\(?[A-H]\)?\.?\s*(?:<[^<>]*>\s*)*$/i;
+
+/**
+ * Does it ask about a picture it does not hold? "Study the diagram", or choices
+ * that are only letters, with nothing drawn. Two such questions can read the
+ * same, even with different answers, and be about two different pictures.
+ */
+function lacksItsPicture(question) {
+  const {passage, optionMedia, options, imageDiagram, diagramLabels, diagramText, tableData, images, tickPage} = question;
+  const drawn = [questionImageUrls(question), passage, imageDiagram, images, diagramLabels, diagramText, tableData, tickPage,
+    (Array.isArray(optionMedia) ? optionMedia : []).filter(Boolean)].some((v) => v && (!Array.isArray(v) || v.length));
+  if (drawn || /<(img|table)\b|"type"\s*:\s*"(image|table)/i.test(JSON.stringify([question.text, question.textJSON, options]).replace(/\\"/g, "\""))) return false;
+  const onlyLetters = Array.isArray(options) && options.length > 2 && options.every((o) => LETTER.test(String(o == null ? "" : o)));
+  return onlyLetters || refersToFigure(question);
+}
+
+/** Can this question be held against another one? Not while something of it may be lost. */
+const isWhole = (question, source) => knowsShared(question, source) && !lacksItsPicture(question);
+
 /**
  * What makes a stored question itself, or null. "....." and "…" are one blank
  * to fill in, however many dots were typed. Null too when nobody knows whether
- * it lost a picture or passage it shared: it cannot be called a copy then.
+ * it lost a picture or passage, its own or a shared one: it cannot be called a copy then.
  */
 function identityOf({data, source}) {
   if (typeof data !== "string") return null;
   try {
     const question = JSON.parse(data.replace(/(?:\.{3,}|…)+/g, "…"));
-    return knowsShared(question, source) ? repeatIdentity(question) : null;
+    return isWhole(question, source) ? repeatIdentity(question) : null;
   } catch {
     return null;
   }
 }
 
-/** Waiting rows left out of the comparing because their shared part is not known. */
+/** Waiting rows left out of the comparing because a picture or passage may be lost. */
 function countUnknown(rows) {
   return rows.filter((row) => {
     if (!isWaiting(row)) return false;
     try {
-      return !knowsShared(JSON.parse(row.data), row.source);
+      return !isWhole(JSON.parse(row.data), row.source);
     } catch {
       return false;
     }

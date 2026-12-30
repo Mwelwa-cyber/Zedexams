@@ -176,7 +176,7 @@ export default function CopiesPanel({ last, disabled, onBusy, onChanged }) {
             </p>
           ) : <p>No extra copies are waiting.</p>}
           {!doing && plan?.notCompared > 0 && (
-            <p>{n(plan.notCompared)} question{plan.notCompared === 1 ? ' is' : 's are'} left out, because a map or passage may be missing. “Look for pictures” may bring some back.</p>
+            <p>{n(plan.notCompared)} question{plan.notCompared === 1 ? ' is' : 's are'} left out, because a picture or passage may be missing. “Look for pictures” may bring some back.</p>
           )}
         </div>
         {plan?.putAway > 0 && (

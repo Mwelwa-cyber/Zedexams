@@ -167,6 +167,26 @@ const tests = {
     for (const id of Object.keys(bank)) assert.equal(db.rows.get(id).reviewStatus, bank[id].reviewStatus);
   },
 
+  "two questions about different or missing pictures are never offered as one with two answers": async () => {
+    const two = (q, one, other) => ({a: row({...q, ...one}), b: row({...q, correctAnswer: 1, ...other})});
+    const offered = async (bank) => {
+      const plan = await ask(fakeDb(bank), {action: "plan"});
+      return [plan.answers.length, plan.putAway, plan.notCompared];
+    };
+    const map = (n) => ({passage: {text: "Study the map.", imageUrl: `https://x.test/map${n}.png`}});
+    const town = {...mcq, text: "Which town is in the north?"};
+    assert.deepEqual(await offered(two(town, map(1), map(1))), [1, 0, 0], "one map, two answers: a person chooses");
+    assert.deepEqual(await offered(two(town, map(1), map(2))), [0, 0, 0], "two maps");
+    assert.deepEqual(await offered(two(town, map(1), {passage: undefined})), [0, 0, 1], "one map may be lost");
+    assert.deepEqual(await offered(two(town, {imageUrl: "https://x.test/1.png"}, {imageUrl: "https://x.test/2.png"})), [0, 0, 0], "their own pictures");
+    // Nothing is drawn, yet they speak of a picture, or offer only its letters.
+    const part = {...mcq, text: "Name the part marked X in the diagram below."};
+    assert.deepEqual(await offered(two(part, {}, {})), [0, 0, 2]);
+    assert.deepEqual(await offered({a: row(part), b: row(part)}), [0, 0, 2], "nor are they copies");
+    assert.deepEqual(await offered(two({...mcq, text: "Which one comes next?", options: ["A", "B", "C", "D"]}, {}, {})), [0, 0, 2]);
+    assert.deepEqual(await offered(two({...part, imageUrl: "https://x.test/1.png"}, {}, {})), [1, 0, 0], "with the picture they are compared");
+  },
+
   "choosing the answer already shared changes nothing about it": async () => {
     const bank = {s: shared(mcq), w: row({...mcq, correctAnswer: 1})};
     const db = fakeDb(bank);
