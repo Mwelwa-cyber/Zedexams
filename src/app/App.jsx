@@ -42,6 +42,7 @@ import { installPopGuard } from '../shared/utils/navHistoryCore.js'
 import NotificationLinkListener from './NotificationLinkListener'
 import StudyWidgetLink from './StudyWidgetLink'
 import CrashPageLogger from './CrashPageLogger'
+import LearnerTextSize from './LearnerTextSize'
 import VisitorTracker from '../components/ui/VisitorTracker'
 import PresenceHeartbeat from '../components/ui/PresenceHeartbeat'
 import { ActiveAssignmentSync } from '../hooks/useActiveAssignmentSync'
@@ -747,6 +748,9 @@ export default function App() {
           shared/components/WhatsAppHelpButton is kept, unmounted, so it can
           come back with one line here if wanted. */}
       <ThemeApplicator />
+      {/* A learner's own text size (Settings > Text size), on learner pages
+          only. Headless. */}
+      <LearnerTextSize />
       {/* Lifts the Android in-app splash once the auth boot decision is made
           and the first real screen has painted (see SplashDismissal above).
           Headless; no-op on the website. */}
