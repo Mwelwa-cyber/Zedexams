@@ -153,7 +153,7 @@ await test('a part’s recordings come when it is asked about, and Puff’s own 
   assert.equal(voices.find('puff', 'nothing'), null)
   const slow = createPuffVoices(load, make)
   await slow.bringFirst()
-  assert.deepEqual(fetched.slice(-1), GUIDE.packs, 'only its first words before it is pressed')
+  assert.deepEqual(fetched.slice(-GUIDE.packs.length), GUIDE.packs, 'only its first words before it is pressed')
   assert.equal(slow.coming(), false)
   assert.equal(slow.find('puff', 'both'), null)
   assert.equal(slow.coming(), true, 'the list is on its way: the line may be in it')

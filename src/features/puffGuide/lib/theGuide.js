@@ -22,7 +22,7 @@ export const talk = createTalk(voices, {
   late: trouble('late'),
   noVoice: trouble('lost'),
   blocked: trouble('press'),
-  heard: trouble(''),
+  heard: () => { trouble('')(); theGuide.heard() },
   unheard: () => theGuide.unheard(),
 })
 export const learned = createLearned()

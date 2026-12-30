@@ -14,7 +14,7 @@ import {
 import { capture } from '../../../utils/analytics'
 import { TeacherSetup } from '../../teacherSettings'
 import { goesOnAlone } from '../lib/guide'
-import { WRITTEN, firstNameOf, withName } from '../lib/lines'
+import { LINES, firstNameOf, withName } from '../lib/lines'
 import { isAway, placesOf } from '../lib/partAt'
 import { setPuffPref } from '../lib/puffPrefs'
 import { bringVoices, learned, onVoiceTrouble, theGuide as guide } from '../lib/theGuide'
@@ -265,7 +265,7 @@ export default function PuffGuide() {
       <>
         {state.offer && (
           <div className="puff-offer zx-hide-on-keyboard" data-puff="" role="status">
-            <p>{WRITTEN.offer}</p>
+            <p>{LINES.offer}</p>
             <button type="button" className="puff-main" onClick={guide.takeOffer}>Yes, show me</button>
             <button type="button" onClick={guide.noOffer}>No, thanks</button>
           </div>
@@ -309,7 +309,7 @@ export default function PuffGuide() {
           <div className="puff-keys">
             {pauses && (state.paused ? <Key icon={Play} strong onClick={guide.goOn}>Go on</Key> : <Key icon={Pause} onClick={guide.pause}>Pause</Key>)}
             {inSteps && state.n > 0 && <Key icon={ArrowLeft} onClick={guide.back}>Back</Key>}
-            {words !== WRITTEN.known && <Key icon={RotateCcw} onClick={guide.again}>{state.written ? 'Hear it' : 'Hear again'}</Key>}
+            <Key icon={RotateCcw} onClick={guide.again}>{state.written ? 'Hear it' : 'Hear again'}</Key>
             {!inSteps && <Key icon={aloud ? Volume2 : VolumeX} onClick={() => setPuffPref('aloud', !aloud)}>{aloud ? 'Sound on' : 'Sound off'}</Key>}
             {((inSteps && !keeps) || (mode === 'look' && pauses)) && <Key icon={ArrowRight} strong onClick={guide.next}>Next</Key>}
             {mode === 'help' && <Key icon={Ellipsis} onClick={guide.more}>More</Key>}

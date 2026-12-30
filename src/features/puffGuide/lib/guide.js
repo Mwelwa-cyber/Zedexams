@@ -18,7 +18,7 @@
  *   offer    in the corner, for a teacher who seems stuck: the part, and the step to begin with
  *   written  this line is not spoken
  */
-import { LINES, WRITTEN } from './lines.js'
+import { LINES } from './lines.js'
 import { findPlace, isAnswered, isPressed, isSeveral, opensAgain, pageNow, valueOf } from './findPlace.js'
 import { orElse, placeAt, restAt } from './looks.js'
 import { isAway, partAt, partOf } from './partAt.js'
@@ -45,6 +45,7 @@ const ANSWERS = ['select', 'choice', 'box', 'toggle'] // what a teacher fills in
 const OPENED = 3000 // a page that comes this soon after a press was opened by it
 const IDLE = 45000 // so long without a touch on a form that is still empty: Puff offers its help
 const OFFER_STAYS = 60000
+const LISTENS = 300000 // so long after Puff was heard its offer is spoken too. Otherwise a class may be listening.
 const ACTS = ['pointerdown', 'keydown', 'wheel', 'touchmove', 'input']
 const MENUS = ['help', 'more', 'menu', 'end', 'rest', 'places', 'asks', 'steps']
 const SAMPLE = 'locked.unlock'
@@ -84,6 +85,7 @@ export function createGuide({ talk, learned, silent = () => false, doc = () => d
   let asAsked = false // and whether it was on what Puff had asked for
   let actedAt = 0 // the last sign of the teacher
   let offeredAt = 0
+  let heardAt = -Infinity
   const listeners = new Set()
 
   const set = (next) => { state = { ...state, ...next }; listeners.forEach((tell) => tell()) }
@@ -299,13 +301,14 @@ export function createGuide({ talk, learned, silent = () => false, doc = () => d
     offeredAt = Date.now()
     learned.offered(stood.id)
     set({ offer: { part: stood, n } })
+    if (!silent() && Date.now() - heardAt < LISTENS) talk.speak('puff', LINES.offer)
   }
   function onAct(e) {
     if (e.target instanceof Element && e.target.closest('[data-puff]')) return
     actedAt = Date.now()
     if (e.type === 'keydown' && e.key === 'Enter') { pressedAt = actedAt; asAsked = false }
     // Whoever begins to fill it in needs no offer.
-    if (state.offer && e.type === 'input') set({ offer: null })
+    if (state.offer && e.type === 'input') { talk.hush(); set({ offer: null }) }
   }
 
   function start() {
@@ -402,6 +405,8 @@ export function createGuide({ talk, learned, silent = () => false, doc = () => d
     lit: () => lamp,
     /** The line that Puff says now is not heard after all: there has to be time to read it. */
     unheard() { lost = true; readBy = Math.max(readBy, from + toRead(saying)) },
+    /** Puff's voice is heard now. */
+    heard() { heardAt = Date.now() },
     destroy() { clear(); clearTimeout(leaving); stop(); listeners.clear() },
     /** Says one of its lines over what is on the screen. */
     say(name) { clear(); sayOnce(name, 'ponder') },
@@ -416,7 +421,7 @@ export function createGuide({ talk, learned, silent = () => false, doc = () => d
     help() { clear(); set({ ...CORNER, mode: 'help', part: partAt(here().pathname, here().search) }); sayOnce('help', 'done') },
     /**
      * The teacher is on another page. With its box open Puff goes along: to a part that is new to this
-     * teacher with its explanation, to another one without a word.
+     * teacher with its explanation, to another one with a question.
      */
     moved({ byBack = false } = {}) {
       const part = partAt(here().pathname, here().search)
@@ -430,7 +435,7 @@ export function createGuide({ talk, learned, silent = () => false, doc = () => d
       if (!learned.knows(part.id)) { guide.explain(part.id); return }
       clear()
       set({ ...CORNER, mode: 'help', part })
-      write(WRITTEN.known, 'done')
+      sayOnce('known', 'done')
     },
     takeOffer() {
       const { part, n } = state.offer
@@ -439,7 +444,7 @@ export function createGuide({ talk, learned, silent = () => false, doc = () => d
       set({ ...CORNER, mode: 'steps', part })
       step(n)
     },
-    noOffer() { learned.answered(state.offer.part.id, false); set({ offer: null }) },
+    noOffer() { talk.hush(); learned.answered(state.offer.part.id, false); set({ offer: null }) },
     more() { set({ mode: 'more' }) },
     /** Opens a part and says what it is for. */
     explain(id) {

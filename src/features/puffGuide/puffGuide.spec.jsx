@@ -24,7 +24,7 @@ const { setPuffPref } = await import('./lib/puffPrefs')
 const { usePuffAvailable } = await import('./lib/usePuff')
 const { findPlace, isChosen, pageNow } = await import('./lib/findPlace')
 const { createLamp } = await import('./lib/lamp')
-const { LINES, WRITTEN } = await import('./lib/lines')
+const { LINES } = await import('./lib/lines')
 const { createLearned } = await import('./lib/learned')
 const { partOf } = await import('./lib/partAt')
 const { PARTS } = await import('./lib/parts')
@@ -265,12 +265,16 @@ describe('Puff and another studio', () => {
     pass(2000)
     talk.said.length = 0
     open('Schemes of Work')
-    expect(bubble()).toBe(WRITTEN.known)
-    expect(talk.said).toEqual([])
+    expect(bubble()).toBe(LINES.known)
+    expect(talk.said).toEqual([LINES.known]) // and that only once a day
+    open('Weekly Forecast')
+    expect(bubble()).toBe(LINES.known)
+    expect(talk.said).toEqual([LINES.known])
+    open('Schemes of Work')
     act(() => talk.tell.late())
     expect(document.querySelector('.puff-note')).toBeNull() // no voice is awaited for a line that is only written
     press('Explain Schemes of Work again')
-    expect(talk.said).toEqual([partOf('schemes').what])
+    expect(talk.said).toEqual([LINES.known, partOf('schemes').what])
   })
   it('leaves the steps of the studio that was left', () => {
     show('/teacher/generate/scheme-of-work', <Scheme />)
@@ -314,7 +318,7 @@ describe('Puff and another studio', () => {
 })
 
 describe('a teacher who is stuck', () => {
-  const offer = () => screen.queryByText(WRITTEN.offer)
+  const offer = () => screen.queryByText(LINES.offer)
   const start = () => show('/teacher/generate/scheme-of-work', <Scheme />)
   it('is offered help on a form that stays empty, without a sound, and is shown the first empty box', () => {
     start()
@@ -325,6 +329,18 @@ describe('a teacher who is stuck', () => {
     expect(talk.said).toEqual([])
     press('Yes, show me')
     expect(bubble()).toBe('Choose your class.')
+  })
+  it('hears the offer only soon after Puff was heard, and never with the sound off', () => {
+    start()
+    act(() => talk.tell.heard())
+    pass(46000)
+    expect(talk.said).toEqual([LINES.offer])
+    cleanup(); pass(4000); localStorage.clear(); learned.use(null); talk.said.length = 0
+    start()
+    act(() => { talk.tell.heard(); setPuffPref('aloud', false) })
+    pass(46000)
+    expect(offer()).toBeInTheDocument()
+    expect(talk.said).toEqual([])
   })
   it('is left alone while working, and once it is filled in', () => {
     start()
@@ -408,7 +424,7 @@ describe('Puff’s voice on a slow network', () => {
     pass(2000)
     expect(brought).toEqual([])
     pass(1000)
-    expect(brought).toEqual([expect.stringMatching(/^puff-guide-/)])
+    expect(brought).toEqual([expect.stringMatching(/^puff-guide-1-/), expect.stringMatching(/^puff-guide-2-/)])
     brought.length = 0
     act(() => setPuffPref('aloud', false))
     pass(9000)

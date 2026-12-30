@@ -31,10 +31,6 @@ export const LINES = {
   places: 'What are you looking for? Press its name, and I will put a light on it.',
   asks: 'What would you like to know?',
   more: 'That is how it works. What would you like now?',
-}
-
-/** New lines, only written until they are recorded: Puff shows them and does not speak. */
-export const WRITTEN = {
   known: 'You know this part already. What would you like to do here?',
   offer: 'Want me to show you how?',
 }
