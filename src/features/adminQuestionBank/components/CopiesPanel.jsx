@@ -14,11 +14,11 @@ const copiesOf = v => `${n(v)} ${v === 1 ? 'copy' : 'copies'}`
 const day = ms => new Date(ms).toLocaleDateString([], { dateStyle: 'medium' })
 const NOT_SAVED = 'That did not work. Check your connection and try again.'
 
-function Question({ id }) {
+function Question({ id, answerLabel }) {
   const { row, status } = useBankQuestion(id)
   if (status === 'loading') return <p className="text-sm text-gray-500">Loading the question…</p>
   if (status !== 'ready') return <p className="text-sm text-red-700">This question could not be loaded.</p>
-  return <BankQuestionView question={parseBankQuestion(row)} fallbackText={row.preview} />
+  return <BankQuestionView question={parseBankQuestion(row)} fallbackText={row.preview} answerLabel={answerLabel} />
 }
 
 function CopyGroup({ group, busy, onPutAway }) {
@@ -51,7 +51,7 @@ function AnswerGroup({ versions, busy, onChoose }) {
         <div key={v.id} className="flex flex-col justify-between gap-3 rounded-xl border border-gray-200 p-3">
           <div className="space-y-2">
             {v.shared && <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-700">Teachers use this one now</span>}
-            <Question id={v.id} />
+            <Question id={v.id} answerLabel="Marked answer" />
           </div>
           <Button variant="secondary" size="sm" disabled={busy} onClick={() => onChoose(versions, v)}>This answer is right</Button>
         </div>

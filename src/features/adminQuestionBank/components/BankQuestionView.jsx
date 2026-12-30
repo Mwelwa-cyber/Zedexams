@@ -20,7 +20,7 @@ function OptionPicture({ media, letter }) {
  * one ticked. The review card used to show the marked answer alone, so a wrong
  * tick or a choice that says the same thing twice could not be seen.
  */
-export default function BankQuestionView({ question, fallbackText = '' }) {
+export default function BankQuestionView({ question, fallbackText = '', answerLabel = 'Right answer' }) {
   if (!question) return <p className="text-sm font-bold text-gray-800">{fallbackText || 'This question has no words saved.'}</p>
   const figure = resolveQuestionFigure(question)
   const options = Array.isArray(question.options) ? question.options : []
@@ -60,7 +60,7 @@ export default function BankQuestionView({ question, fallbackText = '' }) {
                   <OptionPicture media={question.optionMedia?.[index]} letter={optionLabel(index)} />
                   <RichContent value={option} className="rich-option" />
                 </div>
-                {correct && <span className="whitespace-nowrap text-xs font-black">✓ Right answer</span>}
+                {correct && <span className="whitespace-nowrap text-xs font-black">✓ {answerLabel}</span>}
               </li>
             )
           })}
