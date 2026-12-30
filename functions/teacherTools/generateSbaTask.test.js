@@ -167,8 +167,15 @@ Module._load = function (request, ...rest) {
     return {
       validateSbaTask: (parsed) => {
         const okFlag = !!(parsed && parsed.__valid !== false);
-        return {ok: okFlag, value: parsed || {}, errors: okFlag ? [] : ["schema error"]};
+        const value = {
+          header: {title: "Task", totalMarks: 20},
+          questions: [{number: 1, prompt: "Say why.", marks: 20, answer: "Because.", markAllocation: []}],
+          ...(parsed || {}),
+        };
+        value.markingScheme = {criteria: [], ...(value.markingScheme || {})};
+        return {ok: okFlag, value, errors: okFlag ? [] : ["schema error"]};
       },
+      settleMarks: (task) => task,
     };
   }
   if (request === "./sbaTaskPrompt") {
@@ -370,6 +377,36 @@ function reset() {
         calls.claude.length === 1);
     ok("deterministic identity: the result document IS the key",
         Object.keys(genDocs).length === 1 && Object.keys(genDocs)[0] === IDK);
+  }
+
+  // 4b. A sheet with a fault is written once more, and the sound one is kept.
+  reset();
+  {
+    const short = {questions: [{number: 1, prompt: "Say why.", marks: 5, answer: "Because.", markAllocation: []}]};
+    claudeImpl = async () => ({
+      parsed: calls.claude.length === 1 ? short : {header: {title: "Second", totalMarks: 20}},
+      text: "raw", usage: {inputTokens: 10, outputTokens: 20}, model: "m",
+    });
+    const res = await runSbaTask({uid: "u1", rawInputs: INPUTS, apiKey: "k", idempotencyKey: IDK});
+    ok("repair: asked a second time", calls.claude.length === 2);
+    ok("repair: told what was wrong", /add up to 5 marks, not 20/.test(calls.claude[1].opts.messages[0].content));
+    ok("repair: the sound sheet is returned", res.task.header.title === "Second");
+    ok("repair: charged once", calls.meter.length === 1 && calls.complete.length === 1);
+    ok("repair: both requests are costed", genDocs[IDK].tokensOut === 40);
+    ok("pinned: subject, grade and task type are the teacher's",
+        res.task.header.subject === "English" && res.task.header.grade === "Grade 5" &&
+        res.task.header.taskType === "Reading Comprehension");
+  }
+
+  // 4c. The second request fails: the teacher keeps the first task.
+  reset();
+  {
+    claudeImpl = async () => {
+      if (calls.claude.length > 1) throw new Error("busy");
+      return {parsed: {header: {title: "First"}, questions: [{number: 1, prompt: "Q", marks: 5, answer: "A"}]}, text: "", usage: {}, model: "m"};
+    };
+    const res = await runSbaTask({uid: "u1", rawInputs: INPUTS, apiKey: "k", idempotencyKey: IDK});
+    ok("repair fails: first task kept, nothing refunded", res.task.header.title === "First" && calls.refund.length === 0);
   }
 
   // 5. Invalid output → flagged, settled as a completion, no refund.

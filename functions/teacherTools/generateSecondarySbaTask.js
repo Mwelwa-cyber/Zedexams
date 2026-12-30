@@ -36,7 +36,8 @@ const {assertGeneratorRateLimit} = require("./generatorRateLimit");
 const {getAnthropicApiKey, getUserRole, isStaffRole} = require("../aiService");
 const {callClaude} = require("./anthropicClient");
 const {describeAiError} = require("./aiErrorDetail");
-const {validateSbaTask} = require("./sbaTaskSchema");
+const {validateSbaTask, settleMarks} = require("./sbaTaskSchema");
+const {writeCheckedTask, sbaOutputBudget} = require("./sbaCheckedTask");
 const {
   PROMPT_VERSION, SYSTEM_PROMPT, buildUserPrompt,
 } = require("./sbaSecondaryPrompt");
@@ -199,29 +200,41 @@ async function runSecondarySbaTask({uid, rawInputs, apiKey, idempotencyKey}) {
     slotLabel: inputs.slotLabel,
   });
 
-  let parsed = null;
+  const finish = (parsed) => {
+    const validation = validateSbaTask(parsed);
+    if (!validation.value) return {validation, task: null};
+    const task = settleMarks(pinHeader(validation.value, spec), spec.marks);
+    task.header.askedMarks = spec.marks;
+    return {validation, task};
+  };
+
+  let written = null;
   let raw = "";
   let usageInfo = {inputTokens: 0, outputTokens: 0};
   let modelUsed = SBA_MODEL;
   try {
-    const response = await callClaude(apiKey, {
-      track: {uid, tool: "sbaTask"},
-      systemPrompt: SYSTEM_PROMPT,
-      messages: [{role: "user", content: userPrompt}],
-      maxTokens: 4500,
-      temperature: 0.4,
-      model: SBA_MODEL,
-      mode: "tool",
-      toolName: "emit_sba_task",
-      toolDescription:
-        "Emit the complete SBA task as a single structured object. Do not " +
-        "include any prose or commentary outside this tool call.",
-      toolInputSchema: SBA_SECONDARY_TOOL_SCHEMA,
+    written = await writeCheckedTask({
+      userPrompt,
+      marks: spec.marks,
+      finish,
+      ask: (prompt) => callClaude(apiKey, {
+        track: {uid, tool: "sbaTask"},
+        systemPrompt: SYSTEM_PROMPT,
+        messages: [{role: "user", content: prompt}],
+        maxTokens: sbaOutputBudget(spec.marks, {secondary: true}),
+        temperature: 0.4,
+        model: SBA_MODEL,
+        mode: "tool",
+        toolName: "emit_sba_task",
+        toolDescription:
+          "Emit the complete SBA task as a single structured object. Do not " +
+          "include any prose or commentary outside this tool call.",
+        toolInputSchema: SBA_SECONDARY_TOOL_SCHEMA,
+      }),
     });
-    parsed = response.parsed;
-    raw = response.text || "";
-    usageInfo = response.usage || usageInfo;
-    modelUsed = response.model || modelUsed;
+    raw = written.response.text || "";
+    usageInfo = written.usage;
+    modelUsed = written.response.model || modelUsed;
   } catch (err) {
     await genRef.update({status: "failed", errorMessage: describeAiError(err)});
     // No usable task came back — give the teacher their slot back. Best-effort:
@@ -241,8 +254,7 @@ async function runSecondarySbaTask({uid, rawInputs, apiKey, idempotencyKey}) {
     throw err;
   }
 
-  const validation = validateSbaTask(parsed);
-  const task = pinHeader(validation.value, spec);
+  const {validation, task} = written;
 
   // The scheme gives each task a mark budget; a model that wrote 18 marks for a
   // 17-mark slot has not met the brief, even though the task is internally
@@ -293,7 +305,7 @@ async function runSecondarySbaTask({uid, rawInputs, apiKey, idempotencyKey}) {
 
 function createGenerateSecondarySbaTask(anthropicApiKeySecret) {
   return onCall(
-    {secrets: [anthropicApiKeySecret], timeoutSeconds: 120, memory: "512MiB"},
+    {secrets: [anthropicApiKeySecret], timeoutSeconds: 300, memory: "512MiB"},
     async (request) => {
       const uid = await assertVerifiedAuth(request, "Please sign in.");
       await assertGeneratorRateLimit(request, "sba_task");

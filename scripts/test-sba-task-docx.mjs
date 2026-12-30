@@ -1,7 +1,6 @@
 /**
- * Unit tests for src/engines/export-engine/sbaTaskToDocx.js — the SBA Word export now renders
- * the task sheet through the shared paper-layout block renderer, with the
- * marking scheme appended only on the teacher copy.
+ * Unit tests for src/engines/export-engine/sbaTaskToDocx.js — the standard SBA
+ * sheet as a Word file, with the marking scheme only on the teacher copy.
  *
  * Plain `node` assertions. Run: `npm run test:sba-docx` or
  * `node scripts/test-sba-task-docx.mjs`.
@@ -13,7 +12,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { Document, Packer } from 'docx'
-import { buildSbaTaskChildren, buildSbaTaskDocument } from '../src/engines/export-engine/sbaTaskToDocx.js'
+import { buildSbaTaskDocument } from '../src/engines/export-engine/sbaTaskToDocx.js'
 
 let passed = 0
 async function test(name, fn) {
@@ -62,31 +61,6 @@ const rubricTask = {
 
 console.log('sbaTaskToDocx')
 
-await test('learner copy is just the paper (no marking scheme appended)', async () => {
-  const learner = await buildSbaTaskChildren(task, { includeAnswers: false })
-  const teacher = await buildSbaTaskChildren(task, { includeAnswers: true })
-  assert.ok(learner.length > 0, 'learner copy has content')
-  assert.ok(teacher.length > learner.length, 'teacher copy adds the marking scheme')
-})
-
-await test('teacher copy appends a marking scheme for a rubric-only task', async () => {
-  const learner = await buildSbaTaskChildren(rubricTask, { includeAnswers: false })
-  const teacher = await buildSbaTaskChildren(rubricTask, { includeAnswers: true })
-  assert.ok(teacher.length > learner.length)
-})
-
-await test('builds a valid docx Document (teacher + learner)', async () => {
-  const teacherDoc = await buildSbaTaskDocument(task, { includeAnswers: true })
-  const learnerDoc = await buildSbaTaskDocument(task, { includeAnswers: false })
-  assert.ok(teacherDoc instanceof Document)
-  assert.ok(learnerDoc instanceof Document)
-})
-
-await test('does not throw on a minimal task', async () => {
-  const doc = await buildSbaTaskDocument({ header: { title: 'X', grade: 'G5', subject: 'mathematics' }, questions: [{ number: 1, prompt: 'Add 2 + 2', marks: 1 }] })
-  assert.ok(doc instanceof Document)
-})
-
 // The parts of the real file, as Word reads them.
 async function wordParts(doc) {
   const dir = mkdtempSync(path.join(tmpdir(), 'sba-docx-'))
@@ -104,28 +78,61 @@ async function wordParts(doc) {
   }
 }
 
-await test('the paper code is in the footer of every page, not under the last task', async () => {
-  const { body, footers } = await wordParts(await buildSbaTaskDocument(task, { includeAnswers: true }))
-  const code = `G5/English Language/Term 1/${new Date().getFullYear()}`
-  assert.equal(footers.length, 2, 'the first page and the others')
-  for (const footer of footers) assert.ok(footer.includes(code), `footer should carry ${code}`)
-  assert.ok(!body.includes(code), 'the code is not printed in the body as well')
-  assert.ok(footers.every((f) => !f.includes('Made with ZedExams')), 'a paid copy carries no credit line')
+const plain = (xml) => xml.replace(/<w:tab\/>|\t/g, ' ').replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '')
+
+await test('the learner copy holds no answers; the teacher copy adds the marking scheme', async () => {
+  const learner = plain((await wordParts(await buildSbaTaskDocument(task, { includeAnswers: false }))).body)
+  const teacher = plain((await wordParts(await buildSbaTaskDocument(task, { includeAnswers: true }))).body)
+  for (const secret of ['On a farm', 'Model paragraph', 'Award full marks', 'MARKING SCHEME']) {
+    assert.ok(!learner.includes(secret), `learner copy must not say "${secret}"`)
+    assert.ok(teacher.includes(secret) || teacher.includes(secret.toLowerCase()), `teacher copy says "${secret}"`)
+  }
+  assert.ok(learner.includes('END OF PAPER'))
+  assert.ok(learner.includes('[10]'))
 })
 
-await test('a free copy keeps its credit line beside the code', async () => {
-  const { footers } = await wordParts(await buildSbaTaskDocument(task, { attribution: true }))
-  assert.equal(footers.filter((f) => f.includes('Made with ZedExams')).length, 1)
-  assert.ok(footers.every((f) => f.includes('G5/English Language/Term 1/')))
+await test('a rubric-only task prints its rubric on the teacher copy', async () => {
+  const teacher = plain((await wordParts(await buildSbaTaskDocument(rubricTask, { includeAnswers: true }))).body)
+  assert.ok(teacher.includes('Fluency') && teacher.includes('Stays on topic'))
 })
 
-await test('answer lines run to the right-hand margin', async () => {
+await test('parts and tables are real Word parts and tables', async () => {
+  const { body } = await wordParts(await buildSbaTaskDocument({
+    ...task,
+    questions: [{
+      number: 1, stem: 'Chanda eats lunch.', prompt: 'x', marks: 3, answer: '',
+      parts: [
+        { prompt: 'Where does digestion begin?', marks: 1, answer: 'Mouth' },
+        { prompt: 'Complete the table.', marks: 2, answer: 'liver', table: { headers: ['Job', 'Organ'], rows: [{ cells: ['Makes bile', ''] }] } },
+      ],
+    }],
+  }, { includeAnswers: false }))
+  const words = plain(body)
+  assert.ok(words.includes('(a) Where does digestion begin? [1]'), words)
+  assert.ok(words.includes('Makes bile') && !words.includes('|'))
+})
+
+await test('does not throw on a minimal task', async () => {
+  const doc = await buildSbaTaskDocument({ header: { title: 'X', grade: 'G5', subject: 'mathematics' }, questions: [{ number: 1, prompt: 'Add 2 + 2', marks: 1 }] })
+  assert.ok(doc instanceof Document)
+})
+
+await test('the paper code and page number are at the foot of every page, with no ZedExams mark', async () => {
+  const { body, footers } = await wordParts(await buildSbaTaskDocument(task, { includeAnswers: true, attribution: true, year: 2027 }))
+  assert.ok(footers.length >= 1)
+  for (const footer of footers) {
+    assert.ok(footer.includes('G5/English Language/Term 1/2027'))
+    assert.ok(footer.includes('NUMPAGES'))
+  }
+  assert.ok(![body, ...footers].some((x) => /zedexams/i.test(x)))
+})
+
+await test('every answer line is a ruled line the full width of the answer', async () => {
   const { body } = await wordParts(await buildSbaTaskDocument(task, { includeAnswers: false }))
-  // Two lines for the 2-mark task, ten for the 10-mark one, and the Name and
-  // Date line, whose last rule ends at the same margin.
-  const rules = body.match(/<w:tab w:val="right" w:pos="9026" w:leader="underscore"\/>/g) || []
-  assert.equal(rules.length, 13)
-  assert.ok(!/<w:t[^>]*>_{54}<\/w:t>/.test(body), 'no fixed-length underscore lines')
+  // Two lines for the 2-mark question, sixteen for the 10-mark one.
+  const rules = body.split('</w:p>').filter((p) => /w:line="266"/.test(p))
+  assert.equal(rules.length, 18)
+  assert.ok(!/_{20,}/.test(plain(body)), 'no typed underscores')
 })
 
 console.log(`\n${passed} tests passed.`)
