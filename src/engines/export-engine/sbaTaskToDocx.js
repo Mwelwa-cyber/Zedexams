@@ -206,6 +206,7 @@ async function sheetChildren(sheet, stats) {
       ...blocks([{ t: 'list', ordered: true, items: sheet.instructions.map((text) => [{ text }]) }], 0, { size: 22 }),
     ]), gap(120))
   }
+  if (sheet.notesBox) out.push(...emptyBox('Notes', 42, 0), gap(60))
   if (sheet.stimulus) {
     out.push(boxTable([...blocks(sheet.stimulus.blocks, 0, { size: 22 }), ...await figure(sheet.stimulus.figure, stats)]), gap(80))
   }

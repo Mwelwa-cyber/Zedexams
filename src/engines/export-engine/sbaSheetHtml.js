@@ -88,6 +88,7 @@ export function sbaSheetBody(sheet) {
   <div class="who"><span>NAME:</span><i></i><span>DATE:</span><i class="s"></i></div>
   <div class="who"><span>CLASS:</span><i></i><span>MARKS:</span><i class="s2"></i><span>/ ${safe(sheet.total ?? '____')}</span></div>
   ${sheet.instructions.length ? `<div class="ins"><b>INSTRUCTIONS</b><ol>${sheet.instructions.map((l) => `<li>${safe(l)}</li>`).join('')}</ol></div>` : ''}
+  ${sheet.notesBox ? '<div class="draw" style="height:42mm;margin-bottom:5mm"><span>Notes</span></div>' : ''}
   ${sheet.stimulus ? `<div class="stim">${blocks(sheet.stimulus.blocks)}${figure(sheet.stimulus.figure)}</div>` : ''}
   ${sheet.brief.length ? `<div class="sec">Your task</div><div class="brief">${blocks(sheet.brief)}</div>` : ''}
   ${sheet.questions.map(question).join('')}

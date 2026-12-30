@@ -70,6 +70,14 @@ test('the task’s name drops its bracketed SBA label whole', () => {
   assert.ok(/ANIMALS/i.test(html) && !/Task\)|\)\s*ASSIGN/i.test(html), html.slice(0, 200))
 })
 
+test('a listening sheet has the notes box its instructions promise', () => {
+  const listening = (instructions) => ({ header: { title: 'L', grade: 'F2', subject: 'english_language', taskType: 'listening_comprehension', totalMarks: 1 }, instructions, stimulus: 'PASSAGE\n---\nGood morning.', questions: [{ number: 1, prompt: 'Who spoke?', marks: 1, answer: 'Radio' }] })
+  const made = buildSbaSheet(listening('Your teacher will read twice.\nYou may make notes in the space below.'), { year: 2027 })
+  assert.ok(made.notesBox && /<span>Notes<\/span>/.test(sbaSheetBody(made)))
+  assert.ok(!buildSbaSheet(listening('Listen carefully.'), { year: 2027 }).notesBox)
+  assert.ok(!sbaSchemeBody(buildSbaScheme(listening('x'), { year: 2027 })).includes('---'))
+})
+
 test('no table on the sheet uses a class the site lays out as a grid', () => {
   assert.ok(!/class="grid/.test(sbaSheetBody(buildSbaSheet(task(), { year: 2027 })) + sbaSchemeBody(buildSbaScheme(task(), { year: 2027 }))))
 })

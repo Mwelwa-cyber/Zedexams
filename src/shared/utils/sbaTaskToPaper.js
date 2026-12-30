@@ -156,6 +156,8 @@ export function buildSbaSheet(task = {}, opts = {}) {
     time: text(header.duration),
     total: Number(header.totalMarks) || null,
     instructions,
+    // The box a listening sheet promises: "You may make notes in the space below."
+    notesBox: readAloud && instructions.some((l) => /\bnotes?\b/i.test(l)),
     brief: brief ? readBlocks(task.instructions || 'Follow your teacher’s instructions.') : [],
     stimulus: stimulus.length || figure ? { blocks: stimulus, figure: forLearners(figure) } : null,
     questions,
@@ -185,7 +187,7 @@ export function buildSbaScheme(task = {}, opts = {}) {
   const year = opts.year || Number(header.year) || sbaPaperYear(header.term)
   const rows = readScheme(task)
   const criteria = (Array.isArray(ms.criteria) ? ms.criteria : []).filter((c) => text(c?.name))
-  const readAloud = isReadAloud(task) ? readBlocks(task.stimulus) : []
+  const readAloud = isReadAloud(task) ? readBlocks(text(task.stimulus).replace(/^\s*[-*_]{3,}\s*$/gm, '')) : []
   const runs = text(task.administration).split(/\n+/).flatMap((line) => instructionLines(line))
   const notes = text(ms.notes).split(/\n+/).flatMap((line) => instructionLines(line))
   const rubricTotal = criteria.reduce((s, c) => s + (Number(c.maxMarks) || 0), 0)
