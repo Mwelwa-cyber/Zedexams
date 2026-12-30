@@ -1,6 +1,6 @@
 import RichContent from '../../editor/RichContent'
-import DiagramSvg from '../../curriculum/diagrams/DiagramSvg'
-import ZoomableImage from './ZoomableImage'
+import DiagramSvg from './DiagramSvg'
+import ZoomableImage from '../../shared/components/ZoomableImage'
 
 /**
  * The map, picture or passage a bank question shared with its neighbours in the

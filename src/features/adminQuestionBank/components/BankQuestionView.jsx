@@ -1,6 +1,6 @@
 import RichContent from '../../../editor/RichContent'
 import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg'
-import BankSharedPart from '../../../shared/components/BankSharedPart'
+import BankSharedPart from '../../../curriculum/diagrams/BankSharedPart'
 import ExtraQuestionImages from '../../../shared/components/ExtraQuestionImages'
 import ZoomableImage from '../../../shared/components/ZoomableImage'
 import { optionLabel } from '../../../utils/mcqChoices'
