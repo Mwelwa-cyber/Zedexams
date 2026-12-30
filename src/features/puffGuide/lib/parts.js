@@ -1130,8 +1130,8 @@ export const PARTS = [
       ['start.week', 'Your checklist is here, with ideas for what to prepare next.', 'go'],
     ],
     asks: [
-      ['start.tools', 'Why does a card say Pro?', 'This opens fully on a paid plan. To see the plans, open Subscription from your profile.'],
-      ['start.dock', 'Where is the menu on my phone?', 'The bar at the bottom opens your main pages, and your profile at the top has the rest.'],
+      ['start.tools', 'Why does a card say Pro?', 'This opens fully on a paid plan. To see the plans, open Subscription from your profile.', ['start.tools', 'To see the plans', 'start.account']],
+      ['start.dock', 'Where is the menu on my phone?', 'The bar at the bottom opens your main pages, and your profile at the top has the rest.', ['start.dock', 'and your profile', 'start.account']],
     ],
     more: [
       ['start.today', 'Your lessons for today show here. Press Plan beside a lesson to plan it.'],
@@ -1154,6 +1154,7 @@ export const PARTS = [
       'start.free': ['button', 'Start free'],
       'start.bell': ['button', 'Enable notifications'],
       'start.create': ['button', 'Create'],
+      'start.account': ['at', 'My profile', '.tdv2m-header .tdv2-avatar, .tdv2-profile'],
     },
   },
   {
