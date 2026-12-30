@@ -8,8 +8,10 @@
  * docs/MIGRATION_TEMPLATE.md. A move: same components, same callable, same
  * Firestore reads and writes, same four route mounts.
  *
- * ── Three exported names ────────────────────────────────────────────────
+ * ── Four exported names ─────────────────────────────────────────────────
  *
+ * `SbaSheetCheck` says what is wrong with a saved sheet, beside its downloads.
+ * `SbaSheetCheck` names what is wrong with a saved sheet, beside its downloads.
  * `SbaTaskView`, `SbaTrackerView` and `SbaPlanView` are drawn by the library
  * detail page, the public share page and the free-plan `LockedStudio` — three
  * surfaces with nothing else to do with SBA, two of them declared light pages.
@@ -43,6 +45,7 @@
  * standing Phase 4 policy that a migration is a pure move.
  */
 
+export { default as SbaSheetCheck } from './components/SbaSheetCheck'
 export { default as SbaTaskView } from './components/SbaTaskView'
 export { default as SbaTrackerView } from './components/SbaTrackerView'
 export { default as SbaPlanView } from './components/SbaPlanView'

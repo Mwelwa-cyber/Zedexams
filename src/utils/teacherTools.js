@@ -57,10 +57,10 @@ const regenerateAssessmentQuestionCallable = httpsCallable(
   functions, 'regenerateAssessmentQuestion', { timeout: 60_000 }, // server: 60s
 )
 const generateSbaTaskCallable = httpsCallable(functions, 'generateSbaTask', {
-  timeout: 120_000, // server: 120s — single SBA task with its marking scheme
+  timeout: 310_000, // server: 300s — one SBA task, written again when its sheet has a fault
 })
 const generateSecondarySbaTaskCallable = httpsCallable(functions, 'generateSecondarySbaTask', {
-  timeout: 120_000, // server: 120s — one Form 2/3 SBA task with its marking scheme
+  timeout: 310_000, // server: 300s — one Form 2/3 SBA task, written again when its sheet has a fault
 })
 const generateQuizCallable = httpsCallable(functions, 'generateQuiz', {
   timeout: 130_000, // server: 120s
