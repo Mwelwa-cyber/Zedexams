@@ -45,8 +45,9 @@
 import '../../../shared/styles/learnerTheme.css'
 import './reader.css'
 import ReaderBlock from './ReaderBlock'
+import PuffBoxes from './PuffBoxes'
 import { READING_PAGES, readingClassName } from './readingPrefsCore'
-import { replacedBlockIds } from './readerCore'
+import { groupPuffBoxes, replacedBlockIds } from './readerCore'
 
 export default function BlocksPreview({ blocks = [], renderQuiz = null, paper = '', tone = 'auto' }) {
   const all = Array.isArray(blocks) ? blocks : []
@@ -66,8 +67,10 @@ export default function BlocksPreview({ blocks = [], renderQuiz = null, paper = 
   return (
     <div className={`lhx lhx-preview${tone === 'day' ? ' lhx-day' : ''}`}>
       <div {...bodyProps}>
-        {list.map((block, i) => {
+        {groupPuffBoxes(list).map((group, i) => {
+          const [block] = group
           if (!block) return null
+          if (group.length > 1) return <PuffBoxes key={block.id || `boxes-${i}`} blocks={group} />
           const isSection = block.type === 'heading' && (block.level ?? 2) === 2
           if (isSection) section += 1
           if (block.type === 'quiz' && typeof renderQuiz === 'function') {

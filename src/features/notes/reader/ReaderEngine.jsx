@@ -31,6 +31,7 @@ import {
   buildGlossary,
   assignRevealSteps,
   firstTryScore,
+  groupPuffBoxes,
   normalizeKeyword,
   plainInline,
   planNoteView,
@@ -38,6 +39,7 @@ import {
 } from './readerCore'
 import { blockTexts, containsPhrase, sectionStarts, startForSection, textNorms, upcomingPhrases } from './readAlongCore'
 import ReaderBlock, { InlineText } from './ReaderBlock'
+import PuffBoxes from './PuffBoxes'
 import PuffFriend from '../../../shared/characters/PuffFriend'
 import NoteSidePanel, { noteSectionId, noteSections } from './NoteSidePanel'
 import NoteBar from './NoteBar'
@@ -406,6 +408,11 @@ export default function ReaderEngine({
       revealed={mode === 'revise'}
     />
   )
+  // Boxes of Puff's that stand together are drawn together: they share one Puff.
+  const renderEntries = (entries) => groupPuffBoxes(entries, (e) => e.block).map((group) => (
+    group.length === 1 ? renderEntry(group[0])
+      : <PuffBoxes key={group[0].block.id || group[0].index} blocks={group.map((e) => e.block)} onWord={openWord} />
+  ))
 
   // Learn paces the body one section at a time; Revise renders it whole.
   const inPreview = (entries) => (
@@ -416,7 +423,7 @@ export default function ReaderEngine({
   // drawn just above it as well.
   const onEndCard = ({ block, step }) => !previewEnded && step === fullMaxStep
     && block.type === 'quiz' && endQuiz && !endQuiz.locked && block.quizId === endQuiz.quizId
-  const body = bodyEntries.filter((e) => !onEndCard(e)).map(renderEntry)
+  const body = renderEntries(bodyEntries.filter((e) => !onEndCard(e)))
 
   const waiting = asking && mode === 'learn'
   const atEnd = !previewEnded && !waiting && (!paced || shown >= maxStep)
@@ -530,7 +537,7 @@ export default function ReaderEngine({
             />
           )}
 
-          {inPreview(plan.top).map(renderEntry)}
+          {renderEntries(inPreview(plan.top))}
 
           {!waiting && body}
 
@@ -552,7 +559,7 @@ export default function ReaderEngine({
                   <i aria-hidden="true">{practiceOpen ? '▴' : '▾'}</i>
                 </span>
               </button>
-              {practiceOpen && <div>{inPreview(plan.practice).map(renderEntry)}</div>}
+              {practiceOpen && <div>{renderEntries(inPreview(plan.practice))}</div>}
             </div>
           )}
 

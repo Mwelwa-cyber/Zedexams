@@ -444,7 +444,10 @@ describe('the bar at the top', () => {
   it('always has the way back, Home and the reading settings', () => {
     const onBack = vi.fn()
     renderEngine({ onBack, backLabel: 'Back to Science' })
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Science' }))
+    const back = screen.getByRole('button', { name: 'Back to Science' })
+    // A phone shows the short word, a wider screen the whole label.
+    expect([...back.querySelectorAll('span')].map((s) => [s.className, s.textContent])).toEqual([['lhx-back-pill-full', 'Back to Science'], ['lhx-back-pill-short', 'Back']])
+    fireEvent.click(back)
     expect(onBack).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('button', { name: 'Reading settings' })).toBeInTheDocument()
