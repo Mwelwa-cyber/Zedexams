@@ -26,14 +26,14 @@ const WAITING = Object.freeze(["needs_admin", "duplicate"]);
 
 /** What is read of each row. Never the embedding: 1536 numbers nothing here uses. */
 const TIDY_FIELDS = Object.freeze([
-  "ownerId", "data", "topic", "subtopic", "grade", "subject", "source", "reviewStatus", "masterEligible",
+  "ownerId", "data", "topic", "subtopic", "topicGrade", "grade", "subject", "source", "reviewStatus", "masterEligible",
   "duplicateOf", "similarity", "usageCount", "aiReview.scores", "autoReview", "reviewNotes", "reviewedBy", "reviewedAt",
   "createdAt", "tidy",
 ]);
 
 /** The fields a clean-up may change, kept in `tidy.was` so Undo can put them back. */
 const CHANGED_FIELDS = Object.freeze([
-  "reviewStatus", "masterEligible", "duplicateOf", "similarity", "topic", "subtopic", "reviewNotes", "reviewedBy", "reviewedAt",
+  "reviewStatus", "masterEligible", "duplicateOf", "similarity", "topic", "subtopic", "topicGrade", "reviewNotes", "reviewedBy", "reviewedAt",
 ]);
 
 const isWaiting = (row) => WAITING.includes(row.reviewStatus);
@@ -164,7 +164,7 @@ const intoKept = (keep) => ({reviewStatus: "merged", masterEligible: false, dupl
 /** The kept row takes a topic from a copy when it has none of its own. */
 function topicFrom(keep, others) {
   const filed = topicOf(keep) ? null : others.find(topicOf);
-  return filed ? {topic: filed.topic, subtopic: filed.subtopic || ""} : {};
+  return filed ? {topic: filed.topic, subtopic: filed.subtopic || "", ...(filed.topicGrade ? {topicGrade: filed.topicGrade} : {})} : {};
 }
 
 /** Every write for one group of copies: [{id, update}]. */

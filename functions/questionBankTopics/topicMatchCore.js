@@ -295,5 +295,5 @@ function suggestTopic(index, {subject, question}) {
 }
 
 module.exports = {
-  subjectKey, levelOf, syllabusGrades, cleanLabel, labelKey, topicList, readableQuestion, indexTopics, suggestTopic,
+  SUBJECTS, SAME_TOPIC, tokens, subjectKey, levelOf, syllabusGrades, cleanLabel, labelKey, topicList, readableQuestion, indexTopics, suggestTopic,
 };

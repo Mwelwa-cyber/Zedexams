@@ -18,6 +18,7 @@ import PicturesPanel from '../components/PicturesPanel'
 import TopicBox from '../components/TopicBox'
 import TopicsPanel from '../components/TopicsPanel'
 import useBankQuestion from '../components/useBankQuestion'
+import { topicWithGrade } from '../../../utils/topicGrade'
 import { parseBankQuestion } from '../../../utils/questionBankService'
 import { extractRichTextPlain } from '../../../utils/quizRichText.js'
 import {
@@ -274,7 +275,12 @@ function ReviewCard({ row, idea, busy, onAction, onTopic }) {
   // The checker's own suggestion, or the syllabus one once "Suggest topics" was pressed.
   const topicIdea = suggestedTopic(row) || (hasTopic(row) ? '' : idea?.topic || '')
   const [filing, setFiling] = useState(null) // what is typed in the topic boxes
-  const topicNow = filing || { topic: row.topic || topicIdea, subtopic: row.subtopic || (topicIdea === idea?.topic ? idea?.subtopic : '') || '' }
+  const ideaGrade = topicIdea && topicIdea === idea?.topic ? idea.topicGrade : null
+  const topicNow = filing || {
+    topic: row.topic || topicIdea,
+    subtopic: row.subtopic || (topicIdea === idea?.topic ? idea?.subtopic : '') || '',
+    topicGrade: row.topicGrade || ideaGrade || undefined,
+  }
   const exact = original.status === 'ready' && isSameQuestion(q, parseBankQuestion(original.row))
   const canMerge = isDup && original.status === 'ready'
   const noAnswer = Boolean(q) && isAnswerMissing(q)
@@ -308,7 +314,7 @@ function ReviewCard({ row, idea, busy, onAction, onTopic }) {
             {row.grade && <span className="bg-green-100 text-green-700 text-xs font-bold px-2 py-0.5 rounded-full">{gradeLabel(row.grade)}</span>}
             {row.subject && <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-full">{readableLabel(row.subject)}</span>}
             {hasTopic(row)
-              ? <span className="bg-gray-100 text-gray-600 text-xs font-bold px-2 py-0.5 rounded-full">{row.topic}</span>
+              ? <span className="bg-gray-100 text-gray-600 text-xs font-bold px-2 py-0.5 rounded-full">{topicWithGrade(row)}</span>
               : <span className="bg-red-50 text-red-700 border border-red-200 text-xs font-bold px-2 py-0.5 rounded-full" title="Teachers find questions by topic. Press Add a topic.">No topic</span>}
             {row.type && <span className="bg-purple-100 text-purple-700 text-xs font-bold px-2 py-0.5 rounded-full">{row.type === 'mcq' ? 'Multiple choice' : readableLabel(row.type)}</span>}
             <span className="bg-gray-100 text-gray-600 text-xs font-bold px-2 py-0.5 rounded-full">{row.marks || 1} mark{(row.marks || 1) === 1 ? '' : 's'}</span>
@@ -335,7 +341,7 @@ function ReviewCard({ row, idea, busy, onAction, onTopic }) {
           </span>
         </div>
         {answerInDoubt(row) && <p className="text-xs font-black text-red-700">Check the marked answer: the checker is not sure it is right.</p>}
-        {topicIdea && <p className="text-xs text-gray-700">Suggested topic: <span className="font-bold">{topicIdea}</span></p>}
+        {topicIdea && <p className="text-xs text-gray-700">Suggested topic: <span className="font-bold">{topicWithGrade({ topic: topicIdea, topicGrade: ideaGrade })}</span></p>}
         {ai.summary && <p className="text-xs text-gray-600">{ai.summary}</p>}
         {ai.scores && (
           <div className="flex gap-1 flex-wrap">
@@ -457,7 +463,7 @@ function ReviewCard({ row, idea, busy, onAction, onTopic }) {
           </Button>
           {topicIdea && !isDup && (
             <Button variant="secondary" size="sm" disabled={busy || noAnswer}
-              onClick={act((id, uid) => approveQuestion(id, uid, topicIdea), `Approved under ${topicIdea}.`)}>
+              onClick={act((id, uid) => approveQuestion(id, uid, topicIdea, ideaGrade), `Approved under ${topicIdea}.`)}>
               Approve under this topic
             </Button>
           )}
@@ -583,7 +589,7 @@ export default function QuestionReviewQueue() {
 
   // What "Suggest topics" said of each question, for its card.
   function planned({ questions, lists }) {
-    setIdeas(new Map(questions.flatMap(q => q.ids.map(id => [id, { topic: q.topic, subtopic: q.subtopic, topics: lists[q.list] }]))))
+    setIdeas(new Map(questions.flatMap(q => q.ids.map(id => [id, { topic: q.topic, subtopic: q.subtopic, topicGrade: q.topicGrade, topics: lists[q.list] }]))))
   }
 
   async function saveTopic(row, next) {

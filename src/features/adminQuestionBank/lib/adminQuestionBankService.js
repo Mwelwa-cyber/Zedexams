@@ -98,10 +98,11 @@ export async function loadBankQuestion(id) {
   return snap.exists() ? { id: snap.id, ...snap.data() } : null
 }
 
-/** Approve a question into the Master Bank, filing it under `topic` when one is given. */
-export async function approveQuestion(id, adminUid, topic = '') {
+/** Approve a question into the Master Bank, filing it under `topic` (taught in `topicGrade`) when one is given. */
+export async function approveQuestion(id, adminUid, topic = '', topicGrade = null) {
   await updateDoc(doc(db, 'questionBank', id), {
     ...(topic ? { topic } : {}),
+    ...(topic && topicGrade ? { topicGrade } : {}),
     reviewStatus: 'approved',
     masterEligible: true,
     duplicateOf: null,
@@ -113,8 +114,12 @@ export async function approveQuestion(id, adminUid, topic = '') {
 }
 
 /** File a question under a topic. Its place on the list does not change. */
-export async function setQuestionTopic(id, { topic, subtopic = '' }) {
-  await updateDoc(doc(db, 'questionBank', id), { topic: topic.trim(), subtopic: subtopic.trim(), updatedAt: serverTimestamp() })
+export async function setQuestionTopic(id, { topic, subtopic = '', topicGrade }) {
+  await updateDoc(doc(db, 'questionBank', id), {
+    topic: topic.trim(), subtopic: subtopic.trim(), updatedAt: serverTimestamp(),
+    // The grade belongs to the topic: a new topic does not keep the old one's.
+    topicGrade: { old: topicGrade?.old || '', new: topicGrade?.new || '' },
+  })
 }
 
 /**

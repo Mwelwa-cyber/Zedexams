@@ -386,6 +386,28 @@ describe('QuestionReviewQueue', () => {
       await waitFor(() => expect(topics.fileTopics.mock.calls[0][0][0]).toMatchObject({ ids: ['u'], topic: 'Codes' }))
     })
 
+    it('shows the grade a topic is taught in, and lets a person choose it', async () => {
+      const list = [{ label: 'Fractions', subtopics: [], grades: { old: ['G7', 'G6', 'G5', 'G4'], new: ['G6', 'G5', 'G4'] } }]
+      topics.suggestTopics = vi.fn(async () => ({
+        ...plan(), rows: 2, lists: { [LIST]: list },
+        questions: [
+          { ...ask(['a'], 'Fractions', true), topicGrade: { old: 'G5', new: 'G5' } },
+          { ...ask(['u'], 'Fractions', false), topicGrade: { old: '', new: '' } },
+        ],
+      }))
+      renderPage()
+      await userEvent.click(await screen.findByRole('button', { name: 'Suggest topics' }))
+      expect(await screen.findByText(/The topic’s grade is clear for 1\./)).toBeInTheDocument()
+      const card = screen.getByText('Pattern question').closest('.rounded-2xl')
+      expect(within(card).getByText('Fractions, Grade 5')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: /^Need a look \(1\)/ }))
+      const old = screen.getByLabelText('Topic’s grade, old syllabus')
+      expect(old).toHaveDisplayValue('Not clear: Grade 4, 5, 6 or 7')
+      await userEvent.selectOptions(old, 'Grade 4')
+      await userEvent.click(screen.getByRole('button', { name: 'Save this topic' }))
+      await waitFor(() => expect(topics.fileTopics.mock.calls[0][0][0]).toMatchObject({ ids: ['u'], topic: 'Fractions', topicGrade: { old: 'G4', new: '' } }))
+    })
+
     it('says what Claude can cost before asking, and leaves the saving to a person', async () => {
       await look()
       await userEvent.click(screen.getByRole('button', { name: 'Ask Claude about these 1' }))
@@ -402,7 +424,7 @@ describe('QuestionReviewQueue', () => {
       await userEvent.click(await screen.findByRole('button', { name: 'Add a topic' }))
       await userEvent.type(screen.getByLabelText('Topic'), 'Picture Series')
       await userEvent.click(screen.getByRole('button', { name: 'Save the topic' }))
-      expect(mockTopic).toHaveBeenCalledWith('a', { topic: 'Picture Series', subtopic: '' })
+      expect(mockTopic).toHaveBeenCalledWith('a', { topic: 'Picture Series', subtopic: '', topicGrade: { old: '', new: '' } })
       const card = screen.getByText('Pattern question').closest('.rounded-2xl')
       expect(await within(card).findByText('Picture Series')).toBeInTheDocument()
     })
