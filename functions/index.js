@@ -1831,6 +1831,13 @@ exports.questionBankTopics = onCall(
     (request) => require("./questionBankTopics/topics").questionBankTopicsHandler(request, anthropicApiKey),
 );
 
+// Opens the picture copies that were saved without their key, when an admin
+// asks. Counts first. See functions/questionBankImages/openPictures.js.
+exports.openBankPictures = onCall(
+    {maxInstances: 2, region: "us-central1", timeoutSeconds: 540, memory: "1GiB"},
+    (request) => require("./questionBankImages/openPictures").openBankPicturesHandler(request),
+);
+
 // A bank row owns its pictures: copies them into question-bank-images/{id}/
 // so deleting the paper question they came from — or the author's account —
 // can no longer take the picture out of the bank. See functions/questionBankImages/.

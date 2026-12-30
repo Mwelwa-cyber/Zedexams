@@ -46,6 +46,11 @@ vi.mock('../lib/bankTidyService', () => ({
   chooseAnswer: (...a) => tidy.chooseAnswer(...a), undoTidy: (...a) => tidy.undoTidy(...a),
 }))
 
+const pictures = vi.hoisted(() => ({ count: null, open: null }))
+vi.mock('../lib/bankPicturesService', () => ({
+  countRefusedPictures: (...a) => pictures.count(...a), openRefusedPictures: (...a) => pictures.open(...a),
+}))
+
 const topics = vi.hoisted(() => ({ suggestTopics: null, fileTopics: null, askClaudeForTopics: null, undoTopics: null }))
 vi.mock('../lib/bankTopicsService', async (importOriginal) => ({
   askGroups: (await importOriginal()).askGroups,
@@ -286,6 +291,36 @@ describe('QuestionReviewQueue', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Undo it' }))
       expect(await screen.findByText('3 questions put back.')).toBeInTheDocument()
       expect(tidy.undoTidy).toHaveBeenCalledWith('run-1')
+    })
+  })
+
+  describe('pictures', () => {
+    const found = { bank: 40, papers: 2, pictures: 42, questions: 39, gone: 1, failed: 0 }
+    beforeEach(() => {
+      pictures.count = vi.fn(async () => found)
+      pictures.open = vi.fn(async () => found)
+    })
+
+    it('counts the refused pictures first, and opens them only after asking', async () => {
+      renderPage()
+      await userEvent.click(await screen.findByRole('button', { name: 'Look for pictures' }))
+      expect(await screen.findByText(/42 pictures in 39 questions can be opened again \(2 of them in copied papers\)/)).toBeInTheDocument()
+      expect(screen.getByText(/1 picture cannot be opened/)).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Open 42 pictures' }))
+      expect(pictures.open).not.toHaveBeenCalled()
+      await userEvent.click(screen.getByRole('button', { name: 'Open 42' }))
+      expect(await screen.findByText('42 pictures opened.')).toBeInTheDocument()
+      expect(screen.getByText('No refused pictures are left.')).toBeInTheDocument()
+      // The list is read again, so the pictures on screen are asked for again.
+      await waitFor(() => expect(mockLoad).toHaveBeenCalledTimes(2))
+    })
+
+    it('says so when it did not work, and offers it again', async () => {
+      pictures.count = vi.fn(async () => { throw new Error('offline') })
+      renderPage()
+      await userEvent.click(await screen.findByRole('button', { name: 'Look for pictures' }))
+      expect(await screen.findByText(/That did not work/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Look for pictures' })).toBeEnabled()
     })
   })
 

@@ -2570,6 +2570,23 @@
       "classification": "mechanical",
       "batch": null
     },
+    "openBankPictures": {
+      "kind": "onCall",
+      "inline": true,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "540",
+        "memory": "\"1GiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
+    },
     "opsHeartbeatCheck": {
       "kind": "delegated",
       "inline": false,

@@ -194,6 +194,7 @@ module.exports = {
   copyTitle,
   questionImageUrls,
   planBlobCopies,
+  urlToken,
   mayCopyObject,
   destinationPath,
   downloadUrl,
