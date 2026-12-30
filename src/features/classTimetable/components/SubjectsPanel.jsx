@@ -96,6 +96,7 @@ export default function SubjectsPanel({
           <p className="mt-0.5 text-xs" style={{ color: 'var(--zt-text-muted)' }}>
             This curriculum has no catalogued allocation table — the subjects below
             start from the standard list for this grade; set the weekly periods yourself.
+            {subjects.some((s) => !Number(s.periodsPerWeek)) && ' A subject at 0 is left out. Give it lessons if your class takes it.'}
           </p>
         )}
       </div>

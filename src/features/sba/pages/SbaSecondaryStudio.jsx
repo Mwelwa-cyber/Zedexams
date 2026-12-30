@@ -56,6 +56,7 @@ import SbaTaskView from '../components/SbaTaskView'
 import SbaSheetCheck from '../components/SbaSheetCheck'
 import { sbaSheetFaults } from '../../../shared/utils/sbaTaskToPaper'
 import { useSbaClass } from '../lib/useSbaClass'
+import { planKey, readPlanMarks, rememberPlanMarks } from '../lib/planMarks'
 import { requireTeacherDownload } from '../../../engines/payment-engine/teacherDownloads'
 
 const MAX_BLOOM = 3
@@ -85,9 +86,18 @@ export default function SbaSecondaryStudio() {
     setText: '',
     instructions: '',
   })
-  // Teacher's per-slot marks, keyed by slot. Starts from the scheme's even
-  // split; the teacher edits it to match their own plan.
-  const [marksByKey, setMarksByKey] = useState({})
+  // Teacher's per-slot marks for each plan (subject and Form), kept on this
+  // device. A plan starts from the scheme's even split; the teacher edits it to
+  // match their own.
+  const uid = currentUser?.uid
+  const [marksByPlan, setMarksByPlan] = useState(() => readPlanMarks(uid, window.localStorage))
+  const plan = planKey(form.subject, form.form)
+  const marksByKey = useMemo(() => marksByPlan[plan] || {}, [marksByPlan, plan])
+  const setPlanMarks = (slotKey, n) => {
+    const next = { ...marksByPlan, [plan]: { ...marksByKey, [slotKey]: n } }
+    setMarksByPlan(next)
+    rememberPlanMarks(uid, next, window.localStorage)
+  }
   const [status, setStatus] = useState('idle')
   const [errorMessage, setErrorMessage] = useState('')
   const [errorDetail, setErrorDetail] = useState('')
@@ -159,12 +169,12 @@ export default function SbaSecondaryStudio() {
   // Changing subject or form re-seeds from slot 1 of the new blueprint.
   useEffect(() => {
     if (!blueprint) return
-    setMarksByKey({})
     // The plan's first task in the term school is in, when the plan has one.
     const first = blueprint.columns.find((c) => c.term === `Term ${context?.termNumber}`) || blueprint.columns[0]
     if (first) {
       setForm((f) => ({
-        ...f, slotKey: first.key, term: first.term, taskType: first.type, eoc: first.eoc, marks: first.marks,
+        ...f, slotKey: first.key, term: first.term, taskType: first.type, eoc: first.eoc,
+        marks: marksByKey[first.key] ?? first.marks,
         variant: variants.length ? (variants.some((v) => v.value === f.variant) ? f.variant : '') : '',
       }))
     }
@@ -190,7 +200,7 @@ export default function SbaSecondaryStudio() {
   function setSlotMarks(col, raw) {
     touchedRef.current = true
     const n = Math.max(0, Math.round(Number(raw) || 0))
-    setMarksByKey((m) => ({ ...m, [col.key]: n }))
+    setPlanMarks(col.key, n)
     if (col.key === form.slotKey) set('marks', n)
   }
 
@@ -442,7 +452,7 @@ export default function SbaSecondaryStudio() {
                   const n = Math.round(Number(e.target.value) || 0)
                   set('marks', n)
                   const col = columns.find((c) => c.key === form.slotKey)
-                  if (col) setMarksByKey((m) => ({ ...m, [col.key]: n }))
+                  if (col) setPlanMarks(col.key, n)
                 }} />
             </div>
 

@@ -11,12 +11,13 @@ vi.mock('../../contexts/PlatformSettingsContext', () => ({
 }))
 
 const navigate = vi.fn()
+const teacher = vi.hoisted(() => ({ profile: {} }))
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => navigate,
 }))
 vi.mock('../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'u1' } }),
+  useAuth: () => ({ currentUser: { uid: 'u1' }, userProfile: teacher.profile }),
 }))
 vi.mock('../../hooks/useNetworkStatus', () => ({ useNetworkStatus: () => true }))
 vi.mock('../../hooks/draft/draftCloudSync', () => ({
@@ -37,12 +38,14 @@ vi.mock('../../shared/components/ConfirmDialog', () => ({
 }))
 
 import RecoveryCentre from './RecoveryCentre.jsx'
+import { paywall } from '../../engines/payment-engine/paywall'
 import { listDraftsRemote, deleteDraftRemote } from '../../hooks/draft/draftCloudSync'
 import { idbListDrafts, idbDeleteDraft } from '../../hooks/draft/draftIdbStore'
 import { getGeneration } from '../../utils/teacherLibraryService'
 
 beforeEach(() => {
   vi.clearAllMocks()
+  teacher.profile = { teacherPlan: 'pro', teacherPlanExpiry: new Date(Date.now() + 864e5) }
   idbListDrafts.mockResolvedValue([])
 })
 
@@ -107,6 +110,22 @@ describe('RecoveryCentre', () => {
     await waitFor(() => expect(screen.getByText('SBA Mark Tracker')).toBeInTheDocument())
     await userEvent.click(screen.getByText('Continue editing'))
     expect(navigate).toHaveBeenCalledWith('/teacher/generate/sba-tracker?subject=mathematics&grade=G5&curriculum=obc')
+  })
+
+  it('on the Free plan, says a closed studio needs a plan instead of opening its sample', async () => {
+    teacher.profile = { teacherPlan: 'free' }
+    listDraftsRemote.mockResolvedValue([
+      { draftId: 'class_timetable-current', studioId: 'class_timetable', savedAt: 3, payload: { slots: { a: 1 } } },
+      { draftId: 'lesson_plan-current', studioId: 'lesson_plan', savedAt: 2, payload: { topicData: { topic: 'Friendship' } } },
+      { draftId: 'settings_timetable-current', studioId: 'settings_timetable', savedAt: 1, payload: {} },
+    ])
+    render(<RecoveryCentre />)
+    expect(await screen.findByText('This studio needs the Pro or Max plan.')).toBeInTheDocument()
+    expect(screen.getAllByText('Continue editing')).toHaveLength(2)
+    await userEvent.click(screen.getByText('See plans'))
+    expect(paywall.isActive()).toBe(true)
+    expect(navigate).not.toHaveBeenCalled()
+    paywall.hide()
   })
 
   it('says the drafts could not be loaded instead of saying there are none', async () => {

@@ -222,7 +222,10 @@ function headerHtml(model, title, learnersLabel = '') {
     ${model.school.logoUrl ? `<img src="${esc(model.school.logoUrl)}" alt="" />` : ''}
     <div>
       <h1>${esc(model.school.name).toUpperCase()}</h1>
-      <div class="sub">${esc(model.school.address)}</div>
+      <div class="sub">${[
+        esc(model.school.address),
+        model.school.motto ? `<i>${esc(model.school.motto)}</i>` : '',
+      ].filter(Boolean).join(' · ')}</div>
       <div class="sub"><b>${esc(title)}</b></div>
     </div>
   </header>
