@@ -76,6 +76,10 @@ console.log('buildTermPlan — holidays land in their week')
   const names = new Set(flat)
   assert(totalTagged === flat.length, 'no holiday counted twice')
   assert(names.size >= 1, 'at least one holiday tagged')
+
+  // 2027 Term 1 closes on 9 April; Kenneth Kaunda Day is 28 April.
+  const last = buildTermPlan({ year: 2027, term: 1 }).weeks.at(-1)
+  assert(last.holidays.every((h) => h.date <= '2027-04-11'), 'a holiday after school closes is not in the last week')
 }
 
 console.log('buildTermPlan — unknown year/term → null')

@@ -99,6 +99,21 @@ export function sortLearners(learners, sort = 'list_order') {
 // ── searching ────────────────────────────────────────────────────
 
 /**
+ * The number beside each learner: the one written on the list, else their
+ * place among the learners in the class now, which is how the marking lists
+ * count. Searching or sorting does not change it.
+ */
+export function learnerNumbers(roster) {
+  const numbers = new Map()
+  let place = 0
+  for (const learner of sortLearners(roster, 'list_order')) {
+    if (isActiveLearner(learner)) place += 1
+    numbers.set(learner.id, learner.learnerNumber || (isActiveLearner(learner) ? String(place) : '–'))
+  }
+  return numbers
+}
+
+/**
  * Does this learner match what the teacher typed?
  *
  * Matches on name (accent- and order-insensitive), admission number, list

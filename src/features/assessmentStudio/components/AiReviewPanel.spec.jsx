@@ -65,3 +65,17 @@ describe('AiReviewPanel — accept/discard pass for quick-generated questions', 
     expect(onConfirm).not.toHaveBeenCalled()
   })
 })
+
+describe('AiReviewPanel — fewer questions than asked for', () => {
+  const two = [{ type: 'mcq', text: 'One?' }, { type: 'mcq', text: 'Two?' }]
+
+  it('says how many are missing', () => {
+    render(<AiReviewPanel review={{ questions: two, askedCount: 5 }} onConfirm={() => {}} onDiscard={() => {}} />)
+    expect(screen.getByRole('status')).toHaveTextContent('You asked for 5. Add these, then ask for 3 more.')
+  })
+
+  it('says nothing when all are there', () => {
+    render(<AiReviewPanel review={{ questions: two, askedCount: 2 }} onConfirm={() => {}} onDiscard={() => {}} />)
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+})

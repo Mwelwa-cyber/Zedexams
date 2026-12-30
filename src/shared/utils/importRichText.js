@@ -412,7 +412,12 @@ export function importMarkupToOptionHtml(text) {
   const src = String(text ?? '')
   if (!src.trim()) return src
   if (!hasImportMarkup(src)) return src
-  // Strip a leading vmath line guard: options never carry block tokens, but a
-  // stray `$…$` or `\frac` should still convert.
-  return convertInline(src.replace(/\n+/g, ' '))
+  // A column sum cannot stand up inside one line, so an answer that is one is
+  // written along the line: "954751 - 362948 = 591803".
+  const inLine = src.replace(/\[\[\s*vmath\b([^\]]*)\]\]/gi, (_, body) => {
+    const { operator, lines, answer } = parseVmathToken(body)
+    const sum = lines.filter(Boolean).join(` ${operator} `)
+    return answer ? `${sum} = ${answer}` : sum
+  })
+  return convertInline(inLine.replace(/\n+/g, ' '))
 }

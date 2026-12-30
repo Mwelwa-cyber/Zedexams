@@ -2524,6 +2524,23 @@ function AssessmentStudioPaper({ onAdopt }) {
   function attachDiagramToSection(target, url, { silent = false } = {}) {
     if (!url) return
     updateTargetSection(target, section => {
+      if (section.kind === 'passage') {
+        const passage = section.passage || {}
+        if (silent && (passage.imageUrl || passage.imageDiagram)) return section
+        return {
+          ...section,
+          passage: {
+            ...passage,
+            imageUrl: url,
+            imageAssetId: '',
+            questions: (passage.questions || []).map(q => {
+              if (!(q.reviewNotes || []).some(n => String(n).startsWith('Diagram needed:'))) return q
+              const notes = q.reviewNotes.filter(n => !String(n).startsWith('Diagram needed:'))
+              return { ...q, reviewNotes: notes, requiresReview: notes.length > 0 }
+            }),
+          },
+        }
+      }
       // The automatic pass never replaces a picture the teacher added meanwhile.
       if (!section.question || (silent && (section.question.imageUrl || section.question.imageDiagram))) return section
       const remainingNotes = (section.question.reviewNotes || [])
@@ -2589,7 +2606,9 @@ function AssessmentStudioPaper({ onAdopt }) {
       isWanted: (job) => {
         const now = livePaperRef.current?.sections || []
         if (now === beforeRender) return true
-        const question = now[resolveSectionIndex(now, job)]?.question
+        const section = now[resolveSectionIndex(now, job)]
+        if (section?.kind === 'passage') return !section.passage?.imageUrl && !section.passage?.imageDiagram
+        const question = section?.question
         if (!question) return false
         if (job.kind === 'stem') return !question.imageUrl && !question.imageDiagram
         const slot = question.optionMedia?.[job.optionIndex]
@@ -2649,6 +2668,7 @@ function AssessmentStudioPaper({ onAdopt }) {
         setAiReview({
           questions: usable,
           droppedCount: dropped.length,
+          askedCount: Number(aiForm.count) || 0,
           titleTopic,
           kbWarning: kbWarning || '',
         })

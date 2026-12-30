@@ -3,7 +3,7 @@
  * Joins the friends' recorded lines into a few files for a guided lesson, and
  * writes the list that says which line is where.
  *
- *   node scripts/guidedLessons/packVoices.mjs <folder with the lines> <folder for the packs>
+ *   node scripts/guidedLessons/packVoices.mjs <folder with the lines> <folder for the packs> [feature]
  *
  * The first folder holds one mp3 for each line and lines.json:
  *   { "puff-03": { "set": "verbs", "pack": 1, "who": "puff", "key": "in todays lesson …", "mouth": "…" } }
@@ -11,7 +11,8 @@
  * The recordings are part of what a plan pays for and this repository is public,
  * so NEITHER FOLDER MAY BE INSIDE IT. What is written here is only
  * src/features/guidedLessons/lib/voices/<set>.js. The packs are put in the
- * locked Storage folder note-audio/ by hand (docs in CLAUDE.md).
+ * locked Storage folder note-audio/ by hand (docs in CLAUDE.md). With `blopWelcome`
+ * as the feature the list goes there, and the packs into welcome-audio/.
  *
  * A pack's name ends in a mark made from its bytes, so a changed recording is a
  * new file and no phone goes on playing the old one.
@@ -22,7 +23,8 @@ import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
-const [from, to] = process.argv.slice(2).map((p) => resolve(p))
+const [from, to] = process.argv.slice(2, 4).map((p) => resolve(p))
+const feature = process.argv[4] ?? 'guidedLessons'
 if (!from || !to) throw new Error('Say where the lines are, and where the packs go.')
 for (const p of [from, to]) if (!relative(ROOT, p).startsWith('..')) throw new Error(`${p} is inside the repository, which is public.`)
 
@@ -43,13 +45,13 @@ for (const set of new Set(all.map(([, l]) => l.set))) {
       at += sound.length
     }
     const whole = Buffer.concat(parts)
-    const name = `lesson-${set}-${n}-${createHash('sha256').update(whole).digest('hex').slice(0, 8)}.mp3`
+    const name = `${feature === 'guidedLessons' ? 'lesson-' : ''}${set}-${n}-${createHash('sha256').update(whole).digest('hex').slice(0, 8)}.mp3`
     writeFileSync(join(to, name), whole)
     packs.push(name)
     console.log(`${name}  ${Math.round(whole.length / 1024)} KB, ${parts.length} lines`)
   }
   const q = (s) => `'${s}'`
-  writeFileSync(join(ROOT, `src/features/guidedLessons/lib/voices/${set}.js`), `// Written by scripts/guidedLessons/packVoices.mjs. Do not edit by hand.
+  writeFileSync(join(ROOT, `src/features/${feature}/lib/voices/${set}.js`), `// Written by scripts/guidedLessons/packVoices.mjs. Do not edit by hand.
 // lines: who says it, the words, then [which pack, first byte, last byte, the mouth 25 times a second].
 export default {
   packs: [${packs.map(q).join(', ')}],

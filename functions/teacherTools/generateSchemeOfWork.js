@@ -495,7 +495,9 @@ async function runSchemeOfWork({uid, rawInputs, apiKey, idempotencyKey}) {
   // Deterministic quality checklist (header/week numbering/filled cells/
   // class tests/revision + exam placement/filler) — informational, surfaced
   // as the studio's "Quality checks" panel so the teacher knows what to review.
-  const qualityChecks = buildSchemeQualityChecks(scheme);
+  const qualityChecks = buildSchemeQualityChecks(scheme, {
+    outcomes: (outline.topics || []).flatMap((t) => t.specificOutcomes || []),
+  });
   if (!validation.ok) {
     await genRef.update({
       status: "flagged",

@@ -23,7 +23,7 @@ const KEY_BASE = 'https://lesson-voices.zedexams.invalid/'
 
 const cacheApi = () => (typeof caches !== 'undefined' && typeof caches.open === 'function' ? caches : null)
 
-async function fromStorage(path) {
+export async function fromStorage(path) {
   const [{ ref, getBlob }, { storage }] = await Promise.all([
     import('firebase/storage'),
     import('../firebase/config'),
@@ -31,17 +31,17 @@ async function fromStorage(path) {
   return getBlob(ref(storage, path))
 }
 
-/** One pack: the copy on the device, or a download that is then kept. */
-export async function fetchPack(name, fetchBlob = fromStorage) {
+/** One pack: the copy on the device, or a download that is then kept. Blop's welcome keeps its own. */
+export async function fetchPack(name, fetchBlob = fromStorage, { folder = LESSON_VOICE_FOLDER, open = (api) => api.open(LESSON_VOICE_CACHE) } = {}) {
   const key = `${KEY_BASE}${name}`
   const api = cacheApi()
   let cache = null
   try {
-    if (api) cache = await api.open(LESSON_VOICE_CACHE)
+    if (api) cache = await open(api)
     const kept = await (await cache?.match(key))?.blob()
     if (kept?.size) return kept
   } catch { /* no room for a copy on this device: it is fetched each time */ }
-  const pack = await fetchBlob(`${LESSON_VOICE_FOLDER}/${name}`)
+  const pack = await fetchBlob(`${folder}/${name}`)
   try { await cache?.put(key, new Response(pack, { headers: { 'Content-Type': 'audio/mpeg' } })) } catch { /* the device is full: it still plays now */ }
   return pack
 }

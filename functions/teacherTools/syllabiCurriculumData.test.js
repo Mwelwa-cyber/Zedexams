@@ -157,6 +157,13 @@ async function run() {
     assert.ok(keys.length > 0, "expected topics derived from committed data");
   });
 
+  await test("a competence beside an empty sub-topic cell is kept", async () => {
+    const topics = await getCurriculumDataTopics();
+    const t = topics.find((x) => x.grade === "G5" && x.topic === "5.1 FRIENDSHIP");
+    const codes = t.specificOutcomes.map((o) => o.split(" ")[0]);
+    assert.deepEqual(codes, ["5.1.1.1", "5.1.1.2", "5.1.3.1", "5.1.4.1", "5.1.5.1", "5.1.5.2", "5.1.6.1"]);
+  });
+
   await test("get2013CurriculumDataTopics reads the previous framework's file", async () => {
     const topics = await get2013CurriculumDataTopics();
     assert.ok(topics && typeof topics === "object");

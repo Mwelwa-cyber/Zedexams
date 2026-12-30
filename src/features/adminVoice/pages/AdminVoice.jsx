@@ -29,6 +29,7 @@ import {
   summariseTtsDay,
 } from '../lib/ttsControlRoom'
 import { fetchSpeechSwitch, saveSpeechSwitch } from '../lib/speechSwitch'
+import BlopNameCard from '../components/BlopNameCard'
 
 const usd = new Intl.NumberFormat('en-US', {
   style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 4,
@@ -293,6 +294,8 @@ export default function AdminVoice() {
               </div>
             </div>
           </Card>
+
+          <BlopNameCard />
 
           {el?.configured && el?.reachable && el.characterLimit != null && (
             <Card title="ElevenLabs credits">

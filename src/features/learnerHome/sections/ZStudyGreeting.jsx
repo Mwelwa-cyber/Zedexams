@@ -12,7 +12,9 @@
  * a learner on a slow phone is never shown 0 days for work they have done.
  *
  * Blop, the green friend, stands beside the greeting and gives a small wave
- * (shared/characters/BlopFriend.jsx: decorative, and it loads after Home).
+ * (shared/characters/BlopFriend.jsx: decorative, and it loads after Home) until it
+ * has offered to show the learner around, or while it is switched off. Otherwise
+ * it waits in the corner (features/blopWelcome).
  *
  * It is a slim strip on a phone, because the next thing to do comes first on
  * Home. Each number answers a tap: Today's goal opens the whole plan further
@@ -32,6 +34,7 @@ import { greetingNameOf } from '../lib/learnerHomeCore'
 import { greetingFor } from '../lib/zStudyHomeCore'
 import ExamCountdownCard from '../components/ExamCountdownCard'
 import BlopFriend from '../../../shared/characters/BlopFriend'
+import { useBlopGreets } from '../../blopWelcome'
 
 function planLine(plan) {
   if (!plan) return null
@@ -72,6 +75,7 @@ export default function ZStudyGreeting({
 }) {
   const { userProfile } = useAuth()
   const navigate = useNavigate()
+  const blopGreets = useBlopGreets()
   const firstName = greetingNameOf(userProfile)
   const gradeChip = gradeTermChip(userProfile?.grade, calendar, activeTerm)
   const streakDays = Math.max(0, Number(streak) || 0)
@@ -103,7 +107,7 @@ export default function ZStudyGreeting({
           )}
           <ExamCountdownCard timetables={timetables} grade={userProfile?.grade} />
         </div>
-        <BlopFriend className="zs-greet-friend" />
+        {blopGreets && <BlopFriend className="zs-greet-friend" />}
       </div>
 
       <dl className="zs-stats">

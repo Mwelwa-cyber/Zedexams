@@ -68,6 +68,19 @@ console.log("sliceOutlineToTerm — empty / AI-inferred outline passes through")
   assert(sliceOutlineToTerm(empty, 2) === empty, "empty outline returned unchanged");
 }
 
+console.log("divideTopicsByTerm: a heavy syllabus is shared out, not left for Term 3");
+{
+  // Grade 5 Social Studies: 34 weeks of topics in a year of 29.
+  const heavy = [3, 3, 3, 3, 2, 3].map((n, i) => ({
+    topic: `Topic ${i + 1}`, subtopics: Array.from({length: n}, (_, k) => `s${k}`),
+ }));
+  const {byTerm} = divideTopicsByTerm(heavy, {weeksByTerm: {1: 10, 2: 10, 3: 9}});
+  const loads = [1, 2, 3].map((t) => byTerm[t].reduce((n, it) => n + it.weeks, 0));
+  assert(loads.join() === "12,12,10", `each term is only a little tight (got ${loads.join()})`);
+  const order = [1, 2, 3].flatMap((t) => byTerm[t].map((it) => it.topic)).join();
+  assert(order === "Topic 1,Topic 2,Topic 3,Topic 4,Topic 5,Topic 6", "in order, none lost");
+}
+
 console.log("estimateTopicWeeks parity");
 {
   assert(estimateTopicWeeks({subtopics: []}) === 1, "no sub-topics → 1 week");

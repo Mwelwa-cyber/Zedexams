@@ -29,8 +29,14 @@ const MAP_WORDS = /\bmap\b/i
 const DIAGRAM_WORDS = /\b(diagram|picture|image|figure|photograph|photo|graph|drawing|illustration|sketch|apparatus)\b/i
 
 // A sub-part marker: "(a)", "a)", "(i)", "1." at the start of a segment.
-// We capture the label and the text up to the next marker.
-const SUBPART_SPLIT_RE = /(?:^|\s)\(?([a-hA-H]|i{1,3}|iv|v|vi{0,3})\)\s+/g
+// We capture the label and the text up to the next marker. "(b)(i)" is two
+// markers with no space between them.
+const SUBPART_SPLIT_RE = /(?:^|\s|(?<=\)))\(?([a-hA-H]|i{1,3}|iv|v|vi{0,3})\)(?:\s+|(?=\())/g
+
+const isRoman = (label) => /^[iv]+$/.test(label)
+
+// The words before a label that is only being spoken about.
+const NAMES_A_PART = /\b(?:in|and|or|to|from|of|with|using|parts?|questions?|answers?|diagrams?|figures?)$/i
 
 // A trailing mark hint on a sub-part: "(3)", "(3 marks)", "[2]".
 const MARKS_RE = /[([]\s*(\d{1,2})\s*(?:marks?|mks?|m)?\s*[)\]]\s*$/i
@@ -61,6 +67,10 @@ export function classifyStimulusKind(text) {
  * before the diagram/source) and an array of sub-questions. Each sub-question
  * is { label, text, marks }. Returns null when fewer than 2 sub-parts are
  * found (not worth splitting — a plain single question).
+ *
+ * "(b) Identify: (i) … (ii) …" is ONE sub-question: the (i) and (ii) stay under
+ * their letter, each on its own line, and their marks add up. Such a part also
+ * carries `lead` ("Identify:") and `nested` ([{ text, marks }]).
  */
 export function splitSubQuestions(text) {
   const raw = String(text || '').replace(/\r/g, '').trim()
@@ -71,6 +81,12 @@ export function splitSubQuestions(text) {
   let m
   SUBPART_SPLIT_RE.lastIndex = 0
   while ((m = SUBPART_SPLIT_RE.exec(raw)) !== null) {
+    // "Use your answer in (a)" and "the angle in part (b)" name a part; they do
+    // not start one.
+    if (NAMES_A_PART.test(raw.slice(0, m.index))) {
+      SUBPART_SPLIT_RE.lastIndex = m.index + 1
+      continue
+    }
     markers.push({ index: m.index, matchEnd: SUBPART_SPLIT_RE.lastIndex, label: m[1] })
   }
   if (markers.length < 2) return null
@@ -78,18 +94,43 @@ export function splitSubQuestions(text) {
   // The stem is everything before the first marker.
   const stem = raw.slice(0, markers[0].index).trim()
   const parts = []
+  const lettered = !isRoman(markers[0].label)
+  let current = null
   for (let i = 0; i < markers.length; i += 1) {
+    const { label } = markers[i]
     const start = markers[i].matchEnd
     const end = i + 1 < markers.length ? markers[i + 1].index : raw.length
-    let body = raw.slice(start, end).trim()
-    if (!body) continue
-    let marks = null
-    const mk = MARKS_RE.exec(body)
-    if (mk) {
-      marks = Number(mk[1])
-      body = body.slice(0, mk.index).trim()
+    const whole = raw.slice(start, end).trim()
+    const mk = MARKS_RE.exec(whole)
+    const marks = mk ? Number(mk[1]) : null
+    if (lettered && isRoman(label)) {
+      if (!current.nested) current.lead = current.text
+      current.text = [current.text, `(${label}) ${whole}`].filter(Boolean).join('\n')
+      if (marks) current.nestedMarks = (current.nestedMarks || 0) + marks
+      const bare = mk ? whole.slice(0, mk.index).trim() : whole
+      if (bare) current.nested = [...(current.nested || []), { text: bare, marks }]
+      continue
     }
-    parts.push({ label: markers[i].label, text: body, marks })
+    const text = mk ? whole.slice(0, mk.index).trim() : whole
+    // "(b)(i) … (b)(ii) …" repeats the letter; it is still one part.
+    if (current && current.label === label) {
+      current.text = [current.text, text].filter(Boolean).join('\n')
+      current.marks = current.marks ?? marks
+      continue
+    }
+    current = { label, text, marks }
+    parts.push(current)
+  }
+  for (let i = parts.length - 1; i >= 0; i -= 1) {
+    const { nestedMarks, lead, nested, ...part } = parts[i]
+    if (part.text) {
+      parts[i] = {
+        ...part,
+        marks: nestedMarks ?? part.marks,
+        ...(lead && nested?.length >= 2 ? { lead, nested } : {}),
+      }
+    }
+    else parts.splice(i, 1)
   }
   if (parts.length < 2) return null
   return { stem, parts }
@@ -129,7 +170,15 @@ export function stimulusDescriptorFromQuestion(q) {
         ? part.marks
         : (labels.length || 1),
     }
-    if (labels.length >= 2) {
+    if (part.nested) {
+      // "Identify: (i) … (ii) …" prints as one question with its own parts.
+      sub.text = part.lead
+      sub.subParts = part.nested.map((n) => ({
+        text: n.text, answer: '', marks: n.marks || 1, answerFormat: 'inline',
+      }))
+      sub.marks = sub.subParts.reduce((s, n) => s + n.marks, 0)
+      sub.answerFormat = 'lines'
+    } else if (labels.length >= 2) {
       sub.answerFormat = 'labelled_blanks'
       sub.blankLabels = labels
     } else {

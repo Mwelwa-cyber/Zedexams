@@ -2552,6 +2552,21 @@ exports.generateSpellingAudio = onCall(
     require('./spelling/generateSpellingAudio').generateSpellingAudioHandler,
 );
 
+// "Hello, Grace!" in Blop's voice: a learner's first name, recorded once for
+// everybody who has it. Answers "off" until an admin switches it on in
+// /admin/voice; the rules (approval, limits, what counts as a name) are in
+// functions/blopName/blopNameCore.js. Its own defineSecret instance, as above.
+const elevenLabsApiKeyBlop = defineSecret("ELEVENLABS_API_KEY");
+exports.getBlopHello = onCall(
+    {
+      region: "us-central1",
+      memory: "256MiB",
+      timeoutSeconds: 60,
+      secrets: [elevenLabsApiKeyBlop],
+    },
+    require('./blopName/blopName').getBlopHelloHandler,
+);
+
 // Website visitor tracker — unauthenticated beacon the SPA POSTs on each
 // route change. Records page-view docs + daily rollups for /admin/visitors.
 // See functions/visitorTracking.js (privacy posture + Firestore shape).
