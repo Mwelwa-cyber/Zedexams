@@ -604,6 +604,8 @@
     "test:generate-homework": "node functions/teacherTools/generateHomework.test.js",
     "test:generate-worksheet": "node functions/teacherTools/generateWorksheet.test.js",
     "test:repair-latex-escapes": "node functions/teacherTools/repairLatexEscapes.test.js",
+    "test:spread-answer-key": "node functions/teacherTools/spreadAnswerKey.test.js",
+    "test:pointer-letters": "node functions/teacherTools/pointerLetters.test.js",
     "test:generate-sba-task": "node functions/teacherTools/generateSbaTask.test.js",
     "test:generate-secondary-sba-task": "node functions/teacherTools/generateSecondarySbaTask.test.js",
     "test:sba-secondary-spec": "node functions/shared/sbaSecondary/spec.test.js",

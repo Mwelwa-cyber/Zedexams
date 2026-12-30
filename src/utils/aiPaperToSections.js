@@ -263,6 +263,47 @@ const TIER_TO_STUDIO_DIFFICULTY = {
   challenge: 'hard',
 }
 
+// "Award 1 mark for C only." tells the marker nothing the key does not, and is
+// wrong the moment the options are put in another order.
+const LETTER_ONLY_NOTE = /\s*\b(?:award|give)\s+(?:1|one)\s+mark\s+for\s+(?:option\s+)?[A-F](?:\s+only)?\s*(?:\.|$)/gi
+
+/** A question written as one lone part: "… a lion. (a) State the mode. [3]". */
+function foldLonePart(text, marks) {
+  const markers = text.match(/(?:^|\s)\(?([a-h])\)(?=\s)/g) || []
+  let out = text
+  if (markers.length === 1 && /\(a\)/.test(markers[0])) out = out.replace(/(^|\s)\(a\)\s+/, '$1')
+  // The studio prints the marks itself.
+  const tail = /\s*[[(]\s*(\d{1,2})\s*(?:marks?)?\s*[\])]\s*$/i.exec(out)
+  if (tail && Number(tail[1]) === marks) out = out.slice(0, tail.index)
+  return out.trim()
+}
+
+const POINTER = '(?:[A-HP-Z]|[1-9])'
+/** ["P","Q","R"] for "Name the structures labelled P, Q and R"; else []. */
+export function pictureLetters(text) {
+  const said = new RegExp(`\\b(?:label+ed|marked|lettered|numbered)\\s+(${POINTER}\\b(?:\\s*(?:,|to|and|–|-)\\s*(?:and\\s+)?${POINTER}\\b)*)`).exec(String(text || ''))?.[1]
+  if (!said) return []
+  const named = said.match(new RegExp(`\\b${POINTER}\\b`, 'g')) || []
+  if (named.length === 2 && /\b(?:to)\b|[–-]/.test(said)) {
+    const [from, to] = named.map((l) => l.charCodeAt(0))
+    if (to > from && to - from < 9) return Array.from({ length: to - from + 1 }, (_, i) => String.fromCharCode(from + i))
+  }
+  return [...new Set(named)]
+}
+
+const isPointer = (v) => /^(?:[A-Z]|\d)$/.test(String(v || '').trim())
+
+/** The picture brief with "P touches the cell wall, …" when it can be known. */
+function briefWithLetters(brief, letters, { answer, labels }) {
+  const names = (Array.isArray(labels) ? labels : []).map((l) => String(l ?? '').trim()).filter((l) => l && !isPointer(l))
+  const parts = letters.map((l, i) => {
+    const told = new RegExp(`(?:^|[\\s;,.(])${l}\\)?\\s*(?:=|:|–|—|-|is\\b)\\s*(?:the\\s+)?([A-Za-z][^;,.\\n]{1,60})`).exec(answer)?.[1]?.trim()
+    return told || (names.length === letters.length ? names[i] : '')
+  })
+  if (!parts.every(Boolean)) return ''
+  return `${brief.replace(/[.\s]+$/, '')}. Letters at the end of thin lines: ${letters.map((l, i) => `${l} = ${parts[i].toLowerCase()}`).join('; ')}.`
+}
+
 /**
  * Map one AI question into the studio's editor question shape (the
  * overrides handed to createStandaloneSection). Returns
@@ -274,17 +315,22 @@ export function mapAiQuestion(q, { partId = null } = {}) {
   // True / False is its two choices and nothing else. A question the AI called
   // true/false but gave other choices ("Yes", "No", "Not given") keeps them.
   const type = aiType === 'true_false' && !isTrueFalsePair(q?.options) ? 'mcq' : mapType(aiType)
-  const text = String(q?.prompt || '').trim()
   const marks = Number.isFinite(Number(q?.marks)) && Number(q.marks) > 0 ?
     Math.round(Number(q.marks)) : 1
-  const answer = String(q?.answer || '').trim()
+  // One lone part is the question itself.
+  const lonePart = Array.isArray(q?.parts) && q.parts.length === 1 ? q.parts[0] : null
+  const asked = String(q?.prompt || '').trim()
+  const lone = String(lonePart?.text ?? lonePart?.prompt ?? '').trim()
+  const text = foldLonePart(lone && !asked.includes(lone) ? `${asked} ${lone}`.trim() : asked, marks)
+  const answer = String(q?.answer || lonePart?.answer || lonePart?.correctAnswer || '').trim()
   // The DISPLAY form of the expected answer. `answer` stays the plain string
   // throughout, because it is what matchAnswerIndex compares an MCQ option
   // against — converting before the match would compare node HTML to plain
   // option text and never line up. Machine value and display form, separate,
   // exactly as Phase 1 requires.
   const richAnswer = importMarkupToOptionHtml(answer)
-  const explanation = String(q?.markingGuide || '').trim()
+  const guide = String(q?.markingGuide || '').trim()
+  const explanation = type === 'mcq' ? guide.replace(LETTER_ONLY_NOTE, '').trim() : guide
   const reviewNotes = []
   const visual = readVisual(q)
 
@@ -490,10 +536,24 @@ export function mapAiQuestion(q, { partId = null } = {}) {
     // Drawn figures carry a first-class diagramBrief so the auto-generator +
     // DiagramFixupPanel can find the question and generate/attach the figure;
     // the review note is the human-readable fallback on the question card.
-    const brief = String(visual.prompt || '').trim()
+    let brief = String(visual.prompt || '').trim()
+    const letters = (brief ? pictureLetters(text) : []).filter((l) => /[A-Z]/.test(l))
+    let drawnLetters = letters.length > 0 && letters.every((l) => new RegExp(`\\b${l}\\b`).test(brief))
+    if (letters.length && !drawnLetters) {
+      const lettered = briefWithLetters(brief, letters, { answer, labels: visual.labels })
+      if (lettered) { brief = lettered; drawnLetters = true }
+    }
     if (brief) {
       overrides.diagramBrief = brief
-      if (visual.kind === 'labelled_figure') {
+      if (drawnLetters) {
+        // The brief says where P, Q and R point, so they are drawn in the
+        // picture. The studio's own numbers on top would name other places.
+        if (letters.length > 1 && !overrides.subParts && type !== 'mcq') {
+          overrides.answerFormat = 'labelled_blanks'
+          overrides.blankLabels = letters
+        }
+        reviewNotes.push(`Check that ${letters.join(', ')} point to the right parts of the picture.`)
+      } else if (visual.kind === 'labelled_figure') {
         overrides.diagramMode = visual.mode === 'identify' ? 'identify' : 'labeled'
         const labels = defaultDiagramLabels(visual.labels)
         if (labels.length) overrides.diagramLabels = labels
