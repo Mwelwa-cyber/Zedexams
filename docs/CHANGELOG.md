@@ -5,6 +5,30 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-30
+
+### Added
+
+- A newly installed Android app opens light (#3474)
+
+### Changed
+
+- Quiz sounds: a softer exam clock, a full-marks run and a kind sound under 50% (#3488)
+- One soft bell for every Android notification, keeping each learner's own choices (#3487)
+- Open the exam a short paper offers, and keep new sign-ups' notifications working (#3486)
+- Zing takes the robot's places in quizzes, past papers and games (#3485)
+- Blop asks about reminders in the Android app (#3483)
+- Past papers are read in ZedExams, not downloaded (#3484)
+- Blop walks to its new place, answers taps and giggles (#3482)
+- A saved past paper opens again on the website (#3481)
+- Puff takes the robot's places in the notes, and moves each time it is seen (#3480)
+- Sign-in and sign-up pages without the Back to Home button (#3479)
+- Puff stands beside the notes' key boxes (#3478)
+- Festive icons: change sooner after the app is left (#3477)
+- The app's first screen fills a tablet, with Blop (#3475)
+- The one parent email for learners who already signed up (#3473)
+- Blop also stands on the table on an upright tablet, and the public top bar has its colour back (#3476)
+
 ## 2026-12-29
 
 ### Changed
