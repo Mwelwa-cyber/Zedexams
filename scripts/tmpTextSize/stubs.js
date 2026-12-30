@@ -1,6 +1,7 @@
 // Temporary: what each server-facing module becomes. Key = import name or file.
 const later = "async () => { const e = new Error('not here'); e.code = 'functions/unavailable'; throw e }"
 export const MODULES = {
+  'virtual:pwa-register': 'export const registerSW = () => async () => {}',
   'firebase/app': 'const a = { name: "[DEFAULT]", options: {} }; export const initializeApp = () => a; export const getApp = () => a; export const getApps = () => [a]; export const deleteApp = async () => {}',
   'firebase/functions': `
 const TODAY = () => ({ date: new Date().toISOString().slice(0, 10), grade: '7', ranked: true, alreadyPlayed: false, result: null, attempt: null, answers: {}, questions: [
