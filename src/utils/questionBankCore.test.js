@@ -8,7 +8,7 @@
 import {
   bankPreview, sanitizeQuestionForBank, bankRowMatches, byNewest,
   questionFingerprint, questionTokens, extractKeywords, jaccardSimilarity,
-  examPaperQuestionToBank, homeworkQuestionToBank,
+  examPaperQuestionToBank, homeworkQuestionToBank, questionCaptureKey,
 } from './questionBankCore.js'
 
 let failures = 0
@@ -172,6 +172,21 @@ console.log('\nhomeworkQuestionToBank — homework shape → editor short-answer
   assert(homeworkQuestionToBank({ prompt: '', answer: 'A' }) === null, 'no prompt → null')
   assert(homeworkQuestionToBank(null) === null, 'null input → null')
   assert(homeworkQuestionToBank({ prompt: 'Q', answer: 'A', topic: 'Fractions' }).topic === 'Fractions', 'question topic wins over meta')
+}
+
+console.log('\nquestionCaptureKey — the same save, or a changed question?')
+{
+  const q = { type: 'mcq', text: 'Water boils at …', options: ['100 °C', '10 °C'], correctAnswer: 0, marks: 1 }
+  const key = questionCaptureKey(q)
+  const same = (over) => questionCaptureKey({ ...q, ...over }) === key
+  assert(/^[0-9a-f]{16}$/.test(key), 'sixteen hex characters')
+  assert(same({ localId: 'x', _id: 'y', order: 9, partId: 'p', topic: '', explanation: null, optionMedia: [null, null], imageUrl: '' }), 'its place in the paper and empty fields do not count')
+  assert(same({ teacherEdited: true, aiConfidence: 0.9 }), 'nor does what the editor fills in for itself')
+  assert(!same({ correctAnswer: 1 }), 'a corrected answer does')
+  assert(!same({ options: ['10 °C', '100 °C'] }), 'the order of the choices does')
+  assert(!same({ text: 'Water boils at ...' }) && !same({ explanation: 'At sea level.' }) && !same({ topic: 'Heat' }), 'so do its words, explanation and topic')
+  assert(!same({ optionMedia: [{ imageUrl: 'https://x/a.png' }, null] })
+    && questionCaptureKey({ ...q, optionMedia: [{ imageUrl: 'https://x/a.png' }, null] }) !== questionCaptureKey({ ...q, optionMedia: [null, { imageUrl: 'https://x/a.png' }] }), 'and a picture, on its own choice')
 }
 
 if (failures > 0) {

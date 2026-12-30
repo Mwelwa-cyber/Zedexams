@@ -16,6 +16,9 @@
  *   hasDiagram     — denormalised so "with/without diagram" filters need no parse
  *   keywords       — lowercased tokens for keyword search
  *   fingerprint    — exact-duplicate hash (questionBankCore.questionFingerprint)
+ *   captureKey     — the question exactly as saved (questionBankCore.questionCaptureKey)
+ *   sourceRef      — the quiz or paper question it was saved from, or '' (an edit
+ *                    there updates this row: functions/agents/questionRepeat.js)
  *   simhashTokens  — near-duplicate token set (questionBankCore.questionTokens)
  *   source         — where the question came from (see QUESTION_SOURCES)
  *   reviewStatus   — pending_review | approved | needs_admin | duplicate | rejected | private_saved | archived
@@ -31,12 +34,12 @@
 
 import {
   collection, addDoc, getDocs, getDoc, setDoc, updateDoc, deleteDoc, deleteField, doc, query, where,
-  limit, orderBy, serverTimestamp, increment, writeBatch,
+  limit, orderBy, serverTimestamp, increment, writeBatch, getCountFromServer,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import {
   bankPreview, sanitizeQuestionForBank, bankRowMatches, byNewest,
-  questionFingerprint, questionTokens, extractKeywords,
+  questionFingerprint, questionTokens, extractKeywords, questionCaptureKey,
   REVIEW_STATUS, QUESTION_SOURCES,
 } from './questionBankCore.js'
 
@@ -62,7 +65,7 @@ function questionHasDiagram(question) {
  * which seeds already-vetted platform content straight into the shared Master
  * Bank. firestore.rules only permit a master-eligible create for admins.
  */
-function buildBankRow(uid, question, meta = {}, source = 'manual', reviewState = null) {
+function buildBankRow(uid, question, meta = {}, source = 'manual', reviewState = null, sourceRef = '') {
   const clean = sanitizeQuestionForBank(question)
   return {
     ownerId: uid,
@@ -79,6 +82,8 @@ function buildBankRow(uid, question, meta = {}, source = 'manual', reviewState =
     hasDiagram: questionHasDiagram(question),
     keywords: extractKeywords(question, meta),
     fingerprint: questionFingerprint(question),
+    captureKey: questionCaptureKey(question),
+    sourceRef: String(sourceRef || '').slice(0, 300),
     simhashTokens: questionTokens(question),
     source: QUESTION_SOURCES.includes(source) ? source : 'manual',
     reviewStatus: reviewState?.reviewStatus || REVIEW_STATUS.PENDING_REVIEW,
@@ -102,14 +107,52 @@ export async function saveQuestionToBank(uid, question, meta = {}, source = 'man
   return ref.id
 }
 
+// Firestore's limit for one `in` query.
+const KEYS_AT_ONCE = 30
+
+/**
+ * Which of these captures the teacher's bank does not hold yet. Every publish
+ * and every save sends the WHOLE paper, so without this one corrected word
+ * added all of its questions again (1,970 waiting on /admin/question-review on
+ * 2026-12-30, about 800 of them exact repeats).
+ *
+ * It only counts, so no question is downloaded. A count that fails (offline,
+ * a slow line) keeps the capture: the server puts a repeat away on arrival.
+ */
+async function notInBankYet(uid, captures) {
+  const holds = async (keys) => (await getCountFromServer(query(
+    collection(db, 'questionBank'), where('ownerId', '==', uid), where('captureKey', 'in', keys),
+  ))).data().count
+  const fresh = []
+  for (let i = 0; i < captures.length; i += KEYS_AT_ONCE) {
+    const group = captures.slice(i, i + KEYS_AT_ONCE)
+    let known
+    try {
+      known = await holds(group.map((c) => c.key)) === 0
+        ? group.map(() => 0)
+        : await Promise.all(group.map((c) => holds([c.key])))
+    } catch (err) {
+      console.warn('question bank repeat check failed', err)
+      known = group.map(() => 0)
+    }
+    fresh.push(...group.filter((_, n) => known[n] === 0))
+  }
+  return fresh
+}
+
 /**
  * Automatically capture a batch of questions into the teacher's bank. This is
  * the heart of the "no Share button" flow — call it fire-and-forget after a
- * quiz/assessment write succeeds. Best-effort and idempotent-ish: it never
- * throws into the caller (failures are swallowed + logged) so capture can
- * never break the surface that produced the questions.
+ * quiz/assessment write succeeds. Best-effort: it never throws into the caller
+ * (failures are swallowed + logged) so capture can never break the surface
+ * that produced the questions. A question the bank already holds exactly as it
+ * is now is not added again.
  *
- * Returns { saved, skipped } counts. Skips empty/blank stems.
+ * Returns { saved, skipped } counts. Skips empty/blank stems and repeats.
+ *
+ * `opts.sourceRef(question)` names the quiz or paper question a row comes from
+ * ('quizzes/{id}/questions/{id}'), so an edited question replaces its earlier
+ * version instead of standing beside it.
  *
  * `opts.reviewState` (admin curation only) seeds the rows directly as
  * approved/Master-eligible instead of the default pending_review.
@@ -122,13 +165,24 @@ export async function captureQuestionsToBank(uid, questions, meta = {}, source =
   try {
     // Firestore batches cap at 500 writes; questions per paper are far fewer,
     // but chunk defensively so an unusually large import still lands.
-    const usable = questions.filter(q => q && bankPreview(q))
+    const byKey = new Map()
+    for (const question of questions) {
+      if (!question || !bankPreview(question)) continue
+      const key = questionCaptureKey(question)
+      if (!byKey.has(key)) byKey.set(key, { key, question })
+    }
+    // The curation import does its own check, against the whole bank.
+    const usable = reviewState ? [...byKey.values()] : await notInBankYet(uid, [...byKey.values()])
     skipped = questions.length - usable.length
     for (let i = 0; i < usable.length; i += 400) {
       const slice = usable.slice(i, i + 400)
       const batch = writeBatch(db)
-      for (const q of slice) {
-        batch.set(doc(collection(db, 'questionBank')), buildBankRow(uid, q, meta, source, reviewState))
+      for (const { question } of slice) {
+        const sourceRef = typeof opts.sourceRef === 'function' ? opts.sourceRef(question) : ''
+        batch.set(
+          doc(collection(db, 'questionBank')),
+          buildBankRow(uid, question, meta, source, reviewState, sourceRef),
+        )
       }
       await batch.commit()
       saved += slice.length
@@ -276,6 +330,7 @@ export async function editMyBankQuestion(id, edits, row) {
     preview: bankPreview(question),
     marks: Number(question.marks) || row?.marks || 1,
     fingerprint: questionFingerprint(question),
+    captureKey: questionCaptureKey(question),
     simhashTokens: questionTokens(question),
     keywords: extractKeywords(question, row || {}),
     version: (Number(row?.version) || 1) + 1,

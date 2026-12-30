@@ -3336,6 +3336,7 @@ function AssessmentStudioPaper({ onAdopt }) {
       // saves the current paper — never the autosave's snapshot of it.
       await saveLatest()
       const { sections, parts, form } = livePaperRef.current
+      const savedId = editId || createdIdRef.current
       // Central Question Bank — capture this paper's questions in the
       // background (no Share button). On the explicit save only, not the
       // library autosave, so we don't re-capture on every keystroke. Best-effort
@@ -3347,6 +3348,9 @@ function AssessmentStudioPaper({ onAdopt }) {
           captured,
           { subject: form.subject, grade: form.grade, topic: form.topic },
           'assessment_studio',
+          {
+            sourceRef: (q) => (q._id && savedId ? `assessments/${savedId}/questions/${q._id}` : ''),
+          },
         )
       } catch { /* capture is best-effort */ }
       // Warm the common export (paper Word) in the background so the teacher's
