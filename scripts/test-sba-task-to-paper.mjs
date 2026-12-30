@@ -161,6 +161,11 @@ test('room to answer fits the question', () => {
 
 console.log('The check')
 
+test('bonus marks used to reach the total are named, and the AI is asked again', () => {
+  const markAllocation = [{ description: 'Each row, 1 mark', marks: 10 }, { description: 'Award 2 bonus marks if every row is correct', marks: 2 }]
+  const found = checkSbaTask(task({ questions: [q('Say why.', { markAllocation })] }))
+  assert.deepEqual(found.map((f) => [f.code, f.stop]), [['marks-bonus', false]])
+})
 test('a sound task passes', () => assert.deepEqual(checkSbaTask(task(), { marks: 12 }), []))
 
 test('marks must add up to what was asked, and parts to their question', () => {

@@ -722,6 +722,26 @@ console.log('aiPaperToSections')
   ok('no answer at all is said out loud', paper({}).warnings.some((w) => /did not give model answers/.test(w)))
 }
 
+// ── Letters on a picture, one lone part, notes that only name the key ──────
+{
+  const ask = (prompt, visual, answer = 'P — Cell wall; Q — Nucleus; R — Chloroplast.') =>
+    mapAiQuestion({ type: 'short_answer', marks: 3, prompt, answer, visual: { kind: 'labelled_figure', mode: 'identify', labels: ['P', 'Q', 'R'], ...visual } }).overrides
+  const told = ask('The diagram below shows a plant cell. (a) Name the structures labelled P, Q and R. [3]', { prompt: 'a plant cell, a line labelled P to the cell wall, Q to the nucleus, R to a chloroplast' })
+  assert.strictEqual(told.text, 'The diagram below shows a plant cell. Name the structures labelled P, Q and R.')
+  assert.deepStrictEqual([told.diagramLabels, told.answerFormat, told.blankLabels], [undefined, 'labelled_blanks', ['P', 'Q', 'R']])
+  const plain = ask('Name the structures labelled P, Q and R.', { prompt: 'a plant cell.' })
+  assert.match(plain.diagramBrief, /P = cell wall; Q = nucleus; R = chloroplast/)
+  assert.strictEqual(plain.diagramLabels, undefined)
+  const numbered = ask('Name the parts numbered 1 to 3.', { prompt: 'a water filter', labels: ['cloth', 'sand', 'stones'] })
+  assert.strictEqual(numbered.diagramLabels.length, 3)
+  ok('letters drawn in a picture get no second set of numbers', true)
+  const lone = mapAiQuestion({ type: 'short_answer', marks: 2, prompt: 'Look at the jar.', parts: [{ text: 'What is in it?', marks: 2, answer: 'Water' }] }).overrides
+  assert.deepStrictEqual([lone.text, lone.correctAnswer, lone.marks], ['Look at the jar. What is in it?', 'Water', 2])
+  const { overrides } = mapAiQuestion({ type: 'multiple_choice', marks: 1, prompt: 'Which?', options: ['a1', 'b1', 'c1', 'd1'], answer: 'c1', markingGuide: 'Award 1 mark for C only. 2 ÷ 400 = 0.005.' })
+  assert.strictEqual(overrides.explanation, '2 ÷ 400 = 0.005.')
+  ok('a lone part is the question itself, and a note never names a letter', true)
+}
+
 // ── "(b) Identify: (i) … (ii) …" is one question, with its own parts ────────
 {
   const { sections, totalMarks } = aiAssessmentToStudioBlocks({ sections: [{ title: 'A', questions: [{

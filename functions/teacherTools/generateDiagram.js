@@ -29,6 +29,7 @@ const {getStorage} = require("firebase-admin/storage");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {assertVerifiedAuth} = require("../authGuard");
 const {assertGeneratorRateLimit} = require("./generatorRateLimit");
+const {pointerLetters} = require("./pointerLetters");
 
 const {getUserRole, isStaffRole} = require("../aiService");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
@@ -145,6 +146,20 @@ function buildFinalPrompt(userPrompt, provider) {
       "Bright, friendly, simple shapes on a plain or white background.",
       "Absolutely no text, no words, no letters, no numbers, no labels,",
       "no captions and no watermarks anywhere in the image.",
+    ].join(" ");
+    return `${guard}\n\n${userPrompt}`;
+  }
+  // A question that asks about "the parts labelled P, Q and R" needs those
+  // letters in the drawing, each on the part its brief names.
+  const letters = pointerLetters(userPrompt);
+  if (letters.length) {
+    const guard = [
+      "Clean black-and-white line art on a white background.",
+      "No shading, no colour, no gradients, no photorealism.",
+      "Simple thin outlines suitable for printing on a school exam paper.",
+      `The only text in the image is the ${letters.length === 1 ? "single character" : "single characters"} ${letters.join(", ")}:`,
+      "print each one once, outside the drawing, at the end of one thin straight line that touches the part described for it.",
+      "Never write the name of a part, a word, a caption or a title.",
     ].join(" ");
     return `${guard}\n\n${userPrompt}`;
   }
