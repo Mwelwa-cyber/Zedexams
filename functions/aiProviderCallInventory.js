@@ -59,6 +59,7 @@ const LIMITED = [
   {name: "suggestQuizAnswers", file: "quizAiHandlers.js", check: 'action: "suggestQuizAnswers"'},
   {name: "suggestQuestionTopics", file: "quizAiHandlers.js", check: 'action: "suggestQuestionTopics"'},
   {name: "questionBankTopics", file: "questionBankTopics/topics.js", check: 'action: "questionBankTopics"'},
+  {name: "questionBankAnswers", file: "questionBankAnswers/answers.js", check: 'action: "questionBankAnswers"'},
   {name: "structureImportedNote", file: "noteAiHandlers.js", check: 'action: "structureImportedNote"'},
   {name: "classifyQuestionGrades", file: "agentOpsHandlers.js", check: 'action: "classifyQuestionGrades"'},
   {name: "nameBankPictures", file: "visualAiHandlers.js", check: 'action: "nameBankPictures"'},

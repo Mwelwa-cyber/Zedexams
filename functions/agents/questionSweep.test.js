@@ -140,6 +140,12 @@ const tests = {
     assert.equal((await sweep({a: row(written, checked({answerCorrectness: 10, accuracy: 10}))})).status("a"), "private_saved");
   },
 
+  "an answer a person decided is not doubted again, until the question changes": async () => {
+    const decided = (settled) => row(mcq, {...checked({answerCorrectness: 10, accuracy: 90}), version: 2, answerCheck: {settled}});
+    const s = await sweep({a: decided(2), b: {...decided(1), data: JSON.stringify({...mcq, text: "Another question?"}), fingerprint: "another"}}, {answerBlind: () => ({choice: 1, oneRightAnswer: true, confidence: 95})});
+    assert.deepEqual([s.status("a"), s.status("b"), s.calls.length], ["approved", "private_saved", 1]);
+  },
+
   "a check that never ran is run again, and a rejected question is not shared": async () => {
     const s = await sweep({a: row(mcq, {aiReview: {recommendation: "needs_admin", summary: "could not run"}})},
       {review: () => ({recommendation: "reject", scores: good})});

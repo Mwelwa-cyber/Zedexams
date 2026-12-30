@@ -146,6 +146,23 @@ const tests = {
     assert.deepEqual(JSON.parse(edited.get("old").data), {...map, correctAnswer: 1});
   },
 
+  "an answer corrected in the bank stays, when the quiz sends the old one again": async () => {
+    const at1 = {sourceRef: REF, version: 2, answerCheck: {settled: 2}};
+    const three = {...mcq, options: ["Fats", "Proteins", "Water"], explanation: "Fats."};
+    const answerLog = [{from: JSON.stringify({correctAnswer: 0, explanation: "Fats."})}];
+    const old = shared({...three, correctAnswer: 1, explanation: "Proteins."}, {...at1, answerLog});
+    const asBefore = await arrive({old, new: later(three, {sourceRef: REF})});
+    assert.deepEqual([asBefore.get("old").data, asBefore.get("old").reviewStatus], [old.data, "approved"]);
+    // Its choices turned round and its marking guide rewritten: the answer is still the corrected one.
+    const turned = {...three, options: ["Water", "Proteins", "Fats"], correctAnswer: 2, explanation: "See page 4."};
+    const edited = (await arrive({old, new: later(turned, {sourceRef: REF})})).get("old");
+    assert.deepEqual([JSON.parse(edited.data), edited.reviewStatus, edited.answerCheck], [{...turned, correctAnswer: 1}, "pending_review", {settled: 3}]);
+    // Another answer, or other words, is the teacher's new version.
+    for (const now of [{...three, correctAnswer: 2}, {...three, text: "Which one gives energy?"}]) {
+      assert.deepEqual(JSON.parse((await arrive({old, new: later(now, {sourceRef: REF})})).get("old").data), now);
+    }
+  },
+
   "a rejected or put away question is never the one kept": async () => {
     for (const reviewStatus of ["rejected", "merged"]) {
       assert.equal((await arrive({old: row(mcq, {reviewStatus, sourceRef: REF}), new: later(mcq, {sourceRef: REF})})).settled, false);

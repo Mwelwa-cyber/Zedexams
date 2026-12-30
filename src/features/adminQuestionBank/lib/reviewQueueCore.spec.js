@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { extractRichTextPlain as plain } from '../../../utils/quizRichText.js'
 import {
   canEditAsPlainText, plainTextInShapeOf, aiSaysApprove, gradeLabel, hasTopic, matchesQueueFilter, readableLabel, recommendationLabel, summarizeQueue,
-  sourceLabel, answerInDoubt, suggestedTopic,
+  sourceLabel, answerInDoubt, suggestedTopic, answerKind, markedChoice, withSavedAnswer,
 } from './reviewQueueCore.js'
 
 const noTopicApprove = { reviewStatus: 'needs_admin', aiReview: { recommendation: 'approve' } }
@@ -32,6 +32,9 @@ describe('reviewQueueCore', () => {
     expect(answerInDoubt(scored(40, 95))).toBe(true)
     expect(answerInDoubt(scored(95, 60))).toBe(true)
     expect(answerInDoubt(noTopicApprove)).toBe(false)
+    // A person decided it, until the question changes again.
+    expect(answerInDoubt({ ...scored(40, 95), version: 2, answerCheck: { settled: 2 } })).toBe(false)
+    expect(answerInDoubt({ ...scored(40, 95), version: 3, answerCheck: { settled: 2 } })).toBe(true)
     expect(suggestedTopic({ aiReview: { suggestedTopic: 'Nutrition' } })).toBe('Nutrition')
     expect(suggestedTopic({ topic: 'Health', aiReview: { suggestedTopic: 'Nutrition' } })).toBe('')
   })
@@ -46,6 +49,32 @@ describe('reviewQueueCore', () => {
     expect(recommendationLabel(dup)).toBe('Possible duplicate')
     expect(recommendationLabel(noTopicApprove)).toBe('The checker suggests approving')
     expect(recommendationLabel(withTopic)).toBe('The checker wants a person to look')
+  })
+})
+
+describe('the marked answer', () => {
+  const mcq = { type: 'mcq', options: ['a', 'b'], correctAnswer: 0 }
+
+  it('can be changed for choices and written answers only', () => {
+    expect(answerKind(mcq)).toBe('choice')
+    expect(answerKind({ type: 'numeric', correctAnswer: 4 })).toBe('written')
+    expect(answerKind({ type: 'matching' })).toBe(null)
+    expect(answerKind({ type: 'mcq', options: [] })).toBe(null)
+    expect(answerKind(null)).toBe(null)
+  })
+
+  it('is no answer when nobody chose one', () => {
+    expect(markedChoice(mcq)).toBe(0)
+    expect(markedChoice({ ...mcq, answerKnown: false })).toBe(null)
+    expect(markedChoice({ ...mcq, correctAnswer: '' })).toBe(null)
+    expect(markedChoice({ ...mcq, correctAnswer: 7 })).toBe(null)
+  })
+
+  it('shows what was saved, never an older version', () => {
+    const row = { id: 'a', data: 'old', version: 2 }
+    expect(withSavedAnswer(row, { id: 'a', data: 'new', version: 3, settled: true })).toEqual({ id: 'a', data: 'new', version: 3, answerCheck: { settled: 3 } })
+    expect(withSavedAnswer(row, { id: 'a', data: 'new', version: 2, settled: true })).toBe(row)
+    expect(withSavedAnswer(row, { id: 'b', data: 'new', version: 3, settled: true })).toBe(row)
   })
 })
 

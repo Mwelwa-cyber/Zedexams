@@ -12,12 +12,13 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
 import { useToast } from '../../../shared/components/Toast'
 import { isAnswerMissing } from '../../../utils/quizValidation.js'
-import BankQuestionView from '../components/BankQuestionView'
+import AnswersPanel from '../components/AnswersPanel'
+import BankQuestion from '../components/BankQuestion'
 import CopiesPanel from '../components/CopiesPanel'
 import PicturesPanel from '../components/PicturesPanel'
 import TopicBox from '../components/TopicBox'
 import TopicsPanel from '../components/TopicsPanel'
-import useBankQuestion from '../components/useBankQuestion'
+import useBankQuestion, { showSavedAnswers } from '../components/useBankQuestion'
 import { topicWithGrade } from '../../../utils/topicGrade'
 import { parseBankQuestion } from '../../../utils/questionBankService'
 import { extractRichTextPlain } from '../../../utils/quizRichText.js'
@@ -26,7 +27,7 @@ import {
   archiveQuestion, keepPrivateQuestion, mergeWithExisting, clearReviewQueue, loadSetAside, setQuestionTopic,
 } from '../lib/adminQuestionBankService'
 import {
-  QUEUE_FILTERS, answerInDoubt, canEditAsPlainText, gradeLabel, hasTopic, matchesQueueFilter, readableLabel, recommendationLabel, sourceLabel, suggestedTopic, summarizeQueue, sweepHeldNote, sweepState,
+  QUEUE_FILTERS, answerInDoubt, answerKind, canEditAsPlainText, gradeLabel, hasTopic, matchesQueueFilter, readableLabel, recommendationLabel, sourceLabel, suggestedTopic, summarizeQueue, sweepHeldNote, sweepState, withSavedAnswer,
 } from '../lib/reviewQueueCore'
 import { isSameQuestion } from '../lib/clearQueueCore'
 
@@ -216,8 +217,11 @@ function FormattedNote() {
   )
 }
 
+/** The list with the answers that were just changed or put back. */
+const mergeAnswers = (rows, changed) => rows.map(row => changed.reduce(withSavedAnswer, row))
+
 /** Questions the checker kept out of the shared bank, read only when opened. */
-function SetAsideList({ busy, onAction }) {
+function SetAsideList({ busy, onAction, onAnswer }) {
   const [state, setState] = useState({ rows: null, cursor: null, done: false, failed: false })
   const [loading, setLoading] = useState(false)
 
@@ -240,6 +244,12 @@ function SetAsideList({ busy, onAction }) {
     }
   }
 
+  // A copy of it may be on the waiting list as well.
+  function answered(changed) {
+    setState(prev => ({ ...prev, rows: mergeAnswers(prev.rows, changed) }))
+    onAnswer(changed)
+  }
+
   const { rows, cursor, done, failed } = state
   return (
     <details className="bg-white rounded-2xl border theme-border p-4" onToggle={e => { if (e.currentTarget.open && !rows) load() }}>
@@ -250,7 +260,7 @@ function SetAsideList({ busy, onAction }) {
         {rows?.map(row => (
           <div key={row.id} className="space-y-2">
             <p className="text-sm font-bold text-amber-900">{row.autoReview?.reason}</p>
-            <ReviewCard row={row} busy={busy} onAction={act} />
+            <ReviewCard row={row} busy={busy} onAction={act} onAnswer={answered} />
           </div>
         ))}
         {loading && <Skeleton height={120} className="!rounded-2xl" />}
@@ -263,7 +273,7 @@ function SetAsideList({ busy, onAction }) {
   )
 }
 
-function ReviewCard({ row, idea, busy, onAction, onTopic }) {
+function ReviewCard({ row, idea, busy, onAction, onTopic, onAnswer }) {
   const [mode, setMode] = useState(null) // 'reject' | 'edit' | 'merge' | 'topic' | null
   const [reason, setReason] = useState('')
   const [mergeId, setMergeId] = useState(row.duplicateOf || '')
@@ -328,7 +338,7 @@ function ReviewCard({ row, idea, busy, onAction, onTopic }) {
         </span>
       </div>
 
-      <BankQuestionView question={q} fallbackText={plain(row.preview)} />
+      <BankQuestion row={row} busy={busy} onAnswer={onAnswer} />
 
       {/* What the checker said. A duplicate has only a code to show; the box below names the question. */}
       {!isDup && (
@@ -378,7 +388,7 @@ function ReviewCard({ row, idea, busy, onAction, onTopic }) {
           {original.status === 'failed' && <p>The other question could not be loaded. Check your connection.</p>}
           {original.status === 'ready' && (
             <div className="rounded-xl border border-orange-200 bg-white p-3">
-              <BankQuestionView question={parseBankQuestion(original.row)} fallbackText={plain(original.row.preview)} />
+              <BankQuestion row={original.row} busy={busy} onAnswer={onAnswer} />
             </div>
           )}
         </div>
@@ -446,7 +456,7 @@ function ReviewCard({ row, idea, busy, onAction, onTopic }) {
 
       {noAnswer && (
         <p className="text-xs font-bold text-amber-900">
-          It cannot be approved until someone chooses its answer in the quiz or paper it came from.
+          {answerKind(q) ? 'It cannot be approved until its answer is chosen.' : 'It cannot be approved until someone chooses its answer in the quiz or paper it came from.'}
         </p>
       )}
 
@@ -477,7 +487,8 @@ function ReviewCard({ row, idea, busy, onAction, onTopic }) {
             disabled={busy}
             buttonClassName="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-gray-300 bg-white px-3 text-xs font-bold text-gray-700"
             items={[
-              { label: 'Edit and approve', disabled: noAnswer, onSelect: () => setMode('edit') },
+              // From the question as it is now: its answer and marking guide may have been changed above.
+              { label: 'Edit and approve', disabled: noAnswer, onSelect: () => { setEdit(seeded); setMode('edit') } },
               onTopic && hasTopic(row) && { label: 'Change the topic', onSelect: () => setMode('topic') },
               { label: 'Archive', hint: 'Put it away. Nobody uses it.', onSelect: act(archiveQuestion, 'Archived.') },
               { label: 'Keep private', hint: 'Only its owner can use it.', onSelect: act(keepPrivateQuestion, 'Kept private.') },
@@ -580,6 +591,12 @@ export default function QuestionReviewQueue() {
     setRows(prev => prev.filter(r => !gone.has(r.id)))
     countReviewQueue().then(setTotal).catch(() => setTotal(null))
   }
+
+  // Answers changed or put back anywhere on the page, copies too.
+  const answered = useCallback(changed => {
+    setRows(prev => mergeAnswers(prev, changed))
+    showSavedAnswers(changed)
+  }, [])
 
   // Topics saved in the "Topics" box, by question id, or null to read again.
   function filed(topics) {
@@ -691,13 +708,16 @@ export default function QuestionReviewQueue() {
       )}
 
       {control && (waiting > 0 || control.tidy?.count > 0) && (
-        <CopiesPanel last={control.tidy} disabled={busy || clearing || loading} onBusy={setBusy} onChanged={tidied} />
+        <CopiesPanel last={control.tidy} disabled={busy || clearing || loading} onBusy={setBusy} onChanged={tidied} onAnswer={answered} />
       )}
+
+      {/* Not only while questions wait: the ones teachers use now can be checked too. */}
+      {control && <AnswersPanel disabled={busy || clearing || loading} onBusy={setBusy} onAnswer={answered} />}
 
       {control && (waiting > 0 || control.topics?.count > 0) && (
         <TopicsPanel
           last={control.topics} disabled={busy || clearing || loading}
-          onBusy={setBusy} onPlan={planned} onFiled={filed}
+          onBusy={setBusy} onPlan={planned} onFiled={filed} onAnswer={answered}
         />
       )}
 
@@ -755,12 +775,12 @@ export default function QuestionReviewQueue() {
             {ready.length > 1 && (
               <Button variant="primary" size="md" disabled={busy || clearing} onClick={() => setAskAll(true)}>Approve all {ready.length}</Button>
             )}
-            {shown.map(row => <ReviewCard key={row.id} row={row} idea={ideas.get(row.id)} busy={busy || clearing} onAction={handleAction} onTopic={saveTopic} />)}
+            {shown.map(row => <ReviewCard key={row.id} row={row} idea={ideas.get(row.id)} busy={busy || clearing} onAction={handleAction} onTopic={saveTopic} onAnswer={answered} />)}
             <ShowMore {...more} />
           </div>
         )
       )}
-      {!loading && <SetAsideList busy={busy || clearing} onAction={handleAction} />}
+      {!loading && <SetAsideList busy={busy || clearing} onAction={handleAction} onAnswer={answered} />}
     </div>
   )
 }
