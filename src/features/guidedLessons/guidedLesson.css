@@ -10,7 +10,7 @@
   --good: #1b9450; --good-ink: #0b6b36; --good-soft: #e0f8ea;
   --blop: #5b9420; --blop-soft: #f1f9e0; --puff: #6b21a8; --puff-soft: #f0e7fd; --zing: #c8560c; --zing-soft: #fff0e4;
   position: relative; display: flex; flex-direction: column;
-  min-height: 100vh; min-height: 100dvh; max-width: 480px; margin: 0 auto;
+  height: 100vh; height: var(--gl-h, 100dvh); max-width: 480px; margin: 0 auto;
   padding: var(--lhx-safe-top, 0px) 0 env(safe-area-inset-bottom, 0px);
   background: var(--bg); color: var(--ink); font: 400 16px/1.45 var(--zx-font-ui);
   -webkit-tap-highlight-color: transparent;
@@ -21,6 +21,8 @@
   --blop: #93c94a; --blop-soft: #27331a; --puff: #b98cf0; --puff-soft: #32264a; --zing: #ff9a5c; --zing-soft: #40291b;
 }
 .gl:empty { display: none; }
+/* The lesson is as tall as the window has left (player/onScreen.js), so the page under it has nothing to scroll. */
+.lhx.gl-page { min-height: 0; }
 .gl [hidden] { display: none !important; }
 .gl :is(h1, h2, p, ol, ul) { margin: 0; padding: 0; }
 .gl :is(ol, ul) { list-style: none; }
@@ -28,7 +30,8 @@
 .gl :is(button, .gl-hit, .gl-friend, input):focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .gl [tabindex='-1']:focus { outline: 0; }
 .gl .gl-i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.gl main { flex: none; display: flex; flex-direction: column; gap: 14px; padding: 12px 16px 16px; }
+.gl main { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 12px 16px 16px; }
+.gl .gl-room { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 .gl main > *, .gl-guide, .gl-foot, .gl-bar { flex: none; }
 .gl-failed { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 420px; margin: 0 auto; padding: 30vh 20px 0; text-align: center; }
 
@@ -133,11 +136,8 @@
 .gl .gl-main:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 var(--go-edge); }
 .gl .gl-main:disabled { background: var(--track); color: var(--muted); box-shadow: none; cursor: default; }
 .gl .gl-second { background: var(--card); color: var(--ink); border: 2px solid var(--muted); box-shadow: none; }
-.gl .gl-foot.is-top { position: static; min-height: 0; padding: 0; }
+.gl .gl-foot.is-top { min-height: 0; padding: 0; }
 .gl .gl-foot {
-  position: sticky;
-  bottom: 0;
-  z-index: 3;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -397,8 +397,9 @@
 .gl .gl-next span, .gl .gl-next .gl-i { position: relative; }
 
 /* The body */
-.gl .gl-cam { position: relative; overflow: hidden; width: 100%; height: 0; border-radius: 20px; background: #fff; border: 1px solid var(--line); }
+.gl .gl-cam { position: relative; overflow: hidden; width: 100%; border-radius: 20px; background: #fff; }
 .gl .gl-cam-body { position: absolute; left: 0; top: 0; width: 100%; transform-origin: 0 0; transition: transform .9s cubic-bezier(.4,0,.2,1); }
+.gl .gl-cam::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 20px; border: 1px solid var(--line); pointer-events: none; }
 .gl .gl-cam img, .gl .gl-whole img, .gl .gl-labels img { display: block; width: 100%; height: auto; }
 .gl .is-part { gap: 12px; }
 .gl .gl-spot {
@@ -426,7 +427,7 @@
 .gl .gl-tag {
   position: absolute;
   z-index: 1;
-  margin: -18px 0 0 34px;
+  margin-top: -18px;
   height: 36px;
   padding: 0 14px;
   border-radius: 12px;
@@ -439,35 +440,30 @@
   white-space: nowrap;
   transition: left .9s,top .9s;
 }
-.gl .gl-tag.is-left { transform: translateX(-100%); margin-left: -34px; }
-.gl .gl-tag.is-over { transform: translateX(-50%); margin: -70px 0 0; }
 .gl .gl-whole {
   position: relative;
   border-radius: 20px;
   box-shadow: 0 0 0 1px var(--line);
   background: #fff;
   width: 100%;
-  padding: 8px calc(50% - 92px);
 }
-.gl .gl-whole svg { position: absolute; top: 8px; left: calc(50% - 92px); width: 184px; height: calc(100% - 16px); }
+.gl .gl-whole-body, .gl .gl-labels-body { position: absolute; }
+.gl .gl-whole svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .gl .gl-hit { fill: transparent; stroke: transparent; cursor: pointer; }
 .gl .gl-ring circle { fill: none; stroke: #0b7285; stroke-width: 12; }
 .gl .gl-ring.is-good circle { stroke: #1b9450; }
 .gl .gl-ring.is-not circle { stroke: #b97f00; }
 .gl .gl-ring .gl-pulse { animation: gl-ring 1.6s infinite; }
 @keyframes gl-ring { from { transform: none; opacity: .7; } to { transform: scale(1.7); opacity: 0; } }
-.gl .gl-whole .gl-tag { padding: 0 10px; font-size: 14px; margin-left: 20px; transition: none; }
-.gl .gl-whole .gl-tag.is-left { margin-left: -20px; }
+.gl .gl-whole .gl-tag { padding: 0 10px; font-size: 14px; transition: none; }
 .gl .gl-whole .gl-tag.is-good { background: #0e7a3e; }
 .gl .gl-whole .gl-tag.is-not { background: #7a4b0a; }
 .gl .gl-labels { position: relative; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px var(--line); margin: 0; }
-.gl .gl-labels-body { width: 47%; margin: 0 auto; }
 .gl .gl-labels svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-.gl .gl-labels path { fill: none; stroke: #1c2230; stroke-width: 3.5; }
+.gl .gl-labels path { fill: none; stroke: #1c2230; stroke-width: 1.2; }
 .gl .gl-labels circle { fill: #1c2230; }
 .gl .gl-box {
   position: absolute;
-  width: 26%;
   min-height: 44px;
   margin-top: -22px;
   padding: 2px;
@@ -477,8 +473,6 @@
   color: #1c2230;
   font: 700 13px/1.15 var(--zx-font-read);
 }
-.gl .gl-box.is-l { left: 0; }
-.gl .gl-box.is-r { right: 0; }
 .gl .gl-box.is-waiting { border-color: #0b7285; background: #e1f1f8; }
 .gl .gl-box.is-full { border-style: solid; border-color: #0b7285; }
 .gl .gl-box.is-good { border: 2px solid #1b9450; background: #e0f8ea; color: #0b6b36; }
@@ -568,12 +562,6 @@
 }
 .gl .gl-sheet h2 { font-size: 21px; font-weight: 600; }
 .gl .gl-sheet p { margin-bottom: 6px; }
-@media (max-height: 660px) {
-  .gl .gl-friend { width: 84px; height: 84px; }
-  .gl .gl-bubble { min-height: 66px; padding: 9px 12px; }
-  .gl .gl-foot { min-height: 70px; padding-bottom: 12px; }
-  .gl main { gap: 10px; }
-}
 @media (prefers-reduced-motion: reduce) {
   .gl .gl-verb-now.is-new { animation: none; }
   .gl .gl-cam-body, .gl .gl-spot, .gl .gl-tag { transition: none; }
@@ -590,3 +578,135 @@
   .gl .gl-sheet { align-items: center; padding: 20px; }
   .gl .gl-sheet > div { border-radius: 24px; }
 }
+
+/*
+ * Everything on one screen (player/onScreen.js). A size smaller each time, and
+ * only where the window is too low for what the step holds: "1", "1 2", "1 2 3".
+ * Whatever is pressed stays 44px or more.
+ */
+.gl[data-fit] .is-stage .gl-friend { width: 100%; }
+.gl[data-fit] .gl-foot.is-top { min-height: 0; padding: 0; }
+.gl[data-fit~='1'] .gl-friend { width: 84px; height: 84px; }
+.gl[data-fit~='1'] .gl-bubble { min-height: 66px; padding: 9px 12px; }
+.gl[data-fit~='1'] .is-stage .gl-bubble { min-height: 58px; }
+.gl[data-fit~='1'] .gl-foot { min-height: 70px; padding-bottom: 12px; }
+.gl[data-fit~='1'] main { gap: 10px; }
+.gl[data-fit~='1'] .gl-friend.is-big { width: 150px; height: 150px; margin-top: 1vh; }
+.gl[data-fit~='1'] .gl-pal .gl-friend { width: 74px; height: 74px; }
+
+.gl[data-fit~='2'] .gl-bar { padding: 4px 10px; }
+.gl[data-fit~='2'] .gl-guide { gap: 14px; }
+.gl[data-fit~='2'] .gl-friend { width: 64px; height: 64px; }
+.gl[data-fit~='2'] .gl-bubble { min-height: 50px; padding: 6px 12px; font-size: 15px; line-height: 1.35; }
+.gl[data-fit~='2'] main { gap: 8px; padding: 8px 16px; }
+.gl[data-fit~='2'] .gl-foot { min-height: 60px; padding: 6px 16px 8px; }
+.gl[data-fit~='2'] .gl-flow button, .gl[data-fit~='2'] .gl-left, .gl[data-fit~='2'] .gl-main, .gl[data-fit~='2'] .gl-second { min-height: 46px; }
+.gl[data-fit~='2'] .gl-q { font-size: 19px; line-height: 1.3; }
+.gl[data-fit~='2'] .gl-ask { font-size: 19px; }
+.gl[data-fit~='2'] .gl-title { font-size: 22px; }
+.gl[data-fit~='2'] .gl-choices { gap: 8px; }
+.gl[data-fit~='2'] .gl-choice { min-height: 48px; padding: 6px 14px; font-size: 18px; line-height: 1.25; }
+.gl[data-fit~='2'] .is-row .gl-choice { padding: 6px 4px; }
+.gl[data-fit~='2'] .gl-plan li { min-height: 48px; }
+.gl[data-fit~='2'] .gl-sentence { padding: 12px 14px; font-size: 22px; line-height: 1.5; }
+.gl[data-fit~='2'] .is-taps { padding: 10px 12px; }
+.gl[data-fit~='2'] .is-taps button { min-height: 46px; margin: 2px 1px; }
+.gl[data-fit~='2'] .gl-steps { gap: 6px; }
+.gl[data-fit~='2'] .gl-step { min-height: 46px; padding: 2px 12px 2px 6px; font-size: 18px; }
+.gl[data-fit~='2'] .gl-step em { width: 30px; height: 30px; }
+.gl[data-fit~='2'] .gl-answer { min-height: 64px; padding: 8px; }
+.gl[data-fit~='2'] .gl-tiles { gap: 8px; }
+.gl[data-fit~='2'] .is-all .gl-tile { min-height: 50px; font-size: 18px; }
+.gl[data-fit~='2'] .is-names .gl-tile { min-height: 44px; }
+.gl[data-fit~='2'] .gl-guide.is-stage { gap: 10px; }
+.gl[data-fit~='2'] .is-stage .gl-bubble { min-height: 44px; padding: 5px 12px; }
+.gl[data-fit~='2'] .gl-verb-now { min-height: 36px; font-size: 30px; }
+.gl[data-fit~='2'] .gl-verbs button { min-height: 46px; }
+.gl[data-fit~='2'] .gl-friend.is-big { width: 116px; height: 116px; margin-top: 0; }
+.gl[data-fit~='2'] .gl-stages li { min-height: 46px; }
+.gl[data-fit~='2'] .gl-learned li { min-height: 42px; }
+.gl[data-fit~='2'] .gl-row { min-height: 54px; padding-top: 6px; padding-bottom: 6px; }
+.gl[data-fit~='2'][data-screen=review] main { padding-bottom: 8px; }
+.gl[data-fit~='2'] .gl-pal { padding: 2px 12px; }
+.gl[data-fit~='2'] .gl-pal .gl-friend { width: 64px; height: 64px; }
+.gl[data-fit~='2'] .gl-pal-says { font-size: 16px; }
+.gl[data-fit~='2'] .gl-pal-says b { font-size: 26px; }
+.gl[data-fit~='2'] .gl-when { gap: 8px; padding: 8px 12px; }
+/* Answers under a picture stand side by side where their words are short enough. */
+.gl[data-fit~='2']:not(.is-wide) .is-part .gl-choices { display: flex; flex-wrap: wrap; }
+.gl[data-fit~='2']:not(.is-wide) .is-part .gl-choice { flex: 1 1 auto; justify-content: center; }
+.gl[data-fit~='2']:not(.is-wide) .is-part .gl-choice .gl-i { display: none; }
+.gl[data-fit~='2'] .is-names { display: flex; }
+.gl[data-fit~='2'] .is-names .gl-tile { flex: 1 1 30%; }
+
+.gl[data-fit~='3'] .gl-guide { gap: 12px; }
+.gl[data-fit~='3'] .gl-friend { width: 48px; height: 48px; }
+.gl[data-fit~='3'] .gl-bubble { min-height: 44px; padding: 4px 10px; font-size: 14px; line-height: 1.3; }
+.gl[data-fit~='3'] main { gap: 6px; padding: 4px 16px 6px; }
+.gl[data-fit~='3'] .gl-foot { min-height: 52px; padding: 3px 16px 5px; }
+.gl[data-fit~='3'] .gl-flow button, .gl[data-fit~='3'] .gl-left, .gl[data-fit~='3'] .gl-main, .gl[data-fit~='3'] .gl-second { min-height: 44px; }
+.gl[data-fit~='3'] .gl-q { font-size: 17px; line-height: 1.25; }
+.gl[data-fit~='3'] .gl-ask { font-size: 17px; line-height: 1.25; }
+.gl[data-fit~='3'] .gl-title { font-size: 20px; }
+.gl[data-fit~='3'] .gl-choices { gap: 6px; }
+.gl[data-fit~='3'] .gl-choice { min-height: 44px; padding: 4px 12px; font-size: 16px; line-height: 1.2; }
+.gl[data-fit~='3'] .gl-plan { padding: 0 12px; }
+.gl[data-fit~='3'] .gl-plan li { min-height: 40px; font-size: 16px; line-height: 1.25; }
+.gl[data-fit~='3'] .gl-plan li::before { width: 28px; height: 28px; }
+.gl[data-fit~='3'] .gl-sentence { padding: 8px 12px; font-size: 19px; line-height: 1.4; }
+.gl[data-fit~='3'] .is-taps { padding: 6px 10px; }
+.gl[data-fit~='3'] .is-taps button { min-height: 44px; }
+.gl[data-fit~='3'] .gl-step { min-height: 44px; font-size: 16px; }
+.gl[data-fit~='3'] .gl-tile { min-height: 44px; font-size: 16px; }
+.gl[data-fit~='3'] .is-names .gl-tile { font-size: 14px; }
+.gl[data-fit~='3'] .gl-answer { min-height: 58px; padding: 6px; gap: 6px; }
+.gl[data-fit~='3'] .gl-answer .gl-slot { min-height: 44px; }
+.gl[data-fit~='3'] .gl-tiles { gap: 6px; }
+.gl[data-fit~='3'] .gl-verb-now { min-height: 30px; font-size: 24px; }
+.gl[data-fit~='3'] .gl-verbs { gap: 6px; }
+.gl[data-fit~='3'] .gl-verbs button { min-height: 44px; font-size: 18px; }
+.gl[data-fit~='3'] .gl-friend.is-big { width: 84px; height: 84px; }
+.gl[data-fit~='3'] .gl-stages { padding: 2px 12px; }
+.gl[data-fit~='3'] .gl-stages li { min-height: 38px; font-size: 15px; }
+.gl[data-fit~='3'] .gl-num { width: 30px; height: 30px; }
+.gl[data-fit~='3'] .gl-stages li+li::before { left: 14px; }
+.gl[data-fit~='3'] .gl-learned { padding: 2px 12px; }
+.gl[data-fit~='3'] .gl-learned li { min-height: 34px; font-size: 15px; line-height: 1.25; }
+.gl[data-fit~='3'] .gl-words { font-size: 15px; line-height: 1.35; }
+.gl[data-fit~='3'] .gl-row { min-height: 48px; }
+.gl[data-fit~='3'] .gl-remind { min-height: 48px; padding: 4px 12px; }
+.gl[data-fit~='3'] .gl-pal .gl-friend { width: 54px; height: 54px; }
+.gl[data-fit~='3'] .gl-pal-says { font-size: 14px; }
+.gl[data-fit~='3'] .gl-pal-says b { font-size: 21px; }
+
+/* A computer, or a phone on its side: the picture beside the question and its answers. */
+.gl.is-wide { max-width: 1040px; }
+.gl.is-wide .gl-bar { width: 100%; max-width: 560px; margin: 0 auto; }
+.gl.is-wide .gl-room { padding-left: 52%; }
+.gl.is-wide .gl-cam, .gl.is-wide .gl-whole, .gl.is-wide .gl-labels { position: absolute; left: 16px; top: 4px; bottom: 16px; width: calc(52% - 24px); }
+.gl.is-wide .is-names { grid-template-columns: repeat(2,minmax(0,1fr)); }
+
+/* Where even that is too little: the answers stay, the rest moves behind them, and a button says so. */
+.gl.is-long main { overflow-x: hidden; overflow-y: auto; }
+.gl.is-long:not(.is-wide) .is-part > .gl-choices, .gl.is-long:not(.is-wide) .is-label > .gl-tiles { position: sticky; bottom: -6px; z-index: 2; padding: 6px 0; background: var(--bg); }
+.gl .gl-more { position: relative; flex: none; height: 0; }
+.gl .gl-more button {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--go);
+  color: #fff;
+  box-shadow: 0 0 0 3px var(--bg);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.gl .gl-more .gl-i { width: 18px; height: 18px; transform: rotate(90deg); }

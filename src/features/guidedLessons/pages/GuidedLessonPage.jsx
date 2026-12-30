@@ -77,7 +77,7 @@ function Lesson({ lesson, uid }) {
   }, [parts, lesson, uid])
 
   return (
-    <div className="lhx lhx-bare">
+    <div className={`lhx lhx-bare${parts && !failed ? ' gl-page' : ''}`}>
       <SeoHelmet title={lesson.topic} path={`/notes/lessons/${lesson.id}`} noIndex />
       {failed ? (
         <div className="gl-failed">

@@ -21,6 +21,7 @@
 import { isMuted, playCue, toggleMute, unlockOnFirstTap } from '../../../utils/soundEffects.js'
 import { FRIEND_NAMES, friendIn, getZingReady } from './friend.js'
 import { ICONS } from './icons.js'
+import { keepOnScreen } from './onScreen.js'
 import { asks, bold, drawStep } from './steps.js'
 import { createTalk } from './talk.js'
 
@@ -41,6 +42,9 @@ const GUIDE = '<div class="gl-guide"><div class="gl-friend" role="button" tabind
 const SOUND = '<button type="button" class="gl-round gl-sound" aria-label="Voices and sounds"></button>'
 const topBar = (words) => `<header class="gl-bar"><button type="button" class="gl-round gl-back" aria-label="${words}">${ICONS.back}</button><b>${words}</b>${SOUND}</header>`
 
+/** Puff's stage, as a picture that gets the height that is left (onScreen.js). */
+const stagePicture = (box) => ({ box, least: 110, tall: () => Math.max(160, Math.min(310, window.innerHeight * 0.31)), size() {} })
+
 /** A question as it is read out. */
 const question = (step) => [step.only ? 'Now label the ones you missed.' : step.q, step.kind === 'gap' ? `${step.line[0]}, hmm, ${step.line[1]}` : ''].join(' ')
 
@@ -60,6 +64,8 @@ export function createLessonPlayer(app, { lesson, steps, voices, kept, on }) {
   let done = kept.done
   let place = kept.place
   let askToLeave = null // in a lesson: asks first
+
+  const onScreen = keepOnScreen(app)
 
   const later = (what, ms) => timers.push(setTimeout(what, ms))
   const $ = (selector) => app.querySelector(selector)
@@ -209,6 +215,7 @@ export function createLessonPlayer(app, { lesson, steps, voices, kept, on }) {
     app.dataset.screen = name
     app.innerHTML = html
     window.scrollTo(0, 0)
+    onScreen.fresh()
     const host = $('.gl-friend')
     if (host && name !== 'meet') friend = friendIn(host, talk, () => sayAgain())
     const sound = $('.gl-sound')
@@ -300,7 +307,7 @@ export function createLessonPlayer(app, { lesson, steps, voices, kept, on }) {
       screen('lesson', `<header class="gl-bar"><button type="button" class="gl-round gl-out" aria-label="Leave the lesson">${ICONS.close}</button>
         <div class="gl-bits ${second ? 'is-second' : ''}" role="progressbar" aria-label="How far you are" aria-valuemin="0" aria-valuemax="${list.length}">${list.map(() => '<i></i>').join('')}</div>
         ${SOUND}</header>
-        ${GUIDE}<main></main><footer class="gl-foot">${FLOW}<p class="gl-left" role="status" hidden></p></footer>`)
+        <div class="gl-room">${GUIDE}<main></main><footer class="gl-foot">${FLOW}<p class="gl-left" role="status" hidden></p></footer></div>`)
       askToLeave = leaveSheet
       press('.gl-out', leaveSheet)
 
@@ -324,8 +331,10 @@ export function createLessonPlayer(app, { lesson, steps, voices, kept, on }) {
         $('.gl-guide').classList.toggle('is-stage', step.kind === 'act')
         noAuto()
         if (asks(step)) { const words = second ? 'Here’s another go at it.' : 'Your turn!'; say('zing', 'ready', words, `${words} ${question(step)}`) }
+        let picture = step.kind === 'act' ? stagePicture($('.gl-friend')) : null
         drawStep(step, at, {
           say, later, next, auto, left,
+          picture(p) { picture = p },
           right() {
             playCue('right')
             if (!tries && !second) { first += 1; row += 1 }
@@ -348,6 +357,7 @@ export function createLessonPlayer(app, { lesson, steps, voices, kept, on }) {
           },
         })
         window.scrollTo(0, 0)
+        onScreen.fresh(picture)
         at.querySelector('.gl-q')?.focus({ preventScroll: true })
       }
       next()
@@ -464,6 +474,7 @@ export function createLessonPlayer(app, { lesson, steps, voices, kept, on }) {
       document.removeEventListener('visibilitychange', onHide)
       app.removeEventListener('keydown', onKey)
       friend?.leave()
+      onScreen.destroy()
       talk.destroy()
       voices.destroy()
       app.textContent = ''

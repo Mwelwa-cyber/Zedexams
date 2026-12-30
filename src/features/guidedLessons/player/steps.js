@@ -6,6 +6,7 @@
  *                                   while; check() by itself once none is left
  *   on.auto(what, ms, words)        goes on by itself: once the friend has finished, and then ms later
  *   on.next()                       the next step
+ *   on.picture(p)                   the step's picture, which gets the height that is left (onScreen.js)
  *   on.right(), on.wrong(seen, only)  the answer. on.wrong() returns true when a second try is left;
  *                                   only: the parts of the picture that were wrong
  */
@@ -122,6 +123,7 @@ const KINDS = {
   tour(step, at, on) {
     const cam = camera()
     at.append(cam.box)
+    on.picture(cam)
     let i = -1
     const go = () => {
       i += 1
@@ -144,6 +146,7 @@ const KINDS = {
     const cam = camera(0.6)
     cam.go(step.part, '?')
     at.append(question(step.q), cam.box)
+    on.picture(cam)
     choices(step, at, on, { after: () => cam.go(step.part) })
   },
 
@@ -332,6 +335,7 @@ const KINDS = {
       if (!on.wrong(`That’s the ${PART_NAMES[part].toLowerCase()}.`)) { over = true; body.mark(step.right, true) }
     })
     at.append(body.box)
+    on.picture(body)
   },
 
   label(step, at, on) {
@@ -378,6 +382,7 @@ const KINDS = {
       draw()
     })
     at.append(body.box, bank)
+    on.picture(body)
     draw()
   },
 }
