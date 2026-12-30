@@ -99,7 +99,7 @@ const STAND_INS = [
   [/\/studyTimetable$/, 'timetable', 'export const setOnceReminder = () => true'],
   [/utils\/clientErrorReporting$/, 'errors', 'export const reportClientError = (err) => { throw err }'],
   [/components\/SeoHelmet$/, 'head', 'export default () => null'],
-  [/lib\/voiceStore$/, 'voices', 'export const forgetVoices = () => {}; export const createVoices = () => ({ bring() {}, ready: () => Promise.resolve(), find: () => null, destroy() {} })'],
+  [/services\/friendVoices$/, 'voices', 'export const forgetVoices = () => {}; export const createVoices = () => ({ bring() {}, ready: () => Promise.resolve(), find: () => null, destroy() {} })'],
   [/lib\/catalogue$|^\.\/catalogue\.js$/, 'catalogue', CATALOGUE],
   [/firebase\/config$/, 'firebase', 'throw new Error("the lesson reached Firebase: stand in for the module that did")'],
 ]
