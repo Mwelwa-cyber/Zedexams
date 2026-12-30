@@ -247,6 +247,9 @@
 }
 /* The smallest phones: the row's words get the room, the button gives some. */
 @media (max-width: 359px) {
+  /* Shorter marks, so the count beside them stays on one line. */
+  .lhx .zs-home .zs-plan-progress { gap: 8px; }
+  .lhx .zs-home .zs-plan-pips i { width: 18px; }
   .lhx .zs-home .zs-plan-row { grid-template-columns: 24px minmax(0, 1fr) auto; }
   .lhx .zs-home .zs-plan-mark { width: 24px; }
   .lhx .zs-home .zs-plan-start { padding: 0 10px; }
