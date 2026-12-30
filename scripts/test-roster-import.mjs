@@ -20,6 +20,7 @@ const {
   validRosterEntries,
   rosterNameKey,
   partitionNewRosterEntries,
+  continueListNumbers,
 } = await import('../src/utils/rosterImport.js')
 
 let pass = 0
@@ -357,6 +358,14 @@ test('a column headed only "Learner" is the names, unless another one is', () =>
   eq(names([['Learner', 'Sex', 'Village'], ['Mary Banda', 'F', 'Chawama'], ['John Phiri', 'M', 'Kanyama']]), '/Mary Banda,/John Phiri')
   eq(names([['No.', 'Learner', 'Village'], ['1', 'Mary Banda', 'Chawama'], ['2', 'John Phiri', 'Kanyama']]), '1/Mary Banda,2/John Phiri')
   eq(names([['Learner', 'Name'], ['1', 'Mary Banda'], ['2', 'John Phiri']]), '1/Mary Banda,2/John Phiri')
+})
+
+test('a second numbered list carries on after the class, and never repeats a number', () => {
+  const nums = (list, taken) => continueListNumbers(list.map((n) => ({ learnerNumber: n })), taken).map((e) => e.learnerNumber).join()
+  eq(nums(['1', '2', '3'], ['1', '2', '3', '4']), '5,6,7')
+  eq(nums(['5', '6'], ['1', '2', '3', '4']), '5,6')
+  eq(nums(['1', '', '2'], ['1', '2', '–']), '3,,4')
+  eq(nums(['1', '2'], []), '1,2')
 })
 
 // ── summary ──────────────────────────────────────────────────────

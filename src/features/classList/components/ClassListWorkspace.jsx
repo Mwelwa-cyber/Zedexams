@@ -30,7 +30,7 @@ import {
 } from '../../../utils/classRoster'
 import { recordsMissingLearner } from '../../../utils/classRecords'
 import {
-  buildClassListView, pageForLearnerNumber, planBulkStatusChange, sortLearners,
+  buildClassListView, learnerNumbers, pageForLearnerNumber, planBulkStatusChange, sortLearners,
   CLASS_LIST_SORTS, ROWS_PER_PAGE_OPTIONS, DEFAULT_CLASS_LIST_FILTERS,
 } from '../../../utils/classListCore'
 import { buildRosterCsv } from '../../../utils/rosterImport'
@@ -69,21 +69,6 @@ export function classListFileName(className) {
 }
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
-
-/**
- * The number beside each learner: the one written on the list, else their
- * place among the learners in the class now, which is how the marking lists
- * count. Searching or sorting does not change it.
- */
-export function learnerNumbers(roster) {
-  const numbers = new Map()
-  let place = 0
-  for (const learner of sortLearners(roster, 'list_order')) {
-    if (isActiveLearner(learner)) place += 1
-    numbers.set(learner.id, learner.learnerNumber || (isActiveLearner(learner) ? String(place) : '–'))
-  }
-  return numbers
-}
 
 /**
  * The four everyday views of a class list. One is always on, the way the tabs

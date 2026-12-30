@@ -509,6 +509,20 @@ test('note-audio (Listen readings) needs a plan, trial or staff, and is never cl
   assert(/allow write:\s*if false;/.test(body), 'note-audio is written only by the deploy (admin SDK)')
 })
 
+test('welcome-audio needs only a verified sign-in, and blop-names is closed to every browser', () => {
+  const blockOf = (name) => {
+    const start = rules.indexOf(name)
+    assert(start >= 0, `${name} block not found`)
+    return rules.slice(start, rules.indexOf('match /', start + 10))
+  }
+  const welcome = blockOf('match /welcome-audio/{fileName}')
+  assert(/allow read:\s*if isVerified\(\);/.test(welcome), 'Blop greets a learner who has no plan yet, but never a visitor')
+  assert(/allow write:\s*if false;/.test(welcome), 'welcome-audio is put there by hand, never from a page')
+  // A child's first name, spoken. It leaves only as getBlopHello's answer to that child.
+  const names = blockOf('match /blop-names/{filePath=**}')
+  assert(/allow read, write:\s*if false;/.test(names) && (names.match(/allow /g) || []).length === 1, 'blop-names must refuse every read and write')
+})
+
 test('teacher-books is closed to every browser: pages go out through apiTeacherBooks only', () => {
   const start = rules.indexOf('match /teacher-books/{filePath=**}')
   assert(start >= 0, 'teacher-books match block not found')

@@ -41,7 +41,8 @@ import {
   rosterEntryUpdateSchema,
   coerceRosterEntry,
 } from '../shared/schemas/rosterEntry'
-import { parseRosterText, rowsToRoster, partitionNewRosterEntries } from './rosterImport'
+import { continueListNumbers, parseRosterText, rowsToRoster, partitionNewRosterEntries } from './rosterImport'
+import { learnerNumbers } from './classListCore'
 
 function rosterCol(classId) {
   return collection(db, 'classRegisters', classId, 'roster')
@@ -253,9 +254,11 @@ export async function bulkAddRoster(classId, teacherUid, entries, { dedupe = tru
   // `dedupe: false` is for copying a whole class into an empty one (moving a
   // class up): two real learners can share a name, and name-matching would
   // silently drop one of them.
-  const { fresh, duplicates } = dedupe
+  const { fresh: kept, duplicates } = dedupe
     ? partitionNewRosterEntries(entries, existing)
     : { fresh: entries, duplicates: [] }
+  const shown = learnerNumbers(existingSnap.docs.map((d, i) => ({ ...existingDocs[i], id: d.id ?? i })))
+  const fresh = continueListNumbers(kept, [...shown.values()])
   const start = existingDocs.reduce((max, data) => Math.max(max, Number(data.order) || 0), 0) + 1
 
   const now = serverTimestamp()

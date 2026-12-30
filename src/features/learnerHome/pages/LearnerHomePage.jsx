@@ -49,6 +49,7 @@ import { getGradeSubjects } from '../../../config/curriculum'
 import useTimetableToday from '../hooks/useTimetableToday'
 import { formatTime } from '../../studyTimetable'
 import { ZedphonicsCard } from '../../zedphonics'
+import { setFirstTopic } from '../../blopWelcome'
 import useStudyWidgetSync from '../hooks/useStudyWidgetSync'
 import useQuizWidgetKey from '../hooks/useQuizWidgetKey'
 import { FIRST_QUIZ, readFirstQuiz } from '../../../shared/utils/firstQuiz'
@@ -91,6 +92,9 @@ export default function LearnerHomePage() {
   const continueTo = (!data?.learningResume && !data?.startHere) || !plan
     ? null
     : plan.find((r) => r.key === 'note')?.to ?? null
+  // Where Blop's look around ends: the topic the big card opens.
+  const firstTopicId = data?.startHere?.id ?? null
+  useEffect(() => { setFirstTopic(firstTopicId ? `/notes/${firstTopicId}` : null) }, [firstTopicId])
   const [planOpen, setPlanOpen] = useState(false)
   const openPlan = useCallback(() => {
     setPlanOpen(true)

@@ -207,6 +207,18 @@ test("flags filler text and names the week", () => {
   assert.match(c.detail, /Week 4/);
 });
 
+test("names a syllabus competence that no week teaches", () => {
+  const s = goodCbcScheme();
+  s.weeks[0].specificCompetences = ["5.1.1.1 Develop healthy friendships"];
+  const outcomes = ["5.1.1.1 Develop healthy friendships", "5.1.1.2 Show self-awareness"];
+  const c = check(buildSchemeQualityChecks(s, {outcomes}), "competences_covered");
+  assert.equal(c.ok, false);
+  assert.equal(c.detail, "Not in any week: 5.1.1.2 Show self-awareness");
+  s.weeks[1].specificCompetences = ["5.1.1.2 Show self-awareness"];
+  assert.equal(check(buildSchemeQualityChecks(s, {outcomes}), "competences_covered").ok, true);
+  assert.ok(!buildSchemeQualityChecks(s).checks.some((x) => x.code === "competences_covered"));
+});
+
 test("survives a garbage payload without throwing", () => {
   const result = buildSchemeQualityChecks(null);
   assert.equal(result.ok, false);

@@ -1174,6 +1174,27 @@ teaches, Zing asks.
 - What is done, the place in a lesson and the one-day reminder (`studyTimetable/lib/onceReminder.js`)
   are kept **on the device**. The reminder shows only while ZedExams is open.
 
+### Blop welcomes a new learner aloud (2026-12-30)
+
+`src/features/blopWelcome`. Blop walks in beside the grade question (`/setup`), asks once on Home
+"Shall I show you around?", puts a light on four places and then stands in the corner of the five
+tabs (`inCorner`), never where a child reads or answers. Skip, Escape or a tap outside ends it; it is
+switched off from the corner or in Settings. All of that is kept **on the device**.
+
+- **The page never waits for Blop**, and no line does either: a recording that is missing is read by
+  the device's own voice, and a device without one (the Android app) shows the words.
+- The lines are in `lib/welcomeCore.js`; `test:blop-welcome` fails while one has no recording. As with
+  the guided lessons, the `welcome-*.mp3` packs are **not in this repository**: they go by hand into
+  the locked Storage folder `welcome-audio/` (any signed-in learner may read it, no plan needed).
+- **The learner's first name is OFF until an admin switches it on** (`/admin/voice`,
+  `settings/blopName`; a missing doc is off). It sends a child's first name to ElevenLabs, so the
+  privacy page and the Google Play data form have to say so first.
+- `getBlopHello` (`functions/blopName`) is the only thing that sends a name. It reads it from the
+  caller's own account, sends "Hello, Grace!" and nothing else, and only once the grown-up has approved
+  the account (`mayRecordName`; the migration grace does not count). One recording per different name,
+  kept in `blop-names/`, which no browser may read. The limits are `LIMITS` in `blopNameCore.js`.
+- Nothing waits for the name: until it has come, Blop says the plain hello.
+
 ### Topic quizzes are ten past-paper questions on one topic (2026-12-11)
 
 `/topics` lists, per grade and subject, every topic with at least five usable
