@@ -38,7 +38,7 @@ export default function DiagramFixupPanel({ sections, subject, questionNumbers, 
 
   const entries = useMemo(() => collectDiagramJobs(sections)
     .map((job) => ({ job, section: sections[job.sectionIndex] }))
-    .filter(({ section }) => section?.kind === 'standalone'), [sections])
+    .filter(({ section }) => section?.kind === 'standalone' || section?.kind === 'passage'), [sections])
 
   useEffect(() => {
     let cancelled = false
@@ -183,7 +183,8 @@ export default function DiagramFixupPanel({ sections, subject, questionNumbers, 
             </p>
           )}
           {entries.map(({ job, section }) => {
-            const q = section.question
+            // A picture shared by several questions is named by the first of them.
+            const q = section.question || { ...section.passage?.questions?.[0], text: section.passage?.title }
             const key = jobKey(job)
             const matches = bank ? rankPicturesForBrief(bank, job.brief) : []
             const busy = busyKey === key

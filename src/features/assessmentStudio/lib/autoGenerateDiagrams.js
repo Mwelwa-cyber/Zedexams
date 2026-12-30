@@ -31,6 +31,14 @@ export function collectDiagramJobs(sections) {
   const stem = []
   const option = []
   list.forEach((section, sectionIndex) => {
+    if (section?.kind === 'passage') {
+      // One picture over several questions: its brief is kept as the alt text.
+      const p = section.passage || {}
+      if ((p.passageKind === 'diagram' || p.passageKind === 'map') && p.imageAlt && !p.imageUrl && !p.imageDiagram?.libraryKey) {
+        stem.push({ kind: 'stem', sectionIndex, sectionId: section.id ?? null, brief: p.imageAlt })
+      }
+      return
+    }
     if (section?.kind !== 'standalone') return
     const q = section.question || {}
     if (q.diagramBrief && !q.imageUrl) {

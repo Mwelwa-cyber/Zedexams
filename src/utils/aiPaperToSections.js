@@ -61,6 +61,11 @@ function convertStimulusQuestion(sq) {
     out.correctAnswer = importMarkupToOptionHtml(sq.correctAnswer)
   }
   if (Array.isArray(sq.options)) out.options = sq.options.map(importMarkupToOptionHtml)
+  if (Array.isArray(sq.subParts)) {
+    out.subParts = sq.subParts.map((p) => ({
+      ...p, text: importMarkupToRichHtml(p.text), answer: importMarkupToOptionHtml(p.answer),
+    }))
+  }
   return out
 }
 
@@ -77,6 +82,10 @@ function answersByPart(q, labels) {
   const split = splitSubQuestions(q?.answer)
   if (!split) return null
   const byLabel = new Map(split.parts.map((p) => [String(p.label).toLowerCase(), p.text]))
+  // "Any fair test. (b) …" starts with the first answer and never writes "(a)".
+  if (split.stem && !byLabel.has(String(labels[0]).toLowerCase())) {
+    byLabel.set(String(labels[0]).toLowerCase(), split.stem)
+  }
   const answers = labels.map((label) => byLabel.get(String(label).toLowerCase()) || '')
   return answers.some(Boolean) ? answers : null
 }
@@ -97,9 +106,16 @@ function carryStimulusDetails(q, stimulusQuestions) {
     if (overrides[key] !== undefined) tags[key] = overrides[key]
   }
 
-  const questions = stimulusQuestions.map((sq, i) => ({
-    ...tags, ...sq, correctAnswer: answers?.[i] || sq.correctAnswer,
-  }))
+  const questions = stimulusQuestions.map((sq, i) => {
+    const given = answers?.[i] || ''
+    if (!sq.subParts) return { ...tags, ...sq, correctAnswer: given || sq.correctAnswer }
+    // "(i) Colour (ii) Bubbles" goes to the parts it answers, one to one.
+    const each = splitSubQuestions(given)?.parts || []
+    if (each.length !== sq.subParts.length) {
+      return { ...tags, ...sq, ...(given ? { explanation: importMarkupToRichHtml(given) } : {}) }
+    }
+    return { ...tags, ...sq, subParts: sq.subParts.map((p, n) => ({ ...p, answer: each[n].text })) }
+  })
 
   const notes = []
   const wholeAnswer = String(q.answer || '').trim()
@@ -109,12 +125,14 @@ function carryStimulusDetails(q, stimulusQuestions) {
     !answers && wholeAnswer ? importMarkupToRichHtml(wholeAnswer) : '',
     overrides.explanation || '',
   ].filter(Boolean).join('\n')
-  if (explanation) questions[0].explanation = explanation
+  if (explanation) {
+    questions[0].explanation = [questions[0].explanation, explanation].filter(Boolean).join('\n')
+  }
   if (!answers) {
     notes.push(wholeAnswer
       ? 'The AI gave one answer for all the parts. It is in the explanation here. Copy each part to its question.'
       : 'AI did not give model answers for these parts. Fill them in for the marking key.')
-  } else if (questions.some((sq) => !sq.correctAnswer)) {
+  } else if (questions.some((sq) => !sq.correctAnswer && !sq.explanation && !sq.subParts?.some((p) => p.answer))) {
     notes.push('Some parts have no model answer. Fill them in for the marking key.')
   }
 
@@ -425,9 +443,10 @@ export function mapAiQuestion(q, { partId = null } = {}) {
       if (split && Array.isArray(split.parts) && split.parts.length >= 2) {
         // The stem becomes the instruction; each marker becomes a sub-part.
         overrides.text = importMarkupToRichHtml(split.stem || text)
-        subParts = split.parts.map((p) => ({
+        const answers = answersByPart(q, split.parts.map((p) => p.label))
+        subParts = split.parts.map((p, i) => ({
           text: importMarkupToRichHtml(String(p.text || '').trim()),
-          answer: '',
+          answer: importMarkupToOptionHtml(answers?.[i] || ''),
           marks: Number.isFinite(p.marks) && p.marks > 0 ? p.marks : 1,
           answerFormat: 'inline',
         })).filter((p) => p.text)
@@ -439,7 +458,10 @@ export function mapAiQuestion(q, { partId = null } = {}) {
       overrides.marks = subParts.reduce((s, p) => s + (Number(p.marks) || 0), 0)
       overrides.correctAnswer = ''
       if (subParts.every((p) => !p.answer)) {
-        reviewNotes.push('AI did not give model answers for the sub-parts — fill them in for the marking key.')
+        if (answer) overrides.explanation = [richAnswer, overrides.explanation].filter(Boolean).join('\n')
+        reviewNotes.push(answer
+          ? 'The AI gave one answer for all the parts. It is in the explanation here. Copy each part to its answer.'
+          : 'AI did not give model answers for the sub-parts — fill them in for the marking key.')
       }
     } else {
       // Plain single-answer question.
@@ -694,7 +716,9 @@ export function aiAssessmentToStudioBlocks(assessment) {
         const carried = carryStimulusDetails(q, stimulus.questions)
         out.sections.push(createPassageSection({
           passageKind: stimulus.passageKind,
-          title: stimulus.title,
+          // The words above the questions, not a heading: a heading prints in
+          // bold capitals, and this can be a whole story.
+          passageText: importMarkupToRichHtml(stimulus.title),
           imageDiagram: stimulus.imageDiagram,
           // The brief of a picture still to be drawn, kept as its description.
           imageAlt: carried.imageAlt,

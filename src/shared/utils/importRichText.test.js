@@ -241,6 +241,12 @@ assertEqual('plain option unchanged', importMarkupToOptionHtml('117 kg'), '117 k
   assert('option has no block paragraph wrapper', !html.includes('<p>'))
 }
 
+{
+  // A column sum as an answer is written along the line, never as its token.
+  const html = importMarkupToOptionHtml('[[vmath op=- lines=954751,362948 answer=591803]]')
+  assert('column sum answer reads as a sum', html.includes('954751 − 362948 = 591803') && !html.includes('vmath'))
+}
+
 /* ── Summary ───────────────────────────────────────────────────────────── */
 
 if (failures.length) {

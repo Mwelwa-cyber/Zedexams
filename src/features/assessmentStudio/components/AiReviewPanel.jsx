@@ -30,6 +30,8 @@ export default function AiReviewPanel({ review, onConfirm, onDiscard }) {
 
   const acceptedCount = accepted.filter(Boolean).length
   const dropped = Number(review?.droppedCount || 0)
+  const asked = Number(review?.askedCount || 0)
+  const short = asked - questions.length
 
   function toggle(i) {
     setAccepted(prev => prev.map((v, j) => (j === i ? !v : v)))
@@ -50,6 +52,11 @@ export default function AiReviewPanel({ review, onConfirm, onDiscard }) {
           <span style={{ color: '#92400e', marginLeft: 8 }}>
             · {dropped} incomplete and dropped
           </span>
+        )}
+        {short > 0 && (
+          <div role="status" style={{ color: 'var(--warning-fg)', marginTop: 4 }}>
+            You asked for {asked}. Add these, then ask for {short} more.
+          </div>
         )}
         <div style={{ color: 'var(--zt-text-muted)', marginTop: 4 }}>
           Untick any question you don&apos;t want, then add the rest to your paper.
