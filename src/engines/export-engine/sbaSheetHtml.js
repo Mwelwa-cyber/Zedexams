@@ -9,6 +9,7 @@
 
 import { escapeHtml as safe } from '../../utils/htmlPdfExport.js'
 import { renderDiagramSvg } from '../../curriculum/diagrams/diagramCatalog.js'
+import { isNumberedFigure } from '../../../functions/shared/sba/sbaSheetCore.js'
 
 const INK = '#111111'
 const run = (r) => {
@@ -20,14 +21,16 @@ const mark = (n) => (n ? `<span class="mk">[${safe(n)}]</span>` : '')
 const rules = (n) => `<div class="lines">${'<div class="answer-line"></div>'.repeat(n)}</div>`
 const field = (label, width) => `<div class="fld"><span>${safe(label)}:</span><i${width ? ` style="max-width:${width}mm"` : ''}></i></div>`
 
-const table = (t) => `<table class="grid">
+// Not "grid": the site's own .grid class lays the page's boxes out, and the
+// sheet is drawn inside the page.
+const table = (t) => `<table class="cells">
   ${t.headers.length ? `<thead><tr>${t.headers.map((h) => `<th>${safe(h)}</th>`).join('')}</tr></thead>` : ''}
   <tbody>${t.rows.map((r) => `<tr>${r.map((c) => `<td>${safe(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
 
 function figure(f) {
   const svg = f ? renderDiagramSvg(f.libraryKey, f.params, INK) : ''
-  // A drawing with boxes to write in needs the room; a plain shape does not.
-  const wide = f && /label/.test(String(f.params?.labels || '')) ? ' wide' : ''
+  // A drawing with names or numbers round it needs the room; a plain shape does not.
+  const wide = isNumberedFigure(f) || (f && /label/.test(String(f.params?.labels || ''))) ? ' wide' : ''
   return svg ? `<div class="fig${wide}">${svg}</div>` : ''
 }
 
@@ -86,6 +89,7 @@ export function sbaSheetBody(sheet) {
   <div class="who"><span>NAME:</span><i></i><span>DATE:</span><i class="s"></i></div>
   <div class="who"><span>CLASS:</span><i></i><span>MARKS:</span><i class="s2"></i><span>/ ${safe(sheet.total ?? '____')}</span></div>
   ${sheet.instructions.length ? `<div class="ins"><b>INSTRUCTIONS</b><ol>${sheet.instructions.map((l) => `<li>${safe(l)}</li>`).join('')}</ol></div>` : ''}
+  ${sheet.notesBox ? '<div class="draw" style="height:42mm;margin-bottom:5mm"><span>Notes</span></div>' : ''}
   ${sheet.stimulus ? `<div class="stim">${blocks(sheet.stimulus.blocks)}${figure(sheet.stimulus.figure)}</div>` : ''}
   ${sheet.brief.length ? `<div class="sec">Your task</div><div class="brief">${blocks(sheet.brief)}</div>` : ''}
   ${sheet.questions.map(question).join('')}
@@ -113,12 +117,12 @@ export function sbaSchemeBody(scheme) {
   ${scheme.run.length ? `<div class="h">BEFORE AND DURING THE TASK</div>${listed(scheme.run)}` : ''}
   ${scheme.readAloud.length ? `<div class="h">READ THIS ALOUD</div><div class="stim">${blocks(scheme.readAloud)}</div>` : ''}
   ${rows.length ? `<div class="h">ANSWERS AND MARKS</div>
-  <table class="grid sch"><colgroup><col style="width:9%"><col style="width:41%"><col style="width:40%"><col style="width:10%"></colgroup>
+  <table class="cells sch"><colgroup><col style="width:9%"><col style="width:41%"><col style="width:40%"><col style="width:10%"></colgroup>
     <thead><tr><th>No.</th><th>Answer</th><th>What earns the marks</th><th>Marks</th></tr></thead>
     <tbody>${rows.map(schemeRow).join('')}
     ${scheme.total ? `<tr class="tot"><td colspan="3">TOTAL</td><td class="c">${safe(scheme.total)}</td></tr>` : ''}</tbody></table>` : ''}
   ${criteria.length ? `<div class="h">HOW TO AWARD THE MARKS</div>
-  <table class="grid sch"><colgroup><col style="width:32%"><col style="width:58%"><col style="width:10%"></colgroup>
+  <table class="cells sch"><colgroup><col style="width:32%"><col style="width:58%"><col style="width:10%"></colgroup>
     <thead><tr><th>Criterion</th><th>What earns the marks</th><th>Marks</th></tr></thead>
     <tbody>${criteria.map((c) => `<tr><td><b>${safe(c.name)}</b></td><td>${safe(c.text)}</td><td class="c"><b>${safe(c.marks)}</b></td></tr>`).join('')}
     <tr class="tot"><td colspan="2">TOTAL</td><td class="c">${safe(scheme.rubricTotal)}</td></tr></tbody></table>` : ''}
@@ -157,17 +161,17 @@ export const SBA_SHEET_CSS = `
 .sba .lines{margin-top:3pt}.sba .answer-line{height:8.5mm;border-bottom:1px solid #333;break-inside:avoid;page-break-inside:avoid}
 .sba .fld{display:flex;align-items:flex-end;gap:6pt;height:8.5mm}.sba .fld i{flex:1;border-bottom:1px solid #333}
 .sba .fig{margin:7pt auto 5pt;max-width:138mm;text-align:center;break-inside:avoid;page-break-inside:avoid}.sba .fig svg{display:inline-block;max-width:100%;max-height:52mm;height:auto}.sba .fig.wide svg{max-height:92mm}
-.sba .grid{width:100%;border-collapse:collapse;margin:7pt 0 3pt;font-size:11pt;line-height:1.35;table-layout:fixed}
-.sba .grid th,.sba .grid td{border:1px solid #111;padding:3.2pt 7pt;text-align:left;vertical-align:middle;height:7mm;overflow-wrap:break-word}
-.sba .grid th{background:#ececec;font:700 9.5pt/1.3 ${SANS};-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.sba .grid tr{break-inside:avoid;page-break-inside:avoid}.sba .grid thead{display:table-header-group}
+.sba .cells{width:100%;border-collapse:collapse;margin:7pt 0 3pt;font-size:11pt;line-height:1.35;table-layout:fixed}
+.sba .cells th,.sba .cells td{border:1px solid #111;padding:3.2pt 7pt;text-align:left;vertical-align:middle;height:7mm;overflow-wrap:break-word}
+.sba .cells th{background:#ececec;font:700 9.5pt/1.3 ${SANS};-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sba .cells tr{break-inside:avoid;page-break-inside:avoid}.sba .cells thead{display:table-header-group}
 .sba .draw{border:1px solid #111;margin-top:6pt;position:relative;break-inside:avoid;page-break-inside:avoid}.sba .draw span{position:absolute;left:6pt;top:4pt;font-size:9pt;font-style:italic;color:#444}
 .sba .end{text-align:center;font:700 10pt/1.3 ${SANS};letter-spacing:.5pt;border-top:1px solid #111;padding-top:6pt;margin-top:18pt}
 .sba .h{font:700 10.5pt/1.3 ${SANS};border-bottom:1px solid #111;padding-bottom:3pt;margin:10pt 0 5pt;break-after:avoid;page-break-after:avoid}
 .sba.scheme{font-size:11pt;line-height:1.36}
 .sba.scheme .band{padding:6pt}.sba.scheme .subj{font-size:19pt;margin-top:6pt}
 .sba .assesses{font-size:9.5pt;line-height:1.35}.sba .run{font-size:10.5pt}
-.sba .grid.sch{font-size:10pt}.sba .grid.sch td{vertical-align:top;height:auto;padding:2.8pt 6pt}
-.sba .grid.sch .c{text-align:center}.sba .pt{display:flex;justify-content:space-between;gap:8pt}.sba .pt b{font-weight:400}
-.sba .grid .tot td{font-weight:700;background:#ececec;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sba .cells.sch{font-size:10pt}.sba .cells.sch td{vertical-align:top;height:auto;padding:2.8pt 6pt}
+.sba .cells.sch .c{text-align:center}.sba .pt{display:flex;justify-content:space-between;gap:8pt}.sba .pt b{font-weight:400}
+.sba .cells .tot td{font-weight:700;background:#ececec;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 `

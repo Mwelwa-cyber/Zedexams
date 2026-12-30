@@ -319,7 +319,7 @@ const blockText = (blocks) => (blocks || []).map((b) => {
   return b.label || ''
 }).join('\n')
 
-const questionText = (q) => [blockText(q.blocks), blockText(q.table ? [{ t: 'table', ...q.table }] : []),
+export const questionText = (q) => [blockText(q.blocks), blockText(q.table ? [{ t: 'table', ...q.table }] : []),
   ...q.parts.map((p) => `${blockText(p.blocks)}\n${blockText(p.table ? [{ t: 'table', ...p.table }] : [])}`)].join('\n')
 
 const PRINTED_ANSWER = /\b(?:model |correct |expected )?answers?\s*[:=]\s*(?!_|\.{3}|…|\s*$)\S/im
@@ -327,6 +327,54 @@ const ASKS_FOR_FIGURE = /\b(?:diagram|figure|graph|bar chart|pie chart|chart|pic
 const ASKS_TO_FILL = /\b(?:complete|fill in|copy and complete)\b[^.?!\n]{0,40}\btable\b/i
 // Figures that mean nothing until they are given their own values.
 const NEEDS_VALUES = { barchart: ['values'], linegraph: ['values', 'points'], piechart: ['values'], pictogram: ['values'], timeline: ['events'], flowchart: ['a'], foodchain: ['a'], mindmap: ['centre'], venn: ['a'] }
+
+// Drawings that can print numbered empty boxes in place of their names.
+const NUMBERED_FIGURES = { digestivesystem: 6, humanheart: 6, floweringplant: 5, leafstructure: 5, watercycle: 5, simplecircuit: 5 }
+export const isNumberedFigure = (figure) => Boolean(figure && Object.hasOwn(NUMBERED_FIGURES, figure.libraryKey))
+// Drawings whose names are part of the picture.
+const NAMED_FIGURES = ['plantcell', 'animalcell', 'circuit']
+const LETTERED = /\b(?:label+ed|marked|letter(?:ed|s)|parts?)\s+(?:with\s+(?:the\s+)?letters?\s+)?\(?[A-H]\)?(?=\s*(?:,|to\b|and\b|–|-|[.?!)]|$))/
+const ASKS_FOR_NAMES = /\b(?:identify|name|label|write (?:down )?the names?(?: of)?)\b[^.?!\n]{0,50}\b(?:parts?|organs?|label+ed|marked|number(?:s|ed)|letter(?:s|ed)|components?)\b/i
+
+/** Does this question ask learners to name what its picture shows? */
+export const asksForNames = (words, figure) => {
+  const pictureWords = /\b(?:diagram|figure|picture|drawing|label+ed|marked|number(?:s|ed)|letter(?:s|ed)|shown|below|above)\b/i
+  return Boolean(figure) && ASKS_FOR_NAMES.test(words) && pictureWords.test(words)
+}
+
+/** A figure as the learner may see it: never with the answer to its question. */
+export function figureForLearners(figure, words = '') {
+  if (!figure) return figure
+  if (figure.libraryKey === 'fractionbar') return { ...figure, params: { ...figure.params, value: 'off' } }
+  if (isNumberedFigure(figure) && (asksForNames(words, figure) || /\bbox(?:es)?\b/i.test(words))) {
+    return { ...figure, params: { ...figure.params, labels: 'off' } }
+  }
+  return figure
+}
+
+/** "Write each name in its box" is answered on the drawing itself. */
+export const namesInBoxes = (q) => {
+  const words = questionText(q)
+  return isNumberedFigure(q.figure) && /\b(?:in|inside|into)\b[^.?!\n]{0,20}\bbox(?:es)?\b/i.test(words)
+}
+
+/**
+ * The rows a "name the parts numbered 1 to 6" question is answered in. The
+ * boxes on the drawing hold the numbers and are tight for a long name.
+ */
+export function namingTable(q) {
+  const words = questionText(q)
+  if (namesInBoxes(q) || !isNumberedFigure(q.figure) || q.parts.length || q.table || !asksForNames(words, q.figure)) return null
+  const said = words.match(/\b(?:number(?:s|ed)|label+ed|marked|parts?)\s+((?:\d(?:\s*(?:,|to|and|–|-)\s*)?)+)/i)?.[1] || ''
+  const digits = (said.match(/\d/g) || []).map(Number)
+  const last = NUMBERED_FIGURES[q.figure.libraryKey]
+  const range = /\d\s*(?:to|–|-)\s*\d/.test(said)
+  const from = range ? digits[0] : 1
+  const to = range ? digits[digits.length - 1] : last
+  const rows = (digits.length && !range ? digits : Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i))
+    .filter((n) => n >= 1 && n <= last)
+  return rows.length > 1 ? { headers: ['Number', 'Name of the part'], rows: rows.map((n) => [String(n), '']) } : null
+}
 
 /** "540° ÷ 5 = 108°" → "108°": a result long enough to know when it is seen again. */
 function finalValue(answer) {
@@ -435,6 +483,20 @@ export function checkSbaTask(task, { marks: asked } = {}) {
       stop('figure-empty', 'A chart on the sheet has no values in it.')
     }
     if (figure.libraryKey === 'tchart') stop('figure-empty', 'The chart on the sheet is empty.')
+  })
+
+  // A picture that prints the names its question asks for
+  questions.forEach((q, i) => {
+    const words = questionText(q)
+    const figure = q.figure || (ASKS_FOR_FIGURE.test(words) && (questions.slice(0, i).reverse().find((x) => x.figure)?.figure || sharedFigure))
+    if (!figure || !asksForNames(words, figure)) return
+    const labels = Object.entries(figure.params || {}).filter(([k]) => k !== 'cap').map(([, v]) => str(String(v ?? '')))
+    const tells = labels.filter((v) => /^\(?[A-H1-9]\)?\s*(?:[—–:.)=-]\s*)+[a-z]{3,}/i.test(v)).length > 1
+    if (tells || NAMED_FIGURES.includes(figure.libraryKey)) {
+      stop('figure-answers', `The picture in question ${q.number} already prints the names learners must give.`)
+    } else if (isNumberedFigure(figure) && LETTERED.test(words)) {
+      stop('figure-letters', `Question ${q.number} asks about letters, but its picture has numbers.`)
+    }
   })
 
   // Answers a learner could read

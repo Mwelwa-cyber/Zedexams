@@ -40,6 +40,7 @@ function sheetRules({marks}) {
     "- Do not type answer lines, dots or \"Answer: ____\" under a question. Use `answerSpace`. Use ____ only for a gap inside a sentence the learner completes.",
     "- Write tables only as `table`, never with | or dashes in the text. When learners complete a table, leave the cells they fill in as \"\"; give the finished table in words in `answer`.",
     "- Never mention a picture, diagram, graph, map or chart unless this task carries it. Never ask learners to use an empty chart.",
+    "- A figure never prints the answer. For \"name the parts\" use a drawing with labels \"off\" and ask about its NUMBERS (\"Name the parts numbered 1 to 6\"), in the order the figure list gives. Never use a flowchart, or a figure that prints its names, for a question that asks for those names.",
     "- The marks in a question's markAllocation add up to that question's marks, and in a part's to that part's marks. \"1 mark each, 6 parts\" is written as marks: 6.",
     `- When the task has questions, their marks add up to exactly ${marks}. When markingScheme.criteria carries the marks instead, the criteria add up to exactly ${marks} and every question's marks is 0.`,
     "- Add the marks up before you answer, and change them until they are right.",

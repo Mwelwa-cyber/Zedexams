@@ -18,6 +18,7 @@ import { SBA_GRADES, SBA_SUBJECTS } from '../../config/sba.js'
 import { SBA_CBC_SUBJECTS } from '../../config/sbaCbc.js'
 import {
   checkSbaTask, isComposition, isReadAloud, readBlocks, readQuestions, readScheme, sbaPaperYear,
+  figureForLearners, namesInBoxes, namingTable, questionText,
 } from '../../../functions/shared/sba/sbaSheetCore.js'
 
 const GRADE_WORDS = {
@@ -86,7 +87,9 @@ function taskName(header, subject) {
       .replace(/\b(school based assessment|sba|task)\b/g, '').replace(/\b(language|english|the)\b/g, '')
     return !/[a-z]{3}/.test(rest)
   }
-  const title = text(header.title).replace(/\s*\(?\s*\bSBA(?:\s+task)?\b\s*\)?/gi, ' ').replace(/\s{2,}/g, ' ').trim()
+  const title = text(header.title)
+    .replace(/\s*\([^()]*\bSBA\b[^()]*\)/gi, '')
+    .replace(/\s*\(?\s*\bSBA(?:\s+task)?\b\s*\)?/gi, ' ').replace(/\s{2,}/g, ' ').trim()
   const parts = title.split(/\s+[—–|-]\s+|\s*:\s+/).map((p) => p.trim()).filter(Boolean)
   const own = parts.filter((p) => !isSaid(p))
   return (own.length ? own.join(': ') : plainLabel(header.taskType)) || title
@@ -118,9 +121,6 @@ const codeOf = (header, year) => [
   levelCode(header.grade), subjectLabel(header.subject), termLabel(header.term), String(year),
 ].filter(Boolean).join('/')
 
-/** A figure as learners may see it: without the values that answer the question. */
-const forLearners = (f) => (f && f.libraryKey === 'fractionbar' ? { ...f, params: { ...f.params, value: 'off' } } : f)
-
 /**
  * The learner's sheet.
  *
@@ -132,7 +132,18 @@ const forLearners = (f) => (f && f.libraryKey === 'fractionbar' ? { ...f, params
 export function buildSbaSheet(task = {}, opts = {}) {
   const header = task.header || {}
   const year = opts.year || Number(header.year) || sbaPaperYear(header.term)
-  const questions = readQuestions(task).map((q) => ({ ...q, figure: forLearners(q.figure) }))
+  // A picture also serves the questions after it that carry none of their own.
+  const questions = readQuestions(task).map((q, i, all) => {
+    const next = all.findIndex((x, k) => k > i && x.figure)
+    const served = all.slice(i, next < 0 ? all.length : next)
+    const naming = namingTable(q)
+    return {
+      ...q,
+      figure: figureForLearners(q.figure, served.map(questionText).join('\n')),
+      ...(naming ? { table: naming } : {}),
+      ...(naming || namesInBoxes(q) ? { space: { kind: 'none' } } : {}),
+    }
+  })
   const readAloud = isReadAloud(task)
   const lines = instructionLines(task.instructions)
   // A spoken, practical or project task has no questions: its instructions ARE
@@ -154,8 +165,10 @@ export function buildSbaSheet(task = {}, opts = {}) {
     time: text(header.duration),
     total: Number(header.totalMarks) || null,
     instructions,
+    // The box a listening sheet promises: "You may make notes in the space below."
+    notesBox: readAloud && instructions.some((l) => /\bnotes?\b/i.test(l)),
     brief: brief ? readBlocks(task.instructions || 'Follow your teacher’s instructions.') : [],
-    stimulus: stimulus.length || figure ? { blocks: stimulus, figure: forLearners(figure) } : null,
+    stimulus: stimulus.length || figure ? { blocks: stimulus, figure: figureForLearners(figure, questions.map(questionText).join('\n')) } : null,
     questions,
     // A composition has nothing but its brief, so the sheet carries the lines.
     writingLines: brief && isComposition(task) ? 19 : 0,
@@ -183,7 +196,7 @@ export function buildSbaScheme(task = {}, opts = {}) {
   const year = opts.year || Number(header.year) || sbaPaperYear(header.term)
   const rows = readScheme(task)
   const criteria = (Array.isArray(ms.criteria) ? ms.criteria : []).filter((c) => text(c?.name))
-  const readAloud = isReadAloud(task) ? readBlocks(task.stimulus) : []
+  const readAloud = isReadAloud(task) ? readBlocks(text(task.stimulus).replace(/^\s*[-*_]{3,}\s*$/gm, '')) : []
   const runs = text(task.administration).split(/\n+/).flatMap((line) => instructionLines(line))
   const notes = text(ms.notes).split(/\n+/).flatMap((line) => instructionLines(line))
   const rubricTotal = criteria.reduce((s, c) => s + (Number(c.maxMarks) || 0), 0)
