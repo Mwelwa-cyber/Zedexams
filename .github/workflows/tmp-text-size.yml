@@ -1,0 +1,25 @@
+name: Text size pictures (temporary)
+on:
+  push:
+    branches: [claude/text-size-check]
+permissions:
+  contents: read
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - name: Build
+        run: node scripts/tmpTextSize/build.mjs
+      - name: Draw
+        run: |
+          for n in 1 2 3 4; do SHARD=$n/4 node scripts/tmpTextSize/draw.mjs > /tmp/out$n.txt 2>&1 & done; wait
+          cat /tmp/out1.txt /tmp/out2.txt /tmp/out3.txt /tmp/out4.txt
