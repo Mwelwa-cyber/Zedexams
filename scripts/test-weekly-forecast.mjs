@@ -131,6 +131,11 @@ test('more items than days are grouped, and none is lost', () => {
   assert(days.map((d) => d.subtopic).join('|') === 'A|B; C', 'sub-topics in order')
   assert(days.map((d) => d.specificCompetence).join('|') === 'x|y; z', 'competences in order')
 })
+test('an activity that runs over two days says it goes on', () => {
+  const week = { ...NEW_WEEK, learningActivities: ['1', '2', '3', '4'] }
+  const days = buildForecastDays(week, 5)
+  assert(days.map((d) => d.learningActivities.join('+')).join('|') === '1|Continue: 1|2|3|4', 'no day repeats another word for word')
+})
 test('sameEveryDay puts the whole week on every day', () => {
   const days = buildForecastDays(OLD_WEEK, 2, { sameEveryDay: true })
   assert(days.every((d) => d.learningActivities.length === 3 && d.subtopic === 'Letter sounds, Two-letter blends'), 'full content per day')
