@@ -58,6 +58,7 @@ const {
   buildFailClosedUpdate,
 } = require("./questionReviewCore");
 const {verdictOf} = require("./questionSweepCore");
+const repeatCore = require("./questionRepeatCore");
 
 const TRIGGER_OPTS = {
   document: "questionBank/{questionId}",
@@ -130,6 +131,47 @@ async function fetchSiblingCandidates(db, docData, selfId) {
   return collectDedupCandidates(rows, selfId);
 }
 
+/* ------------------------- the same question again ------------------------- */
+
+// Rows with one wording to compare with. "Which one comes next?" has many.
+const SAME_WORDS_LIMIT = 100;
+
+/**
+ * Settle a question the bank already holds, before anything is flagged or paid
+ * for: put the new row away, and when it is an edit of a quiz question, update
+ * that question's own row (rules: questionRepeatCore.js). Returns true when the
+ * new row needs no review. A failed read returns false and it is reviewed.
+ */
+async function settleRepeat({db, questionId, docData}) {
+  const bank = db.collection("questionBank");
+  const row = {...docData, id: questionId, question: readQuestion(docData)};
+  let earlier;
+  try {
+    const reads = [];
+    if (row.fingerprint) reads.push(bank.where("fingerprint", "==", row.fingerprint).limit(SAME_WORDS_LIMIT));
+    if (row.sourceRef) reads.push(bank.where("ownerId", "==", row.ownerId).where("sourceRef", "==", row.sourceRef).limit(10));
+    const snaps = await Promise.all(reads.map((q) => q.select(...repeatCore.REPEAT_FIELDS).get()));
+    earlier = snaps.flatMap((s) => s.docs.map((d) => ({...d.data(), id: d.id, question: readQuestion(d.data())})));
+  } catch (err) {
+    console.warn("[qix] repeat lookup failed", err && err.message);
+    return false;
+  }
+  const {action, of} = repeatCore.decideRepeat(row, earlier);
+  if (action === "new") return false;
+
+  const stamps = {serverTimestamp, deleteField: () => FieldValue.delete()};
+  const kept = action === "edit" ? repeatCore.editUpdate(of, row, stamps) : repeatCore.learnedFromRepeat(of, row);
+  return db.runTransaction(async (tx) => {
+    const [now, self] = await Promise.all([tx.get(bank.doc(of.id)), tx.get(bank.doc(questionId))]);
+    // Changed by somebody since it was read: leave both rows to the review.
+    if (!now.exists || now.get("data") !== of.data || now.get("reviewStatus") !== of.reviewStatus) return false;
+    if (!self.exists || self.get("reviewStatus") !== "pending_review") return true;
+    if (kept) tx.update(bank.doc(of.id), kept);
+    tx.update(bank.doc(questionId), repeatCore.putAwayUpdate(of, row, stamps));
+    return true;
+  });
+}
+
 /* ----------------------------- the model calls ----------------------------- */
 
 /**
@@ -193,8 +235,13 @@ async function askBlind({apiKey, question, docData}) {
 async function reviewQuestion({db, jobRef, questionId, docData, anthropicApiKeySecret, openaiApiKeySecret, autoApprove}) {
   const question = readQuestion(docData);
 
-  // 1. Deterministic dedup first — cheap, no model call.
-  const candidates = await fetchDedupCandidates(db, docData, questionId);
+  // 0. The bank already holds this very question, or an earlier version of it.
+  if (await settleRepeat({db, questionId, docData})) return;
+
+  // 1. Deterministic dedup first — cheap, no model call. Not for a question
+  // with pictures: this compares words only, and to it every "Which one comes
+  // next?" is one question. Step 0 has compared their pictures.
+  const candidates = repeatCore.hasPictures(question) ? [] : await fetchDedupCandidates(db, docData, questionId);
   const dup = classifyDuplicate(
     {fingerprint: docData.fingerprint, simhashTokens: docData.simhashTokens},
     candidates,
@@ -331,6 +378,7 @@ function createQuestionReviewOnWrite(anthropicApiKeySecret, openaiApiKeySecret) 
 
 module.exports = {
   createQuestionReviewOnWrite,
+  settleRepeat,
   askReviewer,
   askBlind,
   // exported for tests
