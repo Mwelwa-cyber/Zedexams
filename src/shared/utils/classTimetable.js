@@ -830,6 +830,21 @@ function makeSubject(label, extra = {}) {
   }
 }
 
+/** The lessons in a week of the day every new timetable starts with. */
+const WEEK_LESSONS = DEFAULT_TIMING.lessonPeriods * DEFAULT_DAYS.length
+
+/**
+ * What a secondary class with no official table starts with: a full week of the
+ * subjects most classes take. The teacher moves lessons to the ones theirs does.
+ * Junior secondary first, then senior.
+ */
+const USUAL_SECONDARY_SUBJECTS = [
+  ['English Language', 'Mathematics', 'Integrated Science', 'Social Studies', 'Religious Education',
+    'Business Studies', 'Computer Studies', 'Home Economics', 'Zambian Language'],
+  ['English Language', 'Mathematics', 'Civic Education', 'Biology', 'Chemistry', 'Physics',
+    'Geography', 'History', 'Religious Education', 'Computer Studies'],
+]
+
 /**
  * The curriculum subject list for a curriculum + grade (+ option choices),
  * each seeded with its official weekly allocation.
@@ -863,8 +878,18 @@ export function curriculumSubjectsForGrade(grade, curriculumId = DEFAULT_CURRICU
     }))
   }
   const { syllabus, gradeForm } = resolveGradeForm(grade)
-  const labels = getCoreSubjectsForGradeForm(syllabus, gradeForm)
-  return labels.map((l) => makeSubject(l))
+  const rows = getCoreSubjectsForGradeForm(syllabus, gradeForm).map((l) => makeSubject(l))
+  // A secondary list holds every subject a school may offer, more than any one
+  // class takes. The usual ones start with lessons, and the rest wait at 0.
+  const total = rows.reduce((n, r) => n + r.periodsPerWeek, 0)
+  if (total <= WEEK_LESSONS) return rows
+  const usual = USUAL_SECONDARY_SUBJECTS.filter((list) => list.every((l) => rows.some((r) => r.label === l)))[0]
+  let left = WEEK_LESSONS
+  return rows.map((r) => {
+    const keep = (!usual || usual.includes(r.label)) && r.periodsPerWeek <= left
+    if (keep) left -= r.periodsPerWeek
+    return keep ? r : { ...r, periodsPerWeek: 0 }
+  })
 }
 
 /**

@@ -3,11 +3,9 @@ import { useCurriculumMode } from './useCurriculumMode.js'
 import { DEFAULT_SCHOOL_RESOURCES } from '../../../config/schoolResources.js'
 import { clampStep } from '../components/wizard/wizardSteps.js'
 import {
-  TYPOGRAPHY_PRESETS,
   newPlanSections,
-  defaultWritingStyle,
   initialFormatOptions,
-  normalizePageBudget,
+  withPageBudget,
 } from '../../../utils/lessonPlanFormat.js'
 
 const DEFAULT_LEARNING_ENVIRONMENTS = ['Artificial']
@@ -147,16 +145,7 @@ export function useStudioState() {
       return
     }
     if (key === 'pageBudget') {
-      const budget = normalizePageBudget(value)
-      const preset = TYPOGRAPHY_PRESETS[budget]
-      setFormatOptions((prev) => ({
-        ...prev,
-        pageBudget: budget,
-        writingStyle: defaultWritingStyle(budget),
-        marginMm: preset.marginMm,
-        density: preset.density,
-        sections: newPlanSections(budget),
-      }))
+      setFormatOptions((prev) => withPageBudget(prev, value))
       return
     }
     setFormatOptions((prev) => ({ ...prev, [key]: value }))

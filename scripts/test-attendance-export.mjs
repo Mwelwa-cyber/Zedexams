@@ -21,7 +21,7 @@ import { computeDailyCounts } from '../src/utils/attendanceCalculator.js';
 const TODAY = '2026-06-15';
 const termInfo = resolveTermInfo({ term: 'Term 2', year: 2026 });
 const register = { id: 'class1', className: 'Grade 4 Blue', grade: '4', school: 'Chilenje Basic School', teacherUid: 't1', term: 'Term 2', year: 2026 };
-const school = { schoolName: 'Chilenje Basic School', address: 'Plot 12, Chilenje, Lusaka' };
+const school = { schoolName: 'Chilenje Basic School', address: 'Plot 12, Chilenje, Lusaka', motto: 'Work & learn' };
 
 // 60 learners; learner 2 is always absent on Fridays, learner 3 joined mid-term.
 const roster = Array.from({ length: 60 }, (_, i) => ({
@@ -84,6 +84,7 @@ const l2 = model.learners.find((l) => l.learner.id === 'L2').totals;
 assert.ok(registerHtml.includes('CHILENJE BASIC SCHOOL'));
 assert.ok(registerHtml.includes('Grade 4 Blue'));
 assert.ok(registerHtml.includes('Mr. M. Chisenga'));
+assert.ok(registerHtml.includes('Plot 12, Chilenje, Lusaka · <i>Work &amp; learn</i>'), 'the School page says the motto goes on registers');
 assert.ok(registerHtml.includes(formatPercent(l2.attendancePercentage)), 'register must print the engine percentage');
 assert.ok(registerHtml.includes('size: A4 landscape'));
 assert.ok(registerHtml.includes('Headteacher signature'));

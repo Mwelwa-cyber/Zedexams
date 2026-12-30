@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { normalizeTeacherPreferences } from '../../../utils/teacherSettingsCore'
+import { PAGE_BUDGET_CARDS, toStoredPreferences, withPageBudget } from '../../../utils/lessonPlanFormat'
 import { TEACHING_LANGUAGES } from '../../../config/zambia'
 import SettingsDetailShell from '../components/SettingsDetailShell'
 import FieldRow from '../components/fields/FieldRow'
@@ -19,11 +20,11 @@ const INCLUDE_META = [
 ]
 
 function editable(prefs) {
-  const { planDetail, teachingLanguage, preferredEnglish, include } = prefs.ai
-  return { planDetail, teachingLanguage, preferredEnglish, include }
+  const { teachingLanguage, preferredEnglish, include } = prefs.ai
+  return { pageBudget: prefs.lessonPlanFormat.pageBudget, teachingLanguage, preferredEnglish, include }
 }
 
-// How generated content is written: plan detail level, language of
+// How generated content is written: lesson plan length, language of
 // instruction, English variant and which sections to include. Applied by the
 // studios via src/utils/teacherDefaults (seeding + prompt lines) — set once,
 // every generation follows.
@@ -41,9 +42,15 @@ export default function AiPreferencesPanel() {
   const onSave = () =>
     run(async () => {
       const latest = normalizeTeacherPreferences(userProfile?.teacherPreferences)
+      const { pageBudget, include, ...ai } = form
       const next = {
         ...latest,
-        ai: { ...latest.ai, ...form, include: { ...latest.ai.include, ...form.include } },
+        ai: { ...latest.ai, ...ai, include: { ...latest.ai.include, ...include } },
+        // The length the Lesson Plan Studio opens on, which is also the one the
+        // teacher last used there.
+        lessonPlanFormat: pageBudget === latest.lessonPlanFormat.pageBudget
+          ? latest.lessonPlanFormat
+          : toStoredPreferences(withPageBudget(latest.lessonPlanFormat, pageBudget)),
       }
       await updateProfileFields({ teacherPreferences: next })
       // Unless it was changed again while the save was on its way.
@@ -56,16 +63,12 @@ export default function AiPreferencesPanel() {
       saveBar={{ onSave, saving, saved, error, dirty, disabled: !dirty }}
     >
       <section className="tset-section">
-        <h2 className="tset-section__title">Lesson plan style</h2>
+        <h2 className="tset-section__title">Lesson plan length</h2>
         <OptionCards
-          label="Lesson plan style"
-          value={form.planDetail}
-          onChange={(planDetail) => setForm((f) => ({ ...f, planDetail }))}
-          options={[
-            { value: 'simplified', title: 'Simple', hint: 'Short and to the point — the essentials only.' },
-            { value: 'standard', title: 'Standard', hint: 'The balanced, everyday level of detail.' },
-            { value: 'detailed', title: 'Detailed', hint: 'Fully elaborated stages, questions and examples.' },
-          ]}
+          label="Lesson plan length"
+          value={form.pageBudget}
+          onChange={(pageBudget) => setForm((f) => ({ ...f, pageBudget }))}
+          options={PAGE_BUDGET_CARDS}
         />
       </section>
 

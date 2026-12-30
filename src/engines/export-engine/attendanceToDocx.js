@@ -42,6 +42,10 @@ function headingBlock(model, title) {
       alignment: AlignmentType.CENTER,
       children: [new TextRun({ text: model.school.address, size: 20 })],
     })] : []),
+    ...(model.school.motto ? [new Paragraph({
+      alignment: AlignmentType.CENTER,
+      children: [new TextRun({ text: model.school.motto, italics: true, size: 20 })],
+    })] : []),
     new Paragraph({
       alignment: AlignmentType.CENTER,
       spacing: { after: 200 },

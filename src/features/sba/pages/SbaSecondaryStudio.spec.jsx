@@ -40,7 +40,7 @@ const renderStudio = () => render(<MemoryRouter><SbaSecondaryStudio /></MemoryRo
 const generateButton = () => screen.getByRole('button', { name: /Generate SBA task/i })
 
 beforeEach(() => vi.clearAllMocks())
-afterEach(() => sessionStorage.clear())
+afterEach(() => { sessionStorage.clear(); localStorage.clear() })
 
 describe('SbaSecondaryStudio', () => {
   it('starts on the Form and subject in the Teaching Profile', () => {
@@ -66,6 +66,22 @@ describe('SbaSecondaryStudio', () => {
     const first = screen.getByLabelText('Marks for task 1')
     fireEvent.change(first, { target: { value: String(Number(first.value) + 4) } })
     expect(screen.getByRole('status').textContent).toMatch(/4 marks over/)
+  })
+
+  it('keeps the plan\'s marks after a refresh, and after a look at another Form', () => {
+    const { unmount } = renderStudio()
+    const marks = (n) => screen.getByLabelText(`Marks for task ${n}`)
+    fireEvent.change(marks(1), { target: { value: '21' } })
+    fireEvent.change(marks(2), { target: { value: '13' } })
+    fireEvent.change(screen.getByLabelText('Form'), { target: { value: 'F3' } })
+    expect(marks(1)).not.toHaveValue(21)
+    fireEvent.change(screen.getByLabelText('Form'), { target: { value: 'F2' } })
+    expect(marks(1)).toHaveValue(21)
+    unmount()
+    renderStudio()
+    expect(marks(1)).toHaveValue(21)
+    expect(marks(2)).toHaveValue(13)
+    expect(screen.getByLabelText('Marks for this task')).toHaveValue(21)
   })
 
   it('switching Form re-seeds the plan from the new form\'s figures', () => {

@@ -10,8 +10,7 @@ import {
   MARGIN_PRESETS,
   OPTIONAL_SECTIONS,
   OPTIONAL_SECTION_LABELS,
-  PAGE_BUDGETS,
-  PAGE_BUDGET_LABELS,
+  PAGE_BUDGET_CARDS,
   SELECTABLE_LESSON_PLAN_LAYOUTS,
   WRITING_STYLE_LABELS,
   newPlanSections,
@@ -38,17 +37,7 @@ const MEDIUM_OPTIONS = ['English', 'Bemba', 'Nyanja', 'Tonga', 'Lozi', 'Kaonde',
 
 // §2.1 — Page Budget replaced Detail Level, which changed TONE and called it
 // length. What a teacher actually cares about is how much paper the plan costs,
-// so that is what the primary control asks.
-const BUDGET_DESCRIPTIONS = {
-  1: 'Shortest. Optional parts left out.',
-  2: 'All the usual parts. Most teachers pick this.',
-  none: 'Full notes for every stage.',
-}
-
-// What the teacher reads on the card. PAGE_BUDGET_LABELS stays the short form
-// the rest of the studio prints ("No limit"); on its own card the option needs
-// to say what has no limit.
-const BUDGET_CARD_LABELS = { ...PAGE_BUDGET_LABELS, none: 'No page limit' }
+// so that is what the primary control asks (PAGE_BUDGET_CARDS).
 
 // Offered only when the plan has NO page limit — a plan with one is always
 // written in point form (see writingStyleForBudget), so there is nothing to
@@ -333,7 +322,7 @@ export function FormatOptionsForm({ formatOptions, onUpdateFormat, onUpdateAdvan
           <div>
             <h3 className="mb-2.5 text-[15px] font-extrabold text-ink">How long should the plan be?</h3>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3" role="group" aria-label="Plan length">
-              {PAGE_BUDGETS.map((value) => {
+              {PAGE_BUDGET_CARDS.map(({ value, title, hint }) => {
                 const selected = pageBudget === value
                 const DetailIcon = BUDGET_ICONS[value] ?? FileText
                 return (
@@ -359,9 +348,9 @@ export function FormatOptionsForm({ formatOptions, onUpdateFormat, onUpdateAdvan
                       {selected ? <Check size={18} strokeWidth={3} /> : <DetailIcon size={17} />}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-bold text-ink">{BUDGET_CARD_LABELS[value]}</span>
+                      <span className="block text-[14px] font-bold text-ink">{title}</span>
                       <span className="mt-0.5 block text-[12px] text-ink-muted">
-                        {BUDGET_DESCRIPTIONS[value]}
+                        {hint}
                       </span>
                     </span>
                   </button>

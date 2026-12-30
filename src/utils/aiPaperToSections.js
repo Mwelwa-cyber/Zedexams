@@ -139,8 +139,14 @@ function carryStimulusDetails(q, stimulusQuestions) {
   const visual = readVisual(q)
   let imageAlt = ''
   if (visual && (visual.kind === 'stem_figure' || visual.kind === 'labelled_figure')) {
-    imageAlt = String(visual.prompt || '').trim()
+    // Nothing can be laid over a picture shared by several questions, so the
+    // letters or numbers they name have to be drawn in it.
+    const lettered = letteredBrief(String(q.prompt || ''), visual, wholeAnswer)
+    imageAlt = lettered.brief
     if (imageAlt) {
+      const pointers = lettered.letters.join(', ')
+      if (lettered.drawn) notes.push(`Check that ${pointers} point to the right parts of the picture.`)
+      else if (pointers) notes.push(`These questions name ${pointers}, and the picture may not show them. Add them to the picture.`)
       const names = (Array.isArray(visual.labels) ? visual.labels : [])
         .map((l) => String(l?.text ?? l ?? '').trim()).filter(Boolean)
       notes.push(`Diagram needed: ${imageAlt}${names.length ? ` (labels: ${names.join(', ')})` : ''}. Add it above these questions.`)
@@ -301,7 +307,21 @@ function briefWithLetters(brief, letters, { answer, labels }) {
     return told || (names.length === letters.length ? names[i] : '')
   })
   if (!parts.every(Boolean)) return ''
-  return `${brief.replace(/[.\s]+$/, '')}. Letters at the end of thin lines: ${letters.map((l, i) => `${l} = ${parts[i].toLowerCase()}`).join('; ')}.`
+  // First, because the artist's instructions are cut at a fixed length.
+  return `Letters at the end of thin lines: ${letters.map((l, i) => `${l} = ${parts[i].toLowerCase()}`).join('; ')}. ${brief}`
+}
+
+/**
+ * The brief for a picture whose question names pointers ("labelled P, Q and R").
+ * `drawn`: the brief tells the artist where they go.
+ */
+function letteredBrief(text, visual, answer) {
+  const brief = String(visual.prompt || '').trim()
+  const letters = brief ? pictureLetters(text) : []
+  if (!letters.length) return { brief, letters, drawn: false }
+  if (letters.every((l) => new RegExp(`(?:^|[^\\w'-])${l}(?![\\w'-])`).test(brief.slice(0, 700)))) return { brief, letters, drawn: true }
+  const lettered = briefWithLetters(brief, letters, { answer, labels: visual.labels })
+  return { brief: lettered || brief, letters, drawn: Boolean(lettered) }
 }
 
 /**
@@ -536,13 +556,11 @@ export function mapAiQuestion(q, { partId = null } = {}) {
     // Drawn figures carry a first-class diagramBrief so the auto-generator +
     // DiagramFixupPanel can find the question and generate/attach the figure;
     // the review note is the human-readable fallback on the question card.
-    let brief = String(visual.prompt || '').trim()
-    const letters = (brief ? pictureLetters(text) : []).filter((l) => /[A-Z]/.test(l))
-    let drawnLetters = letters.length > 0 && letters.every((l) => new RegExp(`\\b${l}\\b`).test(brief))
-    if (letters.length && !drawnLetters) {
-      const lettered = briefWithLetters(brief, letters, { answer, labels: visual.labels })
-      if (lettered) { brief = lettered; drawnLetters = true }
-    }
+    const lettered = letteredBrief(text, visual, answer)
+    const letters = lettered.letters
+    // A picture with numbers keeps the studio's own, which can be moved.
+    const drawnLetters = lettered.drawn && letters.every((l) => /[A-Z]/.test(l))
+    const brief = drawnLetters ? lettered.brief : String(visual.prompt || '').trim()
     if (brief) {
       overrides.diagramBrief = brief
       if (drawnLetters) {

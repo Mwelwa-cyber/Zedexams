@@ -63,16 +63,16 @@ export default function TimetableSetupWizard({
       <div className="mt-4 space-y-5">{children}</div>
 
       <div className="studio-sticky-bar mt-6">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => onStepChange?.(Math.max(0, step - 1))}
             disabled={step === 0}
-            className="studio-btn-ghost text-sm disabled:opacity-40"
+            className="studio-btn-ghost whitespace-nowrap text-sm disabled:opacity-40"
           >
             ← Back
           </button>
-          <div className="min-w-0 flex-1 text-center">
+          <div className="hidden min-w-0 flex-1 text-center sm:block">
             <div className="truncate text-[11px] font-bold" style={{ color: 'var(--zt-text-muted)' }}>
               Step {step + 1} of {WIZARD_STEPS.length} — {WIZARD_STEPS[Math.min(step, WIZARD_STEPS.length - 1)].title}
             </div>

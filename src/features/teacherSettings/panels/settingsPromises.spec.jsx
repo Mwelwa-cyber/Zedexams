@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import SchoolPanel from './SchoolPanel'
+import AiPreferencesPanel from './AiPreferencesPanel'
 import BrandingPanel from './BrandingPanel'
 import SmartDefaultsPanel from './SmartDefaultsPanel'
 import ResourcesPanel from './ResourcesPanel'
@@ -36,6 +37,20 @@ beforeEach(() => {
     letterheadUrl: 'https://x/head.png', motto: 'Light',
   })
   service.saveSchoolProfile.mockResolvedValue({})
+})
+
+describe('Lesson plan length', () => {
+  it('is the length the Lesson Plan Studio opens on', async () => {
+    auth.userProfile = { teacherPreferences: { lessonPlanFormat: { pageBudget: '1', headerStyle: 'ministry' } } }
+    show(AiPreferencesPanel)
+    expect(screen.getByRole('radio', { name: /^1 page/ })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: /^No page limit/ }))
+    fireEvent.click(saveBar())
+    await waitFor(() => expect(auth.updateProfileFields).toHaveBeenCalled())
+    const { lessonPlanFormat, ai } = auth.updateProfileFields.mock.calls[0][0].teacherPreferences
+    expect(lessonPlanFormat).toMatchObject({ pageBudget: 'none', writingStyle: 'standard', headerStyle: 'ministry' })
+    expect(ai).not.toHaveProperty('pageBudget')
+  })
 })
 
 describe('School', () => {

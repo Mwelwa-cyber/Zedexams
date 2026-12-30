@@ -369,6 +369,7 @@
     "test:sba-config": "node scripts/test-sba-config.mjs",
     "test:sba-diagrams": "node scripts/test-sba-diagrams.mjs",
     "test:sba-task": "node functions/teacherTools/sbaTask.test.js",
+    "test:sba-plan-marks": "node src/features/sba/lib/planMarks.test.js",
     "test:sba-planner": "node scripts/test-sba-planner.mjs",
     "test:sba-tracker-xlsx": "node scripts/test-sba-tracker-xlsx.mjs",
     "test:quiz-subject": "node scripts/test-quiz-subject-normalization.mjs",

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useFirestore } from '../../../hooks/useFirestore'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
+import { useStudioAvailability } from '../../../hooks/useStudioAvailability'
 import {
   GENERATIONS_PAGE_SIZE,
   listMyGenerations,
@@ -707,7 +708,9 @@ function FilterChip({ label, active, onClick }) {
 
 function CreateMenu() {
   const [open, setOpen] = useState(false)
-  const options = creatableStudios()
+  // Saved notes stay in the library, but the tool that made them is gone.
+  const { filterEntries } = useStudioAvailability()
+  const options = filterEntries(creatableStudios(), 'createRoute')
   // Escape closes it, and so does the phone's Back button.
   useEffect(() => {
     if (!open) return undefined
@@ -779,6 +782,7 @@ function CreateMenu() {
 }
 
 function PageHeading({ subtitle, crumbs, onCrumb, section }) {
+  const { isRouteAvailable } = useStudioAvailability()
   return (
     <div className="mb-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -806,7 +810,7 @@ function PageHeading({ subtitle, crumbs, onCrumb, section }) {
             </p>
           )}
         </div>
-        {section?.createTo && (
+        {section?.createTo && isRouteAvailable(section.createTo) && (
           <Link
             to={section.createTo}
             className="inline-flex items-center gap-1.5 rounded-full font-bold no-underline transition-transform hover:-translate-y-0.5"
