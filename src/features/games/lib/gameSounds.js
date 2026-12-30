@@ -11,6 +11,8 @@
  *   - WordBuilderGame (solve beep)
  */
 
+import { QUIZ_CUES, playNotes } from '../../../utils/soundEffects.js'
+
 const STORAGE_KEY = 'zedexams_games_muted'
 let audioCtx = null
 let soundsReady = false
@@ -86,17 +88,28 @@ function beep(freq, durMs, volume = 0.12, waveform = 'sine') {
   }
 }
 
-/** Bright two-note "yay" for a correct answer. */
-export function playCorrect() {
-  haptic(12)
-  beep(660, 90)
-  setTimeout(() => beep(880, 130), 80)
+/** The quizzes' own notes for a cue, under the games' mute. */
+function quizCue(name) {
+  if (getMuted()) return
+  const c = ctx()
+  if (!c) return
+  try {
+    playNotes(c, QUIZ_CUES[name])
+  } catch {
+    /* swallow — audio is non-critical */
+  }
 }
 
-/** Low "nope" for a wrong answer. */
+/** A correct answer: the same Kalimba up as in the quizzes. */
+export function playCorrect() {
+  haptic(12)
+  quizCue('right')
+}
+
+/** A wrong answer: the same soft Kalimba down as in the quizzes. */
 export function playWrong() {
   haptic([18, 40, 18])
-  beep(220, 180, 0.10, 'sawtooth')
+  quizCue('wrong')
 }
 
 /** Celebratory rising triplet for a match / streak / badge. */
