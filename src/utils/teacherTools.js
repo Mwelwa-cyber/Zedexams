@@ -252,6 +252,12 @@ function messageFromError(error, label = 'document') {
     return detail || 'You have reached your monthly limit. Upgrade to continue.'
   }
   if (code.includes('resource-exhausted')) {
+    // The site's own monthly AI limit (BUDGET_PAUSED_MESSAGE on the server).
+    // Waiting a moment does not help, so it is not called busy.
+    if (/monthly AI budget/i.test(detail)) {
+      return `The AI has reached this month's limit, so your ${label} was not made. ` +
+        'It starts again at the beginning of next month.'
+    }
     return 'The AI is busy right now. Please wait a moment and try again.'
   }
   if (code.includes('invalid-argument')) {

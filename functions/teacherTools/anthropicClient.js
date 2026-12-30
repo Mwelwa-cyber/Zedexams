@@ -193,6 +193,25 @@ async function attemptWithFallback({models, dispatch, streamProgressed}) {
   throw lastErr;
 }
 
+/**
+ * Hold the month's budget for several calls that are only useful together, before
+ * any of them starts. Either every hold is given (pass each to its own callClaude
+ * as `budgetHold`), or none is kept and nothing has been spent. Without this, a
+ * paper written in three parts near the limit paid for two and then failed.
+ *
+ * @param {Array<{model?: string, maxTokens: number}>} calls
+ * @return {Promise<object[]>} one hold for each call, in order
+ */
+async function holdBudgetForAll(calls) {
+  const budgetGate = require("../aiCostTracking");
+  const holds = await Promise.all(calls.map(({model, maxTokens}) =>
+    budgetGate.beginAiCall({model, maxTokens, provider: "anthropic"})));
+  if (holds.every((hold) => hold.allowed)) return holds;
+  await Promise.all(holds.filter((hold) => hold.allowed).map((hold) =>
+    budgetGate.releaseAiCall({reservation: hold.reservation})));
+  throw new HttpsError("resource-exhausted", budgetGate.BUDGET_PAUSED_MESSAGE);
+}
+
 async function callClaude(apiKey, opts = {}) {
   const {
     systemPrompt,
@@ -230,6 +249,8 @@ async function callClaude(apiKey, opts = {}) {
     // — without it the call still records under the shared "teacherTools"
     // tool label so the monthly ceiling always sees this spend.
     track,
+    // A hold already taken by holdBudgetForAll, for a call that is one of several.
+    budgetHold = null,
   } = opts;
 
   // Monthly spend ceiling — reservation-based hard gate. Reserves a
@@ -239,7 +260,7 @@ async function callClaude(apiKey, opts = {}) {
   // generation. The reservation is reconciled to the actual cost after the
   // call (settleAiCall) or released on failure (releaseAiCall).
   const budgetGate = require("../aiCostTracking");
-  const reservationGate = await budgetGate.beginAiCall({
+  const reservationGate = budgetHold || await budgetGate.beginAiCall({
     generationId: track && track.generationId,
     model,
     maxTokens,
@@ -635,6 +656,7 @@ async function postAnthropic(apiKey, body) {
 
 module.exports = {
   callClaude,
+  holdBudgetForAll,
   DEFAULT_MODEL,
   FALLBACK_MODEL,
   // Exported for unit tests of the deliver-the-product retry/fallback logic.
