@@ -472,6 +472,13 @@ test("a level's question limit lowers the marks and says so, never 2 marks a que
   assert.equal(grade3.totalMarks, 25);
   assert.equal(grade3.requestedMarks, 40);
   assert.match(grade3.marksNote, /asked for 40 marks, but this paper has 25/);
+  // Grades 5 to 7 go up to 60, the length of a Grade 7 multiple choice mock.
+  const grade7 = buildPaperBlueprint({
+    totalMarks: 60, durationMinutes: 90, topics: ["Sets"],
+    band: ASSESSMENT_BAND_SEED.upper_primary, activityTypes: ["multiple_choice"],
+  });
+  assert.equal(grade7.itemCount, 60);
+  assert.equal(grade7.marksNote, "");
   // With a written section to carry them, the marks are all there.
   const mock = buildPaperBlueprint({
     totalMarks: 100, durationMinutes: 90, topics: ["Sets"],
@@ -483,7 +490,7 @@ test("a level's question limit lowers the marks and says so, never 2 marks a que
     ],
   });
   assert.equal(mock.totalMarks, 100);
-  assert.equal(mock.itemCount, 50);
+  assert.equal(mock.itemCount, 60);
   assert.equal(mock.marksNote, "");
   assert.ok(mock.sections[1].items.every((i) => i.marks <= 4));
 });

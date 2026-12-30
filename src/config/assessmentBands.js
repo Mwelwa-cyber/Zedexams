@@ -167,7 +167,7 @@ export const ASSESSMENT_BAND_SEED = {
     structure: {
       mcqOptionCount: 4,
       answerSpace: 'lines',
-      maxItems: 50,
+      maxItems: 60,
       sections: true,
       examBlueprintPreset: 'grade-7-exam',
       notes: [
