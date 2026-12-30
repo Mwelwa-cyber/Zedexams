@@ -36,11 +36,23 @@
 }
 .zx-welcome-help { margin: 0; font-size: 15px; line-height: 1.5; }
 
-/* Blop has a place only where the screen has room for it. */
+/* Blop has a place only where the screen has room for it: a tablet, an open
+   folding phone, and a phone held upright that is 700px tall or more. A shorter
+   phone's own bars would leave it too small. It takes the height that is left
+   over, so nothing else on the screen changes size for it. */
 .zx-welcome-blop { display: none; }
+@media (min-width: 600px) and (min-height: 600px), (max-width: 599px) and (min-height: 700px) {
+  .zx-welcome-blop {
+    display: block; position: relative; flex: 1 1 0; width: 100%;
+    min-height: 0; max-height: 300px;
+  }
+  .zx-welcome-blop .blop-friend { top: 0; left: 50%; height: 100%; transform: translateX(-50%); }
+  .zx-welcome-blop .blop-friend::before { opacity: 0.4; }
+  /* The same still picture, big enough for this place. */
+  .zx-welcome-blop .blop-friend > img { content: url('/images/characters/friends/blop-page-large.webp'); }
+}
 
-/* A tablet, or a folding phone that is open. Everything grows with the screen,
-   and Blop takes the height that is left over, so it always fits. */
+/* A tablet, or a folding phone that is open. Everything grows with the screen. */
 @media (min-width: 600px) and (min-height: 600px) {
   .zx-welcome-in {
     max-width: min(720px, 86vw); gap: clamp(16px, 2.6vh, 44px);
@@ -50,14 +62,7 @@
   .zx-welcome-top { gap: clamp(14px, 2.2vh, 36px); }
   .zx-welcome-top picture img { height: clamp(112px, min(20vw, 13vh), 200px); }
   .zx-welcome-top h1 { font-size: clamp(20px, min(3.3vw, 2.6vh), 35px); }
-  .zx-welcome-blop {
-    display: block; position: relative; flex: 1 1 0; width: 100%;
-    min-height: 0; max-height: min(600px, 62vw);
-  }
-  .zx-welcome-blop .blop-friend { top: 0; left: 50%; height: 100%; transform: translateX(-50%); }
-  .zx-welcome-blop .blop-friend::before { opacity: 0.4; }
-  /* The same still picture, big enough for this place. */
-  .zx-welcome-blop .blop-friend > img { content: url('/images/characters/friends/blop-page-large.webp'); }
+  .zx-welcome-blop { max-height: min(600px, 62vw); }
   .zx-welcome .lhx-btn-stack { gap: clamp(12px, 1.3vh, 20px); }
   .zx-welcome .lhx-btn {
     min-height: clamp(52px, min(8vw, 4.8vh), 78px); font-size: clamp(18px, min(2.5vw, 1.8vh), 26px);
