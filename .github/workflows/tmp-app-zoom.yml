@@ -1,0 +1,41 @@
+name: App zoom on a phone (temporary)
+on:
+  push:
+    branches: [claude/text-size-check]
+    paths: ["scripts/tmpTextSize/phone.go"]
+permissions:
+  contents: read
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+      - uses: actions/setup-java@v6
+        with:
+          distribution: "temurin"
+          java-version: "21"
+      - run: npm ci
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
+      - run: node scripts/tmpTextSize/build.mjs
+      - run: npx cap sync android
+      - name: Build the app twice, app zoom on and off
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon -q
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/app-on.apk
+          sed -i 's/"zoomEnabled": true/"zoomEnabled": false/' app/src/main/assets/capacitor.config.json
+          grep zoomEnabled app/src/main/assets/capacitor.config.json
+          ./gradlew assembleDebug --no-daemon -q
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/app-off.apk
+      - name: Let the emulator use the processor
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: bash scripts/tmpTextSize/phone.sh

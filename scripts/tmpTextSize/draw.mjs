@@ -82,7 +82,8 @@ let bad = 0
 for (const [i, [name, address, ...steps]] of SCREENS.entries()) {
   if (i % parts !== part - 1 || (only && !only.test(name))) continue
   const ctx = await browser.createBrowserContext(); const page = await ctx.newPage()
-  const errors = []; page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 160)))
+  const errors = []; page.on('pageerror', (e) => errors.push(String(e.stack || e.message).slice(0, 500)))
+  page.on('console', async (m) => { if (m.type() === 'error') { const a = await Promise.all(m.args().map((x) => x.evaluate((v) => String(v?.stack || v)).catch(() => ''))); errors.push((a.join(' ') || m.text()).slice(0, 600)) } })
   try {
     await page.setBypassServiceWorker(true)
     await page.setRequestInterception(true)
@@ -103,7 +104,8 @@ for (const [i, [name, address, ...steps]] of SCREENS.entries()) {
     const did = [await press(/^(not now|maybe later|got it|skip|no thanks|later)$/i)]
     for (const s of steps) { did.push(await press(s)); await pause(1300) }
     const about = await page.evaluate(() => ({ at: location.pathname, words: document.body.innerText.replace(/\s+/g, ' ').slice(0, 130), buttons: [...document.querySelectorAll('main button, #root button')].filter((b) => b.offsetParent).slice(0, 12).map((b) => (b.innerText || b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').slice(0, 22)) }))
-    console.log(`\nSCREEN ${name} at ${about.at} pressed ${JSON.stringify(did)}\n  ${about.words}\n  buttons ${JSON.stringify(about.buttons)}${errors.length ? '\n  ERRORS ' + JSON.stringify(errors.slice(0, 3)) : ''}`)
+    if (/SOMETHING WENT WRONG/i.test(about.words) && process.env.PROBE) { console.log('CRASH ' + errors.join('\n---\n')); process.exit(1) }
+    console.log(`\nSCREEN ${name} at ${about.at} pressed ${JSON.stringify(did)}\n  ${about.words}\n  buttons ${JSON.stringify(about.buttons)}${errors.length ? '\n  ERRORS ' + JSON.stringify(errors.slice(0, 3).map((x) => x.slice(0, 200))) : ''}`)
     const size = (id) => page.evaluate((v) => { localStorage.setItem('zs:text', v); dispatchEvent(new CustomEvent('zs:text-change', { detail: v })) }, id)
     for (const [w, h] of WIDTHS) {
       await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
