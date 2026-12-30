@@ -48,7 +48,7 @@ describe('quiz sounds', () => {
     delete window.AudioContext
   })
 
-  it('plays the chime, boop boop and finish cheer as Web Audio notes', async () => {
+  it('plays the right, wrong and finish sounds as Web Audio notes', async () => {
     const { sfx } = await freshModules()
     sfx.playRight()
     expect(oscillatorsStarted).toBe(sfx.QUIZ_CUES.right.length)

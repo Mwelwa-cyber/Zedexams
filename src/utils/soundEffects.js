@@ -172,8 +172,9 @@ export function primeSounds() {
 // with the Web Audio API rather than loaded from files: nothing to download,
 // so they work offline and in the Android app, and they start the instant the
 // answer lands. The tunes are the ones chosen from the sample page in
-// December 2026 — "Chime" for right, "Boop boop" for wrong (soft and kind,
-// never a buzzer at a child) and "Finish cheer" at the end.
+// December 2026 — "Kalimba up" for right, "Kalimba down" for wrong (soft and
+// kind, never a buzzer at a child) and "Finish cheer" at the end. The games
+// play the same right and wrong notes (features/games/lib/gameSounds).
 //
 // Same mute switch as everything else in this file, so muting on the quiz
 // also mutes the results page and the other way round.
@@ -199,10 +200,17 @@ function note(ctx, freq, start, dur, type = 'sine', vol = 0.25, slideTo) {
 
 /** Note lists: [freq, start, dur, type, vol, slideTo?]. */
 export const QUIZ_CUES = Object.freeze({
-  // Chime — two happy notes.
-  right: [[784, 0, 0.15, 'sine', 0.25], [1047, 0.12, 0.35, 'sine', 0.25]],
-  // Boop boop — two soft notes going down.
-  wrong: [[392, 0, 0.18, 'sine', 0.25], [294, 0.18, 0.3, 'sine', 0.25]],
+  // Kalimba up — two quick notes climbing. Each kalimba note is three tones:
+  // the note, a very short high one for the pluck, and a soft one below.
+  right: [
+    [659, 0, 0.3, 'sine', 0.2], [3137, 0, 0.066, 'sine', 0.09], [494, 0, 0.24, 'sine', 0.06],
+    [988, 0.1, 0.45, 'sine', 0.22], [4703, 0.1, 0.099, 'sine', 0.099], [741, 0.1, 0.36, 'sine', 0.066],
+  ],
+  // Kalimba down — two notes stepping down, high enough for a phone's speaker.
+  wrong: [
+    [587, 0, 0.3, 'sine', 0.19], [2794, 0, 0.066, 'sine', 0.086], [440, 0, 0.24, 'sine', 0.057],
+    [494, 0.15, 0.45, 'sine', 0.19], [2351, 0.15, 0.099, 'sine', 0.086], [370, 0.15, 0.36, 'sine', 0.057],
+  ],
   // Finish cheer — a short fanfare.
   cheer: [
     [523, 0, 0.15, 'square', 0.1], [523, 0.15, 0.15, 'square', 0.1], [523, 0.3, 0.15, 'square', 0.1],
@@ -248,6 +256,11 @@ export const QUIZ_CUES = Object.freeze({
   slide: [[500, 0, 0.45, 'sawtooth', 0.07, 180]],
 })
 
+/** Play a note list on `ctx`, `at` seconds from now. No mute check: the caller's. */
+export function playNotes(ctx, notes, at = 0) {
+  notes.forEach(([f, s, d, type, vol, slideTo]) => note(ctx, f, at + s, d, type, vol, slideTo))
+}
+
 /**
  * Play a cue by name (a key of QUIZ_CUES), `delay` seconds from now. Unknown
  * names, mute and missing Web Audio are all silent no-ops.
@@ -260,8 +273,7 @@ export function playCue(name, delay = 0) {
   if (!ctx) return
   try {
     if (ctx.state === 'suspended') ctx.resume().catch(() => {})
-    const at = Math.max(0, Number(delay) || 0)
-    notes.forEach(([f, s, d, type, vol, slideTo]) => note(ctx, f, at + s, d, type, vol, slideTo))
+    playNotes(ctx, notes, Math.max(0, Number(delay) || 0))
   } catch { /* audio is a nicety — never throw into a quiz */ }
 }
 
