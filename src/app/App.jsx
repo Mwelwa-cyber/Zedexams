@@ -185,6 +185,9 @@ const QuizResults = lazy(() => import('../features/quiz/pages/QuizResultsV2'))
 // panel uses LessonEditor under /teacher/lessons for authoring, and
 // LearnerLessonsList remains for that side of the house.
 const LessonPlayer    = lazy(() => import('../features/lessons/pages/LessonPlayer'))
+// A lesson that Blop, Puff and Zing teach step by step, from the Lessons tab
+// beside Notes. The moving friends and their voices come only with this page.
+const GuidedLessonPage = lazy(() => import('../features/guidedLessons/pages/GuidedLessonPage'))
 
 // Notes Studio admin — replaces the old slide-builder at /admin/lessons
 const AdminNotesList    = lazy(() => import('../features/notes/pages/AdminNotesList').then(m => ({ default: m.AdminNotesList })))
@@ -1132,6 +1135,10 @@ export default function App() {
               here needs chrome from the route. `test:learner-chrome` fails
               if the Navbar comes back. */}
           <Route path="/notes/:id"         element={<ProtectedRoute><LearnerOnlyRoute><LearnerGate><LearnerNoteRead /></LearnerGate></LearnerOnlyRoute></ProtectedRoute>} />
+
+          {/* A guided lesson (features/guidedLessons), full screen with its own way
+              out. The list of them is the Lessons tab, /notes?tab=lessons. */}
+          <Route path="/notes/lessons/:lessonId" element={<ProtectedRoute><LearnerOnlyRoute><LearnerGate><GuidedLessonPage /></LearnerGate></LearnerOnlyRoute></ProtectedRoute>} />
 
           {/* Lessons (interactive slide-based lessons) — canonical /lessons routes.
               LearnerNoteRead handles the bookmark-back-compat case: if a learner

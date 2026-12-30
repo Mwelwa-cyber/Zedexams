@@ -18,6 +18,7 @@ const REOPEN = [
   /^\/topics(\/[^/]+\/[^/]+\/[^/]+)?$/,
   /^\/(timetable|school-calendar|offline)$/,
   /^\/notes(\/[^/]+)?$/,
+  /^\/notes\/lessons\/[^/]+$/,
   /^\/subjects\/[^/]+$/,
   /^\/(progress|study-plan|study-timetable|study-topic|focus|take-quiz|daily)$/,
   /^\/quizzes(\/all)?$/,

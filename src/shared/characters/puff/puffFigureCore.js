@@ -164,10 +164,29 @@ function pointingHand(out, p, up) {
   out.knuckles = `M${round(x - 20)} ${round(y + 12)}q26 -4 34 8M${round(x - 14)} ${round(y + 34)}q22 -6 30 4`
 }
 
+/** The same place with the mouth that is speaking (guidedLessons/player/talk.js), and a body that goes along with it. */
+function speaking(p, said) {
+  if (!said) return p
+  const { share, wide, open } = said
+  const round = between((0.86 - wide) / 0.3)
+  const to = (from, value) => mix(from, value, share)
+  return {
+    ...p,
+    mw: to(p.mw, 62 * wide),
+    mu: to(p.mu, mix(mix(40, 14, open), mix(34, -84, open), round)),
+    ml: to(p.ml, mix(40, 40 + (88 - 26 * round) * open, between(open * 4))),
+    op: to(p.op, between(open * 1.7)),
+    top: p.top - 11 * said.nod,
+    lean: p.lean + 7 * said.lean,
+    br: p.br + 9 * said.brow,
+    lx: p.lx + 9 * said.feeler, rx: p.rx + 8 * said.feeler,
+  }
+}
+
 /** Every outline of an act at time t. A part that is out of sight is ''. */
-export function puffShapes(act, t) {
+export function puffShapes(act, t, said = null) {
   const has = (part) => act.has.includes(part)
-  const p = act.placeAt?.(t) ?? placeAt(act, t)
+  const p = speaking(act.placeAt?.(t) ?? placeAt(act, t), said)
   const build = act.build ?? PUFF_BUILD
   const { top, lean, elx, ely, erx, ery } = p
   const atChin = Boolean(act.chin) && t >= act.chin[0] && t < act.chin[1]
@@ -220,7 +239,7 @@ export function puffShapes(act, t) {
   if (has('pointer') && !atChin) pointingHand(out, p, has('up'))
 
   const sinceBlink = t - act.blink
-  const lids = sinceBlink > 0 && sinceBlink < 0.18 ? 1 - 0.95 * Math.sin((sinceBlink / 0.18) * Math.PI) : 1
+  const lids = said?.blink ? 0.2 : sinceBlink > 0 && sinceBlink < 0.18 ? 1 - 0.95 * Math.sin((sinceBlink / 0.18) * Math.PI) : 1
   const eye = (side, x, y, a, b, turn, pupilAt, pupil, glint) => {
     if (lids < 0.42) {
       const half = (side === 'L' ? 66 : 62) * build.eyes

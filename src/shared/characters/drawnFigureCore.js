@@ -140,6 +140,7 @@ export class FigureDrawings {
     this.#closeEyesAndMouths()
     this.bodySize = this.keys[0].X.length - FEELER - FEELER_TIP
     this.marks = this.#pickMarks()
+    this.blinkPose = this.keys.findIndex(({ f }) => f.eL.shut && f.eR.shut)
     this.weights = []
   }
 
@@ -435,13 +436,64 @@ export class FigureMove {
     }
   }
 
-  /** Every point of the figure at time t. */
-  pose(t) {
+  /**
+   * Trades the mouth for the one that is speaking (guidedLessons/player/talk.js), where this pose has
+   * its mouth and turned the way its face is.
+   */
+  #speak(features, said) {
+    const { share, wide, open } = said
+    const [l, r] = [mean(features.eL.k), mean(features.eR.k)]
+    const turn = Math.atan2(r[1] - l[1], r[0] - l[0])
+    const cos = Math.cos(turn)
+    const sin = Math.sin(turn)
+    const { mo } = features
+    const cx = (mo.o[0][0] + mo.o[24][0]) / 2
+    const cy = (mo.o[0][1] + mo.o[24][1]) / 2
+    const half = 66 * wide
+    const round = Math.min(1, Math.max(0, (0.86 - wide) / 0.3))
+    const smile = 22 * (1 - 0.6 * open) * (1 - 0.85 * round * open)
+    const top = lerp(smile, -44 * open, round) - 4 * open
+    const drop = smile + (90 - 34 * round) * open
+    const lip = (a) => Math.sin(a) ** 0.85
+    // j runs from the left corner over the upper lip to the right one, and back under.
+    const edge = (j, ink) => {
+      const upper = j <= 24
+      const a = ((upper ? j : 48 - j) / 24) * Math.PI
+      const s = lip(Math.min(Math.PI, Math.max(0, a)) || 0) || 0
+      const x = -Math.cos(a) * (half + ink)
+      return [x, upper ? top * s - ink * (0.3 + 0.75 * s) : drop * s + ink * (0.3 + 0.8 * s)]
+    }
+    const band = Math.min(17, drop * 0.3)
+    const shapes = {
+      o: (j) => edge(j, 8),
+      m: (j) => edge(j, 0),
+      t: (j) => { const a = (j / 32) * 6.283; return [-Math.cos(a) * half * 0.62, drop * 0.9 - Math.sin(a) * drop * 0.36] },
+      e: (j) => {
+        const a = ((j < 16 ? j : 31 - j) / 15) * Math.PI
+        return [-Math.cos(a) * half * 0.9, top * Math.sin(a) + (j < 16 ? -5 : band * Math.sin(a) ** 0.5)]
+      },
+    }
+    for (const layer of MOUTH) {
+      if (!mo[layer]) continue
+      mo[layer] = mo[layer].map((p, j) => {
+        const [x, y] = shapes[layer](j)
+        return [lerp(p[0], cx + x * cos - y * sin, share), lerp(p[1], cy + x * sin + y * cos, share)]
+      })
+    }
+  }
+
+  /** Every point of the figure at time t. `said`: how it looks while it speaks (guidedLessons/player/talk.js). */
+  pose(t, said = null) {
     const { move, drawings } = this
     const mix = this.#mixAt(t)
     const outline = this.#blend(mix.shares, (k) => k.X)
     this.#feelers(outline, t)
     move.limbs?.(outline, t)
+    if (said) {
+      const n = drawings.bodySize
+      turnLimb(outline, n, n + FEELER_TIP - 1, 0.07 * said.feeler, 10)
+      turnLimb(outline, n + FEELER, n + FEELER + FEELER_TIP - 1, 0.06 * said.feeler, 10)
+    }
 
     const features = { bL: {}, bR: {}, eL: {}, eR: {}, mo: {} }
     for (const [name, layer] of drawings.parts) features[name][layer] = this.#blend(mix.shares, (k) => k.f[name][layer])
@@ -457,7 +509,7 @@ export class FigureMove {
       belly.forEach(fn)
       for (const part of Object.values(features)) for (const layer of Object.values(part)) layer.forEach(fn)
     }
-    const lean = move.sway ? move.sway(t) : 0
+    const lean = (move.sway ? move.sway(t) : 0) + (said ? 0.012 * said.lean : 0)
     if (lean) {
       moveAll((p) => {
         const h = Math.max(0, shadow[2] - 30 - p[1])
@@ -466,11 +518,13 @@ export class FigureMove {
       })
     }
     if (move.shut?.at(t)) this.#shutEyes(features, open, move.shut.pose)
+    else if (said?.blink && open.eL && open.eR) this.#shutEyes(features, open, drawings.blinkPose)
     this.#look(features, t)
-    const brow = move.brow ? move.brow(t) : 0
+    if (said) this.#speak(features, said)
+    const brow = (move.brow ? move.brow(t) : 0) + (said ? 0.9 * said.brow : 0)
     if (brow) this.#raiseBrows(features, brow)
     const up = move.hop ? move.hop(t) : 0
-    const taller = move.squash ? move.squash(t) : 0
+    const taller = (move.squash ? move.squash(t) : 0) + (said ? 0.028 * said.nod : 0)
     if (up || taller) {
       const x0 = (shadow[0] + shadow[1]) / 2
       const y0 = shadow[2] - 22

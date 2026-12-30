@@ -13,6 +13,8 @@ export const ZING_COLOURS = {
 // Each arm on the outline: from, to, and the point furthest out.
 const LEFT = [161, 196, 178]
 const RIGHT = [42, 73, 57]
+// The same arm in the pose where it is held up.
+const RAISED = [33, 71, 50]
 // The pose whose shut eyes it cheers with, and the one whose smile it borrows.
 const SHUT_EYES = 4
 const SMILE = 0
@@ -84,6 +86,16 @@ export const ZING_ACTS = {
     brow: [[0.1, 0], [0.4, -0.2], [1.5, -0.2]],
     look: [undefined, [[0.8, 0], [0.94, 0.8], [1.08, 0]]],
   }),
+  /** Says hello: a small crouch, one arm goes up and swings, and the body goes along with it. */
+  wave: {
+    ...move({
+      plan: [[0, 0, 0], [10, 0.2, 0.2], [11, 0.42, 0], [11, 1.75, 0], [12, 1.9, 0.6], [13, 2.05, 0.6], [14, 2.21], [15, 2.37, 0], [15, 2.42, 0]],
+      sway: [[0.42, 0], [0.62, 0.035], [0.84, -0.03], [1.06, 0.035], [1.28, -0.03], [1.5, 0.03], [1.75, 0]],
+      hop: [[0.24, 0], [0.42, 44], [0.6, 0]],
+      squash: [[0.5, 0], [0.62, -0.035], [0.78, 0.015], [1.0, -0.015], [1.22, 0.015], [1.75, 0]],
+    }),
+    swing: (t) => { const u = (t - 0.42) / 1.33; return u > 0 && u < 1 ? Math.sin(u * Math.PI * 6) * 0.42 * Math.sin(Math.PI * u) ** 0.4 : 0 },
+  },
   /** Hello: an arm up, waving. */
   hello: move({
     plan: [[0, 0, 0], [11, 0.3, 0], [11, 1.45, 0], [15, 1.8, 0], [15, 1.9, 0]],
@@ -189,4 +201,29 @@ export function heldAt(act, pose, t) {
 /** Its shadow on the ground, smaller while it is in the air. */
 export function shadowOf({ shadow: [left, right, ground], up }) {
   return { cx: round((left + right) / 2), cy: round(ground - 22), rx: round(Math.max(0, ((right - left) / 2) * (1 - up / 420))), ry: 22 }
+}
+
+/**
+ * Swings the raised arm about its shoulder, in the finished picture: the outline and the
+ * colours in it turn together, more and more from the shoulder to the hand.
+ */
+export function swingArm(shapes, { outline }, angle) {
+  if (!angle) return shapes
+  const [from, to, tip] = RAISED
+  const root = mean([outline[from], outline[to]])
+  const long = Math.hypot(outline[tip][0] - root[0], outline[tip][1] - root[1])
+  const ux = (outline[tip][0] - root[0]) / long
+  const uy = (outline[tip][1] - root[1]) / long
+  const ease = (v) => { const u = Math.min(1, Math.max(0, v)); return u * u * (3 - 2 * u) }
+  const turned = (_, a, b) => {
+    const x = a - root[0]
+    const y = b - root[1]
+    const along = (x * ux + y * uy) / long
+    const across = Math.abs(y * ux - x * uy) / long
+    const by = angle * ease((along - 0.3) / 0.45) * (1 - ease((across - 1.1) / 0.25))
+    return `${round(root[0] + x * Math.cos(by) - y * Math.sin(by))} ${round(root[1] + x * Math.sin(by) + y * Math.cos(by))}`
+  }
+  const out = { ...shapes }
+  for (const part of ['ink', 'a', 'd', 'b', 'h']) out[part] = shapes[part].replace(/(-?[\d.]+) (-?[\d.]+)/g, turned)
+  return out
 }

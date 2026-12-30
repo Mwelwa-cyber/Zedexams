@@ -1143,6 +1143,31 @@ Tests: `test:daily-quiz-core`, `test:daily-quiz-view`, `test:daily-quiz-week`,
 `test:learner-grades`, `test:rules-text`, `test:rules-emulator`, plus
 `DailyQuizPage.spec.jsx` and `TodaysQuizCard.spec.jsx`.
 
+### Guided lessons: Blop, Puff and Zing teach a topic step by step (2026-12-30)
+
+`src/features/guidedLessons`. A **Lessons tab beside Notes** (`/notes?tab=lessons`) in the
+grades that have lessons (`lib/catalogue.js`; Grade 7 Verbs and The Digestive System today).
+Notes stays what opens. A lesson is `/notes/lessons/:id`, full screen: Blop opens it, Puff
+teaches, Zing asks.
+
+- **Hands off** (owner): it goes on by itself about a second after the friend has finished
+  speaking, and a child taps only to answer. It never goes on while something is still to be
+  pressed. Two tries, then the answer and why; what was missed comes back at the end as another question.
+- **Who may open one:** `canAccessFullContent`, as for a full note and Listen. Without it the
+  cards show a padlock and a tap opens the `GUIDED_LESSONS` sheet.
+- **The recordings are never in this repository**, which is public. They are the `lesson-*.mp3`
+  packs in the locked Storage folder `note-audio/`, put there by hand; nothing plays from
+  ElevenLabs live. `lib/voices/*.js` says which bytes of which pack are a line, with its mouth
+  shapes. A pack that is missing or cannot be fetched is read by the device's own voice. Packs come
+  only when a lesson opens and are kept in the `zx-lesson-voices-v1` cache until the plan ends.
+- **To add a lesson:** the steps in `lib/content/<id>.js` (kinds: `player/steps.js`), a row in
+  the catalogue, its lines recorded and joined with `scripts/guidedLessons/packVoices.mjs`, the
+  packs uploaded. `test:guided-lessons` fails while a line has no recording.
+- `player/` draws straight into the page, not with React: the mouths change many times a second. The
+  friends are the shared ones (`shared/characters`); their `voice` option moves the lips.
+- What is done, the place in a lesson and the one-day reminder (`studyTimetable/lib/onceReminder.js`)
+  are kept **on the device**. The reminder shows only while ZedExams is open.
+
 ### Topic quizzes are ten past-paper questions on one topic (2026-12-11)
 
 `/topics` lists, per grade and subject, every topic with at least five usable

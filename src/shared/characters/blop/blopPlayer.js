@@ -27,8 +27,9 @@ let made = 0
 /**
  * @param {HTMLElement} host      in Blop's own box (BlopFriend.jsx); emptied by destroy()
  * @param {'photo'|'page'} look
+ * @param {() => object|null} voice  how its face is while it speaks (guidedLessons/player/talk.js)
  */
-export async function createBlop(host, look) {
+export async function createBlop(host, look, voice = () => null) {
   const { move, colours } = BLOP_LOOKS[look]
   const drawings = await loadDrawings()
   const figures = { greeting: new FigureMove(drawings, move) }
@@ -40,10 +41,12 @@ export async function createBlop(host, look) {
   const straps = addStrap(svg, `${id}-ink`)
   const bag = addBag(svg)
   const drawFigure = (figure, t) => {
-    paint(figure.shapes(figure.pose(t)))
+    const said = voice()
+    paint(figure.shapes(figure.pose(t, said)))
     const hang = bagAt(figure, t)
     for (const strap of straps) strap.setAttribute('d', hang.strap)
     bag.setAttribute('transform', hang.bag)
+    return Boolean(said)
   }
   drawFigure(figures.greeting, 0)
   host.appendChild(svg)
@@ -51,6 +54,9 @@ export async function createBlop(host, look) {
   const taps = createTaps()
   // 'greeting', one of BLOP_TAPS, 'walk', 'turning' while a walk is fetched, or null at rest.
   let doing = 'greeting'
+  let rests = 'greeting' // the move whose last picture it stands in
+  let talks = false
+  let drawn = 0
   let t = 0
   let frame = 0
   let last = null // when the frame before this one began, or null when a move sets off
@@ -76,6 +82,7 @@ export async function createBlop(host, look) {
     if (doing === 'walk') { endWalk(); start('hi'); return }
     const next = taps.afterwards()
     if (next) { start(next.move); playBlopSound(next.sound); return }
+    rests = doing
     doing = null
     // The poses only a tap needs, made ready while nothing is moving.
     if (!ready) { ready = true; prepare(drawings, new Set(Object.values(BLOP_TAPS).flatMap(({ plan }) => plan.map(([pose]) => pose)))) }
@@ -86,19 +93,28 @@ export async function createBlop(host, look) {
     // is slow to draw loses pictures, never time.
     t += last === null ? 0 : Math.min(LONGEST_STEP, (now - last) / 1000)
     last = now
+    if (!doing) {
+      // It stands and speaks: 30 pictures a second is enough for that.
+      if (now - drawn > 30) { drawn = now; talks = drawFigure(figures[rests], figures[rests].length) }
+      if (talks) run()
+      else last = null
+      return
+    }
     const length = doing === 'walk' ? walk.length : figures[doing].length
     const at = Math.min(t, length)
     if (doing === 'walk') {
       walk.draw(at)
       const left = walk.leftToGo(at)
       moveBox(walk.from[0] * left, walk.from[1] * left)
-    } else drawFigure(figures[doing], at)
+    } else talks = drawFigure(figures[doing], at)
     if (t >= length) finish()
-    if (doing && doing !== 'turning') run()
+    if (doing ? doing !== 'turning' : talks) run()
     else last = null
   }
 
   return {
+    /** It has begun to speak. */
+    talk() { talks = true; inView = true; if (doing !== 'turning') run() },
     /** It is in view: carries on from where it was paused, or greets again once it has finished. */
     play() {
       inView = true

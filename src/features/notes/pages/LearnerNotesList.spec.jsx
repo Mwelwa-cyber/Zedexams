@@ -68,6 +68,8 @@ vi.mock('../lib/progress', () => ({
 vi.mock('../../../utils/clientErrorReporting', () => ({
   reportClientError: vi.fn(),
 }))
+const requestUnlock = vi.fn(() => true)
+vi.mock('../../../services/entitlements', () => ({ useUnlockFlow: () => ({ requestUnlock }) }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 // The hub loads the subject screen's term order through the learnerHome
 // front door (whose hooks reach Firebase). Stand-in: a numbered note sits
@@ -114,6 +116,37 @@ const renderHub = (entry = '/notes') =>
       </Routes>
     </MemoryRouter>,
   )
+
+describe('LearnerNotesList — the Lessons tab', () => {
+  beforeEach(() => { notes = [readerNote({ id: 'eng-1', title: '1.4 Nouns' })]; fullAccess = true; requestUnlock.mockClear() })
+  afterEach(() => { fullAccess = true })
+
+  it('stands beside Notes, which is what opens', async () => {
+    renderHub()
+    const tabs = screen.getByRole('tablist', { name: 'Notes or lessons' })
+    expect(within(tabs).getByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('searchbox', { name: 'Search notes' })).toBeInTheDocument()
+    fireEvent.click(within(tabs).getByRole('tab', { name: 'Lessons' }))
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    expect(await screen.findByRole('button', { name: 'English, Verbs, 5 short stages' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /The Digestive System/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'Notes' }))
+    expect(screen.getByRole('searchbox', { name: 'Search notes' })).toBeInTheDocument()
+  })
+
+  it('is not inside a subject', async () => {
+    renderHub('/notes?subject=english')
+    await screen.findByRole('tablist', { name: 'School terms' })
+    expect(screen.queryByRole('tab', { name: 'Lessons' })).toBeNull()
+  })
+
+  it('shows the lessons with a lock to a learner whose plan has ended, and asks', async () => {
+    fullAccess = false
+    renderHub('/notes?tab=lessons')
+    fireEvent.click(await screen.findByRole('button', { name: /Verbs.*locked/ }))
+    expect(requestUnlock).toHaveBeenCalledWith('GUIDED_LESSONS', { screen: 'lessons' })
+  })
+})
 
 describe('LearnerNotesList — the revision hub', () => {
   beforeEach(() => {

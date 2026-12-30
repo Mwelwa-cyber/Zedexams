@@ -33,6 +33,9 @@
  * as having seen it, so the card does not show too. The list names its owner,
  * and a tap on another learner's reminder on a shared phone opens nothing.
  * None of this runs on the website: there is no phone plugin there.
+ *
+ * The one-day reminder from the end of a guided lesson (OnceReminder) is shown
+ * from here too, so the two cards never stand on each other.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -52,6 +55,7 @@ import { widgetSlots } from '../../../utils/studyWidgetPatch.js'
 import { tapIsFor } from '../../../shared/utils/appLink'
 import { openFromTap } from '../../../shared/utils/outsideTap'
 import { clearPhoneReminders, onPhoneReminderTap, phoneRingAvailable, syncPhoneReminders } from '../lib/phoneRing'
+import OnceReminder from './OnceReminder'
 import '../slotReminders.css'
 
 const CHECK_MS = 20 * 1000
@@ -236,7 +240,8 @@ export default function SlotReminders() {
     return () => clearInterval(id)
   }, [active, settledOff, timetable, grade])
 
-  if (!active || !card) return null
+  if (!active) return null
+  if (!card) return <OnceReminder key={uid} uid={uid} chime={playChime} />
   // Opens the slot's topic when it has a note or a quiz, else its subject.
   const subjectLabel = getGradeSubjects(grade).find((s) => s.id === card.slot.subject)?.label
   const to = slotPath(card.slot, { topicSubjects: topicSubjects || [], subjectLabel })
