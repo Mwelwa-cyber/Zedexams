@@ -13,6 +13,7 @@ import android.view.View;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
+import androidx.core.content.ContextCompat;
 import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
@@ -94,10 +95,11 @@ public class MainActivity extends BridgeActivity {
                     || launch.hasExtra(StudyReminderScheduler.EXTRA_PATH)
                     || launch.hasExtra(EXTRA_PUSH)
                     || launch.getData() != null);
-        // The whole opening animation, with its sound, only the first time the
-        // app is opened after installing, and never in front of a page somebody
-        // tapped for (owner, 24 Dec 2026: it held people about 3 seconds every
-        // time). Every other start leaves as soon as the page is ready.
+        // The opening animation plays on every start. Only the first time the
+        // app is opened after installing does it have its sound and play to its
+        // end, and never in front of a page somebody tapped for (owner, 24 Dec
+        // 2026: it held people about 3 seconds every time). Every other start
+        // leaves as soon as the page is ready.
         // OpeningSound itself stays quiet on silent/vibrate/Do Not Disturb/zero
         // media volume, and works off the main thread.
         boolean fullOpening = isFirstOpening() && savedInstanceState == null && !byTap;
@@ -125,6 +127,9 @@ public class MainActivity extends BridgeActivity {
         // app on launch, masking the underlying plugin-init failure.
         com.getcapacitor.Bridge bridgeRef = getBridge();
         if (bridgeRef != null) {
+            // Until its first picture is ready the page's window is one colour:
+            // navy, not a white flash between the two opening screens.
+            bridgeRef.getWebView().setBackgroundColor(ContextCompat.getColor(this, R.color.zed_splash_bg));
             bridgeRef.addWebViewListener(new WebViewListener() {
                 @Override
                 public void onPageLoaded(WebView webView) {
@@ -203,6 +208,13 @@ public class MainActivity extends BridgeActivity {
         View content = findViewById(android.R.id.content);
         if (content != null) {
             content.invalidate();
+        }
+        // The page's opening screen has been playing behind this one: tell it that
+        // it can be seen now (public/zx-splash.js).
+        if (getBridge() != null) {
+            WebView page = getBridge().getWebView();
+            page.postOnAnimation(() -> page.evaluateJavascript(
+                "window.ZedSplash && window.ZedSplash.uncover(" + System.currentTimeMillis() + ")", null));
         }
     }
 }

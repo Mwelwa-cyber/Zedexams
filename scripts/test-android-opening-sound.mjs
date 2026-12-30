@@ -1,8 +1,8 @@
 /**
- * Guard: the Android app's opening sound plays with the whole opening animation,
- * so only the first time the app is opened after installing, and stays quiet when
- * the phone shouldn't make noise. It used to play on every fresh start; the owner
- * chose the short opening on 24 Dec 2026, and the sound (1.6 s) does not fit it.
+ * Guard: the Android app's opening sound plays only the first time the app is
+ * opened after installing, when the opening animation plays to its end, and stays
+ * quiet when the phone shouldn't make noise. Every other start leaves as soon as
+ * the page is ready (owner, 24 Dec 2026), and the sound (1.6 s) does not fit that.
  *
  * TEXT-LEVEL checks, like test-android-downloads.mjs: no required CI job
  * compiles the Android project (see CLAUDE.md), so what can be pinned here is
@@ -66,7 +66,7 @@ const activity = read('android/app/src/main/java/com/zedexams/android/MainActivi
 check(
   /boolean fullOpening = [^;]*savedInstanceState == null[^;]*;/.test(activity) &&
     /if \(fullOpening\) \{\s*OpeningSound\.play\(this\);\s*\}/.test(activity),
-  'MainActivity plays it only with the whole animation, on a fresh start (savedInstanceState == null)',
+  'MainActivity plays it only on the first open after installing, on a fresh start (savedInstanceState == null)',
 )
 check(
   (activity.match(/OpeningSound\.play/g) || []).length === 1,

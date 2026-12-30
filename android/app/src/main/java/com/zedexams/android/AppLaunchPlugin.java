@@ -17,7 +17,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * notification or a link asks for its own page, and that page wins.
  *
  * It also tells the opening screen (public/zx-splash.js) whether to play its
- * whole animation. That is asked before the page is drawn, and a plugin call
+ * animation to the end. That is asked before the page is drawn, and a plugin call
  * answers only later, so it goes through window.ZedOpening, which answers at once.
  *
  * And it opens a page of our website in the browser (src/utils/openInBrowser.js).
