@@ -722,7 +722,7 @@
    and plain fallbacks); the rule goes a
    little under it so the letters rest on it. */
 .lhx-note-body:is(.rp-page-lines, .rp-page-squares) {
-  --rp-line: calc(28px * var(--rp-scale, 1));
+  --rp-line: calc(28px * var(--rp-scale, 1) * var(--tx, 1));
   --rp-gut-l: 14px;
   --rp-gut-r: 14px;
   --rp-k: 0.44;

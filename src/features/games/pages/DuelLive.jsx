@@ -46,6 +46,7 @@ import { useDuelLobby } from '../hooks/useDuelLobby'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
 import { MATCH_TTL_MS, handInRefusal } from '../lib/duelHandIn'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { textPx } from '../../../shared/utils/learnerTextSize.js'
 
 export default function DuelLive() {
   const navigate = useNavigate()
@@ -274,7 +275,7 @@ export default function DuelLive() {
       <div className="lhx lhx-bare"><div className="lhx-page"><div className="lhx-vs-wrap">
         <SeoHelmet title="Live Challenge" path="/games/duel/live" noIndex />
         <div className="lhx-vs-kicker">LIVE CHALLENGE{grade ? ` · GRADE ${grade}` : ''}</div>
-        <h1 className="lhx-vs-name" style={{ fontSize: 19 }}>Before your first live race</h1>
+        <h1 className="lhx-vs-name" style={{ fontSize: textPx(19) }}>Before your first live race</h1>
         <ul className="lhx-vs-sub lhx-vs-rules">
           <li>You race another learner in your grade on the same 5 questions.</li>
           <li>They see a race nickname for you, like “Swift Kudu”. Never your name, photo or school.</li>
@@ -305,7 +306,7 @@ export default function DuelLive() {
         {screen === 'search' && (
           <div className="lhx-vs-wrap">
             <div className="lhx-vs-kicker">LIVE CHALLENGE{grade ? ` · GRADE ${grade}` : ''}</div>
-            <div className="lhx-vs-name" style={{ fontSize: 17 }}>Finding an opponent…</div>
+            <div className="lhx-vs-name" style={{ fontSize: textPx(17) }}>Finding an opponent…</div>
             <div className="lhx-vs-sub">Matching you with another Grade {grade} learner. Same questions, and the higher score wins.</div>
             {searchScreenLine(lobby, grade) && (
               <div className="lhx-vs-sub lhx-vs-online" role="status">
@@ -391,7 +392,7 @@ export default function DuelLive() {
         {screen === 'waiting' && (
           <div className="lhx-vs-wrap">
             <div className="lhx-vs-kicker">LIVE CHALLENGE</div>
-            <div className="lhx-vs-name" style={{ fontSize: 17 }}>You’re in! 🏁</div>
+            <div className="lhx-vs-name" style={{ fontSize: textPx(17) }}>You’re in! 🏁</div>
             {Number.isFinite(myScore) && (
               <div className="lhx-vs-sub" role="status">You scored <b>{myScore}</b>.</div>
             )}
@@ -436,7 +437,7 @@ export default function DuelLive() {
 
         {screen === 'handin' && (
           <div className="lhx-vs-wrap">
-            <div className="lhx-vs-name" style={{ fontSize: 17 }}>{handInFailed ? 'Not handed in yet' : 'Handing in…'}</div>
+            <div className="lhx-vs-name" style={{ fontSize: textPx(17) }}>{handInFailed ? 'Not handed in yet' : 'Handing in…'}</div>
             {handInFailed && (
               <div className="lhx-vs-sub" role="alert">We couldn’t hand in your answers. They are still here — check your connection and try again.</div>
             )}
@@ -451,7 +452,7 @@ export default function DuelLive() {
 
         {screen === 'error' && (
           <div className="lhx-vs-wrap">
-            <div className="lhx-vs-name" style={{ fontSize: 17 }}>Oops</div>
+            <div className="lhx-vs-name" style={{ fontSize: textPx(17) }}>Oops</div>
             <div className="lhx-vs-sub">{error || 'Something went wrong.'}</div>
             <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={rematch}>Try again</button>
             <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={exit}>

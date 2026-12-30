@@ -9,6 +9,7 @@ import { useRef, useState } from 'react'
 import CharacterAvatar, { CHARACTERS, getCharacter } from '../../../shared/components/CharacterAvatar'
 import { AVATAR_CATEGORIES } from '../lib/learnerPrefs'
 import { Section, Btn, Chips } from './ui'
+import { textPx } from '../../../shared/utils/learnerTextSize.js'
 
 const OUT_SIZE = 256
 
@@ -59,8 +60,8 @@ export default function AvatarStudio({ profile, commit, pushToast }) {
                 : <span style={{ fontSize: 24 }}>🙂</span>}
           </div>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Current avatar</div>
-            <div style={{ fontSize: 15, fontWeight: 800 }}>
+            <div style={{ fontSize: textPx(13), color: 'var(--text-muted)' }}>Current avatar</div>
+            <div style={{ fontSize: textPx(15), fontWeight: 800 }}>
               {photoUrl ? 'Your photo' : selectedId ? getCharacter(selectedId)?.name : 'None yet'}
             </div>
           </div>
