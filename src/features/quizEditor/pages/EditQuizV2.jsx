@@ -2421,11 +2421,18 @@ export default function EditQuizV2() {
       // so we don't flood the bank with near-identical work-in-progress rows.
       // Fire-and-forget: capture must never delay navigation or surface errors.
       if (mode !== 'draft') {
+        const newIds = new Map((saveIdMap || []).map(({ localId, id }) => [localId, id]))
         captureQuestionsToBank(
           currentUser.uid,
           serializedSections.questions,
           { subject: snapshot.form.subject, grade: snapshot.form.grade },
           'quiz_studio',
+          {
+            sourceRef: (q) => {
+              const id = q._id || newIds.get(q.localId)
+              return id ? `quizzes/${quizId}/questions/${id}` : ''
+            },
+          },
         )
       }
 

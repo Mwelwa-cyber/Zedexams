@@ -265,6 +265,47 @@ export function questionFingerprint(question) {
   return fnv1aHex(identityText(question))
 }
 
+// What makes two saves of one question the same save. Only what a teacher
+// writes: fields the editor fills in for itself change without the question
+// changing, and would make every save look like a new question.
+const CAPTURE_FIELDS = [
+  'type', 'text', 'options', 'optionMedia', 'correctAnswer', 'answerKnown', 'explanation', 'marks', 'topic',
+  'imageUrl', 'imageDiagram', 'images', 'diagramText', 'diagramLabels', 'tableData', 'subParts', 'tickPage',
+  'sharedInstruction', 'statements', 'wordBank', 'blankLabels', 'matchingLeft', 'matchingRight', 'matchingAnswer',
+  'sequenceItems', 'sequenceAnswer', 'numericTolerance', 'numericUnit',
+]
+
+/** The value with sorted keys and nothing empty, so "" and null and [] are one. */
+function compactValue(value) {
+  if (value == null || value === '') return undefined
+  if (Array.isArray(value)) {
+    // Positions matter (option B stays option B), so a gap is kept as null.
+    const list = value.map((v) => compactValue(v) ?? null)
+    return list.some((v) => v !== null) ? list : undefined
+  }
+  if (typeof value === 'object') {
+    const entries = Object.keys(value).sort()
+      .map((k) => [k, compactValue(value[k])])
+      .filter(([, v]) => v !== undefined)
+    return entries.length ? Object.fromEntries(entries) : undefined
+  }
+  return value
+}
+
+/**
+ * One key for a question exactly as it was saved: the same key means nothing a
+ * teacher wrote has changed. Stored on the bank row, so saving a paper again
+ * finds its own questions and adds only what is new or edited.
+ */
+export function questionCaptureKey(question) {
+  const clean = sanitizeQuestionForBank(question)
+  const picked = compactValue(Object.fromEntries(CAPTURE_FIELDS.map((f) => [f, clean[f]]))) || {}
+  const text = JSON.stringify(picked)
+  // Two 32-bit hashes over different text: one alone could repeat by chance
+  // in a bank of thousands, and a chance match would lose a question.
+  return `${fnv1aHex(text)}${fnv1aHex(`${text.length}|${text.split('').reverse().join('')}`)}`
+}
+
 /**
  * Significant tokens for near-duplicate Jaccard comparison. Sorted, unique,
  * stopword-stripped words (length ≥ 3) drawn from the stem + options. Stored
