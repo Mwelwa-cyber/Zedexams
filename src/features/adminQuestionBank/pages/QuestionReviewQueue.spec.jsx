@@ -329,7 +329,8 @@ describe('QuestionReviewQueue', () => {
       expect(screen.getByRole('button', { name: 'Save this topic' })).toBeDisabled()
       mockOriginal.mockResolvedValueOnce({ id: 'u', preview: 'Text u', question: mcq })
       await userEvent.click(screen.getByRole('button', { name: 'See the whole question' }))
-      expect(await screen.findByText('quickly')).toBeInTheDocument()
+      // RichContent draws its words twice while it loads, so look again until they stay.
+      await waitFor(() => expect(screen.getByText('quickly')).toBeInTheDocument())
       await userEvent.type(screen.getByLabelText('Topic'), 'Codes')
       await userEvent.click(screen.getByRole('button', { name: 'Save this topic' }))
       await waitFor(() => expect(topics.fileTopics.mock.calls[0][0][0]).toMatchObject({ ids: ['u'], topic: 'Codes' }))
