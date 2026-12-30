@@ -13,11 +13,13 @@ import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
 import { useToast } from '../../../shared/components/Toast'
 import { isAnswerMissing } from '../../../utils/quizValidation.js'
 import BankQuestionView from '../components/BankQuestionView'
+import CopiesPanel from '../components/CopiesPanel'
+import useBankQuestion from '../components/useBankQuestion'
 import { parseBankQuestion } from '../../../utils/questionBankService'
 import { extractRichTextPlain } from '../../../utils/quizRichText.js'
 import {
   loadReviewQueue, countReviewQueue, QUEUE_LIMIT, approveQuestion, editAndApproveQuestion, rejectQuestion,
-  archiveQuestion, keepPrivateQuestion, loadBankQuestion, mergeWithExisting, clearReviewQueue, loadSetAside,
+  archiveQuestion, keepPrivateQuestion, mergeWithExisting, clearReviewQueue, loadSetAside,
 } from '../lib/adminQuestionBankService'
 import {
   QUEUE_FILTERS, answerInDoubt, canEditAsPlainText, gradeLabel, hasTopic, matchesQueueFilter, readableLabel, recommendationLabel, sourceLabel, suggestedTopic, summarizeQueue, sweepHeldNote, sweepState,
@@ -210,20 +212,6 @@ function FormattedNote() {
   )
 }
 
-// The question this one is said to repeat, read when its card is shown.
-function useOriginal(id) {
-  const [state, setState] = useState({ id: null, row: null, status: 'loading' })
-  useEffect(() => {
-    if (!id) return undefined
-    let live = true
-    loadBankQuestion(id)
-      .then(row => { if (live) setState({ id, row, status: row ? 'ready' : 'gone' }) })
-      .catch(() => { if (live) setState({ id, row: null, status: 'failed' }) })
-    return () => { live = false }
-  }, [id])
-  return state.id === id ? state : { row: null, status: 'loading' }
-}
-
 /** Questions the checker kept out of the shared bank, read only when opened. */
 function SetAsideList({ busy, onAction }) {
   const [state, setState] = useState({ rows: null, cursor: null, done: false, failed: false })
@@ -279,7 +267,7 @@ function ReviewCard({ row, busy, onAction }) {
   const ai = row.aiReview || {}
   const isDup = row.reviewStatus === 'duplicate'
   const aside = row.reviewStatus === 'private_saved'
-  const original = useOriginal(isDup ? row.duplicateOf : null)
+  const original = useBankQuestion(isDup ? row.duplicateOf : null)
   const topicIdea = suggestedTopic(row)
   const exact = original.status === 'ready' && isSameQuestion(q, parseBankQuestion(original.row))
   const canMerge = isDup && original.status === 'ready'
@@ -556,6 +544,15 @@ export default function QuestionReviewQueue() {
     setTotal(t => (t == null ? t : Math.max(0, t - ids.size)))
   }
 
+  // A few questions were tidied, or (with no ids) many. The question that was
+  // kept leaves the screen too: it may no longer be a duplicate of anything.
+  function tidied(ids) {
+    if (!ids) { load(); return }
+    const gone = new Set(ids)
+    setRows(prev => prev.filter(r => !gone.has(r.id)))
+    countReviewQueue().then(setTotal).catch(() => setTotal(null))
+  }
+
   async function handleAction(row, fn, said, { waiting: wasWaiting = true } = {}) {
     let ok = false
     setBusy(true)
@@ -632,6 +629,10 @@ export default function QuestionReviewQueue() {
           onRunning={setClearing}
           onFinished={() => { setCleared(true); load() }}
         />
+      )}
+
+      {control && (waiting > 0 || control.tidy?.count > 0) && (
+        <CopiesPanel last={control.tidy} disabled={busy || clearing || loading} onBusy={setBusy} onChanged={tidied} />
       )}
 
       {!loading && rows.length > 0 && (

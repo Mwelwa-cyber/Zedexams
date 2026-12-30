@@ -3942,6 +3942,23 @@
       "classification": "mechanical",
       "batch": null
     },
+    "tidyQuestionBank": {
+      "kind": "onCall",
+      "inline": true,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"1GiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
+    },
     "tmpDownloadReaper": {
       "kind": "delegated",
       "inline": false,

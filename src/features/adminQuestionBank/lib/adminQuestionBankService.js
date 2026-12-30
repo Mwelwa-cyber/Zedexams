@@ -21,6 +21,8 @@ import { isSameQuestion, queueStep } from './clearQueueCore'
 
 export const QUEUE_LIMIT = 200
 const QUEUE_STATUSES = ['needs_admin', 'duplicate']
+// How far to follow "duplicate of" links: the original is often itself a copy.
+const MAX_LINKS = 5
 
 function queueQuery(...rest) {
   return query(
@@ -197,6 +199,15 @@ export async function mergeWithExisting(id, targetId, adminUid) {
   const ref = doc(db, 'questionBank', id)
   const snap = await getDoc(ref)
   if (!snap.exists()) throw new Error('Question no longer exists.')
+  // The other question may have been put away itself since (a clean-up, or an
+  // old page). Follow it to the one that was kept, and never back to this one:
+  // then neither would be left.
+  for (let step = 0; ; step += 1) {
+    const target = targetId === id || step > MAX_LINKS ? null : await loadBankQuestion(targetId)
+    if (!target) throw new Error('The question to keep is no longer there.')
+    if (target.reviewStatus !== REVIEW_STATUS.MERGED) break
+    targetId = target.duplicateOf
+  }
 
   // Don't double-count the original. If this row was already confirmed against
   // the same target (e.g. re-merging rows that bounced back because of the bug
@@ -220,9 +231,6 @@ export async function mergeWithExisting(id, targetId, adminUid) {
     updatedAt: serverTimestamp(),
   }).catch(() => bumpQuestionUsage(targetId))
 }
-
-// How far to follow "duplicate of" links: the original is often itself a copy.
-const MAX_LINKS = 5
 
 /** The question in the shared bank that `startId` leads to, or null. */
 async function sharedOriginal(startId, selfId, cache) {

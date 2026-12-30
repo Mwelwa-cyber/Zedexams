@@ -801,6 +801,7 @@
     "test:cron-core": "node functions/agents/cronCore.test.js",
     "test:question-sweep": "node functions/agents/questionSweep.test.js",
     "test:question-repeat": "node functions/agents/questionRepeat.test.js",
+    "test:question-bank-tidy": "node functions/questionBankTidy/tidy.test.js",
     "test:question-review-core": "node functions/agents/questionReviewCore.test.js",
     "test:student-agents-core": "node functions/studentAgentsCore.test.js",
     "test:curriculum-module-schema": "node functions/teacherTools/curriculumModuleSchema.test.js",
