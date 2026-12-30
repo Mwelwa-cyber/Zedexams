@@ -10,7 +10,8 @@
  *   • it stands in the middle, also when only one side of the screen has a bar
  *     or a camera (a side the page body leaves room for);
  *   • no two parts touch, and everything to press is 44px or more;
- *   • Blop is there on a tablet and an open folding phone, and nowhere else;
+ *   • Blop is there on a tablet, an open folding phone and a phone held upright
+ *     with the room for it, and nowhere else;
  *   • a phone held upright has the sizes it always had.
  *
  * Needs a real Chromium and a `dist/` build, so it is NOT a `test:*` script.
@@ -34,9 +35,11 @@ const THEMES = [{ id: 'light', body: 'theme-oatmeal', html: '' }, { id: 'night',
 // `side`: the room the phone keeps for itself on the right only.
 const SCREENS = [
   { id: 'phone-320', width: 320, height: 568 },
-  { id: 'phone', width: 360, height: 740, picture: true },
-  { id: 'phone-390', width: 390, height: 844 },
-  { id: 'phone-430', width: 430, height: 932 },
+  { id: 'phone-short', width: 360, height: 640, picture: true },
+  { id: 'phone-700', width: 360, height: 700, blop: true },
+  { id: 'phone', width: 360, height: 740, blop: true, picture: true },
+  { id: 'phone-390', width: 390, height: 844, blop: true },
+  { id: 'phone-430', width: 430, height: 932, blop: true, picture: true },
   { id: 'small-tablet', width: 600, height: 960, blop: true },
   { id: 'open-fold-bars', width: 690, height: 757, blop: true },
   { id: 'open-fold', width: 690, height: 829, blop: true, picture: true },

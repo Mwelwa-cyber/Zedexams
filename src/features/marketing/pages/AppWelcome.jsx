@@ -7,7 +7,8 @@
  * draws it. It fits a 320x568 phone without scrolling, and it names no price
  * and no way of paying (Play rules, test:play-steering-copy). A tablet, an open
  * folding phone and a phone held sideways have a layout of their own
- * (appWelcome.css, smoke:app-welcome); Blop stands there only where there is room.
+ * (appWelcome.css, smoke:app-welcome). Blop stands there, and on a phone held
+ * upright, only where there is room.
  */
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'

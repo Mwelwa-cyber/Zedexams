@@ -4047,8 +4047,8 @@ Web uses reCAPTCHA Enterprise (via `ReCaptchaEnterpriseProvider`, silent unless 
   somebody picks dark or System in Settings: `boot.js` marks an app whose storage is empty
   (`examprep:appStartsLight`). The website, and an app already in use, still follow the device.
 - **`/` for a signed-out person in the app is `AppWelcome`**, never the website's home page: no
-  prices, fits 320x568; a tablet and a phone held sideways have a layout of their own, with Blop
-  where there is room (`smoke:app-welcome`). A Sign out button calls `choseToSignOut()` before `logout()` and goes
+  prices, fits 320x568; a tablet and a phone held sideways have a layout of their own. Blop stands
+  where there is room, on an upright phone from 700px tall (owner, 30 Dec 2026; `smoke:app-welcome`). A Sign out button calls `choseToSignOut()` before `logout()` and goes
   to `signInPage()` (`shared/utils/signedOutPage.js`).
 - **Learners are asked once for notifications**, after two Lusaka days of study and never
   while guardian approval is missing (`learnerHome/lib/askAlertsCore.js`, `test:ask-alerts`). Its
