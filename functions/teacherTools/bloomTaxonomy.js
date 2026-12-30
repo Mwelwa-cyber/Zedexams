@@ -144,7 +144,7 @@ const LANGUAGE_LADDER = {
     example: "Explain why washing hands is important before eating.",
   },
   junior_secondary: {
-    label: "Junior Secondary (Grade 8–9)",
+    label: "Junior Secondary (Forms 1–2)",
     rules:
       "Use full sentences with correct subject terminology. Expect reasoning, " +
       "calculation and analysis, not just facts. Multi-step and structured " +
@@ -153,7 +153,7 @@ const LANGUAGE_LADDER = {
     example: "Analyse how the circulatory and respiratory systems work together.",
   },
   senior_secondary: {
-    label: "Senior Secondary (Grade 10–12)",
+    label: "Senior Secondary (Forms 3–5)",
     rules:
       "Use precise academic language and correct terminology throughout. " +
       "Expect analysis, evaluation and extended reasoning; discussion and " +

@@ -5,13 +5,23 @@
 // Create copy gained a fix, the Edit copy was silently left broken (and
 // vice versa). Extracting to one shared module prevents that drift.
 
-import { richTextHasContent } from './quizRichText.js'
+import { richTextHasContent, richTextToPlainText } from './quizRichText.js'
 import { findComprehensionGroupingIssues } from './comprehensionGrouping.js'
 import { canonicalizeQuestionType, questionTypeLabel } from '../editor/schema/question.js'
 import { countBlanks, fillBlanksAnswerKey } from './fillBlanks.js'
 import {
   collectQuestionIssues as sharedQuestionIssues,
 } from '../../functions/shared/assessment/assessmentValidationCore.js'
+
+const NEEDS_PICTURE = 'These questions need their picture. Add it above them.'
+const SPEAKS_OF_A_PICTURE = /\b(diagram|picture|figure|drawing|graph|photograph|illustration)\b/i
+
+/** A picture above the questions, or on one of them, is the one they speak of. */
+function passageHasPicture(passage) {
+  return [passage, ...(passage.questions || [])]
+    .some((x) => x?.imageUrl || x?.imageAssetId || x?.imageDiagram?.libraryKey)
+}
+
 
 /**
  * Check whether an answer-option value carries any meaningful content.
@@ -396,9 +406,12 @@ export function collectQuizIssues({ form = {}, sections = [], parts = [], questi
         && !passage.imageUrl && !passage.imageDiagram?.libraryKey) {
         push(`passage-text-${passage.localId || 'unknown'}`,
           passage.passageKind === 'diagram'
-            ? 'These questions need their picture. Add it above them.'
+            ? NEEDS_PICTURE
             : 'Each comprehension passage needs passage text.',
           { localId: passageLocalId })
+      } else if (passage.passageKind === 'diagram' && !passageHasPicture(passage)
+        && SPEAKS_OF_A_PICTURE.test(richTextToPlainText(passage.passageText))) {
+        push(`passage-picture-${passage.localId || 'unknown'}`, NEEDS_PICTURE, { localId: passageLocalId })
       }
       if (!Array.isArray(passage.questions) || passage.questions.length === 0) {
         push(`passage-questions-${passage.localId || 'unknown'}`,

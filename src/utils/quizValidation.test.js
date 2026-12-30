@@ -272,6 +272,8 @@ function runPicturePassageTest() {
   assert.doesNotMatch(messages({ passageKind: 'diagram', imageDiagram: { libraryKey: 'barchart' } }), /passage text|need their picture/, 'a library picture is enough')
   assert.doesNotMatch(messages({ passageKind: 'diagram', imageUrl: 'https://x/y.png' }), /passage text|need their picture/, 'an uploaded picture is enough')
   assert.match(messages({ passageKind: 'diagram' }), /need their picture/, 'a missing picture is called a picture')
+  assert.match(messages({ passageKind: 'diagram', passageText: 'The diagram below shows a cell.' }), /need their picture/, 'words about a picture do not replace it')
+  assert.doesNotMatch(messages({ passageKind: 'diagram', passageText: 'The diagram below shows a cell.', imageUrl: 'https://x/y.png' }), /need their picture/, 'and with the picture they are fine')
   assert.match(messages({ passageKind: 'comprehension' }), /needs passage text/)
   console.log('runPicturePassageTest passed')
 }
