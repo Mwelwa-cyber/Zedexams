@@ -440,6 +440,7 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
       topic: inputs.topic,
       marksBudget: Math.round(inputs.totalMarks * BANK_MARKS_SHARE),
       allowedTypes,
+      answerChoiceCount: inputs.answerChoiceCount,
     });
   }
   // A bank question whose activity the band forbids is REJECTED, not adapted.
