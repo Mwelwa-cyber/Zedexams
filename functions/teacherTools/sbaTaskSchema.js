@@ -90,8 +90,27 @@ function normalizeParts(raw) {
     if (table) out.table = table;
     return out;
   }).filter((p) => p.prompt).slice(0, PART_LETTERS.length);
-  // One part is not a part: it is the question.
-  return parts.length > 1 ? parts : [];
+  return parts;
+}
+
+/**
+ * One part is not a part: its words are the end of the question. "Mwape had
+ * K20." with a single part "What change did he get?" is one question.
+ */
+function foldSinglePart(q) {
+  const given = normalizeParts(q.parts);
+  if (given.length !== 1) return {...q, parts: given};
+  const [only] = given;
+  return {
+    ...q,
+    parts: [],
+    prompt: [str(q.prompt), only.prompt].filter(Boolean).join(" "),
+    marks: only.marks || q.marks,
+    answer: only.answer || q.answer,
+    markAllocation: only.markAllocation.length ? only.markAllocation : q.markAllocation,
+    answerSpace: only.answerSpace || q.answerSpace,
+    table: q.table || only.table,
+  };
 }
 
 const tableAsText = (table) => [
@@ -117,6 +136,7 @@ function normalizeQuestions(raw) {
   if (!Array.isArray(raw)) return [];
   return raw
     .filter((q) => q && typeof q === "object")
+    .map(foldSinglePart)
     .map((q, i) => {
       const out = {
         number: nonNegInt(q.number) || i + 1,
@@ -131,7 +151,7 @@ function normalizeQuestions(raw) {
       if (section) out.section = section;
       if (ANSWER_SPACES.has(q.answerSpace)) out.answerSpace = q.answerSpace;
       const table = normalizeTable(q.table);
-      const parts = normalizeParts(q.parts);
+      const {parts} = q;
       if (table || parts.length) {
         out.stem = out.prompt;
         if (table) out.table = table;

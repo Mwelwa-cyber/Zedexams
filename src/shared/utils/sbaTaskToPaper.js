@@ -86,7 +86,9 @@ function taskName(header, subject) {
       .replace(/\b(school based assessment|sba|task)\b/g, '').replace(/\b(language|english|the)\b/g, '')
     return !/[a-z]{3}/.test(rest)
   }
-  const title = text(header.title).replace(/\s*\(?\s*\bSBA(?:\s+task)?\b\s*\)?/gi, ' ').replace(/\s{2,}/g, ' ').trim()
+  const title = text(header.title)
+    .replace(/\s*\([^()]*\bSBA\b[^()]*\)/gi, '')
+    .replace(/\s*\(?\s*\bSBA(?:\s+task)?\b\s*\)?/gi, ' ').replace(/\s{2,}/g, ' ').trim()
   const parts = title.split(/\s+[—–|-]\s+|\s*:\s+/).map((p) => p.trim()).filter(Boolean)
   const own = parts.filter((p) => !isSaid(p))
   return (own.length ? own.join(': ') : plainLabel(header.taskType)) || title

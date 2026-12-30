@@ -240,6 +240,20 @@ console.log("sbaTaskSchema — parts, tables and room to answer");
   ok("section kept", q.section === "Section A: Food");
 }
 
+console.log("sbaTaskSchema — a question given with only one part");
+{
+  const [q] = validateSbaTask({
+    header: {title: "T", taskType: "t"},
+    questions: [{
+      number: 5, prompt: "Mwape had K20. He spent K14.50.", marks: 1,
+      parts: [{prompt: "(a) What change did he get?", marks: 1, answer: "K5.50", answerSpace: "working"}],
+    }],
+    markingScheme: {style: "answer_key"},
+  }).value.questions;
+  ok("what it asks stays on the sheet", q.prompt === "Mwape had K20. He spent K14.50. What change did he get?" && !q.parts);
+  ok("with its answer, marks and room to work", q.answer === "K5.50" && q.marks === 1 && q.answerSpace === "working");
+}
+
 console.log("sbaTaskSchema — settleMarks");
 {
   const make = (qMarks) => validateSbaTask({

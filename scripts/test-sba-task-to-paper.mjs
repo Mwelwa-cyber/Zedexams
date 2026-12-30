@@ -65,6 +65,15 @@ test('a paper made at the end of the year for the next one carries the next year
   assert.equal(sbaPaperYear('Term 1', new Date(2027, 1, 3)), 2027)
 })
 
+test('the task’s name drops its bracketed SBA label whole', () => {
+  const html = words(sbaSheetBody(buildSbaSheet(task({ header: { title: 'Grade 5 English — Animals (SBA Assignment Task)' } }), { year: 2027 })))
+  assert.ok(/ANIMALS/i.test(html) && !/Task\)|\)\s*ASSIGN/i.test(html), html.slice(0, 200))
+})
+
+test('no table on the sheet uses a class the site lays out as a grid', () => {
+  assert.ok(!/class="grid/.test(sbaSheetBody(buildSbaSheet(task(), { year: 2027 })) + sbaSchemeBody(buildSbaScheme(task(), { year: 2027 }))))
+})
+
 test('no answer, marking point, teacher note or ZedExams name is on the learner’s sheet', () => {
   const html = words(sbaSheetBody(buildSbaSheet(task(), { year: 2027 })))
   for (const secret of ['On a farm', 'Model paragraph', 'Award full marks', 'Hand out one sheet', 'ZedExams', 'Marking']) {
