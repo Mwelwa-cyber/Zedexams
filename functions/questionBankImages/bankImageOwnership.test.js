@@ -59,7 +59,9 @@ function fakeBucket(objects) {
           return [store.get(p)];
         },
         async copy(dest, opts) {
-          store.set(dest.path, {...store.get(p), ...opts.metadata});
+          // As the real library does: `metadata` is the flat custom metadata, the rest is top-level.
+          assert.ok(Object.values(opts.metadata || {}).every((v) => typeof v === "string"), "custom metadata must be flat");
+          store.set(dest.path, {...store.get(p), ...opts});
         },
         async delete() {
           store.delete(p);

@@ -14,6 +14,7 @@ import { useToast } from '../../../shared/components/Toast'
 import { isAnswerMissing } from '../../../utils/quizValidation.js'
 import BankQuestionView from '../components/BankQuestionView'
 import CopiesPanel from '../components/CopiesPanel'
+import PicturesPanel from '../components/PicturesPanel'
 import TopicBox from '../components/TopicBox'
 import TopicsPanel from '../components/TopicsPanel'
 import useBankQuestion from '../components/useBankQuestion'
@@ -677,6 +678,10 @@ export default function QuestionReviewQueue() {
           onRunning={setClearing}
           onFinished={() => { setCleared(true); load() }}
         />
+      )}
+
+      {control && waiting > 0 && (
+        <PicturesPanel disabled={busy || clearing || loading} onBusy={setBusy} onOpened={load} />
       )}
 
       {control && (waiting > 0 || control.tidy?.count > 0) && (

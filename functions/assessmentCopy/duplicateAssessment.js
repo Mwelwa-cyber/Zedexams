@@ -74,12 +74,12 @@ async function copyBlobs({bucket, uid, newId, plan, newToken, destinationFor, ow
       }
       const target = dest(i + 1, path);
       const token = newToken();
+      // `metadata` here IS the custom metadata, unlike in save(): nested one
+      // level deeper, the token was lost and every copy was refused with 401.
       await src.copy(bucket.file(target), {
-        metadata: {
-          contentType: meta && meta.contentType,
-          cacheControl: meta && meta.cacheControl,
-          metadata: {firebaseStorageDownloadTokens: token, copiedFrom: path},
-        },
+        ...(meta && meta.contentType ? {contentType: meta.contentType} : {}),
+        ...(meta && meta.cacheControl ? {cacheControl: meta.cacheControl} : {}),
+        metadata: {firebaseStorageDownloadTokens: token, copiedFrom: path},
       });
       written.push(target);
       map.set(url, core.downloadUrl(bucket.name, target, token));
