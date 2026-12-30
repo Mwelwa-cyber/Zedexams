@@ -216,6 +216,11 @@ async function measure(sizes) {
       for (let i = 0; i < 20 && (window.innerWidth !== size.width || window.innerHeight !== size.height); i += 1) await new Promise((r) => { setTimeout(r, 10) })
     }
     window.dispatchEvent(new Event('resize'))
+    // The smallest each picture gets, at each size.
+    const note = (kind, { width, height }) => {
+      const at = smallest[name] ??= {}
+      if (!at[kind] || at[kind][1] > height) at[kind] = [Math.round(width), Math.round(height), app.dataset.fit.slice(-1) || '0']
+    }
     const W = window.innerWidth
     const H = window.innerHeight
     if (W !== size.width || H !== size.height) { say(`the window is ${W} by ${H}`); continue }
@@ -257,7 +262,7 @@ async function measure(sizes) {
     if (picture) {
       const p = picture.getBoundingClientRect()
       const kind = picture.className
-      smallest[kind] = Math.min(smallest[kind] ?? Infinity, Math.round(p.height))
+      note(kind, p)
       const enough = { 'gl-cam': 150, 'gl-whole': 230, 'gl-labels': 194 }[kind]
       if (!size.tight && p.height < enough) say(`the picture is only ${Math.round(p.height)}px tall`)
       const inside = [...picture.querySelectorAll('.gl-spot, .gl-tag, .gl-box')].filter(shown)
@@ -271,8 +276,9 @@ async function measure(sizes) {
     }
     const stage = app.querySelector('.is-stage .gl-friend')
     if (stage) {
-      const tall = Math.round(stage.getBoundingClientRect().height)
-      smallest.stage = Math.min(smallest.stage ?? Infinity, tall)
+      const box = stage.getBoundingClientRect()
+      const tall = Math.round(box.height)
+      note('stage', box)
       if (!size.tight && tall < 110) say(`Puff’s stage is only ${tall}px tall`)
     }
   }
@@ -347,7 +353,10 @@ async function main() {
             const key = `${stop.id} (${stop.kind}), ${moment}: ${fault}`
             problems.set(key, [...(problems.get(key) ?? []), size])
           }
-          for (const [kind, tall] of Object.entries(result.smallest)) smallest[kind] = Math.min(smallest[kind] ?? Infinity, tall)
+          for (const [size, kinds] of Object.entries(result.smallest)) {
+            const at = smallest[size] ??= {}
+            for (const [kind, box] of Object.entries(kinds)) if (!at[kind] || at[kind][1] > box[1]) at[kind] = box
+          }
         })
       }
     }
@@ -371,7 +380,7 @@ async function main() {
     server.close()
   }
   for (const [problem, sizes] of problems) console.error(`[guided-lessons] FAIL ${problem}  [${sizes.join(' | ')}]`)
-  console.log(`[guided-lessons] smallest pictures: ${Object.entries(smallest).map(([k, v]) => `${k} ${v}px`).join(', ')}`)
+  for (const [size, kinds] of Object.entries(smallest)) console.log(`[guided-lessons] smallest pictures, ${size}: ${Object.entries(kinds).map(([k, [w, h, n]]) => `${k} ${w} by ${h} (size ${n})`).join(', ')}`)
   if (problems.size) process.exitCode = 1
   else console.log(`[guided-lessons] ${checks} screens pass: every step of ${GUIDED_LESSONS.length} lessons at ${SIZES.length} sizes and ${TEXTS.length} text sizes`)
 }

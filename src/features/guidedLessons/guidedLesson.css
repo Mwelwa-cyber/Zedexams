@@ -563,8 +563,10 @@
 .gl .gl-sheet h2 { font-size: 21px; font-weight: 600; }
 .gl .gl-sheet p { margin-bottom: 6px; }
 @media (prefers-reduced-motion: reduce) {
+  /* learnerTheme.css gives everything a very short transition here. Then a size only shows a frame
+     later, and player/onScreen.js would measure the old one. */
+  .lhx .gl, .lhx .gl * { transition-property: none !important; }
   .gl .gl-verb-now.is-new { animation: none; }
-  .gl .gl-cam-body, .gl .gl-spot, .gl .gl-tag { transition: none; }
   .gl .gl-spot::after, .gl .gl-ring .gl-pulse { animation: none; }
 }
 
