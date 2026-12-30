@@ -323,7 +323,7 @@ export default function CreatePaperModal({
   // syllabus drop-down, 'write' = type their own. Defaults to the syllabus
   // drop-down; falls back to 'write' automatically when the chosen
   // grade/subject/framework has no syllabus entries on file.
-  const [topicMode, setTopicMode] = useState('pick') // 'pick' | 'write'
+  const [topicChoice, setTopicChoice] = useState('pick') // 'pick' | 'write'
   const [subtopicMode, setSubtopicMode] = useState('pick') // 'pick' | 'write'
   const latestFormRef = useRef(form)
   useEffect(() => { latestFormRef.current = form })
@@ -461,18 +461,18 @@ export default function CreatePaperModal({
   const topicPickEmpty = !syllabiLoading && topicOptions.length === 0
 
   // When the chosen grade/subject/framework genuinely has no syllabus rows,
-  // the drop-down would be a dead end — drop the teacher into "Write my own".
-  // Their explicit choice is otherwise kept. Guarded by !loading so the
-  // async syllabi fetch doesn't flip the default before data arrives.
-  useEffect(() => {
-    if (topicPickEmpty && topicMode === 'pick') setTopicMode('write')
-  }, [topicPickEmpty, topicMode])
+  // the drop-down would be a dead end, so the form shows the typing box. That
+  // is not the teacher's choice and is never stored as one: picking Form 2
+  // while the subject still reads Integrated Science passes through an empty
+  // list, and the topics of the next subject must come back as tick boxes.
+  const topicMode = topicPickEmpty ? 'write' : topicChoice
 
   const topicList = useMemo(() => {
     const fromChips = form.topics
-    const typed = form.topicInput.trim()
+    // Words left in a typing box that is no longer on the screen are not a topic.
+    const typed = topicMode === 'write' ? form.topicInput.trim() : ''
     return typed && !fromChips.includes(typed) ? [...fromChips, typed] : fromChips
-  }, [form.topics, form.topicInput])
+  }, [form.topics, form.topicInput, topicMode])
 
   const subtopicList = useMemo(() => {
     const fromChips = form.subtopics
@@ -554,7 +554,7 @@ export default function CreatePaperModal({
   // topicInput in as a topic).
   function changeTopicMode(mode) {
     if (mode === 'pick') set('topicInput', '')
-    setTopicMode(mode)
+    setTopicChoice(mode)
   }
 
   function addSubtopicValue(value) {
