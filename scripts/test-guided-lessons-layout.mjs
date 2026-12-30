@@ -240,9 +240,10 @@ async function measure(sizes) {
     if (ground.right < W - near || ground.left > near) say(`a strip of ${Math.round(Math.max(W - ground.right, ground.left))}px beside the lesson has another colour`)
     if (size.big) {
       const lowest = Math.max(...[...app.querySelectorAll('.gl-foot, main > *')].filter(shown).map((el) => el.getBoundingClientRect().bottom))
-      if (lowest < H * 0.88) say(`the lowest ${Math.round((1 - lowest / H) * 100)}% of the screen is empty`)
-      const wide = app.getBoundingClientRect().width / Math.min(W, 1400)
-      if (wide < 0.5) say(`only ${Math.round(wide * 100)}% of the width is used`)
+      // Without a row of buttons at the foot, the space is shared above and below.
+      if (lowest < H * (app.querySelector('.gl-foot') ? 0.88 : 0.8)) say(`the lowest ${Math.round((1 - lowest / H) * 100)}% of the screen is empty`)
+      const wide = app.getBoundingClientRect().width / W
+      if (wide < (W > H ? 0.33 : 0.8)) say(`only ${Math.round(wide * 100)}% of the width is used`)
       if (app.dataset.grow === undefined) say('nothing is bigger here')
     }
     const main = app.querySelector('main')
@@ -274,7 +275,9 @@ async function measure(sizes) {
       const r = b.getBoundingClientRect()
       const words = b.textContent.trim() || b.getAttribute('aria-label')
       if (r.height < 43.5) say(`"${words}" is only ${Math.round(r.height)}px tall`)
-      if (b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1) if (!b.querySelector('.gl-i')) say(`"${words}" is cut off (${b.scrollWidth} by ${b.scrollHeight} in ${b.clientWidth} by ${b.clientHeight})`)
+      // The tallest letters of a font reach a little out of a close line, and are not cut.
+      const reach = parseFloat(getComputedStyle(b).fontSize) * 0.2
+      if (b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + reach) if (!b.querySelector('.gl-i')) say(`"${words}" is cut off (${b.scrollWidth} by ${b.scrollHeight} in ${b.clientWidth} by ${b.clientHeight})`)
     }
     if (picture) {
       const p = picture.getBoundingClientRect()

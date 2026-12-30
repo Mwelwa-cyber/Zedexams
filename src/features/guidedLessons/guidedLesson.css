@@ -476,7 +476,7 @@
   position: absolute;
   min-height: calc(44px * var(--k, 1));
   margin-top: calc(-22px * var(--k, 1));
-  padding: 2px;
+  padding: 2px 0;
   border-radius: 10px;
   border: 2px dashed #778197;
   background: #fff;
@@ -712,12 +712,15 @@
 .gl[data-grow] .gl-note, .gl[data-grow] .gl-wait, .gl[data-grow] .gl-row small { font-size: calc(16px * var(--g)); }
 /* Answers share the height that is left, each up to a size that is still a button. */
 .gl[data-grow] .gl-choices, .gl[data-grow] .is-all .gl-tiles, .gl[data-grow] .gl-steps {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-height: 0;
   grid-auto-rows: minmax(min-content, calc(112px * var(--g)));
   align-content: space-evenly;
   gap: calc(14px * var(--g));
 }
-.gl[data-grow]:not(.is-wide) .is-part .gl-choices { flex: none; gap: calc(10px * var(--g)); }
+.gl[data-grow]:not(.is-wide) .is-part .gl-choices { flex: none; display: flex; flex-wrap: wrap; gap: calc(10px * var(--g)); }
+.gl[data-grow]:not(.is-wide) .is-part .gl-choice { flex: 1 1 auto; justify-content: center; }
+.gl[data-grow]:not(.is-wide) .is-part .gl-choice .gl-i { display: none; }
 .gl[data-grow] .gl-choice { min-height: calc(64px * var(--g)); padding: calc(10px * var(--g)) calc(18px * var(--g)); font-size: calc(23px * var(--g)); }
 .gl[data-grow] .is-row .gl-choice { padding: calc(10px * var(--g)) 6px; }
 .gl[data-grow] .gl-tiles { gap: calc(12px * var(--g)); }
