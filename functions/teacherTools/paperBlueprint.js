@@ -261,9 +261,14 @@ function buildPaperBlueprint(input = {}) {
     });
   } else {
     for (const section of paperStructure) {
-      const sectionActivities = (section.questionTypes || [])
-          .filter((t) => activities.includes(t) ||
-            activities.some((a) => renderTypeFor(a) === t));
+      // A ticked kind that is built as one of the section's own ("Label a
+      // diagram" is a structured question) gets its turn beside it.
+      const sectionActivities = [...new Set((section.questionTypes || []).flatMap((t) => {
+        const builtAs = activities.filter((a) => a !== t && renderTypeFor(a) === t);
+        const asked = builtAs.filter((a) => (askedActivities || activityTypes).includes(a));
+        if (activities.includes(t)) return [t, ...asked];
+        return asked.length > 0 ? asked : (builtAs.length > 0 ? [t] : []);
+      }))];
       // A section whose types are all forbidden at this level is dropped, and
       // its marks re-spread — printing an empty section would be worse.
       if (sectionActivities.length === 0) continue;
@@ -469,7 +474,10 @@ function buildPaperBlueprint(input = {}) {
   // What the teacher ticked that no question of the plan uses, and why, so the
   // plan says so instead of quietly leaving it out. "format": this kind of paper
   // has no section for it. "space": it has one, but too few questions.
-  const usesActivity = (used, a) => used.includes(a) || used.includes(renderTypeFor(a));
+  // A picture task is only used where it was planned as one: a plain structured
+  // question is not "Label a diagram".
+  const usesActivity = (used, a) => used.includes(a) ||
+    (!FIGURE_ACTIVITIES.has(a) && used.includes(renderTypeFor(a)));
   const slotActivities = allItems.map((item) => item.activityType);
   const sectionActivityList = sections.flatMap((s) => s.activities);
   const unusedActivities = allowedQuestionTypes(band, activityTypes)

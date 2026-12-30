@@ -1987,24 +1987,24 @@
             "SUB-TOPIC": "1.2.1 Microscopes 1.2.2. Types of cells 1.2.3. Basic Cell structure and function",
             "SPECIFIC COMPETENCES": "1.2.1.1 Use different types of microscopes to examine specimens",
             "LEARNING ACTIVITIES": "• Exploring different types of microscopes (simple and compound microscopes)\n• Relating parts of a compound microscope to the functions (eye piece lens, objective lenses, body tube, adjustment knobs revolving nose piece, stage, diaphragm, aperture, light source, arm and base)\n• Practicing the use of microscopes (preparing the specimen slides, mounting, focussing and observing)\n• Calculating magnification of examined specimen",
-            "EXPECTED STANDARD": "Different types of microscopes to examine specimens used accordingly 1.2.2. Basic Cell"
+            "EXPECTED STANDARD": "Different types of microscopes to examine specimens used accordingly"
           }
         },
         {
           "type": "data",
           "cells": {
             "TOPIC": "",
-            "SUB-TOPIC": "1.2.2",
+            "SUB-TOPIC": "1.2.2 Basic Cell",
             "SPECIFIC COMPETENCES": "1.2.2.1 Explore the basic cell",
             "LEARNING ACTIVITIES": "• Examining the basic structure of cells using a microscope (use cells of different organisms)\n• Illustrating the basic structure of cells\n• Creating models of cells showing basic structure",
-            "EXPECTED STANDARD": "Basic structure of cells explored correctly 1.2.3. Types of Cells"
+            "EXPECTED STANDARD": "Basic structure of cells explored correctly"
           }
         },
         {
           "type": "data",
           "cells": {
             "TOPIC": "",
-            "SUB-TOPIC": "1.2.3",
+            "SUB-TOPIC": "1.2.3 Types of Cells",
             "SPECIFIC COMPETENCES": "1.2.3.1 Distinguish between eukaryotic and prokaryotic cells",
             "LEARNING ACTIVITIES": "• Investigating eukaryotic cells (plant and animal cells, fungi, amoeba) and prokaryotic cells (bacterial cells)\n• Eukaryotic and prokaryotic cells distinguished correctly SUB-TOPICS\n• Differentiating eukaryotic and prokaryotic cells (structure)\n• Explaining the functions of animal and plant cell organelles",
             "EXPECTED STANDARD": "Comparing and contrasting animal and plant cells"
@@ -2219,13 +2219,13 @@
             "SUB-TOPIC": "2.3.4 Transport in Plants",
             "SPECIFIC COMPETENCES": "2.3.4.2 Analyse the process of transpiration in plants",
             "LEARNING ACTIVITIES": "• Describing the process of transpiration\n• Investigating factors that affect the rate of transpiration\n• Examining adaptive features in plants that reduce excess loss of water.\n• Evaluating the significance of transpiration",
-            "EXPECTED STANDARD": "Process of transpiration analysed correctly 2.4.0. Continuity of Life"
+            "EXPECTED STANDARD": "Process of transpiration analysed correctly"
           }
         },
         {
           "type": "data",
           "cells": {
-            "TOPIC": "2.4",
+            "TOPIC": "2.4 Continuity of Life",
             "SUB-TOPIC": "2.4.1 Reproduction in plants",
             "SPECIFIC COMPETENCES": "2.4.1.1 Propagate different plants using asexual reproduction modes",
             "LEARNING ACTIVITIES": "• Explaining the different modes of asexual reproduction in plants\n• Analysing the advantages and disadvantages of vegetative propagation (advantages: increase yields, genetic stability, increased rate in maturity; disadvantages: no genetic variation, plants prone to diseases, overcrowding, undesirable characteristics maintained)\n• Applying different modes of asexual reproduction to propagate different plants (grafting, budding, layering: - vegetative structures, runners, suckers, stems, corms, stem tubers, root tubers, bulbs, rhizomes)",
