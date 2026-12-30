@@ -87,6 +87,21 @@ console.log('\ncomputeSmartWarnings — timing budget')
   assert(!keys(ws).some(k => k.startsWith('timing-')), 'no duration → no timing warning')
 }
 
+console.log('\nbuildPaperLayout — a picture\'s words never carry the answers')
+{
+  const brief = 'Letters at the end of thin lines: P = cell membrane (plasma membrane); Q = nucleus. A large oval animal cell. The nucleus is labelled Q.'
+  const layout = buildPaperLayout(
+    { ...baseAssessment, passages: [{ id: 'p1', order: 1, imageUrl: 'https://x/cell.png', imageAlt: brief, passageText: 'Study the diagram.' }] },
+    [
+      { localId: 'q1', order: 1, type: 'short_answer', marks: 2, text: 'Name part 1.', imageUrl: 'https://x/g.png', imageAlt: '1 = mouth; 2 = stomach.' },
+      { localId: 'q2', order: 2, type: 'short_answer', marks: 1, text: 'Name it.', imageUrl: 'https://x/t.png', imageAlt: 'The mouth (1) and the stomach (2). A digestive system, side view.' },
+    ],
+  )
+  const text = JSON.stringify(layout)
+  assert(!/plasma membrane|labelled Q|mouth|stomach/.test(text), 'the paper does not say what the pointers are')
+  assert(text.includes('A large oval animal cell.') && text.includes('A digestive system, side view.'), 'what the picture shows is still said')
+}
+
 console.log('\nbuildPaperLayout — imageAlt threads onto blocks')
 {
   const blocks = buildPaperLayout(

@@ -26,6 +26,7 @@ import {
   normalizeHeaderStyle, resolveHeaderDesign, designDrawsLearnerFields, headerAccentHex,
 } from './paperHeaderDesign.js'
 import { resolveCoverDesign, coverInstructionLines, titleWithoutLevel } from './paperCoverDesign.js'
+import { pictureWordsForPaper } from './pictureWords.js'
 import { figureMentionWarnings } from './paperFigureMentions.js'
 import { resolveConfiguredChoiceCount, paperChoiceSettings, asTrueFalseQuestion } from './mcqChoices.js'
 import { computeMarksModel, resolveQuestionMarks, showMarksFor } from './paperMarksModel.js'
@@ -783,7 +784,7 @@ export function buildPaperLayout(assessment = {}, questions = [], { mode = 'pape
           title: plain(item.passage.title),
           text: passageText(item.passage.passageText),
           imageUrl: item.passage.imageUrl || '',
-          imageAlt: plain(item.passage.imageAlt) || plain(item.passage.title) || '',
+          imageAlt: pictureWordsForPaper(plain(item.passage.imageAlt)) || plain(item.passage.title) || '',
           // Catalog shape diagram on the passage stimulus (e.g. a geometry
           // figure the sub-questions refer to). Passed through from the
           // stored passage doc so all three renderers (preview, PDF, DOCX)
@@ -820,7 +821,7 @@ export function buildPaperLayout(assessment = {}, questions = [], { mode = 'pape
       title: plain(passage.title),
       text: passageText(passage.passageText),
       imageUrl: passage.imageUrl || '',
-      imageAlt: plain(passage.imageAlt) || plain(passage.title) || '',
+      imageAlt: pictureWordsForPaper(plain(passage.imageAlt)) || plain(passage.title) || '',
       imageDiagram: passage.imageDiagram && passage.imageDiagram.libraryKey
         ? { libraryKey: passage.imageDiagram.libraryKey, params: passage.imageDiagram.params || {} }
         : null,
@@ -1055,7 +1056,7 @@ function buildQuestionBlock(stored, number, includeAnswer, mcqOpts = {}, section
     imageDiagram: q.imageDiagram && q.imageDiagram.libraryKey
       ? { libraryKey: q.imageDiagram.libraryKey, params: q.imageDiagram.params || {} }
       : null,
-    imageAlt: plain(q.imageAlt) || '',
+    imageAlt: pictureWordsForPaper(plain(q.imageAlt)) || '',
     imageWidth: q.imageWidth || 'full',
     // The floor the width preset above cannot go under (§4.2). Carried on the
     // block so the preview, the print window and Word read one number.
