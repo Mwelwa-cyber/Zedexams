@@ -472,6 +472,21 @@ jobs:
           path: ${{ runner.temp }}/study-notes-pictures
           if-no-files-found: ignore
           retention-days: 7
+      # A guided lesson: the question, its picture and every answer on one screen,
+      # with nothing hiding below the edge, at every size and text size, with the
+      # admin's bar and without. The pictures are kept with the run.
+      - name: Guided lessons fit on one screen (every step, every size)
+        run: npm run smoke:guided-lessons
+        env:
+          GUIDED_LESSONS_PICTURES: ${{ runner.temp }}/guided-lessons-pictures
+      - name: Keep the guided lessons pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: guided-lessons-pictures
+          path: ${{ runner.temp }}/guided-lessons-pictures
+          if-no-files-found: ignore
+          retention-days: 7
       # WCAG AA in the two dark themes: live-walks the public routes under a
       # saved Midnight theme (also proving navigation keeps the saved theme)
       # and renders each gated teacher/settings route's risk surfaces against
