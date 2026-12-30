@@ -169,10 +169,12 @@ export async function idbListDrafts({ uid }) {
 }
 
 /**
- * Drop any drafts whose payload is older than `ttl`. Runs once on hook mount so
- * a long-abandoned draft doesn't resurface weeks later as a surprise "resume".
+ * Drop one studio's drafts whose payload is older than `ttl`. Runs once on hook
+ * mount so a long-abandoned draft doesn't resurface weeks later as a surprise
+ * "resume". Only the studio being opened is swept: a mark sheet is kept for 120
+ * days, and opening a studio that keeps drafts for 7 used to delete it.
  */
-export async function idbSweepExpired(ttl) {
+export async function idbSweepExpired({ studioId, ttl }) {
   try {
     const db = await openDb()
     await new Promise((resolve, reject) => {
@@ -184,7 +186,7 @@ export async function idbSweepExpired(ttl) {
         const cursor = req.result
         if (!cursor) return
         const savedAt = cursor.value?.savedAt || cursor.value?.payload?.savedAt || 0
-        if (savedAt && savedAt < cutoff) cursor.delete()
+        if (cursor.value?.studioId === studioId && savedAt && savedAt < cutoff) cursor.delete()
         cursor.continue()
       }
       tx.oncomplete = () => resolve()

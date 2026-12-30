@@ -1,0 +1,44 @@
+// Puff's recorded welcome, profile and look around, and the few words of its own. Made from the recordings; do not edit by hand.
+// lines: who says it, the words, then [which pack, first byte, last byte, the mouth 25 times a second].
+// The packs are in the locked Storage folder note-audio/, like the lessons' (services/friendVoices.js).
+export const GUIDE = {
+  packs: ['puff-guide-1-b6457249.mp3'],
+  lines: {
+    puff: {
+      'im here what would you like': [0, 0, 9549, 'raxfxjxloaoaqjqjtrtrtrtoigrarararararararabibnrzpjrspixhrpbjpmxkxixhxfrara'],
+      'which part would you like press one and i will open it and explain it there': [0, 9549, 34218, 'rabhbjblxixgvdrarvrzijpkbirtbjpixirppmpmpmxixhxgxfrararararararararararaoaijtrtlvdrahnhthyhyhyhuhtpjpipgrartrxplxkxkblbkxjxipihyhyoaoatjtlpmxkxjpgrqrtpjpitktivdoapgtktnxipmraxjxhrapitptptntlififrarara'],
+      'that is how it works what would you like now': [0, 34218, 50247, 'rarapgrurzrzrzpjpgraxhxhvdqhrzrzbnbmxhbibmbnbnhthqraifqeqerarararararararararablbnryrabjbixhxibipmxlxjqfraplplrzrxrubjbibhrarara'],
+      'what would you like to know': [0, 50247, 57636, 'rabibnrzpjbjbjpixjrrpmxlxkqhpghshwqjqjpmryrubibhrararara'],
+      'what are you looking for press its name and i will put a light on it': [0, 57636, 77553, 'rabhbjrzrzraxjxjrqpjbmbkqfxfxhqhqcqchuhvhthpifrararararararararaoaijtrtovdxhxhxfpgvdpkpmrzrxrvruoaoaoarnrtpkplxlxkbmxjpjraoablplrzpmxkxlqjqipkrahuhspiphxfrarara'],
+      'no problem ill stay quiet in this corner press me whenever you want help': [0, 77553, 102438, 'rapipjhuhyhyhsraoaijhyhyoaoapjtltjtioarararararaxgxjxjpivdpitqxkrabgbjbnxixixiplraxjxjpkpkxhvdqeqehphsihpiphthtgrararararararararaoaijtptlvdraoatptobjbktotnphtitmqetmiiraxirsbiblbnrzpkphqftmtmtlpgrarara'],
+      'all right im off you can bring me back here in settings': [0, 102438, 123219, 'rarnrwrzrzpmijijxlxjxgqeqerararararaxhxkxkoaoahxhuhqhmrarararararararararaxgxhbgqgrvrtoaihxhqgoatptmoaoarzrzruraraqftktltkifraraxfxhpjpivdtmtrtrtophxexerarararararara'],
+      'im back press me whenever you want help': [0, 123219, 137952, 'raxfxjxkoaoaoaoarzrzrtrararararararararararaoaijtrtntkvdoaoatptobkbltotlpgtjqetntliiraxirrbibmbnrzpkpiqgtmtntmpgrarara'],
+    },
+  },
+}
+export const WELCOME = {
+  packs: ['puff-welcome-1-9f0c1592.mp3', 'puff-welcome-2-c84e86fa.mp3', 'puff-welcome-3-60a206bd.mp3'],
+  lines: {
+    puff: {
+      'hello and welcome to zedexams im puff lets set up your profile so that your papers fill in your details for you': [0, 0, 42381, 'raraqgqitqtrtrtrtrpmpmhohlhkhjrararararxrxpjpibibhbltrtrpmpmqehphroaoaphpihvhtvdvdtltrtrtppjpjthththvdvernrmrlrloaoararararararararaxlxlxloaoaoaoabnbnbmqcrarararararararararararapmtrtpravdvdtqtrplblbioaxjbioaoaoaijhyhthmhnqdxgxgxfxfphrarahmhphqryrzpixhroifoaoarvrtoaoatktktjifvdraqcxixjpkraxipkxjbipipitntnphtitkxhxhpivdraqchrhtihxhxgxgrkrkrararara'],
+      'first your name this is how it will print on your papers check it then press next': [0, 42381, 73098, 'raqcqeqexlxhxgxgifrarararararaxfxirtijpmpmrzrzrxrsrpoaoararararararararararapgpkxjxhvdxhxgvdqgryrzbnbnxibjbmxipgraraihxkxkpkpipihthuxjrpigoaoarzrwrpoaoathrararararararararararavdvetrtrtpqfraxkxjxfrararararapitrtrtophoaiitrtovdvdpjpltptntjravdvcrarara'],
+      'now your school type its name and choose the level': [0, 73098, 92583, 'raphpjrzrzrzbnbnxjrobjiivdvdvdvdvebmbmblbjbipgrararararararararapgxjxlxkoaraxixgphvdpkpmrzrxrxrvrtoaoarararprxrzpkpjvdvebkbmvevdpgtqtrpmtrtrtpqctjththpgrarara'],
+      'please type your name so that your papers can carry it': [0, 92583, 108828, 'raraoapkxkxkxjvdrapixkxloaoaraxkbkpmpmpmrzrzrzrwoaoaoaravdhnhrhspmrzpkxjrsihoarwrzrxoatitliiigvdqfrurxpjqfrtryrziiiixgxfraxfrarara'],
+      'i still need your schools name and its level then we can go on': [0, 108828, 130473, 'raraxhxhvdphpgxfxgxipmrapmxlxlxkpjraxjbivdvdvdbiblbnpmplvdrapkplrzrzrzoaoaoararprwrzpmplpkxixgpgvdpitrtrtrqctiththpgrarararararapltrtrplbmtnqfrqrupkqjhyhyhyhxhvhuhshpphrararara'],
+      'what do you teach press add teaching assignment': [1, 0, 18189, 'rabhbnrzpjphhuxkrrbhphplxkxjxixgxgvdvdvcrarararararararararaoaoaijtrtmtjvdrararararwrzrzrzpmpipgpgphxixjvevdxfxgqhrarrrovdxgxhxgqgpioathtgrararara'],
+      'choose the curriculum first then choose your grade and your subject the rest you can leave as it is': [1, 18189, 51714, 'raravevfbnbmbkvdratptoqfbjbliixixhqebhbipkbjbkoaqcraqcxkxlxixgififvdrararararararararapgpmtrtrtrtopjpjvdvdbkbmbmvdxhrqbhqfqfihijijrzrzryrsphpgrararorupkpixirqihvdbnbnbmoaoavetjtgrararararararararararapktpijijtrtptkvdpgpgxgrmbfqirypjpkxlxlqerzrzrzrrvexipjxjxhxgxfrararararara'],
+      'that one is saved add another if you teach more or press next': [1, 51714, 75303, 'rapgpmrzrzpjhshyhyplxjxhvdverzrzrzqdtjthtgrararararararararartrzrzrzpkrwrzpmhshshspktltliixixgqcxhrnpgpgxixjxhvdvdoaoaoahyhyhwhuihifrarararahqhxhyhyhuifrararaihtrtqtmvdrapkpltptmraravdrararara'],
+      'please add at least one class so that your lesson plans know who they are for': [1, 75303, 99756, 'raraoaoapkxkxkxivdrsrxrzrzpmplrxrrpiplxkxivdpghnhohohshyhyhyplpkpjqfqeqfplpmrzrurornrnrnvdrararavehrplrzplxhrrbjpkpmtrtovdhnhqpkoaoapkrxrwrypkvdraqhplrzrzbnblbjblhtpjtpxhrzrxigraqdhxhxhthrhohmrarara'],
+      'the school calendar works out the term and the week for you there is nothing to type here': [1, 99756, 126801, 'raphtmvevdvdbkbmbmpjraqgrvrzpmtntmplpkrrrtiibkbjhxhyhvifqfverzrzbkrapitlpgtktltptrijoaoararpruryplplpkpktrblbjbmxlxjqfrararahvhyhyijxixhrlrkbfrarararararaphtmtpraxjxgpjpkhyhypkxfxhqirapjhrphxixkxkoaoaqfqhtotntlifrararara'],
+      'choose the class you want to see first check your details and then press save': [1, 126801, 151470, 'ravdvebnbnbmverapitnqfqfpjpmrzrzruvdraxjrrbmbnrzpjphhpvdvdxhxjxiqcraxfxjxjxhififvdvdrararararararararavctltrtrqfraxjbipipktrtqtlphpktntntnxgxfpgpgrarararprwpmpmpmtrpjoaoaijtrtmvdravfrzrzrxrtqcrararara'],
+      'your profile is ready here is a new lesson plan your name school class and subject are already filled in': [2, 0, 43029, 'raxfxirrbhoaoaoaijhyhxhmqdqexixixiplraxgxhxhvdifijxlxlxlxipjxfxexerararararararararaqfqhtqtpihihxgxhxhvdrvpkpktotqtrbjbibipltrtpvdhjhlhmphoaoapipirqrornpgrarararararaxfxhbhihpkplrzryrvrvrvruoaoaoarararavdvdvdvdblbnbnbnblblpjpgrararararaphrzrzryrvvdvdvcrarprtrupjpjpivdvdblbnoaoavdtjtktjqfpgphrtrvrsifrrrzpmijxhxhxiplxhxhraraxhpktmtkphxixixhxgxfpgrarara'],
+      'your profile is ready here is a new lesson plan your name and school are already filled in choose the class and the subject here': [2, 43029, 88218, 'raxfxirtbjoaraoaijijhyhyhpqcqexixixipmpmraxixgvdigijxlxlxlxipjxfxexerarararararararaqgtqtrtqiiraxhxhrwrwpjtotqbjbipjtptrtrvehjhkhmpiraoaoapirsrpropgpgrararararararaxirtbjpkrxrzrzoaoarzrxpjvdvdvdveblblblblpkpmrarxrtrarurxplijiixhxhpjxgxgraraxhxjtltkpjraxkxixhxhxgrarararararararavdbkblblvevdphtmtmqeqfpkpmrzrzrvrqvdvdrarqrupjtmvdvdbmbnoaoavdtktkqgraraqfqgtqtqtntkierarara'],
+      'you choose the topic and zedexams writes the plan always read it through before you teach': [2, 88218, 120663, 'raxfxgxirrrsbivdveblbmvevdphtmtlphpjhyhyhyoaoaxgxgxfrarararsrwryplpkpgvetrtrtrpltkththverqrqrqoaoavdrablijxkpiraraphtloaoaoapmpmrzrwrsrppgrarararararararartrzrzpmpmbibitltlxhxgvdifihxlxlplraxjxfraraifrvrzbnqjqhqgoaoatkrarahnhrhsijxjxirpbgpgphpixhxgxfraxfvdvdrararara'],
+      'this is home your schemes of work weekly forecasts lesson plans and records of work are here under planning': [2, 120663, 160884, 'rapgphpmxlxkxhxgvdvdxfxgxkxkvdvdqfqhhyhyhxhtoaoaoarararararararaxgxjbjvevdtktltqoatntnvfrahuhpbjbmbnbnhyhthnrarararararabhbmxkxhqexgxgrarahthyhyhyihtgtjtmqjqjrrrorkvcrararararapgtptrtrvehkhnhppjoaoaoaplryrwrwpkvevdrprurxpkpiijtrtrqghohpigvdrahqhmbibkhvhuigrarsryrwqfqeqftmtqtrtqigifrarararabmbnpktliioarapipmrzrzrzplxgxexeqerarara'],
+      'tests mark schedules and school based assessment are under assessment': [2, 160884, 186201, 'raraphpmtrtrtntktjraravdpgpgpgrararaoaoarzrzijqgravdvdvetrtrpjbgbhbipltltktivdrarvrzpkvdvdvdbhbibkbkpiraoarzrzvethpgrqrqrovdtmtntjvdoaoatltkpjphrarprzrzrziiblblbkpkpltltjifrarsrpvdvetmtkvdoaoatjtitgrarara'],
+      'your class register your library and the school calendar are always here': [2, 186201, 212166, 'raraxjrqqfqephpmrzrzrzvdvdifijtrtptkqfqfxexexfvepjpitithrararaxhrpihpixkxlxloaoaifihrqrqrqihxgxfxexerrryrzplpkpjpjtmvdvdbhbkbmplrararprvrzpmtltktkpipjrprorlrararurtrprarqrzrzpmbkbitltlxgxfvdqfqgtmtmtkifrararara'],
+      'that is everything you need to begin would you like to make your first lesson plan now': [2, 212166, 237051, 'rarapkrzrzrwpiphxhxhxgvdratotrqetktkiixgxexgxhqiraxkrrpkplxlxjpirahqhqoaoatmtoqiqixgxfphrarararararararabhbkbkxjrtpmxlxlqgphhroaoarwqgraxjbiraxhxlxliivdpgpjtrtrtkhmhnhnpioaoapmrzrzpkpkpmrzrzrwbjbirarara'],
+      'good choose your topic next ill stay quiet while you work': [2, 237051, 257616, 'raraqgbmbnbnblphpgrararararararavdvebnbnbkvexirrihpghrhyhyoaxfxgxgqepjplpltmtiratjvdrarararararararaxgxipjravdtntrxjbirabjbnxixixixhpjrabjbmxkraxhrobgbkblblhphmrarara'],
+    },
+  },
+}

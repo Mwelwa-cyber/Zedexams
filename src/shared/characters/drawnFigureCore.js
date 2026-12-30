@@ -437,7 +437,7 @@ export class FigureMove {
   }
 
   /**
-   * Trades the mouth for the one that is speaking (guidedLessons/player/talk.js), where this pose has
+   * Trades the mouth for the one that is speaking (characters/voice/talk.js), where this pose has
    * its mouth and turned the way its face is.
    */
   #speak(features, said) {
@@ -482,7 +482,7 @@ export class FigureMove {
     }
   }
 
-  /** Every point of the figure at time t. `said`: how it looks while it speaks (guidedLessons/player/talk.js). */
+  /** Every point of the figure at time t. `said`: how it looks while it speaks (characters/voice/talk.js). */
   pose(t, said = null) {
     const { move, drawings } = this
     const mix = this.#mixAt(t)

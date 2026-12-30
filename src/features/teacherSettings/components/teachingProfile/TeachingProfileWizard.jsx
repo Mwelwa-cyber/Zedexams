@@ -27,38 +27,49 @@ import { isNativePlatform } from '../../../../utils/runtime'
 // teacher actually opens "Report a problem" from step 3.
 const FeedbackDialog = lazy(() => import('../../../feedback').then(m => ({ default: m.FeedbackDialog })))
 
-const STEPS = ['Your School', 'Your Teaching', 'Current Term', 'Review & Save']
+const STEPS = ['Your Name', 'Your School', 'Your Teaching', 'Current Term', 'Review & Save']
+const [NAME, SCHOOL, TEACHING, TERM, REVIEW] = [1, 2, 3, 4, 5]
+// The names Puff's guide goes by (features/puffGuide reads data-puff-step).
+const PUFF_STEPS = ['name', 'school', 'teach', 'term', 'review']
 
 // Resume from the earliest incomplete required step so a returning teacher never
 // re-enters what they already saved.
-function earliestIncompleteStep(profile, assignments) {
+function earliestIncompleteStep(profile, assignments, name) {
   const level = profile?.schoolLevel
   const year = profile?.academicYear
   const active = (assignments || []).filter((a) => a && a.isActive !== false)
-  if (!level || !year) return 1
-  if (active.length === 0) return 2
-  return 4 // school + assignments exist → resume at review / default / save
+  if (!name) return NAME
+  if (!level || !year) return SCHOOL
+  if (active.length === 0) return TEACHING
+  return REVIEW // school + assignments exist → resume at review / default / save
 }
 
-// The four-step Teaching Profile setup wizard (supersedes the inline draft
+// The five-step Teaching Profile setup wizard (supersedes the inline draft
 // baseline). One step at a time with a stepper header; centred panel on
 // desktop/tablet, bottom sheet on mobile. Assignments are persisted as they are
 // added (section 12); the final Save flips the profile to active + onboarding
 // complete and pins the default dashboard context.
 //
-// Props: { uid, initialProfile, initialAssignments, context, onClose, onComplete }
+// `fromStart` opens it on the name even when that is filled in: a new teacher
+// checks how it will print. onComplete is told the default assignment.
+//
+// Props: { uid, initialProfile, initialAssignments, context, fromStart, onClose, onComplete }
 export default function TeachingProfileWizard({
   uid,
   initialProfile = {},
   initialAssignments = [],
   context = { status: 'unavailable' },
+  fromStart = false,
   onClose,
   onComplete,
 }) {
   const { userProfile, updateProfileFields } = useAuth()
   const panelRef = useRef(null)
 
-  const [step, setStep] = useState(() => earliestIncompleteStep(initialProfile, initialAssignments))
+  const [step, setStep] = useState(() => (fromStart ? NAME : earliestIncompleteStep(initialProfile, initialAssignments, userProfile?.displayName?.trim())))
+  // A teacher whose name is known begins at the school, and leaves the setup from there.
+  const [first] = useState(() => (step === SCHOOL ? SCHOOL : NAME))
+  const [name, setName] = useState(() => userProfile?.displayName || '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [assignModal, setAssignModal] = useState(false)
@@ -125,9 +136,9 @@ export default function TeachingProfileWizard({
 
   // ── step gating ────────────────────────────────────────────────────────────
   const canNext = () => {
-    if (step === 1) return !!school.schoolLevel && !!school.academicYear
-    if (step === 2) return activeAssignments.length >= 1
-    if (step === 3) return true
+    if (step === NAME) return !!name.trim()
+    if (step === SCHOOL) return !!school.schoolName.trim() && !!school.schoolLevel && !!school.academicYear
+    if (step === TEACHING) return activeAssignments.length >= 1
     return true
   }
 
@@ -135,17 +146,17 @@ export default function TeachingProfileWizard({
     setError('')
     if (!canNext()) {
       setError(
-        step === 1
-          ? 'Choose your school level and academic year.'
-          : step === 2
-            ? 'Add at least one teaching assignment.'
-            : '',
+        step === NAME
+          ? 'Type your name.'
+          : step === SCHOOL
+            ? 'Type your school’s name, and choose its level and the academic year.'
+            : 'Add at least one teaching assignment.',
       )
       return
     }
-    setStep((s) => Math.min(4, s + 1))
+    setStep((s) => Math.min(REVIEW, s + 1))
   }
-  const goBack = () => { setError(''); setStep((s) => Math.max(1, s - 1)) }
+  const goBack = () => { setError(''); setStep((s) => Math.max(first, s - 1)) }
 
   // ── final save ─────────────────────────────────────────────────────────────
   const onSave = async () => {
@@ -172,7 +183,12 @@ export default function TeachingProfileWizard({
       if (trimmedSchool && trimmedSchool !== (userProfile?.school || '')) {
         try { await updateProfileFields({ school: trimmedSchool }) } catch { /* non-fatal */ }
       }
-      onComplete?.()
+      // The same for the name that prints on the papers (Settings › Profile).
+      const trimmedName = name.trim().slice(0, 100)
+      if (trimmedName && trimmedName !== (userProfile?.displayName || '')) {
+        try { await updateProfileFields({ displayName: trimmedName }) } catch { /* non-fatal */ }
+      }
+      onComplete?.({ assignment: assignments.find((a) => a.id === chosenDefault) || null })
       onClose?.()
     } catch (err) {
       console.error('Teaching Profile wizard save failed:', err)
@@ -195,7 +211,7 @@ export default function TeachingProfileWizard({
         </header>
 
         {/* Stepper */}
-        <ol className="tset-tp-steps" aria-label={`Step ${step} of 4`}>
+        <ol className="tset-tp-steps" aria-label={`Step ${step} of ${REVIEW}`}>
           {STEPS.map((label, i) => {
             const n = i + 1
             const state = n === step ? 'current' : n < step ? 'done' : 'upcoming'
@@ -208,25 +224,31 @@ export default function TeachingProfileWizard({
           })}
         </ol>
 
-        <div className="tset-tp-wizard__body">
-          {step === 1 && (
+        <div
+          className="tset-tp-wizard__body"
+          data-puff-step={PUFF_STEPS[step - 1]}
+          data-puff-wrong={error && !canNext() ? '1' : undefined}
+          data-puff-added={activeAssignments.length ? '1' : undefined}
+        >
+          {step === NAME && <StepName name={name} setName={setName} />}
+          {step === SCHOOL && (
             <StepSchool school={school} setSchool={setSchool} yearOptions={yearOptions} />
           )}
-          {step === 2 && (
+          {step === TEACHING && (
             <StepAssignments
               assignments={activeAssignments}
               onAdd={() => setAssignModal(true)}
               onRemove={(a) => setConfirmRemove(a)}
             />
           )}
-          {step === 3 && (
+          {step === TERM && (
             <StepCurrentPeriod
               context={context}
               academicYear={school.academicYear}
               onReport={() => setReportOpen(true)}
             />
           )}
-          {step === 4 && (
+          {step === REVIEW && (
             <StepReview
               school={school}
               assignments={activeAssignments}
@@ -240,12 +262,12 @@ export default function TeachingProfileWizard({
         {error && <p className="tset-savebar__status tset-savebar__status--error" role="alert">{error}</p>}
 
         <div className="tset-tp-modal__actions tset-tp-wizard__actions">
-          {step > 1 ? (
+          {step > first ? (
             <button type="button" className="tset-btn tset-btn--ghost" onClick={goBack} disabled={saving}>Back</button>
           ) : (
             <button type="button" className="tset-btn tset-btn--ghost" onClick={requestClose} disabled={saving}>Exit setup</button>
           )}
-          {step < 4 ? (
+          {step < REVIEW ? (
             <button type="button" className="tset-btn" onClick={goNext}>Next</button>
           ) : (
             <button type="button" className="tset-btn" onClick={onSave} disabled={saving}>
@@ -295,13 +317,26 @@ export default function TeachingProfileWizard({
   )
 }
 
-// ── Step 1: School & Calendar ─────────────────────────────────────────────────
+// ── Step 1: the teacher's name ────────────────────────────────────────────────
+function StepName({ name, setName }) {
+  return (
+    <div>
+      <p className="tset-tp-wizard__lead">Your name</p>
+      <FieldRow label="Full name" htmlFor="w-name" help="This is how your name prints on your lesson plans, schemes and records.">
+        <input id="w-name" className="studio-input" type="text" maxLength={100} autoComplete="name"
+          value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Mrs Grace Phiri" />
+      </FieldRow>
+    </div>
+  )
+}
+
+// ── Step 2: School & Calendar ─────────────────────────────────────────────────
 function StepSchool({ school, setSchool, yearOptions }) {
   return (
     <div>
       <p className="tset-tp-wizard__lead">Tell us about your school</p>
       <div className="tset-grid">
-        <FieldRow label="School name (optional)" htmlFor="w-school">
+        <FieldRow label="School name" htmlFor="w-school">
           <input id="w-school" className="studio-input" type="text" maxLength={200}
             value={school.schoolName}
             onChange={(e) => setSchool((s) => ({ ...s, schoolName: e.target.value }))}
@@ -325,7 +360,7 @@ function StepSchool({ school, setSchool, yearOptions }) {
   )
 }
 
-// ── Step 2: Teaching assignments ──────────────────────────────────────────────
+// ── Step 3: Teaching assignments ──────────────────────────────────────────────
 function StepAssignments({ assignments, onAdd, onRemove }) {
   return (
     <div>
@@ -349,7 +384,7 @@ function StepAssignments({ assignments, onAdd, onRemove }) {
   )
 }
 
-// ── Step 3: Current teaching period (derived, read-only) ─────────────────────
+// ── Step 4: Current teaching period (derived, read-only) ─────────────────────
 // Confirmation-only: the School Calendar resolver is the source of truth for
 // the term/week/holiday state. There are deliberately NO editable override
 // controls (no permission system exists yet) — instead the teacher can review
@@ -396,7 +431,7 @@ function StepCurrentPeriod({ context, academicYear, onReport }) {
   )
 }
 
-// ── Step 4: Default dashboard context ─────────────────────────────────────────
+// ── Step 5: Default dashboard context ─────────────────────────────────────────
 function StepReview({ school, assignments, defaultId, setDefaultId, context }) {
   return (
     <div>

@@ -12,6 +12,8 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import useStudioAvailability from '../../hooks/useStudioAvailability'
 import { useNetworkStatus } from '../../hooks/useNetworkStatus'
+import { opensStudio, resolveTeacherPlan } from '../../engines/payment-engine/teacherPlans'
+import { paywall } from '../../engines/payment-engine/paywall'
 import { listDraftsRemote, deleteDraftRemote } from '../../hooks/draft/draftCloudSync'
 import { idbListDrafts, idbDeleteDraft } from '../../hooks/draft/draftIdbStore'
 import { TOOL_META, getGeneration } from '../../utils/teacherLibraryService'
@@ -47,7 +49,7 @@ async function withoutSavedOnes(rows) {
 }
 
 export default function RecoveryCentre() {
-  const { currentUser } = useAuth()
+  const { currentUser, userProfile } = useAuth()
   // A draft for a studio that is no longer offered is still the teacher's — it
   // is listed, and it can still be discarded. What it loses is "Continue
   // editing", which would bounce off the studio's redirect.
@@ -155,12 +157,16 @@ export default function RecoveryCentre() {
         )}
 
         {status === 'ready' && rows.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div data-puff-place="drafts" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {rows.map((row) => {
               const sync = syncStatus(row.source)
               const summary = summarizeDraft(row.studioId, row.payload, row.draftId)
               const resumable = isAvailable(row.studioId)
               const retired = retiredLabel(row.studioId)
+              // On the Free plan this studio shows a sample, not the draft.
+              // (My Timetable is a Settings page, open to everyone.)
+              const locked = resumable && row.studioId !== 'settings_timetable'
+                && !opensStudio(row.studioId, userProfile)
               return (
                 <div key={row.draftId} className="studio-card p-4 flex flex-col gap-3">
                   <div className="flex items-start gap-3">
@@ -184,6 +190,9 @@ export default function RecoveryCentre() {
                     {!resumable && retired && (
                       <span className="mr-auto text-xs theme-text-secondary">{retired}</span>
                     )}
+                    {locked && (
+                      <span className="mr-auto text-xs theme-text-secondary">This studio needs the Pro or Max plan.</span>
+                    )}
                     <button
                       type="button"
                       onClick={() => setPendingDiscard(row)}
@@ -191,7 +200,18 @@ export default function RecoveryCentre() {
                     >
                       Discard
                     </button>
-                    {resumable && (
+                    {locked && (
+                      <button
+                        type="button"
+                        onClick={() => paywall.show('feature-locked', {
+                          feature: studioLabel(row.studioId), tool: row.studioId, plan: resolveTeacherPlan(userProfile),
+                        })}
+                        className="studio-btn-primary min-h-[44px] text-sm"
+                      >
+                        See plans
+                      </button>
+                    )}
+                    {resumable && !locked && (
                       <button
                         type="button"
                         onClick={() => navigate(resumeRoute(row.studioId, row.draftId))}

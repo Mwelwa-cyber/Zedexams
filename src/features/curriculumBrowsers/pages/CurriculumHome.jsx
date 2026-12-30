@@ -133,7 +133,7 @@ export default function CurriculumHome() {
       </Link>
 
       {/* Level cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div data-puff-place="levels" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {LEVELS.map(level => (
           <Link
             key={level.to}

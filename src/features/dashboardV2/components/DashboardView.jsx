@@ -8,6 +8,7 @@ import RecentDocumentsCard from './RecentDocumentsCard'
 import TeacherWorkspaceSection from './TeacherWorkspaceSection'
 import { ChecklistCard, FeedStatusCard, RecentActivityCard } from './InsightCards'
 import TodayCard from './TodayCard'
+import { usePuffAvailable } from '../../puffGuide'
 import OnboardingTour from './OnboardingTour'
 import { Toast } from './PreviewChrome'
 import useIsMobile from '../../../shared/hooks/useIsMobile'
@@ -28,7 +29,8 @@ import '../../../shared/styles/dashboardV2.css'
  * control panel with access to the same toast.
  *
  * welcome ({ firstName, newAccount }) is handed to OnboardingTour, which
- * greets a NEW account with the first-lesson-plan card before the tour.
+ * greets a NEW account with the first-lesson-plan card before the tour. Where
+ * Puff guides teachers (features/puffGuide, in the shell) it does both.
  */
 export default function DashboardView({
   termChip,
@@ -76,6 +78,7 @@ export default function DashboardView({
   }, [])
   useEffect(() => () => clearTimeout(toastTimer.current), [])
 
+  const puffAvailable = usePuffAvailable()
   const isMobile = useIsMobile()
 
   // Below 768px the dashboard swaps to a dedicated mobile information
@@ -106,7 +109,7 @@ export default function DashboardView({
           banner={banner}
         />
         <Toast toast={toast} />
-        <OnboardingTour isMobile loading={loading} welcome={welcome} />
+        {puffAvailable ? null : <OnboardingTour isMobile loading={loading} welcome={welcome} />}
         {renderExtras ? renderExtras({ showToast }) : null}
       </>
     )
@@ -160,7 +163,7 @@ export default function DashboardView({
       </div>
 
       <Toast toast={toast} />
-      <OnboardingTour loading={loading} welcome={welcome} />
+      {puffAvailable ? null : <OnboardingTour loading={loading} welcome={welcome} />}
       {renderExtras ? renderExtras({ showToast }) : null}
     </>
   )

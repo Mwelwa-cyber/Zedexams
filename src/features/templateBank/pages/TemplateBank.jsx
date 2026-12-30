@@ -214,7 +214,7 @@ export default function TemplateBank() {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div data-puff-place="templates" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((t) => <TemplateCard key={t.id} t={t} />)}
       </div>
     </div>

@@ -109,8 +109,8 @@ describe('TeachingProfilePanel', () => {
     expect(inferenceReads.listMyGenerations).toHaveBeenCalledTimes(1)
     const btn = screen.getByRole('button', { name: /Set up manually/i })
     fireEvent.click(btn)
-    // Launches the four-step setup wizard (no immediate write).
-    expect(await screen.findByText('Tell us about your school')).toBeInTheDocument()
+    // Launches the five-step setup wizard (no immediate write), at the first thing that is missing.
+    expect(await screen.findByLabelText('Step 1 of 5')).toBeInTheDocument()
   })
 
   it('marks Scheme of Work / Class Timetable as connected when the teacher has one saved', async () => {

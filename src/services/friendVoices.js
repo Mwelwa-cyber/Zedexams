@@ -1,5 +1,5 @@
 /**
- * voiceStore: the friends' recorded voices, fetched from locked Storage.
+ * friendVoices: the friends' recorded voices, fetched from locked Storage.
  *
  * The recordings are part of what a plan pays for, so they are not in this
  * repository (it is public) nor on the public site. They sit in the Storage
@@ -13,7 +13,7 @@
  * slice of one. A pack is kept on the device and never fetched twice.
  *
  * A lesson never waits for a pack that does not come: the device's own voice
- * reads the line instead (player/talk.js).
+ * reads the line instead (shared/characters/voice/talk.js).
  */
 export const LESSON_VOICE_FOLDER = 'note-audio'
 // Also in SAVED_CONTENT_CACHES (utils/swRecovery.js and public/boot.js).
@@ -26,7 +26,7 @@ const cacheApi = () => (typeof caches !== 'undefined' && typeof caches.open === 
 export async function fromStorage(path) {
   const [{ ref, getBlob }, { storage }] = await Promise.all([
     import('firebase/storage'),
-    import('../../../firebase/config'),
+    import('../firebase/config'),
   ])
   return getBlob(ref(storage, path))
 }

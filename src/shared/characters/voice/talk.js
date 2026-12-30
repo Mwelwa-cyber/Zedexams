@@ -1,7 +1,7 @@
 /**
  * The friends' voices, and the mouth that goes with every word.
  *
- * A recorded line plays its recording (lib/voiceStore.js) and the lips follow
+ * A recorded line plays its recording (services/friendVoices.js) and the lips follow
  * the mouth that was measured with it. A line without one, or whose recording
  * could not be fetched, is read by the device's own voice: it tells us when a
  * sentence starts, on many phones also when each word does, and the mouth is
@@ -10,7 +10,7 @@
  */
 import { isMuted } from '../../../utils/soundEffects.js'
 import { deviceVoiceUsable } from '../../../utils/deviceVoice.js'
-import { recordingsOf, sentencesOf } from '../lib/linesCore.js'
+import { recordingsOf, sentencesOf } from './linesCore.js'
 import { mouthsOf, SHAPES } from './mouths.js'
 
 const BREAK = 0.32 // between two sentences, when nobody is speaking aloud
@@ -31,10 +31,11 @@ function deviceVoice() {
 
 /**
  * @param {{find: Function}} voices  the recordings
- * @param {{noVoice?: Function, blocked?: Function}} tell  noVoice: once, when this device can say
+ * @param {{noVoice?: Function, blocked?: Function, muted?: () => boolean}} tell  muted: whether the sound is off;
+ *   learners have one switch for all sounds, Puff's guide for teachers has its own. noVoice: once, when this device can say
  *   nothing aloud. blocked: when the browser wants a tap before it makes a sound.
  */
-export function createTalk(voices, { noVoice = () => {}, blocked = () => {} } = {}) {
+export function createTalk(voices, { noVoice = () => {}, blocked = () => {}, muted = isMuted } = {}) {
   let line = null // what is being said, or null
   let speaker = null // who spoke last: only that friend's lips move
   let pace = 1 // how much slower this device speaks than we think
@@ -63,13 +64,14 @@ export function createTalk(voices, { noVoice = () => {}, blocked = () => {} } = 
 
   function playLine(who, list, wait) {
     player ??= new window.Audio()
-    const mine = { who, clip: player, mouth: '' }
+    const mine = { who, clip: player, mouth: '', list, n: 0 }
     line = mine
     const isMine = () => line === mine
     const after = (ms, what) => { clearTimeout(mine.timer); mine.timer = setTimeout(what, ms) }
     const next = (n, asked = clock()) => {
       if (!isMine()) return
       if (n === list.length) { line = null; return }
+      mine.n = n
       const { line: said } = list[n]
       const instead = () => { if (isMine()) byDevice(who, list.slice(n).map((c) => c.words).join(' ')) }
       const url = said.url()
@@ -157,7 +159,7 @@ export function createTalk(voices, { noVoice = () => {}, blocked = () => {} } = 
     hush()
     if (!partsOf(words).length) return
     speaker = who
-    if (isMuted()) { quietLine(who, words); return }
+    if (muted()) { quietLine(who, words); return }
     const recordings = recordingsOf(voices.find, who, sentencesOf(words))
     if (recordings) playLine(who, recordings, wait)
     else byDevice(who, words, wait)
@@ -228,6 +230,20 @@ export function createTalk(voices, { noVoice = () => {}, blocked = () => {} } = 
     isTalking() {
       if (line?.silent) wanted(clock())
       return Boolean(line)
+    },
+    /** How much of the line has been said, from 0 to 1. Null when it is not said aloud. */
+    said() {
+      if (!line || line.silent) return null
+      const long = (all) => all.reduce((n, p) => n + (p.words.length ?? 0), 0)
+      if (line.clip) {
+        const { list, n } = line
+        const part = line.mouth ? Math.min(1, (line.clip.currentTime * 50) / line.mouth.length) : 0
+        return (long(list.slice(0, n)) + part * list[n].words.length) / long(list)
+      }
+      const time = (all) => all.reduce((n, p) => n + p.length, 0)
+      const part = line.parts[line.part]
+      const t = line.began === null ? 0 : Math.min(part.length, (clock() - line.began) / pace)
+      return (time(line.parts.slice(0, line.part)) + t) / time(line.parts)
     },
     /** The mouth of one friend: null while another one speaks. */
     mouthOf: (who) => () => (who === speaker ? mouth() : null),

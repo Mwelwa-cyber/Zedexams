@@ -31,6 +31,13 @@ export const PAGE_BUDGET_LABELS = {
   none: 'No limit',
 }
 
+/** What the teacher picks a plan length by, in the studio and in Settings. */
+export const PAGE_BUDGET_CARDS = [
+  { value: '1', title: '1 page', hint: 'Shortest. Optional parts left out.' },
+  { value: '2', title: '2 pages', hint: 'All the usual parts. Most teachers pick this.' },
+  { value: 'none', title: 'No page limit', hint: 'Full notes for every stage.' },
+]
+
 /** Target sheet count, or null when the teacher asked for no limit. */
 export const PAGE_BUDGET_TARGET = {
   1: 1,
@@ -645,6 +652,24 @@ export const SELECTABLE_LESSON_PLAN_LAYOUTS = ['classic']
  */
 export function layoutForNewPlan(format) {
   return SELECTABLE_LESSON_PLAN_LAYOUTS.includes(format) ? format : DEFAULT_LESSON_PLAN_LAYOUT
+}
+
+/**
+ * A format moved to another page budget. The budget governs the writing style,
+ * margins, density and optional sections, so they start again from its defaults:
+ * "1 page" with 15 mm margins and every section on came out at two.
+ */
+export function withPageBudget(format, pageBudget) {
+  const budget = normalizePageBudget(pageBudget)
+  const preset = TYPOGRAPHY_PRESETS[budget]
+  return {
+    ...format,
+    pageBudget: budget,
+    writingStyle: defaultWritingStyle(budget),
+    marginMm: preset.marginMm,
+    density: preset.density,
+    sections: newPlanSections(budget),
+  }
 }
 
 // ── Studio defaults ───────────────────────────────────────────────────────────

@@ -164,7 +164,7 @@ function pointingHand(out, p, up) {
   out.knuckles = `M${round(x - 20)} ${round(y + 12)}q26 -4 34 8M${round(x - 14)} ${round(y + 34)}q22 -6 30 4`
 }
 
-/** The same place with the mouth that is speaking (guidedLessons/player/talk.js), and a body that goes along with it. */
+/** The same place with the mouth that is speaking (characters/voice/talk.js), and a body that goes along with it. */
 function speaking(p, said) {
   if (!said) return p
   const { share, wide, open } = said

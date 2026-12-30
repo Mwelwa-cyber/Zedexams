@@ -503,6 +503,18 @@ test('curricula without a catalogued table fall back to the manual path', () => 
     'custom school curriculum is fully manual')
 })
 
+test('an old-curriculum secondary class starts with a week that fits', () => {
+  for (const grade of ['G8', 'G9', 'G10', 'G11', 'G12']) {
+    const rows = curriculumSubjectsForGrade(grade, 'obc-2013')
+    const total = rows.reduce((n, s) => n + s.periodsPerWeek, 0)
+    assert(total === 40, `${grade} starts with ${total} lessons for 40 places`)
+    assert(rows.length > 10, `${grade} still lists the other subjects a class may take`)
+    for (const label of ['English Language', 'Mathematics']) {
+      assert(rows.find((s) => s.label === label).periodsPerWeek === 6, `${grade} ${label}`)
+    }
+  }
+})
+
 /* ══ Day structure (Mode A) + school-day templates ═════════════ */
 
 test('distributePeriodsPerDay spreads 42 over 5 days as 9/9/8/8/8', () => {
