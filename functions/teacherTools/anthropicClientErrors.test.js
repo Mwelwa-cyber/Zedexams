@@ -89,6 +89,27 @@ console.error = () => {};
   ok("stream: max_tokens is its own error, not 'malformed'",
     e.details && e.details.reason === "max_tokens" && !/malformed/.test(e.message));
 
+  // A stream nobody is reading may be asked for again while there is time; one
+  // that is being read never is.
+  const broken = [
+    {type: "content_block_delta", delta: {type: "input_json_delta", partial_json: "{\"a\":"}},
+    {type: "message_delta", delta: {stop_reason: "tool_use"}},
+  ];
+  const whole = [
+    {type: "content_block_delta", delta: {type: "input_json_delta", partial_json: "{\"a\":1}"}},
+    {type: "message_delta", delta: {stop_reason: "tool_use"}},
+  ];
+  calls = 0;
+  global.fetch = async () => sse(calls++ === 0 ? broken : whole);
+  e = await streamCall().catch((x) => x);
+  ok("stream: a reader's stream is not run twice", calls === 1 && /malformed/.test(e.message));
+  calls = 0;
+  const again = await callClaude("k", {
+    ...base, mode: "stream", onToken() {}, restartStreamWithinMs: 60_000,
+  });
+  ok("stream: an unread stream that came back malformed is asked for again",
+    calls === 2 && again.parsed.a === 1);
+
   global.fetch = async () => json(404, {error: {type: "not_found_error", message: "model: x"}});
   e = await toolCall().catch((x) => x);
   ok("API error keeps the friendly message", /temporarily unavailable/.test(e.message));

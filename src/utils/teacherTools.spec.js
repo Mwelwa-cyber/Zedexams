@@ -39,7 +39,7 @@ vi.mock('./runtime', () => ({
   isNativePlatform: () => false,
 }))
 
-import { generateNotes, generateWorksheet, generateSchemeOfWork } from './teacherTools'
+import { generateAssessment, generateNotes, generateWorksheet, generateSchemeOfWork } from './teacherTools'
 
 function reject(name, error) {
   callables[name].mockRejectedValue(error)
@@ -126,6 +126,19 @@ describe('teacherTools — failure copy names the tool the teacher is using', ()
 
     expect(res.error).toBe(
       'The scheme of work generator is unavailable right now. Please try again.',
+    )
+  })
+
+  it('a paper cut off at its size limit says so, not "our servers"', async () => {
+    const err = fbError('functions/internal', 'The AI ran out of room before finishing.')
+    err.details = { reason: 'max_tokens' }
+    reject('generateAssessment', err)
+
+    const res = await generateAssessment({ grade: '5', subject: 'Mathematics' })
+
+    expect(res.error).toBe(
+      'The AI ran out of room before it finished your paper. ' +
+        'Make it shorter or choose fewer topics, then try again.',
     )
   })
 })

@@ -168,7 +168,7 @@ vi.mock('../../recordOfWork',      () => ({ RecordOfWorkView: () => null }))
 vi.mock('../../classTimetable',    () => ({ ClassTimetableView: () => null }))
 vi.mock('../../rubric',            () => ({ RubricView: () => null }))
 vi.mock('../../teacherNotes',             () => ({ NotesView: () => null }))
-vi.mock('../../sba',               () => ({ SbaTaskView: () => null, SbaTrackerView: () => null, SbaPlanView: () => null }))
+vi.mock('../../sba',               () => ({ SbaSheetCheck: () => null, SbaTaskView: () => null, SbaTrackerView: () => null, SbaPlanView: () => null }))
 vi.mock('../../../shared/components/LessonActivitiesView',  () => ({ default: () => <div data-testid="la-view" /> }))
 vi.mock('../../homework',          () => ({ HomeworkView: () => null }))
 vi.mock('../components/AssessmentPaperView',   () => ({ default: () => null }))
@@ -719,13 +719,22 @@ describe('LibraryItemDetail — editing, copies and sharing', () => {
     expect(await screen.findByRole('link', { name: /Edit forecast/ })).toHaveAttribute('href', '/teacher/generate/weekly-forecast?gen=gen-1')
   })
 
+  it('an SBA sheet with a fault keeps its PDFs off and its Word copies on', async () => {
+    mockProfile.current = PRO
+    mockItem.current = mine({ tool: 'sba_task', output: { header: { grade: 'G4' }, questions: [{ number: 1, prompt: 'Complete the table.', marks: 2, answer: 'x' }] } })
+    renderDetail()
+    expect(await screen.findByRole('button', { name: /Learner copy \(PDF\)/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Teacher copy with answers \(PDF\)/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Learner copy \(Word\)/ })).toBeEnabled()
+  })
+
   it('an SBA task downloads as a learner copy or a teacher copy, and says which', async () => {
     const { downloadSbaTaskDocx } = await import('../../../engines/export-engine/sbaTaskToDocx')
     const { downloadSbaTaskPdf } = await import('../../../engines/export-engine/sbaTaskToPdf')
     downloadSbaTaskDocx.mockClear()
     downloadSbaTaskPdf.mockClear()
     mockProfile.current = PRO
-    mockItem.current = mine({ tool: 'sba_task', output: { header: { grade: 'G4' } } })
+    mockItem.current = mine({ tool: 'sba_task', output: { header: { grade: 'G4' }, questions: [{ number: 1, prompt: 'Name a food.', marks: 2, answer: 'Nshima' }] } })
     renderDetail()
     fireEvent.click(await screen.findByRole('button', { name: /Learner copy \(Word\)/ }))
     await waitFor(() => expect(downloadSbaTaskDocx).toHaveBeenCalledTimes(1))

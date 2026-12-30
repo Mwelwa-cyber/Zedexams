@@ -256,6 +256,7 @@ export function buildRecordWeeksFromCalendar({ termWeeks = [], plannedByWeek = n
       workDone: planned?.others ? [...planned.others] : [],
       coverage: '',
       remarks: '',
+      ...(planned?.others?.length ? { planned: true } : {}),
       ...(planned?.topic && planned.sourceLessonPlanId ? { sourceLessonPlanId: planned.sourceLessonPlanId } : {}),
     }
   })

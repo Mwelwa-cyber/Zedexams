@@ -28,7 +28,7 @@ const MAX_RETRIES = 3;
 
 // An in-flight record older than this has nothing running behind it: the
 // function was killed by its timeout, or died before it could record a
-// failure. Longer than every caller (generateAssessment 240 s, the agent
+// failure. Longer than every caller (generateAssessment 330 s, the agent
 // dispatcher 300 s), so a live provider call is never started twice.
 const STALE_IN_FLIGHT_MS = 6 * 60 * 1000;
 
