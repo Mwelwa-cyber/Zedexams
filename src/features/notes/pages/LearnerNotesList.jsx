@@ -77,11 +77,16 @@
 // (lib/topicDrawings.js, components/TopicDrawings.jsx). The Maths titles carry
 // no topic number, so the list takes their syllabus place, and the number it
 // shows, from each note's seed key (lib/topicList.js).
+//
+// Beside the notes stands a Lessons tab (`?tab=lessons`), in a grade that has
+// guided lessons (features/guidedLessons, 2026-12). Notes is what opens, and
+// nothing in it changed.
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../notesHub.css'
 import { useAuth } from '../../../contexts/AuthContext'
+import { LessonsTab, lessonsForGrade } from '../../guidedLessons'
 import { useLearnerProfile } from '../hooks/useLearnerProfile'
 import { useLearnerNotes } from '../hooks/useLearnerNotes'
 import { useNoteProgressMap } from '../hooks/useNoteProgressMap'
@@ -522,11 +527,33 @@ export function LearnerNotesList() {
     searchRef.current?.focus()
   }
 
+  const lessons = lessonsForGrade(grade)
+  const showLessons = lessons.length > 0 && params.get('tab') === 'lessons'
+  const setTab = (tab) => setParams(tab === 'lessons' ? { tab } : {}, { replace: true })
+  const tabs = lessons.length > 0 && <HubTabs lessons={showLessons} onTab={setTab} />
+
+  if (showLessons) {
+    return (
+      <SubjectListShell grade={grade}>
+        {tabs}
+        <LessonsTab
+          lessons={lessons}
+          subjectOf={(id) => ({
+            label: getGradeSubjects(grade)?.find((s) => s.id === id)?.label || subjectLabel(id),
+            picture: order?.subjectPictureUrl?.(id) || null,
+            ...subjectCardTone(id),
+          })}
+        />
+      </SubjectListShell>
+    )
+  }
+
   // PUSH, so the back arrow and the Android back button return here.
   const openSubject = (key) => navigate(`/notes?subject=${encodeURIComponent(key)}`)
 
   return (
     <SubjectListShell grade={grade}>
+      {tabs}
       <input
         ref={searchRef}
         type="search"
@@ -688,6 +715,16 @@ function SubjectListShell({ grade, children }) {
       <LearnerPageTop title="Study notes" sub={grade ? `Grade ${grade}` : undefined} />
       {children}
     </>
+  )
+}
+
+/** Notes, and the lessons beside them. */
+function HubTabs({ lessons, onTab }) {
+  return (
+    <div className="lhx-terms" role="tablist" aria-label="Notes or lessons">
+      <button type="button" role="tab" aria-selected={!lessons} className="lhx-term-tab" onClick={() => onTab('notes')}>Notes</button>
+      <button type="button" role="tab" aria-selected={lessons} className="lhx-term-tab" onClick={() => onTab('lessons')}>Lessons</button>
+    </div>
   )
 }
 

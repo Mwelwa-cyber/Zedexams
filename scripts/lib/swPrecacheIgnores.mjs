@@ -49,6 +49,11 @@ export const PRECACHE_GLOB_IGNORES = [
   // Blop's walk, for a tablet that is turned, and the parts it shares with Puff.
   '**/blopWalk-*.js',
   '**/{puffParts,puffFigureCore}-*.js',
+  // A guided lesson (src/features/guidedLessons): its page and player, and each
+  // lesson's words. Whoever opens one gets them then. The Lessons tab is in the
+  // Notes page's own file.
+  '**/GuidedLessonPage-*.{js,css}',
+  '**/{verbs,digestive,friends}-*.js',
   // The part that moves Zing in quizzes, past papers and games. Offline, its still
   // picture stands there.
   '**/zingPlayer-*.js',

@@ -1258,6 +1258,7 @@
     "test:blop-walk": "node src/shared/characters/blop/blopWalkCore.test.js",
     "test:zing-friend": "node src/shared/characters/zing/zingMovesCore.test.js",
     "test:puff-friend": "node src/shared/characters/puff/puffFigureCore.test.js",
+    "test:guided-lessons": "node src/features/guidedLessons/guidedLessons.test.js",
     "test:name-avatar-form": "node src/features/learnerSettings/lib/nameAvatarFormCore.test.js",
     "test:learner-settings-routes": "node src/features/learnerSettings/lib/settingsRoutes.test.js",
     "test:deletion-request-core": "node functions/deletionFlow/deletionRequestCore.test.js",

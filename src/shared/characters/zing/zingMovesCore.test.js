@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { FigureDrawings, FigureMove } from '../drawnFigureCore.js'
 import { ZING_HOLDS } from './zingHolds.js'
-import { ZING_ACTS, ZING_COLOURS, heldAt, shadowOf } from './zingMovesCore.js'
+import { ZING_ACTS, ZING_COLOURS, heldAt, shadowOf, swingArm } from './zingMovesCore.js'
 
 const drawings = new FigureDrawings(JSON.parse(fs.readFileSync(new URL('./zingDrawings.json', import.meta.url), 'utf8')))
 const FRAME = 1 / 60
@@ -88,6 +88,37 @@ test('its teeth are drawn, and Blop’s drawings stay without any', () => {
   const blop = new FigureDrawings(JSON.parse(fs.readFileSync(new URL('../blop/blopDrawings.json', import.meta.url), 'utf8')))
   const still = new FigureMove(blop, { plan: [[0, 0, 0], [1, 1, 0]] })
   assert.equal('me' in still.shapes(still.pose(0.3)), false)
+})
+
+test('waving hello swings the raised arm whole, and only that arm', () => {
+  const figure = new FigureMove(drawings, ZING_ACTS.wave)
+  const pose = figure.pose(1)
+  const shapes = figure.shapes(pose)
+  assert.equal(swingArm(shapes, pose, 0), shapes)
+  const swung = swingArm(shapes, pose, 0.4)
+  const points = (d) => [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => [Number(x), Number(y)])
+  const [before, after] = [points(shapes.ink), points(swung.ink)]
+  assert.equal(before.length, after.length)
+  const moved = before.map(([x, y], i) => Math.hypot(after[i][0] - x, after[i][1] - y))
+  const share = moved.filter((d) => d > 0.5).length / moved.length
+  assert.ok(share > 0.03 && share < 0.35, `${share} of the outline moved`)
+  // It turns, and is not pulled apart: neighbours on the outline stay neighbours.
+  for (let i = 1; i < before.length; i++) {
+    const gap = (p) => Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])
+    assert.ok(gap(after) < gap(before) * 1.9 + 6, `point ${i}: ${gap(before)} became ${gap(after)}`)
+  }
+  assert.equal(ZING_ACTS.wave.swing(0), 0)
+  assert.equal(ZING_ACTS.wave.swing(2.4), 0)
+})
+
+test('while it speaks its mouth follows the words, in every pose it can stand in', () => {
+  for (const act of ['ready', 'right', 'again', 'wave']) {
+    const figure = new FigureMove(drawings, ZING_ACTS[act])
+    const shut = figure.shapes(figure.pose(0.9, { share: 1, wide: 1, open: 0, nod: 0, lean: 0, brow: 0, feeler: 0 }))
+    const open = figure.shapes(figure.pose(0.9, { share: 1, wide: 1, open: 1, nod: 0, lean: 0, brow: 0, feeler: 0 }))
+    assert.notEqual(shut.mm, open.mm, act)
+    assert.doesNotMatch(open.mm + open.ink, /NaN|undefined/, act)
+  }
 })
 
 test('the still pictures are there', () => {
