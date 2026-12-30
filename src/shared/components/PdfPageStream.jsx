@@ -776,8 +776,8 @@ export default function PdfPageStream({
           the page. `pinch-zoom` is deliberately NOT listed: this component
           implements the pinch itself (usePinchZoom), so leaving it in would
           hand the same two fingers to the browser's visual-viewport zoom as
-          well — two zooms fighting over one gesture, and on the Android build
-          the browser's half does not exist at all. */}
+          well — two zooms fighting over one gesture. That is so in the
+          Android app too since 2026-12-30 (`zoomEnabled`). */}
       <div
         ref={rootRef}
         className="w-full flex flex-col gap-2 sm:gap-4 relative"

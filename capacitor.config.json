@@ -4,6 +4,7 @@
   "webDir": "dist",
   "android": {
     "allowMixedContent": false,
+    "zoomEnabled": true,
     "minWebViewVersion": 80
   },
   "server": {

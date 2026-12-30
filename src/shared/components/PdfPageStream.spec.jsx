@@ -106,11 +106,9 @@ describe('PdfPageStream', () => {
     // scrolling the page.
     expect(stack.style.touchAction).toContain('pan-y')
     // …and `pinch-zoom` must NOT be listed. It was, until the component took
-    // the gesture over itself: the Capacitor Android WebView has the browser's
-    // pinch switched off (`setBuiltInZoomControls` defaults to false), so the
-    // keyword did nothing at all for the learners who most needed to enlarge a
-    // paper — while on a browser that does honour it, the browser and
-    // usePinchZoom would both claim the same two fingers.
+    // the gesture over itself: the browser and usePinchZoom would both claim
+    // the same two fingers (in the Android app too, where the browser's own
+    // pinch is on since 2026-12-30, `zoomEnabled` in capacitor.config.json).
     expect(stack.style.touchAction).not.toContain('pinch-zoom')
   })
 

@@ -1,0 +1,71 @@
+/*
+ * Settings > Text size (learners). `data-learner-text` is on <html> only while
+ * a learner page is open and the size is not Normal
+ * (shared/utils/learnerTextSize.js).
+ *
+ * `--tx` is what every learner font size is multiplied by. The multiplying is
+ * written into the stylesheets when the site is built (scripts/lib/textScale.mjs):
+ * write a font size as usual and it grows by itself. A size in a component's
+ * own `style` needs textPx().
+ *
+ * Give an element `--tx: 1` here to hold its words at their usual size.
+ */
+html[data-learner-text='large'] { --tx: 1.15; }
+html[data-learner-text='largest'] { --tx: 1.3; }
+
+/* Words drawn inside a picture have a place there and no room to grow. */
+html[data-learner-text] svg { --tx: 1; }
+
+/* The five tabs at the foot of a phone share one row: bigger names would be
+   cut short ("Progr…"). Each has its picture above it. */
+@media (max-width: 999px) {
+  html[data-learner-text] .lhx-nav { --tx: 1; }
+}
+
+/* The word inside the Listen switch sits beside its knob, in 68px. */
+html[data-learner-text] .lhx-lsw { --tx: 1; }
+
+/* ── Room for the bigger words ─────────────────────────────────────
+   Rows that hold one line at Normal, and cut a longer one with dots, may take
+   a second line; and tiles stand fewer to a row, so a name is never broken in
+   the middle of a word. None of this is on the page at Normal. */
+
+/* The smallest phones: these names are one long word beside something else. */
+@media (max-width: 339px) {
+  html[data-learner-text='largest'] :is(.zs-ql-subject-name, .lhx-kz-card b) { --tx: 1.15; }
+}
+
+/* A back button beside a Home button */
+html[data-learner-text] .lhx-back-pill { flex-shrink: 1; min-width: 0; }
+html[data-learner-text] .lhx-back-pill > span { white-space: normal; }
+
+/* Home */
+html[data-learner-text] .zs-home .zs-exam-chip { border-radius: 16px; padding-block: 5px; line-height: 1.3; }
+html[data-learner-text] .zs-home :is(.zs-exam-lead, .zs-exam-sub) { white-space: normal; }
+@media (max-width: 339px) {
+  html[data-learner-text] .zs-home .zs-tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 379px) {
+  html[data-learner-text='largest'] .zs-home .zs-tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Take a quiz */
+html[data-learner-text] .lhx .zs-tq-subjects { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+@media (min-width: 480px) {
+  html[data-learner-text] .lhx .zs-tq-subjects { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+}
+html[data-learner-text] .lhx .zs-tq-start { white-space: normal; line-height: 1.2; }
+
+/* Games */
+html[data-learner-text] :is(.lhx-gh-title, .lhx-gh-hero-title, .lhx-gh-practice-body b, .lhx-gh-practice-body span, .lhx-lvl-name b, .lhx-lvl-name span, .lhx-game-main b, .lhx-game-main span, .lhx-nt-label, .lhx-lb-when > span) {
+  white-space: normal; overflow: visible;
+}
+html[data-learner-text] .lhx-nt-label { line-height: 1.2; }
+html[data-learner-text] .lhx-gh-hero-sub { display: block; overflow: visible; }
+
+/* Settings: the pictures to choose from */
+html[data-learner-text] .lhx-av-grid { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+
+@media print {
+  html[data-learner-text] { --tx: 1; }
+}

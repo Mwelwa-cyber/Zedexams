@@ -11,6 +11,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { labelBankOrder, labelScoreLine, labelSlotKey, nearestEmptySlot, scoreLabelPlacement } from './readerCore'
 import NoteImage from '../components/NoteImage'
+import { textPx } from '../../../shared/utils/learnerTextSize.js'
 
 export default function LabelDiagram({ block }) {
   const items = useMemo(() => block.items || [], [block.items])
@@ -115,7 +116,7 @@ export default function LabelDiagram({ block }) {
   return (
     <div className="lhx-lbl-wrap">
       {block.instructions && (
-        <p className="lhx-note-p" style={{ fontSize: '14.5px' }}>{block.instructions}</p>
+        <p className="lhx-note-p" style={{ fontSize: textPx(14.5) }}>{block.instructions}</p>
       )}
       {/* The boxes are the buttons; a tap beside one is a shortcut for a finger. */}
       <div className="lhx-lbl-diagram" ref={diagramRef} onClick={tapDiagram}>

@@ -4,9 +4,12 @@
  *
  * The bug this exists for: on the Android build a learner could not enlarge a
  * past paper at all. Page-level pinch in an Android WebView is gated on
- * `WebSettings.setBuiltInZoomControls`, which Capacitor leaves off, and no
- * amount of `touch-action: pinch-zoom` in CSS turns it back on — so the only
- * way to read exam small-print was a zoom control buried in an overflow menu.
+ * `WebSettings.setBuiltInZoomControls`, which Capacitor leaves off unless
+ * `android.zoomEnabled` is set, and no amount of `touch-action: pinch-zoom` in
+ * CSS turns it back on — so the only way to read exam small-print was a zoom
+ * control buried in an overflow menu. (The app sets it since 2026-12-30, so
+ * every other page can be enlarged too. A paper still owns its own pinch: that
+ * redraws the page sharp instead of stretching it.)
  * Owning the gesture in JavaScript makes it behave the same in the app, in a
  * PWA, in mobile Chrome and on a desktop trackpad.
  *
