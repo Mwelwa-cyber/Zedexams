@@ -40,7 +40,7 @@ function fakeDb(bank) {
     collection: () => ({...query(), doc: (id) => ({id})}),
     doc: () => ({get: async () => ({data: () => control}), set: async ({tidy}) => {
       if (tidy === DELETE) delete control.tidy;
-      else control.tidy = {...tidy, putAway: typeof tidy.putAway === "object" ? control.tidy.putAway + tidy.putAway.add : tidy.putAway};
+      else control.tidy = {...tidy, count: typeof tidy.count === "object" ? control.tidy.count + tidy.count.add : tidy.count};
     }}),
     async runTransaction(fn) {
       if (this.before) this.before();
@@ -90,7 +90,7 @@ const tests = {
     const db = fakeDb(bank);
     await ask(db, {action: "putAway", run: RUN, groups: [["s", "a", "b"]]});
     await ask(db, {action: "putAway", run: RUN, groups: [["x", "y"]]});
-    assert.deepEqual([db.control.tidy.run, db.control.tidy.putAway], [RUN, 3]);
+    assert.deepEqual([db.control.tidy.run, db.control.tidy.count], [RUN, 3]);
     assert.deepEqual(await ask(db, {action: "undo", run: RUN}), {back: 5, done: true});
     for (const id of Object.keys(bank)) {
       const {updatedAt, ...now} = db.rows.get(id);

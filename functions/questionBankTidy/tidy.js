@@ -15,38 +15,13 @@
  */
 
 const core = require("./tidyCore");
+const rowsOf = require("./bankRows");
+const {BadRequest, idsOf, runOf, readAll, eachOf, settleGroup, remember} = rowsOf;
 
-const LIMITS = Object.freeze({groupsPerCall: 100, idsPerCall: 1500, idsPerGroup: 200, undoPerCall: 400, page: 1000, atOnce: 20});
+const LIMITS = Object.freeze({...rowsOf.LIMITS, groupsPerCall: 100});
 
-class BadRequest extends Error {}
-
-const idsOf = (list, max) => {
-  const ids = Array.isArray(list) ? [...new Set(list)] : [];
-  if (ids.length < 2 || ids.length > max || ids.some((id) => typeof id !== "string" || !/^[^/]{1,128}$/.test(id))) {
-    throw new BadRequest("Send the ids of the questions that go together.");
-  }
-  return ids;
-};
-
-const runOf = (run) => {
-  if (typeof run !== "string" || !/^[\w-]{8,64}$/.test(run)) throw new BadRequest("This clean-up has no name.");
-  return run;
-};
-
-const toRow = (snap) => ({...snap.data(), id: snap.id});
-
-async function readAll(query, documentId) {
-  const rows = [];
-  let after = null;
-  for (;;) {
-    let q = query.select(...core.TIDY_FIELDS).orderBy(documentId);
-    if (after) q = q.startAfter(after);
-    const snap = await q.limit(LIMITS.page).get();
-    rows.push(...snap.docs.map(toRow));
-    if (snap.docs.length < LIMITS.page) return rows;
-    after = snap.docs[snap.docs.length - 1].id;
-  }
-}
+/** A row that left the list or the shared bank, not the one that was kept. */
+const wasPutAway = (update) => update.reviewStatus === "merged" || update.reviewStatus === "private_saved";
 
 async function plan({bank, documentId}) {
   const [waiting, shared] = await Promise.all([
@@ -69,33 +44,6 @@ async function plan({bank, documentId}) {
   };
 }
 
-/** Work one group out and write it, together or not at all. Returns how many were put away. */
-function settleGroup({db, bank, ids, writesFor}) {
-  return db.runTransaction(async (tx) => {
-    const snaps = await tx.getAll(...ids.map((id) => bank.doc(id)), {fieldMask: [...core.TIDY_FIELDS]});
-    const writes = writesFor(snaps.filter((s) => s.exists).map(toRow)) || [];
-    for (const {id, update} of writes) tx.update(bank.doc(id), update);
-    return writes.filter((w) => w.update.reviewStatus === "merged" || w.update.reviewStatus === "private_saved").length;
-  });
-}
-
-async function eachOf(items, work) {
-  const results = [];
-  for (let i = 0; i < items.length; i += LIMITS.atOnce) {
-    results.push(...await Promise.allSettled(items.slice(i, i + LIMITS.atOnce).map(work)));
-  }
-  return results;
-}
-
-/** Remembered beside the checker's own state, so Undo is still there tomorrow. */
-async function remember({db, run, uid, done, serverTimestamp, increment}) {
-  const ref = db.doc("agentControl/qix");
-  const last = ((await ref.get()).data() || {}).tidy || {};
-  await ref.set({tidy: {
-    run, by: uid, at: serverTimestamp(), putAway: last.run === run ? increment(done) : done,
-  }}, {merge: true});
-}
-
 /**
  * @param {{db, uid: string, data: object, documentId, serverTimestamp, deleteField, increment}} deps
  *   everything outside is passed in, so a plain-node test drives it
@@ -114,36 +62,25 @@ async function tidyQuestionBank({db, uid, data, documentId, serverTimestamp, del
       throw new BadRequest(`Send 1 to ${LIMITS.groupsPerCall} groups.`);
     }
     const results = await eachOf(groups, (ids) => settleGroup({
-      db, bank, ids, writesFor: (rows) => core.planTidy(rows).copies.flatMap((g) => core.copyWrites(g, stamp)),
+      db, bank, ids, counts: wasPutAway, writesFor: (rows) => core.planTidy(rows).copies.flatMap((g) => core.copyWrites(g, stamp)),
     }));
     const failed = results.filter((r) => r.status === "rejected");
     if (failed.length) console.warn("[question bank tidy] groups not saved", failed.length, failed[0].reason && failed[0].reason.message);
     const putAway = results.reduce((n, r) => n + (r.value || 0), 0);
-    if (putAway) await remember({db, run, uid, done: putAway, serverTimestamp, increment});
+    if (putAway) await remember({db, field: "tidy", run, uid, done: putAway, serverTimestamp, increment});
     return {putAway, failed: failed.length};
   }
 
   if (action === "choose") {
     const ids = idsOf(data.ids, LIMITS.idsPerGroup);
-    const putAway = await settleGroup({db, bank, ids, writesFor: (rows) => core.answerWrites(rows, data.right, stamp)});
-    if (putAway) await remember({db, run, uid, done: putAway, serverTimestamp, increment});
+    const putAway = await settleGroup({
+      db, bank, ids, counts: wasPutAway, writesFor: (rows) => core.answerWrites(rows, data.right, stamp),
+    });
+    if (putAway) await remember({db, field: "tidy", run, uid, done: putAway, serverTimestamp, increment});
     return {putAway};
   }
 
-  if (action === "undo") {
-    const snap = await bank.where("tidy.run", "==", run).select("tidy").limit(LIMITS.undoPerCall).get();
-    const results = await eachOf(snap.docs, ({id}) => db.runTransaction(async (tx) => {
-      const [now] = await tx.getAll(bank.doc(id), {fieldMask: [...core.TIDY_FIELDS]});
-      const back = now.exists && core.undoUpdate(toRow(now), run, {serverTimestamp, deleteField});
-      // Dealt with since: it stays as it is, and only the mark goes.
-      if (now.exists) tx.update(bank.doc(id), back || {tidy: deleteField()});
-      return back ? 1 : 0;
-    }));
-    if (results.some((r) => r.status === "rejected")) throw new Error("some questions could not be put back");
-    const done = snap.docs.length < LIMITS.undoPerCall;
-    if (done) await db.doc("agentControl/qix").set({tidy: deleteField()}, {merge: true});
-    return {back: results.reduce((n, r) => n + r.value, 0), done};
-  }
+  if (action === "undo") return rowsOf.undo({db, bank, field: "tidy", run, serverTimestamp, deleteField});
   throw new BadRequest("Unknown action.");
 }
 

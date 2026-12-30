@@ -631,7 +631,7 @@ export default function QuestionReviewQueue() {
         />
       )}
 
-      {control && (waiting > 0 || control.tidy?.putAway > 0) && (
+      {control && (waiting > 0 || control.tidy?.count > 0) && (
         <CopiesPanel last={control.tidy} disabled={busy || clearing || loading} onBusy={setBusy} onChanged={tidied} />
       )}
 

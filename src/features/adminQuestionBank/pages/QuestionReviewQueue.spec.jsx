@@ -267,7 +267,7 @@ describe('QuestionReviewQueue', () => {
     })
 
     it('undoes the last clean-up after asking, also when nothing is waiting', async () => {
-      mockControl.value = { tidy: { run: 'run-1', putAway: 3, at: { toMillis: () => 1 } } }
+      mockControl.value = { tidy: { run: 'run-1', count: 3, at: { toMillis: () => 1 } } }
       mockCount.mockResolvedValue(0)
       page([])
       renderPage()

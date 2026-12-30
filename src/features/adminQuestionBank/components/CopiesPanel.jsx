@@ -159,7 +159,7 @@ export default function CopiesPanel({ last, disabled, onBusy, onChanged }) {
         open={asking === 'undo'}
         variant="primary"
         title="Undo the last clean-up?"
-        message={`The ${copiesOf(last?.putAway || 0)} go back to where they were. A question you have dealt with since stays as it is.`}
+        message={`The ${copiesOf(last?.count || 0)} go back to where they were. A question you have dealt with since stays as it is.`}
         confirmLabel="Undo it"
         onConfirm={undo}
         onCancel={() => setAsking(null)}
@@ -211,9 +211,9 @@ export default function CopiesPanel({ last, disabled, onBusy, onChanged }) {
         </div>
       )}
 
-      {last?.putAway > 0 && !doing && (
+      {last?.count > 0 && !doing && (
         <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600">
-          <span>Last clean-up{lastAt ? `, ${day(lastAt)}` : ''}: {copiesOf(last.putAway)} put away.</span>
+          <span>Last clean-up{lastAt ? `, ${day(lastAt)}` : ''}: {copiesOf(last.count)} put away.</span>
           <Button variant="secondary" size="sm" disabled={busy} onClick={() => setAsking('undo')}>Undo</Button>
         </div>
       )}
