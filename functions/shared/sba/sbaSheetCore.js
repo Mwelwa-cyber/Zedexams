@@ -432,6 +432,10 @@ export function checkSbaTask(task, { marks: asked } = {}) {
     if (shared && num(q?.marks) && shared !== num(q.marks)) {
       look('marks-shared', `The marking of question ${n} shares out ${shared} marks, but the question has ${num(q.marks)}.`)
     }
+    const earned = [q, ...(Array.isArray(q?.parts) ? q.parts : [])].flatMap((x) => x?.markAllocation || [])
+    if (earned.some((m) => num(m?.marks) && /\bbonus\b/i.test(str(m?.description)))) {
+      look('marks-bonus', `Question ${n} gives bonus marks that learners are not told about.`)
+    }
     if (!str(q?.answer) && !(q?.parts || []).some((p) => str(p?.answer)) && !(q?.markAllocation || []).length) {
       look('answer-missing', `Question ${n} has no answer in the marking scheme.`)
     }
