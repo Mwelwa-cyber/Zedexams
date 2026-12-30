@@ -32,7 +32,8 @@ html[data-learner-text] .lhx-lsw { --tx: 1; }
 
 /* The smallest phones: these names are one long word beside something else. */
 @media (max-width: 339px) {
-  html[data-learner-text='largest'] :is(.zs-ql-subject-name, .lhx-kz-card b, .zs-tq-topic-name, .zs-prog-topic-name, .zs-focus-now-v, .zs-stat-short) { --tx: 1.15; }
+  html[data-learner-text='largest'] :is(.zs-ql-subject-name, .lhx-kz-card b, .zs-prog-topic-name) { --tx: 1.15; }
+  html[data-learner-text='largest'] :is(.zs-tq-topic-name, .zs-focus-now-v, .zs-stat-short) { --tx: 1; }
 }
 
 /* A back button beside a Home button */
