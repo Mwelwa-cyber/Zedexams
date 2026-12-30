@@ -2776,6 +2776,24 @@
       "classification": "mechanical",
       "batch": null
     },
+    "questionBankTopics": {
+      "kind": "onCall",
+      "inline": true,
+      "options": {
+        "maxInstances": "2",
+        "secrets": "[anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"1GiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": 2
+    },
     "questionReviewOnWrite": {
       "kind": "factory",
       "inline": false,

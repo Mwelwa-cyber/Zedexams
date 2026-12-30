@@ -10,9 +10,9 @@ const LIMITS = Object.freeze({idsPerCall: 1500, idsPerGroup: 200, undoPerCall: 4
 
 class BadRequest extends Error {}
 
-const idsOf = (list, max) => {
+const idsOf = (list, max, min = 2) => {
   const ids = Array.isArray(list) ? [...new Set(list)] : [];
-  if (ids.length < 2 || ids.length > max || ids.some((id) => typeof id !== "string" || !/^[^/]{1,128}$/.test(id))) {
+  if (ids.length < min || ids.length > max || ids.some((id) => typeof id !== "string" || !/^[^/]{1,128}$/.test(id))) {
     throw new BadRequest("Send the ids of the questions that go together.");
   }
   return ids;

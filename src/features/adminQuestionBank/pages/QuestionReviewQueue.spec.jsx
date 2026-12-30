@@ -27,6 +27,7 @@ const mockMerge = vi.fn(async () => {})
 const mockClear = vi.fn()
 const mockAside = vi.fn()
 const mockOriginal = vi.fn(async () => null)
+const mockTopic = vi.fn(async () => {})
 vi.mock('../lib/adminQuestionBankService', () => ({
   QUEUE_LIMIT: 2,
   loadReviewQueue: (...a) => mockLoad(...a),
@@ -36,12 +37,20 @@ vi.mock('../lib/adminQuestionBankService', () => ({
   clearReviewQueue: (...a) => mockClear(...a),
   loadSetAside: (...a) => mockAside(...a),
   loadBankQuestion: (...a) => mockOriginal(...a),
+  setQuestionTopic: (...a) => mockTopic(...a),
 }))
 
 const tidy = vi.hoisted(() => ({ findCopies: null, putCopiesAway: null, chooseAnswer: null, undoTidy: null }))
 vi.mock('../lib/bankTidyService', () => ({
   findCopies: (...a) => tidy.findCopies(...a), putCopiesAway: (...a) => tidy.putCopiesAway(...a),
   chooseAnswer: (...a) => tidy.chooseAnswer(...a), undoTidy: (...a) => tidy.undoTidy(...a),
+}))
+
+const topics = vi.hoisted(() => ({ suggestTopics: null, fileTopics: null, askClaudeForTopics: null, undoTopics: null }))
+vi.mock('../lib/bankTopicsService', async (importOriginal) => ({
+  askGroups: (await importOriginal()).askGroups,
+  suggestTopics: (...a) => topics.suggestTopics(...a), fileTopics: (...a) => topics.fileTopics(...a),
+  askClaudeForTopics: (...a) => topics.askClaudeForTopics(...a), undoTopics: (...a) => topics.undoTopics(...a),
 }))
 
 import QuestionReviewQueue from './QuestionReviewQueue'
@@ -277,6 +286,71 @@ describe('QuestionReviewQueue', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Undo it' }))
       expect(await screen.findByText('3 questions put back.')).toBeInTheDocument()
       expect(tidy.undoTidy).toHaveBeenCalledWith('run-1')
+    })
+  })
+
+  describe('topics', () => {
+    const LIST = 'special-paper|7'
+    const ask = (ids, topic, sure) => ({ ids, list: LIST, subject: 'special-paper-1', grade: '7', text: `Text ${ids[0]}`, answer: '', topic, subtopic: '', sure })
+    const plan = () => ({
+      rows: 4, askAtOnce: 30, mostPerCallUsd: 0.04,
+      questions: [ask(['a', 'k'], 'Number Series', true), ask(['m'], 'Codes', true), ask(['u'], '', false)],
+      lists: { [LIST]: [{ label: 'Number Series', subtopics: [] }, { label: 'Codes', subtopics: [] }] },
+    })
+    beforeEach(() => {
+      mockTopic.mockClear()
+      topics.suggestTopics = vi.fn(async () => plan())
+      topics.fileTopics = vi.fn(async items => ({ filed: items.flatMap(i => i.ids).length, failed: 0 }))
+      topics.askClaudeForTopics = vi.fn(async () => ({ topics: { u: 'Codes' }, failed: 0 }))
+      topics.undoTopics = vi.fn(async () => 3)
+    })
+    const look = async () => {
+      renderPage()
+      await userEvent.click(await screen.findByRole('button', { name: 'Suggest topics' }))
+      expect(await screen.findByText(/4 questions without a topic\. 3 clearly fit one, and 1 need a look/)).toBeInTheDocument()
+    }
+
+    it('saves all the clear ones together, only after asking', async () => {
+      await look()
+      const card = screen.getByText('Pattern question').closest('.rounded-2xl')
+      expect(within(card).getByText('Number Series')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Save all 3' }))
+      expect(topics.fileTopics).not.toHaveBeenCalled()
+      await userEvent.click(screen.getByRole('button', { name: 'Save 3' }))
+      expect(await screen.findByText('3 questions now have a topic.')).toBeInTheDocument()
+      expect(topics.fileTopics.mock.calls[0][0].map(q => [q.ids, q.topic])).toEqual([[['a', 'k'], 'Number Series'], [['m'], 'Codes']])
+      expect(within(card).queryByText('No topic')).not.toBeInTheDocument()
+      expect(screen.getByText(/1 question without a topic/)).toBeInTheDocument()
+    })
+
+    it('lets a person change a topic before it is saved', async () => {
+      await look()
+      await userEvent.click(screen.getByRole('button', { name: /^Need a look \(1\)/ }))
+      expect(screen.getByRole('button', { name: 'Save this topic' })).toBeDisabled()
+      await userEvent.type(screen.getByLabelText('Topic'), 'Codes')
+      await userEvent.click(screen.getByRole('button', { name: 'Save this topic' }))
+      await waitFor(() => expect(topics.fileTopics.mock.calls[0][0][0]).toMatchObject({ ids: ['u'], topic: 'Codes' }))
+    })
+
+    it('says what Claude can cost before asking, and leaves the saving to a person', async () => {
+      await look()
+      await userEvent.click(screen.getByRole('button', { name: 'Ask Claude about these 1' }))
+      expect(screen.getByText(/costs at most \$0\.05/)).toBeInTheDocument()
+      expect(topics.askClaudeForTopics).not.toHaveBeenCalled()
+      await userEvent.click(screen.getByRole('button', { name: 'Ask Claude' }))
+      expect(await screen.findByText('Claude suggests this topic')).toBeInTheDocument()
+      expect(screen.getByLabelText('Topic')).toHaveValue('Codes')
+      expect(topics.fileTopics).not.toHaveBeenCalled()
+    })
+
+    it('adds a topic on a card, and the question stays on the list', async () => {
+      renderPage()
+      await userEvent.click(await screen.findByRole('button', { name: 'Add a topic' }))
+      await userEvent.type(screen.getByLabelText('Topic'), 'Picture Series')
+      await userEvent.click(screen.getByRole('button', { name: 'Save the topic' }))
+      expect(mockTopic).toHaveBeenCalledWith('a', { topic: 'Picture Series', subtopic: '' })
+      const card = screen.getByText('Pattern question').closest('.rounded-2xl')
+      expect(await within(card).findByText('Picture Series')).toBeInTheDocument()
     })
   })
 })

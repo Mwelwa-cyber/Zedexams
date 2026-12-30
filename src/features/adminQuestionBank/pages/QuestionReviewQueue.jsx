@@ -14,12 +14,14 @@ import { useToast } from '../../../shared/components/Toast'
 import { isAnswerMissing } from '../../../utils/quizValidation.js'
 import BankQuestionView from '../components/BankQuestionView'
 import CopiesPanel from '../components/CopiesPanel'
+import TopicBox from '../components/TopicBox'
+import TopicsPanel from '../components/TopicsPanel'
 import useBankQuestion from '../components/useBankQuestion'
 import { parseBankQuestion } from '../../../utils/questionBankService'
 import { extractRichTextPlain } from '../../../utils/quizRichText.js'
 import {
   loadReviewQueue, countReviewQueue, QUEUE_LIMIT, approveQuestion, editAndApproveQuestion, rejectQuestion,
-  archiveQuestion, keepPrivateQuestion, mergeWithExisting, clearReviewQueue, loadSetAside,
+  archiveQuestion, keepPrivateQuestion, mergeWithExisting, clearReviewQueue, loadSetAside, setQuestionTopic,
 } from '../lib/adminQuestionBankService'
 import {
   QUEUE_FILTERS, answerInDoubt, canEditAsPlainText, gradeLabel, hasTopic, matchesQueueFilter, readableLabel, recommendationLabel, sourceLabel, suggestedTopic, summarizeQueue, sweepHeldNote, sweepState,
@@ -259,8 +261,8 @@ function SetAsideList({ busy, onAction }) {
   )
 }
 
-function ReviewCard({ row, busy, onAction }) {
-  const [mode, setMode] = useState(null) // 'reject' | 'edit' | 'merge' | null
+function ReviewCard({ row, idea, busy, onAction, onTopic }) {
+  const [mode, setMode] = useState(null) // 'reject' | 'edit' | 'merge' | 'topic' | null
   const [reason, setReason] = useState('')
   const [mergeId, setMergeId] = useState(row.duplicateOf || '')
   const q = parseBankQuestion(row)
@@ -268,7 +270,10 @@ function ReviewCard({ row, busy, onAction }) {
   const isDup = row.reviewStatus === 'duplicate'
   const aside = row.reviewStatus === 'private_saved'
   const original = useBankQuestion(isDup ? row.duplicateOf : null)
-  const topicIdea = suggestedTopic(row)
+  // The checker's own suggestion, or the syllabus one once "Suggest topics" was pressed.
+  const topicIdea = suggestedTopic(row) || (hasTopic(row) ? '' : idea?.topic || '')
+  const [filing, setFiling] = useState(null) // what is typed in the topic boxes
+  const topicNow = filing || { topic: row.topic || topicIdea, subtopic: row.subtopic || (topicIdea === idea?.topic ? idea?.subtopic : '') || '' }
   const exact = original.status === 'ready' && isSameQuestion(q, parseBankQuestion(original.row))
   const canMerge = isDup && original.status === 'ready'
   const noAnswer = Boolean(q) && isAnswerMissing(q)
@@ -303,7 +308,7 @@ function ReviewCard({ row, busy, onAction }) {
             {row.subject && <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-full">{readableLabel(row.subject)}</span>}
             {hasTopic(row)
               ? <span className="bg-gray-100 text-gray-600 text-xs font-bold px-2 py-0.5 rounded-full">{row.topic}</span>
-              : <span className="bg-red-50 text-red-700 border border-red-200 text-xs font-bold px-2 py-0.5 rounded-full" title="Teachers find questions by topic. Add one in the quiz it came from.">No topic</span>}
+              : <span className="bg-red-50 text-red-700 border border-red-200 text-xs font-bold px-2 py-0.5 rounded-full" title="Teachers find questions by topic. Press Add a topic.">No topic</span>}
             {row.type && <span className="bg-purple-100 text-purple-700 text-xs font-bold px-2 py-0.5 rounded-full">{row.type === 'mcq' ? 'Multiple choice' : readableLabel(row.type)}</span>}
             <span className="bg-gray-100 text-gray-600 text-xs font-bold px-2 py-0.5 rounded-full">{row.marks || 1} mark{(row.marks || 1) === 1 ? '' : 's'}</span>
             {row.source && <span className="bg-amber-50 text-amber-700 text-xs font-bold px-2 py-0.5 rounded-full">{sourceLabel(row.source)}</span>}
@@ -407,6 +412,17 @@ function ReviewCard({ row, busy, onAction }) {
         </div>
       )}
 
+      {mode === 'topic' && (
+        <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-3 space-y-2">
+          <TopicBox id={row.id} {...topicNow} topics={idea?.topics} onChange={setFiling} />
+          <div className="flex gap-2">
+            <Button variant="primary" size="sm" disabled={busy || !topicNow.topic.trim()} className="flex-1"
+              onClick={async () => { if (await onTopic(row, topicNow)) setMode(null) }}>Save the topic</Button>
+            <Button variant="secondary" size="sm" className="flex-1" onClick={() => { setFiling(null); setMode(null) }}>Cancel</Button>
+          </div>
+        </div>
+      )}
+
       {mode === 'merge' && (
         <div className="bg-orange-50 border border-orange-100 rounded-xl p-3 space-y-2">
           <label className="block text-xs font-black text-orange-700">The code of the question to keep</label>
@@ -444,6 +460,9 @@ function ReviewCard({ row, busy, onAction }) {
               Approve under this topic
             </Button>
           )}
+          {onTopic && !hasTopic(row) && (
+            <Button variant="secondary" size="sm" disabled={busy} onClick={() => setMode('topic')}>Add a topic</Button>
+          )}
           <Button variant="secondary" size="sm" disabled={busy} onClick={() => setMode('reject')}>Reject</Button>
           <ActionMenu
             label="More"
@@ -452,6 +471,7 @@ function ReviewCard({ row, busy, onAction }) {
             buttonClassName="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-gray-300 bg-white px-3 text-xs font-bold text-gray-700"
             items={[
               { label: 'Edit and approve', disabled: noAnswer, onSelect: () => setMode('edit') },
+              onTopic && hasTopic(row) && { label: 'Change the topic', onSelect: () => setMode('topic') },
               { label: 'Archive', hint: 'Put it away. Nobody uses it.', onSelect: act(archiveQuestion, 'Archived.') },
               { label: 'Keep private', hint: 'Only its owner can use it.', onSelect: act(keepPrivateQuestion, 'Kept private.') },
               !canMerge && { label: 'Merge with another question', onSelect: () => setMode('merge') },
@@ -472,6 +492,7 @@ export default function QuestionReviewQueue() {
   const [busy, setBusy] = useState(false)
   const toast = useToast()
   const [askAll, setAskAll] = useState(false)
+  const [ideas, setIdeas] = useState(() => new Map())
   const [clearing, setClearing] = useState(false)
   const [cleared, setCleared] = useState(false) // its result stays on show
   // The whole queue's size (an aggregate count), so the badge stops showing
@@ -551,6 +572,33 @@ export default function QuestionReviewQueue() {
     const gone = new Set(ids)
     setRows(prev => prev.filter(r => !gone.has(r.id)))
     countReviewQueue().then(setTotal).catch(() => setTotal(null))
+  }
+
+  // Topics saved in the "Topics" box, by question id, or null to read again.
+  function filed(topics) {
+    if (!topics) { load(); return }
+    setRows(prev => prev.map(r => (topics.has(r.id) ? { ...r, ...topics.get(r.id) } : r)))
+  }
+
+  // What "Suggest topics" said of each question, for its card.
+  function planned({ questions, lists }) {
+    setIdeas(new Map(questions.flatMap(q => q.ids.map(id => [id, { topic: q.topic, subtopic: q.subtopic, topics: lists[q.list] }]))))
+  }
+
+  async function saveTopic(row, next) {
+    setBusy(true)
+    let ok = false
+    try {
+      await setQuestionTopic(row.id, next)
+      filed(new Map([[row.id, next]]))
+      toast.success(`Saved under ${next.topic.trim()}.`)
+      ok = true
+    } catch (e) {
+      console.warn('saving a topic failed', e)
+      toast.error('The topic was not saved. Check your connection and try again.')
+    }
+    setBusy(false)
+    return ok
   }
 
   async function handleAction(row, fn, said, { waiting: wasWaiting = true } = {}) {
@@ -635,6 +683,13 @@ export default function QuestionReviewQueue() {
         <CopiesPanel last={control.tidy} disabled={busy || clearing || loading} onBusy={setBusy} onChanged={tidied} />
       )}
 
+      {control && (waiting > 0 || control.topics?.count > 0) && (
+        <TopicsPanel
+          last={control.topics} disabled={busy || clearing || loading}
+          onBusy={setBusy} onPlan={planned} onFiled={filed}
+        />
+      )}
+
       {!loading && rows.length > 0 && (
         <LoadedCountBar
           loaded={rows.length}
@@ -689,7 +744,7 @@ export default function QuestionReviewQueue() {
             {ready.length > 1 && (
               <Button variant="primary" size="md" disabled={busy || clearing} onClick={() => setAskAll(true)}>Approve all {ready.length}</Button>
             )}
-            {shown.map(row => <ReviewCard key={row.id} row={row} busy={busy || clearing} onAction={handleAction} />)}
+            {shown.map(row => <ReviewCard key={row.id} row={row} idea={ideas.get(row.id)} busy={busy || clearing} onAction={handleAction} onTopic={saveTopic} />)}
             <ShowMore {...more} />
           </div>
         )
