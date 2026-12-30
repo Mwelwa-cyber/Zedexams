@@ -188,6 +188,8 @@ ok("system prompt forbids repeated questions",
   });
   ok("Grade 9 prompt uses the junior-secondary language rules",
     g9.includes("Junior Secondary"));
+  ok("a secondary class is called by its Form, never a grade number",
+    g9.includes("- Grade: Form 2.") && !/Grade 9|G9/.test(g9));
   ok("Grade 9 prompt raises the Bloom ceiling to evaluate",
     g9.includes("do NOT go above \"evaluate\""));
 }

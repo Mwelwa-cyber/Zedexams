@@ -99,6 +99,17 @@ function shareForDay(list, i, days) {
 }
 
 /**
+ * Day `i`'s activities. With fewer activities than days one runs over two days;
+ * the second says it goes on, so the forecast never plans one lesson twice.
+ */
+function activitiesForDay(list, i, days) {
+  const own = shareForDay(list, i, days)
+  const runsOn = i > 0 && list.length < days
+    && Math.floor((i * list.length) / days) === Math.floor(((i - 1) * list.length) / days)
+  return runsOn ? own.map((activity) => `Continue: ${activity}`) : own
+}
+
+/**
  * Build the forecast days from a scheme week. The week's sub-topics,
  * competences and activities are shared over the teaching days in order; the
  * topic, expected standard and resources are the same all week. With
@@ -119,7 +130,7 @@ export function buildForecastDays(week, dayCount = 3, { sameEveryDay = false } =
     topic: base.topic,
     subtopic: sameEveryDay ? base.subtopic : shareForDay(subtopics, i, days).join(official ? '; ' : ', '),
     specificCompetence: sameEveryDay ? base.specificCompetence : shareForDay(competences, i, days).join('; '),
-    learningActivities: sameEveryDay ? [...base.learningActivities] : shareForDay(base.learningActivities, i, days),
+    learningActivities: sameEveryDay ? [...base.learningActivities] : activitiesForDay(base.learningActivities, i, days),
     expectedStandard: base.expectedStandard,
     resources: [...base.resources],
     remarks: '',

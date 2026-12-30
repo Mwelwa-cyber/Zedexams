@@ -8,6 +8,7 @@
 const {
   normalizeGrade, normalizeSubject, editorQuestionToQuiz, editorQuestionToAssessment,
   bankTopicMatches, refersToPassage, bankRowIsWordsOnly, selectBankQuestions, buildAvoidNote, mergeSourcedIntoSections,
+  hasEnoughChoices,
 } = require("./masterBankSourcingCore");
 
 let failures = 0;
@@ -190,6 +191,15 @@ console.log("\nwhich bank rows belong on the paper");
   assert(!bankRowIsWordsOnly({}, {...mcq, imageUrl: "https://x/y.png"}), "nor one with a picture");
   assert(!bankRowIsWordsOnly({}, {...mcq, text: "Name the part marked X in the diagram."}), "nor one whose stem points at a diagram");
   assert(!bankRowIsWordsOnly({}, null), "nor one that cannot be read");
+}
+
+{
+  const three = {type: "multiple_choice", options: ["a", "b", "c"]};
+  assert(!hasEnoughChoices(three, 4), "three choices do not go on a four-choice paper");
+  assert(hasEnoughChoices(three, 3) && hasEnoughChoices({...three, options: ["a", "b", "c", "d", "e"]}, 4),
+      "enough choices, or more, do");
+  assert(hasEnoughChoices(three, null) && hasEnoughChoices({type: "true_false", options: ["True", "False"]}, 4),
+      "no count asked for, and true/false, are left alone");
 }
 
 if (failures > 0) {

@@ -762,6 +762,15 @@ async function getCurriculumDataTopics(version, opts = {}) {
               entry.specificOutcomes.push(o);
             }
           }
+        } else if (r.specificCompetence) {
+          // The sheet writes a sub-topic once and leaves the cell empty beside
+          // its next competence (5.1.5.1, then 5.1.5.2). Coded ones only: an
+          // uncoded line with no sub-topic is a torn page, not a competence.
+          for (const o of splitNumberedOutcomes(r.specificCompetence)) {
+            if (/^\d+(\.\d+){2,}\s+\S/.test(o) && !entry.specificOutcomes.includes(o)) {
+              entry.specificOutcomes.push(o);
+            }
+          }
         }
       }
     }

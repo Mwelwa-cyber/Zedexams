@@ -85,10 +85,12 @@ function joinWeekDetails(rows, cap = 4) {
 /**
  * Run the checklist over a validated scheme.
  * @param {object} scheme  validateSchemeOfWork().value (header + weeks)
+ * @param {{outcomes?: string[]}} [syllabus]  the coded competences this term's
+ *   outline lists; without them the coverage check is left out
  * @returns {{checks: Array<{code:string,label:string,ok:boolean,detail:string}>,
  *            passCount:number, failCount:number, ok:boolean}}
  */
-function buildSchemeQualityChecks(scheme) {
+function buildSchemeQualityChecks(scheme, {outcomes = []} = {}) {
   const header = (scheme && scheme.header) || {};
   const weeks = Array.isArray(scheme && scheme.weeks) ? scheme.weeks : [];
   const obc = isObc(scheme);
@@ -177,6 +179,20 @@ function buildSchemeQualityChecks(scheme) {
     });
     add("no_filler", "No cell contains filler like \"N/A\", \"TBD\" or \"unknown\"",
         hits.length === 0, joinWeekDetails(hits));
+  }
+
+  // 10. Every competence the syllabus lists for these topics is taught.
+  {
+    const code = (s) => (String(s || "").match(/^\s*(\d+(?:\.\d+){2,})/) || [])[1] || "";
+    const wanted = outcomes.filter(code);
+    if (wanted.length) {
+      const printed = new Set(weeks
+          .flatMap((w) => w.specificCompetences || [])
+          .flatMap((s) => String(s || "").match(/\d+(?:\.\d+){2,}/g) || []));
+      const left = wanted.filter((o) => !printed.has(code(o)));
+      add("competences_covered", `Every syllabus ${obc ? "outcome" : "competence"} for these topics is in the scheme`,
+          left.length === 0, `Not in any week: ${joinWeekDetails(left.map((o) => o.trim()))}`);
+    }
   }
 
   const failCount = checks.filter((c) => !c.ok).length;

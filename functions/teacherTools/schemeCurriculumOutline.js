@@ -115,8 +115,9 @@ function buildOutlineFromTopics(topics, opts = {}) {
     sources.add(source);
     return {
       topic: String(t.topic || "").trim(),
-      subtopics: uniqueClean((t.subtopics || []).map(subtopicName), 12),
-      specificOutcomes: uniqueClean(t.specificOutcomes, 8),
+      subtopics: uniqueClean((t.subtopics || []).map(subtopicName), 30),
+      // All of them: one left out here is one the scheme never teaches.
+      specificOutcomes: uniqueClean(t.specificOutcomes, 40),
       keyCompetencies: uniqueClean(t.keyCompetencies, 6),
       suggestedMaterials: uniqueClean(t.suggestedMaterials, 8),
       source,

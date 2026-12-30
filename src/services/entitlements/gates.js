@@ -188,6 +188,16 @@ export const FEATURE_GATES = {
     body: 'The alphabet stays free. A plan opens the reading lessons, games, everyday words and stories.',
   },
 
+  // Guided lessons with Blop, Puff and Zing, voices and all. Opened by a TAP on a
+  // lesson in the Lessons tab, before it begins. The voices are in locked Storage
+  // (storage.rules note-audio/), so this sheet is not the only lock on them.
+  GUIDED_LESSONS: {
+    tier: TIER.CONTEXTUAL,
+    icon: '🎒',
+    title: 'Learn with Blop, Puff and Zing',
+    body: 'Step-by-step lessons for your grade, read aloud, with a second try at everything you miss.',
+  },
+
   LIVE_CHALLENGE: {
     tier: TIER.CONTEXTUAL,
     icon: '⚡',

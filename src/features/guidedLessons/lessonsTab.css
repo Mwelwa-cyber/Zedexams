@@ -1,0 +1,22 @@
+/* The Lessons tab beside Notes (components/LessonsTab.jsx). The subject cards
+   are the hub's own (notes/notesHub.css). */
+.lhx { --gl-blop: #5b9420; --gl-blop-soft: #f1f9e0; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) { --gl-blop: #93c94a; --gl-blop-soft: #27331a; }
+.gl-ask-blop { display: flex; align-items: center; gap: 16px; }
+.gl-ask-blop img { flex: none; width: 96px; height: 96px; object-fit: contain; }
+.gl-ask-blop p {
+  position: relative; margin: 0; padding: 14px 16px; border-radius: 18px;
+  border: 2px solid var(--gl-blop); background: var(--gl-blop-soft);
+  font-size: 18px; line-height: 1.35; color: var(--lhx-ink);
+}
+.gl-ask-blop p::before {
+  content: ''; position: absolute; left: -9px; top: 50%; width: 14px; height: 14px; margin-top: -8px;
+  background: var(--gl-blop-soft); border-left: 2px solid var(--gl-blop); border-bottom: 2px solid var(--gl-blop);
+  transform: rotate(45deg);
+}
+.gl-blop-picks {
+  min-height: 52px; padding: 8px 20px; border-radius: 18px; cursor: pointer;
+  border: 2px solid var(--gl-blop); background: var(--gl-blop-soft); color: var(--lhx-ink);
+  font: inherit; font-weight: 600;
+}
+.gl-blop-picks:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }

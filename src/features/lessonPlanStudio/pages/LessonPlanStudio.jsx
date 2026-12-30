@@ -25,7 +25,8 @@ import StudioHeader from '../../../shared/components/StudioHeader.jsx'
 import { LessonPlanWizard } from '../components/wizard/LessonPlanWizard.jsx'
 import { StudioCanvas } from '../components/StudioCanvas'
 import { renderPlanHtml } from '../../../shared/utils/renderPlanHtml'
-import { normalizePlanShape, tidyPlanStages } from '../lib/planShape'
+import { fitStageMinutes, normalizePlanShape, tidyPlanStages } from '../lib/planShape'
+import { seriesPartPromptLines } from '../lib/seriesPart'
 import { outcomesForRow, planningModeFor, scopeFromForm, scopeFromGeneration } from '../lib/lessonScope'
 import { cleanSubjectName } from '../../../shared/utils/subjectName'
 import { STUDIO_SYSTEM_PROMPT_CBC, STUDIO_SYSTEM_PROMPT_PREVIOUS } from '../lib/studioSystemPrompt'
@@ -1405,6 +1406,12 @@ export default function LessonPlanStudio() {
     if (lessonFocus) {
       userPromptLines.push(`Focus for THIS lesson: ${lessonFocus}`)
     }
+    userPromptLines.push(...seriesPartPromptLines({
+      lessonNumber,
+      totalLessons,
+      activities: curriculumMode === 'cbc' && !topicData.focusActivities?.length ? topicData.subtopicRow?.learningActivities : [],
+      focus: lessonFocus,
+    }))
     userPromptLines.push(...classExercisePromptLines(curriculumMode, classExercise))
 
     // Format preferences (§3.1). The word budgets are the whole point: the old
@@ -1617,7 +1624,7 @@ export default function LessonPlanStudio() {
       const localLanguage = Boolean(formatOptions.advanced?.localLanguage && lessonDetails.medium && lessonDetails.medium !== 'English')
       const planJson = ensureRationalePosition(
         ensureCompetenceLink(
-          gate.repaired ? normalizePlanShape(gate.plan) : rawPlanJson,
+          fitStageMinutes(gate.repaired ? normalizePlanShape(gate.plan) : rawPlanJson, lessonDetails.duration || 40),
           { localLanguage },
         ),
         { lessonNumber, totalLessons, localLanguage },

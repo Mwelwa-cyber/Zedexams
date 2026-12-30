@@ -5,7 +5,7 @@
  * its topic or subject, for the learner it belongs to. On the website nothing is handed over.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, act } from '@testing-library/react'
+import { render, screen, waitFor, act, fireEvent } from '@testing-library/react'
 import { useEffect } from 'react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 
@@ -41,6 +41,7 @@ import { resetPhoneRingForTests } from '../lib/phoneRing'
 import { onTapToOpen } from '../../../shared/utils/outsideTap'
 import { announceTimetableChange, writeReminderPrefs } from '../lib/reminderPrefs'
 import { saveStudyWidget } from '../../../utils/studyWidgetBridge'
+import { ONCE_REMINDER_KEY } from '../lib/onceReminder'
 
 // Thursday 17 December 2026, 10:00 in Lusaka: no slot is due.
 vi.useFakeTimers({ toFake: ['Date'] })
@@ -85,6 +86,31 @@ beforeEach(() => {
   tapListener = null
   runtime.native = true
   runtime.plugin = fakePlugin()
+})
+
+describe('SlotReminders › the reminder from a guided lesson', () => {
+  const ask = (over) => window.localStorage.setItem(ONCE_REMINDER_KEY, JSON.stringify({ uid: 'u1', day: '2026-12-17', minute: 590, text: 'Time to learn!', path: '/focus', ...over }))
+
+  it('shows once, and opens what it is for', async () => {
+    ask()
+    mount()
+    expect(await screen.findByText('Time to learn!')).toBeInTheDocument()
+    expect(window.localStorage.getItem(ONCE_REMINDER_KEY)).toBeNull()
+    fireEvent.click(screen.getByRole('link', { name: 'Open' }))
+    expect(screen.getByText('Focus page')).toBeInTheDocument()
+    expect(screen.queryByText('Time to learn!')).toBeNull()
+  })
+
+  it('waits for its time, and for its owner', async () => {
+    for (const over of [{ minute: 610 }, { uid: 'u2' }]) {
+      ask(over)
+      const { unmount } = mount()
+      await act(async () => {})
+      expect(screen.queryByText('Time to learn!')).toBeNull()
+      expect(window.localStorage.getItem(ONCE_REMINDER_KEY)).not.toBeNull()
+      unmount()
+    }
+  })
 })
 
 describe('SlotReminders › phone ringing', () => {

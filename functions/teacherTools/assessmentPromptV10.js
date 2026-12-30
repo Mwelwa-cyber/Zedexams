@@ -43,6 +43,7 @@
 const {learningEnvironmentLabel} = require("./learningEnvironments");
 const {ASSESSMENT_TYPE_LABELS} = require("./assessmentFormats");
 const {shapeLibraryReference} = require("./assessmentShapes");
+const {gradeLabelFor} = require("./assessmentLabels");
 const {bloomProfileForGrade, gradeLanguageLadder} =
   require("./bloomTaxonomy");
 const {MATHS_SCIENCE_SUBJECT_KEY, subjectNameForGrade} =
@@ -265,7 +266,8 @@ function buildUserPrompt(inputs) {
     "Write a formal Zambian CBC ASSESSMENT for the following:",
     "",
     `- Assessment type: ${typeLabel}`,
-    `- Grade: ${grade}`,
+    `- Grade: ${gradeLabelFor(grade)}. Call the class exactly this in the title ` +
+      "and in every question, never by another grade number.",
     `- Subject: ${subjectNameForGrade(subject, grade)}`,
     isCombinedNumeracy ?
       `- IMPORTANT — at this level "${subjectNameForGrade(subject, grade)}" ` +
@@ -308,7 +310,7 @@ function buildUserPrompt(inputs) {
     "",
     // Bloom mix appropriate to the grade band.
     `COGNITIVE MIX — vary the thinking across these Bloom levels, do NOT make ` +
-      `the paper all recall. For ${grade} use: ${bloomProfile.levels.join(", ")} ` +
+      `the paper all recall. For ${gradeLabelFor(grade)} use: ${bloomProfile.levels.join(", ")} ` +
       `(do NOT go above "${bloomProfile.ceiling}"). Aim for at least ` +
       `${bloomProfile.minDistinct} different levels across the paper, with ` +
       `typical command words like: ${bloomProfile.verbs.join(", ")}. Put the ` +

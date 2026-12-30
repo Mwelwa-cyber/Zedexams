@@ -15,5 +15,7 @@ export { slotsForToday, formatTime } from './lib/studyTimetableCore'
 // Focus room.
 export { loadSlotTopics, slotPath } from './lib/slotTopics'
 export { TIMETABLE_CHANGE_EVENT } from './lib/reminderPrefs'
+// The one-day reminder at the end of a guided lesson.
+export { setOnceReminder } from './lib/onceReminder'
 // Home's question about reminders waits for a visit without this one.
 export { ringWasOffered, timetableRingsHere } from './lib/phoneRing'

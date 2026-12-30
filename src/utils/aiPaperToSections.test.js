@@ -722,4 +722,28 @@ console.log('aiPaperToSections')
   ok('no answer at all is said out loud', paper({}).warnings.some((w) => /did not give model answers/.test(w)))
 }
 
+// ── "(b) Identify: (i) … (ii) …" is one question, with its own parts ────────
+{
+  const { sections, totalMarks } = aiAssessmentToStudioBlocks({ sections: [{ title: 'A', questions: [{
+    type: 'short_answer', marks: 5,
+    prompt: 'Chanda tests a plant under coloured lamps. Read this and answer the questions that follow.\n(a) Write a hypothesis. [1]\n(b) Identify:\n(i) the independent variable; [1]\n(ii) TWO controlled variables. [2]\n(c) Suggest ONE improvement. [1]',
+    answer: 'Red light works best. (b)(i) Colour of light. (b)(ii) Distance; temperature. (c) Repeat it.',
+  }] }] })
+  const { passage } = sections[0]
+  assert.strictEqual(totalMarks, 5)
+  assert.deepStrictEqual(passage.questions.map((q) => q.text), ['Write a hypothesis.', 'Identify:', 'Suggest ONE improvement.'])
+  assert.deepStrictEqual(passage.questions[1].subParts.map((p) => [p.text, p.answer, p.marks]),
+    [['the independent variable;', 'Colour of light.', 1], ['TWO controlled variables.', 'Distance; temperature.', 2]])
+  assert.deepStrictEqual([passage.questions[0].correctAnswer, passage.questions[2].correctAnswer], ['Red light works best.', 'Repeat it.'])
+  ok('nested parts stay in their question, with their answers and the right total', true)
+  ok('the story above the questions is text, not a heading in capitals', passage.title === '' && JSON.stringify(passage.passageText).includes('Chanda tests'))
+}
+{
+  const { overrides } = mapAiQuestion({ type: 'short_answer', marks: 3, prompt: 'A student makes a slide. (a) Why use a stain? [1] (b) Give two steps. [2]', answer: '(a) To see it. (b) Lower the coverslip; blot it.' })
+  assert.deepStrictEqual(overrides.subParts.map((p) => p.answer), ['To see it.', 'Lower the coverslip; blot it.'])
+  ok('an ordinary (a)(b) question keeps each answer', true)
+  const whole = mapAiQuestion({ type: 'short_answer', prompt: 'X. (a) Why? (b) How?', answer: 'Because of light.' }).overrides
+  ok('an answer that cannot be shared out is kept, not dropped', /Because of light/.test(whole.explanation) && whole.requiresReview)
+}
+
 console.log(`aiPaperToSections: ${passed} checks passed`)
