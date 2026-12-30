@@ -213,6 +213,11 @@ async function callClaude(apiKey, opts = {}) {
     allowTruncated = false,
     // Stream-mode params:
     onToken,
+    // Stream mode only, for a caller that does not pass the tokens on to
+    // anyone: the first N ms in which an unusable answer may be asked for
+    // again. 0 keeps the rule that a stream which has started is never re-run,
+    // because a reader would get the text twice.
+    restartStreamWithinMs = 0,
     // Optional reasoning controls. Both pass straight to Anthropic when set.
     //   thinking:     {type: "disabled" | "adaptive" | "enabled", ...}
     //   outputConfig: {effort: "low" | "medium" | "high" | "max"}
@@ -265,6 +270,7 @@ async function callClaude(apiKey, opts = {}) {
   // Track whether the stream has emitted anything yet; once it has, a retry
   // would double-send progress to the client, so attemptWithFallback bails.
   let streamProgressed = false;
+  const startedAt = Date.now();
   const wrappedOnToken = (typeof onToken === "function") ?
     (text, kind) => {
       streamProgressed = true;
@@ -297,7 +303,8 @@ async function callClaude(apiKey, opts = {}) {
     result = await attemptWithFallback({
       models: buildModelLadder(model),
       dispatch,
-      streamProgressed: () => streamProgressed,
+      streamProgressed: () => streamProgressed &&
+        !(Date.now() - startedAt < restartStreamWithinMs),
     });
   } catch (err) {
     // The call failed → return the reserved budget so a burst of failures

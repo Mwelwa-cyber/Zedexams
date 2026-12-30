@@ -141,6 +141,19 @@ test('the board version keeps only the labels a teacher can copy, renumbered', (
   assert.ok(svg.includes('stomach'))
 })
 
+test('body figures are drawn from the front: the right side of the body is on the left', () => {
+  // The digestive system was printed as a mirror image, liver on the right and
+  // stomach on the left, and a learner who copied it learned it that way.
+  const at = (key, id) => CURRICULUM_DIAGRAMS[key].parts.find((p) => p.id === id)
+  const midline = 170
+  assert.ok(at('digestivesystem', 'liver').at[0] < midline, 'the liver is on the left of the page')
+  assert.equal(at('digestivesystem', 'liver').side, 'left')
+  assert.ok(at('digestivesystem', 'stomach').at[0] > midline, 'the stomach is on the right of the page')
+  assert.equal(at('digestivesystem', 'stomach').side, 'right')
+  assert.ok(at('humanheart', 'right-atrium').at[0] < at('humanheart', 'left-atrium').at[0])
+  assert.ok(at('humanheart', 'right-ventricle').at[0] < at('humanheart', 'left-ventricle').at[0])
+})
+
 test('a Digestive System topic proposes the digestive figure', () => {
   const match = matchCurriculumDiagram({ topic: 'The Digestive System', subject: 'integrated_science' })
   assert.equal(match.key, 'digestivesystem')

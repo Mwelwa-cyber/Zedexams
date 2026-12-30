@@ -62,26 +62,31 @@ const esc = (value) => String(value ?? '')
  * examined on.
  */
 
+/** A tube seen from outside: two walls with paper between them. The white is a
+ * STROKE, the same mask the circuit uses for its wire gaps, never a fill. */
+const tube = (d, width, wall, ink) => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${width}"/>
+  <path d="${d}" fill="none" stroke="#ffffff" stroke-width="${width - wall * 2}"/>`
+
+/* Seen from the front, as every textbook prints it, so the body's own right side
+ * is on the LEFT of the page: liver left, stomach right, and the large intestine
+ * going up on the left, across, and down on the right. */
 const digestiveArt = (ink) => `
   <circle cx="170" cy="52" r="30" fill="none" stroke="${ink}" stroke-width="2"/>
   <path d="M158 66 Q170 74 182 66" fill="none" stroke="${ink}" stroke-width="2"/>
   <path d="M105 96 C 96 128 93 182 97 240 C 101 322 109 382 116 412 L 224 412
            C 231 382 239 322 243 240 C 247 182 244 128 235 96 Z"
         fill="none" stroke="${ink}" stroke-width="2"/>
-  <line x1="162" y1="80" x2="162" y2="172" stroke="${ink}" stroke-width="1.8"/>
-  <line x1="178" y1="80" x2="178" y2="168" stroke="${ink}" stroke-width="1.8"/>
-  <path d="M162 172 C 134 178 118 198 123 224 C 128 250 154 260 174 247
-           C 188 238 190 219 180 211 C 172 205 167 196 178 168 Z"
+  <path d="M164 80 L 164 186 M176 80 L 176 176" fill="none" stroke="${ink}" stroke-width="1.8"/>
+  <path d="M104 190 C 104 166 134 154 160 158 C 161 178 160 196 153 210
+           C 143 230 120 244 110 234 C 103 224 103 206 104 190 Z"
         fill="${SHADE}" stroke="${ink}" stroke-width="2"/>
-  <path d="M190 166 C 218 162 238 172 241 187 C 243 199 227 208 207 206
-           C 194 204 186 194 190 166 Z"
+  ${tube('M152 249 C 134 246 130 258 134 270 C 138 284 144 297 156 298 L 188 298 C 200 298 200 313 188 313 L 152 313 C 140 313 140 328 152 328 L 188 328 C 200 328 200 343 188 343 L 150 343 C 140 343 136 352 124 352', 11, 1.8, ink)}
+  ${tube('M121 368 L 121 296 Q 121 281 136 281 L 205 281 Q 220 281 220 296 L 220 352 Q 220 372 200 372 L 184 372 Q 171 372 171 385 L 171 406', 18, 2, ink)}
+  <path d="M112 368 Q 121 380 130 368" fill="none" stroke="${ink}" stroke-width="2"/>
+  <path d="M176 176 C 184 158 216 157 228 178 C 241 204 232 242 204 254
+           C 186 262 166 261 150 255 L 153 243 C 168 247 181 240 181 226
+           C 181 212 164 206 164 186"
         fill="${SHADE}" stroke="${ink}" stroke-width="2"/>
-  <path d="M214 366 L 214 272 Q 214 258 200 258 L 138 258 Q 124 258 124 272
-           L 124 350 Q 124 366 139 366 L 172 366 L 172 398"
-        fill="none" stroke="${ink}" stroke-width="2.4"/>
-  <path d="M172 252 C 146 262 196 276 150 290 C 196 300 146 314 190 326
-           C 146 336 196 348 160 358"
-        fill="none" stroke="${ink}" stroke-width="1.8"/>
 `
 
 const floweringPlantArt = (ink) => `
@@ -203,11 +208,11 @@ export const CURRICULUM_DIAGRAMS = Object.freeze({
     boardParts: ['mouth', 'stomach', 'small-intestine', 'large-intestine'],
     parts: [
       { id: 'mouth', name: 'mouth', at: [170, 72], box: [10, 50], side: 'left' },
-      { id: 'oesophagus', name: 'oesophagus', at: [170, 130], box: [280, 108], side: 'right' },
-      { id: 'liver', name: 'liver', at: [215, 185], box: [280, 168], side: 'right' },
-      { id: 'stomach', name: 'stomach', at: [145, 215], box: [0, 200], side: 'left' },
-      { id: 'small-intestine', name: 'small intestine', at: [168, 320], box: [-20, 330], side: 'left' },
-      { id: 'large-intestine', name: 'large intestine', at: [214, 300], box: [280, 292], side: 'right' },
+      { id: 'oesophagus', name: 'oesophagus', at: [170, 128], box: [280, 104], side: 'right' },
+      { id: 'liver', name: 'liver', at: [128, 196], box: [-10, 168], side: 'left' },
+      { id: 'stomach', name: 'stomach', at: [208, 208], box: [280, 192], side: 'right' },
+      { id: 'small-intestine', name: 'small intestine', at: [156, 328], box: [-20, 330], side: 'left' },
+      { id: 'large-intestine', name: 'large intestine', at: [220, 318], box: [280, 300], side: 'right' },
     ],
   },
 
