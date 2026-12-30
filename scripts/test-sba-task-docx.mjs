@@ -78,7 +78,10 @@ async function wordParts(doc) {
   }
 }
 
-const plain = (xml) => xml.replace(/<w:tab\/>|\t/g, ' ').replace(/<\/w:p>/g, '\n').replace(/<[^>]+>/g, '')
+// The words a reader sees: the text runs, with a tab as a space.
+const plain = (xml) => xml.split('</w:p>')
+  .map((p) => [...p.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>|<w:tab\/>/g)].map((m) => (m[1] ?? ' ').replace(/\t/g, ' ')).join(''))
+  .join('\n')
 
 await test('the learner copy holds no answers; the teacher copy adds the marking scheme', async () => {
   const learner = plain((await wordParts(await buildSbaTaskDocument(task, { includeAnswers: false }))).body)
