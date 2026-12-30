@@ -34,7 +34,7 @@ export const FILES = {
   '/src/firebase/config.js': `import { AUTH } from 'firebase/auth'
 const app = { name: '[DEFAULT]', options: {} }
 export default app
-export const auth = AUTH, db = {}, storage = {}, googleProvider = {}, messaging = null, perf = null
+export const auth = AUTH, db = {}, storage = {}, googleProvider = {}, messaging = Promise.resolve(null), perf = null
 export const authPersistenceReady = Promise.resolve(), applyAuthPersistence = async () => {}
 const yes = async () => true, blank = async () => ''
 export const assertAuthAttested = yes, ensureAuthAttestation = yes, warmAuthAttestation = () => {}, whenAppCheckReady = yes, getAppCheckToken = blank, getAppCheckClientState = () => ({}), initAppCheck = () => {}, scheduleAppCheckInit = () => {}, ensureWriteAttestation = yes, assertWriteAttested = yes, ensureStorageWriteAttestation = yes, assertStorageWriteAttested = yes, AUTH_ATTESTATION_BLOCKED_MESSAGE = '', AUTH_ATTESTATION_PATIENCE_MS = 1`,
