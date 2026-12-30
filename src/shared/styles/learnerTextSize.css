@@ -43,7 +43,7 @@ html[data-learner-text] .lhx-back-pill > span { white-space: normal; }
 /* Home */
 html[data-learner-text] .zs-home .zs-exam-chip { border-radius: 16px; padding-block: 5px; line-height: 1.3; }
 html[data-learner-text] .zs-home :is(.zs-exam-lead, .zs-exam-sub) { white-space: normal; }
-html[data-learner-text] .lhx-term-chip { border-radius: 22px; }
+html[data-learner-text] .lhx-term-chip { border-radius: 22px; padding-block: 4px; }
 html[data-learner-text] .lhx-term-chip-text { white-space: normal; text-align: left; line-height: 1.25; }
 @media (min-width: 640px) {
   html[data-learner-text] .lhx .zs-home .zs-subject-name { white-space: normal; }
