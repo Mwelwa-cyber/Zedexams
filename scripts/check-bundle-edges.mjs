@@ -90,16 +90,17 @@ const LIGHT_PAGES = {
  * that protects against the third- and fourth-largest chunks and not the first
  * two is green for the wrong reason.
  *
- * `buildExtensions` is an app chunk rather than a vendor bucket (Rollup names
- * it after `src/editor/extensions/buildExtensions.js`, where the TipTap and
- * ProseMirror packages land). It is listed anyway: what matters to a page is
+ * `sanitize` is an app chunk rather than a vendor bucket (Rollup names it after
+ * `src/editor/utils/sanitize.js`; it was `buildExtensions` until the SBA task
+ * view stopped needing the editor, and it is where the TipTap and ProseMirror
+ * packages land). It is listed anyway: what matters to a page is
  * the weight it downloads, not which directory the weight came from.
  */
 const HEAVY_VENDORS = {
   'docx-vendor': '~382 kB — the Word exporter runtime',
   pdfjs: 'the PDF viewer runtime, lazily loaded for past papers by design',
   'pdf-vendor': '~578 kB — jsPDF + html2canvas, reached by dynamic import() from htmlToPdf.js by design',
-  buildExtensions: '~705 kB — the TipTap/ProseMirror editor runtime',
+  sanitize: '~705 kB — the TipTap/ProseMirror editor runtime',
 };
 
 /**
@@ -161,7 +162,7 @@ const ACKNOWLEDGED = new Map([
   //
   // Three edges, because the renderer cluster reaches the editor schema three
   // ways and all three mean the same thing. Cutting all three must leave
-  // `buildExtensions` unreachable from these pages; that is what makes the
+  // the editor chunk unreachable from these pages; that is what makes the
   // record complete rather than merely true.
   // `figureLabelLayout → buildExtensions` became `assessmentPaperLayout →
   // buildExtensions` in the Assessment Paper Studio migration (Wave 4), which
@@ -180,13 +181,14 @@ const ACKNOWLEDGED = new Map([
   // record happens to be true at the import level as well as the chunk level —
   // by luck, not by construction. If this churns a fifth time, the fix is to
   // key `cut` on the importing MODULE rather than on the chunk name.
-  ['PublicShareView → buildExtensions', {
-    why: 'the saved-document renderers it mounts (assessment papers, SBA tasks) draw stored rich text, and the shared paper renderer needs the editor schema to do it',
-    cut: [['assessmentPaperLayout', 'buildExtensions'], ['quizRichText', 'buildExtensions'], ['migration', 'buildExtensions']],
-  }],
-  ['LockedStudio → buildExtensions', {
-    why: 'the specimen documents it renders reach the same renderer, for the same reason',
-    cut: [['assessmentPaperLayout', 'buildExtensions'], ['quizRichText', 'buildExtensions'], ['migration', 'buildExtensions']],
+  //
+  // The SBA sheet rewrite was the fifth: `SbaTaskView` draws its own sheet and
+  // no longer imports the paper renderer, so `LockedStudio` stopped reaching
+  // the editor and its row is gone. The share page still does, through the
+  // assessment paper it mounts, on chunks Rollup now calls by these names.
+  ['PublicShareView → sanitize', {
+    why: 'the assessment paper it mounts draws stored rich text, and the shared paper renderer needs the editor schema to do it',
+    cut: [['figureLabelLayout', 'sanitize'], ['safeRender', 'sanitize'], ['migration', 'sanitize']],
   }],
 ]);
 
