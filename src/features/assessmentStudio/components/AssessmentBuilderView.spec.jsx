@@ -258,3 +258,20 @@ describe('BuilderView — "Add another question"', () => {
     expect(bar.textContent).not.toMatch(/\b1 (questions|marks)/)
   })
 })
+
+describe('BuilderView — a section title a phone can show in full', () => {
+  it('grows with its words, and a line break becomes a space', () => {
+    const onUpdatePart = vi.fn()
+    renderBar({
+      onUpdatePart,
+      parts: [{ id: 'part-a', title: 'MULTIPLE CHOICE QUESTIONS', instructions: 'Circle the letter.', order: 0 }],
+      sections: [{ id: 's1', kind: 'standalone', question: { localId: 'q1', text: 'One', marks: 1, partId: 'part-a' } }],
+    })
+    const title = screen.getByRole('textbox', { name: 'Section title' })
+    expect(title.tagName).toBe('TEXTAREA')
+    fireEvent.change(title, { target: { value: 'Multiple\nchoice' } })
+    expect(onUpdatePart).toHaveBeenLastCalledWith('part-a', 'title', 'Multiple choice')
+    fireEvent.change(screen.getByRole('textbox', { name: 'Section instructions' }), { target: { value: 'Circle\r\n one' } })
+    expect(onUpdatePart).toHaveBeenLastCalledWith('part-a', 'instructions', 'Circle one')
+  })
+})

@@ -1182,7 +1182,19 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   color: var(--sv-primary);
   line-height: 1;
 }
-.studio-v2 .sv-section-name { flex: 1; }
+.studio-v2 .sv-section-name { flex: 1; min-width: 0; }
+/* The title and the instructions grow with their words, so a phone shows all of them. */
+.studio-v2 .sv-section-name .sv-inline-title,
+.studio-v2 .sv-section-instr-input {
+  display: block;
+  field-sizing: content;
+  resize: none;
+  line-height: 1.3;
+}
+@media (max-width: 600px) {
+  .studio-v2 .sv-section-title-row { flex-wrap: wrap; }
+  .studio-v2 .sv-section-name { flex-basis: calc(100% - 60px); }
+}
 .studio-v2 .sv-section-name h3 {
   font-family: 'Fraunces', serif;
   font-weight: 600;
@@ -1203,7 +1215,7 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   align-items: center;
   gap: 4px;
 }
-.studio-v2 .sv-section-name input.sv-inline-title {
+.studio-v2 .sv-section-name .sv-inline-title {
   font-family: 'Fraunces', serif;
   font-weight: 600;
   font-size: 18px;
@@ -1213,7 +1225,7 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   padding: 2px 4px;
   border-radius: var(--sv-r-sm);
 }
-.studio-v2 .sv-section-name input.sv-inline-title:focus {
+.studio-v2 .sv-section-name .sv-inline-title:focus {
   background: var(--sv-tinted);
   box-shadow: 0 0 0 2px rgba(139,38,53,0.10);
 }
@@ -1237,7 +1249,7 @@ html[data-teacher-mobile-header='shown'] .studio-v2 {
   margin-top: var(--sv-s2);
   border: 1px solid var(--sv-border-soft);
 }
-.studio-v2 input.sv-section-instr-input {
+.studio-v2 textarea.sv-section-instr-input {
   font-style: italic;
   font-size: 13.5px;
   color: var(--sv-text);
