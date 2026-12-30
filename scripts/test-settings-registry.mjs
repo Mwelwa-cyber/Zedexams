@@ -81,6 +81,7 @@ const FIELD_TYPES = new Set(['text', 'email', 'url', 'number', 'textarea', 'togg
     androidUpdateMessage: 'src/features/platformNotices/components/AndroidUpdateBanner.jsx',
     'featureFlags.universalDrafts': 'src/hooks/draft/useStudioInputDraft.js',
     'featureFlags.booksForTeachers': 'src/features/teacherBooks/components/BooksShelf.jsx',
+    'featureFlags.puffForTeachers': 'src/features/puffGuide/lib/usePuff.js',
     'featureFlags.assessmentEngine.quiz': engine,
     'featureFlags.assessmentEngine.game': engine,
     'featureFlags.assessmentEngine.rolloutPercent': engine,
@@ -191,7 +192,7 @@ const FIELD_TYPES = new Set(['text', 'email', 'url', 'number', 'textarea', 'togg
   // The Developer switches are a super admin's (firestore.rules refuses the
   // write), so an ordinary admin's import and Reset leave them as they are.
   const developer = allFields().filter((f) => f.key.startsWith('featureFlags.'))
-  assert(developer.length === 6 && developer.every((f) => f.superAdminOnly), 'every featureFlags field is super admin only')
+  assert(developer.length === 7 && developer.every((f) => f.superAdminOnly), 'every featureFlags field is super admin only')
   assert(allFields().every((f) => f.superAdminOnly === f.key.startsWith('featureFlags.')), 'and nothing else is')
   const file = { supportEmail: 'in@example.com', featureFlags: { universalDrafts: false } }
   const byAdmin = validateImport(file, fresh)

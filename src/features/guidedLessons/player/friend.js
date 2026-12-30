@@ -19,7 +19,7 @@ const wantsStill = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: r
 
 /**
  * @param {HTMLElement} host
- * @param {ReturnType<import('./talk.js').createTalk>} talk
+ * @param {ReturnType<import('../../../shared/characters/voice/talk.js').createTalk>} talk
  * @param {Function} [tapped]  told when someone taps the friend
  */
 export function friendIn(host, talk, tapped) {

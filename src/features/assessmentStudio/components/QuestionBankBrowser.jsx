@@ -170,6 +170,7 @@ function BankCard({ row, mine, fav, busy, useLabel, usedAs, onPreview, onUse, on
         <button
           type="button"
           onClick={() => onPreview(row)}
+          data-puff-preview=""
           className="rounded-lg border theme-border bg-white hover:bg-gray-50 text-gray-700 text-sm font-bold px-3 py-2"
         >
           Preview

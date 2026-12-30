@@ -1,0 +1,84 @@
+/* Puff's guide (components/PuffGuide.jsx). Its own class names, so that no
+   studio's styles reach it and none of these reach a studio. */
+.puff-corner, .puff-panel, .puff-welcome, .puff-sheet { --puff: #6a1b9a; --puff-soft: #f1e6fd; --puff-ink: #2e2a24; color: var(--zt-text, #2e2a24); box-sizing: border-box; }
+:is(.puff-corner, .puff-panel, .puff-welcome, .puff-sheet) button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+:is(.puff-corner, .puff-panel, .puff-welcome, .puff-sheet) button:focus-visible { outline: 3px solid var(--puff); outline-offset: 2px; }
+
+/* In the corner: below every dialog, above the phone's bottom bar. */
+.puff-corner { position: fixed; z-index: 65; right: 8px; bottom: calc(6px + var(--teacher-dock-h, 0px) + env(safe-area-inset-bottom, 0px)); width: 68px; height: 68px; padding: 0; border-radius: 18px; transform-origin: 50% 100%; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 3px 5px rgba(6, 28, 74, .28)); animation: puff-settle .4s ease-out; }
+.puff-corner__puff { display: block; width: 100%; height: 100%; }
+@keyframes puff-settle { 0% { transform: scale(1.7); } 70% { transform: scale(.94, .9); } 100% { transform: none; } }
+
+/* The bubble and its buttons. */
+.puff-panel { position: fixed; z-index: 1300; left: 10px; right: 10px; bottom: calc(10px + var(--teacher-dock-h, 0px) + env(safe-area-inset-bottom, 0px)); max-width: 560px; max-height: calc(100vh - 90px); overflow: auto; margin: 0 auto; padding: 10px 12px 4px 14px; border-radius: 22px; border: 1px solid var(--zt-line, #cbd2dd); background: var(--zt-card, #fff); box-shadow: 0 12px 36px rgba(6, 28, 74, .28); }
+.puff-panel.is-low { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+/* A bar at the bottom of the page has what Puff speaks of (lib/lamp.js). */
+.puff-panel[data-up], .puff-panel.is-low[data-up] { top: calc(72px + env(safe-area-inset-top, 0px)); bottom: auto; }
+.puff-say { display: flex; align-items: center; gap: 12px; }
+.puff-say__puff { flex: none; width: 88px; height: 88px; }
+.puff-bubble { position: relative; flex: 1; min-width: 0; min-height: 62px; display: flex; align-items: center; margin: 0; padding: 9px 13px; border: 2px solid var(--puff); border-radius: 16px; background: var(--puff-soft); color: var(--puff-ink); font-size: 15.5px; line-height: 1.42; text-align: left; }
+.puff-bubble::before { content: ""; position: absolute; left: -8px; top: 50%; width: 12px; height: 12px; margin-top: -7px; border-left: 2px solid var(--puff); border-bottom: 2px solid var(--puff); background: var(--puff-soft); transform: rotate(45deg); }
+.puff-count { margin: 8px 2px 0; font-size: 13.5px; font-weight: 600; }
+.puff-note { margin: 6px 2px 0; font-size: 13.5px; line-height: 1.4; color: var(--zt-text-muted, #5b6270); }
+.puff-answers { display: grid; gap: 8px; padding: 10px 0 6px; }
+.puff-panel .puff-answers button { min-height: 46px; padding: 8px 14px; border-radius: 13px; border: 1.5px solid var(--zt-line, #cbd2dd); font-size: 15.5px; font-weight: 500; text-align: left; }
+.puff-panel .puff-answers .puff-main, .puff-welcome .puff-main { display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; background: var(--zt-accent-deep, #0b6b7d); color: var(--zt-on-accent, #fff); font-weight: 600; text-align: center; }
+.puff-answers.is-pairs { grid-template-columns: 1fr 1fr; }
+.puff-panel .puff-answers.is-pairs button { min-width: 0; text-align: center; }
+.puff-answers.is-chips { display: flex; flex-wrap: wrap; max-height: 30vh; overflow: auto; }
+.puff-panel .puff-answers.is-chips button { min-height: 44px; font-size: 14.5px; }
+.puff-keys { display: flex; justify-content: space-between; gap: 2px; margin-top: 4px; }
+.puff-panel .puff-keys button { flex: 1 1 auto; min-width: 0; min-height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px 4px; border-radius: 10px; font-size: 12.5px; line-height: 1.2; font-weight: 500; color: var(--zt-text-muted, #5b6270); }
+.puff-panel .puff-keys .is-strong { color: var(--zt-accent-text, #0b6b7d); font-weight: 600; }
+
+/* The light. Presses go through it. */
+.puff-spot { position: fixed; z-index: 1250; border-radius: 14px; border: 2px solid #fff; box-shadow: 0 0 0 200vmax rgba(6, 20, 34, .45); pointer-events: none; }
+.puff-spot.is-done { border: 4px solid #2fbf71; }
+
+/* A page can be scrolled clear of Puff, and a dialog stands above it on a phone. */
+html.zx-kb-open { --puff-room: 0px !important; }
+@media (max-width: 1023px) {
+  .tshell-root > main { padding-bottom: var(--puff-room, 0px); }
+  .studio-theme .tset-tp-modal__overlay { padding-bottom: var(--puff-room, 0px); }
+  .studio-theme .tset-tp-modal__overlay > .tset-tp-modal { max-height: calc(100% - 12px); }
+}
+
+/* The welcome. */
+.puff-welcome { position: fixed; inset: 0; z-index: 1290; display: grid; place-items: center; padding: 12px; background: rgba(6, 20, 34, .55); overflow: auto; }
+.puff-welcome__card { position: relative; width: min(400px, 100%); box-sizing: border-box; padding: 20px 22px 14px; border-radius: 18px; border: 1px solid var(--zt-line, #cbd2dd); background: var(--zt-card, #fff); box-shadow: 0 30px 80px rgba(6, 28, 74, .35); }
+.puff-welcome__puff { display: block; width: 132px; height: 132px; margin: 0 auto 6px; }
+.puff-bubble.is-under { display: block; margin: 10px 0 16px; font-size: 16.5px; }
+.puff-bubble.is-under::before { left: 50%; top: -8px; margin: 0 0 0 -7px; border: 0; border-left: 2px solid var(--puff); border-top: 2px solid var(--puff); }
+.puff-welcome .puff-main { width: 100%; min-height: 50px; padding: 10px 18px; border-radius: 14px; font-size: 16px; }
+.puff-welcome__row { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.puff-welcome .puff-welcome__row button { min-height: 44px; font-size: 14.5px; font-weight: 500; color: var(--zt-accent-text, #0b6b7d); }
+.puff-welcome .puff-welcome__again { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; color: var(--zt-accent-text, #0b6b7d); }
+
+/* The list of parts. */
+.puff-sheet { position: fixed; inset: 0; z-index: 1400; overflow: auto; background: var(--zt-card, #fff); }
+.puff-sheet__in { max-width: 760px; margin: 0 auto; padding: 0 18px 60px; }
+.puff-sheet__top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(12px + env(safe-area-inset-top, 0px)) 0 8px; background: var(--zt-card, #fff); }
+.puff-sheet h2 { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 600; }
+.puff-sheet h3 { margin: 24px 0 8px; font-size: 17px; font-weight: 600; }
+.puff-sheet p { margin: 4px 0 0; color: var(--zt-text-muted, #5b6270); }
+.puff-sheet .puff-sheet__close { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--zt-line, #cbd2dd); border-radius: 12px; font-weight: 500; }
+.puff-find { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 0 12px; border-radius: 14px; border: 1.5px solid var(--zt-line, #cbd2dd); color: var(--zt-text-muted, #5b6270); }
+.puff-find input { flex: 1; min-width: 0; height: 48px; border: 0; outline: 0; background: none; font: inherit; font-size: 16px; color: var(--zt-text, #2e2a24); }
+.puff-find:focus-within { border-color: var(--puff); }
+.puff-parts { display: grid; gap: 8px; }
+.puff-sheet .puff-parts button { padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--zt-line, #cbd2dd); text-align: left; }
+.puff-parts b { display: block; font-weight: 600; }
+.puff-parts span { display: block; font-size: 14px; line-height: 1.45; color: var(--zt-text-muted, #5b6270); }
+@media (min-width: 700px) { .puff-parts { grid-template-columns: 1fr 1fr; } }
+
+@media (max-width: 359px) { .puff-say__puff { width: 72px; height: 72px; } .puff-bubble { font-size: 15px; } .puff-panel .puff-keys button { font-size: 12px; } }
+/* On a computer Puff sits at the side. */
+@media (min-width: 1024px) {
+  .puff-panel, .puff-panel.is-low { left: auto; right: 24px; bottom: 24px; width: 400px; margin: 0; padding: 14px 14px 8px 10px; }
+  .puff-panel[data-up], .puff-panel.is-low[data-up] { bottom: auto; }
+  html[data-puff-up] .studio-theme .tset-tp-modal__overlay { padding-right: 444px; }
+  .puff-say__puff { width: 112px; height: 112px; }
+  .puff-bubble { font-size: 16px; }
+  .puff-corner { right: 24px; bottom: 18px; width: 92px; height: 92px; }
+}
+@media (prefers-reduced-motion: reduce) { .puff-corner { animation: none; } }

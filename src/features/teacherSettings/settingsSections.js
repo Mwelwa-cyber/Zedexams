@@ -22,6 +22,7 @@ import {
   Palette,
   CreditCard,
   Settings,
+  Lightbulb,
 } from '../../shared/components/icons'
 
 export const SETTINGS_SECTIONS = [
@@ -147,6 +148,14 @@ export const SETTINGS_SECTIONS = [
         title: 'Appearance',
         desc: 'Theme, motion and display preferences',
         icon: Palette,
+        tone: 'purple',
+      },
+      {
+        id: 'puff',
+        path: 'puff',
+        title: 'Puff, your guide',
+        desc: 'Turn Puff on or off, and choose whether it speaks aloud',
+        icon: Lightbulb,
         tone: 'purple',
       },
       {

@@ -42,6 +42,8 @@ vi.mock('../../utils/teacherLibraryService', () => ({
 vi.mock('../feedback', () => ({
   FeedbackDialog: () => null,
 }))
+const puff = vi.hoisted(() => ({ available: true }))
+vi.mock('../puffGuide', () => ({ usePuffAvailable: () => puff.available }))
 vi.mock('../../shared/components/SeoHelmet', () => ({ default: () => null }))
 // resolveTeacherPlan reads only the profile — real import is fine (pure).
 
@@ -77,7 +79,14 @@ describe('SettingsHome', () => {
       )
       expect(hit, `row link for ${row.id}`).toBeTruthy()
     }
-    expect(ALL_SETTINGS_ROWS).toHaveLength(14)
+    expect(ALL_SETTINGS_ROWS).toHaveLength(15)
+  })
+
+  it('has a row for Puff only for those who may have it', () => {
+    puff.available = false
+    renderHome()
+    expect(screen.queryByText('Puff, your guide')).toBeNull()
+    puff.available = true
   })
 
   it('shows the hero with greeting, plan badge, school and stats', () => {

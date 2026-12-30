@@ -160,6 +160,7 @@ export default function AssignmentFormModal({ open, mode = 'add', initial = null
     }}>
       <div
         className="tset-tp-modal"
+        data-puff-step="form"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

@@ -167,7 +167,7 @@ export default function SchemeEditableTable({
   }
 
   return (
-    <div className="space-y-3">
+    <div data-puff-place="weeks" className="space-y-3">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <p className="text-xs" style={{ color: 'var(--zt-text-muted)' }}>
           {curriculumLabel(curriculum)} format · {weeks.length} week{weeks.length === 1 ? '' : 's'}.

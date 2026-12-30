@@ -23,6 +23,7 @@ const SETTING = {
   androidUpdateMessage: 'the Android update message',
   'featureFlags.universalDrafts': 'studio drafts',
   'featureFlags.booksForTeachers': 'books open to teachers',
+  'featureFlags.puffForTeachers': 'Puff guides teachers',
 }
 const shown = (v) => {
   if (v === true) return 'on'

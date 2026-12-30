@@ -200,7 +200,7 @@ function TermPanel({
   )
 
   return (
-    <div className={`rounded-2xl border p-4 sm:p-5 ${focused ? '' : 'opacity-95'}`} style={{ background: 'var(--zt-card)', borderColor: 'var(--zt-line)' }}>
+    <div data-puff-place="term-topics" className={`rounded-2xl border p-4 sm:p-5 ${focused ? '' : 'opacity-95'}`} style={{ background: 'var(--zt-card)', borderColor: 'var(--zt-line)' }}>
       <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
         <h3 className="studio-display" style={{ fontSize: 18, margin: 0 }}>Term {term}</h3>
         <span className="text-xs font-bold" style={{ color: 'var(--zt-text-muted)' }}>

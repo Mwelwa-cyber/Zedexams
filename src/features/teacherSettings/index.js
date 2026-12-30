@@ -14,9 +14,14 @@
  * imports and their warnings; each clears when its own surface migrates, which
  * is what those entries are for.
  *
- * ONE exported name, because one is consumed from outside. The settings pages
+ * Two names. `TeacherSetup` is lazy, so opening this door still loads nothing
+ * but the hook. The settings pages
  * are reached only by route mounts, and the panels have no consumer beyond
  * them.
  */
 
+import { lazy } from 'react'
+
 export { useTeachingProfile } from './lib/useTeachingProfile'
+
+export const TeacherSetup = lazy(() => import('./TeacherSetup'))

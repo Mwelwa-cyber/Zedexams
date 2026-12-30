@@ -175,6 +175,9 @@ export const PUFF_ACTS = {
       [1.75, 0, { ...rest, ...glad }],
     ],
   },
+
+  /** Only stands there, in a corner. */
+  stand: { has: ['arms'], blink: -1, keys: [[0, 0, rest], [0.01, 0, rest]] },
 }
 
 export const actLength = (act) => act.keys[act.keys.length - 1][0]

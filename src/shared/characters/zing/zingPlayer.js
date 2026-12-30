@@ -19,7 +19,7 @@ let made = 0
  * @param {HTMLElement} host  emptied by destroy()
  * @param {keyof typeof ZING_ACTS} name
  * @param {(keyof typeof ZING_ACTS)[]} next  moves it may turn to later (see turnTo)
- * @param {() => object|null} voice  how its face is while it speaks (guidedLessons/player/talk.js)
+ * @param {() => object|null} voice  how its face is while it speaks (characters/voice/talk.js)
  */
 export async function createZing(host, name, next = [], voice = () => null) {
   const act = ZING_ACTS[name]
