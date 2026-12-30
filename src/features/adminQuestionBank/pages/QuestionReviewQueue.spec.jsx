@@ -38,6 +38,12 @@ vi.mock('../lib/adminQuestionBankService', () => ({
   loadBankQuestion: (...a) => mockOriginal(...a),
 }))
 
+const tidy = vi.hoisted(() => ({ findCopies: null, putCopiesAway: null, chooseAnswer: null, undoTidy: null }))
+vi.mock('../lib/bankTidyService', () => ({
+  findCopies: (...a) => tidy.findCopies(...a), putCopiesAway: (...a) => tidy.putCopiesAway(...a),
+  chooseAnswer: (...a) => tidy.chooseAnswer(...a), undoTidy: (...a) => tidy.undoTidy(...a),
+}))
+
 import QuestionReviewQueue from './QuestionReviewQueue'
 
 const renderPage = () => render(<MemoryRouter><ToastProvider><QuestionReviewQueue /></ToastProvider></MemoryRouter>)
@@ -206,5 +212,71 @@ describe('QuestionReviewQueue', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Approve' }))
     expect(mockApprove).toHaveBeenCalledWith('k', 'admin1')
     await waitFor(() => expect(screen.queryByText('Its picture is no longer there.')).not.toBeInTheDocument())
+  })
+
+  describe('copies', () => {
+    const copy = id => ({ id, source: 'quiz_studio', savedAt: 1 })
+    const plan = {
+      waiting: 3, putAway: 3,
+      groups: [{ keep: 'a', shared: false, topic: '', copies: [copy('c'), copy('d')] }, { keep: 'e', shared: true, topic: '', copies: [copy('f')] }],
+      answers: [[{ id: 'old', shared: true, ids: ['old'] }, { id: 'new', shared: false, ids: ['new', 'b'] }]],
+    }
+    beforeEach(() => {
+      mockOriginal.mockImplementation(async id => ({ id, preview: `Question ${id}` }))
+      tidy.findCopies = vi.fn(async () => plan)
+      tidy.putCopiesAway = vi.fn(async groups => ({ putAway: groups.flatMap(g => g.copies).length, failed: 0 }))
+      tidy.chooseAnswer = vi.fn(async () => ({ putAway: 2 }))
+      tidy.undoTidy = vi.fn(async () => 3)
+    })
+
+    it('counts them first, and puts them away only after asking', async () => {
+      renderPage()
+      await userEvent.click(await screen.findByRole('button', { name: 'Look for copies' }))
+      expect(await screen.findByText(/3 extra copies of 2 questions/)).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Put away all 3' }))
+      expect(tidy.putCopiesAway).not.toHaveBeenCalled()
+      await userEvent.click(screen.getByRole('button', { name: 'Put away 3' }))
+      expect(await screen.findByText('3 copies put away.')).toBeInTheDocument()
+      expect(tidy.putCopiesAway.mock.calls[0][0]).toEqual(plan.groups)
+      await waitFor(() => expect(tidy.findCopies).toHaveBeenCalledTimes(2))
+    })
+
+    it('shows one group at a time, and keeps the rest on show after one is put away', async () => {
+      renderPage()
+      await userEvent.click(await screen.findByRole('button', { name: 'Look for copies' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Go through them one by one' }))
+      expect(await screen.findByText('Question a')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Put away 2 copies' }))
+      expect(await screen.findByText(/1 extra copy of 1 question\./)).toBeInTheDocument()
+      expect(tidy.putCopiesAway).toHaveBeenCalledWith([plan.groups[0]])
+      expect(screen.queryByText('Question a')).not.toBeInTheDocument()
+      // The kept one leaves the list below too, until it is read again.
+      expect(screen.queryByText('Pattern question')).not.toBeInTheDocument()
+      expect(screen.getByText('Question e')).toBeInTheDocument()
+    })
+
+    it('shows two answers side by side and saves the one a person chooses', async () => {
+      renderPage()
+      await userEvent.click(await screen.findByRole('button', { name: 'Look for copies' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Same question, different answers (1)' }))
+      expect(await screen.findByText('Question old')).toBeInTheDocument()
+      expect(screen.getByText('Teachers use this one now')).toBeInTheDocument()
+      await userEvent.click(screen.getAllByRole('button', { name: 'This answer is right' })[1])
+      expect(tidy.chooseAnswer).toHaveBeenCalledWith(['old', 'new', 'b'], 'new')
+      await waitFor(() => expect(screen.queryByText('Question old')).not.toBeInTheDocument())
+    })
+
+    it('undoes the last clean-up after asking, also when nothing is waiting', async () => {
+      mockControl.value = { tidy: { run: 'run-1', count: 3, at: { toMillis: () => 1 } } }
+      mockCount.mockResolvedValue(0)
+      page([])
+      renderPage()
+      await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+      expect(tidy.undoTidy).not.toHaveBeenCalled()
+      page([])
+      await userEvent.click(screen.getByRole('button', { name: 'Undo it' }))
+      expect(await screen.findByText('3 questions put back.')).toBeInTheDocument()
+      expect(tidy.undoTidy).toHaveBeenCalledWith('run-1')
+    })
   })
 })

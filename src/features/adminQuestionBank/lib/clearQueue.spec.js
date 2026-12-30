@@ -5,7 +5,8 @@ const store = new Map()
 const state = { failCommit: false }
 vi.mock('../../../firebase/config', () => ({ db: {} }))
 vi.mock('firebase/firestore', () => ({
-  collection: () => ({}), where: () => ({}), increment: (n) => n, updateDoc: vi.fn(),
+  collection: () => ({}), where: () => ({}), increment: (n) => n,
+  updateDoc: async (id, data) => { store.set(id, { ...store.get(id), ...data }) },
   documentId: () => 'id', serverTimestamp: () => 'now', getCountFromServer: vi.fn(),
   orderBy: () => ({}), limit: (n) => ({ limit: n }), startAfter: (id) => ({ after: id }),
   query: (...parts) => Object.assign({}, ...parts),
@@ -33,7 +34,7 @@ vi.mock('../../../utils/questionBankService', () => ({
   parseBankQuestion: (row) => { try { return JSON.parse(row.data) } catch { return null } },
 }))
 
-import { clearReviewQueue } from './adminQuestionBankService'
+import { clearReviewQueue, mergeWithExisting } from './adminQuestionBankService'
 import { isSameQuestion, queueStep } from './clearQueueCore'
 import { ANSWER_FLOOR, sweepHeldNote, sweepState } from './reviewQueueCore'
 import sweepCore from '../../../../functions/agents/questionSweepCore.js'
@@ -128,5 +129,23 @@ describe('clearReviewQueue', () => {
     state.failCommit = true
     await expect(clearReviewQueue({ adminUid: 'a' })).rejects.toThrow('offline')
     expect(status('z')).toBe('needs_admin')
+  })
+})
+
+describe('mergeWithExisting', () => {
+  it('follows a question that was put away itself to the one that was kept', async () => {
+    store.set('kept', { reviewStatus: 'approved', data: '{}' })
+    store.set('away', { reviewStatus: 'merged', duplicateOf: 'kept', data: '{}' })
+    store.set('a', copyOf('away'))
+    await mergeWithExisting('a', 'away', 'admin')
+    expect(store.get('a')).toMatchObject({ reviewStatus: 'merged', duplicateOf: 'kept' })
+  })
+
+  it('never puts away the last one of a question', async () => {
+    store.set('a', copyOf('away'))
+    store.set('away', { reviewStatus: 'merged', duplicateOf: 'a', data: '{}' })
+    await expect(mergeWithExisting('a', 'away', 'admin')).rejects.toThrow('no longer there')
+    await expect(mergeWithExisting('a', 'deleted', 'admin')).rejects.toThrow('no longer there')
+    expect(status('a')).toBe('duplicate')
   })
 })

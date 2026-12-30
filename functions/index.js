@@ -1818,6 +1818,12 @@ exports.questionReviewOnWrite = createQuestionReviewOnWrite(anthropicApiKey, ope
 // Qix again, every 30 minutes, on the questions already waiting for review.
 // Works only while Auto-approve is on. See functions/agents/questionSweep.js.
 exports.questionReviewSweep = require("./agents/questionSweep").createQuestionReviewSweep(anthropicApiKey);
+// Clears the copies already waiting there, when an admin asks. Puts away, never
+// deletes, and can be undone. See functions/questionBankTidy/.
+exports.tidyQuestionBank = onCall(
+    {maxInstances: 2, region: "us-central1", timeoutSeconds: 300, memory: "1GiB"},
+    (request) => require("./questionBankTidy/tidy").tidyQuestionBankHandler(request),
+);
 
 // A bank row owns its pictures: copies them into question-bank-images/{id}/
 // so deleting the paper question they came from — or the author's account —
