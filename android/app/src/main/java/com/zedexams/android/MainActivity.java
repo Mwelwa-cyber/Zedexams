@@ -15,9 +15,6 @@ import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.core.content.ContextCompat;
 import androidx.core.splashscreen.SplashScreen;
-import androidx.core.splashscreen.SplashScreenViewProvider;
-import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 
@@ -38,10 +35,6 @@ public class MainActivity extends BridgeActivity {
     // never fires (e.g. a WebView load failure). Matches the boot-skeleton's own
     // slow-network expectations without being long enough to feel stuck.
     private static final long SPLASH_TIMEOUT_MS = 5000;
-
-    // How long the phone's opening screen waits for the page to start its animation.
-    // public/zx-splash.js ignores the word when it comes later than this.
-    private static final long UNCOVER_WAIT_MS = 100;
 
     // The extra Firebase puts on the intent of a tapped notification.
     private static final String EXTRA_PUSH = "google.message_id";
@@ -77,9 +70,6 @@ public class MainActivity extends BridgeActivity {
 
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
         splashScreen.setKeepOnScreenCondition(() -> keepSplashOnScreen);
-        // Gone at once, not in Android's own half second: the page's opening
-        // screen is behind it, on the same navy.
-        splashScreen.setOnExitAnimationListener(this::uncoverPage);
 
         // Enable native edge-to-edge so the WebView draws under fully
         // transparent system bars. @capacitor-community/safe-area then bridges
@@ -168,39 +158,6 @@ public class MainActivity extends BridgeActivity {
     }
 
     /**
-     * Takes the phone's opening screen away. The page is told first, so that its
-     * animation starts when it can be seen; a page too busy to answer is not
-     * waited for.
-     */
-    private void uncoverPage(SplashScreenViewProvider phoneSplash) {
-        boolean[] gone = {false};
-        Runnable takeAway = () -> {
-            if (gone[0]) {
-                return;
-            }
-            gone[0] = true;
-            // remove() puts the bar icons back to the theme's colour, and by now
-            // the page may have chosen its own (statusBarManager.js).
-            WindowInsetsControllerCompat bars =
-                WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-            boolean darkStatus = bars.isAppearanceLightStatusBars();
-            boolean darkNavigation = bars.isAppearanceLightNavigationBars();
-            phoneSplash.remove();
-            bars.setAppearanceLightStatusBars(darkStatus);
-            bars.setAppearanceLightNavigationBars(darkNavigation);
-        };
-        if (getBridge() == null) {
-            takeAway.run();
-            return;
-        }
-        WebView page = getBridge().getWebView();
-        page.evaluateJavascript(
-            "window.ZedSplash && window.ZedSplash.uncover(" + System.currentTimeMillis() + ")",
-            done -> page.postOnAnimation(takeAway));
-        page.postDelayed(takeAway, UNCOVER_WAIT_MS);
-    }
-
-    /**
      * Android stopped the process that draws the page, usually to save memory.
      * Unanswered, that closes the whole app without a word, so build the screen
      * again; LastPage.jsx then opens the page the person was on.
@@ -251,6 +208,13 @@ public class MainActivity extends BridgeActivity {
         View content = findViewById(android.R.id.content);
         if (content != null) {
             content.invalidate();
+        }
+        // The page's opening screen has been playing behind this one: tell it that
+        // it can be seen now (public/zx-splash.js).
+        if (getBridge() != null) {
+            WebView page = getBridge().getWebView();
+            page.postOnAnimation(() -> page.evaluateJavascript(
+                "window.ZedSplash && window.ZedSplash.uncover(" + System.currentTimeMillis() + ")", null));
         }
     }
 }

@@ -152,6 +152,8 @@ check(
   [...new Set(moved)].join(', '),
 )
 check('no keyframes hold one value from start to end (the browser then waits for the busy page)', !/from\s*,\s*to\s*\{/.test(splashStyle))
+check('plain navy under the gradient (a slow phone draws the gradient late, and the page behind is light)',
+  /#zx-splash \{[^}]*background: #081226;/.test(splashStyle) && /\.zx-sky \{[^}]*will-change: transform;[^}]*radial-gradient/.test(splashStyle))
 check('10s failsafe hide', /setTimeout\(hide,\s*10000\)/.test(controller))
 check('exposes window.ZedSplash.hide', /window\.ZedSplash\s*=\s*\{\s*hide:\s*hide,\s*uncover:\s*uncover\s*\}/.test(controller))
 

@@ -101,11 +101,11 @@
     }, wait);
   }
 
-  // The phone asked at `at` to take its own opening screen away (MainActivity).
-  // What played behind it nobody saw, so start again. Not when the page was too
-  // busy to hear it in time: the phone waits 100 ms, and then people are watching.
+  // The phone takes its own opening screen away at `at` (MainActivity). What
+  // played behind it nobody saw, so start again, unless the page was too busy to
+  // hear it in time: then people are watching already.
   function uncover(at) {
-    if (done || at - t0 < 100 || Date.now() - at > 90) return;
+    if (done || at - t0 < 100 || Date.now() - at > 200) return;
     splash.hidden = true;
     void splash.offsetWidth;
     splash.hidden = false;

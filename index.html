@@ -237,13 +237,21 @@
         display: flex; flex-direction: column;
         align-items: center; justify-content: center;
         overflow: hidden;
-        background: radial-gradient(120vmax 120vmax at 50% 42%, #0d1f3e 0%, #081226 55%);
+        background: #081226;
         font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
         line-height: 1.5;
       }
       #zx-splash svg { display: block; }
       #zx-splash[hidden] { display: none; }
       #zx-splash * { margin: 0; padding: 0; box-sizing: border-box; }
+
+      /* On a layer of its own, over the plain navy: a slow phone draws a plain
+         colour at once and a gradient late, and until then the light page behind
+         showed through as an empty cream screen. */
+      .zx-sky {
+        position: absolute; inset: 0; z-index: -1; will-change: transform;
+        background: radial-gradient(120vmax 120vmax at 50% 42%, #0d1f3e 0%, #081226 55%);
+      }
 
       .zx-glow {
         position: absolute; left: 50%; top: 42%;
@@ -418,6 +426,7 @@
     </style>
 
     <div id="zx-splash" hidden>
+      <div class="zx-sky"></div>
       <div class="zx-glow"></div>
       <div id="zx-specks"></div>
 
