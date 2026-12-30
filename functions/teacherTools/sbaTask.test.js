@@ -6,7 +6,7 @@
  */
 
 const assert = require("node:assert");
-const {validateSbaTask} = require("./sbaTaskSchema");
+const {validateSbaTask, settleMarks} = require("./sbaTaskSchema");
 const {
   resolveSbaTaskMeta, isSbaSubject, isSbaGrade, ctsComponentToKbSubject,
   CBC_TASK_META, CBC_SUBJECT_LABELS, normalizeCurriculum, subjectLabelFor,
@@ -214,6 +214,52 @@ console.log("sbaTaxonomy — new curriculum (2023 CBC, Grades 4–5)");
   ok("cbc prompt names the new curriculum and the 20-mark experiment guide", /Competence Based Curriculum/.test(p) && /total 20/.test(p));
   ok("cbc system prompt is Grades 4 and 5", /Grades 4 and 5/.test(SYSTEM_PROMPT_CBC) && /NEVER use multiple-choice/.test(SYSTEM_PROMPT_CBC));
   ok("old prompt keeps the 10-mark experiment rubric", /total 10/.test(buildUserPrompt({marking: "experiment_rubric", totalMarks: 10})));
+}
+
+console.log("sbaTaskSchema — parts, tables and room to answer");
+{
+  const {value} = validateSbaTask({
+    header: {title: "T", taskType: "t"},
+    questions: [{
+      number: 1, section: "Section A: Food", prompt: "Chanda eats lunch.", marks: 9,
+      parts: [
+        {prompt: "(a) Where does digestion begin?", marks: 1, answer: "The mouth", answerSpace: "lines"},
+        {prompt: "Complete the table.", marks: 2, answer: "liver", answerSpace: "none", table: {headers: ["Job", "Organ"], rows: [["Makes bile", ""]]}},
+      ],
+    }],
+    markingScheme: {style: "answer_key"},
+  });
+  const [q] = value.questions;
+  ok("parts kept, letters stripped", q.parts.length === 2 && q.parts[0].prompt === "Where does digestion begin?");
+  ok("marks follow the parts (3, not 9)", q.marks === 3 && value.header.totalMarks === 3);
+  ok("no array inside an array, which the database refuses",
+      q.parts[1].table.rows.every((r) => !Array.isArray(r) && Array.isArray(r.cells)));
+  ok("plain text still carries the parts and the table",
+      /\(a\) Where does digestion begin\? \[1\]/.test(q.prompt) && /\| Makes bile \| ______ \|/.test(q.prompt));
+  ok("plain answers name their parts", q.answer === "(a) The mouth\n(b) liver");
+  ok("section kept", q.section === "Section A: Food");
+}
+
+console.log("sbaTaskSchema — settleMarks");
+{
+  const make = (qMarks) => validateSbaTask({
+    header: {title: "Experiment", taskType: "experiment"},
+    questions: [{number: 1, prompt: "Record what you see.", marks: qMarks, answer: "a"}],
+    markingScheme: {style: "experiment_rubric", criteria: [{name: "Method", maxMarks: 10}]},
+  }).value;
+  const byRubric = settleMarks(make(4), 10);
+  ok("a rubric that adds up carries the marks", byRubric.header.totalMarks === 10 && byRubric.questions[0].marks === 0);
+  const byQuestions = settleMarks(make(10), 10);
+  ok("questions that add up keep theirs", byQuestions.questions[0].marks === 10);
+}
+
+console.log("SBA prompts — the sheet rules reach both");
+{
+  const p = buildUserPrompt({totalMarks: 12, taskTypeLabel: "Listening Comprehension"});
+  ok("asks for parts, tables and room to answer", /"parts"/.test(p) && /"table"/.test(p) && /"answerSpace"/.test(p));
+  ok("bars answers from the learner's sheet", /Never put an answer/.test(p));
+  ok("never offers the empty T-chart", !/tchart/.test(p));
+  ok("a passage read aloud stays with the teacher", /reads this one aloud/.test(p));
 }
 
 console.log(`\n✓ sbaTask — all ${passed} assertions passed.`);

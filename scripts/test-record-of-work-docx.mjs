@@ -126,4 +126,13 @@ await test('an empty WORK DONE cell prints an em-dash, and teacher content survi
   assert.ok(clean.document.includes('Partially covered'))
 })
 
+await test('a week still to be taught keeps its topic but claims no work done', async () => {
+  const { document } = await xmlOf({ ...RECORD, weeks: [
+    ...RECORD.weeks,
+    { week: '3', weekEnding: '5 Jun 2026', topic: 'Decimals', subtopic: '', workDone: ['Planned drill'], planned: true, coverage: '', remarks: '' },
+  ] })
+  assert.ok(document.includes('Decimals'))
+  assert.ok(!document.includes('Planned drill'))
+})
+
 console.log(`\n${passed} tests passed.`)

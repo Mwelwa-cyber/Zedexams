@@ -1415,6 +1415,9 @@ export const DIAGRAM_CATALOG = {
       const w = 480, h = 80, pw = w / parts
       let bars = ''
       for (let i = 0; i < parts; i++) bars += `<rect x="${i * pw}" y="0" width="${pw}" height="${h}" fill="${i < shaded ? col : '#fff'}" fill-opacity="${i < shaded ? '.55' : '1'}" stroke="${col}" stroke-width="2"/>`
+      // On a question paper the fraction under the bar is the answer, so a caller
+      // printing for learners asks for the bar alone.
+      if (p.value === 'off') return `<svg viewBox="0 0 ${w} ${h + 1}" xmlns="http://www.w3.org/2000/svg" width="${w}">${bars}</svg>`
       return `<svg viewBox="0 0 ${w} ${h + 30}" xmlns="http://www.w3.org/2000/svg" width="${w}">${bars}<text x="${w / 2}" y="${h + 24}" font-family="Lora,serif" font-size="16" font-weight="700" text-anchor="middle" fill="#1c1612">${shaded} / ${parts}</text></svg>`
     } },
   barchart: { cat: 'Graphs', name: 'Bar Chart', defaults: { labels: 'Mon,Tue,Wed,Thu,Fri', values: '12,18,9,15,21', cap: 'Bar chart' }, fields: [['labels', 'Labels'], ['values', 'Values'], ['cap', 'Caption']],
