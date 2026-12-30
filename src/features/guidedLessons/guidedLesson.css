@@ -21,8 +21,16 @@
   --blop: #93c94a; --blop-soft: #27331a; --puff: #b98cf0; --puff-soft: #32264a; --zing: #ff9a5c; --zing-soft: #40291b;
 }
 .gl:empty { display: none; }
-/* The lesson is as tall as the window has left (player/onScreen.js), so the page under it has nothing to scroll. */
-.lhx.gl-page { min-height: 0; }
+/* The lesson is as tall as the window has left (player/onScreen.js), so the page under it has nothing to scroll.
+   The page itself (body) leaves room at a side with a camera or a bar, and at the foot, in a colour of
+   its own: a light strip on some tablets. The lesson is pulled out over that room, as AppWelcome is. */
+.lhx.gl-page {
+  --left: env(safe-area-inset-left, 0px);
+  --right: env(safe-area-inset-right, 0px);
+  min-height: 0;
+  margin: 0 calc(-1 * var(--right)) calc(-1 * env(safe-area-inset-bottom, 0px)) calc(-1 * var(--left));
+  padding: 0 max(var(--left), var(--right));
+}
 .gl [hidden] { display: none !important; }
 .gl :is(h1, h2, p, ol, ul) { margin: 0; padding: 0; }
 .gl :is(ol, ul) { list-style: none; }
@@ -404,9 +412,9 @@
 .gl .is-part { gap: 12px; }
 .gl .gl-spot {
   position: absolute;
-  width: 48px;
-  height: 48px;
-  margin: -24px 0 0 -24px;
+  width: calc(48px * var(--k, 1));
+  height: calc(48px * var(--k, 1));
+  margin: calc(-24px * var(--k, 1)) 0 0 calc(-24px * var(--k, 1));
   border-radius: 50%;
   border: 4px solid #0b7285;
   box-shadow: 0 0 0 3px #fff;
@@ -427,16 +435,16 @@
 .gl .gl-tag {
   position: absolute;
   z-index: 1;
-  margin-top: -18px;
-  height: 36px;
-  padding: 0 14px;
+  margin-top: calc(-18px * var(--k, 1));
+  height: calc(36px * var(--k, 1));
+  padding: 0 calc(14px * var(--k, 1));
   border-radius: 12px;
   background: #0b7285;
   color: #fff;
   box-shadow: 0 0 0 2px #fff;
-  font-size: 16px;
+  font-size: calc(16px * var(--k, 1));
   font-weight: 600;
-  line-height: 36px;
+  line-height: calc(36px * var(--k, 1));
   white-space: nowrap;
   transition: left .9s,top .9s;
 }
@@ -457,7 +465,7 @@
 .gl .gl-ring.is-not circle { stroke: #b97f00; }
 .gl .gl-ring .gl-pulse { animation: gl-ring 1.6s infinite; }
 @keyframes gl-ring { from { transform: none; opacity: .7; } to { transform: scale(1.7); opacity: 0; } }
-.gl .gl-whole .gl-tag { padding: 0 10px; font-size: 14px; transition: none; }
+.gl .gl-whole .gl-tag { padding: 0 calc(10px * var(--k, 1)); font-size: calc(14px * var(--k, 1)); transition: none; }
 .gl .gl-whole .gl-tag.is-good { background: #0e7a3e; }
 .gl .gl-whole .gl-tag.is-not { background: #7a4b0a; }
 .gl .gl-labels { position: relative; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px var(--line); margin: 0; }
@@ -466,14 +474,15 @@
 .gl .gl-labels circle { fill: #1c2230; }
 .gl .gl-box {
   position: absolute;
-  min-height: 44px;
-  margin-top: -22px;
+  min-height: calc(44px * var(--k, 1));
+  margin-top: calc(-22px * var(--k, 1));
   padding: 2px;
   border-radius: 10px;
   border: 2px dashed #778197;
   background: #fff;
   color: #1c2230;
   font: 700 13px/1.15 var(--zx-font-read);
+  font-size: calc(13px * var(--k, 1));
 }
 .gl .gl-box.is-waiting { border-color: #0b7285; background: #e1f1f8; }
 .gl .gl-box.is-full { border-style: solid; border-color: #0b7285; }
@@ -679,6 +688,82 @@
 .gl[data-fit~='3'] .gl-pal .gl-friend { width: 54px; height: 54px; }
 .gl[data-fit~='3'] .gl-pal-says { font-size: 14px; }
 .gl[data-fit~='3'] .gl-pal-says b { font-size: 21px; }
+
+/*
+ * A tablet, or a big computer window: everything bigger, by --g, and spread over
+ * the height, so the screen is not half empty (player/onScreen.js).
+ */
+.gl[data-grow] { max-width: calc(560px * var(--g)); }
+.gl[data-grow].is-wide { max-width: calc(1040px * var(--g)); }
+.gl[data-grow].is-wide .gl-bar { max-width: calc(560px * var(--g)); }
+.gl[data-grow] .gl-i { width: calc(22px * var(--g)); height: calc(22px * var(--g)); }
+.gl[data-grow] .gl-round { width: calc(44px * var(--g)); height: calc(44px * var(--g)); }
+.gl[data-grow] .gl-bar { padding: calc(10px * var(--g)); }
+.gl[data-grow] .gl-bar b { font-size: calc(17px * var(--g)); }
+.gl[data-grow] .gl-bits i { height: calc(10px * var(--g)); }
+.gl[data-grow] .gl-guide { gap: calc(18px * var(--g)); }
+.gl[data-grow] .gl-friend { width: calc(130px * var(--g)); height: calc(130px * var(--g)); }
+.gl[data-grow] .gl-friend.is-big { width: calc(220px * var(--g)); height: calc(220px * var(--g)); margin-top: 0; }
+.gl[data-grow] .gl-bubble { min-height: calc(90px * var(--g)); padding: calc(12px * var(--g)) calc(18px * var(--g)); font-size: calc(19px * var(--g)); }
+.gl[data-grow] main { flex: 1 1 auto; justify-content: space-evenly; gap: calc(16px * var(--g)); padding: calc(12px * var(--g)) 16px; }
+.gl[data-grow] .gl-q, .gl[data-grow] .gl-ask { font-size: calc(26px * var(--g)); }
+.gl[data-grow] .gl-title { font-size: calc(28px * var(--g)); }
+.gl[data-grow] .gl-words, .gl[data-grow] .gl-link { font-size: calc(19px * var(--g)); }
+.gl[data-grow] .gl-note, .gl[data-grow] .gl-wait, .gl[data-grow] .gl-row small { font-size: calc(16px * var(--g)); }
+/* Answers share the height that is left, each up to a size that is still a button. */
+.gl[data-grow] .gl-choices, .gl[data-grow] .is-all .gl-tiles, .gl[data-grow] .gl-steps {
+  flex: 1 1 auto;
+  grid-auto-rows: minmax(min-content, calc(112px * var(--g)));
+  align-content: space-evenly;
+  gap: calc(14px * var(--g));
+}
+.gl[data-grow]:not(.is-wide) .is-part .gl-choices { flex: none; gap: calc(10px * var(--g)); }
+.gl[data-grow] .gl-choice { min-height: calc(64px * var(--g)); padding: calc(10px * var(--g)) calc(18px * var(--g)); font-size: calc(23px * var(--g)); }
+.gl[data-grow] .is-row .gl-choice { padding: calc(10px * var(--g)) 6px; }
+.gl[data-grow] .gl-tiles { gap: calc(12px * var(--g)); }
+.gl[data-grow] .gl-tile { min-height: calc(58px * var(--g)); padding: calc(6px * var(--g)) calc(18px * var(--g)); font-size: calc(23px * var(--g)); }
+.gl[data-grow] .is-all .gl-tile { min-height: calc(70px * var(--g)); font-size: calc(26px * var(--g)); }
+.gl[data-grow] .is-names .gl-tile { min-height: calc(50px * var(--g)); padding: 4px 6px; font-size: calc(17px * var(--g)); }
+.gl[data-grow] .gl-sentence { padding: calc(24px * var(--g)) calc(18px * var(--g)); font-size: calc(30px * var(--g)); }
+.gl[data-grow] .is-taps button { min-height: calc(54px * var(--g)); }
+.gl[data-grow] .gl-hole { min-width: calc(100px * var(--g)); }
+.gl[data-grow] .gl-answer { min-height: calc(92px * var(--g)); padding: calc(14px * var(--g)); gap: calc(10px * var(--g)); }
+.gl[data-grow] .gl-answer .gl-slot { min-width: calc(72px * var(--g)); min-height: calc(58px * var(--g)); }
+.gl[data-grow] .gl-stop { font-size: calc(28px * var(--g)); }
+.gl[data-grow] .gl-step { min-height: calc(58px * var(--g)); padding: calc(4px * var(--g)) calc(16px * var(--g)) calc(4px * var(--g)) calc(10px * var(--g)); font-size: calc(23px * var(--g)); }
+.gl[data-grow] .gl-step em, .gl[data-grow] .gl-plan li::before { width: calc(40px * var(--g)); height: calc(40px * var(--g)); font-size: calc(19px * var(--g)); }
+.gl[data-grow] .gl-plan { flex: 1 1 auto; grid-auto-rows: 1fr; max-height: calc(440px * var(--g)); }
+.gl[data-grow] .gl-plan li { min-height: calc(84px * var(--g)); font-size: calc(22px * var(--g)); }
+.gl[data-grow] .gl-stages li { min-height: calc(66px * var(--g)); font-size: calc(19px * var(--g)); }
+.gl[data-grow] .gl-stages li+li::before { left: calc(20px * var(--g)); }
+.gl[data-grow] .gl-num { width: calc(40px * var(--g)); height: calc(40px * var(--g)); }
+.gl[data-grow] .gl-learned li { min-height: calc(62px * var(--g)); font-size: calc(20px * var(--g)); }
+.gl[data-grow] .gl-row { min-height: calc(84px * var(--g)); padding: calc(10px * var(--g)) calc(18px * var(--g)); font-size: calc(20px * var(--g)); }
+.gl[data-grow] .gl-main, .gl[data-grow] .gl-second, .gl[data-grow] .gl-flow button, .gl[data-grow] .gl-left { min-height: calc(58px * var(--g)); font-size: calc(19px * var(--g)); }
+.gl[data-grow] .gl-hold, .gl[data-grow] .gl-again-say { width: calc(62px * var(--g)); }
+.gl[data-grow] .gl-left i { width: calc(14px * var(--g)); height: calc(14px * var(--g)); }
+.gl[data-grow] .gl-foot { min-height: calc(84px * var(--g)); padding: calc(8px * var(--g)) 16px calc(18px * var(--g)); }
+.gl[data-grow] .gl-remind { min-height: calc(66px * var(--g)); padding: calc(8px * var(--g)) calc(18px * var(--g)); font-size: calc(19px * var(--g)); }
+.gl[data-grow] .gl-when { padding: calc(14px * var(--g)) calc(18px * var(--g)); font-size: calc(18px * var(--g)); }
+.gl[data-grow] .gl-when-day button, .gl[data-grow] .gl-when-time input { min-height: calc(48px * var(--g)); font-size: calc(19px * var(--g)); }
+.gl[data-grow] .gl-pal { padding: calc(10px * var(--g)) calc(18px * var(--g)); gap: calc(18px * var(--g)); }
+.gl[data-grow] .gl-pal .gl-friend { width: calc(130px * var(--g)); height: calc(130px * var(--g)); }
+.gl[data-grow] .gl-pal-says { font-size: calc(20px * var(--g)); }
+.gl[data-grow] .gl-pal-says b { font-size: calc(38px * var(--g)); }
+.gl[data-grow][data-screen=review] main { padding-bottom: calc(12px * var(--g)); }
+/* Puff's stage, and a picture above its answers, take what is left. */
+.gl[data-grow] .gl-guide.is-stage { flex: 1 1 0; min-height: 0; justify-content: center; }
+.gl[data-grow] .is-stage .gl-friend { flex: 1 1 0; width: 100%; height: auto; min-height: 110px; max-height: calc(400px * var(--g)); }
+.gl[data-grow] .is-stage .gl-bubble { min-height: calc(66px * var(--g)); }
+.gl[data-grow] main.is-act { flex: none; }
+.gl[data-grow] .gl-verb-now { min-height: calc(56px * var(--g)); font-size: calc(46px * var(--g)); }
+.gl[data-grow] .gl-verbs { gap: calc(12px * var(--g)); }
+.gl[data-grow] .gl-verbs button { min-height: calc(70px * var(--g)); font-size: calc(25px * var(--g)); }
+.gl[data-grow] .gl-verbs .gl-i { width: calc(26px * var(--g)); height: calc(26px * var(--g)); }
+.gl[data-grow]:not(.is-wide) .gl-cam, .gl[data-grow]:not(.is-wide) .gl-whole, .gl[data-grow]:not(.is-wide) .gl-labels { flex: 1 1 0; min-height: 200px; }
+.gl[data-grow]:not(.is-wide) .gl-cam { max-height: calc(560px * var(--g)); }
+.gl[data-grow]:not(.is-wide) .gl-whole { max-height: calc(720px * var(--g)); }
+.gl[data-grow]:not(.is-wide) .gl-labels { max-height: calc(480px * var(--g)); }
 
 /* Settings > Text size. A label in the picture has its box and no room to grow, as in
    learnerTextSize.css. And where all is already at its smallest, Largest words are Large ones. */

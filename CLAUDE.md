@@ -1167,7 +1167,8 @@ teaches, Zing asks.
   down", on a laptop and a phone). `player/onScreen.js` makes the lesson as tall as the window has left
   under whatever stands above it, gives a picture the height that is left over, and makes the rest a
   size smaller (`data-fit`) only where that is too little; on a computer a picture stands beside its
-  answers (`is-wide`). A new kind of step with a picture hands it over with `on.picture`; never give a
+  answers (`is-wide`). On a tablet or a big window everything is bigger and fills the height
+  (`data-grow`, `--g`): the owner does not want a half-empty screen. A new kind of step with a picture hands it over with `on.picture`; never give a
   picture a height of its own. `smoke:guided-lessons` measures every step at every size in CI.
 - `player/` draws straight into the page, not with React: the mouths change many times a second. The
   friends are the shared ones (`shared/characters`); their `voice` option moves the lips.

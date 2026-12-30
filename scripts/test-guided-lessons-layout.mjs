@@ -16,6 +16,8 @@
  *   • nothing is outside the window, and neither the page nor the lesson scrolls;
  *   • no two parts touch, and no answer's words are cut off;
  *   • everything to press is 44px or more, and a picture is still big enough.
+ * On a `big` screen everything is bigger too, and fills it: no half-empty tablet,
+ * and no strip of another colour down its side (`side`: room the page body leaves).
  * On the smallest screens (`tight`) the middle may scroll. Then the answers must
  * still be in sight and a "More below" button must say that there is more.
  *
@@ -44,13 +46,16 @@ const SIZES = [
   { id: 'laptop', width: 1366, height: 600, bar: true, picture: true },
   { id: 'laptop', width: 1366, height: 600 },
   { id: 'laptop-low', width: 1280, height: 560, bar: true },
-  { id: 'computer', width: 1920, height: 950 },
+  { id: 'computer', width: 1920, height: 950, big: true },
   { id: 'phone-short', width: 360, height: 540, picture: true },
   { id: 'phone-short', width: 360, height: 540, bar: true, tight: true },
   { id: 'phone', width: 390, height: 700, picture: true },
   { id: 'phone', width: 390, height: 700, bar: true },
   { id: 'phone-app', width: 360, height: 740 },
-  { id: 'tablet', width: 820, height: 1080, picture: true },
+  // The owner's own tablet, held upright, with a bar's room at its right side only.
+  { id: 'tablet-tall', width: 1068, height: 1535, side: 16, big: true, picture: true },
+  { id: 'tablet-tall', width: 1068, height: 1535, side: 16, big: true, bar: true },
+  { id: 'tablet', width: 820, height: 1080, big: true, picture: true },
   { id: 'tablet', width: 820, height: 1080, bar: true },
   { id: 'tablet-sideways', width: 1180, height: 700 },
   { id: 'phone-small', width: 320, height: 470, tight: true },
@@ -126,12 +131,14 @@ const TYPES = { '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+x
 
 function serve({ js, css }) {
   const app = readdirSync(join(DIST, 'assets')).filter((f) => /^index-.*\.css$/.test(f)).map((f) => readFileSync(join(DIST, 'assets', f), 'utf8')).join('\n')
+  // The room a camera or a bar takes at one side, which a frame cannot be given.
+  const sided = (text) => text.replace(/env\(safe-area-inset-right[^)]*\)/g, 'var(--smoke-side, 0px)')
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/smoke.css"><style>.no-bar #bar { display: none }</style></head>
 <body class="theme-oatmeal"><div id="root"></div>
 <script>localStorage.setItem('zedexams_sfx_muted', '1')</script><script src="/smoke.js"></script></body></html>`
-  const made = { '/smoke.js': [js, 'text/javascript'], '/smoke.css': [css, 'text/css'], '/app.css': [app, 'text/css'], '/sizes': ['<!doctype html><body style="margin:0"><iframe id="screen" style="border:0;display:block"></iframe>', 'text/html'] }
+  const made = { '/smoke.js': [js, 'text/javascript'], '/smoke.css': [sided(css), 'text/css'], '/app.css': [sided(app), 'text/css'], '/sizes': ['<!doctype html><body style="margin:0"><iframe id="screen" style="border:0;display:block"></iframe>', 'text/html'] }
   for (const who of ['blop', 'zing']) made[`/${who}Drawings.json`] = [readFileSync(join(ROOT, `src/shared/characters/${who}/${who}Drawings.json`), 'utf8'), 'application/json']
   const server = createServer((req, res) => {
     const url = new URL(req.url, 'http://x')
@@ -210,6 +217,7 @@ async function measure(sizes) {
     if (size.text) document.documentElement.dataset.learnerText = size.text
     else delete document.documentElement.dataset.learnerText
     document.documentElement.classList.toggle('no-bar', !size.bar)
+    document.documentElement.style.setProperty('--smoke-side', `${size.side ?? 0}px`)
     if (window.frameElement) {
       Object.assign(window.frameElement.style, { width: `${size.width}px`, height: `${size.height}px` })
       void window.frameElement.offsetHeight
@@ -219,7 +227,7 @@ async function measure(sizes) {
     // The smallest each picture gets, at each size.
     const note = (kind, { width, height }) => {
       const at = smallest[name] ??= {}
-      if (!at[kind] || at[kind][1] > height) at[kind] = [Math.round(width), Math.round(height), app.dataset.fit.slice(-1) || '0']
+      if (!at[kind] || at[kind][1] > height) at[kind] = [Math.round(width), Math.round(height), app.dataset.grow === undefined ? app.dataset.fit.slice(-1) || '0' : `x${app.style.getPropertyValue('--g').slice(0, 4)}`]
     }
     const W = window.innerWidth
     const H = window.innerHeight
@@ -228,6 +236,15 @@ async function measure(sizes) {
     const page = document.scrollingElement
     if (page.scrollHeight > H + 1) say(`the page scrolls: ${page.scrollHeight - H}px are hidden`)
     if (page.scrollWidth > W + 1) say(`the page is ${page.scrollWidth - W}px too wide`)
+    const ground = app.parentElement.getBoundingClientRect()
+    if (ground.right < W - near || ground.left > near) say(`a strip of ${Math.round(Math.max(W - ground.right, ground.left))}px beside the lesson has another colour`)
+    if (size.big) {
+      const lowest = Math.max(...[...app.querySelectorAll('.gl-foot, main > *')].filter(shown).map((el) => el.getBoundingClientRect().bottom))
+      if (lowest < H * 0.88) say(`the lowest ${Math.round((1 - lowest / H) * 100)}% of the screen is empty`)
+      const wide = app.getBoundingClientRect().width / Math.min(W, 1400)
+      if (wide < 0.5) say(`only ${Math.round(wide * 100)}% of the width is used`)
+      if (app.dataset.grow === undefined) say('nothing is bigger here')
+    }
     const main = app.querySelector('main')
     const long = main.scrollHeight - main.clientHeight > 1
     const more = app.querySelector('.gl-more')

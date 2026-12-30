@@ -11,6 +11,8 @@
  *   1. a picture takes the height that is left over, not a height of its own;
  *   2. where that is too little, everything around it is made a size smaller
  *      (`data-fit` on .gl: "1", "1 2", "1 2 3", each on top of the one before);
+ *      and on a tablet or a big computer window, where there is plenty, everything
+ *      is made bigger and spread over the height instead (`data-grow`, by `--g`);
  *   3. on a computer, or a phone on its side, a picture stands beside the
  *      question and its answers (`is-wide`);
  *   4. where even that is too little (a very small phone with the largest
@@ -19,7 +21,8 @@
  *
  * A picture is { box, tall(width), least, beside, size(width, height) }: the
  * height it likes at a width, the least it can be read at, whether it may stand
- * beside the question, and how it draws itself into a size.
+ * beside the question, and how it draws itself into a size. Where everything is
+ * bigger it takes all the height that is left, up to a limit in the stylesheet.
  */
 import { ICONS } from './icons.js'
 
@@ -29,8 +32,16 @@ const LAST = SIZES.length - 1
 const KEEP = [0.9, 0.85, 0.8, 0]
 const startAt = (tall) => (tall <= 560 ? 2 : tall <= 660 ? 1 : 0)
 
+/** How much bigger everything may be: by the width, and by the height a step needs at its usual size. */
+function growth(wide, tall) {
+  if (wide < 600 || tall < 700) return 1
+  const by = wide > tall ? Math.min((wide - 40) / 1040, tall / 720, 1.6) : Math.min((wide - 40) / 560, tall / 820, 1.8)
+  return by < 1.08 ? 1 : Math.round(by * 100) / 100
+}
+
 export function keepOnScreen(app) {
   let picture = null
+  let grown = 1 // how much bigger everything is. It only comes down inside a step.
   let least = 0 // the size this step has come down to. It never jumps back up inside a step.
   let shortest = Infinity
   let was = ''
@@ -53,11 +64,13 @@ export function keepOnScreen(app) {
       app.style.setProperty('--gl-h', `${tall}px`)
       least = startAt(tall)
       shortest = Infinity
+      grown = growth(wide, tall)
     }
-    const beside = Boolean(picture?.beside) && (wide >= 900 || (wide >= 600 && tall < 480))
+    const beside = Boolean(picture?.beside) && wide > tall && (wide >= 900 || tall < 480)
     app.classList.toggle('is-wide', beside)
     const down = at.scrollTop
     app.classList.remove('is-long')
+    if (grow(at, beside)) { sign(); return }
     for (let n = least; ; n += 1) {
       app.dataset.fit = SIZES[n]
       least = n
@@ -81,6 +94,23 @@ export function keepOnScreen(app) {
     app.classList.toggle('is-long', over(at) > 1)
     at.scrollTop = down
     sign()
+  }
+
+  /** Everything bigger, by as much as fits. False when it must be the usual size or smaller. */
+  function grow(at, beside) {
+    if (grown === 1) { delete app.dataset.grow; return false }
+    app.dataset.fit = ''
+    app.dataset.grow = ''
+    if (picture) picture.box.style.height = ''
+    for (; grown > 1; grown = grown < 1.14 ? 1 : grown - 0.08) {
+      app.style.setProperty('--g', String(grown))
+      const box = picture?.box
+      if (over(at) > 1 || (picture && !beside && box.clientHeight < picture.tall(box.clientWidth) * 0.65)) continue
+      picture?.size(box.clientWidth, box.clientHeight)
+      return true
+    }
+    delete app.dataset.grow
+    return false
   }
 
   /** The "More below" button: there while something is still hidden. */
@@ -110,8 +140,8 @@ export function keepOnScreen(app) {
   })
   watch.observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] })
   // The admin's bar comes after the page: the body grows, the window does not.
-  const grown = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null
-  grown?.observe(document.body)
+  const barWatch = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null
+  barWatch?.observe(document.body)
   window.addEventListener('resize', fit)
   app.addEventListener('scroll', sign, true)
   document.fonts?.ready.then(() => { if (app.isConnected) fit() })
@@ -128,7 +158,7 @@ export function keepOnScreen(app) {
     },
     destroy() {
       watch.disconnect()
-      grown?.disconnect()
+      barWatch?.disconnect()
       window.removeEventListener('resize', fit)
       app.removeEventListener('scroll', sign, true)
       app.classList.remove('is-wide', 'is-long')

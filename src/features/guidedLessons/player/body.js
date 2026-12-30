@@ -30,6 +30,12 @@ const ring = (part, extra = '') => `<g class="gl-ring ${extra}" transform="trans
 
 const NARROW = 328 // a small phone, for a page that has not been laid out
 const between = (v, low, high) => Math.max(low, Math.min(high, v))
+/** How much bigger the rings, names and boxes are on a big picture. */
+const bigger = (box, w, h) => {
+  const by = between(Math.min(w / 540, h / 440), 1, 1.7)
+  box.style.setProperty('--k', by.toFixed(2))
+  return by
+}
 /** How wide a name is once it is written. */
 const widthOf = (tag) => tag.offsetWidth || tag.textContent.length * 9.5 + 28
 
@@ -48,6 +54,7 @@ export function camera(seen = 0.8) {
   const place = () => {
     if (!shown) return
     const [w, h] = at
+    const s = bigger(box, w, h)
     const k = Math.min((w * 1.15) / W, h / 290) // pixels for one unit of the picture
     const keep = (v, size, room) => (size < room ? (room - size) / 2 : between(v, room - size, 0))
     const left = keep(w / 2 - AT[shown][0] * k, W * k, w)
@@ -59,10 +66,11 @@ export function camera(seen = 0.8) {
     spot.style.top = `${y}px`
     // Where the whole name fits: right of the ring, left of it, or over it.
     const wide = widthOf(tag)
-    const right = x + 34 + wide <= w - 4
-    const over = !right && x - 34 - wide < 4
-    tag.style.left = `${right ? x + 34 : over ? between(x - wide / 2, 4, w - wide - 4) : x - 34 - wide}px`
-    tag.style.top = `${between(!over ? y : y > 72 ? y - 52 : y + 52, 20, h - 20)}px`
+    const by = 34 * s
+    const right = x + by + wide <= w - 4
+    const over = !right && x - by - wide < 4
+    tag.style.left = `${right ? x + by : over ? between(x - wide / 2, 4, w - wide - 4) : x - by - wide}px`
+    tag.style.top = `${between(!over ? y : y > 72 * s ? y - 52 * s : y + 52 * s, 20 * s, h - 20 * s)}px`
   }
   return {
     box,
@@ -100,10 +108,11 @@ export function touchBody(onPart) {
     const left = (w - W * k) / 2
     const top = (h - H * k) / 2
     Object.assign(body.style, { left: `${left}px`, top: `${top}px`, width: `${W * k}px`, height: `${H * k}px` })
+    const by = 20 * bigger(box, w, h)
     if (!marked) return
     const x = left + AT[marked][0] * k
     const wide = widthOf(tag)
-    tag.style.left = `${LEFT.has(marked) ? Math.max(4, x - 20 - wide) : Math.min(x + 20, w - wide - 4)}px`
+    tag.style.left = `${LEFT.has(marked) ? Math.max(4, x - by - wide) : Math.min(x + by, w - wide - 4)}px`
     tag.style.top = `${top + AT[marked][1] * k}px`
   }
   return {
@@ -138,13 +147,15 @@ export function labelBody(parts, onBox) {
   box.addEventListener('click', (e) => { const b = e.target.closest('.gl-box'); if (b) onBox(b.dataset.part) })
 
   /** The middles of the boxes on one side: level with their parts, never touching. */
-  const middles = (side, h) => {
+  const middles = (side, h, s) => {
+    const half = (BOX_TALL / 2) * s + 3
+    const step = BOX_STEP * s
     // Four boxes need this height. In less, the lowest one goes to the side that has two.
-    const sideOf = (p) => (p === 'anus' && h < 4 * BOX_STEP + 6 ? 'l' : BOXES[p][0])
+    const sideOf = (p) => (p === 'anus' && h < 4 * step + 6 ? 'l' : BOXES[p][0])
     const list = parts.filter((p) => sideOf(p) === side).sort((a, b) => BOXES[a][1] - BOXES[b][1])
     const y = []
-    list.forEach((p, i) => { y[i] = Math.max(BOXES[p][1] * h, i ? y[i - 1] + BOX_STEP : BOX_TALL / 2 + 3) })
-    for (let i = list.length - 1; i >= 0; i -= 1) y[i] = Math.min(y[i], i === list.length - 1 ? h - BOX_TALL / 2 - 3 : y[i + 1] - BOX_STEP)
+    list.forEach((p, i) => { y[i] = Math.max(BOXES[p][1] * h, i ? y[i - 1] + step : half) })
+    for (let i = list.length - 1; i >= 0; i -= 1) y[i] = Math.min(y[i], i === list.length - 1 ? h - half : y[i + 1] - step)
     return list.map((p, i) => [p, y[i]])
   }
   return {
@@ -161,10 +172,11 @@ export function labelBody(parts, onBox) {
       const top = (h - H * k) / 2
       Object.assign(body.style, { left: `${left}px`, top: `${top}px`, width: `${W * k}px` })
       // The boxes take the room beside the body, up to a size that is still a label.
-      const wide = Math.min(left - 2, 150)
+      const s = bigger(box, w, h)
+      const wide = Math.min(left - 2, 150 * s)
       const from = Math.max(3, left - wide - w * 0.03)
       lines.setAttribute('viewBox', `0 0 ${w} ${h}`)
-      lines.innerHTML = ['l', 'r'].flatMap((side) => middles(side, h).map(([part, y]) => {
+      lines.innerHTML = ['l', 'r'].flatMap((side) => middles(side, h, s).map(([part, y]) => {
         const b = boxOf(part)
         const x = side === 'l' ? from : w - from - wide
         Object.assign(b.style, { left: `${x}px`, top: `${y}px`, width: `${wide}px` })
