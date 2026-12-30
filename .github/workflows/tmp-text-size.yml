@@ -2,6 +2,7 @@ name: Text size pictures (temporary)
 on:
   push:
     branches: [claude/do-not-merge-text-check]
+    paths: ["scripts/tmpTextSize/draw.go"]
 permissions:
   contents: read
 jobs:
