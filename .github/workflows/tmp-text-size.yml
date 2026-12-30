@@ -12,11 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        m: [0, 1, 2]
-        kind: [day, main]
-        include:
-          - { kind: night, m: 0 }
-          - { kind: night, m: 1 }
+        m: [0]
+        kind: [day]
     env:
       PUPPETEER_SKIP_DOWNLOAD: "false"
     steps:
@@ -36,9 +33,9 @@ jobs:
       - name: Draw
         env:
           NIGHT: ${{ matrix.kind == 'night' && 'yes' || 'no' }}
-          ONLY: ${{ matrix.kind == 'night' && '^(home|note|quiz-run|quizzes|papers|games|settings|paper-quiz-answered|progress|settings-text|game-target-run|leave-quiz)$' || '' }}
+          ONLY: ${{ matrix.kind == 'night' && '^(home|note|quiz-run|quizzes|papers|games|settings|paper-quiz-answered|progress|settings-text|game-target-run|leave-quiz)$' || '^(home|progress|quizzes|focus|game-zambia|quizzes-all|topic-notes|settings-profile|game-punct|bee|subject|timetable)$' }}
           SIZES: ${{ matrix.kind == 'main' && 'normal' || 'normal,largest' }}
         run: |
-          N=$([ "${{ matrix.kind }}" = night ] && echo 8 || echo 12)
+          N=$([ "${{ matrix.kind }}" = night ] && echo 8 || echo 4)
           for n in 1 2 3 4; do k=$(( ${{ matrix.m }} * 4 + n )); SHARD=$k/$N node scripts/tmpTextSize/draw.mjs > /tmp/out$n.txt 2>&1 & done; wait
           cat /tmp/out1.txt /tmp/out2.txt /tmp/out3.txt /tmp/out4.txt
