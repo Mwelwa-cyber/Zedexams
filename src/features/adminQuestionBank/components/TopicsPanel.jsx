@@ -3,9 +3,12 @@ import Button from '../../../shared/components/Button'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import ShowMore, { useShowMore } from '../../../shared/components/ShowMore'
 import { useToast } from '../../../shared/components/Toast'
+import { parseBankQuestion } from '../../../utils/questionBankService'
 import { askClaudeForTopics, askGroups, fileTopics, suggestTopics, undoTopics } from '../lib/bankTopicsService'
 import { gradeLabel, readableLabel } from '../lib/reviewQueueCore'
+import BankQuestionView from './BankQuestionView'
 import TopicBox from './TopicBox'
+import useBankQuestion from './useBankQuestion'
 
 const n = v => (Number(v) || 0).toLocaleString()
 const questionsOf = v => `${n(v)} question${v === 1 ? '' : 's'}`
@@ -24,10 +27,19 @@ function byTopic(questions) {
   return [...groups.values()].sort((a, b) => b.questions.length - a.questions.length)
 }
 
+/** The question with its pictures and choices, read only when it is opened. */
+function WholeQuestion({ id }) {
+  const { row, status } = useBankQuestion(id)
+  if (status === 'loading') return <p className="text-sm text-gray-500">Loading the question…</p>
+  if (status !== 'ready') return <p className="text-sm text-red-700">This question could not be loaded.</p>
+  return <BankQuestionView question={parseBankQuestion(row)} fallbackText={row.preview} />
+}
+
 function OneQuestion({ q, lists, busy, onChange, onFile }) {
+  const [whole, setWhole] = useState(false)
   return (
     <div className="space-y-2 rounded-xl border border-gray-200 bg-white p-3">
-      <p className="text-sm font-bold text-gray-800">{q.text}</p>
+      {whole ? <WholeQuestion id={q.ids[0]} /> : <p className="text-sm font-bold text-gray-800">{q.text}</p>}
       <p className="text-xs text-gray-500">
         {q.answer && <>Answer: {q.answer}. </>}{where(q)}{q.ids.length > 1 ? `. ${n(q.ids.length)} copies of it` : ''}
       </p>
@@ -36,7 +48,12 @@ function OneQuestion({ q, lists, busy, onChange, onFile }) {
         id={q.ids[0]} topic={q.topic} subtopic={q.subtopic} topics={lists[q.list]}
         onChange={next => onChange(q, next)}
       />
-      {onFile && <Button variant="primary" size="sm" disabled={busy || !q.topic.trim()} onClick={() => onFile([q])}>Save this topic</Button>}
+      <div className="flex flex-wrap gap-2">
+        {onFile && <Button variant="primary" size="sm" disabled={busy || !q.topic.trim()} onClick={() => onFile([q])}>Save this topic</Button>}
+        <Button variant="secondary" size="sm" aria-expanded={whole} onClick={() => setWhole(w => !w)}>
+          {whole ? 'Show less' : 'See the whole question'}
+        </Button>
+      </div>
     </div>
   )
 }
