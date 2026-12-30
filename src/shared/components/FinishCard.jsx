@@ -31,8 +31,8 @@
  *              look: a share button, a footnote, a third choice
  *   home       the same shape. Left out: "Home". null: no home link
  *   face       a character of the page's own (Puff at the end of a note), or
- *              leave it out and one takes its turn
- *   seed       picks whose turn it is to appear (Zing, Chipo, Madam Mwila)
+ *              leave it out and it is Zing
+ *   seed       a new number makes Zing move afresh
  *   calm       true: no falling paper, whatever the score
  *   headingLevel  1 when this is the page's own title, else 2
  *   focusTitle true when the card replaces the last question on the same page,
@@ -99,7 +99,7 @@ export default function FinishCard({
       <div className="lhx-finish-top">
         {!noFace && (
           <span className="lhx-finish-face" onErrorCapture={() => setNoFace(true)}>
-            {face || <QuizReaction pose={finishPose(p)} seed={seed} />}
+            {face || <QuizReaction pose={finishPose(p)} act={finishCelebrates(p) ? 'six' : undefined} seed={seed} />}
           </span>
         )}
         {p !== null && (

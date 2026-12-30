@@ -230,6 +230,21 @@ export default function QuizRunner({
     scrollRef.current?.scrollTo?.({ top: 0, behavior: 'auto' })
   }, [currentIndex])
 
+  // The keyboard and the screen reader move with the learner. A button that
+  // has the focus and then goes away (Continue) or locks (the tapped answer)
+  // drops the focus to the top of the page. So each new question starts at its
+  // count, as in QuizTopBar, and an answer given here moves on to Continue.
+  // Going back to an answered question is a move, so it starts at the count.
+  const countRef = useRef(null)
+  const continueRef = useRef(null)
+  const justAnsweredRef = useRef(null)
+  useEffect(() => { countRef.current?.focus?.({ preventScroll: true }) }, [currentIndex])
+  useEffect(() => {
+    if (!isRevealed || justAnsweredRef.current !== question.id) return
+    justAnsweredRef.current = null
+    continueRef.current?.focus?.({ preventScroll: true })
+  }, [isRevealed, question])
+
   // Stop any read-aloud when the learner moves to another question or leaves
   // the paper, so a voice never reads one question over another.
   const stopReadingRef = useRef(null)
@@ -264,6 +279,7 @@ export default function QuizRunner({
   const handleChoose = useCallback((index) => {
     if (!question || marking || timeUp) return
     if (isRevealed) return
+    if (!exam) justAnsweredRef.current = question.id
     const wasCorrect = onChoose(question, index)
     // An exam shows no verdict, so the tap only says the answer was taken.
     if (exam) { playCue('tap'); return }
@@ -428,7 +444,7 @@ export default function QuizRunner({
           )}
 
           <div className="pq-qmeta">
-            <span>{`Question ${currentIndex + 1} of ${total}`}</span>
+            <h1 ref={countRef} tabIndex={-1} className="pq-qcount">{`Question ${currentIndex + 1} of ${total}`}</h1>
             {question?.section ? <><span aria-hidden="true">·</span><span className="pq-part">{question.section}</span></> : null}
             {exam && question && (
               <button
@@ -524,6 +540,7 @@ export default function QuizRunner({
                   )}
                   {isRevealed ? (
                     <button
+                      ref={continueRef}
                       type="button"
                       className="lhx-btn lhx-btn-primary pq-foot-go"
                       onClick={() => (last ? onSubmit({ reason: 'completed' }) : goNext(currentIndex + 1))}

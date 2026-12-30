@@ -141,6 +141,7 @@ function OptionButton({ label, selected, revealed, correct, wrong, onClick, imag
       type="button"
       onClick={onClick}
       disabled={revealed}
+      aria-pressed={Boolean(selected)}
       data-selected={selected ? 'true' : 'false'}
       data-correct={revealed && correct ? 'true' : 'false'}
       data-wrong={revealed && wrong ? 'true' : 'false'}

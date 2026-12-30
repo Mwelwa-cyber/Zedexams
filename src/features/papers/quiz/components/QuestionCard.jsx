@@ -213,6 +213,7 @@ function Option({ question, index, chosen, revealed, correctIndex, onChoose, sha
       type="button"
       className={cls}
       disabled={revealed}
+      aria-pressed={chosen === index}
       onClick={() => onChoose(index)}
       // The screen reader gets the verdict as words. Colour and a tick are the
       // sighted learner's; "Correct answer" is everyone's.

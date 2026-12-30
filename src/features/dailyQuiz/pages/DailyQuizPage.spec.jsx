@@ -8,7 +8,7 @@
  * worked out, and that a practice set never claims points.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
@@ -154,8 +154,16 @@ describe('DailyQuizPage', () => {
     const option = () => screen.getByText('32').closest('button')
     expect(option()).toHaveClass('is-picked')
     expect(option()).not.toHaveClass('is-correct')
+    expect(option()).toHaveAttribute('aria-pressed', 'true')
+    expect(document.querySelector('.dq-opt-mark')).toBeNull()
     await act(async () => { reply({ questionId: 'q1', correct: false, correctAnswer: 1, explanation: '' }) })
     expect(option()).toHaveClass('is-wrong')
+    // The verdict is a mark with words, never colour alone.
+    expect(within(option()).getByRole('img', { name: 'Your answer, wrong' })).toHaveTextContent('✗')
+    const right = document.querySelector('.dq-opt.is-correct')
+    expect(within(right).getByRole('img', { name: 'Right answer' })).toHaveTextContent('✓')
+    expect(right).toHaveAttribute('aria-pressed', 'false')
+    expect(document.querySelectorAll('.dq-opt-mark')).toHaveLength(2)
   })
 
   it('names the past paper a question came from, and says nothing for a bank question', async () => {

@@ -350,6 +350,9 @@ describe('QuizRunnerV2 — answering', () => {
     expect(opts[0]).toHaveAttribute('data-selected', 'true')
     // A sibling stays unselected, and nothing is revealed yet.
     expect(opts[1]).toHaveAttribute('data-selected', 'false')
+    // A screen reader hears which one is chosen too.
+    expect(opts[0]).toHaveAttribute('aria-pressed', 'true')
+    expect(opts[1]).toHaveAttribute('aria-pressed', 'false')
     expect(opts[0]).toHaveAttribute('data-correct', 'false')
     expect(opts[1]).toHaveAttribute('data-wrong', 'false')
   })

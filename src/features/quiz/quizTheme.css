@@ -376,6 +376,14 @@
   background: transparent;
   border: 2px solid var(--quiz-soft-edge, var(--quiz-border));
 }
+/* Where the keyboard is. These three set their own `box-shadow`, which wipes
+   out the app-wide focus ring (a shadow, index.css). They all sit on --card in
+   every reading theme, so the outline is the ink of that surface. */
+.quiz-proto .zx-opt:focus-visible,
+.quiz-proto button.quiz-card-shadow:focus-visible,
+.quiz-proto .quiz-topbar .zx-timer:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.quiz-proto button.quiz-card-shadow:focus-visible,
+.quiz-proto .quiz-topbar .zx-timer:focus-visible { border-radius: 999px; }
 .quiz-proto .opt-grid { gap: var(--quiz-answer-gap, 12px); }
 
 /* The card of a question on its own page: the game card's roomier padding

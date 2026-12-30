@@ -169,6 +169,13 @@ describe('DuelRace', () => {
       fireEvent.click(aWrongOption())
       expect(document.querySelector('.lhx-opt.is-wrong')).not.toBeNull()
       expect(document.querySelector('.lhx-opt.is-correct')).not.toBeNull()
+      // Never by colour alone: each carries its own mark, and no other does.
+      const mark = (state) => within(document.querySelector(`.lhx-opt.${state}`)).getByRole('img')
+      expect(mark('is-wrong')).toHaveTextContent('✗')
+      expect(mark('is-wrong')).toHaveAccessibleName('Your answer, wrong')
+      expect(mark('is-correct')).toHaveTextContent('✓')
+      expect(mark('is-correct')).toHaveAccessibleName('Right answer')
+      expect(document.querySelectorAll('.lhx-opt-mark')).toHaveLength(2)
       await act(async () => { vi.advanceTimersByTime(750) })
       expect(screen.getByText('🔥 x1')).toBeInTheDocument()
     } finally {

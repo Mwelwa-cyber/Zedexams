@@ -43,14 +43,14 @@ function renderPanel(question, { selectedIndex = 0, correctIndex = 1 } = {}) {
 }
 
 describe('CoachingPanel', () => {
-  it('gives the third right answer in a row to Zing, and says so', () => {
+  it('says so at the third right answer in a row', () => {
     const coaching = resolveCoaching({ question: QUESTION, selectedIndex: 1, correctIndex: 1 })
     const panel = (run) => <MemoryRouter><CoachingPanel coaching={coaching} seed={1} run={run} /></MemoryRouter>
     const { container, rerender } = render(panel(2))
-    expect(container.querySelector('[data-character]').dataset.character).toBe('chipo')
+    expect(container.querySelector('.zing-friend').dataset.act).toBe('right')
     expect(screen.queryByText(/in a row/)).toBeNull()
     rerender(panel(3))
-    expect(container.querySelector('[data-character]').dataset.character).toBe('zing')
+    expect(container.querySelector('.zing-friend').dataset.act).toBe('three')
     expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent(/3 in a row!$/)
   })
 

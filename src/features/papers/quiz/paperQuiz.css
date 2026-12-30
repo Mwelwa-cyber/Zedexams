@@ -514,6 +514,11 @@
      learner reads; this line only says how far along they are. */
   font-size: 13px; font-weight: 400; color: var(--pq-ink-2);
 }
+/* The page's heading, drawn as the quiet line it sits in. It takes the focus on
+   each new question so a screen reader starts there; it is not a control, so it
+   shows no ring. */
+.pq-qmeta .pq-qcount { margin: 0; font: inherit; color: inherit; }
+.pq-qmeta .pq-qcount:focus { outline: none; box-shadow: none; }
 .pq-qmeta .pq-part { color: var(--pq-ink-2); }
 .pq-flag-btn {
   margin-left: auto; display: flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px;
