@@ -468,7 +468,7 @@ export default function HomeworkStudio() {
                       style={{ color: 'var(--zt-text)', border: '1.5px solid #d9cfb8' }}>
                       <input type="checkbox" checked={showAnswers}
                         onChange={(e) => setShowAnswers(e.target.checked)}
-                        style={{ accentColor: '#d97757' }} />
+                        style={{ accentColor: 'var(--zt-accent)' }} />
                       Show answers
                     </label>
                     <button onClick={() => onExport(false)} className="studio-btn-ghost">

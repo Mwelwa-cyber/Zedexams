@@ -1,0 +1,27 @@
+/* ── The checkout (UpgradeModal, PlayUpgradePanel) when a teacher sees it ──
+   Both windows are built from grey and orange utilities shared with the learner
+   checkout. A learner's window carries `lhx-checkout` (learnerPopupTheme.css);
+   a teacher's carries `zt-checkout`, and the rules below put its orange parts on
+   the workspace accent, so the window matches the page behind it. The window is
+   mounted outside `.studio-theme`, so the reading accent is restated here too.
+   Amber notices and the red of an error are left alone: they mean something. */
+.zt-checkout {
+  --accent: var(--zt-accent);
+  --accent-text: var(--zt-on-accent);
+  --accent-bg: var(--zt-accent-tint);
+  --accent-fg: var(--zt-accent-text);
+}
+.zt-checkout .soft-tint-head { background-image: linear-gradient(180deg, var(--zt-accent-tint) 0%, var(--zt-card) 100%); }
+.zt-checkout .ck-head { background-image: none; background-color: var(--zt-accent); }
+.zt-checkout .ck-head :is(h2, p, button, .ck-emblem) { color: var(--zt-on-accent); }
+.zt-checkout .soft-tint-head .ck-emblem { background-image: none; background-color: var(--zt-accent); box-shadow: 0 8px 18px color-mix(in srgb, var(--zt-accent) 30%, transparent); }
+.zt-checkout .soft-tint-head .ck-emblem svg { color: var(--zt-on-accent); }
+.zt-checkout .soft-tint-orange { background-color: var(--zt-accent-tint); }
+.zt-checkout :is(.border-orange-100, .border-orange-300) { border-color: var(--zt-line); }
+.zt-checkout .border-orange-400 { border-color: var(--zt-accent); }
+.zt-checkout .ck-plan.is-on { --tw-ring-color: color-mix(in srgb, var(--zt-accent) 28%, transparent); }
+.zt-checkout .bg-orange-500 { background-color: var(--zt-accent); color: var(--zt-on-accent); }
+.zt-checkout .bg-orange-500:hover { background-color: var(--zt-accent-deep); }
+.zt-checkout .bg-orange-100 { background-color: var(--zt-accent-tint); }
+.zt-checkout :is(.text-orange-500, .text-orange-600, .ck-link) { color: var(--zt-accent-text); }
+.zt-checkout input.focus\:border-orange-400:focus { border-color: var(--zt-accent); }

@@ -1333,29 +1333,26 @@ function SyllabiStudioStyles() {
 .studio-shell:has(> .ss-root) { max-width: none; }
 
 .ss-root {
-  --ss-cream:  #F2EDE3;
-  --ss-cream2: #EBE4D8;
+  --ss-cream:  var(--zt-soft);
+  --ss-cream2: var(--zt-surface);
   --ss-teal:   #1B3A4B;
-  --ss-orange: #C66E4F;
+  --ss-accent: var(--zt-accent);
   --ss-white:  #FFFFFF;
   --ss-text:   #1a1a1a;
-  --ss-muted:  #6B6B6B;
+  --ss-muted:  var(--zt-text-muted);
   /* --ss-teal does two jobs that pull in opposite directions when the palette
      inverts: it FILLS the header, the chips and the active pills (which stay
      dark in both themes), and it also INKS headings and labels drawn on cream
      (which must go light). One value cannot do both, so the ink half has its
      own token. In this theme they are the same colour, so nothing moves. */
   --ss-ink-strong: var(--ss-teal);
-  /* Same split for --ss-orange, for the second reason: it FILLS accent bars,
-     the active-tab underline and badges that carry white text, and it also
-     INKS the sidebar group labels — where #C66E4F on white measures 3.66:1,
-     under the 4.5 a 10px label needs. The ink half is darkened; the fills are
-     untouched, so nothing in the layout moves. */
-  --ss-accent-ink: #A5522F;
-  /* And a third: the same accent as a FILL under white text. #C66E4F carries
-     white at 3.66:1 — a 11px bold pill fails. Deepened just enough to clear
-     4.5 while staying the same hue, so the chips read as they always did. */
-  --ss-orange-solid: #AE5A39;
+  /* Same split for --ss-accent: it FILLS accent bars and the active-tab
+     underline, --ss-accent-ink is the accent used as small text, and
+     --ss-accent-solid is the fill that carries white words. The 2013 palette
+     below needs three different values, so all three names stay. */
+  --ss-accent-ink: var(--zt-accent-text);
+  --ss-accent-solid: var(--zt-accent-deep);
+  --ss-on-accent: var(--zt-on-accent);
   --ss-radius: 14px;
   /* Replaced at runtime with the measured height of the chrome above the
      studio (see the effect in SyllabiLibrary). The literal here is only the
@@ -1408,7 +1405,7 @@ function SyllabiStudioStyles() {
 }
 .ss-root .ss-logo-mark {
   width: 36px; height: 36px;
-  background: var(--ss-orange); border-radius: 8px;
+  background: var(--ss-accent); border-radius: 8px;
   display: flex; align-items: center; justify-content: center;
   font-size: 20px; flex-shrink: 0;
 }
@@ -1507,7 +1504,7 @@ function SyllabiStudioStyles() {
 .ss-root .ss-sb-label::before {
   content: ''; display: inline-block;
   width: 18px; height: 2px;
-  background: var(--ss-orange); border-radius: 2px;
+  background: var(--ss-accent); border-radius: 2px;
 }
 .ss-root .ss-nav-item {
   display: flex; align-items: center; gap: 10px;
@@ -1526,7 +1523,7 @@ function SyllabiStudioStyles() {
 .ss-root .ss-nav-item:hover { background: var(--ss-cream); }
 .ss-root .ss-nav-item.is-active {
   background: var(--ss-cream);
-  border-left-color: var(--ss-orange);
+  border-left-color: var(--ss-accent);
   font-weight: 600;
   color: var(--ss-ink-strong);
 }
@@ -1634,7 +1631,7 @@ function SyllabiStudioStyles() {
 }
 .ss-root .ss-loading-dot {
   width: 12px; height: 12px; border-radius: 50%;
-  background: var(--ss-orange);
+  background: var(--ss-accent);
   margin: 0 auto 10px;
   animation: ssPulse 1.1s ease-in-out infinite;
 }
@@ -1647,7 +1644,7 @@ function SyllabiStudioStyles() {
 .ss-root .ss-retry-btn {
   margin-top: 12px; min-height: 44px; padding: 8px 18px;
   border: none; border-radius: 10px;
-  background: var(--ss-orange); color: #fff; font-weight: 700; cursor: pointer;
+  background: var(--ss-accent); color: var(--ss-on-accent); font-weight: 700; cursor: pointer;
 }
 
 .ss-root .ss-empty { color: var(--ss-muted); font-size: 14px; padding: 24px; }
@@ -1686,7 +1683,7 @@ function SyllabiStudioStyles() {
   border: 1.5px solid var(--ss-teal);
   border-radius: var(--ss-radius);
   padding: 16px 18px;
-  border-left: 4px solid var(--ss-orange);
+  border-left: 4px solid var(--ss-accent);
 }
 .ss-root .ss-stat-num {
   font-family: var(--zx-font-title);
@@ -1716,7 +1713,7 @@ function SyllabiStudioStyles() {
   display: flex; flex-direction: column; gap: 2px;
   min-height: 56px; padding: 10px 16px;
   background: var(--ss-white); color: var(--ss-text);
-  border: 1.5px solid var(--ss-teal); border-left: 4px solid var(--ss-orange);
+  border: 1.5px solid var(--ss-teal); border-left: 4px solid var(--ss-accent);
   border-radius: 10px;
   text-align: left; font-family: inherit; cursor: pointer;
 }
@@ -1740,7 +1737,7 @@ function SyllabiStudioStyles() {
 .ss-root .ss-sh-dash::before {
   content: ''; display: inline-block;
   width: 22px; height: 2.5px;
-  background: var(--ss-orange); border-radius: 2px;
+  background: var(--ss-accent); border-radius: 2px;
 }
 .ss-root .ss-sh-title {
   font-family: var(--zx-font-title);
@@ -1904,7 +1901,7 @@ function SyllabiStudioStyles() {
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .ss-root .ss-tbl-search:focus {
-  border-color: var(--ss-orange);
+  border-color: var(--ss-accent);
   box-shadow: 0 0 0 2px rgba(198,110,79,0.15);
 }
 .ss-root .ss-row-count {
@@ -1965,7 +1962,7 @@ function SyllabiStudioStyles() {
   border-top: 2.5px solid var(--ss-teal);
   border-bottom: 1.5px solid #9BBECE;
   letter-spacing: 0.2px;
-  border-left: 4px solid var(--ss-orange);
+  border-left: 4px solid var(--ss-accent);
 }
 
 .ss-root .ss-data-row { border-bottom: 1px solid #E8E0D4; }
@@ -2000,7 +1997,7 @@ function SyllabiStudioStyles() {
 }
 .ss-root .ss-table td ul { padding-left: 18px; margin: 3px 0; list-style: disc outside; }
 .ss-root .ss-table td ul li { margin: 4px 0; display: list-item; list-style: inherit; }
-.ss-root .ss-table td ul li::marker { color: #B5532F; }
+.ss-root .ss-table td ul li::marker { color: var(--ss-accent-ink); }
 
 /* 2013 curriculum: each specific outcome is its own list item with its code
    badged, so joined outcomes never render as one blob or a false heading. */
@@ -2067,7 +2064,7 @@ function SyllabiStudioStyles() {
   padding: 3px 10px;
   border-radius: 20px;
   font-size: 11px; font-weight: 700;
-  background: var(--ss-orange-solid); color: white;
+  background: var(--ss-accent-solid); color: var(--ss-on-accent);
 }
 
 /* ── ERA SWITCHER ────────────────────────────────────────────────────── */
@@ -2091,7 +2088,7 @@ function SyllabiStudioStyles() {
   transition: background 0.15s, color 0.15s;
 }
 .ss-root .ss-era-btn:hover { background: rgba(255,255,255,0.1); color: white; }
-.ss-root .ss-era-btn.is-active { background: var(--ss-orange-solid); color: white; }
+.ss-root .ss-era-btn.is-active { background: var(--ss-accent-solid); color: var(--ss-on-accent); }
 .ss-root .ss-era-btn.is-active.is-legacy { background: #8A6408; }
 
 /* ── ERA SWITCHER IN SLIDE-OUT PANEL ─────────────────────────────────── */
@@ -2122,7 +2119,7 @@ function SyllabiStudioStyles() {
   transition: background 0.15s, color 0.15s;
 }
 .ss-root .ss-panel-era-btn:hover { background: var(--ss-cream); color: var(--ss-ink-strong); }
-.ss-root .ss-panel-era-btn.is-active { background: var(--ss-orange-solid); color: white; }
+.ss-root .ss-panel-era-btn.is-active { background: var(--ss-accent-solid); color: var(--ss-on-accent); }
 .ss-root .ss-panel-era-btn.is-active.is-legacy { background: #8A6408; }
 
 /* The same choice on the page itself, for phones (see the 700px block). */
@@ -2139,26 +2136,27 @@ function SyllabiStudioStyles() {
   font-family: inherit; font-size: 13.5px; font-weight: 700;
   cursor: pointer;
 }
-.ss-root .ss-page-era-btn.is-active { background: var(--ss-orange-solid); color: white; }
+.ss-root .ss-page-era-btn.is-active { background: var(--ss-accent-solid); color: var(--ss-on-accent); }
 
 .ss-root .ss-era-tag {
   display: inline-block;
   padding: 3px 10px;
   border-radius: 20px;
   font-size: 11px; font-weight: 700;
-  background: var(--ss-orange-solid); color: white;
+  background: var(--ss-accent-solid); color: var(--ss-on-accent);
   vertical-align: middle;
   margin-left: 6px;
 }
 .ss-root .ss-era-tag.is-legacy { background: #8A6408; }
 
 /* ── LEGACY (2013) PALETTE OVERRIDES ─────────────────────────────────── */
-/* Swap the warm-teal/orange brand for a warm-amber palette so teachers
+/* Swap the workspace accent for a warm-amber palette so teachers
    immediately see they're reading the retired 2013 syllabi. */
 .ss-root.is-legacy {
-  --ss-orange: #B8860B;          /* primary accent */
+  --ss-accent: #B8860B;          /* primary accent */
   --ss-accent-ink: #7C5A07;       /* the ink half — #B8860B is 2.5:1 on white */
-  --ss-orange-solid: #8A6408;     /* white on #B8860B is 3.25:1 */
+  --ss-on-accent: #FFFFFF;
+  --ss-accent-solid: #8A6408;     /* white on #B8860B is 3.25:1 */
   --ss-teal:   #6B4C00;           /* deep brown for hero + table chrome */
   --ss-cream:  #FFF8E1;           /* hover/background tint */
   --ss-cream2: #F5EBC9;           /* toolbar tint */
@@ -2247,7 +2245,7 @@ function SyllabiStudioStyles() {
 }
 .ss-root .ss-rb-icon {
   width: 32px; height: 32px;
-  background: var(--ss-orange);
+  background: var(--ss-accent);
   border-radius: 8px;
   display: flex; align-items: center; justify-content: center;
   font-size: 17px; flex-shrink: 0;
@@ -2417,23 +2415,23 @@ function SyllabiStudioStyles() {
   --ss-cream:  #222222;
   --ss-cream2: #464646;
   --ss-teal:   #16303F;
-  --ss-orange: #D9784F;
+  --ss-accent: var(--zt-accent);
   --ss-white:  #2C2C2C;
   --ss-text:   #EDE7DC;
   --ss-muted:  #9F9F9F;
   --ss-ink-strong: #CFE3EE;
-  --ss-accent-ink: #E58A62;
-  --ss-orange-solid: #AE5A39;
+  --ss-accent-ink: var(--zt-accent-text);
+  --ss-accent-solid: var(--zt-accent);
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
 }
 [data-theme='night'] .ss-root.is-legacy {
   /* The retired-syllabus amber has to stay distinguishable from the live
      palette without going back to a cream page. */
-  --ss-orange: #E0B54A;
+  --ss-accent: #E0B54A;
   --ss-teal:   #3A2B06;
   --ss-ink-strong: #F0D89B;
   --ss-accent-ink: #E7C86E;
-  --ss-orange-solid: #7C5A07;
+  --ss-accent-solid: #7C5A07;
 }
 [data-theme='night'] .ss-root mark { background: #7A5F00; color: #FFE9A8; }
 [data-theme='night'] .ss-root .ss-error-title { color: #F1A08C; }

@@ -21,7 +21,7 @@ function PreviewQuestion({ question }) {
           Q{question.questionNumber}
         </span>
         {question.topic && <span className="theme-bg-subtle theme-text-muted rounded-full px-2.5 py-1 text-xs font-bold">{question.topic}</span>}
-        <span className="rounded-full bg-orange-100 px-2.5 py-1 text-xs font-bold text-orange-700">
+        <span className="rounded-full bg-accent-tint px-2.5 py-1 text-xs font-bold text-accent-text">
           {question.marks || 1} mark{question.marks === 1 ? '' : 's'}
         </span>
       </div>

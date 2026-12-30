@@ -25,7 +25,7 @@ export function ActivityChip({ label, selected = false, onToggle }) {
       className={[
         'inline-flex min-h-[36px] items-start gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs font-medium transition-colors',
         selected
-          ? 'border-[#D97757] bg-white text-[#3d3529]'
+          ? 'border-accent bg-white text-[#3d3529]'
           : 'border-indigo-200/60 bg-indigo-100 text-indigo-800 hover:bg-indigo-200',
       ].join(' ')}
     >
@@ -36,7 +36,7 @@ export function ActivityChip({ label, selected = false, onToggle }) {
         data-testid="activity-tick-box"
         className={[
           'mt-px grid h-4 w-4 flex-shrink-0 place-items-center rounded-[4px] border-2 text-[11px] font-bold leading-none',
-          selected ? 'border-[#D97757] bg-[#D97757] text-white' : 'border-[#4A5A6E] bg-white text-transparent',
+          selected ? 'border-accent bg-accent text-on-accent' : 'border-[#4A5A6E] bg-white text-transparent',
         ].join(' ')}
       >
         {selected ? '✓' : ''}

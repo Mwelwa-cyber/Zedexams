@@ -1977,6 +1977,21 @@ the device (`zs:theme`), not on the account. It replaced Settings > Menu
 colour; the old choice (`zs:menu`) is not read and those learners start on
 Teal; `/settings/menu-colour` redirects.
 
+**Teacher theme colours (2026-12-30).** The teacher side's main colour is teal
+on a soft grey page (owner's pick, in place of orange on cream), the same teal
+as the learner side; admin wears it too. It is still the theme with the id
+`terracotta` (saved on accounts and carried by installed apps, so never rename
+it), shown as "Teal"; Night has the teal accent as well. Miombo Green and
+Copperbelt keep their own gold and copper. Never write the old orange, or any
+accent hex, in a teacher file: use `--zt-accent` (fill), `--zt-on-accent` (words
+on it), `--zt-accent-text` (the accent as words or an icon), `--zt-accent-on-dark`
+(the same on the sidebar, hero and dock), `--zt-accent-tint` (picked or notice
+wash) and `--zt-soft` (quiet grey wash), or `bg-accent`, `text-on-accent`,
+`text-accent-text`, `bg-accent-tint`. Amber stays amber: Draft, Late, warnings.
+Planning is blue and the Lesson Plans tile purple. A teacher's upgrade window is
+coloured by `features/subscription/teacherCheckout.css`. Printed papers did not
+change.
+
 **Z-Study My progress (2026-12).** `/progress` (`MyProgressPage`) is the
 Z-Study mockup's screen: three tiles (Overall, the same done-of-total figure
 Home's subject list states via `overallPercent`; Study streak with Best from

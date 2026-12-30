@@ -87,6 +87,7 @@ const PAIRS = [
 
   // Sidebar chrome.
   ['sidebar-text', 'sidebar-bg', BODY, 'inactive nav item'],
+  ['accent-on-dark', 'sidebar-bg', BODY, 'accent text on the dark chrome'],
   ['sidebar-muted', 'sidebar-bg', LARGE, 'sidebar section label (uppercase, tracked)'],
 
   // Notice banners.

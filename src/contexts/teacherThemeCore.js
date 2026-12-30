@@ -42,6 +42,13 @@ export const TOKEN_PREFIX = '--zt-'
 /** The attribute carrying the active theme, set on <html>. */
 export const THEME_ATTRIBUTE = 'data-theme'
 
+/**
+ * The default. Since 2026-12-30 it is TEAL on grey (owner's pick, in place of
+ * the orange on cream it was named after). The id stays 'terracotta' on
+ * purpose: it is saved on accounts and devices, and installed app builds
+ * carry their own copy of the id list, so renaming it would reset every
+ * teacher who ever chose the default. Never show the id; show `label`.
+ */
 export const DEFAULT_TEACHER_THEME = 'terracotta'
 
 /**
@@ -61,6 +68,7 @@ export const TOKEN_NAMES = Object.freeze([
   'accent',
   'accent-deep',
   'accent-text',
+  'accent-on-dark',
   'on-accent',
   'text',
   'text-muted',
@@ -70,6 +78,10 @@ export const TOKEN_NAMES = Object.freeze([
 ])
 
 /**
+ * `--zt-accent-on-dark` is the accent as TEXT or an icon on the dark chrome
+ * (sidebar, greeting hero, phone dock). Teal on navy is 2.4:1, so the fill
+ * cannot do that job.
+ *
  * `--zt-accent-text` is the one token added beyond the original spec, and it
  * earns its place: `--zt-accent` is a FILL (nav pill, button, logo mark)
  * judged against the text sitting ON it, while a kicker label or link is the
@@ -93,27 +105,24 @@ export const TOKEN_NAMES = Object.freeze([
 export const TEACHER_THEMES = Object.freeze([
   {
     id: 'terracotta',
-    label: 'Terracotta',
-    hint: 'The ZedExams default — warm clay on cream.',
+    label: 'Teal',
+    hint: 'The ZedExams default — teal on soft grey.',
     tokens: Object.freeze({
       'sidebar-bg': '#1E3247',
       'sidebar-text': 'rgba(255, 255, 255, 0.78)',
       'sidebar-muted': 'rgba(255, 255, 255, 0.55)',
-      surface: '#F5EEE1',
+      surface: '#E6EAF0',
       card: '#FFFFFF',
       'card-border': '#2E2A24',
-      line: '#E4D9C6',
-      // #C05F3C in the source palette. Darkened just enough that white text
-      // on it clears 4.5:1 (4.25 → 4.51); the hue is unchanged and the shift
-      // is imperceptible side by side.
-      accent: '#B95C3A',
-      'accent-deep': '#A94F2E',
-      'accent-text': '#AA5435',
+      line: '#CBD2DD',
+      // The learner side's teal (learnerThemes.css), so both sides match.
+      accent: '#0B7285',
+      'accent-deep': '#096171',
+      'accent-text': '#0B6B7D',
+      'accent-on-dark': '#8FDBE6',
       'on-accent': '#FFFFFF',
       text: '#2E2A24',
-      // #8A8172 in the source palette — 3.33:1 on the cream page, which is
-      // below AA for body text.
-      'text-muted': '#736C5F',
+      'text-muted': '#5B6270',
       'banner-bg': '#FBF3DC',
       'banner-border': '#EAD9A8',
       'banner-text': '#6B5B33',
@@ -137,6 +146,7 @@ export const TEACHER_THEMES = Object.freeze([
       accent: '#C9922E',
       'accent-deep': '#A97A1F',
       'accent-text': '#8E6721',
+      'accent-on-dark': '#E9C77F',
       // Near-black rather than white: 6.50:1 on the gold and 4.68:1 on the
       // deep end, where white managed 2.75:1 and 3.82:1.
       'on-accent': '#1C1705',
@@ -160,10 +170,11 @@ export const TEACHER_THEMES = Object.freeze([
       'card-border': '#22303A',
       line: '#DED9CB',
       // #B8622F in the source palette; same imperceptible darkening as
-      // Terracotta to clear white-on-accent (4.35 → 4.51).
+      // the old default to clear white-on-accent (4.35 → 4.51).
       accent: '#B4602E',
       'accent-deep': '#9C4F22',
       'accent-text': '#A6582A',
+      'accent-on-dark': '#E8AF97',
       'on-accent': '#FFFFFF',
       text: '#22303A',
       'text-muted': '#6F6C67',
@@ -189,14 +200,13 @@ export const TEACHER_THEMES = Object.freeze([
       // be seen, the hairline only has to separate.
       'card-border': '#7A7A80',
       line: '#444447',
-      accent: '#D9784F',
-      'accent-deep': '#C0602F',
-      // Lifted slightly off --accent so it clears AA as TEXT against the
-      // card, which is the lighter of the two dark backgrounds.
-      'accent-text': '#E08A61',
-      // Same reasoning as Miombo: the coral is light enough that white on it
-      // is 3.11:1. Near-black gives 6.28:1 / 4.61:1.
-      'on-accent': '#120B04',
+      accent: '#0B7D91',
+      'accent-deep': '#096A7B',
+      // Much lighter than --accent: a fill dark enough for white words is
+      // too dim to read as TEXT on a dark card.
+      'accent-text': '#5CD0E0',
+      'accent-on-dark': '#8FDBE6',
+      'on-accent': '#FFFFFF',
       text: '#F2F2F4',
       'text-muted': '#AEAEB4',
       'banner-bg': '#2C2C2E',

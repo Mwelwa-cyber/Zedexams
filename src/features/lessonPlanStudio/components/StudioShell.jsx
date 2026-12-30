@@ -36,10 +36,10 @@ export function StudioShell({ view = 'form', header = null, sidebar, canvas, onB
     return (
       <div className="lps-game mx-auto w-full max-w-[1440px] px-3 sm:px-4">
         {header}
-        <div className="lps-shell-row flex flex-col md:flex-row md:items-stretch bg-[#F5EFE1] md:h-[calc(100dvh-13.5rem)] md:min-h-[540px] md:overflow-hidden md:rounded-[20px] md:border md:border-[#e5ddd0] md:shadow-[0_1px_2px_rgba(16,36,62,0.05),0_6px_18px_rgba(16,36,62,0.06)]">
+        <div className="lps-shell-row flex flex-col md:flex-row md:items-stretch bg-surface md:h-[calc(100dvh-13.5rem)] md:min-h-[540px] md:overflow-hidden md:rounded-[20px] md:border md:border-[#e5ddd0] md:shadow-[0_1px_2px_rgba(16,36,62,0.05),0_6px_18px_rgba(16,36,62,0.06)]">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             {typeof onBackToForm === 'function' && (
-              <div className="flex items-center gap-2 border-b border-[#e5ddd0] bg-[#F5EFE1] px-3 py-2">
+              <div className="flex items-center gap-2 border-b border-[#e5ddd0] bg-surface px-3 py-2">
                 <button
                   type="button"
                   onClick={onBackToForm}

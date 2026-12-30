@@ -82,8 +82,7 @@ export default function MoveToFolderDialog({ row, section, onCancel, onMove }) {
             type="button"
             onClick={submit}
             disabled={!moved || busy}
-            className="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-            style={{ background: '#d97757' }}
+            className="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-on-accent bg-accent disabled:opacity-50"
           >
             {busy ? 'Moving…' : 'Move'}
           </button>

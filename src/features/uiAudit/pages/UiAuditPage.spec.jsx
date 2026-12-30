@@ -130,7 +130,7 @@ describe('UiAuditPage', () => {
       'aria-pressed',
       'true',
     )
-    expect(screen.getByRole('button', { name: 'Terracotta' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Teal' })).toHaveAttribute(
       'aria-pressed',
       'false',
     )

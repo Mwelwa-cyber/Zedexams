@@ -73,7 +73,7 @@ import {
 import heroDesk from '../../../assets/teacher/hero-desk.webp'
 
 const TOOL_META = {
-  lesson_plan: { icon: PencilLine, accent: '#fde2c4', label: 'Lesson Plan' },
+  lesson_plan: { icon: PencilLine, accent: '#d4efee', label: 'Lesson Plan' },
   scheme_of_work: { icon: CalendarDays, accent: '#faecb8', label: 'Scheme of Work' },
   class_timetable: { icon: CalendarDays, accent: '#e3dcf5', label: 'Class Timetable' },
   worksheet: { icon: FileText, accent: '#d8ecd0', label: 'Worksheet' },

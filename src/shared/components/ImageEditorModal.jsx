@@ -29,7 +29,7 @@ const CARD = {
   maxHeight: '92vh', display: 'flex', flexDirection: 'column', padding: 16,
 }
 const PRIMARY_BTN = {
-  background: '#d97757', color: '#fff', border: 'none', cursor: 'pointer',
+  background: 'var(--zt-accent)', color: 'var(--zt-on-accent)', border: 'none', cursor: 'pointer',
   borderRadius: 10, padding: '10px 16px', fontWeight: 800, fontSize: 14,
 }
 const GHOST_BTN = {
@@ -259,7 +259,7 @@ export default function ImageEditorModal({ imageUrl, imageWidth = 'full', onAppl
 
   const cornerStyle = (pos) => ({
     position: 'absolute', width: 16, height: 16, background: 'var(--zt-card)',
-    border: '2px solid #d97757', borderRadius: 4, touchAction: 'none',
+    border: '2px solid var(--zt-accent)', borderRadius: 4, touchAction: 'none',
     cursor: `${pos}-resize`, ...cornerPos(pos),
   })
 
@@ -309,7 +309,7 @@ export default function ImageEditorModal({ imageUrl, imageWidth = 'full', onAppl
                     position: 'absolute',
                     left: `${crop.x * 100}%`, top: `${crop.y * 100}%`,
                     width: `${crop.w * 100}%`, height: `${crop.h * 100}%`,
-                    border: '2px dashed #d97757', boxShadow: '0 0 0 9999px rgba(0,0,0,0.45)',
+                    border: '2px dashed var(--zt-accent)', boxShadow: '0 0 0 9999px rgba(0,0,0,0.45)',
                     cursor: 'move', touchAction: 'none',
                   }}
                 >
@@ -334,8 +334,8 @@ export default function ImageEditorModal({ imageUrl, imageWidth = 'full', onAppl
                 <button key={r.key} type="button" onClick={() => setCropRatio(r.key)}
                   style={{
                     ...GHOST_BTN, padding: '4px 10px',
-                    border: `1.5px solid ${cropRatio === r.key ? '#d97757' : '#d9cfb8'}`,
-                    background: cropRatio === r.key ? '#fff3e8' : '#fff',
+                    border: `1.5px solid ${cropRatio === r.key ? 'var(--zt-accent)' : '#d9cfb8'}`,
+                    background: cropRatio === r.key ? '#e7f3f5' : '#fff',
                   }}>{r.label}</button>
               ))}
             </div>
@@ -377,8 +377,8 @@ export default function ImageEditorModal({ imageUrl, imageWidth = 'full', onAppl
                   <button key={o.key} type="button" onClick={() => setWidthPreset(o.key)}
                     style={{
                       ...GHOST_BTN, padding: '6px 12px',
-                      border: `1.5px solid ${widthPreset === o.key ? '#d97757' : '#d9cfb8'}`,
-                      background: widthPreset === o.key ? '#fff3e8' : '#fff',
+                      border: `1.5px solid ${widthPreset === o.key ? 'var(--zt-accent)' : '#d9cfb8'}`,
+                      background: widthPreset === o.key ? '#e7f3f5' : '#fff',
                     }}>{o.label}</button>
                 ))}
               </div>

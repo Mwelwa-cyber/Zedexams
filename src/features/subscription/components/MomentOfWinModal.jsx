@@ -138,7 +138,7 @@ export default function MomentOfWinModal({
           type="button"
           onClick={() => { requestUnlock(gate, { screen: SURFACE }); onClose?.() }}
           className={planState?.role === 'teacher'
-            ? 'mt-5 min-h-[48px] w-full rounded-xl bg-[#C65A24] px-4 py-3 text-sm font-black text-white'
+            ? 'mt-5 min-h-[48px] w-full rounded-xl bg-accent px-4 py-3 text-sm font-black text-on-accent'
             : 'lhx-btn lhx-btn-primary lhx-btn-block mt-5'}
         >
           {cta}

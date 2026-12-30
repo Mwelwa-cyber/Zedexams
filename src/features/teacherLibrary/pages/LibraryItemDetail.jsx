@@ -888,7 +888,7 @@ export default function LibraryItemDetail() {
           <div className="flex-1 min-w-0" style={{ flexBasis: '22rem' }}>
             <div className="flex items-center gap-2 mb-1">
               <span className="text-2xl" aria-hidden="true">{meta.icon}</span>
-              <span className="text-[10px] font-black uppercase tracking-wide" style={{ color: '#d97757', letterSpacing: '1.2px' }}>
+              <span className="text-[10px] font-black uppercase tracking-wide" style={{ color: 'var(--zt-accent-text)', letterSpacing: '1.2px' }}>
                 {meta.label}
               </span>
               {item.status === 'flagged' && (
@@ -940,7 +940,7 @@ export default function LibraryItemDetail() {
                   type="checkbox"
                   checked={showAnswers}
                   onChange={(e) => setShowAnswers(e.target.checked)}
-                  style={{ accentColor: '#d97757' }}
+                  style={{ accentColor: 'var(--zt-accent)' }}
                 />
                 {item.tool === 'assessment' || item.tool === 'exam_paper' ? 'Marking key' : 'Show answers'}
               </label>
@@ -951,7 +951,7 @@ export default function LibraryItemDetail() {
                   type="checkbox"
                   checked={showPercents}
                   onChange={(e) => setShowPercents(e.target.checked)}
-                  style={{ accentColor: '#d97757' }}
+                  style={{ accentColor: 'var(--zt-accent)' }}
                 />
                 Show percentages
               </label>

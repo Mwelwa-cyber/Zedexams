@@ -371,7 +371,7 @@ function ModeToggle({ value, onChange, pickLabel = 'From syllabus', writeLabel =
     padding: '3px 9px', borderRadius: 999, lineHeight: 1.6, color: 'var(--zt-text-muted)',
     cursor: 'pointer',
   }
-  const onStyle = { background: 'var(--zt-card)', color: 'var(--zt-text)', boxShadow: 'inset 0 0 0 1.5px #d88962' }
+  const onStyle = { background: 'var(--zt-card)', color: 'var(--zt-text)', boxShadow: 'inset 0 0 0 1.5px var(--zt-accent)' }
   return (
     <div style={{ display: 'inline-flex', gap: 2, padding: 2, borderRadius: 999, background: 'var(--bg-subtle, #f1f5f9)' }}>
       <button type="button"

@@ -974,7 +974,7 @@ function ModeTab({ active, onClick, children }) {
       className="flex-1 px-3 py-2 text-sm font-black transition"
       style={
         active
-          ? { background: '#d97757', color: '#fff' }
+          ? { background: 'var(--zt-accent)', color: 'var(--zt-on-accent)' }
           : { background: 'transparent', color: 'var(--zt-text)' }
       }
     >
@@ -1035,7 +1035,7 @@ function PlanPicker({ plans, loading, error, selectedId, onSelect, onBrowseLibra
         type="button"
         onClick={onBrowseLibrary}
         className="mt-1.5 text-xs font-bold hover:underline"
-        style={{ color: '#d97757' }}
+        style={{ color: 'var(--zt-accent-text)' }}
       >
         Browse in library →
       </button>
@@ -1046,8 +1046,8 @@ function PlanPicker({ plans, loading, error, selectedId, onSelect, onBrowseLibra
 function SelectedPlanSummary({ plan }) {
   const h = plan.output?.header || {}
   return (
-    <div className="rounded-xl p-3" style={{ background: '#fff5e6', border: '1.5px solid #d97757' }}>
-      <p className="text-[10px] font-black uppercase tracking-wide mb-1" style={{ color: '#d97757' }}>
+    <div className="rounded-xl p-3" style={{ background: 'var(--zt-accent-tint)', border: '1.5px solid var(--zt-accent)' }}>
+      <p className="text-[10px] font-black uppercase tracking-wide mb-1" style={{ color: 'var(--zt-accent-text)' }}>
         Source plan
       </p>
       <p className="text-sm font-bold" style={{ color: 'var(--zt-text)' }}>
@@ -1104,7 +1104,7 @@ function SegmentedControl({ label, value, onChange, options }) {
               onClick={() => onChange(option.value)}
               className="rounded-xl px-3 py-2 text-left transition"
               style={active
-                ? { background: '#d97757', color: '#fff', border: '2px solid #d97757' }
+                ? { background: 'var(--zt-accent)', color: 'var(--zt-on-accent)', border: '2px solid var(--zt-accent)' }
                 : { background: 'transparent', color: 'var(--zt-text)', border: '2px solid var(--zt-line)' }}
             >
               <span className="block text-sm font-black leading-tight">{option.label}</span>

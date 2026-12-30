@@ -166,7 +166,7 @@ export default function TopUpModal({ onClose, feature }) {
     <>
     <div className="fixed inset-0 bg-black/60 z-[97] flex items-center justify-center p-4 overflow-y-auto">
       <div {...dialogProps} className="bg-white rounded-3xl shadow-2xl w-full max-w-md my-4 overflow-hidden animate-scale-in outline-none">
-        <div className="bg-gradient-to-r from-orange-400 to-orange-500 p-5 text-center relative">
+        <div className="bg-accent p-5 text-center relative">
           <button
             type="button"
             onClick={onClose}
@@ -213,7 +213,7 @@ export default function TopUpModal({ onClose, feature }) {
           {/* ── Processing / waiting ────────────────────────────── */}
           {payState === 'processing' && (
             <div className="text-center py-6">
-              {!supportNote && <Icon as={Loader2} size="lg" className="mx-auto animate-spin text-[#B8860B]" />}
+              {!supportNote && <Icon as={Loader2} size="lg" className="mx-auto animate-spin text-accent-text" />}
               <h3 className="text-base font-black text-gray-800 mt-3">
                 {supportNote ? 'We need to check this payment' : 'Approve the prompt on your phone'}
               </h3>
@@ -247,7 +247,7 @@ export default function TopUpModal({ onClose, feature }) {
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/[^\d]/g, ''))}
                 placeholder="123456"
-                className="w-full border-2 border-gray-200 focus:border-[#B8860B] rounded-xl px-3 py-2.5 text-lg tracking-widest text-center focus:outline-none mb-3"
+                className="w-full border-2 border-gray-200 focus:border-accent rounded-xl px-3 py-2.5 text-lg tracking-widest text-center focus:outline-none mb-3"
               />
               {error && <p className="text-sm text-red-600 mb-3">{error}</p>}
               <Button variant="primary" size="lg" fullWidth disabled={!otp.trim()} onClick={handleSubmitOtp}>
@@ -258,7 +258,7 @@ export default function TopUpModal({ onClose, feature }) {
 
           {payState === 'verifying' && (
             <div className="text-center py-6">
-              <Icon as={Loader2} size="lg" className="mx-auto animate-spin text-[#B8860B]" />
+              <Icon as={Loader2} size="lg" className="mx-auto animate-spin text-accent-text" />
               <p className="text-sm text-gray-600 mt-3">Verifying your code…</p>
             </div>
           )}
@@ -298,7 +298,7 @@ export default function TopUpModal({ onClose, feature }) {
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="097 123 4567"
                   className={`w-full border-2 rounded-xl px-3 py-2.5 text-base focus:outline-none ${
-                    phone === '' || phoneValid ? 'border-gray-200 focus:border-[#B8860B]' : 'border-red-300 focus:border-red-500'
+                    phone === '' || phoneValid ? 'border-gray-200 focus:border-accent' : 'border-red-300 focus:border-red-500'
                   }`}
                 />
               </div>

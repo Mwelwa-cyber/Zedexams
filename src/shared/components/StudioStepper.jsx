@@ -3,7 +3,7 @@
  * Lesson Plan Studio and the Class Timetable Studio setup wizard.
  *
  * Numbered dots + short labels with connectors; the current step is
- * terracotta; completed steps show a ✓. Horizontally scrollable on narrow
+ * accent; completed steps show a ✓. Horizontally scrollable on narrow
  * screens (no wrapping — the row keeps its single-line shape).
  *
  *   <StudioStepper

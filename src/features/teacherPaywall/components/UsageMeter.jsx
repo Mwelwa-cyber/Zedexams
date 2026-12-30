@@ -316,10 +316,12 @@ export default function UsageMeter() {
   )
 }
 
+// The meter is paper: a white card with dark words in every theme, Night
+// included, so its accent is the default theme's teal written out.
 const styles = `
 .zum-card{
-  --cream:#F4EFE3;--cream-2:#EDE6D3;--ink:#0F1B1B;--ink-2:#234141;--teal:#0E3838;
-  --orange:#CF6B51;--orange-soft:#F5E5DE;--line:#E2D8C0;--muted:#6B7775;
+  --cream:#EEF1F5;--cream-2:#E6EAF0;--ink:#0F1B1B;--ink-2:#234141;--teal:#0E3838;
+  --accent-fill:#0B7285;--accent-deep:#096171;--accent-ink:#0B6B7D;--accent-soft:#E7F3F5;--line:#CBD2DD;--muted:#6B7775;
   --green:#2F7D5F;--warn:#D08200;--danger:#C0392B;
   background:#fff;border:1px solid var(--line);border-radius:22px;padding:24px 26px;
   box-shadow:0 1px 0 rgba(15,27,27,.02), 0 8px 24px rgba(15,27,27,.04);
@@ -334,11 +336,11 @@ const styles = `
 .zum-head-title{font-family:var(--zx-font-title);font-size:20px;font-weight:600;color:var(--ink)}
 .zum-head-sub{font-size:13px;color:var(--muted);margin-top:2px}
 .zum-plan-chip{display:inline-flex;align-items:center;gap:7px;background:var(--cream-2);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;color:var(--ink-2)}
-.zum-plan-chip .zum-dot{width:6px;height:6px;border-radius:50%;background:var(--orange)}
+.zum-plan-chip .zum-dot{width:6px;height:6px;border-radius:50%;background:var(--accent-fill)}
 .zum-plan-free .zum-dot{background:#9E9E9E}
 .zum-plan-max .zum-dot{background:#1F4D8F}
-.zum-upgrade-btn{font-size:13px;color:var(--orange);font-weight:600;white-space:nowrap;border:1px solid var(--orange-soft);background:var(--orange-soft);padding:7px 12px;border-radius:8px;cursor:pointer;transition:all .15s ease;font-family:inherit}
-.zum-upgrade-btn:hover{background:var(--orange);color:#fff;border-color:var(--orange)}
+.zum-upgrade-btn{font-size:13px;color:var(--accent-ink);font-weight:600;white-space:nowrap;border:1px solid var(--accent-soft);background:var(--accent-soft);padding:7px 12px;border-radius:8px;cursor:pointer;transition:all .15s ease;font-family:inherit}
+.zum-upgrade-btn:hover{background:var(--accent-fill);color:#fff;border-color:var(--accent-fill)}
 .zum-reset-banner{display:flex;align-items:center;gap:10px;background:var(--cream-2);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--ink-2);margin-bottom:18px}
 .zum-reset-banner::before{content:"⏱";font-size:14px}
 .zum-reset-banner strong{font-weight:600}
@@ -349,8 +351,8 @@ const styles = `
 .zum-meter-label .zum-icon{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:15px;background:var(--cream-2)}
 .zum-meter-count{font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:500;white-space:nowrap}
 .zum-meter-count strong{color:var(--ink);font-weight:600}
-.zum-link{background:none;border:none;color:var(--orange);font-weight:600;font-size:13px;cursor:pointer;padding:0;font-family:inherit;text-decoration:underline}
-.zum-link:hover{color:#C5613F}
+.zum-link{background:none;border:none;color:var(--accent-ink);font-weight:600;font-size:13px;cursor:pointer;padding:0;font-family:inherit;text-decoration:underline}
+.zum-link:hover{color:var(--ink)}
 .zum-bar{grid-column:1 / -1;height:8px;background:var(--cream-2);border-radius:999px;overflow:hidden;position:relative}
 .zum-fill{height:100%;border-radius:999px;background:var(--green);transition:width .6s cubic-bezier(.4,0,.2,1)}
 .zum-bar-warn .zum-fill{background:var(--warn)}
@@ -363,13 +365,13 @@ const styles = `
 .zum-limit-msg{font-size:13px;color:var(--ink-2);line-height:1.5}
 .zum-limit-msg strong{color:var(--ink);font-weight:600}
 .zum-limit-actions{display:flex;gap:8px;align-items:center}
-.zum-limit-banner button{background:var(--orange);color:#fff;border:none;border-radius:10px;padding:9px 14px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:0 4px 12px rgba(207,107,81,.24)}
-.zum-limit-banner button:hover{background:#C5613F}
-.zum-limit-banner button.zum-limit-pay{background:#fff;color:var(--orange);border:1.5px solid var(--orange);box-shadow:none}
-.zum-limit-banner button.zum-limit-pay:hover{background:var(--orange-soft);color:#C5613F}
+.zum-limit-banner button{background:var(--accent-fill);color:#fff;border:none;border-radius:10px;padding:9px 14px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:0 4px 12px rgba(15,27,27,.16)}
+.zum-limit-banner button:hover{background:var(--accent-deep)}
+.zum-limit-banner button.zum-limit-pay{background:#fff;color:var(--accent-ink);border:1.5px solid var(--accent-fill);box-shadow:none}
+.zum-limit-banner button.zum-limit-pay:hover{background:var(--accent-soft);color:var(--accent-ink)}
 .zum-recover{flex-basis:100%;margin-top:4px}
 .zum-recover-link{background:none!important;border:none!important;box-shadow:none!important;color:var(--ink-2)!important;font-family:inherit;font-size:12px;font-weight:600;text-decoration:underline;cursor:pointer;padding:0!important}
-.zum-recover-link:hover:not(:disabled){color:var(--orange)!important}
+.zum-recover-link:hover:not(:disabled){color:var(--accent-ink)!important}
 .zum-recover-link:disabled{opacity:.6;cursor:default}
 .zum-recover-msg{margin:6px 0 0;font-size:12px;color:var(--ink-2)}
 .zum-credit-banner{margin-top:18px;background:#EAF7EF;border:1px solid #BFE6CE;border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}

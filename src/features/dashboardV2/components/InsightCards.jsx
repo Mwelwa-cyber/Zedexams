@@ -29,7 +29,7 @@ function ProgressRing({ fraction }) {
         cy="15"
         r={r}
         fill="none"
-        style={{ stroke: 'var(--ring-track, #efe7d9)' }}
+        style={{ stroke: 'var(--ring-track, var(--zt-line))' }}
         strokeWidth="3.5"
       />
       <circle
@@ -37,7 +37,7 @@ function ProgressRing({ fraction }) {
         cy="15"
         r={r}
         fill="none"
-        stroke="#aa5943"
+        style={{ stroke: 'var(--zt-accent-text)' }}
         strokeWidth="3.5"
         strokeLinecap="round"
         strokeDasharray={c}

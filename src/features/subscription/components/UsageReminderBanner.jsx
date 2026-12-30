@@ -88,7 +88,7 @@ export default function UsageReminderBanner({ tool = null, className = '' }) {
   return (
     <div
       role="status"
-      className={`mx-auto flex w-full max-w-4xl flex-wrap items-center gap-3 rounded-2xl border border-orange-200 soft-tint-orange px-4 py-3 ${className}`}
+      className={`mx-auto flex w-full max-w-4xl flex-wrap items-center gap-3 rounded-2xl border border-line bg-accent-tint px-4 py-3 ${className}`}
     >
       <span className="text-xl" aria-hidden="true">⚡</span>
       <div className="min-w-0 flex-1 basis-[70%] sm:basis-0">
@@ -105,7 +105,7 @@ export default function UsageReminderBanner({ tool = null, className = '' }) {
           <button
             type="button"
             onClick={openStarter}
-            className="rounded-xl bg-[#C65A24] px-3.5 py-2 text-sm font-bold text-white transition-colors hover:bg-[#B14F1E]"
+            className="rounded-xl bg-accent px-3.5 py-2 text-sm font-bold text-on-accent transition-colors hover:bg-accent-deep"
           >
             Start free
           </button>
@@ -113,7 +113,7 @@ export default function UsageReminderBanner({ tool = null, className = '' }) {
         <button
           type="button"
           onClick={viewPlans}
-          className="rounded-xl border border-orange-300 bg-white px-3.5 py-2 text-sm font-bold text-orange-600 transition-colors hover:bg-orange-100"
+          className="rounded-xl border border-accent bg-white px-3.5 py-2 text-sm font-bold text-accent-text transition-colors hover:bg-accent-tint"
         >
           View plans
         </button>
@@ -121,7 +121,7 @@ export default function UsageReminderBanner({ tool = null, className = '' }) {
           type="button"
           onClick={dismiss}
           aria-label="Dismiss reminder"
-          className="grid h-9 w-9 place-items-center rounded-full text-gray-400 transition-colors hover:bg-orange-100 hover:text-gray-700"
+          className="grid h-9 w-9 place-items-center rounded-full text-gray-400 transition-colors hover:bg-accent-tint hover:text-gray-700"
         >
           ✕
         </button>

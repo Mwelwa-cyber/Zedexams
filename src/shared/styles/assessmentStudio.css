@@ -13,15 +13,15 @@
 .studio-v2 {
   /* Surfaces */
   --sv-paper: #FFFFFF;
-  --sv-canvas: #f5efe1;
-  --sv-canvas-2: #ece5d5;
-  --sv-tinted: #FAF6EE;
+  --sv-canvas: var(--zt-surface);
+  --sv-canvas-2: color-mix(in srgb, var(--zt-text) 6%, var(--zt-surface));
+  --sv-tinted: var(--zt-soft);
 
   /* Ink */
   --sv-ink: #0E2C30;
   --sv-ink-soft: #1F4348;
   --sv-text: #14181A;
-  --sv-muted: #6E6A60;
+  --sv-muted: var(--zt-text-muted);
   --sv-muted-2: #A39D8E;
 
   /* Accents */

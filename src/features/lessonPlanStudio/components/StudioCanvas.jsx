@@ -298,7 +298,7 @@ export function StudioCanvas({
     <div className="flex-1 min-w-0 flex flex-col md:overflow-hidden min-h-[60vh] md:min-h-0">
 
       {/* ── Topbar ────────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center gap-2 px-4 py-2 max-sm:[&_button]:min-h-[44px] border-b border-[#e5ddd0] bg-[#F5EFE1]">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-2 max-sm:[&_button]:min-h-[44px] border-b border-[#e5ddd0] bg-surface">
         {isDone && (
           <>
             {/* Preview / Edit segmented toggle */}
@@ -309,7 +309,7 @@ export function StudioCanvas({
                   data-mode="preview"
                   onClick={() => setMode('preview')}
                   aria-pressed={!isEditing}
-                  className={`rounded-md px-3 py-1 text-[13px] font-bold transition-colors ${!isEditing ? 'bg-[#0F1B2D] text-white' : 'text-[#0F1B2D] hover:bg-[#FFF4E8]'}`}
+                  className={`rounded-md px-3 py-1 text-[13px] font-bold transition-colors ${!isEditing ? 'bg-[#0F1B2D] text-white' : 'text-[#0F1B2D] hover:bg-accent-tint'}`}
                 >
                   Preview
                 </button>
@@ -318,7 +318,7 @@ export function StudioCanvas({
                   data-mode="edit"
                   onClick={() => setMode('edit')}
                   aria-pressed={isEditing}
-                  className={`inline-flex items-center gap-1 rounded-md px-3 py-1 text-[13px] font-bold transition-colors ${isEditing ? 'bg-[#0F1B2D] text-white' : 'text-[#0F1B2D] hover:bg-[#FFF4E8]'}`}
+                  className={`inline-flex items-center gap-1 rounded-md px-3 py-1 text-[13px] font-bold transition-colors ${isEditing ? 'bg-[#0F1B2D] text-white' : 'text-[#0F1B2D] hover:bg-accent-tint'}`}
                 >
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
@@ -473,7 +473,7 @@ export function StudioCanvas({
 
       {/* Manual illustration input row */}
       {isDone && illustrationMode === 'manual' && showAdd && (
-        <div className="flex items-center gap-2 px-4 py-2 border-b border-[#e5ddd0] bg-[#F5EFE1]">
+        <div className="flex items-center gap-2 px-4 py-2 border-b border-[#e5ddd0] bg-surface">
           <input
             type="text"
             value={desc}

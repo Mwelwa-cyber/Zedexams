@@ -99,7 +99,7 @@ describe('workspace theme picker', () => {
     renderPanel()
     const cards = within(workspaceGroup()).getAllByRole('radio')
     expect(cards.map((c) => c.textContent)).toEqual([
-      expect.stringContaining('Terracotta'),
+      expect.stringContaining('Teal'),
       expect.stringContaining('Miombo Green'),
       expect.stringContaining('Copperbelt'),
       expect.stringContaining('Night'),
@@ -110,8 +110,8 @@ describe('workspace theme picker', () => {
     const u = userEvent.setup()
     renderPanel()
 
-    // Terracotta is the default and is marked as the current choice.
-    expect(workspaceOption(/Terracotta/)).toHaveAttribute('aria-checked', 'true')
+    // Teal is the default and is marked as the current choice.
+    expect(workspaceOption(/Teal/)).toHaveAttribute('aria-checked', 'true')
 
     await u.click(workspaceOption(/Miombo Green/))
 
@@ -119,7 +119,7 @@ describe('workspace theme picker', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('miombo')
     expect(localStorage.getItem(TEACHER_THEME_STORAGE_KEY)).toBe('miombo')
     expect(workspaceOption(/Miombo Green/)).toHaveAttribute('aria-checked', 'true')
-    expect(workspaceOption(/Terracotta/)).toHaveAttribute('aria-checked', 'false')
+    expect(workspaceOption(/Teal/)).toHaveAttribute('aria-checked', 'false')
   })
 
   it('restores the saved theme on a fresh mount', () => {
@@ -133,13 +133,13 @@ describe('workspace theme picker', () => {
     localStorage.setItem(TEACHER_THEME_STORAGE_KEY, 'chartreuse')
     resetTeacherThemeStore()
     renderPanel()
-    expect(workspaceOption(/Terracotta/)).toHaveAttribute('aria-checked', 'true')
+    expect(workspaceOption(/Teal/)).toHaveAttribute('aria-checked', 'true')
   })
 
   it('is keyboard operable as one control rather than four tab stops', async () => {
     const u = userEvent.setup()
     renderPanel()
-    const checked = workspaceOption(/Terracotta/)
+    const checked = workspaceOption(/Teal/)
     checked.focus()
     await u.keyboard('{ArrowRight}')
     expect(document.documentElement.getAttribute('data-theme')).toBe('miombo')
@@ -233,11 +233,11 @@ describe('reading theme picker', () => {
     renderPanel()
     await u.click(readingOption(/Midnight/))
 
-    // Terracotta is still the workspace answer: choosing a dark page to read
+    // Teal is still the workspace answer: choosing a dark page to read
     // on is not a request to repaint the dashboard (readingThemeCore.js).
     expect(document.documentElement.getAttribute('data-theme')).toBe('terracotta')
     expect(localStorage.getItem(TEACHER_THEME_STORAGE_KEY)).toBeNull()
-    expect(workspaceOption(/Terracotta/)).toHaveAttribute('aria-checked', 'true')
+    expect(workspaceOption(/Teal/)).toHaveAttribute('aria-checked', 'true')
   })
 
   it('is keyboard operable as one control, like the workspace group', async () => {

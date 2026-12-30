@@ -36,10 +36,10 @@ function TemplateCard({ t }) {
   return (
     <Link
       to={`/teacher/templates/${t.id}`}
-      className="group flex flex-col rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition hover:border-orange-300 hover:shadow-md"
+      className="group flex flex-col rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition hover:border-accent hover:shadow-md"
     >
       <div className="mb-2 flex items-start justify-between gap-2">
-        <h3 className="line-clamp-2 text-sm font-semibold text-gray-900 group-hover:text-orange-700">
+        <h3 className="line-clamp-2 text-sm font-semibold text-gray-900 group-hover:text-accent-text">
           {t.title}
         </h3>
         <QualityBadge score={t.qualityScore} />

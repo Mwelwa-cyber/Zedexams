@@ -33,7 +33,7 @@
   height: 46px;
   border-radius: 13px;
   background: var(--copper-tint);
-  color: var(--copper);
+  color: var(--copper-text);
   flex-shrink: 0;
 }
 .tws-title {
@@ -72,7 +72,7 @@
   height: 30px;
   border-radius: 9px;
   background: var(--copper-tint);
-  color: var(--copper);
+  color: var(--copper-text);
   flex-shrink: 0;
 }
 .tws-sec-title {
@@ -132,7 +132,7 @@
    `.is-img` only exists so the tinted-chip fallback below can be told apart
    from a studio that has artwork. */
 .tws-card-icon.tint-teal   { background: #e4f1ef; color: #0f766e; }
-.tws-card-icon.tint-orange { background: var(--copper-tint); color: var(--copper); }
+.tws-card-icon.tint-orange { background: var(--copper-tint); color: var(--copper-text); }
 .tws-card-icon.tint-green  { background: #e7f6ee; color: #1a8f52; }
 .tws-card-icon.tint-blue   { background: #e8eefc; color: #2563eb; }
 .tws-card-icon.tint-purple { background: #efe9fb; color: #7c3aed; }
@@ -188,9 +188,9 @@
   transition: opacity 150ms var(--ease), transform 150ms var(--ease);
 }
 @media (hover: hover) {
-  .tws-card:hover .tws-card-arrow { opacity: 1; transform: translateX(0); color: var(--copper); }
+  .tws-card:hover .tws-card-arrow { opacity: 1; transform: translateX(0); color: var(--copper-text); }
 }
-.tws-card:focus-visible .tws-card-arrow { opacity: 1; transform: translateX(0); color: var(--copper); }
+.tws-card:focus-visible .tws-card-arrow { opacity: 1; transform: translateX(0); color: var(--copper-text); }
 
 /* ── Pills ───────────────────────────────────────────────────────────── */
 .tws-pill {
@@ -225,7 +225,7 @@
   .tws-card.is-compact .kind-pro svg { display: none; }
 }
 .tws-pill.kind-new {
-  background: linear-gradient(120deg, var(--copper-hover), var(--copper-bright, #f08c3f));
+  background: linear-gradient(120deg, var(--copper-hover), var(--copper-bright));
   color: var(--zt-on-accent);
 }
 .tws-pill.is-skeleton {
@@ -251,10 +251,10 @@
   gap: 8px;
   width: 100%;
   min-height: 50px;
-  border: 1px dashed rgba(170, 89, 67, 0.45);
+  border: 1px dashed color-mix(in srgb, var(--zt-accent) 45%, transparent);
   border-radius: 999px;
   background: var(--surface);
-  color: var(--copper-pressed);
+  color: var(--copper-text);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -262,7 +262,7 @@
 }
 .tws-expand:hover { background: var(--copper-tint); border-color: var(--copper); }
 .tws-expand:focus-visible {
-  outline: 3px solid rgba(170, 89, 67, 0.55);
+  outline: 3px solid color-mix(in srgb, var(--zt-accent) 55%, transparent);
   outline-offset: 2px;
 }
 
@@ -272,7 +272,7 @@
   color: #4fd48d;
 }
 /* The pressed copper is too dark to read on a Night surface. */
-.tdv2.is-dark .tws-expand { color: var(--copper); }
+.tdv2.is-dark .tws-expand { color: var(--copper-text); }
 
 /* ── Reduced motion ──────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {

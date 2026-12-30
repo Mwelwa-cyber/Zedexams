@@ -29,7 +29,7 @@
  * 3. A TOKEN THAT FILLS AND ALSO INKS CANNOT INVERT.
  *    --ss-teal fills the header, the section rows and the active tab (dark in
  *    both themes, white text on them) AND inks the headings drawn on cream
- *    (which must go light). --ss-orange has the same split. One value cannot
+ *    (which must go light). --ss-accent has the same split. One value cannot
  *    serve both directions, so the ink halves are separate tokens and the
  *    fill tokens must never be used as `color:` again — that regression looks
  *    like an ordinary tidy-up and produces dark-on-dark text.
@@ -128,7 +128,7 @@ const nightCovered = new Set(
 
 // Coloured stickers: a fill that stays light on purpose. See the header.
 const STICKER_FILLS = new Set([
-  '#fde2c4', '#e3dcf5', '#d8ecd0', '#dbe7f4', '#e8d8f0', '#e3dcc8',
+  '#fde2c4', '#e3dcf5', '#d8ecd0', '#dbe7f4', '#e8d8f0', '#dde2ea',
   '#faecb8', '#fde9b8', '#f0d6e0', '#cfe9f5', '#e8e1f6', '#d9ecff', '#e7e1cf',
 ])
 
@@ -170,9 +170,9 @@ const SYLLABI_COPIES = [
 // Every token the light `.ss-root` block declares must be restated for Night,
 // plus the two split-ink tokens that only exist because of this theme.
 const SS_TOKENS = [
-  '--ss-cream', '--ss-cream2', '--ss-teal', '--ss-orange',
+  '--ss-cream', '--ss-cream2', '--ss-teal', '--ss-accent',
   '--ss-white', '--ss-text', '--ss-muted',
-  '--ss-ink-strong', '--ss-orange-solid', '--ss-accent-ink',
+  '--ss-ink-strong', '--ss-accent-solid', '--ss-accent-ink',
 ]
 
 for (const file of SYLLABI_COPIES) {
@@ -201,7 +201,7 @@ for (const file of SYLLABI_COPIES) {
 
   /* ── 3. The fill tokens are never used as ink ─────────────────────── */
 
-  for (const [fill, ink] of [['--ss-teal', '--ss-ink-strong'], ['--ss-orange', '--ss-accent-ink']]) {
+  for (const [fill, ink] of [['--ss-teal', '--ss-ink-strong'], ['--ss-accent', '--ss-accent-ink']]) {
     const asInk = sheet.match(new RegExp(`(?<!-)color:\\s*var\\(${fill}\\)`, 'g')) || []
     assert.equal(
       asInk.length,

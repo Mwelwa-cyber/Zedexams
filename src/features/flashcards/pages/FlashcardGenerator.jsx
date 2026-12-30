@@ -498,7 +498,7 @@ function GridView({ cards, onStudy }) {
           className="text-left rounded-2xl border-2 p-4 min-h-[140px] transition-all hover:-translate-y-0.5 hover:shadow-md"
           style={
             flipped[i]
-              ? { background: '#fff5e6', borderColor: '#d97757' }
+              ? { background: '#e7f3f5', borderColor: 'var(--zt-accent)' }
               : { background: 'var(--zt-card)', borderColor: '#0e2a32' }
           }
         >

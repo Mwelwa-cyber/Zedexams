@@ -19,7 +19,7 @@
  *     onDismiss={fn}  // the × button
  *   />
  *
- * Terracotta 1.5px border so it reads as "smart suggestion", per the shared
+ * Accent 1.5px border so it reads as "smart suggestion", per the shared
  * notice rules: at most two notice rows above a form — one amber system
  * strip (DraftRecoveryPrompt) + one of these.
  */
