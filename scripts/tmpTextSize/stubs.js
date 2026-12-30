@@ -40,6 +40,8 @@ const yes = async () => true, blank = async () => ''
 export const assertAuthAttested = yes, ensureAuthAttestation = yes, warmAuthAttestation = () => {}, whenAppCheckReady = yes, getAppCheckToken = blank, getAppCheckClientState = () => ({}), initAppCheck = () => {}, scheduleAppCheckInit = () => {}, ensureWriteAttestation = yes, assertWriteAttested = yes, ensureStorageWriteAttestation = yes, assertStorageWriteAttested = yes, AUTH_ATTESTATION_BLOCKED_MESSAGE = '', AUTH_ATTESTATION_PATIENCE_MS = 1`,
   '/src/contexts/AuthContext.jsx': `
 export { hasAuthSessionHint } from '../firebase/authSessionHint'
+import { markAuthReady } from '../utils/authReadyGate'
+markAuthReady()
 export const SESSION_EXPIRED_KEY = 'x'
 const no = async () => null
 const ends = new Date(Date.now() + 200 * 864e5)

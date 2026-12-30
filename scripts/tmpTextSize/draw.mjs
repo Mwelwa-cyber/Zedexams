@@ -6,6 +6,7 @@ import { SCREENS } from './screens.mjs'
 const [part, parts] = (process.env.SHARD || '1/1').split('/').map(Number)
 const PICTURES = process.env.PICTURES !== 'no'
 const NIGHT = process.env.NIGHT === 'yes'
+const SIZES = (process.env.SIZES || 'normal,largest').split(',')
 const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null
 const seed = JSON.parse(readFileSync('src/features/notes/seed/grade7Seed.json', 'utf8'))
 const keyId = (k) => 'quiz_' + k.toLowerCase().replace(/[^a-z0-9]+/g, '_')
@@ -81,8 +82,8 @@ const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', 
 console.log('browser', await browser.version())
 const WIDTHS = [[360, 740], [320, 640], [768, 1024], [1280, 800]]
 let bad = 0
-for (const [i, [name, address, ...steps]] of SCREENS.entries()) {
-  if (i % parts !== part - 1 || (only && !only.test(name))) continue
+for (const [i, [name, address, ...steps]] of SCREENS.filter((x) => !only || only.test(x[0])).entries()) {
+  if (i % parts !== part - 1) continue
   const ctx = await browser.createBrowserContext(); const page = await ctx.newPage()
   const errors = []; page.on('pageerror', (e) => errors.push(String(e.stack || e.message).slice(0, 500)))
   page.on('console', async (m) => { if (m.type() === 'error') { const a = await Promise.all(m.args().map((x) => x.evaluate((v) => String(v?.stack || v)).catch(() => ''))); errors.push((a.join(' ') || m.text()).slice(0, 600)) } })
@@ -92,6 +93,7 @@ for (const [i, [name, address, ...steps]] of SCREENS.entries()) {
     page.on('request', (r) => (r.url().startsWith(base) || /^(data|blob):/.test(r.url()) ? r.continue() : r.abort()))
     await page.evaluateOnNewDocument((night) => {
       try { localStorage.setItem('auth:hasSession', '1'); if (night) localStorage.setItem('examprep:theme', 'midnight') } catch { /* no storage */ }
+      const css = document.createElement('style'); css.textContent = '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}'; document.addEventListener('DOMContentLoaded', () => document.head.append(css))
       let s = 7; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647 }
     }, NIGHT)
     await page.setViewport({ width: 360, height: 740, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
@@ -112,7 +114,7 @@ for (const [i, [name, address, ...steps]] of SCREENS.entries()) {
     for (const [w, h] of WIDTHS) {
       await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
       const seen = {}
-      for (const id of ['normal', 'largest']) {
+      for (const id of SIZES) {
         await size(id); await pause(500); const list = []
         for (const end of [false, true]) { await page.evaluate((e) => scrollTo({ top: e ? 1e7 : 0, behavior: 'instant' }), end); await pause(120); list.push(...await page.evaluate(audit)) }
         seen[id] = list
@@ -127,7 +129,7 @@ for (const [i, [name, address, ...steps]] of SCREENS.entries()) {
       const key = (p) => `${p.kind}|${p.at}`
       const count = (l) => { const m = new Map(); for (const p of l) { const k = key(p); const o = m.get(k) || { ...p, n: 0 }; o.n++; o.by = Math.max(o.by, p.by); m.set(k, o) } return m }
       const before = count(seen.normal)
-      for (const [k, p] of count(seen.largest)) { const b = before.get(k); if (b && b.n >= p.n && b.by >= p.by - 3) continue; bad++; console.log(`  NEW ${w} ${p.kind} (${p.by}px, ${p.n}x${b ? `, before ${b.by}px ${b.n}x` : ''}) ${p.at} "${p.t}"`) }
+      for (const [k, p] of count(seen.largest || [])) { const b = before.get(k); if (b && b.n >= p.n && b.by >= p.by - 3) continue; bad++; console.log(`  NEW ${w} ${p.kind} (${p.by}px, ${p.n}x${b ? `, before ${b.by}px ${b.n}x` : ''}) ${p.at} "${p.t}"`) }
     }
   } catch (e) { console.log(`SCREEN ${name} FAILED ${e.message}`) }
   await ctx.close()

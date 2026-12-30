@@ -1,7 +1,7 @@
 name: App zoom on a phone (temporary)
 on:
   push:
-    branches: [claude/text-size-check]
+    branches: [claude/do-not-merge-text-check]
     paths: ["scripts/tmpTextSize/phone.go"]
 permissions:
   contents: read

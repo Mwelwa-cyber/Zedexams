@@ -1,7 +1,7 @@
 name: Text size pictures (temporary)
 on:
   push:
-    branches: [claude/text-size-check]
+    branches: [claude/do-not-merge-text-check]
 permissions:
   contents: read
 jobs:
@@ -12,19 +12,32 @@ jobs:
       fail-fast: false
       matrix:
         m: [0, 1, 2]
+        kind: [day, main]
+        include:
+          - { kind: night, m: 0 }
+          - { kind: night, m: 1 }
     env:
       PUPPETEER_SKIP_DOWNLOAD: "false"
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: "npm"
       - run: npm ci
+      - name: The site as it is on main
+        if: matrix.kind == 'main'
+        run: git checkout origin/main -- src postcss.config.js index.html
       - name: Build
         run: node scripts/tmpTextSize/build.mjs
       - name: Draw
+        env:
+          NIGHT: ${{ matrix.kind == 'night' && 'yes' || 'no' }}
+          ONLY: ${{ matrix.kind == 'night' && '^(home|note|quiz-run|quizzes|papers|games|settings|paper-quiz-answered|progress|settings-text|game-target-run|leave-quiz)$' || '' }}
+          SIZES: ${{ matrix.kind == 'main' && 'normal' || 'normal,largest' }}
         run: |
-          PROBE=yes ONLY='^(home|note|quiz-run)$' PICTURES=no node scripts/tmpTextSize/draw.mjs
-          for n in 1 2 3 4; do k=$(( ${{ matrix.m }} * 4 + n )); SHARD=$k/12 node scripts/tmpTextSize/draw.mjs > /tmp/out$n.txt 2>&1 & done; wait
+          N=$([ "${{ matrix.kind }}" = night ] && echo 8 || echo 12)
+          for n in 1 2 3 4; do k=$(( ${{ matrix.m }} * 4 + n )); SHARD=$k/$N node scripts/tmpTextSize/draw.mjs > /tmp/out$n.txt 2>&1 & done; wait
           cat /tmp/out1.txt /tmp/out2.txt /tmp/out3.txt /tmp/out4.txt
