@@ -53,6 +53,9 @@ for (const f of ['src/features/teacherBooks/teacherBooks.css', 'src/features/adm
 const sheets = fs.readdirSync(path.join(ROOT, 'src'), { recursive: true })
   .map((f) => path.join(ROOT, 'src', String(f)))
   .filter((f) => f.endsWith('.css') && isLearnerStylesheet(f))
+// postcss itself respells a few characters inside comments, so the sheet is
+// compared with one that went through postcss and nothing else.
+const plain = (css, from) => postcss([{ postcssPlugin: 'nothing', OnceExit() {} }]).process(css, { from }).css
 let grown = 0
 for (const file of sheets) {
   // reader.css and learnerTextSize.css name --tx themselves; not this test's business.
@@ -60,7 +63,7 @@ for (const file of sheets) {
   const out = run(css, file)
   // Taking the multiplying out again must give back the very same file.
   const back = out.replace(/calc\(((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*) \* var\(--tx, 1\)\)/g, '$1')
-  assert.equal(back, css, `${file} changed by more than the size`)
+  assert.equal(back, plain(css, file), `${file} changed by more than the size`)
   grown += (out.match(/var\(--tx, 1\)/g) || []).length
 }
 assert.ok(grown > 1500, `only ${grown} learner sizes grow`)
