@@ -43,6 +43,7 @@ function sheetRules({marks}) {
     "- A figure never prints the answer. For \"name the parts\" use a drawing with labels \"off\" and ask about its NUMBERS (\"Name the parts numbered 1 to 6\"), in the order the figure list gives. Never use a flowchart, or a figure that prints its names, for a question that asks for those names.",
     "- The marks in a question's markAllocation add up to that question's marks, and in a part's to that part's marks. \"1 mark each, 6 parts\" is written as marks: 6.",
     `- When the task has questions, their marks add up to exactly ${marks}. When markingScheme.criteria carries the marks instead, the criteria add up to exactly ${marks} and every question's marks is 0.`,
+    "- Every mark is earned by something the learner is asked for. A table is worth the same number of marks for each cell the learner fills in (6 empty cells: 6 or 12 marks, never 8). Never give bonus marks, and never give marks for neatness, vocabulary or effort that the question does not ask for.",
     "- Add the marks up before you answer, and change them until they are right.",
   ];
 }

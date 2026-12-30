@@ -42,6 +42,7 @@ const {
   normalizeQuestionTypes,
 } = require("./assessmentFormats");
 const {validateAssessment} = require("./assessmentSchema");
+const {spreadAnswerKey} = require("./spreadAnswerKey");
 const {
   answerChoiceDirective, applyAnswerChoiceCount, normalizeRequestedCount,
 } = require("./assessmentChoiceCount");
@@ -697,6 +698,9 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
   const choiceCountResult = applyAnswerChoiceCount(assessment, inputs.answerChoiceCount);
   assessment = choiceCountResult.assessment;
   const choiceCountReport = choiceCountResult.report;
+
+  // After the count: trimming moves options too.
+  assessment = spreadAnswerKey(assessment).assessment;
 
   // MATHS NOTATION enforcement (Phase 2 §3) — the half that does not depend on
   // the model. The prompt asks for printable markup; this notices when the
