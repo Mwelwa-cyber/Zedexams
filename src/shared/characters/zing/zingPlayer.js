@@ -18,11 +18,12 @@ let made = 0
 /**
  * @param {HTMLElement} host  emptied by destroy()
  * @param {keyof typeof ZING_ACTS} name
+ * @param {(keyof typeof ZING_ACTS)[]} next  moves it may turn to later (see turnTo)
  */
-export async function createZing(host, name) {
+export async function createZing(host, name, next = []) {
   const act = ZING_ACTS[name]
   const drawings = await loadDrawings()
-  const figure = new FigureMove(drawings, act)
+  let figure = new FigureMove(drawings, act)
   await prepare(drawings, figure.poses)
 
   const svg = drawnSvg()
@@ -38,20 +39,27 @@ export async function createZing(host, name) {
   draw(0)
   host.appendChild(svg)
 
+  const waiting = act.loopFrom === undefined ? null : figure
   let t = 0
   let frame = 0
   let last = 0
   function tick(now) {
     frame = 0
-    t = Math.min(figure.length, t + Math.min(LONGEST_STEP, (now - last) / 1000))
+    t += Math.min(LONGEST_STEP, (now - last) / 1000)
+    // A move that waits for an answer goes round again.
+    if (t > figure.length) t = figure === waiting ? act.loopFrom + (t - figure.length) : figure.length
     last = now
     draw(t)
     if (t < figure.length) frame = requestAnimationFrame(tick)
   }
   const pause = () => { cancelAnimationFrame(frame); frame = 0 }
+  // Made ready behind the first move, which nobody should wait for.
+  prepare(drawings, new Set(next.flatMap((n) => ZING_ACTS[n].plan.map(([pose]) => pose))))
   return {
     play() { if (!frame && t < figure.length) { last = performance.now(); frame = requestAnimationFrame(tick) } },
     pause,
+    /** Straight from what it is doing into another move. Only for moves that hold nothing. */
+    turnTo(other) { pause(); figure = new FigureMove(drawings, ZING_ACTS[other]); t = 0; this.play() },
     /** Out of sight: it moves again the next time it is seen. */
     leave() { pause(); t = 0; draw(0) },
     destroy() { pause(); svg.remove() },

@@ -70,7 +70,7 @@ import '../../../shared/styles/learnerTheme.css'
 import { shortQuizTitle, topicRepeatsTitle } from '../lib/quizTitle'
 import '../quizTheme.css'
 import ErrorState from '../../../shared/components/ErrorState'
-import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import LeaveQuestion from '../../../shared/components/LeaveQuestion'
 import useBackHandler, { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
 import { useBackTo } from '../../../shared/hooks/useGoBack'
 import KeptImage from '../../../shared/components/KeptImage'
@@ -2167,18 +2167,15 @@ export default function QuizRunnerV2() {
           the Finish button. Jumps from here are unrestricted, unlike the
           forward-blocking section dots — going back to a bookmarked or
           skipped question is the whole point of reviewing. */}
-      <ConfirmDialog
+      <LeaveQuestion
         open={showLeave}
-        emphasis="cancel"
-        variant="primary"
         title="Leave this quiz?"
         message={mode === 'exam'
           ? 'Your answers so far are saved on this device, but the exam clock keeps running while you are away.'
           : 'Your answers so far are saved on this device. You can carry on from here later.'}
-        confirmLabel="Leave"
-        cancelLabel="Keep going"
-        onConfirm={() => { if (!ready()) return; setShowLeave(false); back.go() }}
-        onCancel={() => setShowLeave(false)}
+        mayLeave={ready}
+        onLeave={() => { setShowLeave(false); back.go() }}
+        onStay={() => setShowLeave(false)}
       />
 
       <QuizReviewScreen

@@ -49,7 +49,7 @@ import { capture } from '../../../utils/analytics'
 import { recordLearning } from '../../../utils/learningDay'
 import { refreshQuizWidget } from '../../../utils/quizWidgetBridge'
 import ShareWithParent from '../../../shared/components/ShareWithParent'
-import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import LeaveQuestion from '../../../shared/components/LeaveQuestion'
 import QuizReaction from '../../../shared/components/quizReaction/QuizReaction'
 import { runMoment } from '../../../shared/components/quizReaction/quizReactionCore'
 import SoundToggle from '../../../shared/components/SoundToggle'
@@ -496,20 +496,16 @@ export default function DailyQuizPage() {
       )}
       {busy && <p className="dq-marking" role="status">Marking…</p>}
 
-      <ConfirmDialog
+      <LeaveQuestion
         open={showLeave}
-        emphasis="cancel"
-        variant="primary"
         title={first ? 'Leave the quiz?' : 'Leave today’s quiz?'}
         message={payload?.ranked
           ? marks.length || answered
             ? 'Your answers so far are kept. You can finish the other questions any time today.'
             : 'You can come back and start it any time today.'
           : 'Practice answers are not saved, so you would start again.'}
-        confirmLabel="Leave"
-        cancelLabel="Keep going"
-        onConfirm={() => { setShowLeave(false); back.go() }}
-        onCancel={() => setShowLeave(false)}
+        onLeave={() => { setShowLeave(false); back.go() }}
+        onStay={() => setShowLeave(false)}
       />
     </Frame>
   )

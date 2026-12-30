@@ -12,10 +12,11 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import LeaveQuestion from '../../../shared/components/LeaveQuestion'
 import useBackHandler, { useBackClosesPopup } from '../../../shared/hooks/useBackHandler'
+import { isMuted } from '../lib/gameSounds'
 
-/** The site's own question box, with staying as the bright button. */
+/** The question every quiz asks, with Zing, and staying as the bright button. */
 export default function LeaveSheet({
   title = 'Leave this game?',
   text = 'This round will not be saved.',
@@ -27,15 +28,15 @@ export default function LeaveSheet({
   // The phone's Back, and the browser's, mean "keep playing" here.
   useBackClosesPopup(true)
   return createPortal(
-    <ConfirmDialog
+    <LeaveQuestion
       open
-      emphasis="cancel"
+      muted={isMuted}
       title={title}
       message={text}
-      cancelLabel={stayLabel}
-      confirmLabel={leaveLabel}
-      onCancel={onStay}
-      onConfirm={onLeave}
+      stayLabel={stayLabel}
+      leaveLabel={leaveLabel}
+      onStay={onStay}
+      onLeave={onLeave}
     />,
     document.body,
   )

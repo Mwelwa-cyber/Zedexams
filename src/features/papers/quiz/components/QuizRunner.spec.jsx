@@ -136,6 +136,8 @@ describe('QuizRunner — exam mode', () => {
     // the same text, and an ambiguous matcher would pass on the wrong element.
     const sheet = screen.getByRole('dialog', { name: /Leave the exam/ })
     expect(sheet.textContent).toMatch(/You have answered\s*1 of 2\s*questions/)
+    // Zing asks with them.
+    expect(sheet.querySelector('.leaving-zing')).not.toBeNull()
   })
 
   it('only the exit sheet\'s own button abandons', async () => {

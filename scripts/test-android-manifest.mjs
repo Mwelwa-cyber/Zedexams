@@ -94,6 +94,10 @@ test('the tools namespace is declared, or tools:node is inert', () => {
   )
 })
 
+test('the app may buzz, as the website does on the same phone', () => {
+  assert.match(manifest, /<uses-permission android:name="android\.permission\.VIBRATE" \/>/, 'navigator.vibrate does nothing in the app without VIBRATE')
+})
+
 test('no advertising permission is requested outright', () => {
   const requested = [...manifest.matchAll(/<uses-permission[\s\S]*?\/>/g)]
     .filter((m) => !/tools:node="remove"/.test(m[0]))

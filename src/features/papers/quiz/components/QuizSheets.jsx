@@ -14,6 +14,7 @@
  */
 
 import BottomSheet from '../../../../shared/components/BottomSheet'
+import { useLeavingZing } from '../../../../shared/characters/LeavingZing'
 import { CELL } from '../lib/reviewGrid'
 import { formatDuration } from '../lib/examClock'
 import { IconBolt, IconClock, IconFlag, IconWarn } from './QuizIcons'
@@ -156,6 +157,9 @@ export function SubmitSheet({ summary, lines, secondsLeft, showClock, onGoToBlan
  * "Leave for now" ends nothing: the exam stays on the server with its clock
  * running, exactly as it does when the page is closed, and the cover offers
  * "Carry on the exam". Only the red button ends it.
+ *
+ * Zing asks with them, sadly, and jumps or waves at "Stay" and "Leave for now"
+ * (LeavingZing.jsx). The two that end the exam go to the server at once.
  */
 export function ExitSheet({
   answered, total, until = '', onStay, onLeaveForNow, onSwitchToPractice, onLeave,
@@ -163,25 +167,28 @@ export function ExitSheet({
   working = '',
 }) {
   const busy = Boolean(working)
+  const { zing, said, answer, hurry } = useLeavingZing({ open: true })
+  const hush = said ? { visibility: 'hidden' } : undefined
   return (
-    <Sheet title="Leave the exam?" onClose={onStay} busy={busy}>
-      <p className="pq-lede">
+    <Sheet title={said || 'Leave the exam?'} onClose={() => { if (!hurry()) onStay() }} busy={busy}>
+      {zing}
+      <p className="pq-lede" style={hush}>
         {'You have answered '}
         <b>{`${answered} of ${total}`}</b>
         {' questions. If you leave for now your answers are kept, but the clock does not stop'}
         {until ? <>{'. It runs out at '}<b>{until}</b></> : null}
         .
       </p>
-      <div className="lhx-popup-actions">
-        <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={onStay} disabled={busy}>Stay in the exam</button>
-        <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={onLeaveForNow} disabled={busy}>
+      <div className="lhx-popup-actions" style={hush}>
+        <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => answer('glad', onStay)} disabled={busy}>Stay in the exam</button>
+        <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={() => answer('bye', onLeaveForNow)} disabled={busy}>
           {until ? `Leave for now. Clock runs until ${until}` : 'Leave for now. The clock keeps running'}
         </button>
         <button type="button" className="lhx-btn lhx-btn-danger lhx-btn-block" onClick={onLeave} disabled={busy} aria-busy={working === 'leave' || undefined}>
           {working === 'leave' ? 'Ending the exam…' : 'End the exam with no score'}
         </button>
       </div>
-      <p className="pq-pop-foot">
+      <p className="pq-pop-foot" style={hush}>
         <IconBolt size={17} />
         <button type="button" className="pq-textbtn" onClick={onSwitchToPractice} disabled={busy}>
           {working === 'switch' ? 'Opening practice…' : 'Switch to practice (this ends the exam)'}
