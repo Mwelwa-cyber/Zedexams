@@ -32,7 +32,8 @@ const EXTRA_LIBRARY = {
   contourlines: {params: ["cap"], desc: "contour lines representing a hill"},
   // Organisers
   mindmap: {params: ["centre", "a", "b", "c", "d", "cap"], desc: "a mind map — a centre topic with up to four branches (centre, a, b, c, d)"},
-  tchart: {params: ["left", "right", "cap"], desc: "a T-chart for comparing two sides (left, right headers)"},
+  // No tchart: it prints as an empty chart. A question that compares two sides
+  // carries a `table` with those two headings instead.
   timeline: {params: ["years", "events", "cap"], desc: "a timeline; years and events are comma lists"},
   flowchart: {params: ["a", "b", "c", "d", "cap"], desc: "a four-step flowchart (a, b, c, d)"},
 };

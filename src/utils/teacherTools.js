@@ -40,8 +40,11 @@ const generateNotesCallable = httpsCallable(functions, 'generateNotes', {
 const generateHomeworkCallable = httpsCallable(functions, 'generateHomework', {
   timeout: 130_000, // server: 120s
 })
+// Server: ASSESSMENT_TIMEOUT_SECONDS (330s) in functions/teacherTools/generateAssessment.js.
+// Ours is longer, so the server's own error always arrives first.
+const ASSESSMENT_CLIENT_TIMEOUT_MS = 345_000
 const generateAssessmentCallable = httpsCallable(functions, 'generateAssessment', {
-  timeout: 250_000, // server: 240s — big mocks stream for several minutes
+  timeout: ASSESSMENT_CLIENT_TIMEOUT_MS, // big papers stream for several minutes
 })
 // The plan step (§3.1) — no model call, so a short budget is right; if it is
 // slow something is wrong with Firestore, not with a generation.
@@ -54,10 +57,10 @@ const regenerateAssessmentQuestionCallable = httpsCallable(
   functions, 'regenerateAssessmentQuestion', { timeout: 60_000 }, // server: 60s
 )
 const generateSbaTaskCallable = httpsCallable(functions, 'generateSbaTask', {
-  timeout: 120_000, // server: 120s — single SBA task with its marking scheme
+  timeout: 310_000, // server: 300s — one SBA task, written again when its sheet has a fault
 })
 const generateSecondarySbaTaskCallable = httpsCallable(functions, 'generateSecondarySbaTask', {
-  timeout: 120_000, // server: 120s — one Form 2/3 SBA task with its marking scheme
+  timeout: 310_000, // server: 300s — one Form 2/3 SBA task, written again when its sheet has a fault
 })
 const generateQuizCallable = httpsCallable(functions, 'generateQuiz', {
   timeout: 130_000, // server: 120s
@@ -260,6 +263,13 @@ function messageFromError(error, label = 'document') {
   // string "deadline-exceeded". Both take the shared friendly copy instead.
   if (code.includes('client-timeout') || code.includes('deadline-exceeded')) {
     return friendlyTemplate('aiTimeout').message
+  }
+  // The answer was cut off at its size limit. The code is `internal`, so this
+  // used to read as "our servers are having a small problem, try again" — and
+  // trying the same thing again hits the same limit.
+  if (error?.details?.reason === 'max_tokens') {
+    return `The AI ran out of room before it finished your ${label}. ` +
+      'Make it shorter or choose fewer topics, then try again.'
   }
   // Anything left: map real infrastructure failures (offline, 5xx, network) to
   // calm copy rather than echoing a raw technical string. friendlyMessage falls
@@ -765,9 +775,8 @@ export async function generateAssessment(inputs) {
   try {
     const result = await withTimeout(
       generateAssessmentCallable(inputs),
-      // Big papers legitimately run past the shared 130s safety net; match
-      // the callable's own 250s budget (server timeout is 240s).
-      250_000,
+      // Big papers legitimately run past the shared 130s safety net.
+      ASSESSMENT_CLIENT_TIMEOUT_MS,
       'generateAssessment',
     )
     console.info('[zedexams] generateAssessment ← ok in',

@@ -993,6 +993,25 @@ async function caught(promise) {
         /Do not force one in where it does not fit/.test(secondPrompt));
   }
 
+  // Room to finish. A 20-mark primary paper needs more than the 5,600 tokens
+  // the old sum gave it, and the wait has to outlast the biggest one.
+  {
+    const {
+      assessmentOutputBudget: budget, ASSESSMENT_TIMEOUT_SECONDS: seconds,
+      STREAM_RESTART_WINDOW_MS: restartMs,
+    } = require("./generateAssessment");
+    const {STALE_IN_FLIGHT_MS} = require("../aiOperationsCore");
+    ok("a 20-mark paper has room for over 200 tokens a mark plus its frame",
+        budget(20) >= 10000);
+    ok("bigger papers get more room, up to the cap",
+        budget(40) > budget(20) && budget(100) === 20000);
+    ok("a paper with no marks still gets a budget", budget(undefined) > 6000);
+    ok("the call asks for exactly that budget",
+        calls.claude[0].opts.maxTokens <= 20000 && calls.claude[0].opts.maxTokens > 6000);
+    ok("a live paper is never treated as abandoned", seconds * 1000 < STALE_IN_FLIGHT_MS);
+    ok("a second try fits inside the time limit", restartMs * 2 < seconds * 1000);
+  }
+
   Module._load = origLoad;
   console.log(`\n${passed} passed`);
 })().catch((err) => {

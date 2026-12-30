@@ -852,7 +852,7 @@ function svgAspect(svg) {
  * teacher photocopies forty of them, and the pre-export validation gate can
  * refuse the export outright. A placeholder is never a rendered diagram.
  */
-async function diagramImageRun(diagram, { maxWidth = 360, maxHeight = 220, widthPreset } = {}) {
+export async function diagramImageRun(diagram, { maxWidth = 360, maxHeight = 220, widthPreset } = {}) {
   if (!diagram || !diagram.libraryKey) return { run: null, unresolved: null }
   const key = diagram.libraryKey
   // Black ink on white: most Zambian schools print monochrome, so a library

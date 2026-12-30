@@ -1402,7 +1402,7 @@
       "inline": false,
       "options": {
         "secrets": "[anthropicApiKeySecret]",
-        "timeoutSeconds": "240",
+        "timeoutSeconds": "330",
         "memory": "\"512MiB\""
       },
       "optionsFrom": "./teacherTools/generateAssessment (factory createGenerateAssessment)",
@@ -1616,7 +1616,7 @@
       "inline": false,
       "options": {
         "secrets": "[anthropicApiKeySecret]",
-        "timeoutSeconds": "120",
+        "timeoutSeconds": "300",
         "memory": "\"512MiB\""
       },
       "optionsFrom": "./teacherTools/generateSbaTask (factory createGenerateSbaTask)",
@@ -1648,7 +1648,7 @@
       "inline": false,
       "options": {
         "secrets": "[anthropicApiKeySecret]",
-        "timeoutSeconds": "120",
+        "timeoutSeconds": "300",
         "memory": "\"512MiB\""
       },
       "optionsFrom": "./teacherTools/generateSecondarySbaTask (factory createGenerateSecondarySbaTask)",
