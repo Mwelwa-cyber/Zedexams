@@ -16,7 +16,7 @@
  * The chrome is hidden here (no bottom nav, no header): setup is not somewhere
  * you tab away from half-done.
  */
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../onboarding.css'
@@ -29,6 +29,7 @@ import { FIRST_QUIZ_PATH, markFirstQuizWaiting } from '../../../shared/utils/fir
 import { previousPathFor, readHistoryIdx } from '../../../shared/utils/navHistoryCore.js'
 import { useBackTo } from '../../../shared/hooks/useGoBack'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { BlopHello, useBlopOn } from '../../blopWelcome'
 
 // Grades we know but have not opened to learners yet. A learner in one of them
 // is saved in their real grade and meets the waitlist screen, instead of having
@@ -46,6 +47,10 @@ export default function LearnerSetupPage() {
   const [saving, setSaving] = useState('')
   const [error, setError] = useState('')
   // As the profile was on opening: saving the grade changes the answer.
+  // Blop says hello to somebody who has just joined, and answers the grade they tap.
+  const [blopOn] = useBlopOn()
+  const [tapped, setTapped] = useState(null)
+  const tap = (g, open) => setTapped((t) => ({ grade: g, open, n: (t?.n ?? 0) + 1 }))
   const [firstQuiz] = useState(() => startsWithFirstQuiz(userProfile, LEARNER_GRADES))
 
   // Home, with no set-up screen left behind it: Back never asks the grade again.
@@ -81,11 +86,17 @@ export default function LearnerSetupPage() {
   // learner with no grade yet has nowhere else to go, so gets no way out here.
   const leave = useBackTo('/dashboard')
   const canLeave = Boolean(userProfile?.grade)
+  const withBlop = firstQuiz && blopOn && !canLeave
 
   return (
     <div className="lhx">
       <SeoHelmet title="Set up your account" path="/setup" noIndex />
-      <div className="lhx-ob">
+      <div className={withBlop ? 'lhx-ob has-blop' : 'lhx-ob'}>
+        {withBlop && (
+          <Suspense fallback={<div className="blopw-hi" aria-hidden="true" />}>
+            <BlopHello uid={currentUser?.uid} name={userProfile?.displayName} tapped={tapped} />
+          </Suspense>
+        )}
         <div className="lhx-ob-body">
           {canLeave && (
             <div className="lhx-back-row">
@@ -109,7 +120,7 @@ export default function LearnerSetupPage() {
                 type="button"
                 className="lhx-ob-grade"
                 aria-pressed={grade === g}
-                onClick={() => { setGrade(g); setOtherGrade(null) }}
+                onClick={() => { setGrade(g); setOtherGrade(null); tap(g, true) }}
               >
                 Grade {g}
               </button>
@@ -132,7 +143,7 @@ export default function LearnerSetupPage() {
                     type="button"
                     className="lhx-ob-grade"
                     aria-pressed={otherGrade === g}
-                    onClick={() => { setOtherGrade(g); setGrade(null) }}
+                    onClick={() => { setOtherGrade(g); setGrade(null); tap(g, false) }}
                   >
                     Grade {g}
                   </button>

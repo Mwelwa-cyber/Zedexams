@@ -13,3 +13,5 @@ import { lazy } from 'react'
 
 export const LessonsTab = lazy(() => import('./components/LessonsTab'))
 export { lessonsForGrade } from './lib/catalogue'
+/** The friends' voices and lips, for Blop's welcome (features/blopWelcome). Fetched when Blop is about to speak. */
+export const loadTalking = () => import('./player/talking')

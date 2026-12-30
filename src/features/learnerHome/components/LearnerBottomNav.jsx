@@ -128,6 +128,7 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen, visitor 
             <NavLink
               key={tab.to}
               to={tab.to}
+              data-tab={tab.id}
               end={tab.end}
               // 'none' is the tab already showing: if the link runs at all (a
               // filtered list going back to its plain screen) it must not add

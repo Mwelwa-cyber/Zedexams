@@ -230,6 +230,9 @@ async function main() {
     await uploadBytes(ref(st, 'note-audio/seed-reading.mp3'), PDF_BYTES, {
       contentType: 'audio/mpeg',
     })
+    // Blop's recorded lines, and one learner's name in its voice.
+    await uploadBytes(ref(st, 'welcome-audio/seed.mp3'), PDF_BYTES, { contentType: 'audio/mpeg' })
+    await uploadBytes(ref(st, 'blop-names/seed.mp3'), PDF_BYTES, { contentType: 'audio/mpeg' })
     // A single-file mark scheme, named the way uploadPaperPdf names one
     // (`{paperId}/mark-scheme-{filename}`) — the fixture the P0 entitlement
     // gate now applies to specifically, once the question paper itself is
@@ -668,6 +671,21 @@ async function main() {
 
   await test('learner CANNOT read assessment images', async () => {
     await assertFails(getBytes(ref(learnerAStorage, `assessment-images/${TEACHER_A}/seed.png`)))
+  })
+
+  // ── /welcome-audio/ and /blop-names/ ──────────────────────────
+  section('welcome-audio, blop-names: Blop greets a learner aloud')
+
+  await test('a signed-in learner on the free plan can hear Blop, and an unverified one cannot', async () => {
+    await assertSucceeds(getBytes(ref(learnerAStorage, 'welcome-audio/seed.mp3')))
+    await assertFails(getBytes(ref(unverifiedStorage, 'welcome-audio/seed.mp3')))
+  })
+  await test('nobody can read, list or change a recorded name from a browser', async () => {
+    for (const storage of [learnerAStorage, teacherAStorage, adminStorage]) {
+      await assertFails(getBytes(ref(storage, 'blop-names/seed.mp3')))
+      await assertFails(uploadBytes(ref(storage, 'blop-names/spoof.mp3'), PDF_BYTES, { contentType: 'audio/mpeg' }))
+      await assertFails(uploadBytes(ref(storage, 'welcome-audio/spoof.mp3'), PDF_BYTES, { contentType: 'audio/mpeg' }))
+    }
   })
 
   // ── /lesson-images/{ownerUid}/{assetBatchId}/ ─────────────────

@@ -64,6 +64,8 @@ export async function createBlop(host, look, voice = () => null) {
   let walk = null
   let walks = 0
   let ready = false
+  let here = null // told when a walk has arrived
+  let asked = null // a move asked for while another was going on
 
   const run = () => { if (!frame && inView) frame = requestAnimationFrame(tick) }
   const stop = () => { cancelAnimationFrame(frame); frame = 0; last = null }
@@ -79,9 +81,10 @@ export async function createBlop(host, look, voice = () => null) {
   const endWalk = () => { walk?.remove(); walk = null; moveBox(0, 0); svg.style.visibility = ''; box.style.visibility = '' }
 
   const finish = () => {
-    if (doing === 'walk') { endWalk(); start('hi'); return }
+    if (doing === 'walk') { endWalk(); start('hi'); here?.(); return }
     const next = taps.afterwards()
     if (next) { start(next.move); playBlopSound(next.sound); return }
+    if (asked) { const name = asked; asked = null; start(name); return }
     rests = doing
     doing = null
     // The poses only a tap needs, made ready while nothing is moving.
@@ -131,12 +134,17 @@ export async function createBlop(host, look, voice = () => null) {
       else run()
       if (sound) playBlopSound(sound)
     },
+    /** One of its moves, without a sound. A move that has begun is finished first. */
+    act(name) { inView = true; if (doing) { asked = name; if (doing !== 'turning') run() } else start(name) },
     /**
      * Its place has moved: it leaves, and walks in from the right.
      * @param {() => number[]} from  asked once the page is laid out: how far to
      *   the right and down it sets off, in widths of its box
+     * @param {() => void} [arrived]  told once it stands in its place
      */
-    async walkIn(from) {
+    async walkIn(from, arrived) {
+      here = arrived
+      if (arrived) inView = true
       const walkNumber = ++walks
       stop()
       endWalk()
@@ -148,7 +156,7 @@ export async function createBlop(host, look, voice = () => null) {
         wait(PAGE_TURNS),
       ])
       if (walkNumber !== walks) return
-      if (!part) { endWalk(); start('hi'); return }
+      if (!part) { endWalk(); start('hi'); here?.(); return }
       const place = from()
       walk = { ...part.createWalk(host, colours, place[0] * PICTURE), from: place }
       moveBox(...place)
