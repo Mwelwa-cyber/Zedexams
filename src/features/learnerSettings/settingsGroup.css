@@ -46,3 +46,20 @@ a.lhx-set-row { color: inherit; text-decoration: none; }
 }
 .lhx .lhx-av-acts .lhx-av-upload { margin-top: 0; }
 .lhx .lhx-av-acts .lhx-av-clear { margin-top: 0; display: inline-flex; align-items: center; }
+
+/* The Text size picker (/settings/text-size). */
+.lhx .lhx-tsize-list { display: grid; gap: 10px; margin-top: 14px; }
+.lhx .lhx-tsize-opt {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px;
+  border: 2px solid var(--lhx-line); border-radius: 16px; background: var(--lhx-card); color: var(--lhx-ink);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.lhx .lhx-tsize-opt.is-on { border-color: var(--lhx-sel-line); background: var(--lhx-sel-fill); }
+.lhx .lhx-tsize-opt:focus-visible { outline: 3px solid var(--lhx-ring); outline-offset: 2px; }
+.lhx .lhx-tsize-a { flex: none; width: 34px; text-align: center; font-weight: 700; line-height: 1; }
+.lhx .lhx-tsize-name { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; }
+.lhx .lhx-tsize-tick {
+  flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--lhx-action); color: #fff;
+  font-size: 13px; font-weight: 900; line-height: 1; display: flex; align-items: center; justify-content: center;
+}
+.lhx .lhx-tsize-note { margin: 12px 0 0; font-size: 13px; font-weight: 400; line-height: 1.5; color: var(--lhx-muted); }

@@ -9,6 +9,7 @@
 // would be a lie told in the shape of a setting:
 //
 //   Night mode          → ThemeContext (midnight IS night)
+//   Text size           → the size of the words on this device (utils/learnerTextSize)
 //   Sound & effects     → the quiz and game mutes on this device (utils/allSounds)
 //   Push notifications  → notificationPrefs.channels.push
 //   Study reminders     → notificationPrefs.categories.learning
@@ -53,6 +54,8 @@ import useLearnerBackground from '../../../shared/hooks/useLearnerBackground.js'
 import { backgroundName } from '../../../shared/utils/learnerBackground.js'
 import useLearnerTheme from '../../../shared/hooks/useLearnerTheme.js'
 import { learnerThemeName } from '../../../shared/utils/learnerThemeColour.js'
+import useLearnerText from '../../../shared/hooks/useLearnerText.js'
+import { learnerTextName } from '../../../shared/utils/learnerTextSize.js'
 
 const CHILDLINE = 'Childline Zambia · 116 · free call'
 
@@ -149,6 +152,7 @@ export default function LearnerSettingsPage() {
   const navigate = useNavigate()
   const [background] = useLearnerBackground()
   const [themeColour] = useLearnerTheme()
+  const [textSize] = useLearnerText()
   const back = useBackTo('/profile')
   const { userProfile, currentUser, updateProfileFields } = useAuth()
   const { theme, setThemeMode } = useTheme()
@@ -236,6 +240,10 @@ export default function LearnerSettingsPage() {
         <ToggleRow
           icon="🌙" title="Night mode"
           checked={night} onChange={setNight}
+        />
+        <LinkRow
+          icon="🔠" title="Text size" value={learnerTextName(textSize)}
+          onClick={() => navigate('/settings/text-size')}
         />
         <ToggleRow
           icon="🔊" title="Sound & effects"

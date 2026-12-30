@@ -25,6 +25,7 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerLoading from '../../../shared/components/LearnerLoading'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import { useBackTo } from '../../../shared/hooks/useGoBack.js'
+import { textPx } from '../../../shared/utils/learnerTextSize.js'
 
 // Per-category tile: emoji + the mockup's soft radial gradients.
 const CATEGORY_TILE = {
@@ -160,13 +161,13 @@ export default function LearnerNotificationsPage() {
         // A feed that failed to load is not an empty one — never tell a
         // learner they are "all caught up" when we simply couldn't look.
         <div className="lhx-card" role="alert" style={{ padding: 24, textAlign: 'center' }}>
-          <p className="lhx-back-title" style={{ fontSize: 16 }}>Notifications couldn&rsquo;t load</p>
+          <p className="lhx-back-title" style={{ fontSize: textPx(16) }}>Notifications couldn&rsquo;t load</p>
           <p className="lhx-notif-text">Check your connection — they&rsquo;ll appear here once you&rsquo;re back online.</p>
         </div>
       ) : empty ? (
         <div className="lhx-card" style={{ padding: 24, textAlign: 'center' }}>
           <BlopFriend className="blop-own-line lhx-notif-friend" />
-          <p className="lhx-back-title" style={{ fontSize: 16 }}>You&rsquo;re all caught up!</p>
+          <p className="lhx-back-title" style={{ fontSize: textPx(16) }}>You&rsquo;re all caught up!</p>
           <p className="lhx-notif-text">
             No new notifications right now. We&rsquo;ll ping you when there&rsquo;s something new.
           </p>
@@ -176,7 +177,7 @@ export default function LearnerNotificationsPage() {
           {today.length > 0 && (
             <section aria-label="Today">
               <div className="lhx-notif-head-row">
-                <div style={{ fontSize: '12.5px', color: 'var(--lhx-muted)', fontWeight: 800 }}>Today</div>
+                <div style={{ fontSize: textPx(12.5), color: 'var(--lhx-muted)', fontWeight: 800 }}>Today</div>
                 {clearAllButton()}
               </div>
               <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
@@ -188,7 +189,7 @@ export default function LearnerNotificationsPage() {
           {earlier.length > 0 && (
             <section aria-label="Earlier">
               <div className="lhx-notif-head-row">
-                <div style={{ fontSize: '12.5px', color: 'var(--lhx-muted)', fontWeight: 800 }}>Earlier</div>
+                <div style={{ fontSize: textPx(12.5), color: 'var(--lhx-muted)', fontWeight: 800 }}>Earlier</div>
                 {today.length === 0 && clearAllButton()}
               </div>
               <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>

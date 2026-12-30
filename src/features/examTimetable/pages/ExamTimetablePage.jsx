@@ -61,6 +61,7 @@ import {
 } from '../../../utils/examTimetableLogic'
 import { useBackTo } from '../../../shared/hooks/useGoBack.js'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
+import { textPx } from '../../../shared/utils/learnerTextSize.js'
 
 // localStorage guards — a blocked or full storage (Safari private mode)
 // must never break the page.
@@ -423,7 +424,7 @@ function ReminderBanners({ reminders, onDismiss }) {
           <span aria-hidden="true">⏰</span>
           <p style={{ flex: 1, minWidth: 0, margin: 0 }}>
             <b>{sessionLabel(r.session)}</b> — {fmtWhen(r.session.start)}
-            <span style={{ marginLeft: 4, fontSize: 'var(--lhx-fs-label)', fontWeight: 900 }}>
+            <span style={{ marginLeft: 4, fontSize: 'calc(var(--lhx-fs-label) * var(--tx, 1))', fontWeight: 900 }}>
               ({r.offsetLabel})
             </span>
           </p>
@@ -449,7 +450,7 @@ function ReminderCard({ prefs, onToggleEnabled, onToggleOffset }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <span className="lhx-quick-icon lhx-tint-orange" aria-hidden="true" style={{ width: 40, height: 40, fontSize: 19 }}>⏰</span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontSize: 14, fontWeight: 900, margin: 0 }}>Exam reminders</p>
+          <p style={{ fontSize: textPx(14), fontWeight: 900, margin: 0 }}>Exam reminders</p>
           <p className="lhx-back-sub" style={{ margin: 0 }}>Receive reminders before each paper</p>
         </div>
         <button
@@ -494,7 +495,7 @@ function OfficialPdfRows({ pdfUrl }) {
       <Link to="/timetable/pdf" className="lhx-card lhx-press" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <span className="lhx-quick-icon lhx-tint-orange" aria-hidden="true" style={{ fontSize: 20 }}>📄</span>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <b style={{ fontSize: 14.5 }}>Official ECZ timetable</b>
+          <b style={{ fontSize: textPx(14.5) }}>Official ECZ timetable</b>
           <span className="lhx-back-sub" style={{ display: 'block' }}>Open the signed PDF · read offline</span>
         </span>
         <span className="lhx-chevron" aria-hidden="true">›</span>
@@ -526,7 +527,7 @@ function PastTimetables({ archived, nowMs }) {
               aria-expanded={open}
               className="lhx-list-row"
             >
-              <span style={{ flex: 1, minWidth: 0, fontWeight: 900, fontSize: 14 }}>
+              <span style={{ flex: 1, minWidth: 0, fontWeight: 900, fontSize: textPx(14) }}>
                 {t.year} {t.examName}
               </span>
               <span className="lhx-soon-badge">Archived</span>
@@ -619,7 +620,7 @@ export default function ExamTimetablePage() {
         <LearnerLoading shape="cards" label="Loading the timetable…" />
       ) : error && !active ? (
         <div className="lhx-card" style={{ textAlign: 'center' }}>
-          <p style={{ fontWeight: 900, fontSize: 14 }}>We could not load the exam timetable.</p>
+          <p style={{ fontWeight: 900, fontSize: textPx(14) }}>We could not load the exam timetable.</p>
           <p className="lhx-back-sub" style={{ marginTop: 4 }}>Check your connection and try again.</p>
           <button type="button" className="lhx-btn lhx-btn-primary" style={{ marginTop: 12 }} onClick={() => window.location.reload()}>
             Try again
@@ -627,7 +628,7 @@ export default function ExamTimetablePage() {
         </div>
       ) : !active ? (
         <div className="lhx-card" style={{ textAlign: 'center' }}>
-          <p style={{ fontWeight: 900, fontSize: 14 }}>No exam timetable is available for Grade {grade} yet.</p>
+          <p style={{ fontWeight: 900, fontSize: textPx(14) }}>No exam timetable is available for Grade {grade} yet.</p>
           <p className="lhx-back-sub" style={{ marginTop: 4 }}>
             Check back soon — timetables appear here as soon as ECZ publishes them.
           </p>
