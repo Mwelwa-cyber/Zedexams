@@ -124,6 +124,19 @@ console.log('divideTopicsByTerm — very few 1-week topics still spread out')
     'three light topics land one per term')
 }
 
+console.log('divideTopicsByTerm: a heavy syllabus is shared out, not left for Term 3')
+{
+  // Grade 5 Social Studies: 34 weeks of topics in a year of 29.
+  const heavy = [3, 3, 3, 3, 2, 3].map((n, i) => ({
+    label: `Topic ${i + 1}`, subtopics: Array.from({ length: n }, (_, k) => `s${k}`),
+  }))
+  const { byTerm } = divideTopicsByTerm(heavy, { weeksByTerm: { 1: 10, 2: 10, 3: 9 } })
+  const loads = [1, 2, 3].map((t) => byTerm[t].reduce((n, it) => n + it.weeks, 0))
+  assert(loads.join() === '12,12,10', `each term is only a little tight (got ${loads.join()})`)
+  const order = [1, 2, 3].flatMap((t) => byTerm[t].map((it) => it.topic)).join()
+  assert(order === 'Topic 1,Topic 2,Topic 3,Topic 4,Topic 5,Topic 6', 'in order, none lost')
+}
+
 console.log('topicsForTerm — Term 3 continues Term 2')
 {
   const t2 = topicsForTerm(SCIENCE, 2)
