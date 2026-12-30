@@ -637,6 +637,22 @@ service firebase.storage {
       allow write: if false;
     }
 
+    // ── welcome-audio: Blop's recorded lines (2026-12) ───────────────
+    // Blop greets a learner before there is a plan or a trial, so a sign-in is
+    // enough. The files are not in the repository, which is public: they are
+    // put here by hand (CLAUDE.md, "Blop welcomes a new learner").
+    match /welcome-audio/{fileName} {
+      allow read: if isVerified();
+      allow write: if false;
+    }
+
+    // ── blop-names: a learner's first name in Blop's voice (2026-12) ─
+    // Nobody reads or lists these from a browser. A learner gets only their
+    // own name's recording, as the answer of getBlopHello (functions/blopName).
+    match /blop-names/{filePath=**} {
+      allow read, write: if false;
+    }
+
     // ── teacher-books: ZedExams' own books (2026-12) ─────────────────
     // Nobody reads or writes these from a browser, an admin included. A page is
     // part of a paid book, and a download link would open it for whoever holds

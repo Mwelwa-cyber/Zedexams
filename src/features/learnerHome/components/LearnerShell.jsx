@@ -37,6 +37,7 @@ import { VisitorTopRow } from './VisitorSignIn'
 import { hasAuthSessionHint } from '../../../firebase/authSessionHint'
 import { takeVisitorWork } from '../../../shared/utils/visitorWork'
 import PlanReminder from './PlanReminder'
+import { BlopGuide } from '../../blopWelcome'
 import LearnerTrialCard from './LearnerTrialCard'
 import { useNetworkStatus } from '../../../hooks/useNetworkStatus'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -158,6 +159,10 @@ export default function LearnerShell({ children }) {
       {/* Learners only: nobody else races, so nobody else fetches the chunk. */}
       {currentUser && userProfile?.role === 'learner' && (
         <Suspense fallback={null}><DuelNudge /></Suspense>
+      )}
+      {/* Blop: shows a new learner around once, then waits in the corner of the tabs. */}
+      {currentUser && userProfile?.role === 'learner' && (
+        <Suspense fallback={null}><BlopGuide /></Suspense>
       )}
       <LearnerBottomNav
         learnerRoutesOpen={learnerRoutesOpen}

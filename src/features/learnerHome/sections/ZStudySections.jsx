@@ -211,6 +211,7 @@ export function StudyTools() {
           <button
             key={tool.key}
             type="button"
+            data-tool={tool.key}
             className="zs-tool lhx-press"
             onClick={() => { capture('study_tool_opened', { tool: tool.key }); navigate(tool.to) }}
           >
