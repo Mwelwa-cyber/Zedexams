@@ -34,6 +34,10 @@ const LEAVE = { color: 'var(--lhx-second-ink, var(--text))' }
  *                  questions a learner sees: STAYING is the bright button and
  *                  sits first, leaving is the outlined one. Children press the
  *                  bright one, so it must never be the one that throws them out.
+ *   face         — with emphasis "cancel": a picture above the title. On a phone
+ *                  the question then stands on the bottom edge (LeaveQuestion.jsx)
+ *   said         — with `face`: the question is answered and these words are its
+ *                  last ones, while the picture finishes its move
  *   onConfirm    — async or sync handler; parent closes the dialog on success
  *   onCancel     — handler for cancel/backdrop/Escape
  *   onDismiss    — optional: backdrop/Escape only, where closing the question is
@@ -57,6 +61,8 @@ export default function ConfirmDialog({
   loading = false,
   confirmDisabled = false,
   emphasis = 'confirm',
+  face = null,
+  said = '',
   onConfirm,
   onCancel,
   onDismiss = onCancel,
@@ -81,7 +87,7 @@ export default function ConfirmDialog({
 
   return (
     <div
-      className={`fixed inset-0 !m-0 z-[100] flex items-center justify-center p-4${stay ? ' learner-ask' : ''}`}
+      className={`fixed inset-0 !m-0 z-[100] flex items-center justify-center ${face ? 'learner-ask has-face' : `p-4${stay ? ' learner-ask' : ''}`}${said ? ' is-said' : ''}`}
       onMouseDown={(e) => {
         // Only cancel on clicks that started on the backdrop, not on the panel.
         if (e.target === e.currentTarget && !loading) onDismiss?.()
@@ -99,6 +105,7 @@ export default function ConfirmDialog({
         aria-describedby="confirm-dialog-message"
         className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto theme-card theme-border rounded-3xl border shadow-elev-xl p-6 animate-scale-in"
       >
+        {face}
         <div className="flex items-start gap-4">
           {ConfirmIcon && (
             <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${iconBg}`}>
@@ -107,7 +114,7 @@ export default function ConfirmDialog({
           )}
           <div className="flex-1 min-w-0">
             <h2 id="confirm-dialog-title" className="text-display-md theme-text">
-              {title}
+              {said || title}
             </h2>
             {message && (
               <div id="confirm-dialog-message" className="theme-text-muted text-body-sm mt-2">
@@ -117,7 +124,7 @@ export default function ConfirmDialog({
           </div>
         </div>
 
-        <div className={`mt-6 flex ${stay ? 'gap-3' : 'gap-2'} ${stay ? 'flex-col sm:flex-row-reverse' : 'flex-col-reverse sm:flex-row sm:justify-end'}`}>
+        <div className={`ask-actions mt-6 flex ${stay ? 'gap-3' : 'gap-2'} ${stay ? `flex-col${face ? '' : ' sm:flex-row-reverse'}` : 'flex-col-reverse sm:flex-row sm:justify-end'}`}>
           <Button
             ref={cancelRef}
             variant={stay ? 'primary' : 'secondary'}

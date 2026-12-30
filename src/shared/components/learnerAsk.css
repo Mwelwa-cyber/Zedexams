@@ -11,3 +11,25 @@
 .learner-ask .learner-ask-stay { box-shadow: 0 3px 0 var(--lhx-action-edge, transparent); }
 .learner-ask .learner-ask-stay:active { box-shadow: 0 1px 0 var(--lhx-action-edge, transparent); }
 .learner-ask .learner-ask-leave { border: 2px solid var(--lhx-second-line, var(--border)); background: var(--lhx-second-bg, transparent); }
+
+/* With Zing above it (LeaveQuestion.jsx): the picture and the words in the
+   middle, on the bottom edge of a phone, and one small shake as it opens. */
+.learner-ask.has-face { align-items: flex-end; }
+.learner-ask.has-face [role='alertdialog'] {
+  max-width: 560px; border-radius: 24px 24px 0 0; text-align: center;
+  padding: 18px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+  animation: ask-up 0.26s ease-out both, ask-shake 0.42s linear 0.1s;
+}
+.learner-ask.has-face #confirm-dialog-message { max-width: 36ch; margin-inline: auto; }
+.learner-ask.is-said #confirm-dialog-message { visibility: hidden; }
+.learner-ask.is-said .ask-actions { opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+@media (min-width: 640px) {
+  .learner-ask.has-face { align-items: center; padding: 24px; }
+  .learner-ask.has-face [role='alertdialog'] { max-width: 460px; border-radius: 24px; padding: 22px 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .learner-ask.has-face [role='alertdialog'] { animation: none; } }
+@keyframes ask-up { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@keyframes ask-shake {
+  0%, 100% { translate: 0; } 12% { translate: -7px; } 26% { translate: 6px; }
+  40% { translate: -5px; } 56% { translate: 4px; } 74% { translate: -2px; }
+}

@@ -57,6 +57,7 @@ import LearnerBackButton, { HomeButton } from '../../../shared/components/Learne
 import LearnerLoading from '../../../shared/components/LearnerLoading'
 import PaperOutline from '../components/viewer/PaperOutline'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import LeaveQuestion from '../../../shared/components/LeaveQuestion'
 import { sendOrQueue } from '../../../shared/utils/sendOrQueue'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { useBackTo, useGoBack } from '../../../shared/hooks/useGoBack'
@@ -570,16 +571,12 @@ export default function PastPaperPractice() {
         onCancel={() => setAskFinish(false)}
       />
 
-      <ConfirmDialog
+      <LeaveQuestion
         open={showLeave}
-        variant="primary"
-        emphasis="cancel"
         title="Leave this practice run?"
         message="The timer stops and this run is recorded as left early. You can start a new one any time."
-        confirmLabel="Leave"
-        cancelLabel="Keep going"
-        onConfirm={() => { setShowLeave(false); leaveRun() }}
-        onCancel={() => setShowLeave(false)}
+        onLeave={() => { setShowLeave(false); leaveRun() }}
+        onStay={() => setShowLeave(false)}
       />
     </div>
   )

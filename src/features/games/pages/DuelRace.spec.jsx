@@ -44,6 +44,7 @@ vi.mock('../lib/gameSounds', () => ({
   playWrong: vi.fn(),
   playWin: vi.fn(),
   primeSounds: vi.fn(),
+  isMuted: () => false,
 }))
 
 import DuelRace from './DuelRace'

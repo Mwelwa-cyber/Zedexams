@@ -275,7 +275,7 @@ export class FigureDrawings {
  * move.squash    t => how much taller (+) or flatter (-) it is, from the ground up
  * move.shut      { pose, at: t => true while the eyes are shut }, with that pose's shut eyes
  * move.look      t => [right, down] the pupils have moved, across the face
- * move.mouth     { pose, at: t => how much }: the mouth becomes that pose's mouth
+ * move.mouth     { pose, at: t => how much, down }: the mouth becomes that pose's mouth, turned down if `down`
  * move.brow      t => how far the brows are raised and softened
  */
 export class FigureMove {
@@ -417,7 +417,7 @@ export class FigureMove {
     for (const layer of MOUTH) {
       features.mo[layer] = features.mo[layer]?.map((p, j) => {
         const x = f.mo[layer][j][0] - from[0]
-        const y = f.mo[layer][j][1] - from[1]
+        const y = (f.mo[layer][j][1] - from[1]) * (mouth.down ? -1 : 1)
         return [
           lerp(p[0], to[0] + x * Math.cos(by) - y * Math.sin(by), share),
           lerp(p[1], to[1] + x * Math.sin(by) + y * Math.cos(by), share),

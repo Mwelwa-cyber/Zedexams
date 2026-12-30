@@ -1,0 +1,8 @@
+/* Zing above a "Leave?" question (LeavingZing.jsx). */
+.leaving-zing { position: relative; display: block; width: 148px; height: 148px; margin: 0 auto; line-height: 0; pointer-events: none; }
+.leaving-zing > img { width: 100%; height: 100%; object-fit: contain; }
+.leaving-zing > span { position: absolute; inset: 0; }
+/* A phone on its side: the buttons matter more than the picture. */
+@media (max-height: 480px) { .leaving-zing { width: 72px; height: 72px; } }
+/* Inside the exam's own sheet, which cuts off what stands above its text: room for the jump. */
+.pq-pop .leaving-zing { margin-top: 16px; }

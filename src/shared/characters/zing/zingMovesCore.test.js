@@ -9,6 +9,8 @@ const drawings = new FigureDrawings(JSON.parse(fs.readFileSync(new URL('./zingDr
 const FRAME = 1 / 60
 let passed = 0
 function test(name, fn) { fn(); passed += 1; console.log(`  ok  ${name}`) }
+// The moves that carry on from the sad face, for whoever has just answered it.
+const AFTER_SAD = ['glad', 'bye']
 const coords = (d) => (d.match(/-?\d+(\.\d+)?/g) || []).map(Number)
 
 for (const [name, act] of Object.entries(ZING_ACTS)) {
@@ -40,7 +42,9 @@ for (const [name, act] of Object.entries(ZING_ACTS)) {
   })
 
   test(`${name}: starts as the still picture that stands in for it`, () => {
-    const start = new FigureMove(drawings, ZING_ACTS.right).pose(0).outline
+    const start = AFTER_SAD.includes(name)
+      ? new FigureMove(drawings, ZING_ACTS.sad).pose(ZING_ACTS.sad.loopFrom).outline
+      : new FigureMove(drawings, ZING_ACTS.right).pose(0).outline
     figure.pose(0).outline.forEach((p, j) => assert.ok(Math.hypot(p[0] - start[j][0], p[1] - start[j][1]) < 1))
     for (const place of heldAt(act, figure.pose(0), 0)) assert.match(place, /scale\(0\)$/)
   })
@@ -54,6 +58,29 @@ test('what it holds is drawn, and is in its hand by the middle of the move', () 
   }
 })
 
+test('sad: goes round without a jump, and its mouth turns down', () => {
+  const sad = new FigureMove(drawings, ZING_ACTS.sad)
+  const [from, to] = [sad.pose(ZING_ACTS.sad.loopFrom), sad.pose(sad.length)].map((pose) => sad.shapes(pose))
+  for (const part of Object.keys(from)) {
+    const [a, b] = [coords(from[part]), coords(to[part])]
+    a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 6, `${part} jumps ${Math.abs(v - b[i]).toFixed(1)} units`))
+  }
+  const middleBelowCorners = (act, t) => {
+    const f = new FigureMove(drawings, act)
+    const at = coords(f.shapes(f.pose(t)).mo)
+    const points = at.flatMap((v, i) => (i % 2 ? [] : [[v, at[i + 1]]]))
+    const xs = points.map(([x]) => x)
+    const [left, right] = [Math.min(...xs), Math.max(...xs)]
+    const near = (x) => {
+      const ys = points.filter(([px]) => Math.abs(px - x) < (right - left) / 6).map(([, y]) => y)
+      return ys.reduce((sum, y) => sum + y, 0) / ys.length
+    }
+    return near((left + right) / 2) - (near(left) + near(right)) / 2
+  }
+  assert.ok(middleBelowCorners(ZING_ACTS.right, 0) > 0, 'a smile')
+  assert.ok(middleBelowCorners(ZING_ACTS.sad, 3) < 0, 'a frown')
+})
+
 test('its teeth are drawn, and Blop’s drawings stay without any', () => {
   assert.ok(ZING_COLOURS.teeth)
   const shapes = (raw) => { const f = new FigureMove(raw, ZING_ACTS.right); return f.shapes(f.pose(0.3)) }
@@ -64,7 +91,7 @@ test('its teeth are drawn, and Blop’s drawings stay without any', () => {
 })
 
 test('the still pictures are there', () => {
-  for (const name of ['start', 'right', 'again', 'timed']) {
+  for (const name of ['start', 'right', 'again', 'timed', 'sad']) {
     const { size } = fs.statSync(new URL(`../../../../public/images/characters/friends/zing-${name}.webp`, import.meta.url))
     assert.ok(size > 1000 && size < 13_000, `zing-${name} is ${size} bytes`)
   }
