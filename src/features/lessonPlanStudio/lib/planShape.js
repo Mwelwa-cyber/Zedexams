@@ -22,8 +22,11 @@ export function toLines(value) {
   if (Array.isArray(value)) {
     return value.map((x) => String(x == null ? '' : x).trim()).filter(Boolean)
   }
-  return String(value == null ? '' : value)
-    .split(/\n|;\s*/)
+  const text = String(value == null ? '' : value)
+  // Text already on separate lines keeps its semicolons: "Draw it; label it" is
+  // one step. Only text on a single line uses them to separate steps.
+  return text
+    .split(/\n/.test(text.trim()) ? /\n/ : /;\s*/)
     .map((s) => s.trim())
     .filter(Boolean)
 }
@@ -83,6 +86,31 @@ export function writeStage(canonical, original = {}) {
     pupils: learnerActivities.join('\n'),
     assessmentCriteria,
     assessment: assessmentCriteria.join('\n'),
+  }
+}
+
+/**
+ * The stages' minutes made to add up to the lesson. The model is asked for that
+ * and still wrote 10 + 50 + 10 for an 80-minute lesson. The longest stage takes
+ * the difference; when that would halve it, every stage is scaled instead.
+ * A plan with a stage that gives no time is left as it is.
+ */
+export function fitStageMinutes(plan, lessonMinutes) {
+  const target = Math.round(Number(lessonMinutes) || 0)
+  if (!plan || !Array.isArray(plan.stages) || !plan.stages.length || target <= 0) return plan
+  const minutes = plan.stages.map(parseDurationMinutes)
+  const total = minutes.reduce((a, b) => a + b, 0)
+  if (minutes.some((m) => !m) || total === target || target < plan.stages.length * 2) return plan
+  const longest = (list) => list.indexOf(Math.max(...list))
+  let next = [...minutes]
+  if (minutes[longest(minutes)] + target - total < minutes[longest(minutes)] / 2) {
+    next = minutes.map((m) => Math.max(1, Math.round((m * target) / total)))
+  }
+  next[longest(next)] += target - next.reduce((a, b) => a + b, 0)
+  return {
+    ...plan,
+    stages: plan.stages.map((s, i) => (next[i] === minutes[i] ? s
+      : { ...s, durationMinutes: next[i], duration: `${next[i]} min` })),
   }
 }
 

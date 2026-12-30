@@ -7,6 +7,7 @@
 
 import assert from 'node:assert'
 import {
+  fitStageMinutes,
   toLines,
   linesToText,
   parseDurationMinutes,
@@ -122,6 +123,17 @@ console.log('\ntyping in the editor — nothing is tidied until save')
   ok('the preview string is still tidy', typed.teacher === 'Ask' && typed.content === 'kept')
   const saved = tidyPlanStages({ lessonGoal: 'g', stages: [typed] })
   ok('saving tidies the stage', saved.stages[0].name === 'CLASS' && JSON.stringify(saved.stages[0].teacherActivities) === JSON.stringify(['Ask']))
+}
+
+{
+  const plan = (...m) => ({ stages: m.map((n, i) => ({ name: `S${i}`, duration: `${n} min` })) })
+  const fit = (p, target) => fitStageMinutes(p, target).stages.map((s) => parseDurationMinutes(s)).join('+')
+  ok('missing minutes go to the longest stage', fit(plan(10, 50, 10), 80) === '10+60+10')
+  ok('extra minutes come off the longest stage', fit(plan(5, 30, 10), 40) === '5+25+10')
+  ok('a plan that is far too long is scaled', fit(plan(10, 40, 30), 40) === '5+20+15')
+  ok('minutes that add up are untouched', fitStageMinutes(plan(5, 30, 5), 40).stages[1].duration === '30 min')
+  ok('a stage with no time is left alone', fit({ stages: [{ name: 'A', duration: '' }, { name: 'B', duration: '30 min' }] }, 40) === '0+30')
+  ok('a semicolon inside a line stays', JSON.stringify(toLines('Draw it; label it\nShow it')) === JSON.stringify(['Draw it; label it', 'Show it']))
 }
 
 console.log(`\n✅ planShape — ${passed} assertions passed`)

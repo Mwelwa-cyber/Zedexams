@@ -294,7 +294,7 @@ function buildUserPrompt(inputs) {
     '      "subtopic": string,                 // syllabus-coded, e.g. "4.1.1 The Respiratory System"; "(cont.)" when continuing',
     previous ?
       '      "specificCompetences": [string, ...],  // 1-2 full-coded SPECIFIC OUTCOMES for the week' :
-      '      "specificCompetences": [string, ...],  // 1-2 full-coded competences for the week',
+      '      "specificCompetences": [string, ...],  // 1-3 full-coded competences for the week',
     previous ?
       '      "learningActivities": [],            // OBC: MUST be an empty array — no learning-activities column' :
       '      "learningActivities": [string, ...],   // 3-5 pupil-centred gerund phrases in local Zambian contexts',
@@ -313,6 +313,7 @@ function buildUserPrompt(inputs) {
     "Rules:",
     "- Produce EXACTLY " + numberOfWeeks + " week entries, numbered 1 to " + numberOfWeeks + ".",
     "- Sequence topics logically — start with foundational material, build complexity.",
+    "- Every coded competence or outcome listed in the curriculum outline must appear, with its code, in at least one week. Where there are more of them than weeks, put two or three from the same subtopic in one week rather than leaving any out.",
     "- Syllabus codes carry the grade number: " +
       String(grade).replace(/^G/i, "") + ".1, " +
       String(grade).replace(/^G/i, "") + ".2, … for the topics of this grade.",

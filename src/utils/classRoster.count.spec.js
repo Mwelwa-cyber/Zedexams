@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 const countResults = []
 const getCountFromServer = vi.fn(async () => ({ data: () => ({ count: countResults.shift() }) }))
 const getDocs = vi.fn()
+const batchSet = vi.fn()
 const updateDoc = vi.fn(async () => {})
 const where = vi.fn((field, op, value) => ({ where: [field, op, value] }))
 
@@ -23,12 +24,12 @@ vi.mock('firebase/firestore', () => ({
   serverTimestamp: vi.fn(() => 'ts'),
   updateDoc: (...a) => updateDoc(...a),
   where: (...a) => where(...a),
-  writeBatch: vi.fn(),
+  writeBatch: vi.fn(() => ({ set: (...a) => batchSet(...a), commit: async () => {} })),
 }))
 vi.mock('../firebase/config', () => ({ db: {} }))
 
 import {
-  countActiveRoster, recountRegister, updateRosterEntry, parseRosterFile, NON_ACTIVE_STORED_STATUSES,
+  bulkAddRoster, countActiveRoster, recountRegister, updateRosterEntry, parseRosterFile, NON_ACTIVE_STORED_STATUSES,
 } from './classRoster'
 
 beforeEach(() => {
@@ -77,6 +78,20 @@ describe('updateRosterEntry', () => {
     await updateRosterEntry('c1', 'l1', { needsReview: false })
     expect(updateDoc.mock.calls[0][1]).toEqual({ status: 'transferred', leftClassOn: '2026-05-01', updatedAt: 'ts' })
     expect(updateDoc.mock.calls.at(-1)[1]).toEqual({ needsReview: false, updatedAt: 'ts' })
+  })
+})
+
+describe('bulkAddRoster', () => {
+  it('numbers a second pasted list after the learners already in the class', async () => {
+    const rows = [
+      { id: 'a', fullName: 'Alex Lobela', status: 'active', learnerNumber: '1', order: 1 },
+      { id: 'b', fullName: 'Bright Kapaso', status: 'active', learnerNumber: '', order: 2 }, // shown as 2
+    ]
+    getDocs.mockResolvedValue({ docs: rows.map((r) => ({ id: r.id, data: () => r })) })
+    await bulkAddRoster('c1', 't1', [
+      { fullName: 'Chanda Mumba', learnerNumber: '1' }, { fullName: 'Dalitso Zulu', learnerNumber: '2' },
+    ], { dedupe: false })
+    expect(batchSet.mock.calls.map(([, p]) => p.learnerNumber)).toEqual(['3', '4'])
   })
 })
 

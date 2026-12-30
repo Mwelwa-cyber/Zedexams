@@ -32,18 +32,29 @@ export function roleLabel(role) {
   return 'Teaching'
 }
 
+/** The Sunday after a week's Friday, as yyyy-mm-dd. */
+function endOfWeek(ending) {
+  const day = new Date(`${ending}T12:00:00Z`)
+  if (Number.isNaN(day.getTime())) return '9999-12-31'
+  day.setUTCDate(day.getUTCDate() + 2)
+  return day.toISOString().slice(0, 10)
+}
+
 /** Assign each of the term's public holidays to the week it falls in. */
 function holidaysByWeek(weeks, holidays) {
   const list = Array.isArray(holidays) ? holidays : []
   return weeks.map((wk, i) => {
     const next = weeks[i + 1]
     // A holiday belongs to this week when its date is on/after this week's
-    // Monday and before the next week's Monday (open-ended for the last week).
+    // Monday and before the next week's Monday.
     return list.filter((h) => {
       const d = String(h?.date || '')
       if (!d) return false
       if (d < wk.beginning) return false
       if (next && d >= next.beginning) return false
+      // After the last week the school is closed: Kenneth Kaunda Day (28 April)
+      // is not in the week that ended on 9 April.
+      if (!next && wk.ending && d > endOfWeek(wk.ending)) return false
       return true
     })
   })

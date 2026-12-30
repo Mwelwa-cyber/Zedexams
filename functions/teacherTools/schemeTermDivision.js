@@ -89,6 +89,30 @@ function toDivisionItems(topics, opts = {}) {
 }
 
 /**
+ * The way to cut the ordered topics into three runs where the fullest term is
+ * least over its teaching weeks; among equals, the most even one. No term is
+ * left empty when there are three topics or more.
+ */
+function evenCut(items, weeksByTerm) {
+  const upTo = [0];
+  items.forEach((it) => upTo.push(upTo[upTo.length - 1] + it.weeks));
+  const count = items.length;
+  let best = null;
+  for (let a = 1; a <= count - 2; a += 1) {
+    for (let b = a + 1; b <= count - 1; b += 1) {
+      const loads = [upTo[a], upTo[b] - upTo[a], upTo[count] - upTo[b]];
+      const fullest = Math.max(...loads.map((n, i) => n / weeksByTerm[TERMS[i]]));
+      const spread = loads.reduce((sum, n, i) => sum + (n * n) / weeksByTerm[TERMS[i]], 0);
+      if (!best || fullest < best.fullest - 1e-9 ||
+        (fullest < best.fullest + 1e-9 && spread < best.spread - 1e-9)) {
+        best = {a, b, fullest, spread};
+      }
+    }
+  }
+  return best && {1: items.slice(0, best.a), 2: items.slice(best.a, best.b), 3: items.slice(best.b)};
+}
+
+/**
  * Order-preserving BALANCED division across Term 1/2/3: each term targets its
  * proportional share of the syllabus's total estimated weeks, so a light
  * syllabus still spreads across all three terms instead of pouring wholesale
@@ -133,6 +157,12 @@ function divideTopicsByTerm(topics, opts = {}) {
     usedInTerm += item.weeks;
     remainingWeeks -= item.weeks;
   }
+
+  // A heavy syllabus: every topic that did not fit was pushed on, and the last
+  // term got all of them (6, 6 and 22 weeks of work in terms of 10, 10 and 9).
+  // Share the extra out instead, so each term is only a little tight.
+  const overloaded = TERMS.some((t) => byTerm[t].reduce((n, it) => n + it.weeks, 0) > weeksByTerm[t]);
+  if (overloaded) Object.assign(byTerm, evenCut(items, weeksByTerm));
 
   return {byTerm, items, weeksByTerm};
 }
