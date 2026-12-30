@@ -1,13 +1,17 @@
 /**
- * Unit tests for src/shared/utils/sbaTaskToPaper.js — the adapter that turns a
- * generated SBA task into printable-paper layout blocks.
+ * The standard SBA sheet: how a task is read (functions/shared/sba/sbaSheetCore),
+ * what the sheet and the marking scheme say (src/shared/utils/sbaTaskToPaper),
+ * and which faults stop a sheet from reaching learners.
  *
- * Plain `node` assertions (no test framework), in the repo's *.mjs style.
- * Run with `npm run test:sba-paper` or directly: `node scripts/test-sba-task-to-paper.mjs`.
+ * Run: `npm run test:sba-paper`.
  */
 
 import assert from 'node:assert/strict'
-import { buildSbaPaperBlocks } from '../src/shared/utils/sbaTaskToPaper.js'
+import { buildSbaScheme, buildSbaSheet, sbaSheetFaults } from '../src/shared/utils/sbaTaskToPaper.js'
+import {
+  checkSbaTask, inlineRuns, readBlocks, readQuestions, sbaPaperYear, splitParts,
+} from '../functions/shared/sba/sbaSheetCore.js'
+import { sbaSchemeBody, sbaSheetBody } from '../src/engines/export-engine/sbaSheetHtml.js'
 
 let passed = 0
 function test(name, fn) {
@@ -16,138 +20,171 @@ function test(name, fn) {
   console.log(`  ✓ ${name}`)
 }
 
-const baseTask = {
+const task = (over = {}) => ({
   header: {
-    title: 'Reading Comprehension: The Lost Goat',
-    subject: 'english',
-    grade: 'G5',
-    taskType: 'reading_comprehension',
-    skill: 'Reading',
-    term: 'Term 1',
-    duration: '40 minutes',
-    totalMarks: 10,
-    bloomLevels: ['Comprehension'],
-    outcomeRefs: ['5.1.1'],
+    title: 'Grade 5 English — Reading Comprehension: The Lost Goat (SBA Task)', subject: 'english', grade: 'G5',
+    taskType: 'reading_comprehension', term: 'Term 1', duration: '40 minutes', totalMarks: 12, ...over.header,
   },
-  instructions: 'Read the passage and answer all the questions.',
-  stimulus: 'Once upon a time there was a goat...',
+  instructions: 'Read the passage. Answer all the questions.',
+  stimulus: 'Once upon a time there was a goat.',
+  administration: 'Hand out one sheet to each learner.',
   questions: [
     { number: 1, prompt: 'Where did the goat live?', marks: 2, answer: 'On a farm', markAllocation: [{ description: 'farm', marks: 2 }] },
-    { number: 2, prompt: 'Write a short paragraph about the goat.', marks: 10, answer: 'Model paragraph...', markAllocation: [] },
+    { number: 2, prompt: 'Write a short paragraph about the goat.', marks: 10, answer: 'Model paragraph', markAllocation: [] },
   ],
   markingScheme: { style: 'answer_key', notes: 'Award full marks for relevance.', criteria: [] },
-}
+  ...over,
+  ...(over.header ? { header: { title: 'T', subject: 'english', grade: 'G5', taskType: 'task', totalMarks: 12, ...over.header } } : {}),
+})
+const q = (prompt, more = {}) => ({ number: 1, prompt, marks: 12, answer: 'x', markAllocation: [], ...more })
+const codes = (t, opts) => checkSbaTask(t, opts).filter((f) => f.stop).map((f) => f.code)
+const words = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
-function kinds(blocks) {
-  return blocks.map((b) => b.kind)
-}
-function byKind(blocks, kind) {
-  return blocks.find((b) => b.kind === kind)
-}
+console.log('The sheet')
 
-console.log('sbaTaskToPaper')
-
-test('a term saved as a bare number still prints as a term', () => {
-  const blocks = buildSbaPaperBlocks({ ...baseTask, header: { ...baseTask.header, term: '3' } }, { year: 2026 })
-  assert.match(byKind(blocks, 'header').title, /GRADE FIVE TERM 3 SCHOOL BASED/)
-  assert.match(JSON.stringify(byKind(blocks, 'footerCode')), /Term 3/)
-  const none = buildSbaPaperBlocks({ ...baseTask, header: { ...baseTask.header, term: '' } }, { year: 2026 })
-  assert.match(byKind(none, 'header').title, /GRADE FIVE SCHOOL BASED/)
+test('the band says school, level, term, year, subject and the task’s own name', () => {
+  const s = buildSbaSheet(task(), { year: 2027, schoolName: 'Jemareen Academy' })
+  assert.equal(s.band.school, 'Jemareen Academy')
+  assert.deepEqual(s.band.line, ['GRADE FIVE', 'SCHOOL BASED ASSESSMENT', 'TERM 1 2027'])
+  assert.equal(s.band.subject, 'English Language')
+  assert.equal(s.band.task, 'Reading Comprehension: The Lost Goat')
+  assert.equal(s.code, 'G5/English Language/Term 1/2027')
+  assert.equal(s.total, 12)
 })
 
-test('emits the school-paper block sequence', () => {
-  const blocks = buildSbaPaperBlocks(baseTask, { year: 2026 })
-  const k = kinds(blocks)
-  assert.equal(k[0], 'header')
-  assert.equal(k[1], 'learnerFields')
-  assert.equal(k[2], 'instructions')
-  assert.equal(k[3], 'passage')
-  assert.equal(k[k.length - 2], 'endOfPaper')
-  assert.equal(k[k.length - 1], 'footerCode')
+test('a Form reads FORM TWO and F2; a bare term number still prints as a term', () => {
+  const s = buildSbaSheet(task({ header: { grade: 'Form 2', subject: 'French', term: '2' } }), { year: 2026 })
+  assert.equal(s.band.line[0], 'FORM TWO')
+  assert.equal(s.code, 'F2/French/Term 2/2026')
+  assert.equal(buildSbaSheet(task({ header: { grade: 'F3', subject: 'French', term: '' } }), { year: 2026 }).code, 'F3/French/2026')
 })
 
-test('header carries SBA title, subject label and task name', () => {
-  const h = byKind(buildSbaPaperBlocks(baseTask, { year: 2026 }), 'header')
-  assert.match(h.title, /GRADE FIVE/)
-  assert.match(h.title, /TERM 1/)
-  assert.match(h.title, /SCHOOL BASED ASSESSMENT - 2026/)
-  assert.equal(h.subject, 'ENGLISH LANGUAGE')
-  assert.equal(h.paperName, 'READING COMPREHENSION: THE LOST GOAT')
+test('a paper made at the end of the year for the next one carries the next year', () => {
+  assert.equal(sbaPaperYear('Term 1', new Date(2026, 11, 30)), 2027)
+  assert.equal(sbaPaperYear('Term 3', new Date(2026, 11, 30)), 2026)
+  assert.equal(sbaPaperYear('Term 1', new Date(2027, 1, 3)), 2027)
 })
 
-test('subject resolves from value OR label, falls back to raw', () => {
-  assert.equal(byKind(buildSbaPaperBlocks({ header: { subject: 'mathematics', grade: 'G6' } }), 'header').subject, 'MATHEMATICS')
-  assert.equal(byKind(buildSbaPaperBlocks({ header: { subject: 'Integrated Science', grade: 'G6' } }), 'header').subject, 'INTEGRATED SCIENCE')
-  assert.equal(byKind(buildSbaPaperBlocks({ header: { subject: 'Improvised Drumming', grade: 'G6' } }), 'header').subject, 'IMPROVISED DRUMMING')
+test('no answer, marking point, teacher note or ZedExams name is on the learner’s sheet', () => {
+  const html = words(sbaSheetBody(buildSbaSheet(task(), { year: 2027 })))
+  for (const secret of ['On a farm', 'Model paragraph', 'Award full marks', 'Hand out one sheet', 'ZedExams', 'Marking']) {
+    assert.ok(!html.includes(secret), secret)
+  }
+  assert.ok(html.includes('END OF PAPER') && html.includes('[10]') && html.includes('/ 12'))
 })
 
-test('learner fields show total marks', () => {
-  const lf = byKind(buildSbaPaperBlocks(baseTask), 'learnerFields')
-  assert.equal(lf.marks, true)
-  assert.equal(lf.totalMarks, 10)
+test('the marking scheme carries them, with a total', () => {
+  const html = words(sbaSchemeBody(buildSbaScheme(task(), { year: 2027 })))
+  for (const said of ['On a farm', 'Model paragraph', 'Award full marks', 'Hand out one sheet', 'TOTAL 12']) {
+    assert.ok(html.includes(said), said)
+  }
 })
 
-test('instructions prepend the time-allowed line', () => {
-  const instr = byKind(buildSbaPaperBlocks(baseTask), 'instructions')
-  assert.match(instr.text, /Time allowed: 40 minutes\./)
-  assert.match(instr.text, /Read the passage/)
-  assert.equal(instr.isMarkingKey, false)
+test('a passage the teacher reads aloud is only on the teacher’s copy', () => {
+  const t = task({ header: { taskType: 'Listening comprehension' } })
+  assert.equal(buildSbaSheet(t).stimulus, null)
+  assert.ok(words(sbaSchemeBody(buildSbaScheme(t))).includes('Once upon a time'))
 })
 
-test('instructions fall back to a sensible default when none given', () => {
-  const instr = byKind(buildSbaPaperBlocks({ header: { grade: 'G5' } }), 'instructions')
-  assert.match(instr.text, /Answer all the tasks/)
+test('a task with no questions prints its instructions as the task', () => {
+  const s = buildSbaSheet(task({ questions: [], instructions: 'Talk about your village.\n- where it is\n- who lives there' }))
+  assert.deepEqual(s.brief.map((b) => b.t), ['p', 'list'])
+  assert.deepEqual(s.instructions, [])
 })
 
-test('questions become ruled-answer blocks and never leak answers', () => {
-  const blocks = buildSbaPaperBlocks(baseTask)
-  const qs = blocks.filter((b) => b.kind === 'question')
-  assert.equal(qs.length, 2)
-  // short answer (2 marks) vs essay (10 marks)
-  assert.equal(qs[0].type, 'short_answer')
-  assert.equal(qs[1].type, 'essay')
-  assert.ok(qs[0].answerLines >= 2)
-  assert.ok(qs[1].answerLines >= 8)
-  // no model answer is carried onto the paper
-  qs.forEach((q) => {
-    assert.equal(q.showAnswer, false)
-    assert.ok(!('answer' in q))
-  })
+test('a fraction bar never prints the fraction it shows', () => {
+  const t = task({ questions: [q('What fraction is shaded?', { diagram: { libraryKey: 'fractionbar', params: { parts: '8', shaded: '3' } } })] })
+  assert.ok(!/3 \/ 8/.test(sbaSheetBody(buildSbaSheet(t))))
 })
 
-test('blank-prompt tasks are skipped', () => {
-  const blocks = buildSbaPaperBlocks({
-    header: { grade: 'G5', subject: 'english' },
-    questions: [{ number: 1, prompt: '   ', marks: 2 }],
-  })
-  assert.equal(blocks.filter((b) => b.kind === 'question').length, 0)
+test('every value is escaped', () => {
+  const bad = '<img src=x onerror=alert(1)>'
+  const t = task({ stimulus: bad, instructions: bad, questions: [q(bad, { answer: bad, table: { headers: [bad, 'b'], rows: [[bad, '']] } })] })
+  assert.ok(!(sbaSheetBody(buildSbaSheet(t, { schoolName: bad })) + sbaSchemeBody(buildSbaScheme(t))).includes('<img'))
 })
 
-test('no stimulus → no passage block', () => {
-  const blocks = buildSbaPaperBlocks({ header: { grade: 'G5', subject: 'english' }, stimulus: '' })
-  assert.equal(blocks.some((b) => b.kind === 'passage'), false)
+console.log('Reading a question')
+
+test('parts are found at a line start or after a sentence, never inside one', () => {
+  assert.deepEqual(splitParts('Look. (a) Name it. [2] (b) Say why. [3 marks]').parts.map((p) => [p.label, p.prompt, p.marks]),
+    [['a', 'Name it.', 2], ['b', 'Say why.', 3]])
+  assert.equal(splitParts('Use your answer in (a) and the angle in (b) to finish.').parts.length, 0)
 })
 
-test('footer code reads G<grade>/<subject>/<term>/<year>', () => {
-  const f = byKind(buildSbaPaperBlocks(baseTask, { year: 2026 }), 'footerCode')
-  assert.equal(f.code, 'G5/English Language/Term 1/2026')
+test('parts given as data win over the text kept for old phones', () => {
+  const [one] = readQuestions({ questions: [{
+    number: 1, marks: 3, stem: 'Chanda eats lunch.', prompt: 'Chanda eats lunch.\n(a) Where? [1]\n(b) Why? [2]',
+    parts: [{ prompt: 'Where?', marks: 1 }, { prompt: 'Why?', marks: 2 }],
+  }] })
+  assert.equal(one.blocks.length, 1)
+  assert.deepEqual(one.parts.map((p) => p.marks), [1, 2])
 })
 
-test('school name is blank by default (renderer supplies the placeholder)', () => {
-  const h = byKind(buildSbaPaperBlocks(baseTask), 'header')
-  assert.equal(h.schoolName, '')
-  const h2 = byKind(buildSbaPaperBlocks(baseTask, { schoolName: 'Jemareen Academy' }), 'header')
-  assert.equal(h2.schoolName, 'Jemareen Academy')
+test('a table is a table, typed or saved', () => {
+  const [typed] = readBlocks('| Job | Organ |\n|---|---|\n| Makes bile | ____ |')
+  assert.deepEqual([typed.headers, typed.rows], [['Job', 'Organ'], [['Makes bile', '']]])
+  const [saved] = readQuestions({ questions: [q('Complete the table.', { table: { headers: ['Job', 'Organ'], rows: [{ cells: ['Makes bile', ''] }] } })] })
+  assert.deepEqual(saved.table.rows, [['Makes bile', '']])
+  assert.equal(saved.space.kind, 'none')
 })
 
-test('a Form task reads FORM TWO / F2, never GRADE TWO / G2', () => {
-  const task = { header: { grade: 'Form 2', subject: 'French', term: 'Term 2', title: 'Role play' } }
-  const blocks = buildSbaPaperBlocks(task, { year: 2026 })
-  assert.equal(byKind(blocks, 'header').title, 'FORM TWO TERM 2 SCHOOL BASED ASSESSMENT - 2026')
-  assert.equal(byKind(blocks, 'footerCode').code, 'F2/French/Term 2/2026')
-  const f3 = buildSbaPaperBlocks({ header: { grade: 'F3', subject: 'French' } }, { year: 2026 })
-  assert.equal(byKind(f3, 'header').title, 'FORM THREE SCHOOL BASED ASSESSMENT - 2026')
-  assert.equal(byKind(f3, 'footerCode').code, 'F3/French/2026')
+test('stars become bold, a times sign stays', () => {
+  assert.deepEqual(inlineRuns('**Complete** it'), [{ text: 'Complete', bold: true }, { text: ' it' }])
+  assert.deepEqual(inlineRuns('4 * 5 * 6'), [{ text: '4 * 5 * 6' }])
+})
+
+test('room to answer fits the question', () => {
+  const room = (prompt, more, header = {}) => readQuestions(task({ header, questions: [q(prompt, more)] }))[0].space.kind
+  assert.equal(room('Say why.'), 'lines')
+  assert.equal(room('Draw a pentagon.'), 'drawing')
+  assert.equal(room('Calculate the area.', {}, { subject: 'mathematics' }), 'working')
+  assert.equal(room('The capital city of Zambia is ____.'), 'none')
+  assert.equal(room('Say why.', { answerSpace: 'none' }), 'none')
+})
+
+console.log('The check')
+
+test('a sound task passes', () => assert.deepEqual(checkSbaTask(task(), { marks: 12 }), []))
+
+test('marks must add up to what was asked, and parts to their question', () => {
+  assert.deepEqual(codes(task(), { marks: 20 }), ['marks-total'])
+  assert.deepEqual(codes(task({ questions: [q('Do both.\n(a) One. [2]\n(b) Two. [3]')] })), ['marks-parts'])
+  assert.deepEqual(codes(task({ questions: [q('Say why.', { marks: 0 })] })), ['marks-missing'])
+})
+
+test('a rubric may carry the marks, but must add up', () => {
+  const rubric = (maxMarks) => ({ style: 'experiment_rubric', criteria: [{ name: 'Method', maxMarks }] })
+  assert.deepEqual(codes(task({ questions: [q('Record it.', { marks: 0 })], markingScheme: rubric(12) }), { marks: 12 }), [])
+  assert.deepEqual(codes(task({ questions: [], markingScheme: rubric(10) }), { marks: 12 }), ['marks-total'])
+})
+
+test('a promised question, picture or table that is not there stops the sheet', () => {
+  assert.deepEqual(codes(task({ instructions: 'Answer all ten questions.' })), ['questions-missing'])
+  assert.deepEqual(codes(task({ questions: [q('Study the diagram below. Name part A.')] })), ['figure-missing'])
+  assert.deepEqual(codes(task({ questions: [q('Complete the table.')] })), ['table-missing'])
+  assert.deepEqual(codes(task({ questions: [q('Complete the T-chart.', { diagram: { libraryKey: 'tchart', params: {} } })] })), ['figure-empty'])
+  assert.deepEqual(codes(task({ questions: [] })), ['empty'])
+})
+
+test('a printed answer stops the sheet', () => {
+  assert.deepEqual(codes(task({ questions: [q('What is 3 + 4? Answer: 7')] })), ['answer-printed'])
+  assert.deepEqual(codes(task({ questions: [q('Complete the table.', { table: { headers: ['Job', 'Organ'], rows: [['Makes bile', 'liver']] } })] })), ['table-filled'])
+  assert.deepEqual(codes(task({ questions: [q('What is 3 + 4? Answer: ______')] })), [])
+})
+
+test('an answer another question gives away is named', () => {
+  const t = task({ questions: [
+    { number: 1, prompt: 'Find one interior angle of a regular pentagon.', marks: 2, answer: '540° ÷ 5 = 108°', markAllocation: [] },
+    { number: 2, prompt: 'Draw a regular pentagon. Each angle is 108°.', marks: 10, answer: 'x', markAllocation: [] },
+  ] })
+  assert.deepEqual(checkSbaTask(t).map((f) => f.code), ['answer-elsewhere'])
+})
+
+test('the studio gets the faults as sentences', () => {
+  const { stops, looks } = sbaSheetFaults(task({ questions: [q('Complete the table.', { answer: '' })] }))
+  assert.deepEqual(stops, ['Question 1 asks learners to fill in a table, but there is no table.'])
+  assert.deepEqual(looks, ['Question 1 has no answer in the marking scheme.'])
+  assert.deepEqual(sbaSheetFaults(null), { stops: [], looks: [] })
 })
 
 console.log(`\n${passed} tests passed.`)

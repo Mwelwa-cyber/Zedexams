@@ -81,6 +81,27 @@ const ASSESSMENT_MODEL =
   process.env.ASSESSMENT_MODEL || "claude-sonnet-4-6";
 const LE_VALUES = new Set(LEARNING_ENVIRONMENT_VALUES);
 
+// How long one paper may take. Under STALE_IN_FLIGHT_MS (aiOperationsCore.js),
+// so a paper that is still being written is never started a second time, and
+// under the browser's own wait (ASSESSMENT_CLIENT_TIMEOUT_MS, teacherTools.js).
+const ASSESSMENT_TIMEOUT_SECONDS = 330;
+// An unusable answer that comes back inside this window is asked for once more:
+// the second try takes about as long as the first, so there is time for both.
+const STREAM_RESTART_WINDOW_MS = 120_000;
+
+/**
+ * Room for the AI to finish a paper worth `marks`, in output tokens.
+ *
+ * Every question carries its topic, outcome, thinking level, answer, marking
+ * points and a reason for each wrong choice, which is well over 200 tokens a
+ * mark on a primary paper. The old 3,000 + 130 a mark gave a 20-mark paper
+ * 5,600, and in testing it was cut off every time. Tokens are billed as used, so spare room
+ * costs nothing; the cap is what fits in ASSESSMENT_TIMEOUT_SECONDS.
+ */
+function assessmentOutputBudget(marks) {
+  return Math.min(20000, 6000 + Math.max(1, Number(marks) || 1) * 220);
+}
+
 // The structured contract the paper is emitted through (§3.2). Every item's
 // metadata — topic, thinking level, difficulty, marks, outcome — is REQUIRED by
 // the schema rather than requested in prose, so a paper cannot arrive untagged.
@@ -583,9 +604,8 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
       formatContextBlock: formatBlock,
       messages: [{role: "user", content: userPrompt}],
       // Output budget scales with the marks the AI actually authors (the gap
-      // after sourcing); ~130 tokens covers a question with options, answer and
-      // marking guide; capped at 16k. Output tokens are billed as used.
-      maxTokens: Math.min(16000, 3000 + gapMarks * 130),
+      // after sourcing). See assessmentOutputBudget.
+      maxTokens: assessmentOutputBudget(gapMarks),
       temperature: 0.4,
       model: ASSESSMENT_MODEL,
       // Streamed internally (tool deltas accumulate to the same parsed
@@ -595,6 +615,9 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
       // papers were dying with "AI is temporarily unavailable".
       mode: "stream",
       onToken: () => {},
+      // Nobody is reading the tokens as they arrive, so an answer that comes
+      // back unusable early on may be asked for again.
+      restartStreamWithinMs: STREAM_RESTART_WINDOW_MS,
       toolName: "emit_assessment",
       toolDescription:
         "Emit the complete assessment as a single structured object. Do " +
@@ -910,7 +933,7 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
 
 function createGenerateAssessment(anthropicApiKeySecret) {
   return onCall(
-      {secrets: [anthropicApiKeySecret], timeoutSeconds: 240,
+      {secrets: [anthropicApiKeySecret], timeoutSeconds: ASSESSMENT_TIMEOUT_SECONDS,
         memory: "512MiB"},
       async (request) => {
         const uid = await assertVerifiedAuth(request, "Please sign in.");
@@ -936,6 +959,7 @@ function createGenerateAssessment(anthropicApiKeySecret) {
 
 module.exports = {
   createGenerateAssessment, runAssessment, sanitizeInputs,
+  assessmentOutputBudget, ASSESSMENT_TIMEOUT_SECONDS, STREAM_RESTART_WINDOW_MS,
   normalizeQuestionTypes,
   validateInputs,
   // Re-exported from assessmentLabels.js, which both the plan step and the

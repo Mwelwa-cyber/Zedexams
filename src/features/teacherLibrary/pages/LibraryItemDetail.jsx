@@ -31,7 +31,8 @@ import { RecordOfWorkView } from '../../recordOfWork'
 import { ClassTimetableView } from '../../classTimetable'
 import { RubricView } from '../../rubric'
 import { NotesView } from '../../teacherNotes'
-import { SbaTaskView, SbaTrackerView, SbaPlanView } from '../../sba'
+import { SbaSheetCheck, SbaTaskView, SbaTrackerView, SbaPlanView } from '../../sba'
+import { sbaSheetFaults } from '../../../shared/utils/sbaTaskToPaper'
 import LessonActivitiesView from '../../../shared/components/LessonActivitiesView'
 import { HomeworkView } from '../../homework'
 import { formatSavedStamp } from '../lib/libraryCardLabels'
@@ -961,14 +962,14 @@ export default function LibraryItemDetail() {
             )}
             {item.tool === 'sba_task' ? [
               ['Learner copy (Word)', () => onExport({ answers: false })],
-              ['Learner copy (PDF)', () => onExportPdf({ answers: false })],
+              ['Learner copy (PDF)', () => onExportPdf({ answers: false }), sbaSheetFaults(item.output).stops.length > 0],
               ['Teacher copy with answers (Word)', () => onExport({ answers: true })],
-              ['Teacher copy with answers (PDF)', () => onExportPdf({ answers: true })],
-            ].map(([label, onClick]) => (
+              ['Teacher copy with answers (PDF)', () => onExportPdf({ answers: true }), sbaSheetFaults(item.output).stops.length > 0],
+            ].map(([label, onClick, stopped]) => (
               <button
                 key={label}
                 onClick={onClick}
-                disabled={!permissions.canDownload || !item.output}
+                disabled={!permissions.canDownload || !item.output || stopped}
                 className="studio-btn-ghost disabled:opacity-50 disabled:cursor-not-allowed"
                 title={permissions.canDownload ? undefined : 'Upgrade to download library documents'}
               >
@@ -1308,11 +1309,14 @@ export default function LibraryItemDetail() {
           {item.tool === 'rubric' && <RubricView rubric={item.output} />}
           {item.tool === 'notes' && <NotesView notes={item.output} />}
           {item.tool === 'sba_task' && (
-            <SbaTaskView
-              task={item.output}
-              showAnswers
-              schoolName={item.output?.header?.schoolName || school}
-            />
+            <>
+              <SbaSheetCheck task={item.output} />
+              <SbaTaskView
+                task={item.output}
+                showAnswers
+                schoolName={item.output?.header?.schoolName || school}
+              />
+            </>
           )}
           {item.tool === 'lesson_activities' && item.output && (
             <LessonActivitiesView activities={item.output} showAnswers={showAnswers} />

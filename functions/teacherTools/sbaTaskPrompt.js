@@ -13,11 +13,12 @@
  */
 
 const {sbaDiagramReference} = require("./sbaDiagrams");
+const {questionShape, sheetRules} = require("./sbaSheetRules");
 
-const PROMPT_VERSION = "sba_task.v2";
+const PROMPT_VERSION = "sba_task.v3";
 // New-curriculum (2023 CBC, Grades 4–5) prompts are versioned separately so a
 // stored generation records which instrument produced it.
-const PROMPT_VERSION_CBC = "sba_task.cbc.v1";
+const PROMPT_VERSION_CBC = "sba_task.cbc.v2";
 
 const SYSTEM_PROMPT = `You are an expert Zambian upper-primary teacher who sets School Based Assessment (SBA) tasks for Grades 5, 6 and 7, exactly as required by the Examinations Council of Zambia (ECZ) "Guidelines for the Administration of School Based Assessment at Primary School Level".
 
@@ -178,11 +179,7 @@ function buildUserPrompt(inputs) {
     '  "administration": string,     // TEACHER-facing — how to set up / hand out / time / run the task; NEVER shown to the learner',
     '  "stimulus": string,           // passage / data / dialogue / experiment method the learner works from, else ""',
     '  "stimulusDiagram": { "libraryKey": string, "params": {object} },  // optional library figure shown with the stimulus, else omit',
-    '  "questions": [',
-    '    { "number": number, "prompt": string, "marks": number, "answer": string,',
-    '      "diagram": { "libraryKey": string, "params": {object} },  // optional library figure printed with this question, else omit',
-    '      "markAllocation": [ { "description": string, "marks": number } ] }',
-    "  ],",
+    ...questionShape({diagrams: true}),
     '  "markingScheme": {',
     '    "style": string,            // one of: answer_key | oral_observation | method_marks | experiment_rubric | project_rubric | competence_rubric | criteria_rubric',
     '    "notes": string,            // overall marking guidance',
@@ -195,10 +192,15 @@ function buildUserPrompt(inputs) {
     sbaDiagramReference(),
     "Examples — label the parts of a plant cell: \"diagram\": {\"libraryKey\":\"plantcell\"}. Area of a parallelogram: \"diagram\": {\"libraryKey\":\"parallelogramh\", \"params\":{\"base\":\"12 cm\",\"height\":\"4 cm\"}}. Read a bar chart: \"diagram\": {\"libraryKey\":\"barchart\", \"params\":{\"labels\":\"Mon,Tue,Wed\",\"values\":\"12,18,9\"}}.",
     "",
+    ...sheetRules({marks: totalMarks}),
+    "",
     "Rules:",
     `- The marks available in the task MUST total exactly ${totalMarks}.`,
     `- Set markingScheme.style to "${marking}".`,
     "- NO multiple-choice questions anywhere.",
+    /listening|dictation/i.test(taskTypeLabel) ?
+      "- The teacher reads this one aloud: put the passage or the words ONLY in `stimulus`; the sheet keeps it on the teacher's copy. Do not repeat its words in the questions." :
+      "",
     "- Keep it pitched for the grade and authentically Zambian.",
     "- Return ONLY the tool object. No markdown, no commentary.",
   ].filter(Boolean).join("\n");

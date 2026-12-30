@@ -59,22 +59,58 @@ export function workDonePrefill(norm) {
  * Build the term's record rows from a saved scheme (either shape): one
  * row per scheme week, coverage and remarks blank for the teacher to
  * fill in as the term progresses. Rows are independent copies — editing
- * one never leaks into another.
+ * one never leaks into another. `planned: true` says the work done is still the
+ * scheme's plan, not the teacher's log; it goes when the teacher changes it.
  */
 export function buildRecordWeeks(schemeOutput) {
   return schemeWeeks(schemeOutput).map((week, i) => {
     const norm = normalizeSchemeWeek(week)
     const n = weekNumberOf(week)
+    const workDone = workDonePrefill(norm)
     return {
       week: String(n ?? i + 1),
       weekEnding: '',
       topic: norm?.topic || '',
       subtopic: norm?.subtopic || '',
-      workDone: workDonePrefill(norm),
+      workDone,
       coverage: '',
       remarks: '',
+      ...(workDone.length ? { planned: true } : {}),
     }
   })
+}
+
+/**
+ * A week that has not begun: its Friday is more than seven days away. Reads
+ * '16 Jan 2027' and '2027-01-16'; a date it cannot read is never ahead.
+ */
+function isAhead(weekEnding, today) {
+  const raw = String(weekEnding || '').trim()
+  const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  const at = iso ? new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])) : new Date(raw)
+  return /\d{4}/.test(raw) && !Number.isNaN(at.getTime()) && at.setHours(23, 59) > today.getTime() + 7 * 864e5
+}
+
+/**
+ * The WORK DONE cell as printed. The head teacher signs this document as what
+ * was taught, so a week's plan prints only once the teacher has marked the week
+ * covered. Until then the cell is blank, with room to write by hand.
+ *
+ * Records saved before rows carried `planned` cannot tell a plan from typed
+ * work, so there only a week that has not come yet is left blank.
+ */
+export function printedWorkDone(row, today = new Date()) {
+  const lines = Array.isArray(row?.workDone) ? row.workDone.filter(Boolean) : (row?.workDone ? [row.workDone] : [])
+  if (row?.coverage === 'full' || row?.coverage === 'partial') return lines
+  if (row?.planned) return []
+  if (!row?.coverage && isAhead(row?.weekEnding, today)) return []
+  return lines
+}
+
+/** The row with new work done: from here on it is the teacher's own log. */
+export function withWorkDone(row, workDone) {
+  const { planned: _planned, ...rest } = row || {}
+  return { ...rest, workDone }
 }
 
 /**
