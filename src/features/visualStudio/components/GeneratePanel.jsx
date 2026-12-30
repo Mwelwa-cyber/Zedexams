@@ -288,7 +288,7 @@ export default function GeneratePanel({ onEdit, onToast, assessmentMode = false,
         <button
           type="button"
           className="vs-iconbtn"
-          style={{ width: '100%', justifyContent: 'center', background: 'linear-gradient(135deg,#9e5627,#d08a38)', color: '#fff', border: 'none', padding: '11px' }}
+          style={{ width: '100%', justifyContent: 'center', background: 'var(--zt-accent)', color: 'var(--zt-on-accent)', border: 'none', padding: '11px' }}
           disabled={busy}
           onClick={handleGenerate}
         >

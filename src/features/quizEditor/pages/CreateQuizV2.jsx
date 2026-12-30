@@ -1577,7 +1577,7 @@ export default function CreateQuizV2() {
           <span style={{ fontSize: 22 }}>✏️</span>
           <div className="leading-tight">
             <p style={{ fontFamily: 'var(--zx-font-title)', fontWeight: 800, fontSize: 16, margin: 0, color: 'var(--zt-text)' }}>
-              ZedExams <span style={{ color: '#d97757' }}>•</span>
+              ZedExams <span style={{ color: 'var(--zt-accent-text)' }}>•</span>
             </p>
             <p style={{ fontSize: 11.5, color: 'var(--zt-text-muted)', margin: 0, fontWeight: 600 }}>
               Quiz Creator
@@ -1611,7 +1611,7 @@ export default function CreateQuizV2() {
         <div style={{ flex: 1, minWidth: 260 }}>
           <span
             className="inline-flex items-center gap-2 mb-3 rounded-full text-xs font-bold uppercase tracking-wider"
-            style={{ background: '#d97757', color: '#fff', padding: '7px 14px' }}
+            style={{ background: 'var(--zt-accent)', color: 'var(--zt-on-accent)', padding: '7px 14px' }}
           >
             ✨ New quiz
           </span>

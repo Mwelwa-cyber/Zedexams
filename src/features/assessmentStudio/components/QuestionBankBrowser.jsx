@@ -115,7 +115,7 @@ function Badge({ children, tone = 'gray' }) {
     green: 'bg-green-100 text-green-700',
     blue: 'bg-blue-100 text-blue-700',
     purple: 'bg-purple-100 text-purple-700',
-    orange: 'bg-orange-100 text-orange-700',
+    indigo: 'bg-indigo-100 text-indigo-700',
     teal: 'bg-teal-50 text-teal-700',
     emerald: 'bg-emerald-100 text-emerald-700',
   }
@@ -142,7 +142,7 @@ function BankCard({ row, mine, fav, busy, useLabel, usedAs, onPreview, onUse, on
         {row.subject && <Badge tone="blue">{row.subject}</Badge>}
         {row.topic && <Badge>{row.topic}</Badge>}
         {row.type && <Badge tone="purple">{placementTypeLabel(row.type)}</Badge>}
-        {row.difficulty && <Badge tone="orange">{row.difficulty}</Badge>}
+        {row.difficulty && <Badge tone="indigo">{row.difficulty}</Badge>}
         <Badge>{row.marks || 1} mark{Number(row.marks) === 1 ? '' : 's'}</Badge>
         {row.hasDiagram && <Badge tone="teal">diagram</Badge>}
         {row.masterEligible && <Badge tone="emerald">★ Master</Badge>}
@@ -163,7 +163,7 @@ function BankCard({ row, mine, fav, busy, useLabel, usedAs, onPreview, onUse, on
           type="button"
           onClick={() => onUse(row)}
           disabled={busy}
-          className="flex-1 rounded-lg bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white text-sm font-bold py-2 transition-colors"
+          className="flex-1 rounded-lg bg-accent hover:bg-accent-deep disabled:opacity-60 text-on-accent text-sm font-bold py-2 transition-colors"
         >
           {busy ? 'Opening…' : useLabel}
         </button>
@@ -258,7 +258,7 @@ function PreviewModal({ row, onClose, onUse, useLabel }) {
         <button
           type="button"
           onClick={() => { onClose(); onUse(row) }}
-          className="w-full rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold py-2"
+          className="w-full rounded-lg bg-accent hover:bg-accent-deep text-on-accent text-sm font-bold py-2"
         >
           {useLabel}
         </button>
@@ -349,7 +349,7 @@ function EditQuestionDialog({ target, saving, onSave, onCancel }) {
             type="button"
             disabled={saving || !text.trim()}
             onClick={() => onSave(changedEdits())}
-            className="rounded-lg bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white px-4 py-2 text-sm font-bold"
+            className="rounded-lg bg-accent hover:bg-accent-deep disabled:opacity-60 text-on-accent px-4 py-2 text-sm font-bold"
           >
             {saving ? 'Saving…' : 'Save'}
           </button>

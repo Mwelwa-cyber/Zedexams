@@ -94,9 +94,8 @@ const PARAM_KEYS = ['type', 'syllabus', 'grade', 'term', 'subject', 'assess']
 // can reach past — so the literals they used to hold were the reason this page
 // stayed at full brightness on Night while the shell around it went dark. They
 // are the workspace tokens now, which means the page follows all four themes
-// rather than gaining one. `orange` is the brand accent and stays a literal:
-// it is legible on both the cream and the dark card, and it is the same colour
-// the marketing site and the Create button use.
+// rather than gaining one. The accent comes in three parts, as everywhere in the
+// workspace: the fill, the ink that sits on it, and the accent used as text.
 const COLORS = {
   paper:    'var(--zt-surface)',
   ink:      'var(--zt-text)',
@@ -104,7 +103,9 @@ const COLORS = {
   faint:    'var(--zt-text-muted)',
   border:   'var(--zt-line)',
   card:     'var(--zt-card)',
-  orange:   '#d97757',
+  accent:     'var(--zt-accent)',
+  accentText: 'var(--zt-accent-text)',
+  onAccent:   'var(--zt-on-accent)',
   // The folder tiles below are painted from SECTION_PALETTE, which is a set of
   // pastels that stay light in every theme — they are the page's identity, and
   // a coloured folder on a dark page reads as a folder. Their ink therefore
@@ -663,8 +664,8 @@ function TopBar({ query, onQueryChange, filtersOpen, onToggleFilters, typeFilter
               width: 34,
               height: 34,
               border: 'none',
-              background: filterActive ? '#fff1e7' : 'transparent',
-              color: filterActive ? COLORS.orange : COLORS.inkSoft,
+              background: filterActive ? 'var(--zt-accent-tint)' : 'transparent',
+              color: filterActive ? COLORS.accentText : COLORS.inkSoft,
             }}
           >
             <Icon as={SlidersHorizontal} size="sm" />
@@ -723,12 +724,12 @@ function CreateMenu() {
         aria-expanded={open}
         className="inline-flex items-center gap-1 rounded-full font-bold cursor-pointer transition-transform hover:-translate-y-0.5"
         style={{
-          background: COLORS.orange,
-          color: '#fff',
+          background: COLORS.accent,
+          color: COLORS.onAccent,
           border: 'none',
           padding: '11px 16px',
           fontSize: 13.5,
-          boxShadow: '0 6px 14px rgba(217,119,87,.32)',
+          boxShadow: '0 6px 14px rgba(9,97,113,.28)',
         }}
       >
         <Icon as={Plus} size="sm" strokeWidth={2.5} />
@@ -810,11 +811,11 @@ function PageHeading({ subtitle, crumbs, onCrumb, section }) {
             to={section.createTo}
             className="inline-flex items-center gap-1.5 rounded-full font-bold no-underline transition-transform hover:-translate-y-0.5"
             style={{
-              background: COLORS.orange,
-              color: '#fff',
+              background: COLORS.accent,
+              color: COLORS.onAccent,
               padding: '10px 16px',
               fontSize: 13,
-              boxShadow: '0 6px 14px rgba(217,119,87,.32)',
+              boxShadow: '0 6px 14px rgba(9,97,113,.28)',
             }}
           >
             + New {singularLabel(section.label)}
@@ -1205,7 +1206,7 @@ function LoadingState() {
   return (
     <div role="status" aria-live="polite" aria-busy="true">
       <div className="mb-5 flex items-center gap-2.5" style={{ color: COLORS.ink }}>
-        <span style={{ color: COLORS.orange, display: 'inline-flex' }}>
+        <span style={{ color: COLORS.accentText, display: 'inline-flex' }}>
           <Icon as={Loader2} size="md" className="animate-spin" />
         </span>
         <span style={{ fontSize: 15, fontWeight: 700 }}>Loading your library…</span>
@@ -1280,7 +1281,7 @@ function InterimNotice({ source, onRetry }) {
   }
   return (
     <p role="status" aria-live="polite" className="mb-4 flex items-center gap-2" style={{ fontSize: 13, color: COLORS.inkSoft, margin: '0 0 16px' }}>
-      <span style={{ color: COLORS.orange, display: 'inline-flex' }}>
+      <span style={{ color: COLORS.accentText, display: 'inline-flex' }}>
         <Icon as={Loader2} size="sm" className="animate-spin" />
       </span>
       Checking for new items…

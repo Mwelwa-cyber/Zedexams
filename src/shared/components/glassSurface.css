@@ -26,14 +26,14 @@
 
 .tdv2 {
   /* section accents */
-  --ws-accent-planning: 232, 131, 74;
+  --ws-accent-planning: 56, 130, 200;
   --ws-accent-materials: 63, 165, 131;
   --ws-accent-assessment: 217, 89, 107;
   --ws-accent-more: 122, 110, 168;
   --ws-accent-ai: 88, 101, 214;
   /* Quick Create tone accents — matched to the existing icon-chip colour
      families so nothing shifts hue */
-  --ws-accent-tone-copper: 214, 108, 66;
+  --ws-accent-tone-copper: 124, 58, 237;
   --ws-accent-tone-teal: 23, 135, 128;
   --ws-accent-tone-green: 34, 148, 88;
   --ws-accent-tone-blue: 62, 108, 230;
@@ -48,13 +48,13 @@
   --ws-icon-shadow: 0.28;
 
   /* section panel tints */
-  --ws-panel-planning: linear-gradient(150deg, rgba(255, 213, 180, 0.55), rgba(255, 236, 220, 0.35));
+  --ws-panel-planning: linear-gradient(150deg, rgba(178, 214, 246, 0.55), rgba(220, 236, 251, 0.35));
   --ws-panel-materials: linear-gradient(150deg, rgba(186, 232, 214, 0.5), rgba(224, 245, 236, 0.32));
   --ws-panel-assessment: linear-gradient(150deg, rgba(250, 199, 208, 0.5), rgba(253, 231, 235, 0.32));
   --ws-panel-more: linear-gradient(150deg, rgba(228, 221, 240, 0.42), rgba(242, 238, 249, 0.3));
   --ws-panel-ai: linear-gradient(150deg, rgba(205, 214, 252, 0.5), rgba(228, 233, 252, 0.32));
   /* Quick Create wrapper — deliberately quieter than the section panels */
-  --ws-panel-create: linear-gradient(150deg, rgba(255, 231, 209, 0.28), rgba(255, 244, 232, 0.18));
+  --ws-panel-create: linear-gradient(150deg, color-mix(in srgb, var(--zt-accent) 9%, transparent), color-mix(in srgb, var(--zt-accent) 4%, transparent));
 
   /* faked-glass tile surface */
   --ws-tile-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.5) 55%, rgba(255, 255, 255, 0.62) 100%);
@@ -97,12 +97,12 @@
 
 /* ── Night (dark glass) ─────────────────────────────────────────────── */
 .tdv2.is-dark {
-  --ws-accent-planning: 224, 138, 92;
+  --ws-accent-planning: 96, 160, 220;
   --ws-accent-materials: 92, 178, 148;
   --ws-accent-assessment: 214, 110, 126;
   --ws-accent-more: 140, 130, 180;
   --ws-accent-ai: 130, 140, 220;
-  --ws-accent-tone-copper: 216, 130, 96;
+  --ws-accent-tone-copper: 160, 120, 240;
   --ws-accent-tone-teal: 78, 160, 152;
   --ws-accent-tone-green: 84, 168, 120;
   --ws-accent-tone-blue: 110, 140, 224;
@@ -111,12 +111,12 @@
   --ws-icon-glow: 0.18;
   --ws-icon-shadow: 0.2;
 
-  --ws-panel-planning: linear-gradient(150deg, rgba(224, 138, 92, 0.1), rgba(224, 138, 92, 0.04));
+  --ws-panel-planning: linear-gradient(150deg, rgba(96, 160, 220, 0.12), rgba(96, 160, 220, 0.05));
   --ws-panel-materials: linear-gradient(150deg, rgba(92, 178, 148, 0.1), rgba(92, 178, 148, 0.04));
   --ws-panel-assessment: linear-gradient(150deg, rgba(214, 110, 126, 0.1), rgba(214, 110, 126, 0.04));
   --ws-panel-more: linear-gradient(150deg, rgba(140, 130, 180, 0.1), rgba(140, 130, 180, 0.04));
   --ws-panel-ai: linear-gradient(150deg, rgba(130, 140, 220, 0.1), rgba(130, 140, 220, 0.04));
-  --ws-panel-create: linear-gradient(150deg, rgba(224, 138, 92, 0.06), rgba(224, 138, 92, 0.02));
+  --ws-panel-create: linear-gradient(150deg, color-mix(in srgb, var(--zt-accent) 12%, transparent), color-mix(in srgb, var(--zt-accent) 5%, transparent));
 
   --ws-tile-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.08) 100%);
   --ws-tile-border: rgba(255, 255, 255, 0.14);

@@ -179,19 +179,19 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
         <section
           role="status"
           aria-label={cardName}
-          className={`teacher-trial-card flex items-center gap-3 rounded-2xl border border-[#F0D8C4] bg-[#FFF4ED] px-3.5 py-2.5 ${className}`}
+          className={`teacher-trial-card flex items-center gap-3 rounded-2xl border border-line bg-accent-tint px-3.5 py-2.5 ${className}`}
         >
-          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-[#C65A24] text-white">
+          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent">
             <Icon as={Sparkles} size="sm" strokeWidth={2.1} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[11px] font-black uppercase tracking-widest text-[#C65A24]">{cardName}</span>
+            <span className="block text-[11px] font-black uppercase tracking-widest text-accent-text">{cardName}</span>
             <span className="block truncate text-sm font-black text-slate-900">{remainingLabel}</span>
           </span>
           <button
             type="button"
             onClick={() => navigate('/teacher/subscription')}
-            className="inline-flex min-h-[40px] flex-shrink-0 items-center rounded-xl bg-[#C65A24] px-3.5 text-sm font-black text-white transition-colors hover:bg-[#B14F1E]"
+            className="inline-flex min-h-[40px] flex-shrink-0 items-center rounded-xl bg-accent px-3.5 text-sm font-black text-on-accent transition-colors hover:bg-accent-deep"
           >
             Upgrade
           </button>
@@ -202,17 +202,17 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
     return (
       <section
         role="status"
-        className={`${wrapperClass} border-[#F0D8C4] bg-[#FFF4ED]`}
+        className={`${wrapperClass} border-line bg-accent-tint`}
       >
         {justActivated && !justActivated.alreadyActive && (
-          <p className="mb-3 flex items-center gap-1.5 text-sm font-black text-[#8A5A2B]">
-            <Icon as={CheckCircleIcon} size="sm" strokeWidth={2.2} className="text-[#C65A24]" />
+          <p className="mb-3 flex items-center gap-1.5 text-sm font-black text-accent-text">
+            <Icon as={CheckCircleIcon} size="sm" strokeWidth={2.2} className="text-accent-text" />
             Your {STARTER_NAME} is ready!
           </p>
         )}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-xs font-black uppercase tracking-widest text-[#C65A24]">{cardName}</p>
+            <p className="text-xs font-black uppercase tracking-widest text-accent-text">{cardName}</p>
             <h2 className="mt-1 text-xl font-black text-slate-900">{remainingLabel}</h2>
             <p className="mt-1 text-sm font-bold text-slate-600">
               {starter
@@ -222,7 +222,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
                 : effectiveExpiryMs != null ? `Ends ${formatExpiry(effectiveExpiryMs)}` : null}
             </p>
           </div>
-          <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-[#C65A24] text-white">
+          <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-accent text-on-accent">
             <Icon as={Sparkles} size="md" strokeWidth={2.1} />
           </div>
         </div>
@@ -231,7 +231,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
           <button
             type="button"
             onClick={() => navigate('/teacher')}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[#E7C3A6] bg-white px-4 py-2.5 text-sm font-black text-[#8A5A2B] transition-colors hover:bg-[#FBE9DC]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-line bg-white px-4 py-2.5 text-sm font-black text-accent-text transition-colors hover:bg-card"
           >
             {starter ? 'Open my tools' : 'Explore Pro tools'}
             <Icon as={ArrowRight} size="xs" />
@@ -239,7 +239,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
           <button
             type="button"
             onClick={() => navigate('/teacher/subscription')}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-[#C65A24] px-4 py-2.5 text-sm font-black text-white transition-colors hover:bg-[#B14F1E]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-accent px-4 py-2.5 text-sm font-black text-on-accent transition-colors hover:bg-accent-deep"
           >
             Upgrade to Teacher Pro
           </button>
@@ -254,25 +254,25 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
       <section
         role="region"
         aria-label={`Start your ${STARTER_NAME}`}
-        className={`${wrapperClass} border-[#F0D8C4] bg-[#FFF4ED]`}
+        className={`${wrapperClass} border-line bg-accent-tint`}
       >
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-[#C65A24] text-white">
+          <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-accent text-on-accent">
             <Icon as={Sparkles} size="md" strokeWidth={2.1} />
           </div>
           <h2 className="text-lg font-black text-slate-900">Start your {STARTER_NAME}?</h2>
         </div>
-        <p className="mt-3 text-xs font-black uppercase tracking-widest text-[#C65A24]">You can make</p>
+        <p className="mt-3 text-xs font-black uppercase tracking-widest text-accent-text">You can make</p>
         <dl className="mt-1">
           {starterRows().map(([label, value]) => (
-            <div key={label} className="flex justify-between gap-3 border-t border-[#F0D8C4] py-1.5 text-sm">
+            <div key={label} className="flex justify-between gap-3 border-t border-line py-1.5 text-sm">
               <dt className="font-semibold text-slate-700">{label}</dt>
               <dd className="font-black text-slate-900">{value}</dd>
             </div>
           ))}
         </dl>
         <p className="mt-3 flex items-center gap-1.5 text-sm font-black text-slate-900">
-          <Icon as={Clock} size="sm" className="text-[#C65A24]" />
+          <Icon as={Clock} size="sm" className="text-accent-text" />
           Use them whenever you like. No days are counted.
         </p>
         <p className="mt-1.5 text-xs font-bold text-slate-600">
@@ -290,7 +290,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
             onClick={start}
             disabled={activating}
             aria-busy={activating || undefined}
-            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#C65A24] px-5 py-3 text-sm font-black text-white shadow-sm transition-colors hover:bg-[#B14F1E] disabled:cursor-not-allowed disabled:opacity-70"
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-accent px-5 py-3 text-sm font-black text-on-accent shadow-sm transition-colors hover:bg-accent-deep disabled:cursor-not-allowed disabled:opacity-70"
           >
             {activating ? (<><Icon as={RotateCw} size="sm" className="animate-spin" />Starting…</>) : 'Start now'}
           </button>
@@ -298,7 +298,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
             type="button"
             onClick={() => { setConfirming(false); setError('') }}
             disabled={activating}
-            className="inline-flex min-h-[48px] items-center justify-center rounded-2xl px-4 py-3 text-sm font-black text-[#8A5A2B] transition-colors hover:bg-[#F3D9C4] disabled:cursor-not-allowed disabled:opacity-70"
+            className="inline-flex min-h-[48px] items-center justify-center rounded-2xl px-4 py-3 text-sm font-black text-accent-text transition-colors hover:bg-card disabled:cursor-not-allowed disabled:opacity-70"
           >
             Not now
           </button>
@@ -312,7 +312,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
     <section
       role="region"
       aria-label={`${STARTER_NAME} offer`}
-      className={`${wrapperClass} border-[#F0D8C4] bg-[#FFF4ED] relative`}
+      className={`${wrapperClass} border-line bg-accent-tint relative`}
     >
       {dismissible && (
         <button
@@ -320,18 +320,18 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
           onClick={dismiss}
           aria-label="Dismiss — Maybe Later"
           disabled={activating}
-          className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full text-[#8A5A2B]/60 transition-colors hover:bg-[#F3D9C4] hover:text-[#8A5A2B]"
+          className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full text-ink-muted transition-colors hover:bg-card hover:text-accent-text"
         >
           <Icon as={X} size="sm" />
         </button>
       )}
 
       <div className="flex items-start gap-3 pr-8">
-        <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-[#C65A24] text-white">
+        <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-accent text-on-accent">
           <Icon as={Sparkles} size="md" strokeWidth={2.1} />
         </div>
         <div className="min-w-0">
-          <p className="text-xs font-black uppercase tracking-widest text-[#C65A24]">{STARTER_NAME}</p>
+          <p className="text-xs font-black uppercase tracking-widest text-accent-text">{STARTER_NAME}</p>
           <h2 className="mt-0.5 text-xl font-black text-slate-900">Try ZedExams free</h2>
         </div>
       </div>
@@ -354,7 +354,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
         <button
           type="button"
           onClick={() => { setConfirming(true); capture('existing_teacher_trial_offer_confirm_opened') }}
-          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#C65A24] px-5 py-3 text-sm font-black text-white shadow-sm transition-colors hover:bg-[#B14F1E]"
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-accent px-5 py-3 text-sm font-black text-on-accent shadow-sm transition-colors hover:bg-accent-deep"
         >
           Start free
           <Icon as={ArrowRight} size="xs" />
@@ -364,7 +364,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
             type="button"
             onClick={dismiss}
             disabled={activating}
-            className="inline-flex min-h-[48px] items-center justify-center rounded-2xl px-4 py-3 text-sm font-black text-[#8A5A2B] transition-colors hover:bg-[#F3D9C4] disabled:cursor-not-allowed disabled:opacity-70"
+            className="inline-flex min-h-[48px] items-center justify-center rounded-2xl px-4 py-3 text-sm font-black text-accent-text transition-colors hover:bg-card disabled:cursor-not-allowed disabled:opacity-70"
           >
             Maybe Later
           </button>

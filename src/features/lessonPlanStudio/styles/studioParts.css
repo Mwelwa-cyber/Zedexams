@@ -85,7 +85,7 @@
   padding: 0 14px;
   border-radius: 10px;
   font-weight: 800;
-  color: #ffb79c;
+  color: var(--zt-accent-on-dark);
 }
 .lpe-undo button:hover { background: rgba(255, 255, 255, 0.12); }
 @media (min-width: 768px) {
@@ -95,4 +95,4 @@
   background: #ede7dc;
   color: #1d1d1d;
 }
-[data-theme='night'] .lpe-undo button { color: #8c3a17; }
+[data-theme='night'] .lpe-undo button { color: #0b6b7d; }

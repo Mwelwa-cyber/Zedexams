@@ -30,6 +30,7 @@ import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
 import { BenefitChecklist } from './PremiumUpgradeUI'
 import '../learnerPopupTheme.css'
+import '../teacherCheckout.css'
 
 // Android replacement for the Lenco checkout inside UpgradeModal. Google Play
 // policy: digital subscriptions in the app sell through Google Play Billing
@@ -306,13 +307,13 @@ export default function PlayUpgradePanel({ onClose, portal, planIds, defaultPlan
   const successExpiry = formatExpiry(purchaseRef.current?.expiryTime)
 
   // A learner's window is on the learner palette (learnerPopupTheme.css,
-  // `.lhx-checkout`); a teacher's keeps the checkout's own look.
-  const learnerLook = portal === 'teacher' || portal === 'maxUpgrade' ? '' : 'lhx-popup-proto lhx-checkout '
+  // `.lhx-checkout`); a teacher's on the workspace accent (teacherCheckout.css).
+  const windowLook = portal === 'teacher' || portal === 'maxUpgrade' ? 'zt-checkout ' : 'lhx-popup-proto lhx-checkout '
 
   return (
     <>
     <div className="fixed inset-0 bg-black/60 z-[97] flex items-center justify-center p-4 overflow-y-auto">
-      <div {...dialogProps} className={`${learnerLook}bg-white rounded-3xl shadow-2xl w-full max-w-lg my-4 max-h-[90vh] flex flex-col overflow-hidden animate-scale-in outline-none`}>
+      <div {...dialogProps} className={`${windowLook}bg-white rounded-3xl shadow-2xl w-full max-w-lg my-4 max-h-[90vh] flex flex-col overflow-hidden animate-scale-in outline-none`}>
         <div className="ck-head bg-gradient-to-r from-yellow-400 to-orange-400 p-5 text-center relative shrink-0">
           <button
             type="button"

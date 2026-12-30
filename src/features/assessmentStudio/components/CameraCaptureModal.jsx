@@ -27,7 +27,7 @@ const CARD = {
   maxHeight: '90vh', display: 'flex', flexDirection: 'column', padding: 16,
 }
 const PRIMARY_BTN = {
-  background: '#d97757', color: '#fff', border: 'none', cursor: 'pointer',
+  background: 'var(--zt-accent)', color: 'var(--zt-on-accent)', border: 'none', cursor: 'pointer',
   borderRadius: 10, padding: '10px 16px', fontWeight: 800, fontSize: 14,
 }
 const GHOST_BTN = {
@@ -311,8 +311,8 @@ export default function CameraCaptureModal({ onConfirm, onClose }) {
                       onClick={() => setShowEnhanced(k === 'enhanced')}
                       style={{
                         padding: '6px 14px', borderRadius: 999, fontSize: 13, cursor: 'pointer', fontWeight: 700,
-                        border: `1.5px solid ${active ? '#d97757' : '#d9cfb8'}`,
-                        background: active ? '#fff3e8' : '#fff', color: '#0e2a32',
+                        border: `1.5px solid ${active ? 'var(--zt-accent)' : '#d9cfb8'}`,
+                        background: active ? '#e7f3f5' : '#fff', color: '#0e2a32',
                       }}
                     >
                       {k === 'enhanced' ? '✨ Enhanced' : 'Original'}

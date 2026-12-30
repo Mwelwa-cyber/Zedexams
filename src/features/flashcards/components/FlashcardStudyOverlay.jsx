@@ -85,7 +85,7 @@ export default function FlashcardStudyOverlay({
           isMastered
             ? { background: '#f0fdf4', borderColor: '#22c55e' }
             : isFlipped
-            ? { background: '#fff5e6', borderColor: '#d97757' }
+            ? { background: '#e7f3f5', borderColor: 'var(--zt-accent)' }
             : { background: '#ffffff', borderColor: '#0e2a32' }
         }
       >

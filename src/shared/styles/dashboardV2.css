@@ -50,6 +50,8 @@
   --copper-tint: color-mix(in srgb, var(--zt-accent) 12%, var(--zt-card));
   /* The accent as TEXT on a light surface — see teacherThemeCore.js. */
   --copper-text: var(--zt-accent-text);
+  /* The accent as TEXT on the dark chrome (sidebar, hero, dock). */
+  --accent-on-dark: var(--zt-accent-on-dark);
   /* Foreground on the sidebar. White in all four themes, and that is a
      property of the themes rather than an oversight: every one of them
      defines a dark sidebar (--zt-sidebar-bg ranges #10161F–#24382C), and
@@ -89,7 +91,7 @@
 
   --shadow-card: 0 1px 2px rgba(16, 36, 62, 0.05), 0 6px 18px rgba(16, 36, 62, 0.06);
   --shadow-card-hover: 0 2px 4px rgba(16, 36, 62, 0.06), 0 14px 32px rgba(16, 36, 62, 0.12);
-  --shadow-copper: 0 8px 18px rgba(122, 57, 42, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  --shadow-copper: 0 8px 18px color-mix(in srgb, var(--zt-accent-deep) 24%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.38);
 
   font-family: var(--font-ui);
   color: var(--ink);
@@ -260,7 +262,7 @@
 }
 
 .tdv2 :focus-visible {
-  outline: 3px solid rgba(170, 89, 67, 0.6);
+  outline: 3px solid color-mix(in srgb, var(--zt-accent) 60%, transparent);
   outline-offset: 3px;
   border-radius: 10px;
 }
@@ -322,7 +324,7 @@
 }
 
 .tdv2.is-dark .tdv2-btn-outline:hover {
-  background: rgba(199, 116, 86, 0.16);
+  background: color-mix(in srgb, var(--zt-accent) 16%, transparent);
 }
 
 .tdv2.is-dark .tdv2-btn-quiet {
@@ -512,7 +514,7 @@
 
 .tdv2-profile:hover {
   background: rgba(255, 255, 255, 0.13);
-  border-color: rgba(199, 116, 86, 0.7);
+  border-color: color-mix(in srgb, var(--zt-accent) 70%, transparent);
   transform: translateY(-2px);
 }
 
@@ -618,7 +620,7 @@
 
 .tdv2-sidebar-toggle:hover {
   background: rgba(255, 255, 255, 0.13);
-  border-color: rgba(199, 116, 86, 0.7);
+  border-color: color-mix(in srgb, var(--zt-accent) 70%, transparent);
   color: var(--on-sidebar);
 }
 
@@ -841,11 +843,11 @@
 
 .tdv2-search:hover,
 .tdv2-search:focus-within {
-  border-color: rgba(170, 89, 67, 0.6);
+  border-color: color-mix(in srgb, var(--zt-accent) 60%, transparent);
 }
 
 .tdv2-search:focus-within {
-  box-shadow: 0 0 0 3px rgba(170, 89, 67, 0.14);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zt-accent) 14%, transparent);
 }
 
 .tdv2-search input {
@@ -909,7 +911,7 @@
 
 .tdv2-iconbtn:hover {
   color: var(--ink);
-  border-color: rgba(170, 89, 67, 0.45);
+  border-color: color-mix(in srgb, var(--zt-accent) 45%, transparent);
   transform: translateY(-1px);
   box-shadow: 0 4px 10px rgba(16, 36, 62, 0.1);
 }
@@ -949,14 +951,14 @@
 }
 
 .tdv2-datechip:hover {
-  border-color: rgba(170, 89, 67, 0.45);
+  border-color: color-mix(in srgb, var(--zt-accent) 45%, transparent);
   transform: translateY(-1px);
   box-shadow: 0 4px 10px rgba(16, 36, 62, 0.1);
 }
 
 
 .tdv2-datechip {
-  color: var(--copper);
+  color: var(--copper-text);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1026,7 +1028,7 @@
     color-mix(in srgb, var(--copper-bright) 35%, transparent),
     color-mix(in srgb, var(--copper) 22%, transparent));
   border: 1px solid color-mix(in srgb, var(--copper-bright) 35%, transparent);
-  color: color-mix(in srgb, var(--copper-bright) 78%, #ffffff);
+  color: var(--accent-on-dark);
 }
 
 .tdv2-hero-wave {
@@ -1080,7 +1082,7 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--copper-bright) 85%, transparent);
+  color: var(--accent-on-dark);
 }
 
 .tdv2-hero-inset-label,
@@ -1128,7 +1130,7 @@
   border-radius: 14px;
   padding: 12px 22px;
   font-size: 15.5px;
-  box-shadow: 0 8px 20px rgba(197, 97, 63, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--zt-accent-deep) 40%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
 .tdv2-hero .tdv2-btn-copper::after,
@@ -1139,7 +1141,7 @@
 .tdv2-hero .tdv2-btn-copper:hover:not(:disabled),
 .tdv2m-hero .tdv2-btn-copper:hover:not(:disabled) {
   filter: brightness(1.05);
-  box-shadow: 0 11px 26px rgba(197, 97, 63, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow: 0 11px 26px color-mix(in srgb, var(--zt-accent-deep) 50%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
 .tdv2-hero .tdv2-btn-copper .tdv2-btn-arrow,
@@ -1176,7 +1178,7 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--copper);
+  color: var(--copper-text);
 }
 
 .tdv2-eyebrow.is-plain {
@@ -1198,7 +1200,7 @@
   gap: 6px;
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--copper);
+  color: var(--copper-text);
   border-radius: 9px;
   padding: 6px 8px;
   transition: color 160ms var(--ease), background 160ms var(--ease), gap 160ms var(--ease);
@@ -1283,7 +1285,7 @@
    themed — the same tone must identify the same kind of tool in every
    theme, exactly like the semantic colours above. They are pale chips that
    stay legible on Night's cards. */
-.tdv2-tile-icon.tone-copper { background: linear-gradient(160deg, #f6e2d9, #eec6b5); color: #803b2b; }
+.tdv2-tile-icon.tone-copper { background: linear-gradient(160deg, #ece0fb, #d6c0f6); color: #5b21b6; }
 .tdv2-tile-icon.tone-teal   { background: linear-gradient(160deg, #d4efee, #a9dcd9); color: #0b3038; }
 .tdv2-tile-icon.tone-green  { background: linear-gradient(160deg, #dcf3e4, #b4e4c6); color: #14683b; }
 .tdv2-tile-icon.tone-blue   { background: linear-gradient(160deg, #dde9fd, #b9d1fa); color: #1d4fbe; }
@@ -1317,8 +1319,8 @@
   place-items: center;
   border-radius: 50%;
   background: var(--copper-tint);
-  color: var(--copper);
-  border: 1.5px solid rgba(170, 89, 67, 0.5);
+  color: var(--copper-text);
+  border: 1.5px solid color-mix(in srgb, var(--zt-accent) 50%, transparent);
   transition: transform 200ms var(--ease), background 200ms var(--ease), color 200ms var(--ease);
 }
 
@@ -1469,7 +1471,7 @@
   place-items: center;
   border-radius: 11px;
   background: var(--copper-tint);
-  color: var(--copper);
+  color: var(--copper-text);
 }
 
 .tdv2-doc-title {
@@ -1622,7 +1624,7 @@
   font-weight: 700;
   color: var(--ink);
 }
-.tdv2-classes-title svg { flex-shrink: 0; color: var(--copper); }
+.tdv2-classes-title svg { flex-shrink: 0; color: var(--copper-text); }
 .tdv2-classes-text { margin: 0 0 4px; font-size: 15px; color: var(--ink-2); }
 
 /* Per-row actions menu (Recent Documents) */
@@ -1699,7 +1701,7 @@
 
 .tdv2-ws-tile:hover {
   transform: translateY(-3px);
-  border-color: rgba(170, 89, 67, 0.5);
+  border-color: color-mix(in srgb, var(--zt-accent) 50%, transparent);
   box-shadow: var(--shadow-card-hover);
 }
 
@@ -1720,7 +1722,7 @@
   place-items: center;
   border-radius: 11px;
   background: var(--copper-tint);
-  color: var(--copper);
+  color: var(--copper-text);
 }
 
 .tdv2-saved-badge {
@@ -1758,7 +1760,7 @@
 
 .tdv2-ws-tile:hover .tdv2-ws-arrow {
   transform: translateX(4px);
-  color: var(--copper);
+  color: var(--copper-text);
 }
 
 .tdv2-ws-expand {
@@ -1781,8 +1783,8 @@
 }
 
 .tdv2-ws-expand:hover {
-  border-color: rgba(170, 89, 67, 0.45);
-  background: #fcf5ea;
+  border-color: color-mix(in srgb, var(--zt-accent) 45%, transparent);
+  background: var(--copper-tint);
 }
 
 .tdv2-ws-expand svg:last-child {
@@ -1819,7 +1821,7 @@
 
 .tdv2-ws-subitem:hover {
   background: var(--copper-tint);
-  border-color: rgba(170, 89, 67, 0.25);
+  border-color: color-mix(in srgb, var(--zt-accent) 25%, transparent);
   color: var(--copper-pressed);
 }
 
@@ -1866,7 +1868,7 @@ a.tdv2-check-row:hover {
 .tdv2-check-bar {
   height: 4px;
   border-radius: 3px;
-  background: #efe7d9;
+  background: var(--border);
   margin-top: 6px;
   overflow: hidden;
 }
@@ -2053,12 +2055,12 @@ a.tdv2-check-row:hover {
 .tdv2-btn-copper:hover:not(:disabled) {
   transform: translateY(-2px);
   filter: brightness(1.06);
-  box-shadow: 0 12px 26px rgba(122, 57, 42, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  box-shadow: 0 12px 26px color-mix(in srgb, var(--zt-accent-deep) 32%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.38);
 }
 
 .tdv2-btn-copper:active:not(:disabled) {
   transform: translateY(1px) scale(0.98);
-  box-shadow: 0 3px 10px rgba(122, 57, 42, 0.22), inset 0 2px 5px rgba(80, 30, 8, 0.35);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--zt-accent-deep) 22%, transparent), inset 0 2px 5px rgba(80, 30, 8, 0.35);
 }
 
 .tdv2-btn-copper .tdv2-btn-arrow {
@@ -2089,8 +2091,8 @@ a.tdv2-check-row:hover {
 }
 
 .tdv2-btn-copper:disabled {
-  background: #cfc9bd;
-  border-color: #c2bbae;
+  background: #c3c9d3;
+  border-color: #b4bbc7;
   color: rgba(255, 255, 255, 0.85);
   box-shadow: none;
   cursor: not-allowed;
@@ -2117,9 +2119,9 @@ a.tdv2-check-row:hover {
   min-height: 44px;
   padding: 9px 18px;
   border-radius: 12px;
-  border: 1.5px solid rgba(170, 89, 67, 0.55);
+  border: 1.5px solid color-mix(in srgb, var(--zt-accent) 55%, transparent);
   background: var(--surface);
-  color: var(--copper);
+  color: var(--copper-text);
   font-size: 14.5px;
   font-weight: 650;
   box-shadow: 0 2px 6px rgba(16, 36, 62, 0.06);
@@ -2132,7 +2134,7 @@ a.tdv2-check-row:hover {
   background: var(--copper-tint);
   border-color: var(--copper);
   transform: translateY(-1px);
-  box-shadow: 0 6px 14px rgba(122, 57, 42, 0.14);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--zt-accent-deep) 14%, transparent);
 }
 
 .tdv2-btn-outline:hover svg {
@@ -2209,7 +2211,7 @@ a.tdv2-check-row:hover {
 
 .tdv2-btn-quiet:hover {
   background: var(--cream);
-  border-color: #d9cfc2;
+  border-color: color-mix(in srgb, var(--ink) 25%, var(--border));
 }
 
 .tdv2-btn-danger {
@@ -2263,7 +2265,7 @@ a.tdv2-check-row:hover {
   position: fixed;
   z-index: 131;
   border-radius: 16px;
-  border: 2px solid rgba(199, 116, 86, 0.95);
+  border: 2px solid color-mix(in srgb, var(--zt-accent) 95%, transparent);
   box-shadow: 0 0 0 200vmax rgba(6, 20, 34, 0.55);
   pointer-events: none;
   transition: top 280ms var(--ease), left 280ms var(--ease),
@@ -2302,7 +2304,7 @@ a.tdv2-check-row:hover {
   height: 38px;
   border-radius: 12px;
   background: var(--copper-tint);
-  color: var(--copper);
+  color: var(--copper-text);
   flex: none;
 }
 
@@ -2411,7 +2413,7 @@ a.tdv2-check-row:hover {
 .tdv2-welcome-points svg {
   flex: none;
   margin-top: 2px;
-  color: var(--copper);
+  color: var(--copper-text);
 }
 
 .tdv2-welcome-start {
@@ -2457,7 +2459,7 @@ a.tdv2-check-row:hover {
 }
 
 .tdv2-help-title svg {
-  color: var(--copper);
+  color: var(--copper-text);
 }
 
 .tdv2-help-sub {
@@ -2467,7 +2469,7 @@ a.tdv2-check-row:hover {
 }
 
 .tdv2-help-mail {
-  color: var(--copper);
+  color: var(--copper-text);
   font-weight: 600;
 }
 
@@ -2499,7 +2501,7 @@ a.tdv2-check-row:hover {
 
 .tdv2-help-item:hover {
   transform: translateY(-2px);
-  border-color: rgba(170, 89, 67, 0.5);
+  border-color: color-mix(in srgb, var(--zt-accent) 50%, transparent);
   box-shadow: var(--shadow-card-hover);
 }
 
@@ -2515,7 +2517,7 @@ a.tdv2-check-row:hover {
   place-items: center;
   border-radius: 11px;
   background: var(--copper-tint);
-  color: var(--copper);
+  color: var(--copper-text);
 }
 
 .tdv2-help-item-title {
@@ -2556,7 +2558,7 @@ a.tdv2-check-row:hover {
 
 .tdv2-faq-q svg {
   flex-shrink: 0;
-  color: var(--copper);
+  color: var(--copper-text);
 }
 
 .tdv2-faq-a {
@@ -2592,7 +2594,7 @@ a.tdv2-check-row:hover {
 }
 
 .tdv2-help-link svg {
-  color: var(--copper);
+  color: var(--copper-text);
 }
 
 /* ── Preview banner / control panel / toast ──────────────────────────── */
@@ -2609,8 +2611,8 @@ a.tdv2-check-row:hover {
   padding: 7px 14px;
   border-radius: 999px;
   background: rgba(9, 27, 48, 0.92);
-  color: #ffe9d6;
-  border: 1px solid rgba(199, 116, 86, 0.5);
+  color: var(--on-sidebar);
+  border: 1px solid color-mix(in srgb, var(--zt-accent) 50%, transparent);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
   font-size: 12.5px;
   font-weight: 600;
@@ -2625,8 +2627,8 @@ a.tdv2-check-row:hover {
   text-transform: uppercase;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(199, 116, 86, 0.25);
-  color: #eec6b5;
+  background: color-mix(in srgb, var(--zt-accent) 25%, transparent);
+  color: var(--accent-on-dark);
 }
 
 .tdv2-preview-banner button {
@@ -2671,7 +2673,7 @@ a.tdv2-check-row:hover {
   font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #eec6b5;
+  color: var(--accent-on-dark);
   text-align: left;
 }
 
@@ -3164,7 +3166,7 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .reg-savebar {
   padding: 0 11px;
   border-radius: 999px;
   background: var(--copper-tint);
-  color: var(--copper);
+  color: var(--copper-text);
   font-size: 12px;
   font-weight: 750;
   white-space: nowrap;
@@ -3212,7 +3214,7 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .reg-savebar {
   gap: 5px;
   flex-shrink: 0;
 }
-.tdv2m-week-chip.tone-copper { color: var(--copper); }
+.tdv2m-week-chip.tone-copper { color: var(--copper-text); }
 .tdv2m-week-chip.tone-ai { color: var(--blue); }
 
 .tdv2m-week-count {
@@ -3267,7 +3269,7 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .reg-savebar {
 }
 .tdv2m-week-row svg {
   flex-shrink: 0;
-  color: var(--copper);
+  color: var(--copper-text);
 }
 .tdv2m-week-row > span {
   min-width: 0;
@@ -3330,7 +3332,7 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .reg-savebar {
 }
 
 .tdv2m-check-head .tdv2-eyebrow {
-  color: var(--copper);
+  color: var(--copper-text);
 }
 
 .tdv2m-check-count {
@@ -3620,7 +3622,7 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .reg-savebar {
   border-radius: 14px;
 }
 .tdv2m-glass-chip.tint-teal { color: #0e7490; background: #e0f2f7; }
-.tdv2m-glass-chip.tint-orange { color: var(--copper); background: var(--copper-tint); }
+.tdv2m-glass-chip.tint-orange { color: var(--copper-text); background: var(--copper-tint); }
 .tdv2m-glass-chip.tint-purple { color: #7c3aed; background: #f1e9fe; }
 .tdv2m-glass-chip.tint-green { color: #15803d; background: #e3f5e9; }
 .tdv2m-glass-chip.tint-blue { color: #1d4ed8; background: #e5edfd; }
@@ -3749,10 +3751,10 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .reg-savebar {
   margin: 0 0 12px;
   padding: 0 6px;
 }
-.tdv2m-tools-group.tone-planning { color: #b95c1f; }
+.tdv2m-tools-group.tone-planning { color: #1d5f96; }
 .tdv2m-tools-group.tone-materials { color: #1f7d5c; }
 .tdv2m-tools-group.tone-assessment { color: #bb3a52; }
-.tdv2.is-dark .tdv2m-tools-group.tone-planning { color: #e0a074; }
+.tdv2.is-dark .tdv2m-tools-group.tone-planning { color: #8fbfe6; }
 .tdv2.is-dark .tdv2m-tools-group.tone-materials { color: #7cc8ab; }
 .tdv2.is-dark .tdv2m-tools-group.tone-assessment { color: #d98a99; }
 
@@ -3855,11 +3857,11 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .cl-addbar {
   transform: scale(0.95);
 }
 
-/* Active destination: a slightly lighter capsule + orange accent —
+/* Active destination: a slightly lighter capsule + the light accent —
    aria-current carries the state for assistive tech, never colour alone. */
 .tdv2 .tdv2m-dock-item.is-active {
   background: rgba(255, 255, 255, 0.12);
-  color: #e8af97;
+  color: var(--accent-on-dark);
   font-weight: 700;
 }
 

@@ -1540,12 +1540,12 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
                 ))}
               </div>
               {(Array.isArray(question.diagramLabels) ? question.diagramLabels : []).length === 0 ? (
-                <p className="text-xs font-bold text-orange-600">Click on the image to add your first numbered part.</p>
+                <p className="text-xs font-bold text-accent-text">Click on the image to add your first numbered part.</p>
               ) : (
                 <div className="space-y-2">
                   {question.diagramLabels.map((label, i) => (
                     <div key={i} className="flex items-center gap-2">
-                      <span className="grid h-7 w-7 flex-shrink-0 place-items-center rounded-full border-2 border-slate-900 bg-orange-50 text-sm font-black text-slate-900">{i + 1}</span>
+                      <span className="grid h-7 w-7 flex-shrink-0 place-items-center rounded-full border-2 border-slate-900 bg-accent-tint text-sm font-black text-slate-900">{i + 1}</span>
                       <input
                         value={String(label?.text ?? '')}
                         onChange={event => {
@@ -1644,7 +1644,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
                 </span>
               </div>
               {!question.correctRegion && (
-                <p className="text-xs font-bold text-orange-600">
+                <p className="text-xs font-bold text-accent-text">
                   Click on the image to place the target.
                 </p>
               )}

@@ -98,7 +98,7 @@ export default function QuestionBankPlacementPicker({
 
         {!plan.hasCompatible ? (
           <div className="space-y-3">
-            <div className="rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-3 text-[13px] text-orange-900">
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] text-amber-900">
               <p className="font-bold m-0">This paper has nowhere to put a {plan.neededTypeLabel.toLowerCase()} question.</p>
               <p className="m-0 mt-1">
                 {(plan.groups || []).map(group => group.label).join(', ') || 'The paper'} already
@@ -109,7 +109,7 @@ export default function QuestionBankPlacementPicker({
             <button
               type="button"
               onClick={() => onAddSection?.(plan.neededType)}
-              className="w-full rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold py-2.5"
+              className="w-full rounded-xl bg-accent hover:bg-accent-deep text-on-accent text-sm font-bold py-2.5"
             >
               Add a {plan.neededTypeLabel} section
             </button>
@@ -150,8 +150,8 @@ export default function QuestionBankPlacementPicker({
                             'rounded-lg border px-2.5 py-1.5 text-[13px] font-bold transition-colors',
                             option.compatible
                               ? (selected
-                                ? 'border-orange-500 bg-orange-500 text-white'
-                                : 'theme-border bg-white text-gray-700 hover:border-orange-400')
+                                ? 'border-accent bg-accent text-on-accent'
+                                : 'theme-border bg-white text-gray-700 hover:border-accent')
                               : 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed line-through',
                           ].join(' ')}
                         >
@@ -175,7 +175,7 @@ export default function QuestionBankPlacementPicker({
                 type="button"
                 disabled={!chosen || inserting}
                 onClick={() => chosen && onConfirm?.(chosen, { openEditor: false })}
-                className="flex-1 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white text-sm font-bold py-2.5"
+                className="flex-1 rounded-xl bg-accent hover:bg-accent-deep disabled:opacity-60 text-on-accent text-sm font-bold py-2.5"
               >
                 {inserting ? 'Inserting…' : (chosen ? `Insert ${chosen.label.replace(/ \(end of section\)$/, '')}` : 'Pick a position')}
               </button>

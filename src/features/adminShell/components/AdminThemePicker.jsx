@@ -3,7 +3,7 @@ import { TEACHER_THEMES } from '../../../contexts/teacherThemeCore'
 import { useTeacherThemeValue, writeTeacherTheme } from '../../../contexts/teacherThemeStore'
 
 /**
- * The workspace-theme picker for the admin shell: Terracotta, Miombo Green,
+ * The workspace-theme picker for the admin shell: Teal, Miombo Green,
  * Copperbelt and Night — the SAME four themes, the same store and the same
  * saved choice as the teacher side. Picking one here changes it there too,
  * because there is one value (`contexts/teacherThemeStore`), not an admin copy.

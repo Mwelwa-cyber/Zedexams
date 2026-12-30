@@ -35,6 +35,7 @@ import PaymentStatusTracker from './PaymentStatusTracker'
 import PaymentUnclear from './PaymentUnclear'
 import { BenefitChecklist } from './PremiumUpgradeUI'
 import '../learnerPopupTheme.css'
+import '../teacherCheckout.css'
 
 const DEFAULT_PLAN_ORDER_BY_PORTAL = {
   learner: ['weekly', 'monthly'],
@@ -293,8 +294,8 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
     payState === 'checking'
   const isYearly = plan?.billing === 'yearly'
   // A learner's window is on the learner palette (learnerPopupTheme.css,
-  // `.lhx-checkout`); a teacher's keeps the checkout's own look.
-  const learnerLook = isTeacherPortal(portal) ? '' : 'lhx-popup-proto lhx-checkout '
+  // `.lhx-checkout`); a teacher's on the workspace accent (teacherCheckout.css).
+  const windowLook = isTeacherPortal(portal) ? 'zt-checkout ' : 'lhx-popup-proto lhx-checkout '
   // A learner's window carries the same main button as the page behind it.
   const mainButton = isTeacherPortal(portal) ? {} : LEARNER_MAIN
 
@@ -534,7 +535,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
   return (
     <>
     <div className="fixed inset-0 bg-black/60 z-[97] flex items-center justify-center p-4 overflow-y-auto">
-      <div {...dialogProps} className={`${learnerLook}bg-white rounded-3xl shadow-2xl w-full max-w-xl my-4 max-h-[92vh] flex flex-col overflow-hidden animate-scale-in outline-none`}>
+      <div {...dialogProps} className={`${windowLook}bg-white rounded-3xl shadow-2xl w-full max-w-xl my-4 max-h-[92vh] flex flex-col overflow-hidden animate-scale-in outline-none`}>
         {step === 'plans' && (
           <>
             {/* ── Header ─────────────────────────────────────────── */}

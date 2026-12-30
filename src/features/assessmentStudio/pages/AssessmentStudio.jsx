@@ -4307,21 +4307,21 @@ function AssessmentStudioPaper({ onAdopt }) {
 
       {view === 'builder' && bankNudge && !bankPicker.open && authoredQuestionCount < BANK_HINT_UNTIL
         && nudgeDismissedFor !== (form.topic || '') && (
-          <div className="mx-auto max-w-3xl mt-3 flex items-center gap-3 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-2 text-[13px] text-orange-900">
+          <div className="mx-auto max-w-3xl mt-3 flex items-center gap-3 rounded-xl border border-line bg-accent-tint px-3.5 py-2 text-[13px] text-ink">
             <span className="flex-1">
               <strong>{bankNudge.count}</strong> bank question{bankNudge.count === 1 ? '' : 's'} match
               {form.topic ? <> <strong>{form.topic}</strong></> : ' your paper'} — insert instead of rewriting?
             </span>
             <button
               type="button"
-              className="rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-bold px-3 py-1"
+              className="rounded-lg bg-accent hover:bg-accent-deep text-on-accent font-bold px-3 py-1"
               onClick={() => setBankPicker({ open: true, afterIndex: null })}
             >
               Open bank
             </button>
             <button
               type="button"
-              className="text-orange-400 hover:text-orange-700 text-lg leading-none"
+              className="text-accent-text hover:text-accent-text text-lg leading-none"
               aria-label="Dismiss suggestion"
               onClick={() => setNudgeDismissedFor(form.topic || '')}
             >

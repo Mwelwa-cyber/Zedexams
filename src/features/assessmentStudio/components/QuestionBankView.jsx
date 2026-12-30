@@ -43,7 +43,7 @@ function PaperChooser({ target, papers, onPick, onStartNew, onCancel }) {
         <button
           type="button"
           onClick={onStartNew}
-          className="w-full rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold py-2.5"
+          className="w-full rounded-xl bg-accent hover:bg-accent-deep text-on-accent text-sm font-bold py-2.5"
         >
           Start a new paper with this question
         </button>
@@ -57,7 +57,7 @@ function PaperChooser({ target, papers, onPick, onStartNew, onCancel }) {
                   <button
                     type="button"
                     onClick={() => onPick(paper)}
-                    className="w-full text-left rounded-xl border theme-border bg-white hover:border-orange-400 px-3.5 py-2.5"
+                    className="w-full text-left rounded-xl border theme-border bg-white hover:border-accent px-3.5 py-2.5"
                   >
                     <span className="block text-sm font-bold text-gray-800 truncate">
                       {paper.title || paper.name || 'Untitled paper'}

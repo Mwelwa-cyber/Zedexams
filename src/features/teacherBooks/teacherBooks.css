@@ -60,7 +60,7 @@
 .tbk-continue-words > strong { font: 700 28px/1.15 var(--font-display, var(--zx-font-title, sans-serif)); }
 .tbk-continue-words > .tbk-btn { margin-top: 12px; border: 0; color: var(--zt-on-accent); }
 .tbk-continue-words > .tbk-progress { height: 6px; width: min(320px, 100%); margin-top: 8px; border-radius: 9px; background: rgba(255, 255, 255, .22); overflow: hidden; }
-.tbk-progress i { display: block; height: 100%; border-radius: 9px; background: #F2B08F; }
+.tbk-progress i { display: block; height: 100%; border-radius: 9px; background: var(--zt-accent-on-dark); }
 .tbk > h2.tbk-title { font-size: 23px; margin: 30px 0 14px; }
 .tbk > h2.tbk-title:first-child { margin-top: 0; }
 .tbk-shelf { display: grid; gap: 28px; }
@@ -270,7 +270,7 @@
 .tbk-bar-name b, .tbk-bar-name small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tbk-bar-name small { font-size: 13px; color: rgba(255, 255, 255, .78); }
 .tbk-line { display: flex; align-items: center; gap: 6px; width: min(860px, 100%); margin: auto; }
-.tbk-line input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: #E08A61; cursor: pointer; }
+.tbk-line input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--zt-accent-on-dark); cursor: pointer; }
 .tbk-count { flex: 1; text-align: center; font-weight: 700; }
 .tbk-count small { font-size: 14px; font-weight: 500; color: rgba(255, 255, 255, .78); }
 .tbk-parts { justify-content: center; gap: 8px; }
@@ -304,14 +304,14 @@
 /* ── The lock: the site's own upgrade pop-up, as a page ─────────────── */
 .tbk-lock { width: 100%; max-height: 100%; margin: auto; padding: 66px 14px 20px; overflow: auto; scrollbar-width: none; touch-action: pan-y; }
 .tbk-lock-card { width: min(440px, 100%); margin: auto; padding: 0 20px 16px; overflow: hidden; border-radius: 22px; background: #fff; color: #16202c; text-align: center; box-shadow: 0 18px 50px rgba(0, 0, 0, .35); }
-.tbk-lock-card .tbk-pic { height: 130px; margin: 0 -20px; background: #e9dfcc; }
+.tbk-lock-card .tbk-pic { height: 130px; margin: 0 -20px; background: #dbe2ea; }
 .tbk-lock-mark { position: relative; display: grid; place-items: center; width: 52px; height: 52px; margin: -26px auto 6px; border: 3px solid #fff; border-radius: 50%; background: #ECFDF5; font-size: 23px; }
 .tbk-lock-card h2 { margin: 2px 0 6px; font-size: 21px; font-weight: 700; line-height: 1.3; }
 .tbk-lock-card p { font-size: 15px; color: #4b5563; }
-.tbk-lock-card .tbk-lock-tag { font-size: 13px; font-weight: 700; color: #B4470B; }
-.tbk-lock-card .tbk-lock-plan { margin: 12px 0 0; padding: 9px 14px; border: 1px solid #FFE3D0; border-radius: 16px; background: #FFF6F0; color: #16202c; }
-.tbk-pay { width: 100%; min-height: 50px; margin-top: 12px; border-radius: 16px; background: #CF6B51; color: #fff; font-weight: 700; text-align: center; box-shadow: 0 6px 18px rgba(207, 107, 81, .28); }
-.tbk-pay:hover { background: #C5613F; }
+.tbk-lock-card .tbk-lock-tag { font-size: 13px; font-weight: 700; color: #0b6b7d; }
+.tbk-lock-card .tbk-lock-plan { margin: 12px 0 0; padding: 9px 14px; border: 1px solid #cfe5ea; border-radius: 16px; background: #eef7f8; color: #16202c; }
+.tbk-pay { width: 100%; min-height: 50px; margin-top: 12px; border-radius: 16px; background: var(--zt-accent); color: var(--zt-on-accent); font-weight: 700; text-align: center; box-shadow: 0 6px 18px rgba(9, 97, 113, .28); }
+.tbk-pay:hover { background: var(--zt-accent-deep); }
 .tbk-later { display: block; width: 100%; min-height: 44px; color: #4b5563; font-weight: 500; text-align: center; }
 .tbk-lock-card .tbk-lock-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; font-size: 13px; }
 .tbk-lock-foot button { min-height: 32px; color: #334155; font-weight: 600; text-decoration: underline; }

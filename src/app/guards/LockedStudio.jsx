@@ -137,7 +137,7 @@ export default function LockedStudio({ tool }) {
               type="button"
               onClick={upgrade}
               className="rounded-xl px-4 py-2 text-sm font-bold"
-              style={{ background: '#d97757', color: '#fff' }}
+              style={{ background: 'var(--zt-accent)', color: 'var(--zt-on-accent)' }}
             >
               🔓 Unlock
             </button>
@@ -150,7 +150,7 @@ export default function LockedStudio({ tool }) {
           style={{ background: 'linear-gradient(135deg,#0e2a32 0%,#143a44 100%)', color: '#fff', boxShadow: '0 10px 30px rgba(14,42,50,.25)' }}
         >
           <div className="flex items-center gap-2 mb-2">
-            <span className="text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full" style={{ background: '#d97757', color: '#fff' }}>
+            <span className="text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full" style={{ background: 'var(--zt-accent)', color: 'var(--zt-on-accent)' }}>
               🔒 Pro &amp; Max
             </span>
             <span className="text-xs" style={{ color: '#a9c4c9' }}>{starter ? STARTER_NAME : 'Free plan'} · sample only</span>
@@ -182,7 +182,7 @@ export default function LockedStudio({ tool }) {
             type="button"
             onClick={upgrade}
             className="mt-4 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold"
-            style={{ background: '#d97757', color: '#fff' }}
+            style={{ background: 'var(--zt-accent)', color: 'var(--zt-on-accent)' }}
           >
             See plans &amp; unlock →
           </button>
@@ -196,7 +196,7 @@ export default function LockedStudio({ tool }) {
             className="absolute z-10 text-[11px] font-black uppercase tracking-wider"
             style={{
               top: 18, right: -34, transform: 'rotate(45deg)', width: 150, textAlign: 'center',
-              background: '#d97757', color: '#fff', padding: '4px 0', boxShadow: '0 2px 8px rgba(0,0,0,.2)',
+              background: 'var(--zt-accent)', color: 'var(--zt-on-accent)', padding: '4px 0', boxShadow: '0 2px 8px rgba(0,0,0,.2)',
             }}
           >
             Sample

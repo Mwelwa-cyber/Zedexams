@@ -5,13 +5,13 @@
 // All the pixel work lives in src/utils/diagramClean.js — this component is just
 // the capture/preview/controls shell. It deliberately mirrors the inline-style
 // look of DiagramFixupPanel.jsx (fixed overlay, white rounded card, brand orange
-// #d97757, teal text #0e2a32) so the two feel like siblings.
+// the workspace accent, teal text #0e2a32) so the two feel like siblings.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cleanDiagramSource, isDiagramCleanSupported } from '../../../utils/diagramClean.js'
 import { useStudioDialog } from '../../../shared/hooks/useStudioDialog'
 
-const ORANGE = '#d97757'
+const ACCENT = 'var(--zt-accent)'
 const TEAL = '#0e2a32'
 const MUTED = '#566f76'
 const BORDER = '#d9cfb8'
@@ -19,7 +19,7 @@ const BORDER = '#d9cfb8'
 // Shared button look so the action row stays consistent.
 const primaryBtn = {
   padding: '9px 16px', borderRadius: 10, fontSize: 14, fontWeight: 800,
-  background: ORANGE, color: '#fff', border: 'none', cursor: 'pointer',
+  background: ACCENT, color: 'var(--zt-on-accent)', border: 'none', cursor: 'pointer',
 }
 const ghostBtn = {
   padding: '8px 14px', borderRadius: 10, fontSize: 13, fontWeight: 700,
@@ -38,16 +38,16 @@ function Toggle({ label, checked, onChange }) {
       style={{
         display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px',
         borderRadius: 999, fontSize: 13, fontWeight: 700, cursor: 'pointer',
-        border: `1.5px solid ${checked ? ORANGE : BORDER}`,
-        background: checked ? '#fff3e8' : '#fff', color: TEAL,
+        border: `1.5px solid ${checked ? ACCENT : BORDER}`,
+        background: checked ? '#e7f3f5' : '#fff', color: TEAL,
       }}
     >
       <span
         aria-hidden="true"
         style={{
           width: 16, height: 16, borderRadius: 4,
-          background: checked ? ORANGE : '#fff',
-          border: `1.5px solid ${checked ? ORANGE : BORDER}`,
+          background: checked ? ACCENT : '#fff',
+          border: `1.5px solid ${checked ? ACCENT : BORDER}`,
           color: '#fff', fontSize: 12, lineHeight: '13px', textAlign: 'center',
         }}
       >
@@ -305,7 +305,7 @@ export default function DiagramScanner({
                   aria-live="polite"
                   style={{
                     position: 'absolute', top: 8, right: 8, fontSize: 12, fontWeight: 700,
-                    color: TEAL, background: '#fff3e8', borderRadius: 999, padding: '4px 10px',
+                    color: TEAL, background: '#e7f3f5', borderRadius: 999, padding: '4px 10px',
                   }}
                 >
                   ✦ Cleaning…

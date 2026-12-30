@@ -3,7 +3,7 @@
  *
  * The studio wears the same look as the games hub ("Pick your quest"): cream
  * parchment background, white cards with a 2px navy border and a hard offset
- * shadow, orange (#D97757) primary actions, uppercase eyebrows with an orange
+ * shadow, accent-coloured primary actions, uppercase eyebrows with an orange
  * dash, and Outfit display headings. Imported once from
  * studio/LessonPlanStudio.jsx.
  *
@@ -46,11 +46,11 @@
     0 18px 34px -22px rgba(15, 27, 45, 0.4);
 }
 
-/* Selected card — navy border plus a soft orange halo. */
+/* Selected card — navy border plus a soft accent halo. */
 .lps-card-glow {
   border-color: #0f1b2d;
   box-shadow:
-    0 0 0 3px rgba(217, 119, 87, 0.28),
+    0 0 0 3px color-mix(in srgb, var(--zt-accent) 28%, transparent),
     0 2px 0 #0f1b2d;
 }
 
@@ -71,30 +71,32 @@
 }
 
 /* ── Primary accent ────────────────────────────────────────────────────────
- * Historically a blue→violet gradient; now the flat games orange with the
+ * Historically a blue→violet gradient; now the flat workspace accent with the
  * navy sticker border. Used on the Generate + Save buttons, icon tiles and
  * the duplicate-modal CTA. Declared AFTER lps-soft-shadow so an element
- * carrying both (e.g. the modal CTA) stays orange. */
-.lps-brand-gradient {
+ * carrying both (e.g. the modal CTA) keeps the accent. The class is doubled so
+ * its ink beats a text-white utility: the accent can be a light gold. */
+.lps-brand-gradient.lps-brand-gradient {
   background-image: none;
-  background-color: #d97757;
+  color: var(--zt-on-accent);
+  background-color: var(--zt-accent);
   border: 2px solid #0f1b2d;
   box-shadow: 0 2px 0 #0f1b2d;
 }
 
 /* Soft, slow pulse on the Generate button once the plan is ready to create —
- * keeps the hard sticker shadow and breathes an orange glow around it. */
+ * keeps the hard sticker shadow and breathes an accent glow around it. */
 @keyframes lpsReadyPulse {
   0%,
   100% {
     box-shadow:
       0 3px 0 #0f1b2d,
-      0 0 0 0 rgba(217, 119, 87, 0);
+      0 0 0 0 transparent;
   }
   50% {
     box-shadow:
       0 3px 0 #0f1b2d,
-      0 0 20px 2px rgba(217, 119, 87, 0.45);
+      0 0 20px 2px color-mix(in srgb, var(--zt-accent) 45%, transparent);
   }
 }
 
@@ -219,12 +221,12 @@
   box-shadow: 0 0 0 #0f1b2d;
 }
 .lps-btn-primary:disabled {
-  background: #efe9db;
-  /* #8b8271 measured 3.14:1 on this fill. Disabled text is exempt from WCAG
+  background: #e3e7ed;
+  /* Kept above 4.5:1 on this fill. Disabled text is exempt from WCAG
      1.4.3, but a teacher still has to READ which button is unavailable and
      why, so it is held to the same 4.5:1 as the rest. */
-  color: #6f6759;
-  border-color: #c9bfa9;
+  color: #566072;
+  border-color: #c3c9d3;
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -279,7 +281,7 @@
 .lps-btn-ghost:hover:not(:disabled) {
   transform: translateY(1px);
   box-shadow: 0 1px 0 #0f1b2d;
-  background: #fffaf0;
+  background: var(--zt-soft);
 }
 .lps-btn-ghost:active:not(:disabled) {
   transform: translateY(2px);
@@ -294,8 +296,8 @@
 .lps-tile {
   display: grid;
   place-items: center;
-  background: #f8eadf;
-  color: #a3422e;
+  background: var(--zt-accent-tint);
+  color: var(--zt-accent-text);
   border: 2px solid #0f1b2d;
   border-radius: 14px;
   box-shadow: 0 2px 0 #0f1b2d;
@@ -321,10 +323,10 @@
 .lps-game input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):focus {
   outline: none;
   border-color: #0f1b2d;
-  box-shadow: 0 0 0 3px rgba(217, 119, 87, 0.28);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zt-accent) 28%, transparent);
 }
 
-/* Blue/indigo accent → games orange/navy. The class names are load-bearing
+/* Blue/indigo accent → the workspace accent/navy. The class names are load-bearing
  * (spec-asserted selected-state contracts) so they are repainted, not renamed. */
 .lps-game .border-blue-200,
 .lps-game .border-blue-300,
@@ -336,40 +338,41 @@
 }
 .lps-game .bg-blue-50,
 .lps-game .bg-indigo-50 {
-  background-color: #fff4e8;
+  background-color: color-mix(in srgb, var(--zt-accent) 8%, var(--zt-card));
 }
 .lps-game .bg-blue-50\/60 {
-  background-color: rgba(255, 244, 232, 0.75);
+  background-color: color-mix(in srgb, var(--zt-accent) 6%, var(--zt-card));
 }
 .lps-game .bg-blue-100,
 .lps-game .bg-indigo-100 {
-  background-color: #f8eadf;
+  background-color: var(--zt-accent-tint);
 }
 .lps-game .bg-blue-500,
 .lps-game .bg-blue-600,
 .lps-game .bg-indigo-600 {
-  background-color: #d97757;
+  background-color: var(--zt-accent);
+  color: var(--zt-on-accent);
 }
 .lps-game .bg-blue-700,
 .lps-game .bg-indigo-700,
 .lps-game .hover\:bg-blue-700:hover,
 .lps-game .hover\:bg-indigo-700:hover {
-  background-color: #c26238;
+  background-color: var(--zt-accent-deep);
 }
 .lps-game .text-blue-500,
 .lps-game .text-blue-600,
 .lps-game .text-blue-700,
 .lps-game .text-indigo-600,
 .lps-game .text-indigo-700 {
-  color: #a3422e;
+  color: var(--zt-accent-text);
 }
 .lps-game .text-blue-900,
 .lps-game .text-indigo-800 {
-  color: #7c2d12;
+  color: color-mix(in srgb, var(--zt-accent-text) 70%, var(--zt-text));
 }
-/* Focus rings (any ring-blue-* variant) glow orange. */
+/* Focus rings (any ring-blue-* variant) glow in the accent. */
 .lps-game [class*='ring-blue'] {
-  --tw-ring-color: rgba(217, 119, 87, 0.4);
+  --tw-ring-color: color-mix(in srgb, var(--zt-accent) 40%, transparent);
 }
 
 /* Warm-brown INK utilities → the theme ink tokens. These arbitrary-value
@@ -413,7 +416,24 @@
   border-width: 2px;
 }
 .lps-game .border-\[\#e5ddd0\] {
-  border-color: #ddd3be;
+  border-color: var(--zt-line);
+}
+/* The old parchment washes (panels, hovers, empty steps) → the page's own
+ * neutral tones, so they sit on the grey page. */
+.lps-game .bg-\[\#f0ebe2\],
+.lps-game .bg-\[\#f5f0ea\],
+.lps-game .hover\:bg-\[\#f9f5ef\]:hover,
+.lps-game .hover\:bg-\[\#f5f0e8\]:hover,
+.lps-game .hover\:bg-\[\#f5f0ea\]:hover,
+.lps-game .hover\:bg-\[\#f0ebe2\]:hover,
+.lps-game .hover\:bg-\[\#f0ebe4\]:hover {
+  background-color: var(--zt-soft);
+}
+.lps-game .bg-\[\#e5ddd0\] {
+  background-color: var(--zt-line);
+}
+.lps-game .bg-\[\#c9c0b0\] {
+  background-color: color-mix(in srgb, var(--zt-text-muted) 45%, var(--zt-card));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -695,7 +715,7 @@
   max-height: 85vh;
   display: flex;
   flex-direction: column;
-  background: #f5efe1;
+  background: var(--zt-surface);
   border: 2px solid #0f1b2d;
   border-bottom: none;
   border-radius: 20px 20px 0 0;
@@ -757,8 +777,8 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #d97757;
-  box-shadow: 0 0 0 0 rgba(217, 119, 87, 0.55);
+  background: var(--zt-accent);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--zt-accent) 55%, transparent);
   animation: lp-live-pulse 1.4s ease-out infinite;
 }
 .lp-live-label {
@@ -792,14 +812,14 @@
 .lp-live-track {
   height: 4px;
   border-radius: 999px;
-  background: #e3dccb;
+  background: var(--zt-line);
   overflow: hidden;
   margin: 0 2px 12px;
 }
 .lp-live-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #0a5454 0%, #c89a3a 55%, #d97757 100%);
+  background: linear-gradient(90deg, var(--zt-accent-deep) 0%, var(--zt-accent) 100%);
   transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
 /* Contained scroll on desktop so the growing document follows itself; on mobile
@@ -832,21 +852,19 @@
   height: 1.05em;
   margin-left: 1px;
   vertical-align: text-bottom;
-  background: #d97757;
+  background: var(--zt-accent);
   animation: lp-live-blink 1s steps(1, end) infinite;
 }
 .lp-live-foot {
   margin: 10px 2px 0;
   text-align: center;
   font: 500 12px/1.4 var(--zx-font-ui);
-  /* 4.39:1 at #7a6d5d — just under, and this is the line that says which step
-     of the generation is running. */
-  color: #6e6253;
+  color: var(--zt-text-muted);
 }
 @keyframes lp-live-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(217, 119, 87, 0.5); }
-  70% { box-shadow: 0 0 0 7px rgba(217, 119, 87, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(217, 119, 87, 0); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--zt-accent) 50%, transparent); }
+  70% { box-shadow: 0 0 0 7px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
 }
 @keyframes lp-live-blink {
   0%, 50% { opacity: 1; }
@@ -920,8 +938,7 @@
 [data-theme='night'] .lps-game .bg-\[\#f5f0e8\],
 [data-theme='night'] .lps-game .bg-\[\#f5f0ea\],
 [data-theme='night'] .lps-game .bg-\[\#f0ebe2\],
-[data-theme='night'] .lps-game .bg-\[\#f0ebe4\],
-[data-theme='night'] .lps-game .bg-\[\#F5EFE1\] { background-color: #282828; }
+[data-theme='night'] .lps-game .bg-\[\#f0ebe4\] { background-color: #282828; }
 [data-theme='night'] .lps-game .bg-\[\#c9c0b0\] { background-color: #464646; }
 [data-theme='night'] .lps-game .bg-\[\#FFF4E8\],
 [data-theme='night'] .lps-game .bg-\[\#EEF4FF\] { background-color: #353535; }
@@ -948,8 +965,8 @@
   border-color: #545454;
 }
 [data-theme='night'] .lps-tile {
-  background: #3A2B24;
-  color: #E9A78F;
+  background: var(--zt-accent-tint);
+  color: var(--zt-accent-text);
   border-color: #797979;
 }
 /* The step-1 inputs. These were white with dark ink while the rest of the
@@ -971,15 +988,15 @@
 }
 [data-theme='night'] .lps-game select:focus,
 [data-theme='night'] .lps-game textarea:focus,
-[data-theme='night'] .lps-game input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):focus { border-color: #D9784F; }
+[data-theme='night'] .lps-game input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):focus { border-color: var(--zt-accent); }
 [data-theme='night'] .lps-game ::placeholder { color: #9F9F9F; }
 
 /* The blue/indigo accent utilities the section components still carry, which
-   the light skin repaints orange. Same repaint, darker. */
-[data-theme='night'] .lps-game .bg-blue-50 { background-color: #2E2419; }
-[data-theme='night'] .lps-game .bg-blue-100 { background-color: #3A2B24; }
-[data-theme='night'] .lps-game .text-blue-500 { color: #E9A78F; }
-[data-theme='night'] .lps-game .text-blue-900 { color: #F0BFA5; }
+   the light skin repaints in the accent. Same repaint, darker. */
+[data-theme='night'] .lps-game .bg-blue-50 { background-color: var(--zt-accent-tint); }
+[data-theme='night'] .lps-game .bg-blue-100 { background-color: color-mix(in srgb, var(--zt-accent) 22%, var(--zt-card)); }
+[data-theme='night'] .lps-game .text-blue-500 { color: var(--zt-accent-text); }
+[data-theme='night'] .lps-game .text-blue-900 { color: var(--zt-accent-text); }
 [data-theme='night'] .lps-game .bg-white\/60,
 [data-theme='night'] .lps-game .bg-white\/70 { background-color: #2C2C2C; }
 

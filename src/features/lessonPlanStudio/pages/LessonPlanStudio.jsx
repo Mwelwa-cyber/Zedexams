@@ -2490,7 +2490,7 @@ export default function LessonPlanStudio() {
             </div>
           )}
           {opening && (
-            <p role="status" className="border-b border-[#e5ddd0] bg-[#F5EFE1] px-4 py-3 text-[14px] font-semibold text-[#0F1B2D]">
+            <p role="status" className="border-b border-[#e5ddd0] bg-surface px-4 py-3 text-[14px] font-semibold text-[#0F1B2D]">
               Opening your lesson plan…
             </p>
           )}

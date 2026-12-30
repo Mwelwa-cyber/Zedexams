@@ -2721,8 +2721,8 @@ export default function EditQuizV2() {
           <div className="flex flex-wrap gap-2">
             <StatPill label="questions" value={questionCount} color="theme-accent-bg theme-accent-text" />
             <StatPill label="marks" value={totalMarks} color="theme-bg-subtle theme-text" />
-            <StatPill label="mins" value={form.duration} color="bg-orange-100 text-orange-700" />
-            {passageCount > 0 && <StatPill label="passages" value={passageCount} color="bg-orange-100 text-orange-700" />}
+            <StatPill label="mins" value={form.duration} color="bg-accent-tint text-accent-text" />
+            {passageCount > 0 && <StatPill label="passages" value={passageCount} color="bg-accent-tint text-accent-text" />}
             {newCount > 0 && <StatPill label="new" value={newCount} color="theme-accent-bg theme-accent-text" />}
             {deletedIds.length > 0 && <StatPill label="queued for deletion" value={deletedIds.length} color="bg-red-100 text-red-600" />}
             {imagesCount > 0 && <StatPill label="images" value={imagesCount} color="theme-accent-bg theme-accent-text" />}

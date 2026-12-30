@@ -37,10 +37,10 @@ export function CurriculumSummaryCard({
   const focus = resolveFocusActivities(subtopicRow, focusActivities)
 
   return (
-    <div className={[embedded ? '' : 'mx-4 mb-4', 'rounded-2xl bg-[#FFF4E8] p-4 lps-soft-shadow lps-section-enter'].join(' ')}>
+    <div className={[embedded ? '' : 'mx-4 mb-4', 'rounded-2xl bg-accent-tint p-4 lps-soft-shadow lps-section-enter'].join(' ')}>
       {/* Card header */}
       <div className="mb-3 flex items-center gap-2">
-        <span className="grid h-6 w-6 flex-shrink-0 place-items-center rounded-lg border border-[#0F1B2D] bg-[#D97757] text-white" aria-hidden="true">
+        <span className="grid h-6 w-6 flex-shrink-0 place-items-center rounded-lg border border-[#0F1B2D] bg-accent text-on-accent" aria-hidden="true">
           <Sparkles size={13} />
         </span>
         <p className="text-[12px] font-semibold text-[#3d3529]">From the syllabus</p>
@@ -64,13 +64,13 @@ export function CurriculumSummaryCard({
                       key={c.specificCompetence}
                       className={[
                         'flex cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-1.5',
-                        checked ? 'border-[#D97757] bg-white' : 'border-transparent bg-white/40 hover:bg-white/70',
+                        checked ? 'border-accent bg-white' : 'border-transparent bg-white/40 hover:bg-white/70',
                       ].join(' ')}
                     >
                       <input
                         type="radio"
                         name="specific-competence"
-                        className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[#D97757]"
+                        className="mt-0.5 h-4 w-4 flex-shrink-0 accent-accent"
                         checked={checked}
                         onChange={() => onSelectCompetence(c.specificCompetence)}
                       />

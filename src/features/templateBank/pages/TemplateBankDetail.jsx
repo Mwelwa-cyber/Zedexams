@@ -30,7 +30,7 @@ function QualityBar({ label, value }) {
       <span className="w-36 shrink-0 text-gray-600">{label}</span>
       <div className="h-2 flex-1 rounded-full bg-gray-100">
         <div
-          className="h-2 rounded-full bg-orange-400"
+          className="h-2 rounded-full bg-accent"
           style={{ width: `${Math.max(0, Math.min(100, value || 0))}%` }}
         />
       </div>
@@ -139,11 +139,11 @@ export default function TemplateBankDetail() {
           <button
             type="button"
             onClick={() => setReloadKey((k) => k + 1)}
-            className="rounded-lg bg-orange-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-orange-700"
+            className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-deep"
           >
             Try again
           </button>
-          <Link to="/teacher/templates" className="self-center text-sm font-medium text-orange-700">
+          <Link to="/teacher/templates" className="self-center text-sm font-medium text-accent-text">
             ← Back to Template Bank
           </Link>
         </div>
@@ -154,7 +154,7 @@ export default function TemplateBankDetail() {
     return (
       <div className="mx-auto max-w-4xl px-4 py-10">
         <p className="text-sm text-gray-600">This template could not be found.</p>
-        <Link to="/teacher/templates" className="mt-2 inline-block text-sm font-medium text-orange-700">
+        <Link to="/teacher/templates" className="mt-2 inline-block text-sm font-medium text-accent-text">
           ← Back to Template Bank
         </Link>
       </div>
@@ -167,7 +167,7 @@ export default function TemplateBankDetail() {
     <div className="mx-auto max-w-5xl px-4 py-6">
       <SeoHelmet title={`${template.title} — Template Bank`} noIndex />
 
-      <Link to="/teacher/templates" className="text-sm font-medium text-orange-700">← Template Bank</Link>
+      <Link to="/teacher/templates" className="text-sm font-medium text-accent-text">← Template Bank</Link>
 
       <header className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
@@ -187,7 +187,7 @@ export default function TemplateBankDetail() {
         <button
           type="button"
           onClick={() => setShowUseForm((v) => !v)}
-          className="shrink-0 rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-orange-700"
+          className="shrink-0 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent shadow-sm hover:bg-accent-deep"
         >
           Use this template
         </button>
@@ -201,7 +201,7 @@ export default function TemplateBankDetail() {
 
       {/* Use Template form */}
       {showUseForm ? (
-        <section className="mt-4 rounded-2xl border border-orange-200 bg-orange-50 p-4">
+        <section className="mt-4 rounded-2xl border border-line bg-accent-tint p-4">
           <h2 className="text-sm font-semibold text-gray-900">Create your lesson plan</h2>
           <p className="mt-0.5 text-sm text-gray-600">
             This makes your own copy in your library. You can change any part of it. Any box here can stay empty.
@@ -225,7 +225,7 @@ export default function TemplateBankDetail() {
               type="button"
               disabled={busy}
               onClick={handleUse}
-              className="min-h-[44px] rounded-xl bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
+              className="min-h-[44px] rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-deep disabled:opacity-60"
             >
               {busy ? 'Creating…' : 'Create lesson plan'}
             </button>

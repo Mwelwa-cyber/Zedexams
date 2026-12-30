@@ -56,7 +56,7 @@ describe('QuestionBankPlacementPicker', () => {
     }
     // The default is highlighted, and it is the end of the section.
     const end = screen.getByRole('button', { name: 'as Q4 (end of section)' })
-    expect(end.className).toMatch(/bg-orange-500/)
+    expect(end.className).toMatch(/bg-accent/)
   })
 
   it('confirming reports the chosen position back, and nothing before that', () => {

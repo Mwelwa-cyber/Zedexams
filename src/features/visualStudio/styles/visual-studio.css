@@ -9,7 +9,7 @@
   --vs-line: #d9e0d6;
   --vs-brand: #1e6b5c;
   --vs-brand-d: #16544a;
-  --vs-accent: #c76d2d;
+  --vs-accent: var(--zt-accent);
   min-height: 100%;
   /* Own the ink rather than inheriting it. Without this the studio's text
      colour comes from <body>, which is the LEARNER reading theme — so an admin
@@ -36,7 +36,7 @@
   align-items: center; justify-content: center; color: #fff;
   background: linear-gradient(135deg, var(--vs-brand), #2f8f7d);
 }
-.vs-card--ai .vs-card__icon { background: linear-gradient(135deg, #9e5627, #d08a38); }
+.vs-card--ai .vs-card__icon { background: var(--zt-accent); }
 .vs-card--bank .vs-card__icon { background: linear-gradient(135deg, #356f62, #5ca36f); }
 .vs-card__title { font-weight: 800; font-size: 16px; margin: 0; }
 .vs-card__text { font-size: 12.5px; color: var(--vs-muted); margin: 0; line-height: 1.45; }
@@ -117,7 +117,7 @@
 .vs-label.low-conf { box-shadow: 0 0 0 3px rgba(183, 121, 31, .45), 0 1px 4px rgba(0, 0, 0, .14); }
 .vs-text-ov { position: absolute; transform: translate(-50%, -50%); font-weight: 700; cursor: grab; user-select: none; padding: 2px 4px; }
 .vs-ov-item.selected { outline: 2px solid var(--vs-accent); outline-offset: 2px; }
-.vs-hit { position: absolute; transform: translate(-50%, -50%); width: 18px; height: 18px; border-radius: 50%; background: rgba(173,104,74,.25); border: 2px solid var(--vs-accent); cursor: grab; }
+.vs-hit { position: absolute; transform: translate(-50%, -50%); width: 18px; height: 18px; border-radius: 50%; background: color-mix(in srgb, var(--zt-accent) 25%, transparent); border: 2px solid var(--vs-accent); cursor: grab; }
 
 .vs-inspector { border-left: 1px solid var(--vs-line); padding: 14px; background: #fcfdfb; }
 .vs-inspector h4 { margin: 0 0 10px; font-size: 13px; }
@@ -203,7 +203,7 @@
   --vs-line: #464646;
   --vs-brand: #4FA895;
   --vs-brand-d: #3D8A79;
-  --vs-accent: #E08A61;
+  --vs-accent: var(--zt-accent-text);
 }
 [data-theme='night'] .vs-card,
 [data-theme='night'] .vs-panel,

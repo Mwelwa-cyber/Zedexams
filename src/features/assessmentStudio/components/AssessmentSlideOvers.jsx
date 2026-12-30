@@ -425,7 +425,7 @@ function AiTopicModeToggle({ value, onChange, pickDisabled = false }) {
     border: 'none', background: 'none', fontSize: 11, fontWeight: 700,
     padding: '3px 9px', borderRadius: 999, lineHeight: 1.6, color: 'var(--sv-muted)', cursor: 'pointer',
   }
-  const onStyle = { background: 'var(--zt-card)', color: 'var(--zt-text)', boxShadow: 'inset 0 0 0 1.5px #d88962' }
+  const onStyle = { background: 'var(--zt-card)', color: 'var(--zt-text)', boxShadow: 'inset 0 0 0 1.5px var(--zt-accent)' }
   return (
     <div style={{ display: 'inline-flex', gap: 2, padding: 2, borderRadius: 999, background: 'var(--sv-soft, var(--sv-canvas-2))' }}>
       <button type="button"

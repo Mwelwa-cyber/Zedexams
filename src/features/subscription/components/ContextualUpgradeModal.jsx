@@ -29,7 +29,7 @@ export default function ContextualUpgradeModal({
         <button
           type="button"
           onClick={onPrimary}
-          className="w-full rounded-2xl bg-[#CF6B51] px-4 py-3 text-[15px] font-bold text-white shadow-[0_6px_18px_rgba(207,107,81,0.28)] transition-colors hover:bg-[#C5613F]"
+          className="w-full rounded-2xl bg-accent px-4 py-3 text-[15px] font-bold text-on-accent shadow-md transition-colors hover:bg-accent-deep"
         >
           {scenario.primaryLabel}
         </button>
@@ -92,7 +92,7 @@ export default function ContextualUpgradeModal({
         >
           {scenario.icon}
         </div>
-        <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-orange-500">
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.14em] text-accent-text">
           {scenario.tag}
         </p>
         <h2 id="cup-title" className="text-xl font-bold leading-snug text-slate-900">
@@ -102,7 +102,7 @@ export default function ContextualUpgradeModal({
         {scenario.note && <p className="mt-1.5 text-xs text-gray-500">{scenario.note}</p>}
 
         {scenario.planSummary?.name && (
-          <div className="mt-3 rounded-2xl border border-orange-100 soft-tint-orange px-4 py-2 text-sm text-slate-900">
+          <div className="mt-3 rounded-2xl border border-line bg-accent-tint px-4 py-2 text-sm text-slate-900">
             <span className="font-bold">{scenario.planSummary.name}</span>
             {scenario.planSummary.priceLabel && (
               <span className="text-gray-600"> — {scenario.planSummary.priceLabel}</span>

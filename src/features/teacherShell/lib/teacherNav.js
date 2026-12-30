@@ -11,7 +11,7 @@ import { BookOpen, FileText, PencilLine, Sparkles } from '../../../shared/compon
  * is the one nav config for both surfaces.
  */
 export const QUICK_CREATE = [
-  { to: '/teacher/lesson-plans/new',       icon: BookOpen,   label: 'Lesson Plan',      accent: '#fde2c4' },
+  { to: '/teacher/lesson-plans/new',       icon: BookOpen,   label: 'Lesson Plan',      accent: '#d4efee' },
   { to: '/teacher/generate/notes',         icon: FileText,   label: 'Teacher Notes',    accent: '#dbe7f4' },
   { to: '/teacher/assessment-papers/new',  icon: PencilLine, label: 'Assessment Paper', accent: '#e8d8f0' },
   { to: '/teacher/generate/flashcards',    icon: Sparkles,   label: 'Flashcards',       accent: '#fde9b8' },

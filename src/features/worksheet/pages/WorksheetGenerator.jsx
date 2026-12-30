@@ -579,7 +579,7 @@ export default function WorksheetGenerator() {
                         type="checkbox"
                         checked={showAnswers}
                         onChange={(e) => setShowAnswers(e.target.checked)}
-                        style={{ accentColor: '#d97757' }}
+                        style={{ accentColor: 'var(--zt-accent)' }}
                       />
                       Show answers
                     </label>
