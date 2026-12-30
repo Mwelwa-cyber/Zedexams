@@ -10,6 +10,11 @@
  *   {action: 'look'}  counts. Writes nothing.
  *   {action: 'open'}  puts the token from the link on the file it names
  *
+ * And for the picture or passage several questions share (sharedParts.js):
+ *   {action: 'lookShared'}        counts. Writes nothing.
+ *   {action: 'bringShared', run}  adds it to the questions that lost it
+ *   {action: 'undoShared', run}   takes that back
+ *
  * No question or paper changes: only the file's own label does. A file is
  * touched only inside the folder the server made for that row or paper, and
  * only when it has no token at all, so a link somebody wrote by hand cannot
@@ -19,6 +24,8 @@
 const {parseStoragePathFromUrl} = require("../storageCleanup/helpers");
 const {BANK_IMAGE_PREFIX, questionImageUrls} = require("./bankImageOwnershipCore");
 const {urlToken} = require("../assessmentCopy/duplicateAssessmentCore");
+const {remember} = require("../questionBankTidy/bankRows");
+const {countShared, bringShared, undoShared} = require("./sharedParts");
 
 const LIMITS = Object.freeze({page: 500, atOnce: 20});
 const TYPES = {png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif"};
@@ -90,8 +97,17 @@ async function settle(bucket, {path, token}, fix) {
  *   questions that have a refused picture, refused pictures (opened now, after
  *   'open'), pictures whose file is no longer there, and those that failed
  */
-async function openBankPictures({db, bucket, data, documentId}) {
-  const {action} = data || {};
+async function openBankPictures({db, bucket, data, documentId, uid, serverTimestamp, deleteField, increment}) {
+  const {action, run} = data || {};
+  if (action === "lookShared") return countShared({db, documentId});
+  if (action === "bringShared" || action === "undoShared") {
+    if (typeof run !== "string" || !/^[\w-]{8,64}$/.test(run)) throw new RangeError("This press has no name.");
+    if (action === "undoShared") return undoShared({db, run, serverTimestamp, deleteField});
+    const out = await bringShared({db, documentId, run, serverTimestamp});
+    const done = out.pictures + out.words + out.alone;
+    if (done) await remember({db, field: "shared", run, uid, done: out.pictures + out.words, serverTimestamp, increment});
+    return out;
+  }
   if (action !== "look" && action !== "open") throw new RangeError("Unknown action.");
   const fix = action === "open";
   const tally = () => ({questions: 0, pictures: 0, gone: 0, failed: 0});
@@ -133,17 +149,19 @@ async function openBankPictures({db, bucket, data, documentId}) {
 async function openBankPicturesHandler(request) {
   // Here, not at the top: CI runs the test without the functions packages.
   const {HttpsError} = require("firebase-functions/v2/https");
-  const {FieldPath, getFirestore} = require("firebase-admin/firestore");
+  const {FieldPath, FieldValue, getFirestore} = require("firebase-admin/firestore");
   const {getStorage} = require("firebase-admin/storage");
   const {assertVerifiedAuth} = require("../authGuard");
   const {assertCallableRateLimit} = require("../rateLimit");
   const {getUserRole, isAdminRole} = require("../aiService");
   await assertVerifiedAuth(request);
-  await assertCallableRateLimit(request, {action: "openBankPictures", userPerMin: 6});
+  await assertCallableRateLimit(request, {action: "openBankPictures", userPerMin: 20});
   if (!isAdminRole(await getUserRole(request.auth.uid))) throw new HttpsError("permission-denied", "Admins only.");
   try {
     return await openBankPictures({
       db: getFirestore(), bucket: getStorage().bucket(), data: request.data, documentId: FieldPath.documentId(),
+      serverTimestamp: () => FieldValue.serverTimestamp(), deleteField: () => FieldValue.delete(),
+      uid: request.auth.uid, increment: (n) => FieldValue.increment(n),
     });
   } catch (err) {
     if (err instanceof RangeError) throw new HttpsError("invalid-argument", err.message);

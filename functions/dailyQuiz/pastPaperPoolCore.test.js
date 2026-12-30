@@ -157,6 +157,10 @@ it("ordinary words are not read as a figure", () => {
 it("a bank row the runner cannot draw is refused, with its reason", () => {
   const plain = {type: "mcq", text: "What is 3 + 4?", options: ["5", "6", "7", "8"], correctAnswer: 2};
   assert.deepStrictEqual(core.bankRowEligibility({}, plain), {ok: true});
+  assert.deepStrictEqual(core.bankRowEligibility({}, {...plain, passage: null}), {ok: true});
+  for (const passage of [{text: "Read this."}, {imageUrl: "https://x/map.png"}, {imageDiagram: {libraryKey: "circle"}}]) {
+    assert.deepStrictEqual(core.bankRowEligibility({}, {...plain, passage}), {ok: false, reason: "passage"});
+  }
   // The stitch question: captured from a quiz with its figure on a shared
   // section, so the row holds the words and no picture.
   assert.deepStrictEqual(

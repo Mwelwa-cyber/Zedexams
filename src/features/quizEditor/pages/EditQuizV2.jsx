@@ -45,6 +45,7 @@ import {
 import { clampInt } from '../../../utils/inputs.js'
 import { getErrorMessage } from '../../../utils/errors.js'
 import { classifyOnPublish, classifyOnUnpublish } from '../../../utils/quizClassification.js'
+import { withSharedParts } from '../../../utils/bankSharedPart.js'
 import { captureQuestionsToBank } from '../../../utils/questionBankService'
 import {
   validateStandaloneQuestion as sharedValidateStandaloneQuestion,
@@ -2424,7 +2425,7 @@ export default function EditQuizV2() {
         const newIds = new Map((saveIdMap || []).map(({ localId, id }) => [localId, id]))
         captureQuestionsToBank(
           currentUser.uid,
-          serializedSections.questions,
+          withSharedParts(serializedSections.questions, serializedSections.passages),
           { subject: snapshot.form.subject, grade: snapshot.form.grade },
           'quiz_studio',
           {

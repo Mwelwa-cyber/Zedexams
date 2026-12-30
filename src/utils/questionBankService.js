@@ -50,6 +50,7 @@ function questionHasDiagram(question) {
   return Boolean(
     question?.imageUrl ||
     question?.imageDiagram ||
+    question?.passage?.imageUrl || question?.passage?.imageDiagram ||
     (Array.isArray(question?.diagramLabels) && question.diagramLabels.length) ||
     (Array.isArray(question?.optionMedia) && question.optionMedia.some(m => m?.imageUrl || m?.diagram)),
   )
@@ -149,6 +150,9 @@ async function notInBankYet(uid, captures) {
  * is now is not added again.
  *
  * Returns { saved, skipped } counts. Skips empty/blank stems and repeats.
+ *
+ * Send a paper's questions through withSharedParts (bankSharedPart.js) first, so
+ * each one keeps the map or passage it shares with its neighbours.
  *
  * `opts.sourceRef(question)` names the quiz or paper question a row comes from
  * ('quizzes/{id}/questions/{id}'), so an edited question replaces its earlier

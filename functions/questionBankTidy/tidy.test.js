@@ -10,8 +10,8 @@ const DELETE = Symbol("delete");
 const at = (n) => ({toMillis: () => n});
 const pic = (n) => `https://firebasestorage.googleapis.com/v0/b/b.app/o/${encodeURIComponent(`question-bank-images/r${n}/ab/0-1786826589675-q${n}.png`)}?alt=media`;
 
-const mcq = {type: "mcq", text: "Which nutrient repairs tissues?", options: ["Proteins", "Fats"], correctAnswer: 0};
-const next = (n) => ({type: "mcq", text: "Which one comes next?", options: ["A", "B"], correctAnswer: 0, imageUrl: pic(n)});
+const mcq = {type: "mcq", text: "Which nutrient repairs tissues?", options: ["Proteins", "Fats"], correctAnswer: 0, passage: null};
+const next = (n) => ({type: "mcq", text: "Which one comes next?", options: ["A", "B"], correctAnswer: 0, imageUrl: pic(n), passage: null});
 const row = (q, over = {}) => ({
   ownerId: "t", reviewStatus: "needs_admin", masterEligible: false, data: JSON.stringify(q), createdAt: at(5), ...over,
 });
@@ -63,6 +63,19 @@ const tests = {
     const plan = await ask(db, {action: "plan"});
     assert.deepEqual([plan.waiting, plan.putAway, idsIn(plan)], [5, 2, [["a", "b", "c"]]]);
     assert.equal(JSON.stringify([...db.rows]), before);
+  },
+
+  "a question that may have lost its map or passage is never called a copy": async () => {
+    const {passage: _none, ...old} = mcq;
+    const map = (n) => ({...mcq, passage: {imageUrl: pic(n)}});
+    const db = fakeDb({
+      a: row(old), b: dup(old, "a"), c: row(mcq), // nobody knows about a and b
+      d: row(map(1)), e: row(map(2)), f: row(map(2)), // two different maps, the second one twice
+      h: row(old, {source: "homework_studio"}), // homework questions always stand alone
+    });
+    const plan = await ask(db, {action: "plan"});
+    assert.deepEqual([plan.waiting, plan.notCompared, idsIn(plan)], [7, 2, [["c", "h"], ["e", "f"]]]);
+    assert.equal((await ask(db, {action: "putAway", run: RUN, groups: [["a", "b", "c"], ["d", "e"]]})).putAway, 0);
   },
 
   "one of each question is always left, and a shared one is never touched": async () => {
@@ -152,6 +165,26 @@ const tests = {
     assert.deepEqual([state(db, "theirs"), db.rows.get("theirs").masterEligible], [["private_saved", null], false]);
     await ask(db, {action: "undo", run: RUN});
     for (const id of Object.keys(bank)) assert.equal(db.rows.get(id).reviewStatus, bank[id].reviewStatus);
+  },
+
+  "two questions about different or missing pictures are never offered as one with two answers": async () => {
+    const two = (q, one, other) => ({a: row({...q, ...one}), b: row({...q, correctAnswer: 1, ...other})});
+    const offered = async (bank) => {
+      const plan = await ask(fakeDb(bank), {action: "plan"});
+      return [plan.answers.length, plan.putAway, plan.notCompared];
+    };
+    const map = (n) => ({passage: {text: "Study the map.", imageUrl: `https://x.test/map${n}.png`}});
+    const town = {...mcq, text: "Which town is in the north?"};
+    assert.deepEqual(await offered(two(town, map(1), map(1))), [1, 0, 0], "one map, two answers: a person chooses");
+    assert.deepEqual(await offered(two(town, map(1), map(2))), [0, 0, 0], "two maps");
+    assert.deepEqual(await offered(two(town, map(1), {passage: undefined})), [0, 0, 1], "one map may be lost");
+    assert.deepEqual(await offered(two(town, {imageUrl: "https://x.test/1.png"}, {imageUrl: "https://x.test/2.png"})), [0, 0, 0], "their own pictures");
+    // Nothing is drawn, yet they speak of a picture, or offer only its letters.
+    const part = {...mcq, text: "Name the part marked X in the diagram below."};
+    assert.deepEqual(await offered(two(part, {}, {})), [0, 0, 2]);
+    assert.deepEqual(await offered({a: row(part), b: row(part)}), [0, 0, 2], "nor are they copies");
+    assert.deepEqual(await offered(two({...mcq, text: "Which one comes next?", options: ["A", "B", "C", "D"]}, {}, {})), [0, 0, 2]);
+    assert.deepEqual(await offered(two({...part, imageUrl: "https://x.test/1.png"}, {}, {})), [1, 0, 0], "with the picture they are compared");
   },
 
   "choosing the answer already shared changes nothing about it": async () => {

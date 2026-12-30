@@ -14,9 +14,10 @@
 import assert from 'node:assert/strict'
 import {
   buildPlacementPlan, deriveSectionType, isTypeCompatible, normalizePlacementType,
-  placementTypeLabel, optionCountConflict, buildInsertedQuestion, sectionQuestionCount,
+  placementTypeLabel, optionCountConflict, buildInsertedQuestion, insertBankSection, sectionQuestionCount,
 } from '../src/features/assessmentStudio/lib/questionBankPlacement.js'
 import { serializeQuizSections } from '../src/utils/quizSections.js'
+import { withSharedParts } from '../src/utils/bankSharedPart.js'
 import { buildQuestionNumberMap, getQuestionKey } from '../functions/shared/assessment/questionNumberingCore.js'
 
 let passed = 0
@@ -362,6 +363,29 @@ check('the copy arrives unlocked, unedited and unsaved', () => {
   assert.equal(copy.locked, false)
   assert.equal(copy.teacherEdited, false)
   assert.equal(copy._id, null)
+})
+
+check('a question that came with a map lands in the paper with its map, where it was put', () => {
+  const map = { title: 'A town', text: 'Use the map.', imageUrl: 'https://x/map.png', imageAlt: 'Map', kind: 'map' }
+  const question = buildInsertedQuestion({ text: 'Which town is north?', type: 'mcq', options: ['A', 'B'], correctAnswer: 1, passage: map }, { id: 'row-1' }, { uid: 'u1' })
+  assert.equal('passage' in question, false)
+  const before = [standalone({ type: 'mcq' }, 'p-a'), standalone({ type: 'mcq' }, 'p-a')]
+  const { sections, insertedQuestionId } = insertBankSection(before, { anchorId: before[1].id, mode: 'before', partId: 'p-a', question, shared: map })
+  assert.deepEqual(sections.map(s => [s.id === before[0].id || s.id === before[1].id, s.kind]), [[true, 'standalone'], [false, 'passage'], [true, 'standalone']])
+  const saved = serializeQuizSections(sections, [{ id: 'p-a', title: 'A', order: 0 }])
+  assert.deepEqual([saved.questions[1].localId, saved.questions[1].correctAnswer, saved.questions[1].partId], [insertedQuestionId, 1, 'p-a'])
+  assert.deepEqual([saved.passages[0].imageUrl, saved.passages[0].passageKind, saved.passages[0].partId], ['https://x/map.png', 'map', 'p-a'])
+  // Saved to the bank again it is the same question with the same map.
+  const again = withSharedParts(saved.questions, saved.passages)[1].passage
+  assert.deepEqual([again.imageUrl, again.kind, again.title], [map.imageUrl, map.kind, map.title])
+  assert.match(JSON.stringify(again.text), /Use the map\./)
+})
+
+check('a question with no map lands on its own, as before', () => {
+  for (const shared of [null, undefined]) {
+    const { sections, insertedQuestionId } = insertBankSection([], { question: { text: 'x', type: 'mcq' }, shared })
+    assert.deepEqual([sections.length, sections[0].kind, sections[0].question.localId], [1, 'standalone', insertedQuestionId])
+  }
 })
 
 check('no provenance is invented for a question that came from nowhere', () => {

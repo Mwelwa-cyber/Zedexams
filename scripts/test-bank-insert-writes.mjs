@@ -137,7 +137,7 @@ check('the bank insert path touches React state only', () => {
   const body = studio.slice(start, studio.indexOf('\n  }', start))
   // The whole insert is a setSections splice plus a fire-and-forget usage bump.
   assert.match(body, /setSections\(prev =>/)
-  assert.match(body, /insertStandaloneSection\(prev, \{/)
+  assert.match(body, /insertBankSection\(prev, \{/)
   for (const forbidden of ['updateDoc', 'setDoc', 'writeBatch', 'addDoc', 'getDocs', 'saveAssessmentQuestions']) {
     assert.equal(body.includes(forbidden), false, `insertBankCopyAt must not call ${forbidden}`)
   }

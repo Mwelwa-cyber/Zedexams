@@ -24,8 +24,8 @@ const UPLOAD = "quiz-images/t/1786826589675-standalone-21.png";
 const COPY = (id, file = "1786826589675-standalone-21.png") => `question-bank-images/${id}/a1b2/0-${file}`;
 const at = (n) => ({toMillis: () => n});
 
-const mcq = {type: "mcq", text: "Which nutrient repairs tissues?", options: ["Proteins", "Fats"], correctAnswer: 0};
-const next = (path) => ({type: "mcq", text: "Which one comes next?", options: ["A", "B"], correctAnswer: 0, imageUrl: pic(path)});
+const mcq = {type: "mcq", text: "Which nutrient repairs tissues?", options: ["Proteins", "Fats"], correctAnswer: 0, passage: null};
+const next = (path) => ({type: "mcq", text: "Which one comes next?", options: ["A", "B"], correctAnswer: 0, imageUrl: pic(path), passage: null});
 const REF = "quizzes/q1/questions/x1";
 const row = (q, over = {}) => ({
   ownerId: "t", fingerprint: "f", reviewStatus: "pending_review", masterEligible: false, version: 1,
@@ -120,6 +120,30 @@ const tests = {
     assert.equal(other.settled, false);
     const unnamed = await arrive({old: shared(next(COPY("old", "image.png"))), new: later(next("quiz-images/t/image.png"))});
     assert.equal(unnamed.settled, false);
+  },
+
+  "questions with the same words and another map are kept apart, and so is one that may have lost its map": async () => {
+    const {passage: _none, ...old} = mcq;
+    const map = (file) => ({...mcq, passage: {text: "Look at the map.", imageUrl: pic(COPY("old", file))}});
+    const A = "1786826589675-a.png";
+    assert.equal((await arrive({old: shared(map(A)), new: later(map(A))})).get("new").duplicateOf, "old");
+    for (const [was, now] of [[map(A), map("1786826589675-b.png")], [mcq, map(A)], [old, mcq], [mcq, old], [old, old]]) {
+      assert.equal((await arrive({old: shared(was), new: later(now)})).settled, false);
+    }
+  },
+
+  "the same question of the same paper gains its map, and an older app cannot take it away": async () => {
+    const {passage: _none, ...old} = mcq;
+    const map = {...mcq, passage: {text: "Look at the map."}};
+    const at1 = {sourceRef: REF};
+    const gains = await arrive({old: shared(old, at1), new: later(map, at1)});
+    assert.deepEqual([JSON.parse(gains.get("old").data).passage, gains.get("old").reviewStatus], [map.passage, "pending_review"]);
+    const learns = await arrive({old: shared(old, at1), new: later(mcq, at1)});
+    assert.deepEqual([JSON.parse(learns.get("old").data), learns.get("old").reviewStatus], [mcq, "approved"]);
+    const same = await arrive({old: shared(map, at1), new: later(old, at1)});
+    assert.deepEqual([JSON.parse(same.get("old").data), same.get("old").reviewStatus], [map, "approved"]);
+    const edited = await arrive({old: shared(map, at1), new: later({...old, correctAnswer: 1}, at1)});
+    assert.deepEqual(JSON.parse(edited.get("old").data), {...map, correctAnswer: 1});
   },
 
   "a rejected or put away question is never the one kept": async () => {

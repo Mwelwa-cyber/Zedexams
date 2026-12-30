@@ -1,5 +1,6 @@
 import RichContent from '../../../editor/RichContent'
 import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg'
+import BankSharedPart from '../../../curriculum/diagrams/BankSharedPart'
 import ExtraQuestionImages from '../../../shared/components/ExtraQuestionImages'
 import ZoomableImage from '../../../shared/components/ZoomableImage'
 import { optionLabel } from '../../../utils/mcqChoices'
@@ -30,6 +31,7 @@ export default function BankQuestionView({ question, fallbackText = '', answerLa
 
   return (
     <div className="space-y-3 text-sm text-gray-800">
+      <BankSharedPart part={question.passage} />
       <RichContent value={question.text} className="font-bold leading-snug" fallback={<span className="font-bold">{fallbackText || '(no words)'}</span>} />
       {figure.kind === 'diagram' && (
         <DiagramSvg libraryKey={figure.libraryKey} params={figure.params} alt="Diagram for this question" className="mx-auto max-h-60 w-full" />

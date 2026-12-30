@@ -48,6 +48,8 @@ export function sanitizeQuestionForBank(question) {
   if (typeof clean.imageUrl === 'string' && clean.imageUrl.startsWith('blob:')) {
     clean.imageUrl = ''
   }
+  // A shared picture still being uploaded: not known, which is not "none".
+  if (typeof clean.passage?.imageUrl === 'string' && clean.passage.imageUrl.startsWith('blob:')) delete clean.passage
   if (Array.isArray(clean.optionMedia)) {
     clean.optionMedia = clean.optionMedia.map(slot => {
       if (!slot || typeof slot !== 'object') return slot
@@ -270,7 +272,7 @@ export function questionFingerprint(question) {
 // changing, and would make every save look like a new question.
 const CAPTURE_FIELDS = [
   'type', 'text', 'options', 'optionMedia', 'correctAnswer', 'answerKnown', 'explanation', 'marks', 'topic',
-  'imageUrl', 'imageDiagram', 'images', 'diagramText', 'diagramLabels', 'tableData', 'subParts', 'tickPage',
+  'passage', 'imageUrl', 'imageDiagram', 'images', 'diagramText', 'diagramLabels', 'tableData', 'subParts', 'tickPage',
   'sharedInstruction', 'statements', 'wordBank', 'blankLabels', 'matchingLeft', 'matchingRight', 'matchingAnswer',
   'sequenceItems', 'sequenceAnswer', 'numericTolerance', 'numericUnit',
 ]

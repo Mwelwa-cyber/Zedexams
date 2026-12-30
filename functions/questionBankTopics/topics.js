@@ -53,7 +53,7 @@ async function plan({bank, documentId, syllabus}) {
   // Copies of one question are asked about once and filed together.
   const once = new Map();
   for (const row of rows) {
-    const same = `${listKey(row)}|${identityOf(row.data) || row.id}`;
+    const same = `${listKey(row)}|${identityOf(row) || row.id}`;
     if (once.has(same)) once.get(same).ids.push(row.id);
     else once.set(same, {ids: [row.id], row});
   }

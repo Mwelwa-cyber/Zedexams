@@ -10,6 +10,7 @@ import {
   questionFingerprint, questionTokens, extractKeywords, jaccardSimilarity,
   examPaperQuestionToBank, homeworkQuestionToBank, questionCaptureKey,
 } from './questionBankCore.js'
+import { withSharedParts } from './bankSharedPart.js'
 
 let failures = 0
 function assert(cond, msg) {
@@ -71,6 +72,10 @@ console.log('\nsanitizeQuestionForBank — drops paper links + runtime state')
   assert(clean.optionMedia[0].alt === 'A', 'keeps option alt text')
   // Must not mutate the original (the live question stays intact in the editor).
   assert(q.localId === 'q_123' && q.partId === 'part_1', 'does not mutate the source question')
+
+  const [mapped] = withSharedParts([{ ...q, passageId: 'p1' }], [{ id: 'p1', imageUrl: 'https://x/map.png', passageText: '' }])
+  assert(sanitizeQuestionForBank(mapped).passage.imageUrl === 'https://x/map.png', 'keeps the map it shares with its neighbours')
+  assert(!('passage' in sanitizeQuestionForBank({ ...q, passage: { imageUrl: 'blob:map' } })), 'a map still uploading is not known, which is not "none"')
 }
 
 console.log('\nbankRowMatches')
@@ -181,6 +186,7 @@ console.log('\nquestionCaptureKey — the same save, or a changed question?')
   const same = (over) => questionCaptureKey({ ...q, ...over }) === key
   assert(/^[0-9a-f]{16}$/.test(key), 'sixteen hex characters')
   assert(same({ localId: 'x', _id: 'y', order: 9, partId: 'p', topic: '', explanation: null, optionMedia: [null, null], imageUrl: '' }), 'its place in the paper and empty fields do not count')
+  assert(same({ passage: null }) && !same({ passage: { imageUrl: 'https://x/map.png' } }), 'a question with no map keeps the key it had, and a map counts')
   assert(same({ teacherEdited: true, aiConfidence: 0.9 }), 'nor does what the editor fills in for itself')
   assert(!same({ correctAnswer: 1 }), 'a corrected answer does')
   assert(!same({ options: ['10 °C', '100 °C'] }), 'the order of the choices does')

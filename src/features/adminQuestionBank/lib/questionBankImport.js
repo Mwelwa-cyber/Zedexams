@@ -19,6 +19,7 @@ import {
 } from 'firebase/firestore'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app, { db } from '../../../firebase/config'
+import { withSharedParts } from '../../../utils/bankSharedPart.js'
 import { questionFingerprint, examPaperQuestionToBank, MASTER_REVIEW_STATE } from '../../../utils/questionBankCore.js'
 import { captureQuestionsToBank, promoteQuestionsToMaster, parseBankQuestion } from '../../../utils/questionBankService'
 import {
@@ -48,7 +49,8 @@ async function collectCandidates(onProgress) {
     group.forEach((quiz, i) => {
       const qd = quiz.data() || {}
       const meta = { subject: qd.subject, grade: qd.grade, topic: qd.topic }
-      for (const q of reads[i].docs) out.push({ question: q.data() || {}, meta, source: 'quiz_studio' })
+      const questions = withSharedParts(reads[i].docs.map((q) => q.data() || {}), qd.passages)
+      for (const question of questions) out.push({ question, meta, source: 'quiz_studio' })
     })
     read += group.length
     onProgress?.({ step: 'quizzes', done: read, of: quizzes.docs.length })

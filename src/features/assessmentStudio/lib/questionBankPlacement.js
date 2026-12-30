@@ -48,7 +48,7 @@
  * `npm run test:question-bank-placement`.
  */
 
-import { hasOnlyEmptyStarterSection } from '../../../utils/quizSections.js'
+import { createPassageSection, hasOnlyEmptyStarterSection, insertStandaloneSection } from '../../../utils/quizSections.js'
 
 /** Section letters, matching assessmentPaperLayout's printed A/B/C. */
 const SECTION_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
@@ -418,5 +418,28 @@ export function buildInsertedQuestion(question, row = {}, opts = {}) {
   delete clone.partId
   delete clone.passageId
   delete clone.order
+  // The shared map or passage is a block of the paper, not a field of the
+  // question: insertBankSection puts it there.
+  delete clone.passage
   return clone
+}
+
+/**
+ * The paper with a bank question placed in it. A question that came with a map,
+ * picture or passage (`shared`, see utils/bankSharedPart.js) arrives as a
+ * passage block holding both, because on its own it cannot be answered.
+ *
+ * Returns { sections, insertedQuestionId }, like insertStandaloneSection.
+ */
+export function insertBankSection(sections, { anchorId = null, mode = 'after', partId = null, question, shared }) {
+  const placed = insertStandaloneSection(sections, { anchorId, mode, partId, overrides: question })
+  if (!shared || typeof shared !== 'object') return placed
+  const { text, kind, ...part } = shared
+  const block = createPassageSection({
+    ...part, passageText: text || '', passageKind: kind, partId, questions: [{ ...question, partId }],
+  })
+  return {
+    sections: placed.sections.map(section => (section.id === placed.insertedId ? { ...block, partId } : section)),
+    insertedQuestionId: block.passage.questions[0].localId,
+  }
 }
