@@ -652,7 +652,7 @@ export function gameLocked(game, { canAccessFullContent, isDemo, todayId = null,
 }
 
 /**
- * The Race Zed row — the hub's door into `/games/duel`.
+ * The Race Zing row — the hub's door into `/games/duel`.
  *
  * ── Why this is a ROW and not a third hero card ────────────────────────
  *
@@ -678,11 +678,12 @@ export function gameLocked(game, { canAccessFullContent, isDemo, todayId = null,
  *
  * ── It names the opponent, before the tap ──────────────────────────────
  *
- * "Race Zed" is the destination's own title, under the rule
+ * "Race Zing" is the destination's own title, under the rule
  * `dailyHeroCopy` records: a learner who taps a name must land on a
  * screen wearing it. The sub carries the single fact that separates this
- * row from the card above it — Zed is our robot. `DuelRace` already tags
- * him ROBOT COACH on its own screen so a scripted bot is never mistaken
+ * row from the card above it — Zing is our coach (played by the computer; it
+ * took the robot Zed's place in December 2026). `DuelRace` already tags
+ * it COMPUTER COACH on its own screen so a scripted bot is never mistaken
  * for a real child, and a learner choosing between two races needs that
  * before they choose, not after.
  *
@@ -714,10 +715,10 @@ export function gameLocked(game, { canAccessFullContent, isDemo, todayId = null,
 export function zedRaceRow({ challengesAllowed = false } = {}) {
   if (!challengesAllowed) return null
   return {
-    title: 'Race Zed',
+    title: 'Race Zing',
     // Short enough to be read whole on a 320px phone: the row cuts a long
     // line, and "not a learner" is the part that must not be cut.
-    sub: 'Zed is our robot, not a learner',
+    sub: 'Zing is our coach, not a learner',
   }
 }
 

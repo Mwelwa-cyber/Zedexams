@@ -1,5 +1,6 @@
 /**
- * Pure logic for "Race Zed!" — the honest duel (learner redesign step 7).
+ * Pure logic for "Race Zing!" — the honest duel (learner redesign step 7). Zing took the
+ * robot Zed's place in December 2026; "Zed" below is the computer's side.
  *
  * The prototype's duel faked a human opponent ("Chanda M."); this build
  * keeps its screens and pace but races ZED, openly labelled a robot —
@@ -175,13 +176,13 @@ export function duelVerdict(yourScore, zedScore) {
 
 /**
  * The line under the question, which has to agree with the two score bars
- * right above it. It was one fixed sentence — "Keep your lead over Zed!" —
- * shown at 0–0 before anyone had answered, and shown while Zed was ahead.
+ * right above it. It was one fixed sentence — "Keep your lead over Zing!" —
+ * shown at 0–0 before anyone had answered, and shown while Zing was ahead.
  */
 export const RACE_LINES = {
-  win: 'Keep your lead over Zed!',
-  lose: 'Zed is ahead. Catch up!',
-  tie: 'You and Zed are level. Take the lead!',
+  win: 'Keep your lead over Zing!',
+  lose: 'Zing is ahead. Catch up!',
+  tie: 'You and Zing are level. Take the lead!',
 }
 export function raceLine(yourScore, zedScore) {
   return RACE_LINES[duelVerdict(yourScore, zedScore)]

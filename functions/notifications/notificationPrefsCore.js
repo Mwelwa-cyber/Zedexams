@@ -293,7 +293,7 @@ function buildFcmPayload(
 /** The 16:00 streak reminder (dailyReminders.js). It opens the quiz it asks for. */
 const DAILY_STREAK_PUSH = Object.freeze({
   type: "daily_streak",
-  title: "Zed misses you 👋",
+  title: "Blop misses you 👋",
   body: "Take today's quiz to keep your streak alive!",
   action: Object.freeze({ url: "/daily" }),
 });

@@ -1,9 +1,9 @@
 /**
- * Behaviour tests for Race Zed! (learner redesign step 7): the VS
- * screen presents Zed honestly (ROBOT COACH tag + the no-other-players
+ * Behaviour tests for Race Zing! (learner redesign step 7): the VS
+ * screen presents Zing honestly (COMPUTER COACH tag + the no-other-players
  * line) and counts down into the race, the race scores answers by the
  * quiz family's 20 × combo against a five-question draw from a real
- * timed_quiz doc, the result compares the learner to Zed's precomputed
+ * timed_quiz doc, the result compares the learner to Zing's precomputed
  * timeline, only the LEARNER'S half is saved through the kept backend,
  * and rematch starts a fresh race.
  */
@@ -85,7 +85,7 @@ async function settleLoad() {
  * same idiom as the legacy TimedQuiz spec's runOutTheClock). */
 async function throughCountdown() {
   await settleLoad()
-  screen.getByText('🤖 ROBOT COACH')
+  screen.getByText('COMPUTER COACH')
   for (let i = 0; i < 6; i += 1) {
     await act(async () => { vi.advanceTimersByTime(900) })
   }
@@ -115,13 +115,13 @@ beforeEach(() => {
 })
 
 describe('DuelRace', () => {
-  it('presents Zed honestly on the VS screen and counts down into the race', async () => {
+  it('presents Zing honestly on the VS screen and counts down into the race', async () => {
     vi.useFakeTimers()
     try {
       renderDuel()
       await settleLoad()
-      expect(screen.getByRole('heading', { level: 1, name: 'Race Zed!' })).toBeInTheDocument()
-      expect(screen.getByText('🤖 ROBOT COACH')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 1, name: 'Race Zing!' })).toBeInTheDocument()
+      expect(screen.getByText('COMPUTER COACH')).toBeInTheDocument()
       expect(screen.getByText(/no other players involved/)).toBeInTheDocument()
       expect(screen.getByText(/CHALLENGE MODE · GRADE 4/)).toBeInTheDocument()
       for (let i = 0; i < 6; i += 1) {
@@ -129,23 +129,23 @@ describe('DuelRace', () => {
       }
       expect(reportGameStart).toHaveBeenCalledWith(QUIZ)
       expect(screen.getByText(/QUESTION 1 OF 5/)).toBeInTheDocument()
-      // Both racers on the strip, Zed as the robot.
-      expect(screen.getByLabelText('Zed the robot')).toBeInTheDocument()
+      // Both racers on the strip, Zing on the computer's side.
+      expect(screen.getByLabelText('Zing')).toBeInTheDocument()
     } finally {
       vi.useRealTimers()
     }
   })
 
   it('does not tell a learner to keep a lead they do not have', async () => {
-    // One fixed line, "Keep your lead over Zed!", used to show at 0–0.
+    // One fixed line, "Keep your lead over Zing!", used to show at 0–0.
     vi.useFakeTimers()
     try {
       renderDuel()
       await throughCountdown()
       const strip = screen.getByLabelText('Race scores')
       expect(within(strip).getAllByText('0')).toHaveLength(2)
-      expect(screen.getByText('You and Zed are level. Take the lead!')).toBeInTheDocument()
-      expect(screen.queryByText('Keep your lead over Zed!')).toBeNull()
+      expect(screen.getByText('You and Zing are level. Take the lead!')).toBeInTheDocument()
+      expect(screen.queryByText('Keep your lead over Zing!')).toBeNull()
     } finally {
       vi.useRealTimers()
     }
@@ -193,7 +193,7 @@ describe('DuelRace', () => {
       expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
       const youCard = screen.getByText('You').closest('.lhx-duel-end-box')
       expect(within(youCard).getByText('300')).toBeInTheDocument()
-      expect(screen.getByText(/This was a practice race with Zed\./)).toBeInTheDocument()
+      expect(screen.getByText(/This was a practice race with Zing\./)).toBeInTheDocument()
       expect(saveScore).toHaveBeenCalledTimes(1)
       const saved = saveScore.mock.calls[0][0]
       expect(saved).toMatchObject({ game: QUIZ, score: 300, correct: 5, wrong: 0, bestStreak: 5 })
@@ -210,7 +210,7 @@ describe('DuelRace', () => {
       await throughCountdown()
       for (let i = 0; i < 5; i += 1) await answerCorrectly()
       fireEvent.click(screen.getByRole('button', { name: 'Race again' }))
-      expect(screen.getByText('🤖 ROBOT COACH')).toBeInTheDocument()
+      expect(screen.getByText('COMPUTER COACH')).toBeInTheDocument()
       for (let i = 0; i < 6; i += 1) {
         await act(async () => { vi.advanceTimersByTime(900) })
       }
@@ -224,7 +224,7 @@ describe('DuelRace', () => {
 
   it('has a way out from the first moment of the countdown, and asks nothing yet', async () => {
     renderDuel()
-    await screen.findByText('🤖 ROBOT COACH')
+    await screen.findByText('COMPUTER COACH')
     fireEvent.click(screen.getByRole('button', { name: 'Leave the race' }))
     expect(screen.queryByRole('alertdialog')).toBeNull()
   })

@@ -116,7 +116,7 @@ describe('DuelLive', () => {
     mount()
     expect(screen.getByText(/Sign in to race another learner/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', expect.stringContaining('/login'))
-    expect(screen.getByRole('link', { name: 'Race Zed instead' })).toHaveAttribute('href', '/games/duel')
+    expect(screen.getByRole('link', { name: 'Race Zing instead' })).toHaveAttribute('href', '/games/duel')
   })
 
   it('a learner who has not agreed sees the agreement and is NOT queued', () => {
@@ -168,7 +168,7 @@ describe('DuelLive', () => {
     vi.useFakeTimers()
     mount()
     act(() => { vi.advanceTimersByTime(29_000) })
-    expect(screen.queryByRole('button', { name: 'Race Zed instead' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Race Zing instead' })).toBeNull()
     act(() => { vi.advanceTimersByTime(2_000) })
     expect(screen.getByRole('button', { name: 'Challenge a friend to Spelling Bee' })).toBeInTheDocument()
     // Still in the queue: a match found now opens the race.
@@ -178,11 +178,11 @@ describe('DuelLive', () => {
     expect(screen.getByText('Brave Zebra')).toBeInTheDocument()
   })
 
-  it('picking Race Zed leaves the queue and opens it', () => {
+  it('picking Race Zing leaves the queue and opens it', () => {
     vi.useFakeTimers()
     mount()
     act(() => { vi.advanceTimersByTime(31_000) })
-    fireEvent.click(screen.getByRole('button', { name: 'Race Zed instead' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Race Zing instead' }))
     expect(screen.getByText('RACE ZED')).toBeInTheDocument()
     expect(svc.cancel).toHaveBeenCalled()
   })
@@ -192,7 +192,7 @@ describe('DuelLive', () => {
     vi.useFakeTimers()
     mount()
     act(() => { vi.advanceTimersByTime(31_000) })
-    expect(screen.getByRole('button', { name: 'Race Zed instead' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Race Zing instead' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Spelling Bee/ })).toBeNull()
   })
 

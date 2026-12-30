@@ -51,6 +51,7 @@ describe('PushPermissionPrompt', () => {
 
   it('shows the learner prompt at streak ≥ 1 (newer learners get asked)', async () => {
     render(<PushPermissionPrompt variant="learner" streak={1} />)
+    expect(await screen.findByText(/^Blop can remind you/)).toBeInTheDocument()
     expect(await screen.findByText('Want a friendly daily nudge?')).toBeInTheDocument()
   })
 

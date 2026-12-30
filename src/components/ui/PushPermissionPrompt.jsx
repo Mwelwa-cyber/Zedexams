@@ -23,7 +23,7 @@ const COPY = {
     icon: '🔔',
     title: 'Want a friendly daily nudge?',
     body: (streak) =>
-      `Zed can remind you each day to keep your ${streak}-day streak alive. You can turn this off any time.`,
+      `Blop can remind you each day to keep your ${streak}-day streak alive. You can turn this off any time.`,
     accept: 'Yes, remind me',
   },
   teacher: {

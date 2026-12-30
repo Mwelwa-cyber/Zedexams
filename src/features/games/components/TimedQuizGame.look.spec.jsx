@@ -97,6 +97,13 @@ afterEach(() => {
 })
 
 describe('a quiz question in the shared game look', () => {
+  it('Zing opens the game, in the subject\'s own words', () => {
+    mountGame()
+    const card = screen.getByText('Hi! I’m Zing').closest('.zx-greeting')
+    expect(card.querySelector('.zing-friend')).not.toBeNull()
+    expect(card.textContent).not.toMatch(/Fox|Owl|Turtle|Lion|Robot|Bee|Parrot|Game Pal/)
+  })
+
   it('draws the round\'s top bar with where the round is, the score and the game\'s tags', () => {
     mountGame()
     startRound()

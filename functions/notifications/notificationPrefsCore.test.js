@@ -187,7 +187,7 @@ function lusakaTime(hh, mm = 0) {
   ok("streak reminder keeps its tag everywhere",
       [streak.webpush.notification.tag, streak.android.notification.tag, streak.android.collapseKey, streak.data.tag]
           .every((t) => t === "zedexams-daily_streak"));
-  ok("streak reminder calls the character Zed", /^Zed /.test(streak.notification.title));
+  ok("streak reminder calls the character Blop", /^Blop /.test(streak.notification.title));
   // The two crons need firebase-functions to load, so their wiring is checked as text.
   const read = (f) => fs.readFileSync(path.join(__dirname, f), "utf8");
   ok("the streak cron sends that message", /\.\.\.buildFcmPayload\(DAILY_STREAK_PUSH\)/.test(read("../dailyReminders.js")));

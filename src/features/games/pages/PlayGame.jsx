@@ -23,9 +23,9 @@ import { RETIRED_GAME_TYPES } from '../../../data/gamesSeed'
 import {
   getGameAccessMeta,
   getGameTypeTheme,
-  getSubjectMascot,
 } from '../components/gamesUi'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import ZingFriend from '../../../shared/characters/ZingFriend'
 import LearnerLoading from '../../../shared/components/LearnerLoading'
 import LearnerPageTop from '../../../shared/components/LearnerPageTop'
 import { useBackTo } from '../../../shared/hooks/useGoBack.js'
@@ -245,7 +245,6 @@ function PlayPage({ title, sub, children }) {
 
 function GameHeader({ game, subjectMeta, gradeMeta }) {
   const typeTheme = getGameTypeTheme(game.type)
-  const mascot = getSubjectMascot(subjectMeta?.slug || game.subject)
   const subjectKey = String(subjectMeta?.slug || game.subject || '').toLowerCase()
   const TypeIcon = typeTheme.icon
   const accessMeta = getGameAccessMeta(game)
@@ -254,9 +253,7 @@ function GameHeader({ game, subjectMeta, gradeMeta }) {
 
   return (
     <header className="lhx-card lhx-gp-head">
-      <span role="img" aria-label={mascot.name} className={`lhx-gp-mascot is-${subjectKey}`}>
-        {mascot.emoji}
-      </span>
+      <span className={`lhx-gp-mascot is-${subjectKey}`} aria-hidden="true"><ZingFriend act="ready" still /></span>
       <div className="min-w-0 flex-1">
         <div className="lhx-gp-chips">
           {gradeMeta && <span className="lhx-gp-chip">{gradeMeta.label}</span>}
@@ -276,7 +273,7 @@ function GameHeader({ game, subjectMeta, gradeMeta }) {
             </span>
           )}
         </div>
-        <p className="lhx-gp-with">With {mascot.name}</p>
+        <p className="lhx-gp-with">With Zing</p>
         <h2 className="lhx-gp-title">{game.title}</h2>
         {game.description && <p className="lhx-gp-desc">{game.description}</p>}
       </div>

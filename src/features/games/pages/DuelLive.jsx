@@ -249,7 +249,7 @@ export default function DuelLive() {
         {!uid && (
           <>
             <SignInButton />
-            <Link to="/games/duel" className="lhx-btn lhx-btn-second lhx-btn-block">Race Zed instead</Link>
+            <Link to="/games/duel" className="lhx-btn lhx-btn-second lhx-btn-block">Race Zing instead</Link>
           </>
         )}
         <BackToGames className={`lhx-btn ${uid ? 'lhx-btn-primary' : 'lhx-btn-quiet'} lhx-btn-block`} />
@@ -317,7 +317,7 @@ export default function DuelLive() {
               <div role="status">
                 <div className="lhx-vs-sub">No one is free to race yet. We are still looking. You can wait, or play something else.</div>
                 <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => playInstead('/games/duel')}>
-                  Race Zed instead
+                  Race Zing instead
                 </button>
                 {beeOpenForGrade(grade) && (
                   <button type="button" className="lhx-btn lhx-btn-second lhx-btn-block" onClick={() => playInstead('/games/bee')}>
