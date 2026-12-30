@@ -22,9 +22,9 @@ export default function MascotGreeting({ game, intro = "Let's play together!" })
       <span aria-hidden="true" className="zx-greeting-spark zx-greeting-spark-1">✨</span>
 
       <span
-        className={`grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-[14px] border-2 border-slate-900 ${tileBg}`}
+        className={`grid h-16 w-16 shrink-0 p-1 place-items-center overflow-hidden rounded-[14px] border-2 border-slate-900 ${tileBg}`}
       >
-        <ZingFriend act="go" className="p-1" />
+        <ZingFriend act="go" />
       </span>
 
       <div className="min-w-0">
