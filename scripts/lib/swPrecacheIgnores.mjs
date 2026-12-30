@@ -54,6 +54,8 @@ export const PRECACHE_GLOB_IGNORES = [
   // Notes page's own file.
   '**/GuidedLessonPage-*.{js,css}',
   '**/{verbs,digestive,friends}-*.js',
+  // Which bytes of Blop's recordings are which line (src/features/blopWelcome): needed only with them.
+  '**/welcome-*.js',
   // The part that moves Zing in quizzes, past papers and games. Offline, its still
   // picture stands there.
   '**/zingPlayer-*.js',

@@ -1259,6 +1259,8 @@
     "test:zing-friend": "node src/shared/characters/zing/zingMovesCore.test.js",
     "test:puff-friend": "node src/shared/characters/puff/puffFigureCore.test.js",
     "test:guided-lessons": "node src/features/guidedLessons/guidedLessons.test.js",
+    "test:blop-welcome": "node scripts/test-blop-welcome.mjs",
+    "test:blop-name": "node functions/blopName/blopNameCore.test.js",
     "test:once-reminder": "node src/features/studyTimetable/lib/onceReminder.test.js",
     "test:name-avatar-form": "node src/features/learnerSettings/lib/nameAvatarFormCore.test.js",
     "test:learner-settings-routes": "node src/features/learnerSettings/lib/settingsRoutes.test.js",

@@ -41,6 +41,7 @@ import { canOpenPhoneSettings, openPhoneNotificationSettings } from '../../../se
 import usePushStatus from '../../../hooks/usePushStatus'
 import useInstalledApp from '../../../utils/installedApp'
 import useAllSounds from '../lib/useAllSounds'
+import { useBlopOn } from '../../blopWelcome'
 import { guardianRow, planRowValue } from '../lib/settingsRows'
 import SettingsGroup from '../components/SettingsGroup'
 import { LEARNING_LABEL } from '../sections'
@@ -167,6 +168,7 @@ export default function LearnerSettingsPage() {
   const notifRef = useRef(notif)
   useEffect(() => { notifRef.current = notif }, [notif])
   const [soundsOn, setSoundsOn] = useAllSounds()
+  const [blopOn, setBlopOn] = useBlopOn()
   const guardian = useMemo(() => guardianRow(userProfile), [userProfile])
   const plan = useMemo(() => planRowValue(userProfile), [userProfile])
 
@@ -248,6 +250,10 @@ export default function LearnerSettingsPage() {
         <ToggleRow
           icon="🔊" title="Sound & effects"
           checked={soundsOn} onChange={setSoundsOn}
+        />
+        <ToggleRow
+          icon="👋" title="Blop, your study friend" desc="Waits in the corner. Tap Blop for help"
+          checked={blopOn} onChange={setBlopOn}
         />
         <LinkRow
           icon="🖼️" title="Background" value={backgroundName(background)}
