@@ -31,6 +31,7 @@ const AiMemoryPanel = lazy(() => import('./panels/AiMemoryPanel'))
 const SmartDefaultsPanel = lazy(() => import('./panels/SmartDefaultsPanel'))
 const NotificationsPanel = lazy(() => import('./panels/NotificationsPanel'))
 const AppearancePanel = lazy(() => import('./panels/AppearancePanel'))
+const PuffPanel = lazy(() => import('./panels/PuffPanel'))
 const SubscriptionPanel = lazy(() => import('./panels/SubscriptionPanel'))
 const AdvancedPanel = lazy(() => import('./panels/AdvancedPanel'))
 
@@ -77,6 +78,7 @@ export default function TeacherSettings() {
         {/* My Account */}
         <Route path="notifications" element={<Panel><NotificationsPanel /></Panel>} />
         <Route path="appearance" element={<Panel><AppearancePanel /></Panel>} />
+        <Route path="puff" element={<Panel><PuffPanel /></Panel>} />
         <Route path="subscription" element={<Panel><SubscriptionPanel /></Panel>} />
         <Route path="advanced" element={<Panel><AdvancedPanel /></Panel>} />
         {/* Unknown subpath → hub */}

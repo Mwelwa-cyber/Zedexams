@@ -17,6 +17,7 @@ export const SETTINGS_ENTRIES = [
   { id: 'set-branding', label: 'Branding', to: '/settings/branding', detail: 'Settings', keywords: ['badge', 'logo', 'letterhead'] },
   { id: 'set-resources', label: 'Resources', to: '/settings/resources', detail: 'Settings', keywords: ['teaching aids', 'equipment'] },
   { id: 'set-teaching-profile', label: 'Teaching Profile', to: '/settings/teaching-profile', detail: 'Settings', keywords: ['my classes', 'grades', 'subjects', 'term'] },
+  { id: 'set-puff', label: 'Puff, your guide', to: '/settings/puff', detail: 'Settings', keywords: ['puff voice', 'turn puff off'] },
   { id: 'set-timetable', label: 'My Teaching Timetable', to: '/settings/timetable', detail: 'Settings', keywords: ['periods', 'today', 'lessons'] },
   { id: 'set-ai', label: 'AI Preferences', to: '/settings/ai', detail: 'Settings', keywords: ['language', 'writing style'] },
   { id: 'set-memory', label: 'AI Memory', to: '/settings/memory', detail: 'Settings', keywords: ['usage', 'remember'] },

@@ -5,8 +5,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { LEARNER_GRADES, getGradeSubjects } from '../../config/curriculum.js'
 import { GUIDED_LESSONS, blopsChoice, lessonById, lessonsForGrade } from './lib/catalogue.js'
-import { keyOf, recordingsOf, sentencesOf } from './lib/linesCore.js'
-import { LESSON_VOICE_CACHE, LESSON_VOICE_FOLDER, createVoices } from './lib/voiceStore.js'
+import { keyOf, recordingsOf, sentencesOf } from '../../shared/characters/voice/linesCore.js'
+import { LESSON_VOICE_CACHE, LESSON_VOICE_FOLDER, createVoices } from '../../services/friendVoices.js'
 import friends from './lib/voices/friends.js'
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
@@ -129,7 +129,7 @@ await test('nobody without a plan can fetch the voices, and none are in this rep
 await test('the Lessons tab stays light: the player, the friends and the voices come with a lesson', () => {
   assert.match(read('src/features/guidedLessons/index.js'), /lazy\(\(\) => import\('\.\/components\/LessonsTab'\)\)/)
   for (const file of ['index.js', 'lib/catalogue.js', 'components/LessonsTab.jsx']) {
-    assert.doesNotMatch(read(`src/features/guidedLessons/${file}`), /from '[^']*(player\/|characters\/|voiceStore|content\/|voices\/)/, file)
+    assert.doesNotMatch(read(`src/features/guidedLessons/${file}`), /from '[^']*(player\/|characters\/|friendVoices|content\/|voices\/)/, file)
   }
   assert.match(read('src/app/App.jsx'), /lazy\(\(\) => import\('\.\.\/features\/guidedLessons\/pages\/GuidedLessonPage'\)\)/)
   assert.ok(existsSync(`${ROOT}/public/images/guided-lessons/digestive-system.webp`))

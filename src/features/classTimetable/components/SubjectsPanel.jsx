@@ -96,6 +96,7 @@ export default function SubjectsPanel({
           <p className="mt-0.5 text-xs" style={{ color: 'var(--zt-text-muted)' }}>
             This curriculum has no catalogued allocation table — the subjects below
             start from the standard list for this grade; set the weekly periods yourself.
+            {subjects.some((s) => !Number(s.periodsPerWeek)) && ' A subject at 0 is left out. Give it lessons if your class takes it.'}
           </p>
         )}
       </div>
@@ -247,11 +248,11 @@ export default function SubjectsPanel({
           return (
             <div key={s.id}
               className={`theme-border rounded-xl border bg-white px-2.5 py-1.5 ${unselected ? 'opacity-50' : ''}`}>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
                 <input type="text" value={s.label} maxLength={60}
                   aria-label="Subject name"
                   onChange={(e) => onUpdateSubject(s.id, 'label', e.target.value)}
-                  className="min-w-0 flex-1 bg-transparent text-sm font-bold outline-none" />
+                  className="min-w-0 basis-full bg-transparent text-sm font-bold outline-none sm:flex-1 sm:basis-0" />
                 <input type="text" value={abbr} maxLength={6}
                   aria-label={`${s.label} cell abbreviation`}
                   title="The code printed in narrow cells — a key prints under the grid."

@@ -20,7 +20,7 @@ vi.mock('../player/friend.js', () => ({
   getZingReady: vi.fn(),
   friendIn: () => ({ show: vi.fn(), talk: vi.fn(), pause: vi.fn(), carryOn: vi.fn(), leave: vi.fn() }),
 }))
-vi.mock('../lib/voiceStore', () => ({
+vi.mock('../../../services/friendVoices', () => ({
   forgetVoices: () => forgetVoices(),
   createVoices: () => ({ bring: vi.fn(), ready: () => Promise.resolve(), find: (who, key) => ({ url: () => `${who}/${key}`, coming: false, mouth: 'aa' }), destroy: vi.fn() }),
 }))

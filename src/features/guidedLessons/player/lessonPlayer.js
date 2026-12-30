@@ -22,7 +22,7 @@ import { isMuted, playCue, toggleMute, unlockOnFirstTap } from '../../../utils/s
 import { FRIEND_NAMES, friendIn, getZingReady } from './friend.js'
 import { ICONS } from './icons.js'
 import { asks, bold, drawStep } from './steps.js'
-import { createTalk } from './talk.js'
+import { createTalk } from '../../../shared/characters/voice/talk.js'
 
 const HOLD = 750 // after the friend has finished: with the quiet around the voices, about a second
 const IDLE = 9000 // a child who has stopped is shown what is left
@@ -49,7 +49,7 @@ const question = (step) => [step.only ? 'Now label the ones you missed.' : step.
  * @param {object} with_
  *   lesson   from lib/catalogue.js
  *   steps    from lib/content/
- *   voices   from lib/voiceStore.js
+ *   voices   from services/friendVoices.js
  *   kept     { met, done, place } from lib/progressStore.js
  *   on       met(), place(place|null), done(), leave(), remind({day, time})
  */

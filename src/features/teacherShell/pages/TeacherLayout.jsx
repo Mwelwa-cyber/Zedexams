@@ -22,6 +22,7 @@ import useSidebarCollapsed from '../hooks/useSidebarCollapsed'
 import useRecordStudioVisit from '../hooks/useRecordStudioVisit'
 import useLoginSessionRecorder from '../hooks/useLoginSessionRecorder'
 import { choseToSignOut, signInPage } from '../../../shared/utils/signedOutPage'
+import { PuffGuide, usePuffAvailable } from '../../puffGuide'
 import '../../../shared/styles/dashboardV2.css'
 
 // Its code and its lists are fetched only when a teacher searches.
@@ -88,6 +89,7 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
   const [logoutOpen, setLogoutOpen] = useState(false)
   const [logoutFailed, setLogoutFailed] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const puffAvailable = usePuffAvailable()
   const closeSearch = useCallback(() => setSearchOpen(false), [])
   const { dark, toggleTheme } = useDashboardTheme()
   // ONE navigation system is mounted at a time — the other is absent from the
@@ -314,6 +316,13 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
         <Suspense fallback={null}>
           <TeacherSearch onClose={closeSearch} />
         </Suspense>
+      ) : null}
+
+      {/* Puff's guide. Quietly absent if its code cannot be fetched. */}
+      {puffAvailable ? (
+        <ErrorBoundary fallback={null}>
+          <Suspense fallback={null}><PuffGuide /></Suspense>
+        </ErrorBoundary>
       ) : null}
 
       {/* Logout confirmation lives in its own always-mounted scope: the shell

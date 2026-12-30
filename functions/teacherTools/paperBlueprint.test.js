@@ -394,4 +394,26 @@ test("a ticked kind of question the plan does not use is named, with why", () =>
   assert.deepEqual(widened.unusedActivities, []);
 });
 
+test("a ticked picture task is planned as one, or named as left out", () => {
+  const kinds = (bp) => bp.sections.flatMap((x) => x.items).map((i) => i.activityType);
+  const ticked = ["multiple_choice", "short_answer", "structured", "diagram_labelling"];
+  // A Form 2 plan showed "Structured × 2" and never said where the diagram went.
+  const plan = blueprint({activityTypes: ticked, paperStructure: [
+    {name: "A", questionTypes: ["multiple_choice"], marksShare: 40, marksPerQuestionHint: "1"},
+    {name: "B", questionTypes: ["structured"], marksShare: 60, marksPerQuestionHint: "6"},
+  ]});
+  assert.ok(kinds(plan).includes("diagram_labelling") && kinds(plan).includes("structured"));
+  assert.ok(plan.sections.flatMap((x) => x.items).find((i) => i.activityType === "diagram_labelling").figureRequired);
+  assert.deepEqual(plan.unusedActivities.map((u) => u.id), ["short_answer"]);
+  const small = blueprint({activityTypes: ticked, totalMarks: 10, paperStructure: [
+    {name: "B", questionTypes: ["structured"], marksShare: 100, marksPerQuestionHint: "10", questionCountHint: "1"},
+  ]});
+  assert.ok(small.unusedActivities.some((u) => u.id === "diagram_labelling" && u.reason === "space"));
+  // Kinds the level adds by itself get no turn of their own.
+  const widened = blueprint({activityTypes: ticked, askedActivities: ["structured"], paperStructure: [
+    {name: "B", questionTypes: ["structured"], marksShare: 100, marksPerQuestionHint: "6"},
+  ]});
+  assert.ok(!kinds(widened).includes("diagram_labelling"));
+});
+
 console.log(`\n✓ paper blueprint — ${passed} tests passed`);

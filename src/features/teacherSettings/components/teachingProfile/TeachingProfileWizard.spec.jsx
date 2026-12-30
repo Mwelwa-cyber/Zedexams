@@ -3,11 +3,12 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import TeachingProfileWizard from './TeachingProfileWizard'
 
+const updateProfileFields = vi.hoisted(() => vi.fn())
 vi.mock('../../../../contexts/AuthContext', () => ({
   useAuth: vi.fn(() => ({
     currentUser: { uid: 'uid-1' },
-    userProfile: { school: '' },
-    updateProfileFields: vi.fn().mockResolvedValue(),
+    userProfile: { school: 'Maluba Primary School', displayName: 'Grace Phiri' },
+    updateProfileFields,
   })),
 }))
 
@@ -58,27 +59,28 @@ function renderWizard(props = {}) {
 describe('TeachingProfileWizard', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    updateProfileFields.mockResolvedValue()
     svc.setDefaultAssignment.mockResolvedValue()
     svc.saveTeachingProfile.mockResolvedValue({})
   })
 
-  it('opens on step 1 (School) with the stepper', () => {
+  it('opens on the school when the name is known, with the stepper', () => {
     renderWizard()
     expect(screen.getByText('Tell us about your school')).toBeInTheDocument()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
-  it('blocks Next on step 1 until a school level is chosen', () => {
+  it('blocks Next until the school has a name and a level', () => {
     renderWizard({ initialProfile: {} })
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
-    expect(screen.getByRole('alert')).toHaveTextContent(/school level/i)
-    // Still on step 1.
+    expect(screen.getByRole('alert')).toHaveTextContent(/school’s name, and choose its level/i)
+    // Still on the same step.
     expect(screen.getByText('Tell us about your school')).toBeInTheDocument()
   })
 
   it('resumes at the review step when school + assignments already exist', () => {
     renderWizard({ initialProfile: { schoolLevel: 'primary', academicYear: '2026' } })
-    // Earliest incomplete required step → Review & default (step 4), not step 1.
+    // Earliest incomplete required step → Review & default, not the first one.
     expect(screen.getByText('Choose your default teaching view')).toBeInTheDocument()
   })
 
@@ -106,18 +108,33 @@ describe('TeachingProfileWizard', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
-  it('walks all four steps and saves an active, onboarded profile', async () => {
-    renderWizard()
-    // Step 1 → choose level, then Next.
+  it('asks for the name first in a new setup, and will not go on without it', async () => {
+    renderWizard({ fromStart: true })
+    const name = screen.getByLabelText(/Full name/)
+    expect(name).toHaveValue('Grace Phiri')
+    fireEvent.change(name, { target: { value: ' ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Type your name.')
+    fireEvent.change(name, { target: { value: 'Mrs Grace Phiri' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByText('Tell us about your school')).toBeInTheDocument()
+  })
+
+  it('walks all five steps and saves the name and an active, onboarded profile', async () => {
+    const onComplete = vi.fn()
+    renderWizard({ fromStart: true, onComplete })
+    fireEvent.change(screen.getByLabelText(/Full name/), { target: { value: 'Mrs Grace Phiri' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    // School → choose level, then Next.
     fireEvent.change(screen.getByLabelText('School level'), { target: { value: 'primary' } })
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
-    // Step 2 (assignment already present) → Next.
+    // Teaching (assignment already present) → Next.
     expect(await screen.findByText('What do you teach?')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
-    // Step 3 → Next.
+    // Current term → Next.
     expect(await screen.findByText('Confirm your current teaching period')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
-    // Step 4 → Save.
+    // Review → Save.
     expect(await screen.findByText('Choose your default teaching view')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Save Teaching Profile/i }))
 
@@ -133,5 +150,7 @@ describe('TeachingProfileWizard', () => {
       ),
     )
     expect(svc.setDefaultAssignment).toHaveBeenCalledWith('uid-1', 'a1', ['a1'])
+    await waitFor(() => expect(onComplete).toHaveBeenCalledWith({ assignment: ASSIGN[0] }))
+    expect(updateProfileFields).toHaveBeenCalledWith({ displayName: 'Mrs Grace Phiri' })
   })
 })

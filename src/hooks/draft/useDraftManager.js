@@ -142,7 +142,7 @@ export function useDraftManager({
     if (!active) return undefined
     let cancelled = false
     ;(async () => {
-      await idbSweepExpired(descriptor.ttl ?? DRAFT_TTL)
+      await idbSweepExpired({ studioId, ttl: descriptor.ttl ?? DRAFT_TTL })
       const live = (payload) => (payload && isLiveDraft(payload, descriptor) ? payload : null)
       const localRecord = await idbGetDraft(ident)
       const localLive = live(localRecord?.payload)

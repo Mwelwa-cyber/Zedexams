@@ -18,6 +18,10 @@ import {
   FooterBlock,
 } from './AssessmentBlocks'
 
+/* The section title and instructions sit in boxes that grow with their words,
+   but each still prints as one line, so Enter and pasted breaks become spaces. */
+const oneLine = text => String(text ?? '').replace(/\s*[\r\n]+\s*/g, ' ')
+
 /* ==================================================================
  * BUILDER VIEW
  * ================================================================== */
@@ -430,10 +434,12 @@ export function BuilderGroup({ group, groupIndex = 0, groupCount = 1, allParts, 
           <div className="sv-section-title-row">
             <div className="sv-section-letter">{letter}</div>
             <div className="sv-section-name">
-              <input
+              <textarea
+                rows={1}
                 className="sv-inline-title"
+                aria-label="Section title"
                 value={group.part.title}
-                onChange={e => onUpdatePart(group.part.id, 'title', e.target.value)}
+                onChange={e => onUpdatePart(group.part.id, 'title', oneLine(e.target.value))}
                 placeholder="Section title (e.g. Multiple Choice Questions)"
               />
               <div className="sv-meta">
@@ -442,10 +448,12 @@ export function BuilderGroup({ group, groupIndex = 0, groupCount = 1, allParts, 
             </div>
             <div className="sv-section-marks">{marksLabel(partMarks)}</div>
           </div>
-          <input
+          <textarea
+            rows={1}
             className="sv-section-instr-input"
+            aria-label="Section instructions"
             value={typeof group.part.instructions === 'string' ? group.part.instructions : toEditableText(group.part.instructions)}
-            onChange={e => onUpdatePart(group.part.id, 'instructions', e.target.value)}
+            onChange={e => onUpdatePart(group.part.id, 'instructions', oneLine(e.target.value))}
             placeholder="Section instructions (e.g. Choose the correct answer from the options given.)"
           />
           <SectionMarksControls

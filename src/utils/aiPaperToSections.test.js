@@ -735,6 +735,20 @@ console.log('aiPaperToSections')
   const numbered = ask('Name the parts numbered 1 to 3.', { prompt: 'a water filter', labels: ['cloth', 'sand', 'stones'] })
   assert.strictEqual(numbered.diagramLabels.length, 3)
   ok('letters drawn in a picture get no second set of numbers', true)
+  // The live Form 2 cell: three questions asked about P, Q, R and S, and the
+  // picture above them was drawn with no letters at all.
+  const shared = (visual, answer) => aiAssessmentToStudioBlocks({ sections: [{ title: 'C', questions: [{
+    type: 'structured', marks: 6, answer, visual: { kind: 'stem_figure', ...visual },
+    prompt: 'Study the diagram of an animal cell below. The parts of the cell are labelled P, Q, R and S. (a) Identify the parts labelled P, Q, R and S. [4] (b) State ONE function of the part labelled R. [2]',
+  }] }] }).sections[0].passage
+  const long = 'A large oval animal cell in clean line art. '.repeat(20).trim()
+  const cell = shared({ prompt: long }, '(a) P — cell membrane; Q — nucleus; R — mitochondria; S — cytoplasm. (b) They release energy.')
+  assert.match(cell.imageAlt, /^Letters at the end of thin lines: P = cell membrane; Q = nucleus; R = mitochondria; S = cytoplasm\. A large oval/)
+  assert.deepStrictEqual(cell.questions[0].blankLabels, ['P', 'Q', 'R', 'S'])
+  const unknown = shared({ prompt: 'An animal cell.' }, '(a) See the key. (b) They release energy.')
+  assert.strictEqual(unknown.imageAlt, 'An animal cell.')
+  assert.match(unknown.questions[0].reviewNotes.join(), /name P, Q, R, S, and the picture may not show them/)
+  ok('a picture several questions share is drawn with the letters they name', true)
   const lone = mapAiQuestion({ type: 'short_answer', marks: 2, prompt: 'Look at the jar.', parts: [{ text: 'What is in it?', marks: 2, answer: 'Water' }] }).overrides
   assert.deepStrictEqual([lone.text, lone.correctAnswer, lone.marks], ['Look at the jar. What is in it?', 'Water', 2])
   const { overrides } = mapAiQuestion({ type: 'multiple_choice', marks: 1, prompt: 'Which?', options: ['a1', 'b1', 'c1', 'd1'], answer: 'c1', markingGuide: 'Award 1 mark for C only. 2 ÷ 400 = 0.005.' })
