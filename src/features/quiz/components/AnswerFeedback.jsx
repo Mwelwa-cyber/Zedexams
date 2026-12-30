@@ -23,7 +23,7 @@ export default function AnswerFeedback({ questionId, seed = 0, run = 0, correct,
       className={`quiz-feedback rounded-2xl border-2 p-4 ${correct ? 'quiz-verdict-correct' : 'quiz-verdict-wrong'}`}
     >
       <div className="quiz-feedback-char">
-        <QuizReaction pose={correct ? 'celebrate' : 'oops'} seed={seed} character={inARow?.character} act={inARow?.act} />
+        <QuizReaction pose={correct ? 'celebrate' : 'oops'} seed={seed} act={inARow?.act} />
       </div>
       <p className={`text-lg font-black ${ink}`}>{title}{inARow && ` ${inARow.words}`}</p>
       {children && <div className={`mt-1 text-sm ${ink}`}>{children}</div>}

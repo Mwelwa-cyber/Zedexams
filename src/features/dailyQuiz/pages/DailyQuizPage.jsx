@@ -447,7 +447,7 @@ export default function DailyQuizPage() {
           <div className={`dq-fb ${feedback.correct ? 'is-correct' : 'is-wrong'}`} role="status">
             {!feedback.voided && (
               <div className="dq-fb-char">
-                <QuizReaction pose={feedback.correct ? 'celebrate' : 'oops'} seed={index} character={inARow?.character} act={inARow?.act} />
+                <QuizReaction pose={feedback.correct ? 'celebrate' : 'oops'} seed={index} act={inARow?.act} />
               </div>
             )}
             <div className="dq-fb-title">
