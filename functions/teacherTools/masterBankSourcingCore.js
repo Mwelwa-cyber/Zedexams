@@ -248,6 +248,17 @@ function editorQuestionToAssessment(editorQ) {
   return {type, prompt, options: null, answer, markingGuide, marks};
 }
 
+/**
+ * Has a bank question enough answer choices for this paper? One with too many
+ * is trimmed later (assessmentChoiceCount.js); one with too few would stop the
+ * whole paper from printing, and a made-up choice is never added.
+ */
+function hasEnoughChoices(question, wantCount) {
+  const want = Number(wantCount) || 0;
+  if (!want || !question || question.type !== "multiple_choice") return true;
+  return Array.isArray(question.options) && question.options.length >= want;
+}
+
 /* --------------------------- selection + balance ------------------------- */
 
 const DIFFICULTY_ORDER = ["easy", "medium", "hard"];
@@ -372,6 +383,7 @@ function mergeSourcedIntoSections(sections, sourcedQuestions) {
 }
 
 module.exports = {
+  hasEnoughChoices,
   withNotationMarkup,
   normalizeGrade,
   normalizeSubject,

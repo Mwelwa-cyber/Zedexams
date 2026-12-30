@@ -14,7 +14,7 @@
 const {getFirestore} = require("firebase-admin/firestore");
 const {
   normalizeGrade, normalizeSubject, editorQuestionToQuiz, editorQuestionToAssessment,
-  withNotationMarkup, bankTopicMatches, bankRowIsWordsOnly,
+  withNotationMarkup, bankTopicMatches, bankRowIsWordsOnly, hasEnoughChoices,
   selectBankQuestions,
 } = require("./masterBankSourcingCore");
 
@@ -130,10 +130,10 @@ async function sourceQuizFromBank({grade, subject, topic, count} = {}) {
  * Source assessment-shaped questions from the Master Bank up to a marks budget,
  * restricted to `allowedTypes` (assessment namespace).
  *
- * @param {{grade:string, subject:string, topic?:string, marksBudget:number, allowedTypes?:string[]}} params
+ * @param {{grade:string, subject:string, topic?:string, marksBudget:number, allowedTypes?:string[], answerChoiceCount?:number}} params
  * @returns {Promise<{questions:object[], fromBank:number, marks:number, scanned:number}>}
  */
-async function sourceAssessmentFromBank({grade, subject, topic, marksBudget, allowedTypes} = {}) {
+async function sourceAssessmentFromBank({grade, subject, topic, marksBudget, allowedTypes, answerChoiceCount} = {}) {
   const budget = Math.max(0, Math.round(Number(marksBudget) || 0));
   if (!budget) return {questions: [], fromBank: 0, marks: 0, scanned: 0};
 
@@ -143,7 +143,8 @@ async function sourceAssessmentFromBank({grade, subject, topic, marksBudget, all
   const {candidates, scanned} = await scanMasterBank({
     grade, subject, topic, mapFn: editorQuestionToAssessment,
   });
-  const usable = allow ? candidates.filter((c) => allow.has(c.item.type)) : candidates;
+  const usable = candidates.filter((c) =>
+    (!allow || allow.has(c.item.type)) && hasEnoughChoices(c.item, answerChoiceCount));
   const selected = selectBankQuestions(usable, {marksBudget: budget});
   return {
     questions: selected.map((c) => c.item),
