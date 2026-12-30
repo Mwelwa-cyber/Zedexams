@@ -26,7 +26,8 @@ export default function NoteBar({
   return (
     <header className="lhx-note-top">
       <div className="lhx-note-top-in">
-        <LearnerBackButton label={backLabel} onClick={onBack} />
+        {/* On a phone "Back" is enough: a subject's whole name took three lines. */}
+        <LearnerBackButton label={backLabel} short={backLabel === 'Back to Home' ? '' : 'Back'} onClick={onBack} />
         {backLabel !== 'Back to Home' && <HomeButton to="/" />}
         <span className="lhx-note-top-gap" />
         {total > 1 && (

@@ -4,13 +4,13 @@
  * (ReaderEngine.jsx) owns modes, paced reveal and the word sheet.
  *
  * Covers the FULL study vocabulary — the legacy authoring types render
- * in reader styling (tips → tipboxes with Puff beside them, keyterms → meaning rows,
+ * in reader styling (tips → Puff's boxes, PuffBoxes.jsx, keyterms → meaning rows,
  * quickchecks → tap-to-reveal cards) so a regenerated note can mix old
  * and new blocks freely.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { fractionSpeech, joinWordEndings, splitFractions, stripCalloutLabel, tokenizeInline } from './readerCore'
+import { fractionSpeech, joinWordEndings, splitFractions, tokenizeInline } from './readerCore'
 import LabelDiagram from './LabelDiagram'
 import TapExplore from './TapExplore'
 import { FractionBars, GuessSteps, TryIt } from './MathBlocks'
@@ -21,6 +21,7 @@ import HandsOn from './HandsOn'
 import CircuitLab from './CircuitLab'
 import ColourLab from './ColourLab'
 import MusicLab from './MusicLab'
+import PuffBoxes from './PuffBoxes'
 import NoteImage from '../components/NoteImage'
 import PuffFriend from '../../../shared/characters/PuffFriend'
 
@@ -61,24 +62,6 @@ export function InlineText({ text, onWord }) {
     }
     return <span key={i}><MathText text={tk.v} /></span>
   })
-}
-
-/** `icon` stands there until Puff comes to do `puff`. */
-function Tipbox({ icon, puff, lead, lines, onWord }) {
-  return (
-    <div className="lhx-tipbox">
-      <PuffFriend act={puff}>{icon}</PuffFriend>
-      <div>
-        {lead && <b className="lhx-tip-lead">{lead} </b>}
-        {lines.map((l, i) => (
-          <span key={i}>
-            <InlineText text={l} onWord={onWord} />
-            {i < lines.length - 1 ? ' ' : ''}
-          </span>
-        ))}
-      </div>
-    </div>
-  )
 }
 
 /** Tap-to-reveal card (renders the study `quickcheck` type). */
@@ -326,21 +309,10 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, h
         </div>
       )
     case 'tip':
-      return <Tipbox icon="💡" puff="key" lead="Puff’s tip:" lines={block.lines || []} onWord={onWord} />
     case 'note':
-      return <Tipbox icon="🧠" puff="remember" lead="Remember:" lines={(block.lines || []).map((l, i) => (i === 0 ? stripCalloutLabel(l, ['Note', 'Remember']) : l))} onWord={onWord} />
     case 'think':
-      return <Tipbox icon="💭" puff="ponder" lead="Think first:" lines={block.lines || []} onWord={onWord} />
     case 'exam':
-      return (
-        <Tipbox
-          icon="📌"
-          puff="remember"
-          lead="Exam alert!"
-          lines={[stripCalloutLabel(block.q, ['Exam alert']), block.a].filter(Boolean)}
-          onWord={onWord}
-        />
-      )
+      return <PuffBoxes blocks={[block]} onWord={onWord} />
     case 'mistake':
       return (
         <div className="lhx-try-card">

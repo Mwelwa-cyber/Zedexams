@@ -316,6 +316,62 @@ export function stripCalloutLabel(text, labels = []) {
   return cut.charAt(0).toUpperCase() + cut.slice(1)
 }
 
+/** The boxes Puff stands beside: `says` when Puff asks or tells the learner to
+ * do something (a speech bubble), else a plain box. */
+const PUFF_BOXES = {
+  tip: { says: true, act: 'key', icon: '💡' },
+  think: { says: true, act: 'ponder', icon: '💭' },
+  note: { says: false, act: 'remember', icon: '🧠' },
+  exam: { says: false, act: 'remember', icon: '📌' },
+}
+
+/** What a box of Puff's says: `{ type, says, act, icon, lead, lines }`. Null for any other block. */
+export function puffBox(block) {
+  const kind = PUFF_BOXES[block?.type]
+  if (!kind) return null
+  const box = (lead, lines) => ({ type: block.type, ...kind, lead, lines })
+  const lines = block.lines || []
+  switch (block.type) {
+    case 'tip': return box('Puff’s tip:', lines)
+    case 'think': return box('Think first:', lines)
+    case 'exam': return box('Exam alert!', [stripCalloutLabel(block.q, ['Exam alert']), block.a].filter(Boolean))
+    default: {
+      // A fact that opens with its own "Did you know?" is headed by that alone.
+      const fact = /^\s*(?:\*\*Did you know\?\*\*|Did you know\?)\s*(?=\S)/i.exec(String(lines[0] ?? ''))
+      if (fact) return box('Did you know?', [lines[0].slice(fact[0].length), ...lines.slice(1)])
+      return box('Remember:', lines.map((l, i) => (i === 0 ? stripCalloutLabel(l, ['Note', 'Remember']) : l)))
+    }
+  }
+}
+
+/**
+ * Put boxes of Puff's that stand next to each other into one group, so they can
+ * share one Puff. Returns lists of the entries given, in order; everything else
+ * is a list of one. `blockOf` finds the block in an entry.
+ */
+export function groupPuffBoxes(entries, blockOf = (e) => e) {
+  const out = []
+  let open = null
+  for (const entry of entries || []) {
+    const puffs = puffBox(blockOf(entry)) != null
+    if (puffs && open) open.push(entry)
+    else out.push([entry])
+    open = puffs ? out[out.length - 1] : null
+  }
+  return out
+}
+
+/** Boxes of one group, side by side ones of the same kind joined: `{ says, boxes }`. */
+export function puffParts(blocks) {
+  const parts = []
+  for (const box of (blocks || []).map(puffBox).filter(Boolean)) {
+    const last = parts[parts.length - 1]
+    if (last && last.says === box.says) last.boxes.push(box)
+    else parts.push({ says: box.says, boxes: [box] })
+  }
+  return parts
+}
+
 /**
  * How the learner did on the questions they answered in this reading, from
  * `{ ok, step }` per question (first try only). Null when none was answered.

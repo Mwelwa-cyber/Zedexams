@@ -28,7 +28,7 @@ import {
   scrollProgress,
   splitFractions,
   fractionSpeech,
-  joinWordEndings, stripCalloutLabel, firstTryScore, nearestEmptySlot, noteSearchWords,
+  joinWordEndings, groupPuffBoxes, puffBox, puffParts, stripCalloutLabel, firstTryScore, nearestEmptySlot, noteSearchWords,
 } from '../src/features/notes/reader/readerCore.js'
 
 let passed = 0
@@ -421,6 +421,29 @@ test('stripCalloutLabel takes off only the box label it is given', () => {
   assert.equal(stripCalloutLabel('Notes are short.', ['Note']), 'Notes are short.')
   assert.equal(stripCalloutLabel('Exam alert:', ['Exam alert']), 'Exam alert:')
   assert.equal(stripCalloutLabel(undefined, ['Note']), '')
+})
+
+test('puffBox: Puff speaks a tip and a question; a fact and an exam alert stay plain', () => {
+  const head = (block) => { const { says, lead, lines } = puffBox(block); return [says, lead, lines] }
+  assert.deepEqual(head({ type: 'tip', lines: ['Draw it.'] }), [true, 'Puff’s tip:', ['Draw it.']])
+  assert.deepEqual(head({ type: 'think', lines: ['Why?'] }), [true, 'Think first:', ['Why?']])
+  assert.deepEqual(head({ type: 'exam', q: 'Exam alert: say why.', a: 'Always.' }), [false, 'Exam alert!', ['Say why.', 'Always.']])
+  assert.deepEqual(head({ type: 'note', lines: ['Note: water is wet', 'Note this.'] }), [false, 'Remember:', ['Water is wet', 'Note this.']])
+  assert.deepEqual(head({ type: 'note', lines: ['**Did you know?** Bats eat fruit.', 'And figs.'] }), [false, 'Did you know?', ['Bats eat fruit.', 'And figs.']])
+  assert.deepEqual(head({ type: 'note', lines: ['**Did you know?**'] }), [false, 'Remember:', ['**Did you know?**']])
+  assert.deepEqual(head({ type: 'note' }), [false, 'Remember:', []])
+  for (const other of [{ type: 'paragraph', text: 'x' }, {}, null, undefined]) assert.equal(puffBox(other), null)
+})
+
+test('groupPuffBoxes and puffParts: boxes that stand together are one group, in order', () => {
+  const [p, n, t, k, e] = ['paragraph', 'note', 'think', 'tip', 'exam'].map((type) => ({ type }))
+  assert.deepEqual(groupPuffBoxes([n, n, t, p, k, p, p, e, null, e]), [[n, n, t], [p], [k], [p], [p], [e], [null], [e]])
+  assert.deepEqual(groupPuffBoxes([{ block: n }, { block: t }], (x) => x.block), [[{ block: n }, { block: t }]])
+  assert.deepEqual(groupPuffBoxes(undefined), [])
+  const shape = (blocks) => puffParts(blocks).map(({ says, boxes }) => [says, boxes.map((b) => b.type)])
+  assert.deepEqual(shape([n, n, t]), [[false, ['note', 'note']], [true, ['think']]])
+  assert.deepEqual(shape([t, k]), [[true, ['think', 'tip']]])
+  assert.deepEqual(shape([t, n, k]), [[true, ['think']], [false, ['note']], [true, ['tip']]])
 })
 
 test('firstTryScore counts only what was answered, and lists the missed sections once', () => {

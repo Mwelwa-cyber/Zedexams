@@ -20,6 +20,9 @@ import '../styles/homeButton.css'
  * which keeps the words, the place and the phone's own Back button in step.
  * A plain link takes `to`.
  *
+ * `short` is what a phone shows in a bar with no room for the whole label. The
+ * accessible name stays the whole label.
+ *
  * Inside `.lhx-back-row` the pill sits on its own line above the page
  * title (see `.lhx-back-pill` in learnerTheme.css), so a long
  * "Back to My Progress" never squeezes the title beside it.
@@ -44,23 +47,26 @@ function BackArrow() {
   )
 }
 
-export default function LearnerBackButton({ label = 'Back', onClick, to, className = '', ...rest }) {
+export default function LearnerBackButton({ label = 'Back', short = '', onClick, to, className = '', ...rest }) {
   const cls = `lhx-back-pill${className ? ` ${className}` : ''}`
   // The label is also the aria-label, so the accessible name stays exactly
   // what the old icon-only button announced.
   const a11y = { 'aria-label': label, ...rest }
+  const words = short && short !== label
+    ? <><span className="lhx-back-pill-full">{label}</span><span className="lhx-back-pill-short">{short}</span></>
+    : <span>{label}</span>
   if (to) {
     return (
       <Link to={to} className={cls} onClick={onClick} {...a11y}>
         <BackArrow />
-        <span>{label}</span>
+        {words}
       </Link>
     )
   }
   return (
     <button type="button" className={cls} onClick={onClick} {...a11y}>
       <BackArrow />
-      <span>{label}</span>
+      {words}
     </button>
   )
 }
