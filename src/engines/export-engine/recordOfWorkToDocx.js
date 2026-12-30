@@ -24,7 +24,7 @@ import {
   TextRun,
   WidthType,
 } from 'docx'
-import { printedRemark } from '../../shared/utils/recordOfWork.js'
+import { printedRemark, printedWorkDone } from '../../shared/utils/recordOfWork.js'
 import { paperLevelHeading } from '../../utils/paperMetadata.js'
 import { attributionSection, attributionFooterParagraph } from '../../utils/docxAttribution.js'
 import { columnTwips, CONTENT_WIDTH } from './schemeOfWorkToDocx.js'
@@ -44,8 +44,10 @@ const para = (runs, opts = {}) => new Paragraph({
   ...opts,
 })
 
-function bulletParas(items = []) {
-  if (!items.length) return [para(text('—'))]
+// An empty cell prints `empty`: a dash for a week that was logged, nothing for
+// one still to be filled in by hand.
+function bulletParas(items = [], empty = '—') {
+  if (!items.length) return [para(text(empty))]
   return items.map((line) => new Paragraph({
     children: [text(line)],
     numbering: { reference: BULLET_REF, level: 0 },
@@ -61,9 +63,9 @@ function headCell(label, width) {
   })
 }
 
-function cell(content, width, { bold = false, center = false, bullets = false } = {}) {
+function cell(content, width, { bold = false, center = false, bullets = false, empty } = {}) {
   const children = bullets
-    ? bulletParas(content)
+    ? bulletParas(content, empty)
     : [para(text(content, { bold }), center ? { alignment: AlignmentType.CENTER } : {})]
   return new TableCell({ children, width: { size: width, type: WidthType.DXA }, borders: CELL_BORDER })
 }
@@ -94,7 +96,7 @@ export function buildRecordOfWorkDocument(record, opts = {}) {
       cell(w.weekEnding || '', widths[1]),
       cell(w.topic, widths[2], { bold: true }),
       cell(w.subtopic, widths[3]),
-      cell(w.workDone, widths[4], { bullets: true }),
+      cell(printedWorkDone(w), widths[4], { bullets: true, empty: w.coverage ? '—' : '' }),
       cell(printedRemark(w), widths[5]),
     ],
   }))

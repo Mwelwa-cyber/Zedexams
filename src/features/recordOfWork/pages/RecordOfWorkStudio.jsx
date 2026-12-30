@@ -21,7 +21,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { TEACHER_GRADES, TEACHER_SUBJECTS } from '../../../utils/teacherTools'
 import { useCurriculumOptions } from '../../../hooks/useCurriculumOptions'
-import { COVERAGE_OPTIONS, blankRecordWeek, buildRecordWeeks, coverageSummary } from '../../../shared/utils/recordOfWork'
+import { COVERAGE_OPTIONS, blankRecordWeek, buildRecordWeeks, coverageSummary, printedWorkDone, withWorkDone } from '../../../shared/utils/recordOfWork'
 import { getTermWeeks, getCurrentForecastWeek } from '../../../utils/moeCalendar'
 import { buildRecordOfWorkFromPlan, restoreRecordFromGeneration, fillWeekEndingsFromCalendar, weekEndingPlaceholder, recordWeekHasContent } from '../lib/recordOfWorkPlanning'
 import { buildSchemePickerOptions } from '../../../shared/utils/schemePicker'
@@ -436,7 +436,7 @@ export default function RecordOfWorkStudio() {
 
   function updateWeek(index, field, value) {
     setHighlightWeek(null) // teacher started working — drop the deep-link highlight
-    setWeeks((list) => list.map((w, i) => (i === index ? { ...w, [field]: value } : w)))
+    setWeeks((list) => list.map((w, i) => (i !== index ? w : field === 'workDone' ? withWorkDone(w, value) : { ...w, [field]: value })))
   }
 
   // Variance detail (digital-only; never printed/exported). The variance key is
@@ -628,7 +628,7 @@ export default function RecordOfWorkStudio() {
               <p className="text-xs mt-0.5" style={{ color: 'var(--zt-text-muted)' }}>
                 {schemesStatus === 'ready' && schemes.length === 0
                   ? 'No saved schemes yet. Make one first, or type the weeks below.'
-                  : "Every scheme week arrives prefilled with its planned work; edit each log to record what really happened."}
+                  : "Every scheme week arrives prefilled with its planned work; mark each week as you teach it, and only taught weeks print as work done."}
               </p>
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-[3fr_auto] gap-3 items-end">
@@ -797,6 +797,13 @@ export default function RecordOfWorkStudio() {
                   <div>
                     <label className="studio-label" htmlFor={`record-${i}-work-done`}>Work done (one per line)</label>
                     <ListTextarea id={`record-${i}-work-done`} rows={4} value={w.workDone} onChange={(list) => updateWeek(i, 'workDone', list)} className="studio-input !py-1.5 text-sm resize-none" />
+                    {w.workDone.length > 0 && printedWorkDone(w).length === 0 && (
+                      <p className="text-xs mt-1" style={{ color: 'var(--zt-text-muted)' }}>
+                        {w.coverage === 'none'
+                          ? 'This was the plan. It does not print, because the week was not covered.'
+                          : 'This is the plan. It prints when you mark the week as covered.'}
+                      </p>
+                    )}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
