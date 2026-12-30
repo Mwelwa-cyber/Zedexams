@@ -36,6 +36,7 @@ vi.mock('./NameAvatarPage', () => ({ default: () => <div>NAME AND AVATAR</div> }
 vi.mock('./DeleteAccountPage', () => ({ default: () => <div>DELETE ACCOUNT</div> }))
 vi.mock('./YourDataPage', () => ({ default: () => <div>YOUR DATA</div> }))
 vi.mock('./ThemeColourPage', () => ({ default: () => <div>THEME COLOUR</div> }))
+vi.mock('./TextSizePage', () => ({ default: () => <div>TEXT SIZE</div> }))
 
 import LearnerSettingsRoute from './LearnerSettingsRoute'
 import { SETTINGS_ROUTES } from '../lib/settingsRoutes'

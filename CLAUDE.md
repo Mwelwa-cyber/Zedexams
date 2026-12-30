@@ -1986,6 +1986,20 @@ the device (`zs:theme`), not on the account. It replaced Settings > Menu
 colour; the old choice (`zs:menu`) is not read and those learners start on
 Teal; `/settings/menu-colour` redirects.
 
+**Learner text size and app zoom (2026-12-30).** Settings > Text size
+(`/settings/text-size`, `TextSizePage.jsx`): Normal, Large (1.15) or Largest
+(1.3), saved on the device (`zs:text`). `data-learner-text` on `<html>` sets
+`--tx` (`shared/styles/learnerTextSize.css`), and the build multiplies every
+fixed learner font size by it (`scripts/lib/textScale.mjs`, wired in
+`postcss.config.js`, `test:text-scale`). So write a font size as usual; it
+grows by itself, and at Normal it is exactly the number you wrote. A `fontSize`
+in a component's `style` needs `textPx()`. Give a box that holds words
+`min-height`, not `height`. It is on only on learner addresses (`LEARNER_PAGES`
+in `shared/utils/learnerTextSize.js`; `app/LearnerTextSize.jsx`), never for
+teachers, who have their own. Words in an SVG and the phone tab bar keep their
+size. The Aa buttons multiply on top. Two-finger zoom in the Android app is
+`android.zoomEnabled` in `capacitor.config.json`.
+
 **Teacher theme colours (2026-12-30).** The teacher side's main colour is teal
 on a soft grey page (owner's pick, in place of orange on cream), the same teal
 as the learner side; admin wears it too. It is still the theme with the id

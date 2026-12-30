@@ -56,6 +56,7 @@ function renderSettings() {
         <Route path="/settings/help" element={<Help />} />
         <Route path="/settings/background" element={<div>BACKGROUND ROUTE</div>} />
         <Route path="/settings/theme" element={<div>THEME COLOUR ROUTE</div>} />
+        <Route path="/settings/text-size" element={<div>TEXT SIZE ROUTE</div>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -346,6 +347,19 @@ describe('LearnerSettingsPage (prototype-v6)', () => {
     fireEvent.click(row)
     expect(screen.getByText('BACKGROUND ROUTE')).toBeInTheDocument()
     window.localStorage.removeItem('zs:bg')
+  })
+
+  it('Text size names the picked size (Normal at first) and opens its screen', () => {
+    const { unmount } = renderSettings()
+    expect(screen.getByText('Text size').closest('button')).toHaveTextContent('Normal')
+    unmount()
+    window.localStorage.setItem('zs:text', 'largest')
+    renderSettings()
+    const row = screen.getByText('Text size').closest('button')
+    expect(row).toHaveTextContent('Largest')
+    fireEvent.click(row)
+    expect(screen.getByText('TEXT SIZE ROUTE')).toBeInTheDocument()
+    window.localStorage.removeItem('zs:text')
   })
 
   it('Theme colour names the picked theme (Teal at first) and opens its screen', () => {

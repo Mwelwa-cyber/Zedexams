@@ -9,6 +9,7 @@
 //   /settings/learning        grade, subjects, sound, language
 //   /settings/background      the Z-Study picture behind Home
 //   /settings/theme           the theme colour (was /settings/menu-colour)
+//   /settings/text-size       how big the words are on learner pages
 //   /settings/guardian        who is linked, requests to answer, "is this my grown-up?"
 //   /settings/data            download a copy, privacy choices
 //   /settings/help            FAQ, contact support, Childline 116
@@ -49,6 +50,7 @@ const DeleteAccountPage = lazy(() => import('./DeleteAccountPage'))
 const YourDataPage = lazy(() => import('./YourDataPage'))
 const BackgroundPage = lazy(() => import('./BackgroundPage'))
 const ThemeColourPage = lazy(() => import('./ThemeColourPage'))
+const TextSizePage = lazy(() => import('./TextSizePage'))
 const LearnerSettings = lazy(() => import('../LearnerSettings'))
 
 /** One of the existing detail panels, alone inside the learner shell. */
@@ -84,6 +86,7 @@ export default function LearnerSettingsRoute() {
         <Route path="data" element={<YourDataPage />} />
         <Route path="background" element={<BackgroundPage />} />
         <Route path="theme" element={<ThemeColourPage />} />
+        <Route path="text-size" element={<TextSizePage />} />
         {/* The page Theme colour took the place of. */}
         <Route path="menu-colour" element={<Navigate to="/settings/theme" replace />} />
         <Route path="security" element={<BarePanel section="security" />} />
