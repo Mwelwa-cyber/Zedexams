@@ -135,7 +135,7 @@ export function touchBody(onPart) {
 // Which side of the picture each box stands on, and how far down (0 to 1).
 const BOXES = { mouth: ['l', 0.2], small: ['l', 0.76], oesophagus: ['r', 0.3], stomach: ['r', 0.52], large: ['r', 0.74], anus: ['r', 0.94] }
 const BOX_TALL = 44
-const BOX_WIDE = 88 // beside the body, at the least: the longest word, Oesophagus, whole
+const BOX_WIDE = 92 // beside the body, at the least: the longest word, Oesophagus, whole
 const BOX_STEP = 47 // from one box to the next, at the least
 
 /** The picture with an empty box for each part. onBox(part) is called when a box is tapped. */

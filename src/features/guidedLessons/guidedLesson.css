@@ -771,7 +771,9 @@
 /* Settings > Text size. A label in the picture has its box and no room to grow, as in
    learnerTextSize.css. And where all is already at its smallest, Largest words are Large ones. */
 html[data-learner-text] .gl .gl-labels { --tx: 1; }
-html[data-learner-text] .gl.is-wide .gl-labels { --tx: 1.15; }
+@media (min-width: 900px) {
+  html[data-learner-text] .gl.is-wide .gl-labels { --tx: 1.15; }
+}
 html[data-learner-text='largest'] .gl[data-fit~='3'] { --tx: 1.15; }
 
 /* A computer, or a phone on its side: the picture beside the question and its answers. */
