@@ -207,7 +207,8 @@ describe('LearnerHomePage', () => {
     expect(within(rows[2]).getByText('One past-paper section · 25 min')).toBeInTheDocument()
     // The next row not done is the one a closed phone card shows.
     expect(rows[1].classList.contains('is-next')).toBe(true)
-    expect(within(plan).getByText('1 of 3 done · 65 min')).toBeInTheDocument()
+    expect(within(plan).getByText('1 of 3 done · 45 min left')).toBeInTheDocument()
+    expect(plan.querySelectorAll('.zs-plan-pips i.is-on')).toHaveLength(1)
     fireEvent.click(within(rows[1]).getByRole('button', { name: 'Start: Practise: Tenses' }))
     expect(screen.getByText('TAKE QUIZ ?subject=english&topic=tenses')).toBeInTheDocument()
   })
@@ -235,10 +236,10 @@ describe('LearnerHomePage', () => {
       const plan = screen.getByRole('heading', { name: 'Today’s plan' }).closest('section')
       const rows = [...plan.querySelectorAll('.zs-plan-row')]
       expect(within(rows[0]).getByText('Practise: Fractions · 10 min')).toBeInTheDocument()
-      expect(within(rows[0]).getByText('Your weakest topic: 48% of 12 marks in your quizzes. Your timetable has this subject at 19:30.')).toBeInTheDocument()
+      expect(within(rows[0]).getByText('48% in your quizzes so far. Let’s bring it up! Your timetable has this subject at 19:30.')).toBeInTheDocument()
       expect(within(rows[1]).getByText('You’re 57% through it.')).toBeInTheDocument()
       expect(within(rows[2]).getByText('You’re strong in Tenses (84%), so a past-paper section is a good test.')).toBeInTheDocument()
-      expect(within(plan).getByText('0 of 3 done · 35 min')).toBeInTheDocument()
+      expect(within(plan).getByText('0 of 3 done · 35 min left')).toBeInTheDocument()
       expect(within(plan).getByText('Picked for you from what you’ve studied. It’s shorter tonight because it’s late.')).toBeInTheDocument()
       // The first row is the next one a closed phone card shows.
       expect(rows[0].classList.contains('is-next')).toBe(true)
@@ -285,8 +286,24 @@ describe('LearnerHomePage', () => {
       // No tick on a slot, and the plan's count and minutes are unchanged.
       expect(block.querySelector('.zs-plan-tick')).toBeNull()
       const plan = block.closest('section')
-      expect(within(plan).getByText('1 of 3 done · 65 min')).toBeInTheDocument()
+      expect(within(plan).getByText('1 of 3 done · 45 min left')).toBeInTheDocument()
+      expect(block.classList.contains('is-over')).toBe(false)
       expect(within(block).getByRole('link', { name: 'Open My timetable' })).toHaveAttribute('href', '/study-timetable')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('marks the timetable block over once the last slot has passed, so a closed phone card hides its heading', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-19T20:30:00+02:00'))
+    mockTimetable.value = { slots: [{ id: 's1', subject: 'mathematics', topic: '', start: 960, len: 45, days: [5] }], busy: [] }
+    try {
+      renderHome()
+      const block = (await screen.findByRole('heading', { name: 'From your timetable' })).closest('.zs-plan-tt')
+      expect(block.classList.contains('is-over')).toBe(true)
+      // Still there to read when the plan is opened.
+      expect(block.querySelectorAll('.zs-plan-tt-row')).toHaveLength(1)
     } finally {
       vi.useRealTimers()
     }
@@ -499,7 +516,7 @@ describe('LearnerHomePage', () => {
       questions: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }, { id: 'e' }],
     }
     renderHome()
-    expect(await screen.findByText(/5 questions · once a day/)).toBeInTheDocument()
+    expect(await screen.findByText('5 questions. Ready?')).toBeInTheDocument()
     fireEvent.click(screen.getByText('Today’s Quiz'))
     expect(screen.getByText('DAILY ROUTE')).toBeInTheDocument()
   })
@@ -511,7 +528,7 @@ describe('LearnerHomePage', () => {
       result: { credited: 4, total: 5, points: 40, ranked: true },
     }
     renderHome()
-    expect(await screen.findByText(/4 out of 5 · \+40 points/)).toBeInTheDocument()
+    expect((await screen.findByText('4 out of 5!')).closest('.lhx-ds-say')).toHaveTextContent('4 out of 5! +40 points')
     fireEvent.click(screen.getByText('Today’s Quiz'))
     expect(screen.getByText('LEADERBOARD ROUTE')).toBeInTheDocument()
   })
@@ -894,8 +911,8 @@ describe('LearnerHomePage — holiday revision', () => {
   const plan = {
     term: 3, nextTerm: 1, daysUntilOpen: 29, done: 4, total: 9, allDone: false,
     items: [
-      { kind: 'weak', title: 'Tenses', subjectLabel: 'English', percent: 42, term: 1, to: '/take-quiz?subject=english&topic=tenses' },
-      { kind: 'finish', title: 'Ratio', subjectLabel: 'Mathematics', term: 3, to: '/notes/n2' },
+      { kind: 'weak', title: 'Tenses', subjectLabel: 'English', subjectId: 'english', percent: 42, term: 1, to: '/take-quiz?subject=english&topic=tenses' },
+      { kind: 'finish', title: 'Ratio', subjectLabel: 'Mathematics', subjectId: 'mathematics', term: 3, to: '/notes/n2' },
     ],
   }
   const renderWith = (data) => {
@@ -922,21 +939,28 @@ describe('LearnerHomePage — holiday revision', () => {
     renderWith({ ...baseData, holidayRevision: plan })
     const card = screen.getByTestId('holiday-revision')
     expect(within(card).getByText('Term 1 opens in 29 days · 4 of 9 Term 3 topics done')).toBeInTheDocument()
-    expect(within(card).getByRole('button', { name: /Practise: Tenses/ })).toHaveTextContent('English · Term 1 · 42% in quizzes')
-    expect(within(card).getByRole('button', { name: /Finish: Ratio/ })).toHaveTextContent('Mathematics · Term 3')
-    // The heading claims no one term for a list that can mix them.
-    expect(within(card).queryByText('Term 3')).toBeNull()
+    const weak = within(card).getByRole('button', { name: /Tenses/ })
+    expect(weak).toHaveTextContent('Practise · English')
+    expect(weak).toHaveTextContent('42%, nearly halfway')
+    expect(weak.querySelector('.lhx-fill').style.width).toBe('42%')
+    expect(weak.querySelector('img')).toHaveAttribute('src', '/assets/learner/subject-tiles/english.webp')
+    const unfinished = within(card).getByRole('button', { name: /Ratio/ })
+    expect(unfinished).toHaveTextContent('Finish · Mathematics')
+    expect(unfinished).toHaveTextContent('Started, not finished')
+    expect(unfinished.querySelector('.lhx-fill')).toBeNull()
+    // The terms are named once, at the top, and no row claims one.
+    expect(within(card).getByRole('list')).not.toHaveTextContent(/Term \d/)
     const subjects = screen.getByRole('heading', { name: 'My subjects' })
     expect(card.compareDocumentPosition(subjects) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('a weak topic opens a quiz on it and a note item opens the note', () => {
     const first = renderWith({ ...baseData, holidayRevision: plan })
-    fireEvent.click(screen.getByRole('button', { name: /Practise: Tenses/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Tenses/ }))
     expect(screen.getByText('TAKE QUIZ ?subject=english&topic=tenses')).toBeInTheDocument()
     first.unmount()
     renderWith({ ...baseData, holidayRevision: plan })
-    fireEvent.click(screen.getByRole('button', { name: /Finish: Ratio/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Ratio/ }))
     expect(screen.getByText('NOTE ROUTE')).toBeInTheDocument()
   })
 

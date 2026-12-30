@@ -460,6 +460,11 @@
  * stays behind the clock while the page is scrolled. `--lhx-safe-top` is 0 on
  * the website, and is set to 0 wherever something above the column has already
  * left the room (the note bar, a preview inside another page).
+ *
+ * The foot of it is the phone's too: the app also runs under the phone's own
+ * buttons, so the same strip stands behind them and no words are read through
+ * them. It has no height on the website, and it is under the menu
+ * and every pinned bar, which leave their own room.
  */
 :root { --lhx-safe-top: env(safe-area-inset-top, 0px); }
 .lhx-note-top ~ .lhx-page, .lhx-preview, .lhx-sp-admin { --lhx-safe-top: 0px; }
@@ -467,6 +472,11 @@
   content: ''; position: fixed; top: 0; left: 0; right: 0; z-index: 44;
   height: var(--lhx-safe-top); background: var(--lhx-bg);
 }
+.lhx-page::after {
+  content: ''; position: fixed; bottom: 0; left: 0; right: 0; z-index: 19;
+  height: env(safe-area-inset-bottom, 0px); background: var(--lhx-bg);
+}
+:is(.lhx-preview, .lhx-sp-admin) .lhx-page::after, .lhx-page:is(.lhx-preview, .lhx-sp-admin)::after { content: none; }
 .lhx-page {
   max-width: 480px;
   margin: 0 auto;
@@ -838,16 +848,21 @@
 
 /* ── Today's Quiz (prototype .daily-slim) ─────────────────────── */
 
-.lhx-daily-slim { display: flex; align-items: center; gap: 13px; padding: 14px 16px; width: 100%; text-align: left; }
-.lhx-ds-icon {
-  width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
-  background: var(--lhx-indigo-soft);
-}
-.lhx-ds-icon img { width: 40px; height: 40px; object-fit: contain; }
+.lhx-daily-slim { display: flex; align-items: center; gap: 10px; padding: 10px 16px; width: 100%; text-align: left; }
+/* Zing, on the card itself: nothing drawn behind it. */
+.lhx-ds-icon { width: 60px; height: 60px; flex-shrink: 0; margin: -2px 0 -2px -4px; }
 .lhx-ds-body { flex: 1; min-width: 0; }
 .lhx-ds-title { display: block; font-weight: 900; font-size: 15px; }
 .lhx-ds-sub { display: block; font-size: var(--lhx-fs-label); color: var(--lhx-sub); font-weight: 400; margin-top: 1px; }
+/* What Zing says: a speech bubble pointing back at it. */
+.lhx-ds-say {
+  position: relative; display: inline-block; margin-top: 5px; padding: 4px 8px; border-radius: 11px;
+  background: var(--lhx-coral-soft); color: var(--lhx-ink); font-size: var(--lhx-fs-label); font-weight: 400; line-height: 1.35;
+}
+.lhx-ds-say::before {
+  content: ''; position: absolute; left: -5px; top: 7px;
+  border: 5px solid transparent; border-left: 0; border-right-color: var(--lhx-coral-soft);
+}
 .lhx-play-pill-sm { min-height: 44px; box-sizing: border-box; padding: 9px 18px; font-size: 14px; flex-shrink: 0; }
 
 /* ── Explore (prototype .big-grid / .big-tile) ─────────────────── */
@@ -1002,17 +1017,23 @@
 
 /* ── Holiday revision (Home, between terms only) ───────────────── */
 
-.lhx-holiday-lead { font-size: 13px; font-weight: 400; color: var(--lhx-sub); margin: 0 0 10px; }
-.lhx-holiday-done { font-size: 14px; font-weight: 500; margin: 0 0 12px; }
-.lhx-holiday-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+/* Kept as short as the plain list was: the bar's line is paid for in padding. */
+.lhx-holiday.lhx-card { padding: 12px 16px 6px; }
+.lhx-holiday-lead { font-size: 13px; font-weight: 400; color: var(--lhx-sub); margin: 0 0 2px; }
+.lhx-holiday-done { font-size: 14px; font-weight: 500; margin: 6px 0 12px; }
+.lhx-holiday-list { list-style: none; margin: 0; padding: 0; }
+.lhx-holiday-list > li + li { border-top: 1px solid var(--lhx-line); }
 .lhx-holiday-row {
   display: flex; align-items: center; gap: 12px;
-  width: 100%; min-height: 52px; padding: 8px 4px; text-align: left;
-  border-radius: var(--lhx-radius-lg);
+  width: 100%; min-height: 52px; padding: 7px 0; text-align: left;
 }
+.lhx-holiday-pic { width: 40px; height: 40px; border-radius: 12px; display: block; flex-shrink: 0; }
 .lhx-holiday-main { flex: 1; min-width: 0; }
-.lhx-holiday-name { display: block; font-size: 14.5px; font-weight: 900; overflow-wrap: anywhere; }
-.lhx-holiday-sub { display: block; font-size: 12.5px; font-weight: 400; color: var(--lhx-sub); margin-top: 2px; }
+.lhx-holiday-name { display: block; font-size: 15px; line-height: 1.3; font-weight: 900; overflow-wrap: anywhere; }
+.lhx-holiday-sub { display: block; font-size: 12.5px; line-height: 1.35; font-weight: 400; color: var(--lhx-sub); margin-top: 1px; }
+.lhx-holiday-far { display: flex; align-items: center; gap: 8px; margin-top: 3px; font-size: 12.5px; line-height: 1.3; font-weight: 400; color: var(--lhx-muted); }
+.lhx-holiday-far .lhx-track { flex: none; width: 64px; height: 7px; }
+@media (max-width: 359px) { .lhx-holiday-far .lhx-track { width: 36px; } }
 
 /* ── Countdown card ────────────────────────────────────────────── */
 

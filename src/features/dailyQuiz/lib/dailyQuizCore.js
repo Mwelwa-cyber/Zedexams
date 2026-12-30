@@ -79,6 +79,10 @@ export function resumePoint(payload) {
  * quiz today" with nothing behind it. A thin bank becomes PRACTICE (five
  * questions that do not count, clearly labelled) and a failed read becomes
  * UNAVAILABLE (an honest "we could not load it"). Neither is a dead end.
+ *
+ * `friend` is Zing's move on the card and `say` what is in its speech bubble,
+ * `{ lead?, rest }`. The states with no `say` show `sub` as a plain line, and
+ * with no `friend` Zing stands still.
  */
 export function buildDailyCard(payload, { loading = false, slow = false, error = null } = {}) {
   if (loading) {
@@ -114,6 +118,7 @@ export function buildDailyCard(payload, { loading = false, slow = false, error =
       ranked: true,
       total,
       resume: true,
+      friend: 'hello',
     }
   }
 
@@ -127,6 +132,7 @@ export function buildDailyCard(payload, { loading = false, slow = false, error =
         : `${r.credited} out of ${r.total} · practice`,
       cta: r.ranked ? 'Ranks' : 'Review',
       done: true,
+      ...scoreSaid(r),
     }
   }
 
@@ -148,6 +154,21 @@ export function buildDailyCard(payload, { loading = false, slow = false, error =
     cta: 'Play',
     ranked: true,
     total,
+    friend: 'hello',
+    say: { rest: total === 1 ? '1 question. Ready?' : `${total} questions. Ready?` },
+  }
+}
+
+/**
+ * What Zing does and says about today's score: a cheer from half marks up, a
+ * wave below that, and never a cheerful "+0 points".
+ */
+function scoreSaid(r) {
+  const well = r.total > 0 && r.credited * 2 >= r.total
+  const earned = !r.ranked ? 'Practice' : r.points > 0 ? `+${r.points} points` : 'A new quiz comes tomorrow.'
+  return {
+    friend: well ? 'right' : 'hello',
+    say: { lead: `${r.credited} out of ${r.total}${well ? '!' : '.'}`, rest: earned },
   }
 }
 

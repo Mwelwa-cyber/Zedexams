@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {
   greetingFor, doneToday, studyDaysThisWeek, otherStudyMarks, buildTodayPlan, planProgress, overallPercent,
-  planMinutes, planNote, isPlanEvening,
+  planMinutes, planMinutesLeft, planNote, isPlanEvening,
 } from './zStudyHomeCore.js'
 
 const at = (iso) => Date.parse(iso)
@@ -69,6 +69,10 @@ assert.equal(greetingFor(new Date('2026-12-18T23:30:00Z')), 'Good morning') // 0
   assert.deepEqual(rich.map((r) => r.mins), [20, 20, 25])
   assert.equal(planMinutes(rich), 65)
   assert.equal(planMinutes([]), 0)
+  // The card counts down: only the practise row is left to do.
+  assert.equal(planMinutesLeft(rich), 20)
+  assert.equal(planMinutesLeft(rich.map((r) => ({ ...r, done: true }))), 0)
+  assert.equal(planMinutesLeft(null), 0)
 
   // A lesson opens the lesson player; a quiz resume is not something to read.
   assert.equal(buildTodayPlan({ resume: { kind: 'lesson', id: 'l1', title: 'Cells' } })[0].to, '/lessons/l1')
@@ -133,7 +137,9 @@ assert.equal(greetingFor(new Date('2026-12-18T23:30:00Z')), 'Good morning') // 0
   const day = buildTodayPlan({ ...learner, now: afternoon })
   assert.deepEqual(day.map((r) => r.key), ['note', 'quiz', 'paper'])
   assert.equal(day[0].why, 'You’re 57% through it, last opened 2 days ago.')
-  assert.equal(day[1].why, 'Your weakest topic: 48% of 12 marks in your quizzes.')
+  assert.equal(day[1].why, '48% in your quizzes so far. Let’s bring it up!')
+  // No marks at all is a place to begin, not a score to read out.
+  assert.equal(buildTodayPlan({ weakTopic: { topic: 'Needlework', displayTopic: 'Needlework', subjectLabel: 'Home Economics', percent: 0, total: 4 } })[1].why, 'No marks yet. Let’s get your first!')
   assert.equal(day[2].why, 'You’re strong in Tenses (84%), so a past-paper section is a good test.')
   assert.deepEqual(day.map((r) => r.mins), [20, 20, 25])
   assert.equal(planNote(day, afternoon), 'Picked for you from what you’ve studied.')
@@ -161,7 +167,7 @@ assert.equal(greetingFor(new Date('2026-12-18T23:30:00Z')), 'Good morning') // 0
     now: evening,
   })
   assert.deepEqual(withSlot.map((r) => r.key), ['quiz', 'note', 'paper'])
-  assert.equal(withSlot[0].why, 'Your weakest topic: 48% of 12 marks in your quizzes. Your timetable has this subject at 19:30.')
+  assert.equal(withSlot[0].why, '48% in your quizzes so far. Let’s bring it up! Your timetable has this subject at 19:30.')
   // A slot on now wins over the next one.
   const nowSlot = buildTodayPlan({
     ...learner,

@@ -13,6 +13,8 @@
  *   • the four Study tools are ONE row of equal tiles on a phone or tablet,
  *     and a 2 × 2 grid in their own card on a computer (≥ 1100px);
  *   • on a computer, Today's plan and the Study tools sit side by side;
+ *   • on a phone or tablet, "See all" stays on the plan's heading line, with
+ *     how far along on one line of its own under it;
  *   • on a phone (< 640px), My subjects is a row to swipe — wider than the
  *     screen inside its own box — and from 640px it is a grid that fits;
  *   • Blop, the friend beside the greeting, stays inside the greeting card and
@@ -83,7 +85,8 @@ function buildFixture(tools, friend) {
           <button type="button" class="zs-tool lhx-press"><img alt="" width="44" height="44"><span class="zs-tool-label">${esc(label)}</span></button>`).join('')
   const planRows = ['Read a note', 'Take a quiz', 'Past papers'].map((t, i) => `
           <li class="zs-plan-row${i === 0 ? ' is-next' : ''}"><span class="zs-plan-mark"><span class="zs-plan-ring"></span></span>
-            <span class="zs-plan-text"><span class="zs-plan-title">${t}</span><span class="zs-plan-detail">Any topic you are learning</span></span>
+            <span class="zs-plan-text"><span class="zs-plan-title">${t}</span><span class="zs-plan-detail">Any topic you are learning · 20&nbsp;min</span></span>
+            <span class="zs-plan-why">No marks yet. Let’s get your first!</span>
             <button type="button" class="lhx-btn lhx-btn-sm ${i === 0 ? 'lhx-btn-primary' : 'lhx-btn-second'} zs-plan-start">Start</button></li>`).join('')
   const subjects = SUBJECTS.map((name) => `
           <div role="listitem" class="zs-subject-item"><button type="button" class="lhx-subject-row zs-subject lhx-press">
@@ -113,7 +116,7 @@ ${friend}</style>
     <button type="button" class="zs-continue-btn"><span class="zs-continue-btn-text">Continue</span></button></section>
   <div class="zs-row">
     <section class="zs-card zs-plan"><div class="zs-card-head"><h2 class="zs-card-title">Today’s plan</h2>
-      <span class="zs-plan-count">0 of 3 done</span><button type="button" class="zs-plan-toggle">See all 3</button></div>
+      <span class="zs-plan-progress"><span class="zs-plan-pips"><i class="is-on"></i><i></i><i></i></span><span class="zs-plan-count">1 of 3 done · 45 min left</span></span><button type="button" class="zs-plan-toggle">See all 3</button></div>
       <ul class="zs-plan-list">${planRows}
       </ul></section>
     <section class="zs-card zs-tools"><h2 class="zs-card-title">Study tools</h2><div class="zs-tools-grid">${toolButtons}
@@ -146,6 +149,10 @@ function measure() {
       const at = (sel) => pick(box(document.querySelector(sel)))
       return { greet: at('.zs-greet'), words: at('#greeting-words'), stats: at('.zs-stats'), friend: at('.zs-greet-friend') }
     })(),
+    planHead: (() => {
+      const [title, toggle, count, pips] = ['.zs-plan .zs-card-title', '.zs-plan-toggle', '.zs-plan-count', '.zs-plan-pips'].map((sel) => box(document.querySelector(sel)))
+      return { titleTop: title.top, titleBottom: title.bottom, toggleTop: toggle.top, toggleBottom: toggle.bottom, countTop: count.top, countHeight: count.height, pipsHeight: pips.height }
+    })(),
     subjectsScroll: subjects.scrollWidth - subjects.clientWidth,
   }
 }
@@ -175,6 +182,11 @@ export function check(m, expectedTools) {
     if (Math.abs(m.toolsCard.top - m.plan.top) > 1) problems.push('Study tools and Today’s plan do not start level')
   } else {
     if (m.toolRows !== 1) problems.push(`tools span ${m.toolRows} rows — they must be ONE row below ${COMPUTER}px`)
+    const h = m.planHead
+    if (h.toggleTop >= h.titleBottom || h.toggleBottom <= h.titleTop) problems.push('"See all" left the plan’s heading line')
+    if (h.countTop < h.titleBottom) problems.push('the plan’s count should have a line of its own')
+    if (h.countHeight > 26) problems.push('the plan’s count takes two lines')
+    if (h.pipsHeight <= 0) problems.push('the plan’s marks are not drawn')
     if (m.toolsCard.top <= m.plan.top) problems.push('Study tools should sit under Today’s plan below the computer width')
   }
   if (m.viewportWidth <= PHONE_MAX && m.subjectsScroll <= 0) problems.push('My subjects should be a row to swipe on a phone')

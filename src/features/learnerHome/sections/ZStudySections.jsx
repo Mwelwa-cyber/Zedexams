@@ -14,6 +14,9 @@
  * instead of its title again, and is not the row a closed card shows while
  * another is left.
  *
+ * The count says how many are done and the suggested minutes still left. On a
+ * phone it has its own line, with a mark for each row that fills in green.
+ *
  * On a phone the card shows the next row not yet done, with "See all 3"
  * to open the rest, so the plan never pushes Home past two screens. Until the
  * learner's work has loaded (`loading`) the rows are grey bars: "0 of 3 done"
@@ -23,7 +26,8 @@
  * the learner's own My timetable (`slots`, from useTimetableToday). They carry
  * NO tick and are not counted in "N of 3 done" or the minutes: a slot is a
  * time the learner planned, and nothing records whether they studied in it.
- * On a phone the closed card shows only the slot that is on now or next.
+ * On a phone the closed card shows only the slot that is on now or next, and
+ * no heading over nothing once the day's last slot has passed (`is-over`).
  * Each slot opens its own topic, or its subject when that topic has no page.
  *
  * STUDY TOOLS are doors to screens that exist today. The mockup's My
@@ -36,6 +40,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { capture } from '../../../utils/analytics'
 import { formatTime, loadSlotTopics, slotPath } from '../../studyTimetable'
 import { SectionSkeleton } from '../components/LearnerPrimitives'
+import { planMinutesLeft } from '../lib/zStudyHomeCore'
 
 const ArrowIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
@@ -53,9 +58,9 @@ function PlanRow({ row, isNext, above, onStart }) {
       </span>
       <span className="zs-plan-text">
         <span className="zs-plan-title">{row.title}</span>
-        <span className="zs-plan-detail">{row.mins ? `${detail} · ${row.mins} min` : detail}</span>
-        {row.why && <span className="zs-plan-why">{row.why}</span>}
+        <span className="zs-plan-detail">{row.mins ? `${detail} · ${row.mins}\u00a0min` : detail}</span>
       </span>
+      {row.why && <span className="zs-plan-why">{row.why}</span>}
       {row.done ? (
         <span className="zs-plan-end">
           <span className="zs-plan-done">Done</span>
@@ -88,8 +93,9 @@ function TimetableSlots({ slots, subjectLabel, grade }) {
   }, [hasSlots, grade])
 
   if (!hasSlots) return null
+  const over = !slots.some((slot) => slot.when === 'now' || slot.when === 'next')
   return (
-    <div className="zs-plan-tt">
+    <div className={`zs-plan-tt${over ? ' is-over' : ''}`}>
       <h3 className="zs-plan-tt-title">From your timetable</h3>
       <ul className="zs-plan-tt-list">
         {slots.map((slot) => {
@@ -125,7 +131,7 @@ export function TodayPlanCard({ rows, note = null, slots = [], subjectLabel = nu
   const allDone = list.length > 0 && done === list.length
   const isAbove = (r) => !r.done && continueTo != null && r.to === continueTo
   const nextKey = (list.find((r) => !r.done && !isAbove(r)) || list.find((r) => !r.done))?.key ?? null
-  const mins = list.reduce((sum, r) => sum + (Number(r?.mins) || 0), 0)
+  const minsLeft = planMinutesLeft(list)
 
   if (loading) {
     return (
@@ -151,7 +157,12 @@ export function TodayPlanCard({ rows, note = null, slots = [], subjectLabel = nu
     >
       <div className="zs-card-head">
         <h2 id="zs-plan-title" className="zs-card-title" tabIndex={-1}>Today’s plan</h2>
-        <span className="zs-plan-count">{done} of {list.length} done{mins ? ` · ${mins} min` : ''}</span>
+        <span className="zs-plan-progress">
+          <span className="zs-plan-pips" aria-hidden="true">
+            {list.map((r, i) => <i key={r.key} className={i < done ? 'is-on' : undefined} />)}
+          </span>
+          <span className="zs-plan-count">{done} of {list.length} done{minsLeft ? ` · ${minsLeft} min left` : ''}</span>
+        </span>
         {/* Phone only (CSS): the closed card shows the next row that is not
             done yet; this opens the rest. */}
         <button

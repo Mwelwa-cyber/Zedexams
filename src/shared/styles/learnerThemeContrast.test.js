@@ -222,7 +222,7 @@ function resolveToken(palette, name, seen = new Set()) {
  * page, so one surface per token is not enough to check.
  */
 const INK = [
-  ['--lhx-ink', ['--lhx-card', '--lhx-bg'], 'body copy'],
+  ['--lhx-ink', ['--lhx-card', '--lhx-bg', '--lhx-coral-soft'], 'body copy, and what Zing says on Home'],
   ['--lhx-muted', ['--lhx-card', '--lhx-bg'], 'secondary copy — subtitles, "3 of 8 topics done"'],
   // The tab bar's two inks. The bar is FROSTED GLASS (#2561), so neither
   // is drawn on --lhx-card: the ground is `--lhx-glass-nav-solid`, the

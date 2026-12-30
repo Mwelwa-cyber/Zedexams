@@ -28,6 +28,8 @@ for (const own of ['12px', '22px']) {
 assert.match(learner, /\.lhx-topbar \{[^}]*top: var\(--lhx-safe-top\)/, 'Home’s bar sticks below the clock')
 assert.match(learner, /\.lhx-note-top ~ \.lhx-page[^{]*\{ --lhx-safe-top: 0px; \}/, 'the note bar has already left the room')
 
+assert.match(learner, /\.lhx-page::after \{[^}]*position: fixed; bottom: 0;[^}]*height: env\(safe-area-inset-bottom, 0px\); background: var\(--lhx-bg\);/, 'no words are read through the phone’s buttons')
+
 assert.match(index, /\.app-notices > :first-child \{ border-top: var\(--notice-top\)/)
 assert.match(index, /html\[data-teacher-mobile-header\] \.app-notices \{ --notice-top: 0px; \}/)
 assert.match(index, /\.sheet-safe::after \{[^}]*height: env\(safe-area-inset-bottom, 0px\)/)

@@ -158,6 +158,7 @@
 .lhx .zs-home .zs-row { display: flex; flex-direction: column; gap: 18px; }
 
 .lhx .zs-home .zs-plan-count { font-size: 13px; font-weight: 400; color: var(--lhx-sub); }
+.lhx .zs-home .zs-plan-pips { display: none; }
 .lhx .zs-home .zs-plan-toggle {
   margin-left: auto; min-height: 44px; padding: 0 4px; border: 0; background: none;
   font: inherit; font-size: 13.5px; font-weight: 700; color: var(--lhx-link); cursor: pointer;
@@ -166,33 +167,35 @@
    Only a done row is filled, because green there means done. */
 .lhx .zs-home .zs-plan-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; }
 .lhx .zs-home .zs-plan-row {
-  display: flex; align-items: center; gap: 12px;
+  display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 0 12px;
+  /* The button is level with the words above it, with or without a why line. */
+  grid-template-rows: 1fr auto; grid-template-areas: 'mark text end' 'mark why end';
   padding: 10px 0; border-radius: 0; border: 0; border-top: 1px solid var(--lhx-line);
   background: none;
 }
 .lhx .zs-home .zs-plan-row:first-child { border-top: 0; }
 .lhx .zs-home .zs-plan-row.is-done { margin: 4px 0; padding: 8px 10px; border-top: 0; border-radius: 14px; background: var(--lhx-green-wash); }
 .lhx .zs-home .zs-plan-row.is-done + .zs-plan-row { border-top: 0; }
-.lhx .zs-home .zs-plan-mark { width: 30px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.lhx .zs-home .zs-plan-mark { grid-area: mark; width: 30px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .lhx .zs-home .zs-plan-ring { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--lhx-faint); box-sizing: border-box; }
 .lhx .zs-home .zs-plan-tick {
   width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   background: var(--lhx-green-btn); color: #fff;
 }
-.lhx .zs-home .zs-plan-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lhx .zs-home .zs-plan-text { grid-area: text; min-width: 0; display: flex; flex-direction: column; }
 .lhx .zs-home .zs-plan-title { font-size: 15px; font-weight: 800; color: var(--lhx-ink); }
 .lhx .zs-home .zs-plan-detail { font-size: 13px; font-weight: 400; line-height: 1.35; color: var(--lhx-sub); overflow-wrap: anywhere; }
 /* Why this row was picked: wraps, never cut, under the detail line. */
-.lhx .zs-home .zs-plan-why { margin-top: 2px; font-size: 12.5px; font-weight: 400; line-height: 1.35; color: var(--lhx-muted); }
+.lhx .zs-home .zs-plan-why { grid-area: why; margin-top: 2px; font-size: 12.5px; font-weight: 400; line-height: 1.35; color: var(--lhx-muted); }
 .lhx .zs-home .zs-plan-row.is-done .zs-plan-why { display: none; }
 .lhx .zs-home .zs-plan-note { margin: 4px 0 0; font-size: 13px; font-weight: 400; line-height: 1.4; color: var(--lhx-muted); }
-.lhx .zs-home .zs-plan-end { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
+.lhx .zs-home .zs-plan-end { grid-area: end; display: flex; flex-direction: column; align-items: center; }
 .lhx .zs-home .zs-plan-done { font-size: 14px; font-weight: 800; color: var(--lhx-green-dark); }
 .lhx .zs-home .zs-plan-again {
   display: inline-flex; align-items: center; min-height: 44px; margin: -6px 0; padding: 0 6px;
   font-size: var(--lhx-fs-small); font-weight: 500; color: var(--lhx-link); text-decoration: underline; text-underline-offset: 3px;
 }
-.lhx .zs-home .zs-plan-start { flex-shrink: 0; }
+.lhx .zs-home .zs-plan-start { grid-area: end; }
 .lhx .zs-home .zs-plan-alldone {
   margin: 8px 0 0; padding: 12px; border-radius: 16px;
   background: var(--lhx-green-soft); color: var(--lhx-green-dark);
@@ -227,19 +230,24 @@
   font-size: 13.5px; font-weight: 700; color: var(--lhx-link); text-decoration: none;
 }
 
-/* The smallest phones: the row's words get the room, the button gives some. */
-/* A narrow phone: the heading, the count and "See all" stay on one line. */
-@media (max-width: 399px) {
-  .lhx .zs-home .zs-plan .zs-card-head { gap: 6px; }
-  .lhx .zs-home .zs-plan-count { font-size: 12px; }
+/* Phone and tablet: "See all" beside the heading, and how far along on a line
+   of its own, a mark for each row. */
+@media (max-width: 1099px) {
+  .lhx .zs-home .zs-plan { padding-top: 8px; }
+  .lhx .zs-home .zs-plan .zs-card-head { row-gap: 0; min-height: 44px; }
   .lhx .zs-home .zs-plan-toggle { padding: 0; }
+  .lhx .zs-home .zs-plan-progress { order: 3; flex-basis: 100%; margin-top: -4px; display: flex; align-items: center; gap: 10px; }
+  .lhx .zs-home .zs-plan-count { color: var(--lhx-muted); }
+  .lhx .zs-home .zs-plan-pips { display: flex; gap: 5px; }
+  .lhx .zs-home .zs-plan-pips i { width: 30px; height: 8px; border-radius: 99px; background: var(--lhx-track); }
+  .lhx .zs-home .zs-plan-pips i.is-on { background: var(--lhx-green); }
+  /* The why line runs under the button too, so a kind word is one line. */
+  .lhx .zs-home .zs-plan-row { column-gap: 8px; grid-template-areas: 'mark text end' '. why why'; }
+  .lhx .zs-home .zs-plan-why { margin-top: 6px; font-size: 13px; }
 }
+/* The smallest phones: the row's words get the room, the button gives some. */
 @media (max-width: 359px) {
-  /* Too narrow for all three: the count takes its own short line, so
-     "See all" stays beside the heading. */
-  .lhx .zs-home .zs-plan .zs-card-head { row-gap: 0; }
-  .lhx .zs-home .zs-plan-count { order: 3; flex-basis: 100%; margin-top: -6px; }
-  .lhx .zs-home .zs-plan-row { gap: 8px; }
+  .lhx .zs-home .zs-plan-row { grid-template-columns: 24px minmax(0, 1fr) auto; }
   .lhx .zs-home .zs-plan-mark { width: 24px; }
   .lhx .zs-home .zs-plan-start { padding: 0 10px; }
   .lhx .zs-home .zs-plan-start svg { display: none; }
@@ -259,10 +267,12 @@
      how the plan was picked, and the door to My timetable (also a Study tool
      just below), come back with "See all". */
   .lhx .zs-home .zs-plan:not(.is-open) :is(.zs-plan-note, .zs-plan-tt-link) { display: none; }
-  .lhx .zs-home .zs-plan:not(.is-open) .zs-plan-tt { margin-top: 4px; padding-top: 6px; }
+  .lhx .zs-home .zs-plan:not(.is-open) .zs-plan-tt { margin-top: 14px; padding-top: 6px; }
+  /* The day's slots are over: no heading with nothing under it. */
+  .lhx .zs-home .zs-plan:not(.is-open) .zs-plan-tt.is-over { display: none; }
   .lhx .zs-home .zs-plan:not(.is-open) .zs-plan-tt-title { margin-bottom: 2px; }
   /* One row showing: no hairline over it, whichever row it is. */
-  .lhx .zs-home .zs-plan:not(.is-open) .zs-plan-row { border-top: 0; }
+  .lhx .zs-home .zs-plan:not(.is-open) .zs-plan-row { border-top: 0; padding: 8px 0 0; }
 }
 
 .lhx .zs-home .zs-tools { padding: 0; background: none; box-shadow: none; }
@@ -387,9 +397,10 @@
   .lhx .zs-home .zs-row { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 22px; }
   .lhx .zs-home .zs-plan { flex: 2 1 460px; min-width: 0; }
   .lhx .zs-home .zs-plan-toggle { display: none; }
-  .lhx .zs-home .zs-plan-count { margin-left: auto; font-size: 14px; }
+  .lhx .zs-home .zs-plan-progress { margin-left: auto; }
+  .lhx .zs-home .zs-plan-count { font-size: 14px; }
   .lhx .zs-home .zs-plan-list { margin-top: 10px; }
-  .lhx .zs-home .zs-plan-row { gap: 14px; padding: 12px 0; }
+  .lhx .zs-home .zs-plan-row { column-gap: 14px; padding: 12px 0; }
   .lhx .zs-home .zs-plan-row.is-done { padding: 10px 12px; }
   .lhx .zs-home .zs-plan-title { font-size: 16px; }
   .lhx .zs-home .zs-plan-detail { font-size: 14px; }

@@ -3,7 +3,7 @@
  * what it holds. Pure (see drawnFigureCore.js). The poses are the owner's own
  * drawings.
  */
-import { mean, track } from '../drawnFigureCore.js'
+import { mean, track, turnLimb } from '../drawnFigureCore.js'
 
 export const ZING_COLOURS = {
   a: '#ff8000', d: '#e96700', b: '#ffad24', h: '#ffc873', ink: '#33130a', brow: '#160703',
@@ -17,7 +17,7 @@ const RIGHT = [42, 73, 57]
 const SHUT_EYES = 4
 const SMILE = 0
 
-const move = ({ look, brow, smile, shut, sway, hop, squash, ...rest }) => ({
+const move = ({ look, brow, smile, shut, sway, hop, squash, arm, ...rest }) => ({
   ...rest,
   sway: (t) => track(sway, t),
   hop: (t) => track(hop, t),
@@ -25,6 +25,7 @@ const move = ({ look, brow, smile, shut, sway, hop, squash, ...rest }) => ({
   brow: (t) => track(brow, t),
   ...(look && { look: (t) => [track(look[0], t) * 15, track(look[1], t) * 17] }),
   ...(smile && { mouth: { pose: SMILE, at: (t) => track(smile, t) } }),
+  ...(arm && { limbs: (outline, t) => turnLimb(outline, RIGHT[0], RIGHT[1], track(arm, t)) }),
   ...(shut && { shut: { pose: SHUT_EYES, at: (t) => track(shut, t) > 0.5 } }),
 })
 
@@ -82,6 +83,12 @@ export const ZING_ACTS = {
     squash: [[0, 0], [0.18, -0.045], [0.46, 0.085], [0.7, 0.06], [0.92, 0.035], [1.08, 0.065], [1.5, 0.055]],
     brow: [[0.1, 0], [0.4, -0.2], [1.5, -0.2]],
     look: [undefined, [[0.8, 0], [0.94, 0.8], [1.08, 0]]],
+  }),
+  /** Hello: an arm up, waving. */
+  hello: move({
+    plan: [[0, 0, 0], [11, 0.3, 0], [11, 1.45, 0], [15, 1.8, 0], [15, 1.9, 0]],
+    squash: [[0, 0], [0.12, -0.05], [0.32, 0.03], [1.45, 0.02], [1.9, 0]],
+    arm: [[0.3, 0], [0.42, -0.28], [0.57, 0.28], [0.72, -0.28], [0.87, 0.28], [1.02, -0.28], [1.17, 0.28], [1.32, -0.1], [1.45, 0]],
   }),
   /** An exam against the clock: it shows a stopwatch and glances at it. */
   timed: move({

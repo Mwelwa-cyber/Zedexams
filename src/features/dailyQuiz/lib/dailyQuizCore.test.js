@@ -77,6 +77,24 @@ test('a played day shows the score and points to the ranks', () => {
   assert.match(card.sub, /\+40 points/)
 })
 
+test('Zing waves a learner in, cheers a good score and is kind about a low one', () => {
+  const played = (credited, points = credited * 10, ranked = true) => buildDailyCard({
+    ...READY, ranked, alreadyPlayed: true, result: { credited, total: 5, points, ranked },
+  })
+  assert.deepEqual([buildDailyCard(READY).friend, buildDailyCard(READY).say.rest], ['hello', '5 questions. Ready?'])
+  assert.deepEqual([played(3).friend, played(3).say], ['right', { lead: '3 out of 5!', rest: '+30 points' }])
+  assert.deepEqual([played(2).friend, played(2).say], ['hello', { lead: '2 out of 5.', rest: '+20 points' }])
+  // No cheerful "+0 points".
+  assert.deepEqual(played(0).say, { lead: '0 out of 5.', rest: 'A new quiz comes tomorrow.' })
+  // Practice claims no points, whatever the score.
+  assert.deepEqual(played(4, 0, false).say, { lead: '4 out of 5!', rest: 'Practice' })
+  // Nothing known yet, nothing said and nothing played out.
+  for (const card of [buildDailyCard(null, { loading: true }), buildDailyCard(null, { error: new Error('x') }), buildDailyCard({ ...READY, ranked: false })]) {
+    assert.equal(card.friend, undefined)
+    assert.equal(card.say, undefined)
+  }
+})
+
 test('a played PRACTICE set never claims points', () => {
   const card = buildDailyCard({
     ...READY,

@@ -1128,6 +1128,11 @@ bank row also sends no `source`: its stored `source` is where it was captured
 (`quiz_studio`), which the card used to print as "From the quiz_studio".
 Both changes are server-side, so the installed Android app needs no update.
 
+**Zing speaks on Home's card (2026-12).** `buildDailyCard` returns `friend`
+(Zing's move: `hello` waves a learner in, `right` cheers half marks or more, and
+a lower score gets the wave) and `say` (its speech bubble). A state with no
+`say` shows `sub` as a plain line and Zing stands still.
+
 **Home's card has a bounded wait.** `getTodaysQuiz` is called with a
 20-second timeout (the SDK default is 70), the card says "Still loading" after
 six seconds and retries once on its own before showing the failure state. A
@@ -1481,7 +1486,10 @@ opened — one per subject first, with the days until the next term opens and
 "N of M Term X topics done". Each row carries its own term, null when unknown. With every topic done it offers past papers; with
 nothing recorded it returns null and no card is drawn. It is built in
 `useLearnerDashboard` from what Home already loads (no extra reads) and drawn
-by `sections/HolidayRevisionCard.jsx` above My subjects. Weak topics come from all
+by `sections/HolidayRevisionCard.jsx` above My subjects, each row with its
+subject's picture and a weak topic's score as a bar with kind, true words
+(`quizScoreSaid`: "Get your first marks", "42%, nearly halfway"). The card keeps
+its one line at the top and stays as short as a plain list (owner's wish). Weak topics come from all
 of the learner's quiz results, not only the closed term's.
 
 **Home and Past papers open from the saved copy (2026-12-23).** Home passes
@@ -1518,15 +1526,15 @@ revision (between terms) and My subjects as tiles (a swipe row on a phone, with
 "Term N, X% done" and a See my progress link). Explore left Home: Papers, Notes
 and Games are the navigation tabs. Today's plan has three rows (read, practise,
 one past-paper section), each with a SUGGESTED length (20, 20 and 25 minutes,
-`PLAN_MINUTES`; the card adds "65 min"; nothing measures study time), that tick ONLY from study recorded today — never by
+`PLAN_MINUTES`; the card says what is left, "45 min left"; nothing measures study time), that tick ONLY from study recorded today — never by
 hand — through `lib/zStudyHomeCore.js` (`test:zstudy-home`), fed by
 `studyToday`, `studyDaysThisWeek`, `planWeakTopic` and `planStrongTopic`, which
 `useLearnerDashboard` derives from the results and noteProgress it already
 loads (plus the learner's marked paper exams; a result with `quizType: 'past_paper'` counts as a
 paper). **The plan is picked for each learner (2026-12):** each row carries a
 `why` line written only from what the learner did ("You’re 57% through it,
-last opened yesterday", "Your weakest topic: 48% of 12 marks in your
-quizzes", "You’re strong in Tenses (84%)…"; null when nothing is known), and
+last opened yesterday", "48% in your quizzes so far. Let’s bring it up!",
+"No marks yet. Let’s get your first!", "You’re strong in Tenses (84%)…"; null when nothing is known), and
 `planNote` adds a line under the heading. A timetable slot on now or next
 (from `useTimetableToday`, matched by subject id) moves its subject's row to
 the top and says when; from 19:00 Lusaka (`EVENING_FROM_HOUR`) the rows are
@@ -1857,7 +1865,8 @@ Add/Edit opens the form INSIDE the tapped day and moves focus to it; times are
 a 24-hour hour + quarter picker (05:00 to 22:45) with −/+ for one step.
 **Home's Today's plan lists today's slots** under the three rows ("From your
 timetable", `hooks/useTimetableToday` through the feature's front door
-`index.js`, one read) with no tick, not counted in "N of 3 done" or the
+`index.js`, one read; a closed phone card drops the heading once no slot is on
+now or next) with no tick, not counted in "N of 3 done" or the
 minutes: nothing records studying in a slot. **Reminders are in-page only
 (2026-12).** `components/SlotReminders.jsx`, mounted once in App.jsx (lazy,
 learners with a grade only), checks every 20 s and at a slot's start (a 5-min

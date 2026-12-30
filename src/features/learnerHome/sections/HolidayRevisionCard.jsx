@@ -4,23 +4,35 @@
  * The plan is built by `buildHolidayRevision` (learnerHomeCore) from data the
  * dashboard has already loaded: up to three things — a weak quiz topic, then
  * from the term that just closed a note left unfinished or never opened — with
- * how long until school opens. A weak topic can be from any term, so each row
- * says its own and the heading names none. In term time, and for a learner who
- * has not studied anything yet, the plan is null and this renders nothing.
+ * how long until school opens. In term time, and for a learner who has not
+ * studied anything yet, the plan is null and this renders nothing.
+ *
+ * Each row is its subject's small picture, the topic, and how far the learner
+ * is: a bar with kind, true words for a quiz topic, plain words for a note. The
+ * card stays about as tall as the plain list it replaced (the owner's wish), so
+ * the countdown and the closed term's count share the one line at the top.
  */
 import { useNavigate } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { whenPhrase } from '../../../utils/learnerCalendar'
 import { capture } from '../../../utils/analytics'
+import { quizScoreSaid } from '../lib/learnerHomeCore'
+import { subjectPictureUrl } from '../lib/subjectPictures'
 
 const LEAD = { weak: 'Practise', finish: 'Finish', read: 'Read' }
 
-function itemSub(item) {
-  const parts = [item.subjectLabel, item.term ? `Term ${item.term}` : null]
-  if (item.kind === 'weak') parts.push(`${item.percent}% in quizzes`)
-  if (item.kind === 'finish') parts.push('started, not finished')
-  if (item.kind === 'read') parts.push('not opened yet')
-  return parts.filter(Boolean).join(' · ')
+function HowFar({ item }) {
+  if (item.kind !== 'weak') {
+    return <span className="lhx-holiday-far">{item.kind === 'finish' ? 'Started, not finished' : 'Not opened yet'}</span>
+  }
+  return (
+    <span className="lhx-holiday-far">
+      <span className="lhx-track" aria-hidden="true">
+        <span className="lhx-fill" style={{ display: 'block', width: `${item.percent}%` }} />
+      </span>
+      <span>{quizScoreSaid(item.percent)}</span>
+    </span>
+  )
 }
 
 export default function HolidayRevisionCard({ plan }) {
@@ -62,17 +74,22 @@ export default function HolidayRevisionCard({ plan }) {
           </>
         ) : (
           <ul className="lhx-holiday-list">
-            {plan.items.map((item) => (
-              <li key={`${item.kind}:${item.to}:${item.title}`}>
-                <button type="button" className="lhx-holiday-row lhx-press" onClick={() => open(item)}>
-                  <span className="lhx-holiday-main">
-                    <span className="lhx-holiday-name">{LEAD[item.kind]}: {item.title}</span>
-                    <span className="lhx-holiday-sub">{itemSub(item)}</span>
-                  </span>
-                  <ChevronRight size={18} className="lhx-chevron" aria-hidden="true" />
-                </button>
-              </li>
-            ))}
+            {plan.items.map((item) => {
+              const picture = subjectPictureUrl(item.subjectId)
+              return (
+                <li key={`${item.kind}:${item.to}:${item.title}`}>
+                  <button type="button" className="lhx-holiday-row lhx-press" onClick={() => open(item)}>
+                    {picture && <img className="lhx-holiday-pic" src={picture} alt="" width="40" height="40" loading="lazy" decoding="async" />}
+                    <span className="lhx-holiday-main">
+                      <span className="lhx-holiday-name">{item.title}</span>{' '}
+                      <span className="lhx-holiday-sub">{[LEAD[item.kind], item.subjectLabel].filter(Boolean).join(' · ')}</span>{' '}
+                      <HowFar item={item} />
+                    </span>
+                    <ChevronRight size={18} className="lhx-chevron" aria-hidden="true" />
+                  </button>
+                </li>
+              )
+            })}
           </ul>
         )}
       </div>
